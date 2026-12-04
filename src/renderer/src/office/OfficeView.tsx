@@ -1,0 +1,413 @@
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  ErrorBoundary,
+  For,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
+import type { ApprovalRequest, CoworkerStatus, QueueSnapshot } from "../../../shared/ipc";
+import type { BotProfile } from "../data";
+import { t } from "../i18n";
+import { officeCalm, theme } from "../preferences";
+import type { TeamWork } from "../team-work";
+import { type Box, type CrewMember, createOffice, type OfficeEngine } from "./engine";
+import { fitOffice, type OfficeLayout } from "./layout";
+import type { AppStatus } from "./machine";
+import { type DeliveryMemory, finishedToday, readNews } from "./office-data";
+import "./office.css";
+
+export interface OfficeViewProps {
+  bots: BotProfile[];
+  statuses: Record<string, CoworkerStatus | undefined>;
+  /** What each working coworker is doing right now (the same line the sidebar shows). */
+  work: Record<string, TeamWork | undefined>;
+  approvals: ApprovalRequest[];
+  queues: Record<string, QueueSnapshot | undefined>;
+  onOpenCoworker: (botId: string) => void;
+  onOpenApproval: (approvalId: string) => void;
+}
+
+/** A media query as a signal; the listener is removed with the component. */
+function mediaSignal(query: string): Accessor<boolean> {
+  const list = typeof window.matchMedia === "function" ? window.matchMedia(query) : null;
+  const [matches, setMatches] = createSignal(list?.matches ?? false);
+  if (list?.addEventListener) {
+    const update = (event: MediaQueryListEvent) => setMatches(event.matches);
+    list.addEventListener("change", update);
+    onCleanup(() => list.removeEventListener("change", update));
+  }
+  return matches;
+}
+
+function useDark(): Accessor<boolean> {
+  const systemDark = mediaSignal("(prefers-color-scheme: dark)");
+  return () => theme() === "dark" || (theme() === "system" && systemDark());
+}
+
+/** Less movement: the Office's own switch, or the computer's "reduce motion" setting. */
+function useReducedMotion(): Accessor<boolean> {
+  const system = mediaSignal("(prefers-reduced-motion: reduce)");
+  return () => officeCalm() || system();
+}
+
+/**
+ * Runs the office only while it can be seen: stops when the window is hidden or minimised,
+ * and lets go of everything when the component goes away.
+ */
+function runWhileVisible(engine: OfficeEngine): void {
+  const sync = () => engine.setActive(document.visibilityState !== "hidden");
+  document.addEventListener("visibilitychange", sync);
+  sync();
+  onCleanup(() => {
+    document.removeEventListener("visibilitychange", sync);
+    engine.dispose();
+  });
+}
+
+function appStatus(status: CoworkerStatus | undefined): AppStatus {
+  return status === "working" || status === "waiting" || status === "error" ? status : "idle";
+}
+
+function CrashNote(props: { onRetry: () => void }) {
+  return (
+    <div class="office-crash" role="alert">
+      <strong>{t("officeCrashTitle")}</strong>
+      <p>{t("officeCrashBody")}</p>
+      <button type="button" class="office-retry" onClick={props.onRetry}>
+        {t("officeRetry")}
+      </button>
+    </div>
+  );
+}
+
+function OfficeStage(props: OfficeViewProps) {
+  let canvas: HTMLCanvasElement | undefined;
+  let frame: HTMLDivElement | undefined;
+  let engine: OfficeEngine | undefined;
+  const dark = useDark();
+  const reduced = useReducedMotion();
+  const [failure, setFailure] = createSignal<unknown>(null);
+  const [room, setRoom] = createSignal<OfficeLayout | null>(null);
+  const [scale, setScale] = createSignal(2);
+  const [pointed, setPointed] = createSignal<string | null>(null);
+  const [pointedBox, setPointedBox] = createSignal<Box | null>(null);
+  const [talking, setTalking] = createSignal(false);
+  const [news, setNews] = createSignal("");
+  // A failure inside a frame or a timer happens outside Solid; reading it here hands it to
+  // the error boundary around the stage.
+  createMemo(() => {
+    const error = failure();
+    if (error) throw error;
+  });
+
+  const pendingFor = (botId: string) =>
+    props.approvals.find((approval) => approval.botId === botId && approval.status === "pending");
+
+  function stateLine(bot: BotProfile, isTalking = false): string {
+    const status = appStatus(props.statuses[bot.id]);
+    if (status === "waiting") {
+      const approval = pendingFor(bot.id);
+      return approval ? `${t("officeStateWaiting")}: ${approval.title}` : t("officeStateWaiting");
+    }
+    if (isTalking) return t("officeStateTalking");
+    if (status === "working") {
+      const line = props.work[bot.id]?.line;
+      return line ? `${t("officeStateWorking")}: ${line}` : t("officeStateWorking");
+    }
+    return status === "error" ? t("officeStateError") : t("officeStateIdle");
+  }
+
+  /** The same places a click in the sidebar or on the Approvals badge leads to. */
+  function open(botId: string): void {
+    const approval = pendingFor(botId);
+    if (approval && appStatus(props.statuses[botId]) === "waiting") {
+      props.onOpenApproval(approval.id);
+    } else {
+      props.onOpenCoworker(botId);
+    }
+  }
+
+  function point(botId: string | null, reveal = false): void {
+    setPointed(botId);
+    engine?.setHighlight(botId);
+    const area = botId ? (engine?.boxOf(botId) ?? null) : null;
+    setPointedBox(area);
+    setTalking(botId ? engine?.stateOf(botId)?.activity === "messaging" : false);
+    if (reveal && area && frame && typeof frame.scrollTo === "function") {
+      const top = area.y * scale() - frame.clientHeight / 2;
+      frame.scrollTo({ top: Math.max(0, top) });
+    }
+  }
+
+  function roomPoint(event: MouseEvent): { x: number; y: number } | null {
+    const layout = room();
+    if (!canvas || !layout) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * layout.width,
+      y: ((event.clientY - rect.top) / rect.height) * layout.height,
+    };
+  }
+
+  function fitRoom(): void {
+    if (!engine || !frame) return;
+    const width = frame.clientWidth - 32;
+    const height = frame.clientHeight - 32;
+    if (width <= 0 || height <= 0) return;
+    const next = fitOffice(props.bots.length, width, height);
+    setScale(next.scale);
+    engine.setDesksPerRow(next.desksPerRow);
+    setRoom(engine.layout());
+  }
+
+  onMount(() => {
+    if (!canvas) return;
+    const office = createOffice(canvas, {
+      reducedMotion: reduced(),
+      dark: dark(),
+      onError: setFailure,
+    });
+    engine = office;
+    runWhileVisible(office);
+
+    createEffect(() => {
+      const crew: CrewMember[] = props.bots.map((bot) => ({
+        id: bot.id,
+        status: appStatus(props.statuses[bot.id]),
+      }));
+      office.setCrew(crew);
+      fitRoom();
+      setRoom(office.layout());
+    });
+    createEffect(() => office.setDark(dark()));
+    createEffect(() => office.setReducedMotion(reduced()));
+
+    let memory: DeliveryMemory | null = null;
+    createEffect(() => {
+      office.setFinished(finishedToday(props.queues, new Date()));
+      const changes = readNews(memory, props.queues);
+      memory = changes.memory;
+      for (const message of changes.messages) office.say(message.from, message.to);
+      for (const botId of changes.finished) {
+        office.cheer(botId);
+        const name = props.bots.find((bot) => bot.id === botId)?.name;
+        if (name) setNews(t("officeFinishedNote", { name }));
+      }
+    });
+
+    // Team projects announce a handoff between two coworkers; the Office only listens.
+    const stopListening = window.sahkarmi?.agent?.onEvent?.((event) => {
+      if (event.type === "orchestrator-handoff") {
+        office.say(event.message.senderBotId, event.message.recipientBotId);
+      }
+    });
+    const observer = frame ? new ResizeObserver(() => fitRoom()) : null;
+    if (frame) observer?.observe(frame);
+    onCleanup(() => {
+      stopListening?.();
+      observer?.disconnect();
+    });
+  });
+
+  const pointedBot = () => props.bots.find((bot) => bot.id === pointed());
+  const size = () => {
+    const layout = room();
+    return layout
+      ? { width: `${layout.width * scale()}px`, height: `${layout.height * scale()}px` }
+      : {};
+  };
+  const tipStyle = () => {
+    const area = pointedBox();
+    const layout = room();
+    if (!area || !layout) return {};
+    const width = layout.width * scale();
+    const centre = (area.x + area.w / 2) * scale();
+    const below = area.y * scale() < 96;
+    return {
+      left: `${Math.max(120, Math.min(width - 120, centre))}px`,
+      top: `${(below ? area.y + area.h + 3 : area.y - 3) * scale()}px`,
+      transform: below ? "translate(-50%, 0)" : "translate(-50%, -100%)",
+    };
+  };
+
+  return (
+    <div class="office-frame" ref={frame}>
+      <div class="office-room" style={size()} data-scale={scale()}>
+        <canvas
+          ref={canvas}
+          class="office-canvas"
+          classList={{ "office-canvas-pointing": pointed() !== null }}
+          role="img"
+          aria-label={t("officeCanvasLabel", { count: String(props.bots.length) })}
+          onMouseMove={(event) => {
+            const at = roomPoint(event);
+            const botId = at ? (engine?.hit(at.x, at.y) ?? null) : null;
+            if (botId !== pointed()) point(botId);
+          }}
+          onMouseLeave={() => point(null)}
+          onClick={(event) => {
+            const at = roomPoint(event);
+            const botId = at ? engine?.hit(at.x, at.y) : null;
+            if (botId) open(botId);
+          }}
+        />
+        <Show when={scale() >= 2 && room()}>
+          {(layout) => (
+            <For each={props.bots}>
+              {(bot, index) => (
+                <Show when={layout().desks[index()]}>
+                  {(spot) => (
+                    <span
+                      class="office-name"
+                      aria-hidden="true"
+                      style={{
+                        left: `${(spot().x + 16) * scale()}px`,
+                        top: `${(spot().y + 35) * scale()}px`,
+                        "max-width": `${46 * scale()}px`,
+                      }}
+                    >
+                      {bot.name}
+                    </span>
+                  )}
+                </Show>
+              )}
+            </For>
+          )}
+        </Show>
+        <Show when={pointedBot()}>
+          {(bot) => (
+            <div class="office-tip" style={tipStyle()} aria-hidden="true">
+              <strong>{bot().name}</strong>
+              <Show when={bot().role}>
+                <span class="office-tip-role">{bot().role}</span>
+              </Show>
+              <span class="office-tip-state">{stateLine(bot(), talking())}</span>
+            </div>
+          )}
+        </Show>
+        <Show when={props.bots.length === 0}>
+          <p class="office-empty">{t("officeEmpty")}</p>
+        </Show>
+      </div>
+      {/* The same office for the keyboard and for screen readers: one button per coworker. */}
+      <ul class="office-list" aria-label={t("officeListLabel")}>
+        <For each={props.bots}>
+          {(bot) => (
+            <li>
+              <button
+                type="button"
+                class="office-list-item"
+                onFocus={() => point(bot.id, true)}
+                onBlur={() => point(null)}
+                onClick={() => open(bot.id)}
+              >
+                {bot.name}
+                {bot.role ? `, ${bot.role}` : ""}. {stateLine(bot)}
+              </button>
+            </li>
+          )}
+        </For>
+      </ul>
+      <p class="sr-only" role="status">
+        {news()}
+      </p>
+    </div>
+  );
+}
+
+/** The Office screen: a read-only picture of the team. It never changes how coworkers run. */
+export function OfficeView(props: OfficeViewProps) {
+  const count = (status: AppStatus) =>
+    props.bots.filter((bot) => appStatus(props.statuses[bot.id]) === status).length;
+  return (
+    <section class="center-view office-view" aria-labelledby="office-heading">
+      <header class="center-view-header window-drag">
+        <h1 id="office-heading">{t("navOffice")}</h1>
+        <div class="office-legend">
+          <span class="office-chip office-chip-working">
+            {t("officeLegendWorking", { count: String(count("working")) })}
+          </span>
+          <Show when={count("waiting") > 0}>
+            <span class="office-chip office-chip-waiting">
+              {t("officeLegendWaiting", { count: String(count("waiting")) })}
+            </span>
+          </Show>
+          <span class="office-chip">{t("officeLegendIdle", { count: String(count("idle")) })}</span>
+          <span class="office-chip office-chip-done">
+            {t("officeDoneToday", { count: String(finishedToday(props.queues, new Date())) })}
+          </span>
+        </div>
+      </header>
+      <p class="office-intro">{t("officeIntro")}</p>
+      <ErrorBoundary fallback={(_error, reset) => <CrashNote onRetry={reset} />}>
+        <OfficeStage {...props} />
+      </ErrorBoundary>
+    </section>
+  );
+}
+
+const SAMPLE_CREW: CrewMember[] = [
+  { id: "sample-asha", status: "working" },
+  { id: "sample-vikram", status: "idle" },
+  { id: "sample-mitra", status: "working" },
+  { id: "sample-kabir", status: "waiting" },
+  { id: "sample-neha", status: "idle" },
+  { id: "sample-arjun", status: "working" },
+];
+
+function PreviewStage() {
+  let canvas: HTMLCanvasElement | undefined;
+  const dark = useDark();
+  const reduced = useReducedMotion();
+  const [failure, setFailure] = createSignal<unknown>(null);
+  createMemo(() => {
+    const error = failure();
+    if (error) throw error;
+  });
+  onMount(() => {
+    if (!canvas) return;
+    const office = createOffice(canvas, {
+      reducedMotion: reduced(),
+      dark: dark(),
+      desksPerRow: 6,
+      onError: setFailure,
+    });
+    office.setCrew(SAMPLE_CREW);
+    office.setFinished(7);
+    runWhileVisible(office);
+    // One small scene: a coworker walks over to talk, another finishes a task.
+    office.say("sample-mitra", "sample-neha");
+    office.cheer("sample-arjun");
+    createEffect(() => office.setDark(dark()));
+    createEffect(() => office.setReducedMotion(reduced()));
+  });
+  return (
+    <canvas
+      ref={canvas}
+      class="office-canvas office-preview-canvas"
+      role="img"
+      aria-label={t("officePreviewLabel")}
+    />
+  );
+}
+
+/**
+ * A small live office with fixed sample coworkers, for the "What's new" panel. The same
+ * renderer and the same rules: it stops when hidden and leaves nothing running when removed.
+ */
+export function OfficePreview() {
+  return (
+    <div class="office-preview">
+      <ErrorBoundary fallback={(_error, reset) => <CrashNote onRetry={reset} />}>
+        <PreviewStage />
+      </ErrorBoundary>
+    </div>
+  );
+}
+
+export default OfficeView;

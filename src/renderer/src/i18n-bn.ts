@@ -19,6 +19,7 @@ import { marketplaceBn } from "./i18n-marketplace-bn";
 import { mcpBn } from "./i18n-mcp";
 import { memoryBn } from "./i18n-memory";
 import { myChromeBn } from "./i18n-my-chrome";
+import { officeBn } from "./i18n-office";
 import { onboardingBn } from "./i18n-onboarding";
 import { ownAiBn } from "./i18n-own-ai";
 import { queueEditBn } from "./i18n-queue-edit";
@@ -344,5 +345,6 @@ export const bn: Dictionary = {
   ...headsUpBn,
   ...licenceBn,
   ...usageBn,
+  ...officeBn,
   ...routineExtrasBn,
 };

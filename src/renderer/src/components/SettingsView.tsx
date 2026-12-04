@@ -18,6 +18,7 @@ import {
   keepAwake,
   language,
   nextSuggestion,
+  officeCalm,
   type SendKey,
   sendKey,
   setActivityStyle,
@@ -26,8 +27,11 @@ import {
   setKeepAwake,
   setLanguage,
   setNextSuggestion,
+  setOfficeCalm,
   setSendKey,
+  setShowOffice,
   setUiSize,
+  showOffice,
   type UiSize,
   uiSize,
 } from "../preferences";
@@ -49,7 +53,6 @@ import { ProviderConnect } from "./ProviderConnect";
 import { SkillsSettings } from "./SkillsSettings";
 import { StorageView } from "./StorageView";
 import { TelegramSettings } from "./TelegramSettings";
-import { ThemeSelector } from "./ThemeSelector";
 import { Tip } from "./Tip";
 import { UpdateControl } from "./UpdateControl";
 import { VaultSettings } from "./VaultSettings";
@@ -455,7 +458,6 @@ export function SettingsView(props: SettingsViewProps) {
             <>
               <section class="settings-card">
                 <h2>{t("setCardLook")}</h2>
-                {row("appearance", "themeHint", <ThemeSelector />, true)}
                 {row(
                   "uiSizeLabel",
                   "uiSizeHint",
@@ -548,6 +550,31 @@ export function SettingsView(props: SettingsViewProps) {
                     ON_OFF,
                     () => (keepAwake() ? "on" : "off"),
                     (value) => setKeepAwake(value === "on"),
+                  ),
+                  true,
+                )}
+              </section>
+              <section class="settings-card">
+                <h2>{t("officeCard")}</h2>
+                {row(
+                  "showOfficeLabel",
+                  "showOfficeHint",
+                  segmented(
+                    "showOfficeLabel",
+                    ON_OFF,
+                    () => (showOffice() ? "on" : "off"),
+                    (value) => setShowOffice(value === "on"),
+                  ),
+                  true,
+                )}
+                {row(
+                  "officeMotionLabel",
+                  "officeMotionHint",
+                  segmented(
+                    "officeMotionLabel",
+                    ON_OFF,
+                    () => (officeCalm() ? "on" : "off"),
+                    (value) => setOfficeCalm(value === "on"),
                   ),
                   true,
                 )}

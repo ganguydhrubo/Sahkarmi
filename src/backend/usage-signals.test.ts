@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { UsagePing } from "./usage-ping";
-import { ramBand, UsageSignals } from "./usage-signals";
+import { ramBand, SIGNAL_SCREENS, UsageSignals } from "./usage-signals";
 
 const DEVICE = { platform: "win32", osVersion: "10.0.26100", ramBand: "16 GB" };
 let folder: string;
@@ -114,6 +114,10 @@ describe("app health signals", () => {
     const summary = signals.summary();
     expect(summary).toMatchObject({ screens: { home: 2 }, crashes: {}, language: null, opens: 4 });
     expect(JSON.stringify(summary)).not.toMatch(/private|example\.com|free text/);
+  });
+
+  it("counts the Office as a screen by its fixed name only", () => {
+    expect(SIGNAL_SCREENS).toContain("office");
   });
 
   it("puts memory into bands", () => {

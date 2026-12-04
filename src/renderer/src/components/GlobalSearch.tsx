@@ -9,9 +9,18 @@ export interface GlobalSearchProps {
   workspaceId: string | null;
   onClose: () => void;
   onOpenCoworker: (botId: string, messageId?: string) => void;
+  /** Screens that can be opened from the palette by their name (for example the Office). */
+  places?: SearchPlace[];
+}
+
+export interface SearchPlace {
+  id: string;
+  label: string;
+  onOpen: () => void;
 }
 
 type SearchRow =
+  | { kind: "place"; id: string; place: SearchPlace }
   | { kind: "bot"; id: string; bot: BotProfile }
   | { kind: "message"; id: string; hit: MessageSearchHit };
 
@@ -37,7 +46,14 @@ export function GlobalSearch(props: GlobalSearchProps) {
       .slice(0, needle ? 6 : 9)
       .map((bot) => ({ kind: "bot" as const, id: `bot:${bot.id}`, bot }));
   };
+  const placeRows = (): SearchRow[] => {
+    const needle = query().trim().toLowerCase();
+    return (props.places ?? [])
+      .filter((place) => !needle || place.label.toLowerCase().includes(needle))
+      .map((place) => ({ kind: "place" as const, id: `place:${place.id}`, place }));
+  };
   const rows = (): SearchRow[] => [
+    ...placeRows(),
     ...botRows(),
     ...hits().map((hit) => ({ kind: "message" as const, id: `msg:${hit.messageId}`, hit })),
   ];
@@ -71,7 +87,8 @@ export function GlobalSearch(props: GlobalSearchProps) {
 
   function choose(row: SearchRow | undefined) {
     if (!row) return;
-    if (row.kind === "bot") props.onOpenCoworker(row.bot.id);
+    if (row.kind === "place") row.place.onOpen();
+    else if (row.kind === "bot") props.onOpenCoworker(row.bot.id);
     else props.onOpenCoworker(row.hit.botId, row.hit.messageId);
     props.onClose();
   }
@@ -134,7 +151,11 @@ export function GlobalSearch(props: GlobalSearchProps) {
             <For each={rows()}>
               {(row, index) => (
                 <>
-                  <Show when={row.kind === "message" && index() === botRows().length}>
+                  <Show
+                    when={
+                      row.kind === "message" && index() === placeRows().length + botRows().length
+                    }
+                  >
                     <p class="global-search-heading">{t("searchMessages")}</p>
                   </Show>
                   <button
@@ -148,6 +169,9 @@ export function GlobalSearch(props: GlobalSearchProps) {
                     onMouseEnter={() => setActive(index())}
                     onClick={() => choose(row)}
                   >
+                    <Show when={row.kind === "place" && row}>
+                      {(item) => <strong>{item().place.label}</strong>}
+                    </Show>
                     <Show
                       when={row.kind === "bot" && row}
                       fallback={

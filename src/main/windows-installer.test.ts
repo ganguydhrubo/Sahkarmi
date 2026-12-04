@@ -14,8 +14,10 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, it } from "vitest";
 import {
+  INSTALL_BUSY_FILE,
   INSTALL_RESULT_FILE,
   INSTALL_SCRIPT,
+  installBusyFile,
   installedByInstaller,
   installFailureReason,
   launchWindowsInstaller,
@@ -40,7 +42,12 @@ describe("install helper script", () => {
    */
   async function runHelper(
     codes: number[],
-    options: { pid?: number; mode?: "restart" | "quit" } = {},
+    options: {
+      pid?: number;
+      mode?: "restart" | "quit";
+      appMissing?: boolean;
+      runs?: number;
+    } = {},
   ) {
     const root = mkdtempSync(join(tmpdir(), "sahkarmi-helper-"));
     const dir = join(root, "सहकर्मी & co");
@@ -54,7 +61,8 @@ const runs = ${JSON.stringify(runs)};
 const done = fs.existsSync(runs) ? fs.readFileSync(runs, "utf8").split("\\n").filter(Boolean).length : 0;
 // Node reads the first argument as its script path: "/S" arrives as "C:\\S".
 const args = process.argv.slice(1).map((arg, i) => (i === 0 && /^[A-Za-z]:[\\\\/]S$/.test(arg) ? "/S" : arg));
-fs.appendFileSync(runs, JSON.stringify({ at: Date.now(), args }) + "\\n");
+const busy = fs.existsSync(${JSON.stringify(join(dir, INSTALL_BUSY_FILE))});
+fs.appendFileSync(runs, JSON.stringify({ at: Date.now(), args, busy }) + "\\n");
 process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
     );
     const installer = join(dir, "Fake Setup.exe");
@@ -63,7 +71,7 @@ process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
       installer,
       mode: options.mode ?? "quit",
       version: "9.9.9",
-      appExe: installer,
+      appExe: options.appMissing ? join(dir, "Gone.exe") : installer,
       pid: options.pid ?? 999_999_999,
       resultDir: dir,
       scriptDir: dir,
@@ -78,12 +86,19 @@ process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
     while (!existsSync(resultFile) && Date.now() < end) await sleep(200);
     // In restart mode a failed install opens the old app again: give it a moment to record.
     await sleep(options.mode === "restart" ? 1500 : 200);
-    const lines = existsSync(runs)
-      ? readFileSync(runs, "utf8")
-          .split("\n")
-          .filter(Boolean)
-          .map((line) => JSON.parse(line) as { at: number; args: string[] })
-      : [];
+    const readLines = () =>
+      existsSync(runs)
+        ? readFileSync(runs, "utf8")
+            .split("\n")
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as { at: number; args: string[]; busy: boolean })
+        : [];
+    // What the helper opens last (the app, or the installer's window) starts after the result
+    // is written; on a slow machine that takes more than a moment.
+    const lastRun = Date.now() + 30_000;
+    while (options.runs && readLines().length < options.runs && Date.now() < lastRun)
+      await sleep(200);
+    const lines = readLines();
     return { dir, lines, outcome: takeInstallResult(dir) };
   }
 
@@ -118,7 +133,7 @@ process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
       const ok = await runHelper([0], { mode: "restart" });
       expect(ok.lines.map((line) => line.args)).toEqual([["/S", "--updated", "--force-run"]]);
 
-      const failed = await runHelper([2, 2, 2, 0], { mode: "restart" });
+      const failed = await runHelper([2, 2, 2, 0], { mode: "restart", runs: 4 });
       expect(failed.outcome?.code).toBe(2);
       // Three silent attempts, then the old app reopened with no arguments.
       expect(failed.lines.map((line) => line.args)).toEqual([
@@ -144,6 +159,42 @@ process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
       expect(run.lines[0].at).toBeGreaterThanOrEqual(exitAt - 50);
     },
     60_000,
+  );
+
+  it.runIf(process.platform === "win32")(
+    "marks the install as under way until the helper is done",
+    async () => {
+      const run = await runHelper([2, 0], { mode: "restart" });
+      // While the installer runs (and between its attempts) the marker is there...
+      expect(run.lines.map((line) => line.busy)).toEqual([true, true]);
+      // ...and gone once the helper has recorded the result.
+      expect(run.outcome?.code).toBe(0);
+      expect(existsSync(join(run.dir, INSTALL_BUSY_FILE))).toBe(false);
+    },
+    60_000,
+  );
+
+  it.runIf(process.platform === "win32")(
+    "never ends with no app: runs the installer again, then shows it",
+    async () => {
+      const run = await runHelper([2, 2, 2, 2], {
+        mode: "restart",
+        appMissing: true,
+        runs: 5,
+      });
+      expect(run.outcome?.code).toBe(2);
+      expect(run.lines.map((line) => line.args)).toEqual([
+        ["/S", "--updated", "--force-run"],
+        ["/S", "--updated", "--force-run"],
+        ["/S", "--updated", "--force-run"],
+        // Sahkarmi.exe is missing: one more silent run, then the installer's own window.
+        ["/S", "--updated", "--force-run"],
+        [],
+      ]);
+      expect(run.lines.at(-1)?.busy).toBe(false);
+      expect(existsSync(join(run.dir, INSTALL_BUSY_FILE))).toBe(false);
+    },
+    240_000,
   );
 
   it.runIf(process.platform === "win32")("refuses a missing installer", async () => {
@@ -172,6 +223,22 @@ describe("install results", () => {
     expect(installFailureReason(2)).toMatch(/still in use/);
     expect(installFailureReason(1)).toMatch(/closed/);
     expect(installFailureReason(77)).toMatch(/code 77/);
+  });
+
+  it("knows an install that is under way from a leftover or finished one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sahkarmi-busy-"));
+    expect(installBusyFile(dir, "0.39.0")).toBeNull();
+    const file = join(dir, INSTALL_BUSY_FILE);
+    writeFileSync(file, "0.40.0");
+    // The old version, opened again while the helper still waits or installs.
+    expect(installBusyFile(dir, "0.39.0")).toBe(file);
+    // The new version, opened by the installer a moment before the helper clears the marker.
+    expect(installBusyFile(dir, "0.40.0")).toBeNull();
+    expect(existsSync(file)).toBe(true);
+    // A marker from an install that was cut off (PC switched off) is dropped.
+    expect(installBusyFile(dir, "0.39.0", Date.now() + 16 * 60_000)).toBeNull();
+    expect(existsSync(file)).toBe(false);
+    expect(installFailureReason(112)).toMatch(/disk space/);
   });
 
   it("tells an installed copy from one Scoop unpacked", () => {

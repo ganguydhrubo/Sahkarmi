@@ -1,0 +1,224 @@
+/* The pixel Office. Colours, type and spacing come from the app's own variables. */
+
+.office-view {
+  min-height: 0;
+}
+
+.office-legend {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.office-chip {
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.office-chip-working {
+  border-color: rgb(var(--success-rgb) / 0.35);
+  background: rgb(var(--success-rgb) / 0.12);
+  color: var(--text-primary);
+}
+
+.office-chip-waiting {
+  border-color: rgb(var(--primary-rgb) / 0.5);
+  background: rgb(var(--primary-rgb) / 0.16);
+  color: var(--text-primary);
+}
+
+.office-chip-done {
+  border-color: rgb(var(--ink-rgb) / 0.2);
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+
+.office-intro {
+  flex: 0 0 auto;
+  margin: var(--space-3) var(--space-5) 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
+.office-frame {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.office-room {
+  position: relative;
+  flex: 0 0 auto;
+  margin: auto;
+  border: 3px solid var(--surface-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  box-shadow: 0 10px 30px rgb(var(--shade-rgb) / 0.14);
+  box-sizing: content-box;
+}
+
+.office-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--radius-md) - 3px);
+  image-rendering: pixelated;
+}
+
+.office-canvas-pointing {
+  cursor: pointer;
+}
+
+.office-name {
+  position: absolute;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgb(var(--bg-rgb) / 0.86);
+  color: var(--text-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0 6px;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.office-room[data-scale="3"] .office-name {
+  font-size: var(--fs-xs);
+}
+
+.office-room[data-scale="4"] .office-name {
+  font-size: var(--fs-sm);
+}
+
+.office-tip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  width: max-content;
+  max-width: 240px;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px rgb(var(--shade-rgb) / 0.2);
+  color: var(--text-primary);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  padding: 8px 10px;
+  pointer-events: none;
+}
+
+.office-tip strong {
+  font-size: var(--fs-sm);
+}
+
+.office-tip-role {
+  color: var(--text-muted);
+}
+
+.office-tip-state {
+  overflow-wrap: anywhere;
+}
+
+.office-empty {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 12%;
+  width: fit-content;
+  max-width: 80%;
+  margin: 0 auto;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--bg-rgb) / 0.92);
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  padding: 10px 14px;
+  text-align: center;
+}
+
+/* One button per coworker for the keyboard and screen readers: there, but not painted. */
+.office-list {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.office-crash {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-5);
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  padding: var(--space-4) var(--space-5);
+}
+
+.office-crash strong {
+  font-size: var(--fs-lg);
+}
+
+.office-crash p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.office-retry {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 16px;
+}
+
+.office-retry:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.office-preview {
+  overflow: hidden;
+  border: 2px solid var(--surface-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+}
+
+.office-preview-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+.office-preview .office-crash {
+  margin: var(--space-3);
+}

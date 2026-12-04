@@ -5,6 +5,38 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-04
+
+### Added
+
+- **Office**: a small pixel office where you can see your team at a glance. A coworker who is
+  working types at the desk, one who is waiting for your OK stands at the Approvals counter
+  with a bell, one who is free sleeps, and one with a problem shows a red mark. Click a coworker
+  to open the chat; point at one to see the name, role and current task. The whiteboard shows
+  how many tasks were finished today, and the window follows your clock for day and night. It
+  is in the menu and in Ctrl+K. It costs nothing while it is not on screen, it follows "Reduce
+  motion", and Settings has a switch to hide it. In all 17 languages.
+
+### Changed
+
+- **One look**: the dark theme is removed, because parts of the screen were hard to see in it.
+  Sahkarmi now always uses its light look, also when Windows is set to dark, and Settings no
+  longer has a theme choice.
+
+### Fixed
+
+- **Updates on a busy PC**: when Windows was slow to close Sahkarmi (seen: more than a minute),
+  the update gave up after 18 seconds and said it had failed, although it then finished by
+  itself. The installer now keeps trying for about three minutes before it gives up, and until
+  then the old version stays complete.
+- **Opening Sahkarmi while it updates**: the app now says it is finishing an update and opens by
+  itself when that is done, instead of showing the old version with the same "Restart to
+  update" again. A second click on Restart no longer closes the freshly updated app.
+- **An update can no longer leave the PC without Sahkarmi**: too little disk space is found out
+  before anything is changed; if an install is cut off half way (power cut), the installer runs
+  again by itself at the next sign-in; and if the app is missing after an update, the update
+  helper installs it again and, failing that, shows the installer.
+
 ## [0.39.0] - 2026-12-04
 
 ### Changed

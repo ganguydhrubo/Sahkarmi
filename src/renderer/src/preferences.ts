@@ -59,6 +59,8 @@ const HOME_READER_KEY = "sahkarmi:home-reader";
 const FINISH_SOUND_KEY = "sahkarmi:finish-sound";
 const KEEP_AWAKE_KEY = "sahkarmi:keep-awake";
 const NEXT_SUGGESTION_KEY = "sahkarmi:next-suggestion";
+const SHOW_OFFICE_KEY = "sahkarmi:show-office";
+const OFFICE_CALM_KEY = "sahkarmi:office-calm";
 
 /** Large was removed (26 Nov 2026): text was cut in many places. A stored "large" opens as normal. */
 export type UiSize = "compact" | "normal";
@@ -86,12 +88,12 @@ function writeStored(key: string, value: string): void {
 }
 
 /**
- * Settings offers only System and Dark (owner's call, 27 Nov: "system and light are the same").
- * System follows Windows, so a light Windows shows the warm paper look. An old stored "light"
- * choice is read as System.
+ * One look only, the warm paper one (owner's call, 4 Dec 2026: in the dark look parts of the
+ * screen could not be seen). There is no theme choice in Settings any more; an old stored
+ * "dark" or "system", and a Windows set to dark, all show the same light look.
  */
-function parseTheme(value: string | null): ThemePreference {
-  return value === "dark" ? "dark" : "system";
+function parseTheme(_value: string | null): ThemePreference {
+  return "light";
 }
 
 function parseLanguage(value: string | null): LanguageCode {
@@ -100,7 +102,7 @@ function parseLanguage(value: string | null): LanguageCode {
     : "en";
 }
 
-const [theme, setThemeSignal] = createSignal<ThemePreference>(parseTheme(readStored(THEME_KEY)));
+const [theme] = createSignal<ThemePreference>(parseTheme(readStored(THEME_KEY)));
 const [language, setLanguageSignal] = createSignal<LanguageCode>(
   parseLanguage(readStored(LANGUAGE_KEY)),
 );
@@ -132,6 +134,10 @@ const [keepAwake, setKeepAwakeSignal] = createSignal(readStored(KEEP_AWAKE_KEY) 
 const [nextSuggestion, setNextSuggestionSignal] = createSignal(
   readStored(NEXT_SUGGESTION_KEY) !== "off",
 );
+/** The pixel Office in the menu and in search. On unless the owner switched it off. */
+const [showOffice, setShowOfficeSignal] = createSignal(readStored(SHOW_OFFICE_KEY) !== "off");
+/** Office with less movement: nobody walks, small signs only. Off unless switched on. */
+const [officeCalm, setOfficeCalmSignal] = createSignal(readStored(OFFICE_CALM_KEY) === "on");
 const [sendKey, setSendKeySignal] = createSignal<SendKey>(
   readStored(SEND_KEY_KEY) === "ctrl-enter" ? "ctrl-enter" : "enter",
 );
@@ -161,7 +167,9 @@ export {
   keepAwake,
   language,
   nextSuggestion,
+  officeCalm,
   sendKey,
+  showOffice,
   theme,
   trade,
   uiSize,
@@ -170,6 +178,16 @@ export {
 export function setNextSuggestion(on: boolean): void {
   setNextSuggestionSignal(on);
   writeStored(NEXT_SUGGESTION_KEY, on ? "on" : "off");
+}
+
+export function setShowOffice(on: boolean): void {
+  setShowOfficeSignal(on);
+  writeStored(SHOW_OFFICE_KEY, on ? "on" : "off");
+}
+
+export function setOfficeCalm(on: boolean): void {
+  setOfficeCalmSignal(on);
+  writeStored(OFFICE_CALM_KEY, on ? "on" : "off");
 }
 
 export function setFinishSound(on: boolean): void {
@@ -217,13 +235,6 @@ function applyUiSize(next: UiSize): void {
 export function setActivityStyle(next: ActivityStyleChoice): void {
   setActivityStyleSignal(next);
   writeStored(ACTIVITY_STYLE_KEY, next);
-}
-
-export function setTheme(next: ThemePreference): void {
-  setThemeSignal(next);
-  writeStored(THEME_KEY, next);
-  applyTheme(next);
-  void window.sahkarmi?.setTheme?.(next)?.catch(() => undefined);
 }
 
 /** Arabic and Hebrew read right to left. */

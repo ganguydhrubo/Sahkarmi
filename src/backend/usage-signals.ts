@@ -26,6 +26,7 @@ export const SIGNAL_SCREENS = [
   "business",
   "marketplace",
   "activity",
+  "office",
   "settings",
 ] as const;
 export const SIGNAL_CRASHES = ["window", "gpu", "helper", "update"] as const;

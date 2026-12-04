@@ -19,7 +19,7 @@ import type {
 import { App } from "./App";
 import { REVEAL_MESSAGE_EVENT } from "./components/Conversation";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
-import { setActivityStyle } from "./preferences";
+import { applyStoredPreferences, setActivityStyle } from "./preferences";
 
 // ---------------------------------------------------------------------------
 // Listeners the app registers on the bridge; tests push events through them.
@@ -850,16 +850,19 @@ describe("Sahkarmi desktop shell", () => {
     expect(screen.getByRole("button", { name: "New coworker" })).toBeInTheDocument();
   });
 
-  it("switches theme and language from Settings", async () => {
+  it("has one light look, even after an old dark choice, and switches language from Settings", async () => {
+    window.localStorage.setItem("sahkarmi:theme", "dark");
     mountApp();
     await chiefOpen();
     await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 
-    await fireEvent.click(await screen.findByRole("button", { name: "Night (dark)" }));
-    expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(window.localStorage.getItem("sahkarmi:theme")).toBe("dark");
+    // What the app does at start with any saved choice: the one light look.
+    applyStoredPreferences();
+    expect(document.documentElement.dataset.theme).toBe("light");
+    await screen.findByRole("button", { name: "हिन्दी" });
+    expect(screen.queryByRole("button", { name: "Night (dark)" })).not.toBeInTheDocument();
 
-    await fireEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "हिन्दी" }));
     expect(document.documentElement.lang).toBe("hi");
     expect(await screen.findByRole("heading", { name: "सेटिंग्स" })).toBeInTheDocument();
     expect(screen.getByText("आपकी AI टीम.", { selector: ".rail-tagline" })).toBeInTheDocument();
@@ -870,8 +873,7 @@ describe("Sahkarmi desktop shell", () => {
       await screen.findByText("আপনার AI টিম.", { selector: ".rail-tagline" }),
     ).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "English" }));
-    await fireEvent.click(screen.getByRole("button", { name: "System" }));
-    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 
   it("adds a ready-made coworker and installs a skill from the Marketplace", async () => {

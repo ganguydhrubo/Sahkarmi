@@ -77,7 +77,7 @@ import {
   welcomeEligible,
 } from "./onboarding";
 import { planStatusLine } from "./plan-status";
-import { finishSound, language } from "./preferences";
+import { finishSound, language, showOffice } from "./preferences";
 import { rememberSettingsSection } from "./settings-section";
 import { teamWork } from "./team-work";
 import { noteSignal, usageSignalsChoice } from "./usage-count";
@@ -114,6 +114,8 @@ const OrchestratorView = lazy(() =>
 const MemoryView = lazy(() =>
   import("./components/MemoryView").then((module) => ({ default: module.MemoryView })),
 );
+// The pixel Office: its code and all its art stay out of the first bundle.
+const OfficeView = lazy(() => import("./office/OfficeView"));
 const KnowledgeView = lazy(() =>
   import("./components/KnowledgeView").then((module) => ({ default: module.KnowledgeView })),
 );
@@ -274,6 +276,10 @@ export function App() {
     if (landed || features().length === 0) return;
     landed = true;
     if (featureOn("simple-home") && untrack(view) === "coworker") setView("home");
+  });
+  // "Show office" switched off while the Office is open: back to the coworker's chat.
+  createEffect(() => {
+    if (!showOffice() && view() === "office") setView("coworker");
   });
   /** A goal typed on Home and handed to Team projects. */
   const [teamGoal, setTeamGoal] = createSignal("");
@@ -1835,6 +1841,20 @@ export function App() {
                     onOpenCoworker={selectBot}
                   />
                 </Match>
+                <Match when={view() === "office" && showOffice()}>
+                  <OfficeView
+                    bots={workspaceBots()}
+                    statuses={coworkerStatuses()}
+                    work={work()}
+                    approvals={pendingApprovals()}
+                    queues={queues()}
+                    onOpenCoworker={selectBot}
+                    onOpenApproval={() => {
+                      setAgentPickerOpen(false);
+                      setView("approvals");
+                    }}
+                  />
+                </Match>
                 <Match when={view() === "files"}>
                   <SharedFilesView />
                 </Match>
@@ -2120,6 +2140,20 @@ export function App() {
               workspaceId={workspaces().activeWorkspaceId || null}
               onClose={() => setSearchOpen(false)}
               onOpenCoworker={openSearchResult}
+              places={
+                showOffice()
+                  ? [
+                      {
+                        id: "office",
+                        label: t("navOffice"),
+                        onOpen: () => {
+                          setAgentPickerOpen(false);
+                          setView("office");
+                        },
+                      },
+                    ]
+                  : []
+              }
             />
             <Show when={backupNote()}>
               {(note) => (

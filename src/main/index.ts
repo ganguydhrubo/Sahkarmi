@@ -247,6 +247,7 @@ import {
 } from "./update-service";
 import { fitWindow } from "./window-fit";
 import {
+  installBusyFile,
   installedByInstaller,
   installFailureReason,
   launchWindowsInstaller,
@@ -371,6 +372,9 @@ let allPaused = false;
 /** Window focus refreshes models, updates and AI tools at most this often. */
 const FOCUS_REFRESH_MS = 10 * 60_000;
 let mainWindow: BrowserWindow | null = null;
+// One look only (owner's call, 4 Dec 2026): the app is light even when Windows is dark, from
+// the first frame, so nothing in it follows the dark colour scheme.
+nativeTheme.themeSource = "light";
 nativeTheme.on("updated", () => {
   mainWindow?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? "#0F1220" : "#FBF7F0");
 });
@@ -871,7 +875,8 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.setTheme, (value: unknown) => {
     if (value !== "system" && value !== "light" && value !== "dark")
       throw new Error("Invalid theme.");
-    nativeTheme.themeSource = value;
+    // An older saved choice may still arrive as "dark" or "system": the app stays light.
+    nativeTheme.themeSource = "light";
     mainWindow?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? "#0F1220" : "#FBF7F0");
   });
   handleTrusted(IPC_CHANNELS.updateGetStatus, () => updater.getStatus());
@@ -2532,10 +2537,21 @@ async function findRunningInstaller(): Promise<string | null> {
 }
 
 async function waitForRunningInstaller(installer: string | null): Promise<boolean> {
-  if (!installer) return false;
+  // The update helper may still be waiting for the closed Sahkarmi to end (Windows can take a
+  // minute on a busy PC): no installer runs yet, but opening now would show the old version.
+  const busyFile =
+    !installer &&
+    process.platform === "win32" &&
+    app.isPackaged &&
+    !process.argv.includes(AFTER_INSTALL_WAIT)
+      ? installBusyFile(app.getPath("userData"), app.getVersion())
+      : null;
+  if (!installer && !busyFile) return false;
   const quote = (text: string) => `'${text.replace(/'/g, "''")}'`;
   const script = [
-    `Wait-Process -Name ${quote(installer.replace(/\.exe$/i, ""))} -Timeout 300 -ErrorAction SilentlyContinue`,
+    installer
+      ? `Wait-Process -Name ${quote(installer.replace(/\.exe$/i, ""))} -Timeout 300 -ErrorAction SilentlyContinue`
+      : `$end = (Get-Date).AddSeconds(300); while ((Test-Path -LiteralPath ${quote(busyFile ?? "")}) -and ((Get-Date) -lt $end)) { Start-Sleep -Seconds 1 }`,
     "Start-Sleep -Seconds 2",
     `Start-Process -FilePath ${quote(process.execPath)} -ArgumentList ${quote(AFTER_INSTALL_WAIT)}`,
   ].join("; ");
@@ -2548,7 +2564,9 @@ async function waitForRunningInstaller(installer: string | null): Promise<boolea
       windowsHide: true,
     },
   ).unref();
-  console.info(`[update] ${installer} is still installing; Sahkarmi will open after it finishes`);
+  console.info(
+    `[update] ${installer ?? "the update helper"} is still installing; Sahkarmi will open after it finishes`,
+  );
   await dialog
     .showMessageBox({
       type: "info",

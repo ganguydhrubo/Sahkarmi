@@ -24,6 +24,7 @@ const SCREEN_HELP: Record<CenterView, { title: MessageKey; body: MessageKey }> =
   business: { title: "navBusiness", body: "screenBusiness" },
   marketplace: { title: "navMarketplace", body: "screenMarketplace" },
   activity: { title: "navActivity", body: "screenActivity" },
+  office: { title: "navOffice", body: "screenOffice" },
   settings: { title: "settings", body: "screenSettings" },
 };
 

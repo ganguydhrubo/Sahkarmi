@@ -17,6 +17,7 @@ import { marketplaceEn } from "./i18n-marketplace";
 import { mcpEn } from "./i18n-mcp";
 import { memoryEn } from "./i18n-memory";
 import { myChromeEn } from "./i18n-my-chrome";
+import { officeEn } from "./i18n-office";
 import { onboardingEn } from "./i18n-onboarding";
 import { ownAiEn } from "./i18n-own-ai";
 import { queueEditEn } from "./i18n-queue-edit";
@@ -346,6 +347,7 @@ const en = {
   ...headsUpEn,
   ...licenceEn,
   ...usageEn,
+  ...officeEn,
   ...routineExtrasEn,
   ...revampEn,
 };
@@ -410,12 +412,14 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-heads-up"),
     import("./i18n-licence"),
     import("./i18n-usage"),
-  ]).then(([main, features, headsUp, licence, usage]) => ({
+    import("./i18n-office"),
+  ]).then(([main, features, headsUp, licence, usage, office]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
     ...licence.licenceWorld[code],
     ...usage.usageWorld[code],
+    ...office.officeWorld[code],
   }));
 }
 

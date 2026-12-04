@@ -15,28 +15,106 @@
   ${endIf}
 !macroend
 
+; Key that reruns this installer at the next sign-in when an install was cut off half way
+; (power cut, the installer killed): the app files may be gone by then, and nothing else
+; would bring them back. Removed again as soon as the install has finished.
+!define SAHKARMI_RUNONCE_KEY "Software\Microsoft\Windows\CurrentVersion\RunOnce"
+!define SAHKARMI_RUNONCE_NAME "SahkarmiFinishInstall"
+
+!macro customInit
+  ; A silent update for the version that is already installed has nothing to do. It happens
+  ; when Restart was clicked twice: the second run would close the freshly updated app again.
+  ${If} ${Silent}
+  ${AndIf} ${isUpdated}
+    ReadRegStr $R7 SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" "DisplayVersion"
+    ${If} $R7 == "${VERSION}"
+    ${AndIf} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+    ${AndIf} ${FileExists} "$INSTDIR\resources\app.asar"
+      ${If} ${isForceRun}
+        ${StdUtils.ExecShellAsUser} $0 "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "open" "--updated"
+      ${EndIf}
+      !insertmacro quitSuccess
+    ${EndIf}
+  ${EndIf}
+
+  ; Too little disk space is found out now, while the old version is still in place: later the
+  ; old files are already gone and the new ones would arrive incomplete.
+  ClearErrors
+  ${GetRoot} "$INSTDIR" $R8
+  ${DriveSpace} "$R8\" "/D=F /S=M" $R9
+  ${IfNot} ${Errors}
+  ${AndIf} $R9 != ""
+  ${AndIf} $R9 < 1500
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Sahkarmi needs about 1.5 GB of free space on $R8 to install. Nothing was changed. Free some space and try again." /SD IDOK
+    SetErrorLevel 112
+    Quit
+  ${EndIf}
+  ClearErrors
+
+  StrLen $R9 "$EXEPATH"
+  ${If} $R9 < 230
+    WriteRegStr HKCU "${SAHKARMI_RUNONCE_KEY}" "${SAHKARMI_RUNONCE_NAME}" '"$EXEPATH" /S --updated'
+  ${EndIf}
+!macroend
+
+!macro customInstall
+  ; The new version is in place: no repair run is needed at the next sign-in.
+  ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+  ${AndIf} ${FileExists} "$INSTDIR\resources\app.asar"
+    DeleteRegValue HKCU "${SAHKARMI_RUNONCE_KEY}" "${SAHKARMI_RUNONCE_NAME}"
+  ${EndIf}
+!macroend
+
 ; An update first runs the old version's uninstaller, which stops when one of its files is
-; still in use (antivirus checking it, an indexer). electron-builder then shows "Failed to
-; uninstall old application files" with no silent default, so even a silent update (/S, as
-; Sahkarmi runs it) waited on that box forever where nobody could see it; at the next start
-; the app found the installer still running, waited for it, and opened the old version again.
-; Same check, but the box only appears when someone runs the installer by hand: a silent
-; update ends with code 2 at once, and Sahkarmi's update helper retries it.
-!macro sahkarmiUnInstallCheck
+; still in use and puts every file back. electron-builder tries that five times in about ten
+; seconds and then shows "Failed to uninstall old application files" with no silent default,
+; so a silent update (/S, as Sahkarmi runs it) waited on a box nobody could see.
+; Ten seconds is also too short: on a busy PC a Sahkarmi that was just closed can keep its
+; files for a minute or more while Windows ends it (seen: 80 seconds, and the update gave up
+; with code 2 after 18). So the same removal is tried again here for about three minutes,
+; closing any Sahkarmi that was opened again meanwhile. Only then does a silent update end
+; with code 2, with the old version complete and nothing changed; the box appears only when
+; someone runs the installer by hand.
+!macro sahkarmiUnInstallCheck ROOT_KEY
   ${If} ${Errors}
     DetailPrint `Uninstall was not successful. Not able to launch uninstaller!`
   ${ElseIf} $R0 != 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0" /SD IDOK
-    DetailPrint `Uninstall was not successful. Uninstaller error code: $R0.`
-    SetErrorLevel 2
-    Quit
+    StrCpy $R6 0
+    ${Do}
+      IntOp $R6 $R6 + 1
+      ${If} $R6 > 8
+        ${ExitDo}
+      ${EndIf}
+      DetailPrint `Waiting for "${PRODUCT_NAME}" to close ($R6).`
+      nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -C "Get-CimInstance -ClassName Win32_Process | ? {$$_.Path -and $$_.Path.StartsWith('$INSTDIR', 'CurrentCultureIgnoreCase')} | % { Stop-Process -Id $$_.ProcessId -Force }"`
+      Pop $R7
+      Sleep 4000
+      ClearErrors
+      Push "${ROOT_KEY}"
+      Call uninstallOldVersion
+      ${If} ${Errors}
+        ; The old uninstaller could not be started at all: same as before, carry on.
+        StrCpy $R0 0
+      ${EndIf}
+      ${If} $R0 == 0
+        ${ExitDo}
+      ${EndIf}
+    ${Loop}
+    ${If} $R0 != 0
+      ; The old version is complete and stays: no repair run is needed.
+      DeleteRegValue HKCU "${SAHKARMI_RUNONCE_KEY}" "${SAHKARMI_RUNONCE_NAME}"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0" /SD IDOK
+      DetailPrint `Uninstall was not successful. Uninstaller error code: $R0.`
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
   ${EndIf}
 !macroend
 
 !macro customUnInstallCheck
-  !insertmacro sahkarmiUnInstallCheck
+  !insertmacro sahkarmiUnInstallCheck SHELL_CONTEXT
 !macroend
 
 !macro customUnInstallCheckCurrentUser
-  !insertmacro sahkarmiUnInstallCheck
+  !insertmacro sahkarmiUnInstallCheck HKEY_CURRENT_USER
 !macroend

@@ -19,6 +19,7 @@ import { marketplaceHi } from "./i18n-marketplace-hi";
 import { mcpHi } from "./i18n-mcp";
 import { memoryHi } from "./i18n-memory";
 import { myChromeHi } from "./i18n-my-chrome";
+import { officeHi } from "./i18n-office";
 import { onboardingHi } from "./i18n-onboarding";
 import { ownAiHi } from "./i18n-own-ai";
 import { queueEditHi } from "./i18n-queue-edit";
@@ -346,5 +347,6 @@ export const hi: Dictionary = {
   ...headsUpHi,
   ...licenceHi,
   ...usageHi,
+  ...officeHi,
   ...routineExtrasHi,
 };

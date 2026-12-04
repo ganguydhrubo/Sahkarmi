@@ -27,6 +27,7 @@ import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
+import { showOffice } from "../preferences";
 import type { TeamWork } from "../team-work";
 import { AgentAvatar } from "./AgentAvatar";
 import { AvatarAura, statusAura } from "./AvatarAura";
@@ -65,6 +66,7 @@ export type CenterView =
   | "business"
   | "marketplace"
   | "activity"
+  | "office"
   | "settings";
 
 /** Rail groups, top to bottom; a thin divider separates each group. */
@@ -87,6 +89,7 @@ const RAIL_ITEMS: Array<{
   },
   { view: "approvals", label: "approvals", feature: null, group: "work", icon: ApprovalsIcon },
   { view: "activity", label: "navActivity", feature: null, group: "work", icon: ActivityIcon },
+  { view: "office", label: "navOffice", feature: null, group: "work", icon: OfficeIcon },
   { view: "memory", label: "navMemory", feature: null, group: "knowledge", icon: MemoryIcon },
   {
     view: "knowledge",
@@ -368,6 +371,16 @@ function ActivityIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
       <path d="M2.8 10h3.4l2-5 3.6 10 2-5h3.4" />
+    </svg>
+  );
+}
+
+/** A desk with a screen: the pixel Office. */
+function OfficeIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <rect x="6" y="3.5" width="8" height="5.6" rx="1" />
+      <path d="M10 9.100v2.300M2.800 11.400h14.400M4.600 11.400v5.100M15.400 11.400v5.100" />
     </svg>
   );
 }
@@ -1599,6 +1612,7 @@ function SimpleNavigation(props: NavigationProps) {
     RAIL_ITEMS.filter(
       (item) =>
         !SIMPLE_PLACES.includes(item.view) &&
+        (item.view !== "office" || showOffice()) &&
         (item.feature === null ||
           featureOn(item.feature) ||
           (item.feature === "business-targets" && featureOn("integrations"))),
@@ -1831,6 +1845,7 @@ function ClassicNavigation(props: NavigationProps) {
     RAIL_ITEMS.filter(
       (item) =>
         item.view !== "settings" &&
+        (item.view !== "office" || showOffice()) &&
         (item.feature === null ||
           featureOn(item.feature) ||
           (item.feature === "business-targets" && featureOn("integrations"))),

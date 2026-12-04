@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /**
@@ -19,9 +19,21 @@ import { dirname, join } from "node:path";
  * opens the old Sahkarmi again if the install failed, which then says exactly what happened.
  * Paths reach the script through environment variables, so names with spaces, "&" or
  * non-English letters need no quoting in the script itself (cmd reads it in the OEM code page).
+ *
+ * Two more rules, from an update that looked failed on a busy PC (0.38 to 0.39): Windows took
+ * 80 seconds to end the closed Sahkarmi, the owner opened the app again meanwhile, saw the old
+ * version and clicked Restart a second time. So a marker file says "an install is under way"
+ * from the click until the helper is done, and a Sahkarmi opened in between waits for it
+ * instead of offering the same restart again. And the helper never ends with no app on the
+ * PC: if Sahkarmi.exe is missing at the end, it runs the installer once more, and shows the
+ * installer's own window if even that did not bring the app back.
  */
 
 export const INSTALL_RESULT_FILE = "update-install-result.json";
+/** Present while the helper waits and installs; holds the version being installed. */
+export const INSTALL_BUSY_FILE = "update-install-busy";
+/** A marker older than this is a leftover (PC switched off mid-install), not an install. */
+const INSTALL_BUSY_MAX_AGE_MS = 15 * 60_000;
 
 export interface InstallResult {
   version: string;
@@ -59,6 +71,19 @@ export const INSTALL_SCRIPT = [
   "set code=%errorlevel%",
   "goto check",
   ":done",
+  'if exist "%SK_APP%" goto report',
+  "rem No Sahkarmi.exe: an install was cut off after the old files were removed. Put it back.",
+  '"%SYS%\\ping.exe" -n 6 127.0.0.1 >nul',
+  '"%SK_INSTALLER%" %SK_ARGS% <nul',
+  "set code=%errorlevel%",
+  'if exist "%SK_APP%" goto report',
+  "rem Still missing: show the installer itself, so the owner sees it instead of nothing.",
+  'del "%SK_BUSY%" >nul 2>nul',
+  '>"%SK_RESULT%" echo {"version":"%SK_VERSION%","code":%code%,"attempts":%attempt%}',
+  'start "" "%SK_INSTALLER%"',
+  "goto :eof",
+  ":report",
+  'del "%SK_BUSY%" >nul 2>nul',
   '>"%SK_RESULT%" echo {"version":"%SK_VERSION%","code":%code%,"attempts":%attempt%}',
   'if not "%code%"=="0" if "%SK_REOPEN%"=="1" start "" "%SK_APP%"',
   "",
@@ -96,6 +121,8 @@ export function launchWindowsInstaller(options: LaunchInstallerOptions): Promise
   writeFileSync(script, INSTALL_SCRIPT, "ascii");
   const resultFile = join(options.resultDir, INSTALL_RESULT_FILE);
   rmSync(resultFile, { force: true });
+  const busyFile = join(options.resultDir, INSTALL_BUSY_FILE);
+  writeFileSync(busyFile, options.version);
   const comspec =
     process.env.ComSpec || join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe");
   return new Promise((resolve, reject) => {
@@ -114,6 +141,7 @@ export function launchWindowsInstaller(options: LaunchInstallerOptions): Promise
         SK_VERSION: options.version,
         SK_APP: options.appExe,
         SK_RESULT: resultFile,
+        SK_BUSY: busyFile,
         // Silent every time: the visible installer stops on Windows dialogs ("cannot be closed",
         // Retry/Cancel) when a file is busy, which blocked the retries and confused owners.
         SK_ARGS: options.mode === "restart" ? "/S --updated --force-run" : "/S --updated",
@@ -121,7 +149,10 @@ export function launchWindowsInstaller(options: LaunchInstallerOptions): Promise
         SK_REOPEN: options.mode === "restart" ? "1" : "0",
       },
     });
-    child.once("error", reject);
+    child.once("error", (error) => {
+      rmSync(busyFile, { force: true });
+      reject(error);
+    });
     child.once("spawn", () => {
       child.unref();
       resolve();
@@ -146,11 +177,33 @@ export function takeInstallResult(resultDir: string): InstallResult | null {
   return { version, code, attempts: typeof attempts === "number" ? attempts : 1 };
 }
 
+/**
+ * The marker file of an install that is under way right now, or null. A leftover marker (the
+ * PC was switched off mid-install) is removed, so it never holds the app back for good.
+ */
+export function installBusyFile(
+  resultDir: string,
+  currentVersion: string,
+  now = Date.now(),
+): string | null {
+  const file = join(resultDir, INSTALL_BUSY_FILE);
+  try {
+    // The installer opens the new version a moment before the helper removes the marker:
+    // the version it was installing is the one asking, so that install is done.
+    if (readFileSync(file, "utf8").trim() === currentVersion) return null;
+    if (now - statSync(file).mtimeMs <= INSTALL_BUSY_MAX_AGE_MS) return file;
+    rmSync(file, { force: true });
+  } catch {}
+  return null;
+}
+
 /** Plain words for an installer exit code that left the old version running. */
 export function installFailureReason(code: number): string {
   if (code === 1) return "The installer was closed before it finished.";
   if (code === 2)
     return "Windows reported that a Sahkarmi file was still in use (often antivirus checking the new files), so nothing was changed.";
+  if (code === 112)
+    return "There is too little free disk space for the update (about 1.5 GB is needed), so nothing was changed.";
   if (code === 5 || code === 1260 || code === 225)
     return "Windows or your antivirus blocked the installer from running.";
   return `The installer stopped with code ${code}.`;
