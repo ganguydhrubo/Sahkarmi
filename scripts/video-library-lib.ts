@@ -194,13 +194,13 @@ ${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2)
     <p class="crumbs">${crumbLinks}</p>
 ${input.body}
 
-<div class="cta"><p>Sahkarmi is free for personal use and small businesses, source available. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" href="${STORE}" target="_blank" rel="noopener noreferrer">Get it free on the Microsoft Store</a><a class="btn btn-ghost" data-download href="${INSTALLER}">Or download the installer</a></div>
+<div class="cta"><p>Sahkarmi is free and open source (Apache 2.0). No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" href="${STORE}" target="_blank" rel="noopener noreferrer">Get it free on the Microsoft Store</a><a class="btn btn-ghost" data-download href="${INSTALLER}">Or download the installer</a></div>
   </main>
 
   <footer>
     <div class="wrap wide">
       <nav class="foot-nav" aria-label="Site pages"><a href="/videos/">All videos</a><a href="/coworkers/">All AI coworkers</a><a href="/use-cases.html">Use cases</a><a href="/ai-agent-for-windows.html">AI agent for Windows</a><a href="/install.html">Install guide</a><a href="/changelog.html">Changelog</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of use</a><a data-download href="${INSTALLER}">Download</a></nav>
-      © 2026 Sahkarmi · Big Time Public License 2.0.0 · <a href="/">sahkarmi.site</a> · <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a></div>
+      © 2026 Sahkarmi Team · Apache License 2.0 · <a href="/">sahkarmi.site</a> · <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a></div>
   </footer>
   <script type="application/json" id="video-data">${playerData(input.data)}</script>
   <script src="/assets/videos.js" defer></script>
