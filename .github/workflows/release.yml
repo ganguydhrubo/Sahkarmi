@@ -1,0 +1,424 @@
+name: Release desktop
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release_version: ${{ steps.version.outputs.version }}
+      release_tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Tag must point at a commit on main
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "Tag $GITHUB_REF_NAME is not on main; release only commits that are on main." >&2
+            exit 1
+          fi
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Tag, package.json and CHANGELOG must agree
+        id: version
+        shell: bash
+        run: |
+          version="$(bun -e 'console.log(require("./package.json").version)')"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "package.json has $version but the tag is $GITHUB_REF_NAME." >&2
+            exit 1
+          fi
+          if ! grep -qF "## [$version]" CHANGELOG.md; then
+            echo "CHANGELOG.md has no '## [$version]' section." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+  macos:
+    name: Build macOS ARM64 release
+    # Retired: Mac files now come from mac-build.yml, which the publish job starts.
+    needs: validate
+    if: vars.RELEASE_ALL_PLATFORMS == 'true'
+    continue-on-error: true
+    runs-on: macos-15
+    timeout-minutes: 45
+    environment: release
+    env:
+      RELEASE_VERSION: ${{ needs.validate.outputs.release_version }}
+      CSC_LINK: ${{ secrets.CSC_LINK }}
+      CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Is Apple signing available?
+        id: apple
+        shell: bash
+        run: |
+          if [ -n "$CSC_LINK" ] && [ -n "$CSC_KEY_PASSWORD" ] && [ -n "$APPLE_ID" ] \
+            && [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Apple signing secrets are incomplete; building an unsigned Mac app."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint, typecheck and test
+        run: bun run lint && bun run typecheck && bun run test
+
+      - name: Build signed and notarised app
+        if: steps.apple.outputs.signed == 'true'
+        run: bun run dist:release
+
+      - name: Build unsigned app
+        if: steps.apple.outputs.signed != 'true'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: bun run dist:mac
+
+      - name: Verify the app bundle
+        run: bun run verify:package
+
+      - name: Check signature, Gatekeeper and notarisation ticket
+        if: steps.apple.outputs.signed == 'true'
+        shell: bash
+        run: |
+          app="dist/mac-arm64/Sahkarmi.app"
+          codesign --verify --deep --strict "$app"
+          spctl --assess --type execute "$app"
+          xcrun stapler validate "$app"
+
+      - name: Check release files and write checksums
+        shell: bash
+        run: |
+          shopt -s nullglob
+          cd dist
+          dmgs=(*.dmg)
+          zips=(*.zip)
+          if [ "${#dmgs[@]}" -ne 1 ] || [ "${#zips[@]}" -ne 1 ]; then
+            echo "Wanted a single DMG and a single ZIP in dist, found ${#dmgs[@]} and ${#zips[@]}." >&2
+            exit 1
+          fi
+          grep -qF "version: $RELEASE_VERSION" latest-mac.yml
+          grep -qF ".zip" latest-mac.yml
+          shasum -a 256 "${dmgs[0]}" "${zips[0]}" > SHA256SUMS-macos.txt
+
+      - name: SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          path: dist/mac-arm64/Sahkarmi.app
+          format: spdx-json
+          output-file: dist/Sahkarmi-${{ env.RELEASE_VERSION }}-macos.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS-macos.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-macos
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/latest-mac.yml
+            dist/*.blockmap
+            dist/*.spdx.json
+            dist/SHA256SUMS-macos.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Build unsigned Windows x64 release
+    needs: validate
+    runs-on: windows-2025
+    timeout-minutes: 35
+    env:
+      RELEASE_VERSION: ${{ needs.validate.outputs.release_version }}
+      # At job level so step conditions can tell whether signing is configured.
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          for ($try = 1; $try -le 4; $try++) {
+            bun install --frozen-lockfile
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Host "Install attempt $try of 4 failed."
+            if ($try -lt 4) { Start-Sleep -Seconds 60 }
+          }
+          exit 1
+
+      - name: Lint, typecheck and test
+        run: bun run lint && bun run typecheck && bun run test
+
+      - name: Build the installer
+        run: bun run dist:win
+
+      - name: Is SignPath signing available?
+        id: signing
+        shell: bash
+        run: |
+          if [ -n "$SIGNPATH_API_TOKEN" ] && [ -n "$SIGNPATH_ORGANIZATION_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::SignPath is not configured, so this installer ships unsigned."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Hand the unsigned installer to SignPath
+        id: unsigned
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-unsigned-installer
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign with SignPath
+        id: sign
+        if: steps.signing.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
+        with:
+          api-token: ${{ env.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: sahakarmi
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist-signed
+
+      - name: Swap in the signed installer and rebuild update metadata
+        if: steps.signing.outputs.enabled == 'true' && steps.sign.outcome == 'success'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = @(Get-ChildItem dist -Filter *.exe -File)
+          if ($installers.Count -ne 1) { throw "Wanted one installer in dist, found $($installers.Count)." }
+          $original = $installers[0]
+          $signed = Get-ChildItem dist-signed -Recurse -File -Filter $original.Name | Select-Object -First 1
+          if (-not $signed) { throw "SignPath returned no file named $($original.Name)." }
+          $status = (Get-AuthenticodeSignature $signed.FullName).Status
+          if ($status -ne 'Valid') { throw "Signed installer has signature status $status." }
+          Copy-Item $signed.FullName $original.FullName -Force
+          # Signing changes the bytes, so latest.yml (sha512, size) and the block map must follow.
+          bun scripts/refresh-windows-update-metadata.ts dist
+          if ($LASTEXITCODE -ne 0) { throw "Refreshing the update metadata failed." }
+
+      - name: Verify the packaged app
+        run: bun run verify:package:win --require-update-metadata
+
+      - name: Installer must match latest.yml
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = @(Get-ChildItem dist -Filter *.exe -File)
+          if ($installers.Count -ne 1) { throw "Wanted one installer in dist, found $($installers.Count)." }
+          if (-not (Test-Path dist/latest.yml)) { throw "dist/latest.yml is missing." }
+          $installer = $installers[0]
+          Write-Host "Signature status: $((Get-AuthenticodeSignature $installer.FullName).Status)"
+          $metadata = Get-Content dist/latest.yml -Raw
+          $bytes = [System.IO.File]::ReadAllBytes($installer.FullName)
+          $hasher = [System.Security.Cryptography.SHA512]::Create()
+          $digest = [Convert]::ToBase64String($hasher.ComputeHash($bytes))
+          $wanted = @("sha512: $digest", "size: $($bytes.Length)", "version: $env:RELEASE_VERSION", ".exe")
+          foreach ($text in $wanted) {
+            if (-not $metadata.Contains($text)) { throw "latest.yml does not contain '$text'." }
+          }
+
+      - name: Write checksums
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem dist -Filter *.exe -File | Select-Object -First 1
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($installer.Name)" | Out-File dist/SHA256SUMS-windows.txt -Encoding ascii
+
+      - name: SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          path: dist/win-unpacked
+          format: spdx-json
+          output-file: dist/Sahkarmi-${{ env.RELEASE_VERSION }}-windows.spdx.json
+          artifact-name: Sahkarmi-${{ env.RELEASE_VERSION }}-Windows-SBOM
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS-windows.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-windows
+          path: |
+            dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest.yml
+            dist/*.spdx.json
+            dist/SHA256SUMS-windows.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    name: Build Linux AppImage
+    # Paused until RELEASE_ALL_PLATFORMS is set.
+    needs: validate
+    if: vars.RELEASE_ALL_PLATFORMS == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint and typecheck
+        run: bun run lint && bun run typecheck
+
+      - name: Build the AppImage
+        run: bun run dist:linux
+
+      - name: Write checksums
+        working-directory: dist
+        run: sha256sum *.AppImage > SHA256SUMS-linux.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-linux
+          path: |
+            dist/*.AppImage
+            dist/latest-linux.yml
+            dist/SHA256SUMS-linux.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: [validate, macos, windows, linux]
+    # Windows is required; Mac and Linux files are added when they exist.
+    if: always() && needs.validate.result == 'success' && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.validate.outputs.release_tag }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: Download Mac files
+        continue-on-error: true
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: release-macos
+          path: release-assets/macos
+
+      - name: Download Windows files
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: release-windows
+          path: release-assets/windows
+
+      - name: Download Linux files
+        continue-on-error: true
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: release-linux
+          path: release-assets/linux
+
+      - name: Combine checksums
+        shell: bash
+        run: |
+          mkdir -p release-assets/macos release-assets/linux
+          cat release-assets/*/SHA256SUMS-*.txt > release-assets/SHA256SUMS.txt
+
+      - name: Create or update the release
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(release-assets/macos/* release-assets/windows/* release-assets/linux/* release-assets/SHA256SUMS.txt)
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$RELEASE_TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RELEASE_TAG" "${files[@]}" \
+              --title "Sahkarmi $RELEASE_TAG" \
+              --generate-notes \
+              --latest \
+              --repo "$GITHUB_REPOSITORY"
+          fi
+
+      - name: Point the website at the new release
+        continue-on-error: true
+        run: gh workflow run pages.yml --ref main -f release_tag="$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+
+      - name: Start the Mac build for this release
+        continue-on-error: true
+        run: gh workflow run mac-build.yml --ref main -f release_tag="$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+
+      - name: Submit the update to winget
+        if: env.WINGET_TOKEN != ''
+        continue-on-error: true
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        with:
+          identifier: Sahkarmi.Sahkarmi
+          version: ${{ needs.validate.outputs.release_version }}
+          release-tag: ${{ needs.validate.outputs.release_tag }}
+          installers-regex: '-x64\.exe$'
+          token: ${{ env.WINGET_TOKEN }}
+
+      - name: Note when winget was skipped
+        if: env.WINGET_TOKEN == ''
+        run: echo "::notice::winget was not updated. Add a WINGET_TOKEN repository secret to publish there automatically."

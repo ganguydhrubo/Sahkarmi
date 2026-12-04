@@ -1,0 +1,1083 @@
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { createStore } from "solid-js/store";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  AgentModelOption,
+  AgentStatus,
+  AttachmentImportEvent,
+  AttachmentSummary,
+  BrowserTab,
+} from "../../../shared/ipc";
+import type { BotMessage, BotProfile } from "../data";
+import { t } from "../i18n";
+import { Conversation } from "./Conversation";
+
+type ConversationArgs = Parameters<typeof Conversation>[0];
+
+const readyStatus = {
+  phase: "ready",
+  cliVersion: "1.0.0",
+  auth: { kind: "chatgpt", email: "owner@example.test" },
+  providers: [
+    { id: "codex", state: "available", version: "1.0.0", message: null, email: null },
+    { id: "claude", state: "available", version: "2.0.0", message: null, email: null },
+  ],
+  capabilities: { chat: "ready", browser: "ready", computerUse: "ready" },
+  message: null,
+  fullAccess: true,
+} as unknown as AgentStatus;
+
+const models: AgentModelOption[] = [
+  {
+    id: "gpt-5.6-luna",
+    name: "Luna",
+    description: "Quick everyday work.",
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: ["low", "medium", "high"],
+  },
+  {
+    id: "gpt-5.6-sol",
+    name: "Sol",
+    description: "Slow, careful work.",
+    defaultReasoningEffort: "high",
+    supportedReasoningEfforts: ["medium", "high", "xhigh"],
+  },
+] as AgentModelOption[];
+
+function teammate(id: string, name: string, extra: Partial<BotProfile> = {}): BotProfile {
+  return {
+    id,
+    workspaceId: "ws-1",
+    name,
+    role: "Planner",
+    description: "Keeps the plan",
+    notifications: true,
+    model: "gpt-5.6-luna",
+    reasoningEffort: "medium",
+    threadId: `thread-${id}`,
+    accent: "orange",
+    avatarShape: "blob",
+    avatarColor: "orange",
+    time: "",
+    preview: "",
+    ...extra,
+  } as BotProfile;
+}
+
+const asha = teammate("b-asha", "Asha Ledger", { role: "Accountant" });
+const kabir = teammate("b-kabir", "Kabir Notes");
+const meera = teammate("b-meera", "Meera Field");
+const team = [asha, kabir, meera];
+
+function note(id: string, author: "you" | "bot", body: string, extra: Partial<BotMessage> = {}) {
+  return { id, author, body, time: "10:05", kind: "text", ...extra } as BotMessage;
+}
+
+function file(id: string, name: string, extra: Partial<AttachmentSummary> = {}): AttachmentSummary {
+  return {
+    id,
+    name,
+    size: 2048,
+    kind: "file",
+    mimeType: "application/octet-stream",
+    previewKind: "none",
+    previewUrl: null,
+    ...extra,
+  } as AttachmentSummary;
+}
+
+function page(id: string, extra: Partial<BrowserTab> = {}): BrowserTab {
+  return {
+    id,
+    title: `Page ${id}`,
+    url: `https://site-${id}.example/`,
+    loading: false,
+    ownerThreadId: asha.threadId,
+    ownerBotId: asha.id,
+    ...extra,
+  } as BrowserTab;
+}
+
+let importListener: ((event: AttachmentImportEvent) => void) | undefined;
+
+function installBridge() {
+  const bridge = {
+    openUrl: vi.fn(async () => undefined),
+    agent: {
+      onAttachmentImport: vi.fn((listener: (event: AttachmentImportEvent) => void) => {
+        importListener = listener;
+        return () => undefined;
+      }),
+      chooseAttachments: vi.fn(async () => [] as AttachmentSummary[]),
+      discardDraftAttachment: vi.fn(async () => undefined),
+      openAttachment: vi.fn(async () => undefined),
+      setMessageReaction: vi.fn(async () => undefined),
+      readInstructions: vi.fn(async () => ({
+        file: "AGENTS.md",
+        folder: "C:/work/asha",
+        text: "",
+        hash: "h0",
+      })),
+      saveInstructions: vi.fn(),
+      revealInstructions: vi.fn(async () => undefined),
+      branchConversation: vi.fn(),
+      importData: vi.fn(async () => []),
+    },
+    browser: {
+      setVisible: vi.fn(async () => undefined),
+      open: vi.fn(async (input: { url: string }) => page("opened", { url: input.url })),
+      navigate: vi.fn(async () => undefined),
+      preview: vi.fn(async () => null),
+    },
+  };
+  Object.defineProperty(window, "sahkarmi", { configurable: true, value: bridge });
+  return bridge;
+}
+
+function mount(overrides: Partial<ConversationArgs> = {}) {
+  const calls = {
+    onCloseAgentPicker: vi.fn(),
+    onCreateAgent: vi.fn(),
+    onSelectAgent: vi.fn(),
+    onUpdateBot: vi.fn(async () => undefined),
+    onSendMessage: vi.fn(async () => true),
+    onScheduleMessage: vi.fn(async () => true),
+    onToggleSchedule: vi.fn(),
+    onDeleteSchedule: vi.fn(),
+    onRunSchedule: vi.fn(),
+    onPauseQueue: vi.fn(),
+    onTakeOverBrowser: vi.fn(),
+    onHandBackBrowser: vi.fn(),
+    onCompleteOnboarding: vi.fn(async () => true),
+    onAnswerPrompt: vi.fn(async () => true),
+    onCancelQueuedMessage: vi.fn(),
+    onResumeQueue: vi.fn(),
+    onActivateBrowserTab: vi.fn(),
+    onCloseBrowserTab: vi.fn(),
+    onToggleLeftSidebar: vi.fn(),
+    onOpenAgentSetup: vi.fn(async () => undefined),
+    onStop: vi.fn(),
+  };
+  const [state, setState] = createStore<ConversationArgs>({
+    agentStatus: readyStatus,
+    bot: asha,
+    bots: team,
+    status: "idle",
+    schedules: [],
+    takeover: { humanInControl: false, requests: [] },
+    modelOptions: models,
+    messages: [],
+    loaded: true,
+    activeTurnId: null,
+    agentPickerOpen: false,
+    creatingAgent: false,
+    settingsRequest: null,
+    onboardingRequest: null,
+    queue: undefined,
+    browserTabs: [],
+    activeBrowserTabId: null,
+    browserControlState: { sessions: [] },
+    leftSidebarCollapsed: false,
+    prompt: undefined,
+    ...calls,
+    ...overrides,
+  } as ConversationArgs);
+  render(() => <Conversation {...state} />);
+  return { ...calls, ...overrides, setState };
+}
+
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+
+function openSettings() {
+  fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
+  return screen.getByRole("complementary", { name: "Agent settings" });
+}
+
+function openBrowser() {
+  fireEvent.click(screen.getByRole("button", { name: t("showBrowser") }));
+  return screen.getByRole("complementary", { name: "Browser" });
+}
+
+let bridge: ReturnType<typeof installBridge>;
+
+beforeEach(() => {
+  localStorage.clear();
+  importListener = undefined;
+  bridge = installBridge();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("Conversation frame", () => {
+  it("is the main landmark and carries both side panel widths as CSS variables", () => {
+    mount();
+    const main = screen.getByRole("main", { name: "Conversation" });
+    expect(main).toHaveClass("conversation-panel");
+    const style = main.getAttribute("style") ?? "";
+    expect(style).toContain("--settings-panel-width: 296px");
+    expect(style).toMatch(/--browser-panel-width: \d+px/);
+  });
+
+  it("shows the drop overlay while files are dragged over it and hides it on drop", () => {
+    mount();
+    const main = screen.getByRole("main", { name: "Conversation" });
+    fireEvent.dragEnter(main, { dataTransfer: { types: ["Files"] } });
+    expect(screen.getByText("Drop files to attach")).toHaveClass("attachment-drop-overlay");
+    expect(main).toHaveClass("conversation-drop-active");
+    fireEvent.drop(main, { dataTransfer: { types: ["Files"] } });
+    expect(screen.queryByText("Drop files to attach")).not.toBeInTheDocument();
+  });
+
+  it("ignores drags that carry no files", () => {
+    mount();
+    fireEvent.dragEnter(screen.getByRole("main", { name: "Conversation" }), {
+      dataTransfer: { types: ["text/plain"] },
+    });
+    expect(screen.queryByText("Drop files to attach")).not.toBeInTheDocument();
+  });
+});
+
+describe("Conversation header", () => {
+  it("offers Show sidebar only while the left sidebar is collapsed", () => {
+    const view = mount({ leftSidebarCollapsed: true });
+    const restore = screen.getByRole("button", { name: "Show sidebar" });
+    expect(restore).toHaveAttribute("aria-controls", "bot-sidebar");
+    expect(restore).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(restore);
+    expect(view.onToggleLeftSidebar).toHaveBeenCalledTimes(1);
+    view.setState("leftSidebarCollapsed", false);
+    expect(screen.queryByRole("button", { name: "Show sidebar" })).not.toBeInTheDocument();
+  });
+
+  it("names the coworker in the title and opens its settings from there", () => {
+    mount();
+    const title = screen.getByRole("button", { name: "View coworker settings" });
+    expect(within(title).getByRole("heading", { level: 1 })).toHaveTextContent("Asha Ledger");
+    expect(title).toHaveTextContent("Accountant");
+    expect(openSettings()).toBeInTheDocument();
+  });
+
+  it("toggles the browser panel and tells the main process when it shows and hides", async () => {
+    mount();
+    const toggle = screen.getByRole("button", { name: t("showBrowser") });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("complementary", { name: "Browser" })).toHaveAttribute(
+      "id",
+      "browser-side-panel",
+    );
+    const hide = screen.getByRole("button", { name: t("hideBrowser") });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() =>
+      expect(bridge.browser.setVisible).toHaveBeenCalledWith(
+        expect.objectContaining({ visible: true, botId: asha.id, threadId: asha.threadId }),
+      ),
+    );
+    fireEvent.click(hide);
+    expect(screen.queryByRole("complementary", { name: "Browser" })).not.toBeInTheDocument();
+    expect(bridge.browser.setVisible).toHaveBeenLastCalledWith({ visible: false });
+  });
+
+  it("opens the browser by itself and names the coworker while it controls a page", () => {
+    mount({
+      browserTabs: [page("t1")],
+      activeBrowserTabId: "t1",
+      browserControlState: {
+        sessions: [
+          {
+            id: "s1",
+            threadId: asha.threadId as string,
+            turnId: "turn-1",
+            callId: "call-1",
+            tabId: "t1",
+            action: "click",
+            phase: "acting",
+            startedAt: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      },
+    });
+    expect(
+      screen.getByRole("button", { name: "Asha Ledger is controlling the browser" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    const panel = screen.getByRole("complementary", { name: "Browser" });
+    const tab = within(panel).getByRole("tab", { name: /Page t1, controlled by Asha Ledger/ });
+    expect(tab.querySelector(".browser-tab-control-acting")).not.toBeNull();
+  });
+});
+
+describe("Agent picker", () => {
+  it("filters coworkers, moves with the arrow keys and picks with Enter", () => {
+    const view = mount({ agentPickerOpen: true });
+    const field = screen.getByRole("combobox", { name: "To:" });
+    const list = screen.getByRole("listbox");
+    expect(
+      within(list)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Create new agent", "Asha Ledger", "Kabir Notes", "Meera Field"]);
+    fireEvent.input(field, { target: { value: "planner" } });
+    expect(within(list).getAllByRole("option")).toHaveLength(3);
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(within(list).getByRole("option", { name: "Kabir Notes" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(view.onSelectAgent).toHaveBeenCalledWith("b-kabir");
+  });
+
+  it("wraps around, creates from the first row and closes on Escape", () => {
+    const view = mount({ agentPickerOpen: true });
+    const field = screen.getByRole("combobox", { name: "To:" });
+    fireEvent.keyDown(field, { key: "ArrowUp" });
+    expect(screen.getByRole("option", { name: "Meera Field" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(view.onCreateAgent).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(view.onCloseAgentPicker).toHaveBeenCalled();
+  });
+
+  it("shows that a coworker is being created", () => {
+    mount({ agentPickerOpen: true, creatingAgent: true });
+    expect(screen.getByRole("option", { name: "Creating agent…" })).toBeDisabled();
+  });
+});
+
+describe("Setup and onboarding", () => {
+  it("explains a blocked AI provider and opens the setup guide", async () => {
+    const view = mount({
+      agentStatus: { ...readyStatus, phase: "blocked", message: "Codex is signed out." },
+    });
+    const card = screen.getByRole("status");
+    expect(card).toHaveClass("agent-setup-card");
+    expect(card).toHaveTextContent(t("agentSetupRequired"));
+    expect(card).toHaveTextContent("Codex is signed out.");
+    fireEvent.click(within(card).getByRole("button", { name: t("agentSetupGuide") }));
+    expect(view.onOpenAgentSetup).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed setup guide in the composer", async () => {
+    mount({
+      agentStatus: { ...readyStatus, phase: "blocked", message: null },
+      onOpenAgentSetup: vi.fn(async () => {
+        throw new Error("Guide missing");
+      }),
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(t("agentSetupHint"));
+    fireEvent.click(screen.getByRole("button", { name: t("agentSetupGuide") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Guide missing");
+  });
+
+  it("says it is connecting while the AI starts, without a guide button", () => {
+    mount({ agentStatus: { ...readyStatus, phase: "starting", message: null } });
+    expect(screen.getByRole("status")).toHaveTextContent(t("agentConnecting"));
+    expect(screen.queryByRole("button", { name: t("agentSetupGuide") })).not.toBeInTheDocument();
+  });
+
+  it("marks the time of the first message", () => {
+    mount({ messages: [note("m1", "you", "Hello", { time: "09:41" })] });
+    expect(document.querySelector(".time-marker")).toHaveTextContent("09:41");
+  });
+
+  it("asks a brand-new coworker for a model first, then for its specialty", async () => {
+    const fresh = teammate("b-new", "Nova", { role: "" });
+    const view = mount({ bot: fresh, bots: [...team, fresh] });
+    expect(await screen.findByText("Choose a model to get started.")).toBeInTheDocument();
+    expect(document.querySelector(".composer-editor-surface")).toHaveAttribute(
+      "contenteditable",
+      "false",
+    );
+    expect(screen.queryByText("What do you want me helping with most?")).not.toBeInTheDocument();
+    view.setState("onboardingRequest", { botId: "b-new", nonce: 1 });
+    const choices = await screen.findByRole("listbox", {
+      name: "What do you want me helping with most?",
+    });
+    expect(
+      within(choices)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["AAccounts", "BSales", "CSupport", "DSomething else"]);
+    fireEvent.click(within(choices).getByRole("option", { name: /Sales/ }));
+    await waitFor(() =>
+      expect(view.onCompleteOnboarding).toHaveBeenCalledWith("Sales", "gpt-5.6-luna", "medium"),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Choose a model to get started.")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("does not start onboarding for a coworker that already has a role", () => {
+    mount();
+    expect(screen.queryByText("Choose a model to get started.")).not.toBeInTheDocument();
+  });
+});
+
+describe("Message list", () => {
+  it("draws owner and coworker messages as articles with their own bubbles", () => {
+    mount({
+      messages: [
+        note("m1", "you", "Please file the GST return"),
+        note("m2", "bot", "Working on it", { streaming: true }),
+      ],
+    });
+    const mine = document.querySelector('[data-message-id="m1"]');
+    const theirs = document.querySelector('[data-message-id="m2"]');
+    expect(mine).toHaveClass("message-entry", "message-entry-user");
+    expect(theirs).toHaveClass("message-entry", "message-entry-bot");
+    expect(mine?.querySelector(".user-bubble")).toHaveTextContent("Please file the GST return");
+    expect(theirs?.querySelector(".bot-bubble")).toHaveClass("bot-bubble-streaming");
+  });
+
+  it("animates a message entrance only once and only when asked to", () => {
+    mount({
+      messages: [note("m1", "bot", "Old"), note("m2", "bot", "New", { animate: true })],
+    });
+    expect(document.querySelector('[data-message-id="m1"]')).not.toHaveClass(
+      "message-entry-animated",
+    );
+    expect(document.querySelector('[data-message-id="m2"]')).toHaveClass("message-entry-animated");
+  });
+
+  it("quotes the message a reply answers", () => {
+    mount({
+      messages: [
+        note("m1", "you", "Which invoice?"),
+        note("m2", "bot", "The March one", { replyToMessageId: "m1" }),
+      ],
+    });
+    const context = document.querySelector('[data-message-id="m2"] .message-reply-context');
+    expect(context).toHaveTextContent("You");
+    expect(context).toHaveTextContent("Which invoice?");
+  });
+
+  it("shows a status line and sends a failed message again", () => {
+    const view = mount({ messages: [note("m1", "you", "Send the report", { status: "Failed" })] });
+    const status = document.querySelector(".message-status");
+    expect(status).toHaveTextContent("Failed");
+    fireEvent.click(screen.getByRole("button", { name: t("sendAgain") }));
+    expect(view.onSendMessage).toHaveBeenCalledWith("Send the report", [], null);
+  });
+
+  it("turns web links into safe links with a site icon that open through the app", async () => {
+    mount({
+      messages: [
+        note(
+          "m1",
+          "bot",
+          "See https://docs.example.org/guide. Or [the form](https://forms.example.org/a)",
+        ),
+      ],
+    });
+    const bare = screen.getByRole("link", { name: "https://docs.example.org/guide" });
+    expect(bare).toHaveClass("message-link");
+    expect(bare).toHaveAttribute("href", "https://docs.example.org/guide");
+    expect(bare.querySelector("img")).toHaveAttribute(
+      "src",
+      "https://docs.example.org/favicon.ico",
+    );
+    expect(bare.parentElement).toHaveTextContent("guide. Or");
+    fireEvent.click(screen.getByRole("link", { name: "the form" }));
+    expect(bridge.openUrl).toHaveBeenCalledWith("https://forms.example.org/a");
+  });
+
+  it("says so when a link cannot be opened", async () => {
+    mount({ messages: [note("m1", "bot", "Go to https://example.org")] });
+    bridge.openUrl.mockRejectedValueOnce(new Error("blocked"));
+    fireEvent.click(screen.getByRole("link", { name: "https://example.org" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not open the link.");
+  });
+
+  it("turns @names of coworkers into buttons that open them", () => {
+    const view = mount({ messages: [note("m1", "bot", "Ask @Kabir Notes, then @nobody.")] });
+    fireEvent.click(screen.getByRole("button", { name: "Open agent Kabir Notes" }));
+    expect(view.onSelectAgent).toHaveBeenCalledWith("b-kabir");
+    expect(screen.getByText(/then @nobody\./)).toBeInTheDocument();
+  });
+
+  it("folds thinking into a disclosure with its steps", () => {
+    mount({
+      messages: [
+        note("m1", "bot", "", { kind: "thinking", items: ["Read the ledger", "Found two gaps"] }),
+      ],
+    });
+    const details = document.querySelector("details.thinking-disclosure");
+    expect(details).not.toBeNull();
+    expect(details?.querySelectorAll(".thinking-details p")).toHaveLength(2);
+    expect(details?.querySelector(".thinking-live-dots")).toBeNull();
+    expect(details?.querySelector("summary small")).not.toBeNull();
+  });
+
+  it("shows live dots while a thought is still streaming", () => {
+    mount({
+      messages: [note("m1", "bot", "", { kind: "thinking", items: ["Reading"], streaming: true })],
+    });
+    expect(document.querySelector(".thinking-live-dots")).not.toBeNull();
+  });
+
+  it("asks the prompt card question when the coworker waits for an answer", () => {
+    mount({
+      prompt: {
+        type: "prompt",
+        requestId: 1,
+        botId: asha.id,
+        threadId: "thread-b-asha",
+        turnId: "turn-1",
+        questions: [
+          {
+            id: "q1",
+            header: "Quarter",
+            question: "Which quarter should I close?",
+            options: [{ label: "Q1", description: "" }],
+            isOther: false,
+            multiSelect: false,
+          },
+        ],
+      } as unknown as ConversationArgs["prompt"],
+    });
+    expect(screen.getByRole("region", { name: "Agent question" })).toHaveTextContent(
+      "Which quarter should I close?",
+    );
+  });
+});
+
+describe("Coworker exchanges", () => {
+  const exchangeNote = (
+    direction: "incoming" | "outgoing",
+    recipients: string[],
+    extra: Partial<BotMessage> = {},
+  ) =>
+    note("x1", "bot", "raw words", {
+      time: "11:00",
+      exchange: {
+        direction,
+        messageId: "x1",
+        senderBotId: "b-kabir",
+        recipientBotIds: recipients,
+        replyToMessageId: null,
+        deliveries: [],
+      },
+      ...extra,
+    });
+
+  it("opens the one coworker a message went to", () => {
+    const view = mount({ messages: [exchangeNote("outgoing", ["b-meera"])] });
+    const row = document.querySelector(".exchange-system-row") as HTMLElement;
+    expect(row).toHaveTextContent(t("exchangeTo"));
+    fireEvent.click(within(row).getByRole("button", { name: "Open exchange with Meera Field" }));
+    expect(view.onSelectAgent).toHaveBeenCalledWith("b-meera");
+  });
+
+  it("lists several recipients in a menu", () => {
+    const view = mount({ messages: [exchangeNote("outgoing", ["b-meera", "b-kabir"])] });
+    const trigger = screen.getByRole("button", { name: "2 agents, show list" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Kabir Notes" }));
+    expect(view.onSelectAgent).toHaveBeenCalledWith("b-kabir");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("names the sender of an incoming message and keeps its raw words folded", () => {
+    const view = mount({
+      messages: [exchangeNote("incoming", [asha.id], { attachments: [file("f1", "notes.txt")] })],
+    });
+    expect(screen.queryByText("raw words")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: t("exchangeShow") }));
+    expect(screen.getByText("raw words")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open exchange with Kabir Notes" }));
+    expect(view.onSelectAgent).toHaveBeenCalledWith("b-kabir");
+    expect(document.querySelector(".exchange-agent-attachments")).toHaveTextContent("notes.txt");
+  });
+});
+
+describe("Message actions", () => {
+  const twoMessages = () => [note("m1", "you", "Total?"), note("m2", "bot", "**42** rupees")];
+
+  it("adds, swaps and removes a reaction through the bridge", async () => {
+    mount({ messages: [note("m1", "bot", "Done", { reaction: "🎉" })] });
+    const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Add reaction" }));
+    const picker = screen.getByRole("menu", { name: "Choose a reaction" });
+    expect(within(picker).getByRole("menuitemradio", { name: "React with 🎉" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    fireEvent.click(within(picker).getByRole("button", { name: "More emoji" }));
+    fireEvent.click(within(picker).getByRole("menuitemradio", { name: "React with 🚀" }));
+    await waitFor(() =>
+      expect(bridge.agent.setMessageReaction).toHaveBeenCalledWith({
+        botId: asha.id,
+        messageId: "m1",
+        emoji: "🚀",
+      }),
+    );
+    expect(screen.queryByRole("menu", { name: "Choose a reaction" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove reaction 🎉" }));
+    await waitFor(() =>
+      expect(bridge.agent.setMessageReaction).toHaveBeenLastCalledWith({
+        botId: asha.id,
+        messageId: "m1",
+        emoji: null,
+      }),
+    );
+  });
+
+  it("clears a reaction when the chosen emoji is picked again", async () => {
+    mount({ messages: [note("m1", "bot", "Done", { reaction: "👍" })] });
+    fireEvent.click(screen.getByRole("button", { name: "Add reaction" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "React with 👍" }));
+    await waitFor(() =>
+      expect(bridge.agent.setMessageReaction).toHaveBeenCalledWith(
+        expect.objectContaining({ emoji: null }),
+      ),
+    );
+  });
+
+  it("shows a failed reaction in the composer", async () => {
+    mount({ messages: [note("m1", "bot", "Done")] });
+    bridge.agent.setMessageReaction.mockRejectedValueOnce(new Error("Store is busy"));
+    fireEvent.click(screen.getByRole("button", { name: "Add reaction" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "React with 👍" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Store is busy");
+  });
+
+  it("copies a message and says Copied", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    mount({ messages: twoMessages() });
+    const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Copy message" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("**42** rupees"));
+    expect(await within(bar).findByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  it("starts a reply from the toolbar and cancels it in the composer", () => {
+    mount({ messages: twoMessages() });
+    fireEvent.click(screen.getByRole("button", { name: "Reply to Agent message" }));
+    const preview = document.querySelector(".composer-reply-preview") as HTMLElement;
+    expect(preview).toHaveTextContent("Replying to Agent");
+    expect(preview).toHaveTextContent("**42** rupees");
+    fireEvent.click(within(preview).getByRole("button", { name: "Cancel reply" }));
+    expect(document.querySelector(".composer-reply-preview")).toBeNull();
+  });
+
+  it("says 'your message' when replying to the owner's own words", () => {
+    mount({ messages: twoMessages() });
+    fireEvent.click(screen.getByRole("button", { name: "Reply to User message" }));
+    expect(document.querySelector(".composer-reply-preview")).toHaveTextContent(
+      "Replying to your message",
+    );
+  });
+
+  it("opens the more menu, and a click elsewhere or Escape closes it", () => {
+    mount({ messages: twoMessages() });
+    const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
+    const more = within(bar).getByRole("button", { name: "More message actions" });
+    fireEvent.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    expect(bar).toHaveClass("message-actions-open");
+    expect(within(bar).getByRole("menuitem", { name: "Copy" })).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(within(bar).queryByRole("menu")).not.toBeInTheDocument();
+    fireEvent.click(more);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(within(bar).queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("keeps the more menu open for clicks inside the toolbar", () => {
+    mount({ messages: twoMessages() });
+    const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
+    fireEvent.click(within(bar).getByRole("button", { name: "More message actions" }));
+    fireEvent.pointerDown(within(bar).getByRole("menu"));
+    expect(within(bar).getByRole("menu")).toBeInTheDocument();
+  });
+});
+
+describe("Attachments on messages", () => {
+  const image = file("a1", "receipt.png", {
+    kind: "image",
+    previewKind: "image",
+    previewUrl: "sahkarmi-attachment://a1",
+    size: 512,
+  });
+  const sheet = file("a2", "ledger.xlsx", { size: 3 * 1024 * 1024 });
+  const notes = file("a3", "notes.txt", {
+    previewKind: "text",
+    previewUrl: "sahkarmi-attachment://a3",
+  });
+
+  it("lists each file with its size and type, and opens or reveals it", async () => {
+    mount({ messages: [note("m1", "bot", "Files", { attachments: [image, sheet] })] });
+    expect(screen.getByRole("button", { name: "Preview receipt.png" })).toHaveTextContent("512 B");
+    const sheetButton = screen.getByRole("button", { name: "Preview ledger.xlsx" });
+    expect(sheetButton).toBeDisabled();
+    expect(sheetButton).toHaveTextContent("XLSX");
+    expect(sheetButton).toHaveTextContent("3.0 MB");
+    const card = sheetButton.closest(".message-attachment") as HTMLElement;
+    fireEvent.click(within(card).getByRole("button", { name: "Open" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Finder" }));
+    await waitFor(() =>
+      expect(bridge.agent.openAttachment).toHaveBeenCalledWith({
+        attachmentId: "a2",
+        action: "reveal",
+      }),
+    );
+    expect(bridge.agent.openAttachment).toHaveBeenCalledWith({
+      attachmentId: "a2",
+      action: "open",
+    });
+  });
+
+  it("previews an image in a dialog that Escape closes", () => {
+    mount({ messages: [note("m1", "bot", "Pic", { attachments: [image] })] });
+    fireEvent.click(screen.getByRole("button", { name: "Preview receipt.png" }));
+    const dialog = screen.getByRole("dialog", { name: "receipt.png" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(within(dialog).getByRole("img", { name: "receipt.png" })).toHaveAttribute(
+      "src",
+      "sahkarmi-attachment://a1",
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show in Finder" }));
+    expect(bridge.agent.openAttachment).toHaveBeenCalledWith({
+      attachmentId: "a1",
+      action: "reveal",
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("loads a text preview, and shows the error when it cannot", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, text: async () => "line one" })
+      .mockResolvedValueOnce({ ok: false, text: async () => "" });
+    vi.stubGlobal("fetch", fetchMock);
+    mount({ messages: [note("m1", "bot", "Txt", { attachments: [notes] })] });
+    fireEvent.click(screen.getByRole("button", { name: "Preview notes.txt" }));
+    const dialog = screen.getByRole("dialog", { name: "notes.txt" });
+    expect(await within(dialog).findByText("line one")).toHaveClass("media-text");
+    expect(fetchMock).toHaveBeenCalledWith("sahkarmi-attachment://a3");
+    fireEvent.click(within(dialog).getAllByRole("button", { name: "Close media preview" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Preview notes.txt" }));
+    expect(await screen.findByText("Preview is unavailable.")).toBeInTheDocument();
+  });
+});
+
+describe("Composer", () => {
+  it("attaches chosen files, shows them as chips and removes one", async () => {
+    bridge.agent.chooseAttachments.mockResolvedValueOnce([
+      file("d1", "invoice.pdf", { previewKind: "pdf" }),
+      file("d2", "photo.jpg", { kind: "image", previewKind: "image", previewUrl: "x://p" }),
+    ]);
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
+    expect(screen.getByText("You can also drop files or paste an image")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
+    expect(await screen.findByText("invoice.pdf")).toBeInTheDocument();
+    expect(document.querySelector(".composer-attachment .file-type-badge")).toHaveTextContent(
+      "PDF",
+    );
+    expect(document.querySelector(".composer-attachment .attachment-thumb img")).toHaveAttribute(
+      "src",
+      "x://p",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove invoice.pdf" }));
+    expect(screen.queryByText("invoice.pdf")).not.toBeInTheDocument();
+    expect(bridge.agent.discardDraftAttachment).toHaveBeenCalledWith("d1");
+  });
+
+  it("keeps at most ten files and discards the rest", async () => {
+    const many = Array.from({ length: 11 }, (_, index) => file(`d${index}`, `f${index}.bin`));
+    bridge.agent.chooseAttachments.mockResolvedValueOnce(many);
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
+    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You can attach at most 10 files.");
+    expect(document.querySelectorAll(".composer-attachment")).toHaveLength(10);
+    expect(bridge.agent.discardDraftAttachment).toHaveBeenCalledWith("d10");
+  });
+
+  it("sends attachments alone and clears the box", async () => {
+    bridge.agent.chooseAttachments.mockResolvedValueOnce([file("d1", "scan.pdf")]);
+    const view = mount();
+    fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
+    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
+    await screen.findByText("scan.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(view.onSendMessage).toHaveBeenCalledWith("", ["d1"], null));
+    expect(screen.queryByText("scan.pdf")).not.toBeInTheDocument();
+  });
+
+  it("brings the draft back when sending fails", async () => {
+    bridge.agent.chooseAttachments.mockResolvedValueOnce([file("d1", "scan.pdf")]);
+    const view = mount({ onSendMessage: vi.fn(async () => false) });
+    fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
+    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
+    await screen.findByText("scan.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(view.onSendMessage).toHaveBeenCalled());
+    expect(await screen.findByText("scan.pdf")).toBeInTheDocument();
+  });
+
+  it("sends the reply target with the message", async () => {
+    bridge.agent.chooseAttachments.mockResolvedValueOnce([file("d1", "scan.pdf")]);
+    const view = mount({ messages: [note("m9", "bot", "Need the scan")] });
+    fireEvent.click(screen.getByRole("button", { name: "Reply to Agent message" }));
+    fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
+    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
+    await screen.findByText("scan.pdf");
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(view.onSendMessage).toHaveBeenCalledWith("", ["d1"], "m9"));
+  });
+
+  it("follows attachment imports reported by the bridge", async () => {
+    mount();
+    expect(importListener).toBeDefined();
+    importListener?.({ type: "started", requestId: "r1" } as AttachmentImportEvent);
+    fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
+    importListener?.({
+      type: "completed",
+      requestId: "r1",
+      attachments: [file("p1", "pasted.png")],
+    } as AttachmentImportEvent);
+    expect(await screen.findByText("pasted.png")).toBeInTheDocument();
+    importListener?.({ type: "started", requestId: "r2" } as AttachmentImportEvent);
+    importListener?.({
+      type: "error",
+      requestId: "r2",
+      message: "That file is too large.",
+    } as AttachmentImportEvent);
+    expect(await screen.findByRole("alert")).toHaveTextContent("That file is too large.");
+  });
+
+  it("discards an import whose coworker no longer exists", async () => {
+    const view = mount();
+    importListener?.({ type: "started", requestId: "r1" } as AttachmentImportEvent);
+    view.setState("bots", [kabir, meera]);
+    importListener?.({
+      type: "completed",
+      requestId: "r1",
+      attachments: [file("p1", "late.png")],
+    } as AttachmentImportEvent);
+    await waitFor(() => expect(bridge.agent.discardDraftAttachment).toHaveBeenCalledWith("p1"));
+    expect(screen.queryByText("late.png")).not.toBeInTheDocument();
+  });
+
+  it("stops a working coworker from the stop button", () => {
+    const view = mount({ activeTurnId: "turn-7" });
+    fireEvent.click(screen.getByRole("button", { name: "Stop coworker" }));
+    expect(view.onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables sending and says why until the AI provider is set up", () => {
+    mount({ agentStatus: { ...readyStatus, phase: "blocked", message: null } });
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(screen.getByText("Complete AI provider setup to start")).toBeInTheDocument();
+  });
+});
+
+describe("Browser panel", () => {
+  it("shows only this coworker's tabs and switches, closes and adds tabs", async () => {
+    const view = mount({
+      browserTabs: [
+        page("t1"),
+        page("t2", { title: "", url: "https://two.example/" }),
+        page("t3", { ownerBotId: "b-kabir", ownerThreadId: "thread-b-kabir" }),
+      ],
+      activeBrowserTabId: "t1",
+    });
+    const panel = openBrowser();
+    const strip = within(panel).getByRole("tablist", { name: "Browser tabs" });
+    expect(
+      within(strip)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["Page t1", "https://two.example/"]);
+    expect(within(strip).getByRole("tab", { name: "Page t1" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.click(within(strip).getByRole("tab", { name: "https://two.example/" }));
+    expect(view.onActivateBrowserTab).toHaveBeenCalledWith("t2");
+    fireEvent.click(within(strip).getByRole("button", { name: "Close Page t1" }));
+    expect(view.onCloseBrowserTab).toHaveBeenCalledWith("t1");
+    fireEvent.click(within(strip).getByRole("button", { name: "New browser tab" }));
+    await waitFor(() =>
+      expect(bridge.browser.open).toHaveBeenCalledWith({
+        url: "https://www.google.com",
+        ownerThreadId: asha.threadId,
+        ownerBotId: asha.id,
+      }),
+    );
+  });
+
+  it("opens a typed address in the tab on screen", async () => {
+    mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
+    const panel = openBrowser();
+    const address = within(panel).getByRole("textbox", { name: "Search or type a web address" });
+    expect(address).toHaveValue("https://site-t1.example/");
+    fireEvent.input(address, { target: { value: "example.com/pricing" } });
+    fireEvent.submit(address.closest("form") as HTMLFormElement);
+    await waitFor(() =>
+      expect(bridge.browser.open).toHaveBeenCalledWith({
+        url: "https://example.com/pricing",
+        tabId: "t1",
+        ownerThreadId: asha.threadId,
+        ownerBotId: asha.id,
+      }),
+    );
+  });
+
+  it("goes back, forward and reloads only when the page allows it", async () => {
+    mount({
+      browserTabs: [page("t1", { canGoBack: true, canGoForward: false })],
+      activeBrowserTabId: "t1",
+    });
+    const panel = openBrowser();
+    expect(within(panel).getByRole("button", { name: "Go forward" })).toBeDisabled();
+    fireEvent.click(within(panel).getByRole("button", { name: "Go back" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Reload page" }));
+    await waitFor(() => expect(bridge.browser.navigate).toHaveBeenCalledWith("t1", "reload"));
+    expect(bridge.browser.navigate).toHaveBeenCalledWith("t1", "back");
+  });
+
+  it("closes on Escape, but not while the owner types in a field", () => {
+    mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
+    const panel = openBrowser();
+    const address = within(panel).getByRole("textbox", { name: "Search or type a web address" });
+    fireEvent.keyDown(address, { key: "Escape" });
+    expect(screen.getByRole("complementary", { name: "Browser" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("complementary", { name: "Browser" })).not.toBeInTheDocument();
+  });
+
+  it("has a resizer for the right panel", () => {
+    mount();
+    const panel = openBrowser();
+    expect(within(panel).getByRole("separator", { name: "Resize right panel" })).toHaveAttribute(
+      "aria-controls",
+      "browser-side-panel",
+    );
+  });
+});
+
+describe("Settings panel", () => {
+  it("saves name, title and description when a field loses focus", async () => {
+    const view = mount();
+    const panel = openSettings();
+    const name = within(panel).getByRole("textbox", { name: "Agent name" });
+    expect(name).toHaveValue("Asha Ledger");
+    fireEvent.input(name, { target: { value: "   " } });
+    fireEvent.blur(name);
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { name: "New agent" });
+    const title = within(panel).getByRole("textbox", { name: "Agent title" });
+    fireEvent.input(title, { target: { value: " Tax lead " } });
+    fireEvent.blur(title);
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { role: "Tax lead" });
+    const about = within(panel).getByRole("textbox", { name: "Agent description" });
+    fireEvent.input(about, { target: { value: "Files returns" } });
+    fireEvent.blur(about);
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { description: "Files returns" });
+  });
+
+  it("shows why a save failed", async () => {
+    mount({
+      onUpdateBot: vi.fn(async () => {
+        throw new Error("Disk is full");
+      }),
+    });
+    const panel = openSettings();
+    fireEvent.blur(within(panel).getByRole("textbox", { name: "Agent name" }));
+    expect(await within(panel).findByRole("alert")).toHaveTextContent("Disk is full");
+  });
+
+  it("switches notifications off", () => {
+    const view = mount();
+    const panel = openSettings();
+    const toggle = within(panel).getByRole("switch", { name: "Notifications" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { notifications: false });
+  });
+
+  it("changes the avatar shape and colour", () => {
+    const view = mount();
+    const panel = openSettings();
+    const edit = within(panel).getByRole("button", { name: "Edit agent avatar" });
+    fireEvent.click(edit);
+    expect(edit).toHaveAttribute("aria-expanded", "true");
+    const editor = within(panel).getByRole("region", { name: "Avatar editor" });
+    const shapes = within(editor).getByRole("group", { name: "Character shape" });
+    expect(within(shapes).getByRole("button", { name: "blob character shape" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(within(shapes).getByRole("button", { name: "hex character shape" }));
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, {
+      avatarShape: "hex",
+      avatarModel: null,
+    });
+    const colours = within(editor).getByRole("group", { name: "Character color" });
+    fireEvent.click(within(colours).getByRole("button", { name: "Blue character color" }));
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { avatarColor: "blue" });
+    expect(
+      within(colours).getByRole("button", { name: "Blue character color" }).querySelector("span"),
+    ).toHaveClass("avatar-color-swatch", "avatar-color-swatch-blue");
+  });
+
+  it("offers the model's reasoning levels with readable names", () => {
+    const view = mount({ bot: { ...asha, model: "gpt-5.6-sol", reasoningEffort: "high" } });
+    const panel = openSettings();
+    const select = within(panel).getByRole("combobox", { name: "Agent reasoning level" });
+    expect(
+      Array.from((select as HTMLSelectElement).options).map((option) => option.textContent),
+    ).toEqual(["Medium", "High", "Extra high"]);
+    fireEvent.change(select, { target: { value: "xhigh" } });
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { reasoningEffort: "xhigh" });
+  });
+
+  it("closes from both header buttons", () => {
+    mount();
+    fireEvent.click(within(openSettings()).getByRole("button", { name: "Back to details" }));
+    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+    fireEvent.click(within(openSettings()).getByRole("button", { name: "Close details" }));
+    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+  });
+
+  it("opens on a settings request once per nonce and closes when the coworker changes", async () => {
+    const view = mount();
+    view.setState("settingsRequest", { botId: asha.id, nonce: 3 });
+    const panel = await screen.findByRole("complementary", { name: "Agent settings" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Close details" }));
+    view.setState("settingsRequest", { botId: asha.id, nonce: 3 });
+    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+    view.setState("settingsRequest", { botId: asha.id, nonce: 4 });
+    expect(
+      await screen.findByRole("complementary", { name: "Agent settings" }),
+    ).toBeInTheDocument();
+    view.setState("bot", kabir);
+    await frame();
+    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+    view.setState("bot", asha);
+    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+  });
+
+  it("refreshes its fields when the coworker profile changes", async () => {
+    const view = mount();
+    const panel = openSettings();
+    view.setState("bot", { ...asha, name: "Asha Prime" });
+    await waitFor(() =>
+      expect(within(panel).getByRole("textbox", { name: "Agent name" })).toHaveValue("Asha Prime"),
+    );
+  });
+});

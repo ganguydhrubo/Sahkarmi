@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img">
+  <title>Sahkarmi</title>
+  <defs>
+    <clipPath id="sahkarmi-left"><rect x="14" y="30" width="58" height="74" rx="29"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#FBF7F0"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="185.5" fill="none" stroke="#1E2A5A" stroke-opacity="0.12"/>
+  <g transform="translate(212 212) scale(5)">
+    <rect x="14" y="30" width="58" height="74" rx="29" fill="#1E2A5A"/>
+    <rect x="48" y="16" width="58" height="74" rx="29" fill="#E8772E"/>
+    <rect x="48" y="16" width="58" height="74" rx="29" fill="#8E3F1E" clip-path="url(#sahkarmi-left)"/>
+  </g>
+</svg>

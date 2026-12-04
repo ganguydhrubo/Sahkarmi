@@ -1,0 +1,136 @@
+import { createSignal, For, Show } from "solid-js";
+import type { BotMessage, BotProfile } from "../../data";
+import { t } from "../../i18n";
+import { AgentAvatar } from "../AgentAvatar";
+
+export function ExchangeAgentAvatar(props: { bot: BotProfile | undefined }) {
+  return <AgentAvatar bot={props.bot} class="exchange-agent-avatar" />;
+}
+
+/**
+ * One line in the chat for a message passed between coworkers: who sent it or who got it, when,
+ * and its raw words folded away.
+ */
+export function ExchangeSystemRow(props: {
+  message: BotMessage;
+  bots: BotProfile[];
+  onSelectAgent: (botId: string) => void;
+}) {
+  const [listOpen, setListOpen] = createSignal(false);
+  const [wordsOpen, setWordsOpen] = createSignal(false);
+
+  const lookup = (id: string | undefined) =>
+    id ? props.bots.find((candidate) => candidate.id === id) : undefined;
+  const ariaName = (id: string | undefined) => lookup(id)?.name || id || "agent";
+  const shownName = (id: string | undefined) => lookup(id)?.name || id || "Agent";
+
+  const outgoing = () => props.message.exchange?.direction === "outgoing";
+  const senderId = () => props.message.exchange?.senderBotId;
+  const recipientIds = () => props.message.exchange?.recipientBotIds ?? [];
+  const words = () => props.message.body.trim();
+
+  const pick = (id: string) => {
+    setListOpen(false);
+    props.onSelectAgent(id);
+  };
+
+  return (
+    <div class="exchange-system-row">
+      <Show
+        when={outgoing()}
+        fallback={
+          <>
+            <span class="exchange-system-label">{t("exchangeFrom")}</span>
+            <button
+              type="button"
+              class="exchange-agent-trigger exchange-agent-trigger-incoming"
+              aria-label={`Open exchange with ${ariaName(senderId())}`}
+              onClick={() => {
+                const id = senderId();
+                if (id) props.onSelectAgent(id);
+              }}
+            >
+              <ExchangeAgentAvatar bot={lookup(senderId())} />
+              <span>{shownName(senderId())}</span>
+            </button>
+          </>
+        }
+      >
+        <span class="exchange-system-label">{t("exchangeTo")}</span>
+        <Show
+          when={recipientIds().length === 1}
+          fallback={
+            <div class="exchange-agent-picker">
+              <button
+                type="button"
+                class="exchange-agent-trigger exchange-agent-trigger-outgoing"
+                aria-haspopup="menu"
+                aria-expanded={listOpen()}
+                aria-label={`${recipientIds().length} agents, show list`}
+                onClick={() => setListOpen((open) => !open)}
+              >
+                <span class="exchange-avatar-stack" aria-hidden="true">
+                  <For each={recipientIds().slice(0, 3)}>
+                    {(id) => <ExchangeAgentAvatar bot={lookup(id)} />}
+                  </For>
+                </span>
+                <span>{`${recipientIds().length} agents`}</span>
+              </button>
+              <Show when={listOpen()}>
+                <button
+                  type="button"
+                  class="exchange-agent-backdrop"
+                  aria-label="Close list"
+                  onClick={() => setListOpen(false)}
+                />
+                <div class="exchange-agent-menu" role="menu">
+                  <For each={recipientIds()}>
+                    {(id) => (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        class="exchange-agent-menu-item"
+                        onClick={() => pick(id)}
+                      >
+                        <ExchangeAgentAvatar bot={lookup(id)} />
+                        <span>{lookup(id)?.name || id}</span>
+                      </button>
+                    )}
+                  </For>
+                </div>
+              </Show>
+            </div>
+          }
+        >
+          <button
+            type="button"
+            class="exchange-agent-trigger exchange-agent-trigger-single"
+            aria-label={`Open exchange with ${ariaName(recipientIds()[0])}`}
+            title={shownName(recipientIds()[0])}
+            onClick={() => {
+              const id = recipientIds()[0];
+              if (id) pick(id);
+            }}
+          >
+            <ExchangeAgentAvatar bot={lookup(recipientIds()[0])} />
+            <span>{shownName(recipientIds()[0])}</span>
+          </button>
+        </Show>
+      </Show>
+      <time dateTime={props.message.time}>{props.message.time}</time>
+      <Show when={words()}>
+        <button
+          type="button"
+          class="exchange-preview-toggle"
+          aria-expanded={wordsOpen()}
+          onClick={() => setWordsOpen((open) => !open)}
+        >
+          {wordsOpen() ? t("exchangeHide") : t("exchangeShow")}
+        </button>
+        <Show when={wordsOpen()}>
+          <p class="exchange-preview-text">{words()}</p>
+        </Show>
+      </Show>
+    </div>
+  );
+}

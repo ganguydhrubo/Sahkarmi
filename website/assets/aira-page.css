@@ -1,0 +1,156 @@
+/* Aira page: live app preview in a phone, download marks, phone-first polish.
+   Uses the page's own colour variables. */
+
+/* ---------- Hero: the phone with the live app ---------- */
+.stage.live { width: min(100%, 460px); aspect-ratio: auto; perspective: none; display: grid; justify-items: center; padding: 26px 0 0; }
+.stage.live .ring { inset: auto; width: 440px; height: 440px; top: 90px; left: 50%; margin-left: -220px; opacity: 0.7; }
+.stage.live .ring.r2 { width: 330px; height: 330px; top: 145px; margin-left: -165px; }
+.stage.live .logo { inset: auto; top: 2px; left: calc(50% - 232px); width: 84px; height: 84px; z-index: 3; }
+.stage.live .logo img { filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5)); }
+.phone {
+  position: relative; z-index: 2; width: min(100%, 318px); aspect-ratio: 318 / 660; padding: 9px; border-radius: 44px;
+  background: linear-gradient(160deg, #3a332d, #15120f 40%, #2a2420); border: 1px solid rgba(255, 237, 215, 0.22);
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.6) inset, 0 0 70px rgba(255, 138, 42, 0.16);
+  scroll-margin-top: 90px;
+}
+.phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 36px; background: #fdfdfd; }
+.phone-cam { position: absolute; top: 17px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #0b0a09; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.06); z-index: 3; pointer-events: none; }
+.try-box { position: relative; z-index: 2; width: min(100%, 420px); margin-top: 16px; text-align: center; }
+.try-note { margin: 0 0 10px; color: var(--dim); font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+.try-note i { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.2); flex: none; }
+.try-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.try-chips button {
+  font: 600 14px/1 var(--body); color: var(--cream); cursor: pointer; padding: 10px 14px; border-radius: 999px;
+  background: var(--bg-2); border: 1px solid var(--line-2); transition: border-color 0.2s, transform 0.2s;
+}
+.try-chips button:hover { border-color: var(--orange); transform: translateY(-1px); }
+.try-chips button:focus-visible, .dl-main:focus-visible, .also a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+/* The Android mark inside buttons */
+.btn svg[fill="currentColor"] { width: 22px; height: 22px; }
+
+/* "Also on" row under the hero buttons */
+.also { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 0; color: var(--mute); font-size: 14px; }
+.also span { font: 600 12px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; }
+.also a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border-radius: 999px; text-decoration: none; color: var(--cream); background: var(--bg-2); border: 1px solid var(--line); font-weight: 600; }
+.also a:hover { border-color: var(--orange); }
+.also a:last-child { padding-left: 12px; color: var(--orange-ink); }
+.also img { background: #fff; border-radius: 50%; padding: 1px; }
+.mk { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; font: 800 12px/1 var(--display); font-style: normal; color: #fff; }
+.mk-itch { background: #fa5c5c; }
+.mk-obt { background: #9b58dc; }
+.mk-osp { background: #2e9e5b; }
+.mk-ape { background: #2f7df6; }
+
+/* ---------- Download options ---------- */
+.dl-main {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: clamp(14px, 3vw, 26px); margin: 0 0 16px; padding: clamp(18px, 3vw, 30px);
+  border-radius: 24px; text-decoration: none; color: #14110f; background: linear-gradient(120deg, var(--orange), #ffb066);
+  box-shadow: 0 24px 60px rgba(255, 138, 42, 0.22); transition: transform 0.2s;
+}
+.dl-main:hover { transform: translateY(-3px); }
+.dl-main-ic { width: clamp(54px, 9vw, 78px); height: clamp(54px, 9vw, 78px); border-radius: 20px; background: #14110f; color: #3ddc84; display: grid; place-items: center; }
+.dl-main-ic svg { width: 62%; height: 62%; }
+.dl-main-txt { display: grid; gap: 2px; min-width: 0; }
+.dl-main-txt small { font: 600 13px/1.3 var(--body); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+.dl-main-txt b { font: 800 clamp(26px, 4.4vw, 40px)/1.05 var(--display); }
+.dl-main-txt i { font-style: normal; font-size: 15px; opacity: 0.85; }
+.dl-main-go { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #14110f; color: var(--orange); font: 800 24px/1 var(--display); }
+.download-link { position: relative; }
+.dl-mark { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 6px; font: 800 22px/1 var(--display); color: #fff; }
+.dl-gh { background: #fff; }
+.dl-gh img { display: block; }
+.download-link::after { content: "↗"; position: absolute; top: 18px; right: 20px; color: var(--mute); font-size: 18px; transition: color 0.2s, transform 0.2s; }
+.download-link:hover::after { color: var(--orange); transform: translate(2px, -2px); }
+
+/* ---------- Download bar on phones ---------- */
+.aira-bar { display: none; }
+@media (max-width: 900px) {
+  .hero { min-height: 0; padding-bottom: 28px; }
+  .stage.live { order: 0; width: 100%; margin: 26px 0 0; padding-top: 22px; }
+  .stage.live .logo { display: none; }
+  .stage.live .ring { display: none; }
+  .phone { width: min(84vw, 318px); }
+  .aira-bar {
+    position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 8px 8px 18px; border-radius: 999px; background: rgba(27, 23, 20, 0.94); border: 1px solid var(--line-2); backdrop-filter: blur(10px);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5); transform: translateY(140%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .aira-bar.show { transform: none; }
+  .aira-bar span { display: grid; line-height: 1.15; }
+  .aira-bar b { font: 800 18px/1.1 var(--display); color: var(--cream); }
+  .aira-bar small { color: var(--mute); font-size: 12.5px; }
+  .aira-bar .btn { min-height: 46px; padding: 0 20px; }
+  body { padding-bottom: 76px; }
+}
+@media (max-width: 520px) {
+  .dl-main { grid-template-columns: auto 1fr; }
+  .dl-main-go { display: none; }
+  .also a:last-child { padding-left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .aira-bar, .dl-main, .try-chips button { transition: none; } }
+
+/* The stores' own logos */
+.dl-logo { background: none; border-radius: 12px; overflow: hidden; }
+.dl-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.also img.store-ic { background: none; border-radius: 5px; padding: 0; }
+@media (min-width: 900px) { .download-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* The one idea, said plainly under "What is Aira?" */
+.idea { max-width: 860px; margin: clamp(26px, 4vw, 44px) 0 0; padding: clamp(18px, 3vw, 28px); border-radius: 22px; background: var(--bg-2); border: 1px solid var(--line); border-left: 4px solid var(--orange); }
+.idea h3 { margin: 0 0 8px; font: 800 clamp(20px, 2.4vw, 26px)/1.2 var(--display); color: var(--cream); }
+.idea p { margin: 0; color: var(--dim); font-size: clamp(16px, 1.5vw, 18px); line-height: 1.6; }
+
+/* The floating 3D logo beside the phone is gone: the phone stands on its own. */
+.stage.live .logo { display: none; }
+.stage.live { padding-top: 0; }
+
+/* ---------- Hero: headline sized to leave room, and the price said out loud: 0 ---------- */
+.hero h1 { font-size: clamp(40px, 6.1vw, 92px); line-height: 0.94; }
+.zero { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 26px); margin-top: clamp(18px, 2.6vw, 30px); max-width: 640px; }
+/* A magnifying glass held over the price. */
+.zero-lens {
+  position: relative; flex: none; width: clamp(92px, 11vw, 136px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.05) 46%, rgba(255, 138, 42, 0.16) 100%);
+  border: clamp(5px, 0.7vw, 8px) solid var(--orange);
+  box-shadow: 0 0 0 1px rgba(255, 237, 215, 0.25) inset, 0 18px 46px rgba(255, 138, 42, 0.34), 0 0 70px rgba(255, 138, 42, 0.22);
+  margin: 0 clamp(14px, 2vw, 22px) clamp(14px, 2vw, 22px) 0;
+}
+.zero-lens::after {
+  content: ""; position: absolute; left: 84%; top: 84%; width: 46%; height: clamp(10px, 1.3vw, 16px); border-radius: 0 999px 999px 0;
+  background: linear-gradient(#ffb066, var(--orange) 55%, #c9631a); transform-origin: 0 50%; transform: rotate(45deg) translateY(-50%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+.zero-lens::before {
+  content: ""; position: absolute; inset: 9%; border-radius: 50%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%) -160% 0 / 260% 100% no-repeat;
+  animation: glint 4.5s ease-in-out infinite;
+}
+@keyframes glint { 0%, 55% { background-position: -160% 0; } 85%, 100% { background-position: 160% 0; } }
+.zero-lens b { position: relative; font: 800 clamp(64px, 8.4vw, 104px)/1 var(--display); color: var(--cream); text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 34px rgba(255, 138, 42, 0.55); translate: 0 -2%; }
+.zero-txt { margin: 0; color: var(--dim); font-size: clamp(15.5px, 1.35vw, 18px); line-height: 1.5; }
+.zero-txt strong { display: block; font: 800 clamp(30px, 3.6vw, 48px)/1 var(--display); color: var(--orange); text-transform: uppercase; letter-spacing: -0.005em; margin-bottom: 6px; }
+.hero .sub { margin-top: clamp(14px, 2vw, 22px); }
+@media (max-width: 520px) {
+  .zero { align-items: flex-start; }
+  .zero-lens { width: 84px; margin: 2px 12px 12px 0; }
+  .zero-lens b { font-size: 58px; }
+}
+@media (prefers-reduced-motion: reduce) { .zero-lens::before { animation: none; } }
+
+/* ---------- Header: the 3D Aira logo keeps turning; a touch gives it an extra spin ---------- */
+.mark { gap: 8px; }
+.mark-3d { position: relative; width: 46px; height: 46px; display: grid; place-items: center; flex: none; }
+.mark-3d::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 138, 42, 0.5), transparent 68%); filter: blur(6px); opacity: 0.55; transition: opacity 0.3s; }
+.mark-3d img, .mark .mark-3d img { position: relative; width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); }
+.mark:hover .mark-3d::before, .mark-3d.kick::before { opacity: 1; }
+.mark-3d.kick { animation: mark-kick 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes mark-kick { 0% { transform: perspective(300px) rotateY(0) scale(1); } 45% { transform: perspective(300px) rotateY(360deg) scale(1.28); } 100% { transform: perspective(300px) rotateY(720deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mark-3d.kick { animation: none; } }
+.dl-wide { grid-column: 1 / -1; }
+.dl-wide-txt { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width: 620px) {
+  .dl-wide .download-link { flex-direction: row; align-items: center; gap: 20px; }
+  .dl-wide .dl-mark { margin-bottom: 0; flex: none; }
+}
+.dl-wide-txt strong { color: var(--cream); }

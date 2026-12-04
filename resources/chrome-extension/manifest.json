@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Sahkarmi — My Chrome",
+  "version": "1.0.0",
+  "description": "Lets your Sahkarmi coworkers work in your own Chrome, in their own Sahkarmi window. Connects only to the Sahkarmi app on this computer.",
+  "minimum_chrome_version": "125",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Sahkarmi", "default_popup": "popup.html" },
+  "permissions": ["debugger", "tabs", "storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"]
+}

@@ -1,0 +1,469 @@
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { WorkspaceState } from "../../../shared/ipc";
+import type { BotProfile } from "../data";
+import { Sidebar, SidebarToggleIcon } from "./Sidebar";
+
+type SidebarArgs = Parameters<typeof Sidebar>[0];
+
+function coworker(id: string, name: string, extra: Partial<BotProfile> = {}): BotProfile {
+  return {
+    id,
+    workspaceId: "ws-a",
+    name,
+    role: "",
+    description: "",
+    notifications: true,
+    model: "gpt-5.5",
+    reasoningEffort: "medium",
+    threadId: null,
+    accent: "neutral",
+    avatarShape: "circle",
+    avatarColor: "black",
+    time: "",
+    preview: "",
+    ...extra,
+  } as BotProfile;
+}
+
+const crew: BotProfile[] = [
+  coworker("c-ravi", "Ravi Ledger", { role: "Bookkeeper", preview: "Invoices reconciled" }),
+  coworker("c-mina", "Mina Draft", { role: "Copywriter", preview: "Wrote the launch email" }),
+  coworker("c-tara", "Tara Scout", { role: "Researcher", preview: "Pricing table ready" }),
+];
+
+const teams: WorkspaceState = {
+  activeWorkspaceId: "ws-a",
+  workspaces: [{ id: "ws-a", name: "Studio", createdAt: "" }],
+  folders: [],
+};
+
+function mount(overrides: Partial<SidebarArgs> = {}) {
+  const handlers = {
+    onSelectBot: vi.fn(),
+    onCreateBot: vi.fn(),
+    onEditBot: vi.fn(),
+    onDeleteBot: vi.fn(async () => undefined),
+    onSelectView: vi.fn(),
+    onSelectWorkspace: vi.fn(),
+    onCreateWorkspace: vi.fn(async () => undefined),
+    onRenameWorkspace: vi.fn(async () => undefined),
+    onCollapse: vi.fn(),
+  };
+  const props: SidebarArgs = {
+    bots: crew,
+    activeBotId: "c-mina",
+    view: "coworker",
+    appInfo: null,
+    workspaces: teams,
+    statuses: {},
+    unread: {},
+    pendingApprovals: 0,
+    ...handlers,
+    ...overrides,
+  };
+  const result = render(() => <Sidebar {...props} />);
+  return { ...handlers, ...overrides, result };
+}
+
+const row = (name: RegExp) => screen.getByRole("button", { name });
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+
+beforeAll(() => {
+  // The footer asks a once-only question through the preload bridge; give it an empty one.
+  window.sahkarmi = {} as unknown as typeof window.sahkarmi;
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+describe("SidebarToggleIcon", () => {
+  it("is a decorative svg with the toggle icon class", () => {
+    const { container } = render(() => <SidebarToggleIcon />);
+    const svg = container.querySelector("svg");
+    expect(svg).not.toBeNull();
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(svg?.getAttribute("class")).toContain("sidebar-toggle-icon");
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 20 20");
+  });
+});
+
+describe("sidebar frame and hide button", () => {
+  it("is a complementary region with the id the hide button controls", () => {
+    const { onCollapse } = mount();
+    const aside = screen.getByRole("complementary", { name: "Coworker navigation" });
+    expect(aside.id).toBe("bot-sidebar");
+    const hide = screen.getByRole("button", { name: "Hide sidebar" });
+    expect(hide).toHaveAttribute("aria-controls", "bot-sidebar");
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    expect(hide).toHaveAttribute("title", "Hide sidebar");
+    expect(hide.classList.contains("sidebar-toggle-button")).toBe(true);
+    expect(hide.classList.contains("no-drag")).toBe(true);
+    expect(hide.querySelector("svg.sidebar-toggle-icon")).not.toBeNull();
+    fireEvent.click(hide);
+    expect(onCollapse).toHaveBeenCalledTimes(1);
+  });
+
+  it("carries the app version for screen readers only when app info is known", () => {
+    mount();
+    expect(screen.queryByTestId("app-version")).toBeNull();
+    document.body.innerHTML = "";
+    mount({ appInfo: { version: "4.5.6", platform: "win32" } as SidebarArgs["appInfo"] });
+    const version = screen.getByTestId("app-version");
+    expect(version.textContent).toBe("Version 4.5.6 · win32");
+    expect(version.classList.contains("sr-only")).toBe(true);
+  });
+});
+
+describe("search field", () => {
+  it("is a labelled search box", () => {
+    mount();
+    const box = screen.getByRole("searchbox", { name: "Search team" });
+    expect(box).toHaveAttribute("placeholder", "Search team");
+    expect(box.closest("label")?.classList.contains("search-field")).toBe(true);
+  });
+
+  it("matches name, job and last message, ignoring case and outer spaces", () => {
+    mount();
+    const box = screen.getByRole("searchbox", { name: "Search team" });
+    fireEvent.input(box, { target: { value: "  LAUNCH " } });
+    expect(screen.getByRole("button", { name: /Mina Draft/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ravi Ledger/ })).toBeNull();
+    fireEvent.input(box, { target: { value: "researcher" } });
+    expect(screen.getByRole("button", { name: /Tara Scout/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Mina Draft/ })).toBeNull();
+    fireEvent.input(box, { target: { value: "ravi" } });
+    expect(screen.getByRole("button", { name: /Ravi Ledger/ })).toBeInTheDocument();
+  });
+
+  it("says No matches when nothing fits, and shows everyone again when cleared", () => {
+    mount();
+    const box = screen.getByRole("searchbox", { name: "Search team" });
+    fireEvent.input(box, { target: { value: "zzz-nobody" } });
+    expect(screen.getByText("No matches")).toBeInTheDocument();
+    fireEvent.input(box, { target: { value: "" } });
+    expect(screen.getByRole("button", { name: /Ravi Ledger/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tara Scout/ })).toBeInTheDocument();
+  });
+});
+
+describe("coworker row", () => {
+  it("names the coworker, job and status, and selects on click", () => {
+    const { onSelectBot } = mount({ statuses: { "c-ravi": "working" } });
+    const ravi = row(/Ravi Ledger/);
+    expect(ravi.classList.contains("bot-row")).toBe(true);
+    expect(ravi.getAttribute("aria-label")).toMatch(/^Ravi Ledger, Bookkeeper, \S/);
+    fireEvent.click(ravi);
+    expect(onSelectBot).toHaveBeenCalledWith("c-ravi");
+  });
+
+  it("falls back to the new-coworker label when there is no job", () => {
+    mount({ bots: [coworker("c-x", "Xia")] });
+    expect(row(/Xia/).getAttribute("aria-label")).toMatch(/^Xia, New coworker, /);
+  });
+
+  it("is pressed only for the open coworker while the coworker view shows", () => {
+    mount();
+    const mina = row(/Mina Draft/);
+    expect(mina).toHaveAttribute("aria-pressed", "true");
+    expect(mina.classList.contains("bot-row-active")).toBe(true);
+    expect(row(/Ravi Ledger/)).toHaveAttribute("aria-pressed", "false");
+    document.body.innerHTML = "";
+    mount({ view: "tasks" });
+    expect(row(/Mina Draft/)).toHaveAttribute("aria-pressed", "false");
+    expect(row(/Mina Draft/).classList.contains("bot-row-active")).toBe(false);
+  });
+
+  it("shows avatar, heading, time, job, unread count and CEO tag", () => {
+    mount({
+      bots: [coworker("c-ravi", "Ravi Ledger", { role: "Bookkeeper", time: "9:41" })],
+      unread: { "c-ravi": 3 },
+      workspaces: {
+        ...teams,
+        workspaces: [{ id: "ws-a", name: "Studio", createdAt: "", ceoBotId: "c-ravi" }],
+      },
+    });
+    const ravi = row(/Ravi Ledger/);
+    expect(ravi.querySelector(".bot-row-avatar")).not.toBeNull();
+    expect(ravi.querySelector(".bot-row-copy .bot-row-heading strong")?.textContent).toBe(
+      "Ravi Ledger",
+    );
+    expect(ravi.querySelector("time.bot-row-time")?.textContent).toBe("9:41");
+    expect(ravi.querySelector(".team-row-job")?.textContent).toBe("Bookkeeper");
+    const badge = ravi.querySelector(".team-row-unread");
+    expect(badge?.textContent).toBe("3");
+    expect(badge?.getAttribute("aria-hidden")).toBe("true");
+    expect(ravi.querySelector(".team-row-ceo")?.textContent).toBe("CEO");
+  });
+
+  it("hides the time when it is empty or 'now'", () => {
+    mount({ bots: [coworker("c-n", "Nova", { time: "now" })] });
+    expect(row(/Nova/).querySelector("time")).toBeNull();
+  });
+
+  it("shows the plan step instead of the last message", () => {
+    mount({
+      bots: [coworker("c-p", "Pia", { preview: "old message" })],
+      planLines: { "c-p": "Step 2 of 4: drafting" },
+    });
+    const line = row(/Pia/).querySelector(".team-row-role");
+    expect(line?.getAttribute("title")).toBe("Step 2 of 4: drafting");
+    expect(line?.classList.contains("team-row-plan")).toBe(true);
+  });
+
+  it("falls back to last message, then job, then a dash", () => {
+    mount({
+      bots: [
+        coworker("c-1", "One", { preview: "hello there" }),
+        coworker("c-2", "Two", { role: "Analyst" }),
+        coworker("c-3", "Three"),
+      ],
+    });
+    expect(row(/^One/).querySelector(".team-row-role")?.getAttribute("title")).toBe("hello there");
+    expect(row(/^Two/).querySelector(".team-row-role")?.getAttribute("title")).toBe("Analyst");
+    expect(
+      row(/^Three/)
+        .querySelector(".team-row-role")
+        ?.getAttribute("title"),
+    ).toBe("—");
+  });
+});
+
+describe("coworker actions menu", () => {
+  it("opens on right click at the pointer and marks the row", () => {
+    mount();
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 60, clientY: 70 });
+    const menu = screen.getByRole("menu", { name: "Edit coworker" });
+    expect(menu.classList.contains("bot-context-menu")).toBe(true);
+    expect(menu.style.left).toBe("60px");
+    expect(menu.style.top).toBe("70px");
+    expect(row(/Ravi Ledger/).classList.contains("bot-row-menu-open")).toBe(true);
+  });
+
+  it("keeps the menu inside the window", () => {
+    mount();
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 99_999, clientY: 99_999 });
+    const menu = screen.getByRole("menu", { name: "Edit coworker" });
+    expect(menu.style.left).toBe(`${window.innerWidth - 190}px`);
+    expect(menu.style.top).toBe(`${window.innerHeight - 116}px`);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: -40, clientY: 2 });
+    const again = screen.getByRole("menu", { name: "Edit coworker" });
+    expect(again.style.left).toBe("8px");
+    expect(again.style.top).toBe("8px");
+  });
+
+  it("opens from the keyboard with the menu key or Shift+F10 and focuses the first item", async () => {
+    mount();
+    const ravi = row(/Ravi Ledger/);
+    fireEvent.keyDown(ravi, { key: "Enter" });
+    fireEvent.keyDown(ravi, { key: "F10" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.keyDown(ravi, { key: "ContextMenu" });
+    expect(screen.getByRole("menu", { name: "Edit coworker" })).toBeInTheDocument();
+    await nextFrame();
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Edit coworker" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.keyDown(ravi, { key: "F10", shiftKey: true });
+    expect(screen.getByRole("menu", { name: "Edit coworker" })).toBeInTheDocument();
+  });
+
+  it("edits the coworker and closes", () => {
+    const { onEditBot } = mount();
+    fireEvent.contextMenu(row(/Tara Scout/), { clientX: 10, clientY: 10 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit coworker" }));
+    expect(onEditBot).toHaveBeenCalledWith("c-tara");
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("only offers mark-unread, mute and clear when the app handles them", () => {
+    mount();
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
+    const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(items).toEqual(["Edit coworker", "Delete coworker"]);
+  });
+
+  it("marks a chat unread", () => {
+    const onMarkUnread = vi.fn();
+    mount({ onMarkUnread });
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mark as unread" }));
+    expect(onMarkUnread).toHaveBeenCalledWith("c-ravi");
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("mutes a coworker that notifies, and unmutes a muted one", () => {
+    const onSetBotMuted = vi.fn();
+    mount({
+      onSetBotMuted,
+      bots: [coworker("c-on", "Loud"), coworker("c-off", "Quiet", { notifications: false })],
+    });
+    fireEvent.contextMenu(row(/Loud/), { clientX: 10, clientY: 10 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mute this coworker" }));
+    expect(onSetBotMuted).toHaveBeenLastCalledWith("c-on", true);
+    fireEvent.contextMenu(row(/Quiet/), { clientX: 10, clientY: 10 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Unmute this coworker" }));
+    expect(onSetBotMuted).toHaveBeenLastCalledWith("c-off", false);
+  });
+
+  it("clears a chat only on the second press, and alerts the reason on failure", async () => {
+    const onClearChat = vi.fn(async () => {
+      throw new Error("Busy right now");
+    });
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => undefined);
+    mount({ onClearChat });
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
+    const clear = screen.getByRole("menuitem", { name: "Clear this chat…" });
+    expect(clear.classList.contains("bot-context-danger")).toBe(true);
+    fireEvent.click(clear);
+    expect(onClearChat).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Press again to clear the whole chat" }));
+    expect(onClearChat).toHaveBeenCalledWith("c-ravi");
+    expect(screen.queryByRole("menu")).toBeNull();
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Busy right now"));
+  });
+
+  it("moves a coworker into a folder of its own workspace, or out of folders", async () => {
+    const onSetBotFolder = vi.fn(async () => undefined);
+    mount({
+      onSetBotFolder,
+      workspaces: {
+        ...teams,
+        workspaces: [...teams.workspaces, { id: "ws-b", name: "Other", createdAt: "" }],
+        folders: [
+          { id: "f-1", workspaceId: "ws-a", name: "Clients", parentId: null },
+          { id: "f-2", workspaceId: "ws-b", name: "Elsewhere", parentId: null },
+        ] as WorkspaceState["folders"],
+      },
+    });
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move to folder…" }));
+    const menu = screen.getByRole("menu", { name: "Edit coworker" });
+    expect(within(menu).queryByRole("menuitem", { name: "Edit coworker" })).toBeNull();
+    expect(within(menu).queryByRole("menuitem", { name: "Elsewhere" })).toBeNull();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Clients" }));
+    await waitFor(() => expect(onSetBotFolder).toHaveBeenCalledWith("c-ravi", "f-1"));
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
+    expect(screen.getByRole("menuitem", { name: "Edit coworker" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move to folder…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "No folder" }));
+    await waitFor(() => expect(onSetBotFolder).toHaveBeenLastCalledWith("c-ravi", null));
+  });
+
+  it("closes on Escape, on a press elsewhere and when the window loses focus", () => {
+    mount();
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
+    const menu = screen.getByRole("menu");
+    fireEvent.pointerDown(menu);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    fireEvent.pointerDown(window);
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
+    fireEvent.blur(window);
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
+describe("delete confirmation", () => {
+  function openDelete(name: RegExp) {
+    fireEvent.contextMenu(row(name), { clientX: 10, clientY: 10 });
+    const item = screen.getByRole("menuitem", { name: "Delete coworker" });
+    expect(item.classList.contains("bot-context-danger")).toBe(true);
+    fireEvent.click(item);
+  }
+
+  it("asks with an alert dialog that names the coworker", () => {
+    mount();
+    openDelete(/Mina Draft/);
+    expect(screen.queryByRole("menu")).toBeNull();
+    const dialog = screen.getByRole("alertdialog", { name: "Delete Mina Draft?" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveAttribute("aria-labelledby", "bot-delete-title");
+    expect(dialog).toHaveAttribute("aria-describedby", "bot-delete-description");
+    expect(dialog.classList.contains("bot-delete-dialog")).toBe(true);
+    expect(document.getElementById("bot-delete-description")?.textContent).toContain(
+      "removes the coworker",
+    );
+    expect(dialog.parentElement?.classList.contains("bot-delete-backdrop")).toBe(true);
+  });
+
+  it("Cancel and Escape back out without deleting", () => {
+    const { onDeleteBot } = mount();
+    openDelete(/Mina Draft/);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    openDelete(/Mina Draft/);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(onDeleteBot).not.toHaveBeenCalled();
+  });
+
+  it("a press on the backdrop closes, a press inside does not", () => {
+    mount();
+    openDelete(/Mina Draft/);
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.pointerDown(dialog);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.pointerDown(dialog.parentElement as HTMLElement);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("deletes, showing a busy state, then closes", async () => {
+    let finish: () => void = () => undefined;
+    const onDeleteBot = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    mount({ onDeleteBot });
+    openDelete(/Mina Draft/);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onDeleteBot).toHaveBeenCalledWith("c-mina");
+    const busy = await screen.findByRole("button", { name: "Deleting…" });
+    expect(busy).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    fireEvent.click(busy);
+    expect(onDeleteBot).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("keeps the dialog open with the error when deleting fails", async () => {
+    const onDeleteBot = vi.fn(async () => {
+      throw new Error("Disk is locked");
+    });
+    mount({ onDeleteBot });
+    openDelete(/Ravi Ledger/);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const error = await waitFor(() => {
+      const found = document.querySelector(".bot-delete-error");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(error.textContent).toBe("Disk is locked");
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete" })).not.toBeDisabled();
+  });
+
+  it("clears an old delete error when the menu opens again", async () => {
+    const onDeleteBot = vi.fn(async () => {
+      throw new Error("nope");
+    });
+    mount({ onDeleteBot });
+    openDelete(/Ravi Ledger/);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(document.querySelector(".bot-delete-error")).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    openDelete(/Ravi Ledger/);
+    expect(document.querySelector(".bot-delete-error")).toBeNull();
+  });
+});

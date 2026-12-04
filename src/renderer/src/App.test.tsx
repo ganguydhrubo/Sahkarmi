@@ -1,0 +1,3174 @@
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  AgentEvent,
+  AgentProviderStatus,
+  AgentStatus,
+  AttachmentImportEvent,
+  AttachmentSummary,
+  BotSummary,
+  BrowserControlSession,
+  BrowserTab,
+  ConversationMessage,
+  ConversationSnapshot,
+  PermissionPolicyState,
+  QueueDelivery,
+  UpdateStatus,
+  UsageOverview,
+} from "../../shared/ipc";
+import { App } from "./App";
+import { REVEAL_MESSAGE_EVENT } from "./components/Conversation";
+import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
+import { setActivityStyle } from "./preferences";
+
+// ---------------------------------------------------------------------------
+// Listeners the app registers on the bridge; tests push events through them.
+// ---------------------------------------------------------------------------
+
+const listeners: {
+  agent?: (event: AgentEvent) => void;
+  paste?: (event: AttachmentImportEvent) => void;
+  providerSetup?: (state: unknown) => void;
+} = {};
+
+function agentEvent(event: AgentEvent): void {
+  if (!listeners.agent) throw new Error("App never subscribed to agent events");
+  listeners.agent(event);
+}
+
+function pasteEvent(event: AttachmentImportEvent): void {
+  if (!listeners.paste) throw new Error("Composer never subscribed to paste imports");
+  listeners.paste(event);
+}
+
+function providerSetupEvent(state: unknown): void {
+  listeners.providerSetup?.(state);
+}
+
+// ---------------------------------------------------------------------------
+// Fixture data
+// ---------------------------------------------------------------------------
+
+const POLICY: PermissionPolicyState = {
+  levels: {
+    research: "auto",
+    file_read: "auto",
+    file_create: "workspace",
+    file_modify: "workspace",
+    file_delete: "ask",
+    shell: "ask",
+    browser_navigation: "auto",
+    browser_interaction: "auto",
+    desktop_control: "ask",
+    downloads: "workspace",
+    external_messages: "ask",
+    publication: "ask",
+    business_actions: "ask",
+    payments: "ask",
+    account_settings: "ask",
+    official_forms: "ask",
+    app_updates: "auto",
+  },
+  grants: [],
+  autoMode: false,
+};
+
+const USAGE: UsageOverview = {
+  generatedAt: "2026-10-20T10:00:00.000Z",
+  providers: [
+    {
+      provider: "codex",
+      connection: "available",
+      plan: "plus",
+      limits: [
+        {
+          id: "codex:primary",
+          label: "5-hour window",
+          usedPercent: 91,
+          resetsAt: "2026-10-20T13:00:00.000Z",
+          status: "warning",
+          source: "Codex App Server account/rateLimits/read",
+          observedAt: "2026-10-20T09:59:00.000Z",
+          dataLabel: "verified",
+        },
+      ],
+      limitsLabel: "verified",
+      limitsNote: "Codex App Server · account/rateLimits/read",
+      tokensToday: 1200,
+      tokens7d: 5400,
+      tokens30d: 9100,
+      tokensLabel: "verified",
+      costUsd30d: null,
+      costLabel: "unavailable",
+      context: null,
+      lastActivityAt: "2026-10-20T09:00:00.000Z",
+    },
+    {
+      provider: "antigravity",
+      connection: "available",
+      plan: null,
+      limits: [],
+      limitsLabel: "unavailable",
+      limitsNote: "Google Antigravity quota",
+      tokensToday: null,
+      tokens7d: null,
+      tokens30d: null,
+      tokensLabel: "unavailable",
+      costUsd30d: null,
+      costLabel: "unavailable",
+      context: null,
+      lastActivityAt: null,
+    },
+  ],
+  days: [],
+  bots: [],
+  alerts: [
+    {
+      id: "codex:codex:primary:warning",
+      level: "warning",
+      provider: "codex",
+      message: "5-hour window is 91% used.",
+    },
+  ],
+  ledgerSince: "2026-10-01",
+};
+
+/** The model every fixture coworker starts on. */
+const LUNA_MEDIUM = { model: "gpt-5.6-luna", reasoningEffort: "medium" } as const;
+
+/** A coworker as the backend lists it; only what differs per test is passed in. */
+function coworker(id: string, name: string, extra: Partial<BotSummary> = {}): BotSummary {
+  const where = { workspaceId: "my-business", workspacePath: `/tmp/Sahkarmi/Bots/${id}` };
+  const look = { avatarShape: "blob", avatarColor: "orange" } as const;
+  const fresh = { threadId: null, preview: "No messages yet", updatedAt: null };
+  const job = { role: "", description: "", notifications: true };
+  return { id, name, ...where, ...job, ...LUNA_MEDIUM, ...look, ...fresh, ...extra };
+}
+
+const TEAM: BotSummary[] = [
+  coworker("chief", "Chief", { description: "Coordinates work", threadId: "thread-chief" }),
+  coworker("sales-outbound", "Sales Outbound", { avatarShape: "cloud", avatarColor: "violet" }),
+];
+
+const MODEL_ROWS: Array<[string, string, string, string, string[]]> = [
+  [
+    "gpt-5.6-luna",
+    "Luna",
+    "Fast and efficient for everyday agent work.",
+    "medium",
+    ["low", "medium", "high"],
+  ],
+  [
+    "gpt-5.6-terra",
+    "Terra",
+    "Balanced speed and capability for involved tasks.",
+    "medium",
+    ["medium", "high"],
+  ],
+  [
+    "gpt-5.6-sol",
+    "Sol",
+    "Most capable for complex, long-running work.",
+    "high",
+    ["medium", "high", "xhigh"],
+  ],
+  [
+    "claude-opus-5",
+    "Claude Opus 5",
+    "Most capable Claude model for complex work.",
+    "high",
+    ["low", "medium", "high"],
+  ],
+  [
+    "claude-sonnet-5",
+    "Claude Sonnet 5",
+    "Balanced Claude model for general agent work.",
+    "high",
+    ["low", "medium", "high"],
+  ],
+];
+
+const MODELS = MODEL_ROWS.map(([id, name, description, preferred, efforts]) => ({
+  id,
+  name,
+  description,
+  defaultReasoningEffort: preferred,
+  supportedReasoningEfforts: efforts,
+}));
+
+function providerRow(
+  id: AgentProviderStatus["id"],
+  state: AgentProviderStatus["state"],
+  version: string | null = null,
+  extra: Partial<AgentProviderStatus> = {},
+): AgentProviderStatus {
+  return { id, state, version, message: null, ...extra };
+}
+
+/** The status every test starts from: Codex and Claude signed in, the rest missing. */
+function agentStatus(extra: Partial<AgentStatus> = {}): AgentStatus {
+  const everything = { chat: "ready", browser: "ready", computerUse: "ready" } as const;
+  const rows = [
+    providerRow("codex", "available", "0.144.1", { email: "alex@example.com" }),
+    providerRow("claude", "available", "2.1.231", { email: "claude@example.com" }),
+    providerRow("antigravity", "not-installed"),
+    providerRow("opencode", "not-installed"),
+  ];
+  const signedIn = { kind: "chatgpt", email: "alex@example.com" } as const;
+  const base: AgentStatus = {
+    phase: "ready",
+    cliVersion: "0.144.1",
+    auth: signedIn,
+    message: null,
+    fullAccess: true,
+    capabilities: everything,
+    providers: rows,
+  };
+  return { ...base, ...extra };
+}
+
+/** Older backends sent no provider list at all. */
+function withoutProviderList(status: AgentStatus): AgentStatus {
+  const copy = { ...status };
+  delete copy.providers;
+  return copy;
+}
+
+/** Codex is fine but the Claude CLI is missing. */
+const CLAUDE_MISSING = agentStatus({
+  providers: [
+    providerRow("codex", "available", "0.144.1"),
+    providerRow("claude", "not-installed", null, { message: "Claude CLI was not found." }),
+  ],
+});
+
+const UPDATE_CHECKED_AT = "2026-08-12T22:00:00.000Z";
+
+function updateState(extra: Partial<UpdateStatus> = {}): UpdateStatus {
+  return {
+    phase: "idle",
+    currentVersion: "0.1.0",
+    availableVersion: null,
+    progress: null,
+    checkedAt: null,
+    message: null,
+    ...extra,
+  };
+}
+
+function runtimeIdle() {
+  return { ...updateState(), currentVersion: null, tools: [] };
+}
+
+const T0 = "2026-08-12T10:00:00.000Z";
+
+function chatLine(
+  id: string,
+  author: ConversationMessage["author"],
+  text: string,
+  extra: Partial<ConversationMessage> = {},
+): ConversationMessage {
+  return { id, author, text, createdAt: T0, status: "completed", ...extra };
+}
+
+function chat(
+  botId: string,
+  revision: number,
+  messages: ConversationMessage[],
+  extra: Partial<ConversationSnapshot> = {},
+): ConversationSnapshot {
+  return {
+    botId,
+    threadId: botId === "chief" ? "thread-chief" : null,
+    activeTurnId: null,
+    revision,
+    messages,
+    ...extra,
+  };
+}
+
+/** Pushes a whole chat for a coworker, as the backend does after every change. */
+function pushChat(snapshot: ConversationSnapshot): void {
+  agentEvent({ type: "conversation", snapshot });
+}
+
+type TurnEnd = Extract<AgentEvent, { type: "turn-completed" }>["status"];
+
+function chiefTurnStarted(turnId: string): void {
+  agentEvent({ type: "turn-started", botId: "chief", threadId: "thread-chief", turnId });
+}
+
+function chiefTurnFinished(turnId: string, status: TurnEnd = "completed"): void {
+  agentEvent({ type: "turn-completed", botId: "chief", threadId: "thread-chief", turnId, status });
+}
+
+type Handoff = NonNullable<ConversationMessage["exchange"]>;
+
+/** One coworker-to-coworker message as stored on a chat line, with a single delivery. */
+function handoff(
+  direction: Handoff["direction"],
+  messageId: string,
+  [from, to]: [string, string],
+  answering: string | null,
+  delivery: Pick<Handoff["deliveries"][number], "id" | "status" | "position">,
+): Handoff {
+  const route = { senderBotId: from, recipientBotIds: [to], replyToMessageId: answering };
+  return {
+    direction,
+    messageId,
+    ...route,
+    deliveries: [{ ...delivery, recipientBotId: to, error: null }],
+  };
+}
+
+function draftFile(id: string, name: string, kind: "image" | "pdf"): AttachmentSummary {
+  const picture = kind === "image";
+  return {
+    id,
+    name,
+    size: 2048,
+    kind: picture ? "image" : "file",
+    mimeType: picture ? "image/png" : "application/pdf",
+    previewKind: kind,
+    previewUrl: `sahkarmi-attachment://file/${id}`,
+  };
+}
+
+function queuedItem(id: string, text: string, position: number): QueueDelivery {
+  return {
+    id,
+    messageId: "message-1",
+    recipientBotId: "chief",
+    sender: { kind: "user" },
+    text,
+    attachments: [],
+    replyToMessageId: null,
+    status: "queued",
+    position,
+    turnId: null,
+    error: null,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+function pausedChief(deliveries: QueueDelivery[]) {
+  return { botId: "chief", paused: true, deliveries };
+}
+
+function chiefTab(id: string, title: string, url: string): BrowserTab {
+  return { id, title, url, loading: false, ownerThreadId: "thread-chief", ownerBotId: "chief" };
+}
+
+function chiefSession(
+  tabId: string | null,
+  phase: BrowserControlSession["phase"],
+): BrowserControlSession {
+  return {
+    id: "thread-chief:turn-1",
+    threadId: "thread-chief",
+    turnId: "turn-1",
+    callId: "call-1",
+    tabId,
+    action: "type",
+    phase,
+    startedAt: T0,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The preload bridge (window.sahkarmi), rebuilt fresh for every test
+// ---------------------------------------------------------------------------
+
+const resolves = (value?: unknown) => vi.fn().mockResolvedValue(value);
+
+const FIRST_DELIVERY = { id: "delivery-1", recipientBotId: "chief", status: "queued", position: 1 };
+
+const CODEX_LIMITS = {
+  id: "codex",
+  primary: { usedPercent: 28, windowDurationMins: 300, resetsAt: 1_786_563_600 },
+  secondary: { usedPercent: 41, windowDurationMins: 10_080, resetsAt: 1_787_040_000 },
+};
+
+/** Subscribes a test listener and hands back the (no-op) unsubscribe. */
+function capture<T>(store: (listener: T) => void) {
+  return vi.fn((listener: T) => {
+    store(listener);
+    return () => undefined;
+  });
+}
+
+function agentBridge() {
+  return {
+    refreshModels: resolves([]),
+    getStatus: resolves(agentStatus()),
+    getUsage: resolves({ limits: [CODEX_LIMITS] }),
+    listModels: resolves(MODELS),
+    listBots: resolves(TEAM),
+    createBot: resolves({ ...TEAM[0], id: "bot-new", name: "New coworker" }),
+    updateBot: vi.fn(async (input: { botId: string }) => {
+      const before = TEAM.find((entry) => entry.id === input.botId);
+      return { ...before, ...input };
+    }),
+    deleteBot: resolves(undefined),
+    readConversation: vi.fn(async (botId: string) => chat(botId, 0, [], { threadId: null })),
+    chooseAttachments: resolves([]),
+    onAttachmentImport: capture<(event: AttachmentImportEvent) => void>((listener) => {
+      listeners.paste = listener;
+    }),
+    discardDraftAttachment: resolves(undefined),
+    openAttachment: resolves(undefined),
+    sendMessage: resolves({ messageId: "message-1", deliveries: [FIRST_DELIVERY] }),
+    setMessageReaction: resolves(undefined),
+    listQueue: vi.fn(async (botId: string) => ({ botId, paused: false, deliveries: [] })),
+    cancelQueuedMessage: resolves(undefined),
+    sendQueuedNow: resolves(undefined),
+    setQueuePaused: resolves(undefined),
+    interrupt: resolves(undefined),
+    respondToPrompt: resolves(undefined),
+    onEvent: capture<(event: AgentEvent) => void>((listener) => {
+      listeners.agent = listener;
+    }),
+  };
+}
+
+function browserBridge() {
+  const released = { humanInControl: false, requests: [] };
+  return {
+    open: resolves(undefined),
+    activate: resolves(undefined),
+    close: resolves(undefined),
+    listTabs: resolves([]),
+    getControlState: resolves({ sessions: [] }),
+    setVisible: resolves(undefined),
+    getTakeover: resolves(released),
+    takeOver: resolves({ humanInControl: true, requests: [] }),
+    handBack: resolves(released),
+    preview: resolves(null),
+    listSecureInputs: resolves([]),
+    submitSecureInput: resolves([]),
+    dismissSecureInput: resolves([]),
+    takeOverSecureInput: resolves([]),
+  };
+}
+
+function updateBridge() {
+  const checked = { checkedAt: UPDATE_CHECKED_AT };
+  const nextVersion = { availableVersion: "0.2.0", progress: 0 };
+  return {
+    getStatus: resolves(updateState()),
+    check: resolves(updateState({ phase: "up-to-date", ...checked })),
+    download: resolves(updateState({ phase: "downloading", ...nextVersion, ...checked })),
+    install: resolves(undefined),
+    onEvent: vi.fn(() => () => undefined),
+  };
+}
+
+function installBridge(): void {
+  const saved = { saved: true };
+  const bridge = {
+    getAppInfo: resolves({ name: "Sahkarmi", version: "0.1.0", platform: "darwin" }),
+    getSetupState: resolves({ completed: true, preferredProvider: "codex" }),
+    saveSetup: vi.fn(async (input: { preferredProvider: string }) => ({
+      completed: true,
+      preferredProvider: input.preferredProvider,
+    })),
+    getMacPermissions: resolves({ screenRecording: "granted", accessibility: "granted" }),
+    requestMacPermission: resolves({ screenRecording: "granted", accessibility: "granted" }),
+    openExternal: resolves(undefined),
+    openUrl: resolves(undefined),
+    agent: agentBridge(),
+    browser: browserBridge(),
+    team: {
+      listWorkspaces: resolves({
+        workspaces: [{ id: "my-business", name: "My Business", createdAt: "2026-10-01" }],
+        activeWorkspaceId: "my-business",
+      }),
+      createWorkspace: vi.fn(),
+      renameWorkspace: vi.fn(),
+      setActiveWorkspace: vi.fn(),
+    },
+    approvals: { list: resolves([]), decide: vi.fn() },
+    permissions: {
+      get: resolves(POLICY),
+      setLevel: resolves(POLICY),
+      addGrant: resolves(POLICY),
+      revokeGrant: resolves(POLICY),
+      audit: resolves([]),
+      clearAudit: resolves(undefined),
+      setAutoMode: resolves({ ...POLICY, autoMode: true }),
+    },
+    providerSetup: {
+      list: resolves([]),
+      connect: vi.fn(async (provider: string) => ({
+        provider,
+        phase: "waiting",
+        message: "Sign in on the page that opened in your browser.",
+        url: null,
+        progress: null,
+      })),
+      submitCode: vi.fn(async (provider: string) => ({
+        provider,
+        phase: "waiting",
+        message: "Checking the code…",
+        url: null,
+        progress: null,
+      })),
+      check: vi.fn(),
+      onEvent: capture<(state: unknown) => void>((listener) => {
+        listeners.providerSetup = listener;
+      }),
+    },
+    usage: { overview: resolves(USAGE), refresh: resolves(USAGE), clear: resolves(USAGE) },
+    features: {
+      list: resolves([]),
+      setEnabled: resolves([]),
+      previewManifest: vi.fn(),
+      applyManifest: resolves([]),
+      resetCatalogue: resolves([]),
+    },
+    marketplace: {
+      installedSkills: resolves([]),
+      installSkill: vi.fn(async (id: string) => [id]),
+      uninstallSkill: resolves([]),
+      learnedSkills: resolves([]),
+      removeLearnedSkill: resolves([]),
+    },
+    business: {
+      integrations: resolves([]),
+      listTargets: resolves([]),
+      saveTarget: resolves([]),
+      deleteTarget: resolves([]),
+    },
+    schedules: {
+      list: resolves([]),
+      create: vi.fn(),
+      setEnabled: vi.fn(),
+      delete: vi.fn(),
+      runNow: vi.fn(),
+    },
+    files: {
+      list: resolves({ root: "/tmp/Shared", directory: "", entries: [] }),
+      add: vi.fn(),
+      open: vi.fn(),
+    },
+    knowledge: {
+      list: resolves([]),
+      create: resolves([]),
+      update: resolves([]),
+      delete: resolves([]),
+      addFiles: resolves([]),
+      pathsForFiles: vi.fn().mockReturnValue([]),
+      addFolder: resolves([]),
+      removeFolder: resolves([]),
+      removeSource: resolves([]),
+      setSourceEnabled: resolves([]),
+      sync: resolves([]),
+      search: resolves({ hits: [], kbIds: [] }),
+      openSource: resolves(undefined),
+      semanticStatus: resolves(null),
+      installSemantic: resolves(null),
+      removeSemantic: resolves(null),
+    },
+    update: updateBridge(),
+    aiRuntime: {
+      getStatus: resolves(runtimeIdle()),
+      check: resolves(runtimeIdle()),
+      update: resolves(runtimeIdle()),
+      onEvent: vi.fn(() => () => undefined),
+    },
+    maintenance: { exportData: resolves(saved), exportDiagnostics: resolves(saved) },
+  };
+  Object.defineProperty(window, "sahkarmi", { configurable: true, value: bridge });
+}
+
+// ---------------------------------------------------------------------------
+// UI helpers
+// ---------------------------------------------------------------------------
+
+const FOCUS_QUESTION = "What do you want me helping with most?";
+const MODEL_DIALOG = "Choose agent model";
+const STARTER_MODEL = "Onboarding model: Luna";
+const EXCHANGE_WITH_SALES = "Open exchange with Sales Outbound";
+const SETUP_DIALOG = "Let us set up Sahkarmi for you";
+const PROVIDER_GROUP = "AI for your coworkers";
+
+function mountApp() {
+  return render(() => <App />);
+}
+
+/** Waits until Chief's chat (the first coworker) is on screen. */
+function chiefOpen() {
+  return screen.findByRole("heading", { name: "Chief" });
+}
+
+function firstRunPending(): void {
+  const notYet = { completed: false, preferredProvider: null };
+  vi.mocked(window.sahkarmi.getSetupState).mockResolvedValueOnce(notYet);
+}
+
+/** Confirms the suggested model on a new coworker's onboarding card. */
+async function pickStarterModel(): Promise<void> {
+  await fireEvent.click(await screen.findByRole("button", { name: STARTER_MODEL }));
+  const dialog = screen.getByRole("dialog", { name: MODEL_DIALOG });
+  await fireEvent.click(within(dialog).getByRole("option", { name: "Luna" }));
+  await screen.findByRole("listbox", { name: FOCUS_QUESTION });
+}
+
+async function openPicker(trigger: HTMLElement): Promise<HTMLElement> {
+  await fireEvent.click(trigger);
+  return screen.getByRole("dialog", { name: MODEL_DIALOG });
+}
+
+async function pickModel(picker: HTMLElement, providerTab: RegExp, option: string): Promise<void> {
+  await fireEvent.click(within(picker).getByRole("tab", { name: providerTab }));
+  await fireEvent.click(within(picker).getByRole("option", { name: option }));
+}
+
+/** Types into a coworker's composer and presses Enter. */
+async function typeAndSend(text: string, coworkerName = "Chief"): Promise<HTMLElement> {
+  const box = await screen.findByRole("textbox", { name: `Message ${coworkerName}` });
+  box.textContent = text;
+  await fireEvent.input(box);
+  await fireEvent.keyDown(box, { key: "Enter" });
+  return box;
+}
+
+/** Clicks a button by its accessible name; "wait" first waits for it to appear. */
+async function tap(name: string, mode: "now" | "wait" = "now"): Promise<void> {
+  const target =
+    mode === "wait"
+      ? await screen.findByRole("button", { name })
+      : screen.getByRole("button", { name });
+  await fireEvent.click(target);
+}
+
+function openSettingsPanel() {
+  return fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
+}
+
+function settingsPanel(): HTMLElement {
+  return screen.getByRole("complementary", { name: "Agent settings" });
+}
+
+function rowFor(name: RegExp): HTMLElement {
+  return screen.getByRole("button", { name });
+}
+
+beforeEach(() => {
+  // Activity assertions are written for the Hinglish vocabulary.
+  setActivityStyle("seedha");
+  listeners.agent = undefined;
+  listeners.paste = undefined;
+  listeners.providerSetup = undefined;
+  window.localStorage.clear();
+  // A language was chosen before, so setup goes straight to its questions (no language wheel).
+  window.localStorage.setItem("sahkarmi:language", "en");
+  reloadOnboardingForTests();
+  installBridge();
+});
+
+describe("Sahkarmi desktop shell", () => {
+  it("connects a provider with one click and finishes Claude's sign-in with the pasted code", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await fireEvent.click(await screen.findByRole("tab", { name: "AI & models" }));
+    const antigravity = (
+      await screen.findByText("Gemini (Antigravity)", { selector: "strong" })
+    ).closest("li");
+    await fireEvent.click(
+      within(antigravity as HTMLElement).getByRole("button", { name: "Connect" }),
+    );
+    expect(window.sahkarmi.providerSetup.connect).toHaveBeenCalledWith("antigravity");
+
+    providerSetupEvent({
+      provider: "claude",
+      phase: "needs-code",
+      message: "After signing in, copy the code shown on the page and paste it here.",
+      url: "https://claude.com/cai/oauth/authorize",
+      progress: null,
+    });
+    const field = await screen.findByPlaceholderText("Paste the code from the sign-in page");
+    await fireEvent.input(field, { target: { value: "code-123" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Finish sign-in" }));
+    expect(window.sahkarmi.providerSetup.submitCode).toHaveBeenCalledWith("claude", "code-123");
+  });
+
+  it("shows real usage limits as rings in the sidebar", async () => {
+    const [codexUsage, antigravityUsage] = USAGE.providers;
+    const [primary] = codexUsage?.limits ?? [];
+    if (!codexUsage || !antigravityUsage || !primary) throw new Error("usage fixture");
+    const resetsAt = new Date(Date.now() + 2 * 3_600_000).toISOString();
+    vi.mocked(window.sahkarmi.usage.overview).mockResolvedValue({
+      ...USAGE,
+      providers: [
+        { ...codexUsage, limits: [{ ...primary, resetsAt }] },
+        {
+          ...antigravityUsage,
+          provider: "claude",
+          limits: [
+            // Claude warns from 75 %, so its ring turns amber before 80 %.
+            { ...primary, id: "seven_day", label: "Weekly", usedPercent: 77, resetsAt },
+          ],
+        },
+        antigravityUsage,
+      ],
+    });
+    mountApp();
+    await chiefOpen();
+    // One ring for every connected AI: the one closest to its limit leads, "+1" for the other.
+    const ring = await screen.findByRole("button", { name: "ChatGPT 91%, Claude 77%" });
+    expect(ring).toHaveTextContent("+1");
+    expect(screen.queryByRole("button", { name: /Antigravity/ })).not.toBeInTheDocument();
+    await fireEvent.focus(ring);
+    // Pointing at it lists each AI with its own limits.
+    expect(await screen.findByText("5-hour window")).toBeInTheDocument();
+    expect(screen.getByText("Weekly")).toBeInTheDocument();
+  });
+
+  it("finds a settings place by typing a word", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const search = await screen.findByRole("searchbox", { name: "Search settings" });
+    expect(screen.getByRole("tab", { name: "Voice" })).toBeInTheDocument();
+
+    await fireEvent.input(search, { target: { value: "telegram" } });
+    expect(screen.getByRole("tab", { name: "Telegram" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Voice" })).toBeNull();
+    await fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByRole("tab", { name: "Telegram" })).toHaveAttribute("aria-selected", "true");
+
+    await fireEvent.input(search, { target: { value: "zzzz" } });
+    expect(screen.getByText("No setting matches. Try another word.")).toBeInTheDocument();
+    await fireEvent.input(search, { target: { value: "" } });
+    expect(screen.getByRole("tab", { name: "Voice" })).toBeInTheDocument();
+  });
+
+  it("tucks the model, effort and schedule controls behind one button and remembers it", async () => {
+    mountApp();
+    await chiefOpen();
+    expect(screen.getByRole("switch", { name: "Run on schedule" })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Fewer options" }));
+    expect(screen.queryByRole("switch", { name: "Run on schedule" })).toBeNull();
+    expect(window.localStorage.getItem("sahkarmi:composer-more")).toBe("closed");
+    // The message box itself never goes away.
+    expect(screen.getByRole("button", { name: "Attach file" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send message" })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.getByRole("switch", { name: "Run on schedule" })).toBeInTheDocument();
+  });
+
+  it("shows model usage with a label on every number and no invented values", async () => {
+    const [codexUsage, antigravityUsage] = USAGE.providers;
+    const [primary] = codexUsage?.limits ?? [];
+    if (!codexUsage || !antigravityUsage || !primary) throw new Error("usage fixture");
+    const current: UsageOverview = {
+      ...USAGE,
+      providers: [
+        {
+          ...codexUsage,
+          limits: [
+            { ...primary, resetsAt: new Date(Date.now() + 2 * 3_600_000).toISOString() },
+            // A window past its reset time no longer describes now: no old percentage.
+            { ...primary, id: "codex:secondary", label: "Weekly", usedPercent: 64 },
+          ],
+          tokens30d: 12_345_678,
+        },
+        antigravityUsage,
+      ],
+    };
+    vi.mocked(window.sahkarmi.usage.refresh).mockResolvedValue(current);
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Model usage" }));
+
+    expect(await screen.findByText("5-hour window is 91% used.")).toBeInTheDocument();
+    const codex = await screen.findByRole("article", { name: "ChatGPT (Codex)" });
+    expect(await within(codex).findByText("91%")).toBeInTheDocument();
+    expect(within(codex).queryByText("64%")).not.toBeInTheDocument();
+    expect(within(codex).getByText("No reading since the reset")).toBeInTheDocument();
+    expect(within(codex).getAllByText("Verified").length).toBeGreaterThan(0);
+    // Big counts stay short so they fit the card; the exact count is in the tooltip.
+    expect(within(codex).getByTitle("1,23,45,678")).toHaveTextContent("1.23Cr");
+    // A provider that reports nothing gets no card and no numbers, only its name.
+    expect(screen.queryByRole("article", { name: "Google Antigravity" })).not.toBeInTheDocument();
+    const others = screen.getByRole("region", { name: "Other providers: nothing reported yet" });
+    expect(within(others).getByText("Google Antigravity")).toBeInTheDocument();
+    expect(within(others).queryByText(/\d/)).not.toBeInTheDocument();
+    expect(window.sahkarmi.usage.refresh).toHaveBeenCalled();
+  });
+
+  it("never offers automatic approval for sensitive actions in Settings", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await fireEvent.click(await screen.findByRole("tab", { name: "Permissions" }));
+
+    const payments = await screen.findByRole("combobox", { name: "Payments" });
+    expect(
+      within(payments)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Ask me each time", "Block"]);
+    const shell = screen.getByRole("combobox", { name: "Run commands" });
+    expect(within(shell).getAllByRole("option")).toHaveLength(4);
+    await fireEvent.change(shell, { target: { value: "deny" } });
+    expect(window.sahkarmi.permissions.setLevel).toHaveBeenCalledWith("shell", "deny");
+  });
+
+  it("lists blocked actions in the activity log", async () => {
+    vi.mocked(window.sahkarmi.permissions.audit).mockResolvedValueOnce([
+      {
+        id: "a1",
+        at: "2026-10-20T09:30:00.000Z",
+        botId: "chief",
+        provider: "codex",
+        category: "payments",
+        action: 'click "Pay now" on https://pay.example.in',
+        level: "ask",
+        effective: "ask",
+        decision: "rejected",
+        reason: "Needs your approval.",
+      },
+    ]);
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Activity" }));
+    expect(
+      await screen.findByText('click "Pay now" on https://pay.example.in'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Payments" })).toBeInTheDocument();
+    expect(screen.getByText("Rejected")).toBeInTheDocument();
+  });
+
+  it("shows an empty team with a new-coworker action when a workspace has no coworkers", async () => {
+    vi.mocked(window.sahkarmi.agent.listBots).mockResolvedValueOnce([]);
+    mountApp();
+
+    expect(await screen.findByText("No coworkers in this workspace yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New coworker" })).toBeInTheDocument();
+  });
+
+  it("switches theme and language from Settings", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Night (dark)" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem("sahkarmi:theme")).toBe("dark");
+
+    await fireEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
+    expect(document.documentElement.lang).toBe("hi");
+    expect(await screen.findByRole("heading", { name: "सेटिंग्स" })).toBeInTheDocument();
+    expect(screen.getByText("आपकी AI टीम.", { selector: ".rail-tagline" })).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole("button", { name: "বাংলা" }));
+    // Language packs load on demand, so the Bengali text arrives a moment after the click.
+    expect(
+      await screen.findByText("আপনার AI টিম.", { selector: ".rail-tagline" }),
+    ).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "English" }));
+    await fireEvent.click(screen.getByRole("button", { name: "System" }));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it("adds a ready-made coworker and installs a skill from the Marketplace", async () => {
+    vi.mocked(window.sahkarmi.agent.updateBot).mockImplementation(async (input) => ({
+      ...TEAM[0],
+      ...input,
+      id: input.botId,
+    }));
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(await screen.findByRole("button", { name: /Marketplace/ }));
+    const card = (await screen.findByRole("heading", { name: "GST Accountant" })).closest("li");
+    if (!card) throw new Error("GST Accountant card not found");
+    await fireEvent.click(
+      within(card as HTMLElement).getByRole("button", { name: "Add GST Accountant" }),
+    );
+    await waitFor(() => expect(window.sahkarmi.agent.createBot).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(window.sahkarmi.agent.updateBot).toHaveBeenCalledWith(
+        expect.objectContaining({
+          botId: "bot-new",
+          name: "GST Accountant",
+          role: "GST and bookkeeping",
+          description: expect.stringContaining("UNDERSTAND"),
+          template: expect.objectContaining({ id: "gst-accountant", version: 2 }),
+        }),
+      ),
+    );
+    expect(
+      await within(card as HTMLElement).findByRole("button", { name: "Open GST Accountant" }),
+    ).toBeInTheDocument();
+
+    await fireEvent.input(screen.getByRole("searchbox", { name: "Search" }), {
+      target: { value: "reconcile 2B" },
+    });
+    expect(await screen.findByText("1 found")).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Details: GST Accountant" }));
+    const dialog = await screen.findByRole("dialog", { name: "GST Accountant" });
+    expect(within(dialog).getByText(/filing or submitting any return/)).toBeInTheDocument();
+    await fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await fireEvent.input(screen.getByRole("searchbox", { name: "Search" }), {
+      target: { value: "" },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "On my team" }));
+    expect(await screen.findByRole("heading", { name: "GST Accountant" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Sales Follow-up" })).toBeNull();
+
+    await fireEvent.click(screen.getByRole("tab", { name: "Skills" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Install Project Plan" }));
+    await waitFor(() =>
+      expect(window.sahkarmi.marketplace.installSkill).toHaveBeenCalledWith("project-plan"),
+    );
+    expect(await screen.findByRole("button", { name: "Remove Project Plan" })).toBeInTheDocument();
+    expect(screen.queryByText(/installs/i)).toBeNull();
+  });
+
+  it("shows skills coworkers learned and deletes one only after confirming", async () => {
+    const skill = {
+      id: "bank-reconciliation",
+      name: "Bank reconciliation",
+      whenToUse: "Matching bank entries with the ledger",
+      version: 2,
+      updatedAt: "2026-10-26T10:00:00.000Z",
+      author: "Asha",
+      sharedPath: "Skills/Learned/bank-reconciliation.md",
+    };
+    vi.mocked(window.sahkarmi.marketplace.learnedSkills).mockResolvedValue([skill]);
+    vi.mocked(window.sahkarmi.marketplace.removeLearnedSkill).mockResolvedValue([]);
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(await screen.findByRole("button", { name: /Marketplace/ }));
+    await fireEvent.click(await screen.findByRole("tab", { name: "Skills" }));
+    const card = (await screen.findByRole("heading", { name: "Bank reconciliation" })).closest(
+      "li",
+    ) as HTMLElement;
+    expect(within(card).getByText("Version 2 · by Asha · 26/10/2026")).toBeInTheDocument();
+    await fireEvent.click(within(card).getByRole("button", { name: "Open Bank reconciliation" }));
+    expect(window.sahkarmi.files.open).toHaveBeenCalledWith({
+      path: "Skills/Learned/bank-reconciliation.md",
+      action: "open",
+    });
+    await fireEvent.click(within(card).getByRole("button", { name: "Delete Bank reconciliation" }));
+    expect(window.sahkarmi.marketplace.removeLearnedSkill).not.toHaveBeenCalled();
+    expect(within(card).getByRole("alert")).toHaveTextContent("Coworkers will stop using it.");
+    await fireEvent.click(
+      within(within(card).getByRole("alert")).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() =>
+      expect(window.sahkarmi.marketplace.removeLearnedSkill).toHaveBeenCalledWith(
+        "bank-reconciliation",
+      ),
+    );
+    expect(await screen.findByText(/No learned skills yet/)).toBeInTheDocument();
+  });
+
+  it("lists pending approvals with a badge and sends the owner's decision", async () => {
+    vi.mocked(window.sahkarmi.approvals.list).mockResolvedValue([
+      {
+        id: "ap1",
+        botId: "chief",
+        title: "Pay Sharma Traders INV-482",
+        details: "UPI to sharma@okaxis",
+        category: "payment",
+        amount: "₹18,500",
+        status: "pending",
+        createdAt: "2026-10-19T10:00:00.000Z",
+        decidedAt: null,
+        note: null,
+      },
+    ]);
+    vi.mocked(window.sahkarmi.approvals.decide).mockResolvedValue({} as never);
+    mountApp();
+    await chiefOpen();
+
+    const approvalsButton = await screen.findByRole("button", { name: /Approvals/ });
+    expect(within(approvalsButton).getByText("1")).toBeInTheDocument();
+    await fireEvent.click(approvalsButton);
+    expect(await screen.findByText("Pay Sharma Traders INV-482")).toBeInTheDocument();
+    expect(screen.getByText("₹18,500")).toBeInTheDocument();
+    expect(document.querySelector(".approval-coworker")).toHaveTextContent("Chief");
+
+    await fireEvent.input(screen.getByPlaceholderText("Add a note (optional)"), {
+      target: { value: "Pay after GST invoice" },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Allow once" }));
+    await waitFor(() =>
+      expect(window.sahkarmi.approvals.decide).toHaveBeenCalledWith({
+        approvalId: "ap1",
+        decision: "approved",
+        note: "Pay after GST invoice",
+      }),
+    );
+  });
+
+  it("shows a paused tool call in the coworker's chat and approves it there", async () => {
+    vi.mocked(window.sahkarmi.approvals.list).mockResolvedValue([
+      {
+        id: "ap2",
+        botId: "chief",
+        title: "Allow: npm install",
+        details: "Category: shell",
+        category: "other",
+        kind: "permission",
+        permissionCategory: "shell",
+        amount: null,
+        status: "pending",
+        createdAt: "2026-10-19T10:00:00.000Z",
+        decidedAt: null,
+        note: null,
+      },
+    ]);
+    vi.mocked(window.sahkarmi.approvals.decide).mockResolvedValue({} as never);
+    mountApp();
+    await chiefOpen();
+    const card = await screen.findByText("Allow: npm install");
+    expect(card.closest(".inline-approvals")).not.toBeNull();
+    // Docked above the message box, never inside the scrolling chat where streaming moves it.
+    expect(card.closest(".approval-dock")).not.toBeNull();
+    expect(card.closest(".composer-wrap")).not.toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Allow once" }));
+    await waitFor(() =>
+      expect(window.sahkarmi.approvals.decide).toHaveBeenCalledWith({
+        approvalId: "ap2",
+        decision: "approved",
+        note: null,
+      }),
+    );
+  });
+
+  it("asks for a password in a secure chat card and sends it only to the page", async () => {
+    const request = {
+      id: "si1",
+      botId: "chief",
+      kind: "password" as const,
+      label: "password",
+      origin: "https://mail.example.com",
+      tabId: "tab-1",
+      createdAt: "2026-10-26T10:00:00.000Z",
+    };
+    vi.mocked(window.sahkarmi.browser.listSecureInputs).mockResolvedValue([request]);
+    mountApp();
+    await chiefOpen();
+    const field = await screen.findByLabelText("Enter your password", { selector: "input" });
+    expect(field).toHaveAttribute("type", "password");
+    expect(screen.getByText("https://mail.example.com", { selector: "b" })).toBeInTheDocument();
+    expect(screen.getByText("This value is not added to chat.")).toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: "Submit" });
+    expect(submit).toBeDisabled();
+
+    await fireEvent.input(field, { target: { value: "hunter2" } });
+    await fireEvent.click(submit);
+    await waitFor(() =>
+      expect(window.sahkarmi.browser.submitSecureInput).toHaveBeenCalledWith({
+        id: "si1",
+        value: "hunter2",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Enter your password", { selector: "input" })).toBeNull(),
+    );
+    expect(window.sahkarmi.agent.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("marks coworkers waiting for approval, working, or in error in the team list", async () => {
+    vi.mocked(window.sahkarmi.approvals.list).mockResolvedValue([
+      {
+        id: "ap1",
+        botId: "sales-outbound",
+        title: "Send quote",
+        details: "",
+        category: "message",
+        amount: null,
+        status: "pending",
+        createdAt: "2026-10-19T10:00:00.000Z",
+        decidedAt: null,
+        note: null,
+      },
+    ]);
+    mountApp();
+    expect(
+      await screen.findByRole("button", {
+        name: "Sales Outbound, New coworker, Aapka intezaar hai",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Chief, New coworker, Available hai" }),
+    ).toBeInTheDocument();
+  });
+
+  it("downloads an available update from Settings", async () => {
+    vi.mocked(window.sahkarmi.update.getStatus).mockResolvedValueOnce(
+      updateState({ phase: "available", availableVersion: "0.2.0", checkedAt: UPDATE_CHECKED_AT }),
+    );
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await fireEvent.click(await screen.findByRole("tab", { name: "Updates" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Download update" }));
+    await waitFor(() => expect(window.sahkarmi.update.download).toHaveBeenCalledOnce());
+  });
+
+  function mockUpdate(phase: "available" | "downloading" | "ready" | "error") {
+    vi.mocked(window.sahkarmi.update.getStatus).mockResolvedValueOnce({
+      phase,
+      currentVersion: "0.1.0",
+      availableVersion: "0.2.0",
+      progress: 60,
+      checkedAt: null,
+      message: null,
+    });
+  }
+
+  it("shows Update ready with Restart at the foot of the sidebar and installs on click", async () => {
+    mockUpdate("ready");
+    mountApp();
+    const bar = await waitFor(() => {
+      const element = document.querySelector(".sidebar-update-bar");
+      if (!element) throw new Error("no update bar yet");
+      return element as HTMLElement;
+    });
+    expect(bar).toHaveTextContent("Update ready");
+    expect(bar).toHaveTextContent("v0.2.0");
+    await fireEvent.click(within(bar).getByRole("button", { name: "Restart" }));
+    await waitFor(() => expect(window.sahkarmi.update.install).toHaveBeenCalledOnce());
+    expect(window.sahkarmi.update.check).not.toHaveBeenCalled();
+  });
+
+  it("shows provider model refreshes and offers a manual refresh", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      type: "provider-models-refreshed",
+      provider: "claude",
+      checkedAt: new Date().toISOString(),
+      addedModels: 2,
+    });
+    expect(await screen.findByText("+2 models")).toBeInTheDocument();
+    await fireEvent.click(screen.getByText("AI updates"));
+    await fireEvent.click(await screen.findByRole("button", { name: "Refresh AI models" }));
+    await waitFor(() => expect(window.sahkarmi.agent.refreshModels).toHaveBeenCalledOnce());
+  });
+
+  it("shows download progress and an available update in the sidebar bar", async () => {
+    mockUpdate("downloading");
+    const { unmount } = mountApp();
+    expect(await screen.findByText("Downloading update 60%")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("value", "60");
+    unmount();
+
+    mockUpdate("available");
+    mountApp();
+    await fireEvent.click(await screen.findByRole("button", { name: "Download" }));
+    await waitFor(() => expect(window.sahkarmi.update.download).toHaveBeenCalledOnce());
+  });
+
+  it("keeps a failed update visible with a retry while chatting", async () => {
+    mockUpdate("error");
+    mountApp();
+    await fireEvent.click(await screen.findByRole("button", { name: "Retry update" }));
+    await waitFor(() => expect(window.sahkarmi.update.download).toHaveBeenCalledOnce());
+  });
+
+  it("queues a task from the Tasks view to the chosen coworker and opens its chat", async () => {
+    vi.mocked(window.sahkarmi.agent.listQueue).mockImplementation(async (botId) => ({
+      botId,
+      paused: false,
+      deliveries:
+        botId === "chief"
+          ? [
+              {
+                id: "d-old",
+                messageId: "m-old",
+                recipientBotId: "chief",
+                sender: { kind: "user" },
+                text: "Reconcile October payables",
+                attachments: [],
+                replyToMessageId: null,
+                status: "completed",
+                position: null,
+                turnId: "turn-old",
+                error: null,
+                createdAt: "2026-10-19T10:00:00.000Z",
+              },
+            ]
+          : [],
+    }));
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Tasks" }));
+
+    const recent = await screen.findByRole("button", { name: /Reconcile October payables/ });
+    expect(recent).toHaveTextContent("Done");
+
+    await fireEvent.change(screen.getByRole("combobox", { name: "Coworker" }), {
+      target: { value: "sales-outbound" },
+    });
+    await fireEvent.input(screen.getByRole("textbox", { name: "What do you want done?" }), {
+      target: { value: "Draft a Diwali offer for repeat customers" },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Send task" }));
+
+    await waitFor(() =>
+      expect(window.sahkarmi.agent.sendMessage).toHaveBeenCalledWith({
+        botId: "sales-outbound",
+        text: "Draft a Diwali offer for repeat customers",
+        attachmentDraftIds: [],
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: "Sales Outbound" })).toBeInTheDocument();
+  });
+
+  it("changes the coworker's model and effort from under the message box", async () => {
+    mountApp();
+    await chiefOpen();
+    // One place to choose: the old duplicate chip in the top bar is gone.
+    expect(screen.queryByRole("button", { name: /^Model and reasoning:/ })).toBeNull();
+
+    await fireEvent.change(await screen.findByRole("combobox", { name: "Effort" }), {
+      target: { value: "high" },
+    });
+    await waitFor(() =>
+      expect(window.sahkarmi.agent.updateBot).toHaveBeenCalledWith({
+        botId: "chief",
+        reasoningEffort: "high",
+      }),
+    );
+
+    await fireEvent.click(screen.getByRole("button", { name: "Agent model: Luna" }));
+    const picker = screen.getByRole("dialog", { name: "Choose agent model" });
+    await fireEvent.click(within(picker).getByRole("tab", { name: /^Claude:/ }));
+    await fireEvent.click(within(picker).getByRole("option", { name: "Claude Opus 5, default" }));
+    await waitFor(() =>
+      expect(window.sahkarmi.agent.updateBot).toHaveBeenCalledWith(
+        expect.objectContaining({ botId: "chief", model: "claude-opus-5" }),
+      ),
+    );
+  });
+
+  it("offers Connect instead of a silent disabled model picker before a provider connects", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      type: "status",
+      status: {
+        phase: "blocked",
+        cliVersion: null,
+        auth: { kind: "unknown" },
+        providers: [
+          {
+            id: "claude",
+            state: "sign-in-required",
+            version: "2.1.231",
+            message: "Sign in to Claude.",
+            email: null,
+          },
+        ],
+        capabilities: { chat: "setup-required", browser: "ready", computerUse: "setup-required" },
+        message: "No AI provider connected.",
+        fullAccess: true,
+      },
+    });
+    const connect = await screen.findByRole("button", { name: "Connect" });
+    expect(connect).toHaveAttribute("title", "Connect an AI provider to choose a model.");
+    await fireEvent.click(connect);
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("sahkarmi:settings-section")).toBe("ai");
+  });
+
+  it("grows the tool row as more tool calls stream into a live turn", async () => {
+    mountApp();
+    await chiefOpen();
+    const tool = (id: string, name: string, status: "running" | "completed") => ({
+      id,
+      turnId: "turn-live",
+      author: "assistant" as const,
+      text: "",
+      createdAt: "2026-10-26T12:00:00.000Z",
+      status: "completed" as const,
+      itemType: "toolCall",
+      tool: {
+        name,
+        kind: "command" as const,
+        status,
+        input: `{"command":"${name}"}`,
+        output: null,
+      },
+    });
+    const snapshot = (revision: number, messages: ReturnType<typeof tool>[]) => ({
+      type: "conversation" as const,
+      snapshot: {
+        botId: "chief",
+        threadId: "thread-chief",
+        activeTurnId: "turn-live",
+        revision,
+        messages,
+      },
+    });
+    agentEvent(snapshot(5, [tool("t1", "git status", "running")]));
+    expect(await screen.findByText("git status")).toBeInTheDocument();
+    agentEvent(
+      snapshot(6, [tool("t1", "git status", "completed"), tool("t2", "bun test", "running")]),
+    );
+    const group = await waitFor(() => {
+      const element = document.querySelector(".tool-group-card");
+      if (!element) throw new Error("tool group not shown");
+      return element as HTMLElement;
+    });
+    expect(group).toHaveTextContent("bun test");
+    expect(document.querySelectorAll(".tool-group-card")).toHaveLength(1);
+    // A running step never opens the list by itself; that moved the whole chat.
+    expect(group.querySelector(".tool-group-drawer")).toBeNull();
+  });
+
+  it("opens a long chat with its latest messages and shows earlier ones on request", async () => {
+    vi.mocked(window.sahkarmi.agent.readConversation).mockResolvedValueOnce({
+      botId: "chief",
+      threadId: "thread-chief",
+      activeTurnId: null,
+      revision: 1,
+      messages: Array.from({ length: 200 }, (_, index) => ({
+        id: `history-${index}`,
+        author: index % 2 ? ("assistant" as const) : ("user" as const),
+        text: `History message ${index}`,
+        createdAt: "2026-10-26T09:00:00.000Z",
+        status: "completed" as const,
+      })),
+    });
+    mountApp();
+    expect(await screen.findByText("History message 199")).toBeInTheDocument();
+    expect(screen.getByText("History message 160")).toBeInTheDocument();
+    expect(screen.queryByText("History message 159")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show 40 earlier messages" }));
+    expect(await screen.findByText("History message 120")).toBeInTheDocument();
+    expect(screen.queryByText("History message 119")).not.toBeInTheDocument();
+
+    // Search jumps to a message above the window: it is brought in.
+    window.dispatchEvent(new CustomEvent(REVEAL_MESSAGE_EVENT, { detail: "history-3" }));
+    expect(await screen.findByText("History message 3")).toBeInTheDocument();
+    expect(screen.queryByText("History message 0")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /earlier messages/ })).not.toBeInTheDocument();
+  }, 15_000);
+
+  it("opens a chat of 1,200 messages by drawing only the newest ones", async () => {
+    vi.mocked(window.sahkarmi.agent.readConversation).mockResolvedValueOnce({
+      botId: "chief",
+      threadId: "thread-chief",
+      activeTurnId: null,
+      revision: 1,
+      messages: Array.from({ length: 1200 }, (_, index) => ({
+        id: `long-${index}`,
+        author: index % 2 === 0 ? ("user" as const) : ("assistant" as const),
+        text: `Long chat message ${index}`,
+        createdAt: "2026-08-12T09:00:00.000Z",
+        status: "completed" as const,
+      })),
+    });
+    mountApp();
+    expect(await screen.findByText("Long chat message 1199")).toBeInTheDocument();
+    // The page holds a screenful, not 1,200 bubbles: memory and typing stay light.
+    expect(document.querySelectorAll(".message-entry").length).toBeLessThanOrEqual(60);
+    expect(screen.queryByText("Long chat message 0")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /earlier messages/ })).toBeInTheDocument();
+  }, 20_000);
+
+  it("switches coworkers from the team list and between workspaces", async () => {
+    vi.mocked(window.sahkarmi.team.listWorkspaces).mockResolvedValue({
+      workspaces: [
+        { id: "my-business", name: "My Business", createdAt: "2026-10-01" },
+        { id: "showroom", name: "Kolkata Showroom", createdAt: "2026-10-02" },
+      ],
+      activeWorkspaceId: "my-business",
+    });
+    vi.mocked(window.sahkarmi.team.setActiveWorkspace).mockResolvedValue({
+      workspaces: [
+        { id: "my-business", name: "My Business", createdAt: "2026-10-01" },
+        { id: "showroom", name: "Kolkata Showroom", createdAt: "2026-10-02" },
+      ],
+      activeWorkspaceId: "showroom",
+    });
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: /^Sales Outbound,/ }));
+    expect(screen.queryByRole("heading", { name: "Sales Outbound" })).not.toBeNull();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Workspace: My Business" }));
+    await fireEvent.click(screen.getByRole("menuitemradio", { name: /Kolkata Showroom/ }));
+    await waitFor(() =>
+      expect(window.sahkarmi.team.setActiveWorkspace).toHaveBeenCalledWith("showroom"),
+    );
+    expect(await screen.findByText("No coworkers in this workspace yet")).toBeInTheDocument();
+  });
+
+  it("shows the specialty question immediately after creating a new coworker", async () => {
+    mountApp();
+    await chiefOpen();
+
+    await fireEvent.click(screen.getByRole("button", { name: "New coworker" }));
+
+    expect(await screen.findByRole("heading", { name: "New coworker" })).toBeInTheDocument();
+    expect(window.sahkarmi.agent.createBot).toHaveBeenCalledWith("my-business");
+    expect(screen.queryByRole("complementary", { name: "Agent settings" })).toBeNull();
+    await screen.findByRole("listbox", { name: FOCUS_QUESTION });
+    expect(screen.getByLabelText("Message New coworker")).toHaveAttribute(
+      "contenteditable",
+      "true",
+    );
+  });
+
+  it("adds newly reported models to an open picker without changing the coworker", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Agent model: Luna" }));
+    const picker = screen.getByRole("dialog", { name: "Choose agent model" });
+    agentEvent({
+      type: "models-changed",
+      models: [
+        ...(await window.sahkarmi.agent.listModels()),
+        {
+          id: "codex:future-model",
+          name: "Future model",
+          description: "Provider reported",
+          defaultReasoningEffort: "medium",
+          supportedReasoningEfforts: ["medium"],
+        },
+      ],
+    });
+    expect(await within(picker).findByRole("option", { name: "Future model" })).toBeInTheDocument();
+    expect(window.sahkarmi.agent.updateBot).not.toHaveBeenCalled();
+    await fireEvent.click(within(picker).getByRole("option", { name: "Future model" }));
+    await waitFor(() =>
+      expect(window.sahkarmi.agent.updateBot).toHaveBeenCalledWith({
+        botId: "chief",
+        model: "codex:future-model",
+        reasoningEffort: "medium",
+      }),
+    );
+  });
+
+  it("lets the owner pick a model during active work and marks it for the next turn", async () => {
+    mountApp();
+    await chiefOpen();
+    const headerModel = screen.getByRole("button", { name: "Agent model: Luna" });
+
+    chiefTurnStarted("turn-1");
+    await screen.findByRole("button", { name: "Stop coworker" });
+    expect(headerModel).toBeEnabled();
+
+    await fireEvent.click(headerModel);
+    await fireEvent.click(screen.getByRole("option", { name: "Sol, default" }));
+    await waitFor(() =>
+      expect(window.sahkarmi.agent.updateBot).toHaveBeenCalledWith(
+        expect.objectContaining({ botId: "chief", model: "gpt-5.6-sol" }),
+      ),
+    );
+
+    // The backend keeps the choice for the next turn and says so in the header.
+    const sol = { model: "gpt-5.6-sol", reasoningEffort: "high" } as const;
+    agentEvent({ type: "bots-changed", bots: [{ ...TEAM[0], pendingRuntime: sol }, TEAM[1]] });
+    expect(await screen.findByText("After this turn")).toBeInTheDocument();
+
+    chiefTurnFinished("turn-1");
+    const switched = { ...TEAM[0], model: sol.model, pendingRuntime: null };
+    agentEvent({ type: "bots-changed", bots: [switched, TEAM[1]] });
+    await waitFor(() => expect(screen.queryByText("After this turn")).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Agent model: Sol" })).toBeEnabled();
+  });
+
+  it("keeps Send next to Stop while working and stops on Esc in the box", async () => {
+    mountApp();
+    await pickStarterModel();
+    chiefTurnStarted("turn-esc");
+    expect(await screen.findByRole("button", { name: "Stop coworker" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send message" })).not.toBeInTheDocument();
+    const composer = screen.getByRole("textbox", { name: "Message Chief" });
+    composer.textContent = "Next, check the invoices";
+    await fireEvent.input(composer);
+    expect(await screen.findByRole("button", { name: "Send message" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop coworker" })).toBeInTheDocument();
+    await fireEvent.keyDown(composer, { key: "Escape" });
+    await waitFor(() =>
+      expect(window.sahkarmi.agent.interrupt).toHaveBeenCalledWith({
+        botId: "chief",
+        turnId: "turn-esc",
+      }),
+    );
+    expect(composer).toHaveTextContent("Next, check the invoices");
+  });
+
+  it("pins the coworker's live plan above the message box during its turn", async () => {
+    mountApp();
+    await chiefOpen();
+    const plan = {
+      turnId: "turn-plan",
+      explanation: null,
+      steps: [
+        { text: "Open the ledger", status: "completed" as const },
+        { text: "Match payments", status: "in_progress" as const },
+        { text: "Send the report", status: "pending" as const },
+      ],
+    };
+    agentEvent({
+      type: "conversation",
+      snapshot: {
+        botId: "chief",
+        threadId: "thread-chief",
+        activeTurnId: "turn-plan",
+        revision: 7,
+        messages: [],
+        plan,
+      },
+    });
+    const card = await screen.findByRole("region", { name: "Plan" });
+    expect(card).toHaveTextContent("1 of 3 done");
+    expect(within(card).getByText("Match payments").closest("li")).toHaveClass(
+      "plan-step-in_progress",
+    );
+    await fireEvent.click(within(card).getByRole("button", { expanded: true }));
+    expect(card).toHaveTextContent("Match payments");
+    expect(within(card).queryByRole("list")).not.toBeInTheDocument();
+
+    chiefTurnFinished("turn-plan");
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Plan" })).not.toBeInTheDocument(),
+    );
+  });
+
+  it("starts an empty browser with the start menu and wires each action", async () => {
+    mountApp();
+    await chiefOpen();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Show browser" }));
+    expect(await screen.findByRole("button", { name: "Open Browser" })).toBeInTheDocument();
+    expect(window.sahkarmi.browser.open).not.toHaveBeenCalled();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Open Agent settings" }));
+    expect(screen.getByRole("complementary", { name: "Agent settings" })).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Show browser" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Open Browser" }));
+    await waitFor(() =>
+      expect(window.sahkarmi.browser.open).toHaveBeenCalledWith(
+        expect.objectContaining({ url: "https://www.google.com", ownerBotId: "chief" }),
+      ),
+    );
+
+    await fireEvent.click(screen.getByRole("button", { name: "Open Tasks" }));
+    expect(await screen.findByRole("heading", { name: "Tasks" })).toBeInTheDocument();
+  });
+
+  it("describes real tool, retry and cancel events in Hinglish, per coworker", async () => {
+    mountApp();
+    await chiefOpen();
+    const createdAt = "2026-08-12T10:00:00.000Z";
+    const userMessage = {
+      id: "req",
+      turnId: "turn-tool",
+      author: "user" as const,
+      text: "Tests chalao",
+      createdAt,
+      status: "completed" as const,
+      delivery: { id: "req", status: "running" as const, position: null },
+    };
+    chiefTurnStarted("turn-tool");
+    agentEvent({
+      type: "conversation",
+      snapshot: {
+        botId: "chief",
+        threadId: "thread-chief",
+        activeTurnId: "turn-tool",
+        revision: 2,
+        messages: [
+          userMessage,
+          {
+            id: "tool-1",
+            turnId: "turn-tool",
+            author: "assistant",
+            text: "",
+            createdAt,
+            status: "streaming",
+            itemType: "toolCall",
+            tool: {
+              name: "Run command",
+              kind: "command",
+              status: "running",
+              input: "npm test",
+              output: null,
+            },
+          },
+        ],
+      },
+    });
+    const indicator = await screen.findByRole("status", {
+      name: "Chief: Tests aur build check ho rahe hain…",
+    });
+    expect(indicator).toHaveTextContent("npm test");
+
+    // A provider-reported retry replaces the line; the next real progress clears it.
+    agentEvent({
+      type: "turn-retrying",
+      botId: "chief",
+      attempt: 2,
+      maxRetries: 10,
+      delayMs: 2000,
+    });
+    expect(
+      await screen.findByRole("status", { name: "Chief: Ek baar phir try ho raha hai…" }),
+    ).toHaveTextContent("Koshish 2/10");
+
+    // Another coworker's activity never leaks into this one.
+    agentEvent({
+      type: "turn-started",
+      botId: "sales-outbound",
+      threadId: "thread-sales",
+      turnId: "turn-sales",
+    });
+    expect(screen.getByRole("status", { name: /^Chief: / })).toBe(indicator);
+
+    chiefTurnFinished("turn-tool", "interrupted");
+    expect(
+      await screen.findByRole("status", { name: "Chief: Task cancel kar diya gaya hai." }),
+    ).toBe(indicator);
+  });
+
+  it("shows your message and clears the box at once while a slow send completes", async () => {
+    let finish: (() => void) | undefined;
+    vi.mocked(window.sahkarmi.agent.sendMessage).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              messageId: "m-slow",
+              deliveries: [
+                { id: "d-slow", recipientBotId: "chief", status: "queued", position: 1 },
+              ],
+            });
+        }),
+    );
+    mountApp();
+    await pickStarterModel();
+    const composer = await screen.findByRole("textbox", { name: "Message Chief" });
+    composer.textContent = "Cold provider message";
+    await fireEvent.input(composer);
+    await fireEvent.keyDown(composer, { key: "Enter" });
+    expect(await screen.findByText("Cold provider message")).toBeInTheDocument();
+    expect(screen.getByText("Sending…")).toBeInTheDocument();
+    await waitFor(() => expect(composer).toHaveTextContent(""));
+    expect(composer).not.toHaveAttribute("aria-disabled", "true");
+    finish?.();
+    await waitFor(() => expect(screen.queryByText("Sending…")).not.toBeInTheDocument());
+  });
+
+  describe("getting started", () => {
+    /** A fresh install: example coworkers already have a job, and no chat yet. */
+    const NEW_INSTALL = TEAM.map((bot) => ({ ...bot, role: "Accounts" }));
+
+    afterEach(() => vi.restoreAllMocks());
+
+    function useBots(bots: BotSummary[]) {
+      vi.mocked(window.sahkarmi.agent.listBots).mockResolvedValue(bots);
+    }
+
+    /** jsdom lays nothing out; give the tour's controls a size so it can point at them. */
+    function layOutTourTargets() {
+      const original = HTMLElement.prototype.getBoundingClientRect;
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        if (this.dataset.tour) {
+          return {
+            top: 400,
+            left: 80,
+            width: 400,
+            height: 60,
+            right: 480,
+            bottom: 460,
+            x: 80,
+            y: 400,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        return original.call(this);
+      });
+    }
+
+    it("welcomes a new install once, inside the empty chat, and stays dismissed after a restart", async () => {
+      useBots(NEW_INSTALL);
+      const first = mountApp();
+      const welcome = await screen.findByRole("region", { name: "Welcome to Sahkarmi" });
+      // Not a dialog or overlay: the message box is there and usable.
+      const composer = screen.getByRole("textbox", { name: "Message Chief" });
+      expect(composer).toHaveAttribute("aria-disabled", "false");
+      await fireEvent.click(within(welcome).getByRole("button", { name: "Not now" }));
+      expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
+      expect(JSON.parse(window.localStorage.getItem(ONBOARDING_KEY) ?? "{}").welcome).toBe(
+        "dismissed",
+      );
+
+      first.unmount();
+      reloadOnboardingForTests();
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
+    });
+
+    it("waits for the AIs to finish starting instead of saying no provider is connected", async () => {
+      useBots(NEW_INSTALL);
+      const ready = await window.sahkarmi.agent.getStatus();
+      vi.mocked(window.sahkarmi.agent.getStatus).mockResolvedValue({
+        ...ready,
+        phase: "starting",
+        message: "Starting local agent CLI…",
+      });
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
+      agentEvent({ type: "status", status: ready });
+      const welcome = await screen.findByRole("region", { name: "Welcome to Sahkarmi" });
+      expect(within(welcome).getByRole("button", { name: "Start a task" })).toBeInTheDocument();
+    });
+
+    it("never shows a first-run welcome to someone who already has chats", async () => {
+      useBots(NEW_INSTALL.map((bot) => ({ ...bot, preview: "Sent the GST summary" })));
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      await waitFor(() =>
+        expect(JSON.parse(window.localStorage.getItem(ONBOARDING_KEY) ?? "{}").welcome).toBe(
+          "dismissed",
+        ),
+      );
+      expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
+    });
+
+    it("Start a task puts the cursor in the message box", async () => {
+      useBots(NEW_INSTALL);
+      mountApp();
+      const welcome = await screen.findByRole("region", { name: "Welcome to Sahkarmi" });
+      await fireEvent.click(within(welcome).getByRole("button", { name: "Start a task" }));
+      expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Message Chief" })),
+      );
+    });
+
+    it("opens Help from the rail with help for the current screen, and Esc gives focus back", async () => {
+      useBots(NEW_INSTALL);
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      const helpButton = screen.getByRole("button", { name: "Help" });
+      await fireEvent.click(helpButton);
+      const panel = await screen.findByRole("dialog", { name: "Help" });
+      expect(panel).toHaveTextContent("Type a task in the box below.");
+      // One guidance surface at a time.
+      expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
+      await fireEvent.keyDown(within(panel).getByRole("button", { name: "Close help" }), {
+        key: "Escape",
+      });
+      expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(helpButton);
+
+      // Help follows the screen it is opened on.
+      await fireEvent.click(screen.getByRole("button", { name: "Approvals" }));
+      await fireEvent.click(helpButton);
+      expect(await screen.findByRole("dialog", { name: "Help" })).toHaveTextContent(
+        "Coworkers ask here before paying",
+      );
+    });
+
+    it("marks checklist steps done only from real app state and shows at most three", async () => {
+      useBots(NEW_INSTALL);
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
+      const panel = await screen.findByRole("dialog", { name: "Help" });
+      const items = () => panel.querySelectorAll(".help-checklist-item");
+      expect(items()).toHaveLength(3);
+      // What is left to do comes first: no task has been sent yet.
+      expect(items()[0]).toHaveAttribute("data-item", "task");
+      expect(items()[0]).toHaveAttribute("data-status", "todo");
+      await fireEvent.click(within(panel).getByRole("button", { name: /Show all/ }));
+      expect(items().length).toBeGreaterThan(3);
+      // Codex is connected in this setup, so that step is done, and says so in words.
+      const provider = panel.querySelector('[data-item="provider"]');
+      expect(provider).toHaveAttribute("data-status", "done");
+      expect(provider).toHaveTextContent("Done");
+      // The browser step cannot be checked, so it is never claimed as done.
+      expect(panel.querySelector('[data-item="browser"]')).toHaveAttribute(
+        "data-status",
+        "optional",
+      );
+      expect(within(panel).queryByText(/You have tried the main features/)).not.toBeInTheDocument();
+    });
+
+    it("Show me around walks real controls, never blocks them, and closes when the screen changes", async () => {
+      useBots(NEW_INSTALL);
+      layOutTourTargets();
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
+      await fireEvent.click(await screen.findByRole("button", { name: "Show me around" }));
+      const tour = await screen.findByRole("dialog", { name: "Start a task here" });
+      expect(tour).toHaveTextContent(/Step 1 of \d/);
+      expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();
+      await fireEvent.click(within(tour).getByRole("button", { name: "Next" }));
+      expect(
+        await screen.findByRole("dialog", { name: "Watch your coworker work" }),
+      ).toBeInTheDocument();
+      await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(await screen.findByRole("dialog", { name: "Start a task here" })).toBeInTheDocument();
+
+      // Clicking something else still works and ends the tour.
+      await fireEvent.click(screen.getByRole("button", { name: "Tasks" }));
+      await waitFor(() => expect(document.querySelector(".tour-card")).not.toBeInTheDocument());
+      expect(document.querySelector(".tour-ring")).not.toBeInTheDocument();
+    });
+
+    it("Esc in the tour skips it without stopping a coworker", async () => {
+      useBots(NEW_INSTALL);
+      layOutTourTargets();
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
+      await fireEvent.click(await screen.findByRole("button", { name: "Show me around" }));
+      const tour = await screen.findByRole("dialog", { name: "Start a task here" });
+      await fireEvent.keyDown(within(tour).getByRole("button", { name: "Next" }), {
+        key: "Escape",
+      });
+      await waitFor(() => expect(document.querySelector(".tour-card")).not.toBeInTheDocument());
+      expect(window.sahkarmi.agent.interrupt).not.toHaveBeenCalled();
+      expect(JSON.parse(window.localStorage.getItem(ONBOARDING_KEY) ?? "{}").tour).toBe("skipped");
+    });
+
+    it("Reset guidance asks first, then brings the welcome back", async () => {
+      useBots(NEW_INSTALL.map((bot) => ({ ...bot, preview: "Done" })));
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
+      const panel = await screen.findByRole("dialog", { name: "Help" });
+      await fireEvent.click(within(panel).getByRole("button", { name: "Reset guidance" }));
+      expect(JSON.parse(window.localStorage.getItem(ONBOARDING_KEY) ?? "{}").welcome).toBe(
+        "dismissed",
+      );
+      await fireEvent.click(within(panel).getByRole("button", { name: "Yes, reset" }));
+      expect(JSON.parse(window.localStorage.getItem(ONBOARDING_KEY) ?? "{}").welcome).toBe("show");
+    });
+
+    it("keeps the app working with no guidance when settings cannot be saved", async () => {
+      useBots(NEW_INSTALL);
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("disk full");
+      });
+      reloadOnboardingForTests();
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
+      // Help still opens on request.
+      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
+      expect(await screen.findByRole("dialog", { name: "Help" })).toBeInTheDocument();
+      await typeAndSend("Make the invoice list");
+      await waitFor(() =>
+        expect(window.sahkarmi.agent.sendMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ botId: "chief", text: "Make the invoice list" }),
+        ),
+      );
+      vi.restoreAllMocks();
+    });
+  });
+});
+
+describe("first run: choosing an AI", () => {
+  it("shows only the setup dialog until a provider is picked, then opens the team", async () => {
+    firstRunPending();
+    mountApp();
+
+    const dialog = await screen.findByRole("dialog", { name: SETUP_DIALOG });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Chief" })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+
+    const group = screen.getByRole("radiogroup", { name: PROVIDER_GROUP });
+    // OpenCode comes first in the list but is missing here, so focus lands on Claude.
+    const claudeChoice = within(group).getByRole("radio", { name: /Claude.*Available/ });
+    expect(claudeChoice).toHaveFocus();
+    await fireEvent.click(claudeChoice);
+    await tap("Continue with Claude");
+
+    expect(vi.mocked(window.sahkarmi.saveSetup)).toHaveBeenCalledWith({
+      preferredProvider: "claude",
+    });
+    await chiefOpen();
+  });
+
+  it("accepts a pick while every provider is still being checked and keeps it", async () => {
+    firstRunPending();
+    const checking = (id: AgentProviderStatus["id"]) =>
+      providerRow(id, "checking", null, { email: null });
+    vi.mocked(window.sahkarmi.agent.getStatus).mockResolvedValueOnce(
+      agentStatus({
+        phase: "starting",
+        cliVersion: null,
+        auth: { kind: "unknown" },
+        providers: [checking("codex"), checking("claude")],
+        capabilities: { chat: "unavailable", browser: "ready", computerUse: "unavailable" },
+      }),
+    );
+    mountApp();
+
+    const group = await screen.findByRole("radiogroup", { name: PROVIDER_GROUP });
+    const codexChoice = within(group).getByRole("radio", { name: /Codex.*Checking/ });
+    const claudeChoice = within(group).getByRole("radio", { name: /Claude.*Checking/ });
+    expect(codexChoice).toBeEnabled();
+    expect(claudeChoice).toBeEnabled();
+    expect(within(group).getByRole("radio", { name: /OpenCode.*Checking/ })).toHaveFocus();
+
+    await fireEvent.click(claudeChoice);
+    expect(claudeChoice).toBeChecked();
+    const go = screen.getByRole("button", { name: "Continue with Claude" });
+    expect(go).toBeEnabled();
+
+    // The checks finish with bad news for both; the owner's pick stands.
+    agentEvent({
+      type: "status",
+      status: agentStatus({
+        phase: "blocked",
+        cliVersion: null,
+        auth: { kind: "unknown" },
+        providers: [
+          providerRow("codex", "not-installed", null, {
+            message: "Codex CLI is not installed.",
+            email: null,
+          }),
+          providerRow("claude", "sign-in-required", "2.1.231", {
+            message: "Sign in to Claude.",
+            email: null,
+          }),
+        ],
+        capabilities: { chat: "setup-required", browser: "ready", computerUse: "setup-required" },
+        message: "Choose and configure a provider.",
+      }),
+    });
+    expect(claudeChoice).toBeChecked();
+    await tap("Continue with Claude");
+    expect(vi.mocked(window.sahkarmi.saveSetup)).toHaveBeenCalledWith({
+      preferredProvider: "claude",
+    });
+  });
+
+  it("stays on setup and shows the reason when saving the choice fails", async () => {
+    firstRunPending();
+    vi.mocked(window.sahkarmi.saveSetup).mockRejectedValueOnce(new Error("Could not save setup."));
+    mountApp();
+
+    const group = await screen.findByRole("radiogroup", { name: PROVIDER_GROUP });
+    expect(within(group).getByRole("radio", { name: /Claude.*Available/ })).toBeChecked();
+    await tap("Continue with Claude");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not save setup.");
+    expect(screen.queryByRole("heading", { name: "Chief" })).toBeNull();
+  });
+
+  it("asks for Mac permissions one by one and re-reads them when the window is focused", async () => {
+    firstRunPending();
+    vi.mocked(window.sahkarmi.getMacPermissions).mockResolvedValueOnce({
+      screenRecording: "not-determined",
+      accessibility: "not-determined",
+    });
+    vi.mocked(window.sahkarmi.requestMacPermission).mockResolvedValueOnce({
+      screenRecording: "granted",
+      accessibility: "not-determined",
+    });
+    mountApp();
+
+    const permissionButton = (label: string) =>
+      screen.getByText(label).closest(".mac-permission-row")?.querySelector("button");
+    await screen.findByText("Screen Recording");
+    const screenButton = permissionButton("Screen Recording");
+    expect(screenButton).toBeTruthy();
+    await fireEvent.click(screenButton as HTMLButtonElement);
+    expect(vi.mocked(window.sahkarmi.requestMacPermission)).toHaveBeenCalledWith(
+      "screen-recording",
+    );
+    expect(screenButton).toHaveTextContent("Allowed");
+
+    vi.mocked(window.sahkarmi.getMacPermissions).mockResolvedValueOnce({
+      screenRecording: "granted",
+      accessibility: "granted",
+    });
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(permissionButton("Accessibility")).toHaveTextContent("Allowed"));
+  });
+
+  it("never asks for Mac permissions on Windows", async () => {
+    firstRunPending();
+    vi.mocked(window.sahkarmi.getAppInfo).mockResolvedValueOnce({
+      name: "Sahkarmi",
+      version: "0.1.0",
+      platform: "win32",
+    });
+    mountApp();
+
+    await screen.findByRole("dialog", { name: SETUP_DIALOG });
+    await waitFor(() => expect(screen.queryByText("Mac permissions")).toBeNull());
+    expect(vi.mocked(window.sahkarmi.getMacPermissions)).not.toHaveBeenCalled();
+  });
+
+  it("opens the provider review from Settings and saves a new default", async () => {
+    mountApp();
+    await chiefOpen();
+    await tap("Settings");
+    await fireEvent.click(await screen.findByRole("tab", { name: "AI & models" }));
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Choose the default provider for new coworkers" }),
+    );
+
+    const review = "Providers & permissions";
+    expect(screen.getByRole("dialog", { name: review })).toBeInTheDocument();
+    const group = screen.getByRole("radiogroup", { name: "Default provider" });
+    expect(within(group).getByRole("radio", { name: /Codex.*Available/ })).toBeChecked();
+    for (const email of ["alex@example.com", "claude@example.com"]) {
+      expect(within(group).getByText(email)).toBeInTheDocument();
+    }
+    await fireEvent.click(within(group).getByRole("radio", { name: /Claude.*Available/ }));
+    await tap("Save changes");
+    expect(vi.mocked(window.sahkarmi.saveSetup)).toHaveBeenLastCalledWith({
+      preferredProvider: "claude",
+    });
+    expect(screen.queryByRole("dialog", { name: review })).toBeNull();
+  });
+});
+
+describe("opening a coworker's chat", () => {
+  it("lists the backend's coworkers and keeps the composer locked until a model is confirmed", async () => {
+    mountApp();
+    await chiefOpen();
+    await screen.findByText("Choose a model to get started.");
+    expect(screen.queryByRole("listbox", { name: FOCUS_QUESTION })).toBeNull();
+
+    const composerState = () => ({
+      editable: screen.getByLabelText("Message Chief").getAttribute("contenteditable"),
+      attach: (screen.getByRole("button", { name: "Attach file" }) as HTMLButtonElement).disabled,
+      send: (screen.getByRole("button", { name: "Send message" }) as HTMLButtonElement).disabled,
+    });
+    expect(composerState()).toEqual({ editable: "false", attach: true, send: true });
+
+    await pickStarterModel();
+    expect(screen.getByRole("listbox", { name: FOCUS_QUESTION })).toBeInTheDocument();
+    expect(composerState()).toEqual({ editable: "true", attach: false, send: false });
+    expect(screen.queryByText(/Salesforce account queue/i)).toBeNull();
+  });
+
+  it("sends a signed-out owner to the setup guide instead of the chat", async () => {
+    vi.mocked(window.sahkarmi.agent.getStatus).mockResolvedValueOnce(
+      withoutProviderList(
+        agentStatus({
+          phase: "blocked",
+          auth: { kind: "signed-out" },
+          capabilities: { chat: "unavailable", browser: "ready", computerUse: "unavailable" },
+          message: "Run `codex login`, then restart Sahkarmi.",
+        }),
+      ),
+    );
+    mountApp();
+
+    await screen.findByText("Agent CLI setup required");
+    expect(screen.queryByRole("listbox", { name: /helping with most/i })).toBeNull();
+    expect(screen.getByLabelText("Message Chief")).toHaveAttribute("contenteditable", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Setup guide" }));
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.openExternal)).toHaveBeenCalledWith("agent-setup"),
+    );
+  });
+
+  it("reads the chat again when the AI finishes starting after the window opened", async () => {
+    const starting = withoutProviderList(
+      agentStatus({
+        phase: "starting",
+        auth: { kind: "unknown" },
+        capabilities: { chat: "unavailable", browser: "ready", computerUse: "unavailable" },
+        message: "Starting local Codex…",
+      }),
+    );
+    vi.mocked(window.sahkarmi.agent.getStatus).mockResolvedValue(starting);
+    vi.mocked(window.sahkarmi.agent.readConversation)
+      .mockResolvedValueOnce(chat("chief", 0, []))
+      .mockResolvedValueOnce(
+        chat("chief", 1, [
+          chatLine("restored-answer", "assistant", "Restored after Codex became ready"),
+        ]),
+      );
+    mountApp();
+
+    await screen.findByText("Connecting to your AI tools…");
+    agentEvent({ type: "status", status: withoutProviderList(agentStatus()) });
+
+    await screen.findByText("Restored after Codex became ready");
+    expect(vi.mocked(window.sahkarmi.agent.readConversation)).toHaveBeenCalledTimes(2);
+  });
+
+  it("draws history that was already stored without an entrance animation", async () => {
+    vi.mocked(window.sahkarmi.agent.readConversation).mockResolvedValueOnce(
+      chat("chief", 1, [chatLine("stored-message", "assistant", "Already in history")]),
+    );
+    mountApp();
+
+    const text = await screen.findByText("Already in history");
+    expect(text.closest(".message-entry")?.classList.contains("message-entry-animated")).toBe(
+      false,
+    );
+  });
+
+  it("turns markdown and bare links into links that open in the system browser", async () => {
+    vi.mocked(window.sahkarmi.agent.readConversation).mockResolvedValueOnce(
+      chat("chief", 1, [
+        chatLine(
+          "linked-message",
+          "assistant",
+          "Read [Meta](https://about.fb.com/news/) or https://example.com/report.",
+        ),
+      ]),
+    );
+    mountApp();
+
+    const named = await screen.findByRole("link", { name: "Meta" });
+    expect(named.getAttribute("href")).toBe("https://about.fb.com/news/");
+    expect(named.querySelector("img")?.getAttribute("src")).toBe(
+      "https://about.fb.com/favicon.ico",
+    );
+    const bare = screen.getByRole("link", { name: "https://example.com/report" });
+    expect(bare.getAttribute("href")).toBe("https://example.com/report");
+    expect(screen.queryByText("https://about.fb.com/news/")).toBeNull();
+
+    await fireEvent.click(named);
+    expect(vi.mocked(window.sahkarmi.openUrl)).toHaveBeenCalledWith("https://about.fb.com/news/");
+    expect(vi.mocked(window.sahkarmi.browser.open)).not.toHaveBeenCalled();
+  });
+});
+
+describe("onboarding a coworker", () => {
+  it("saves a ready-made focus before sending its first message", async () => {
+    mountApp();
+    await chiefOpen();
+    await pickStarterModel();
+    await fireEvent.click(screen.getByRole("option", { name: /Accounts/ }));
+
+    const update = vi.mocked(window.sahkarmi.agent.updateBot);
+    const send = vi.mocked(window.sahkarmi.agent.sendMessage);
+    const remit =
+      "Handles invoices, GST-ready bookkeeping, payment follow-ups and reconciliations in INR. Never makes a payment without approval.";
+    const opener =
+      "You're my accounts coworker. Start by asking what books, invoices and payment follow-ups I need help with.";
+    const saved = { botId: "chief", role: "Accounts", description: remit, ...LUNA_MEDIUM };
+    await waitFor(() => expect(update).toHaveBeenCalledWith(saved));
+    const first = { botId: "chief", text: opener, attachmentDraftIds: [] };
+    await waitFor(() => expect(send).toHaveBeenCalledWith(first));
+    const savedAt = update.mock.invocationCallOrder[0];
+    const sentAt = send.mock.invocationCallOrder[0] ?? Number.MAX_VALUE;
+    expect(savedAt).toBeLessThan(sentAt);
+  });
+
+  it("turns a typed focus into the coworker's lasting role", async () => {
+    mountApp();
+    await chiefOpen();
+    await pickStarterModel();
+    await fireEvent.click(await screen.findByRole("option", { name: /Something else/ }));
+    expect(vi.mocked(window.sahkarmi.agent.sendMessage)).not.toHaveBeenCalled();
+
+    const own = screen.getByRole("textbox", { name: "Custom answer" });
+    expect(own).toHaveFocus();
+    await fireEvent.input(own, { target: { value: "Plan product launches" } });
+    await fireEvent.keyDown(own, { key: "Enter" });
+
+    const focus = "Plan product launches";
+    const role = { botId: "chief", role: focus, description: `Primary focus: ${focus}.` };
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.updateBot)).toHaveBeenCalledWith({
+        ...role,
+        ...LUNA_MEDIUM,
+      }),
+    );
+    const firstMessage = `My main focus for you is: ${focus}. Treat this as your ongoing specialty.`;
+    const sent = vi.mocked(window.sahkarmi.agent.sendMessage).mock.calls.at(-1)?.[0];
+    expect(sent).toEqual({ botId: "chief", text: firstMessage, attachmentDraftIds: [] });
+  });
+
+  it("shows which providers can be used in the onboarding model picker", async () => {
+    vi.mocked(window.sahkarmi.agent.getStatus).mockResolvedValueOnce(CLAUDE_MISSING);
+    mountApp();
+
+    const picker = await openPicker(await screen.findByRole("button", { name: STARTER_MODEL }));
+    expect(within(picker).getByRole("tab", { name: /^ChatGPT \(Codex\): 0.144.1/ })).toBeEnabled();
+    const claudeTab = within(picker).getByRole("tab", {
+      name: "Claude: Claude CLI was not found.",
+    });
+    expect(claudeTab).toBeEnabled();
+
+    await fireEvent.click(claudeTab);
+    expect(within(picker).getByText("Claude CLI was not found.")).toBeInTheDocument();
+    expect(within(picker).getByRole("option", { name: "Claude Opus 5, default" })).toBeDisabled();
+  });
+});
+
+describe("model picker", () => {
+  it("moves Chief to a Claude model from the chat header", async () => {
+    mountApp();
+    await chiefOpen();
+
+    const headerButton = screen.getByRole("button", { name: "Agent model: Luna" });
+    expect(headerButton.querySelector(".provider-model-mark-codex")).not.toBeNull();
+    const picker = await openPicker(headerButton);
+    expect(within(picker).getByText("0.144.1 (Codex CLI)")).toBeInTheDocument();
+    expect(within(picker).getByRole("option", { name: "Luna" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+
+    await fireEvent.click(within(picker).getByRole("tab", { name: /^Claude:/ }));
+    // Switching tabs alone changes nothing.
+    expect(vi.mocked(window.sahkarmi.agent.updateBot)).not.toHaveBeenCalled();
+    expect(within(picker).getByText("2.1.231 (Claude Code)")).toBeInTheDocument();
+    await fireEvent.click(within(picker).getByRole("option", { name: "Claude Opus 5, default" }));
+
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.updateBot)).toHaveBeenCalledWith({
+        botId: "chief",
+        model: "claude-opus-5",
+        reasoningEffort: "medium",
+      }),
+    );
+    expect(screen.queryByRole("dialog", { name: MODEL_DIALOG })).toBeNull();
+    const after = await screen.findByRole("button", { name: "Agent model: Claude Opus 5" });
+    expect(after).toBeEnabled();
+    expect(after.querySelector(".provider-model-mark-claude")).not.toBeNull();
+    expect(after.querySelector(".provider-model-mark-codex")).toBeNull();
+  });
+
+  it("lists a missing provider's models but does not let them be chosen", async () => {
+    vi.mocked(window.sahkarmi.agent.getStatus).mockResolvedValueOnce(CLAUDE_MISSING);
+    mountApp();
+    await chiefOpen();
+
+    const picker = await openPicker(screen.getByRole("button", { name: "Agent model: Luna" }));
+    await fireEvent.click(
+      within(picker).getByRole("tab", { name: /Claude: Claude CLI was not found/ }),
+    );
+    expect(within(picker).getByText("Claude CLI was not found.")).toBeInTheDocument();
+    expect(within(picker).getByRole("option", { name: "Claude Opus 5, default" })).toBeDisabled();
+    expect(vi.mocked(window.sahkarmi.agent.updateBot)).not.toHaveBeenCalled();
+  });
+
+  it("puts the old model back and explains when the change is refused", async () => {
+    vi.mocked(window.sahkarmi.agent.updateBot).mockRejectedValueOnce(new Error("Provider failed"));
+    mountApp();
+    await chiefOpen();
+    await screen.findByRole("button", { name: STARTER_MODEL });
+
+    await tap("Agent model: Luna");
+    await fireEvent.click(screen.getByRole("option", { name: "Sol, default" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not change model. Try again.");
+    expect(screen.getByRole("button", { name: "Agent model: Luna" })).toBeEnabled();
+    expect(screen.queryByRole("listbox", { name: FOCUS_QUESTION })).toBeNull();
+    expect(screen.getByLabelText("Message Chief").getAttribute("contenteditable")).toBe("false");
+  });
+
+  it("wraps provider tabs with the arrow keys and closes on Escape or an outside press", async () => {
+    mountApp();
+    await chiefOpen();
+    const headerButton = screen.getByRole("button", { name: "Agent model: Luna" });
+
+    let picker = await openPicker(headerButton);
+    await fireEvent.keyDown(within(picker).getByRole("tab", { name: /^ChatGPT \(Codex\):/ }), {
+      key: "ArrowUp",
+    });
+    const wrapped = within(picker).getByRole("tab", { name: /^Claude:/ });
+    expect(wrapped).toHaveFocus();
+    expect(wrapped.getAttribute("aria-selected")).toBe("true");
+
+    await fireEvent.keyDown(picker, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: MODEL_DIALOG })).toBeNull();
+
+    picker = await openPicker(headerButton);
+    expect(picker).toBeInTheDocument();
+    await fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("dialog", { name: MODEL_DIALOG })).toBeNull();
+  });
+
+  it("saves model and thinking level from the coworker settings panel", async () => {
+    mountApp();
+    await chiefOpen();
+    await openSettingsPanel();
+
+    const panel = settingsPanel();
+    const effort = within(panel).getByRole("combobox", { name: "Agent reasoning level" });
+    expect(effort).toHaveValue("medium");
+    const lunaButton = within(panel).getByRole("button", { name: "Agent model: Luna" });
+    expect(lunaButton).toBeEnabled();
+
+    await pickModel(await openPicker(lunaButton), /^Claude:/, "Claude Opus 5, default");
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.updateBot)).toHaveBeenCalledWith({
+        botId: "chief",
+        model: "claude-opus-5",
+        reasoningEffort: "medium",
+      }),
+    );
+    const opusButton = within(panel).getByRole("button", { name: "Agent model: Claude Opus 5" });
+    expect(opusButton).toBeEnabled();
+
+    await pickModel(await openPicker(opusButton), /^ChatGPT \(Codex\):/, "Sol, default");
+    await fireEvent.change(effort, { target: { value: "xhigh" } });
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.updateBot)).toHaveBeenLastCalledWith({
+        botId: "chief",
+        reasoningEffort: "xhigh",
+      }),
+    );
+  });
+
+  it("keeps each coworker's model choice to itself", async () => {
+    mountApp();
+    await chiefOpen();
+    await openSettingsPanel();
+    await pickModel(
+      await openPicker(within(settingsPanel()).getByRole("button", { name: "Agent model: Luna" })),
+      /^Claude:/,
+      "Claude Opus 5, default",
+    );
+
+    await fireEvent.click(rowFor(/Sales Outbound/));
+    await openSettingsPanel();
+    const salesButton = within(settingsPanel()).getByRole("button", { name: "Agent model: Luna" });
+    expect(salesButton).toBeEnabled();
+    await pickModel(await openPicker(salesButton), /^Claude:/, "Claude Opus 5, default");
+
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.updateBot)).toHaveBeenCalledWith({
+        botId: "sales-outbound",
+        model: "claude-opus-5",
+        reasoningEffort: "medium",
+      }),
+    );
+  });
+});
+
+describe("layout and the coworker list", () => {
+  it("resizes both side panels from the keyboard and remembers the widths", async () => {
+    mountApp();
+    await chiefOpen();
+
+    const left = screen.getByRole("separator", { name: "Resize left sidebar" });
+    await fireEvent.keyDown(left, { key: "ArrowRight" });
+    expect(left.getAttribute("aria-valuenow")).toBe("332");
+    expect(left.closest(".app-frame")).toHaveStyle("--left-panel-width: 332px");
+    expect(window.localStorage.getItem("sahkarmi:coworker-panel-width")).toBe("332");
+
+    await openSettingsPanel();
+    const right = screen.getByRole("separator", { name: "Resize right panel" });
+    const width = () => right.getAttribute("aria-valuenow");
+    await fireEvent.keyDown(right, { key: "ArrowLeft" });
+    expect(width()).toBe("308");
+    expect(screen.getByRole("main", { name: "Conversation" })).toHaveStyle(
+      "--settings-panel-width: 308px",
+    );
+    expect(window.localStorage.getItem("sahkarmi:settings-panel-width")).toBe("308");
+
+    await fireEvent.dblClick(right);
+    expect(width()).toBe("296");
+    await fireEvent.keyDown(right, { key: "Home" });
+    expect(width()).toBe("180");
+    await fireEvent.keyDown(right, { key: "End" });
+    expect(width()).toBe(String(Math.min(1600, window.innerWidth - 96)));
+  });
+
+  it("hides the coworker list entirely and brings it back at the same width", async () => {
+    mountApp();
+    await chiefOpen();
+    const frame = screen.getByRole("main", { name: "Conversation" }).closest(".app-frame");
+    const list = () => screen.queryByRole("complementary", { name: "Coworker navigation" });
+    const resizer = () => screen.queryByRole("separator", { name: "Resize left sidebar" });
+
+    const hide = screen.getByRole("button", { name: "Hide sidebar" });
+    expect(hide).toHaveClass("sidebar-icon-button");
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.click(hide);
+
+    expect(list()).toBeNull();
+    expect(resizer()).toBeNull();
+    expect(frame).toHaveClass("app-frame-sidebar-collapsed");
+    expect(frame).toHaveStyle("--left-panel-width: 0px");
+    // The rail stays, so the other screens are still one click away.
+    expect(screen.getByRole("navigation", { name: "Sahkarmi" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tasks" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("sahkarmi:left-panel-collapsed")).toBe("true");
+
+    const show = screen.getByRole("button", { name: "Show sidebar" });
+    expect(show).toHaveClass("sidebar-icon-button");
+    expect(show.getAttribute("aria-expanded")).toBe("false");
+    await fireEvent.click(show);
+
+    expect(list()).not.toBeNull();
+    expect(resizer()?.getAttribute("aria-valuenow")).toBe("320");
+    expect(frame).not.toHaveClass("app-frame-sidebar-collapsed");
+    expect(window.localStorage.getItem("sahkarmi:left-panel-collapsed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Hide sidebar" }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+  });
+
+  it("keeps a half-typed settings edit when the coworker list refreshes", async () => {
+    mountApp();
+    await chiefOpen();
+    await openSettingsPanel();
+    await fireEvent.input(screen.getByRole("textbox", { name: "Agent name" }), {
+      target: { value: "Draft coordinator name" },
+    });
+
+    agentEvent({
+      type: "bots-changed",
+      bots: TEAM.map((entry) =>
+        entry.id === "chief" ? { ...entry, preview: "A new backend preview" } : entry,
+      ),
+    });
+
+    expect(screen.getByRole("textbox", { name: "Agent name" })).toHaveValue(
+      "Draft coordinator name",
+    );
+  });
+
+  it("closes coworker settings on a switch but remembers each coworker's browser panel", async () => {
+    mountApp();
+    await chiefOpen();
+    const settingsShown = () => screen.queryByRole("complementary", { name: "Agent settings" });
+    const browserShown = () => screen.queryByRole("complementary", { name: "Browser" });
+
+    await openSettingsPanel();
+    expect(settingsShown()).not.toBeNull();
+
+    await fireEvent.click(rowFor(/Sales Outbound/));
+    expect(settingsShown()).toBeNull();
+    await tap("Show browser");
+    expect(browserShown()).not.toBeNull();
+
+    await fireEvent.click(rowFor(/Chief/));
+    expect(settingsShown()).toBeNull();
+    expect(browserShown()).toBeNull();
+
+    await fireEvent.click(rowFor(/Sales Outbound/));
+    expect(browserShown()).not.toBeNull();
+  });
+
+  it("edits a coworker picked from its right-click menu", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.contextMenu(rowFor(/Sales Outbound/), { clientX: 120, clientY: 90 });
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Edit coworker" }));
+
+    await screen.findByRole("heading", { name: "Sales Outbound" });
+    expect(settingsPanel()).toBeInTheDocument();
+  });
+
+  it("removes a coworker after confirmation and deletes it for real once Undo has passed", async () => {
+    mountApp();
+    await chiefOpen();
+    const salesRow = rowFor(/Sales Outbound/);
+    await fireEvent.contextMenu(salesRow, { clientX: 120, clientY: 90 });
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Delete coworker" }));
+    expect(screen.getByRole("alertdialog", { name: "Delete Sales Outbound?" })).toBeInTheDocument();
+    await tap("Delete");
+
+    await waitFor(() => expect(salesRow.isConnected).toBe(false));
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    const remove = vi.mocked(window.sahkarmi.agent.deleteBot);
+    expect(remove).not.toHaveBeenCalled();
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("sales-outbound"), {
+      timeout: 9_500,
+    });
+  }, 15_000);
+});
+
+describe("embedded browser", () => {
+  it("marks the tab and panel a coworker is driving, without rebuilding the tab", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      type: "browser-changed",
+      tabs: [
+        chiefTab("tab-1", "Local smoke page", "http://127.0.0.1:4321"),
+        chiefTab("tab-2", "Second page", "https://example.com/second"),
+        chiefTab("tab-3", "Third page", "https://example.com/third"),
+      ],
+      activeTabId: "tab-1",
+    });
+    agentEvent({
+      type: "browser-control-changed",
+      state: { sessions: [chiefSession(null, "acting")] },
+    });
+
+    const drivenName = "Local smoke page, controlled by Chief";
+    const driven = await screen.findByRole("tab", { name: drivenName });
+    const panel = () => screen.getByRole("complementary", { name: "Browser" });
+    expect(driven.closest(".browser-tab-wrap")).toHaveClass("browser-tab-controlled");
+    expect(panel()).toHaveClass("browser-panel-controlled");
+
+    const strip = document.querySelector(".browser-tab-strip");
+    expect(strip?.querySelectorAll(".browser-tab-wrap").length).toBe(3);
+    const newTab = screen.getByRole("button", { name: "New browser tab" });
+    expect(strip?.lastElementChild).toBe(newTab);
+    expect(screen.queryByRole("button", { name: "Hide browser panel" })).toBeNull();
+    await fireEvent.click(newTab);
+    expect(vi.mocked(window.sahkarmi.browser.open)).toHaveBeenCalledWith({
+      url: "https://www.google.com",
+      ownerThreadId: "thread-chief",
+      ownerBotId: "chief",
+    });
+    expect(screen.queryByText("Typing…")).toBeNull();
+    const indicator = screen.getByRole("button", { name: "Chief is controlling the browser" });
+    expect(indicator.getAttribute("aria-expanded")).toBe("true");
+    expect(indicator).toHaveClass("header-panel-toggle");
+
+    agentEvent({
+      type: "browser-control-changed",
+      state: { sessions: [chiefSession("tab-1", "waiting")] },
+    });
+    expect(screen.getByRole("tab", { name: drivenName })).toBe(driven);
+
+    agentEvent({ type: "browser-control-changed", state: { sessions: [] } });
+    await waitFor(() => expect(screen.queryByRole("tab", { name: drivenName })).toBeNull());
+    expect(screen.getByRole("tab", { name: "Local smoke page" })).toBe(driven);
+    expect(driven.closest(".browser-tab-wrap")).not.toHaveClass("browser-tab-controlled");
+    expect(panel()).not.toHaveClass("browser-panel-controlled");
+  });
+
+  it("sends new bounds for the native browser view when the window is resized", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      type: "browser-changed",
+      tabs: [chiefTab("tab-resize", "Resize test", "https://example.com")],
+      activeTabId: "tab-resize",
+    });
+    await tap("Show browser");
+    const area = document.querySelector(".browser-surface");
+    if (!(area instanceof HTMLElement)) throw new Error("no .browser-surface on screen");
+    const visibility = vi.mocked(window.sahkarmi.browser.setVisible);
+    await waitFor(() =>
+      expect(visibility).toHaveBeenCalledWith(expect.objectContaining({ visible: true })),
+    );
+    visibility.mockClear();
+    const rect = { x: 640, y: 73, width: 380, height: 600 };
+    vi.spyOn(area, "getBoundingClientRect").mockReturnValue({
+      ...rect,
+      top: rect.y,
+      left: rect.x,
+      right: rect.x + rect.width,
+      bottom: rect.y + rect.height,
+      toJSON: () => ({}),
+    });
+
+    window.dispatchEvent(new Event("resize"));
+
+    await waitFor(() =>
+      expect(visibility).toHaveBeenLastCalledWith(
+        expect.objectContaining({ visible: true, bounds: rect, botId: expect.any(String) }),
+      ),
+    );
+  });
+});
+
+describe("the composer and the queue", () => {
+  it("hands typed text to the coworker and empties the box once accepted", async () => {
+    mountApp();
+    await pickStarterModel();
+    const box = await typeAndSend("Run this Monday");
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.sendMessage)).toHaveBeenCalledWith({
+        botId: "chief",
+        text: "Run this Monday",
+        attachmentDraftIds: [],
+        steer: true,
+      }),
+    );
+    await waitFor(() => expect(box.textContent).toBe(""));
+  });
+
+  it("shows the queued message from the backend and leaves onboarding behind", async () => {
+    vi.mocked(window.sahkarmi.agent.sendMessage).mockImplementationOnce(async (input) => {
+      const deliveryId = "delivery-visible";
+      pushChat(
+        chat(input.botId, 1, [
+          chatLine(deliveryId, "user", input.text, {
+            createdAt: "2026-08-14T12:00:00.000Z",
+            delivery: { id: deliveryId, status: "queued", position: 1 },
+          }),
+        ]),
+      );
+      return {
+        messageId: "message-visible",
+        deliveries: [
+          { id: deliveryId, recipientBotId: input.botId, status: "queued", position: 1 },
+        ],
+      };
+    });
+    mountApp();
+    await pickStarterModel();
+    await typeAndSend("Show this message");
+
+    await screen.findByText("Show this message", { selector: ".message-copy .md-paragraph" });
+    await waitFor(() => {
+      expect(screen.queryByText("Choose a model to get started.")).toBeNull();
+      expect(screen.queryByRole("listbox", { name: FOCUS_QUESTION })).toBeNull();
+    });
+  });
+
+  it("sends a reply that points at the quoted message, then drops the quote", async () => {
+    mountApp();
+    await chiefOpen();
+    pushChat(
+      chat("chief", 1, [chatLine("assistant-1", "assistant", "Should I prepare the report?")]),
+    );
+    await screen.findByText("Should I prepare the report?");
+    await tap("Reply to Agent message");
+    const quote = () => screen.queryByText("Replying to Agent");
+    expect(quote()).not.toBeNull();
+
+    await typeAndSend("Yes, today please");
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.sendMessage)).toHaveBeenCalledWith({
+        botId: "chief",
+        text: "Yes, today please",
+        attachmentDraftIds: [],
+        replyToMessageId: "assistant-1",
+        steer: true,
+      }),
+    );
+    await waitFor(() => expect(quote()).toBeNull());
+  });
+
+  it("reacts to and copies a coworker's message from its hover actions", async () => {
+    const clipboardWrite = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: clipboardWrite },
+    });
+    mountApp();
+    await chiefOpen();
+    pushChat(chat("chief", 1, [chatLine("assistant-actions", "assistant", "Ready to ship.")]));
+    await screen.findByText("Ready to ship.");
+
+    await tap("Add reaction");
+    await fireEvent.click(screen.getByRole("menuitemradio", { name: "React with ❤️" }));
+    expect(vi.mocked(window.sahkarmi.agent.setMessageReaction)).toHaveBeenCalledWith({
+      botId: "chief",
+      messageId: "assistant-actions",
+      emoji: "❤️",
+    });
+
+    await tap("More message actions");
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
+    await waitFor(() => expect(clipboardWrite).toHaveBeenCalledWith("Ready to ship."));
+  });
+
+  it("keeps the typed text and shows the error when queuing fails", async () => {
+    vi.mocked(window.sahkarmi.agent.sendMessage).mockRejectedValueOnce(
+      new Error("Mailbox unavailable"),
+    );
+    mountApp();
+    await pickStarterModel();
+    const box = await typeAndSend("Retry me");
+    await screen.findByText("Mailbox unavailable");
+    await waitFor(() => expect(box.textContent).toBe("Retry me"));
+  });
+
+  it("sends a message made of a picked file and no text", async () => {
+    vi.mocked(window.sahkarmi.agent.chooseAttachments).mockResolvedValueOnce([
+      draftFile("draft-1", "brief.pdf", "pdf"),
+    ]);
+    mountApp();
+    await chiefOpen();
+    await pickStarterModel();
+    await tap("Attach file");
+    await tap("Attach files");
+    await screen.findByText("brief.pdf");
+    await tap("Send message");
+
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.sendMessage)).toHaveBeenCalledWith({
+        botId: "chief",
+        text: "",
+        attachmentDraftIds: ["draft-1"],
+        steer: true,
+      }),
+    );
+  });
+
+  it("adds a pasted image that the preload imported without a file path", async () => {
+    mountApp();
+    await chiefOpen();
+    pasteEvent({ type: "started", requestId: "paste-1" });
+    pasteEvent({
+      type: "completed",
+      requestId: "paste-1",
+      attachments: [draftFile("pasted-1", "pasted.png", "image")],
+    });
+    await screen.findByText("pasted.png");
+  });
+
+  it("files a slow paste under the coworker that was open when it started", async () => {
+    mountApp();
+    await chiefOpen();
+    pasteEvent({ type: "started", requestId: "paste-switch" });
+    await fireEvent.click(rowFor(/Sales Outbound/));
+    pasteEvent({
+      type: "completed",
+      requestId: "paste-switch",
+      attachments: [draftFile("pasted-switch", "for-chief.png", "image")],
+    });
+
+    expect(screen.queryByText("for-chief.png")).toBeNull();
+    await fireEvent.click(rowFor(/Chief/));
+    await screen.findByText("for-chief.png");
+  });
+
+  it("resumes a paused queue and cancels a waiting message", async () => {
+    mountApp();
+    await chiefOpen();
+    const waiting = pausedChief([queuedItem("delivery-1", "Later", 1)]);
+    const pausedQueue = () => agentEvent({ type: "queue-changed", snapshot: waiting });
+
+    pausedQueue();
+    await tap("Resume");
+    pausedQueue();
+    await tap("Cancel queued message 1");
+
+    expect(vi.mocked(window.sahkarmi.agent.cancelQueuedMessage)).toHaveBeenCalled();
+    expect(vi.mocked(window.sahkarmi.agent.setQueuePaused)).toHaveBeenCalledWith({
+      botId: "chief",
+      paused: false,
+    });
+  });
+
+  it("answers a question from the AI in its own card", async () => {
+    mountApp();
+    await chiefOpen();
+    await pickStarterModel();
+    const where = { botId: "chief", threadId: "thread-1", turnId: "turn-1" };
+    const ask = { id: "account", header: "Account", question: "Which account?" };
+    const plain = { isSecret: false, options: null };
+    agentEvent({
+      type: "prompt",
+      requestId: "prompt-1",
+      ...where,
+      questions: [{ ...ask, ...plain }],
+    });
+
+    await fireEvent.input(await screen.findByRole("textbox", { name: "Account" }), {
+      target: { value: "Acme" },
+    });
+    await tap("Send answer");
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.respondToPrompt)).toHaveBeenCalledWith({
+        requestId: "prompt-1",
+        answers: { account: ["Acme"] },
+      }),
+    );
+  });
+});
+
+describe("how a chat is drawn", () => {
+  it("streams a live answer into the same bubble and keeps one activity line", async () => {
+    mountApp();
+    await chiefOpen();
+    const ask = (status: "queued" | "running") =>
+      chatLine("delivery-live", "user", "Do the work", {
+        delivery: {
+          id: "delivery-live",
+          status,
+          position: status === "queued" ? 1 : null,
+        },
+      });
+    const answer = (text: string) =>
+      chatLine("assistant-live", "assistant", text, {
+        createdAt: "2026-08-12T10:00:01.000Z",
+        status: "streaming",
+      });
+    const running = { activeTurnId: "turn-live" };
+
+    pushChat(chat("chief", 1, [ask("queued")]));
+    const askEntry = (await screen.findByText("Do the work")).closest(".message-entry");
+    expect(askEntry).not.toHaveClass("message-entry-animated");
+
+    chiefTurnStarted("turn-live");
+    const activity = await screen.findByRole("status", { name: /^Chief: / });
+    // A real turn started: the line describes work in Hinglish, never a bare "Working".
+    expect(activity).toHaveAccessibleName(/^Chief: .*(kaam|ho rahi|ho raha|receive)/i);
+    expect(activity).not.toHaveTextContent(/Working/);
+
+    pushChat(chat("chief", 2, [ask("running")], running));
+    expect(screen.getByText("Do the work").closest(".message-entry")).toBe(askEntry);
+    expect(screen.getByText("Do the work").closest(".user-bubble")).not.toHaveTextContent(
+      "Working",
+    );
+
+    pushChat(chat("chief", 3, [ask("running"), answer("I am on it")], running));
+    const live = await screen.findByText("I am on it");
+    const bubble = live.closest(".bot-bubble");
+    expect(live.closest(".message-entry")).toHaveClass("message-entry-animated");
+    expect(bubble).toHaveClass("bot-bubble-streaming");
+    expect(screen.queryByText("Typing…")).toBeNull();
+    expect(screen.getByRole("status", { name: /^Chief: / })).toBe(activity);
+
+    agentEvent({
+      type: "conversation-delta",
+      botId: "chief",
+      threadId: "thread-chief",
+      turnId: "turn-live",
+      messageId: "assistant-live",
+      delta: " now",
+      createdAt: "2026-08-12T10:00:01.000Z",
+      revision: 4,
+    });
+    expect((await screen.findByText("I am on it now")).closest(".bot-bubble")).toBe(bubble);
+    expect(screen.getByText("Do the work").closest(".message-entry")).toBe(askEntry);
+    expect(screen.getByRole("status", { name: /^Chief: / })).toBe(activity);
+
+    // Two snapshots in one frame: only the newer one is drawn.
+    pushChat(
+      chat("chief", 5, [ask("running"), answer("I am on it now, first buffered delta")], running),
+    );
+    pushChat(
+      chat("chief", 6, [ask("running"), answer("I am on it now, final buffered delta")], running),
+    );
+    const latest = await screen.findByText("I am on it now, final buffered delta");
+    expect(latest.closest(".bot-bubble")).toBe(bubble);
+    expect(screen.queryByText("I am on it now, first buffered delta")).toBeNull();
+
+    chiefTurnFinished("turn-live");
+    // The outcome shows briefly, then the same line hides.
+    expect(await screen.findByRole("status", { name: "Chief: Kaam poora ho gaya!" })).toBe(
+      activity,
+    );
+    await waitFor(() => expect(activity.getAttribute("aria-hidden")).toBe("true"), {
+      timeout: 5_000,
+    });
+    expect(document.querySelector(".agent-activity-entry")).toBe(activity);
+  }, 15_000);
+
+  it("folds commentary into one closed thinking section that survives a refresh", async () => {
+    mountApp();
+    await chiefOpen();
+    const turn = { turnId: "turn-open" };
+    const at = (second: number) => `2026-08-12T10:00:0${second}.000Z`;
+    const question = chatLine("user-open", "user", "Open example.in", {
+      ...turn,
+      createdAt: at(0),
+    });
+    const finalAnswer = chatLine("answer-open", "assistant", "Opened example.in.", {
+      ...turn,
+      createdAt: at(3),
+      itemType: "final_answer",
+    });
+    const thought = (id: string, text: string, second: number) =>
+      chatLine(id, "assistant", text, { ...turn, createdAt: at(second), itemType: "commentary" });
+    const firstThought = "I’ll open example.in in the Sahkarmi browser.";
+
+    pushChat(
+      chat("chief", 1, [
+        question,
+        thought("commentary-open", firstThought, 1),
+        thought("commentary-check", "Checking that the page loaded.", 2),
+        finalAnswer,
+      ]),
+    );
+
+    const summary = await screen.findByText("Soch-vichaar");
+    const section = summary.closest("details");
+    expect(screen.getAllByText("Soch-vichaar")).toHaveLength(1);
+    expect(screen.getByText(firstThought)).not.toBeVisible();
+    expect(screen.getByText("Checking that the page loaded.")).not.toBeVisible();
+    expect(screen.getByText("Opened example.in.")).toBeVisible();
+
+    await fireEvent.click(summary);
+    expect(section?.hasAttribute("open")).toBe(true);
+    expect(screen.getByText(firstThought)).toBeVisible();
+
+    // The backend drops the commentary from the refreshed chat; the section stays as it was.
+    pushChat(chat("chief", 2, [question, finalAnswer]));
+    await waitFor(() => expect(screen.getByText("Soch-vichaar").closest("details")).toBe(section));
+    expect(screen.getByText(firstThought)).toBeVisible();
+  });
+
+  it("shows a message Chief sent to another coworker as a 'Messaged' marker", async () => {
+    vi.mocked(window.sahkarmi.agent.readConversation).mockImplementation(async (botId) =>
+      chat(
+        botId,
+        1,
+        botId !== "chief"
+          ? []
+          : [
+              chatLine("outbox-message-1", "system", "Prepare report", {
+                source: "system",
+                createdAt: new Date().toISOString(),
+                exchange: handoff("outgoing", "message-1", ["chief", "sales-outbound"], null, {
+                  id: "delivery-1",
+                  status: "queued",
+                  position: 1,
+                }),
+              }),
+            ],
+        { threadId: "thread-1" },
+      ),
+    );
+    mountApp();
+    await chiefOpen();
+    await screen.findByText("Messaged");
+    expect(screen.queryByRole("button", { name: EXCHANGE_WITH_SALES })).not.toBeNull();
+  });
+
+  it("shows a reply from another coworker as a marker, not as its raw text", async () => {
+    vi.mocked(window.sahkarmi.agent.readConversation).mockImplementation(async (botId) =>
+      chat(
+        botId,
+        1,
+        botId !== "chief"
+          ? []
+          : [
+              chatLine("delivery-reply-1", "agent", "RAW_COLLABORATOR_RESULT", {
+                source: "agent",
+                senderBotId: "sales-outbound",
+                exchange: handoff("incoming", "reply-1", ["sales-outbound", "chief"], "request-1", {
+                  id: "delivery-reply-1",
+                  status: "completed",
+                  position: null,
+                }),
+              }),
+              chatLine(
+                "assistant-summary-1",
+                "assistant",
+                "Sales Outbound reports that the pipeline is ready.",
+                { createdAt: "2026-08-12T10:00:01.000Z" },
+              ),
+            ],
+      ),
+    );
+    mountApp();
+
+    await screen.findByRole("button", { name: EXCHANGE_WITH_SALES });
+    expect(screen.queryByText("RAW_COLLABORATOR_RESULT")).toBeNull();
+    expect(
+      screen.getByText("Sales Outbound reports that the pipeline is ready."),
+    ).toBeInTheDocument();
+  });
+
+  it("ignores a slow history read that is older than what was already streamed", async () => {
+    let finishRead: ((snapshot: ConversationSnapshot) => void) | undefined;
+    vi.mocked(window.sahkarmi.agent.readConversation).mockImplementation((botId) => {
+      expect(botId).toBe("chief");
+      return new Promise<ConversationSnapshot>((resolve) => {
+        finishRead = resolve;
+      });
+    });
+    mountApp();
+    await chiefOpen();
+
+    pushChat(
+      chat(
+        "chief",
+        2,
+        [
+          chatLine("live-message", "assistant", "Newest streamed answer", {
+            createdAt: "2026-08-12T10:00:01.000Z",
+            status: "streaming",
+          }),
+        ],
+        { activeTurnId: "turn-live" },
+      ),
+    );
+    await screen.findByText("Newest streamed answer");
+
+    finishRead?.(
+      chat("chief", 1, [
+        chatLine("old-message", "assistant", "Stale history answer", {
+          createdAt: "2026-08-12T09:59:59.000Z",
+        }),
+      ]),
+    );
+    await waitFor(() => {
+      expect(screen.queryByText("Newest streamed answer")).not.toBeNull();
+      expect(screen.queryByText("Stale history answer")).toBeNull();
+    });
+  });
+
+  it("saves a renamed coworker on blur and offers file actions on a sent attachment", async () => {
+    mountApp();
+    await tap("View coworker settings", "wait");
+    await screen.findByRole("button", { name: STARTER_MODEL });
+    const nameField = screen.getByRole("textbox", { name: "Agent name" });
+    await fireEvent.input(nameField, { target: { value: "Coordinator" } });
+    await fireEvent.blur(nameField);
+    await waitFor(() =>
+      expect(vi.mocked(window.sahkarmi.agent.updateBot)).toHaveBeenCalledWith({
+        botId: "chief",
+        name: "Coordinator",
+      }),
+    );
+    await tap("Close details");
+
+    pushChat(
+      chat(
+        "chief",
+        1,
+        [
+          chatLine("file-message", "user", "", {
+            createdAt: new Date().toISOString(),
+            attachments: [draftFile("file-1", "brief.pdf", "pdf")],
+          }),
+        ],
+        { threadId: null },
+      ),
+    );
+    await tap("Preview brief.pdf", "wait");
+    expect(screen.queryByRole("dialog", { name: "brief.pdf" })).not.toBeNull();
+    await tap("Show in Finder");
+    expect(vi.mocked(window.sahkarmi.agent.openAttachment)).toHaveBeenCalledWith({
+      attachmentId: "file-1",
+      action: "reveal",
+    });
+  });
+});
+
+describe("app wiring around the chat", () => {
+  const press = (key: string, extra: Partial<KeyboardEventInit> = {}) =>
+    fireEvent.keyDown(document.body, { key, ctrlKey: true, ...extra });
+
+  it("jumps to a coworker with Ctrl+number and starts a new one with Ctrl+N", async () => {
+    mountApp();
+    await chiefOpen();
+    await press("2");
+    await screen.findByRole("heading", { name: "Sales Outbound" });
+
+    await press("n");
+    await screen.findByRole("heading", { name: "New coworker" });
+    expect(vi.mocked(window.sahkarmi.agent.createBot)).toHaveBeenCalledWith("my-business");
+  });
+
+  it("toggles search with Ctrl+K, closes it with Escape and opens Settings with Ctrl+comma", async () => {
+    mountApp();
+    await chiefOpen();
+    const search = () => screen.queryByRole("dialog", { name: "Search coworkers and messages" });
+    await press("k");
+    expect(search()).not.toBeNull();
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(search()).toBeNull());
+
+    await press(",");
+    await screen.findByRole("tab", { name: "AI & models" });
+  });
+
+  it("counts a reply that lands in a chat that is not open and clears it on opening", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      type: "turn-completed",
+      botId: "sales-outbound",
+      threadId: "thread-sales",
+      turnId: "turn-s",
+      status: "completed",
+    });
+    const badge = () =>
+      rowFor(/Sales Outbound/).querySelector(".team-row-unread, .team-row-unread-badge");
+    await waitFor(() => expect(badge()?.textContent).toBe("1"));
+
+    await fireEvent.click(rowFor(/Sales Outbound/));
+    await waitFor(() => expect(badge()).toBeNull());
+  });
+
+  it("labels queued, cancelled, failed and stopped messages", async () => {
+    mountApp();
+    await chiefOpen();
+    const sent = (id: string, text: string, extra: Partial<ConversationMessage>) =>
+      chatLine(id, "user", text, extra);
+    pushChat(
+      chat("chief", 1, [
+        sent("m1", "First ask", { delivery: { id: "m1", status: "queued", position: 2 } }),
+        sent("m2", "Second ask", { delivery: { id: "m2", status: "cancelled", position: null } }),
+        sent("m3", "Third ask", { status: "failed" }),
+        sent("m4", "Fourth ask", { status: "interrupted" }),
+      ]),
+    );
+    await screen.findByText("First ask");
+    for (const label of ["Queued #2", "Cancelled", "Failed", "Interrupted"]) {
+      expect(screen.getAllByText(label, { exact: false }).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("cleans list previews: drops 'inbox at zero' and names a saved team plan", async () => {
+    vi.mocked(window.sahkarmi.agent.listBots).mockResolvedValue([
+      { ...TEAM[0], preview: "Inbox at zero: Invoices  sent" },
+      { ...TEAM[1], preview: '{"tasks": [{"id": 1}]}' },
+    ]);
+    mountApp();
+    await chiefOpen();
+    const chiefRow = rowFor(/Chief/);
+    expect(chiefRow.textContent).toContain("Invoices sent");
+    expect(chiefRow.textContent).not.toMatch(/inbox at zero/i);
+    expect(rowFor(/Sales Outbound/).textContent).toContain("Planned the team's steps");
+  });
+
+  it("stops the running turn of the open coworker", async () => {
+    mountApp();
+    await chiefOpen();
+    chiefTurnStarted("turn-9");
+    await tap("Stop coworker", "wait");
+    expect(vi.mocked(window.sahkarmi.agent.interrupt)).toHaveBeenCalledWith({
+      botId: "chief",
+      turnId: "turn-9",
+    });
+  });
+
+  it("brings a deleted coworker back with Undo before anything is deleted", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.contextMenu(rowFor(/Sales Outbound/), { clientX: 10, clientY: 10 });
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Delete coworker" }));
+    await tap("Delete");
+    expect(await screen.findByText("Deleted Sales Outbound")).toBeInTheDocument();
+
+    await tap("Undo");
+    await screen.findByRole("heading", { name: "Sales Outbound" });
+    expect(screen.queryByText("Deleted Sales Outbound")).toBeNull();
+    expect(vi.mocked(window.sahkarmi.agent.deleteBot)).not.toHaveBeenCalled();
+  });
+
+  it("keeps a failed chat read as a note that shows once the chat arrives", async () => {
+    vi.mocked(window.sahkarmi.agent.readConversation).mockRejectedValueOnce(new Error("disk gone"));
+    mountApp();
+    await chiefOpen();
+    pushChat(chat("chief", 1, [chatLine("hello", "assistant", "Hello again")]));
+    await screen.findByText("Hello again");
+    await screen.findByText("disk gone");
+  });
+
+  it("pops a toast when a backup AI answers in a closed chat, and opens that chat from it", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      type: "notice",
+      botId: "sales-outbound",
+      code: "ai_switched",
+      message: "Claude answered because Codex hit its limit.",
+    });
+    const toast = await screen.findByText("Claude answered because Codex hit its limit.", {
+      selector: ".backup-toast span",
+    });
+    expect(toast).toBeInTheDocument();
+    await tap("Open chat");
+    await screen.findByRole("heading", { name: "Sales Outbound" });
+    expect(document.querySelector(".backup-toast")).toBeNull();
+  });
+});

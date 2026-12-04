@@ -1,0 +1,94 @@
+/** Small line icons used by the coworker sidebar and the navigation rail. */
+
+/** Magnifier: a lens with its handle pointing down and to the right. */
+export function SearchIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      class="size-4 fill-none stroke-current"
+      stroke-width="1.6"
+      stroke-linecap="round"
+    >
+      <circle cx="8.7" cy="8.7" r="5.1" />
+      <path d="m12.5 12.5 4 4" />
+    </svg>
+  );
+}
+
+/** A plus sign. */
+export function PlusIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      class="size-[18px] fill-none stroke-current"
+      stroke-width="1.5"
+      stroke-linecap="round"
+    >
+      <path d="M10 4.6v10.8M4.6 10h10.8" />
+    </svg>
+  );
+}
+
+/** A panel: a rounded frame split by a line close to its left edge. */
+export function SidebarToggleIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="sidebar-toggle-icon">
+      <rect x="2.9" y="3.6" width="14.2" height="12.8" rx="2.6" />
+      <path d="M7.4 3.9v12.2" />
+    </svg>
+  );
+}
+
+/** A pencil leaning to the right. */
+export function EditIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      class="bot-context-icon size-4 fill-none stroke-current"
+      stroke-width="1.4"
+    >
+      <path d="M13 3.8a1.5 1.5 0 0 1 2.1 0l1.1 1.1a1.5 1.5 0 0 1 0 2.1l-8.6 8.6-3.7 1 1-3.7Z" />
+      <path d="m11.6 5.3 3.1 3.1" />
+    </svg>
+  );
+}
+
+/** A bin with its lid and handle, and two lines down the body. */
+export function DeleteIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      class="bot-context-icon bot-context-danger-icon size-4 fill-none stroke-current"
+      stroke-width="1.35"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M3.9 5.7h12.2M8.1 5.7V4.3c0-.5.4-.9.9-.9h2c.5 0 .9.4.9.9v1.4" />
+      <path d="m5.5 5.7.8 10a1.3 1.3 0 0 0 1.3 1.2h4.8a1.3 1.3 0 0 0 1.3-1.2l.8-10" />
+      <path d="M8.5 8.7v5.2M11.5 8.7v5.2" />
+    </svg>
+  );
+}
+
+/** A shield holding a tick. */
+export function ApprovalsIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <path d="M10 2.9 4.3 5.1v4.5c0 3.3 2.3 6 5.7 7.5 3.4-1.5 5.7-4.2 5.7-7.5V5.1Z" />
+      <path d="m7.4 10.1 1.9 1.9 3.4-3.6" />
+    </svg>
+  );
+}
+
+/** A bar chart: four bars of different heights on a base line. */
+export function UsageIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <path d="M3 16.4h14M5.6 13.8v-3.2M8.6 13.8V6.2M11.6 13.8V9.1M14.6 13.8V4.4" />
+    </svg>
+  );
+}

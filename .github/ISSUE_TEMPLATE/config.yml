@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/ganguydhrubo/sahakarmi/blob/main/SECURITY.md
+    about: Please do not open a public issue for a vulnerability. Email sahkarmi.site@gmail.com instead; SECURITY.md explains what to include.
+  - name: Ask a question or check for an existing report
+    url: https://github.com/ganguydhrubo/sahakarmi/issues?q=is%3Aissue
+    about: Search open and closed GitHub Issues first; setup questions are welcome as a new issue if nothing matches.

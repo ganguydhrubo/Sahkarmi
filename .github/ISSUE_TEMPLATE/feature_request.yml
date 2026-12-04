@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest one focused improvement to Sahkarmi.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your idea
+      description: The smallest change that would help, and how you would use it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other options you considered
+      description: Workarounds or different approaches, if any.
+    validations:
+      required: false
+  - type: textarea
+    id: security
+    attributes:
+      label: Security and local data
+      description: Would this need new permissions, network access, stored data, file access or an outside service? Say "None" if not.
+    validations:
+      required: true

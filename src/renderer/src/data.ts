@@ -1,0 +1,110 @@
+import {
+  type AgentExchangeSummary,
+  type AgentModelId,
+  type AgentReasoningEffort,
+  type AttachmentSummary,
+  BOT_AVATAR_COLORS,
+  BOT_AVATAR_SHAPES,
+  type BotAvatarColor,
+  type BotAvatarShape,
+  type BotTemplateRef,
+  type BranchOrigin,
+  type CrewAvatar,
+  type KnowledgeCitation,
+  type MessageReaction,
+  type PendingBotRuntime,
+  type PublishingAccount,
+  type ToolCallSummary,
+} from "../../shared/ipc";
+
+export type BotAccent = "teal" | "orange" | "purple" | "blue" | "violet" | "coral" | "neutral";
+
+export type MessageKind = "text" | "thinking" | "exchange" | "tool";
+
+export interface BotMessage {
+  id: string;
+  author: "you" | "bot";
+  body: string;
+  time: string;
+  turnId?: string;
+  streaming?: boolean;
+  animate?: boolean;
+  itemType?: string;
+  kind?: MessageKind;
+  status?: string;
+  senderBotId?: string;
+  replyToMessageId?: string | null;
+  attachments?: AttachmentSummary[];
+  exchange?: AgentExchangeSummary;
+  reaction?: MessageReaction | null;
+  items?: string[];
+  tool?: ToolCallSummary;
+  /** Something the coworker saved for later use; the owner may undo it from the chat. */
+  learned?: { source: "skill" | "memory"; id: string; workspaceId: string; undone?: boolean };
+  /** Document excerpts this message was grounded on. */
+  citations?: KnowledgeCitation[];
+}
+
+export interface BotProfile {
+  id: string;
+  workspaceId: string;
+  name: string;
+  role: string;
+  description: string;
+  notifications: boolean;
+  model: AgentModelId;
+  reasoningEffort: AgentReasoningEffort;
+  threadId: string | null;
+  accent: BotAccent;
+  avatarShape: BotAvatarShape;
+  avatarColor: BotAvatarColor;
+  avatarModel?: CrewAvatar | null;
+  time: string;
+  preview: string;
+  updatedAt?: string | null;
+  template?: BotTemplateRef;
+  publishingAccounts?: PublishingAccount[];
+  /** Model or effort picked mid-turn; applied when the next turn starts. */
+  pendingRuntime?: PendingBotRuntime | null;
+  folderId?: string | null;
+  branchedFrom?: BranchOrigin | null;
+}
+
+export const AVATAR_SHAPES: BotAvatarShape[] = Array.from(BOT_AVATAR_SHAPES);
+
+export const AVATAR_COLORS: BotAvatarColor[] = Array.from(BOT_AVATAR_COLORS);
+
+const COLOR_TO_ACCENT: Record<BotAvatarColor, BotAccent> = {
+  black: "neutral",
+  brown: "coral",
+  red: "coral",
+  orange: "orange",
+  yellow: "orange",
+  green: "teal",
+  cyan: "teal",
+  blue: "blue",
+  violet: "violet",
+  magenta: "purple",
+  gray: "neutral",
+};
+
+export function accentForAvatarColor(color: BotAvatarColor): BotAccent {
+  return COLOR_TO_ACCENT[color];
+}
+
+const HASHED_ACCENTS: readonly BotAccent[] = [
+  "teal",
+  "orange",
+  "purple",
+  "blue",
+  "violet",
+  "coral",
+];
+
+export function accentForBot(id: string): BotAccent {
+  let hash = 0;
+  for (const symbol of id) {
+    hash = (hash * 31 + symbol.charCodeAt(0)) >>> 0;
+  }
+  return HASHED_ACCENTS[hash % HASHED_ACCENTS.length] ?? "teal";
+}

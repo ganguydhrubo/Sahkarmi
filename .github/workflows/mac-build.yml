@@ -1,0 +1,347 @@
+name: macOS build
+
+# Builds ad-hoc signed Mac apps for Apple Silicon and Intel, installs and exercises them on
+# real Mac runners, and (only when a release tag is given) attaches them to that release.
+# release.yml dispatches this workflow after every Windows release.
+on:
+  push:
+    branches: ["feat/mac-**"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release to attach the tested Mac files to, e.g. v0.37.0. Leave empty to build and test only."
+        type: string
+        required: false
+        default: ""
+      ref:
+        description: "Branch, tag or commit to build. Empty means the release tag, or the triggering commit."
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-build-${{ github.ref }}-${{ inputs.release_tag }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag }}
+  BUILD_REF: ${{ inputs.ref || inputs.release_tag || github.sha }}
+
+jobs:
+  checks:
+    name: Checks on ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Apple Silicon
+            runner: macos-15
+          - label: Intel
+            runner: macos-15-intel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BUILD_REF }}
+
+      # Tests import node:sqlite from the runner's Node.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          for try in 1 2 3 4; do
+            if bun install --frozen-lockfile; then exit 0; fi
+            echo "Install attempt $try of 4 failed."
+            if [ "$try" -lt 4 ]; then sleep 60; fi
+          done
+          exit 1
+
+      - name: Lint and typecheck
+        run: bun run lint && bun run typecheck
+
+      - name: Unit tests
+        run: bun run test
+
+  build:
+    name: Build ${{ matrix.label }} DMG
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            label: Apple Silicon
+            runner: macos-15
+            app_dir: dist/mac-arm64
+          - arch: x64
+            label: Intel
+            runner: macos-15-intel
+            app_dir: dist/mac
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BUILD_REF }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          for try in 1 2 3 4; do
+            if bun install --frozen-lockfile; then exit 0; fi
+            echo "Install attempt $try of 4 failed."
+            if [ "$try" -lt 4 ]; then sleep 60; fi
+          done
+          exit 1
+
+      - name: Version must match the release
+        if: env.RELEASE_TAG != ''
+        shell: bash
+        run: |
+          version="$(bun -e 'console.log(require("./package.json").version)')"
+          if [ "v$version" != "$RELEASE_TAG" ]; then
+            echo "package.json says $version but the release is $RELEASE_TAG." >&2
+            exit 1
+          fi
+
+      - name: Build the app and fetch OpenCode
+        run: bun run build && bun run fetch:opencode
+
+      # Ad-hoc signing (no Apple Developer ID). The DMG step sometimes hits "Resource busy".
+      - name: Package
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          for try in 1 2 3; do
+            if ./node_modules/.bin/electron-builder --mac --${{ matrix.arch }} \
+              --config electron-builder.mac-unsigned.yml --publish never; then
+              exit 0
+            fi
+            echo "Packaging attempt $try of 3 failed."
+            if [ "$try" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
+
+      - name: Verify the app (name, version, chip, bundled AI, fuses, launch)
+        run: bun scripts/verify-macos-package.ts "${{ matrix.app_dir }}/Sahkarmi.app" ${{ matrix.arch }}
+
+      - name: Check the code signature
+        shell: bash
+        run: |
+          app="${{ matrix.app_dir }}/Sahkarmi.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv --verbose=2 "$app"
+
+      - name: One DMG, one ZIP, and their checksums
+        shell: bash
+        working-directory: dist
+        run: |
+          ls -la
+          shopt -s nullglob
+          dmgs=(*.dmg)
+          zips=(*.zip)
+          if [ "${#dmgs[@]}" -ne 1 ] || [ "${#zips[@]}" -ne 1 ]; then
+            echo "Wanted a single DMG and a single ZIP in dist, found ${#dmgs[@]} and ${#zips[@]}." >&2
+            exit 1
+          fi
+          sums="SHA256SUMS-macos-${{ matrix.arch }}.txt"
+          shasum -a 256 "${dmgs[0]}" "${zips[0]}" > "$sums"
+          cat "$sums"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: macos-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/SHA256SUMS-macos-${{ matrix.arch }}.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  install-test:
+    name: Install and use on ${{ matrix.os }} (${{ matrix.arch }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-26
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BUILD_REF }}
+          sparse-checkout: scripts/mac
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: macos-${{ matrix.arch }}
+          path: download
+
+      # Installs from the DMG, opens the app, uses it, quits, and opens it again.
+      - name: Install, open, use, close, reopen
+        shell: bash
+        run: bash scripts/mac/install-test.sh download/*.dmg ${{ matrix.arch }} mac-test-output
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: mac-test-${{ matrix.os }}-${{ matrix.arch }}
+          path: mac-test-output
+          if-no-files-found: warn
+          retention-days: 14
+
+  feature-smoke:
+    name: Mac features on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, macos-15-intel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BUILD_REF }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          for try in 1 2 3 4; do
+            if bun install --frozen-lockfile; then exit 0; fi
+            echo "Install attempt $try of 4 failed."
+            if [ "$try" -lt 4 ]; then sleep 60; fi
+          done
+          exit 1
+
+      - name: Voice typing and read-aloud
+        run: bun scripts/mac/voice-smoke.ts
+
+      - name: Guided MCP install
+        if: ${{ !cancelled() }}
+        run: bun scripts/mac/mcp-install-smoke.ts
+
+      # Exit code 2 means the runner lacks a macOS permission: that is reported, not passed.
+      - name: Desktop app control
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          mkdir -p desktop-smoke-output
+          set +e
+          bun scripts/mac/desktop-smoke.ts desktop-smoke-output
+          code=$?
+          set -e
+          echo "desktop-smoke exit code $code" > desktop-smoke-output/result.txt
+          if [ "$code" -eq 2 ]; then
+            echo "::warning title=Desktop control not verifiable::A macOS permission is missing on this runner, so desktop control could not be proven. This is NOT a pass."
+            exit 0
+          fi
+          exit "$code"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: desktop-smoke-${{ matrix.os }}
+          path: desktop-smoke-output
+          if-no-files-found: warn
+          retention-days: 14
+
+  publish:
+    name: Attach the Mac files to the release
+    needs: [checks, build, install-test, feature-smoke]
+    if: inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BUILD_REF }}
+          sparse-checkout: scripts/mac
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: macos-arm64
+          path: mac
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: macos-x64
+          path: mac
+
+      - name: Update list and combined checksums
+        shell: bash
+        run: |
+          version="${RELEASE_TAG#v}"
+          node scripts/mac/latest-mac.mjs "$version" mac
+
+          cat mac/SHA256SUMS-macos-arm64.txt mac/SHA256SUMS-macos-x64.txt > mac/SHA256SUMS-macos.txt
+          rm mac/SHA256SUMS-macos-arm64.txt mac/SHA256SUMS-macos-x64.txt
+          (cd mac && sha256sum -c SHA256SUMS-macos.txt)
+
+          # Keep the release's existing non-Mac lines, then add the Mac ones.
+          : > mac/SHA256SUMS.txt
+          if gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D previous 2>/dev/null; then
+            grep -Ev '\.(dmg|zip)$' previous/SHA256SUMS.txt >> mac/SHA256SUMS.txt || true
+          fi
+          cat mac/SHA256SUMS-macos.txt >> mac/SHA256SUMS.txt
+
+          ls -la mac
+          cat mac/SHA256SUMS.txt
+
+      - name: Upload to the release
+        shell: bash
+        run: |
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $RELEASE_TAG does not exist yet; publish the Windows release first." >&2
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" mac/* --clobber --repo "$GITHUB_REPOSITORY"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | "\(.name)\t\(.size)"'
+
+      - name: Refresh website download links
+        continue-on-error: true
+        run: gh workflow run pages.yml --ref main -f release_tag="$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"

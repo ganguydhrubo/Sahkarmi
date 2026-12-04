@@ -1,0 +1,31 @@
+# Installed packages
+node_modules/
+
+# Build and packaging output
+out/
+dist/
+dist-store/
+build/opencode/
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+.sahkarmi-browser-test/
+
+# Logs and machine-local overrides
+*.log
+*.local
+
+# Secrets: environment files (the example stays tracked), keys and certificates
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pem
+
+# Editors and OS litter
+.idea/
+.vscode/
+.DS_Store

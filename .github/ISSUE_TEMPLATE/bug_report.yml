@@ -1,0 +1,66 @@
+name: Bug report
+description: Tell us about a problem in Sahkarmi that you can make happen again.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Before you paste anything, remove passwords, API keys, tokens, private files, chat contents and any other personal or sensitive details.
+        Found a security hole? Do not file it here. Email sahkarmi.site@gmail.com so it can be fixed before it is public.
+  - type: input
+    id: version
+    attributes:
+      label: Sahkarmi version
+      description: Shown under Settings > About, or the commit hash if you run from source.
+      placeholder: e.g. 0.38.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Your computer
+      description: |
+        Windows: the Windows version and how you installed Sahkarmi (installer, Microsoft Store, Scoop or winget).
+        macOS: the macOS version and the chip (Apple Silicon or Intel).
+        Also name the AI provider or CLI you use and its version. Add your Bun version only if you run from source.
+      placeholder: e.g. Windows 11 24H2, winget install, Claude Code 2.1  /  macOS 15.5, Apple Silicon, Codex CLI 0.50
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What went wrong
+      description: Describe what happened and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How to make it happen
+      description: A numbered list of the steps that lead to the problem.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Logs or diagnostics (optional)
+      description: The smallest useful piece of output from `bun run codex:doctor` or the terminal. Read it through and redact it before pasting.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the existing issues and this one is not already reported.
+          required: true
+        - label: I removed every secret, token, private path and piece of personal data from this report.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true

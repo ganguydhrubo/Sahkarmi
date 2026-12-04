@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>Aira app preview</title>
+  <link rel="stylesheet" href="./preview.css" />
+</head>
+<body>
+  <!-- A preview of the Aira app for the website. Sample steps and sample data only: no AI runs
+       here and nothing on this page can reach a phone. -->
+  <div class="app" id="app" data-theme="light">
+    <div class="status" aria-hidden="true">
+      <span id="clock">9:41</span>
+      <span class="status-icons"><i class="ic-wifi"></i><i class="ic-signal"></i><i class="ic-battery"></i></span>
+    </div>
+
+    <!-- Chat screen -->
+    <section class="screen" id="screen-chat" aria-label="Chat">
+      <header class="bar">
+        <div class="pill">
+          <button type="button" class="icon" data-open="drawer" aria-label="Conversations"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h12M4 17h8"/></svg></button>
+          <button type="button" class="icon" data-action="new" aria-label="New chat"><svg viewBox="0 0 24 24"><path d="m5 16 9-9 3 3-9 9H5v-3ZM13 19h6"/></svg></button>
+        </div>
+        <button type="button" class="pill title" data-open="model" aria-label="Aira, change model">Aira</button>
+        <div class="pill">
+          <button type="button" class="icon" data-action="call" aria-label="Voice call"><svg viewBox="0 0 24 24"><path d="M6 4h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg></button>
+          <button type="button" class="icon" data-open="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="19" cy="12" r="1.600"/></svg></button>
+        </div>
+      </header>
+
+      <div class="scroll" id="chat">
+        <div class="home" id="home">
+          <p class="home-date"><img src="/assets/aira/aira-app-icon-512.webp" width="28" height="28" alt="" /><span id="today">Today</span></p>
+          <h1 id="greeting">Good afternoon</h1>
+          <p class="home-sub">Say it once, and I'll handle it on your phone</p>
+          <button type="button" class="feature" data-task="star">
+            <span class="feature-ic"><svg viewBox="0 0 24 24" class="fill"><path d="M12 2a10 10 0 0 0-3.160 19.490c.5.090.680-.220.680-.480v-1.700c-2.780.600-3.370-1.340-3.370-1.340-.450-1.160-1.110-1.470-1.110-1.470-.910-.620.070-.610.070-.610 1 .070 1.530 1.030 1.530 1.030.890 1.530 2.340 1.090 2.910.830.090-.650.350-1.090.630-1.340-2.220-.250-4.550-1.110-4.550-4.940 0-1.090.390-1.980 1.030-2.680-.100-.250-.450-1.270.100-2.650 0 0 .840-.270 2.750 1.020a9.560 9.560 0 0 1 5 0c1.910-1.290 2.750-1.020 2.750-1.020.550 1.380.200 2.400.100 2.650.640.700 1.030 1.590 1.030 2.680 0 3.840-2.340 4.680-4.570 4.930.360.310.680.920.680 1.850v2.750c0 .270.180.580.690.480A10 10 0 0 0 12 2Z"/></svg></span>
+            <span><b>Star a GitHub project</b><small>Support the open-source Aira project</small></span>
+            <span class="feature-go"><svg viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></span>
+          </button>
+          <div class="chips" aria-label="Things to try">
+            <div class="chip-row">
+              <button type="button" class="chip" data-task="news"><i class="dot" style="--c:#ea4335"></i>Search today's tech news</button>
+              <button type="button" class="chip" data-task="dark"><i class="dot" style="--c:#4285f4"></i>Turn on dark mode</button>
+              <button type="button" class="chip" data-task="route"><i class="dot" style="--c:#34a853"></i>Route to a charger, no tolls</button>
+            </div>
+            <div class="chip-row">
+              <button type="button" class="chip" data-task="photo"><i class="dot" style="--c:#7c4dff"></i>Open the camera and take a photo</button>
+              <button type="button" class="chip" data-task="shot"><i class="dot" style="--c:#fbbc05"></i>Find my most recent screenshot</button>
+              <button type="button" class="chip" data-task="remind"><i class="dot" style="--c:#ff8a2a"></i>Remind me at 9 tomorrow</button>
+            </div>
+          </div>
+        </div>
+        <div class="thread" id="thread" hidden></div>
+      </div>
+
+      <footer class="compose">
+        <button type="button" class="following" data-open="model"><svg viewBox="0 0 24 24"><path d="M10 3 12 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6ZM19 15l.800 2.200L22 18l-2.200.800L19 21l-.800-2.200L16 18l2.200-.800L19 15Z"/></svg><span id="model-name">Following · sample model</span><svg viewBox="0 0 24 24" class="chev"><path d="m9 6 6 6-6 6"/></svg></button>
+        <form class="box" id="form">
+          <textarea id="input" rows="1" placeholder="Type, or hold to talk" aria-label="Message Aira"></textarea>
+          <div class="box-row">
+            <button type="button" class="icon" data-action="attach" aria-label="Add a file"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+            <span class="grow"></span>
+            <button type="button" class="icon" data-action="mic" aria-label="Hold to talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button>
+            <button type="submit" class="send" id="send" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></button>
+          </div>
+        </form>
+      </footer>
+    </section>
+
+    <!-- Settings -->
+    <section class="screen sheet" id="screen-settings" aria-label="Settings" hidden>
+      <header class="nav"><button type="button" class="icon" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>Settings</h2><span class="icon"></span></header>
+      <div class="scroll pad">
+        <div class="notice" id="control-notice"><span class="bang">!</span><span><b>Phone control isn't set up</b><small>Set it up so Aira can use apps on your phone</small></span><button type="button" data-open="control">Open</button></div>
+        <p class="group">Model</p>
+        <div class="list"><button type="button" data-open="model"><i class="g g-spark"></i><span>Model</span><em id="set-model">Sample model</em></button></div>
+        <p class="group">Capabilities</p>
+        <div class="list">
+          <button type="button" data-open="control"><i class="g g-phone"></i><span>Phone control</span><em class="warn" id="set-control">Needs attention</em></button>
+          <button type="button" data-toggle="pause"><i class="g g-power"></i><span>Pause Aira<small>Stop all of Aira's work until you resume</small></span><em id="set-pause">Off</em></button>
+          <button type="button" data-open="tasks"><i class="g g-clock"></i><span>Scheduled tasks</span><em id="set-tasks">2</em></button>
+          <button type="button" data-info="Files you share with Aira stay in a private sandbox for each conversation."><i class="g g-clip"></i><span>Files</span><em></em></button>
+          <button type="button" data-info="Aira can speak up first when a scheduled task finishes or needs you."><i class="g g-wave"></i><span>Proactive</span><em></em></button>
+        </div>
+        <p class="group">Preferences</p>
+        <div class="list">
+          <button type="button" data-info="While a task runs, Aira works on a hidden background screen so you can keep using your phone."><i class="g g-moon"></i><span>Task running</span><em></em></button>
+          <button type="button" data-info="A small floating capsule sits on your screen. Double-tap it to send Aira the screen you are looking at."><i class="g g-bubble"></i><span>Floating capsule</span><em>Always</em></button>
+          <button type="button" data-toggle="theme"><i class="g g-globe"></i><span>Language &amp; appearance</span><em id="set-theme">Light</em></button>
+          <button type="button" data-info="Choose how Aira talks to you: plain, warm, or brief."><i class="g g-persona"></i><span>Persona</span><em>Default</em></button>
+          <button type="button" data-open="memory"><i class="g g-brain"></i><span>Memory</span><em id="set-memory">3</em></button>
+          <button type="button" data-open="about"><i class="g g-info"></i><span>About</span><em>0.1.54</em></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model -->
+    <section class="screen sheet" id="screen-model" aria-label="Model" hidden>
+      <header class="nav"><button type="button" class="icon" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>Model</h2><span class="icon"></span></header>
+      <div class="scroll pad">
+        <p class="hint">Aira has no server of its own. In the app you add your own API key or sign in with an account. Pick one here to see how it looks.</p>
+        <div class="list radio" id="models"></div>
+      </div>
+    </section>
+
+    <!-- Scheduled tasks -->
+    <section class="screen sheet" id="screen-tasks" aria-label="Scheduled tasks" hidden>
+      <header class="nav"><button type="button" class="icon" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>Scheduled tasks</h2><span class="icon"></span></header>
+      <div class="scroll pad"><div class="cards" id="tasks"></div><p class="hint">Say "Remind me at 9 tomorrow" or "Do this every Friday" in the chat and it lands here.</p></div>
+    </section>
+
+    <!-- Memory -->
+    <section class="screen sheet" id="screen-memory" aria-label="Memory" hidden>
+      <header class="nav"><button type="button" class="icon" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>Memory</h2><span class="icon"></span></header>
+      <div class="scroll pad"><div class="cards" id="memory"></div><p class="hint">Aira remembers the preferences you tell it, so next time is quicker. It stays on your phone.</p></div>
+    </section>
+
+    <!-- Phone control -->
+    <section class="screen sheet" id="screen-control" aria-label="Phone control" hidden>
+      <header class="nav"><button type="button" class="icon" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>Set up phone control</h2><span class="icon"></span></header>
+      <div class="scroll pad">
+        <ol class="wizard" id="wizard">
+          <li><b>Turn on Developer options</b><span>Tap the build number seven times in your phone's Settings.</span></li>
+          <li><b>Turn on Wireless debugging</b><span>It lets Aira control apps on this phone, without a computer.</span></li>
+          <li><b>Pair with the code</b><span>Aira shows a notification. Type the six-digit pairing code there.</span></li>
+          <li><b>Done</b><span>Aira can now work in your apps on a hidden background screen.</span></li>
+        </ol>
+        <button type="button" class="primary" id="wizard-next">Next step</button>
+        <p class="hint">In the real app this takes about two minutes, once.</p>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="screen sheet" id="screen-about" aria-label="About" hidden>
+      <header class="nav"><button type="button" class="icon" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2>About</h2><span class="icon"></span></header>
+      <div class="scroll pad center">
+        <img class="about-logo" src="/assets/aira/aira-app-icon-512.webp" width="96" height="96" alt="" />
+        <h3>Aira</h3>
+        <p class="hint">Version 0.1.54 · Apache-2.0 · Open source</p>
+        <div class="list"><button type="button" data-info="The code is public at github.com/ganguydhrubo/Aira."><i class="g g-info"></i><span>Source code</span><em>GitHub</em></button><button type="button" data-info="Made by Dhrubo. Write on Telegram: t.me/druboG"><i class="g g-persona"></i><span>Founder</span><em>Dhrubo</em></button></div>
+      </div>
+    </section>
+
+    <!-- Conversations drawer -->
+    <aside class="drawer" id="drawer" hidden>
+      <div class="drawer-panel">
+        <p class="drawer-title">Conversations</p>
+        <div id="chats"></div>
+        <button type="button" class="primary ghost" data-action="new">New chat</button>
+      </div>
+      <button type="button" class="drawer-shade" data-close-drawer aria-label="Close"></button>
+    </aside>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+  <script src="./preview.js"></script>
+</body>
+</html>

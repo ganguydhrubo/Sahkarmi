@@ -1,0 +1,107 @@
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import {
+  type HeadsUpItem,
+  type HeadsUpKind,
+  headsUpItems,
+  hiddenToday,
+  hideToday,
+} from "../heads-up";
+import { t } from "../i18n";
+
+const TEXT: Record<HeadsUpKind, { line: string; tip: string; action: string }> = {
+  disk: { line: "headsDisk", tip: "headsDiskTip", action: "headsDiskDo" },
+  limit: { line: "headsLimit", tip: "headsLimitTip", action: "headsLimitDo" },
+  device: { line: "headsDevice", tip: "headsDeviceTip", action: "headsDeviceDo" },
+};
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function storage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Home: up to two warnings about a problem the owner can still avoid, each with the
+ * recommended thing to do. Reads only what this PC already knows; quiet when all is well.
+ */
+export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
+  const [items, setItems] = createSignal<HeadsUpItem[]>([]);
+  let alive = true;
+
+  async function read() {
+    const api = window.sahkarmi;
+    if (!api) return;
+    // Each reading may fail on its own (an older build, a switched-off feature): the others still count.
+    const [disk, usage, devices] = await Promise.all([
+      Promise.resolve(api.maintenance?.diskFree?.()).catch(() => null),
+      Promise.resolve(api.usage?.overview?.()).catch(() => null),
+      Promise.resolve(api.devices?.state?.()).catch(() => null),
+    ]);
+    if (!alive) return;
+    setItems(
+      headsUpItems(
+        {
+          disk: disk ?? null,
+          providers: usage?.providers ?? [],
+          deviceProblems: (devices?.devices ?? [])
+            .filter((device) => device.problem)
+            .map((device) => device.name),
+        },
+        hiddenToday(today(), storage()),
+      ),
+    );
+  }
+
+  onMount(() => {
+    // After Home has drawn: this is never worth delaying the first paint for.
+    const first = window.setTimeout(() => void read(), 1_500);
+    const again = window.setInterval(() => void read(), 10 * 60_000);
+    onCleanup(() => {
+      alive = false;
+      window.clearTimeout(first);
+      window.clearInterval(again);
+    });
+  });
+
+  function hide(item: HeadsUpItem) {
+    const hidden = hideToday(item.id, today(), storage());
+    setItems((current) => current.filter((entry) => !hidden.has(entry.id)));
+  }
+
+  return (
+    <Show when={items().length > 0}>
+      <section class="heads-up" aria-label={t("headsTitle")}>
+        <For each={items()}>
+          {(item) => (
+            <div
+              class="heads-up-card"
+              classList={{ "heads-up-critical": item.level === "critical" }}
+            >
+              <span class="heads-up-dot" aria-hidden="true" />
+              <div class="heads-up-text">
+                <strong>{t(TEXT[item.kind].line as never, item.values)}</strong>
+                <span>
+                  <em>{t("headsRecommended")}</em> {t(TEXT[item.kind].tip as never, item.values)}
+                </span>
+              </div>
+              <div class="heads-up-actions">
+                <button type="button" class="heads-up-do" onClick={() => props.onOpen(item.kind)}>
+                  {t(TEXT[item.kind].action as never)}
+                </button>
+                <button type="button" class="heads-up-hide" onClick={() => hide(item)}>
+                  {t("headsHide")}
+                </button>
+              </div>
+            </div>
+          )}
+        </For>
+      </section>
+    </Show>
+  );
+}

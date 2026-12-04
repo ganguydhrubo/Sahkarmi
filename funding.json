@@ -1,0 +1,105 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.0.json",
+  "version": "v1.0.0",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Dhrubojyoti Gangopadhyay",
+    "email": "gangulydhrubo@gmail.com",
+    "description": "Maintainer of Sahkarmi, a free, source-available desktop application that gives Indian small businesses a team of AI coworkers which run on the owner's own computer, in English, Hindi and Bengali. Sixteen years in revenue operations for cement and steel distribution across India; sole maintainer, no company, no funding to date.",
+    "webpageUrl": {
+      "url": "https://sahkarmi.site"
+    }
+  },
+  "projects": [
+    {
+      "guid": "sahkarmi",
+      "name": "Sahkarmi",
+      "description": "A free, source-available Windows application that gives a small business a team of AI coworkers. They browse, research, draft, work across 1,660 connected apps and run scheduled routines on the owner's own PC, and they ask the owner before paying, sending or posting anything. The interface is complete in English, Hindi and Bengali, and partly translated into nine more Indian languages. Everything is stored on the user's machine; there is no cloud service and no analytics. Built for the long tail of India's 7.8 crore MSMEs, who cannot afford per-seat cloud AI and cannot risk automated systems acting alone on money or customers. Live on the Microsoft Store, 69 releases since the repository went public on 19 October 2026.",
+      "webpageUrl": {
+        "url": "https://sahkarmi.site"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/ganguydhrubo/sahakarmi"
+      },
+      "licenses": ["Big Time Public License 2.0.0"],
+      "tags": [
+        "ai",
+        "agents",
+        "small-business",
+        "desktop",
+        "privacy",
+        "local-first",
+        "india",
+        "automation"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "primary-contact",
+        "type": "other",
+        "description": "Contact the maintainer by email to arrange a funding channel."
+      },
+      {
+        "guid": "github-sponsors",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/ganguydhrubo",
+        "description": "GitHub Sponsors, monthly or one-time. GitHub charges no fee on sponsorships to personal accounts."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "maintainer-time",
+        "status": "active",
+        "name": "Maintainer time",
+        "description": "One year of full-time work on Sahkarmi by its sole maintainer. Today it is built around other paid work. This is the plan that matters most: every other item below is work that exists but cannot be finished without uninterrupted time.",
+        "amount": 18000,
+        "currency": "USD",
+        "frequency": "yearly",
+        "channels": ["primary-contact", "github-sponsors"]
+      },
+      {
+        "guid": "approval-boundary",
+        "status": "active",
+        "name": "A real approval boundary",
+        "description": "Sahkarmi asks the owner before it pays, sends or posts. In this preview that is an instruction the model follows, not a control enforced in the tool-call path, as the website and README state openly. This plan moves the gate into the code, so a payment, send or publish is refused by the application whatever the model has been persuaded to believe, and adds a prompt-injection threat model with tests. It is the most important unfinished work in the project.",
+        "amount": 12000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": ["primary-contact"]
+      },
+      {
+        "guid": "indian-languages",
+        "status": "active",
+        "name": "Finish nine Indian languages",
+        "description": "Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia and Assamese each have 64 translated interface strings against more than 276 for Hindi. The shell is translated and the rest is still English. This plan completes them and pays native speakers to review each one, because machine translation is not good enough for an interface somebody trusts with money.",
+        "amount": 3000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": ["primary-contact"]
+      },
+      {
+        "guid": "code-signing",
+        "status": "active",
+        "name": "Sign the Windows installer",
+        "description": "The Windows build is unsigned, so a first-time user meets a SmartScreen warning and learns to click through it. Teaching non-technical users to dismiss security warnings is itself a security failure. A three-year code-signing certificate fixes it.",
+        "amount": 900,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": ["primary-contact"]
+      },
+      {
+        "guid": "cloud-execution",
+        "status": "active",
+        "name": "Durable cloud execution",
+        "description": "Build and host cloud execution so a small business owner's scheduled work keeps running when their computer is switched off. This is the one piece that would cost money to run, and the only thing that would ever be offered as a paid option. The desktop application stays free.",
+        "amount": 25000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": ["primary-contact"]
+      }
+    ]
+  }
+}
