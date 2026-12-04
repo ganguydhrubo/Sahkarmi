@@ -2,12 +2,12 @@
   <img src="build/logo.svg" width="104" alt="Sahkarmi logo: two overlapping rounded shapes in saffron and indigo" />
 </p>
 
-<h1 align="center">Sahkarmi <sub><sup>(Coworkers)</sup></sub></h1>
+<h1 align="center">Sahkarmi <sub><sup>(सहकर्मी · Coworkers)</sup></sub></h1>
 
 <p align="center">
-  <strong>A free AI team for every business, whatever your work.</strong><br />
-  AI coworkers that do real work on your own Windows PC: they browse websites, use your
-  desktop apps and work with your files, and they <em>ask you first</em> before anything is posted, sent or paid.
+  <strong>Your AI team. On your own PC. Free to start.</strong><br />
+  AI coworkers that do real work on your computer: they browse websites, use your desktop apps,
+  work with your files and run on a schedule, and they <em>ask you first</em> before anything is posted, sent or paid.
 </p>
 
 <p align="center">
@@ -24,6 +24,8 @@
   &nbsp;·&nbsp;
   <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">🛍️ Microsoft Store</a>
   &nbsp;·&nbsp;
+  <a href="https://sahkarmi.site/ai-agent-for-mac.html">🍎 Mac</a>
+  &nbsp;·&nbsp;
   <a href="https://sahkarmi.site/">🌐 sahkarmi.site</a>
 </h3>
 
@@ -31,6 +33,7 @@
   <a href="https://sahkarmi.site/videos/">Videos</a> ·
   <a href="https://sahkarmi.site/coworkers/">175 ready-made coworkers</a> ·
   <a href="https://sahkarmi.site/install.html">Install guide</a> ·
+  <a href="https://sahkarmi.site/docs.html">Docs</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -39,8 +42,8 @@
 </p>
 
 <p align="center">
-  🇬🇧 Your AI team · 🇪🇸 Tu equipo de IA · 🇫🇷 Votre équipe IA · 🇩🇪 Dein KI-Team · 🇸🇦 فريقك للذكاء الاصطناعي ·
-  🇮🇳 आपकी AI टीम · 🇧🇩 আপনার AI টিম · 🇯🇵 あなたのAIチーム · 🇨🇳 你的 AI 团队 · 🇰🇷 당신의 AI 팀 · 🇧🇷 Sua equipe de IA
+  🇬🇧 Your AI team · 🇮🇳 आपकी AI टीम · 🇧🇩 আপনার AI টিম · 🇪🇸 Tu equipo de IA · 🇫🇷 Votre équipe IA · 🇩🇪 Dein KI-Team ·
+  🇸🇦 فريقك للذكاء الاصطناعي · 🇯🇵 あなたのAIチーム · 🇨🇳 你的 AI 团队 · 🇰🇷 당신의 AI 팀 · 🇧🇷 Sua equipe de IA
 </p>
 
 ---
@@ -50,8 +53,23 @@
 - **🆓 Free from the first minute.** Free AI models are built in. No account, no card, no setup.
 - **🖥️ It really does the work.** Coworkers use your PC, your browser and your files, not just chat.
 - **✋ You stay in charge.** Payments, messages to customers, publishing and deleting wait for your OK.
-- **🔒 Private by design.** Everything runs on your computer. There is no Sahkarmi cloud account.
+- **🔒 Private by design.** Your coworkers, chats and files stay on your computer. There is no Sahkarmi cloud account.
 - **🤝 A team, not one bot.** Each coworker has its own role, browser, memory and task queue, and they pass work to each other.
+- **🌍 In your language.** The whole app in 17 languages, including हिन्दी and বাংলা, with right-to-left layout for Arabic and Hebrew.
+
+## 🆕 New in 0.39
+
+- **Sahkarmi's own code.** The older parts of the app were written again from scratch as Sahkarmi's own code.
+  Every screen, button and feature works as before, and your coworkers, chats, routines and settings stay exactly as they are.
+- **A new licence.** From 0.39 Sahkarmi uses the [Big Time Public License 2.0.0](LICENSE): free for personal use
+  and for small businesses, source public to read. Versions 0.38 and earlier stay under the Apache License 2.0. See [Licence](#-licence).
+- **Anonymous usage data, on by default, with one off switch.** Counts only, never your chats, files or keys. See [Privacy](#-privacy).
+- **Every library's licence in the installer** (`THIRD_PARTY_NOTICES.txt`).
+
+Recent releases also added saved logins locked by Windows, your own AI (Ollama, LM Studio or any
+OpenAI-compatible service), browser profiles per client, a Devices page, Heads-up warnings on Home,
+Windows desktop app control, and photos, files and voice notes over Telegram.
+Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ## 🚀 Get started in 2 minutes
 
@@ -59,7 +77,7 @@
    or install from the [Microsoft Store](https://apps.microsoft.com/detail/9PD6BP3NGVST).
 2. The GitHub installer is not code-signed yet, so Windows SmartScreen warns. Choose **More info → Run anyway**.
    (The Microsoft Store version has no warning.)
-3. On first launch keep **OpenCode (free, built in)** selected and click **Continue**.
+3. On first start, pick your language, keep **OpenCode (free, built in)** selected and click **Continue**.
 4. Pick a coworker and type what you need, in plain words.
 
 Or with [Scoop](https://scoop.sh/):
@@ -70,8 +88,9 @@ scoop bucket add sahkarmi https://github.com/ganguydhrubo/scoop-sahkarmi; scoop 
 
 | Platform | Status |
 | --- | --- |
-| Windows 10 / 11, 64-bit | ✅ Built and tested |
-| macOS, Linux | ⏸️ Paused until tested on real hardware; build from source meanwhile |
+| Windows 10 / 11, 64-bit | ✅ Built and tested for every release, updates itself |
+| macOS 12 or later (Apple Silicon and Intel) | ✅ Available from version 0.37 ([download page](https://sahkarmi.site/ai-agent-for-mac.html)); newer Mac builds follow after testing |
+| Linux | Build from source |
 
 Full steps, checksums, troubleshooting and uninstall: **[sahkarmi.site/install.html](https://sahkarmi.site/install.html)**.
 
@@ -79,12 +98,12 @@ Full steps, checksums, troubleshooting and uninstall: **[sahkarmi.site/install.h
 
 | | |
 | --- | --- |
-| 🖥️ **Use your PC** | Open apps, click, type and read windows (with the *Control this PC* permission). |
-| 🌐 **Use websites** | Each coworker has its own browser. Press **Take over** for logins, OTPs and payments. |
-| 📁 **Work with your files** | Answer from your own PDFs, Word, Excel and PowerPoint files, citing the page. |
-| 🔁 **Run routines** | Daily lead follow-ups, weekly reports, monthly checks: on a schedule, step by step. |
-| 🧩 **Connect your apps** | Gmail, Sheets, Slack, Notion, GitHub, HubSpot and 1,600+ more, plus any MCP server or skill. |
-| 📱 **Reach you anywhere** | Approve and chat from your phone or Telegram. |
+| 🖥️ **Use your PC** | Open desktop apps, click, type and read windows (with the *Control this PC* permission). They ask before Send, Pay, Post or Delete. |
+| 🌐 **Use websites** | Each coworker has its own browser. Saved logins fill a site only when you click Fill. Press **Take over** for OTPs and payments. |
+| 📁 **Work with your files** | Answer from your own PDFs, Word, Excel and PowerPoint files, citing the page, and make new ones. |
+| 🔁 **Run routines** | Daily lead follow-ups, weekly reports, monthly checks: on a schedule, step by step, with versions you can restore. |
+| 🧩 **Connect your apps** | Gmail, Sheets, Slack, Notion, GitHub, HubSpot and 1,660 more, plus any MCP server or skill. |
+| 📱 **Reach you anywhere** | Approve and chat from your phone or Telegram, with photos, files and voice notes. |
 | 🎙️ **Listen and speak** | Voice typing that works offline after a one-time download, and spoken replies. |
 
 <p align="center">
@@ -98,8 +117,8 @@ Full steps, checksums, troubleshooting and uninstall: **[sahkarmi.site/install.h
 
 ## 👥 Your team
 
-- **Nine coworkers to start**, with editable names and roles: an orchestrator, accounts, sales,
-  support, research, content, code, operations and security.
+- **Nine coworkers to start**, with editable names and roles: Mitra (orchestrator), Asha (accounts),
+  Vikram (sales), Meera (support), Arjun (research), Kavya (content), Dev (code), Tara (operations) and Kabir (security).
 - **A marketplace of 175 ready-made coworkers**: accountant, HR manager, shop manager, tutor,
   designer, developer and many more. [See them all](https://sahkarmi.site/coworkers/).
 - **Team runs**: one job split across several coworkers. A run pauses when it needs your approval
@@ -110,20 +129,20 @@ Full steps, checksums, troubleshooting and uninstall: **[sahkarmi.site/install.h
 - **Approvals inbox.** Coworkers stop and ask before payments, messages to customers or vendors,
   publishing, form submissions, deleting data or sharing personal data. Your answer goes back to them.
 - **Take over** any coworker's browser for logins, OTPs, CAPTCHAs and payment pages; its tools pause while you drive.
+- **Saved logins stay locked.** They are kept by Windows; a coworker never sees them and they fill only the same site, only when you click Fill.
 - **Desktop control is permission-based.** One coworker drives the desktop at a time, and typing into
   password fields and Windows sign-in prompts is refused.
 - **Phone & Telegram.** Approve from your phone through your own Tailscale, or in the one Telegram chat you paired.
 
 > [!WARNING]
-> Development preview. Coworkers run through local agent runtimes with full local access (files,
-> commands, network, the built-in browser). Every shell command goes through the approval rules in
-> the app, but stopping before a payment, a customer message, publishing or a web form still relies
-> on the model following its instructions. Run only tasks you trust, keep backups, and never share
-> card details or OTPs with a coworker.
+> Coworkers run through local agent programs with full local access (files, commands, network, the
+> built-in browser). Every shell command goes through the approval rules in the app, but stopping
+> before a payment, a customer message, publishing or a web form still relies on the model following
+> its instructions. Run only tasks you trust, keep backups, and never share card details or OTPs with a coworker.
 
 ## 🤖 AI providers
 
-Free AI works out of the box. Connect a paid plan only if you want to.
+Free AI works out of the box. Connect a paid plan or your own AI only if you want to.
 
 | Provider | How Sahkarmi uses it | Cost |
 | --- | --- | --- |
@@ -131,29 +150,32 @@ Free AI works out of the box. Connect a paid plan only if you want to.
 | **Claude** | The Claude CLI with Sahkarmi's own sign-in (Settings → AI and models → Connect), kept separate from your Claude Code account. | Your plan |
 | **ChatGPT (Codex)** | Your installed Codex CLI and its ChatGPT login. | Your plan |
 | **Google Antigravity** | Google's Antigravity agent, downloaded on Connect after you accept Google's terms. Log in with Google or use an AI Studio key. | Your Google plan |
+| **Your own AI** | Ollama or LM Studio on this PC (found by themselves), or any OpenAI-compatible service with your own key. | Your choice |
 
 Sahkarmi finds installed CLIs and reuses their login (Claude has its own, see above). It never copies tokens.
 If a paid provider stops answering or runs out of quota, the message moves to the free model with a note in the chat.
 
 ## 🌍 Languages
 
-Talk to your coworkers in your own language. The interface is available in English, हिन्दी and বাংলা today.
-
-**Coming in the next release (0.35.0):** a language picker on first start and the interface in
-**17 languages**: English, हिन्दी, বাংলা, العربية, Deutsch, Español, Français, עברית, Italiano,
-日本語, 한국어, Nederlands, Polski, Português, Русский, Türkçe and 中文, with right-to-left layout
-for Arabic and Hebrew. Coworkers' status lines will follow the language you choose.
+The whole interface in **17 languages**: English, हिन्दी, বাংলা, العربية, Deutsch, Español, Français,
+עברית, Italiano, 日本語, 한국어, Nederlands, Polski, Português, Русский, Türkçe and 中文, with
+right-to-left layout for Arabic and Hebrew. Pick one on first start or any time in Settings,
+and talk to your coworkers in your own language.
 
 ## 🔐 Privacy
 
-- No Sahkarmi account, no cloud service, no tracking. The app asks once whether it may add this PC
-  to an anonymous daily user count; nothing is sent unless you say yes (change it in Settings → About).
+- **No Sahkarmi account, no cloud service.** Your coworkers, chats, files and settings stay on your computer,
+  in `%USERPROFILE%\Sahkarmi` and `%APPDATA%\Sahkarmi`.
+- **Anonymous usage data (from 0.39, on by default).** Counts only: the app was opened or updated, which setup
+  step was finished, which AI and model ran, whether a task finished and how long it took, token numbers,
+  which screens and kinds of tools were used, limits and crashes, and the app's processor and memory use.
+  **Never** your chats, prompts, replies, file names, paths, web addresses, keys, passwords, account names or email.
+  One switch turns it all off: **Settings → About → "Send anonymous usage data"**. If you said no in an earlier version, it stays off.
 - What a coworker works on goes only to the AI provider you chose for it, under that provider's terms.
   Telegram, Composio and Tailscale are used only if you connect them.
-- Your data stays in `%USERPROFILE%\Sahkarmi` and `%APPDATA%\Sahkarmi`. Local servers listen on
-  this PC only (127.0.0.1); phone access comes through your own Tailscale, never a public port.
+- Local servers listen on this PC only (127.0.0.1); phone access comes through your own Tailscale, never a public port.
 
-Full policy: [sahkarmi.site/privacy.html](https://sahkarmi.site/privacy.html).
+Full policy: [PRIVACY.md](PRIVACY.md) and [sahkarmi.site/privacy.html](https://sahkarmi.site/privacy.html).
 Security issues: [SECURITY.md](SECURITY.md) (private reporting).
 
 ## 🛠️ Development
@@ -202,11 +224,11 @@ ask the main process for things; it never reaches agents or disk itself.
                  |  IPC, input-checked, accepted only from the trusted app window
                  v
   [ Main process: Electron + Node.js ]  talks to:
-├── ACP agents (bundled OpenCode, Google Antigravity) over stdio
-     +-- Codex App Server ........ local child process, JSON lines on stdin/stdout
-     +-- Claude Agent SDK ........ runs the local Claude Code program, streamed JSON
+     +-- ACP agents ............... bundled OpenCode, Google Antigravity and others, over stdio
+     +-- Codex App Server ......... local child process, JSON lines on stdin/stdout
+     +-- Claude Agent SDK ......... runs the local Claude Code program, streamed JSON
      +-- Coworker + mailbox stores  on disk: coworkers, messages, queues, attachments
-     +-- Built-in browser host ... sandboxed WebContentsView panes, no app bridge
+     +-- Built-in browser host .... sandboxed WebContentsView panes, no app bridge
      +-- Also: knowledge-base worker, MCP servers, Telegram bridge,
          phone host server (127.0.0.1 only)
 ```
@@ -224,12 +246,12 @@ GitHub Releases. See [docs/RELEASING.md](docs/RELEASING.md).
 
 ## 💛 Support Sahkarmi
 
-Sahkarmi is free and built by a very small team. If it saves you a few hours:
+Sahkarmi is built by a very small team. If it saves you a few hours:
 
 - ⭐ **[Star this repo](https://github.com/ganguydhrubo/Sahkarmi/stargazers)** so more people find it.
 - 💛 **[Sponsor on GitHub](https://github.com/sponsors/ganguydhrubo)**.
 - 📣 Share it with a friend who runs a business.
-- 🐞 Found a bug or want a feature? [Open an issue](https://github.com/ganguydhrubo/Sahkarmi/issues) with your app version and the steps.
+- 🐞 Found a bug or want a feature? [Open an issue](https://github.com/ganguydhrubo/Sahkarmi/issues) with your app version (Settings → About) and the steps.
 
 Watch real jobs being done in the [video library](https://sahkarmi.site/videos/) and on
 [YouTube](https://www.youtube.com/@sahkarmiai). Follow on [Instagram](https://www.instagram.com/sahkarmiai)
@@ -243,13 +265,20 @@ By contributing you agree your contribution is licensed under the project's lice
 
 ## 📄 Licence
 
-Source available. Free for personal use and for businesses under 20 people; larger companies need a licence.
+**Source available. Free for personal use and for small businesses; larger companies need a licence.**
 
-From version 0.39, Sahkarmi is licensed under the [Big Time Public License 2.0.0](LICENSE) (https://bigtimelicense.com/versions/2.0.0). The code is public to read, but this is not an open-source licence. See [NOTICE](NOTICE).
+From version 0.39, Sahkarmi is licensed under the [Big Time Public License 2.0.0](LICENSE)
+(https://bigtimelicense.com/versions/2.0.0). The code is public to read, but this is not an open-source licence.
 
-For a business licence, write to [sahkarmi.site@gmail.com](mailto:sahkarmi.site@gmail.com).
+| Who | Licence |
+| --- | --- |
+| Personal use, study, hobby and research | ✅ Free |
+| Charities, schools, public research, health, safety and government bodies | ✅ Free |
+| A business with **fewer than 20 people**, **under USD 1 million** revenue last tax year and **under USD 1 million** investment in the last five years | ✅ Free |
+| A larger business | 💼 Paid licence: write to [sahkarmi.site@gmail.com](mailto:sahkarmi.site@gmail.com) |
 
-Versions 0.38 and earlier stay under the Apache License 2.0.
+The exact terms are in [LICENSE](LICENSE); this table is a summary. Versions 0.38 and earlier stay under the
+Apache License 2.0. Copyright and bundled software: [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
 Sahkarmi is an independent project. It is not affiliated with, endorsed by or sponsored by OpenAI,
 Anthropic, Google or any other AI company. Codex, Claude and Google Antigravity are named only to
