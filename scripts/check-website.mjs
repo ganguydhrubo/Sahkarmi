@@ -320,6 +320,22 @@ async function main() {
     "/ai-agent-for-mac.html",
     "/alternatives.html",
     "/download.html",
+    "/compare/",
+    "/compare/manus-alternative.html",
+    "/compare/chatgpt-agent-alternative.html",
+    "/compare/claude-cowork-alternative.html",
+    "/compare/openclaw-alternative.html",
+    "/compare/chatgpt-dots-alternative.html",
+    "/compare/grok-bot-alternative.html",
+    "/compare/meta-muse-alternative.html",
+    "/compare/hermes-agent-alternative.html",
+    "/compare/devin-alternative.html",
+    "/guides/",
+    "/guides/is-sahkarmi-open-source.html",
+    "/guides/claude-plan-ai-coworkers.html",
+    "/guides/chatgpt-codex-ai-coworkers.html",
+    "/guides/opencode-free-models-app.html",
+    "/guides/ollama-lm-studio-ai-agent.html",
     // The generated coworker pages (scripts/build-coworker-pages.ts) and video pages
     // (scripts/build-video-library.ts), as listed in the sitemap.
     ...[

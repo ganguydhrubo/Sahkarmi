@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Use Ollama or LM Studio With an AI Agent Desktop App</title>
+  <meta name="description" content="Sahkarmi finds Ollama or LM Studio on your computer and runs its AI coworkers on your local model, so the AI step sends nothing outside. Honest limits." />
+  <link rel="canonical" href="https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#FBF7F0" />
+  <meta name="sahkarmi-download-notify" content="" />
+  <script src="/assets/download-notify.js" defer></script>
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta property="og:site_name" content="Sahkarmi" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html" />
+  <meta property="og:title" content="Use Ollama or LM Studio With an AI Agent Desktop App" />
+  <meta property="og:description" content="Sahkarmi finds Ollama or LM Studio on your computer and runs its AI coworkers on your local model, so the AI step sends nothing outside. Honest limits." />
+  <meta property="og:image" content="https://sahkarmi.site/assets/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preload" href="/assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/guide.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html#page",
+      "url": "https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html",
+      "name": "Use Ollama or LM Studio With an AI Agent Desktop App",
+      "description": "Sahkarmi finds Ollama or LM Studio on your computer and runs its AI coworkers on your local model, so the AI step sends nothing outside. Honest limits.",
+      "isPartOf": {
+        "@id": "https://sahkarmi.site/#website"
+      },
+      "about": {
+        "@id": "https://sahkarmi.site/#software"
+      },
+      "inLanguage": "en",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Sahkarmi",
+          "item": "https://sahkarmi.site/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://sahkarmi.site/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Ollama and LM Studio",
+          "item": "https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I use Ollama with an AI agent on Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Sahkarmi finds Ollama running on the same computer by itself and lets you choose your local model for any coworker."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Sahkarmi work with LM Studio?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. LM Studio on the same computer is found by itself, and its model appears first in the model list, marked as yours."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it fully offline with a local model?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The AI step is local, but coworkers that browse websites still go online, and connected tools talk to their own services. Anonymous usage counts are on by default and can be switched off in Settings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which local model should I use for agent work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "We do not publish a tested list. In general, larger models handle multi-step tool work much better than small ones. Test with a short real job on your own machine."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use another OpenAI-compatible server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. You can add any OpenAI-compatible service with your own key. The key is sent only to this computer or over https."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <link rel="stylesheet" href="/assets/workbench.css" />
+  <script src="/assets/workbench.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap wide">
+      <a class="brand" href="/" aria-label="Sahkarmi home">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="l"><rect x="14" y="30" width="58" height="74" rx="29"/></clipPath></defs><rect x="14" y="30" width="58" height="74" rx="29" fill="#3b4a8c"/><rect x="48" y="16" width="58" height="74" rx="29" fill="#E8772E"/><rect x="48" y="16" width="58" height="74" rx="29" fill="#8E3F1E" clip-path="url(#l)"/></svg>
+        Sahkarmi
+      </a>
+      <nav aria-label="Site"><a class="nav-wide" href="/compare/">Compare</a><a class="nav-wide" href="/use-cases.html">Use cases</a><a href="/download.html">Download</a><a href="https://github.com/ganguydhrubo/Sahkarmi" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap wide">
+    <p class="crumbs"><a href="/">Sahkarmi</a> › <a href="/guides/">Guides</a> › Ollama and LM Studio</p>
+    <p class="eyebrow">Guide</p>
+    <h1>Run AI coworkers on Ollama or LM Studio, on your own computer</h1>
+    <p class="lead">If you already run a model with Ollama or LM Studio, Sahkarmi can use it. The app finds either one on the same computer by itself, shows your model first in the model list marked as yours, and runs a coworker on it. The AI step then happens on your machine. This is the most private way to use Sahkarmi, and also the most demanding on your hardware.</p>
+    <p class="box">Last checked: 5 December 2026, against Sahkarmi 0.40.0 and its public README and LICENSE. If something here is wrong or out of date, write to <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a>.</p>
+
+    <h2 id="how">How to set it up</h2>
+    <ol>
+      <li>Install <a href="https://ollama.com/" target="_blank" rel="noopener noreferrer">Ollama</a> or <a href="https://lmstudio.ai/" target="_blank" rel="noopener noreferrer">LM Studio</a> and download a model in it, following their own instructions.</li>
+      <li>Keep it running, and open Sahkarmi. It finds Ollama or LM Studio on the same computer by itself.</li>
+      <li>In <strong>Settings</strong>, <strong>AI and models</strong>, your own AI appears first in the model list, marked as yours. Choose it for a coworker.</li>
+    </ol>
+    <p>You can also add any OpenAI-compatible service with your own key, for example a model server on another machine. Sahkarmi sends that key only to this computer or over https.</p>
+
+    <h2 id="private">What stays on your computer, and what does not</h2>
+    <ul>
+      <li><strong>The AI step stays local.</strong> With a model in Ollama or LM Studio on the same computer, the text a coworker reads is processed there and is not sent to an AI company.</li>
+      <li><strong>Browsing still goes online.</strong> If a coworker opens a website, that website sees the visit like any browser. A local model does not change that.</li>
+      <li><strong>Tools you connect have their own rules.</strong> An app connection or an outside service sends what it needs to that service.</li>
+      <li><strong>Anonymous usage counts.</strong> The app sends anonymous counts by default, never chats, files or keys. One switch in Settings, About, turns them off. See the <a href="/privacy.html">privacy policy</a>.</li>
+    </ul>
+
+    <h2 id="honest">The honest part: local models and agent work</h2>
+    <p>A coworker does not only write text. It plans steps, calls tools, reads results and decides what to do next, many times in one job. That is hard for small models.</p>
+    <ul>
+      <li><strong>Small models often fail at multi-step work.</strong> They lose track, call a tool wrongly or stop early. Larger models do much better, and need a strong graphics card or a recent Mac with plenty of memory.</li>
+      <li><strong>It will be slower</strong> than a cloud model on most home computers.</li>
+      <li><strong>Start simple.</strong> Try a local model first on a short job with files in one folder, before you trust it with a long browser task.</li>
+      <li><strong>We do not publish a list of tested local models.</strong> Results depend on the model and your machine, so test with your own work.</li>
+    </ul>
+    <p>A sensible setup for many people: a local model for the coworker that handles private documents, and a cloud or free model for coworkers that only work with public websites.</p>
+
+    <h2 id="mix">Mixing local and cloud models</h2>
+    <p>The model is a setting on each coworker. You can keep one on Ollama, one on your <a href="/guides/claude-plan-ai-coworkers.html">Claude plan</a>, one on your <a href="/guides/chatgpt-codex-ai-coworkers.html">ChatGPT plan</a> and the rest on the <a href="/guides/opencode-free-models-app.html">free built-in models</a>. You also set a backup order, so a coworker whose model stops answering can pass the job on.</p>
+  
+    <h2 id="faq">Questions</h2>
+    <details><summary>Can I use Ollama with an AI agent on Windows?</summary><p>Yes. Sahkarmi finds Ollama running on the same computer by itself and lets you choose your local model for any coworker.</p></details>
+    <details><summary>Does Sahkarmi work with LM Studio?</summary><p>Yes. LM Studio on the same computer is found by itself, and its model appears first in the model list, marked as yours.</p></details>
+    <details><summary>Is it fully offline with a local model?</summary><p>The AI step is local, but coworkers that browse websites still go online, and connected tools talk to their own services. Anonymous usage counts are on by default and can be switched off in Settings.</p></details>
+    <details><summary>Which local model should I use for agent work?</summary><p>We do not publish a tested list. In general, larger models handle multi-step tool work much better than small ones. Test with a short real job on your own machine.</p></details>
+    <details><summary>Can I use another OpenAI-compatible server?</summary><p>Yes. You can add any OpenAI-compatible service with your own key. The key is sent only to this computer or over https.</p></details>
+
+    <h2 id="more">More guides</h2>
+    <ul><li><a href="/guides/is-sahkarmi-open-source.html">Is Sahkarmi open source?</a></li><li><a href="/guides/claude-plan-ai-coworkers.html">Run AI coworkers on your Claude plan</a></li><li><a href="/guides/chatgpt-codex-ai-coworkers.html">Run AI coworkers on your ChatGPT plan</a></li><li><a href="/guides/opencode-free-models-app.html">Free AI models, built in</a></li><li><a href="/compare/">Sahkarmi compared with other AI agents</a></li><li><a href="/docs.html">Get started</a></li></ul>
+
+<div class="cta"><p>Sahkarmi is free for personal use and for small businesses. No account, no card. Windows 10 and 11 (64-bit) and Mac.</p><a class="btn" href="/download.html">Download Sahkarmi</a><a class="btn btn-ghost" href="/install.html">How to install</a></div>
+  </main>
+
+  <footer>
+    <div class="wrap wide">
+      <nav class="foot-nav" aria-label="Site pages"><a href="/compare/">Compare</a><a href="/guides/">Guides</a><a href="/alternatives.html">Alternatives</a><a href="/coworkers/">All AI coworkers</a><a href="/computer-use.html">AI that uses your computer</a><a href="/use-cases.html">Use cases</a><a href="/ai-agent-for-windows.html">AI agent for Windows</a><a href="/ai-agent-for-mac.html">AI agent for Mac</a><a href="/install.html">Install guide</a><a href="/docs.html">Get started</a><a href="/changelog.html">Changelog</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of use</a><a href="/download.html">Download</a></nav>
+      © 2026 Sahkarmi Team · <a href="/">sahkarmi.site</a> · <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a> · <a href="https://t.me/druboG" target="_blank" rel="noopener noreferrer">Telegram</a> · <a href="https://discord.com/invite/unk83wqPUD" target="_blank" rel="noopener noreferrer">Discord</a></div>
+  </footer>
+</body>
+</html>
