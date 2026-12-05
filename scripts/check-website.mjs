@@ -320,6 +320,11 @@ async function main() {
     "/ai-agent-for-mac.html",
     "/alternatives.html",
     "/download.html",
+    "/compare/",
+    "/compare/manus-alternative.html",
+    "/compare/chatgpt-agent-alternative.html",
+    "/compare/claude-cowork-alternative.html",
+    "/compare/openclaw-alternative.html",
     // The generated coworker pages (scripts/build-coworker-pages.ts) and video pages
     // (scripts/build-video-library.ts), as listed in the sitemap.
     ...[

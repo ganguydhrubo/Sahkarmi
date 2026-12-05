@@ -73,6 +73,16 @@ Aira is a free, open-source AI agent for Android phones (Apache License 2.0), by
 - [Facebook](https://www.facebook.com/sahakarmi): official page
 - [Instagram](https://www.instagram.com/sahkarmiai): official account (@sahkarmiai)
 
+## Comparisons
+
+Checked on 5 December 2026 against each product's own pages. Licence note for these pages: from version 0.39 Sahkarmi uses the Big Time Public License 2.0.0 (source available, free for personal use and small businesses; not an open-source licence). Versions 0.38 and earlier were Apache 2.0.
+
+- [Compare](https://sahkarmi.site/compare/): all comparison pages and a short "which one for whom" table
+- [Manus alternative](https://sahkarmi.site/compare/manus-alternative.html): Manus (cloud sandbox, credits) and Sahkarmi (own computer, no credits) side by side
+- [ChatGPT agent alternative](https://sahkarmi.site/compare/chatgpt-agent-alternative.html): ChatGPT agent mode has ended and ChatGPT Work replaced it; how Work and Sahkarmi differ
+- [Claude Cowork alternative](https://sahkarmi.site/compare/claude-cowork-alternative.html): Cowork (paid Claude plans, runs in Anthropic's cloud) and Sahkarmi side by side
+- [OpenClaw alternative](https://sahkarmi.site/compare/openclaw-alternative.html): OpenClaw (MIT, chat apps, bring your own model) and Sahkarmi (ready coworkers, free built-in model) side by side
+
 ## Contact
 
 - Email: sahkarmi.site@gmail.com
