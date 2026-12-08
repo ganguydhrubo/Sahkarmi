@@ -1,0 +1,34 @@
+# Desko
+
+> Desko is a free AI desktop pet. It puts a small character, Mini Dex, at the bottom of your screen. You chat with it by typing or voice, it sets alarms and reminders, and with your permission it can open apps, click and type for you. It runs on Windows 10 and 11, and a macOS build is available.
+
+Names: "Desko" is the app. "Mini Dex" is the main character. "Dex" is the second character.
+
+- Price: Free.
+- Systems: Windows 10 and Windows 11, 64-bit. A macOS build is available but is not signed by Apple.
+- AI services: Sign in with ChatGPT, or use your own key for other AI services.
+- Privacy: Your chats stay on your computer. Desko runs no servers of its own.
+- Voice: Optional. Your speech is recognised on your own computer.
+- Computer use: With your permission it opens apps, clicks, types and switches windows. It asks before it acts.
+- Characters: Mini Dex, with 22 poses, and Dex. You can add character packs.
+
+Last updated: 8 December 2026.
+
+## Pages
+
+- [Desko](https://sahkarmi.site/desko/): what Desko is, what Mini Dex can do, and the download
+- [Desko questions and answers](https://sahkarmi.site/desko/faq/): 20 short answers about price, systems, ChatGPT, privacy, voice, reminders and computer use
+- [Desko guides](https://sahkarmi.site/desko/guides/): the list of how-to guides
+- [Desko privacy](https://sahkarmi.site/desko/privacy/): what the website and the app do with data
+
+## Guides
+
+- [How to get an AI pet on your Windows desktop](https://sahkarmi.site/desko/guides/ai-pet-on-windows-desktop/): Put a free AI pet on your Windows 10 or 11 desktop in five steps: download Desko, install it, connect the AI you choose and say hello to Mini Dex.
+- [How to connect ChatGPT to a desktop app](https://sahkarmi.site/desko/guides/connect-chatgpt-to-desktop-app/): Desko lets you sign in with ChatGPT so a desktop pet can chat with you. See how sign-in works, when to use your own key, and where your messages go.
+- [How to let an AI open apps safely](https://sahkarmi.site/desko/guides/let-ai-open-apps-safely/): Desko can open apps, click, type and switch windows on your computer, but only with your permission. It asks before it acts. Here is how that works.
+- [How to use voice with a desktop AI](https://sahkarmi.site/desko/guides/use-voice-with-desktop-ai/): Talk to your desktop AI pet without typing. In Desko, voice input is optional and your speech is recognised on your own computer. Here is how to use it.
+- [How to make your own desktop pet character](https://sahkarmi.site/desko/guides/make-your-own-desktop-pet-character/): Desko lets anyone make a character pack and drop it on the Dress-up page. Learn what a character needs and how the built-in Mini Dex poses are made.
+
+## Optional
+
+- [Full FAQ text](https://sahkarmi.site/desko/llms-full.txt): every question and answer as plain text

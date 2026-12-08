@@ -29,6 +29,7 @@
 # User-agent: CCBot
 # Disallow: /
 
+# The Desko pages under /desko/ follow the same rule: every crawler named below may read them.
 # Named for clarity; the rule is the same as for everyone.
 User-agent: Googlebot
 User-agent: Google-Extended
