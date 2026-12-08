@@ -47,6 +47,20 @@ Aira is a free, open-source AI agent for Android phones (Apache License 2.0), by
 - [Aira source code](https://github.com/ganguydhrubo/Aira): the primary source for every fact above
 - Founder: Dhrubojyoti Gangopadhyay ([LinkedIn](https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/), Telegram https://t.me/druboG)
 
+## Desko (desktop pet)
+
+Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small character, Mini Dex, at the bottom of the screen; the owner chats with it by typing or voice, it sets alarms and reminders, and with permission it opens apps, clicks and types. It runs on Windows 10 and 11, and a macOS build is available (not signed by Apple). It is a separate app from Sahkarmi.
+
+- [Desko](https://sahkarmi.site/desko/): what Desko is, what Mini Dex can do, and the download
+- [Desko questions and answers](https://sahkarmi.site/desko/faq/): short answers about price, systems, ChatGPT, privacy, voice, reminders and computer use
+- [Desko guides](https://sahkarmi.site/desko/guides/): how-to guides
+- [How to get an AI pet on your Windows desktop](https://sahkarmi.site/desko/guides/ai-pet-on-windows-desktop/)
+- [How to connect ChatGPT to a desktop app](https://sahkarmi.site/desko/guides/connect-chatgpt-to-desktop-app/)
+- [How to let an AI open apps safely](https://sahkarmi.site/desko/guides/let-ai-open-apps-safely/)
+- [How to use voice with a desktop AI](https://sahkarmi.site/desko/guides/use-voice-with-desktop-ai/)
+- [How to make your own desktop pet character](https://sahkarmi.site/desko/guides/make-your-own-desktop-pet-character/)
+- [Desko llms.txt](https://sahkarmi.site/desko/llms.txt): the same facts as plain text
+
 ## Official links
 
 - [Website](https://sahkarmi.site/): product overview, explainer video, real screenshots, download and FAQ

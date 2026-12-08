@@ -1,0 +1,85 @@
+# Desko: questions and answers
+
+> Desko is a free AI desktop pet. It puts a small character, Mini Dex, at the bottom of your screen. You chat with it by typing or voice, it sets alarms and reminders, and with your permission it can open apps, click and type for you. It runs on Windows 10 and 11, and a macOS build is available.
+
+Last updated: 8 December 2026. Source: https://sahkarmi.site/desko/faq/
+
+## What is Desko?
+
+Desko is a free desktop pet app with AI. It puts a small character called Mini Dex at the bottom of your screen. You can chat with it, ask it to set alarms and reminders, and let it help on your computer when you give permission.
+
+## What is a desktop pet?
+
+A desktop pet is a small character that lives on your computer screen while you work. Desko is an AI desktop pet: its character, Mini Dex, walks along the bottom of the screen, and you can also chat with it and ask it to do things.
+
+## How do I get a desktop pet on Windows for free?
+
+Download Desko, which is free, and run the installer on Windows 10 or Windows 11. Mini Dex then appears at the bottom of your screen. To chat with him, connect an AI service of your choice.
+
+## Is there an AI pet that lives on my desktop?
+
+Yes. Desko puts an AI pet called Mini Dex at the bottom of your screen. It walks, sits, sleeps, waves and reacts when you pick it up. You talk to it by typing, or by voice if you turn voice on.
+
+## Is Desko free?
+
+Yes, Desko is free. To chat, you connect an AI service of your choice: sign in with ChatGPT, or use your own key for other AI services. Desko itself runs no servers and charges nothing.
+
+## Which systems does Desko run on?
+
+Desko runs on Windows 10 and Windows 11, 64-bit. A macOS build is also available, but it is not signed by Apple.
+
+## Is there a free AI desktop assistant for Windows 11?
+
+Yes. Desko is a free AI desktop pet and assistant for Windows 11 and Windows 10. It chats, remembers what you talked about, sets alarms and reminders, and can use your computer for you when you allow it.
+
+## Does Desko work with ChatGPT?
+
+Yes. You can sign in with ChatGPT and Desko uses it to chat. You can also use your own key for other AI services. Your messages go only to the AI service you connect.
+
+## Can AI control my computer?
+
+Yes, if you allow it. With your permission, Desko can open apps, click, type and switch windows on your computer. It asks before it acts, so nothing happens without your yes.
+
+## Are desktop pets safe?
+
+It depends on the app, so check what a desktop pet can do before you install it. Desko keeps your chats on your computer and runs no servers of its own. It uses your computer only with your permission, and it asks before it acts.
+
+## Is it safe to let Desko use my computer?
+
+Desko uses your computer only with your permission, and it asks before it acts. You can say no to any request. It does not run its own servers, so your chats stay on your computer.
+
+## Are my chats with Desko private?
+
+Yes. Your chats stay on your computer. Desko does not run its own servers. A message is sent only to the AI service you chose to connect, so that it can answer.
+
+## Can I talk to Desko with my voice?
+
+Yes. Voice input is optional. Your speech is recognised on your own computer. You can always type instead.
+
+## Can Desko set alarms and reminders?
+
+Yes. Ask once, for example "remind me to call home at 6:30", and Desko sets the alarm or reminder by itself.
+
+## Does Desko remember what I tell it?
+
+Yes. Desko remembers what you talked about, so a later chat can pick up from an earlier one.
+
+## Can I change the personality of my desktop pet?
+
+Yes. Desko's personality is a plain text prompt. Edit one line of that text and the pet behaves differently.
+
+## Can I change how my desktop pet looks?
+
+Yes. On the Dress-up page you can change colours, add accessories, or switch to another character. Desko comes with two characters: Mini Dex and Dex.
+
+## Can I make my own desktop pet character?
+
+Yes. Anyone can make a character pack. Drop the pack on the Dress-up page and your pet changes to that character.
+
+## Who are Mini Dex and Dex?
+
+Mini Dex is Desko's main character: a small man with wavy black hair, a beard, a light grey shirt, navy jeans and brown shoes. He has 22 poses. Dex is the second character: a dark letter D with two green eyes.
+
+## How do I download Desko?
+
+Go to the download section of the Desko page and pick your system. Windows gets a 64-bit EXE installer. The macOS build is a DMG that is not signed by Apple.
