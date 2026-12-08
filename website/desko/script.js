@@ -1,18 +1,18 @@
-// The places to change the download addresses. The other project links are built from the first.
-const DOWNLOAD_URL = 'https://github.com/ganguydhrubo/desko-download/releases/download/v1.0.0/Desko-Setup-1.0.0.exe';
-const REPO_URL = DOWNLOAD_URL.replace(/\/releases\/.*$/, '');
-// Mac: Apple chip (M1 and later) first, Intel as the small link under it
-const DOWNLOAD_MAC_URL = DOWNLOAD_URL.replace(/Desko-Setup-([^/]+)\.exe$/, 'Desko-$1-mac-arm64.dmg');
-const DOWNLOAD_MAC_INTEL_URL = DOWNLOAD_URL.replace(/Desko-Setup-([^/]+)\.exe$/, 'Desko-$1-mac-x64.dmg');
+// The download addresses. They go through sahkarmi.site/get/desko-download/..., which counts the download and
+// hands over the file at once. Change the version here for a new release.
+const FILES = '/get/desko-download/releases/download/v1.0.0/';
+const DOWNLOAD_WINDOWS_URL = `${FILES}Desko-Setup-1.0.0.exe`;
+const DOWNLOAD_MAC_URL = `${FILES}Desko-1.0.0-mac-arm64.dmg`; // Apple chip (M1 and later)
+const DOWNLOAD_MAC_INTEL_URL = `${FILES}Desko-1.0.0-mac-x64.dmg`;
+// A Mac visitor gets the Mac file from every main Download button; everyone else gets the Windows installer.
+const IS_MAC = /Mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '')
+  && !/iPhone|iPad/i.test(navigator.userAgent || '');
 
 const LINKS = {
-  download: DOWNLOAD_URL,
+  download: IS_MAC ? DOWNLOAD_MAC_URL : DOWNLOAD_WINDOWS_URL,
+  downloadWindows: DOWNLOAD_WINDOWS_URL,
   downloadMac: DOWNLOAD_MAC_URL,
   downloadMacIntel: DOWNLOAD_MAC_INTEL_URL,
-  repo: REPO_URL,
-  guide: `${REPO_URL}#readme`,
-  changelog: `${REPO_URL}/releases`,
-  licence: `${REPO_URL}/blob/HEAD/LICENSE`,
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -47,10 +47,10 @@ async function typeInto(id, node, text, perSecond = 30) {
   }
 }
 
-for (const link of $$('[data-link]')) link.href = LINKS[link.dataset.link];
+for (const link of $$('[data-link]')) if (LINKS[link.dataset.link]) link.href = LINKS[link.dataset.link];
 
 initTheme();
-initTabs($('.os-tabs'));
+initTabs($('.os-tabs'), IS_MAC ? 1 : 0);
 const pet = initPet();
 const tour = initTour(pet);
 initSections(pet, tour);
@@ -75,7 +75,7 @@ function initTheme() {
   }
 }
 
-function initTabs(list) {
+function initTabs(list, first = 0) {
   if (!list) return;
   const tabs = $$('[role="tab"]', list);
   const select = (index, focus = false) => {
@@ -87,6 +87,7 @@ function initTabs(list) {
     });
     if (focus) tabs[index].focus();
   };
+  select(first);
   tabs.forEach((tab, i) => {
     tab.addEventListener('click', () => select(i));
     tab.addEventListener('keydown', (event) => {

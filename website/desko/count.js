@@ -3,9 +3,8 @@
 //    <meta name="desko-download-notify">: file, version, system, browser, languages, time zone, screen,
 //    where the visitor came from, and city / state / country estimated by GeoJS from the IP (the IP itself
 //    is not sent). Nothing is sent when the meta is empty or the browser asks not to be tracked.
-// 2. Exact count: when /get/desko-download/ping answers, the buttons go through
-//    sahkarmi.site/get/desko-download/..., which counts the download and passes it on to the same GitHub
-//    file. If that check fails, the buttons keep their direct GitHub links.
+// 2. Exact count: the buttons point at sahkarmi.site/get/desko-download/..., which counts each download on the
+//    server and hands over the file at once (script.js).
 // A download never waits for either.
 (function () {
   var FILE = /\/releases\/(?:download\/[^/]+|latest\/download)\/(Desko-[\w.-]+\.(?:exe|dmg))$/;
@@ -91,23 +90,4 @@
     }
   } catch (_) { /* nothing */ }
 
-  // 2. exact count through the Desko "get" Worker
-  try {
-    if (!window.fetch || navigator.webdriver) return;
-    if (/bot|crawl|spider|headless|lighthouse|preview/i.test(navigator.userAgent || "")) return;
-    var direct = /^https:\/\/github\.com\/ganguydhrubo\/(desko-download\/releases\/download\/[^/]+\/Desko-[\w.-]+\.(?:exe|dmg))$/;
-    var timer = setTimeout(function () { timer = 0; }, 2500);
-    fetch("/get/desko-download/ping", { cache: "no-store", credentials: "omit" })
-      .then(function (response) { return response.ok ? response.text() : ""; })
-      .then(function (answer) {
-        if (!timer || answer !== "desko-get-1") return;
-        clearTimeout(timer);
-        var links = document.querySelectorAll('a[href^="https://github.com/ganguydhrubo/desko-download/"]');
-        for (var i = 0; i < links.length; i += 1) {
-          var found = direct.exec(links[i].getAttribute("href") || "");
-          if (found) links[i].setAttribute("href", "/get/" + found[1]);
-        }
-      })
-      .catch(function () { /* the direct links stay */ });
-  } catch (_) { /* the direct links stay */ }
 })();
