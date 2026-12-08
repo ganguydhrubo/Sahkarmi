@@ -91,3 +91,40 @@
   } catch (_) { /* nothing */ }
 
 })();
+
+// 3. Visits: one note to the same Desko relay when someone arrives on the Desko pages from outside
+//    (page, referring site, campaign tag, time zone, phone or computer). Moving between Desko pages
+//    is one visit. No cookie or visitor ID; nothing when the browser asks not to be tracked.
+(function () {
+  try {
+    var meta = document.querySelector('meta[name="desko-download-notify"]');
+    var endpoint = meta && meta.getAttribute("content");
+    if (!endpoint || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint)) return;
+    if (navigator.globalPrivacyControl === true || navigator.doNotTrack === "1") return;
+    if (!navigator.sendBeacon || navigator.webdriver) return;
+    var ua = navigator.userAgent || "";
+    if (/bot|crawl|spider|headless|lighthouse|preview/i.test(ua)) return;
+    var outside = "";
+    if (document.referrer) {
+      var from = new URL(document.referrer);
+      if (from.hostname === location.hostname && from.pathname.indexOf("/desko") === 0) return;
+      if (from.hostname !== location.hostname) outside = from.origin + from.pathname;
+    }
+    var tags = [];
+    var params = new URLSearchParams(location.search);
+    ["utm_source", "utm_medium", "utm_campaign", "ref"].forEach(function (key) {
+      if (params.get(key)) tags.push(key + "=" + params.get(key).slice(0, 60));
+    });
+    var zone = "";
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) { /* old browser */ }
+    navigator.sendBeacon(endpoint, new Blob([JSON.stringify({
+      v: 1,
+      event: "site_visit",
+      page: location.pathname,
+      referrer: outside.slice(0, 300),
+      utm: tags.join("&"),
+      timeZone: zone,
+      device: /Mobi|Android|iPhone|iPad/i.test(ua) ? "phone" : "computer",
+    })], { type: "text/plain" }));
+  } catch (_) { /* counting never gets in the way */ }
+})();
