@@ -1,11 +1,14 @@
 // The places to change the download addresses. The other project links are built from the first.
 const DOWNLOAD_URL = 'https://github.com/ganguydhrubo/desko-download/releases/download/v1.0.0/Desko-Setup-1.0.0.exe';
 const REPO_URL = DOWNLOAD_URL.replace(/\/releases\/.*$/, '');
-const DOWNLOAD_MAC_URL = `${REPO_URL}/releases/latest`;
+// Mac: Apple chip (M1 and later) first, Intel as the small link under it
+const DOWNLOAD_MAC_URL = DOWNLOAD_URL.replace(/Desko-Setup-([^/]+)\.exe$/, 'Desko-$1-mac-arm64.dmg');
+const DOWNLOAD_MAC_INTEL_URL = DOWNLOAD_URL.replace(/Desko-Setup-([^/]+)\.exe$/, 'Desko-$1-mac-x64.dmg');
 
 const LINKS = {
   download: DOWNLOAD_URL,
   downloadMac: DOWNLOAD_MAC_URL,
+  downloadMacIntel: DOWNLOAD_MAC_INTEL_URL,
   repo: REPO_URL,
   guide: `${REPO_URL}#readme`,
   changelog: `${REPO_URL}/releases`,

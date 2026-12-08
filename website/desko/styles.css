@@ -694,3 +694,5 @@ section {
   .arc, .hero-more svg, .caret, .bubble-dots i, .app3d img { animation: none !important; }
   .js .dress-text > *, .js .dress-poses, .js .download > *, .js .glance > * { opacity: 1; transform: none; }
 }
+
+.mac-intel { display: inline-block; margin-top: 10px; font-size: 0.92rem; }
