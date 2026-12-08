@@ -703,6 +703,12 @@
     .tg-announce b { color: #26a5e4; }
     .aira-chip { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 8px 12px 0; padding: 6px 16px 6px 7px; border-radius: 999px; border: 1px solid rgba(255, 138, 42, 0.7); background: #14110f; color: #ffedd7; font-size: 14px; font-weight: 600; line-height: 1.25; text-decoration: none; box-shadow: 0 0 0 0 rgba(255, 138, 42, 0.55); animation: aira-glow 2.5s ease-in-out infinite; transition: transform 0.2s; }
     .aira-chip:hover { transform: translateY(-1px); }
+    .desko-chip { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 8px 12px 0; padding: 6px 16px 6px 7px; border-radius: 999px; border: 1px solid rgba(232, 119, 46, 0.65); background: #fbf7f0; color: #141829; font-size: 14px; font-weight: 600; line-height: 1.25; text-decoration: none; transition: transform 0.2s; }
+    .desko-chip:hover { transform: translateY(-1px); }
+    .desko-chip img { width: 30px; height: 30px; flex: none; border-radius: 8px; animation: desko-hop 2.4s ease-in-out infinite; }
+    .desko-chip b { color: #e8772e; }
+    @keyframes desko-hop { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-4px); } 90% { transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .desko-chip img { animation: none; } }
     .aira-chip img { width: 30px; height: 30px; flex: none; }
     .aira-chip b { color: #ff8a2a; }
     @keyframes aira-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 138, 42, 0.5), 0 0 10px rgba(255, 138, 42, 0.25); } 50% { box-shadow: 0 0 0 5px rgba(255, 138, 42, 0), 0 0 26px rgba(255, 138, 42, 0.6); } }
@@ -1151,6 +1157,7 @@
       <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
+          <a class="desko-chip" href="/desko/" aria-label="Introducing Desko, a free AI buddy for your desktop"><img src="/desko/img/icon.webp" width="30" height="30" alt="The Desko logo" decoding="async" /><span data-i18n="deskoChip">New: Meet Desko, a free AI buddy for your desktop</span><b aria-hidden="true">→</b></a>
           <a class="aira-chip" href="/aira" aria-label="Introducing Aira, an AI agent for Android phones"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/aira/aira-logo-still-96.webp" type="image/webp" /><img src="/assets/aira/aira-logo-spin-64.webp" width="30" height="30" alt="The Aira logo" decoding="async" /></picture><span data-i18n="airaChip">New: Meet Aira, your Android AI agent</span><b aria-hidden="true">→</b></a>
           <a class="tg-announce phone-announce" href="/changelog.html"><span class="phone-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16v9H9l-5 4z"/></svg></span><span data-i18n="phoneAnnounce">New in 0.38: saved logins, your own AI, and a calmer Home</span><b aria-hidden="true">→</b></a>
           <p class="hero-kicker" data-i18n="heroKicker">Free desktop app for Windows and Mac</p>
@@ -2657,6 +2664,7 @@
         pMoreT: "11 more AI agents",
         pMoreC: "Your plan; Copilot and Kiro have free tiers",
         airaChip: "New: Meet Aira, your Android AI agent",
+        deskoChip: "New: Meet Desko, a free AI buddy for your desktop",
         phoneAnnounce: "New in 0.38: saved logins, your own AI, and a calmer Home",
         toPcTitle: "On your phone? Sahkarmi installs on a Windows PC or a Mac.",
         toPcShare: "Send the link to my PC",
@@ -3222,6 +3230,7 @@
         pMoreT: "11 और AI एजेंट",
         pMoreC: "आपका प्लान; Copilot और Kiro के फ्री प्लान हैं",
         airaChip: "नया: मिलिए Aira से, आपके Android फ़ोन का AI एजेंट",
+        deskoChip: "नया: मिलिए Desko से, आपके डेस्कटॉप का मुफ़्त AI साथी",
         phoneAnnounce: "नया 0.38 में: सेव किए हुए लॉगिन, आपका अपना AI, और शांत Home",
         toPcTitle: "फ़ोन पर हैं? सहकर्मी Windows PC या Mac पर इंस्टॉल होता है.",
         toPcShare: "लिंक अपने PC पर भेजें",
