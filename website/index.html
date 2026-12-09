@@ -1159,7 +1159,6 @@
         <div class="hero-copy">
           <a class="desko-chip" href="/desko/" aria-label="Introducing Desko, a free AI buddy for your desktop"><img src="/desko/img/icon.webp" width="30" height="30" alt="The Desko logo" decoding="async" /><span data-i18n="deskoChip">New: Meet Desko, a free AI buddy for your desktop</span><b aria-hidden="true">→</b></a>
           <a class="aira-chip" href="/aira" aria-label="Introducing Aira, an AI agent for Android phones"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/aira/aira-logo-still-96.webp" type="image/webp" /><img src="/assets/aira/aira-logo-spin-64.webp" width="30" height="30" alt="The Aira logo" decoding="async" /></picture><span data-i18n="airaChip">New: Meet Aira, your Android AI agent</span><b aria-hidden="true">→</b></a>
-          <a class="tg-announce phone-announce" href="/changelog.html"><span class="phone-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16v9H9l-5 4z"/></svg></span><span data-i18n="phoneAnnounce">New in 0.38: saved logins, your own AI, and a calmer Home</span><b aria-hidden="true">→</b></a>
           <p class="hero-kicker" data-i18n="heroKicker">Free desktop app for Windows and Mac</p>
           <h1><span data-i18n="h1a">Hire an AI team.</span> <span class="accent" data-i18n="h1b">Pay ₹0.</span></h1>
           <p class="rotator"><span data-i18n="rotPre">They</span> <span class="rot-words"><span data-i18n="rot1" class="on">chase your invoices.</span><span data-i18n="rot2">answer your customers.</span><span data-i18n="rot3">write your posts.</span><span data-i18n="rot4">research your market.</span><span data-i18n="rot5">fix your code.</span><span data-i18n="rot6">work while you sleep.</span></span></p>
@@ -1250,7 +1249,7 @@
             <a class="try-open" href="/app-preview/" target="_blank" rel="noopener" data-t="try6">Open full screen</a>
           </div>
           <div class="try-view">
-            <iframe data-src="/app-preview/" title="Live preview of the Sahkarmi app with sample data" loading="lazy"></iframe>
+            <iframe data-src="/app-preview/" title="Live preview of the Sahkarmi app with sample data"></iframe>
             <div class="try-wait" aria-hidden="true"><span data-t="try7">Opening the app preview…</span></div>
           </div>
         </div>
@@ -2665,7 +2664,6 @@
         pMoreC: "Your plan; Copilot and Kiro have free tiers",
         airaChip: "New: Meet Aira, your Android AI agent",
         deskoChip: "New: Meet Desko, a free AI buddy for your desktop",
-        phoneAnnounce: "New in 0.38: saved logins, your own AI, and a calmer Home",
         toPcTitle: "On your phone? Sahkarmi installs on a Windows PC or a Mac.",
         toPcShare: "Send the link to my PC",
         toPcMail: "Email it to myself",
@@ -3231,7 +3229,6 @@
         pMoreC: "आपका प्लान; Copilot और Kiro के फ्री प्लान हैं",
         airaChip: "नया: मिलिए Aira से, आपके Android फ़ोन का AI एजेंट",
         deskoChip: "नया: मिलिए Desko से, आपके डेस्कटॉप का मुफ़्त AI साथी",
-        phoneAnnounce: "नया 0.38 में: सेव किए हुए लॉगिन, आपका अपना AI, और शांत Home",
         toPcTitle: "फ़ोन पर हैं? सहकर्मी Windows PC या Mac पर इंस्टॉल होता है.",
         toPcShare: "लिंक अपने PC पर भेजें",
         toPcMail: "खुद को ईमेल करें",
@@ -3391,9 +3388,15 @@
         size.hidden = !file;
         if (file) size.textContent = document.querySelector(`#card-mac [data-release-size="${platform}"]`).textContent;
       } else if (platform !== "win") {
+        // A phone gets the "send it to my PC" box; other systems get the download section.
+        const where = platform === "mobile" ? "#to-pc" : "#download";
         button.setAttribute("href", "#download");
         button.removeAttribute("data-download");
-        if (header) header.setAttribute("href", "#download");
+        for (const link of [header, document.querySelector("#dl-bar a")]) {
+          if (!link) continue;
+          link.setAttribute("href", where);
+          link.removeAttribute("data-download");
+        }
       } else {
         button.setAttribute("href", DOWNLOADS[platform]);
         if (header) header.setAttribute("href", DOWNLOADS[platform]);
@@ -3570,10 +3573,12 @@
       });
     }
 
-    // Sticky download bar once the hero button is out of view (Windows and Mac visitors only).
+    // Sticky download bar once the hero buttons are out of view. On a phone the hero button is
+    // hidden, so the bar watches the "send it to my PC" box instead.
     const bar = document.getElementById("dl-bar");
-    const heroButton = document.getElementById("hero-download");
-    if (bar && heroButton && /^(win|mac)/.test(detectPlatform()) && "IntersectionObserver" in window) {
+    const onPhone = detectPlatform() === "mobile";
+    const heroButton = onPhone ? document.getElementById("to-pc") : document.getElementById("hero-download");
+    if (bar && heroButton && (onPhone || /^(win|mac)/.test(detectPlatform())) && "IntersectionObserver" in window) {
       new IntersectionObserver(([entry]) => {
         const show = !entry.isIntersecting && entry.boundingClientRect.top < 0;
         bar.classList.toggle("show", show);

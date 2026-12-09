@@ -334,3 +334,25 @@ html.is-mac .hero-cta .os-there { display: block; }
 .site-header .menu-toggle { flex: none; padding: 0; min-width: 42px; -webkit-appearance: none; appearance: none; }
 .site-header .menu-toggle svg { flex: none; display: block; width: 20px; height: 20px; }
 @media (max-width: 420px) { .site-header .wrap { gap: 10px; } .site-header .header-actions { gap: 8px; } }
+
+/* ---------- Phones: the Download action stays on the first screen ---------- */
+@media (max-width: 900px) {
+  .site-header .header-download { display: inline-flex; }
+}
+@media (max-width: 560px) {
+  /* Room for the Download button; Support is still in the menu and on the page. */
+  .site-header .header-support { display: none; }
+  /* One news chip on a phone (Aira, the phone app), so the headline and buttons come up. */
+  .hero-copy .desko-chip { display: none; }
+  .dl-bar { gap: 10px; padding-left: 14px; }
+  .dl-bar .dl-bar-os { display: none; }
+}
+@media (max-width: 430px) {
+  /* Brand, Download, language and menu must all fit on a 360 px phone. */
+  .site-header .wrap { gap: 6px; }
+  .site-header .brand { gap: 6px; }
+  .site-header .header-actions { gap: 5px; }
+  .site-header .header-download { padding-left: 10px; padding-right: 10px; font-size: 14px; }
+  .site-header .site-lang-btn { padding-left: 6px; padding-right: 6px; gap: 4px; }
+}
+#to-pc { scroll-margin-top: 96px; }

@@ -28,7 +28,7 @@
   --cine-navy: #1e2a5a;
   --cine-cream: #fbf7f0;
   --cine-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --cine-wait: 1250ms;
+  --cine-wait: 0ms;
 }
 
 /* The opening plays once per visit; later pages of the same visit start at once. */
@@ -122,6 +122,10 @@
   pointer-events: none;
 }
 
+/* The opening bars and title card are switched off: the page shows at once. */
+.letterbox,
+.cine-title-card { display: none !important; }
+
 /* Letterbox bars open like the first frame of a film. */
 .letterbox {
   position: fixed;
@@ -165,25 +169,25 @@
 /* The headline rises line by line. */
 .hero.hero-campaign h1 > span {
   display: inline-block;
-  animation: cine-rise 1100ms var(--cine-ease) both;
+  animation: cine-rise 450ms var(--cine-ease) both;
   animation-delay: var(--cine-wait);
 }
 
-.hero.hero-campaign h1 > span + span { animation-delay: calc(var(--cine-wait) + 250ms); }
+.hero.hero-campaign h1 > span + span { animation-delay: calc(var(--cine-wait) + 80ms); }
 
 .hero.hero-campaign .hero-copy > *:not(h1) {
-  animation: cine-rise 1000ms var(--cine-ease) both;
-  animation-delay: calc(var(--cine-wait) + 500ms);
+  animation: cine-rise 450ms var(--cine-ease) both;
+  animation-delay: calc(var(--cine-wait) + 120ms);
 }
 
 .hero.hero-campaign .hero-stage {
-  animation: cine-float-in 1400ms var(--cine-ease) both;
-  animation-delay: calc(var(--cine-wait) + 650ms);
+  animation: cine-float-in 600ms var(--cine-ease) both;
+  animation-delay: calc(var(--cine-wait) + 150ms);
 }
 
 @keyframes cine-rise {
-  from { opacity: 0; transform: translateY(26px); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes cine-float-in {
