@@ -104,6 +104,8 @@
     };
     fit();
     addEventListener("resize", fit);
+    // The box can get its width after this script runs; a scale of 0 would leave the app invisible.
+    if ("ResizeObserver" in window) new ResizeObserver(fit).observe(view);
     let previewLang = "en";
     const address = () => {
       const dark = matchMedia("(prefers-color-scheme: dark)").matches;
@@ -122,7 +124,8 @@
       for (const other of document.querySelectorAll("[data-try-lang]")) {
         other.setAttribute("aria-pressed", String(other.dataset.tryLang === previewLang));
       }
-      if (frame.src) frame.src = address();
+      // Only when the language really changed: the same address again would load the app twice.
+      if (frame.src && frame.src !== new URL(address(), location.href).href) frame.src = address();
     });
     // Language chips: the preview opens again in the chosen language.
     const langButtons = [...document.querySelectorAll("[data-try-lang]")];
