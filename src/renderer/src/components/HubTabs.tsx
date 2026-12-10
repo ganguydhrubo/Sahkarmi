@@ -12,6 +12,8 @@ export function HubTabs(props: {
   hub: HubId;
   current: CenterView;
   onSelect: (view: CenterView) => void;
+  /** Pointer or focus on a tab: start loading that screen (P1-10). */
+  onPrefetch?: (view: CenterView) => void;
 }) {
   const label = () => t(HUBS.find((hub) => hub.id === props.hub)?.label ?? "hubWork");
   return (
@@ -29,6 +31,8 @@ export function HubTabs(props: {
                 class={props.current === tab.view ? "segmented-active" : undefined}
                 aria-current={props.current === tab.view ? "page" : undefined}
                 data-hub-tab={tab.view}
+                onPointerEnter={() => props.onPrefetch?.(tab.view)}
+                onFocus={() => props.onPrefetch?.(tab.view)}
                 onClick={() => props.current !== tab.view && props.onSelect(tab.view)}
               >
                 {t(tab.label)}

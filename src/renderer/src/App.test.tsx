@@ -3584,3 +3584,33 @@ describe("changes show at once (P1-9)", () => {
     expect(await within(panel).findByRole("button", { name: "Disable" })).toBeInTheDocument();
   });
 });
+
+describe("reads ahead on intent (P1-10)", () => {
+  it("reads a hovered coworker's chat once, and opening it uses that read", async () => {
+    mountApp();
+    await chiefOpen();
+    const read = vi.mocked(window.sahkarmi.agent.readConversation);
+    const row = rowFor(/^Sales Outbound,/);
+    read.mockClear();
+    await fireEvent.pointerEnter(row);
+    await waitFor(() => expect(read).toHaveBeenCalledWith("sales-outbound", expect.anything()), {
+      timeout: 1_000,
+    });
+    await fireEvent.click(row);
+    await screen.findByRole("heading", { name: "Sales Outbound" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(read.mock.calls.filter(([botId]) => botId === "sales-outbound")).toHaveLength(1);
+  });
+
+  it("does not read ahead for a pointer that only passes over a row", async () => {
+    mountApp();
+    await chiefOpen();
+    const read = vi.mocked(window.sahkarmi.agent.readConversation);
+    const row = rowFor(/^Sales Outbound,/);
+    read.mockClear();
+    await fireEvent.pointerEnter(row);
+    await fireEvent.pointerLeave(row);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(read).not.toHaveBeenCalled();
+  });
+});

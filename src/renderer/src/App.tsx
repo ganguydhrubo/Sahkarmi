@@ -166,6 +166,29 @@ const KnowledgeView = lazy(() =>
   import("./components/KnowledgeView").then((module) => ({ default: module.KnowledgeView })),
 );
 // Help and the tour are mounted only while open.
+/** Starts loading a screen's code (P1-10): rail, hub tabs and More call it on hover or focus. */
+const VIEW_PRELOAD: Partial<Record<CenterView, () => unknown>> = {
+  coworker: () => Conversation.preload(),
+  routines: () => RoutinesView.preload(),
+  intelligence: () => IntelligenceSettings.preload(),
+  activity: () => ActivityView.preload(),
+  business: () => BusinessView.preload(),
+  marketplace: () => MarketplaceView.preload(),
+  usage: () => ModelUsageView.preload(),
+  settings: () => SettingsView.preload(),
+  tasks: () => TasksView.preload(),
+  workflows: () => WorkflowsView.preload(),
+  board: () => BoardView.preload(),
+  orchestrator: () => OrchestratorView.preload(),
+  memory: () => MemoryView.preload(),
+  office: () => OfficeView.preload(),
+  knowledge: () => KnowledgeView.preload(),
+};
+
+function prefetchView(view: CenterView): void {
+  VIEW_PRELOAD[isHub(view) ? hubEntry(view) : view]?.();
+}
+
 const HelpPanel = lazy(() =>
   import("./components/HelpPanel").then((module) => ({ default: module.HelpPanel })),
 );
@@ -631,13 +654,49 @@ export function App() {
     if (botId) untrack(() => void readChat(botId));
   });
 
+  /** Chats read ahead on hover (P1-10), used once by readChat if still fresh. */
+  const warmedChats = new Map<
+    string,
+    {
+      at: number;
+      limit: number;
+      data: Promise<
+        [
+          Awaited<ReturnType<typeof window.sahkarmi.agent.readConversation>>,
+          Awaited<ReturnType<typeof window.sahkarmi.agent.listQueue>>,
+        ]
+      >;
+    }
+  >();
+  const WARM_CHAT_MS = 5_000;
+
+  function warmChat(botId: string): void {
+    if (botId === untrack(activeBotId)) return;
+    const earlier = warmedChats.get(botId);
+    if (earlier && Date.now() - earlier.at < WARM_CHAT_MS) return;
+    void Conversation.preload();
+    const limit = untrack(chatWindows)[botId] ?? CHAT_WINDOW;
+    const data = Promise.all([
+      window.sahkarmi.agent.readConversation(botId, { limit }),
+      window.sahkarmi.agent.listQueue(botId),
+    ]);
+    // A failed read ahead is simply forgotten; opening the chat reads it again.
+    data.catch(() => warmedChats.delete(botId));
+    warmedChats.set(botId, { at: Date.now(), limit, data });
+  }
+
   async function readChat(botId: string): Promise<void> {
     const limit = untrack(chatWindows)[botId] ?? CHAT_WINDOW;
+    const warmed = warmedChats.get(botId);
+    warmedChats.delete(botId);
+    const fresh = warmed && warmed.limit === limit && Date.now() - warmed.at < WARM_CHAT_MS;
     try {
-      const [snapshot, queue] = await Promise.all([
-        window.sahkarmi.agent.readConversation(botId, { limit }),
-        window.sahkarmi.agent.listQueue(botId),
-      ]);
+      const [snapshot, queue] = await (fresh
+        ? warmed.data
+        : Promise.all([
+            window.sahkarmi.agent.readConversation(botId, { limit }),
+            window.sahkarmi.agent.listQueue(botId),
+          ]));
       setQueues((current) => ({ ...current, [botId]: queue }));
       scheduleConversation(snapshot);
     } catch (error) {
@@ -2058,6 +2117,7 @@ export function App() {
                   }}
                 />
               }
+              onPrefetchView={prefetchView}
               onOpenSearch={() => {
                 setPaletteChatOnly(false);
                 setSearchOpen(true);
@@ -2076,6 +2136,7 @@ export function App() {
                 unread={unreadReplies()}
                 pendingApprovals={pendingApprovals().length}
                 onSelectBot={selectBot}
+                onPrefetchBot={warmChat}
                 onCreateBot={() => void createAgent()}
                 onEditBot={editBot}
                 onMarkUnread={markUnread}
@@ -2131,7 +2192,14 @@ export function App() {
               />
             </Show>
             <Show when={currentHub()}>
-              {(hub) => <HubTabs hub={hub()} current={view()} onSelect={setView} />}
+              {(hub) => (
+                <HubTabs
+                  hub={hub()}
+                  current={view()}
+                  onSelect={setView}
+                  onPrefetch={prefetchView}
+                />
+              )}
             </Show>
             <Suspense fallback={<section class="center-view" aria-busy="true" />}>
               <Switch>

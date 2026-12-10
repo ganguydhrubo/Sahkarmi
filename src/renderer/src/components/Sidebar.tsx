@@ -170,6 +170,8 @@ interface SidebarProps {
   /** What each working coworker is busy with right now. */
   work?: Record<string, TeamWork>;
   onSelectBot: (botId: string) => void;
+  /** A row held under the pointer or focused for 150 ms: read its chat ahead (P1-10). */
+  onPrefetchBot?: (botId: string) => void;
   onCreateBot: () => void;
   onEditBot: (botId: string) => void;
   onDeleteBot: (botId: string) => Promise<void>;
@@ -458,6 +460,18 @@ function ChevronDownIcon() {
 }
 
 export function Sidebar(props: SidebarProps) {
+  // P1-10: 150 ms on a row means "about to open": App reads that chat ahead.
+  let intentTimer: ReturnType<typeof setTimeout> | undefined;
+  const dropIntent = () => {
+    if (intentTimer) clearTimeout(intentTimer);
+    intentTimer = undefined;
+  };
+  const intendBot = (botId: string) => {
+    dropIntent();
+    if (!props.onPrefetchBot) return;
+    intentTimer = setTimeout(() => props.onPrefetchBot?.(botId), 150);
+  };
+  onCleanup(dropIntent);
   const [query, setQuery] = createSignal("");
   const [contextMenu, setContextMenu] = createSignal<BotContextMenu | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = createSignal<string | null>(null);
@@ -821,6 +835,10 @@ export function Sidebar(props: SidebarProps) {
         aria-pressed={selected()}
         aria-label={`${bot.name}, ${bot.role || t("newCoworker")}, ${statusLabel(status())}`}
         onClick={() => props.onSelectBot(bot.id)}
+        onPointerEnter={() => intendBot(bot.id)}
+        onPointerLeave={dropIntent}
+        onFocus={() => intendBot(bot.id)}
+        onBlur={dropIntent}
         onContextMenu={(event) => {
           event.preventDefault();
           openContextMenu(bot.id, event.clientX, event.clientY);
@@ -1583,6 +1601,8 @@ interface NavigationProps {
   onToggleHelp?: () => void;
   /** Opens Ctrl+K "Do or find anything" (Simple rail only; Classic stays as it was). */
   onOpenSearch?: () => void;
+  /** Pointer or focus on a place: start loading that screen (P1-10). */
+  onPrefetchView?: (view: CenterView) => void;
   /** The update and AI news pill (Simple rail only; Classic keeps its old update surfaces). */
   statusPill?: JSX.Element;
 }
@@ -1731,6 +1751,8 @@ function SimpleNavigation(props: NavigationProps) {
         class="simple-rail-place"
         classList={{ "rail-nav-active": hubOf(props.view) === hub }}
         data-hub={hub}
+        onPointerEnter={() => props.onPrefetchView?.(hub)}
+        onFocus={() => props.onPrefetchView?.(hub)}
         title={t(HUBS.find((entry) => entry.id === hub)?.label ?? "hubWork")}
         data-tour={hub === "work" ? "orchestrator" : undefined}
         aria-current={hubOf(props.view) === hub ? "page" : undefined}
@@ -1831,6 +1853,8 @@ function SimpleNavigation(props: NavigationProps) {
                   role="menuitem"
                   class="simple-more-item"
                   classList={{ "simple-more-current": props.view === item.view }}
+                  onPointerEnter={() => props.onPrefetchView?.(item.view)}
+                  onFocus={() => props.onPrefetchView?.(item.view)}
                   data-tour={item.view}
                   onClick={() => go(item.view)}
                 >
