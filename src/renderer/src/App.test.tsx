@@ -1259,6 +1259,55 @@ describe("Sahkarmi desktop shell", () => {
     await waitFor(() => expect(window.sahkarmi.update.download).toHaveBeenCalledOnce());
   });
 
+  describe("the rail status pill (Simple mode)", () => {
+    async function simpleApp() {
+      window.localStorage.setItem("sahkarmi:simple-home", "1");
+      applyStoredPreferences();
+      vi.mocked(window.sahkarmi.features.list).mockResolvedValue([
+        feature("simple-home", true),
+        feature("auto-team", true),
+      ]);
+      mountApp();
+      await screen.findByRole("heading", { name: "What do you want done today?" });
+    }
+
+    it("replaces the update bars: Update ready opens Settings › Updates, which restarts", async () => {
+      mockUpdate("ready");
+      await simpleApp();
+      const pill = await screen.findByRole("button", { name: "Update ready. Open Updates" });
+      expect(document.querySelector(".sidebar-update-bar")).toBeNull();
+      expect(document.querySelector(".update-notice")).toBeNull();
+      await fireEvent.click(pill);
+      expect(await screen.findByRole("tab", { name: "Updates" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await fireEvent.click(await screen.findByRole("button", { name: "Restart to update" }));
+      await waitFor(() => expect(window.sahkarmi.update.install).toHaveBeenCalledOnce());
+    });
+
+    it("names new models, and Settings › Updates still offers the AI tools and a refresh", async () => {
+      await simpleApp();
+      agentEvent({
+        type: "provider-models-refreshed",
+        provider: "claude",
+        checkedAt: new Date().toISOString(),
+        addedModels: 2,
+      });
+      await fireEvent.click(
+        await screen.findByRole("button", { name: "2 new AI models. Open Updates" }),
+      );
+      await fireEvent.click(await screen.findByText("AI updates"));
+      await fireEvent.click(await screen.findByRole("button", { name: "Refresh AI models" }));
+      await waitFor(() => expect(window.sahkarmi.agent.refreshModels).toHaveBeenCalled());
+    });
+
+    it("hides when there is nothing new", async () => {
+      await simpleApp();
+      expect(screen.queryByRole("button", { name: /Open Updates/ })).toBeNull();
+    });
+  });
+
   it("queues a task from the Tasks view to the chosen coworker and opens its chat", async () => {
     vi.mocked(window.sahkarmi.agent.listQueue).mockImplementation(async (botId) => ({
       botId,
@@ -2300,6 +2349,14 @@ describe("onboarding a coworker", () => {
 });
 
 describe("model picker", () => {
+  it("refreshes the AI models in one click from the picker", async () => {
+    mountApp();
+    await chiefOpen();
+    const picker = await openPicker(screen.getByRole("button", { name: "Agent model: Luna" }));
+    await fireEvent.click(within(picker).getByRole("button", { name: "Refresh AI models" }));
+    await waitFor(() => expect(window.sahkarmi.agent.refreshModels).toHaveBeenCalledOnce());
+  });
+
   it("moves Chief to a Claude model from the chat header", async () => {
     mountApp();
     await chiefOpen();

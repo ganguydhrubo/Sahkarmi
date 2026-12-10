@@ -27,6 +27,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "السماح لهذا الكمبيوتر بالسكون",
     cmdLanguage: "اللغة: {name}",
     cmdRefreshModels: "تحديث نماذج الذكاء الاصطناعي",
+    pillNewModels: "{count} نماذج ذكاء اصطناعي جديدة",
+    pillToolUpdate: "تحديث لأداة ذكاء اصطناعي",
+    pillOpenUpdates: "{status}. افتح التحديثات",
   },
   de: {
     cmdPaletteTitle: "Alles tun oder finden",
@@ -49,6 +52,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Diesen PC schlafen lassen",
     cmdLanguage: "Sprache: {name}",
     cmdRefreshModels: "KI-Modelle aktualisieren",
+    pillNewModels: "{count} neue KI-Modelle",
+    pillToolUpdate: "Update für ein KI-Werkzeug",
+    pillOpenUpdates: "{status}. Updates öffnen",
   },
   es: {
     cmdPaletteTitle: "Haz o encuentra lo que sea",
@@ -71,6 +77,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Dejar que este PC se suspenda",
     cmdLanguage: "Idioma: {name}",
     cmdRefreshModels: "Actualizar modelos de IA",
+    pillNewModels: "{count} modelos de IA nuevos",
+    pillToolUpdate: "Actualización de herramienta de IA",
+    pillOpenUpdates: "{status}. Abrir Actualizaciones",
   },
   fr: {
     cmdPaletteTitle: "Faire ou trouver n'importe quoi",
@@ -93,6 +102,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Laisser ce PC se mettre en veille",
     cmdLanguage: "Langue : {name}",
     cmdRefreshModels: "Actualiser les modèles d'IA",
+    pillNewModels: "{count} nouveaux modèles d'IA",
+    pillToolUpdate: "Mise à jour d'un outil d'IA",
+    pillOpenUpdates: "{status}. Ouvrir les mises à jour",
   },
   he: {
     cmdPaletteTitle: "לעשות או למצוא כל דבר",
@@ -115,6 +127,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "לאפשר למחשב הזה להירדם",
     cmdLanguage: "שפה: {name}",
     cmdRefreshModels: "רענון מודלי הבינה המלאכותית",
+    pillNewModels: "{count} מודלים חדשים של בינה מלאכותית",
+    pillToolUpdate: "עדכון לכלי בינה מלאכותית",
+    pillOpenUpdates: "{status}. פתיחת העדכונים",
   },
   it: {
     cmdPaletteTitle: "Fai o trova qualsiasi cosa",
@@ -137,6 +152,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Lascia che questo PC vada in sospensione",
     cmdLanguage: "Lingua: {name}",
     cmdRefreshModels: "Aggiorna i modelli di IA",
+    pillNewModels: "{count} nuovi modelli di IA",
+    pillToolUpdate: "Aggiornamento di uno strumento di IA",
+    pillOpenUpdates: "{status}. Apri Aggiornamenti",
   },
   ja: {
     cmdPaletteTitle: "何でも実行・検索",
@@ -159,6 +177,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "この PC のスリープを許可",
     cmdLanguage: "言語: {name}",
     cmdRefreshModels: "AI モデルを更新",
+    pillNewModels: "新しい AI モデル {count} 件",
+    pillToolUpdate: "AI ツールの更新",
+    pillOpenUpdates: "{status}。アップデートを開く",
   },
   ko: {
     cmdPaletteTitle: "무엇이든 하거나 찾기",
@@ -181,6 +202,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "이 PC가 절전 모드로 들어가도록 허용",
     cmdLanguage: "언어: {name}",
     cmdRefreshModels: "AI 모델 새로 고침",
+    pillNewModels: "새 AI 모델 {count}개",
+    pillToolUpdate: "AI 도구 업데이트",
+    pillOpenUpdates: "{status}. 업데이트 열기",
   },
   nl: {
     cmdPaletteTitle: "Doe of vind van alles",
@@ -203,6 +227,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Deze pc laten slapen",
     cmdLanguage: "Taal: {name}",
     cmdRefreshModels: "AI-modellen vernieuwen",
+    pillNewModels: "{count} nieuwe AI-modellen",
+    pillToolUpdate: "Update voor een AI-hulpmiddel",
+    pillOpenUpdates: "{status}. Updates openen",
   },
   pl: {
     cmdPaletteTitle: "Zrób lub znajdź cokolwiek",
@@ -225,6 +252,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Pozwól temu komputerowi usnąć",
     cmdLanguage: "Język: {name}",
     cmdRefreshModels: "Odśwież modele AI",
+    pillNewModels: "Nowe modele AI: {count}",
+    pillToolUpdate: "Aktualizacja narzędzia AI",
+    pillOpenUpdates: "{status}. Otwórz aktualizacje",
   },
   pt: {
     cmdPaletteTitle: "Faça ou encontre qualquer coisa",
@@ -247,6 +277,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Deixar este PC suspender",
     cmdLanguage: "Idioma: {name}",
     cmdRefreshModels: "Atualizar modelos de IA",
+    pillNewModels: "{count} novos modelos de IA",
+    pillToolUpdate: "Atualização de ferramenta de IA",
+    pillOpenUpdates: "{status}. Abrir Atualizações",
   },
   ru: {
     cmdPaletteTitle: "Сделать или найти что угодно",
@@ -269,6 +302,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Разрешить этому ПК засыпать",
     cmdLanguage: "Язык: {name}",
     cmdRefreshModels: "Обновить модели ИИ",
+    pillNewModels: "Новых моделей ИИ: {count}",
+    pillToolUpdate: "Обновление инструмента ИИ",
+    pillOpenUpdates: "{status}. Открыть обновления",
   },
   tr: {
     cmdPaletteTitle: "Her şeyi yap veya bul",
@@ -291,6 +327,9 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "Bu bilgisayarın uyumasına izin ver",
     cmdLanguage: "Dil: {name}",
     cmdRefreshModels: "Yapay zekâ modellerini yenile",
+    pillNewModels: "{count} yeni yapay zekâ modeli",
+    pillToolUpdate: "Yapay zekâ aracı güncellemesi",
+    pillOpenUpdates: "{status}. Güncellemeleri aç",
   },
   zh: {
     cmdPaletteTitle: "做任何事或找任何东西",
@@ -313,5 +352,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     cmdKeepAwakeOff: "允许这台电脑休眠",
     cmdLanguage: "语言：{name}",
     cmdRefreshModels: "刷新 AI 模型",
+    pillNewModels: "{count} 个新 AI 模型",
+    pillToolUpdate: "AI 工具更新",
+    pillOpenUpdates: "{status}。打开更新",
   },
 };

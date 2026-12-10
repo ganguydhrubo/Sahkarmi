@@ -152,6 +152,8 @@ function storedSection(): SettingsSection {
 }
 
 interface SettingsViewProps {
+  /** AI tools and new models (ProviderUpdates), shown under Updates; the rail pill opens it. */
+  aiUpdates?: JSX.Element;
   appInfo: AppInfo | null;
   agentStatus: AgentStatus;
   updateStatus: UpdateStatus;
@@ -650,16 +652,21 @@ export function SettingsView(props: SettingsViewProps) {
           ))}
 
           {panel("updates", () => (
-            <section class="settings-card">
-              <Show
-                when={props.updateStatus.phase !== "unsupported"}
-                fallback={<p class="settings-meta">{props.updateStatus.message}</p>}
-              >
-                <p class="settings-meta">{t("updateAutomatic")}</p>
-                <UpdateControl status={props.updateStatus} onAction={props.onUpdateAction} />
+            <>
+              <section class="settings-card">
+                <Show
+                  when={props.updateStatus.phase !== "unsupported"}
+                  fallback={<p class="settings-meta">{props.updateStatus.message}</p>}
+                >
+                  <p class="settings-meta">{t("updateAutomatic")}</p>
+                  <UpdateControl status={props.updateStatus} onAction={props.onUpdateAction} />
+                </Show>
+                <p class="settings-meta">{t("updatePermissionHint")}</p>
+              </section>
+              <Show when={props.aiUpdates}>
+                <section class="settings-card">{props.aiUpdates}</section>
               </Show>
-              <p class="settings-meta">{t("updatePermissionHint")}</p>
-            </section>
+            </>
           ))}
 
           {panel("data", () => (

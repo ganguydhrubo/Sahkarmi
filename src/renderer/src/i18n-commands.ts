@@ -20,6 +20,9 @@ export const commandsEn = {
   cmdKeepAwakeOff: "Let this PC sleep",
   cmdLanguage: "Language: {name}",
   cmdRefreshModels: "Refresh AI models",
+  pillNewModels: "{count} new AI models",
+  pillToolUpdate: "AI tool update",
+  pillOpenUpdates: "{status}. Open Updates",
 };
 
 export type CommandsDictionary = Record<keyof typeof commandsEn, string>;

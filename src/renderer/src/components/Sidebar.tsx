@@ -1232,7 +1232,8 @@ export function Sidebar(props: SidebarProps) {
       </nav>
 
       <div class="coworker-panel-footer">
-        <Show when={props.agentStatus && props.onRefreshModels}>
+        {/* In Simple mode the rail status pill carries this news (P1-8); Classic keeps it here. */}
+        <Show when={!featureOn("simple-home") && props.agentStatus && props.onRefreshModels}>
           <ProviderUpdates
             status={props.agentStatus as AgentStatus}
             models={props.modelOptions ?? []}
@@ -1242,7 +1243,7 @@ export function Sidebar(props: SidebarProps) {
             onUpdateTool={props.onUpdateTool}
           />
         </Show>
-        <Show when={props.updateStatus && props.onUpdateAction}>
+        <Show when={!featureOn("simple-home") && props.updateStatus && props.onUpdateAction}>
           <SidebarUpdateBar
             status={props.updateStatus as UpdateStatus}
             onAction={() => props.onUpdateAction?.() ?? Promise.resolve()}
@@ -1561,6 +1562,8 @@ interface NavigationProps {
   onToggleHelp?: () => void;
   /** Opens Ctrl+K "Do or find anything" (Simple rail only; Classic stays as it was). */
   onOpenSearch?: () => void;
+  /** The update and AI news pill (Simple rail only; Classic keeps its old update surfaces). */
+  statusPill?: JSX.Element;
 }
 
 function HomeIcon() {
@@ -1814,6 +1817,7 @@ function SimpleNavigation(props: NavigationProps) {
         </div>
       </div>
       <div class="app-rail-bottom">
+        {props.statusPill}
         <UsageRings onOpenUsage={() => go("usage")} />
         <div class="simple-rail-more" ref={communityRoot}>
           <button

@@ -23,6 +23,7 @@ import type {
   AgentReasoningEffort,
   AgentStatus,
   AiRuntimeStatus,
+  AiToolId,
   AppInfo,
   ApprovalRequest,
   AppSetupState,
@@ -63,6 +64,8 @@ import { HubTabs } from "./components/HubTabs";
 import { InitialSetup } from "./components/InitialSetup";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
+import { aiNews, ProviderUpdates } from "./components/ProviderUpdates";
+import { RailStatusPill } from "./components/RailStatusPill";
 import { SchedulesView } from "./components/SchedulesView";
 import { SharedFilesView } from "./components/SharedFilesView";
 import { AppNavigation, type CenterView, Sidebar } from "./components/Sidebar";
@@ -1761,6 +1764,16 @@ export function App() {
     setUpdateStatus(await (download ? update.download() : update.check()));
   }
 
+  async function refreshModelsAndTools(): Promise<void> {
+    setModelOptions(await window.sahkarmi.agent.refreshModels());
+    setRuntimeStatus(await window.sahkarmi.aiRuntime.check());
+  }
+
+  async function updateAiTool(toolId: AiToolId): Promise<void> {
+    setRuntimeStatus(await window.sahkarmi.aiRuntime.update(toolId));
+    setModelOptions(await window.sahkarmi.agent.refreshModels());
+  }
+
   // Ctrl+K: every place, settings section, coworker action and app switch as a command.
   onCleanup(
     registerAppCommands({
@@ -1833,6 +1846,8 @@ export function App() {
               when={
                 view() !== "settings" &&
                 // With the sidebar open, its update bar shows progress; errors still float here.
+                // In Simple mode the rail status pill carries all of this (P1-8).
+                !featureOn("simple-home") &&
                 (leftPanelCollapsed() || updateStatus().phase === "ready") &&
                 ["available", "downloading", "ready", "error", "installing"].includes(
                   updateStatus().phase,
@@ -1855,6 +1870,23 @@ export function App() {
               }}
               helpOpen={helpOpen()}
               onToggleHelp={() => (helpOpen() ? closeHelp() : setHelpOpen(true))}
+              statusPill={
+                <RailStatusPill
+                  update={updateStatus()}
+                  newModels={
+                    aiNews(agentStatus(), runtimeStatus() ?? undefined, providerRefreshes())
+                      .addedModels
+                  }
+                  toolUpdates={
+                    aiNews(agentStatus(), runtimeStatus() ?? undefined, providerRefreshes())
+                      .toolUpdates
+                  }
+                  onOpen={() => {
+                    rememberSettingsSection("updates");
+                    setView("settings");
+                  }}
+                />
+              }
               onOpenSearch={() => {
                 setPaletteChatOnly(false);
                 setSearchOpen(true);
@@ -1910,15 +1942,9 @@ export function App() {
                 agentStatus={agentStatus()}
                 modelOptions={modelOptions()}
                 providerRefreshes={providerRefreshes()}
-                onRefreshModels={async () => {
-                  setModelOptions(await window.sahkarmi.agent.refreshModels());
-                  setRuntimeStatus(await window.sahkarmi.aiRuntime.check());
-                }}
+                onRefreshModels={refreshModelsAndTools}
                 runtimeStatus={runtimeStatus() ?? undefined}
-                onUpdateTool={async (toolId) => {
-                  setRuntimeStatus(await window.sahkarmi.aiRuntime.update(toolId));
-                  setModelOptions(await window.sahkarmi.agent.refreshModels());
-                }}
+                onUpdateTool={updateAiTool}
               />
               <PanelResizer
                 class="left-panel-resizer"
@@ -2182,6 +2208,16 @@ export function App() {
                 </Match>
                 <Match when={view() === "settings"}>
                   <SettingsView
+                    aiUpdates={
+                      <ProviderUpdates
+                        status={agentStatus()}
+                        models={modelOptions()}
+                        refreshes={providerRefreshes()}
+                        onRefresh={refreshModelsAndTools}
+                        runtime={runtimeStatus() ?? undefined}
+                        onUpdateTool={updateAiTool}
+                      />
+                    }
                     appInfo={appInfo()}
                     agentStatus={agentStatus()}
                     updateStatus={updateStatus()}

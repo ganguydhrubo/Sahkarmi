@@ -22,4 +22,7 @@ export const commandsBn: CommandsDictionary = {
   cmdKeepAwakeOff: "এই PC-কে ঘুমোতে দিন",
   cmdLanguage: "ভাষা: {name}",
   cmdRefreshModels: "AI মডেল রিফ্রেশ করুন",
+  pillNewModels: "{count}টি নতুন AI মডেল",
+  pillToolUpdate: "AI টুলের আপডেট",
+  pillOpenUpdates: "{status}। আপডেট খুলুন",
 };

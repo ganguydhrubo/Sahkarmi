@@ -2914,6 +2914,25 @@ textarea {
   padding: 12px;
   font-size: var(--fs-xs);
 }
+/* "Refresh AI models" at the foot of the model picker (moved here from the sidebar footer). */
+.provider-model-refresh {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--sahkarmi-line);
+  background: transparent;
+  padding: 8px 12px;
+  color: var(--link-ink, var(--primary-ink));
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.provider-model-refresh:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .provider-model-rail {
   overflow-y: auto;
   min-height: 0;

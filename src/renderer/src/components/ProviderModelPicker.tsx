@@ -11,6 +11,7 @@ import {
   PROVIDER_LABELS,
   providerForModel,
 } from "../../../shared/ipc";
+import { allCommands, runCommand } from "../commands";
 import { t } from "../i18n";
 import { ProviderLogo } from "./ProviderLogo";
 
@@ -116,6 +117,8 @@ function CheckMark() {
 }
 
 export function ProviderModelPicker(props: ProviderModelPickerProps) {
+  const refreshCommand = () => allCommands().find((command) => command.id === "app:refresh-models");
+  const [refreshing, setRefreshing] = createSignal(false);
   let root: HTMLDivElement | undefined;
   let trigger: HTMLButtonElement | undefined;
   let popover: HTMLDivElement | undefined;
@@ -507,6 +510,23 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                 </Show>
               </div>
             </div>
+            {/* Newly released models: one click, here and in Ctrl+K (the app registers it). */}
+            <Show when={refreshCommand()}>
+              {(command) => (
+                <button
+                  type="button"
+                  class="provider-model-refresh"
+                  disabled={refreshing()}
+                  onClick={() => {
+                    setRefreshing(true);
+                    runCommand(command());
+                    setTimeout(() => setRefreshing(false), 1500);
+                  }}
+                >
+                  {t("cmdRefreshModels")}
+                </button>
+              )}
+            </Show>
           </div>
         </Portal>
       </Show>
