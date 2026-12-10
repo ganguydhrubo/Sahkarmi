@@ -3204,7 +3204,7 @@ describe("app wiring around the chat", () => {
     await chiefOpen();
     const search = () => screen.queryByRole("dialog", { name: "Do or find anything" });
     await press("k");
-    expect(search()).not.toBeNull();
+    await waitFor(() => expect(search()).not.toBeNull());
     await fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(search()).toBeNull());
 
@@ -3422,7 +3422,7 @@ describe("Simple rail hubs", () => {
   it("lands an old screen id on its hub tab, and reopens a hub on its last tab", async () => {
     await simpleApp();
     await press("k");
-    await fireEvent.input(screen.getByRole("searchbox", { name: "Do or find anything" }), {
+    await fireEvent.input(await screen.findByRole("searchbox", { name: "Do or find anything" }), {
       target: { value: "workflows" },
     });
     await fireEvent.keyDown(screen.getByRole("searchbox", { name: "Do or find anything" }), {
@@ -3463,8 +3463,8 @@ describe('"/" in the message box', () => {
     const box = await screen.findByRole("textbox", { name: "Message Chief" });
     box.focus();
     await fireEvent.keyDown(box, { key: "/" });
+    await waitFor(() => expect(palette()).not.toBeNull());
     const dialog = palette();
-    expect(dialog).not.toBeNull();
     if (!dialog) return;
     const options = within(dialog)
       .getAllByRole("option")
@@ -3504,6 +3504,7 @@ describe('"/" in the message box', () => {
     await chiefOpen();
     const box = await screen.findByRole("textbox", { name: "Message Chief" });
     await fireEvent.keyDown(box, { key: "/" });
+    await waitFor(() => expect(palette()).not.toBeNull());
     const dialog = palette();
     if (!dialog) throw new Error("palette did not open");
     await fireEvent.click(within(dialog).getByRole("option", { name: "Run on schedule" }));

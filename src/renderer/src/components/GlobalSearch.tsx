@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import type { MessageSearchHit } from "../../../shared/ipc";
-import { type Command, commandLabel, runCommand, searchCommands } from "../commands";
+import { searchCommands } from "../command-search";
+import { type Command, commandLabel, runCommand } from "../commands";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
 

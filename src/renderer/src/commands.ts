@@ -1,6 +1,5 @@
-import fuzzysort from "fuzzysort";
 import { createSignal } from "solid-js";
-import { type MessageKey, t, tEnglish } from "./i18n";
+import { type MessageKey, t } from "./i18n";
 
 /**
  * One thing the owner can do from Ctrl+K (and, for chat commands, from "/" in the message box).
@@ -58,7 +57,7 @@ export function commandLabel(command: Command): string {
 }
 
 const RECENT_KEY = "sahkarmi:recent-commands";
-const RECENT_LIMIT = 8;
+export const RECENT_LIMIT = 8;
 
 function readRecent(): string[] {
   try {
@@ -71,6 +70,9 @@ function readRecent(): string[] {
 
 const [recent, setRecent] = createSignal<string[]>(readRecent());
 
+/** The ids of recently run commands, newest first. */
+export const recentCommandIds = recent;
+
 /** Runs a command and remembers it, so it is offered first next time. */
 export function runCommand(command: Command): void {
   const next = [command.id, ...recent().filter((id) => id !== command.id)].slice(0, RECENT_LIMIT);
@@ -81,60 +83,6 @@ export function runCommand(command: Command): void {
     // Remembering recent commands is a convenience only.
   }
   command.run();
-}
-
-interface Searchable {
-  command: Command;
-  label: string;
-  english: string;
-  aliases: string;
-  recentRank: number;
-}
-
-/**
- * The commands that match `query`: fuzzy over the label in the app language, the English label
- * and the aliases. Recently used commands come first when nothing is typed and win ties after.
- */
-export function searchCommands(
-  query: string,
-  options: { chatOnly?: boolean; limit?: number } = {},
-): Command[] {
-  const limit = options.limit ?? 8;
-  const recentIds = recent();
-  const items: Searchable[] = allCommands()
-    .filter((command) => !options.chatOnly || command.chat)
-    .map((command) => {
-      const rank = recentIds.indexOf(command.id);
-      return {
-        command,
-        label: commandLabel(command),
-        english: tEnglish(command.labelKey, command.labelValues),
-        aliases: (command.aliases ?? []).join(" "),
-        recentRank: rank < 0 ? RECENT_LIMIT : rank,
-      };
-    });
-  const needle = query.trim();
-  if (!needle) {
-    return items
-      .filter((item) => options.chatOnly || item.recentRank < RECENT_LIMIT)
-      .sort((left, right) => left.recentRank - right.recentRank)
-      .slice(0, limit)
-      .map((item) => item.command);
-  }
-  const results = fuzzysort.go(needle, items, {
-    keys: ["label", "english", "aliases"],
-    threshold: 0.3,
-    limit: limit * 3,
-  });
-  return [...results]
-    .map((result) => ({
-      item: result.obj,
-      // A recent command gets a small lift, enough to win a near tie.
-      score: result.score + (RECENT_LIMIT - result.obj.recentRank) * 0.01,
-    }))
-    .sort((left, right) => right.score - left.score)
-    .slice(0, limit)
-    .map((entry) => entry.item.command);
 }
 
 /** For tests: forget registrations and recents. */

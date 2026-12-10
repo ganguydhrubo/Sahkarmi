@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type AppCommandDeps, GO_TO_VIEWS, registerAppCommands } from "./app-commands";
-import {
-  allCommands,
-  registerCommands,
-  resetCommandsForTests,
-  runCommand,
-  searchCommands,
-} from "./commands";
+import { searchCommands } from "./command-search";
+import { allCommands, registerCommands, resetCommandsForTests, runCommand } from "./commands";
 import type { BotProfile } from "./data";
 import { applyFeatures } from "./features";
 import { tEnglish } from "./i18n";

@@ -3622,8 +3622,15 @@
 }
 
 .app-frame.app-frame-hub > .center-view,
-.app-frame.app-frame-hub > .home-view {
+.app-frame.app-frame-hub > .home-view,
+.app-frame.app-frame-hub > .orch-view {
   grid-row: 2;
+}
+
+/* Team project has no column of its own: without this it fell into the narrow side column. */
+.app-frame.app-frame-hub > .orch-view {
+  grid-column: 4;
+  min-width: 0;
 }
 
 /* The hub bar names every tab, so the screens' own Office | Board | Workflow switch steps back. */

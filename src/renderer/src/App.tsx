@@ -57,7 +57,6 @@ import { looksBig, wantsOneCoworker } from "./big-job";
 import { paletteRequest } from "./commands";
 import { ApprovalsView } from "./components/ApprovalsView";
 import { BrowserPermissionCards } from "./components/BrowserPermissionCard";
-import { GlobalSearch } from "./components/GlobalSearch";
 import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
 import { HomeView } from "./components/HomeView";
 import { HubTabs } from "./components/HubTabs";
@@ -114,6 +113,9 @@ import { loadVoiceState, speakText, voiceState } from "./voice-store";
 
 // Views opened from the rail load on demand, keeping start-up lean. Home is the first screen
 // and ships in the first script; the chat (the largest view) loads once Home is on screen.
+const GlobalSearch = lazy(() =>
+  import("./components/GlobalSearch").then((module) => ({ default: module.GlobalSearch })),
+);
 const Conversation = lazy(() =>
   import("./components/Conversation").then((module) => ({ default: module.Conversation })),
 );
@@ -2572,14 +2574,19 @@ export function App() {
             <Show when={!featureOn("simple-home")}>
               <WhatsNewDialog version={appInfo()?.version ?? "0.5.4"} />
             </Show>
-            <GlobalSearch
-              open={searchOpen()}
-              chatOnly={paletteChatOnly()}
-              bots={workspaceBots()}
-              workspaceId={workspaces().activeWorkspaceId || null}
-              onClose={() => setSearchOpen(false)}
-              onOpenCoworker={openSearchResult}
-            />
+            {/* Ctrl+K loads on first open: its fuzzy search is not part of the first screen. */}
+            <Show when={searchOpen()}>
+              <Suspense>
+                <GlobalSearch
+                  open={searchOpen()}
+                  chatOnly={paletteChatOnly()}
+                  bots={workspaceBots()}
+                  workspaceId={workspaces().activeWorkspaceId || null}
+                  onClose={() => setSearchOpen(false)}
+                  onOpenCoworker={openSearchResult}
+                />
+              </Suspense>
+            </Show>
             <Show when={backupNote()}>
               {(note) => (
                 <div class="undo-toast backup-toast" role="status">
