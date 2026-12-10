@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import { apisEn } from "./i18n-apis";
 import { assignEn } from "./i18n-assign";
 import { backgroundEn } from "./i18n-background";
+import { boardEn } from "./i18n-board";
 import { browserProfilesEn } from "./i18n-browser-profiles";
 import { connectorsEn } from "./i18n-connectors";
 import { devicesEn } from "./i18n-devices";
@@ -35,6 +36,7 @@ import { storageEn } from "./i18n-storage";
 import { usageEn } from "./i18n-usage";
 import { usageOwnAiEn } from "./i18n-usage-own-ai";
 import { vaultEn } from "./i18n-vault";
+import { workflowEn } from "./i18n-workflow";
 import { workspaceEn } from "./i18n-workspace";
 import { type LanguageCode, language } from "./preferences";
 
@@ -358,6 +360,8 @@ const en = {
   ...officeEn,
   ...failureEn,
   ...habitEn,
+  ...boardEn,
+  ...workflowEn,
   ...routineExtrasEn,
   ...revampEn,
 };
@@ -428,7 +432,9 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-own-ai-presets"),
     import("./i18n-usage-own-ai"),
     import("./i18n-phone-email"),
-  ]).then(([main, features, headsUp, licence, usage, office, failure, habit, ownAiPresets, usageOwnAi, phoneEmail]) => ({
+    import("./i18n-board"),
+    import("./i18n-workflow"),
+  ]).then(([main, features, headsUp, licence, usage, office, failure, habit, ownAiPresets, usageOwnAi, phoneEmail, board, workflow]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
@@ -440,6 +446,8 @@ function worldPack(code: WorldCode): Promise<Pack> {
     ...ownAiPresets.ownAiPresetsWorld[code],
     ...usageOwnAi.usageOwnAiWorld[code],
     ...phoneEmail.phoneEmailWorld[code],
+    ...board.boardWorld[code],
+    ...workflow.workflowWorld[code],
   }));
 }
 

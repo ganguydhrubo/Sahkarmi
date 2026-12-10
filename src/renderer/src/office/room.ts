@@ -205,6 +205,9 @@ function drawWindow(ctx: Ctx, x: number, y: number, phase: DayPhase): void {
   box(ctx, WOOD.line, x - 3, y + h + 3, w + 6, 1);
 }
 
+/** Where the whiteboard hangs, in room pixels; a click on it opens the Board. */
+export const WHITEBOARD_BOX = { x: 10 * 16 - 4, y: 9, w: 48, h: 26 } as const;
+
 function drawWhiteboard(ctx: Ctx, x: number, y: number, count: number): void {
   const w = 46;
   const h = 24;

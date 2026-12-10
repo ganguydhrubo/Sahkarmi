@@ -2,7 +2,7 @@
 export const officeEn = {
   navOffice: "Office",
   officeIntro:
-    "Your team at their desks. Click a coworker to open the chat. Anyone at the counter is waiting for your OK.",
+    "Your team at their desks. Click a coworker for a quick look: what they are doing, OK or No for a request, a short message. Anyone at the counter is waiting for your OK.",
   officeCanvasLabel: "Pixel office with {count} coworkers",
   officeListLabel: "Coworkers in the office",
   officeStateWorking: "Working",
@@ -26,8 +26,17 @@ export const officeEn = {
   officeMotionHint:
     "Nobody walks; small signs show who works, waits or rests. Always on when your computer asks for less motion.",
   screenOffice:
-    "A picture of your team. A working coworker types, a resting one sleeps, and one who needs your OK stands at the counter with a bell. Click anyone to open the chat or the approval. The Office only shows; it changes nothing.",
+    "A picture of your team. A working coworker types, a resting one sleeps, and one who needs your OK stands at the counter with a bell. Click anyone for a quick look: see the work, answer a request or send a short message without leaving the Office.",
   officePreviewLabel: "A small live preview of the pixel office",
+  officePeekLabel: "Quick look at {name}",
+  officePeekClose: "Close",
+  officePeekMessage: "Message {name}…",
+  officePeekSend: "Send",
+  officePeekSent: "Sent. {name} has it.",
+  officePeekSendFailed: "Not sent. Open the full chat and try again.",
+  officePeekOpenChat: "Open full chat",
+  workSwitchLabel: "Switch view: Office, Board or Workflows",
+  officeWhiteboardOpen: "Open the Board",
 };
 
 export type OfficeDictionary = Record<keyof typeof officeEn, string>;
@@ -35,7 +44,7 @@ export type OfficeDictionary = Record<keyof typeof officeEn, string>;
 export const officeHi: OfficeDictionary = {
   navOffice: "ऑफ़िस",
   officeIntro:
-    "आपकी टीम अपनी-अपनी डेस्क पर। चैट खोलने के लिए किसी सहकर्मी पर क्लिक करें। काउंटर पर खड़ा सहकर्मी आपकी हाँ का इंतज़ार कर रहा है।",
+    "आपकी टीम अपनी डेस्क पर। किसी साथी पर क्लिक करें और एक नज़र देखें: वह क्या कर रहा है, किसी अनुरोध पर हाँ या ना, और एक छोटा संदेश। काउंटर पर खड़ा साथी आपकी हाँ का इंतज़ार कर रहा है।",
   officeCanvasLabel: "{count} सहकर्मियों वाला पिक्सेल ऑफ़िस",
   officeListLabel: "ऑफ़िस में सहकर्मी",
   officeStateWorking: "काम कर रहा है",
@@ -59,14 +68,23 @@ export const officeHi: OfficeDictionary = {
   officeMotionHint:
     "कोई चलता नहीं; छोटे निशान बताते हैं कौन काम कर रहा है, कौन इंतज़ार में है और कौन आराम में। जब आपका कंप्यूटर कम हलचल माँगता है, यह हमेशा चालू रहता है।",
   screenOffice:
-    "आपकी टीम की एक तस्वीर। काम करता सहकर्मी टाइप करता है, आराम करता सहकर्मी सोता है, और जिसे आपकी हाँ चाहिए वह घंटी लेकर काउंटर पर खड़ा रहता है। चैट या मंज़ूरी खोलने के लिए किसी पर भी क्लिक करें। ऑफ़िस सिर्फ़ दिखाता है; कुछ बदलता नहीं।",
+    "आपकी टीम की तस्वीर। काम करता साथी टाइप करता है, आराम करता साथी सोता है, और जिसे आपकी हाँ चाहिए वह घंटी के साथ काउंटर पर खड़ा होता है। किसी पर भी क्लिक करें और Office छोड़े बिना काम देखें, अनुरोध का जवाब दें या छोटा संदेश भेजें।",
   officePreviewLabel: "पिक्सेल ऑफ़िस की एक छोटी चलती झलक",
+  officePeekLabel: "{name} पर एक नज़र",
+  officePeekClose: "बंद करें",
+  officePeekMessage: "{name} को संदेश…",
+  officePeekSend: "भेजें",
+  officePeekSent: "भेज दिया। {name} को मिल गया।",
+  officePeekSendFailed: "नहीं भेजा जा सका। पूरी चैट खोलकर फिर से कोशिश करें।",
+  officePeekOpenChat: "पूरी चैट खोलें",
+  workSwitchLabel: "दृश्य बदलें: Office, Board या वर्कफ़्लो",
+  officeWhiteboardOpen: "Board खोलें",
 };
 
 export const officeBn: OfficeDictionary = {
   navOffice: "অফিস",
   officeIntro:
-    "আপনার টিম নিজের নিজের ডেস্কে। চ্যাট খুলতে কোনো সহকর্মীর উপর ক্লিক করুন। কাউন্টারে যে দাঁড়িয়ে, সে আপনার সম্মতির অপেক্ষায়।",
+    "আপনার টিম তাদের ডেস্কে। কোনো সহকর্মীর উপর ক্লিক করে এক নজরে দেখুন: সে কী করছে, কোনো অনুরোধে হ্যাঁ বা না, আর একটা ছোট মেসেজ। কাউন্টারে দাঁড়ানো সহকর্মী আপনার হ্যাঁ-এর অপেক্ষায় আছে।",
   officeCanvasLabel: "{count} জন সহকর্মীর পিক্সেল অফিস",
   officeListLabel: "অফিসের সহকর্মীরা",
   officeStateWorking: "কাজ করছে",
@@ -90,8 +108,17 @@ export const officeBn: OfficeDictionary = {
   officeMotionHint:
     "কেউ হাঁটে না; ছোট চিহ্ন দেখায় কে কাজ করছে, কে অপেক্ষায় আর কে বিশ্রামে। আপনার কম্পিউটার কম নড়াচড়া চাইলে এটি সব সময় চালু থাকে।",
   screenOffice:
-    "আপনার টিমের একটি ছবি। যে কাজ করছে সে টাইপ করে, যে বিশ্রামে সে ঘুমায়, আর যার আপনার সম্মতি দরকার সে ঘণ্টা নিয়ে কাউন্টারে দাঁড়ায়। চ্যাট বা অনুমোদন খুলতে যে কারও উপর ক্লিক করুন। অফিস শুধু দেখায়; কিছু বদলায় না।",
+    "আপনার টিমের ছবি। কাজ করা সহকর্মী টাইপ করে, বিশ্রামে থাকা সহকর্মী ঘুমায়, আর যার আপনার হ্যাঁ দরকার সে ঘণ্টা নিয়ে কাউন্টারে দাঁড়ায়। যে কারও উপর ক্লিক করুন: Office ছেড়ে না গিয়েই কাজ দেখুন, অনুরোধের উত্তর দিন বা ছোট মেসেজ পাঠান।",
   officePreviewLabel: "পিক্সেল অফিসের একটি ছোট চলমান ঝলক",
+  officePeekLabel: "{name}-এর দিকে এক নজর",
+  officePeekClose: "বন্ধ করুন",
+  officePeekMessage: "{name}-কে মেসেজ…",
+  officePeekSend: "পাঠান",
+  officePeekSent: "পাঠানো হয়েছে। {name} পেয়ে গেছে।",
+  officePeekSendFailed: "পাঠানো যায়নি। পুরো চ্যাট খুলে আবার চেষ্টা করুন।",
+  officePeekOpenChat: "পুরো চ্যাট খুলুন",
+  workSwitchLabel: "দৃশ্য বদলান: Office, Board বা ওয়ার্কফ্লো",
+  officeWhiteboardOpen: "Board খুলুন",
 };
 
 /** The 14 world languages (merged into each world pack when it loads). */
@@ -99,7 +126,7 @@ export const officeWorld: Record<string, OfficeDictionary> = {
   ar: {
     navOffice: "المكتب",
     officeIntro:
-      "فريقك على مكاتبهم. انقر على زميل لفتح المحادثة. من يقف عند المنضدة ينتظر موافقتك.",
+      "فريقك على مكاتبهم. انقر على زميل لنظرة سريعة: ماذا يفعل، موافقة أو رفض لطلب، ورسالة قصيرة. من يقف عند المنضدة ينتظر موافقتك.",
     officeCanvasLabel: "مكتب بكسل فيه {count} من الزملاء",
     officeListLabel: "الزملاء في المكتب",
     officeStateWorking: "يعمل",
@@ -123,13 +150,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "لا أحد يمشي؛ علامات صغيرة تبيّن من يعمل ومن ينتظر ومن يستريح. يعمل دائمًا عندما يطلب حاسوبك حركة أقل.",
     screenOffice:
-      "صورة لفريقك. الزميل الذي يعمل يكتب، والمستريح ينام، ومن يحتاج موافقتك يقف عند المنضدة ومعه جرس. انقر على أي واحد لفتح المحادثة أو طلب الموافقة. المكتب يعرض فقط ولا يغيّر شيئًا.",
+      "صورة لفريقك. الزميل الذي يعمل يكتب، والمرتاح ينام، ومن يحتاج موافقتك يقف عند المنضدة ومعه جرس. انقر على أي أحد لنظرة سريعة: شاهد العمل، أجب عن طلب أو أرسل رسالة قصيرة دون مغادرة المكتب.",
     officePreviewLabel: "معاينة حية صغيرة لمكتب البكسل",
+    officePeekLabel: "نظرة سريعة على {name}",
+    officePeekClose: "إغلاق",
+    officePeekMessage: "رسالة إلى {name}…",
+    officePeekSend: "إرسال",
+    officePeekSent: "تم الإرسال. وصلت إلى {name}.",
+    officePeekSendFailed: "لم تُرسل. افتح المحادثة كاملة وحاول مرة أخرى.",
+    officePeekOpenChat: "فتح المحادثة كاملة",
+    workSwitchLabel: "تبديل العرض: المكتب أو اللوحة أو سير العمل",
+    officeWhiteboardOpen: "افتح اللوحة",
   },
   de: {
     navOffice: "Büro",
     officeIntro:
-      "Dein Team an seinen Schreibtischen. Klicke auf einen Kollegen, um den Chat zu öffnen. Wer am Tresen steht, wartet auf dein OK.",
+      "Dein Team an seinen Tischen. Klicke auf einen Kollegen für einen kurzen Blick: was er gerade tut, OK oder Nein für eine Anfrage, eine kurze Nachricht. Wer am Tresen steht, wartet auf dein OK.",
     officeCanvasLabel: "Pixel-Büro mit {count} Kollegen",
     officeListLabel: "Kollegen im Büro",
     officeStateWorking: "Arbeitet",
@@ -153,13 +189,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Niemand läuft; kleine Zeichen zeigen, wer arbeitet, wartet oder ruht. Immer an, wenn dein Computer weniger Bewegung verlangt.",
     screenOffice:
-      "Ein Bild deines Teams. Wer arbeitet, tippt; wer ruht, schläft; wer dein OK braucht, steht mit einer Glocke am Tresen. Klicke auf jemanden, um den Chat oder die Freigabe zu öffnen. Das Büro zeigt nur an; es ändert nichts.",
+      "Ein Bild deines Teams. Wer arbeitet, tippt, wer ruht, schläft, und wer dein OK braucht, steht mit einer Glocke am Tresen. Klicke auf jemanden für einen kurzen Blick: Arbeit sehen, eine Anfrage beantworten oder eine kurze Nachricht senden, ohne das Büro zu verlassen.",
     officePreviewLabel: "Eine kleine Live-Vorschau des Pixel-Büros",
+    officePeekLabel: "Kurzer Blick auf {name}",
+    officePeekClose: "Schließen",
+    officePeekMessage: "Nachricht an {name}…",
+    officePeekSend: "Senden",
+    officePeekSent: "Gesendet. {name} hat sie.",
+    officePeekSendFailed: "Nicht gesendet. Öffne den ganzen Chat und versuche es erneut.",
+    officePeekOpenChat: "Ganzen Chat öffnen",
+    workSwitchLabel: "Ansicht wechseln: Büro, Board oder Abläufe",
+    officeWhiteboardOpen: "Board öffnen",
   },
   es: {
     navOffice: "Oficina",
     officeIntro:
-      "Tu equipo en sus escritorios. Haz clic en un compañero para abrir el chat. Quien está en el mostrador espera tu visto bueno.",
+      "Tu equipo en sus mesas. Haz clic en un compañero para echar un vistazo: qué está haciendo, Sí o No a una petición, un mensaje corto. Quien está en el mostrador espera tu visto bueno.",
     officeCanvasLabel: "Oficina de píxeles con {count} compañeros",
     officeListLabel: "Compañeros en la oficina",
     officeStateWorking: "Trabajando",
@@ -184,13 +229,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Nadie camina; unas señales pequeñas muestran quién trabaja, espera o descansa. Siempre activo cuando tu ordenador pide menos movimiento.",
     screenOffice:
-      "Una imagen de tu equipo. Quien trabaja escribe, quien descansa duerme y quien necesita tu visto bueno espera en el mostrador con una campana. Haz clic en cualquiera para abrir el chat o la aprobación. La oficina solo muestra; no cambia nada.",
+      "Una imagen de tu equipo. Quien trabaja teclea, quien descansa duerme, y quien necesita tu visto bueno espera en el mostrador con una campanilla. Haz clic en cualquiera para echar un vistazo: ver el trabajo, responder a una petición o enviar un mensaje corto sin salir de la oficina.",
     officePreviewLabel: "Una pequeña vista previa en vivo de la oficina de píxeles",
+    officePeekLabel: "Vistazo rápido a {name}",
+    officePeekClose: "Cerrar",
+    officePeekMessage: "Mensaje para {name}…",
+    officePeekSend: "Enviar",
+    officePeekSent: "Enviado. {name} ya lo tiene.",
+    officePeekSendFailed: "No se envió. Abre el chat completo e inténtalo de nuevo.",
+    officePeekOpenChat: "Abrir el chat completo",
+    workSwitchLabel: "Cambiar vista: Oficina, Tablero o Flujos",
+    officeWhiteboardOpen: "Abrir el tablero",
   },
   fr: {
     navOffice: "Bureau",
     officeIntro:
-      "Votre équipe à ses bureaux. Cliquez sur un collègue pour ouvrir la discussion. Celui qui est au comptoir attend votre accord.",
+      "Votre équipe à ses bureaux. Cliquez sur un collègue pour un coup d'œil : ce qu'il fait, OK ou Non pour une demande, un court message. Celui qui est au comptoir attend votre accord.",
     officeCanvasLabel: "Bureau en pixels avec {count} collègues",
     officeListLabel: "Collègues dans le bureau",
     officeStateWorking: "Au travail",
@@ -215,13 +269,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Personne ne marche ; de petits signes montrent qui travaille, attend ou se repose. Toujours actif quand votre ordinateur demande moins de mouvement.",
     screenOffice:
-      "Une image de votre équipe. Celui qui travaille tape, celui qui se repose dort, et celui qui a besoin de votre accord attend au comptoir avec une cloche. Cliquez sur quelqu'un pour ouvrir la discussion ou la demande d'accord. Le bureau montre seulement ; il ne change rien.",
+      "Une image de votre équipe. Un collègue qui travaille tape, un collègue au repos dort, et celui qui attend votre accord se tient au comptoir avec une sonnette. Cliquez sur n'importe qui pour un coup d'œil : voir le travail, répondre à une demande ou envoyer un court message sans quitter le bureau.",
     officePreviewLabel: "Un petit aperçu vivant du bureau en pixels",
+    officePeekLabel: "Coup d'œil sur {name}",
+    officePeekClose: "Fermer",
+    officePeekMessage: "Message à {name}…",
+    officePeekSend: "Envoyer",
+    officePeekSent: "Envoyé. {name} l'a reçu.",
+    officePeekSendFailed: "Non envoyé. Ouvrez la discussion complète et réessayez.",
+    officePeekOpenChat: "Ouvrir la discussion complète",
+    workSwitchLabel: "Changer de vue : Bureau, Tableau ou Circuits",
+    officeWhiteboardOpen: "Ouvrir le tableau",
   },
   he: {
     navOffice: "משרד",
     officeIntro:
-      "הצוות שלך ליד השולחנות. לחצו על עמית כדי לפתוח את הצ'אט. מי שעומד ליד הדלפק מחכה לאישור שלך.",
+      "הצוות שלכם ליד השולחנות. לחצו על עמית למבט מהיר: מה הוא עושה, אישור או סירוב לבקשה, הודעה קצרה. מי שעומד ליד הדלפק מחכה לאישור שלכם.",
     officeCanvasLabel: "משרד פיקסלים עם {count} עמיתים",
     officeListLabel: "העמיתים במשרד",
     officeStateWorking: "עובד",
@@ -245,13 +308,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "אף אחד לא הולך; סימנים קטנים מראים מי עובד, מי מחכה ומי נח. פועל תמיד כשהמחשב שלך מבקש פחות תנועה.",
     screenOffice:
-      "תמונה של הצוות שלך. מי שעובד מקליד, מי שנח ישן, ומי שצריך את האישור שלך עומד ליד הדלפק עם פעמון. לחצו על כל אחד כדי לפתוח את הצ'אט או את בקשת האישור. המשרד רק מציג; הוא לא משנה דבר.",
+      "תמונה של הצוות שלכם. עמית שעובד מקליד, עמית שנח ישן, ומי שצריך את האישור שלכם עומד ליד הדלפק עם פעמון. לחצו על כל אחד למבט מהיר: לראות את העבודה, לענות לבקשה או לשלוח הודעה קצרה בלי לצאת מהמשרד.",
     officePreviewLabel: "תצוגה חיה קטנה של משרד הפיקסלים",
+    officePeekLabel: "מבט מהיר על {name}",
+    officePeekClose: "סגירה",
+    officePeekMessage: "הודעה אל {name}…",
+    officePeekSend: "שליחה",
+    officePeekSent: "נשלח. {name} קיבל/ה.",
+    officePeekSendFailed: "לא נשלח. פתחו את הצ'אט המלא ונסו שוב.",
+    officePeekOpenChat: "פתיחת הצ'אט המלא",
+    workSwitchLabel: "החלפת תצוגה: משרד, לוח או תהליכי עבודה",
+    officeWhiteboardOpen: "פתיחת הלוח",
   },
   it: {
     navOffice: "Ufficio",
     officeIntro:
-      "La tua squadra alle scrivanie. Clicca su un collega per aprire la chat. Chi è al bancone aspetta il tuo OK.",
+      "La tua squadra alle scrivanie. Clicca su un collega per uno sguardo veloce: cosa sta facendo, Sì o No a una richiesta, un breve messaggio. Chi è al bancone aspetta il tuo OK.",
     officeCanvasLabel: "Ufficio in pixel con {count} colleghi",
     officeListLabel: "Colleghi in ufficio",
     officeStateWorking: "Al lavoro",
@@ -276,13 +348,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Nessuno cammina; piccoli segni mostrano chi lavora, aspetta o riposa. Sempre attivo quando il computer chiede meno movimento.",
     screenOffice:
-      "Un'immagine della tua squadra. Chi lavora scrive, chi riposa dorme e chi ha bisogno del tuo OK aspetta al bancone con una campanella. Clicca su chiunque per aprire la chat o l'approvazione. L'ufficio mostra soltanto; non cambia nulla.",
+      "Un'immagine della tua squadra. Chi lavora scrive, chi riposa dorme, e chi ha bisogno del tuo OK aspetta al bancone con un campanello. Clicca su chiunque per uno sguardo veloce: vedi il lavoro, rispondi a una richiesta o invia un breve messaggio senza lasciare l'ufficio.",
     officePreviewLabel: "Una piccola anteprima dal vivo dell'ufficio in pixel",
+    officePeekLabel: "Uno sguardo a {name}",
+    officePeekClose: "Chiudi",
+    officePeekMessage: "Messaggio a {name}…",
+    officePeekSend: "Invia",
+    officePeekSent: "Inviato. {name} l'ha ricevuto.",
+    officePeekSendFailed: "Non inviato. Apri la chat completa e riprova.",
+    officePeekOpenChat: "Apri la chat completa",
+    workSwitchLabel: "Cambia vista: Ufficio, Bacheca o Flussi",
+    officeWhiteboardOpen: "Apri la bacheca",
   },
   ja: {
     navOffice: "オフィス",
     officeIntro:
-      "チームのみんなが自分の席にいます。同僚をクリックするとチャットが開きます。カウンターにいる人はあなたのOKを待っています。",
+      "机に向かうあなたのチーム。同僚をクリックするとすぐ見られます: 今していること、依頼への OK / いいえ、短いメッセージ。カウンターにいる同僚はあなたの OK を待っています。",
     officeCanvasLabel: "同僚{count}人のピクセルオフィス",
     officeListLabel: "オフィスの同僚",
     officeStateWorking: "作業中",
@@ -306,13 +387,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "誰も歩きません。小さな印で、作業中・待機中・休憩中がわかります。パソコンが動きを減らす設定のときは常にオンです。",
     screenOffice:
-      "チームの様子を絵で見られます。作業中の同僚はタイピングし、休憩中の同僚は眠り、あなたのOKが必要な同僚はベルを持ってカウンターに立ちます。クリックするとチャットまたは承認が開きます。オフィスは見せるだけで、何も変えません。",
+      "あなたのチームの様子。働いている同僚はタイプし、休んでいる同僚は眠り、あなたの OK が必要な同僚はベルを持ってカウンターに立ちます。誰かをクリックすると、オフィスを離れずに仕事を見たり、依頼に答えたり、短いメッセージを送ったりできます。",
     officePreviewLabel: "ピクセルオフィスの小さなライブプレビュー",
+    officePeekLabel: "{name} をちょっと見る",
+    officePeekClose: "閉じる",
+    officePeekMessage: "{name} へのメッセージ…",
+    officePeekSend: "送信",
+    officePeekSent: "送信しました。{name} に届きました。",
+    officePeekSendFailed: "送信できませんでした。チャット全体を開いてもう一度お試しください。",
+    officePeekOpenChat: "チャット全体を開く",
+    workSwitchLabel: "表示を切り替え：オフィス・ボード・ワークフロー",
+    officeWhiteboardOpen: "ボードを開く",
   },
   ko: {
     navOffice: "사무실",
     officeIntro:
-      "팀원들이 각자 책상에 있습니다. 동료를 클릭하면 채팅이 열립니다. 카운터에 있는 동료는 당신의 확인을 기다립니다.",
+      "책상에 앉은 여러분의 팀. 동료를 클릭하면 바로 볼 수 있습니다: 지금 하는 일, 요청에 대한 승인 또는 거절, 짧은 메시지. 카운터에 선 동료는 여러분의 승인을 기다리고 있습니다.",
     officeCanvasLabel: "동료 {count}명이 있는 픽셀 사무실",
     officeListLabel: "사무실의 동료",
     officeStateWorking: "작업 중",
@@ -336,13 +426,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "아무도 걷지 않습니다. 작은 표시로 누가 일하고, 기다리고, 쉬는지 보여 줍니다. 컴퓨터가 움직임 줄이기를 요청하면 항상 켜집니다.",
     screenOffice:
-      "팀의 모습을 그림으로 봅니다. 일하는 동료는 타이핑하고, 쉬는 동료는 자고, 확인이 필요한 동료는 종을 들고 카운터에 서 있습니다. 누구든 클릭하면 채팅이나 승인이 열립니다. 사무실은 보여 주기만 하고 아무것도 바꾸지 않습니다.",
+      "여러분 팀의 모습. 일하는 동료는 타이핑하고, 쉬는 동료는 자고, 승인이 필요한 동료는 종을 들고 카운터에 섭니다. 누구든 클릭하면 사무실을 떠나지 않고 일을 보고, 요청에 답하고, 짧은 메시지를 보낼 수 있습니다.",
     officePreviewLabel: "픽셀 사무실의 작은 실시간 미리보기",
+    officePeekLabel: "{name} 잠깐 보기",
+    officePeekClose: "닫기",
+    officePeekMessage: "{name}에게 메시지…",
+    officePeekSend: "보내기",
+    officePeekSent: "보냈습니다. {name}에게 전달됐습니다.",
+    officePeekSendFailed: "보내지 못했습니다. 전체 대화를 열고 다시 시도하세요.",
+    officePeekOpenChat: "전체 대화 열기",
+    workSwitchLabel: "보기 전환: 사무실, 보드, 워크플로",
+    officeWhiteboardOpen: "보드 열기",
   },
   nl: {
     navOffice: "Kantoor",
     officeIntro:
-      "Je team aan hun bureaus. Klik op een collega om de chat te openen. Wie bij de balie staat, wacht op jouw OK.",
+      "Je team aan hun bureaus. Klik op een collega om even te kijken: waar die mee bezig is, OK of Nee op een verzoek, een kort bericht. Wie bij de balie staat, wacht op jouw OK.",
     officeCanvasLabel: "Pixelkantoor met {count} collega's",
     officeListLabel: "Collega's in het kantoor",
     officeStateWorking: "Aan het werk",
@@ -366,13 +465,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Niemand loopt; kleine tekens laten zien wie werkt, wacht of rust. Altijd aan als je computer om minder beweging vraagt.",
     screenOffice:
-      "Een beeld van je team. Wie werkt, typt; wie rust, slaapt; en wie jouw OK nodig heeft, staat met een bel bij de balie. Klik op iemand om de chat of de goedkeuring te openen. Het kantoor laat alleen zien; het verandert niets.",
+      "Een beeld van je team. Wie werkt, typt, wie rust, slaapt, en wie jouw OK nodig heeft, staat met een bel bij de balie. Klik op iemand om even te kijken: het werk zien, een verzoek beantwoorden of een kort bericht sturen zonder het kantoor te verlaten.",
     officePreviewLabel: "Een kleine live voorvertoning van het pixelkantoor",
+    officePeekLabel: "Even kijken bij {name}",
+    officePeekClose: "Sluiten",
+    officePeekMessage: "Bericht aan {name}…",
+    officePeekSend: "Versturen",
+    officePeekSent: "Verstuurd. {name} heeft het.",
+    officePeekSendFailed: "Niet verstuurd. Open de hele chat en probeer het opnieuw.",
+    officePeekOpenChat: "Hele chat openen",
+    workSwitchLabel: "Weergave wisselen: Kantoor, Bord of Werkstromen",
+    officeWhiteboardOpen: "Bord openen",
   },
   pl: {
     navOffice: "Biuro",
     officeIntro:
-      "Twój zespół przy biurkach. Kliknij współpracownika, aby otworzyć czat. Kto stoi przy ladzie, czeka na Twoje OK.",
+      "Twój zespół przy biurkach. Kliknij współpracownika, aby szybko zobaczyć: co robi, Tak lub Nie dla prośby, krótką wiadomość. Kto stoi przy ladzie, czeka na Twoją zgodę.",
     officeCanvasLabel: "Pikselowe biuro, współpracowników: {count}",
     officeListLabel: "Współpracownicy w biurze",
     officeStateWorking: "Pracuje",
@@ -396,13 +504,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Nikt nie chodzi; małe znaki pokazują, kto pracuje, czeka lub odpoczywa. Zawsze włączone, gdy komputer prosi o mniej ruchu.",
     screenOffice:
-      "Obraz Twojego zespołu. Kto pracuje, pisze na klawiaturze; kto odpoczywa, śpi; a kto potrzebuje Twojego OK, stoi przy ladzie z dzwonkiem. Kliknij kogokolwiek, aby otworzyć czat lub prośbę o zgodę. Biuro tylko pokazuje; niczego nie zmienia.",
+      "Obraz Twojego zespołu. Kto pracuje, pisze, kto odpoczywa, śpi, a kto potrzebuje Twojej zgody, stoi przy ladzie z dzwonkiem. Kliknij kogokolwiek, aby szybko zobaczyć pracę, odpowiedzieć na prośbę lub wysłać krótką wiadomość bez wychodzenia z biura.",
     officePreviewLabel: "Mały podgląd na żywo pikselowego biura",
+    officePeekLabel: "Szybki podgląd: {name}",
+    officePeekClose: "Zamknij",
+    officePeekMessage: "Wiadomość do {name}…",
+    officePeekSend: "Wyślij",
+    officePeekSent: "Wysłano. {name} ma wiadomość.",
+    officePeekSendFailed: "Nie wysłano. Otwórz całą rozmowę i spróbuj ponownie.",
+    officePeekOpenChat: "Otwórz całą rozmowę",
+    workSwitchLabel: "Zmień widok: Biuro, Tablica lub Przepływy pracy",
+    officeWhiteboardOpen: "Otwórz tablicę",
   },
   pt: {
     navOffice: "Escritório",
     officeIntro:
-      "Sua equipe nas mesas. Clique em um colega para abrir a conversa. Quem está no balcão espera o seu OK.",
+      "Sua equipe nas mesas. Clique em um colega para uma olhada rápida: o que está fazendo, Sim ou Não para um pedido, uma mensagem curta. Quem está no balcão espera o seu OK.",
     officeCanvasLabel: "Escritório em pixels com {count} colegas",
     officeListLabel: "Colegas no escritório",
     officeStateWorking: "Trabalhando",
@@ -426,13 +543,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Ninguém anda; pequenos sinais mostram quem trabalha, espera ou descansa. Sempre ligado quando o computador pede menos movimento.",
     screenOffice:
-      "Um retrato da sua equipe. Quem trabalha digita, quem descansa dorme e quem precisa do seu OK fica no balcão com um sino. Clique em qualquer um para abrir a conversa ou a aprovação. O escritório só mostra; não muda nada.",
+      "Uma imagem da sua equipe. Quem trabalha digita, quem descansa dorme, e quem precisa do seu OK fica no balcão com um sininho. Clique em qualquer um para uma olhada rápida: ver o trabalho, responder a um pedido ou enviar uma mensagem curta sem sair do escritório.",
     officePreviewLabel: "Uma pequena prévia ao vivo do escritório em pixels",
+    officePeekLabel: "Olhada rápida em {name}",
+    officePeekClose: "Fechar",
+    officePeekMessage: "Mensagem para {name}…",
+    officePeekSend: "Enviar",
+    officePeekSent: "Enviado. {name} recebeu.",
+    officePeekSendFailed: "Não enviado. Abra o chat completo e tente de novo.",
+    officePeekOpenChat: "Abrir o chat completo",
+    workSwitchLabel: "Mudar vista: Escritório, Quadro ou Fluxos",
+    officeWhiteboardOpen: "Abrir o quadro",
   },
   ru: {
     navOffice: "Офис",
     officeIntro:
-      "Ваша команда за своими столами. Нажмите на коллегу, чтобы открыть чат. Кто стоит у стойки, ждёт вашего согласия.",
+      "Ваша команда за столами. Нажмите на коллегу, чтобы быстро посмотреть: чем он занят, Да или Нет на запрос, короткое сообщение. Тот, кто стоит у стойки, ждёт вашего согласия.",
     officeCanvasLabel: "Пиксельный офис, коллег: {count}",
     officeListLabel: "Коллеги в офисе",
     officeStateWorking: "Работает",
@@ -456,13 +582,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Никто не ходит; маленькие значки показывают, кто работает, ждёт или отдыхает. Всегда включено, если компьютер просит меньше движения.",
     screenOffice:
-      "Картинка вашей команды. Кто работает, печатает; кто отдыхает, спит; а кому нужно ваше согласие, стоит у стойки с колокольчиком. Нажмите на любого, чтобы открыть чат или запрос на согласие. Офис только показывает и ничего не меняет.",
+      "Картина вашей команды. Кто работает, печатает, кто отдыхает, спит, а кому нужно ваше согласие, стоит у стойки с колокольчиком. Нажмите на любого, чтобы быстро посмотреть работу, ответить на запрос или отправить короткое сообщение, не выходя из офиса.",
     officePreviewLabel: "Небольшой живой просмотр пиксельного офиса",
+    officePeekLabel: "Быстрый взгляд: {name}",
+    officePeekClose: "Закрыть",
+    officePeekMessage: "Сообщение для {name}…",
+    officePeekSend: "Отправить",
+    officePeekSent: "Отправлено. {name} получил(а).",
+    officePeekSendFailed: "Не отправлено. Откройте весь чат и попробуйте ещё раз.",
+    officePeekOpenChat: "Открыть весь чат",
+    workSwitchLabel: "Сменить вид: Офис, Доска или Цепочки",
+    officeWhiteboardOpen: "Открыть доску",
   },
   tr: {
     navOffice: "Ofis",
     officeIntro:
-      "Ekibin masalarında. Sohbeti açmak için bir çalışma arkadaşına tıkla. Tezgâhta duran, senin onayını bekliyor.",
+      "Ekibiniz masalarında. Hızlı bir bakış için bir çalışma arkadaşına tıklayın: ne yaptığı, bir isteğe Evet ya da Hayır, kısa bir mesaj. Tezgâhta duran sizin onayınızı bekliyor.",
     officeCanvasLabel: "{count} çalışma arkadaşlı piksel ofis",
     officeListLabel: "Ofisteki çalışma arkadaşları",
     officeStateWorking: "Çalışıyor",
@@ -486,12 +621,22 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "Kimse yürümez; küçük işaretler kimin çalıştığını, beklediğini veya dinlendiğini gösterir. Bilgisayarın daha az hareket istediğinde hep açıktır.",
     screenOffice:
-      "Ekibinin bir resmi. Çalışan yazar, dinlenen uyur, onayına ihtiyacı olan ise elinde zille tezgâhta bekler. Sohbeti ya da onayı açmak için herhangi birine tıkla. Ofis yalnızca gösterir; hiçbir şeyi değiştirmez.",
+      "Ekibinizin resmi. Çalışan yazar, dinlenen uyur, onayınıza ihtiyacı olan da elinde zille tezgâhta durur. Ofisten çıkmadan işi görmek, bir isteğe yanıt vermek ya da kısa bir mesaj göndermek için herhangi birine tıklayın.",
     officePreviewLabel: "Piksel ofisin küçük bir canlı önizlemesi",
+    officePeekLabel: "{name} için hızlı bakış",
+    officePeekClose: "Kapat",
+    officePeekMessage: "{name} için mesaj…",
+    officePeekSend: "Gönder",
+    officePeekSent: "Gönderildi. {name} aldı.",
+    officePeekSendFailed: "Gönderilemedi. Tüm sohbeti açıp yeniden deneyin.",
+    officePeekOpenChat: "Tüm sohbeti aç",
+    workSwitchLabel: "Görünümü değiştir: Ofis, Pano veya İş akışları",
+    officeWhiteboardOpen: "Panoyu aç",
   },
   zh: {
     navOffice: "办公室",
-    officeIntro: "你的团队都在各自的办公桌前。点击同事即可打开聊天。站在柜台前的同事正在等你点头。",
+    officeIntro:
+      "你的团队在各自的工位上。点击一位同事即可快速查看：他在做什么，对请求点同意或拒绝，发一条短消息。站在柜台前的同事在等你同意。",
     officeCanvasLabel: "有 {count} 位同事的像素办公室",
     officeListLabel: "办公室里的同事",
     officeStateWorking: "工作中",
@@ -515,7 +660,16 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officeMotionHint:
       "没有人走动；用小标记显示谁在工作、等待或休息。当电脑要求减少动态效果时，此项始终开启。",
     screenOffice:
-      "团队的一幅画面。工作中的同事在打字，休息的同事在睡觉，需要你点头的同事拿着铃铛站在柜台前。点击任何人即可打开聊天或审批。办公室只展示，不会改变任何东西。",
+      "你的团队一览。工作的同事在打字，休息的同事在睡觉，需要你同意的同事拿着铃铛站在柜台前。点击任何人即可快速查看：不离开办公室就能看工作、回复请求或发一条短消息。",
     officePreviewLabel: "像素办公室的小型实时预览",
+    officePeekLabel: "快速查看 {name}",
+    officePeekClose: "关闭",
+    officePeekMessage: "给 {name} 发消息…",
+    officePeekSend: "发送",
+    officePeekSent: "已发送，{name} 已收到。",
+    officePeekSendFailed: "没有发送成功。请打开完整对话后再试。",
+    officePeekOpenChat: "打开完整对话",
+    workSwitchLabel: "切换视图：办公室、看板或工作流程",
+    officeWhiteboardOpen: "打开看板",
   },
 };

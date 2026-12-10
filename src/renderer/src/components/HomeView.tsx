@@ -29,6 +29,7 @@ import {
 } from "../trades";
 import { AgentAvatar } from "./AgentAvatar";
 import { HeadsUp } from "./HeadsUp";
+import { HomeBoardSummary } from "./HomeBoardSummary";
 import { VoiceRecorder } from "./VoiceRecorder";
 
 /** Words that point to a kind of work, in English, Hindi and Bengali. */
@@ -120,6 +121,8 @@ export function HomeView(props: {
   onOpenApprovals: () => void;
   /** The morning brief card, shown under the approvals line. */
   brief?: JSX.Element;
+  /** Opens the Board; given, Home shows the morning summary line. */
+  onOpenBoard?: () => void;
   /** Heads-up: opens the place where the owner can act on a warning. */
   onOpenHeadsUp?: (kind: HeadsUpKind) => void;
 }) {
@@ -402,6 +405,10 @@ export function HomeView(props: {
           </button>
         </Show>
         {props.brief}
+
+        <Show when={props.onOpenBoard}>
+          {(open) => <HomeBoardSummary onOpen={() => open()()} />}
+        </Show>
 
         <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
 

@@ -4,6 +4,7 @@ import type { Dictionary } from "./i18n";
 import { apisHi } from "./i18n-apis";
 import { assignHi } from "./i18n-assign";
 import { backgroundHi } from "./i18n-background";
+import { boardHi } from "./i18n-board";
 import { browserProfilesHi } from "./i18n-browser-profiles";
 import { connectorsHi } from "./i18n-connectors";
 import { devicesHi } from "./i18n-devices";
@@ -37,6 +38,7 @@ import { storageHi } from "./i18n-storage";
 import { usageHi } from "./i18n-usage";
 import { usageOwnAiHi } from "./i18n-usage-own-ai";
 import { vaultHi } from "./i18n-vault";
+import { workflowHi } from "./i18n-workflow";
 import { workspaceHi } from "./i18n-workspace-hi";
 
 export const hi: Dictionary = {
@@ -358,5 +360,7 @@ export const hi: Dictionary = {
   ...officeHi,
   ...failureHi,
   ...habitHi,
+  ...boardHi,
+  ...workflowHi,
   ...routineExtrasHi,
 };

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApprovalRequest, CoworkerStatus, QueueSnapshot } from "../../../shared/ipc";
@@ -77,7 +77,8 @@ function setup(
   );
   const [queues, setQueues] = createSignal<Record<string, QueueSnapshot>>(options.queues ?? {});
   const onOpenCoworker = vi.fn();
-  const onOpenApproval = vi.fn();
+  const onDecide = vi.fn(async () => undefined);
+  const onSendMessage = vi.fn(async () => true);
   const view = render(() => (
     <div>
       <p>The chat is still here</p>
@@ -88,11 +89,12 @@ function setup(
         approvals={options.approvals ?? [approval]}
         queues={queues()}
         onOpenCoworker={onOpenCoworker}
-        onOpenApproval={onOpenApproval}
+        onDecide={onDecide}
+        onSendMessage={onSendMessage}
       />
     </div>
   ));
-  return { ...view, setBots, setStatuses, setQueues, onOpenCoworker, onOpenApproval };
+  return { ...view, setBots, setStatuses, setQueues, onOpenCoworker, onDecide, onSendMessage };
 }
 
 describe("Office screen", () => {
@@ -118,8 +120,8 @@ describe("Office screen", () => {
     ).toBeInTheDocument();
   });
 
-  it("keyboard: focus shows name, role and task; activating opens the chat", () => {
-    const { onOpenCoworker, onOpenApproval, container } = setup();
+  it("keyboard: focus shows name, role and task; activating opens a quick look in the Office", () => {
+    const { onOpenCoworker, container } = setup();
     const asha = screen.getByRole("button", { name: /^Asha/ });
     asha.focus();
     const tip = container.querySelector(".office-tip");
@@ -127,27 +129,48 @@ describe("Office screen", () => {
     expect(tip).toHaveTextContent("Accounts");
     expect(tip).toHaveTextContent("Working: Writing the sales summary");
     fireEvent.click(asha);
+    const peek = screen.getByRole("dialog", { name: "Quick look at Asha" });
+    expect(peek).toHaveTextContent("Working: Writing the sales summary");
+    // The Office stays: the room is still there behind the quick look.
+    expect(screen.getByRole("img", { name: "Pixel office with 3 coworkers" })).toBeInTheDocument();
+    expect(onOpenCoworker).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Open full chat/ }));
     expect(onOpenCoworker).toHaveBeenCalledWith("asha");
-    expect(onOpenApproval).not.toHaveBeenCalled();
     asha.blur();
     expect(container.querySelector(".office-tip")).toBeNull();
   });
 
-  it("keyboard: a coworker waiting at the counter opens that approval", () => {
-    const { onOpenCoworker, onOpenApproval } = setup();
+  it("a coworker waiting at the counter: OK from the quick look, without leaving the Office", async () => {
+    const { onDecide } = setup();
     fireEvent.click(screen.getByRole("button", { name: /^Vikram/ }));
-    expect(onOpenApproval).toHaveBeenCalledWith("approval-7");
-    expect(onOpenCoworker).not.toHaveBeenCalled();
+    const peek = screen.getByRole("dialog", { name: "Quick look at Vikram" });
+    expect(peek).toHaveTextContent("Send the invoice to Mehta Traders");
+    fireEvent.click(screen.getByRole("button", { name: "Allow once" }));
+    await waitFor(() => expect(onDecide).toHaveBeenCalledWith("approval-7", "approved", ""));
   });
 
-  it("a coworker waiting for something else than an approval opens the chat", () => {
-    const { onOpenCoworker, onOpenApproval } = setup({ approvals: [] });
+  it("a coworker waiting for something else than an approval gets no OK buttons", () => {
+    setup({ approvals: [] });
     fireEvent.click(screen.getByRole("button", { name: "Vikram, Sales. Waiting for your OK" }));
-    expect(onOpenCoworker).toHaveBeenCalledWith("vikram");
-    expect(onOpenApproval).not.toHaveBeenCalled();
+    screen.getByRole("dialog", { name: "Quick look at Vikram" });
+    expect(screen.queryByRole("button", { name: "Allow once" })).toBeNull();
   });
 
-  it("mouse: hover shows the coworker, a click opens the chat", () => {
+  it("a short message from the quick look goes to that coworker; Esc closes it", async () => {
+    const { onSendMessage } = setup();
+    fireEvent.click(screen.getByRole("button", { name: /^Mitra/ }));
+    const box = screen.getByRole("textbox", { name: "Message Mitra…" });
+    fireEvent.input(box, { target: { value: "Please check the stock list" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() =>
+      expect(onSendMessage).toHaveBeenCalledWith("mitra", "Please check the stock list"),
+    );
+    expect(await screen.findByText("Sent. Mitra has it.")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Quick look at Mitra" })).toBeNull();
+  });
+
+  it("mouse: hover shows the coworker, a click opens the quick look", () => {
     const { onOpenCoworker, container } = setup();
     const canvas = screen.getByRole("img") as HTMLCanvasElement;
     // The room is drawn 1:1 in this test: screen pixels are room pixels.
@@ -158,12 +181,40 @@ describe("Office screen", () => {
     expect(container.querySelector(".office-tip")).toHaveTextContent("Asha");
     expect(canvas).toHaveClass("office-canvas-pointing");
     fireEvent.click(canvas, { clientX: 30, clientY: 125 });
-    expect(onOpenCoworker).toHaveBeenCalledWith("asha");
-    // Empty floor: nothing to point at, nothing opens.
+    expect(screen.getByRole("dialog", { name: "Quick look at Asha" })).toBeInTheDocument();
+    expect(onOpenCoworker).not.toHaveBeenCalled();
+    // Empty floor: nothing to point at, nothing new opens.
     fireEvent.mouseMove(canvas, { clientX: 5, clientY: 100 });
     expect(container.querySelector(".office-tip")).toBeNull();
     fireEvent.click(canvas, { clientX: 5, clientY: 100 });
-    expect(onOpenCoworker).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("the whiteboard and the switch open the Board", () => {
+    const onOpenBoard = vi.fn();
+    render(() => (
+      <OfficeView
+        bots={[bot("asha", "Asha", "Accounts")]}
+        statuses={{ asha: "idle" }}
+        work={{}}
+        approvals={[]}
+        queues={{}}
+        onOpenCoworker={() => undefined}
+        onDecide={async () => undefined}
+        onSendMessage={async () => true}
+        onOpenBoard={onOpenBoard}
+      />
+    ));
+    const canvas = screen.getByRole("img") as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: canvas.width, height: canvas.height }) as DOMRect;
+    // The whiteboard hangs at room pixels 156..204 x 9..35.
+    fireEvent.mouseMove(canvas, { clientX: 180, clientY: 20 });
+    expect(canvas).toHaveAttribute("title", "Open the Board");
+    fireEvent.click(canvas, { clientX: 180, clientY: 20 });
+    expect(onOpenBoard).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Board" }));
+    expect(onOpenBoard).toHaveBeenCalledTimes(2);
   });
 
   it("updates live: a new coworker gets a button, a renamed one a new name", () => {
@@ -304,7 +355,7 @@ describe("Office screen: reduced motion", () => {
 
 describe("Office screen: when drawing fails", () => {
   it("only the Office shows the error; Retry draws it again", () => {
-    const { onOpenCoworker } = setup();
+    setup();
     frames.run();
     fakeCanvas.breakDrawing(true);
     vi.advanceTimersByTime(500);
@@ -327,7 +378,7 @@ describe("Office screen: when drawing fails", () => {
     frames.run();
     expect(vi.getTimerCount()).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: /^Asha/ }));
-    expect(onOpenCoworker).toHaveBeenCalledWith("asha");
+    expect(screen.getByRole("dialog", { name: "Quick look at Asha" })).toBeInTheDocument();
   });
 
   it("shows the same note when the canvas cannot start at all", () => {

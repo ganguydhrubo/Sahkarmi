@@ -18,7 +18,7 @@ const CATEGORY_LABELS: Record<ApprovalCategory, MessageKey> = {
   other: "categoryOther",
 };
 
-interface ApprovalsViewProps {
+export interface ApprovalsViewProps {
   approvals: ApprovalRequest[];
   bots: BotProfile[];
   onDecide: (approvalId: string, decision: "approved" | "rejected", note: string) => Promise<void>;

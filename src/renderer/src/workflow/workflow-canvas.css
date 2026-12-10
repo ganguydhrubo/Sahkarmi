@@ -1,0 +1,682 @@
+/* The workflow canvas: warm paper, small white cards, soft dashed arrows. Light theme only;
+   colours come from the app's tokens, each kind of box adds one tone (--wfc-tone). */
+
+.wfc-host {
+  --wfc-dot: rgb(120 104 80 / 26%);
+  --wfc-ink: var(--text-primary, #2a2420);
+  --wfc-muted: var(--text-muted, #7a6f66);
+  --wfc-card: #fff;
+  --wfc-line: rgb(60 50 40 / 12%);
+  --wfc-arrow: #a89c90;
+  --wfc-done: #2f8a57;
+  --wfc-fail: #c4392f;
+  --wfc-run: #3b6fd8;
+
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid var(--wfc-line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fbf8f2 0%, #f6f1e7 100%);
+  font-family: var(--font-ui);
+}
+
+.wfc-host .solid-flow {
+  --xy-background-color: transparent;
+  --xy-node-border-radius: 14px;
+  --xy-handle-background-color: #fff;
+  --xy-handle-border-color: var(--wfc-arrow);
+  --xy-selection-background-color: rgb(59 111 216 / 8%);
+  --xy-selection-border: 1px dashed rgb(59 111 216 / 50%);
+  --xy-minimap-background-color: rgb(255 255 255 / 86%);
+  --xy-controls-button-background-color: #fff;
+  --xy-controls-button-background-color-hover: #f4efe6;
+  --xy-controls-button-color: var(--wfc-ink);
+  --xy-controls-button-border-color: var(--wfc-line);
+  --xy-edge-stroke: var(--wfc-arrow);
+  --xy-connectionline-stroke: var(--wfc-run);
+
+  background: transparent;
+}
+
+/* The library's own node frame stays invisible: the card draws everything. */
+.wfc-host .solid-flow__node {
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.wfc-host .solid-flow__node:focus-visible {
+  outline: none;
+}
+
+.wfc-host .solid-flow__node:focus-visible .wfc-card {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--wfc-run);
+}
+
+/* ---- Cards ------------------------------------------------------------------------------ */
+
+.wfc-card {
+  position: relative;
+  display: flex;
+  width: 240px;
+  min-height: 92px;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 11px;
+  border: 1px solid var(--wfc-line);
+  border-radius: 14px;
+  background: var(--wfc-card);
+  box-shadow:
+    0 1px 2px rgb(40 30 20 / 6%),
+    0 6px 18px -8px rgb(40 30 20 / 18%);
+  color: var(--wfc-ink);
+  transition:
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.wfc-card::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: -1px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--wfc-tone);
+  content: "";
+  opacity: 0.9;
+}
+
+.solid-flow__node:hover .wfc-card {
+  box-shadow:
+    0 1px 2px rgb(40 30 20 / 8%),
+    0 10px 26px -10px rgb(40 30 20 / 28%);
+}
+
+.wfc-card.wfc-selected {
+  border-color: color-mix(in srgb, var(--wfc-run) 55%, transparent);
+  box-shadow:
+    0 0 0 3px rgb(59 111 216 / 16%),
+    0 10px 26px -10px rgb(40 30 20 / 28%);
+}
+
+.wfc-card.wfc-problem {
+  border-color: rgb(196 57 47 / 45%);
+}
+
+.wfc-card.wfc-skipped {
+  opacity: 0.55;
+}
+
+.wfc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wfc-chip {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--wfc-tone) 13%, #fff);
+  color: var(--wfc-tone);
+}
+
+.wfc-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.wfc-start .wfc-icon path {
+  fill: currentcolor;
+}
+
+.wfc-avatar {
+  width: 24px !important;
+  height: 24px !important;
+  flex: none;
+  font-size: 11px;
+}
+
+.wfc-title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.wfc-title strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfc-title small {
+  overflow: hidden;
+  color: var(--wfc-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfc-body {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.wfc-placeholder {
+  color: var(--wfc-muted);
+  font-style: italic;
+}
+
+/* Sticky note: yellow paper, no ports, no ring. */
+.wfc-card.wfc-note {
+  border-color: #ead58b;
+  background: #fff6c9;
+  box-shadow: 0 6px 16px -8px rgb(120 90 10 / 35%);
+  transform: rotate(-0.6deg);
+}
+
+.wfc-card.wfc-note::before {
+  display: none;
+}
+
+.wfc-card.wfc-note .wfc-body {
+  -webkit-line-clamp: 8;
+}
+
+/* ---- Status ring ------------------------------------------------------------------------ */
+
+.wfc-ring {
+  position: relative;
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  box-sizing: border-box;
+  place-items: center;
+  border: 1.5px solid #cfc6bb;
+  border-radius: 50%;
+}
+
+.wfc-ring svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.wfc-ring-running,
+.wfc-ring-waiting {
+  border-color: rgb(59 111 216 / 22%);
+  border-top-color: var(--wfc-run);
+  animation: wfc-spin 0.9s linear infinite;
+}
+
+.wfc-ring-waiting {
+  border-top-color: #c98512;
+  animation-duration: 1.8s;
+}
+
+.wfc-ring-done {
+  border-color: var(--wfc-done);
+  background: var(--wfc-done);
+}
+
+.wfc-ring-failed {
+  border-color: var(--wfc-fail);
+  background: var(--wfc-fail);
+}
+
+.wfc-status-running {
+  border-color: rgb(59 111 216 / 45%);
+  box-shadow:
+    0 0 0 4px rgb(59 111 216 / 10%),
+    0 10px 26px -10px rgb(40 30 20 / 25%);
+}
+
+.wfc-status-waiting {
+  border-color: rgb(201 133 18 / 50%);
+  box-shadow:
+    0 0 0 4px rgb(201 133 18 / 12%),
+    0 10px 26px -10px rgb(40 30 20 / 25%);
+}
+
+.wfc-status-failed {
+  border-color: rgb(196 57 47 / 55%);
+}
+
+@keyframes wfc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Result, approval, flag --------------------------------------------------------------- */
+
+.wfc-result {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 2px -4px 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: #f5f1ea;
+  color: var(--wfc-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-align: left;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wfc-result:hover:not(:disabled) {
+  background: #efe8dc;
+  color: var(--wfc-ink);
+}
+
+.wfc-result:disabled {
+  cursor: default;
+}
+
+.wfc-approve {
+  display: flex;
+  gap: 6px;
+}
+
+.wfc-approve button {
+  flex: 1;
+  padding: 5px 0;
+  border: 1px solid var(--wfc-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--wfc-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wfc-approve .wfc-yes {
+  border-color: var(--wfc-done);
+  background: var(--wfc-done);
+  color: #fff;
+}
+
+.wfc-approve .wfc-no:hover {
+  border-color: var(--wfc-fail);
+  color: var(--wfc-fail);
+}
+
+.wfc-flag {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--wfc-fail);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ---- Floating box tools ----------------------------------------------------------------- */
+
+.wfc-toolbar {
+  position: absolute;
+  top: -40px;
+  right: 0;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--wfc-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 6px 18px -8px rgb(40 30 20 / 30%);
+}
+
+.wfc-toolbar button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--wfc-ink);
+  cursor: pointer;
+}
+
+.wfc-toolbar button:hover {
+  background: #f4efe6;
+}
+
+.wfc-toolbar .wfc-danger:hover {
+  background: #fbeae8;
+  color: var(--wfc-fail);
+}
+
+.wfc-toolbar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+
+/* ---- Ports ------------------------------------------------------------------------------ */
+
+.wfc-host .solid-flow__handle.wfc-port {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--wfc-arrow);
+  background: #fff;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.wfc-host .solid-flow__handle.wfc-port:hover,
+.wfc-host .solid-flow__handle.wfc-port.connectingfrom,
+.wfc-host .solid-flow__handle.wfc-port.connectingto {
+  border-color: var(--wfc-run);
+  background: var(--wfc-run);
+  transform: translate(50%, -50%) scale(1.25);
+}
+
+.wfc-host .solid-flow__handle-left.wfc-port:hover,
+.wfc-host .solid-flow__handle-left.wfc-port.connectingto {
+  transform: translate(-50%, -50%) scale(1.25);
+}
+
+.wfc-host .solid-flow__handle.wfc-port-yes {
+  top: 36%;
+  border-color: var(--wfc-done);
+}
+
+.wfc-host .solid-flow__handle.wfc-port-no {
+  top: 70%;
+  border-color: var(--wfc-fail);
+}
+
+.wfc-port-label {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  pointer-events: none;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+
+.wfc-port-yes .wfc-port-label {
+  color: var(--wfc-done);
+}
+
+.wfc-port-no .wfc-port-label {
+  color: var(--wfc-fail);
+}
+
+/* ---- Arrows ----------------------------------------------------------------------------- */
+
+.wfc-host .solid-flow__edge-path.wfc-arrow {
+  stroke: var(--wfc-arrow);
+  stroke-dasharray: 5 5;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+  transition: stroke 200ms ease;
+}
+
+.wfc-host .solid-flow__edge-path.wfc-arrow-yes {
+  stroke: color-mix(in srgb, var(--wfc-done) 70%, var(--wfc-arrow));
+}
+
+.wfc-host .solid-flow__edge-path.wfc-arrow-no {
+  stroke: color-mix(in srgb, var(--wfc-fail) 60%, var(--wfc-arrow));
+}
+
+.wfc-host .solid-flow__edge-path.wfc-arrow-flowing {
+  stroke: var(--wfc-run);
+  stroke-width: 2.2;
+  animation: wfc-flow 0.6s linear infinite;
+}
+
+.wfc-host .solid-flow__edge-path.wfc-arrow-done {
+  stroke: var(--wfc-done);
+  stroke-dasharray: none;
+  stroke-width: 2;
+}
+
+.wfc-host .solid-flow__edge-path.wfc-arrow-skipped {
+  opacity: 0.35;
+}
+
+.wfc-host .solid-flow__edge-path.wfc-arrow-selected {
+  stroke: var(--wfc-run);
+  stroke-width: 2.4;
+}
+
+@keyframes wfc-flow {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wfc-host .solid-flow__edge-path.wfc-arrow-flowing,
+  .wfc-ring-running,
+  .wfc-ring-waiting {
+    animation: none;
+  }
+}
+
+.wfc-arrow-tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: all;
+}
+
+.wfc-branch {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--wfc-line);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.wfc-branch-yes {
+  color: var(--wfc-done);
+}
+
+.wfc-branch-no {
+  color: var(--wfc-fail);
+}
+
+.wfc-arrow-delete {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--wfc-fail);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ---- Minimap and zoom buttons ----------------------------------------------------------- */
+
+.wfc-host .solid-flow__minimap {
+  overflow: hidden;
+  border: 1px solid var(--wfc-line);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px -10px rgb(40 30 20 / 30%);
+}
+
+.wfc-host .solid-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--wfc-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px -10px rgb(40 30 20 / 30%);
+}
+
+.wfc-host .solid-flow__controls-button {
+  width: 30px;
+  height: 30px;
+  border-bottom: 1px solid var(--wfc-line);
+}
+
+.wfc-host .solid-flow__controls-button svg {
+  max-width: 12px;
+  max-height: 12px;
+}
+
+/* ---- Add menu --------------------------------------------------------------------------- */
+
+.wfc-add-menu {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  width: 290px;
+  max-height: 360px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--wfc-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 20px 50px -20px rgb(40 30 20 / 45%);
+  animation: wfc-pop 140ms ease-out;
+}
+
+@keyframes wfc-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+.wfc-add-search {
+  margin: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--wfc-line);
+  border-radius: 9px;
+  background: #faf7f1;
+  color: var(--wfc-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.wfc-add-search:focus {
+  border-color: var(--wfc-run);
+  outline: none;
+}
+
+.wfc-add-menu ul {
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+
+.wfc-add-menu li button {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--wfc-ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.wfc-add-menu li button.wfc-add-active {
+  background: #f4efe6;
+}
+
+.wfc-add-menu li strong {
+  display: block;
+  font-size: 13px;
+}
+
+.wfc-add-menu li small {
+  display: block;
+  color: var(--wfc-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.wfc-add-none {
+  padding: 12px;
+  color: var(--wfc-muted);
+  font-size: 13px;
+}
+
+.wfc-hint {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 15;
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #2a2420;
+  color: #fff;
+  font-size: 12.5px;
+  transform: translateX(-50%);
+  animation: wfc-pop 140ms ease-out;
+}

@@ -279,6 +279,14 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     setSendToPhone: (scheduleId, on) =>
       ipcRenderer.invoke(IPC_CHANNELS.schedulesSetSendToPhone, { scheduleId, on }),
   },
+  workflows: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsList),
+    save: (input) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsSave, input),
+    delete: (workflowId) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsDelete, workflowId),
+    run: (workflowId) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsRun, workflowId),
+    stop: (runId) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsStop, runId),
+    reply: (input) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsReply, input),
+  },
   routines: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.routinesList),
     save: (input) => ipcRenderer.invoke(IPC_CHANNELS.routinesSave, input),
@@ -337,6 +345,15 @@ const sahkarmiApi: SahkarmiDesktopApi = {
       ipcRenderer.on(IPC_CHANNELS.providerSetupEvent, handler);
       return () => ipcRenderer.removeListener(IPC_CHANNELS.providerSetupEvent, handler);
     },
+  },
+  board: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.boardGet),
+    summary: () => ipcRenderer.invoke(IPC_CHANNELS.boardSummary),
+    createCard: (input) => ipcRenderer.invoke(IPC_CHANNELS.boardCreateCard, input),
+    move: (input) => ipcRenderer.invoke(IPC_CHANNELS.boardMove, input),
+    reassign: (input) => ipcRenderer.invoke(IPC_CHANNELS.boardReassign, input),
+    setCoworkerReview: (enabled) =>
+      ipcRenderer.invoke(IPC_CHANNELS.boardSetCoworkerReview, enabled),
   },
   pins: {
     list: (botId) => ipcRenderer.invoke(IPC_CHANNELS.pinsList, botId),

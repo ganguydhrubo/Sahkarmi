@@ -222,3 +222,146 @@
 .office-preview .office-crash {
   margin: var(--space-3);
 }
+
+/* Quick look: slides in from the right over the office, which keeps running behind it. */
+.office-stage {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.office-peek {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 5;
+  max-height: calc(100% - 2 * var(--space-3));
+  display: flex;
+  width: min(360px, calc(100% - 2 * var(--space-3)));
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--sahkarmi-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-pop);
+  padding: var(--space-4);
+  color: var(--text-primary);
+  animation: office-peek-in 180ms ease-out;
+}
+
+@keyframes office-peek-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+.office-calm .office-peek {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-peek {
+    animation: none;
+  }
+}
+
+.office-peek-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.office-peek-name {
+  display: block;
+  font-size: var(--fs-lg);
+}
+
+.office-peek-role {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.office-peek-close {
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.office-peek-close:hover {
+  background: var(--surface-2);
+}
+
+.office-peek-state {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.office-peek-approval {
+  margin: 0;
+  padding: 0;
+}
+
+.office-peek-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.office-peek-input {
+  min-width: 0;
+  flex: 1;
+  resize: vertical;
+  border: 1px solid var(--sahkarmi-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  padding: var(--space-2);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.office-peek-send,
+.office-peek-open {
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.office-peek-send {
+  border: 0;
+  background: var(--indigo-accent);
+  color: var(--on-indigo);
+}
+
+.office-peek-send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.office-peek-open {
+  align-self: flex-start;
+  border: 1px solid var(--sahkarmi-line-strong);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.office-peek-result {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.office-peek-result-failed {
+  color: var(--danger, #b42318);
+}

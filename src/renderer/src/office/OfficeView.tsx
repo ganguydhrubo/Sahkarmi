@@ -10,6 +10,7 @@ import {
   Show,
 } from "solid-js";
 import type { ApprovalRequest, CoworkerStatus, QueueSnapshot } from "../../../shared/ipc";
+import { WorkSwitch } from "../components/WorkSwitch";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
 import { officeCalm, theme } from "../preferences";
@@ -17,8 +18,12 @@ import type { TeamWork } from "../team-work";
 import { type Box, type CrewMember, createOffice, type OfficeEngine } from "./engine";
 import { fitOffice, type OfficeLayout } from "./layout";
 import type { AppStatus } from "./machine";
+import { OfficePeek } from "./OfficePeek";
 import { type DeliveryMemory, finishedToday, readNews } from "./office-data";
+import { WHITEBOARD_BOX } from "./room";
 import "./office.css";
+import type { WorkflowGraphsState } from "../../../shared/workflow-graph";
+import { workflowHandoffs } from "./workflow-handoff";
 
 export interface OfficeViewProps {
   bots: BotProfile[];
@@ -28,7 +33,13 @@ export interface OfficeViewProps {
   approvals: ApprovalRequest[];
   queues: Record<string, QueueSnapshot | undefined>;
   onOpenCoworker: (botId: string) => void;
-  onOpenApproval: (approvalId: string) => void;
+  /** OK or No for a request, from the quick look (the same call the Approvals screen makes). */
+  onDecide: (approvalId: string, decision: "approved" | "rejected", note: string) => Promise<void>;
+  /** A short message from the quick look; true when it was handed to the coworker. */
+  onSendMessage: (botId: string, text: string) => Promise<boolean>;
+  /** The whiteboard and the Office | Board switch open the Board. */
+  onOpenBoard?: () => void;
+  onOpenWorkflow?: () => void;
 }
 
 /** A media query as a signal; the listener is removed with the component. */
@@ -97,6 +108,17 @@ function OfficeStage(props: OfficeViewProps) {
   const [pointedBox, setPointedBox] = createSignal<Box | null>(null);
   const [talking, setTalking] = createSignal(false);
   const [news, setNews] = createSignal("");
+  /** The coworker whose quick look is open; the Office keeps running behind it. */
+  const [peek, setPeek] = createSignal<string | null>(null);
+  /** The pointer is on the whiteboard (it opens the Board). */
+  const [onBoard, setOnBoard] = createSignal(false);
+  const atWhiteboard = (at: { x: number; y: number } | null) =>
+    !!props.onOpenBoard &&
+    !!at &&
+    at.x >= WHITEBOARD_BOX.x &&
+    at.x < WHITEBOARD_BOX.x + WHITEBOARD_BOX.w &&
+    at.y >= WHITEBOARD_BOX.y &&
+    at.y < WHITEBOARD_BOX.y + WHITEBOARD_BOX.h;
   // A failure inside a frame or a timer happens outside Solid; reading it here hands it to
   // the error boundary around the stage.
   createMemo(() => {
@@ -121,19 +143,20 @@ function OfficeStage(props: OfficeViewProps) {
     return status === "error" ? t("officeStateError") : t("officeStateIdle");
   }
 
-  /** The same places a click in the sidebar or on the Approvals badge leads to. */
+  /** A click opens a quick look inside the Office instead of leaving it. */
   function open(botId: string): void {
-    const approval = pendingFor(botId);
-    if (approval && appStatus(props.statuses[botId]) === "waiting") {
-      props.onOpenApproval(approval.id);
-    } else {
-      props.onOpenCoworker(botId);
-    }
+    setPeek(botId);
+    engine?.setHighlight(botId);
+  }
+
+  function closePeek(): void {
+    setPeek(null);
+    engine?.setHighlight(pointed());
   }
 
   function point(botId: string | null, reveal = false): void {
     setPointed(botId);
-    engine?.setHighlight(botId);
+    engine?.setHighlight(botId ?? peek());
     const area = botId ? (engine?.boxOf(botId) ?? null) : null;
     setPointedBox(area);
     setTalking(botId ? engine?.stateOf(botId)?.activity === "messaging" : false);
@@ -201,9 +224,23 @@ function OfficeStage(props: OfficeViewProps) {
     });
 
     // Team projects announce a handoff between two coworkers; the Office only listens.
+    // A running workflow carries its work from desk to desk the same way.
+    let workflowSeen: Set<string> | null = null;
+    const followWorkflows = (state: WorkflowGraphsState) => {
+      const result = workflowHandoffs(workflowSeen ?? new Set(), state);
+      // The first look only learns what already happened; walks are for passes from now on.
+      if (workflowSeen) for (const pass of result.passes) office.say(pass.from, pass.to);
+      workflowSeen = result.seen;
+    };
+    void window.sahkarmi?.workflows
+      ?.list()
+      .then(followWorkflows)
+      .catch(() => undefined);
     const stopListening = window.sahkarmi?.agent?.onEvent?.((event) => {
       if (event.type === "orchestrator-handoff") {
         office.say(event.message.senderBotId, event.message.recipientBotId);
+      } else if (event.type === "workflow-graphs-changed") {
+        followWorkflows(event.state);
       }
     });
     const observer = frame ? new ResizeObserver(() => fitRoom()) : null;
@@ -215,6 +252,7 @@ function OfficeStage(props: OfficeViewProps) {
   });
 
   const pointedBot = () => props.bots.find((bot) => bot.id === pointed());
+  const peekBot = () => props.bots.find((bot) => bot.id === peek());
   const size = () => {
     const layout = room();
     return layout
@@ -236,91 +274,117 @@ function OfficeStage(props: OfficeViewProps) {
   };
 
   return (
-    <div class="office-frame" ref={frame}>
-      <div class="office-room" style={size()} data-scale={scale()}>
-        <canvas
-          ref={canvas}
-          class="office-canvas"
-          classList={{ "office-canvas-pointing": pointed() !== null }}
-          role="img"
-          aria-label={t("officeCanvasLabel", { count: String(props.bots.length) })}
-          onMouseMove={(event) => {
-            const at = roomPoint(event);
-            const botId = at ? (engine?.hit(at.x, at.y) ?? null) : null;
-            if (botId !== pointed()) point(botId);
-          }}
-          onMouseLeave={() => point(null)}
-          onClick={(event) => {
-            const at = roomPoint(event);
-            const botId = at ? engine?.hit(at.x, at.y) : null;
-            if (botId) open(botId);
-          }}
-        />
-        <Show when={scale() >= 2 && room()}>
-          {(layout) => (
-            <For each={props.bots}>
-              {(bot, index) => (
-                <Show when={layout().desks[index()]}>
-                  {(spot) => (
-                    <span
-                      class="office-name"
-                      aria-hidden="true"
-                      style={{
-                        left: `${(spot().x + 16) * scale()}px`,
-                        top: `${(spot().y + 35) * scale()}px`,
-                        "max-width": `${46 * scale()}px`,
-                      }}
-                    >
-                      {bot.name}
-                    </span>
-                  )}
+    <div class="office-stage" classList={{ "office-calm": reduced() }}>
+      <div class="office-frame" ref={frame}>
+        <div class="office-room" style={size()} data-scale={scale()}>
+          <canvas
+            ref={canvas}
+            class="office-canvas"
+            classList={{ "office-canvas-pointing": pointed() !== null || onBoard() }}
+            title={onBoard() ? t("officeWhiteboardOpen") : undefined}
+            role="img"
+            aria-label={t("officeCanvasLabel", { count: String(props.bots.length) })}
+            onMouseMove={(event) => {
+              const at = roomPoint(event);
+              const botId = at ? (engine?.hit(at.x, at.y) ?? null) : null;
+              if (botId !== pointed()) point(botId);
+              setOnBoard(!botId && atWhiteboard(at));
+            }}
+            onMouseLeave={() => {
+              point(null);
+              setOnBoard(false);
+            }}
+            onClick={(event) => {
+              const at = roomPoint(event);
+              const botId = at ? engine?.hit(at.x, at.y) : null;
+              if (botId) open(botId);
+              else if (atWhiteboard(at)) props.onOpenBoard?.();
+            }}
+          />
+          <Show when={scale() >= 2 && room()}>
+            {(layout) => (
+              <For each={props.bots}>
+                {(bot, index) => (
+                  <Show when={layout().desks[index()]}>
+                    {(spot) => (
+                      <span
+                        class="office-name"
+                        aria-hidden="true"
+                        style={{
+                          left: `${(spot().x + 16) * scale()}px`,
+                          top: `${(spot().y + 35) * scale()}px`,
+                          "max-width": `${46 * scale()}px`,
+                        }}
+                      >
+                        {bot.name}
+                      </span>
+                    )}
+                  </Show>
+                )}
+              </For>
+            )}
+          </Show>
+          <Show when={pointedBot()}>
+            {(bot) => (
+              <div class="office-tip" style={tipStyle()} aria-hidden="true">
+                <strong>{bot().name}</strong>
+                <Show when={bot().role}>
+                  <span class="office-tip-role">{bot().role}</span>
                 </Show>
-              )}
-            </For>
-          )}
-        </Show>
-        <Show when={pointedBot()}>
-          {(bot) => (
-            <div class="office-tip" style={tipStyle()} aria-hidden="true">
-              <strong>{bot().name}</strong>
-              <Show when={bot().role}>
-                <span class="office-tip-role">{bot().role}</span>
-              </Show>
-              <span class="office-tip-state">{stateLine(bot(), talking())}</span>
-            </div>
-          )}
-        </Show>
-        <Show when={props.bots.length === 0}>
-          <p class="office-empty">{t("officeEmpty")}</p>
-        </Show>
+                <span class="office-tip-state">{stateLine(bot(), talking())}</span>
+              </div>
+            )}
+          </Show>
+          <Show when={props.bots.length === 0}>
+            <p class="office-empty">{t("officeEmpty")}</p>
+          </Show>
+        </div>
+        {/* The same office for the keyboard and for screen readers: one button per coworker. */}
+        <ul class="office-list" aria-label={t("officeListLabel")}>
+          <For each={props.bots}>
+            {(bot) => (
+              <li>
+                <button
+                  type="button"
+                  class="office-list-item"
+                  onFocus={() => point(bot.id, true)}
+                  onBlur={() => point(null)}
+                  onClick={() => open(bot.id)}
+                >
+                  {bot.name}
+                  {bot.role ? `, ${bot.role}` : ""}. {stateLine(bot)}
+                </button>
+              </li>
+            )}
+          </For>
+        </ul>
+        <p class="sr-only" role="status">
+          {news()}
+        </p>
       </div>
-      {/* The same office for the keyboard and for screen readers: one button per coworker. */}
-      <ul class="office-list" aria-label={t("officeListLabel")}>
-        <For each={props.bots}>
-          {(bot) => (
-            <li>
-              <button
-                type="button"
-                class="office-list-item"
-                onFocus={() => point(bot.id, true)}
-                onBlur={() => point(null)}
-                onClick={() => open(bot.id)}
-              >
-                {bot.name}
-                {bot.role ? `, ${bot.role}` : ""}. {stateLine(bot)}
-              </button>
-            </li>
-          )}
-        </For>
-      </ul>
-      <p class="sr-only" role="status">
-        {news()}
-      </p>
+      <Show when={peekBot()}>
+        {(bot) => (
+          <OfficePeek
+            bot={bot()}
+            state={stateLine(bot())}
+            approval={
+              appStatus(props.statuses[bot().id]) === "waiting" ? pendingFor(bot().id) : undefined
+            }
+            onDecide={props.onDecide}
+            onSend={props.onSendMessage}
+            onOpenChat={(botId) => props.onOpenCoworker(botId)}
+            onClose={closePeek}
+          />
+        )}
+      </Show>
     </div>
   );
 }
 
-/** The Office screen: a read-only picture of the team. It never changes how coworkers run. */
+/**
+ * The Office screen: a picture of the team. A click opens a quick look (OfficePeek) where the
+ * owner can answer a request or send a short message; the picture itself changes nothing.
+ */
 export function OfficeView(props: OfficeViewProps) {
   const count = (status: AppStatus) =>
     props.bots.filter((bot) => appStatus(props.statuses[bot.id]) === status).length;
@@ -328,6 +392,11 @@ export function OfficeView(props: OfficeViewProps) {
     <section class="center-view office-view" aria-labelledby="office-heading">
       <header class="center-view-header window-drag">
         <h1 id="office-heading">{t("navOffice")}</h1>
+        <WorkSwitch
+          current="office"
+          onOpenBoard={props.onOpenBoard}
+          onOpenWorkflow={props.onOpenWorkflow}
+        />
         <div class="office-legend">
           <span class="office-chip office-chip-working">
             {t("officeLegendWorking", { count: String(count("working")) })}

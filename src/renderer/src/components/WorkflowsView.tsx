@@ -1,0 +1,1189 @@
+import {
+  createMemo,
+  createSignal,
+  For,
+  type JSX,
+  Match,
+  onCleanup,
+  onMount,
+  Show,
+  Switch,
+} from "solid-js";
+import type { ApprovalRequest, Weekday } from "../../../shared/ipc";
+import {
+  arrangeWorkflow,
+  historyPush,
+  historyRedo,
+  historyStart,
+  historyUndo,
+  isNote,
+  validateWorkflow,
+  type WorkflowCadence,
+  type WorkflowEdge,
+  type WorkflowGraph,
+  type WorkflowGraphsState,
+  type WorkflowHistory,
+  type WorkflowNode,
+  type WorkflowNote,
+  type WorkflowProblemCode,
+  type WorkflowRun,
+  type WorkflowRunStep,
+  type WorkflowStart,
+} from "../../../shared/workflow-graph";
+import { WORKFLOW_TEMPLATES, workflowFromTemplate } from "../../../shared/workflow-templates";
+import type { BotProfile } from "../data";
+import { type MessageKey, t } from "../i18n";
+import { BOX_KINDS, latestSteps, miniLayout, TONE_COLOR } from "../workflow/canvas-model";
+import { BoxIcon } from "../workflow/icons";
+import { type CanvasGraph, WorkflowCanvas } from "../workflow/WorkflowCanvas";
+import { localeTag } from "./ScheduleControls";
+import { WorkSwitch } from "./WorkSwitch";
+import "./workflows.css";
+
+export interface WorkflowsViewProps {
+  bots: BotProfile[];
+  onOpenCoworker: (botId: string) => void;
+  onOpenApprovals: () => void;
+  /** Pending approvals: an Ask me box that waits can be answered right on its card. */
+  approvals?: ApprovalRequest[];
+  onDecide?: (approvalId: string, decision: "approved" | "rejected", note: string) => void;
+  /** The Office | Board | Workflow switch. */
+  onOpenOffice?: () => void;
+  onOpenBoard?: () => void;
+}
+
+interface Draft {
+  id?: string;
+  name: string;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  start: WorkflowStart;
+  enabled: boolean;
+  fromRoutineId?: string;
+}
+
+const PROBLEM_TEXT: Record<WorkflowProblemCode, MessageKey> = {
+  empty: "wfProbEmpty",
+  "no-start": "wfProbNoStart",
+  "two-starts": "wfProbTwoStarts",
+  "start-alone": "wfProbStartAlone",
+  "start-has-incoming": "wfProbStartIncoming",
+  cycle: "wfProbCycle",
+  unconnected: "wfProbUnconnected",
+  "needs-coworker": "wfProbNeedsCoworker",
+  "needs-text": "wfProbNeedsText",
+  "no-way-out": "wfProbNoWayOut",
+  "end-has-outgoing": "wfProbEndOutgoing",
+};
+
+const NOTE_TEXT: Record<WorkflowNote, MessageKey> = {
+  approved: "wfNoteApproved",
+  rejected: "wfNoteRejected",
+  "no-answer": "wfNoteNoAnswer",
+  unclear: "wfNoteUnclear",
+  closed: "wfNoteClosed",
+  stopped: "wfNoteStopped",
+  "max-steps": "wfNoteMaxSteps",
+  loop: "wfNoteLoop",
+  "no-coworker": "wfNoteNoCoworker",
+  "missing-box": "wfNoteMissingBox",
+  "no-approvals": "wfNoteNoApprovals",
+  waited: "wfNoteWaited",
+  "note-sent": "wfNoteNoteSent",
+  "sent-to-phone": "wfNoteSentToPhone",
+  "no-phone": "wfNoteNoPhone",
+  skipped: "wfNoteSkipped",
+};
+
+const RUN_TEXT: Record<WorkflowRun["status"], MessageKey> = {
+  running: "wfRunRunning",
+  done: "wfRunDone",
+  failed: "wfRunFailed",
+  interrupted: "wfRunInterrupted",
+  stopped: "wfRunStopped",
+};
+
+const BOX_STATUS_TEXT: Record<WorkflowRunStep["status"], MessageKey> = {
+  waiting: "wfBoxWaiting",
+  running: "wfBoxRunning",
+  done: "wfBoxDone",
+  failed: "wfBoxFailed",
+};
+
+const PAD = 40;
+
+function blankDraft(): Draft {
+  return {
+    name: t("wfUntitled"),
+    nodes: [{ id: "start", type: "start", x: PAD, y: PAD + 80 }],
+    edges: [],
+    start: { mode: "manual" },
+    enabled: true,
+  };
+}
+
+function toDraft(graph: WorkflowGraph): Draft {
+  return {
+    id: graph.id,
+    name: graph.name,
+    nodes: structuredClone(graph.nodes),
+    edges: structuredClone(graph.edges),
+    start: structuredClone(graph.start),
+    enabled: graph.enabled,
+    ...(graph.fromRoutineId ? { fromRoutineId: graph.fromRoutineId } : {}),
+  };
+}
+
+function errorText(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  // Electron wraps errors from the main process; keep only the human sentence.
+  return raw.replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+}
+
+function weekdayLabel(day: number): string {
+  // 4 Jan 1970 was a Sunday (day 0).
+  return new Intl.DateTimeFormat(localeTag(), { weekday: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(1970, 0, 4 + day)),
+  );
+}
+
+function whenText(iso: string): string {
+  return new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short" }).format(
+    new Date(iso),
+  );
+}
+
+/** A small drawing of a workflow for the gallery cards. */
+function MiniPicture(props: { nodes: WorkflowNode[]; edges: WorkflowEdge[] }) {
+  const layout = () => miniLayout(props.nodes, props.edges, 260, 96);
+  return (
+    <svg class="wf-mini" viewBox="0 0 260 96" aria-hidden="true">
+      <For each={layout().lines}>
+        {(line) => (
+          <path
+            d={`M ${line.x1} ${line.y1} C ${line.x1 + 14} ${line.y1}, ${line.x2 - 14} ${line.y2}, ${line.x2} ${line.y2}`}
+          />
+        )}
+      </For>
+      <For each={layout().boxes}>
+        {(box) => (
+          <rect
+            x={box.x}
+            y={box.y}
+            width={box.w}
+            height={box.h}
+            rx={Math.min(6, box.h / 3)}
+            style={{ stroke: TONE_COLOR[BOX_KINDS[box.type].tone] }}
+          />
+        )}
+      </For>
+    </svg>
+  );
+}
+
+/** The repeating choices for a workflow's schedule (no "once": a workflow repeats). */
+function CadenceFields(props: {
+  cadence: WorkflowCadence;
+  onChange: (cadence: WorkflowCadence) => void;
+}) {
+  const time = () => ("time" in props.cadence ? props.cadence.time : "09:00");
+  const day = () => (props.cadence.kind === "weekly" ? props.cadence.day : 1);
+  const set = (kind: WorkflowCadence["kind"], nextTime = time(), nextDay = day()) => {
+    if (kind === "hourly") props.onChange({ kind });
+    else if (kind === "weekly") props.onChange({ kind, day: nextDay as Weekday, time: nextTime });
+    else props.onChange({ kind, time: nextTime });
+  };
+  return (
+    <div class="wf-cadence">
+      <select
+        aria-label={t("wfStartSchedule")}
+        value={props.cadence.kind}
+        onChange={(event) => set(event.currentTarget.value as WorkflowCadence["kind"])}
+      >
+        <option value="hourly">{t("scheduleHourly")}</option>
+        <option value="daily">{t("scheduleDaily")}</option>
+        <option value="weekdays">{t("scheduleWeekdays")}</option>
+        <option value="weekly">{t("scheduleWeekly")}</option>
+      </select>
+      <Show when={props.cadence.kind === "weekly"}>
+        <select
+          aria-label={t("scheduleWeekly")}
+          value={String(day())}
+          onChange={(event) => set("weekly", time(), Number(event.currentTarget.value) as Weekday)}
+        >
+          <For each={[1, 2, 3, 4, 5, 6, 0]}>
+            {(value) => <option value={String(value)}>{weekdayLabel(value)}</option>}
+          </For>
+        </select>
+      </Show>
+      <Show when={props.cadence.kind !== "hourly"}>
+        <input
+          type="time"
+          aria-label={t("wfTime")}
+          value={time()}
+          onChange={(event) =>
+            event.currentTarget.value && set(props.cadence.kind, event.currentTarget.value)
+          }
+        />
+      </Show>
+    </div>
+  );
+}
+
+/**
+ * The Workflows page. With nothing open it is a gallery: your workflows and ready-made ones, each
+ * with a small drawing. Opening one shows the canvas (boxes joined by arrows, zoom, minimap) with
+ * a side panel for the chosen box, the start and the runs. Nothing runs until the owner presses
+ * Run or switches a schedule on.
+ */
+export function WorkflowsView(props: WorkflowsViewProps) {
+  const api = () => window.sahkarmi.workflows;
+  const [state, setState] = createSignal<WorkflowGraphsState>({ workflows: [], runs: [] });
+  const [loaded, setLoaded] = createSignal(false);
+  const [history, setHistory] = createSignal<WorkflowHistory<Draft> | null>(null);
+  const [openKey, setOpenKey] = createSignal("none");
+  const [dirty, setDirty] = createSignal(false);
+  const [selectedBox, setSelectedBox] = createSignal<string | null>(null);
+  const [message, setMessage] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [busy, setBusy] = createSignal(false);
+  const [confirmDelete, setConfirmDelete] = createSignal(false);
+  const [replies, setReplies] = createSignal<Record<string, string>>({});
+  const [undoNote, setUndoNote] = createSignal<string | null>(null);
+  const [addRequest, setAddRequest] = createSignal(0);
+  const [panelOpen, setPanelOpen] = createSignal(true);
+  /** A past run picked in the side panel: its outcome is painted on the canvas. */
+  const [shownRunId, setShownRunId] = createSignal<string | null>(null);
+  let undoTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const draft = () => history()?.present ?? null;
+  const botIds = createMemo(() => new Set(props.bots.map((bot) => bot.id)));
+  const problems = createMemo(() => {
+    const current = draft();
+    return current ? validateWorkflow(current, botIds()) : [];
+  });
+  const problemIds = createMemo(
+    () => new Set(problems().flatMap((problem) => (problem.nodeId ? [problem.nodeId] : []))),
+  );
+  const runsOfThis = createMemo(() => {
+    const id = draft()?.id;
+    return id
+      ? state()
+          .runs.filter((run) => run.workflowId === id)
+          .slice(0, 8)
+      : [];
+  });
+  const shownRun = createMemo(() => {
+    const picked = shownRunId();
+    const list = runsOfThis();
+    return (picked ? list.find((run) => run.id === picked) : null) ?? list[0] ?? null;
+  });
+  const latestRun = () => runsOfThis()[0] ?? null;
+  const running = () => latestRun()?.status === "running";
+  const steps = createMemo(() => latestSteps(shownRun()));
+  const canvasGraph = createMemo<CanvasGraph>(() => ({
+    nodes: draft()?.nodes ?? [],
+    edges: draft()?.edges ?? [],
+  }));
+
+  onMount(() => {
+    void api()
+      ?.list()
+      .then((next) => setState(next))
+      .catch((error) => setMessage({ kind: "error", text: errorText(error) }))
+      .finally(() => setLoaded(true));
+    const stop = window.sahkarmi.agent?.onEvent?.((event) => {
+      if (event.type === "workflow-graphs-changed") setState(event.state);
+    });
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+      if (typing || !draft() || running()) return;
+      const mod = event.ctrlKey || event.metaKey;
+      if (mod && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if (mod && event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        redo();
+      } else if (mod && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void save();
+      } else if (!mod && !event.altKey && event.key === "a") {
+        event.preventDefault();
+        setAddRequest((count) => count + 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    onCleanup(() => {
+      stop?.();
+      window.removeEventListener("keydown", onKey);
+      clearTimeout(undoTimer);
+    });
+  });
+
+  function open(next: Draft, isDirty = false) {
+    setHistory(historyStart(next));
+    setOpenKey(`${next.id ?? "new"}:${Date.now()}`);
+    setDirty(isDirty);
+    setSelectedBox(null);
+    setShownRunId(null);
+    setMessage(null);
+    setConfirmDelete(false);
+  }
+
+  function close() {
+    setHistory(null);
+    setSelectedBox(null);
+    setMessage(null);
+  }
+
+  function change(edit: (copy: Draft) => void) {
+    const current = draft();
+    if (!current) return;
+    const copy = structuredClone(current);
+    edit(copy);
+    setHistory((past) => (past ? historyPush(past, copy) : historyStart(copy)));
+    setDirty(true);
+    setMessage(null);
+  }
+
+  function undo() {
+    if (!history()?.past.length) return;
+    setHistory((past) => (past ? historyUndo(past) : past));
+    setDirty(true);
+    setUndoNote(null);
+  }
+
+  function redo() {
+    if (!history()?.future.length) return;
+    setHistory((past) => (past ? historyRedo(past) : past));
+    setDirty(true);
+  }
+
+  function tidy() {
+    change((copy) => {
+      const placed = arrangeWorkflow(copy.nodes, copy.edges);
+      for (const node of copy.nodes) {
+        const at = placed[node.id];
+        if (at) {
+          node.x = at.x;
+          node.y = at.y;
+        }
+      }
+    });
+    setOpenKey(`${draft()?.id ?? "new"}:${Date.now()}`);
+  }
+
+  function updateBox(id: string, patch: Partial<WorkflowNode>) {
+    change((copy) => {
+      const node = copy.nodes.find((candidate) => candidate.id === id);
+      if (!node) return;
+      Object.assign(node, patch);
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) delete (node as unknown as Record<string, unknown>)[key];
+      }
+    });
+  }
+
+  async function save(): Promise<string | null> {
+    const current = draft();
+    if (!current) return null;
+    setBusy(true);
+    try {
+      const saved = await api().save({
+        ...(current.id ? { id: current.id } : {}),
+        name: current.name.trim() || t("wfUntitled"),
+        nodes: current.nodes,
+        edges: current.edges,
+        start: current.start,
+        enabled: current.enabled,
+        ...(current.fromRoutineId ? { fromRoutineId: current.fromRoutineId } : {}),
+      });
+      setHistory((past) =>
+        past ? { ...past, present: { ...past.present, id: saved.id, name: saved.name } } : past,
+      );
+      setDirty(false);
+      setState(await api().list());
+      setMessage({ kind: "ok", text: t("wfSaved") });
+      return saved.id;
+    } catch (error) {
+      setMessage({ kind: "error", text: t("wfFailed", { reason: errorText(error) }) });
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function run() {
+    const id = dirty() || !draft()?.id ? await save() : (draft()?.id ?? null);
+    if (!id) return;
+    setBusy(true);
+    try {
+      setShownRunId(null);
+      setState(await api().run(id));
+      setMessage(null);
+    } catch (error) {
+      setMessage({ kind: "error", text: t("wfFailed", { reason: errorText(error) }) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function stopRun() {
+    const runId = latestRun()?.id;
+    if (!runId) return;
+    try {
+      setState(await api().stop(runId));
+    } catch (error) {
+      setMessage({ kind: "error", text: t("wfFailed", { reason: errorText(error) }) });
+    }
+  }
+
+  async function remove() {
+    const id = draft()?.id;
+    setConfirmDelete(false);
+    if (!id) {
+      close();
+      return;
+    }
+    try {
+      setState(await api().delete(id));
+      close();
+    } catch (error) {
+      setMessage({ kind: "error", text: t("wfFailed", { reason: errorText(error) }) });
+    }
+  }
+
+  async function readReply(run: WorkflowRun, step: number) {
+    const key = `${run.id}:${step}`;
+    try {
+      const text = await api().reply({ runId: run.id, step });
+      setReplies((current) => ({ ...current, [key]: text ?? t("wfReplyGone") }));
+    } catch {
+      setReplies((current) => ({ ...current, [key]: t("wfReplyGone") }));
+    }
+  }
+
+  function useTemplate(template: (typeof WORKFLOW_TEMPLATES)[number]) {
+    const made = workflowFromTemplate(template, props.bots, (key) => t(key as MessageKey));
+    open({ name: t(template.nameKey as MessageKey), ...made, enabled: false }, true);
+  }
+
+  const selectedNode = () => {
+    const id = selectedBox();
+    return id ? (draft()?.nodes.find((node) => node.id === id) ?? null) : null;
+  };
+  const selectedStep = () => {
+    const id = selectedBox();
+    return id ? (steps().get(id) ?? null) : null;
+  };
+  const doneCount = () => latestRun()?.steps.filter((step) => step.status === "done").length ?? 0;
+  const boxCount = () => draft()?.nodes.filter((node) => !isNote(node.type)).length ?? 0;
+
+  return (
+    <section class="center-view workflows-view" aria-labelledby="workflows-heading">
+      <header class="center-view-header window-drag">
+        <h1 id="workflows-heading">{t("navWorkflows")}</h1>
+        <WorkSwitch
+          current="workflow"
+          onOpenOffice={props.onOpenOffice}
+          onOpenBoard={props.onOpenBoard}
+        />
+        <p class="board-tagline">{t("wfTagline")}</p>
+      </header>
+
+      <Show
+        when={draft()}
+        fallback={
+          <div class="wf-gallery">
+            <Show when={message()?.kind === "error"}>
+              <p class="wf-message wf-message-error" role="alert">
+                {message()?.text}
+              </p>
+            </Show>
+            <section aria-labelledby="wf-yours">
+              <div class="wf-gallery-head">
+                <h2 id="wf-yours">{t("wfListLabel")}</h2>
+                <button
+                  type="button"
+                  class="button-primary wf-new"
+                  onClick={() => open(blankDraft(), true)}
+                >
+                  + {t("wfNew")}
+                </button>
+              </div>
+              <Show
+                when={state().workflows.length > 0}
+                fallback={
+                  <Show when={loaded()}>
+                    <p class="wf-muted">{t("wfEmpty")}</p>
+                  </Show>
+                }
+              >
+                <ul class="wf-cards">
+                  <For each={state().workflows}>
+                    {(graph) => {
+                      const last = () =>
+                        state().runs.find((entry) => entry.workflowId === graph.id);
+                      return (
+                        <li>
+                          <button
+                            type="button"
+                            class="wf-card"
+                            onClick={() => open(toDraft(graph))}
+                          >
+                            <MiniPicture nodes={graph.nodes} edges={graph.edges} />
+                            <span class="wf-card-text">
+                              <strong>{graph.name}</strong>
+                              <small>
+                                {t("wfBoxCount", {
+                                  count: String(
+                                    graph.nodes.filter((node) => !isNote(node.type)).length,
+                                  ),
+                                })}
+                                <Show when={last()}>
+                                  {(entry) => (
+                                    <>
+                                      {" · "}
+                                      <span class={`wf-run-word wf-run-${entry().status}`}>
+                                        {t(RUN_TEXT[entry().status])}
+                                      </span>
+                                    </>
+                                  )}
+                                </Show>
+                              </small>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    }}
+                  </For>
+                </ul>
+              </Show>
+            </section>
+            <section aria-labelledby="wf-ready">
+              <h2 id="wf-ready">{t("wfTemplates")}</h2>
+              <ul class="wf-cards">
+                <For each={WORKFLOW_TEMPLATES}>
+                  {(template) => {
+                    const made = workflowFromTemplate(template, props.bots, (key) =>
+                      t(key as MessageKey),
+                    );
+                    return (
+                      <li class="wf-template">
+                        <MiniPicture nodes={made.nodes} edges={made.edges} />
+                        <span class="wf-card-text">
+                          <strong>{t(template.nameKey as MessageKey)}</strong>
+                          <small>{t(template.descriptionKey as MessageKey)}</small>
+                        </span>
+                        <button type="button" onClick={() => useTemplate(template)}>
+                          {t("wfUseTemplate")}
+                        </button>
+                      </li>
+                    );
+                  }}
+                </For>
+              </ul>
+            </section>
+          </div>
+        }
+      >
+        {(current) => (
+          <div class="wf-editor">
+            <div class="wf-toolbar">
+              <button type="button" class="wf-back" onClick={close} title={t("wfListLabel")}>
+                ← <span>{t("wfListLabel")}</span>
+              </button>
+              <input
+                class="wf-name"
+                value={current().name}
+                aria-label={t("wfName")}
+                maxLength={80}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  change((copy) => {
+                    copy.name = value;
+                  });
+                }}
+              />
+              <span class="wf-save-state" classList={{ "wf-save-dirty": dirty() }} role="status">
+                {dirty() ? t("wfUnsaved") : message()?.kind === "ok" ? message()?.text : ""}
+              </span>
+              <span class="wf-toolbar-gap" />
+              <fieldset class="wf-tool-group" aria-label={t("wfEditTools")}>
+                <button
+                  type="button"
+                  class="wf-icon-button"
+                  disabled={!history()?.past.length || running()}
+                  onClick={undo}
+                  title={`${t("wfUndo")} (Ctrl+Z)`}
+                  aria-label={t("wfUndo")}
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M5.5 4.5L3 7l2.5 2.5M3 7h6.5a3.5 3.5 0 0 1 0 7H7" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="wf-icon-button"
+                  disabled={!history()?.future.length || running()}
+                  onClick={redo}
+                  title={`${t("wfRedo")} (Ctrl+Y)`}
+                  aria-label={t("wfRedo")}
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M10.5 4.5L13 7l-2.5 2.5M13 7H6.5a3.5 3.5 0 0 0 0 7H9" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="wf-icon-button"
+                  disabled={running()}
+                  onClick={tidy}
+                  title={t("wfTidy")}
+                  aria-label={t("wfTidy")}
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="2" y="3" width="4" height="3" rx="1" />
+                    <rect x="10" y="3" width="4" height="3" rx="1" />
+                    <rect x="10" y="10" width="4" height="3" rx="1" />
+                    <path d="M6 4.5h4M8 4.5v7h2" />
+                  </svg>
+                </button>
+              </fieldset>
+              <button
+                type="button"
+                class="wf-add-button"
+                disabled={running()}
+                onClick={() => setAddRequest((count) => count + 1)}
+                title={`${t("wfAddLabel")} (A)`}
+              >
+                + {t("wfAddShort")}
+              </button>
+              <button type="button" disabled={busy() || !dirty()} onClick={() => void save()}>
+                {t("wfSave")}
+              </button>
+              <Show
+                when={running()}
+                fallback={
+                  <button
+                    type="button"
+                    class="button-primary wf-run"
+                    disabled={busy() || problems().length > 0}
+                    title={problems().length > 0 ? t("wfProblems") : undefined}
+                    onClick={() => void run()}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M5 3.5v9l7-4.5z" />
+                    </svg>
+                    {t("wfRun")}
+                  </button>
+                }
+              >
+                <button type="button" class="wf-stop" onClick={() => void stopRun()}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="4" y="4" width="8" height="8" rx="1.5" />
+                  </svg>
+                  {t("wfStop")}
+                </button>
+              </Show>
+              <button
+                type="button"
+                class="wf-icon-button"
+                aria-pressed={panelOpen()}
+                onClick={() => setPanelOpen((value) => !value)}
+                title={t("wfPanelToggle")}
+                aria-label={t("wfPanelToggle")}
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="2" y="3" width="12" height="10" rx="2" />
+                  <path d="M10 3v10" />
+                </svg>
+              </button>
+            </div>
+
+            <Show when={message()?.kind === "error"}>
+              <p class="wf-message wf-message-error" role="alert">
+                {message()?.text}
+              </p>
+            </Show>
+
+            <div class="wf-main">
+              <div class="wf-stage">
+                <WorkflowCanvas
+                  graph={canvasGraph()}
+                  graphKey={openKey()}
+                  bots={props.bots}
+                  start={current().start}
+                  workflowName={current().name}
+                  steps={steps()}
+                  running={running()}
+                  problemIds={problemIds()}
+                  selectedId={selectedBox()}
+                  approvals={props.approvals ?? []}
+                  addRequest={addRequest()}
+                  onChange={(next) =>
+                    change((copy) => {
+                      copy.nodes = next.nodes;
+                      copy.edges = next.edges;
+                    })
+                  }
+                  onSelect={(id) => {
+                    setSelectedBox(id);
+                    if (id) setPanelOpen(true);
+                  }}
+                  onDeleted={(count, name) => {
+                    setUndoNote(
+                      count > 1
+                        ? t("wfDeletedMany", { count: String(count) })
+                        : t("wfDeletedOne", { name }),
+                    );
+                    clearTimeout(undoTimer);
+                    undoTimer = setTimeout(() => setUndoNote(null), 6000);
+                  }}
+                  onDecide={(approvalId, decision) => props.onDecide?.(approvalId, decision, "")}
+                  onOpenReply={(nodeId) => {
+                    setSelectedBox(nodeId);
+                    setPanelOpen(true);
+                    const shown = shownRun();
+                    const step = steps().get(nodeId);
+                    if (shown && step?.hasReply) void readReply(shown, step.index);
+                  }}
+                />
+                <Show when={running()}>
+                  <div class="wf-run-banner" role="status">
+                    <span class="wf-run-dot" aria-hidden="true" />
+                    {t("wfRunningCount", { done: String(doneCount()), count: String(boxCount()) })}
+                    <button type="button" onClick={() => void stopRun()}>
+                      {t("wfStop")}
+                    </button>
+                  </div>
+                </Show>
+                <Show when={!running() && current().nodes.length <= 1}>
+                  <div class="wf-first-hint">
+                    <p>{t("wfFirstHint")}</p>
+                  </div>
+                </Show>
+                <Show when={undoNote()}>
+                  <div class="wf-undo-toast" role="status">
+                    <span>{undoNote()}</span>
+                    <button type="button" onClick={undo}>
+                      {t("wfUndo")}
+                    </button>
+                  </div>
+                </Show>
+              </div>
+
+              <Show when={panelOpen()}>
+                <aside class="wf-panel" aria-label={t("wfPanelLabel")}>
+                  <Show
+                    when={selectedNode()}
+                    fallback={
+                      <WorkflowSettings
+                        draft={current()}
+                        problems={problems()}
+                        runs={runsOfThis()}
+                        shownRunId={shownRun()?.id ?? null}
+                        running={running()}
+                        confirmDelete={confirmDelete()}
+                        onStart={(start) =>
+                          change((copy) => {
+                            copy.start = start;
+                          })
+                        }
+                        onEnabled={(enabled) =>
+                          change((copy) => {
+                            copy.enabled = enabled;
+                          })
+                        }
+                        onShowBox={(id) => setSelectedBox(id)}
+                        onShowRun={(id) => setShownRunId(id)}
+                        onAskDelete={() => setConfirmDelete(true)}
+                        onCancelDelete={() => setConfirmDelete(false)}
+                        onDelete={() => void remove()}
+                      />
+                    }
+                  >
+                    {(node) => (
+                      <>
+                        <button
+                          type="button"
+                          class="link-button wf-panel-back"
+                          onClick={() => setSelectedBox(null)}
+                        >
+                          ← {t("wfWorkflowSettings")}
+                        </button>
+                        <BoxFields
+                          node={node()}
+                          bots={props.bots}
+                          start={current().start}
+                          enabled={current().enabled}
+                          disabled={running()}
+                          onChange={(patch) => updateBox(node().id, patch)}
+                          onStart={(start) =>
+                            change((copy) => {
+                              copy.start = start;
+                            })
+                          }
+                          onEnabled={(enabled) =>
+                            change((copy) => {
+                              copy.enabled = enabled;
+                            })
+                          }
+                          onOpenCoworker={props.onOpenCoworker}
+                        />
+                        <Show when={selectedStep()}>
+                          {(step) => {
+                            const key = () => `${shownRun()?.id}:${step().index}`;
+                            return (
+                              <section class="wf-box-run" aria-label={t("wfThisBoxLastRun")}>
+                                <h3 class="wf-panel-heading">{t("wfThisBoxLastRun")}</h3>
+                                <p class={`wf-status-line wf-status-${step().status}`}>
+                                  {t(BOX_STATUS_TEXT[step().status])}
+                                  <Show when={step().note}>
+                                    {(note) => <> · {t(NOTE_TEXT[note()])}</>}
+                                  </Show>
+                                </p>
+                                <Show
+                                  when={replies()[key()]}
+                                  fallback={
+                                    <>
+                                      <Show when={step().result}>
+                                        <p class="wf-result-text">{step().result}</p>
+                                      </Show>
+                                      <Show when={step().hasReply}>
+                                        <button
+                                          type="button"
+                                          class="link-button"
+                                          onClick={() => {
+                                            const shown = shownRun();
+                                            if (shown) void readReply(shown, step().index);
+                                          }}
+                                        >
+                                          {t("wfReadReply")}
+                                        </button>
+                                      </Show>
+                                    </>
+                                  }
+                                >
+                                  {(text) => <pre class="wf-reply">{text()}</pre>}
+                                </Show>
+                              </section>
+                            );
+                          }}
+                        </Show>
+                      </>
+                    )}
+                  </Show>
+                </aside>
+              </Show>
+            </div>
+          </div>
+        )}
+      </Show>
+    </section>
+  );
+}
+
+/** The side panel when no box is chosen: how it starts, what to fix, and its runs. */
+function WorkflowSettings(props: {
+  draft: Draft;
+  problems: Array<{ code: WorkflowProblemCode; nodeId?: string }>;
+  runs: WorkflowRun[];
+  shownRunId: string | null;
+  running: boolean;
+  confirmDelete: boolean;
+  onStart: (start: WorkflowStart) => void;
+  onEnabled: (enabled: boolean) => void;
+  onShowBox: (id: string) => void;
+  onShowRun: (id: string) => void;
+  onAskDelete: () => void;
+  onCancelDelete: () => void;
+  onDelete: () => void;
+}): JSX.Element {
+  return (
+    <>
+      <section class="wf-fields" aria-labelledby="wf-start-heading">
+        <h3 id="wf-start-heading" class="wf-panel-heading">
+          {t("wfStartLabel")}
+        </h3>
+        <StartFields
+          start={props.draft.start}
+          enabled={props.draft.enabled}
+          disabled={props.running}
+          onStart={props.onStart}
+          onEnabled={props.onEnabled}
+        />
+      </section>
+
+      <Show when={props.problems.length > 0} fallback={<p class="wf-ready">✓ {t("wfReady")}</p>}>
+        <section class="wf-problems-box" aria-labelledby="wf-problems-heading">
+          <h3 id="wf-problems-heading" class="wf-panel-heading">
+            {t("wfProblems")}
+          </h3>
+          <ul class="wf-problems">
+            <For each={props.problems}>
+              {(problem) => (
+                <li>
+                  <span>{t(PROBLEM_TEXT[problem.code])}</span>
+                  <Show when={problem.nodeId}>
+                    {(nodeId) => (
+                      <button
+                        type="button"
+                        class="link-button"
+                        onClick={() => props.onShowBox(nodeId())}
+                      >
+                        {t("wfShowBox")}
+                      </button>
+                    )}
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
+      </Show>
+
+      <section aria-labelledby="wf-runs-heading">
+        <h3 id="wf-runs-heading" class="wf-panel-heading">
+          {t("wfRunsLabel")}
+        </h3>
+        <Show when={props.runs.length > 0} fallback={<p class="wf-muted">{t("wfNoRuns")}</p>}>
+          <ul class="wf-runs">
+            <For each={props.runs}>
+              {(entry) => (
+                <li>
+                  <button
+                    type="button"
+                    class="wf-run-row"
+                    aria-pressed={props.shownRunId === entry.id}
+                    onClick={() => props.onShowRun(entry.id)}
+                  >
+                    <span class={`wf-run-word wf-run-${entry.status}`}>
+                      {t(RUN_TEXT[entry.status])}
+                      <Show when={entry.note}>{(note) => <> · {t(NOTE_TEXT[note()])}</>}</Show>
+                    </span>
+                    <small>{whenText(entry.startedAt)}</small>
+                  </button>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+      </section>
+
+      <div class="wf-danger">
+        <Show
+          when={props.confirmDelete}
+          fallback={
+            <button
+              type="button"
+              class="wf-delete"
+              disabled={props.running}
+              onClick={props.onAskDelete}
+            >
+              {props.draft.id ? t("wfDelete") : t("wfDiscard")}
+            </button>
+          }
+        >
+          <p>{t("wfDeleteConfirm")}</p>
+          <div class="wf-danger-actions">
+            <button type="button" class="wf-delete" onClick={props.onDelete}>
+              {props.draft.id ? t("wfDelete") : t("wfDiscard")}
+            </button>
+            <button type="button" onClick={props.onCancelDelete}>
+              {t("cancel")}
+            </button>
+          </div>
+        </Show>
+      </div>
+    </>
+  );
+}
+
+function StartFields(props: {
+  start: WorkflowStart;
+  enabled: boolean;
+  disabled: boolean;
+  onStart: (start: WorkflowStart) => void;
+  onEnabled: (enabled: boolean) => void;
+}): JSX.Element {
+  return (
+    <fieldset class="wf-start-fields" disabled={props.disabled}>
+      <legend class="sr-only">{t("wfStartLabel")}</legend>
+      <div class="wf-segment">
+        <For each={["manual", "schedule", "board"] as const}>
+          {(mode) => (
+            <label classList={{ "wf-segment-on": props.start.mode === mode }}>
+              <input
+                type="radio"
+                name="wf-start"
+                checked={props.start.mode === mode}
+                onChange={() =>
+                  props.onStart(
+                    mode === "schedule"
+                      ? { mode, cadence: { kind: "daily", time: "09:00" } }
+                      : { mode },
+                  )
+                }
+              />
+              {t(
+                mode === "manual"
+                  ? "wfStartManual"
+                  : mode === "schedule"
+                    ? "wfStartSchedule"
+                    : "wfStartBoard",
+              )}
+            </label>
+          )}
+        </For>
+      </div>
+      <Show when={props.start.mode === "schedule" ? props.start : null}>
+        {(scheduled) => (
+          <CadenceFields
+            cadence={scheduled().cadence}
+            onChange={(cadence) => props.onStart({ mode: "schedule", cadence })}
+          />
+        )}
+      </Show>
+      <Show when={props.start.mode !== "manual"}>
+        <label class="wf-check">
+          <input
+            type="checkbox"
+            checked={props.enabled}
+            onChange={(event) => props.onEnabled(event.currentTarget.checked)}
+          />
+          {t("wfEnabled")}
+        </label>
+        <small class="wf-muted">{t("wfEnabledHint")}</small>
+      </Show>
+    </fieldset>
+  );
+}
+
+/** The chosen box's settings: who, what, how long. */
+function BoxFields(props: {
+  node: WorkflowNode;
+  bots: BotProfile[];
+  start: WorkflowStart;
+  enabled: boolean;
+  disabled: boolean;
+  onChange: (patch: Partial<WorkflowNode>) => void;
+  onStart: (start: WorkflowStart) => void;
+  onEnabled: (enabled: boolean) => void;
+  onOpenCoworker: (botId: string) => void;
+}): JSX.Element {
+  const kind = () => BOX_KINDS[props.node.type];
+  const textLabel = () => {
+    switch (props.node.type) {
+      case "end":
+        return t("wfEndNote");
+      case "coworker":
+        return t("wfInstruction");
+      case "phone":
+        return t("wfPhoneLine");
+      case "note":
+        return t("wfNoteText");
+      default:
+        return t("wfQuestion");
+    }
+  };
+  return (
+    <fieldset class="wf-fields" disabled={props.disabled}>
+      <legend class="wf-fields-legend" style={{ "--wfc-tone": TONE_COLOR[kind().tone] }}>
+        <span class="wfc-chip" aria-hidden="true">
+          <BoxIcon type={props.node.type} />
+        </span>
+        {t(kind().name as MessageKey)}
+      </legend>
+      <p class="wf-muted">{t(kind().hint as MessageKey)}</p>
+      <Switch>
+        <Match when={props.node.type === "start"}>
+          <StartFields
+            start={props.start}
+            enabled={props.enabled}
+            disabled={props.disabled}
+            onStart={props.onStart}
+            onEnabled={props.onEnabled}
+          />
+        </Match>
+        <Match when={props.node.type === "wait"}>
+          <label>
+            <span>{t("wfWaitFor")}</span>
+            <span class="wf-wait">
+              <input
+                type="number"
+                min="1"
+                max={props.node.unit === "hours" ? 168 : 10080}
+                value={props.node.amount ?? 30}
+                onChange={(event) => {
+                  const amount = Math.max(1, Math.round(Number(event.currentTarget.value) || 1));
+                  props.onChange({ amount });
+                }}
+              />
+              <select
+                value={props.node.unit ?? "minutes"}
+                aria-label={t("wfWaitFor")}
+                onChange={(event) =>
+                  props.onChange({ unit: event.currentTarget.value as "minutes" | "hours" })
+                }
+              >
+                <option value="minutes">{t("wfMinutes")}</option>
+                <option value="hours">{t("wfHours")}</option>
+              </select>
+            </span>
+          </label>
+        </Match>
+      </Switch>
+      <Show when={props.node.type === "coworker" || props.node.type === "if"}>
+        <label>
+          <span>{props.node.type === "if" ? t("wfWhoDecides") : t("wfWho")}</span>
+          <select
+            value={props.node.botId ?? ""}
+            onChange={(event) => props.onChange({ botId: event.currentTarget.value || undefined })}
+          >
+            <Show
+              when={props.node.type === "if"}
+              fallback={<option value="">{t("wfChoose")}</option>}
+            >
+              <option value="">{t("wfTeamLead")}</option>
+            </Show>
+            <For each={props.bots}>
+              {(bot) => (
+                <option value={bot.id}>
+                  {bot.name}
+                  {bot.role ? ` · ${bot.role}` : ""}
+                </option>
+              )}
+            </For>
+          </select>
+        </label>
+        <Show when={props.node.type === "coworker" ? props.node.botId : undefined}>
+          {(botId) => (
+            <button type="button" class="link-button" onClick={() => props.onOpenCoworker(botId())}>
+              {t("wfOpenChat")}
+            </button>
+          )}
+        </Show>
+      </Show>
+      <Show when={props.node.type !== "start" && props.node.type !== "wait" && !props.node.output}>
+        <label>
+          <span>{textLabel()}</span>
+          <textarea
+            rows={props.node.type === "note" ? 6 : 5}
+            value={props.node.text ?? ""}
+            placeholder={props.node.type === "coworker" ? t("wfInstructionHint") : undefined}
+            onChange={(event) => props.onChange({ text: event.currentTarget.value })}
+          />
+        </label>
+      </Show>
+      <Show when={props.node.output}>
+        {(output) => (
+          <p class="wf-muted">{t(output() === "telegram" ? "wfOutputTelegram" : "wfOutputFile")}</p>
+        )}
+      </Show>
+    </fieldset>
+  );
+}

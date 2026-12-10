@@ -44,6 +44,9 @@ export const USAGE_ACTIONS: readonly string[] = [
   "excel",
   "word",
   "pptx",
+  "card-created",
+  "card-moved",
+  "reviewed",
 ];
 export const USAGE_TOOL_KINDS: readonly string[] = [
   "command",

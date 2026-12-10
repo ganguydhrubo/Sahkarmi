@@ -114,6 +114,12 @@ const SettingsView = lazy(() =>
 const TasksView = lazy(() =>
   import("./components/TasksView").then((module) => ({ default: module.TasksView })),
 );
+const WorkflowsView = lazy(() =>
+  import("./components/WorkflowsView").then((module) => ({ default: module.WorkflowsView })),
+);
+const BoardView = lazy(() =>
+  import("./components/BoardView").then((module) => ({ default: module.BoardView })),
+);
 const HomeView = lazy(() =>
   import("./components/HomeView").then((module) => ({ default: module.HomeView })),
 );
@@ -957,7 +963,7 @@ export function App() {
 
   /** The Tasks view lists recent work across the whole team, so it loads every queue. */
   createEffect(() => {
-    if (view() !== "tasks") return;
+    if (view() !== "tasks" && view() !== "board") return;
     for (const bot of untrack(workspaceBots)) {
       void window.sahkarmi.agent
         .listQueue(bot.id)
@@ -1163,7 +1169,7 @@ export function App() {
   }
 
   /** Starts a team project with this goal and shows it (Home and the CEO's chat use this). */
-  async function startTeamRun(goal: string): Promise<void> {
+  async function startTeamRun(goal: string, show = true): Promise<void> {
     const stored = (key: string) => {
       try {
         return window.localStorage.getItem(key);
@@ -1179,6 +1185,7 @@ export function App() {
       ...(model && modelOptions().some((option) => option.id === model) ? { model } : {}),
       ...(reasoningEffort ? { reasoningEffort } : {}),
     });
+    if (!show) return;
     setAgentPickerOpen(false);
     setView("orchestrator");
   }
@@ -1874,6 +1881,7 @@ export function App() {
                         )}
                       </Show>
                     }
+                    onOpenBoard={() => setView("board")}
                     onOpenHeadsUp={(kind) => {
                       if (kind === "limit") {
                         setView("usage");
@@ -1891,6 +1899,37 @@ export function App() {
                     defaultBotId={activeBot()?.id ?? ""}
                     onSend={(botId, text) => sendMessageToBot(botId, text, [])}
                     onOpenCoworker={selectBot}
+                  />
+                </Match>
+                <Match when={view() === "board"}>
+                  <BoardView
+                    bots={workspaceBots()}
+                    queues={queues()}
+                    approvals={approvals()}
+                    leadBotId={
+                      workspaces().workspaces.find(
+                        (workspace) => workspace.id === workspaces().activeWorkspaceId,
+                      )?.ceoBotId ?? null
+                    }
+                    defaultBotId={activeBot()?.id ?? ""}
+                    onOpenCoworker={selectBot}
+                    onOpenApprovals={() => setView("approvals")}
+                    onStartTeam={(goal) => startTeamRun(goal, false)}
+                    onDecide={decideApproval}
+                    onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
+                    onOpenOffice={showOffice() ? () => setView("office") : undefined}
+                    onOpenWorkflow={() => setView("workflows")}
+                  />
+                </Match>
+                <Match when={view() === "workflows"}>
+                  <WorkflowsView
+                    bots={workspaceBots()}
+                    onOpenCoworker={selectBot}
+                    onOpenApprovals={() => setView("approvals")}
+                    approvals={pendingApprovals()}
+                    onDecide={decideApproval}
+                    onOpenOffice={showOffice() ? () => setView("office") : undefined}
+                    onOpenBoard={() => setView("board")}
                   />
                 </Match>
                 <Match when={view() === "orchestrator"}>
@@ -1926,10 +1965,10 @@ export function App() {
                     approvals={pendingApprovals()}
                     queues={queues()}
                     onOpenCoworker={selectBot}
-                    onOpenApproval={() => {
-                      setAgentPickerOpen(false);
-                      setView("approvals");
-                    }}
+                    onDecide={decideApproval}
+                    onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
+                    onOpenBoard={() => setView("board")}
+                    onOpenWorkflow={() => setView("workflows")}
                   />
                 </Match>
                 <Match when={view() === "files"}>
@@ -2261,8 +2300,8 @@ export function App() {
               workspaceId={workspaces().activeWorkspaceId || null}
               onClose={() => setSearchOpen(false)}
               onOpenCoworker={openSearchResult}
-              places={
-                showOffice()
+              places={[
+                ...(showOffice()
                   ? [
                       {
                         id: "office",
@@ -2273,8 +2312,24 @@ export function App() {
                         },
                       },
                     ]
-                  : []
-              }
+                  : []),
+                {
+                  id: "board",
+                  label: t("navBoard"),
+                  onOpen: () => {
+                    setAgentPickerOpen(false);
+                    setView("board");
+                  },
+                },
+                {
+                  id: "workflows",
+                  label: t("navWorkflows"),
+                  onOpen: () => {
+                    setAgentPickerOpen(false);
+                    setView("workflows");
+                  },
+                },
+              ]}
             />
             <Show when={backupNote()}>
               {(note) => (
