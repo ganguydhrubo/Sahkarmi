@@ -903,10 +903,6 @@
 
 /* A long list (many pages switched on) goes into two columns so it fits a laptop screen
    instead of running past the bottom edge. */
-.simple-more-menu.simple-more-two {
-  width: 440px;
-  grid-template-columns: 1fr 1fr;
-}
 
 .simple-more-item {
   display: flex;
@@ -924,8 +920,7 @@
   cursor: pointer;
 }
 
-.simple-more-item:hover,
-.simple-more-current {
+.simple-more-item:hover {
   background: var(--sahkarmi-hover);
 }
 /* ---------------------------------------------------------------------------------------- */
@@ -1979,24 +1974,6 @@
 }
 
 /* Support links in the empty rail: small glossy 3D-style tiles that float gently. */
-.rail-support {
-  display: grid;
-  gap: 6px;
-  margin-top: auto;
-  padding: 8px 0;
-}
-
-.rail-support-link {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
 
 .support-3d {
   position: relative;
@@ -2011,11 +1988,6 @@
   grid-area: 1 / 1;
 }
 
-.support-3d-logo {
-  grid-area: 1 / 1;
-  margin-top: -2px;
-}
-
 .support-sparkle {
   opacity: 0;
   transform-origin: 31px 10px;
@@ -2025,23 +1997,10 @@
     transform 0.3s ease;
 }
 
-.rail-support-link:hover .support-3d {
-  transform: translateY(-3px) scale(1.1);
-}
-
-.rail-support-link:hover .support-sparkle {
-  opacity: 1;
-  transform: scale(1) rotate(45deg);
-}
-
 /* The heart beats twice when the rail appears and again while hovered; it does not loop at idle. */
 .support-heart {
   transform-origin: 20px 20px;
   animation: rail-heart-beat 1.2s ease-in-out 1s 2;
-}
-
-.rail-support-link:hover .support-heart {
-  animation: rail-heart-beat-again 1.2s ease-in-out 2;
 }
 
 @keyframes rail-heart-beat {
@@ -2117,27 +2076,6 @@
   display: inline-block;
   font-size: 18px;
   animation: about-world-spin 12s linear infinite;
-}
-
-.about-world-made {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgb(232 119 46 / 12%);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.about-world-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: linear-gradient(#ff9933 0 33%, #fff 33% 66%, #138808 66%);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 12%);
 }
 
 .about-world-track {
@@ -2787,39 +2725,6 @@
 
 /* Five links in the rail now (Support, Star, Discord, Telegram, Website): a little smaller and
    closer, and on a short window the words go so the icons always fit. */
-.rail-support {
-  gap: 3px;
-  padding: 4px 0;
-}
-
-.rail-support .support-3d,
-.rail-support .support-3d svg {
-  width: 34px;
-  height: 34px;
-}
-
-.rail-support-link {
-  gap: 0;
-  font-size: 10.5px;
-}
-
-@media (max-height: 860px) {
-  .rail-support-link > span:last-child {
-    display: none;
-  }
-
-  .rail-support {
-    gap: 5px;
-  }
-}
-
-@media (max-height: 700px) {
-  .rail-support .support-3d,
-  .rail-support .support-3d svg {
-    width: 28px;
-    height: 28px;
-  }
-}
 
 /* "Ask on the side": a quick question while a coworker is busy, above the message box. */
 /* Same column as the message box below it. */
@@ -3051,18 +2956,6 @@
 /* Short screens (a 1366 x 768 laptop): everything in the rail must stay in sight, Settings and
    Help above all. The support icons go two in a row, and the rail's rows get a little shorter. */
 @media (max-height: 820px) {
-  .rail-support {
-    grid-template-columns: repeat(2, auto);
-    justify-content: center;
-    gap: 6px 8px;
-  }
-
-  .rail-support .support-3d,
-  .rail-support .support-3d svg {
-    width: 28px;
-    height: 28px;
-  }
-
   .app-rail-bottom {
     gap: 4px;
   }
@@ -3113,47 +3006,12 @@
    Rail: three clear groups (places, community, help and settings) with thin lines between
    them. The five community links sit together in one small dock, icons only, names on hover.
    ------------------------------------------------------------------------------------------ */
-.rail-support {
-  grid-template-columns: repeat(2, 30px);
-  justify-content: center;
-  gap: 8px;
-  margin: auto 8px 10px;
-  border: 1px solid rgb(var(--ink-rgb) / 0.08);
-  border-radius: 18px;
-  background: rgb(var(--ink-rgb) / 0.03);
-  padding: 10px 6px;
-}
-
-.rail-support .support-3d,
-.rail-support .support-3d svg {
-  width: 30px;
-  height: 30px;
-}
 
 /* Five gently bobbing icons read as clutter: they rest, and lift only under the pointer. */
-.rail-support .support-3d {
-  animation: none;
-}
-
-.rail-support-link {
-  position: relative;
-}
 
 /* The name stays for screen readers and shows as the button's tooltip. */
-.rail-support-link > span:last-child {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 /* The odd one out sits in the middle of its own row. */
-.rail-support-link:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-  justify-self: center;
-}
 
 .app-rail-bottom {
   margin: 0 8px;
@@ -3162,18 +3020,6 @@
 }
 
 @media (max-height: 820px) {
-  .rail-support {
-    gap: 6px 8px;
-    margin-bottom: 6px;
-    padding: 6px;
-  }
-
-  .rail-support .support-3d,
-  .rail-support .support-3d svg {
-    width: 26px;
-    height: 26px;
-  }
-
   .app-rail-bottom {
     padding-top: 6px;
   }
@@ -4209,12 +4055,10 @@ svg[viewBox="0 0 24 24"] [stroke="currentColor"] {
 td,
 th,
 time,
-.hub-tab-count,
 .usage-card,
 .usage-window,
 .usage-section,
 .schedule-calendar,
-.task-box-meta,
 .bot-row-time {
   font-variant-numeric: tabular-nums;
 }
