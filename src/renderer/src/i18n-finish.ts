@@ -7,6 +7,7 @@ export const finishEn = {
   sharedLoginDone:
     '{a} and {b} now share the browser profile "{profile}", from the next time their browser opens.',
   sharedLoginProfileName: "{site} (shared)",
+  modelNotListed: "not listed now",
 };
 
 export type FinishDictionary = Record<keyof typeof finishEn, string>;

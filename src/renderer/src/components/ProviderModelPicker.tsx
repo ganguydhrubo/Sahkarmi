@@ -183,10 +183,30 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
     return [...FIXED_RAIL, ...extra];
   });
 
+  /**
+   * The saved model is not in the AI's list right now (renamed, hidden, or the list is out of
+   * date). It stays as saved and is shown as "not listed now": the picker never swaps it for
+   * another model by itself (new-4).
+   */
+  const unlisted = () =>
+    props.modelOptions.length > 0 && !props.modelOptions.some((item) => item.id === props.value);
+
   const visibleModels = createMemo(() => {
     const provider = shown();
     const text = query().trim().toLowerCase();
     let models = props.modelOptions.filter((item) => providerForModel(item.id) === provider);
+    if (unlisted() && providerForModel(props.value) === provider) {
+      models = [
+        {
+          id: props.value,
+          name: props.value,
+          description: "",
+          defaultReasoningEffort: "medium",
+          supportedReasoningEfforts: [],
+        },
+        ...models,
+      ];
+    }
     if (provider === "opencode" && !showPaid() && !text) {
       models = models.filter(
         (item) => isOwnAiModel(item.id) || isFreeModel(item.id) || item.id === props.value,
@@ -364,7 +384,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
         type="button"
         class="provider-model-trigger"
         classList={{ "provider-model-trigger-field": props.variant === "field" }}
-        aria-label={`${ariaLabel()}: ${modelName(props.value)}`}
+        aria-label={`${ariaLabel()}: ${modelName(props.value)}${unlisted() ? ` (${t("modelNotListed")})` : ""}`}
         aria-haspopup="dialog"
         aria-expanded={isOpen() ? "true" : "false"}
         disabled={props.disabled}
@@ -382,6 +402,9 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
         <span class="provider-model-trigger-value">
           <ProviderMark provider={currentProvider()} />
           <span class="provider-model-trigger-name">{modelName(props.value)}</span>
+          <Show when={unlisted()}>
+            <small class="provider-model-unlisted">{t("modelNotListed")}</small>
+          </Show>
         </span>
         <Chevron />
       </button>
@@ -496,6 +519,9 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                           </Show>
                           <Show when={isDefault()}>
                             <small>default</small>
+                          </Show>
+                          <Show when={selected() && unlisted()}>
+                            <small>{t("modelNotListed")}</small>
                           </Show>
                         </span>
                         <Show when={selected()}>

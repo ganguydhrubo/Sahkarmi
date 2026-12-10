@@ -4131,3 +4131,14 @@ button.today-card {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* A saved model the AI no longer lists: kept, and marked (new-4). */
+.provider-model-unlisted {
+  flex: none;
+  margin-inline-start: 6px;
+  border-radius: 999px;
+  background: rgb(var(--primary-rgb) / 0.12);
+  color: var(--primary-ink);
+  font-size: var(--fs-xs);
+  padding: 1px 7px;
+}

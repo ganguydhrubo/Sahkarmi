@@ -7,4 +7,5 @@ export const finishHi: FinishDictionary = {
   sharedLoginNo: "नहीं, अलग से साइन इन करें",
   sharedLoginDone: '{a} और {b} अब ब्राउज़र प्रोफ़ाइल "{profile}" साझा करते हैं, अगली बार ब्राउज़र खुलने से।',
   sharedLoginProfileName: "{site} (साझा)",
+  modelNotListed: "अभी सूची में नहीं",
 };

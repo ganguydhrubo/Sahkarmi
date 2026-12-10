@@ -13,6 +13,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       'يتشارك {a} و{b} الآن ملف المتصفح "{profile}"، بدءًا من المرة القادمة التي يُفتح فيها المتصفح.',
     sharedLoginProfileName: "{site} (مشترك)",
+    modelNotListed: "غير مدرج الآن",
   },
   de: {
     sharedLoginQuestion:
@@ -22,6 +23,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       "{a} und {b} teilen jetzt das Browserprofil „{profile}“, ab dem nächsten Öffnen ihres Browsers.",
     sharedLoginProfileName: "{site} (geteilt)",
+    modelNotListed: "derzeit nicht gelistet",
   },
   es: {
     sharedLoginQuestion:
@@ -31,6 +33,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       "{a} y {b} ahora comparten el perfil del navegador «{profile}», desde la próxima vez que se abra su navegador.",
     sharedLoginProfileName: "{site} (compartido)",
+    modelNotListed: "no aparece ahora",
   },
   fr: {
     sharedLoginQuestion:
@@ -40,6 +43,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       "{a} et {b} partagent maintenant le profil de navigateur « {profile} », dès la prochaine ouverture de leur navigateur.",
     sharedLoginProfileName: "{site} (partagé)",
+    modelNotListed: "absent de la liste",
   },
   he: {
     sharedLoginQuestion:
@@ -49,6 +53,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       '{a} ו-{b} משתפים עכשיו את פרופיל הדפדפן "{profile}", מהפעם הבאה שהדפדפן ייפתח.',
     sharedLoginProfileName: "{site} (משותף)",
+    modelNotListed: "לא ברשימה כרגע",
   },
   it: {
     sharedLoginQuestion:
@@ -58,6 +63,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       '{a} e {b} ora condividono il profilo del browser "{profile}", dalla prossima apertura del browser.',
     sharedLoginProfileName: "{site} (condiviso)",
+    modelNotListed: "non in elenco ora",
   },
   ja: {
     sharedLoginQuestion:
@@ -67,6 +73,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       "{a} と {b} は次にブラウザーを開いたときから、ブラウザープロファイル「{profile}」を共有します。",
     sharedLoginProfileName: "{site}（共有）",
+    modelNotListed: "現在一覧にありません",
   },
   ko: {
     sharedLoginQuestion:
@@ -76,6 +83,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       '{a}와(과) {b}은(는) 다음에 브라우저가 열릴 때부터 브라우저 프로필 "{profile}"을(를) 함께 사용합니다.',
     sharedLoginProfileName: "{site} (공유)",
+    modelNotListed: "지금 목록에 없음",
   },
   nl: {
     sharedLoginQuestion:
@@ -85,6 +93,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       '{a} en {b} delen nu het browserprofiel "{profile}", vanaf de volgende keer dat hun browser opent.',
     sharedLoginProfileName: "{site} (gedeeld)",
+    modelNotListed: "nu niet in de lijst",
   },
   pl: {
     sharedLoginQuestion:
@@ -94,6 +103,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       "{a} i {b} dzielą teraz profil przeglądarki „{profile}”, od następnego otwarcia przeglądarki.",
     sharedLoginProfileName: "{site} (wspólny)",
+    modelNotListed: "obecnie poza listą",
   },
   pt: {
     sharedLoginQuestion:
@@ -103,6 +113,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       '{a} e {b} partilham agora o perfil do navegador "{profile}", a partir da próxima vez que o navegador abrir.',
     sharedLoginProfileName: "{site} (partilhado)",
+    modelNotListed: "não listado agora",
   },
   ru: {
     sharedLoginQuestion:
@@ -112,6 +123,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       "{a} и {b} теперь пользуются общим профилем браузера «{profile}» — со следующего открытия браузера.",
     sharedLoginProfileName: "{site} (общий)",
+    modelNotListed: "сейчас нет в списке",
   },
   tr: {
     sharedLoginQuestion:
@@ -121,6 +133,7 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone:
       '{a} ve {b}, tarayıcıları bir sonraki açılışından itibaren "{profile}" tarayıcı profilini paylaşıyor.',
     sharedLoginProfileName: "{site} (paylaşılan)",
+    modelNotListed: "şu an listede yok",
   },
   zh: {
     sharedLoginQuestion:
@@ -129,5 +142,6 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginNo: "否，分别登录",
     sharedLoginDone: "从下次打开浏览器起，{a} 和 {b} 共用浏览器配置文件“{profile}”。",
     sharedLoginProfileName: "{site}（共用）",
+    modelNotListed: "当前未列出",
   },
 };

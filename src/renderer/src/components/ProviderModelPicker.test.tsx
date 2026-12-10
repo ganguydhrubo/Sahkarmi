@@ -125,7 +125,10 @@ describe("ProviderModelPicker trigger", () => {
         onChange={vi.fn()}
       />
     ));
-    const trigger = screen.getByRole("button", { name: "Team model: claude:unlisted" });
+    // An unknown id is kept and marked (new-4).
+    const trigger = screen.getByRole("button", {
+      name: "Team model: claude:unlisted (not listed now)",
+    });
     expect(trigger).toHaveClass("provider-model-trigger-field");
     expect(container.querySelector(".provider-model-picker")).toHaveClass(
       "provider-model-picker-field",
@@ -510,6 +513,51 @@ describe("ProviderModelPicker popover", () => {
     expect(top + height).toBeLessThanOrEqual(window.innerHeight - 40);
     expect(Number.parseFloat(dialog.style.left) + width).toBeLessThanOrEqual(
       window.innerWidth - 12,
+    );
+  });
+});
+
+describe("a saved model the AI no longer lists (new-4)", () => {
+  it("keeps it as saved, marks it not listed now, and never changes it by itself", async () => {
+    const onChange = vi.fn();
+    const [models, setModels] = createSignal<AgentModelOption[]>(catalogue);
+    render(() => (
+      <ProviderModelPicker
+        value="claude:retired-model"
+        modelOptions={models()}
+        agentStatus={ready}
+        onChange={onChange}
+      />
+    ));
+    const trigger = screen.getByRole("button", {
+      name: "Agent model: claude:retired-model (not listed now)",
+    });
+    expect(trigger).toHaveTextContent("not listed now");
+
+    // A fresh model list arrives: the saved model is still not in it, and still kept.
+    setModels([...catalogue, option("claude:haiku-y", "Haiku Y")]);
+    await open(/^Agent model:/);
+    const saved = screen.getByRole("option", { name: "claude:retired-model" });
+    expect(saved).toHaveAttribute("aria-selected", "true");
+    expect(saved).toHaveTextContent("not listed now");
+    expect(onChange).not.toHaveBeenCalled();
+
+    // Picking a listed model is still the owner's choice.
+    await fireEvent.click(screen.getByRole("option", { name: "Haiku Y" }));
+    expect(onChange).toHaveBeenCalledWith("claude:haiku-y");
+  });
+
+  it("shows no mark while the model list is still loading", () => {
+    render(() => (
+      <ProviderModelPicker
+        value="claude:retired-model"
+        modelOptions={[]}
+        agentStatus={ready}
+        onChange={vi.fn()}
+      />
+    ));
+    expect(screen.getByRole("button", { name: /^Agent model:/ })).not.toHaveTextContent(
+      "not listed now",
     );
   });
 });

@@ -7,4 +7,5 @@ export const finishBn: FinishDictionary = {
   sharedLoginNo: "না, আলাদাভাবে সাইন ইন করুন",
   sharedLoginDone: '{a} আর {b} এখন ব্রাউজার প্রোফাইল "{profile}" ভাগ করে, পরের বার ব্রাউজার খোলার সময় থেকে।',
   sharedLoginProfileName: "{site} (ভাগ করা)",
+  modelNotListed: "এখন তালিকায় নেই",
 };
