@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { MEETING_NOTES_DESCRIPTION } from "./browser-host/meeting-notes";
 
 // A small stand-in for the parts of Electron the built-in browser touches. Every page is a fake
 // that records what was asked of it, so the browser's behaviour can be checked without a window.
@@ -280,13 +281,15 @@ describe("the sahkarmi_browser tool list", () => {
     additionalProperties: false,
   });
 
-  it("is one namespace with six tools and exact argument schemas", () => {
+  it("is one namespace with seven tools and exact argument schemas", () => {
     expect(SAHKARMI_BROWSER_NAMESPACE).toBe("sahkarmi_browser");
     expect(BROWSER_DYNAMIC_TOOLS).toEqual([
       {
         type: "namespace",
         name: "sahkarmi_browser",
-        description: "Operate Sahkarmi's private, persistent local browser.",
+        description: expect.stringContaining(
+          "Operate Sahkarmi's private, persistent local browser.",
+        ),
         tools: [
           {
             type: "function",
@@ -360,6 +363,18 @@ describe("the sahkarmi_browser tool list", () => {
             name: "close_tab",
             description: "Close a browser tab.",
             inputSchema: target({ tabId: { type: "string" } }, ["tabId"]),
+          },
+          {
+            type: "function",
+            name: "meeting_notes",
+            description: MEETING_NOTES_DESCRIPTION,
+            inputSchema: target(
+              {
+                tabId: { type: "string" },
+                action: { type: "string", enum: ["start", "read", "stop"] },
+              },
+              ["tabId", "action"],
+            ),
           },
         ],
       },

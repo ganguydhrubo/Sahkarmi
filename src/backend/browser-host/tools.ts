@@ -1,6 +1,7 @@
 import type { BrowserControlAction } from "../../shared/ipc";
 import { ACT_DESCRIPTION, SCREENSHOT_DESCRIPTION, SNAPSHOT_DESCRIPTION } from "../browser-act";
 import { isRecord } from "../protocol";
+import { MEETING_NOTES_DESCRIPTION } from "./meeting-notes";
 import type { BrowserAction } from "./types";
 
 export const SAHKARMI_BROWSER_NAMESPACE = "sahkarmi_browser";
@@ -53,7 +54,10 @@ export const BROWSER_DYNAMIC_TOOLS: ReadonlyArray<{
   {
     type: "namespace",
     name: SAHKARMI_BROWSER_NAMESPACE,
-    description: "Operate Sahkarmi's private, persistent local browser.",
+    description:
+      "Operate Sahkarmi's private, persistent local browser. For a call, open the person's chat " +
+      "in WhatsApp Web (or a Google Meet link) and press its call button: the owner is asked once " +
+      "for the microphone and camera, and talks on the call themself.",
     tools: [
       tool("open", "Open an HTTP(S) URL in a new tab.", objectSchema({ url: STRING }, ["url"])),
       tool("list_tabs", "List the browser tabs.", objectSchema({})),
@@ -92,6 +96,14 @@ export const BROWSER_DYNAMIC_TOOLS: ReadonlyArray<{
         objectSchema({ tabId: STRING, ref: STRING }, ["tabId"]),
       ),
       tool("close_tab", "Close a browser tab.", objectSchema({ tabId: STRING }, ["tabId"])),
+      tool(
+        "meeting_notes",
+        MEETING_NOTES_DESCRIPTION,
+        objectSchema(
+          { tabId: STRING, action: { type: "string", enum: ["start", "read", "stop"] } },
+          ["tabId", "action"],
+        ),
+      ),
     ],
   },
 ];
@@ -107,6 +119,7 @@ const TOOL_LABELS: Record<string, BrowserControlAction> = {
   snapshot: "snapshot",
   screenshot: "screenshot",
   close_tab: "close-tab",
+  meeting_notes: "meeting-notes",
 };
 
 /** What the tabs and the chat show a coworker doing with this call. */

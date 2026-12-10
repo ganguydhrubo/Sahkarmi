@@ -5,6 +5,7 @@ import { apisHi } from "./i18n-apis";
 import { assignHi } from "./i18n-assign";
 import { backgroundHi } from "./i18n-background";
 import { boardHi } from "./i18n-board";
+import { browserPermissionHi } from "./i18n-browser-permission";
 import { browserProfilesHi } from "./i18n-browser-profiles";
 import { connectorsHi } from "./i18n-connectors";
 import { devicesHi } from "./i18n-devices";
@@ -360,6 +361,7 @@ export const hi: Dictionary = {
   ...officeHi,
   ...failureHi,
   ...habitHi,
+  ...browserPermissionHi,
   ...boardHi,
   ...workflowHi,
   ...routineExtrasHi,

@@ -41,6 +41,7 @@ import { BotStore } from "../backend/bot-store";
 import { createCoworkerBrowser } from "../backend/browser-factory";
 import { configureBrowserGuards } from "../backend/browser-guard";
 import type { CoworkerBrowser } from "../backend/browser-host";
+import { BrowserPermissionDesk } from "../backend/browser-permission-desk";
 import { BrowserProfileStore } from "../backend/browser-profiles";
 import { browserPagesFromAudit } from "../backend/browser-state";
 import { BudgetStore } from "../backend/budget-store";
@@ -382,6 +383,8 @@ nativeTheme.on("updated", () => {
   mainWindow?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? "#0F1220" : "#FBF7F0");
 });
 let browserHost: CoworkerBrowser | null = null;
+/** Pages asking the owner for the microphone, camera, screen or notifications. */
+let browserPermissions: BrowserPermissionDesk | null = null;
 let agentService: AgentService | null = null;
 let mailboxStore: MailboxStore | null = null;
 let updateService: UpdateService | null = null;
@@ -1140,6 +1143,15 @@ function registerIpcHandlers(
       .catch(() => null),
   );
   handleTrusted(IPC_CHANNELS.secureInputList, () => service.listSecureInputs());
+  handleTrusted(IPC_CHANNELS.browserPermissionList, () => browserPermissions?.list() ?? []);
+  handleTrusted(IPC_CHANNELS.browserPermissionAnswer, (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid permission answer.");
+    const decision = input.decision;
+    if (decision !== "once" && decision !== "always" && decision !== "block") {
+      throw new Error("Unknown permission answer.");
+    }
+    browserPermissions?.answer(requireString(input.id, "id"), decision);
+  });
   handleTrusted(IPC_CHANNELS.secureInputSubmit, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid secure input.");
     return service.submitSecureInput(
@@ -2810,6 +2822,23 @@ if (!hasSingleInstanceLock) {
         join(app.getPath("userData"), BROWSER_PROFILE_DIR),
         myChrome,
       );
+      browserPermissions = new BrowserPermissionDesk(
+        join(app.getPath("userData"), "browser-permissions.json"),
+        (asks) => forwardAgentEvent({ type: "browser-permission-asks", asks }),
+      );
+      await browserPermissions.load();
+      const permissionDesk = browserPermissions;
+      browserHost.setPermissionAsker?.({
+        ask: ({ site, kinds, botId }) =>
+          permissionDesk.ask({
+            site,
+            kinds,
+            coworkerName: botId
+              ? (agentService?.listBots().find((bot) => bot.id === botId)?.name ?? null)
+              : null,
+          }),
+        allowedAlways: (site, kinds) => permissionDesk.allowedAlways(site, kinds),
+      });
       // Browser profiles: an unreadable list must never stop the browser, so it starts empty.
       const profiles = new BrowserProfileStore(app.getPath("userData"));
       await profiles.initialize().catch((error) => {

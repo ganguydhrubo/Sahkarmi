@@ -91,6 +91,8 @@ export const IPC_CHANNELS = {
   browserDeclineTakeover: "browser:decline-takeover",
   browserPreview: "browser:preview",
   secureInputList: "secure-input:list",
+  browserPermissionList: "browser:permission-list",
+  browserPermissionAnswer: "browser:permission-answer",
   secureInputSubmit: "secure-input:submit",
   secureInputDismiss: "secure-input:dismiss",
   secureInputTakeOver: "secure-input:take-over",
@@ -1580,6 +1582,20 @@ export interface BrowserTakeoverState {
 export type SecureInputKind = "password" | "otp" | "pin" | "username" | "other";
 
 /** A coworker asked the owner to type a password or OTP into a page field it cannot fill itself. */
+/** What a web page in the built-in browser may ask the owner for. */
+export type BrowserPermissionKind = "microphone" | "camera" | "screen" | "notifications";
+
+/** A page waiting for the owner's yes or no (a call that wants the microphone, for example). */
+export interface BrowserPermissionAsk {
+  id: string;
+  /** The site's origin, e.g. https://meet.google.com */
+  site: string;
+  kinds: BrowserPermissionKind[];
+  /** The coworker whose page asked; null on the owner's own page or a pop-up. */
+  coworkerName: string | null;
+  askedAt: string;
+}
+
 export interface SecureInputRequest {
   id: string;
   botId: string;
@@ -2249,6 +2265,7 @@ export type AgentEvent =
   | { type: "browser-control-changed"; state: BrowserControlState }
   | { type: "browser-takeover-changed"; state: BrowserTakeoverState }
   | { type: "secure-inputs-changed"; requests: SecureInputRequest[] }
+  | { type: "browser-permission-asks"; asks: BrowserPermissionAsk[] }
   | { type: "workspaces-changed"; state: WorkspaceState }
   | { type: "approvals-changed"; approvals: ApprovalRequest[] }
   | { type: "schedules-changed"; schedules: ScheduledTask[] }
@@ -2310,7 +2327,8 @@ export type BrowserControlAction =
   | "forward"
   | "reload"
   | "screenshot"
-  | "close-tab";
+  | "close-tab"
+  | "meeting-notes";
 
 export interface BrowserControlSession {
   id: string;
@@ -2421,6 +2439,9 @@ export interface BrowserDesktopApi {
   /** A small picture of a tab for the compact browser card; null when it cannot be captured. */
   preview: (tabId: string) => Promise<string | null>;
   listSecureInputs: () => Promise<SecureInputRequest[]>;
+  /** Pages waiting for the owner's yes or no to the microphone, camera, screen or notifications. */
+  permissionAsks?: () => Promise<BrowserPermissionAsk[]>;
+  answerPermission?: (id: string, decision: "once" | "always" | "block") => Promise<void>;
   /** Types the value straight into the page; it never reaches the coworker or the chat. */
   submitSecureInput: (input: SubmitSecureInput) => Promise<SecureInputRequest[]>;
   dismissSecureInput: (id: string) => Promise<SecureInputRequest[]>;

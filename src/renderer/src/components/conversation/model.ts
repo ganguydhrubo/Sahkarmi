@@ -163,6 +163,7 @@ export const BROWSER_ACTION_LABELS: Record<BrowserControlAction, string> = {
   reload: "Page reload ho raha hai…",
   screenshot: "Screenshot liya ja raha hai…",
   "close-tab": "Tab band ho raha hai…",
+  "meeting-notes": "Meeting sun rahe hain…",
 };
 
 export const AVATAR_COLOR_LABELS: Record<BotAvatarColor, string> = {

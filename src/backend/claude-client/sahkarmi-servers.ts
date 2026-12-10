@@ -7,6 +7,7 @@ import {
   APPROVAL_TOOL_DESCRIPTION,
 } from "../approval-wording";
 import { ACT_DESCRIPTION, SCREENSHOT_DESCRIPTION, SNAPSHOT_DESCRIPTION } from "../browser-act";
+import { MEETING_NOTES_DESCRIPTION } from "../browser-host/meeting-notes";
 import { LIST_DEVICES_ALL_HELP, LIST_DEVICES_DESCRIPTION } from "../devices";
 import {
   LIST_KNOWLEDGE_BASES_DESCRIPTION,
@@ -118,6 +119,12 @@ function browserServer(bridge: ToolBridge) {
         "Close an Sahkarmi browser tab.",
         { tabId: z.string() },
         forward("close_tab"),
+      ),
+      tool(
+        "meeting_notes",
+        MEETING_NOTES_DESCRIPTION,
+        { tabId: z.string(), action: z.enum(["start", "read", "stop"]) },
+        forward("meeting_notes"),
       ),
     ],
   });

@@ -3,6 +3,7 @@ import { apisEn } from "./i18n-apis";
 import { assignEn } from "./i18n-assign";
 import { backgroundEn } from "./i18n-background";
 import { boardEn } from "./i18n-board";
+import { browserPermissionEn } from "./i18n-browser-permission";
 import { browserProfilesEn } from "./i18n-browser-profiles";
 import { connectorsEn } from "./i18n-connectors";
 import { devicesEn } from "./i18n-devices";
@@ -360,6 +361,7 @@ const en = {
   ...officeEn,
   ...failureEn,
   ...habitEn,
+  ...browserPermissionEn,
   ...boardEn,
   ...workflowEn,
   ...routineExtrasEn,
@@ -434,6 +436,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-phone-email"),
     import("./i18n-board"),
     import("./i18n-workflow"),
+    import("./i18n-browser-permission"),
   ]).then(
     ([
       main,
@@ -449,6 +452,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       phoneEmail,
       board,
       workflow,
+      browserPermission,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -463,6 +467,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...phoneEmail.phoneEmailWorld[code],
       ...board.boardWorld[code],
       ...workflow.workflowWorld[code],
+      ...browserPermission.browserPermissionWorld[code],
     }),
   );
 }

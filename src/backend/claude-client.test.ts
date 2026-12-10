@@ -1753,7 +1753,7 @@ describe("Claude client: Sahkarmi's MCP tools", () => {
     const browser = await connect(servers.sahkarmi_browser);
     const browserTools = (await browser.listTools()).tools;
     expect(browserTools.map((entry) => entry.name).sort()).toEqual(
-      ["act", "close_tab", "list_tabs", "open", "screenshot", "snapshot"].sort(),
+      ["act", "close_tab", "list_tabs", "meeting_notes", "open", "screenshot", "snapshot"].sort(),
     );
     const act = browserTools.find((entry) => entry.name === "act");
     const actionType = (

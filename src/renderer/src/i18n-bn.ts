@@ -5,6 +5,7 @@ import { apisBn } from "./i18n-apis";
 import { assignBn } from "./i18n-assign";
 import { backgroundBn } from "./i18n-background";
 import { boardBn } from "./i18n-board";
+import { browserPermissionBn } from "./i18n-browser-permission";
 import { browserProfilesBn } from "./i18n-browser-profiles";
 import { connectorsBn } from "./i18n-connectors";
 import { devicesBn } from "./i18n-devices";
@@ -358,6 +359,7 @@ export const bn: Dictionary = {
   ...officeBn,
   ...failureBn,
   ...habitBn,
+  ...browserPermissionBn,
   ...boardBn,
   ...workflowBn,
   ...routineExtrasBn,

@@ -28,6 +28,7 @@ import type {
   AppSetupState,
   BotSummary,
   BrowserControlState,
+  BrowserPermissionAsk,
   BrowserTab,
   BrowserTakeoverState,
   ConversationMessage,
@@ -52,6 +53,7 @@ import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from ".
 import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
 import { ApprovalsView } from "./components/ApprovalsView";
+import { BrowserPermissionCards } from "./components/BrowserPermissionCard";
 import { Conversation, REVEAL_MESSAGE_EVENT } from "./components/Conversation";
 import { GlobalSearch } from "./components/GlobalSearch";
 import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
@@ -344,6 +346,7 @@ export function App() {
   >({});
   const [takeover, setTakeover] = createSignal<BrowserTakeoverState>(EMPTY_TAKEOVER);
   const [secureInputs, setSecureInputs] = createSignal<SecureInputRequest[]>([]);
+  const [permissionAsks, setPermissionAsks] = createSignal<BrowserPermissionAsk[]>([]);
   const pendingConversationChanges: Array<{ botId: string; revision: number; apply: () => void }> =
     [];
   /**
@@ -453,6 +456,8 @@ export function App() {
     if (bridge.routines) quietly(() => bridge.routines.list(), setRoutines);
     quietly(() => bridge.browser.getTakeover(), setTakeover);
     quietly(() => bridge.browser.listSecureInputs(), setSecureInputs);
+    if (bridge.browser.permissionAsks)
+      quietly(() => bridge.browser.permissionAsks?.() ?? Promise.resolve([]), setPermissionAsks);
     quietly(() => bridge.update.getStatus(), setUpdateStatus);
     quietly(() => bridge.aiRuntime.getStatus(), setRuntimeStatus);
 
@@ -634,6 +639,9 @@ export function App() {
         return;
       case "secure-inputs-changed":
         setSecureInputs(event.requests);
+        return;
+      case "browser-permission-asks":
+        setPermissionAsks(event.asks);
         return;
       case "workspaces-changed":
         setWorkspaces(event.state);
@@ -1687,6 +1695,13 @@ export function App() {
   return (
     <>
       <SplashScreen />
+      <BrowserPermissionCards
+        asks={permissionAsks()}
+        onAnswer={(id, decision) => {
+          setPermissionAsks((asks) => asks.filter((ask) => ask.id !== id));
+          void window.sahkarmi.browser.answerPermission?.(id, decision).catch(() => undefined);
+        }}
+      />
       <Show
         when={setupRead() && appInfo()}
         fallback={<div class="initial-setup-screen" role="status" aria-label="Loading Sahkarmi" />}

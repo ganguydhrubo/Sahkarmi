@@ -188,6 +188,7 @@ const BROWSER_ACTION_LABELS_EN: Record<BrowserControlAction, string> = {
   reload: "Reloading…",
   screenshot: "Taking a screenshot…",
   "close-tab": "Closing a tab…",
+  "meeting-notes": "Listening to the meeting…",
 };
 
 function browserActionLabel(action: BrowserControlAction): string {

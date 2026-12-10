@@ -1,0 +1,89 @@
+/* A page asking for the microphone, camera, screen or notifications. Bottom left: the browser
+   panel (a native view drawn over the page) is on the right and would hide anything there. */
+
+.bp-stack {
+  position: fixed;
+  bottom: 20px;
+  left: 128px;
+  z-index: 400;
+  display: flex;
+  width: min(380px, calc(100vw - 160px));
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--card-line, #e6dfd3);
+  border-radius: 16px;
+  background: var(--card-bg, #fff);
+  box-shadow: 0 18px 40px -18px rgb(40 30 20 / 45%);
+  color: var(--text-primary);
+}
+
+.bp-title {
+  margin: 0;
+  font-size: var(--fs-md, 15px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.bp-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bp-kinds li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fdf0e3;
+  color: #9a4a0c;
+  font-size: var(--fs-sm, 13px);
+  font-weight: 600;
+}
+
+.bp-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm, 13px);
+  line-height: 1.45;
+}
+
+.bp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.bp-actions button:not(.button-primary) {
+  padding: 8px 14px;
+  border: 1px solid var(--card-line, #e6dfd3);
+  border-radius: 10px;
+  background: var(--card-bg, #fff);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm, 13px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bp-actions button:not(.button-primary):hover {
+  background: var(--sahkarmi-hover, #f6f1e8);
+}
+
+.bp-actions button.bp-block {
+  color: #b8382e;
+}
+
+[dir="rtl"] .bp-stack {
+  right: 128px;
+  left: auto;
+}

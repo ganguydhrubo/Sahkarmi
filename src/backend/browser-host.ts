@@ -18,6 +18,7 @@ import type {
   BrowserControlSession,
   BrowserControlState,
   BrowserNavigation,
+  BrowserPermissionKind,
   BrowserTab,
   BrowserVisibilityInput,
   SocialPlatform,
@@ -55,6 +56,14 @@ import {
   withTimeout,
 } from "./browser-host/checks";
 import {
+  asMeetingNotesReading,
+  CAPTION_WORLD_ID,
+  isMeetingNotesAction,
+  type MeetingNotesAction,
+  type MeetingNotesReading,
+  meetingNotesScript,
+} from "./browser-host/meeting-notes";
+import {
   SNAPSHOT_ELEMENT_LIMIT,
   SNAPSHOT_TEXT_LIMIT,
   snapshotScript,
@@ -75,6 +84,7 @@ import type {
   StoredBrowserTab,
 } from "./browser-host/types";
 import { type CdpSend, pasteEventScript, pressCdpKey, typeIntoFocus } from "./browser-keys";
+import { permissionKinds, siteOf } from "./browser-permission-desk";
 import { profileFolderName, profilePartition } from "./browser-profiles";
 import { persistentBrowserUrl } from "./browser-state";
 import { attachContextMenu } from "./context-menu";
@@ -532,6 +542,7 @@ export class BrowserHost implements CoworkerBrowser {
   /** Feature switches (Settings > Features); both off keep the old behaviour exactly. */
   #pageBudgetOn: () => boolean = () => false;
   #crashGuardOn: () => boolean = () => false;
+  #permissionAsker: BrowserPermissionAsker | null = null;
   readonly #crashGuard = new SiteCrashGuard();
 
   constructor(window: BrowserWindow, downloadsRoot: string, statePath: string) {
@@ -663,6 +674,24 @@ export class BrowserHost implements CoworkerBrowser {
   }
 
   /** Settings > Browser profiles: which profile each coworker's browser uses. */
+  #windowAlive(): boolean {
+    return typeof this.#window.isDestroyed === "function" && !this.#window.isDestroyed();
+  }
+
+  /** Who answers a page's request for the microphone, camera, screen or notifications. */
+  setPermissionAsker(asker: BrowserPermissionAsker | null): void {
+    this.#permissionAsker = asker;
+  }
+
+  /** The coworker whose tab this page is; null for the owner's tab or a pop-up. */
+  #botOfContents(contents: WebContents | null | undefined): string | null {
+    if (!contents) return null;
+    for (const tab of this.#tabs.values()) {
+      if (tab.view && livePage(tab.view) === contents) return tab.ownerBotId ?? null;
+    }
+    return null;
+  }
+
   setBrowserProfiles(profileOf: ((botId: string) => string | null) | null): void {
     this.#profileOf = profileOf;
   }
@@ -1737,14 +1766,55 @@ export class BrowserHost implements CoworkerBrowser {
     });
     const ownerMayUse = (contents: WebContents | null, permission: string) =>
       this.#ownerUses(contents) && OWNER_PERMISSIONS.has(permission);
-    target.setPermissionRequestHandler((contents, permission, answer) => {
-      answer(ownerMayUse(contents, permission));
+    // Microphone, camera, screen and notifications: the owner's own page may use them as before;
+    // any other page (a coworker's tab, a pop-up) now asks the owner instead of being refused
+    // without a word, and a site the owner said "always" to may use them from then on.
+    target.setPermissionRequestHandler((contents, permission, answer, details) => {
+      if (ownerMayUse(contents, permission)) {
+        answer(true);
+        return;
+      }
+      const mediaTypes = details && "mediaTypes" in details ? details.mediaTypes : undefined;
+      const kinds = permissionKinds(permission, mediaTypes);
+      const asker = this.#permissionAsker;
+      if (!asker || kinds.length === 0) {
+        answer(false);
+        return;
+      }
+      const site = siteOf(details?.requestingUrl ?? contents?.getURL());
+      asker
+        .ask({ site, kinds, botId: this.#botOfContents(contents) })
+        .then(answer, () => answer(false));
     });
-    target.setPermissionCheckHandler((contents, permission) => ownerMayUse(contents, permission));
+    target.setPermissionCheckHandler((contents, permission, origin, details) => {
+      if (ownerMayUse(contents, permission)) return true;
+      const kinds = permissionKinds(
+        permission,
+        details?.mediaType ? [details.mediaType] : undefined,
+      );
+      return this.#permissionAsker?.allowedAlways(siteOf(origin), kinds) ?? false;
+    });
     target.setDisplayMediaRequestHandler((request, answer) => {
       const contents = request.frame ? webContentsOfFrame(request.frame) : null;
       if (!this.#ownerUses(contents)) {
-        answer({});
+        const asker = this.#permissionAsker;
+        if (!asker) {
+          answer({});
+          return;
+        }
+        asker
+          .ask({
+            site: siteOf(request.securityOrigin ?? contents?.getURL()),
+            kinds: ["screen"],
+            botId: this.#botOfContents(contents),
+          })
+          .then((allowed) => {
+            if (!allowed) return answer({});
+            return desktopCapturer
+              .getSources({ types: ["screen"] })
+              .then((sources) => answer(sources[0] ? { video: sources[0] } : {}));
+          })
+          .catch(() => answer({}));
         return;
       }
       desktopCapturer
@@ -1880,10 +1950,42 @@ export class BrowserHost implements CoworkerBrowser {
           height: 720,
           autoHideMenuBar: true,
           title: "Sign in",
+          // Kept in front of the app: a pop-up opened behind the window looked as if it never opened.
+          ...(this.#windowAlive() ? { parent: this.#window } : {}),
           webPreferences: hardenedPreferences(contents.session),
         },
       };
     });
+    contents.on("did-create-window", (child) => this.#placePopup(child));
+  }
+
+  /**
+   * A pop-up window: shown in front, centred on the app, and its own pop-ups (a payment or a
+   * second sign-in step) open the same way instead of in a bare window.
+   */
+  #placePopup(child: BrowserWindow): void {
+    if (child.isDestroyed()) return;
+    child.center();
+    child.show();
+    child.focus();
+    attachContextMenu(child.webContents, { navigation: true });
+    child.webContents.on("will-navigate", (event, url) => {
+      if (!isAllowedMainUrl(url)) event.preventDefault();
+    });
+    child.webContents.setWindowOpenHandler(({ url }) => {
+      if (!isAllowedMainUrl(url)) return { action: "deny" };
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          width: 540,
+          height: 720,
+          autoHideMenuBar: true,
+          parent: child,
+          webPreferences: hardenedPreferences(child.webContents.session),
+        },
+      };
+    });
+    child.webContents.on("did-create-window", (grandchild) => this.#placePopup(grandchild));
   }
 
   /** Reads the page with refs of at least `requested` (always newer than the tab's last). */
@@ -1923,6 +2025,21 @@ export class BrowserHost implements CoworkerBrowser {
    * pointed at, else the focused or the only visible password / code field). Another origin is
    * refused, and the value is never logged, stored or returned.
    */
+  /** Meeting notes: collects a web meeting's live captions in the tab (see meeting-notes.ts). */
+  async meetingNotes(tabId: string, action: MeetingNotesAction): Promise<MeetingNotesReading> {
+    return this.#enqueue(tabId, async (tab) => {
+      const view = await this.#wakeLoaded(tab);
+      const raw = await withTimeout(
+        view.webContents.executeJavaScriptInIsolatedWorld(CAPTION_WORLD_ID, [
+          { code: meetingNotesScript(action) },
+        ]),
+        PAGE_CALL_LIMIT_MS,
+        "The page did not answer.",
+      );
+      return asMeetingNotesReading(raw);
+    });
+  }
+
   async fillSecureField(tabId: string, input: SecureFillInput): Promise<void> {
     await this.#enqueue(tabId, async (tab) => {
       const view = await this.#wakeLoaded(tab);
@@ -2213,6 +2330,16 @@ export function secureFieldScript(
 }
 
 /** What every browser engine needs for the tools: open, read, act, capture and close tabs. */
+/** Answers a page's request for the microphone, camera, screen or notifications. */
+export interface BrowserPermissionAsker {
+  ask(input: {
+    site: string | null;
+    kinds: BrowserPermissionKind[];
+    botId: string | null;
+  }): Promise<boolean>;
+  allowedAlways(site: string | null, kinds: readonly BrowserPermissionKind[]): boolean;
+}
+
 export interface BrowserToolTarget {
   readonly activeTabId: string | null;
   listTabs(): BrowserTab[];
@@ -2227,6 +2354,8 @@ export interface BrowserToolTarget {
   ): Promise<BrowserSnapshot | BrowserActStatus>;
   screenshot(tabId: string, ref?: string): Promise<string>;
   close(tabId: string): Promise<void>;
+  /** Meeting notes from a web meeting's live captions (the built-in browser). */
+  meetingNotes?(tabId: string, action: MeetingNotesAction): Promise<MeetingNotesReading>;
 }
 
 /** The coworker browser as the rest of the app sees it, whichever engine runs it. */
@@ -2250,6 +2379,8 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   releaseBot?(botId: string): Promise<void>;
   /** Settings > Browser profiles (the built-in browser). */
   setBrowserProfiles?(profileOf: ((botId: string) => string | null) | null): void;
+  /** Pages that want the microphone, camera, screen or notifications ask the owner (built-in browser). */
+  setPermissionAsker?(asker: BrowserPermissionAsker | null): void;
   browserProfileChanged?(botId: string): void;
   releaseProfile?(profileId: string, botIds: readonly string[]): Promise<void>;
   /** The app window was minimised/hidden (true) or shown (false); hidden pages are quietened. */
@@ -2585,6 +2716,14 @@ export async function runBrowserTool(
       case "close_tab":
         await browser.close(browserTabId(args));
         return textResult({ closed: true });
+      case "meeting_notes": {
+        if (!browser.meetingNotes) {
+          throw new Error("Meeting notes work only in Sahkarmi's own browser.");
+        }
+        const action = args.action ?? "read";
+        if (!isMeetingNotesAction(action)) throw new Error("action must be start, read or stop.");
+        return textResult(await browser.meetingNotes(browserTabId(args), action));
+      }
       default:
         throw new Error(`Unknown browser tool: ${params.tool}`);
     }
