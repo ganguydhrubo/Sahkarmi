@@ -4457,6 +4457,37 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
     expect(instructions).toContain("standing remit");
   });
 
+  // new-2: a message the owner sends while a coworker is in the middle of a step never cancels
+  // or drops that step. Codex and Claude take it into the running turn; any other agent (or a
+  // refused steer) keeps it queued until the current turn ends, then runs it.
+  it("joins a message sent mid-step to the running turn without stopping it", async () => {
+    const { target, seen } = await readyService();
+    await target.sendMessage({ botId: "chief", text: "Long job" });
+    await eventually(() => seen.some((event) => event.type === "turn-started"));
+    await target.sendMessage({ botId: "chief", text: "Also add the totals", steer: true });
+    await eventually(async () => (await sent("turn/steer")).length === 1);
+    expect(paramsOf((await sent("turn/steer"))[0])).toMatchObject({
+      input: [{ type: "text", text: "Also add the totals" }],
+    });
+    expect(await sent("turn/interrupt")).toEqual([]);
+    expect(statusOf(target, "chief")).toBe("running");
+  });
+
+  it("queues a mid-step message it cannot steer and runs it after the step, never stopping it", async () => {
+    process.env.SAHKARMI_FAKE_REFUSE_STEER = "1";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done with the long job";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "300";
+    const { target } = await readyService();
+    await target.sendMessage({ botId: "chief", text: "Long job" });
+    await eventually(() => statusOf(target, "chief") === "running");
+    await target.sendMessage({ botId: "chief", text: "Then send it", steer: true });
+    expect(statusOf(target, "chief", 1)).toBe("queued");
+    await eventually(() => statusOf(target, "chief", 1) === "completed");
+    expect(statusOf(target, "chief")).toBe("completed");
+    expect(await sent("turn/interrupt")).toEqual([]);
+    expect((await sent("turn/start")).length).toBe(2);
+  });
+
   it("keeps a message the running turn refuses in the queue, and Stop pauses the rest", async () => {
     process.env.SAHKARMI_FAKE_REFUSE_STEER = "1";
     const { target, seen } = await readyService();
