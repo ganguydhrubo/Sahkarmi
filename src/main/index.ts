@@ -98,8 +98,6 @@ import { designRoutine } from "../backend/routine-designer";
 import { createRoutineExecutor } from "../backend/routine-executor";
 import { parseRoutineCadence, parseRoutineTrigger, RoutineStore } from "../backend/routine-store";
 import { RoutineWebhooks } from "../backend/routine-webhooks";
-import { notifyBoardTaskDone, WorkflowEngine } from "../backend/workflow-engine";
-import { WorkflowGraphStore } from "../backend/workflow-graph-store";
 import { type NewRunEvent, RunEventStore } from "../backend/run-events";
 import { sendScheduleResultToPhone } from "../backend/schedule-phone";
 import { parseCadence, ScheduleStore } from "../backend/schedule-store";
@@ -123,6 +121,7 @@ import { UsageService } from "../backend/usage-service";
 import { ramBand, UsageSignals } from "../backend/usage-signals";
 import { VerificationRepairEngine } from "../backend/verification-repair-engine";
 import { VoiceService } from "../backend/voice/voice-service";
+import { notifyBoardTaskDone, WorkflowEngine } from "../backend/workflow-engine";
 import {
   chatWorkflow,
   parseWorkflowJson,
@@ -132,6 +131,7 @@ import {
   teamRunWorkflow,
   workflowFileName,
 } from "../backend/workflow-export";
+import { WorkflowGraphStore } from "../backend/workflow-graph-store";
 import { isBoardColumn } from "../shared/board";
 import {
   type AgentEvent,
@@ -163,8 +163,8 @@ import {
   type RoutineConditionNo,
   type RoutineOutput,
   type RoutineStepKind,
-  type SaveWorkflowInput,
   type SaveBusinessTargetInput,
+  type SaveWorkflowInput,
   type SetBudgetInput,
   SOCIAL_PLATFORMS,
   type SocialPlatform,
@@ -2172,8 +2172,7 @@ ${body}`).catch(() => undefined);
       },
       sendToPhone: () =>
         workflowPhonePaired?.() && workflowNoteToTelegram ? workflowNoteToTelegram : null,
-      onRunEvent: (action) =>
-        usageEvents?.record("feature_used", { feature: "workflows", action }),
+      onRunEvent: (action) => usageEvents?.record("feature_used", { feature: "workflows", action }),
     });
     store.on("changed", (state) => forwardAgentEvent({ type: "workflow-graphs-changed", state }));
     workflowEngine = engine;

@@ -434,21 +434,37 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-phone-email"),
     import("./i18n-board"),
     import("./i18n-workflow"),
-  ]).then(([main, features, headsUp, licence, usage, office, failure, habit, ownAiPresets, usageOwnAi, phoneEmail, board, workflow]) => ({
-    ...main[code],
-    ...features.worldFeatures[code],
-    ...headsUp.headsUpWorld[code],
-    ...licence.licenceWorld[code],
-    ...usage.usageWorld[code],
-    ...office.officeWorld[code],
-    ...failure.failureWorld[code],
-    ...habit.habitWorld[code],
-    ...ownAiPresets.ownAiPresetsWorld[code],
-    ...usageOwnAi.usageOwnAiWorld[code],
-    ...phoneEmail.phoneEmailWorld[code],
-    ...board.boardWorld[code],
-    ...workflow.workflowWorld[code],
-  }));
+  ]).then(
+    ([
+      main,
+      features,
+      headsUp,
+      licence,
+      usage,
+      office,
+      failure,
+      habit,
+      ownAiPresets,
+      usageOwnAi,
+      phoneEmail,
+      board,
+      workflow,
+    ]) => ({
+      ...main[code],
+      ...features.worldFeatures[code],
+      ...headsUp.headsUpWorld[code],
+      ...licence.licenceWorld[code],
+      ...usage.usageWorld[code],
+      ...office.officeWorld[code],
+      ...failure.failureWorld[code],
+      ...habit.habitWorld[code],
+      ...ownAiPresets.ownAiPresetsWorld[code],
+      ...usageOwnAi.usageOwnAiWorld[code],
+      ...phoneEmail.phoneEmailWorld[code],
+      ...board.boardWorld[code],
+      ...workflow.workflowWorld[code],
+    }),
+  );
 }
 
 const LOADERS: Record<Exclude<LanguageCode, "en">, () => Promise<Pack>> = {

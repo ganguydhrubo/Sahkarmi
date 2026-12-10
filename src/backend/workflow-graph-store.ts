@@ -119,7 +119,9 @@ function cleanRun(value: unknown): StoredWorkflowRun | null {
     finishedAt: isoOrNull(value.finishedAt),
     steps,
     ...(note ? { note } : {}),
-    ...(typeof value.carry === "string" ? { carry: value.carry.slice(0, WORKFLOW_REPLY_LIMIT) } : {}),
+    ...(typeof value.carry === "string"
+      ? { carry: value.carry.slice(0, WORKFLOW_REPLY_LIMIT) }
+      : {}),
   };
 }
 
@@ -236,7 +238,8 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
 
   async save(input: SaveWorkflowInput): Promise<WorkflowGraph> {
     if (!isRecord(input)) throw new Error("This workflow could not be saved.");
-    const name = typeof input.name === "string" ? input.name.trim().slice(0, WORKFLOW_NAME_LIMIT) : "";
+    const name =
+      typeof input.name === "string" ? input.name.trim().slice(0, WORKFLOW_NAME_LIMIT) : "";
     if (!name) throw new Error("Give the workflow a name.");
     const { nodes, edges } = cleanWorkflowGraph(input);
     const start = cleanWorkflowStart(input.start);

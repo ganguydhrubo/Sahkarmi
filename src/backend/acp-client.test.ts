@@ -343,7 +343,7 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
       expect(error?.message).toContain("stopped responding before the task began");
       // The agent runs in its own folder, not in the folder the app was started from.
       const started = (await readLog()).find((m) => m.method === "process-started");
-      expect((started?.params as { cwd?: string }).cwd).toContain("acp-transcripts");
+      expect((started?.params as { cwd?: string } | undefined)?.cwd).toContain("acp-transcripts");
     } finally {
       delete process.env.SAHKARMI_ACP_TURN_START_MS;
       delete process.env.SAHKARMI_FAKE_STALL_CONFIG;

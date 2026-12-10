@@ -271,7 +271,9 @@ export function cleanWorkflowGraph(value: unknown): {
     let id = typeof raw.id === "string" && raw.id ? raw.id.slice(0, 80) : `e${edges.length + 1}`;
     while (edgeIds.has(id)) id = `${id}x`;
     edgeIds.add(id);
-    edges.push(label ? { id, from: raw.from, to: raw.to, label } : { id, from: raw.from, to: raw.to });
+    edges.push(
+      label ? { id, from: raw.from, to: raw.to, label } : { id, from: raw.from, to: raw.to },
+    );
   }
   return { nodes, edges };
 }
@@ -560,7 +562,11 @@ export function routineToWorkflow(
     } else if (kind === "approval") {
       nodes.push({ ...base, type: "ask", text: step.instruction });
     } else if (kind === "output") {
-      nodes.push({ ...base, type: "end", output: step.output?.kind === "telegram" ? "telegram" : "file" });
+      nodes.push({
+        ...base,
+        type: "end",
+        output: step.output?.kind === "telegram" ? "telegram" : "file",
+      });
     } else {
       nodes.push({ ...base, type: "coworker", botId: step.botId, text: step.instruction });
     }
@@ -576,7 +582,9 @@ export function routineToWorkflow(
       // In a copy the jump may point at a step that was left out: land on the next kept one.
       const jumpTo = step.onNo.stepId;
       const targetIndex = all.findIndex((candidate) => candidate.id === jumpTo);
-      const target = all.slice(Math.max(0, targetIndex)).find((candidate) => steps.includes(candidate));
+      const target = all
+        .slice(Math.max(0, targetIndex))
+        .find((candidate) => steps.includes(candidate));
       if (targetIndex >= 0 && target && target.id !== step.id) {
         link(nodeId(step.id), nodeId(target.id), "no");
       }

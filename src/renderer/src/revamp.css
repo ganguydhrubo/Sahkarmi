@@ -901,6 +901,13 @@
   gap: 2px;
 }
 
+/* A long list (many pages switched on) goes into two columns so it fits a laptop screen
+   instead of running past the bottom edge. */
+.simple-more-menu.simple-more-two {
+  width: 440px;
+  grid-template-columns: 1fr 1fr;
+}
+
 .simple-more-item {
   display: flex;
   min-height: 42px;

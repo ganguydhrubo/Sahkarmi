@@ -1753,7 +1753,10 @@ function SimpleNavigation(props: NavigationProps) {
           <div
             ref={moreMenu}
             class="simple-more-menu"
-            classList={{ "simple-more-open": moreOpen() }}
+            classList={{
+              "simple-more-open": moreOpen(),
+              "simple-more-two": moreItems().length > 8,
+            }}
             role="menu"
             aria-label={t("navMore")}
           >

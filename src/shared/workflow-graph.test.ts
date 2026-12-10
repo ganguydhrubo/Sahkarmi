@@ -100,7 +100,12 @@ describe("validateWorkflow", () => {
       box("i", "if", { text: " " }),
       box("a", "ask"),
     ];
-    const edges = [arrow("start", "c"), arrow("c", "i"), arrow("i", "a", "yes"), arrow("a", "c", "no")];
+    const edges = [
+      arrow("start", "c"),
+      arrow("c", "i"),
+      arrow("i", "a", "yes"),
+      arrow("a", "c", "no"),
+    ];
     const problems = validateWorkflow({ nodes, edges });
     expect(problems).toContainEqual({ code: "needs-coworker", nodeId: "c" });
     for (const id of ["c", "i", "a"]) {
@@ -114,19 +119,40 @@ describe("validateWorkflow", () => {
   });
 
   it("lets a box fan out and join, but refuses an arrow out of End or into Start", () => {
-    const nodes = [box("start", "start"), step("a"), step("b"), box("i", "if", { text: "?" }), box("e", "end")];
+    const nodes = [
+      box("start", "start"),
+      step("a"),
+      step("b"),
+      box("i", "if", { text: "?" }),
+      box("e", "end"),
+    ];
     expect(
-      codes(nodes, [arrow("start", "a"), arrow("start", "b"), arrow("a", "i"), arrow("b", "i"), arrow("i", "e", "yes")]),
+      codes(nodes, [
+        arrow("start", "a"),
+        arrow("start", "b"),
+        arrow("a", "i"),
+        arrow("b", "i"),
+        arrow("i", "e", "yes"),
+      ]),
     ).toEqual([]);
     expect(
-      codes([...nodes, box("n", "note", { text: "Remember" })], [arrow("start", "a"), arrow("start", "b"), arrow("a", "i"), arrow("b", "i"), arrow("i", "e", "yes")]),
+      codes(
+        [...nodes, box("n", "note", { text: "Remember" })],
+        [
+          arrow("start", "a"),
+          arrow("start", "b"),
+          arrow("a", "i"),
+          arrow("b", "i"),
+          arrow("i", "e", "yes"),
+        ],
+      ),
     ).toEqual([]);
-    expect(codes(nodes, [arrow("start", "e"), arrow("e", "a"), arrow("a", "b"), arrow("b", "i")])).toEqual(
-      expect.arrayContaining(["end-has-outgoing", "no-way-out"]),
-    );
-    expect(codes([box("start", "start"), step("a")], [arrow("start", "a"), arrow("a", "start")])).toContain(
-      "start-has-incoming",
-    );
+    expect(
+      codes(nodes, [arrow("start", "e"), arrow("e", "a"), arrow("a", "b"), arrow("b", "i")]),
+    ).toEqual(expect.arrayContaining(["end-has-outgoing", "no-way-out"]));
+    expect(
+      codes([box("start", "start"), step("a")], [arrow("start", "a"), arrow("a", "start")]),
+    ).toContain("start-has-incoming");
   });
 });
 
@@ -227,14 +253,20 @@ describe("arrangeWorkflow (auto-arrange)", () => {
   it("puts each box one column after its furthest parent, and yes above no", () => {
     const graph = example();
     const placed = arrangeWorkflow(graph.nodes, graph.edges);
-    const column = (id: string) => Math.round(((placed[id]?.x as number) - 40) / (placed.asha!.x - 40));
+    const column = (id: string) =>
+      Math.round(((placed[id]?.x as number) - 40) / (placed.asha!.x - 40));
     expect(["start", "asha", "if", "ask", "end", "vikram"].map(column)).toEqual([0, 1, 2, 3, 3, 4]);
     expect(placed.ask!.y).toBeLessThan(placed.end!.y);
   });
 
   it("uses the longest path when a box has a short and a long way in", () => {
     const nodes = [box("start", "start"), box("i", "if", { text: "?" }), step("a"), step("join")];
-    const edges = [arrow("start", "i"), arrow("i", "a", "yes"), arrow("i", "join", "no"), arrow("a", "join")];
+    const edges = [
+      arrow("start", "i"),
+      arrow("i", "a", "yes"),
+      arrow("i", "join", "no"),
+      arrow("a", "join"),
+    ];
     const placed = arrangeWorkflow(nodes, edges);
     expect(placed.join!.x).toBeGreaterThan(placed.a!.x);
   });
@@ -248,7 +280,8 @@ describe("arrangeWorkflow (auto-arrange)", () => {
       expect(one.x).toBeGreaterThanOrEqual(40);
       expect(one.y).toBeGreaterThanOrEqual(40);
       for (const other of placed.slice(index + 1)) {
-        const apart = Math.abs(one.x - other.x) >= WF_NODE_W || Math.abs(one.y - other.y) >= WF_NODE_H;
+        const apart =
+          Math.abs(one.x - other.x) >= WF_NODE_W || Math.abs(one.y - other.y) >= WF_NODE_H;
         expect(apart).toBe(true);
       }
     }
@@ -333,7 +366,13 @@ describe("routineToWorkflow (an existing routine shown as a workflow)", () => {
     const shown = routineToWorkflow(
       routine([
         { id: "a", botId: "asha", instruction: "List invoices" },
-        { id: "c", kind: "condition", botId: "asha", instruction: "Any problem?", onNo: { action: "jump", stepId: "o" } },
+        {
+          id: "c",
+          kind: "condition",
+          botId: "asha",
+          instruction: "Any problem?",
+          onNo: { action: "jump", stepId: "o" },
+        },
         { id: "p", kind: "approval", botId: "", instruction: "Send the list?" },
         { id: "o", kind: "output", botId: "", instruction: "", output: { kind: "telegram" } },
       ]),
@@ -353,9 +392,21 @@ describe("routineToWorkflow (an existing routine shown as a workflow)", () => {
     const copy = routineToWorkflow(
       routine([
         { id: "a", botId: "asha", instruction: "List invoices" },
-        { id: "c", kind: "condition", botId: "asha", instruction: "Any problem?", onNo: { action: "jump", stepId: "o" } },
+        {
+          id: "c",
+          kind: "condition",
+          botId: "asha",
+          instruction: "Any problem?",
+          onNo: { action: "jump", stepId: "o" },
+        },
         { id: "b", botId: "asha", instruction: "Explain the problems" },
-        { id: "o", kind: "output", botId: "", instruction: "", output: { kind: "file", folder: "C:\\out" } },
+        {
+          id: "o",
+          kind: "output",
+          botId: "",
+          instruction: "",
+          output: { kind: "file", folder: "C:\\out" },
+        },
       ]),
       { forCopy: true },
     );
@@ -368,11 +419,15 @@ describe("routineToWorkflow (an existing routine shown as a workflow)", () => {
 
   it("keeps a schedule a workflow can hold, and says when it cannot", () => {
     const steps: Routine["steps"] = [{ id: "a", botId: "asha", instruction: "Go" }];
-    expect(routineToWorkflow(routine(steps, { cadence: { kind: "daily", time: "09:00" } }))).toMatchObject({
+    expect(
+      routineToWorkflow(routine(steps, { cadence: { kind: "daily", time: "09:00" } })),
+    ).toMatchObject({
       start: { mode: "schedule", cadence: { kind: "daily", time: "09:00" } },
       scheduleKept: true,
     });
-    expect(routineToWorkflow(routine(steps, { cadence: { kind: "interval", minutes: 10 } }))).toMatchObject({
+    expect(
+      routineToWorkflow(routine(steps, { cadence: { kind: "interval", minutes: 10 } })),
+    ).toMatchObject({
       start: { mode: "manual" },
       scheduleKept: false,
     });
@@ -382,9 +437,19 @@ describe("routineToWorkflow (an existing routine shown as a workflow)", () => {
   });
 
   it("opens a routine saved by a very old version (steps without a kind)", () => {
-    const old = { id: "r0", name: "Old", steps: [{ id: "x", botId: "asha", instruction: "Hi" }], cadence: null };
-    expect(routineToWorkflow(old as Routine).nodes.map((node) => node.type)).toEqual(["start", "coworker"]);
-    expect(routineToWorkflow({ id: "r", name: "Broken" } as unknown as Routine).nodes).toHaveLength(1);
+    const old = {
+      id: "r0",
+      name: "Old",
+      steps: [{ id: "x", botId: "asha", instruction: "Hi" }],
+      cadence: null,
+    };
+    expect(routineToWorkflow(old as Routine).nodes.map((node) => node.type)).toEqual([
+      "start",
+      "coworker",
+    ]);
+    expect(routineToWorkflow({ id: "r", name: "Broken" } as unknown as Routine).nodes).toHaveLength(
+      1,
+    );
   });
 
   it("lights the boxes from one of the routine's own runs", () => {
@@ -397,9 +462,36 @@ describe("routineToWorkflow (an existing routine shown as a workflow)", () => {
       startedAt: "2026-01-01T09:00:00.000Z",
       finishedAt: null,
       steps: [
-        { stepId: "a", botId: "asha", instruction: "", status: "done", deliveryId: null, result: "42 sales", startedAt: "2026-01-01T09:00:00.000Z", finishedAt: "2026-01-01T09:01:00.000Z" },
-        { stepId: "b", botId: "vikram", instruction: "", status: "running", deliveryId: null, result: null, startedAt: "2026-01-01T09:01:00.000Z", finishedAt: null },
-        { stepId: "c", botId: "vikram", instruction: "", status: "queued", deliveryId: null, result: null, startedAt: null, finishedAt: null },
+        {
+          stepId: "a",
+          botId: "asha",
+          instruction: "",
+          status: "done",
+          deliveryId: null,
+          result: "42 sales",
+          startedAt: "2026-01-01T09:00:00.000Z",
+          finishedAt: "2026-01-01T09:01:00.000Z",
+        },
+        {
+          stepId: "b",
+          botId: "vikram",
+          instruction: "",
+          status: "running",
+          deliveryId: null,
+          result: null,
+          startedAt: "2026-01-01T09:01:00.000Z",
+          finishedAt: null,
+        },
+        {
+          stepId: "c",
+          botId: "vikram",
+          instruction: "",
+          status: "queued",
+          deliveryId: null,
+          result: null,
+          startedAt: null,
+          finishedAt: null,
+        },
       ],
     });
     expect(statuses["s-a"]).toMatchObject({ status: "done", result: "42 sales" });
@@ -428,7 +520,9 @@ describe("workflow templates", () => {
     for (const template of WORKFLOW_TEMPLATES) {
       const graph = workflowFromTemplate(template, team, (key) => `text of ${key}`);
       expect(validateWorkflow(graph, new Set(team.map((bot) => bot.id)))).toEqual([]);
-      expect(graph.nodes.every((node) => node.type === "start" || node.type === "wait" || node.text)).toBe(true);
+      expect(
+        graph.nodes.every((node) => node.type === "start" || node.type === "wait" || node.text),
+      ).toBe(true);
     }
   });
 

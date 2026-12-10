@@ -2263,7 +2263,6 @@ export type AgentEvent =
   | { type: "error"; botId?: string; code: string; message: string; reason?: TurnErrorReason }
   /** The Board's own notes changed: a card was made, moved, reviewed or given to someone else. */
   | { type: "board-changed"; state: BoardState }
-  | { type: "error"; botId?: string; code: string; message: string }
   /** Something worth a line in the chat that is not a failure. */
   | { type: "notice"; botId: string; code: string; message: string }
   /**

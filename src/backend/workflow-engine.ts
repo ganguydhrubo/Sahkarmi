@@ -3,7 +3,6 @@ import { nextRunAfter } from "../shared/cadence";
 import {
   isBranching,
   validateWorkflow,
-  waitMinutes,
   type WorkflowBranch,
   type WorkflowEdge,
   type WorkflowGraph,
@@ -11,6 +10,7 @@ import {
   type WorkflowNode,
   type WorkflowNote,
   type WorkflowRun,
+  waitMinutes,
 } from "../shared/workflow-graph";
 import { parseYesNo, type RoutineExecutor } from "./routine-store";
 import {
@@ -370,13 +370,21 @@ export class WorkflowEngine {
     });
   }
 
-  #next(workflow: WorkflowGraph, nodeId: string, branch: WorkflowBranch | undefined): string | null {
+  #next(
+    workflow: WorkflowGraph,
+    nodeId: string,
+    branch: WorkflowBranch | undefined,
+  ): string | null {
     const leaving = workflow.edges.filter((edge: WorkflowEdge) => edge.from === nodeId);
     const edge = branch ? leaving.find((candidate) => candidate.label === branch) : leaving[0];
     return edge?.to ?? null;
   }
 
-  async #finish(run: StoredWorkflowRun, status: "done" | "failed", note?: WorkflowNote): Promise<void> {
+  async #finish(
+    run: StoredWorkflowRun,
+    status: "done" | "failed",
+    note?: WorkflowNote,
+  ): Promise<void> {
     if (this.#stopped.has(run.id) || run.status !== "running") return;
     run.status = status;
     if (note) run.note = note;
@@ -601,8 +609,10 @@ export class WorkflowEngine {
         [...run.steps]
           .reverse()
           .map((earlier) => workflow.nodes.find((candidate) => candidate.id === earlier.nodeId))
-          .find((earlier) => earlier?.type === "coworker" && bots.some((bot) => bot.id === earlier.botId))
-          ?.botId ??
+          .find(
+            (earlier) =>
+              earlier?.type === "coworker" && bots.some((bot) => bot.id === earlier.botId),
+          )?.botId ??
         this.#ports.leadBotId(workspaceId) ??
         bots[0]?.id;
       if (!asker) return { ok: false, note: "no-coworker" };
