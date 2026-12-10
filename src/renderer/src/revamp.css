@@ -3638,24 +3638,58 @@
   display: none;
 }
 
-/* The Simple rail holds eight places since the hubs (P1-2). It never scrolls: a scrolling rail
-   clips the pop-ups that open beside it (usage ring, More, Support). It gets smaller instead:
-   tighter buttons, then icons only (names stay for screen readers and in tooltips), then no
-   big logo (Home is right below it). */
+/* The Simple rail fits every window, small or maximised, Compact or Normal (owner, 10 Dec).
+   It never scrolls (a scrolling rail clips the pop-ups that open beside it). The steps follow
+   the rail's own height, not the window's, so UI size and the top banner are counted:
+   names and roomy buttons, then tighter, then icons only (names stay for screen readers and
+   tooltips), then no big logo. Under all of that, every place may shrink, so nothing is cut. */
+.simple-rail {
+  container: simple-rail / size;
+}
+
 .simple-rail-places {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
   gap: 2px;
+  min-height: 0;
   margin-top: 10px;
 }
 
+.simple-rail .app-rail-bottom {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.simple-rail .simple-rail-more {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .simple-rail .simple-rail-place {
-  min-height: 54px;
+  flex: 0 1 54px;
+  min-height: 28px;
   gap: 4px;
   padding: 6px 2px;
 }
 
-@media (max-height: 860px) {
+/* Support carries a bigger heart tile: it keeps its natural height in every step, and the
+   plain icons give way instead. */
+.simple-rail .simple-rail-place.rail-support-place {
+  flex: 0 0 auto;
+}
+
+.simple-rail .simple-rail-more {
+  flex-shrink: 0;
+}
+
+@container simple-rail (max-height: 880px) {
   .simple-rail .simple-rail-place {
-    min-height: 46px;
+    flex-basis: 46px;
     gap: 2px;
     padding: 4px 2px;
   }
@@ -3665,9 +3699,9 @@
   }
 }
 
-@media (max-height: 760px) {
+@container simple-rail (max-height: 700px) {
   .simple-rail .simple-rail-place {
-    min-height: 36px;
+    flex-basis: 36px;
     padding: 3px 2px;
   }
 
@@ -3679,9 +3713,13 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+
+  .simple-rail .rail-status-text {
+    font-size: 9.5px;
+  }
 }
 
-@media (max-height: 620px) {
+@container simple-rail (max-height: 560px) {
   .simple-rail .app-rail-brand {
     display: none;
   }
@@ -3738,12 +3776,6 @@
 
 .rail-status-pill-error .rail-status-dot {
   background: var(--brand-sindoor);
-}
-
-@media (max-height: 760px) {
-  .simple-rail .rail-status-text {
-    font-size: 9.5px;
-  }
 }
 
 /* Home's Today shelf (P1-3): one heading, one card grammar, folds to a line once seen. */

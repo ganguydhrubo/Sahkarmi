@@ -2,9 +2,28 @@ import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeatureState } from "../../../shared/ipc";
 import { applyFeatures } from "../features";
+import { HUBS } from "../hubs";
 import { AppNavigation } from "./Sidebar";
 
 const simple = { id: "simple-home", enabled: true } as FeatureState;
+
+/** Every screen the old More list offered (owner, 10 Dec: it repeated the hubs). */
+const FORMER_MORE = [
+  "tasks",
+  "board",
+  "orchestrator",
+  "activity",
+  "office",
+  "memory",
+  "knowledge",
+  "files",
+  "schedules",
+  "routines",
+  "workflows",
+  "usage",
+  "business",
+  "marketplace",
+];
 
 function rail(onSelectView = vi.fn()) {
   render(() => (
@@ -14,14 +33,13 @@ function rail(onSelectView = vi.fn()) {
         pendingApprovals={0}
         onSelectView={onSelectView}
         onShowTeam={vi.fn()}
+        onToggleHelp={vi.fn()}
+        onOpenSearch={vi.fn()}
       />
       <p>Outside the rail</p>
     </>
   ));
-  const more = screen.getByRole("button", { name: "More" });
-  const menu = () => screen.getByRole("menu", { name: "More", hidden: true });
-  const isOpen = () => menu().classList.contains("simple-more-open");
-  return { onSelectView, more, menu, isOpen };
+  return { onSelectView, nav: screen.getByRole("navigation", { name: "Sahkarmi" }) };
 }
 
 beforeEach(() => {
@@ -30,29 +48,39 @@ beforeEach(() => {
 });
 afterEach(() => applyFeatures([]));
 
-describe("the Simple rail's More menu", () => {
-  it("opens on click and an item opens its page", async () => {
-    const { onSelectView, more, menu, isOpen } = rail();
-    expect(isOpen()).toBe(false);
-    await fireEvent.click(more);
-    expect(isOpen()).toBe(true);
-    expect(more).toHaveAttribute("aria-expanded", "true");
-    const schedules = within(menu()).getByRole("menuitem", { name: "Schedules" });
-    // A real click starts with mousedown, which the outside-click handler also hears.
-    await fireEvent.mouseDown(schedules);
-    await fireEvent.click(schedules);
-    expect(onSelectView).toHaveBeenCalledWith("schedules");
-    expect(isOpen()).toBe(false);
+describe("the Simple rail", () => {
+  it("names each place once, with no More list repeating the hubs", () => {
+    const { nav } = rail();
+    const names = within(nav)
+      .getAllByRole("button")
+      .map((button) => button.textContent?.trim())
+      .filter((name): name is string => Boolean(name));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "Home",
+        "Coworkers",
+        "Work",
+        "Approvals",
+        "Automate",
+        "Library",
+        "Insights",
+        "Search",
+        "Help",
+        "Settings",
+      ]),
+    );
+    expect(within(nav).queryByRole("button", { name: "More" })).toBeNull();
+    expect(new Set(names).size).toBe(names.length);
   });
 
-  it("closes with Escape and with a click outside", async () => {
-    const { more, isOpen } = rail();
-    await fireEvent.click(more);
-    await fireEvent.keyDown(document, { key: "Escape" });
-    expect(isOpen()).toBe(false);
-    await fireEvent.click(more);
-    expect(isOpen()).toBe(true);
-    await fireEvent.mouseDown(screen.getByText("Outside the rail"));
-    expect(isOpen()).toBe(false);
+  it("keeps every screen More used to list as a tab in one of the hubs", () => {
+    const tabs = HUBS.flatMap((hub) => hub.tabs.map((tab) => tab.view));
+    for (const view of FORMER_MORE) expect(tabs, view).toContain(view);
+  });
+
+  it("opens a hub on its tab from the rail", async () => {
+    const { onSelectView, nav } = rail();
+    await fireEvent.click(within(nav).getByRole("button", { name: "Automate" }));
+    expect(onSelectView).toHaveBeenCalledWith("automate");
   });
 });

@@ -3445,12 +3445,13 @@ describe("Simple rail hubs", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps the tour's places and the More menu", async () => {
+  it("keeps the tour's places, without a More list", async () => {
     await simpleApp();
     for (const target of ["approvals", "orchestrator"]) {
       expect(document.querySelector(`[data-tour="${target}"]`)).not.toBeNull();
     }
-    expect(within(rail()).getByRole("button", { name: "More" })).toBeInTheDocument();
+    // No More list: every place it repeated is a hub tab (owner, 10 Dec).
+    expect(within(rail()).queryByRole("button", { name: "More" })).toBeNull();
   });
 });
 

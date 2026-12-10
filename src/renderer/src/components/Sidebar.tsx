@@ -1,13 +1,4 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  onMount,
-  Show,
-} from "solid-js";
+import { createMemo, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import type {
   AgentModelOption,
@@ -1624,17 +1615,6 @@ function CoworkersIcon() {
   );
 }
 
-function MoreIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
-      <rect x="3.5" y="3.5" width="5" height="5" rx="1.2" />
-      <rect x="11.5" y="3.5" width="5" height="5" rx="1.2" />
-      <rect x="3.5" y="11.5" width="5" height="5" rx="1.2" />
-      <rect x="11.5" y="11.5" width="5" height="5" rx="1.2" />
-    </svg>
-  );
-}
-
 function CommunityIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
@@ -1671,9 +1651,6 @@ const COMMUNITY_LINKS = [
   },
 ];
 
-/** The places that stay on the simple menu; everything else is under More. */
-const SIMPLE_PLACES: CenterView[] = ["approvals", "settings"];
-
 const HUB_ICONS: Record<HubId, () => JSX.Element> = {
   work: BoardIcon,
   automate: RoutineIcon,
@@ -1682,51 +1659,22 @@ const HUB_ICONS: Record<HubId, () => JSX.Element> = {
 };
 
 /**
- * The simple menu: five places with their names (Home, Coworkers, Team projects, Approvals,
- * Settings) and the rest under More. An owner should never have to guess what an icon means.
+ * The simple menu: each place once, with its name — Home, Coworkers, Work, Approvals, Automate,
+ * Library, Insights — then Search, Help and Settings. Every other screen is a tab inside a hub
+ * (and in Ctrl+K); there is no More list repeating them (owner, 10 Dec).
  */
 function SimpleNavigation(props: NavigationProps) {
-  const [moreOpen, setMoreOpen] = createSignal(false);
   /** The Community links (support, star, Discord, Telegram, website) open beside the rail. */
   const [communityOpen, setCommunityOpen] = createSignal(false);
   let communityRoot: HTMLDivElement | undefined;
-  let moreRoot: HTMLDivElement | undefined;
-  let moreMenu: HTMLDivElement | undefined;
-  // The menu opens beside "More"; at a large UI size or in a short window it would run past the
-  // bottom edge and cut off the last items (Help). Lift it until it fits.
-  createEffect(() => {
-    if (!moreOpen() || !moreMenu) return;
-    const menu = moreMenu;
-    menu.style.top = "";
-    requestAnimationFrame(() => {
-      const rect = menu.getBoundingClientRect();
-      const overflow = rect.bottom - (window.innerHeight - 8);
-      if (overflow > 0) menu.style.top = `${-8 - Math.min(overflow, rect.top - 8)}px`;
-    });
-  });
-  const moreItems = () =>
-    RAIL_ITEMS.filter(
-      (item) =>
-        !SIMPLE_PLACES.includes(item.view) &&
-        (item.view !== "office" || showOffice()) &&
-        (item.feature === null ||
-          featureOn(item.feature) ||
-          (item.feature === "business-targets" && featureOn("integrations"))),
-    );
-  // A screen that belongs to a hub lights its hub, not More (More stays as the old fallback).
-  const inMore = () =>
-    hubOf(props.view) === null && moreItems().some((item) => item.view === props.view);
-
   onMount(() => {
     const close = (event: MouseEvent) => {
-      if (moreOpen() && moreRoot && !moreRoot.contains(event.target as Node)) setMoreOpen(false);
       if (communityOpen() && communityRoot && !communityRoot.contains(event.target as Node)) {
         setCommunityOpen(false);
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setMoreOpen(false);
         setCommunityOpen(false);
       }
     };
@@ -1739,7 +1687,6 @@ function SimpleNavigation(props: NavigationProps) {
   });
 
   const go = (view: CenterView) => {
-    setMoreOpen(false);
     props.onSelectView(view);
   };
 
@@ -1793,10 +1740,7 @@ function SimpleNavigation(props: NavigationProps) {
           classList={{ "rail-nav-active": props.view === "coworker" }}
           title={t("navCoworkers")}
           aria-current={props.view === "coworker" ? "page" : undefined}
-          onClick={() => {
-            setMoreOpen(false);
-            props.onShowTeam();
-          }}
+          onClick={() => props.onShowTeam()}
         >
           <CoworkersIcon />
           <span>{t("navCoworkers")}</span>
@@ -1823,48 +1767,6 @@ function SimpleNavigation(props: NavigationProps) {
         {hubButton("automate")}
         {hubButton("library")}
         {hubButton("insights")}
-        <div class="simple-rail-more" ref={moreRoot}>
-          <button
-            type="button"
-            class="simple-rail-place"
-            classList={{ "rail-nav-active": moreOpen() || inMore() }}
-            title={t("navMore")}
-            aria-expanded={moreOpen()}
-            aria-haspopup="menu"
-            onClick={() => setMoreOpen((open) => !open)}
-          >
-            <MoreIcon />
-            <span>{t("navMore")}</span>
-          </button>
-          <div
-            ref={moreMenu}
-            class="simple-more-menu"
-            classList={{
-              "simple-more-open": moreOpen(),
-              "simple-more-two": moreItems().length > 8,
-            }}
-            role="menu"
-            aria-label={t("navMore")}
-          >
-            <For each={moreItems()}>
-              {(item) => (
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="simple-more-item"
-                  classList={{ "simple-more-current": props.view === item.view }}
-                  onPointerEnter={() => props.onPrefetchView?.(item.view)}
-                  onFocus={() => props.onPrefetchView?.(item.view)}
-                  data-tour={item.view}
-                  onClick={() => go(item.view)}
-                >
-                  {item.icon()}
-                  <span>{t(item.label)}</span>
-                </button>
-              )}
-            </For>
-          </div>
-        </div>
       </div>
       <div class="app-rail-bottom">
         {props.statusPill}
