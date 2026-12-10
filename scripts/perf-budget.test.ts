@@ -12,14 +12,17 @@ import { describe, expect, it } from "vitest";
 
 const KB = 1024;
 
-/** Budgets in gzipped bytes. */
+/**
+ * Budgets in gzipped bytes. Ratcheted 10 Dec 2026 after Phase 1 (P0-1..P0-13) to the measured
+ * size plus 10 %: entry JS 206.6 KB, entry CSS 62.2 KB, largest lazy chunk 88.1 KB (Settings).
+ */
 export const BUDGETS = {
   /** The script index.html loads first: everything a user downloads before Home can paint. */
-  entryJsGzip: 500 * KB,
+  entryJsGzip: 228 * KB,
   /** The stylesheet index.html loads first. */
-  entryCssGzip: 80 * KB,
+  entryCssGzip: 69 * KB,
   /** Any lazily loaded chunk (a view, a dialog, a language pack). */
-  lazyChunkGzip: 120 * KB,
+  lazyChunkGzip: 100 * KB,
 };
 
 /**
