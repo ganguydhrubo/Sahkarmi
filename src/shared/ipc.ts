@@ -598,6 +598,18 @@ export interface UsageOverview {
   alerts: UsageAlert[];
   /** First day Sahkarmi recorded usage on this computer. */
   ledgerSince: string | null;
+  /** Each own AI (Settings > Your own AI) on its own row, from the tokens OpenCode reports. */
+  ownAi?: OwnAiUsage[];
+}
+
+export interface OwnAiUsage {
+  /** The connection's OpenCode provider id, as in OwnAiConnection.providerId. */
+  providerId: string;
+  tokensToday: number;
+  tokens7d: number;
+  tokens30d: number;
+  turns30d: number;
+  lastAt: string;
 }
 
 export const FEATURE_CATEGORIES = ["core", "providers", "workspace", "business", "labs"] as const;

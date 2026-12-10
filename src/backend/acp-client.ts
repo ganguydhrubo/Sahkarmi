@@ -8,6 +8,7 @@ import type { AddressInfo } from "node:net";
 import { basename, dirname, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type AgentModelId, isReasoningEffort, modelWireId } from "../shared/ipc";
+import { acpTurnTokens } from "./acp-turn-usage";
 import type { AgentProvider } from "./agent-client";
 import { inlineImage } from "./attachment-text";
 import { refreshFreshPathSoon, withFreshPath } from "./mcp/windows-env";
@@ -938,8 +939,16 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       sessionId: session.acpSessionId,
       prompt,
     }).then(
-      (result) =>
-        this.#finishTurn(session, turn, stopStatus(getString(result, "stopReason")), null),
+      (result) => {
+        const tokens = acpTurnTokens(result);
+        if (tokens) {
+          this.emit("notification", {
+            method: "sahkarmi/usage",
+            params: { threadId: session.threadId, turnUsage: tokens },
+          });
+        }
+        this.#finishTurn(session, turn, stopStatus(getString(result, "stopReason")), null);
+      },
       (error) => this.#finishTurn(session, turn, "failed", error),
     );
     return { turn: { id: turnId, status: "inProgress" } };

@@ -83,6 +83,7 @@ import {
   NEXT_FREE_MODEL_HINT,
 } from "./acp-client";
 import { createAntigravityClient, createOpenCodeClient } from "./acp-providers";
+import { ownAiProviderOf } from "./acp-turn-usage";
 import type { AgentClient, AgentProvider } from "./agent-client";
 import { AgentMemoryStore, MEMORY_PAGE_MAX, memoryCategory } from "./agent-memory-store";
 import {
@@ -6341,6 +6342,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           ),
         ),
       );
+      return;
+    }
+    // One turn's own token count (ACP session/prompt answer), with the own AI it ran on.
+    const turnTokens = finiteNumberOrNull(getRecord(params, "turnUsage")?.total);
+    if (turnTokens !== null) {
+      const bot = botId ? this.#store.list().find((candidate) => candidate.id === botId) : null;
+      this.#usage.record({
+        kind: "turn",
+        provider,
+        botId,
+        tokens: turnTokens,
+        ownAi: ownAiProviderOf(bot?.model),
+      });
       return;
     }
     const context = getRecord(params, "context");
