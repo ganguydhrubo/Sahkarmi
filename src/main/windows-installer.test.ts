@@ -82,8 +82,17 @@ process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
       },
     });
     const resultFile = join(dir, INSTALL_RESULT_FILE);
+    // Wait for a whole result, not just the file: under load a check could land between the
+    // file appearing and its text arriving (the helper now moves a finished file in place).
+    const whole = () => {
+      try {
+        return Boolean(JSON.parse(readFileSync(resultFile, "utf8")));
+      } catch {
+        return false;
+      }
+    };
     const end = Date.now() + 90_000;
-    while (!existsSync(resultFile) && Date.now() < end) await sleep(200);
+    while (!whole() && Date.now() < end) await sleep(200);
     // In restart mode a failed install opens the old app again: give it a moment to record.
     await sleep(options.mode === "restart" ? 1500 : 200);
     const readLines = () =>
@@ -149,14 +158,23 @@ process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
   it.runIf(process.platform === "win32")(
     "waits until Sahkarmi has exited before the installer runs",
     async () => {
-      const app = spawn(process.execPath, ["-e", "setTimeout(() => {}, 4000)"], {
-        stdio: "ignore",
-      });
-      const exited = new Promise<number>((resolve) => app.once("exit", () => resolve(Date.now())));
+      // The app writes down when it exits: the test's own "exit" event can arrive late on a
+      // loaded PC, which made a correct run look as if the installer started too early.
+      const exitFile = join(mkdtempSync(join(tmpdir(), "sahkarmi-exit-")), "exit.txt");
+      const app = spawn(
+        process.execPath,
+        [
+          "-e",
+          `setTimeout(() => { require("fs").writeFileSync(${JSON.stringify(exitFile)}, String(Date.now())); process.exit(0); }, 4000)`,
+        ],
+        { stdio: "ignore" },
+      );
+      const exited = new Promise<void>((resolve) => app.once("exit", () => resolve()));
       const run = await runHelper([0], { pid: app.pid });
-      const exitAt = await exited;
+      await exited;
+      const exitAt = Number(readFileSync(exitFile, "utf8"));
       expect(run.lines).toHaveLength(1);
-      expect(run.lines[0].at).toBeGreaterThanOrEqual(exitAt - 50);
+      expect(run.lines[0].at).toBeGreaterThanOrEqual(exitAt);
     },
     60_000,
   );
