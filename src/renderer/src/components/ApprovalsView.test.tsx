@@ -155,3 +155,28 @@ describe("the approval list stays still", () => {
     expect(stableApprovals(current, [])).toEqual([]);
   });
 });
+
+describe("Approvals tabs", () => {
+  it("shows waiting first, history and the phone commands each in their own tab", async () => {
+    const { ApprovalsView } = await import("./ApprovalsView");
+    const { PHONE_COMMANDS, PHONE_MENU } = await import("../../../shared/phone-commands");
+    render(() => (
+      <ApprovalsView
+        approvals={[approval, { ...approval, id: "done-1", title: "Old one", status: "approved" }]}
+        bots={[]}
+        onDecide={async () => undefined}
+        onOpenCoworker={() => undefined}
+      />
+    ));
+    expect(screen.getByRole("tab", { name: /Waiting/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("Run git push")).toBeTruthy();
+    expect(screen.queryByText("Old one")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "History" }));
+    expect(screen.getByText("Old one")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "From your phone" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(PHONE_COMMANDS.length);
+    expect(screen.getByText("/flow <name>")).toBeTruthy();
+    // Telegram's own menu is built from the same list.
+    expect(PHONE_MENU.map((entry) => `/${entry.command}`)).toContain("/flow");
+  });
+});

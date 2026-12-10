@@ -12,6 +12,7 @@ import type {
   SecureInputRequest,
   TelegramStatus,
 } from "../shared/ipc";
+import { PHONE_MENU } from "../shared/phone-commands";
 import type { SecretCodec } from "./secret-store";
 
 const STATE_FILE = "telegram.json";
@@ -263,16 +264,7 @@ function safeFileName(name: string): string {
   );
 }
 
-const BOT_COMMANDS = [
-  { command: "coworkers", description: "Pick the coworker to talk to" },
-  { command: "status", description: "Who you are talking to and what is waiting" },
-  { command: "stop", description: "Stop what the coworker is doing now" },
-  { command: "pending", description: "Approvals waiting for you" },
-  { command: "routines", description: "Your routines" },
-  { command: "flow", description: "Start a workflow" },
-  { command: "ceo", description: "Talk to your workspace CEO" },
-  { command: "help", description: "Show all commands" },
-];
+const BOT_COMMANDS = PHONE_MENU;
 
 function newPairingCode(): string {
   return String(randomInt(100_000, 1_000_000));

@@ -1,9 +1,53 @@
-import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, Match, onMount, Show, Switch } from "solid-js";
 import type { ApprovalRequest, PermissionPolicyState } from "../../../shared/ipc";
+import { PHONE_COMMANDS } from "../../../shared/phone-commands";
 import type { BotProfile } from "../data";
-import { t } from "../i18n";
+import { type MessageKey, t } from "../i18n";
 import { ApprovalCard, type ApprovalDecide } from "./ApprovalCard";
 import { EmptyState } from "./EmptyState";
+import { PermissionsSettings } from "./PermissionsSettings";
+import "./approvals-tabs.css";
+
+type ApprovalsTab = "waiting" | "history" | "ask" | "phone";
+const TABS: Array<[ApprovalsTab, MessageKey]> = [
+  ["waiting", "apTabWaiting"],
+  ["history", "apTabHistory"],
+  ["ask", "apTabAsk"],
+  ["phone", "apTabPhone"],
+];
+
+/** "From your phone": every Telegram command, each with a Copy button. */
+function PhoneCommands() {
+  const [copied, setCopied] = createSignal<string | null>(null);
+  return (
+    <section class="phone-commands">
+      <p class="ask-level-note">{t("apPhoneIntro")}</p>
+      <ul>
+        <For each={PHONE_COMMANDS}>
+          {(entry) => (
+            <li>
+              <code>{entry.usage}</code>
+              <span>{t(entry.key as MessageKey)}</span>
+              <button
+                type="button"
+                class="link-button"
+                onClick={() => {
+                  const text = entry.usage.split(" ")[0] ?? entry.usage;
+                  void navigator.clipboard?.writeText(text).then(() => {
+                    setCopied(entry.usage);
+                    setTimeout(() => setCopied(null), 1500);
+                  });
+                }}
+              >
+                {copied() === entry.usage ? t("apPhoneCopied") : t("apPhoneCopy")}
+              </button>
+            </li>
+          )}
+        </For>
+      </ul>
+    </section>
+  );
+}
 
 export interface ApprovalsViewProps {
   approvals: ApprovalRequest[];
@@ -86,6 +130,23 @@ export function ApprovalsView(props: ApprovalsViewProps) {
   const decided = createMemo(() =>
     props.approvals.filter((approval) => approval.status !== "pending"),
   );
+  const [tab, setTab] = createSignal<ApprovalsTab>("waiting");
+  const card = (approval: ApprovalRequest) => (
+    <ApprovalCard
+      approval={approval}
+      bot={props.bots.find((bot) => bot.id === approval.botId)}
+      onDecide={props.onDecide}
+      onOpenCoworker={props.onOpenCoworker}
+    />
+  );
+  const onTabKey = (event: KeyboardEvent) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const index = TABS.findIndex(([id]) => id === tab());
+    const step = event.key === "ArrowRight" ? 1 : TABS.length - 1;
+    const next = TABS[(index + step) % TABS.length]?.[0] ?? "waiting";
+    setTab(next);
+    document.getElementById(`approvals-tab-${next}`)?.focus();
+  };
   return (
     <section class="center-view approvals-view" aria-labelledby="approvals-heading">
       <header class="center-view-header window-drag">
@@ -97,47 +158,64 @@ export function ApprovalsView(props: ApprovalsViewProps) {
         </Show>
       </header>
       <div class="center-view-body">
-        <h2 class="center-view-subheading">{t("pending")}</h2>
-        <Show
-          when={pending().length > 0}
-          fallback={
-            <EmptyState
-              lead={t("emptyApprovalsLead")}
-              promise={t("emptyApprovalsPromise")}
-              body={t("approvalsEmpty")}
-              compact={decided().length > 0}
-            />
-          }
-        >
-          <ul class="approval-list">
-            <For each={pending()}>
-              {(approval) => (
-                <ApprovalCard
-                  approval={approval}
-                  bot={props.bots.find((bot) => bot.id === approval.botId)}
-                  onDecide={props.onDecide}
-                  onOpenCoworker={props.onOpenCoworker}
-                />
-              )}
-            </For>
-          </ul>
-        </Show>
-        <AskLevel />
-        <Show when={decided().length > 0}>
-          <h2 class="center-view-subheading">{t("history")}</h2>
-          <ul class="approval-list approval-history">
-            <For each={decided()}>
-              {(approval) => (
-                <ApprovalCard
-                  approval={approval}
-                  bot={props.bots.find((bot) => bot.id === approval.botId)}
-                  onDecide={props.onDecide}
-                  onOpenCoworker={props.onOpenCoworker}
-                />
-              )}
-            </For>
-          </ul>
-        </Show>
+        <div class="approvals-tabs" role="tablist" aria-label={t("approvals")} onKeyDown={onTabKey}>
+          <For each={TABS}>
+            {([id, label]) => (
+              <button
+                type="button"
+                role="tab"
+                id={`approvals-tab-${id}`}
+                aria-selected={tab() === id}
+                aria-controls="approvals-panel"
+                tabIndex={tab() === id ? 0 : -1}
+                classList={{ "approvals-tab-on": tab() === id }}
+                onClick={() => setTab(id)}
+              >
+                {t(label)}
+                <Show when={id === "waiting" && pending().length > 0}>
+                  <span class="approvals-tab-count">{pending().length}</span>
+                </Show>
+              </button>
+            )}
+          </For>
+        </div>
+        <div id="approvals-panel" role="tabpanel" aria-labelledby={`approvals-tab-${tab()}`}>
+          <Switch>
+            <Match when={tab() === "waiting"}>
+              <Show
+                when={pending().length > 0}
+                fallback={
+                  <EmptyState
+                    lead={t("emptyApprovalsLead")}
+                    promise={t("emptyApprovalsPromise")}
+                    body={t("approvalsEmpty")}
+                  />
+                }
+              >
+                <ul class="approval-list">
+                  <For each={pending()}>{card}</For>
+                </ul>
+              </Show>
+            </Match>
+            <Match when={tab() === "history"}>
+              <Show
+                when={decided().length > 0}
+                fallback={<p class="ask-level-note">{t("apHistoryEmpty")}</p>}
+              >
+                <ul class="approval-list approval-history">
+                  <For each={decided()}>{card}</For>
+                </ul>
+              </Show>
+            </Match>
+            <Match when={tab() === "ask"}>
+              <AskLevel />
+              <PermissionsSettings bots={props.bots} />
+            </Match>
+            <Match when={tab() === "phone"}>
+              <PhoneCommands />
+            </Match>
+          </Switch>
+        </div>
       </div>
     </section>
   );

@@ -37,6 +37,7 @@ import { skillPacksEn } from "./i18n-skill-packs";
 import { storageEn } from "./i18n-storage";
 import { usageEn } from "./i18n-usage";
 import { usageOwnAiEn } from "./i18n-usage-own-ai";
+import { uxp2En } from "./i18n-uxp2";
 import { vaultEn } from "./i18n-vault";
 import { workflowEn } from "./i18n-workflow";
 import { workspaceEn } from "./i18n-workspace";
@@ -366,6 +367,7 @@ const en = {
   ...browserPermissionEn,
   ...boardEn,
   ...workflowEn,
+  ...uxp2En,
   ...routineExtrasEn,
   ...revampEn,
 };
