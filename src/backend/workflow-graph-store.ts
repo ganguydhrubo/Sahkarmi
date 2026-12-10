@@ -9,12 +9,17 @@ import {
   WORKFLOW_NAME_LIMIT,
   WORKFLOW_NODE_TYPES,
   WORKFLOW_NOTES,
+  WORKFLOW_TRIGGERS,
+  WORKFLOW_VERSIONS_KEPT,
   type WorkflowGraph,
   type WorkflowGraphsState,
   type WorkflowNote,
   type WorkflowRun,
   type WorkflowRunStatus,
   type WorkflowRunStep,
+  type WorkflowStepIO,
+  type WorkflowTrigger,
+  type WorkflowVersion,
 } from "../shared/workflow-graph";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
@@ -22,18 +27,32 @@ import { isRecord } from "./protocol";
 /** A step as it is kept on disk: with the full reply the window asks for on a click. */
 export interface StoredWorkflowStep extends WorkflowRunStep {
   reply?: string;
+  /** What the box received. */
+  input?: string;
+}
+
+/** The mail that started a run, so a Send email box can answer it. */
+export interface WorkflowRunMail {
+  from: string;
+  subject: string;
+  messageId?: string;
+  references?: string[];
 }
 
 /** A run as it is kept on disk: with what the next box receives, so a Wait can go on later. */
 export interface StoredWorkflowRun extends Omit<WorkflowRun, "steps"> {
   steps: StoredWorkflowStep[];
   carry?: string | null;
+  /** What started the run (a webhook body, a mail, a routine's result). */
+  startInput?: string | null;
+  mail?: WorkflowRunMail;
 }
 
 interface WorkflowFileState {
   version: 1;
   workflows: WorkflowGraph[];
   runs: StoredWorkflowRun[];
+  versions?: Record<string, WorkflowVersion[]>;
 }
 
 interface WorkflowStoreEvents {
@@ -75,6 +94,7 @@ function cleanWorkflow(value: unknown, nowIso: string): WorkflowGraph | null {
     ...(typeof value.fromRoutineId === "string" && value.fromRoutineId
       ? { fromRoutineId: value.fromRoutineId }
       : {}),
+    ...(value.alertOnFail === true ? { alertOnFail: true } : {}),
   };
 }
 
@@ -106,6 +126,10 @@ function cleanRun(value: unknown): StoredWorkflowRun | null {
       ...(typeof raw.reply === "string"
         ? { reply: raw.reply.slice(0, WORKFLOW_REPLY_LIMIT), hasReply: true }
         : {}),
+      ...(typeof raw.input === "string" ? { input: raw.input.slice(0, WORKFLOW_REPLY_LIMIT) } : {}),
+      ...(Number.isInteger(raw.tries) && (raw.tries as number) > 1
+        ? { tries: Math.min(10, raw.tries as number) }
+        : {}),
     });
   }
   const note = noteOf(value.note);
@@ -113,7 +137,9 @@ function cleanRun(value: unknown): StoredWorkflowRun | null {
     id: value.id,
     workflowId: value.workflowId,
     workflowName: typeof value.workflowName === "string" ? value.workflowName.slice(0, 120) : "",
-    trigger: value.trigger === "schedule" || value.trigger === "board" ? value.trigger : "manual",
+    trigger: WORKFLOW_TRIGGERS.includes(value.trigger as WorkflowTrigger)
+      ? (value.trigger as WorkflowTrigger)
+      : "manual",
     status: value.status as WorkflowRunStatus,
     startedAt,
     finishedAt: isoOrNull(value.finishedAt),
@@ -122,7 +148,50 @@ function cleanRun(value: unknown): StoredWorkflowRun | null {
     ...(typeof value.carry === "string"
       ? { carry: value.carry.slice(0, WORKFLOW_REPLY_LIMIT) }
       : {}),
+    ...(typeof value.startInput === "string"
+      ? { startInput: value.startInput.slice(0, WORKFLOW_REPLY_LIMIT) }
+      : {}),
+    ...(isRecord(value.mail) && typeof value.mail.from === "string"
+      ? {
+          mail: {
+            from: value.mail.from.slice(0, 320),
+            subject: typeof value.mail.subject === "string" ? value.mail.subject.slice(0, 300) : "",
+            ...(typeof value.mail.messageId === "string"
+              ? { messageId: value.mail.messageId.slice(0, 300) }
+              : {}),
+            ...(Array.isArray(value.mail.references)
+              ? {
+                  references: value.mail.references
+                    .filter((ref): ref is string => typeof ref === "string")
+                    .slice(-20),
+                }
+              : {}),
+          },
+        }
+      : {}),
   };
+}
+
+function cleanVersions(value: unknown): Record<string, WorkflowVersion[]> {
+  const result: Record<string, WorkflowVersion[]> = {};
+  if (!isRecord(value)) return result;
+  for (const [id, list] of Object.entries(value)) {
+    if (!Array.isArray(list)) continue;
+    const kept: WorkflowVersion[] = [];
+    for (const raw of list) {
+      if (!isRecord(raw) || !isoOrNull(raw.savedAt)) continue;
+      const { nodes, edges } = cleanWorkflowGraph(raw);
+      kept.push({
+        savedAt: raw.savedAt as string,
+        name: typeof raw.name === "string" ? raw.name.slice(0, WORKFLOW_NAME_LIMIT) : "",
+        nodes,
+        edges,
+        start: cleanWorkflowStart(raw.start),
+      });
+    }
+    if (kept.length > 0) result[id] = kept.slice(0, WORKFLOW_VERSIONS_KEPT);
+  }
+  return result;
 }
 
 /** A run that stopped at a Wait box whose wake time is stored: it can go on after a restart. */
@@ -172,7 +241,9 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
       const run = cleanRun(entry);
       if (run) runs.push(run);
     }
-    this.#state = { version: 1, workflows, runs: runs.slice(0, MAX_RUNS) };
+    const versions = cleanVersions(raw.versions);
+    for (const id of Object.keys(versions)) if (!seen.has(id)) delete versions[id];
+    this.#state = { version: 1, workflows, runs: runs.slice(0, MAX_RUNS), versions };
     // A run cannot go on by itself after the app was closed, except one resting at a Wait box
     // (the engine wakes that one). Everything else is closed honestly and never restarts alone.
     let changed = false;
@@ -207,10 +278,12 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
   state(): WorkflowGraphsState {
     return {
       workflows: structuredClone(this.#state.workflows),
-      runs: this.#state.runs.map(({ carry: _carry, steps, ...run }) => ({
-        ...run,
-        steps: steps.map(({ reply: _reply, ...step }) => ({ ...step })),
-      })),
+      runs: this.#state.runs.map(
+        ({ carry: _carry, startInput: _startInput, mail: _mail, steps, ...run }) => ({
+          ...run,
+          steps: steps.map(({ reply: _reply, input: _input, ...step }) => ({ ...step })),
+        }),
+      ),
     };
   }
 
@@ -236,6 +309,37 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
     return this.run(runId)?.steps[step]?.reply ?? null;
   }
 
+  /** What one box received and gave on in one run (the window shows both side by side). */
+  stepIO(runId: string, step: number): WorkflowStepIO {
+    const found = this.run(runId)?.steps[step];
+    if (!found) return { input: null, output: null };
+    return { input: found.input ?? null, output: found.reply ?? null };
+  }
+
+  /** Saved versions of a workflow, newest first. */
+  versions(workflowId: string): WorkflowVersion[] {
+    return structuredClone(this.#state.versions?.[workflowId] ?? []);
+  }
+
+  #keepVersion(workflow: WorkflowGraph): void {
+    const versions = this.#state.versions ?? {};
+    const list = versions[workflow.id] ?? [];
+    const shape = (entry: Pick<WorkflowVersion, "name" | "nodes" | "edges" | "start">) =>
+      JSON.stringify([entry.name, entry.nodes, entry.edges, entry.start]);
+    if (list[0] && shape(list[0]) === shape(workflow)) return;
+    versions[workflow.id] = [
+      {
+        savedAt: workflow.updatedAt,
+        name: workflow.name,
+        nodes: structuredClone(workflow.nodes),
+        edges: structuredClone(workflow.edges),
+        start: structuredClone(workflow.start),
+      },
+      ...list,
+    ].slice(0, WORKFLOW_VERSIONS_KEPT);
+    this.#state.versions = versions;
+  }
+
   async save(input: SaveWorkflowInput): Promise<WorkflowGraph> {
     if (!isRecord(input)) throw new Error("This workflow could not be saved.");
     const name =
@@ -244,6 +348,7 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
     const { nodes, edges } = cleanWorkflowGraph(input);
     const start = cleanWorkflowStart(input.start);
     const enabled = input.enabled === true;
+    const alertOnFail = input.alertOnFail === true;
     const now = this.#now();
     const nextRunAt =
       start.mode === "schedule" && enabled
@@ -268,6 +373,8 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
         updatedAt: now.toISOString(),
         nextRunAt: sameSchedule && nextRunAt ? workflow.nextRunAt : nextRunAt,
       });
+      if (alertOnFail) workflow.alertOnFail = true;
+      else delete workflow.alertOnFail;
     } else {
       if (this.#state.workflows.length >= MAX_WORKFLOWS) {
         throw new Error(`You can keep up to ${MAX_WORKFLOWS} workflows. Delete one first.`);
@@ -286,9 +393,11 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
         ...(typeof input.fromRoutineId === "string" && input.fromRoutineId
           ? { fromRoutineId: input.fromRoutineId.slice(0, 80) }
           : {}),
+        ...(alertOnFail ? { alertOnFail: true } : {}),
       };
       this.#state.workflows.push(workflow);
     }
+    this.#keepVersion(workflow);
     await this.persist();
     return structuredClone(workflow);
   }
@@ -300,6 +409,7 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
     }
     this.#state.workflows = this.#state.workflows.filter((workflow) => workflow.id !== workflowId);
     this.#state.runs = this.#state.runs.filter((run) => run.workflowId !== workflowId);
+    if (this.#state.versions) delete this.#state.versions[workflowId];
     await this.persist();
   }
 
@@ -317,7 +427,9 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
     this.#state.runs = this.#state.runs.slice(0, MAX_RUNS);
     for (const older of this.#state.runs.slice(RUNS_WITH_REPLIES)) {
       delete older.carry;
+      delete older.startInput;
       for (const step of older.steps) {
+        delete step.input;
         if (step.reply === undefined) continue;
         delete step.reply;
         delete step.hasReply;

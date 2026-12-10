@@ -147,6 +147,7 @@ export class EmailChannel implements Channel {
   #startedAt = new Date().toISOString();
   readonly #pending: PendingReply[] = [];
   readonly #notified = new Set<string>();
+  #mailListener: ((mail: IncomingMail) => void) | null = null;
 
   constructor(options: EmailChannelOptions) {
     this.#file = new JsonFile(join(options.userDataPath, FILE), { recoverCorrupt: true });
@@ -355,6 +356,29 @@ export class EmailChannel implements Channel {
   }
 
   /** Every new mail in the inbox comes here; only the owner's answers to us are acted on. */
+  /**
+   * "When an email arrives" workflows: told about every new mail that is not one of ours and not
+   * the owner's own answer to one of ours. What they do with it goes through approvals as usual.
+   */
+  setMailListener(listener: ((mail: IncomingMail) => void) | null): void {
+    this.#mailListener = listener;
+  }
+
+  /**
+   * A Send email box: one mail from the owner's mailbox to someone else. The workflow engine
+   * only calls this after the owner said yes.
+   */
+  async sendTo(mail: OutgoingMail): Promise<void> {
+    const state = this.#state;
+    const transport = this.#transport;
+    if (!state || !transport) throw new Error("Email is not connected.");
+    const id = (
+      await transport.send({ ...mail, subject: mail.subject.slice(0, 300), text: mail.text })
+    ).toLowerCase();
+    state.sent = [...state.sent, id].slice(-MAX_SENT_IDS);
+    await this.#save();
+  }
+
   async #onMail(mail: IncomingMail): Promise<void> {
     const state = this.#state;
     if (!state) return;
@@ -365,6 +389,14 @@ export class EmailChannel implements Channel {
     if (mail.sentBySahkarmi) return;
     const ours = new Set(state.sent);
     if (mail.messageId && ours.has(mail.messageId.toLowerCase())) return;
+    const answersUs = referencedIds(mail.inReplyTo, mail.references).some((id) => ours.has(id));
+    if (!(answersUs && isFromOwner(mail.from, state.address))) {
+      try {
+        this.#mailListener?.(mail);
+      } catch (error) {
+        this.#log("warn", "Email: a workflow could not look at a new mail", error);
+      }
+    }
     if (!isFromOwner(mail.from, state.address)) return;
     if (looksForged(mail.authenticationResults)) {
       this.#log("warn", "Email: a mail claiming to be from you failed the server's check; ignored");

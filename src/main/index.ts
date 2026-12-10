@@ -395,6 +395,7 @@ let knowledgeService: KnowledgeApi | null = null;
 let routineStore: RoutineStore | null = null;
 let routineWebhooks: RoutineWebhooks | null = null;
 let workflowEngine: WorkflowEngine | null = null;
+let workflowStore: WorkflowGraphStore | null = null;
 /** An End box's note also goes to the owner's own Telegram chat when that is paired. */
 let workflowNoteToTelegram: ((text: string) => Promise<void>) | null = null;
 /** True when the owner's phone is paired; set once Telegram is ready. */
@@ -2191,11 +2192,37 @@ ${body}`).catch(() => undefined);
       },
       sendToPhone: () =>
         workflowPhonePaired?.() && workflowNoteToTelegram ? workflowNoteToTelegram : null,
+      // A Send email box: the owner's own connected mailbox, only after the owner's yes.
+      sendEmail: () => {
+        const email = phoneChannels?.email;
+        return email?.status().connected ? (mail) => email.sendTo(mail) : null;
+      },
       onRunEvent: (action) => usageEvents?.record("feature_used", { feature: "workflows", action }),
     });
     store.on("changed", (state) => forwardAgentEvent({ type: "workflow-graphs-changed", state }));
     workflowEngine = engine;
+    workflowStore = store;
     handleTrusted(IPC_CHANNELS.workflowGraphsList, () => store.state());
+    handleTrusted(IPC_CHANNELS.workflowGraphsStepIO, (input: unknown) =>
+      isObject(input) && typeof input.runId === "string" && typeof input.step === "number"
+        ? store.stepIO(input.runId, input.step)
+        : { input: null, output: null },
+    );
+    handleTrusted(IPC_CHANNELS.workflowGraphsTest, (input: unknown) => {
+      if (!isObject(input)) throw new Error("Choose a box to test.");
+      return engine.test({
+        workflowId: requireString(input.workflowId, "workflowId"),
+        nodeId: requireString(input.nodeId, "nodeId"),
+        mode: input.mode === "until" ? "until" : "box",
+      });
+    });
+    handleTrusted(IPC_CHANNELS.workflowGraphsVersions, (workflowId: unknown) =>
+      store.versions(requireString(workflowId, "workflowId")),
+    );
+    handleTrusted(IPC_CHANNELS.workflowGraphsWebhook, (workflowId: unknown) => {
+      const id = requireString(workflowId, "workflowId");
+      return routineWebhooks?.workflowInfo(id) ?? { url: null, listening: false };
+    });
     handleTrusted(IPC_CHANNELS.workflowGraphsSave, (input: unknown) =>
       store.save(input as SaveWorkflowInput),
     );
@@ -3181,10 +3208,32 @@ if (!hasSingleInstanceLock) {
       service.setRoutineHost(routines);
       routines.on("changed", (state) => forwardAgentEvent({ type: "routines-changed", state }));
       await setUpWorkflowGraphs(service);
+      // "When a routine finishes" workflows: each routine run that ends well, once.
+      {
+        const seen = new Set(
+          routines
+            .state()
+            .runs.filter((run) => run.status !== "running")
+            .map((run) => run.id),
+        );
+        routines.on("changed", (state) => {
+          for (const run of state.runs) {
+            if (run.status === "running" || seen.has(run.id)) continue;
+            seen.add(run.id);
+            if (run.status !== "done") continue;
+            const last = [...run.steps].reverse().find((step) => step.result);
+            workflowEngine?.routineFinished(run.routineId, last?.result ?? null);
+          }
+        });
+      }
       // Webhook routines: a local address another app calls. Never stops the app from starting.
       try {
         const webhooks = new RoutineWebhooks(app.getPath("userData"), {
           run: (routineId, input) => routines.runFromWebhook(routineId, input),
+          runWorkflow: async (workflowId, input) => {
+            if (!workflowEngine) throw new Error("Workflows are not ready yet.");
+            await workflowEngine.startFromWebhook(workflowId, input);
+          },
         });
         await webhooks.initialize();
         routineWebhooks = webhooks;
@@ -3194,6 +3243,20 @@ if (!hasSingleInstanceLock) {
             .catch((error) => appLog.write("warn", "routine webhooks", String(error)));
         routines.on("changed", syncWebhooks);
         syncWebhooks();
+        // Webhook workflows share the same local server and key file.
+        const syncWorkflowHooks = () => {
+          const all = (workflowStore?.workflows() ?? []).filter(
+            (workflow) => workflow.start.mode === "webhook",
+          );
+          void webhooks
+            .syncWorkflows(
+              all.map((workflow) => workflow.id),
+              all.filter((workflow) => workflow.enabled).map((workflow) => workflow.id),
+            )
+            .catch((error) => appLog.write("warn", "workflow webhooks", String(error)));
+        };
+        workflowStore?.on("changed", syncWorkflowHooks);
+        syncWorkflowHooks();
       } catch (error) {
         appLog.write("warn", "routine webhooks did not start", String(error));
       }
@@ -3531,6 +3594,11 @@ if (!hasSingleInstanceLock) {
               enabled: routine.enabled,
             })),
           runRoutine: (id) => routines.runNow(id),
+          // /flow from the phone: a workflow whose start is "From my phone".
+          runWorkflow: (name, input) => {
+            if (!workflowEngine) return Promise.reject(new Error("Workflows are not ready yet."));
+            return workflowEngine.startFromPhone(name, input);
+          },
           // /stop from the phone: the same as the Stop button in the app.
           stopCoworker: async (botId) => {
             const turnId = (await service.readConversation(botId)).activeTurnId;
@@ -3587,6 +3655,16 @@ if (!hasSingleInstanceLock) {
         log: (level, message, detail) => appLog.write(level, message, detail),
       });
       powerMonitor.on("resume", () => phoneChannels?.email?.wake());
+      // "When an email arrives" workflows hear about each new mail (never the owner's commands).
+      phoneChannels.email?.setMailListener((mail) =>
+        workflowEngine?.mailArrived({
+          from: mail.from ?? "",
+          subject: mail.subject,
+          text: mail.text,
+          messageId: mail.messageId,
+          references: mail.references,
+        }),
+      );
       // Devices (Windows): read-only list, a quick check now and then, and a notice on a new problem.
       const devices = new DeviceService(
         app.getPath("userData"),
