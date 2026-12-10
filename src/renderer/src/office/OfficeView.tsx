@@ -22,6 +22,8 @@ import { OfficePeek } from "./OfficePeek";
 import { type DeliveryMemory, finishedToday, readNews } from "./office-data";
 import { WHITEBOARD_BOX } from "./room";
 import "./office.css";
+import type { WorkflowGraphsState } from "../../../shared/workflow-graph";
+import { workflowHandoffs } from "./workflow-handoff";
 
 export interface OfficeViewProps {
   bots: BotProfile[];
@@ -37,6 +39,7 @@ export interface OfficeViewProps {
   onSendMessage: (botId: string, text: string) => Promise<boolean>;
   /** The whiteboard and the Office | Board switch open the Board. */
   onOpenBoard?: () => void;
+  onOpenWorkflow?: () => void;
 }
 
 /** A media query as a signal; the listener is removed with the component. */
@@ -221,9 +224,23 @@ function OfficeStage(props: OfficeViewProps) {
     });
 
     // Team projects announce a handoff between two coworkers; the Office only listens.
+    // A running workflow carries its work from desk to desk the same way.
+    let workflowSeen: Set<string> | null = null;
+    const followWorkflows = (state: WorkflowGraphsState) => {
+      const result = workflowHandoffs(workflowSeen ?? new Set(), state);
+      // The first look only learns what already happened; walks are for passes from now on.
+      if (workflowSeen) for (const pass of result.passes) office.say(pass.from, pass.to);
+      workflowSeen = result.seen;
+    };
+    void window.sahkarmi?.workflows
+      ?.list()
+      .then(followWorkflows)
+      .catch(() => undefined);
     const stopListening = window.sahkarmi?.agent?.onEvent?.((event) => {
       if (event.type === "orchestrator-handoff") {
         office.say(event.message.senderBotId, event.message.recipientBotId);
+      } else if (event.type === "workflow-graphs-changed") {
+        followWorkflows(event.state);
       }
     });
     const observer = frame ? new ResizeObserver(() => fitRoom()) : null;
@@ -375,11 +392,11 @@ export function OfficeView(props: OfficeViewProps) {
     <section class="center-view office-view" aria-labelledby="office-heading">
       <header class="center-view-header window-drag">
         <h1 id="office-heading">{t("navOffice")}</h1>
-        <Show when={props.onOpenBoard}>
-          {(openBoard) => (
-            <WorkSwitch current="office" onOpenOffice={() => undefined} onOpenBoard={openBoard()} />
-          )}
-        </Show>
+        <WorkSwitch
+          current="office"
+          onOpenBoard={props.onOpenBoard}
+          onOpenWorkflow={props.onOpenWorkflow}
+        />
         <div class="office-legend">
           <span class="office-chip office-chip-working">
             {t("officeLegendWorking", { count: String(count("working")) })}

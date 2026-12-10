@@ -31,6 +31,7 @@ import { skillPacksEn } from "./i18n-skill-packs";
 import { storageEn } from "./i18n-storage";
 import { usageEn } from "./i18n-usage";
 import { vaultEn } from "./i18n-vault";
+import { workflowEn } from "./i18n-workflow";
 import { workspaceEn } from "./i18n-workspace";
 import { type LanguageCode, language } from "./preferences";
 
@@ -350,6 +351,7 @@ const en = {
   ...usageEn,
   ...officeEn,
   ...boardEn,
+  ...workflowEn,
   ...routineExtrasEn,
   ...revampEn,
 };
@@ -416,7 +418,8 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-usage"),
     import("./i18n-office"),
     import("./i18n-board"),
-  ]).then(([main, features, headsUp, licence, usage, office, board]) => ({
+    import("./i18n-workflow"),
+  ]).then(([main, features, headsUp, licence, usage, office, board, workflow]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
@@ -424,6 +427,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     ...usage.usageWorld[code],
     ...office.officeWorld[code],
     ...board.boardWorld[code],
+    ...workflow.workflowWorld[code],
   }));
 }
 

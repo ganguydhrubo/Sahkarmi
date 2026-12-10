@@ -292,6 +292,21 @@ describe("BoardService", () => {
     expect(ctx.card()).toMatchObject({ stage: "done", doneBy: "review", fixRounds: 1 });
   });
 
+  it("tells workflows once when a card reaches Done, with the finished work", async () => {
+    const done: Array<{ title: string; result: string }> = [];
+    const ctx = await setup({ onCardDone: (task) => done.push(task) });
+    await finishedCard(ctx);
+    expect(done).toEqual([]);
+    ctx.team.finish(ctx.team.last("mitra").id, "VERDICT: PASS\nREASON: Good.");
+    await ctx.service.idle();
+    expect(ctx.card().stage).toBe("done");
+    expect(done).toHaveLength(1);
+    expect(done[0]?.result).toBe("Here is the summary");
+    expect(done[0]?.title).toContain("GST summary");
+    await ctx.service.idle();
+    expect(done).toHaveLength(1);
+  });
+
   it("stops after two fix rounds and waits for the owner: it can never loop", async () => {
     const ctx = await setup();
     await finishedCard(ctx);

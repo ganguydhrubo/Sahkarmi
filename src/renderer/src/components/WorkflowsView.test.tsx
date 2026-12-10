@@ -1,0 +1,262 @@
+import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentEvent } from "../../../shared/ipc";
+import type {
+  SaveWorkflowInput,
+  WorkflowGraph,
+  WorkflowGraphsState,
+  WorkflowRun,
+} from "../../../shared/workflow-graph";
+import type { BotProfile } from "../data";
+import { WorkflowsView } from "./WorkflowsView";
+
+function bot(id: string, name: string, role: string): BotProfile {
+  return {
+    id,
+    workspaceId: "ws",
+    name,
+    role,
+    description: "",
+    notifications: true,
+    model: "opencode-free",
+    reasoningEffort: "medium",
+    threadId: null,
+    accent: "neutral",
+    avatarShape: "blob",
+    avatarColor: "orange",
+    time: "",
+    preview: "",
+  } as BotProfile;
+}
+
+const TEAM = [bot("asha", "Asha", "Team · Accounts"), bot("vikram", "Vikram", "Team · Sales")];
+
+function graph(extra: Partial<WorkflowGraph> = {}): WorkflowGraph {
+  return {
+    id: "w1",
+    name: "Morning check",
+    nodes: [
+      { id: "start", type: "start", x: 40, y: 40 },
+      { id: "a", type: "coworker", x: 340, y: 40, botId: "asha", text: "Check the bank" },
+      { id: "b", type: "coworker", x: 640, y: 40, botId: "vikram", text: "Call the customer" },
+    ],
+    edges: [
+      { id: "e1", from: "start", to: "a" },
+      { id: "e2", from: "a", to: "b" },
+    ],
+    start: { mode: "manual" },
+    enabled: true,
+    createdAt: "2026-12-10T08:00:00.000Z",
+    updatedAt: "2026-12-10T08:00:00.000Z",
+    lastRunAt: null,
+    nextRunAt: null,
+    ...extra,
+  };
+}
+
+let listeners: Set<(event: AgentEvent) => void>;
+
+function stub(initial: WorkflowGraphsState) {
+  listeners = new Set();
+  let state = initial;
+  const api = {
+    list: vi.fn(async () => state),
+    save: vi.fn(async (input: SaveWorkflowInput) => {
+      const saved = { ...graph(), ...input, id: input.id ?? "w-new" } as WorkflowGraph;
+      state = { ...state, workflows: [saved, ...state.workflows.filter((w) => w.id !== saved.id)] };
+      return saved;
+    }),
+    delete: vi.fn(async (id: string) => {
+      state = { ...state, workflows: state.workflows.filter((w) => w.id !== id) };
+      return state;
+    }),
+    run: vi.fn(async () => state),
+    stop: vi.fn(async () => state),
+    reply: vi.fn(async () => "The whole reply"),
+  };
+  (window as unknown as { sahkarmi: unknown }).sahkarmi = {
+    workflows: api,
+    agent: {
+      onEvent: (listener: (event: AgentEvent) => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    },
+  };
+  return api;
+}
+
+function show(props: Partial<Parameters<typeof WorkflowsView>[0]> = {}) {
+  return render(() => (
+    <WorkflowsView
+      bots={TEAM}
+      onOpenCoworker={() => undefined}
+      onOpenApprovals={() => undefined}
+      {...props}
+    />
+  ));
+}
+
+// The canvas measures boxes and the paper; jsdom has none of that, so give it quiet stand-ins.
+class QuietResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  window.matchMedia ??= ((query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }) as unknown as MediaQueryList) as typeof window.matchMedia;
+  (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= QuietResizeObserver;
+  (globalThis as { DOMMatrixReadOnly?: unknown }).DOMMatrixReadOnly ??= class {
+    m22 = 1;
+  };
+});
+
+afterEach(() => {
+  (window as unknown as { sahkarmi?: unknown }).sahkarmi = undefined;
+});
+
+async function openMorningCheck() {
+  fireEvent.click(await screen.findByRole("button", { name: /Morning check/ }));
+}
+
+describe("WorkflowsView", () => {
+  it("shows a gallery of your workflows and ready-made ones, and opens one on the canvas", async () => {
+    stub({ workflows: [graph()], runs: [] });
+    show();
+    await screen.findByRole("button", { name: /Morning check/ });
+    expect(screen.getByText("Daily sales summary")).toBeTruthy();
+    await openMorningCheck();
+    await waitFor(() => expect(screen.getByText("Check the bank")).toBeTruthy());
+    expect(screen.getAllByText(/Asha/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Ready to run/)).toBeTruthy();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Morning check");
+  });
+
+  it("a ready-made workflow fills in coworkers by role and saves before it runs", async () => {
+    const api = stub({ workflows: [], runs: [] });
+    show();
+    const sales = (await screen.findByText("Daily sales summary")).closest("li") as HTMLElement;
+    fireEvent.click(within(sales).getByRole("button", { name: "Use this" }));
+    await waitFor(() => expect(screen.getAllByText(/Asha/).length).toBeGreaterThan(0));
+    expect(screen.getByText("Not saved yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Run now" }));
+    await waitFor(() => expect(api.run).toHaveBeenCalled());
+    expect(api.save).toHaveBeenCalledBefore(api.run);
+  });
+
+  it("names what is missing and will not run until it is fixed", async () => {
+    stub({ workflows: [], runs: [] });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: /New workflow/ }));
+    expect(screen.getByText("Draw an arrow from Start to the first step.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Run now" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it("opens a box's settings from the problem list, and Undo takes an edit back", async () => {
+    stub({
+      workflows: [
+        graph({
+          nodes: [
+            { id: "start", type: "start", x: 40, y: 40 },
+            { id: "a", type: "coworker", x: 340, y: 40, botId: "asha", text: "" },
+          ],
+          edges: [{ id: "e1", from: "start", to: "a" }],
+        }),
+      ],
+      runs: [],
+    });
+    show();
+    await openMorningCheck();
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    const field = screen.getByLabelText("What to do") as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: "Check the bank" } });
+    await waitFor(() => expect(screen.getByText("Not saved yet")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /Workflow settings/ }));
+    expect(screen.getByText(/Ready to run/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByText("Write what to do or what to ask.")).toBeTruthy();
+  });
+
+  it("shows a running workflow on its boxes, with Stop instead of Run", async () => {
+    const run: WorkflowRun = {
+      id: "r1",
+      workflowId: "w1",
+      workflowName: "Morning check",
+      trigger: "manual",
+      status: "running",
+      startedAt: "2026-12-10T09:00:00.000Z",
+      finishedAt: null,
+      steps: [
+        {
+          nodeId: "a",
+          type: "coworker",
+          label: "Asha",
+          status: "done",
+          startedAt: "2026-12-10T09:00:00.000Z",
+          finishedAt: "2026-12-10T09:01:00.000Z",
+          result: "Bank is fine",
+          hasReply: true,
+        },
+        {
+          nodeId: "b",
+          type: "coworker",
+          label: "Vikram",
+          status: "running",
+          startedAt: "2026-12-10T09:01:00.000Z",
+          finishedAt: null,
+          result: null,
+        },
+      ],
+    };
+    const api = stub({ workflows: [graph()], runs: [] });
+    show();
+    await openMorningCheck();
+    for (const listener of listeners) {
+      listener({
+        type: "workflow-graphs-changed",
+        state: { workflows: [graph()], runs: [run] },
+      } as AgentEvent);
+    }
+    await waitFor(() => expect(screen.getByText(/1 of 3 boxes done/)).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Run now" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Stop" })[0] as HTMLElement);
+    await waitFor(() => expect(api.stop).toHaveBeenCalledWith("r1"));
+  });
+
+  it("deletes only after a second, plain yes", async () => {
+    const api = stub({ workflows: [graph()], runs: [] });
+    show();
+    await openMorningCheck();
+    fireEvent.click(screen.getByRole("button", { name: "Delete workflow" }));
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(screen.getByText(/cannot be undone/)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete workflow" })[0] as HTMLElement);
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("w1"));
+  });
+
+  it("offers the Office | Board | Workflow switch", async () => {
+    stub({ workflows: [], runs: [] });
+    const openBoard = vi.fn();
+    show({ onOpenBoard: openBoard, onOpenOffice: () => undefined });
+    const nav = await screen.findByRole("navigation", { name: /Office/ });
+    fireEvent.click(within(nav).getByRole("button", { name: "Board" }));
+    expect(openBoard).toHaveBeenCalled();
+    expect(
+      within(nav).getByRole("button", { name: "Workflows" }).getAttribute("aria-current"),
+    ).toBe("page");
+  });
+});

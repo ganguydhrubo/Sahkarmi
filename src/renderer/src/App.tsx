@@ -105,6 +105,9 @@ const SettingsView = lazy(() =>
 const TasksView = lazy(() =>
   import("./components/TasksView").then((module) => ({ default: module.TasksView })),
 );
+const WorkflowsView = lazy(() =>
+  import("./components/WorkflowsView").then((module) => ({ default: module.WorkflowsView })),
+);
 const BoardView = lazy(() =>
   import("./components/BoardView").then((module) => ({ default: module.BoardView })),
 );
@@ -1838,6 +1841,18 @@ export function App() {
                     onDecide={decideApproval}
                     onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
                     onOpenOffice={showOffice() ? () => setView("office") : undefined}
+                    onOpenWorkflow={() => setView("workflows")}
+                  />
+                </Match>
+                <Match when={view() === "workflows"}>
+                  <WorkflowsView
+                    bots={workspaceBots()}
+                    onOpenCoworker={selectBot}
+                    onOpenApprovals={() => setView("approvals")}
+                    approvals={pendingApprovals()}
+                    onDecide={decideApproval}
+                    onOpenOffice={showOffice() ? () => setView("office") : undefined}
+                    onOpenBoard={() => setView("board")}
                   />
                 </Match>
                 <Match when={view() === "orchestrator"}>
@@ -1876,6 +1891,7 @@ export function App() {
                     onDecide={decideApproval}
                     onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
                     onOpenBoard={() => setView("board")}
+                    onOpenWorkflow={() => setView("workflows")}
                   />
                 </Match>
                 <Match when={view() === "files"}>
@@ -2182,6 +2198,14 @@ export function App() {
                   onOpen: () => {
                     setAgentPickerOpen(false);
                     setView("board");
+                  },
+                },
+                {
+                  id: "workflows",
+                  label: t("navWorkflows"),
+                  onOpen: () => {
+                    setAgentPickerOpen(false);
+                    setView("workflows");
                   },
                 },
               ]}

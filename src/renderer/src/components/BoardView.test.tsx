@@ -590,7 +590,9 @@ describe("Board", () => {
   it("the Office | Board switch opens the Office", async () => {
     const onOpenOffice = vi.fn();
     show({ onOpenOffice });
-    const nav = await screen.findByRole("navigation", { name: "Switch between Office and Board" });
+    const nav = await screen.findByRole("navigation", {
+      name: "Switch view: Office, Board or Workflows",
+    });
     expect(within(nav).getByRole("button", { name: "Board" })).toHaveAttribute(
       "aria-current",
       "page",

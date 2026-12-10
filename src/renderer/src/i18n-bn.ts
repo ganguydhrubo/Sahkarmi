@@ -33,6 +33,7 @@ import { skillPacksBn } from "./i18n-skill-packs";
 import { storageBn } from "./i18n-storage";
 import { usageBn } from "./i18n-usage";
 import { vaultBn } from "./i18n-vault";
+import { workflowBn } from "./i18n-workflow";
 import { workspaceBn } from "./i18n-workspace-bn";
 
 export const bn: Dictionary = {
@@ -348,5 +349,6 @@ export const bn: Dictionary = {
   ...usageBn,
   ...officeBn,
   ...boardBn,
+  ...workflowBn,
   ...routineExtrasBn,
 };

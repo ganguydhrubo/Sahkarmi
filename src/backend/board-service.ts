@@ -56,6 +56,8 @@ export interface BoardServiceOptions {
   /** A coworker gave a verdict (usage count: a fixed word, never text). */
   onReviewed?: () => void;
   log?: (message: string, detail?: unknown) => void;
+  /** A card reached Done (workflows that start "when a Board task is done" listen here). */
+  onCardDone?: (task: { title: string; result: string }) => void;
 }
 
 const FAILED = new Set<QueueDelivery["status"]>(["failed", "interrupted", "cancelled"]);
@@ -466,8 +468,17 @@ export class BoardService {
   }
 
   async #save(card: BoardCardRecord): Promise<void> {
+    const before = this.#store.card(card.id)?.stage;
     await this.#store.saveCard(card);
     this.#changed();
+    if (card.stage === "done" && before !== "done" && this.#options.onCardDone) {
+      const work = await this.#finishedWork(card).catch(() => null);
+      try {
+        this.#options.onCardDone({ title: card.title || card.text, result: work?.text ?? "" });
+      } catch {
+        // A listener must never stop the Board.
+      }
+    }
   }
 
   #changed(): void {

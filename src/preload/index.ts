@@ -276,6 +276,14 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     delete: (scheduleId) => ipcRenderer.invoke(IPC_CHANNELS.schedulesDelete, scheduleId),
     runNow: (scheduleId) => ipcRenderer.invoke(IPC_CHANNELS.schedulesRunNow, scheduleId),
   },
+  workflows: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsList),
+    save: (input) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsSave, input),
+    delete: (workflowId) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsDelete, workflowId),
+    run: (workflowId) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsRun, workflowId),
+    stop: (runId) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsStop, runId),
+    reply: (input) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsReply, input),
+  },
   routines: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.routinesList),
     save: (input) => ipcRenderer.invoke(IPC_CHANNELS.routinesSave, input),

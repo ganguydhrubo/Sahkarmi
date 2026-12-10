@@ -14,6 +14,7 @@ const SCREEN_HELP: Record<CenterView, { title: MessageKey; body: MessageKey }> =
   coworker: { title: "team", body: "screenCoworker" },
   tasks: { title: "navTasks", body: "screenTasks" },
   board: { title: "navBoard", body: "boardWelcomeBody" },
+  workflows: { title: "navWorkflows", body: "wfTagline" },
   orchestrator: { title: "navOrchestrator", body: "screenOrchestrator" },
   memory: { title: "navMemory", body: "screenMemory" },
   knowledge: { title: "navKnowledge", body: "screenKnowledge" },

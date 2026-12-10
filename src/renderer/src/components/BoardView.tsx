@@ -63,6 +63,7 @@ export interface BoardViewProps {
   onSendMessage?: (botId: string, text: string) => Promise<boolean>;
   /** The Office | Board switch; absent when the Office is turned off. */
   onOpenOffice?: () => void;
+  onOpenWorkflow?: () => void;
 }
 
 /**
@@ -182,11 +183,11 @@ export function BoardView(props: BoardViewProps) {
     <section class="center-view board-view" aria-labelledby="board-heading">
       <header class="center-view-header window-drag">
         <h1 id="board-heading">{t("navBoard")}</h1>
-        <Show when={props.onOpenOffice}>
-          {(openOffice) => (
-            <WorkSwitch current="board" onOpenOffice={openOffice()} onOpenBoard={() => undefined} />
-          )}
-        </Show>
+        <WorkSwitch
+          current="board"
+          onOpenOffice={props.onOpenOffice}
+          onOpenWorkflow={props.onOpenWorkflow}
+        />
         <p class="board-tagline">{t("boardTagline")}</p>
       </header>
       <div class="board-view-body">

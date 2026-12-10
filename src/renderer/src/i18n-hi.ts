@@ -33,6 +33,7 @@ import { skillPacksHi } from "./i18n-skill-packs";
 import { storageHi } from "./i18n-storage";
 import { usageHi } from "./i18n-usage";
 import { vaultHi } from "./i18n-vault";
+import { workflowHi } from "./i18n-workflow";
 import { workspaceHi } from "./i18n-workspace-hi";
 
 export const hi: Dictionary = {
@@ -350,5 +351,6 @@ export const hi: Dictionary = {
   ...usageHi,
   ...officeHi,
   ...boardHi,
+  ...workflowHi,
   ...routineExtrasHi,
 };

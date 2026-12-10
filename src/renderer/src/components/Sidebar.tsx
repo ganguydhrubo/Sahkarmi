@@ -56,6 +56,7 @@ export type CenterView =
   | "coworker"
   | "tasks"
   | "board"
+  | "workflows"
   | "orchestrator"
   | "memory"
   | "knowledge"
@@ -120,6 +121,13 @@ const RAIL_ITEMS: Array<{
     feature: "schedules",
     group: "automate",
     icon: RoutineIcon,
+  },
+  {
+    view: "workflows",
+    label: "navWorkflows",
+    feature: null,
+    group: "automate",
+    icon: WorkflowIcon,
   },
   { view: "usage", label: "navUsage", feature: "model-usage", group: "business", icon: UsageIcon },
   {
@@ -374,6 +382,17 @@ function RoutineIcon() {
       <rect x="2.8" y="3" width="6" height="5" rx="1.4" />
       <rect x="11.2" y="12" width="6" height="5" rx="1.4" />
       <path d="M5.8 8v3.5a1 1 0 0 0 1 1h4.4" />
+    </svg>
+  );
+}
+
+function WorkflowIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <rect x="2" y="7.5" width="4.5" height="5" rx="1.2" />
+      <rect x="13.5" y="2.8" width="4.5" height="5" rx="1.2" />
+      <rect x="13.5" y="12.2" width="4.5" height="5" rx="1.2" />
+      <path d="M6.5 10h3m0-4.7v9.4m0-9.4h4m-4 9.4h4" />
     </svg>
   );
 }

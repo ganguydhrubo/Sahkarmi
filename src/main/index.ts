@@ -103,6 +103,8 @@ import { designRoutine } from "../backend/routine-designer";
 import { createRoutineExecutor } from "../backend/routine-executor";
 import { parseRoutineCadence, parseRoutineTrigger, RoutineStore } from "../backend/routine-store";
 import { RoutineWebhooks } from "../backend/routine-webhooks";
+import { notifyBoardTaskDone, WorkflowEngine } from "../backend/workflow-engine";
+import { WorkflowGraphStore } from "../backend/workflow-graph-store";
 import { type NewRunEvent, RunEventStore } from "../backend/run-events";
 import { parseCadence, ScheduleStore } from "../backend/schedule-store";
 import { SecretCodec, SecretStore } from "../backend/secret-store";
@@ -165,6 +167,7 @@ import {
   type RoutineConditionNo,
   type RoutineOutput,
   type RoutineStepKind,
+  type SaveWorkflowInput,
   type SaveBusinessTargetInput,
   type SetBudgetInput,
   SOCIAL_PLATFORMS,
@@ -390,6 +393,11 @@ let scheduleStore: ScheduleStore | null = null;
 let knowledgeService: KnowledgeApi | null = null;
 let routineStore: RoutineStore | null = null;
 let routineWebhooks: RoutineWebhooks | null = null;
+let workflowEngine: WorkflowEngine | null = null;
+/** An End box's note also goes to the owner's own Telegram chat when that is paired. */
+let workflowNoteToTelegram: ((text: string) => Promise<void>) | null = null;
+/** True when the owner's phone is paired; set once Telegram is ready. */
+let workflowPhonePaired: (() => boolean) | null = null;
 let loginVault: LoginVault | null = null;
 let ownAi: OwnAiStore | null = null;
 let browserProfiles: BrowserProfileStore | null = null;
@@ -2124,6 +2132,72 @@ function ownerIsPresent(): boolean {
   );
 }
 
+/**
+ * Visual workflows (the Workflows page): their own file and their own small engine. A coworker
+ * step and an Ask me box go through the routine executor, so the usual queue, permissions and
+ * Approvals apply. A problem here never stops the app from starting.
+ */
+async function setUpWorkflowGraphs(service: AgentService): Promise<void> {
+  try {
+    const store = new WorkflowGraphStore(app.getPath("userData"));
+    await store.initialize();
+    const engine = new WorkflowEngine(store, {
+      executor: createRoutineExecutor(service),
+      bots: () => service.listBots(),
+      leadBotId: (workspaceId) => {
+        const bots = service.listBots();
+        const state = service.listWorkspaces();
+        const id = workspaceId ?? state.activeWorkspaceId;
+        const ceo = state.workspaces.find((workspace) => workspace.id === id)?.ceoBotId;
+        const team = bots.filter((bot) => bot.workspaceId === id);
+        return (
+          (ceo && bots.some((bot) => bot.id === ceo) ? ceo : null) ??
+          team.find((bot) => bot.role.toLowerCase() === "orchestrator")?.id ??
+          team[0]?.id ??
+          bots[0]?.id ??
+          null
+        );
+      },
+      notify: ({ title, body }) => {
+        if (Notification.isSupported()) {
+          const notification = new Notification({ title, body });
+          notification.on("click", () => openMainWindow());
+          notification.show();
+        }
+        void workflowNoteToTelegram?.(`${title}
+
+${body}`).catch(() => undefined);
+      },
+      sendToPhone: () =>
+        workflowPhonePaired?.() && workflowNoteToTelegram ? workflowNoteToTelegram : null,
+      onRunEvent: (action) =>
+        usageEvents?.record("feature_used", { feature: "workflows", action }),
+    });
+    store.on("changed", (state) => forwardAgentEvent({ type: "workflow-graphs-changed", state }));
+    workflowEngine = engine;
+    handleTrusted(IPC_CHANNELS.workflowGraphsList, () => store.state());
+    handleTrusted(IPC_CHANNELS.workflowGraphsSave, (input: unknown) =>
+      store.save(input as SaveWorkflowInput),
+    );
+    handleTrusted(IPC_CHANNELS.workflowGraphsDelete, (workflowId: unknown) =>
+      engine.deleteWorkflow(requireString(workflowId, "workflowId")),
+    );
+    handleTrusted(IPC_CHANNELS.workflowGraphsRun, (workflowId: unknown) =>
+      engine.runNow(requireString(workflowId, "workflowId")),
+    );
+    handleTrusted(IPC_CHANNELS.workflowGraphsStop, (runId: unknown) =>
+      engine.stopRun(requireString(runId, "runId")),
+    );
+    handleTrusted(IPC_CHANNELS.workflowGraphsReply, (input: unknown) =>
+      isObject(input) && typeof input.runId === "string" && typeof input.step === "number"
+        ? store.reply(input.runId, input.step)
+        : null,
+    );
+  } catch (error) {
+    appLog.write("warn", "workflows did not start", String(error));
+  }
+}
+
 function forwardAgentEvent(event: AgentEvent): void {
   noteUsageFromAgentEvent(event);
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -2205,6 +2279,7 @@ async function setAllCoworkersPaused(paused: boolean): Promise<void> {
   allPaused = paused;
   scheduleStore?.setPaused(paused);
   routineStore?.setPaused(paused);
+  workflowEngine?.setPaused(paused);
   const service = agentService;
   if (!service) return;
   try {
@@ -3039,6 +3114,7 @@ if (!hasSingleInstanceLock) {
       routineStore = routines;
       service.setRoutineHost(routines);
       routines.on("changed", (state) => forwardAgentEvent({ type: "routines-changed", state }));
+      await setUpWorkflowGraphs(service);
       // Webhook routines: a local address another app calls. Never stops the app from starting.
       try {
         const webhooks = new RoutineWebhooks(app.getPath("userData"), {
@@ -3348,6 +3424,7 @@ if (!hasSingleInstanceLock) {
         onReviewed: () =>
           usageEvents?.record("feature_used", { feature: "board", action: "reviewed" }),
         log: (message, detail) => appLog.write("warn", message, detail),
+        onCardDone: (task) => notifyBoardTaskDone(task),
       });
       registerBoardHandlers(board);
       const agentInitialization = new AgentInitializationGate(() => service.initialize());
@@ -3535,6 +3612,9 @@ if (!hasSingleInstanceLock) {
         );
         // Board cards follow their coworker's queue from here on (events only, no timer loop).
         board.start();
+        workflowNoteToTelegram = (text) => telegram.sendToOwner(text);
+        workflowPhonePaired = () => telegram.status().paired;
+        workflowEngine?.start();
         // A team run paused on an approval before the restart listens for the decision again.
         void orchestrator
           .restoreWaitingRuns()
@@ -3613,6 +3693,7 @@ async function prepareForShutdown(): Promise<void> {
   providerSetup?.stop();
   scheduleStore?.stop();
   routineStore?.stop();
+  workflowEngine?.stop();
   void settleQuietly(() => routineWebhooks?.stop());
   knowledgeService?.close();
   deviceService?.stopWatching();
