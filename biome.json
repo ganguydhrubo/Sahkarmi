@@ -1,7 +1,16 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.8/schema.json",
   "files": {
-    "includes": ["**", "!node_modules", "!out", "!dist", "!dist-store", "!coverage", "!website"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!out",
+      "!dist",
+      "!dist-store",
+      "!coverage",
+      "!website",
+      "!src/renderer/src/base-utilities.css"
+    ]
   },
   "assist": {
     "actions": {
@@ -27,11 +36,6 @@
     "formatter": {
       "quoteStyle": "double",
       "semicolons": "always"
-    }
-  },
-  "css": {
-    "parser": {
-      "tailwindDirectives": true
     }
   }
 }

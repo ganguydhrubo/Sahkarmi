@@ -6,7 +6,9 @@ import { dirname, join } from "node:path";
 
 const OUTPUT = "THIRD_PARTY_NOTICES.txt";
 // Build-time packages whose files end up inside the app screen or next to it.
-const BUNDLED_DEV = ["@fontsource/hind-siliguri", "@fontsource/mukta", "tailwindcss", "electron"];
+const BUNDLED_DEV = ["@fontsource/hind-siliguri", "@fontsource/mukta", "electron"];
+// Code copied into the repo once, not installed: each folder holds a package.json and a licence.
+const VENDORED = ["vendor/tailwindcss"];
 // Licences that allow shipping inside an app sold under its own licence (no copyleft on the app).
 const ALLOWED =
   /^(MIT|MIT-0|ISC|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|0BSD|OFL-1\.1|BlueOak-1\.0\.0|Unlicense|CC0-1\.0|CC-BY-4\.0|Python-2\.0|Zlib|MPL-2\.0|EPL-2\.0)$/;
@@ -82,6 +84,11 @@ while (queue.length > 0) {
     queue.push({ name, from: dir, optional: false });
   for (const name of Object.keys(manifest.optionalDependencies ?? {}))
     queue.push({ name, from: dir, optional: true });
+}
+
+for (const dir of VENDORED) {
+  const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as Manifest;
+  found.set(`${manifest.name}@${manifest.version}`, { manifest, dir });
 }
 
 const problems: string[] = [];

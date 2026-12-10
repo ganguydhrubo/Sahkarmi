@@ -147,8 +147,6 @@ describe.skipIf(!built)("renderer motion budget (run `bun run build` first)", ()
     for (const { file, css } of files) {
       for (const match of css.matchAll(/(?:-webkit-)?backdrop-filter\s*:\s*([^;}]+)/g)) {
         if (match[0].startsWith("-webkit-") || /^\s*none\b/.test(match[1])) continue;
-        // P0-8 removes Tailwind; until then its utility layer declares one var(--tw-*) filter.
-        if (/^\s*var\(--tw-/.test(match[1])) continue;
         found.push(`${file}: ${match[0]}`);
       }
     }

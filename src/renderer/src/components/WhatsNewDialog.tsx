@@ -509,7 +509,7 @@ export function WhatsNewDialog(props: {
 
   return (
     <Show when={open()}>
-      <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+      <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-fade-in">
         <div class="bg-[#181B26] border border-[#2D3142] text-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative overflow-hidden flex flex-col max-h-[90vh]">
           {/* Header decorative glow */}
           <div class="absolute -top-12 -right-12 w-36 h-36 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />

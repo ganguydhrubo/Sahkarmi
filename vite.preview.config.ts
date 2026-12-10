@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import tailwindcss from "@tailwindcss/vite";
+
 import { defineConfig } from "vite";
 import solidPlugin from "vite-plugin-solid";
 
@@ -8,7 +8,7 @@ import solidPlugin from "vite-plugin-solid";
 export default defineConfig({
   root: resolve(__dirname, "src/renderer"),
   base: "./",
-  plugins: [solidPlugin(), tailwindcss()],
+  plugins: [solidPlugin()],
   build: {
     outDir: resolve(__dirname, "website/app-preview"),
     emptyOutDir: true,

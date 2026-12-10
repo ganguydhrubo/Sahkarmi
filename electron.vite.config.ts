@@ -1,4 +1,3 @@
-import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 import { visualizer } from "rollup-plugin-visualizer";
 import type { PluginOption } from "vite";
@@ -42,6 +41,9 @@ export default defineConfig({
     },
   },
   renderer: {
-    plugins: [solid(), tailwindcss(), ...analyze],
+    plugins: [solid(), ...analyze],
+    // Tailwind's plugin used to optimise all CSS on its way through; esbuild (already part of
+    // Vite) now minifies it so the stylesheet stays small without a CSS framework.
+    build: { cssMinify: "esbuild" },
   },
 });

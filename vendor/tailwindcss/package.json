@@ -1,0 +1,7 @@
+{
+  "name": "tailwindcss",
+  "version": "4.3.3",
+  "description": "Not installed. src/renderer/src/base-utilities.css was generated from this version once; this folder keeps its licence in THIRD_PARTY_NOTICES.txt.",
+  "license": "MIT",
+  "repository": "https://github.com/tailwindlabs/tailwindcss.git"
+}
