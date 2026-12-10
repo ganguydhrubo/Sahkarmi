@@ -183,4 +183,21 @@ describe("why a scheduled task ran late or waited", () => {
     );
     store.stop();
   });
+
+  it("keeps 'send the result to my phone' and lets the owner turn it off", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "sahkarmi-schedule-phone-"));
+    const store = new ScheduleStore(dir);
+    await store.initialize();
+    const task = await store.create({
+      botId: "emma",
+      text: "Sales summary",
+      cadence: { kind: "daily", time: "09:00" },
+      sendResultToPhone: true,
+    });
+    expect(task.sendResultToPhone).toBe(true);
+    expect((await store.setSendToPhone(task.id, false)).sendResultToPhone).toBeUndefined();
+    const again = new ScheduleStore(dir);
+    await again.initialize();
+    expect(again.list()[0]?.sendResultToPhone).toBeUndefined();
+  });
 });

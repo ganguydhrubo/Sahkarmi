@@ -2869,6 +2869,7 @@ export function Conversation(props: ConversationProps) {
               </For>
             </ul>
           </Show>
+          {props.dock}
         </div>
         <Tip
           id="chat-follow-up"

@@ -8,6 +8,7 @@ import { devicesEn } from "./i18n-devices";
 import { engineEn } from "./i18n-engine";
 import { extensionsEn } from "./i18n-extensions";
 import { extrasEn } from "./i18n-extras";
+import { habitEn } from "./i18n-habit";
 import { headsUpEn } from "./i18n-heads-up";
 import { helpNewEn } from "./i18n-help-new";
 import { hostEn } from "./i18n-host";
@@ -348,6 +349,7 @@ const en = {
   ...licenceEn,
   ...usageEn,
   ...officeEn,
+  ...habitEn,
   ...routineExtrasEn,
   ...revampEn,
 };
@@ -413,13 +415,15 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-licence"),
     import("./i18n-usage"),
     import("./i18n-office"),
-  ]).then(([main, features, headsUp, licence, usage, office]) => ({
+    import("./i18n-habit"),
+  ]).then(([main, features, headsUp, licence, usage, office, habit]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
     ...licence.licenceWorld[code],
     ...usage.usageWorld[code],
     ...office.officeWorld[code],
+    ...habit.habitWorld[code],
   }));
 }
 

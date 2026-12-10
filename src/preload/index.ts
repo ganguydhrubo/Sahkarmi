@@ -275,6 +275,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
       ipcRenderer.invoke(IPC_CHANNELS.schedulesSetEnabled, { scheduleId, enabled }),
     delete: (scheduleId) => ipcRenderer.invoke(IPC_CHANNELS.schedulesDelete, scheduleId),
     runNow: (scheduleId) => ipcRenderer.invoke(IPC_CHANNELS.schedulesRunNow, scheduleId),
+    setSendToPhone: (scheduleId, on) =>
+      ipcRenderer.invoke(IPC_CHANNELS.schedulesSetSendToPhone, { scheduleId, on }),
   },
   routines: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.routinesList),

@@ -84,6 +84,7 @@ export class ScheduleStore extends EventEmitter<ScheduleStoreEvents> {
       createdAt: this.#now().toISOString(),
       lastRunAt: null,
       nextRunAt: nextRunAfter(cadence, this.#now())?.toISOString() ?? null,
+      ...(input.sendResultToPhone ? { sendResultToPhone: true } : {}),
     };
     if (!task.nextRunAt) throw new Error("That time is already in the past.");
     this.#state.schedules.push(task);
@@ -95,6 +96,14 @@ export class ScheduleStore extends EventEmitter<ScheduleStoreEvents> {
     const task = this.#require(scheduleId);
     task.enabled = enabled;
     if (enabled) task.nextRunAt = nextRunAfter(task.cadence, this.#now())?.toISOString() ?? null;
+    await this.#persist();
+    return structuredClone(task);
+  }
+
+  async setSendToPhone(scheduleId: string, on: boolean): Promise<ScheduledTask> {
+    const task = this.#require(scheduleId);
+    if (on) task.sendResultToPhone = true;
+    else delete task.sendResultToPhone;
     await this.#persist();
     return structuredClone(task);
   }

@@ -55,6 +55,8 @@ export interface ConversationProps {
   welcome?: JSX.Element;
   activityRetry?: { attempt: number | null; maxRetries: number | null } | null;
   topStrip?: JSX.Element;
+  /** Docked above the message box, under any waiting approval (e.g. the routine offer). */
+  dock?: JSX.Element;
   turnOutcome?: { status: "completed" | "interrupted" | "failed"; at: number } | null;
   waitingForApproval?: boolean;
   pendingApprovals?: ApprovalRequest[];
