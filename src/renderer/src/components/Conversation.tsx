@@ -886,8 +886,6 @@ export function Conversation(props: ConversationProps) {
   const [scheduleNotice, setScheduleNotice] = createSignal<string | null>(null);
   const [handBackNote, setHandBackNote] = createSignal("");
   const [mediaPreview, setMediaPreview] = createSignal<MediaPreview | null>(null);
-  const [pickerQuery, setPickerQuery] = createSignal("");
-  const [activePickerOption, setActivePickerOption] = createSignal(0);
   const [openReactionMessageId, setOpenReactionMessageId] = createSignal<string | null>(null);
   const [openMoreMessageId, setOpenMoreMessageId] = createSignal<string | null>(null);
   const [expandedEmojiMessageId, setExpandedEmojiMessageId] = createSignal<string | null>(null);
@@ -1097,14 +1095,9 @@ export function Conversation(props: ConversationProps) {
     const id = currentDraft().replyToMessageId;
     return id ? messagesById().get(id) : undefined;
   };
-  const filteredPickerBots = () => {
-    const query = pickerQuery().trim().toLowerCase();
-    if (!query) return props.bots;
-    return props.bots.filter((bot) => `${bot.name} ${bot.role}`.toLowerCase().includes(query));
-  };
   const activeRightPanel = (): RightPanelMode => {
     const botId = props.bot?.id;
-    if (props.agentPickerOpen || !botId) return "none";
+    if (!botId) return "none";
     return rightPanels()[botId] ?? "none";
   };
   const screenOpen = () => activeRightPanel() === "browser";
@@ -1270,7 +1263,6 @@ export function Conversation(props: ConversationProps) {
   const previewCaptures = new Map<string, { key: string; at: number }>();
   let browserSentBounds = "";
   let browserGeneration = 0;
-  let pickerInput: HTMLInputElement | undefined;
   let stickToLatest = true;
   let lastScrollTop = 0;
   let lastMessageCount = 0;
@@ -1572,7 +1564,6 @@ export function Conversation(props: ConversationProps) {
       setOpenMoreMessageId(null);
       setExpandedEmojiMessageId(null);
       setAvatarPickerOpen(false);
-      props.onCloseAgentPicker();
       if (menuWasOpen) return;
       const target = event.target;
       if (
@@ -1635,7 +1626,6 @@ export function Conversation(props: ConversationProps) {
       .map((delivery) => `${delivery.id}:${delivery.status}:${delivery.position}`)
       .join();
     const loaded = props.loaded;
-    void props.agentPickerOpen;
     void props.prompt;
     const count = props.messages.length;
 
@@ -1742,18 +1732,6 @@ export function Conversation(props: ConversationProps) {
     handledSettingsNonce = request.nonce;
     untrack(() => setActiveRightPanel("settings"));
   });
-
-  createEffect(
-    on(
-      () => props.agentPickerOpen,
-      (open) => {
-        if (!open) return;
-        setPickerQuery("");
-        setActivePickerOption(0);
-        requestAnimationFrame(() => pickerInput?.focus());
-      },
-    ),
-  );
 
   createEffect(
     on([() => props.bot?.id, () => activeBrowserTab()?.id], () => {
@@ -2276,28 +2254,6 @@ export function Conversation(props: ConversationProps) {
     }
   }
 
-  function handlePickerKeyDown(event: KeyboardEvent) {
-    const optionCount = filteredPickerBots().length + 1;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      setActivePickerOption((option) => (option + step + optionCount) % optionCount);
-      return;
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      const option = activePickerOption();
-      if (option === 0) {
-        props.onCreateAgent();
-        return;
-      }
-      const bot = filteredPickerBots()[option - 1];
-      if (bot) props.onSelectAgent(bot.id);
-      return;
-    }
-    if (event.key === "Escape") props.onCloseAgentPicker();
-  }
-
   // Older messages load above what the owner is reading: keep that spot still, and ask once
   // per batch for each chat.
   let earlierAsked = "";
@@ -2377,130 +2333,73 @@ export function Conversation(props: ConversationProps) {
             <SidebarToggleIcon />
           </button>
         </Show>
-        <Show
-          when={props.agentPickerOpen}
-          fallback={
-            <>
-              <Show when={props.bot}>
-                {(bot) => (
-                  <button
-                    type="button"
-                    class="conversation-title no-drag"
-                    aria-label="View coworker settings"
-                    onClick={() => setActiveRightPanel("settings")}
-                  >
-                    <span class="conversation-title-avatar">
-                      <AvatarAura state={titleAura()} size="medium">
-                        <AgentAvatar bot={bot()} live />
-                      </AvatarAura>
-                      <StatusDot status={props.status} class="conversation-title-status" />
-                    </span>
-                    <span class="conversation-title-copy">
-                      <h1>{bot().name}</h1>
-                      <span>{`${bot().role || t("newCoworker")} · ${statusLabel(props.status)}`}</span>
-                    </span>
-                  </button>
-                )}
-              </Show>
-              <div class="conversation-header-actions no-drag">
-                <Show when={props.bot}>
-                  {(bot) => (
-                    <WorkflowExportMenu
-                      class="header-model-button workflow-export-header"
-                      options={[
-                        {
-                          label: "exportThisTask",
-                          source: { kind: "chat", botId: bot().id, scope: "last" },
-                        },
-                        {
-                          label: "exportWholeChat",
-                          source: { kind: "chat", botId: bot().id, scope: "all" },
-                        },
-                      ]}
-                    />
-                  )}
-                </Show>
-                <button
-                  type="button"
-                  class="header-panel-toggle computer-button browser-toggle"
-                  data-tour="browser"
-                  classList={{
-                    "computer-button-agent-active": Boolean(activeBrowserControl()),
-                    "browser-toggle-open": screenOpen(),
-                  }}
-                  aria-label={
-                    activeBrowserControl()
-                      ? `${browserControlBot()?.name ?? "Coworker"} is controlling the browser`
-                      : screenOpen()
-                        ? t("hideBrowser")
-                        : t("showBrowser")
-                  }
-                  aria-expanded={screenOpen()}
-                  onClick={() => (screenOpen() ? hideBrowserPanel() : showBrowserPanel())}
-                >
-                  <ComputerIcon />
-                  <span class="browser-toggle-label">{t("browser")}</span>
-                  <Show when={activeBrowserControl()}>
-                    <span class="computer-control-dot" aria-hidden="true" />
-                  </Show>
-                </button>
-              </div>
-            </>
-          }
-        >
-          <div class="agent-picker-root no-drag">
-            <label class="agent-recipient-field">
-              <span>To:</span>
-              <input
-                ref={(element) => {
-                  pickerInput = element;
-                }}
-                role="combobox"
-                aria-label="To:"
-                aria-expanded="true"
-                placeholder="Search or create agents"
-                value={pickerQuery()}
-                onInput={(event) => {
-                  setPickerQuery(event.currentTarget.value);
-                  setActivePickerOption(0);
-                }}
-                onKeyDown={handlePickerKeyDown}
-              />
-            </label>
-            <div class="agent-picker-menu" role="listbox">
-              <button
-                type="button"
-                role="option"
-                class="agent-picker-option agent-picker-create"
-                aria-selected={activePickerOption() === 0}
-                disabled={props.creatingAgent}
-                onClick={() => props.onCreateAgent()}
-              >
-                <span class="agent-picker-plus">
-                  <PlusIcon />
-                </span>
-                {props.creatingAgent ? "Creating agent…" : "Create new agent"}
-              </button>
-              <For each={filteredPickerBots()}>
-                {(bot, index) => (
-                  <button
-                    type="button"
-                    role="option"
-                    class="agent-picker-option"
-                    aria-selected={activePickerOption() === index() + 1}
-                    onClick={() => props.onSelectAgent(bot.id)}
-                  >
-                    <AgentAvatar bot={bot} />
-                    {bot.name}
-                  </button>
-                )}
-              </For>
-            </div>
-          </div>
+        <Show when={props.bot}>
+          {(bot) => (
+            <button
+              type="button"
+              class="conversation-title no-drag"
+              aria-label="View coworker settings"
+              onClick={() => setActiveRightPanel("settings")}
+            >
+              <span class="conversation-title-avatar">
+                <AvatarAura state={titleAura()} size="medium">
+                  <AgentAvatar bot={bot()} live />
+                </AvatarAura>
+                <StatusDot status={props.status} class="conversation-title-status" />
+              </span>
+              <span class="conversation-title-copy">
+                <h1>{bot().name}</h1>
+                <span>{`${bot().role || t("newCoworker")} · ${statusLabel(props.status)}`}</span>
+              </span>
+            </button>
+          )}
         </Show>
+        <div class="conversation-header-actions no-drag">
+          <Show when={props.bot}>
+            {(bot) => (
+              <WorkflowExportMenu
+                class="header-model-button workflow-export-header"
+                options={[
+                  {
+                    label: "exportThisTask",
+                    source: { kind: "chat", botId: bot().id, scope: "last" },
+                  },
+                  {
+                    label: "exportWholeChat",
+                    source: { kind: "chat", botId: bot().id, scope: "all" },
+                  },
+                ]}
+              />
+            )}
+          </Show>
+          <button
+            type="button"
+            class="header-panel-toggle computer-button browser-toggle"
+            data-tour="browser"
+            classList={{
+              "computer-button-agent-active": Boolean(activeBrowserControl()),
+              "browser-toggle-open": screenOpen(),
+            }}
+            aria-label={
+              activeBrowserControl()
+                ? `${browserControlBot()?.name ?? "Coworker"} is controlling the browser`
+                : screenOpen()
+                  ? t("hideBrowser")
+                  : t("showBrowser")
+            }
+            aria-expanded={screenOpen()}
+            onClick={() => (screenOpen() ? hideBrowserPanel() : showBrowserPanel())}
+          >
+            <ComputerIcon />
+            <span class="browser-toggle-label">{t("browser")}</span>
+            <Show when={activeBrowserControl()}>
+              <span class="computer-control-dot" aria-hidden="true" />
+            </Show>
+          </button>
+        </div>
       </header>
 
-      <Show when={props.bot && !props.agentPickerOpen}>
+      <Show when={props.bot}>
         <TaskQueueStrip
           queue={props.queue}
           activeTurnId={props.activeTurnId}
@@ -2538,7 +2437,7 @@ export function Conversation(props: ConversationProps) {
           }
         }}
       >
-        <Show when={!props.agentPickerOpen && props.loaded}>
+        <Show when={props.loaded}>
           <Show when={props.bot?.branchedFrom}>
             {(origin) => {
               const source = () => props.bots.find((bot) => bot.id === origin().botId);
@@ -2936,7 +2835,7 @@ export function Conversation(props: ConversationProps) {
         >
           {(plan) => <PlanCard plan={plan()} />}
         </Show>
-        <Show when={awayFromLatest() && !props.agentPickerOpen}>
+        <Show when={awayFromLatest()}>
           <button
             type="button"
             class="jump-to-latest"
@@ -3078,7 +2977,7 @@ export function Conversation(props: ConversationProps) {
               botId={props.bot?.id}
               bots={props.bots}
               value={currentDraft().text}
-              disabled={props.agentPickerOpen || !agentReady() || onboardingModelRequired()}
+              disabled={!agentReady() || onboardingModelRequired()}
               placeholder={composerPlaceholder()}
               ariaLabel={t("messagePlaceholder", { name: props.bot?.name ?? "" })}
               suggestion={shownSuggestion()}
@@ -3121,12 +3020,7 @@ export function Conversation(props: ConversationProps) {
               class="composer-icon-button"
               aria-label={t("attachFile")}
               title={t("attachFile")}
-              disabled={
-                props.agentPickerOpen ||
-                attachmentBusy() ||
-                !agentReady() ||
-                onboardingModelRequired()
-              }
+              disabled={attachmentBusy() || !agentReady() || onboardingModelRequired()}
               onClick={() => setShowAttachments((open) => !open)}
             >
               <PaperclipIcon />

@@ -5,6 +5,11 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
+### Internal
+
+- The chat header's "To:" coworker picker is gone. Nothing could open it any more; @mentions
+  in the message box pick a coworker instead.
+
 ## [0.40.0] - 2026-12-04
 
 ### Added

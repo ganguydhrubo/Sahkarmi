@@ -136,8 +136,6 @@ function installBridge() {
 
 function mount(overrides: Partial<ConversationArgs> = {}) {
   const calls = {
-    onCloseAgentPicker: vi.fn(),
-    onCreateAgent: vi.fn(),
     onSelectAgent: vi.fn(),
     onUpdateBot: vi.fn(async () => undefined),
     onSendMessage: vi.fn(async () => true),
@@ -169,8 +167,6 @@ function mount(overrides: Partial<ConversationArgs> = {}) {
     messages: [],
     loaded: true,
     activeTurnId: null,
-    agentPickerOpen: false,
-    creatingAgent: false,
     settingsRequest: null,
     onboardingRequest: null,
     queue: undefined,
@@ -310,48 +306,6 @@ describe("Conversation header", () => {
     const panel = screen.getByRole("complementary", { name: "Browser" });
     const tab = within(panel).getByRole("tab", { name: /Page t1, controlled by Asha Ledger/ });
     expect(tab.querySelector(".browser-tab-control-acting")).not.toBeNull();
-  });
-});
-
-describe("Agent picker", () => {
-  it("filters coworkers, moves with the arrow keys and picks with Enter", () => {
-    const view = mount({ agentPickerOpen: true });
-    const field = screen.getByRole("combobox", { name: "To:" });
-    const list = screen.getByRole("listbox");
-    expect(
-      within(list)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Create new agent", "Asha Ledger", "Kabir Notes", "Meera Field"]);
-    fireEvent.input(field, { target: { value: "planner" } });
-    expect(within(list).getAllByRole("option")).toHaveLength(3);
-    fireEvent.keyDown(field, { key: "ArrowDown" });
-    expect(within(list).getByRole("option", { name: "Kabir Notes" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    fireEvent.keyDown(field, { key: "Enter" });
-    expect(view.onSelectAgent).toHaveBeenCalledWith("b-kabir");
-  });
-
-  it("wraps around, creates from the first row and closes on Escape", () => {
-    const view = mount({ agentPickerOpen: true });
-    const field = screen.getByRole("combobox", { name: "To:" });
-    fireEvent.keyDown(field, { key: "ArrowUp" });
-    expect(screen.getByRole("option", { name: "Meera Field" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    fireEvent.keyDown(field, { key: "ArrowDown" });
-    fireEvent.keyDown(field, { key: "Enter" });
-    expect(view.onCreateAgent).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(field, { key: "Escape" });
-    expect(view.onCloseAgentPicker).toHaveBeenCalled();
-  });
-
-  it("shows that a coworker is being created", () => {
-    mount({ agentPickerOpen: true, creatingAgent: true });
-    expect(screen.getByRole("option", { name: "Creating agent…" })).toBeDisabled();
   });
 });
 

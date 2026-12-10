@@ -252,7 +252,6 @@ export function App() {
   const [browserControlState, setBrowserControlState] = createSignal<BrowserControlState>({
     sessions: [],
   });
-  const [agentPickerOpen, setAgentPickerOpen] = createSignal(false);
   const [creatingAgent, setCreatingAgent] = createSignal(false);
   const [settingsRequest, setSettingsRequest] = createSignal<{
     botId: string;
@@ -413,7 +412,6 @@ export function App() {
       }
       if (event.key === ",") {
         event.preventDefault();
-        setAgentPickerOpen(false);
         setView("settings");
         return;
       }
@@ -676,7 +674,6 @@ export function App() {
         if (botId && botList().some((bot) => bot.id === botId)) {
           selectBot(botId);
         } else if (event.approvalId) {
-          setAgentPickerOpen(false);
           setView("approvals");
         }
         return;
@@ -981,13 +978,11 @@ export function App() {
       batch(() => {
         setLiveMessages((current) => ({ ...current, [profile.id]: [] }));
         setConversationLoaded((current) => ({ ...current, [profile.id]: true }));
-        setAgentPickerOpen(false);
         setView("coworker");
         setActiveBotId(profile.id);
         setOnboardingRequest({ botId: profile.id, nonce: Date.now() });
       });
     } catch (error) {
-      setAgentPickerOpen(false);
       const open = activeBot();
       if (open) appendUiError(open.id, error, vocab().ERROR_TITLES.create);
     } finally {
@@ -1025,7 +1020,6 @@ export function App() {
 
   function openAiSettings() {
     rememberSettingsSection("ai");
-    setAgentPickerOpen(false);
     setView("settings");
   }
 
@@ -1036,7 +1030,6 @@ export function App() {
     }
     batch(() => {
       setView("coworker");
-      setAgentPickerOpen(false);
       clearReplyIndicators(botId);
       setActiveBotId(botId);
     });
@@ -1237,7 +1230,6 @@ export function App() {
       ...(reasoningEffort ? { reasoningEffort } : {}),
     });
     if (!show) return;
-    setAgentPickerOpen(false);
     setView("orchestrator");
   }
 
@@ -1678,7 +1670,6 @@ export function App() {
       !permissionsOpen() &&
       !helpOpen() &&
       !tourOpen() &&
-      !agentPickerOpen() &&
       !pendingApprovals().some((approval) => approval.botId === botId) &&
       !secureInputs().some((request) => request.botId === botId) &&
       !takeover().requests.some((request) => request.botId === botId)
@@ -1701,7 +1692,6 @@ export function App() {
   function startTour() {
     closeHelp(false);
     dismissWelcome();
-    setAgentPickerOpen(false);
     setView("coworker");
     // After the chat screen has rendered, so its controls can be found.
     requestAnimationFrame(() => setTourOpen(true));
@@ -1788,12 +1778,10 @@ export function App() {
               view={view()}
               pendingApprovals={pendingApprovals().length}
               onSelectView={(next) => {
-                setAgentPickerOpen(false);
                 setView(next);
               }}
               onShowTeam={() => {
                 setSidebarCollapsed(false);
-                setAgentPickerOpen(false);
                 setView("coworker");
               }}
               helpOpen={helpOpen()}
@@ -1828,7 +1816,6 @@ export function App() {
                 }}
                 onDeleteBot={deleteBot}
                 onSelectView={(next) => {
-                  setAgentPickerOpen(false);
                   setView(next);
                 }}
                 onSelectWorkspace={(workspaceId) => {
@@ -2213,8 +2200,6 @@ export function App() {
                     onDecideApproval={decideApproval}
                     activeTurnId={activeTurns()[activeBot()?.id ?? ""] ?? null}
                     plan={plans()[activeBot()?.id ?? ""] ?? null}
-                    agentPickerOpen={agentPickerOpen()}
-                    creatingAgent={creatingAgent()}
                     settingsRequest={settingsRequest()}
                     onboardingRequest={onboardingRequest()}
                     welcome={
@@ -2237,8 +2222,6 @@ export function App() {
                         />
                       ) : undefined
                     }
-                    onCloseAgentPicker={() => setAgentPickerOpen(false)}
-                    onCreateAgent={() => void createAgent()}
                     onSelectAgent={selectBot}
                     onUpdateBot={updateBot}
                     onUndoLearned={(messageId) => {
@@ -2280,7 +2263,6 @@ export function App() {
                     onToggleLeftSidebar={() => setSidebarCollapsed(false)}
                     onOpenAiSettings={openAiSettings}
                     onOpenView={(next) => {
-                      setAgentPickerOpen(false);
                       setView(next);
                     }}
                     onOpenAgentSetup={() => window.sahkarmi.openExternal("agent-setup")}
@@ -2321,19 +2303,16 @@ export function App() {
                   }}
                   onStartTask={() => {
                     closeHelp(false);
-                    setAgentPickerOpen(false);
                     setView("coworker");
                     focusComposer();
                   }}
                   onOpenSkills={() => {
                     closeHelp(false);
                     rememberSettingsSection("skills");
-                    setAgentPickerOpen(false);
                     setView("settings");
                   }}
                   onOpenRoutines={() => {
                     closeHelp(false);
-                    setAgentPickerOpen(false);
                     setView("routines");
                   }}
                   onStartTour={startTour}
@@ -2364,7 +2343,6 @@ export function App() {
                         id: "office",
                         label: t("navOffice"),
                         onOpen: () => {
-                          setAgentPickerOpen(false);
                           setView("office");
                         },
                       },
@@ -2374,7 +2352,6 @@ export function App() {
                   id: "board",
                   label: t("navBoard"),
                   onOpen: () => {
-                    setAgentPickerOpen(false);
                     setView("board");
                   },
                 },
@@ -2382,7 +2359,6 @@ export function App() {
                   id: "workflows",
                   label: t("navWorkflows"),
                   onOpen: () => {
-                    setAgentPickerOpen(false);
                     setView("workflows");
                   },
                 },

@@ -37,8 +37,6 @@ export interface ConversationProps {
   messages: BotMessage[];
   loaded: boolean;
   activeTurnId: string | null | undefined;
-  agentPickerOpen: boolean;
-  creatingAgent: boolean;
   settingsRequest: PanelRequest;
   onboardingRequest: PanelRequest;
   queue: QueueSnapshot | undefined;
@@ -60,8 +58,6 @@ export interface ConversationProps {
   waitingForApproval?: boolean;
   pendingApprovals?: ApprovalRequest[];
 
-  onCloseAgentPicker: () => void;
-  onCreateAgent: () => void;
   onSelectAgent: (botId: string) => void;
   onUpdateBot: (botId: string, updates: Omit<UpdateBotInput, "botId">) => Promise<void>;
   onSendMessage: (
