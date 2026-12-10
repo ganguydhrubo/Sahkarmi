@@ -1,6 +1,7 @@
 import type { IntelligenceDesktopApi } from "./intelligence";
 import type { ResourceAccess, ResourceKind } from "./resource-access";
 import type { TeachStep } from "./teach";
+import type { TurnErrorReason, TurnFailReason } from "./turn-failure";
 export const IPC_CHANNELS = {
   setTheme: "app:set-theme",
   getAppInfo: "app:get-info",
@@ -2183,7 +2184,7 @@ export type AgentEvent =
   | { type: "orchestrator-run-updated"; run: OrchestratorRun }
   | { type: "orchestrator-task-updated"; runId: string; task: OrchestratorTask }
   | { type: "orchestrator-handoff"; message: AgentCollaborationMessage }
-  | { type: "error"; botId?: string; code: string; message: string }
+  | { type: "error"; botId?: string; code: string; message: string; reason?: TurnErrorReason }
   /** Something worth a line in the chat that is not a failure. */
   | { type: "notice"; botId: string; code: string; message: string }
   /**
@@ -2693,6 +2694,8 @@ export interface RunEvent {
   toolCount: number;
   inputTokens: number | null;
   outputTokens: number | null;
+  /** Why it did not finish (failed or stopped); not kept in the Performance record. */
+  failReason?: TurnFailReason | null;
 }
 
 export interface PerformanceRow {

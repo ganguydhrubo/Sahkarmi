@@ -8,6 +8,7 @@
 // that is not on its list is dropped whole. There is no field that takes free text.
 import { join } from "node:path";
 import { AGENT_PROVIDERS } from "../shared/ipc";
+import { TURN_FAIL_REASONS } from "../shared/turn-failure";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
 import { USAGE_RELAY_URL } from "./usage-ping";
@@ -87,6 +88,8 @@ export const USAGE_EVENT_RULES = {
   turn_completed: {
     outcome: word(["success", "failed"]),
     failureCode: word(["failed", "interrupted", "cancelled"], true),
+    /** One word for why it did not finish (shared/turn-failure.ts); never the error text. */
+    reason: word(TURN_FAIL_REASONS, true),
     totalMs: int(DAY_MS),
     firstOutputMs: int(DAY_MS, true),
     tools: int(10_000),

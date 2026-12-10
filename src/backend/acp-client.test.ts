@@ -319,6 +319,37 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     }
   });
 
+  it("fails a message with a plain reason when the agent stops answering before the turn starts", async () => {
+    // Seen on a first run: the agent never answered the model choice, and the chat showed
+    // "working" for ever with no error.
+    process.env.SAHKARMI_ACP_TURN_START_MS = "400";
+    process.env.SAHKARMI_FAKE_STALL_CONFIG = "1";
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "opencode");
+      const events: Array<{ type: string; code?: string; message?: string; reason?: string }> = [];
+      service.on("event", (event) => events.push(event as (typeof events)[number]));
+      await service.initialize();
+      await service.sendMessage({ botId: "meera-support", text: "Namaste" });
+      await waitFor(() =>
+        events.some(
+          (event) => event.type === "error" && /did not start answering/.test(event.message ?? ""),
+        ),
+      );
+      const error = events.find(
+        (event) => event.type === "error" && /did not start answering/.test(event.message ?? ""),
+      );
+      expect(error?.message).toContain("stopped responding before the task began");
+      // The agent runs in its own folder, not in the folder the app was started from.
+      const started = (await readLog()).find((m) => m.method === "process-started");
+      expect((started?.params as { cwd?: string }).cwd).toContain("acp-transcripts");
+    } finally {
+      delete process.env.SAHKARMI_ACP_TURN_START_MS;
+      delete process.env.SAHKARMI_FAKE_STALL_CONFIG;
+    }
+  });
+
   it("moves a coworker to another connected free provider when OpenCode's free limit is used up", async () => {
     process.env.SAHKARMI_ACP_SILENT_TURN_MS = "20000";
     process.env.SAHKARMI_FREE_LIMIT_PROBE_MS = "150";
@@ -1091,6 +1122,7 @@ async function createFakeAcpAgent(directory: string): Promise<string> {
 const fs = require("node:fs");
 if (process.argv.includes("--version")) { process.stdout.write("1.19.3\\n"); process.exit(0); }
 const log = (entry) => fs.appendFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, JSON.stringify(entry) + "\\n");
+log({ method: "process-started", params: { cwd: process.cwd() } });
 const write = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\\n");
 let buffer = "";
 let mcp = null;
@@ -1142,6 +1174,7 @@ async function handle(message) {
     return write({ id, result: { sessionId: newId, configOptions: [{ id: "model", category: "model", type: "select", currentValue: "anthropic/x", options: [{ value: "opencode/big-pickle", name: "Big Pickle" }, { value: "opencode/nemotron-free", name: "Nemotron" }, { value: "anthropic/x", name: "X" }] }] } });
   }
   if (method === "session/set_config_option") {
+    if (process.env.SAHKARMI_FAKE_STALL_CONFIG === "1") return;
     if (params.configId === "model" && params.value === "anthropic/x") return write({ id, result: { configOptions: [{ id: "model", category: "model", currentValue: "anthropic/x", options: [{ value: "anthropic/x", name: "X" }] }, { id: "effort", category: "thought_level", currentValue: "low", options: [{ value: "low", name: "Low" }, { value: "medium", name: "Medium" }, { value: "high", name: "High" }, { value: "max", name: "Max" }, { value: "default", name: "Default" }] }] } });
     return write({ id, result: {} });
   }

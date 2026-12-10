@@ -1,6 +1,7 @@
 import { type ChildProcessWithoutNullStreams, execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
+import { mkdirSync } from "node:fs";
 import { appendFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -174,6 +175,13 @@ const freeLimitConfirmMs = (): number =>
   Number(process.env.SAHKARMI_FREE_LIMIT_CONFIRM_MS) || FREE_LIMIT_CONFIRM_MS;
 const silentTurnMs = (): number =>
   Number(process.env.SAHKARMI_ACP_SILENT_TURN_MS) || SILENT_TURN_MS;
+/**
+ * The steps before a turn starts (waiting out an old answer, choosing the model and effort) must
+ * not hold a message for ever: an agent that stops answering there left the chat "working" with
+ * no error at all, so new users closed the app before their first task ended.
+ */
+const TURN_START_MS = 90_000;
+const turnStartMs = (): number => Number(process.env.SAHKARMI_ACP_TURN_START_MS) || TURN_START_MS;
 
 interface DynamicNamespace {
   name: string;
@@ -261,7 +269,15 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           `""${this.#config.executable.replaceAll("%", "%%")}" ${this.#config.args.map((arg) => `"${arg}"`).join(" ")}"`,
         ]
       : this.#config.args;
+    // The agent runs in its own small folder, never in the folder Sahkarmi was started from: in
+    // a large git folder OpenCode stopped answering (its file scan there took minutes and GBs).
+    try {
+      mkdirSync(this.#config.transcriptDir, { recursive: true });
+    } catch {
+      // Spawn then fails with a plain error below, as before.
+    }
     const child = spawn(launchExecutable, launchArgs, {
+      cwd: this.#config.transcriptDir,
       stdio: ["pipe", "pipe", "pipe"],
       // Each agent gets its own key only, not the other providers' keys. PATH is Windows' current
       // one, so a tool installed after Sahkarmi started (uv, Node, Python) is found by the agent.
@@ -606,7 +622,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
     // With the owner's MCP servers a session open gets a time limit: a server that never starts
     // must not leave the coworker "starting" for ever.
-    const openTimeout = ownerServers.length > 0 ? AcpAgentClient.SESSION_OPEN_MS : undefined;
+    // Every session open has a time limit: one that never answers must not leave the coworker
+    // "starting" for ever (with the owner's MCP servers, or an agent stuck on its own).
+    const openTimeout = AcpAgentClient.SESSION_OPEN_MS;
 
     let result: Record<string, unknown> | null = null;
     const aliases =
@@ -696,8 +714,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (replaced && replaced.mcpToken !== mcpToken) this.#mcpRoutes.delete(replaced.mcpToken);
     this.#sessions.set(threadId, session);
     this.#noteEffort(session, result);
-    await this.#applyModel(session, getString(params, "model"));
-    await this.#applyEffort(session, getString(params, "effort"));
+    await this.#beforeTurnStarts(
+      (async () => {
+        await this.#applyModel(session, getString(params, "model"));
+        await this.#applyEffort(session, getString(params, "effort"));
+      })(),
+    );
     return session;
   }
 
@@ -826,6 +848,28 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     return new Set(this.#exhaustedUntil.keys());
   }
 
+  /** Fails the message with a plain reason when the agent never gets ready to answer it. */
+  async #beforeTurnStarts(steps: Promise<void>): Promise<void> {
+    const limit = turnStartMs();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(
+          new Error(
+            `${this.#config.label} did not start answering within ${Math.round(limit / 1000)} seconds: it stopped responding before the task began. Send the message again; if it happens again, restart Sahkarmi.`,
+          ),
+        );
+      }, limit);
+      timer.unref?.();
+    });
+    try {
+      await Promise.race([steps, late]);
+    } finally {
+      if (timer) clearTimeout(timer);
+      steps.catch(() => undefined);
+    }
+  }
+
   async #startTurn(params: unknown): Promise<unknown> {
     const session = this.#requireSession(requiredString(params, "threadId"));
     if (session.activeTurn)
@@ -837,10 +881,14 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       });
       session.pendingNotice = null;
     }
-    await this.#awaitStaleStream(session);
-    if (session.reloadWithoutBroken) await this.#reloadWithoutBroken(session);
-    await this.#applyModel(session, getString(params, "model"));
-    await this.#applyEffort(session, getString(params, "effort"));
+    await this.#beforeTurnStarts(
+      (async () => {
+        await this.#awaitStaleStream(session);
+        if (session.reloadWithoutBroken) await this.#reloadWithoutBroken(session);
+        await this.#applyModel(session, getString(params, "model"));
+        await this.#applyEffort(session, getString(params, "effort"));
+      })(),
+    );
     if (
       this.#freeLimitUntil > Date.now() &&
       session.modelValue &&
