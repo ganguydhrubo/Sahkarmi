@@ -2,7 +2,9 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { AppNavigation } from "../components/Sidebar";
-import { officeBn, officeEn, officeHi } from "../i18n-office";
+import { officeEn } from "../i18n-office";
+import { officeBn } from "../i18n-office-bn";
+import { officeHi } from "../i18n-office-hi";
 import { officeWorld } from "../i18n-office-world";
 import { SUPPORTED_LANGUAGES, setShowOffice, showOffice } from "../preferences";
 

@@ -1,0 +1,9 @@
+/** licenceBn: the Bengali text for i18n-licence.ts, loaded only with Bengali. */
+import type { LicenceDictionary } from "./i18n-licence";
+
+export const licenceBn: LicenceDictionary = {
+  licenceTitle: "লাইসেন্স",
+  licenceBody:
+    "সোর্স কোড সবার দেখার জন্য খোলা। ব্যক্তিগত ব্যবহার এবং ২০ জনের কম লোকের ব্যবসার জন্য বিনামূল্যে; বড় কোম্পানির লাইসেন্স লাগবে। ভার্সন 0.39 থেকে Sahkarmi-তে Big Time Public License 2.0.0 প্রযোজ্য; ভার্সন 0.38 ও তার আগেরগুলো Apache License 2.0-এর অধীনেই থাকবে।",
+  licenceContact: "ব্যবসার লাইসেন্স: {email}",
+};

@@ -1,0 +1,42 @@
+/** ownAiHi: the Hindi text for i18n-own-ai.ts, loaded only with Hindi. */
+import type { OwnAiDictionary } from "./i18n-own-ai";
+
+export const ownAiHi: OwnAiDictionary = {
+  setOwnAi: "आपका अपना AI",
+  setDescOwnAi: "इस PC पर चलने वाला मॉडल (Ollama, LM Studio) या अपनी key वाली कोई भी सेवा।",
+  ownAiIntro:
+    "सहकर्मी इस PC पर चल रहे मॉडल, या अपनी key के साथ कोई भी OpenAI-compatible सेवा (OpenRouter, Groq, DeepSeek, Together, आपकी कंपनी का सर्वर) इस्तेमाल कर सकते हैं। यह Sahkarmi के अंदर के OpenCode से चलता है, उन्हीं टूल, मंज़ूरियों और अनुमतियों के साथ।",
+  ownAiHowTo: "इस्तेमाल के लिए: किसी सहकर्मी की सेटिंग खोलें, AI में OpenCode चुनें, फिर इनमें से कोई मॉडल चुनें।",
+  ownAiDetect: "इस PC पर AI खोजें",
+  ownAiDetecting: "खोज रहे हैं…",
+  ownAiFoundNone: "अभी इस PC पर Ollama या LM Studio नहीं चल रहा।",
+  ownAiFound: "{name} यहाँ {count} मॉडल के साथ चल रहा है।",
+  ownAiAddFound: "जोड़ें",
+  ownAiAdd: "अपना AI जोड़ें",
+  ownAiOpen: "लोकल मॉडल या अपनी key जोड़ें",
+  ownAiEditTitle: "यह AI बदलें",
+  ownAiKind: "प्रकार",
+  ownAiKindOllama: "Ollama",
+  ownAiKindLmStudio: "LM Studio",
+  ownAiKindOther: "दूसरी सेवा (OpenAI-compatible)",
+  ownAiName: "नाम (ज़रूरी नहीं)",
+  ownAiAddress: "पता",
+  ownAiKey: "API key",
+  ownAiKeyLocal: "इस PC के मॉडल के लिए ज़रूरी नहीं",
+  ownAiKeyKeep: "सहेजी key रखने के लिए खाली छोड़ें",
+  ownAiKeyClear: "सहेजी key हटाएँ",
+  ownAiModels: "मॉडल के नाम (हर लाइन में एक)",
+  ownAiFindModels: "मॉडल खोजें",
+  ownAiFindingModels: "पूछ रहे हैं…",
+  ownAiModelsFound: "{count} मॉडल मिले।",
+  ownAiSave: "सहेजें",
+  ownAiCancel: "रद्द करें",
+  ownAiEdit: "बदलें",
+  ownAiDelete: "हटाएँ",
+  ownAiDeleteConfirm: "यह AI हटाएँ? इसके मॉडल वाले सहकर्मी OpenCode के डिफ़ॉल्ट मॉडल पर लौट जाएँगे।",
+  ownAiEmpty: "अभी कुछ नहीं जोड़ा गया।",
+  ownAiKeySaved: "key सहेजी है",
+  ownAiModelCount: "{count} मॉडल",
+  ownAiPrivacy:
+    "Keys Windows के अपने एन्क्रिप्शन से बंद रहती हैं और सिर्फ़ OpenCode को दी जाती हैं। Key सिर्फ़ इस PC की सेवा या https:// वाली सेवा को भेजी जाती है।",
+};

@@ -1,0 +1,19 @@
+/** failureHi: the Hindi text for i18n-failure.ts, loaded only with Hindi. */
+import type { FailureDictionary } from "./i18n-failure";
+
+export const failureHi: FailureDictionary = {
+  failWhyFreeLimit:
+    "मुफ़्त AI की सीमा अभी खत्म हो गई है। अगला कदम: थोड़ी देर बाद फिर कोशिश करें, या Settings → AI and models में कोई दूसरा AI जोड़ें।",
+  failWhyUsageLimit:
+    "इस AI की इस्तेमाल सीमा पूरी हो गई है। अगला कदम: सीमा फिर से शुरू होने तक रुकें, या इस साथी को दूसरे AI पर बदलें।",
+  failWhySignIn:
+    "AI ने साइन-इन या की स्वीकार नहीं की। अगला कदम: Settings → AI and models में फिर से साइन इन करें या की जाँचें।",
+  failWhyNetwork: "AI से कनेक्शन टूट गया। अगला कदम: अपना इंटरनेट जाँचें, फिर संदेश दोबारा भेजें।",
+  failWhyAiSilent:
+    "AI ने जवाब देना शुरू नहीं किया। अगला कदम: संदेश दोबारा भेजें; फिर से ऐसा हो तो इस साथी को दूसरे मॉडल पर बदलें।",
+  failWhyModelGone: "चुना हुआ मॉडल अब उपलब्ध नहीं है। अगला कदम: इस साथी के लिए कोई दूसरा मॉडल चुनें।",
+  failWhyChatTooLong: "यह चैट AI के लिए बहुत लंबी हो गई है। अगला कदम: इस साथी के साथ नई चैट शुरू करें।",
+  failWhyToolServer:
+    'एक टूल सर्वर शुरू नहीं हो सका। अगला कदम: Settings → MCP Servers में "Test server" से इसे ठीक करें।',
+  failWhyAiError: "AI एक गड़बड़ी के साथ रुक गया। अगला कदम: संदेश दोबारा भेजें। AI के अपने शब्द नीचे हैं।",
+};

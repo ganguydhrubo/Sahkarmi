@@ -1,7 +1,9 @@
 import { render, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GuidedTour, placeCard } from "./components/GuidedTour";
-import { onboardingBn, onboardingEn, onboardingHi } from "./i18n-onboarding";
+import { onboardingEn } from "./i18n-onboarding";
+import { onboardingBn } from "./i18n-onboarding-bn";
+import { onboardingHi } from "./i18n-onboarding-hi";
 import {
   dismissWelcome,
   ONBOARDING_KEY,

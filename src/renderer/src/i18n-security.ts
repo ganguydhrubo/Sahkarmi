@@ -7,19 +7,4 @@ export const securityEn = {
   skillsMarkReviewed: "I have read it, trust it",
 };
 
-type SecurityDictionary = Record<keyof typeof securityEn, string>;
-
-export const securityHi: SecurityDictionary = {
-  skillsReviewBadge: "जाँच ज़रूरी",
-  skillsReviewWhy:
-    "जब तक आप इसे पढ़ नहीं लेते, सहकर्मी इस स्किल पर भरोसा नहीं करेंगे: यह कुछ जोखिम भरा करने को कहती है।",
-  skillsReviewFlagged: "चिह्नित:",
-  skillsMarkReviewed: "मैंने पढ़ लिया, इस पर भरोसा है",
-};
-
-export const securityBn: SecurityDictionary = {
-  skillsReviewBadge: "যাচাই দরকার",
-  skillsReviewWhy: "আপনি এটি না পড়া পর্যন্ত সহকর্মীরা এই স্কিলটিকে বিশ্বাস করবে না: এটি ঝুঁকিপূর্ণ কিছু করতে বলে।",
-  skillsReviewFlagged: "চিহ্নিত:",
-  skillsMarkReviewed: "আমি পড়েছি, এটিকে বিশ্বাস করি",
-};
+export type SecurityDictionary = Record<keyof typeof securityEn, string>;
