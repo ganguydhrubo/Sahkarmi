@@ -59,6 +59,11 @@ export const uxp2En = {
   briefPhoneEmail: "email",
   briefPhoneTo: "It goes to: {channels}. The same lines as the card on Home.",
   briefPhoneNone: "Connect Telegram or email in Settings › Phone first.",
+  milestoneFirstJob: "Your first job is done. Many more to come.",
+  milestoneHundred: "100 jobs done together since {since}.",
+  milestoneFirstRoutine: "Your first routine just ran by itself, while you did something else.",
+  milestoneSince: "Working with you since {since}",
+  milestoneClose: "Close",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;

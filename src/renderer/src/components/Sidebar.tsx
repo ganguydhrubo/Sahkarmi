@@ -28,6 +28,7 @@ import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { JOB_DONE_EVENT, replayAnimation } from "../job-done";
+import { workingSince } from "../milestones";
 import { showOffice } from "../preferences";
 import type { TeamWork } from "../team-work";
 import { AgentAvatar } from "./AgentAvatar";
@@ -959,7 +960,17 @@ export function Sidebar(props: SidebarProps) {
   return (
     <aside id="bot-sidebar" aria-label="Coworker navigation" class="sidebar left-rail panel-edge">
       <div class="window-drag sidebar-topbar rail-topbar">
-        <div class="rail-brand" ref={(element) => (brand = element)}>
+        <div
+          class="rail-brand"
+          ref={(element) => (brand = element)}
+          title={t("milestoneSince", {
+            since: new Intl.DateTimeFormat(undefined, {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            }).format(new Date(workingSince())),
+          })}
+        >
           <LogoMark size={26} motion="shine" />
           <span class="rail-brand-name">
             <strong>Sahkarmi</strong>

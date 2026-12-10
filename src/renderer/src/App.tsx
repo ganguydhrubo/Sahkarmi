@@ -74,6 +74,7 @@ import { playFinishSound } from "./finish-sound";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
 import { announceJobDone } from "./job-done";
+import { noteRoutineBySelf, watchMilestones } from "./milestones";
 import {
   briefPhoneDue,
   buildMorningBrief,
@@ -336,6 +337,7 @@ export function App() {
     backupNoteTimer = setTimeout(() => setBackupNote(null), 12_000);
   }
   onCleanup(() => clearTimeout(backupNoteTimer));
+  onCleanup(watchMilestones());
   // The morning brief to the phone: checked each minute, sent once a day at the owner's time.
   const briefTimer = window.setInterval(() => {
     if (!briefPhoneDue(readBriefPhone())) return;
@@ -695,9 +697,25 @@ export function App() {
       case "schedules-changed":
         setSchedules(event.schedules);
         return;
-      case "routines-changed":
+      case "routines-changed": {
+        const before = new Set(
+          routines()
+            .runs.filter((run) => run.status !== "running")
+            .map((run) => run.id),
+        );
         setRoutines(event.state);
+        if (
+          event.state.runs.some(
+            (run) =>
+              run.status === "done" &&
+              !before.has(run.id) &&
+              run.trigger !== "manual" &&
+              run.trigger !== "rerun",
+          )
+        )
+          noteRoutineBySelf();
         return;
+      }
       case "approvals-changed":
         setApprovals((current) => stableApprovals(current, event.approvals));
         return;

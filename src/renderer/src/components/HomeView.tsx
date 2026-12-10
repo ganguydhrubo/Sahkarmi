@@ -14,7 +14,20 @@ import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import type { HeadsUpKind } from "../heads-up";
 import { notePick, preferredPick } from "../home-picks";
-import { t } from "../i18n";
+import { type MessageKey, t } from "../i18n";
+import { clearMilestone, type Milestone, pendingMilestone, workingSince } from "../milestones";
+
+const MILESTONE_TEXT: Record<Milestone, MessageKey> = {
+  "first-job": "milestoneFirstJob",
+  "hundred-jobs": "milestoneHundred",
+  "first-routine": "milestoneFirstRoutine",
+};
+
+const sinceText = () =>
+  new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(
+    new Date(workingSince()),
+  );
+
 import { homeReader, language, setTrade, trade } from "../preferences";
 import { TRADES, type TradeId, tradeName } from "../trade-names";
 import {
@@ -408,6 +421,22 @@ export function HomeView(props: {
 
         <Show when={props.onOpenBoard}>
           {(open) => <HomeBoardSummary onOpen={() => open()()} />}
+        </Show>
+
+        <Show when={pendingMilestone()}>
+          {(milestone) => (
+            <p class="milestone-line" role="status">
+              <span>{t(MILESTONE_TEXT[milestone()], { since: sinceText() })}</span>
+              <button
+                type="button"
+                class="heads-up-hide"
+                aria-label={t("milestoneClose")}
+                onClick={() => clearMilestone()}
+              >
+                ×
+              </button>
+            </p>
+          )}
         </Show>
 
         <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>

@@ -3566,3 +3566,16 @@
   color: var(--text-muted, #6b7280);
   font-size: var(--fs-sm);
 }
+
+.milestone-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg-deep);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
