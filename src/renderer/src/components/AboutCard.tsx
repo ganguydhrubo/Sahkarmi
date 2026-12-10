@@ -232,9 +232,6 @@ export function AboutCard(props: { version: string | null }) {
           <span class="about-fullname">{FOUNDER.fullName}</span>
           <p class="about-quote">{t("aboutFounderLine")}</p>
           <p class="about-story">{t("founderStory")}</p>
-          <button type="button" class="help-panel-link" onClick={() => open(FOUNDER.site)}>
-            {t("founderPage", { name: FOUNDER.name })}
-          </button>
         </div>
       </div>
 
