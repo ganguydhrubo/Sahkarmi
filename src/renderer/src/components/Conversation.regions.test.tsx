@@ -261,6 +261,7 @@ describe("Conversation header", () => {
   });
 
   it("toggles the browser panel and tells the main process when it shows and hides", async () => {
+    const intervals = vi.spyOn(window, "setInterval");
     mount();
     const toggle = screen.getByRole("button", { name: t("showBrowser") });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -276,6 +277,9 @@ describe("Conversation header", () => {
         expect.objectContaining({ visible: true, botId: asha.id, threadId: asha.threadId }),
       ),
     );
+    // The page follows the layout through ResizeObserver, never a polling timer.
+    expect(intervals.mock.calls.filter(([, delay]) => delay === 500)).toEqual([]);
+    intervals.mockRestore();
     fireEvent.click(hide);
     expect(screen.queryByRole("complementary", { name: "Browser" })).not.toBeInTheDocument();
     expect(bridge.browser.setVisible).toHaveBeenLastCalledWith({ visible: false });

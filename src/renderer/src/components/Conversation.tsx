@@ -1263,9 +1263,9 @@ export function Conversation(props: ConversationProps) {
   let browserSurface: HTMLDivElement | undefined;
   let browserSurfaceObserver: ResizeObserver | undefined;
   let browserWindowResize: (() => void) | undefined;
+  let browserMotionEnd: { target: HTMLElement; listener: (event?: Event) => void } | undefined;
   let browserVisibilityFrame: number | undefined;
   let browserBoundsFrame: number | undefined;
-  let browserBoundsTimer: ReturnType<typeof setInterval> | undefined;
   /** When each page card was last pictured, and what the page showed then. */
   const previewCaptures = new Map<string, { key: string; at: number }>();
   let browserSentBounds = "";
@@ -1796,7 +1796,7 @@ export function Conversation(props: ConversationProps) {
     void Promise.resolve(window.sahkarmi.browser.setVisible(input)).catch(() => undefined);
   }
 
-  /** Stops every frame, observer, listener and timer that keeps the page placed. */
+  /** Stops every frame, observer and listener that keeps the page placed. */
   function stopBrowserFollow() {
     if (browserVisibilityFrame !== undefined) cancelAnimationFrame(browserVisibilityFrame);
     if (browserBoundsFrame !== undefined) cancelAnimationFrame(browserBoundsFrame);
@@ -1806,8 +1806,11 @@ export function Conversation(props: ConversationProps) {
     browserSurfaceObserver = undefined;
     if (browserWindowResize) window.removeEventListener("resize", browserWindowResize);
     browserWindowResize = undefined;
-    if (browserBoundsTimer !== undefined) clearInterval(browserBoundsTimer);
-    browserBoundsTimer = undefined;
+    if (browserMotionEnd) {
+      browserMotionEnd.target.removeEventListener("transitionend", browserMotionEnd.listener);
+      browserMotionEnd.target.removeEventListener("animationend", browserMotionEnd.listener);
+    }
+    browserMotionEnd = undefined;
   }
 
   createEffect(
@@ -1846,36 +1849,41 @@ export function Conversation(props: ConversationProps) {
         return true;
       };
 
-      /** Re-places the page every frame until the layout settles. */
+      /** Re-places the page once, in the next frame, after anything that can move it. */
       const follow = () => {
-        if (browserBoundsFrame !== undefined) cancelAnimationFrame(browserBoundsFrame);
-        let stillFrames = 0;
-        let frames = 0;
-        const step = () => {
+        if (browserBoundsFrame !== undefined) return;
+        browserBoundsFrame = requestAnimationFrame(() => {
           browserBoundsFrame = undefined;
-          if (generation !== browserGeneration) return;
-          stillFrames = place() ? 0 : stillFrames + 1;
-          frames += 1;
-          if (stillFrames >= 4 || frames >= 90) return;
-          browserBoundsFrame = requestAnimationFrame(step);
-        };
-        browserBoundsFrame = requestAnimationFrame(step);
+          if (generation === browserGeneration) place();
+        });
       };
 
       browserVisibilityFrame = requestAnimationFrame(() => {
         browserVisibilityFrame = undefined;
         if (!current() || !browserSurface) return;
         place();
-        follow();
+        // No polling: the page moves only when one of these boxes changes size (a banner above
+        // the page, the panel or the left side resized, the sidebar folded) or a slide ends.
         if (typeof ResizeObserver !== "undefined") {
           browserSurfaceObserver = new ResizeObserver(() => follow());
           browserSurfaceObserver.observe(browserSurface);
+          if (browserSurface.parentElement) {
+            browserSurfaceObserver.observe(browserSurface.parentElement);
+          }
+          if (conversationPanel) browserSurfaceObserver.observe(conversationPanel);
         }
         browserWindowResize = follow;
         window.addEventListener("resize", follow);
-        browserBoundsTimer = setInterval(() => {
-          if (document.visibilityState === "visible" && place()) follow();
-        }, 500);
+        if (conversationPanel) {
+          // Only a slide of the page's own box or a box around it can move the page.
+          const listener = (event?: Event) => {
+            const moved = event?.target;
+            if (moved instanceof Node && browserSurface && moved.contains(browserSurface)) follow();
+          };
+          browserMotionEnd = { target: conversationPanel, listener };
+          conversationPanel.addEventListener("transitionend", listener);
+          conversationPanel.addEventListener("animationend", listener);
+        }
       });
     }),
   );
@@ -2383,7 +2391,7 @@ export function Conversation(props: ConversationProps) {
                   >
                     <span class="conversation-title-avatar">
                       <AvatarAura state={titleAura()} size="medium">
-                        <AgentAvatar bot={bot()} />
+                        <AgentAvatar bot={bot()} live />
                       </AvatarAura>
                       <StatusDot status={props.status} class="conversation-title-status" />
                     </span>
@@ -3723,6 +3731,7 @@ export function Conversation(props: ConversationProps) {
                 color={avatarColor()}
                 model={avatarModel()}
                 bot={props.bot}
+                live
               />
             </button>
             <Show when={avatarPickerOpen()}>

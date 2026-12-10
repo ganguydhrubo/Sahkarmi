@@ -14,6 +14,11 @@ interface AgentAvatarProps {
   model?: CrewAvatar | null;
   class?: string;
   style?: Record<string, string>;
+  /**
+   * Play the robot's idle and wave loops. Only the open chat's header and the avatar editor set
+   * it; lists show the still frame, so a long team list does not decode dozens of loops.
+   */
+  live?: boolean;
 }
 
 /** Read once at load: reduced-motion users get a still frame instead of looping images. */
@@ -30,7 +35,12 @@ function joinClasses(...names: (string | undefined)[]): string {
   return names.filter((name): name is string => Boolean(name)).join(" ");
 }
 
-function CrewFace(props: { member: CrewMember; class?: string; style?: Record<string, string> }) {
+function CrewFace(props: {
+  member: CrewMember;
+  class?: string;
+  style?: Record<string, string>;
+  live?: boolean;
+}) {
   const style = (): JSX.CSSProperties => ({
     ...(props.style ?? {}),
     "--crew-halo": props.member.halo,
@@ -43,7 +53,7 @@ function CrewFace(props: { member: CrewMember; class?: string; style?: Record<st
       aria-hidden="true"
     >
       <Show
-        when={!REDUCED_MOTION}
+        when={props.live && !REDUCED_MOTION}
         fallback={
           <img class="crew-avatar-still" src={props.member.still} alt="" draggable={false} />
         }
@@ -86,7 +96,9 @@ export function AgentAvatar(props: AgentAvatarProps) {
         </span>
       }
     >
-      {(robot) => <CrewFace member={robot()} class={props.class} style={props.style} />}
+      {(robot) => (
+        <CrewFace member={robot()} class={props.class} style={props.style} live={props.live} />
+      )}
     </Show>
   );
 }

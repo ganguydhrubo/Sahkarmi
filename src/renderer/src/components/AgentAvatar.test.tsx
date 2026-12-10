@@ -150,10 +150,12 @@ describe("AgentAvatar: drawn mark", () => {
 });
 
 describe("AgentAvatar: crew robot", () => {
-  it("shows the bot's robot with idle and wave loops", () => {
+  it("shows the bot's robot with idle and wave loops when live", () => {
     const member = crewMember("publisher");
     if (!member) throw new Error("publisher robot missing");
-    const { container } = render(() => <AgentAvatar bot={bot({ avatarModel: "publisher" })} />);
+    const { container } = render(() => (
+      <AgentAvatar bot={bot({ avatarModel: "publisher" })} live />
+    ));
     const el = outer(container);
     expect(el).toHaveClass("bot-avatar", "crew-avatar");
     expect(el).toHaveAttribute("data-crew", "publisher");
@@ -174,6 +176,16 @@ describe("AgentAvatar: crew robot", () => {
       expect(img.getAttribute("draggable")).toBe("false");
     }
     expect(el.querySelector(".crew-avatar-still")).toBeNull();
+  });
+
+  it("shows only the still frame unless live, so lists decode no loops", () => {
+    const member = crewMember("publisher");
+    if (!member) throw new Error("publisher robot missing");
+    const { container } = render(() => <AgentAvatar bot={bot({ avatarModel: "publisher" })} />);
+    const imgs = Array.from(outer(container).querySelectorAll("img"));
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]).toHaveClass("crew-avatar-still");
+    expect(imgs[0].getAttribute("src")).toMatch(/-still.webp$/);
   });
 
   it("does not add the accent, shape or colour classes", () => {
@@ -200,7 +212,7 @@ describe("AgentAvatar: crew robot", () => {
       const el = outer(container);
       expect(el).toHaveAttribute("data-crew", member.id);
       expect(el.style.getPropertyValue("--crew-halo")).toBe(member.halo);
-      expect(el.querySelector(".crew-avatar-idle")).toHaveAttribute("src", member.idle);
+      expect(el.querySelector(".crew-avatar-still")).toHaveAttribute("src", member.still);
       unmount();
     }
   });

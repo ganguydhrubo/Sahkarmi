@@ -25,7 +25,7 @@ describe("AgentAvatar with reduced motion", () => {
   it("shows only the still frame of a crew robot", () => {
     const member = crewMember("startup");
     if (!member) throw new Error("startup robot missing");
-    const { container } = render(() => <AgentAvatar model="startup" />);
+    const { container } = render(() => <AgentAvatar model="startup" live />);
     const el = container.firstElementChild as HTMLElement;
     expect(el).toHaveClass("bot-avatar", "crew-avatar");
     expect(el).toHaveAttribute("data-crew", "startup");

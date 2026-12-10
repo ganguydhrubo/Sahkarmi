@@ -198,6 +198,13 @@ describe("coworker row", () => {
     expect(ravi.querySelector(".team-row-ceo")?.textContent).toBe("CEO");
   });
 
+  it("shows a crew robot as its still frame, never a looping image", () => {
+    mount({ bots: [coworker("c-pub", "Pia Post", { avatarModel: "publisher" })] });
+    const images = Array.from(row(/Pia Post/).querySelectorAll("img"));
+    expect(images.length).toBeGreaterThan(0);
+    for (const image of images) expect(image.getAttribute("src")).toMatch(/-still\.webp$/);
+  });
+
   it("hides the time when it is empty or 'now'", () => {
     mount({ bots: [coworker("c-n", "Nova", { time: "now" })] });
     expect(row(/Nova/).querySelector("time")).toBeNull();
