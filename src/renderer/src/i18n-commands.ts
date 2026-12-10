@@ -23,6 +23,8 @@ export const commandsEn = {
   pillNewModels: "{count} new AI models",
   pillToolUpdate: "AI tool update",
   pillOpenUpdates: "{status}. Open Updates",
+  toastSaveFailed: "That change could not be saved, so it was put back.",
+  toastClose: "Close",
 };
 
 export type CommandsDictionary = Record<keyof typeof commandsEn, string>;

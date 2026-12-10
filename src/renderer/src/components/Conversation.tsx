@@ -54,6 +54,7 @@ import { isSystemNote, routineDesignNote, routineNote, systemNoteText } from "..
 import { language, nextSuggestion, sendKey } from "../preferences";
 import { starterPrompts } from "../starter-prompts";
 import { teamPlanAsk, teamPlanReply } from "../team-run-text";
+import { showToast } from "../toast";
 import { noteToolTurn } from "../tool-trust";
 import { speakingId, speakText, stopSpeaking } from "../voice-store";
 import { ActivityIndicator } from "./ActivityIndicator";
@@ -1087,9 +1088,18 @@ export function Conversation(props: ConversationProps) {
     const botId = props.bot?.id;
     setOpenMoreMessageId(null);
     if (!botId || !window.sahkarmi.pins) return;
+    // The pin shows (or goes) at once (P1-9); a failed save puts the list back.
+    const before = pins();
+    setPins(
+      before.some((pin) => pin.messageId === messageId)
+        ? before.filter((pin) => pin.messageId !== messageId)
+        : [...before, { botId, messageId, text, pinnedAt: new Date().toISOString() }],
+    );
     try {
       setPins(await window.sahkarmi.pins.toggle({ botId, messageId, text }));
     } catch (error) {
+      setPins(before);
+      showToast({ text: t("toastSaveFailed"), tone: "error" });
       setComposerError(error instanceof Error ? error.message : String(error));
     }
   }

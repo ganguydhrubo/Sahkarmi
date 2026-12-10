@@ -4007,3 +4007,8 @@ button.today-card {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* The one toast (P1-9): a failed save reads as a warning, not a confirmation. */
+.undo-toast.undo-toast-error {
+  border-color: var(--brand-sindoor);
+}

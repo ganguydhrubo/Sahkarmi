@@ -3514,3 +3514,73 @@ describe('"/" in the message box', () => {
     );
   });
 });
+
+describe("changes show at once (P1-9)", () => {
+  /** A save the test settles by hand. */
+  function pendingSave<T>() {
+    let settle: { resolve: (value: T) => void; reject: (error: Error) => void } = {
+      resolve: () => undefined,
+      reject: () => undefined,
+    };
+    const promise = new Promise<T>((resolve, reject) => {
+      settle = { resolve, reject };
+    });
+    return { promise, ...settle };
+  }
+
+  it("flips a feature switch before the save finishes, and back when it fails", async () => {
+    const save = pendingSave<FeatureState[]>();
+    vi.mocked(window.sahkarmi.features.setEnabled).mockReturnValueOnce(save.promise);
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    await fireEvent.click(await screen.findByRole("tab", { name: "Features" }));
+    const toggle = await screen.findByRole("switch", { name: "auto-team" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await fireEvent.click(toggle);
+    // No waiting on the main process: the switch is already on.
+    expect(screen.getByRole("switch", { name: "auto-team" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    save.reject(new Error("could not write"));
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: "auto-team" })).toHaveAttribute(
+        "aria-checked",
+        "false",
+      ),
+    );
+    expect(
+      await screen.findByText("That change could not be saved, so it was put back."),
+    ).toBeInTheDocument();
+  });
+
+  it("turns a schedule off at once from the chat's Schedule tab, and back on if saving fails", async () => {
+    const task = {
+      id: "s-1",
+      botId: "chief",
+      text: "Send the daily sales summary",
+      cadence: { kind: "daily" as const, time: "09:00" },
+      enabled: true,
+      createdAt: "2026-12-01T09:00:00.000Z",
+      lastRunAt: null,
+      nextRunAt: "2026-12-11T03:30:00.000Z",
+    };
+    vi.mocked(window.sahkarmi.schedules.list).mockResolvedValue([task]);
+    const save = pendingSave<unknown>();
+    vi.mocked(window.sahkarmi.schedules.setEnabled).mockReturnValueOnce(save.promise as never);
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
+    await fireEvent.click(
+      within(screen.getByRole("tablist", { name: "Coworker panel" })).getByRole("tab", {
+        name: "Schedule",
+      }),
+    );
+    const panel = screen.getByRole("complementary", { name: "Coworker panel" });
+    await fireEvent.click(await within(panel).findByRole("button", { name: "Disable" }));
+    expect(within(panel).getByRole("button", { name: "Enable" })).toBeInTheDocument();
+    save.reject(new Error("offline"));
+    expect(await within(panel).findByRole("button", { name: "Disable" })).toBeInTheDocument();
+  });
+});

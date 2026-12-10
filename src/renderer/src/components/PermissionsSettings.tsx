@@ -12,6 +12,7 @@ import {
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
+import { showToast } from "../toast";
 
 const CATEGORY_KEYS: Record<PermissionCategory, MessageKey> = {
   research: "permResearch",
@@ -66,6 +67,23 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+
+  /** Shows a policy change at once (P1-9); a failed save puts the old policy back. */
+  async function runShown(
+    change: (current: PermissionPolicyState) => PermissionPolicyState,
+    action: () => Promise<PermissionPolicyState>,
+  ) {
+    const before = policy();
+    if (before) setPolicy(change(before));
+    try {
+      setPolicy(await action());
+      setError(null);
+    } catch (cause) {
+      if (before) setPolicy(before);
+      setError(cause instanceof Error ? cause.message : String(cause));
+      showToast({ text: t("toastSaveFailed"), tone: "error" });
     }
   }
 
@@ -135,14 +153,16 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
                         <select
                           aria-label={permissionCategoryLabel(category)}
                           value={state().levels[category]}
-                          onChange={(event) =>
-                            void run(() =>
-                              window.sahkarmi.permissions.setLevel(
-                                category,
-                                event.currentTarget.value as PermissionLevel,
-                              ),
-                            )
-                          }
+                          onChange={(event) => {
+                            const level = event.currentTarget.value as PermissionLevel;
+                            void runShown(
+                              (current) => ({
+                                ...current,
+                                levels: { ...current.levels, [category]: level },
+                              }),
+                              () => window.sahkarmi.permissions.setLevel(category, level),
+                            );
+                          }}
                         >
                           <For each={levelsFor(category)}>
                             {(level) => <option value={level}>{t(LEVEL_KEYS[level])}</option>}

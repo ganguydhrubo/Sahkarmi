@@ -25,4 +25,6 @@ export const commandsBn: CommandsDictionary = {
   pillNewModels: "{count}টি নতুন AI মডেল",
   pillToolUpdate: "AI টুলের আপডেট",
   pillOpenUpdates: "{status}। আপডেট খুলুন",
+  toastSaveFailed: "এই পরিবর্তন সেভ করা যায়নি, তাই আগের মতো করে দেওয়া হলো।",
+  toastClose: "বন্ধ করুন",
 };

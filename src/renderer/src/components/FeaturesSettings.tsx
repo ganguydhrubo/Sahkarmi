@@ -7,6 +7,7 @@ import {
 } from "../../../shared/ipc";
 import { applyFeatures, features } from "../features";
 import { type MessageKey, t } from "../i18n";
+import { showToast } from "../toast";
 import { BudgetSettingsPanel } from "./BudgetSettingsPanel";
 import { EngineSettingsPanel } from "./EngineSettingsPanel";
 
@@ -95,16 +96,31 @@ export function FeaturesSettings() {
                         class="feature-switch"
                         aria-checked={feature.enabled}
                         aria-label={feature.name}
-                        onClick={() =>
-                          void run(async () =>
-                            applyFeatures(
-                              await window.sahkarmi.features.setEnabled(
-                                feature.id,
-                                !feature.enabled,
-                              ),
+                        onClick={() => {
+                          // The switch flips at once (P1-9); a failed save flips it back.
+                          const before = features();
+                          applyFeatures(
+                            before.map((item) =>
+                              item.id === feature.id
+                                ? { ...item, enabled: !feature.enabled }
+                                : item,
                             ),
-                          )
-                        }
+                          );
+                          void run(async () => {
+                            try {
+                              applyFeatures(
+                                await window.sahkarmi.features.setEnabled(
+                                  feature.id,
+                                  !feature.enabled,
+                                ),
+                              );
+                            } catch (cause) {
+                              applyFeatures(before);
+                              showToast({ text: t("toastSaveFailed"), tone: "error" });
+                              throw cause;
+                            }
+                          });
+                        }}
                       >
                         <span />
                       </button>

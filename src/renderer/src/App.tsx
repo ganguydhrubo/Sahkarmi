@@ -70,6 +70,7 @@ import { SharedFilesView } from "./components/SharedFilesView";
 import { AppNavigation, type CenterView, Sidebar } from "./components/Sidebar";
 import { SupportTicker } from "./components/SupportTicker";
 import { TeamRunStrip } from "./components/TeamRunStrip";
+import { Toast } from "./components/Toast";
 import { UpdateControl } from "./components/UpdateControl";
 import { WelcomeCard } from "./components/WelcomeCard";
 import { WhatsNewDialog } from "./components/WhatsNewDialog";
@@ -108,6 +109,7 @@ import {
 } from "./routine-offer";
 import { rememberSettingsSection } from "./settings-section";
 import { teamWork } from "./team-work";
+import { optimistic, showToast } from "./toast";
 import { noteSignal, usageSignalsChoice } from "./usage-count";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
 
@@ -1200,6 +1202,18 @@ export function App() {
   }
 
   async function updateBot(botId: string, changes: Omit<UpdateBotInput, "botId">): Promise<void> {
+    // The list shows the change at once (P1-9); a failed save puts the old values back.
+    const shown = botList().find((bot) => bot.id === botId) as Record<string, unknown> | undefined;
+    const before: Record<string, unknown> = {};
+    if (shown) {
+      batch(() => {
+        for (const [key, value] of Object.entries(changes)) {
+          if (!(key in shown) || key === "template") continue;
+          before[key] = shown[key];
+          shown[key] = value;
+        }
+      });
+    }
     try {
       const summary = await window.sahkarmi.agent.updateBot({ botId, ...changes });
       const profile = toBotProfile(summary);
@@ -1210,6 +1224,8 @@ export function App() {
         setBotList((current) => [...current, createMutable(profile)]);
       }
     } catch (error) {
+      if (shown) batch(() => Object.assign(shown, before));
+      showToast({ text: t("toastSaveFailed"), tone: "error" });
       appendUiError(botId, error, vocab().ERROR_TITLES.settings);
       throw error;
     }
@@ -1258,6 +1274,7 @@ export function App() {
       void commitDeleteBot(botId);
     }, 8000);
     setPendingDelete({ bot, timer });
+    showToast({ text: t("deletedCoworker", { name: bot.name }), undo: undoDeleteBot }, 8000);
     return Promise.resolve();
   }
 
@@ -1542,7 +1559,19 @@ export function App() {
   }
 
   async function renameFolder(folderId: string, name: string) {
-    setWorkspaces(await window.sahkarmi.team.renameFolder(folderId, name));
+    const before = workspaces();
+    await optimistic({
+      apply: () =>
+        setWorkspaces({
+          ...before,
+          folders: (before.folders ?? []).map((folder) =>
+            folder.id === folderId ? { ...folder, name } : folder,
+          ),
+        }),
+      revert: () => setWorkspaces(before),
+      request: () => window.sahkarmi.team.renameFolder(folderId, name).then(setWorkspaces),
+      failedText: t("toastSaveFailed"),
+    });
   }
 
   async function moveFolder(folderId: string, parentId: string | null) {
@@ -1558,8 +1587,54 @@ export function App() {
   }
 
   async function setBotFolder(botId: string, folderId: string | null) {
-    // The bots-changed event carries the new placing to the list.
-    await window.sahkarmi.team.setBotFolder(botId, folderId);
+    // The row moves at once; the bots-changed event then confirms the new placing.
+    const bot = botList().find((candidate) => candidate.id === botId);
+    const before = bot?.folderId ?? null;
+    await optimistic({
+      apply: () => {
+        if (bot) bot.folderId = folderId;
+      },
+      revert: () => {
+        if (bot) bot.folderId = before;
+      },
+      request: () => window.sahkarmi.team.setBotFolder(botId, folderId),
+      failedText: t("toastSaveFailed"),
+    });
+  }
+
+  /** A schedule's on/off switch flips at once and flips back if saving fails. */
+  function toggleScheduleShown(task: ScheduledTask) {
+    const before = schedules();
+    void optimistic({
+      apply: () =>
+        setSchedules(
+          before.map((item) => (item.id === task.id ? { ...item, enabled: !task.enabled } : item)),
+        ),
+      revert: () => setSchedules(before),
+      request: () =>
+        window.sahkarmi.schedules
+          .setEnabled(task.id, !task.enabled)
+          .then(() => window.sahkarmi.schedules.list().then(setSchedules)),
+      failedText: t("toastSaveFailed"),
+    });
+  }
+
+  /** A routine's on/off switch flips at once; errors still reach the Routines form. */
+  async function setRoutineEnabledShown(routineId: string, enabled: boolean) {
+    const before = routines();
+    setRoutines({
+      ...before,
+      routines: before.routines.map((routine) =>
+        routine.id === routineId ? { ...routine, enabled } : routine,
+      ),
+    });
+    try {
+      await routineAction(window.sahkarmi.routines.setEnabled(routineId, enabled));
+    } catch (error) {
+      setRoutines(before);
+      showToast({ text: t("toastSaveFailed"), tone: "error" });
+      throw error;
+    }
   }
 
   async function decideApproval(
@@ -2225,11 +2300,7 @@ export function App() {
                     routines={routines().routines}
                     runs={routines().runs}
                     bots={botList()}
-                    onToggle={(task) =>
-                      scheduleAction(() =>
-                        window.sahkarmi.schedules.setEnabled(task.id, !task.enabled),
-                      )
-                    }
+                    onToggle={toggleScheduleShown}
                     onDelete={(task) =>
                       scheduleAction(() => window.sahkarmi.schedules.delete(task.id))
                     }
@@ -2259,9 +2330,7 @@ export function App() {
                     onDelete={(routineId) =>
                       routineAction(window.sahkarmi.routines.delete(routineId))
                     }
-                    onSetEnabled={(routineId, enabled) =>
-                      routineAction(window.sahkarmi.routines.setEnabled(routineId, enabled))
-                    }
+                    onSetEnabled={setRoutineEnabledShown}
                     onRunNow={(routineId) =>
                       routineAction(window.sahkarmi.routines.runNow(routineId))
                     }
@@ -2471,11 +2540,7 @@ export function App() {
                     }}
                     onSendMessage={sendMessage}
                     onScheduleMessage={scheduleMessage}
-                    onToggleSchedule={(task) =>
-                      scheduleAction(() =>
-                        window.sahkarmi.schedules.setEnabled(task.id, !task.enabled),
-                      )
-                    }
+                    onToggleSchedule={toggleScheduleShown}
                     onDeleteSchedule={(task) =>
                       scheduleAction(() => window.sahkarmi.schedules.delete(task.id))
                     }
@@ -2622,16 +2687,8 @@ export function App() {
                 </div>
               )}
             </Show>
-            <Show when={pendingDelete()}>
-              {(pending) => (
-                <div class="undo-toast" role="status">
-                  <span>{t("deletedCoworker", { name: pending().bot.name })}</span>
-                  <button type="button" onClick={undoDeleteBot}>
-                    {t("undo")}
-                  </button>
-                </div>
-              )}
-            </Show>
+            {/* One toast for the whole app (P1-9): deletes with Undo, failed saves, notices. */}
+            <Toast />
           </div>
         </Show>
       </Show>

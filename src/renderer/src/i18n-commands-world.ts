@@ -30,6 +30,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} نماذج ذكاء اصطناعي جديدة",
     pillToolUpdate: "تحديث لأداة ذكاء اصطناعي",
     pillOpenUpdates: "{status}. افتح التحديثات",
+    toastSaveFailed: "تعذّر حفظ هذا التغيير، لذا أُعيد كما كان.",
+    toastClose: "إغلاق",
   },
   de: {
     cmdPaletteTitle: "Alles tun oder finden",
@@ -55,6 +57,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} neue KI-Modelle",
     pillToolUpdate: "Update für ein KI-Werkzeug",
     pillOpenUpdates: "{status}. Updates öffnen",
+    toastSaveFailed: "Diese Änderung ließ sich nicht speichern und wurde zurückgesetzt.",
+    toastClose: "Schließen",
   },
   es: {
     cmdPaletteTitle: "Haz o encuentra lo que sea",
@@ -80,6 +84,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} modelos de IA nuevos",
     pillToolUpdate: "Actualización de herramienta de IA",
     pillOpenUpdates: "{status}. Abrir Actualizaciones",
+    toastSaveFailed: "No se pudo guardar el cambio, así que se ha deshecho.",
+    toastClose: "Cerrar",
   },
   fr: {
     cmdPaletteTitle: "Faire ou trouver n'importe quoi",
@@ -105,6 +111,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} nouveaux modèles d'IA",
     pillToolUpdate: "Mise à jour d'un outil d'IA",
     pillOpenUpdates: "{status}. Ouvrir les mises à jour",
+    toastSaveFailed: "Cette modification n'a pas pu être enregistrée ; elle a été annulée.",
+    toastClose: "Fermer",
   },
   he: {
     cmdPaletteTitle: "לעשות או למצוא כל דבר",
@@ -130,6 +138,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} מודלים חדשים של בינה מלאכותית",
     pillToolUpdate: "עדכון לכלי בינה מלאכותית",
     pillOpenUpdates: "{status}. פתיחת העדכונים",
+    toastSaveFailed: "לא ניתן היה לשמור את השינוי, ולכן הוא בוטל.",
+    toastClose: "סגירה",
   },
   it: {
     cmdPaletteTitle: "Fai o trova qualsiasi cosa",
@@ -155,6 +165,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} nuovi modelli di IA",
     pillToolUpdate: "Aggiornamento di uno strumento di IA",
     pillOpenUpdates: "{status}. Apri Aggiornamenti",
+    toastSaveFailed: "Non è stato possibile salvare la modifica, quindi è stata annullata.",
+    toastClose: "Chiudi",
   },
   ja: {
     cmdPaletteTitle: "何でも実行・検索",
@@ -180,6 +192,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "新しい AI モデル {count} 件",
     pillToolUpdate: "AI ツールの更新",
     pillOpenUpdates: "{status}。アップデートを開く",
+    toastSaveFailed: "この変更は保存できなかったため、元に戻しました。",
+    toastClose: "閉じる",
   },
   ko: {
     cmdPaletteTitle: "무엇이든 하거나 찾기",
@@ -205,6 +219,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "새 AI 모델 {count}개",
     pillToolUpdate: "AI 도구 업데이트",
     pillOpenUpdates: "{status}. 업데이트 열기",
+    toastSaveFailed: "변경 사항을 저장하지 못해 원래대로 되돌렸습니다.",
+    toastClose: "닫기",
   },
   nl: {
     cmdPaletteTitle: "Doe of vind van alles",
@@ -230,6 +246,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} nieuwe AI-modellen",
     pillToolUpdate: "Update voor een AI-hulpmiddel",
     pillOpenUpdates: "{status}. Updates openen",
+    toastSaveFailed: "Deze wijziging kon niet worden opgeslagen en is teruggezet.",
+    toastClose: "Sluiten",
   },
   pl: {
     cmdPaletteTitle: "Zrób lub znajdź cokolwiek",
@@ -255,6 +273,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "Nowe modele AI: {count}",
     pillToolUpdate: "Aktualizacja narzędzia AI",
     pillOpenUpdates: "{status}. Otwórz aktualizacje",
+    toastSaveFailed: "Nie udało się zapisać tej zmiany, więc ją cofnięto.",
+    toastClose: "Zamknij",
   },
   pt: {
     cmdPaletteTitle: "Faça ou encontre qualquer coisa",
@@ -280,6 +300,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} novos modelos de IA",
     pillToolUpdate: "Atualização de ferramenta de IA",
     pillOpenUpdates: "{status}. Abrir Atualizações",
+    toastSaveFailed: "Não foi possível guardar a alteração, por isso foi revertida.",
+    toastClose: "Fechar",
   },
   ru: {
     cmdPaletteTitle: "Сделать или найти что угодно",
@@ -305,6 +327,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "Новых моделей ИИ: {count}",
     pillToolUpdate: "Обновление инструмента ИИ",
     pillOpenUpdates: "{status}. Открыть обновления",
+    toastSaveFailed: "Не удалось сохранить изменение, поэтому оно отменено.",
+    toastClose: "Закрыть",
   },
   tr: {
     cmdPaletteTitle: "Her şeyi yap veya bul",
@@ -330,6 +354,8 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} yeni yapay zekâ modeli",
     pillToolUpdate: "Yapay zekâ aracı güncellemesi",
     pillOpenUpdates: "{status}. Güncellemeleri aç",
+    toastSaveFailed: "Bu değişiklik kaydedilemedi, bu yüzden geri alındı.",
+    toastClose: "Kapat",
   },
   zh: {
     cmdPaletteTitle: "做任何事或找任何东西",
@@ -355,5 +381,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     pillNewModels: "{count} 个新 AI 模型",
     pillToolUpdate: "AI 工具更新",
     pillOpenUpdates: "{status}。打开更新",
+    toastSaveFailed: "此更改无法保存，已恢复原样。",
+    toastClose: "关闭",
   },
 };
