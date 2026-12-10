@@ -13,6 +13,7 @@ import type { ApprovalRequest, CoworkerStatus, QueueSnapshot } from "../../../sh
 import { WorkSwitch } from "../components/WorkSwitch";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
+import { JOB_DONE_EVENT, takeFirstLight } from "../job-done";
 import { officeCalm, theme } from "../preferences";
 import type { TeamWork } from "../team-work";
 import { type Box, type CrewMember, createOffice, type OfficeEngine } from "./engine";
@@ -166,6 +167,8 @@ function OfficeStage(props: OfficeViewProps) {
     }
   }
 
+  const [lit, setLit] = createSignal(false);
+
   function roomPoint(event: MouseEvent): { x: number; y: number } | null {
     const layout = room();
     if (!canvas || !layout) return null;
@@ -245,7 +248,17 @@ function OfficeStage(props: OfficeViewProps) {
     });
     const observer = frame ? new ResizeObserver(() => fitRoom()) : null;
     if (frame) observer?.observe(frame);
+    // First light: the very first finished job on this PC lights the room up once.
+    let lightTimer: ReturnType<typeof setTimeout> | undefined;
+    const firstLight = () => {
+      if (!takeFirstLight()) return;
+      setLit(true);
+      lightTimer = setTimeout(() => setLit(false), 2_400);
+    };
+    window.addEventListener(JOB_DONE_EVENT, firstLight);
     onCleanup(() => {
+      window.removeEventListener(JOB_DONE_EVENT, firstLight);
+      clearTimeout(lightTimer);
       stopListening?.();
       observer?.disconnect();
     });
@@ -274,7 +287,7 @@ function OfficeStage(props: OfficeViewProps) {
   };
 
   return (
-    <div class="office-stage" classList={{ "office-calm": reduced() }}>
+    <div class="office-stage" classList={{ "office-calm": reduced(), "office-first-light": lit() }}>
       <div class="office-frame" ref={frame}>
         <div class="office-room" style={size()} data-scale={scale()}>
           <canvas

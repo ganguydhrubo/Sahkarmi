@@ -153,6 +153,8 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
   let actors: Actor[] = [];
   const byId = new Map<string, Actor>();
   let finished = 0;
+  /** Set while the whiteboard's tick is highlighted after the count went up. */
+  let tickTimer: ReturnType<typeof setTimeout> | undefined;
   let phase: DayPhase = dayPhase(now().getHours());
   let minute = now().getMinutes();
   let highlight: string | null = null;
@@ -345,6 +347,7 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
       phase,
       dark,
       finished,
+      tick: tickTimer !== undefined,
       hour: time.getHours(),
       minute: time.getMinutes(),
     });
@@ -656,7 +659,17 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
     },
     setFinished(count) {
       if (count === finished) return;
+      const up = count > finished && finished > 0;
       finished = count;
+      if (up) {
+        clearTimeout(tickTimer);
+        tickTimer = setTimeout(() => {
+          tickTimer = undefined;
+          backgroundStale = true;
+          dirty = true;
+          schedule();
+        }, 900);
+      }
       backgroundStale = true;
       dirty = true;
       schedule();
@@ -754,6 +767,7 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
       timeout: signTimeout !== null,
     }),
     dispose() {
+      clearTimeout(tickTimer);
       disposed = true;
       active = false;
       stop();

@@ -73,6 +73,7 @@ import { featureOn, features, loadFeatures, simpleHomeAtStart } from "./features
 import { playFinishSound } from "./finish-sound";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
+import { announceJobDone } from "./job-done";
 import {
   briefPhoneDue,
   buildMorningBrief,
@@ -728,6 +729,7 @@ export function App() {
         turnStarts.delete(event.turnId);
         if (event.status !== "completed") return;
         if (!event.quiet && startedAt) addReceipt(botId, event.turnId, startedAt);
+        if (!event.quiet) announceJobDone();
         const bot = botList().find((candidate) => candidate.id === botId);
         const watching = activeBot()?.id === botId && document.hasFocus();
         if (finishSound() && bot?.notifications !== false && !watching) playFinishSound();

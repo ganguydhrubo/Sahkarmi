@@ -208,7 +208,7 @@ function drawWindow(ctx: Ctx, x: number, y: number, phase: DayPhase): void {
 /** Where the whiteboard hangs, in room pixels; a click on it opens the Board. */
 export const WHITEBOARD_BOX = { x: 10 * 16 - 4, y: 9, w: 48, h: 26 } as const;
 
-function drawWhiteboard(ctx: Ctx, x: number, y: number, count: number): void {
+function drawWhiteboard(ctx: Ctx, x: number, y: number, count: number, tick = false): void {
   const w = 46;
   const h = 24;
   box(ctx, "#7d818d", x - 1, y - 1, w + 2, h + 2);
@@ -220,6 +220,8 @@ function drawWhiteboard(ctx: Ctx, x: number, y: number, count: number): void {
   box(ctx, "#d7372b", x + 8, y + h - 1, 4, 1);
   box(ctx, "#27408b", x + 14, y + h - 1, 4, 1);
   box(ctx, "#5c6170", x + w - 14, y + h - 2, 6, 2);
+  // Just after a task finishes, the tick is freshly marked: a yellow highlight behind it.
+  if (tick) box(ctx, "#ffe27a", x + 4, y + 6, 9, 8);
   drawTick(ctx, x + 5, y + 7, "#2e8b57");
   const text = boardText(count);
   drawDigits(ctx, text, x + 15 + (3 - text.length) * 4, y + 5, 2, "#27408b");
@@ -567,14 +569,21 @@ export function drawBell(ctx: Ctx, x: number, y: number, lean: number): void {
 export function drawRoom(
   ctx: Ctx,
   layout: OfficeLayout,
-  options: { phase: DayPhase; dark: boolean; finished: number; hour: number; minute: number },
+  options: {
+    phase: DayPhase;
+    dark: boolean;
+    finished: number;
+    hour: number;
+    minute: number;
+    tick?: boolean;
+  },
 ): void {
   drawWall(ctx, layout);
   drawFloor(ctx, layout);
   const wide = layout.width;
   drawWindow(ctx, 2 * TILE + 2, 10, options.phase);
   drawShelfAndDiya(ctx);
-  drawWhiteboard(ctx, 10 * TILE - 3, 10, options.finished);
+  drawWhiteboard(ctx, 10 * TILE - 3, 10, options.finished, options.tick);
   drawClock(ctx, 13 * TILE + 5, 13, options.hour, options.minute);
   drawSign(ctx, layout.counter.x + 16, 13);
   // A wider room gets more windows between the clock and the sign.

@@ -365,3 +365,25 @@
 .office-peek-result-failed {
   color: var(--danger, #b42318);
 }
+
+/* First light: the very first finished job warms the room once, then fades (no loop). */
+.office-first-light .office-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 30%, rgb(255 214 120 / 45%), transparent 70%);
+  animation: office-first-light 2.4s ease-out both;
+}
+
+@keyframes office-first-light {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
