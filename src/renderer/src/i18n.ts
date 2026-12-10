@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import { apisEn } from "./i18n-apis";
 import { assignEn } from "./i18n-assign";
 import { backgroundEn } from "./i18n-background";
+import { boardEn } from "./i18n-board";
 import { browserProfilesEn } from "./i18n-browser-profiles";
 import { connectorsEn } from "./i18n-connectors";
 import { devicesEn } from "./i18n-devices";
@@ -348,6 +349,7 @@ const en = {
   ...licenceEn,
   ...usageEn,
   ...officeEn,
+  ...boardEn,
   ...routineExtrasEn,
   ...revampEn,
 };
@@ -413,13 +415,15 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-licence"),
     import("./i18n-usage"),
     import("./i18n-office"),
-  ]).then(([main, features, headsUp, licence, usage, office]) => ({
+    import("./i18n-board"),
+  ]).then(([main, features, headsUp, licence, usage, office, board]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
     ...licence.licenceWorld[code],
     ...usage.usageWorld[code],
     ...office.officeWorld[code],
+    ...board.boardWorld[code],
   }));
 }
 

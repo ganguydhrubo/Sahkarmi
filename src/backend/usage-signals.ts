@@ -15,6 +15,7 @@ export const SIGNAL_SCREENS = [
   "home",
   "coworker",
   "tasks",
+  "board",
   "orchestrator",
   "memory",
   "knowledge",

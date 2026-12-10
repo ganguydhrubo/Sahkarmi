@@ -55,6 +55,7 @@ export type CenterView =
   | "home"
   | "coworker"
   | "tasks"
+  | "board"
   | "orchestrator"
   | "memory"
   | "knowledge"
@@ -80,6 +81,7 @@ const RAIL_ITEMS: Array<{
   icon: () => JSX.Element;
 }> = [
   { view: "tasks", label: "navTasks", feature: null, group: "work", icon: TasksIcon },
+  { view: "board", label: "navBoard", feature: null, group: "work", icon: BoardIcon },
   {
     view: "orchestrator",
     label: "navOrchestrator",
@@ -250,6 +252,15 @@ function KnowledgeIcon() {
         stroke-width="1.2"
         stroke-linecap="round"
       />
+    </svg>
+  );
+}
+
+/** Three columns of cards: the Board. */
+function BoardIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <path d="M3.5 4h3.6v12H3.5zM8.2 4h3.6v7.5H8.2zM12.9 4h3.6v9.8h-3.6z" />
     </svg>
   );
 }

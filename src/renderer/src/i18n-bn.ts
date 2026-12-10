@@ -4,6 +4,7 @@ import type { Dictionary } from "./i18n";
 import { apisBn } from "./i18n-apis";
 import { assignBn } from "./i18n-assign";
 import { backgroundBn } from "./i18n-background";
+import { boardBn } from "./i18n-board";
 import { browserProfilesBn } from "./i18n-browser-profiles";
 import { connectorsBn } from "./i18n-connectors";
 import { devicesBn } from "./i18n-devices";
@@ -346,5 +347,6 @@ export const bn: Dictionary = {
   ...licenceBn,
   ...usageBn,
   ...officeBn,
+  ...boardBn,
   ...routineExtrasBn,
 };
