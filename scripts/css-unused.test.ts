@@ -9,7 +9,7 @@ describe("css-unused (P2-14)", () => {
     expect(requiredClasses("button:not(.gone):is(.x, .y)")).toEqual([]);
     expect(requiredClasses(".card:has(.gone) .title")).toEqual(["card", "title"]);
     // Escaped (Tailwind-style) names are left alone.
-    expect(requiredClasses(".size-[18px]")).toBeNull();
+    expect(requiredClasses(".size-\\[18px\\]")).toBeNull();
   });
 
   it("keeps classes the code builds from a prefix or a library adds", () => {
