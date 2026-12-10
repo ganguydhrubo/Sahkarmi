@@ -1,10 +1,12 @@
-import { createMemo, For } from "solid-js";
+import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import {
   type AgentModelId,
   type AgentModelOption,
   type AgentProviderId,
   type AgentStatus,
+  type PerformanceSummary,
   providerForModel,
+  type UsageOverview,
 } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
 import { PAID_PROVIDERS, PROFILE_MODELS } from "../model-profiles";
@@ -32,6 +34,53 @@ export function outcomeModels(
   };
 }
 
+/**
+ * What the comparison shows, kept for the whole session so the picker opens at once with the
+ * last numbers and refreshes them quietly behind.
+ */
+const [facts, setFacts] = createSignal<{
+  performance: PerformanceSummary | null;
+  usage: UsageOverview | null;
+}>({ performance: null, usage: null });
+let factsAt = 0;
+function refreshFacts() {
+  if (Date.now() - factsAt < 60_000) return;
+  factsAt = Date.now();
+  const api = window.sahkarmi;
+  void Promise.all([
+    api?.orchestrator?.performance?.().catch(() => null) ?? null,
+    api?.usage?.overview?.().catch(() => null) ?? null,
+  ]).then(([performance, usage]) => setFacts({ performance, usage }));
+}
+
+/** "usually answers in 12 s · 40% left": only what is known, from at least 3 finished tasks. */
+export function choiceFacts(
+  model: AgentModelId | null,
+  performance: PerformanceSummary | null,
+  usage: UsageOverview | null,
+): string {
+  if (!model) return "";
+  const parts: string[] = [];
+  const row = performance?.byModel.find((entry) => entry.key === model);
+  if (row && row.completed >= 3 && row.medianDurationMs > 0) {
+    const seconds = Math.max(1, Math.round(row.medianDurationMs / 1000));
+    const time =
+      seconds < 60
+        ? t("receiptSeconds", { count: String(seconds) })
+        : t("receiptMinutes", { count: String(Math.round(seconds / 60)) });
+    parts.push(t("aiUsuallyIn", { time }));
+  }
+  const provider = providerForModel(model);
+  const used = (usage?.providers.find((entry) => entry.provider === provider)?.limits ?? [])
+    .map((limit) => limit.usedPercent)
+    .filter((value): value is number => typeof value === "number");
+  if (used.length > 0) {
+    const left = Math.max(0, Math.round(100 - Math.max(...used)));
+    parts.push(t("aiLimitLeft", { percent: String(left) }));
+  }
+  return parts.join(" · ");
+}
+
 const CHOICES: Array<{ id: AiOutcome; label: MessageKey; hint: MessageKey }> = [
   { id: "quick", label: "aiQuick", hint: "aiQuickHint" },
   { id: "careful", label: "aiCareful", hint: "aiCarefulHint" },
@@ -57,6 +106,7 @@ export function AiOutcomeChoice(props: {
       props.modelOptions,
     ),
   );
+  onMount(refreshFacts);
   return (
     <fieldset class="ai-outcome" aria-label={t("aiChoiceLabel")}>
       <For each={CHOICES}>
@@ -77,6 +127,9 @@ export function AiOutcomeChoice(props: {
               }}
             >
               {t(choice.label)}
+              <Show when={choiceFacts(model(), facts().performance, facts().usage)}>
+                {(line) => <small class="ai-outcome-facts">{line()}</small>}
+              </Show>
             </button>
           );
         }}

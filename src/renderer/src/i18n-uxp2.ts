@@ -47,6 +47,8 @@ export const uxp2En = {
   whyBackupAi: "Why: the first AI did not answer, so your backup AI took over.",
   whyRoutineReused: "Why: this step finished in the last run, so its result was kept.",
   whyChange: "Change",
+  aiUsuallyIn: "usually {time}",
+  aiLimitLeft: "{percent}% left",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;
