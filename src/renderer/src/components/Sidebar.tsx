@@ -424,6 +424,15 @@ function SettingsIcon() {
   );
 }
 
+function RailSearchIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <circle cx="8.8" cy="8.8" r="5.3" />
+      <path d="m12.8 12.8 3.7 3.7" />
+    </svg>
+  );
+}
+
 function HelpIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
@@ -1546,6 +1555,8 @@ interface NavigationProps {
   onShowTeam: () => void;
   helpOpen?: boolean;
   onToggleHelp?: () => void;
+  /** Opens Ctrl+K "Do or find anything" (Simple rail only; Classic stays as it was). */
+  onOpenSearch?: () => void;
 }
 
 function HomeIcon() {
@@ -1834,6 +1845,20 @@ function SimpleNavigation(props: NavigationProps) {
             </For>
           </div>
         </div>
+        <Show when={props.onOpenSearch}>
+          <button
+            type="button"
+            class="simple-rail-place"
+            data-search-button
+            title={t("cmdSearchButton")}
+            aria-label={t("cmdSearchButton")}
+            aria-haspopup="dialog"
+            onClick={() => props.onOpenSearch?.()}
+          >
+            <RailSearchIcon />
+            <span>{t("marketSearch")}</span>
+          </button>
+        </Show>
         <Show when={props.onToggleHelp}>
           <button
             type="button"

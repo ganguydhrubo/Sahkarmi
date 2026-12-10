@@ -8,6 +8,7 @@ import { backgroundBn } from "./i18n-background-bn";
 import { boardBn } from "./i18n-board-bn";
 import { browserPermissionBn } from "./i18n-browser-permission-bn";
 import { browserProfilesBn } from "./i18n-browser-profiles-bn";
+import { commandsBn } from "./i18n-commands-bn";
 import { connectorsBn } from "./i18n-connectors-bn";
 import { devicesBn } from "./i18n-devices-bn";
 import { engineBn } from "./i18n-engine-bn";
@@ -346,6 +347,7 @@ export const bn: Dictionary = {
   ...myChromeBn,
   ...queueEditBn,
   ...attachmentsBn,
+  ...commandsBn,
   ...resilienceBn,
   ...vaultBn,
   ...ownAiBn,

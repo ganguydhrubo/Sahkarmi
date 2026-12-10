@@ -6,6 +6,7 @@ import { backgroundEn } from "./i18n-background";
 import { boardEn } from "./i18n-board";
 import { browserPermissionEn } from "./i18n-browser-permission";
 import { browserProfilesEn } from "./i18n-browser-profiles";
+import { commandsEn } from "./i18n-commands";
 import { connectorsEn } from "./i18n-connectors";
 import { devicesEn } from "./i18n-devices";
 import { engineEn } from "./i18n-engine";
@@ -348,6 +349,7 @@ const en = {
   ...myChromeEn,
   ...queueEditEn,
   ...attachmentsEn,
+  ...commandsEn,
   ...resilienceEn,
   ...vaultEn,
   ...ownAiEn,
@@ -440,6 +442,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-workflow-world"),
     import("./i18n-browser-permission-world"),
     import("./i18n-attachments-world"),
+    import("./i18n-commands-world"),
   ]).then(
     ([
       main,
@@ -457,6 +460,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       workflow,
       browserPermission,
       attachments,
+      commands,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -473,6 +477,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...workflow.workflowWorld[code],
       ...browserPermission.browserPermissionWorld[code],
       ...attachments.attachmentsWorld[code],
+      ...commands.commandsWorld[code],
     }),
   );
 }
@@ -526,6 +531,11 @@ export function t(key: MessageKey, values: Record<string, string> = {}): string 
   const template = (mac ? macTwin(dict, key) : undefined) ?? dict?.[key] ?? en[key] ?? "";
   const text = template.replace(/\{(\w+)\}/g, (_match, name: string) => values[name] ?? "");
   return mac ? macWording(text) : text;
+}
+
+/** The English words of a key, whatever the app language (Ctrl+K also matches English). */
+export function tEnglish(key: MessageKey, values: Record<string, string> = {}): string {
+  return (en[key] ?? "").replace(/\{(\w+)\}/g, (_match, name: string) => values[name] ?? "");
 }
 
 /**

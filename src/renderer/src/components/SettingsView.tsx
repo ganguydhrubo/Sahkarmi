@@ -1,4 +1,4 @@
-import { createSignal, For, type JSX, Show } from "solid-js";
+import { createEffect, createSignal, For, type JSX, on, Show } from "solid-js";
 import type {
   AgentModelId,
   AgentModelOption,
@@ -32,7 +32,16 @@ import {
   type UiSize,
   uiSize,
 } from "../preferences";
-import { SETTINGS_SECTION_KEY } from "../settings-section";
+import {
+  isSettingsSection,
+  SECTION_GROUPS,
+  SECTIONS,
+  SETTINGS_SECTION_KEY,
+  type SectionItem,
+  type SettingsSection,
+  SIMPLE_SECTIONS,
+  settingsSectionRequest,
+} from "../settings-section";
 import { AboutCard } from "./AboutCard";
 import { AccountHealth, BackupOrder } from "./AiBackupHealth";
 import { AssignmentsSettings } from "./AssignmentsSettings";
@@ -54,34 +63,6 @@ import { Tip } from "./Tip";
 import { UpdateControl } from "./UpdateControl";
 import { VaultSettings } from "./VaultSettings";
 import { VoiceSettings } from "./VoiceSettings";
-
-type SettingsSection =
-  | "general"
-  | "ai"
-  | "permissions"
-  | "skills"
-  | "mcp"
-  | "assignments"
-  | "intelligence"
-  | "voice"
-  | "telegram"
-  | "mychrome"
-  | "vault"
-  | "profiles"
-  | "devices"
-  | "ownai"
-  | "host"
-  | "features"
-  | "updates"
-  | "data"
-  | "storage"
-  | "about";
-
-interface SectionItem {
-  id: SettingsSection;
-  label: MessageKey;
-  description: MessageKey;
-}
 
 /** A small coloured picture for each settings place, so the list reads at a glance. */
 const SECTION_ICONS: Partial<Record<SettingsSection, { tone: string; path: string }>> = {
@@ -149,56 +130,6 @@ const SECTION_ICONS: Partial<Record<SettingsSection, { tone: string; path: strin
   about: { tone: "#1F2A5C", path: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-10v6m0-9.5v.5" },
 };
 
-/** Settings sections, grouped the way people look for them: their own setup, the team, the app. */
-const SECTION_GROUPS: Array<{ label: MessageKey; items: SectionItem[] }> = [
-  {
-    label: "setGroupPersonal",
-    items: [
-      { id: "general", label: "setGeneral", description: "setDescGeneral" },
-      { id: "voice", label: "setVoice", description: "setDescVoice" },
-      { id: "host", label: "setHost", description: "setDescHost" },
-      { id: "telegram", label: "setPhone", description: "setDescPhone" },
-      { id: "mychrome", label: "setMyChrome", description: "setDescMyChrome" },
-      { id: "vault", label: "setVault", description: "setDescVault" },
-      { id: "profiles", label: "setBrowserProfiles", description: "setDescBrowserProfiles" },
-    ],
-  },
-  {
-    label: "setGroupCoworkers",
-    items: [
-      { id: "ai", label: "setAi", description: "setDescAi" },
-      { id: "ownai", label: "setOwnAi", description: "setDescOwnAi" },
-      { id: "permissions", label: "setPermissions", description: "setDescPermissions" },
-      { id: "skills", label: "setSkills", description: "setDescSkills" },
-      { id: "mcp", label: "setMcp", description: "setDescMcp" },
-      { id: "assignments", label: "assignmentsTitle", description: "setDescAssignments" },
-      { id: "intelligence", label: "setIntelligence", description: "setDescIntelligence" },
-    ],
-  },
-  {
-    label: "setGroupApp",
-    items: [
-      { id: "features", label: "setFeatures", description: "setDescFeatures" },
-      { id: "devices", label: "setDevices", description: "setDescDevices" },
-      { id: "updates", label: "updates", description: "setDescUpdates" },
-      { id: "data", label: "dataPrivacy", description: "setDescData" },
-      { id: "storage", label: "setStorage", description: "setDescStorage" },
-      { id: "about", label: "about", description: "setDescAbout" },
-    ],
-  },
-];
-const SECTIONS: SectionItem[] = SECTION_GROUPS.flatMap((group) => group.items);
-/** The settings most owners need. Everything else is one tap away under "Show all settings". */
-const SIMPLE_SECTIONS: SettingsSection[] = [
-  "general",
-  "voice",
-  "telegram",
-  "ai",
-  "ownai",
-  "devices",
-  "updates",
-  "about",
-];
 const ALL_SETTINGS_KEY = "sahkarmi:settings-all";
 
 function storedShowAll(): boolean {
@@ -293,6 +224,17 @@ export function SettingsView(props: SettingsViewProps) {
       // Remembering the section is a convenience only.
     }
   }
+
+  // A section asked for while Settings is already open (Ctrl+K, a link in another screen).
+  createEffect(
+    on(
+      settingsSectionRequest,
+      (request) => {
+        if (request && isSettingsSection(request.section)) setSection(request.section);
+      },
+      { defer: true },
+    ),
+  );
 
   const panel = (id: SettingsSection, content: () => JSX.Element) => {
     const item = SECTIONS.find((entry) => entry.id === id);

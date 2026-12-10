@@ -8,6 +8,7 @@ import { backgroundHi } from "./i18n-background-hi";
 import { boardHi } from "./i18n-board-hi";
 import { browserPermissionHi } from "./i18n-browser-permission-hi";
 import { browserProfilesHi } from "./i18n-browser-profiles-hi";
+import { commandsHi } from "./i18n-commands-hi";
 import { connectorsHi } from "./i18n-connectors-hi";
 import { devicesHi } from "./i18n-devices-hi";
 import { engineHi } from "./i18n-engine-hi";
@@ -348,6 +349,7 @@ export const hi: Dictionary = {
   ...myChromeHi,
   ...queueEditHi,
   ...attachmentsHi,
+  ...commandsHi,
   ...resilienceHi,
   ...vaultHi,
   ...ownAiHi,

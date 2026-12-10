@@ -11742,6 +11742,35 @@ ol.md-list {
   white-space: nowrap;
   max-width: 100%;
 }
+/* A command row: where it lives, what it does, and its shortcut on the right. */
+.global-search-command {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.global-search-crumb {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: rgb(var(--ink-rgb) / 0.56);
+}
+.global-search-command strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.global-search-command kbd {
+  margin-inline-start: auto;
+  flex: none;
+  border: 1px solid rgb(var(--ink-rgb) / 0.16);
+  border-radius: var(--radius-xs);
+  padding: 0 6px;
+  color: rgb(var(--ink-rgb) / 0.64);
+  font: inherit;
+  font-size: var(--fs-xs);
+}
 .global-search-footer {
   margin: 0;
   padding: 8px 16px;

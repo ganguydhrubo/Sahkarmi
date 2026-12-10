@@ -3113,7 +3113,7 @@ describe("app wiring around the chat", () => {
   it("toggles search with Ctrl+K, closes it with Escape and opens Settings with Ctrl+comma", async () => {
     mountApp();
     await chiefOpen();
-    const search = () => screen.queryByRole("dialog", { name: "Search coworkers and messages" });
+    const search = () => screen.queryByRole("dialog", { name: "Do or find anything" });
     await press("k");
     expect(search()).not.toBeNull();
     await fireEvent.keyDown(document.body, { key: "Escape" });

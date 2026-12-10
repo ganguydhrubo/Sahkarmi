@@ -50,6 +50,7 @@ import { providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
 import { vocab } from "./activity-vocab";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
+import { registerAppCommands } from "./app-commands";
 import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
 import { ApprovalsView } from "./components/ApprovalsView";
@@ -1725,6 +1726,38 @@ export function App() {
     setUpdateStatus(await (download ? update.download() : update.check()));
   }
 
+  // Ctrl+K: every place, settings section, coworker action and app switch as a command.
+  onCleanup(
+    registerAppCommands({
+      bots: workspaceBots,
+      setView: (next) => setView(next),
+      selectBot,
+      editBot,
+      markUnread,
+      setBotMuted: (botId, muted) => {
+        void updateBot(botId, { notifications: !muted }).catch(() => undefined);
+      },
+      createCoworker: () => void createAgent(),
+      toggleSidebar: () => setSidebarCollapsed(!leftPanelCollapsed()),
+      startTour,
+      openHelp: () => setHelpOpen(true),
+      checkUpdates: () => {
+        rememberSettingsSection("updates");
+        setView("settings");
+        void window.sahkarmi.update
+          .check()
+          .then(setUpdateStatus)
+          .catch(() => undefined);
+      },
+      refreshModels: () => {
+        void window.sahkarmi.agent
+          .refreshModels()
+          .then(setModelOptions)
+          .catch(() => undefined);
+      },
+    }),
+  );
+
   return (
     <>
       <BrowserPermissionCards
@@ -1786,6 +1819,7 @@ export function App() {
               }}
               helpOpen={helpOpen()}
               onToggleHelp={() => (helpOpen() ? closeHelp() : setHelpOpen(true))}
+              onOpenSearch={() => setSearchOpen(true)}
             />
             <Show when={!leftPanelCollapsed()}>
               <Sidebar
@@ -2336,33 +2370,6 @@ export function App() {
               workspaceId={workspaces().activeWorkspaceId || null}
               onClose={() => setSearchOpen(false)}
               onOpenCoworker={openSearchResult}
-              places={[
-                ...(showOffice()
-                  ? [
-                      {
-                        id: "office",
-                        label: t("navOffice"),
-                        onOpen: () => {
-                          setView("office");
-                        },
-                      },
-                    ]
-                  : []),
-                {
-                  id: "board",
-                  label: t("navBoard"),
-                  onOpen: () => {
-                    setView("board");
-                  },
-                },
-                {
-                  id: "workflows",
-                  label: t("navWorkflows"),
-                  onOpen: () => {
-                    setView("workflows");
-                  },
-                },
-              ]}
             />
             <Show when={backupNote()}>
               {(note) => (
