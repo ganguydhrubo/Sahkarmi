@@ -1870,10 +1870,8 @@ export function App() {
                     approvals={pendingApprovals()}
                     queues={queues()}
                     onOpenCoworker={selectBot}
-                    onOpenApproval={() => {
-                      setAgentPickerOpen(false);
-                      setView("approvals");
-                    }}
+                    onDecide={decideApproval}
+                    onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
                   />
                 </Match>
                 <Match when={view() === "files"}>
