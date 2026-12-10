@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import {
   app,
   BrowserWindow,
+  clipboard,
   crashReporter,
   dialog,
   ipcMain,
@@ -887,6 +888,8 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.openUrl, async (value: unknown) => {
     await shell.openExternal(outsideLinkUrl(requireString(value, "URL")));
   });
+  // "Paste a workflow": the owner pressed Paste in the app's own page (handleTrusted checks it).
+  handleTrusted(IPC_CHANNELS.readClipboardText, () => clipboard.readText());
   handleTrusted(IPC_CHANNELS.setTheme, (value: unknown) => {
     if (value !== "system" && value !== "light" && value !== "dark")
       throw new Error("Invalid theme.");

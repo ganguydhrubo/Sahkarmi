@@ -1,3 +1,10 @@
+/* The two colours these workflow styles were written with, defined nowhere else: without them
+   the Details panel and cards were see-through and had no border (owner, 10 Dec). */
+:root {
+  --bg-surface: var(--surface-1);
+  --border-subtle: var(--card-line);
+}
+
 /* The Workflows page: a gallery of workflows, or one workflow open on the canvas with a side
    panel. Same paper tokens and type scale as the Board; light theme only. */
 
@@ -294,7 +301,10 @@
   stroke: none;
 }
 
+/* The floating Details panel of narrow windows anchors here, so it covers the canvas only:
+   anchored to the app frame it ran over the hub tabs and the toolbar (owner, 10 Dec). */
 .wf-main {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
@@ -676,7 +686,8 @@
     top: 0;
     right: 0;
     bottom: 0;
-    z-index: 12;
+    /* Above the canvas mini-map (z-index 20). */
+    z-index: 25;
     box-shadow: -16px 0 40px -24px rgb(40 30 20 / 45%);
   }
 }

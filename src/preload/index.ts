@@ -101,6 +101,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   ready: () => mainReady,
   firstScreenShown: () => ipcRenderer.send(IPC_CHANNELS.appFirstScreen),
   setTheme: (theme) => ipcRenderer.invoke(IPC_CHANNELS.setTheme, theme),
+  readClipboardText: () => ipcRenderer.invoke(IPC_CHANNELS.readClipboardText),
   setKeepAwake: (on) => {
     void ipcRenderer.invoke(IPC_CHANNELS.powerKeepAwake, on === true).catch(() => undefined);
   },

@@ -5,6 +5,7 @@ import type { TeachStep } from "./teach";
 import type { TurnErrorReason, TurnFailReason } from "./turn-failure";
 export const IPC_CHANNELS = {
   setTheme: "app:set-theme",
+  readClipboardText: "app:read-clipboard-text",
   getAppInfo: "app:get-info",
   /** Main → window: every service has started, IPC requests can begin. */
   appReady: "app:ready",
@@ -2837,6 +2838,8 @@ export interface InterruptedTask {
 
 export interface SahkarmiDesktopApi {
   setTheme?: (theme: "system" | "light" | "dark") => Promise<void>;
+  /** The clipboard's text, read by the main process (the window itself may only write it). */
+  readClipboardText?: () => Promise<string>;
   /** The owner's UI size, as a real Electron zoom (CSS zoom broke menus and panels). */
   setUiZoom?: (factor: number) => void;
   /** Stops Windows from sleeping while the app is open (the screen may still switch off). */

@@ -536,7 +536,9 @@ export function WorkflowsView(props: WorkflowsViewProps) {
 
   async function pasteWorkflow() {
     try {
-      const made = workflowFromText(await navigator.clipboard.readText());
+      // The main process reads the clipboard: the window itself may only write to it.
+      const text = await (window.sahkarmi.readClipboardText?.() ?? navigator.clipboard.readText());
+      const made = workflowFromText(text);
       if (!made) {
         setMessage({ kind: "error", text: t("wfPasteNone") });
         return;
@@ -579,11 +581,6 @@ export function WorkflowsView(props: WorkflowsViewProps) {
         when={draft()}
         fallback={
           <div class="wf-gallery">
-            <Show when={message()?.kind === "error"}>
-              <p class="wf-message wf-message-error" role="alert">
-                {message()?.text}
-              </p>
-            </Show>
             <section aria-labelledby="wf-yours">
               <div class="wf-gallery-head">
                 <h2 id="wf-yours">{t("wfListLabel")}</h2>
