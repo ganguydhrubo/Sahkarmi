@@ -66,7 +66,7 @@ function builtCss(): { file: string; css: string }[] {
 }
 
 /** Each @keyframes block as {name, body}; handles the minified one-line form. */
-export function keyframeBlocks(css: string): { name: string; body: string }[] {
+function keyframeBlocks(css: string): { name: string; body: string }[] {
   const blocks: { name: string; body: string }[] = [];
   const start = /@(?:-webkit-)?keyframes\s+([\w-]+)\s*\{/g;
   for (let match = start.exec(css); match; match = start.exec(css)) {
@@ -83,14 +83,14 @@ export function keyframeBlocks(css: string): { name: string; body: string }[] {
 }
 
 /** Properties declared inside a keyframe body. */
-export function animatedProperties(body: string): string[] {
+function animatedProperties(body: string): string[] {
   const names = new Set<string>();
   for (const match of body.matchAll(/(?:^|[{;])\s*([a-z-]+)\s*:/g)) names.add(match[1]);
   return [...names];
 }
 
 /** Names of animations that run `infinite`, from `animation` and `animation-*` declarations. */
-export function infiniteAnimations(css: string): string[] {
+function infiniteAnimations(css: string): string[] {
   const names = new Set<string>();
   for (const match of css.matchAll(/animation\s*:\s*([^;}]+)/g)) {
     // Drop var(...)/calc(...) so their commas do not split one animation into two.
@@ -170,5 +170,17 @@ describe.skipIf(!built)("renderer motion budget (run `bun run build` first)", ()
       reduced?.some((block) => /animation-duration:\s*[^;}]*!important/.test(block)),
       "no reduced-motion reset with animation-duration ... !important",
     ).toBe(true);
+  });
+});
+
+describe("the Simple rail never clips what opens beside it", () => {
+  it("has no overflow on .simple-rail (source CSS)", () => {
+    // More, the usage ring and Support open beside the rail. With overflow on the rail (P1-2 once
+    // had it) they were drawn outside the clip and every click fell on the page behind them.
+    const source = join(import.meta.dirname, "..", "src", "renderer", "src", "revamp.css");
+    const css = readFileSync(source, "utf8");
+    const rules = [...css.matchAll(/(^|\n)\.simple-rail\s*\{([^}]*)\}/g)].map((match) => match[2]);
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) expect(rule).not.toMatch(/overflow/);
   });
 });

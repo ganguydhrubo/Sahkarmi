@@ -3573,14 +3573,10 @@
   display: none;
 }
 
-/* The Simple rail holds eight places since the hubs (P1-2): tighter buttons, a shorter step for
-   short windows, and the rail scrolls rather than cut off Search, Help and Settings. */
-.simple-rail {
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
+/* The Simple rail holds eight places since the hubs (P1-2). It never scrolls: a scrolling rail
+   clips the pop-ups that open beside it (usage ring, More, Support). It gets smaller instead:
+   tighter buttons, then icons only (names stay for screen readers and in tooltips), then no
+   big logo (Home is right below it). */
 .simple-rail-places {
   gap: 2px;
   margin-top: 10px;
@@ -3601,6 +3597,32 @@
 
   .simple-rail .app-rail-bottom {
     gap: 4px;
+  }
+}
+
+@media (max-height: 760px) {
+  .simple-rail .simple-rail-place {
+    min-height: 36px;
+    padding: 3px 2px;
+  }
+
+  .simple-rail .simple-rail-place > span:not(.rail-badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-height: 620px) {
+  .simple-rail .app-rail-brand {
+    display: none;
+  }
+
+  .simple-rail-places {
+    margin-top: 0;
   }
 }
 

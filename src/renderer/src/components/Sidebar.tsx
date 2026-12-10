@@ -1710,6 +1710,7 @@ function SimpleNavigation(props: NavigationProps) {
         class="simple-rail-place"
         classList={{ "rail-nav-active": hubOf(props.view) === hub }}
         data-hub={hub}
+        title={t(HUBS.find((entry) => entry.id === hub)?.label ?? "hubWork")}
         data-tour={hub === "work" ? "orchestrator" : undefined}
         aria-current={hubOf(props.view) === hub ? "page" : undefined}
         onClick={() => go(hub)}
@@ -1736,6 +1737,7 @@ function SimpleNavigation(props: NavigationProps) {
           type="button"
           class="simple-rail-place"
           classList={{ "rail-nav-active": props.view === "home" }}
+          title={t("navHome")}
           aria-current={props.view === "home" ? "page" : undefined}
           onClick={() => go("home")}
         >
@@ -1746,6 +1748,7 @@ function SimpleNavigation(props: NavigationProps) {
           type="button"
           class="simple-rail-place"
           classList={{ "rail-nav-active": props.view === "coworker" }}
+          title={t("navCoworkers")}
           aria-current={props.view === "coworker" ? "page" : undefined}
           onClick={() => {
             setMoreOpen(false);
@@ -1760,6 +1763,7 @@ function SimpleNavigation(props: NavigationProps) {
           type="button"
           class="simple-rail-place"
           classList={{ "rail-nav-active": props.view === "approvals" }}
+          title={t("approvals")}
           data-tour="approvals"
           aria-current={props.view === "approvals" ? "page" : undefined}
           onClick={() => go("approvals")}
@@ -1781,6 +1785,7 @@ function SimpleNavigation(props: NavigationProps) {
             type="button"
             class="simple-rail-place"
             classList={{ "rail-nav-active": moreOpen() || inMore() }}
+            title={t("navMore")}
             aria-expanded={moreOpen()}
             aria-haspopup="menu"
             onClick={() => setMoreOpen((open) => !open)}
@@ -1892,6 +1897,7 @@ function SimpleNavigation(props: NavigationProps) {
             type="button"
             class="simple-rail-place"
             classList={{ "rail-nav-active": props.helpOpen === true }}
+            title={t("helpButton")}
             data-help-button
             aria-expanded={props.helpOpen === true}
             aria-haspopup="dialog"
@@ -1906,6 +1912,7 @@ function SimpleNavigation(props: NavigationProps) {
           class="simple-rail-place"
           classList={{ "rail-nav-active": props.view === "settings" }}
           aria-current={props.view === "settings" ? "page" : undefined}
+          title={t("settings")}
           onClick={() => go("settings")}
         >
           <SettingsIcon />
