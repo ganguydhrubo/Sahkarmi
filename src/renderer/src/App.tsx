@@ -2430,7 +2430,19 @@ export function App() {
             <Show when={backupNote()}>
               {(note) => (
                 <div class="undo-toast backup-toast" role="status">
-                  <span>{note().text}</span>
+                  <span>
+                    {note().text}
+                    <small class="why-line"> {t("whyBackupAi")}</small>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBackupNote(null);
+                      openAiSettings();
+                    }}
+                  >
+                    {t("whyChange")}
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

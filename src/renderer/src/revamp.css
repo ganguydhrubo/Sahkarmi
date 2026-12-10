@@ -3547,3 +3547,8 @@
   align-items: center;
   gap: 4px 12px;
 }
+
+.why-line {
+  color: var(--text-muted, #6b7280);
+  font-weight: 400;
+}

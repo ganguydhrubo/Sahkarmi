@@ -776,6 +776,7 @@ export function RoutinesView(props: {
                                     <Show when={stepRun(step.id)?.reused}>
                                       <small class="routine-node-reused">
                                         {t("routineReused")}
+                                        <span class="why-line"> {t("whyRoutineReused")}</span>
                                       </small>
                                     </Show>
                                     <Show

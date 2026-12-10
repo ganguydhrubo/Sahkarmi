@@ -44,6 +44,9 @@ export const uxp2En = {
   stuckLine: "Still working, but no new step for {duration}.",
   stuckStop: "Stop",
   stuckKeepWaiting: "Keep waiting",
+  whyBackupAi: "Why: the first AI did not answer, so your backup AI took over.",
+  whyRoutineReused: "Why: this step finished in the last run, so its result was kept.",
+  whyChange: "Change",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;
