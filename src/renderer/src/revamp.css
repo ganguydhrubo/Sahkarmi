@@ -4178,3 +4178,43 @@ button.today-card {
   color: var(--primary-ink);
   font-weight: 600;
 }
+
+/* P2-13 one look. Measured across every screen in the app first: titles were already at
+   --fs-2xl and the only filled colour that is not saffron is the navy "selected" segment of a
+   switch (a choice that is on, not a main action), which stays.
+   - One icon stroke: line icons draw at 1.5 on their 20-unit grid (1.8 on 24-unit icons, the
+     same weight once scaled). Logos, faces, rings and charts keep their own.
+   - One radius rule: a card or panel uses --radius-lg; controls keep --radius-sm.
+   - Numbers line up: counts, times, money and table cells use tabular figures. */
+svg[viewBox="0 0 20 20"][stroke="currentColor"],
+svg[viewBox="0 0 20 20"] [stroke="currentColor"] {
+  stroke-width: 1.5;
+}
+
+svg[viewBox="0 0 24 24"][stroke="currentColor"],
+svg[viewBox="0 0 24 24"] [stroke="currentColor"] {
+  stroke-width: 1.8;
+}
+
+.task-box,
+.office-room,
+.feature-tip,
+.schedule-calendar,
+.marketplace-card,
+.usage-window,
+.knowledge-semantic {
+  border-radius: var(--radius-lg);
+}
+
+td,
+th,
+time,
+.hub-tab-count,
+.usage-card,
+.usage-window,
+.usage-section,
+.schedule-calendar,
+.task-box-meta,
+.bot-row-time {
+  font-variant-numeric: tabular-nums;
+}

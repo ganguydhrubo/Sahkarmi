@@ -840,7 +840,7 @@ textarea {
   stroke: currentcolor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.35;
+  stroke-width: 1.5;
 }
 
 .sidebar-restore-button {
@@ -1801,7 +1801,7 @@ textarea {
   height: 17px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.35;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -5312,7 +5312,7 @@ textarea {
   height: 16px;
   fill: none;
   stroke: var(--text-muted);
-  stroke-width: 1.6;
+  stroke-width: 1.5;
 }
 
 .workspace-menu {
@@ -6457,7 +6457,7 @@ textarea {
   stroke: var(--text-muted);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.6;
+  stroke-width: 1.5;
 }
 
 .tool-step-title {
@@ -6593,7 +6593,7 @@ textarea {
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.6;
+  stroke-width: 1.5;
 }
 
 .voice-input-listening {
@@ -10710,7 +10710,7 @@ ol.md-list {
 .marketplace-action-primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-primary);
 }
 .marketplace-action-quiet {
   border-color: transparent;
@@ -10934,7 +10934,7 @@ ol.md-list {
   height: 14px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.5;
 }
 .header-model-popover {
   position: fixed;
@@ -13697,7 +13697,7 @@ fieldset.memory-filters {
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.6;
+  stroke-width: 1.5;
   transform: rotate(-90deg);
   transition: transform 160ms ease;
 }
