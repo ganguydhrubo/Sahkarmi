@@ -3,8 +3,6 @@
 
 .board-view {
   display: flex;
-  grid-column: 3;
-  grid-row: 1;
   min-width: 0;
   min-height: 0;
   flex-direction: column;

@@ -190,6 +190,33 @@ describe("Office screen", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
+  it("the whiteboard and the switch open the Board", () => {
+    const onOpenBoard = vi.fn();
+    render(() => (
+      <OfficeView
+        bots={[bot("asha", "Asha", "Accounts")]}
+        statuses={{ asha: "idle" }}
+        work={{}}
+        approvals={[]}
+        queues={{}}
+        onOpenCoworker={() => undefined}
+        onDecide={async () => undefined}
+        onSendMessage={async () => true}
+        onOpenBoard={onOpenBoard}
+      />
+    ));
+    const canvas = screen.getByRole("img") as HTMLCanvasElement;
+    canvas.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: canvas.width, height: canvas.height }) as DOMRect;
+    // The whiteboard hangs at room pixels 156..204 x 9..35.
+    fireEvent.mouseMove(canvas, { clientX: 180, clientY: 20 });
+    expect(canvas).toHaveAttribute("title", "Open the Board");
+    fireEvent.click(canvas, { clientX: 180, clientY: 20 });
+    expect(onOpenBoard).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Board" }));
+    expect(onOpenBoard).toHaveBeenCalledTimes(2);
+  });
+
   it("updates live: a new coworker gets a button, a renamed one a new name", () => {
     const { setBots, setStatuses } = setup();
     setBots((current) => [...current, bot("neha", "Neha", "Support")]);

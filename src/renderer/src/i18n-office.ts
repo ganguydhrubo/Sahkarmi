@@ -35,6 +35,8 @@ export const officeEn = {
   officePeekSent: "Sent. {name} has it.",
   officePeekSendFailed: "Not sent. Open the full chat and try again.",
   officePeekOpenChat: "Open full chat",
+  workSwitchLabel: "Switch between Office and Board",
+  officeWhiteboardOpen: "Open the Board",
 };
 
 export type OfficeDictionary = Record<keyof typeof officeEn, string>;
@@ -75,6 +77,8 @@ export const officeHi: OfficeDictionary = {
   officePeekSent: "भेज दिया। {name} को मिल गया।",
   officePeekSendFailed: "नहीं भेजा जा सका। पूरी चैट खोलकर फिर से कोशिश करें।",
   officePeekOpenChat: "पूरी चैट खोलें",
+  workSwitchLabel: "Office और Board के बीच बदलें",
+  officeWhiteboardOpen: "Board खोलें",
 };
 
 export const officeBn: OfficeDictionary = {
@@ -113,6 +117,8 @@ export const officeBn: OfficeDictionary = {
   officePeekSent: "পাঠানো হয়েছে। {name} পেয়ে গেছে।",
   officePeekSendFailed: "পাঠানো যায়নি। পুরো চ্যাট খুলে আবার চেষ্টা করুন।",
   officePeekOpenChat: "পুরো চ্যাট খুলুন",
+  workSwitchLabel: "Office আর Board-এর মধ্যে বদলান",
+  officeWhiteboardOpen: "Board খুলুন",
 };
 
 /** The 14 world languages (merged into each world pack when it loads). */
@@ -153,6 +159,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "تم الإرسال. وصلت إلى {name}.",
     officePeekSendFailed: "لم تُرسل. افتح المحادثة كاملة وحاول مرة أخرى.",
     officePeekOpenChat: "فتح المحادثة كاملة",
+    workSwitchLabel: "التبديل بين المكتب واللوحة",
+    officeWhiteboardOpen: "افتح اللوحة",
   },
   de: {
     navOffice: "Büro",
@@ -190,6 +198,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Gesendet. {name} hat sie.",
     officePeekSendFailed: "Nicht gesendet. Öffne den ganzen Chat und versuche es erneut.",
     officePeekOpenChat: "Ganzen Chat öffnen",
+    workSwitchLabel: "Zwischen Büro und Board wechseln",
+    officeWhiteboardOpen: "Board öffnen",
   },
   es: {
     navOffice: "Oficina",
@@ -228,6 +238,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Enviado. {name} ya lo tiene.",
     officePeekSendFailed: "No se envió. Abre el chat completo e inténtalo de nuevo.",
     officePeekOpenChat: "Abrir el chat completo",
+    workSwitchLabel: "Cambiar entre Oficina y Tablero",
+    officeWhiteboardOpen: "Abrir el tablero",
   },
   fr: {
     navOffice: "Bureau",
@@ -266,6 +278,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Envoyé. {name} l'a reçu.",
     officePeekSendFailed: "Non envoyé. Ouvrez la discussion complète et réessayez.",
     officePeekOpenChat: "Ouvrir la discussion complète",
+    workSwitchLabel: "Basculer entre Bureau et Tableau",
+    officeWhiteboardOpen: "Ouvrir le tableau",
   },
   he: {
     navOffice: "משרד",
@@ -303,6 +317,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "נשלח. {name} קיבל/ה.",
     officePeekSendFailed: "לא נשלח. פתחו את הצ'אט המלא ונסו שוב.",
     officePeekOpenChat: "פתיחת הצ'אט המלא",
+    workSwitchLabel: "מעבר בין המשרד ללוח",
+    officeWhiteboardOpen: "פתיחת הלוח",
   },
   it: {
     navOffice: "Ufficio",
@@ -341,6 +357,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Inviato. {name} l'ha ricevuto.",
     officePeekSendFailed: "Non inviato. Apri la chat completa e riprova.",
     officePeekOpenChat: "Apri la chat completa",
+    workSwitchLabel: "Passa tra Ufficio e Bacheca",
+    officeWhiteboardOpen: "Apri la bacheca",
   },
   ja: {
     navOffice: "オフィス",
@@ -378,6 +396,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "送信しました。{name} に届きました。",
     officePeekSendFailed: "送信できませんでした。チャット全体を開いてもう一度お試しください。",
     officePeekOpenChat: "チャット全体を開く",
+    workSwitchLabel: "オフィスとボードを切り替える",
+    officeWhiteboardOpen: "ボードを開く",
   },
   ko: {
     navOffice: "사무실",
@@ -415,6 +435,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "보냈습니다. {name}에게 전달됐습니다.",
     officePeekSendFailed: "보내지 못했습니다. 전체 대화를 열고 다시 시도하세요.",
     officePeekOpenChat: "전체 대화 열기",
+    workSwitchLabel: "사무실과 보드 전환",
+    officeWhiteboardOpen: "보드 열기",
   },
   nl: {
     navOffice: "Kantoor",
@@ -452,6 +474,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Verstuurd. {name} heeft het.",
     officePeekSendFailed: "Niet verstuurd. Open de hele chat en probeer het opnieuw.",
     officePeekOpenChat: "Hele chat openen",
+    workSwitchLabel: "Wisselen tussen Kantoor en Bord",
+    officeWhiteboardOpen: "Bord openen",
   },
   pl: {
     navOffice: "Biuro",
@@ -489,6 +513,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Wysłano. {name} ma wiadomość.",
     officePeekSendFailed: "Nie wysłano. Otwórz całą rozmowę i spróbuj ponownie.",
     officePeekOpenChat: "Otwórz całą rozmowę",
+    workSwitchLabel: "Przełącz między Biurem a Tablicą",
+    officeWhiteboardOpen: "Otwórz tablicę",
   },
   pt: {
     navOffice: "Escritório",
@@ -526,6 +552,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Enviado. {name} recebeu.",
     officePeekSendFailed: "Não enviado. Abra o chat completo e tente de novo.",
     officePeekOpenChat: "Abrir o chat completo",
+    workSwitchLabel: "Alternar entre Escritório e Quadro",
+    officeWhiteboardOpen: "Abrir o quadro",
   },
   ru: {
     navOffice: "Офис",
@@ -563,6 +591,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Отправлено. {name} получил(а).",
     officePeekSendFailed: "Не отправлено. Откройте весь чат и попробуйте ещё раз.",
     officePeekOpenChat: "Открыть весь чат",
+    workSwitchLabel: "Переключение между Офисом и Доской",
+    officeWhiteboardOpen: "Открыть доску",
   },
   tr: {
     navOffice: "Ofis",
@@ -600,6 +630,8 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "Gönderildi. {name} aldı.",
     officePeekSendFailed: "Gönderilemedi. Tüm sohbeti açıp yeniden deneyin.",
     officePeekOpenChat: "Tüm sohbeti aç",
+    workSwitchLabel: "Ofis ve Pano arasında geç",
+    officeWhiteboardOpen: "Panoyu aç",
   },
   zh: {
     navOffice: "办公室",
@@ -637,5 +669,7 @@ export const officeWorld: Record<string, OfficeDictionary> = {
     officePeekSent: "已发送，{name} 已收到。",
     officePeekSendFailed: "没有发送成功。请打开完整对话后再试。",
     officePeekOpenChat: "打开完整对话",
+    workSwitchLabel: "在办公室和看板之间切换",
+    officeWhiteboardOpen: "打开看板",
   },
 };

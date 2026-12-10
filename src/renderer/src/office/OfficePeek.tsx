@@ -3,6 +3,7 @@ import type { ApprovalRequest } from "../../../shared/ipc";
 import { ApprovalCard, type ApprovalsViewProps } from "../components/ApprovalsView";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
+import "./office.css";
 
 export interface OfficePeekProps {
   bot: BotProfile;
@@ -22,9 +23,6 @@ export interface OfficePeekProps {
  * message, and the way to the full chat. The Office keeps running behind it.
  */
 export function OfficePeek(props: OfficePeekProps) {
-  const [text, setText] = createSignal("");
-  const [sending, setSending] = createSignal(false);
-  const [result, setResult] = createSignal<"sent" | "failed" | null>(null);
   let closeButton: HTMLButtonElement | undefined;
 
   onMount(() => {
@@ -35,23 +33,6 @@ export function OfficePeek(props: OfficePeekProps) {
     onCleanup(() => window.removeEventListener("keydown", onKey));
     if (!props.approval) closeButton?.focus({ preventScroll: true });
   });
-
-  async function send(event: Event) {
-    event.preventDefault();
-    const body = text().trim();
-    if (!body || sending()) return;
-    setSending(true);
-    setResult(null);
-    try {
-      const ok = await props.onSend(props.bot.id, body);
-      setResult(ok ? "sent" : "failed");
-      if (ok) setText("");
-    } catch {
-      setResult("failed");
-    } finally {
-      setSending(false);
-    }
-  }
 
   return (
     <aside
@@ -77,19 +58,72 @@ export function OfficePeek(props: OfficePeekProps) {
         </button>
       </header>
       <p class="office-peek-state">{props.state}</p>
-      <Show when={props.approval}>
-        {(approval) => (
-          <ul class="approval-list office-peek-approval">
-            <ApprovalCard
-              approval={approval()}
-              bot={props.bot}
-              onDecide={props.onDecide}
-              onOpenCoworker={(botId) => props.onOpenChat(botId)}
-              inline
-            />
-          </ul>
-        )}
-      </Show>
+      <PeekApproval
+        approval={props.approval}
+        bot={props.bot}
+        onDecide={props.onDecide}
+        onOpenChat={props.onOpenChat}
+      />
+      <PeekMessage bot={props.bot} onSend={props.onSend} />
+      <button type="button" class="office-peek-open" onClick={() => props.onOpenChat(props.bot.id)}>
+        {t("officePeekOpenChat")} →
+      </button>
+    </aside>
+  );
+}
+
+/** OK or No for a waiting request: the same card as in the chat, so the same rules apply. */
+export function PeekApproval(props: {
+  approval: ApprovalRequest | undefined;
+  bot: BotProfile | undefined;
+  onDecide: ApprovalsViewProps["onDecide"];
+  onOpenChat: (botId: string) => void;
+}) {
+  return (
+    <Show when={props.approval}>
+      {(approval) => (
+        <ul class="approval-list office-peek-approval">
+          <ApprovalCard
+            approval={approval()}
+            bot={props.bot}
+            onDecide={props.onDecide}
+            onOpenCoworker={(botId) => props.onOpenChat(botId)}
+            inline
+          />
+        </ul>
+      )}
+    </Show>
+  );
+}
+
+/** A short message to one coworker without leaving the page (Office quick look, Board card). */
+export function PeekMessage(props: {
+  bot: BotProfile;
+  onSend: (botId: string, text: string) => Promise<boolean>;
+}) {
+  const [text, setText] = createSignal("");
+  const [sending, setSending] = createSignal(false);
+  const [result, setResult] = createSignal<"sent" | "failed" | null>(null);
+
+  async function send(event: Event) {
+    event.preventDefault();
+    const body = text().trim();
+    if (!body || sending()) return;
+    setSending(true);
+    setResult(null);
+    try {
+      const ok = await props.onSend(props.bot.id, body);
+      setResult(ok ? "sent" : "failed");
+      if (ok) setText("");
+    } catch {
+      setResult("failed");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <>
       <form class="office-peek-form" onSubmit={send}>
         <textarea
           class="office-peek-input"
@@ -122,9 +156,6 @@ export function OfficePeek(props: OfficePeekProps) {
           </p>
         )}
       </Show>
-      <button type="button" class="office-peek-open" onClick={() => props.onOpenChat(props.bot.id)}>
-        {t("officePeekOpenChat")} →
-      </button>
-    </aside>
+    </>
   );
 }

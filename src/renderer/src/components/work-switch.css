@@ -1,0 +1,27 @@
+.work-switch {
+  display: inline-flex;
+  gap: 2px;
+  border: 1px solid var(--card-line);
+  border-radius: 999px;
+  background: var(--surface-1);
+  padding: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.work-switch button {
+  min-height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: 0 12px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.work-switch button[aria-current="page"] {
+  background: var(--indigo-accent);
+  color: var(--on-indigo);
+  cursor: default;
+}

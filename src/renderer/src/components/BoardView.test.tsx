@@ -567,6 +567,38 @@ describe("Board", () => {
     expect(onOpenApprovals).toHaveBeenCalled();
   });
 
+  it("OK or No and a short message right on the card, without leaving the Board", async () => {
+    const onDecide = vi.fn(async () => undefined);
+    const onSendMessage = vi.fn(async () => true);
+    const { onOpenApprovals } = show({ onDecide, onSendMessage });
+    await waitFor(() => expect(screen.getByText("Send the offer email")).toBeInTheDocument());
+    fireEvent.click(within(cardItem("Send the offer email")).getByRole("button"));
+    const panel = await screen.findByRole("complementary");
+    expect(within(panel).queryByRole("button", { name: "Open approval" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Allow once" }));
+    await waitFor(() => expect(onDecide).toHaveBeenCalledWith("a1", "approved", ""));
+    expect(onOpenApprovals).not.toHaveBeenCalled();
+    fireEvent.input(within(panel).getByRole("textbox", { name: "Message Vikram…" }), {
+      target: { value: "Send it after lunch" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Send" }));
+    await waitFor(() =>
+      expect(onSendMessage).toHaveBeenCalledWith("vikram", "Send it after lunch"),
+    );
+  });
+
+  it("the Office | Board switch opens the Office", async () => {
+    const onOpenOffice = vi.fn();
+    show({ onOpenOffice });
+    const nav = await screen.findByRole("navigation", { name: "Switch between Office and Board" });
+    expect(within(nav).getByRole("button", { name: "Board" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    fireEvent.click(within(nav).getByRole("button", { name: "Office" }));
+    expect(onOpenOffice).toHaveBeenCalled();
+  });
+
   it("switches coworker review off and on", async () => {
     const { api } = show();
     const toggle = await screen.findByRole("switch", { name: "Coworker review" });

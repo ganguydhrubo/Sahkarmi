@@ -10,6 +10,7 @@ import {
   Show,
 } from "solid-js";
 import type { ApprovalRequest, CoworkerStatus, QueueSnapshot } from "../../../shared/ipc";
+import { WorkSwitch } from "../components/WorkSwitch";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
 import { officeCalm, theme } from "../preferences";
@@ -19,6 +20,7 @@ import { fitOffice, type OfficeLayout } from "./layout";
 import type { AppStatus } from "./machine";
 import { OfficePeek } from "./OfficePeek";
 import { type DeliveryMemory, finishedToday, readNews } from "./office-data";
+import { WHITEBOARD_BOX } from "./room";
 import "./office.css";
 
 export interface OfficeViewProps {
@@ -33,6 +35,8 @@ export interface OfficeViewProps {
   onDecide: (approvalId: string, decision: "approved" | "rejected", note: string) => Promise<void>;
   /** A short message from the quick look; true when it was handed to the coworker. */
   onSendMessage: (botId: string, text: string) => Promise<boolean>;
+  /** The whiteboard and the Office | Board switch open the Board. */
+  onOpenBoard?: () => void;
 }
 
 /** A media query as a signal; the listener is removed with the component. */
@@ -103,6 +107,15 @@ function OfficeStage(props: OfficeViewProps) {
   const [news, setNews] = createSignal("");
   /** The coworker whose quick look is open; the Office keeps running behind it. */
   const [peek, setPeek] = createSignal<string | null>(null);
+  /** The pointer is on the whiteboard (it opens the Board). */
+  const [onBoard, setOnBoard] = createSignal(false);
+  const atWhiteboard = (at: { x: number; y: number } | null) =>
+    !!props.onOpenBoard &&
+    !!at &&
+    at.x >= WHITEBOARD_BOX.x &&
+    at.x < WHITEBOARD_BOX.x + WHITEBOARD_BOX.w &&
+    at.y >= WHITEBOARD_BOX.y &&
+    at.y < WHITEBOARD_BOX.y + WHITEBOARD_BOX.h;
   // A failure inside a frame or a timer happens outside Solid; reading it here hands it to
   // the error boundary around the stage.
   createMemo(() => {
@@ -250,19 +263,25 @@ function OfficeStage(props: OfficeViewProps) {
           <canvas
             ref={canvas}
             class="office-canvas"
-            classList={{ "office-canvas-pointing": pointed() !== null }}
+            classList={{ "office-canvas-pointing": pointed() !== null || onBoard() }}
+            title={onBoard() ? t("officeWhiteboardOpen") : undefined}
             role="img"
             aria-label={t("officeCanvasLabel", { count: String(props.bots.length) })}
             onMouseMove={(event) => {
               const at = roomPoint(event);
               const botId = at ? (engine?.hit(at.x, at.y) ?? null) : null;
               if (botId !== pointed()) point(botId);
+              setOnBoard(!botId && atWhiteboard(at));
             }}
-            onMouseLeave={() => point(null)}
+            onMouseLeave={() => {
+              point(null);
+              setOnBoard(false);
+            }}
             onClick={(event) => {
               const at = roomPoint(event);
               const botId = at ? engine?.hit(at.x, at.y) : null;
               if (botId) open(botId);
+              else if (atWhiteboard(at)) props.onOpenBoard?.();
             }}
           />
           <Show when={scale() >= 2 && room()}>
@@ -356,6 +375,11 @@ export function OfficeView(props: OfficeViewProps) {
     <section class="center-view office-view" aria-labelledby="office-heading">
       <header class="center-view-header window-drag">
         <h1 id="office-heading">{t("navOffice")}</h1>
+        <Show when={props.onOpenBoard}>
+          {(openBoard) => (
+            <WorkSwitch current="office" onOpenOffice={() => undefined} onOpenBoard={openBoard()} />
+          )}
+        </Show>
         <div class="office-legend">
           <span class="office-chip office-chip-working">
             {t("officeLegendWorking", { count: String(count("working")) })}

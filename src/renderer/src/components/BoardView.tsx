@@ -29,9 +29,11 @@ import type {
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { friendlyTaskText } from "../message-display";
+import { PeekApproval, PeekMessage } from "../office/OfficePeek";
 import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { BoardSurface, COLUMN_LABELS, formatSpan, WAIT_LABELS } from "./BoardSurface";
+import { WorkSwitch } from "./WorkSwitch";
 
 const PROBLEMS: Record<BoardProblem, MessageKey> = {
   busy: "boardProblemBusy",
@@ -55,6 +57,12 @@ export interface BoardViewProps {
   onOpenApprovals: () => void;
   /** Starts a team project (the lead plans the steps). Absent: the choice is not offered. */
   onStartTeam?: (goal: string) => Promise<void>;
+  /** OK or No on a card, without leaving the Board (the Office quick look uses the same). */
+  onDecide?: (approvalId: string, decision: "approved" | "rejected", note: string) => Promise<void>;
+  /** A short message to the card's coworker; true when it was handed over. */
+  onSendMessage?: (botId: string, text: string) => Promise<boolean>;
+  /** The Office | Board switch; absent when the Office is turned off. */
+  onOpenOffice?: () => void;
 }
 
 /**
@@ -171,9 +179,14 @@ export function BoardView(props: BoardViewProps) {
   }
 
   return (
-    <section class="board-view" aria-labelledby="board-heading">
+    <section class="center-view board-view" aria-labelledby="board-heading">
       <header class="center-view-header window-drag">
         <h1 id="board-heading">{t("navBoard")}</h1>
+        <Show when={props.onOpenOffice}>
+          {(openOffice) => (
+            <WorkSwitch current="board" onOpenOffice={openOffice()} onOpenBoard={() => undefined} />
+          )}
+        </Show>
         <p class="board-tagline">{t("boardTagline")}</p>
       </header>
       <div class="board-view-body">
@@ -222,6 +235,12 @@ export function BoardView(props: BoardViewProps) {
                       onMove={(column) => void move(card(), column)}
                       onOpenCoworker={props.onOpenCoworker}
                       onOpenApprovals={props.onOpenApprovals}
+                      approval={props.approvals.find(
+                        (approval) =>
+                          approval.id === card().approvalId && approval.status === "pending",
+                      )}
+                      onDecide={props.onDecide}
+                      onSendMessage={props.onSendMessage}
                     />
                   )}
                 </Show>
@@ -310,6 +329,9 @@ function BoardCardPanel(props: {
   onMove: (column: BoardColumnId) => void;
   onOpenCoworker: (botId: string) => void;
   onOpenApprovals: () => void;
+  approval?: ApprovalRequest;
+  onDecide?: BoardViewProps["onDecide"];
+  onSendMessage?: BoardViewProps["onSendMessage"];
 }) {
   const bot = (id: string) => props.bots.find((candidate) => candidate.id === id);
   const name = (id: string | null) => bot(id ?? "")?.name ?? t("boardSomeone");
@@ -393,12 +415,29 @@ function BoardCardPanel(props: {
             <Show when={props.card.error}>
               <p class="board-panel-small">{props.card.error}</p>
             </Show>
-            <Show when={props.card.approvalId}>
-              <button type="button" class="board-primary" onClick={props.onOpenApprovals}>
-                {t("boardOpenApproval")}
-              </button>
+            <Show
+              when={props.approval && props.onDecide ? props.onDecide : null}
+              fallback={
+                <Show when={props.card.approvalId}>
+                  <button type="button" class="board-primary" onClick={props.onOpenApprovals}>
+                    {t("boardOpenApproval")}
+                  </button>
+                </Show>
+              }
+            >
+              {(decide) => (
+                <PeekApproval
+                  approval={props.approval}
+                  bot={bot(props.card.botId)}
+                  onDecide={decide()}
+                  onOpenChat={props.onOpenCoworker}
+                />
+              )}
             </Show>
           </div>
+        </Show>
+        <Show when={props.onSendMessage && bot(props.card.botId) ? props.onSendMessage : null}>
+          {(send) => <PeekMessage bot={bot(props.card.botId) as BotProfile} onSend={send()} />}
         </Show>
 
         <h3>{t("boardPanelTask")}</h3>

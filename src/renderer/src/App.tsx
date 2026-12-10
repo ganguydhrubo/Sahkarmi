@@ -1835,6 +1835,9 @@ export function App() {
                     onOpenCoworker={selectBot}
                     onOpenApprovals={() => setView("approvals")}
                     onStartTeam={(goal) => startTeamRun(goal, false)}
+                    onDecide={decideApproval}
+                    onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
+                    onOpenOffice={showOffice() ? () => setView("office") : undefined}
                   />
                 </Match>
                 <Match when={view() === "orchestrator"}>
@@ -1872,6 +1875,7 @@ export function App() {
                     onOpenCoworker={selectBot}
                     onDecide={decideApproval}
                     onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
+                    onOpenBoard={() => setView("board")}
                   />
                 </Match>
                 <Match when={view() === "files"}>
