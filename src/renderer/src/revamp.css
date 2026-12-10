@@ -4151,3 +4151,30 @@ button.today-card {
   content-visibility: auto;
   contain-intrinsic-size: auto 220px;
 }
+
+/* Settings › General › Menu: the pinned places (P2-6). */
+.rail-pin-chips {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings-card .rail-pin-chip {
+  border: 1px solid var(--card-line);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  padding: 4px 12px;
+}
+
+.settings-card .rail-pin-chip[aria-pressed="true"] {
+  border-color: rgb(var(--primary-rgb) / 0.55);
+  background: rgb(var(--primary-rgb) / 0.12);
+  color: var(--primary-ink);
+  font-weight: 600;
+}

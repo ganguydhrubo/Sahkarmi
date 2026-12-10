@@ -97,6 +97,7 @@ import {
   settleWelcomeForExistingUser,
   welcomeEligible,
 } from "./onboarding";
+import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, showOffice } from "./preferences";
 import { receiptText } from "./receipt";
@@ -344,6 +345,9 @@ export function App() {
   function setView(next: CenterView): void {
     const screen = isHub(next) ? hubEntry(next) : next;
     rememberHubTab(screen);
+    // P2-6: counts which rail place was opened, for the menu order by use.
+    const place = placeOf(screen);
+    if (place) recordPlaceUse(place);
     setViewSignal(screen);
   }
   /** The hub whose tab bar shows above the screen (Simple mode, a hub with two or more tabs). */

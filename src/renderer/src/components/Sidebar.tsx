@@ -22,7 +22,9 @@ import { HUBS, type HubId, hubOf, hubTabs } from "../hubs";
 import { type MessageKey, t } from "../i18n";
 import { JOB_DONE_EVENT, replayAnimation } from "../job-done";
 import { workingSince } from "../milestones";
+import { type RailPlace, railOrder } from "../place-order";
 import { showOffice } from "../preferences";
+import { noteMouseUse } from "../shortcut-tips";
 import type { TeamWork } from "../team-work";
 import { AgentAvatar } from "./AgentAvatar";
 import { AvatarAura, statusAura } from "./AvatarAura";
@@ -1253,7 +1255,14 @@ export function Sidebar(props: SidebarProps) {
             )}
           </For>
         </Show>
-        <button type="button" class="new-coworker-button" onClick={props.onCreateBot}>
+        <button
+          type="button"
+          class="new-coworker-button"
+          onClick={(event) => {
+            if (event.detail > 0) noteMouseUse("new-coworker");
+            props.onCreateBot();
+          }}
+        >
           <span class="new-coworker-plus" aria-hidden="true">
             <PlusIcon />
           </span>
@@ -1711,6 +1720,63 @@ function SimpleNavigation(props: NavigationProps) {
     </Show>
   );
 
+  /** One rail place (P2-6: drawn in the owner's order, see place-order.ts). */
+  const placeButton = (place: RailPlace) => {
+    switch (place) {
+      case "home":
+        return (
+          <button
+            type="button"
+            class="simple-rail-place"
+            classList={{ "rail-nav-active": props.view === "home" }}
+            title={t("navHome")}
+            aria-current={props.view === "home" ? "page" : undefined}
+            onClick={() => go("home")}
+          >
+            <HomeIcon />
+            <span>{t("navHome")}</span>
+          </button>
+        );
+      case "coworkers":
+        return (
+          <button
+            type="button"
+            class="simple-rail-place"
+            classList={{ "rail-nav-active": props.view === "coworker" }}
+            title={t("navCoworkers")}
+            aria-current={props.view === "coworker" ? "page" : undefined}
+            onClick={() => props.onShowTeam()}
+          >
+            <CoworkersIcon />
+            <span>{t("navCoworkers")}</span>
+          </button>
+        );
+      case "approvals":
+        return (
+          <button
+            type="button"
+            class="simple-rail-place"
+            classList={{ "rail-nav-active": props.view === "approvals" }}
+            title={t("approvals")}
+            data-tour="approvals"
+            aria-current={props.view === "approvals" ? "page" : undefined}
+            onClick={() => go("approvals")}
+          >
+            <ApprovalsIcon />
+            <span>{t("approvals")}</span>
+            <Show when={props.pendingApprovals > 0}>
+              <span class="rail-badge">
+                {props.pendingApprovals}
+                <span class="sr-only"> {t("pending")}</span>
+              </span>
+            </Show>
+          </button>
+        );
+      default:
+        return hubButton(place);
+    }
+  };
+
   return (
     <nav class="app-icon-rail simple-rail" aria-label="Sahkarmi">
       <button
@@ -1723,50 +1789,7 @@ function SimpleNavigation(props: NavigationProps) {
         <LogoMark size={48} motion="turn" />
       </button>
       <div class="simple-rail-places">
-        <button
-          type="button"
-          class="simple-rail-place"
-          classList={{ "rail-nav-active": props.view === "home" }}
-          title={t("navHome")}
-          aria-current={props.view === "home" ? "page" : undefined}
-          onClick={() => go("home")}
-        >
-          <HomeIcon />
-          <span>{t("navHome")}</span>
-        </button>
-        <button
-          type="button"
-          class="simple-rail-place"
-          classList={{ "rail-nav-active": props.view === "coworker" }}
-          title={t("navCoworkers")}
-          aria-current={props.view === "coworker" ? "page" : undefined}
-          onClick={() => props.onShowTeam()}
-        >
-          <CoworkersIcon />
-          <span>{t("navCoworkers")}</span>
-        </button>
-        {hubButton("work")}
-        <button
-          type="button"
-          class="simple-rail-place"
-          classList={{ "rail-nav-active": props.view === "approvals" }}
-          title={t("approvals")}
-          data-tour="approvals"
-          aria-current={props.view === "approvals" ? "page" : undefined}
-          onClick={() => go("approvals")}
-        >
-          <ApprovalsIcon />
-          <span>{t("approvals")}</span>
-          <Show when={props.pendingApprovals > 0}>
-            <span class="rail-badge">
-              {props.pendingApprovals}
-              <span class="sr-only"> {t("pending")}</span>
-            </span>
-          </Show>
-        </button>
-        {hubButton("automate")}
-        {hubButton("library")}
-        {hubButton("insights")}
+        <For each={railOrder()}>{(place) => placeButton(place)}</For>
       </div>
       <div class="app-rail-bottom">
         {props.statusPill}
@@ -1834,7 +1857,10 @@ function SimpleNavigation(props: NavigationProps) {
             title={t("cmdSearchButton")}
             aria-label={t("cmdSearchButton")}
             aria-haspopup="dialog"
-            onClick={() => props.onOpenSearch?.()}
+            onClick={(event) => {
+              if (event.detail > 0) noteMouseUse("search");
+              props.onOpenSearch?.();
+            }}
           >
             <RailSearchIcon />
             <span>{t("marketSearch")}</span>
@@ -1861,7 +1887,10 @@ function SimpleNavigation(props: NavigationProps) {
           classList={{ "rail-nav-active": props.view === "settings" }}
           aria-current={props.view === "settings" ? "page" : undefined}
           title={t("settings")}
-          onClick={() => go("settings")}
+          onClick={(event) => {
+            if (event.detail > 0) noteMouseUse("settings");
+            go("settings");
+          }}
         >
           <SettingsIcon />
           <span>{t("settings")}</span>

@@ -8757,7 +8757,7 @@ fieldset.cadence-kinds {
 .center-view
 button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(
   .md-copy
-):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
+):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(.rail-pin-chip):not(
   .segmented button
 ):not(.theme-option) {
   border: 1px solid var(--sahkarmi-line-strong);
@@ -15539,7 +15539,7 @@ h3 {
 .center-view
 button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(
   .md-copy
-):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
+):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(.rail-pin-chip):not(
   .segmented button
 ):not(.theme-option) {
   min-height: 32px;
@@ -15553,7 +15553,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 .center-view
   button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(
     .md-copy
-  ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
+  ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(.rail-pin-chip):not(
     .segmented button
   ):not(.theme-option):not(:disabled):hover {
   border-color: rgb(var(--ink-rgb) / 0.26);
@@ -15563,7 +15563,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 .center-view
   button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(
     .md-copy
-  ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
+  ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(.rail-pin-chip):not(
     .segmented button
   ):not(.theme-option):not(:disabled):active {
   background: var(--surface-3);

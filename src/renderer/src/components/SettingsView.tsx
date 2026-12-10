@@ -10,6 +10,14 @@ import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import { LANGUAGE_OPTIONS, type MessageKey, t } from "../i18n";
 import {
+  pinnedPlaces,
+  RAIL_PLACES,
+  type RailPlace,
+  railByUse,
+  setRailByUse,
+  togglePinnedPlace,
+} from "../place-order";
+import {
   finishSound,
   type HomeReader,
   homeReader,
@@ -32,6 +40,19 @@ import {
   type UiSize,
   uiSize,
 } from "../preferences";
+import { setShortcutTips, shortcutTips } from "../shortcut-tips";
+
+/** The rail places' names, as the rail shows them. */
+const PLACE_LABELS: Record<RailPlace, MessageKey> = {
+  home: "navHome",
+  coworkers: "navCoworkers",
+  work: "hubWork",
+  approvals: "approvals",
+  automate: "hubAutomate",
+  library: "hubLibrary",
+  insights: "hubInsights",
+};
+
 import {
   isSettingsSection,
   SECTION_GROUPS,
@@ -445,6 +466,50 @@ export function SettingsView(props: SettingsViewProps) {
                   true,
                 )}
                 {row("shortcutsLabel", "shortcutsHint", null)}
+                {row(
+                  "shortcutTipsLabel",
+                  "shortcutTipsHint",
+                  segmented(
+                    "shortcutTipsLabel",
+                    ON_OFF,
+                    () => (shortcutTips() ? "on" : "off"),
+                    (value) => setShortcutTips(value === "on"),
+                  ),
+                  true,
+                )}
+              </section>
+              <section class="settings-card">
+                <h2>{t("railCard")}</h2>
+                {row(
+                  "railByUseLabel",
+                  "railByUseHint",
+                  segmented(
+                    "railByUseLabel",
+                    ON_OFF,
+                    () => (railByUse() ? "on" : "off"),
+                    (value) => setRailByUse(value === "on"),
+                  ),
+                  true,
+                )}
+                {row(
+                  "railPinnedLabel",
+                  "railPinnedHint",
+                  <fieldset class="rail-pin-chips" aria-label={t("railPinnedLabel")}>
+                    <For each={RAIL_PLACES}>
+                      {(place) => (
+                        <button
+                          type="button"
+                          class="rail-pin-chip"
+                          aria-pressed={pinnedPlaces().includes(place)}
+                          onClick={() => togglePinnedPlace(place)}
+                        >
+                          {t(PLACE_LABELS[place])}
+                        </button>
+                      )}
+                    </For>
+                  </fieldset>,
+                  true,
+                )}
               </section>
               <section class="settings-card">
                 <h2>{t("homeReaderCard")}</h2>

@@ -14,6 +14,15 @@ export const finishWorld: Record<string, FinishDictionary> = {
       'يتشارك {a} و{b} الآن ملف المتصفح "{profile}"، بدءًا من المرة القادمة التي يُفتح فيها المتصفح.',
     sharedLoginProfileName: "{site} (مشترك)",
     modelNotListed: "غير مدرج الآن",
+    railCard: "القائمة",
+    railByUseLabel: "رتّب القائمة حسب الاستخدام",
+    railByUseHint:
+      "بعد 14 يومًا، تنتقل الأماكن التي تفتحها أكثر إلى الأعلى. تبقى الأماكن المثبّتة في مكانها.",
+    railPinnedLabel: "الأماكن المثبّتة",
+    railPinnedHint: "اضغط على مكان لتثبيته أو إلغاء تثبيته.",
+    shortcutTipsLabel: "تلميحات الاختصارات",
+    shortcutTipsHint: "عندما تفعل الشيء نفسه بالفأرة مرتين، يظهر تلميح بمفتاحه مرة واحدة.",
+    shortcutTip: "تلميح: {keys} يفعل هذا من لوحة المفاتيح.",
   },
   de: {
     sharedLoginQuestion:
@@ -24,6 +33,16 @@ export const finishWorld: Record<string, FinishDictionary> = {
       "{a} und {b} teilen jetzt das Browserprofil „{profile}“, ab dem nächsten Öffnen ihres Browsers.",
     sharedLoginProfileName: "{site} (geteilt)",
     modelNotListed: "derzeit nicht gelistet",
+    railCard: "Menü",
+    railByUseLabel: "Menü nach Nutzung ordnen",
+    railByUseHint:
+      "Nach 14 Tagen rücken die Bereiche, die du am häufigsten öffnest, nach oben. Angeheftete Bereiche bleiben an ihrem Platz.",
+    railPinnedLabel: "Angeheftete Bereiche",
+    railPinnedHint: "Tippe auf einen Bereich, um ihn anzuheften oder zu lösen.",
+    shortcutTipsLabel: "Tastenkürzel-Tipps",
+    shortcutTipsHint:
+      "Wenn du dasselbe zweimal mit der Maus machst, zeigt ein Tipp einmal die Taste dafür.",
+    shortcutTip: "Tipp: {keys} macht das über die Tastatur.",
   },
   es: {
     sharedLoginQuestion:
@@ -34,6 +53,16 @@ export const finishWorld: Record<string, FinishDictionary> = {
       "{a} y {b} ahora comparten el perfil del navegador «{profile}», desde la próxima vez que se abra su navegador.",
     sharedLoginProfileName: "{site} (compartido)",
     modelNotListed: "no aparece ahora",
+    railCard: "Menú",
+    railByUseLabel: "Ordenar el menú por uso",
+    railByUseHint:
+      "Tras 14 días, los lugares que más abres suben. Los lugares fijados mantienen su sitio.",
+    railPinnedLabel: "Lugares fijados",
+    railPinnedHint: "Toca un lugar para fijarlo o soltarlo.",
+    shortcutTipsLabel: "Consejos de atajos",
+    shortcutTipsHint:
+      "Si haces lo mismo dos veces con el ratón, un consejo muestra su tecla una vez.",
+    shortcutTip: "Consejo: {keys} hace esto desde el teclado.",
   },
   fr: {
     sharedLoginQuestion:
@@ -44,6 +73,16 @@ export const finishWorld: Record<string, FinishDictionary> = {
       "{a} et {b} partagent maintenant le profil de navigateur « {profile} », dès la prochaine ouverture de leur navigateur.",
     sharedLoginProfileName: "{site} (partagé)",
     modelNotListed: "absent de la liste",
+    railCard: "Menu",
+    railByUseLabel: "Trier le menu selon l'usage",
+    railByUseHint:
+      "Après 14 jours, les endroits que vous ouvrez le plus remontent. Les endroits épinglés gardent leur place.",
+    railPinnedLabel: "Endroits épinglés",
+    railPinnedHint: "Touchez un endroit pour l'épingler ou le détacher.",
+    shortcutTipsLabel: "Astuces de raccourcis",
+    shortcutTipsHint:
+      "Quand vous faites deux fois la même chose à la souris, une astuce montre sa touche une fois.",
+    shortcutTip: "Astuce : {keys} fait cela au clavier.",
   },
   he: {
     sharedLoginQuestion:
@@ -54,6 +93,15 @@ export const finishWorld: Record<string, FinishDictionary> = {
       '{a} ו-{b} משתפים עכשיו את פרופיל הדפדפן "{profile}", מהפעם הבאה שהדפדפן ייפתח.',
     sharedLoginProfileName: "{site} (משותף)",
     modelNotListed: "לא ברשימה כרגע",
+    railCard: "תפריט",
+    railByUseLabel: "לסדר את התפריט לפי שימוש",
+    railByUseHint:
+      "אחרי 14 יום, המקומות שאתה פותח הכי הרבה עולים למעלה. מקומות מוצמדים נשארים במקומם.",
+    railPinnedLabel: "מקומות מוצמדים",
+    railPinnedHint: "הקש על מקום כדי להצמיד או לבטל הצמדה.",
+    shortcutTipsLabel: "טיפים לקיצורים",
+    shortcutTipsHint: "כשאתה עושה את אותו דבר פעמיים עם העכבר, טיפ מציג את המקש שלו פעם אחת.",
+    shortcutTip: "טיפ: {keys} עושה את זה מהמקלדת.",
   },
   it: {
     sharedLoginQuestion:
@@ -64,6 +112,16 @@ export const finishWorld: Record<string, FinishDictionary> = {
       '{a} e {b} ora condividono il profilo del browser "{profile}", dalla prossima apertura del browser.',
     sharedLoginProfileName: "{site} (condiviso)",
     modelNotListed: "non in elenco ora",
+    railCard: "Menu",
+    railByUseLabel: "Ordina il menu in base all'uso",
+    railByUseHint:
+      "Dopo 14 giorni, le sezioni che apri di più salgono. Quelle fissate restano al loro posto.",
+    railPinnedLabel: "Sezioni fissate",
+    railPinnedHint: "Tocca una sezione per fissarla o sbloccarla.",
+    shortcutTipsLabel: "Suggerimenti sulle scorciatoie",
+    shortcutTipsHint:
+      "Se fai la stessa cosa due volte con il mouse, un suggerimento mostra il tasto una volta.",
+    shortcutTip: "Suggerimento: {keys} lo fa dalla tastiera.",
   },
   ja: {
     sharedLoginQuestion:
@@ -74,6 +132,15 @@ export const finishWorld: Record<string, FinishDictionary> = {
       "{a} と {b} は次にブラウザーを開いたときから、ブラウザープロファイル「{profile}」を共有します。",
     sharedLoginProfileName: "{site}（共有）",
     modelNotListed: "現在一覧にありません",
+    railCard: "メニュー",
+    railByUseLabel: "使う順にメニューを並べる",
+    railByUseHint:
+      "14日たつと、よく開く場所が上に移動します。ピン留めした場所は位置が変わりません。",
+    railPinnedLabel: "ピン留めした場所",
+    railPinnedHint: "場所をタップしてピン留め・解除します。",
+    shortcutTipsLabel: "ショートカットのヒント",
+    shortcutTipsHint: "同じ操作をマウスで2回すると、そのキーのヒントを1回表示します。",
+    shortcutTip: "ヒント: {keys} でキーボードから同じ操作ができます。",
   },
   ko: {
     sharedLoginQuestion:
@@ -84,6 +151,15 @@ export const finishWorld: Record<string, FinishDictionary> = {
       '{a}와(과) {b}은(는) 다음에 브라우저가 열릴 때부터 브라우저 프로필 "{profile}"을(를) 함께 사용합니다.',
     sharedLoginProfileName: "{site} (공유)",
     modelNotListed: "지금 목록에 없음",
+    railCard: "메뉴",
+    railByUseLabel: "사용 순서로 메뉴 정렬",
+    railByUseHint:
+      "14일이 지나면 가장 자주 여는 곳이 위로 올라갑니다. 고정한 곳은 자리를 유지합니다.",
+    railPinnedLabel: "고정한 곳",
+    railPinnedHint: "곳을 눌러 고정하거나 해제하세요.",
+    shortcutTipsLabel: "단축키 팁",
+    shortcutTipsHint: "같은 작업을 마우스로 두 번 하면 해당 키 팁이 한 번 표시됩니다.",
+    shortcutTip: "팁: {keys}로 키보드에서 할 수 있습니다.",
   },
   nl: {
     sharedLoginQuestion:
@@ -94,6 +170,16 @@ export const finishWorld: Record<string, FinishDictionary> = {
       '{a} en {b} delen nu het browserprofiel "{profile}", vanaf de volgende keer dat hun browser opent.',
     sharedLoginProfileName: "{site} (gedeeld)",
     modelNotListed: "nu niet in de lijst",
+    railCard: "Menu",
+    railByUseLabel: "Menu op gebruik ordenen",
+    railByUseHint:
+      "Na 14 dagen schuiven de plekken die je het vaakst opent omhoog. Vastgezette plekken houden hun plaats.",
+    railPinnedLabel: "Vastgezette plekken",
+    railPinnedHint: "Tik op een plek om die vast te zetten of los te maken.",
+    shortcutTipsLabel: "Sneltoetstips",
+    shortcutTipsHint:
+      "Doe je iets twee keer met de muis, dan toont een tip één keer de toets ervoor.",
+    shortcutTip: "Tip: {keys} doet dit via het toetsenbord.",
   },
   pl: {
     sharedLoginQuestion:
@@ -104,6 +190,15 @@ export const finishWorld: Record<string, FinishDictionary> = {
       "{a} i {b} dzielą teraz profil przeglądarki „{profile}”, od następnego otwarcia przeglądarki.",
     sharedLoginProfileName: "{site} (wspólny)",
     modelNotListed: "obecnie poza listą",
+    railCard: "Menu",
+    railByUseLabel: "Układaj menu według użycia",
+    railByUseHint:
+      "Po 14 dniach najczęściej otwierane miejsca przesuwają się wyżej. Przypięte miejsca zostają na swoim miejscu.",
+    railPinnedLabel: "Przypięte miejsca",
+    railPinnedHint: "Dotknij miejsca, aby je przypiąć lub odpiąć.",
+    shortcutTipsLabel: "Podpowiedzi skrótów",
+    shortcutTipsHint: "Gdy zrobisz to samo dwa razy myszą, raz pojawi się podpowiedź z klawiszem.",
+    shortcutTip: "Wskazówka: {keys} robi to z klawiatury.",
   },
   pt: {
     sharedLoginQuestion:
@@ -114,6 +209,16 @@ export const finishWorld: Record<string, FinishDictionary> = {
       '{a} e {b} partilham agora o perfil do navegador "{profile}", a partir da próxima vez que o navegador abrir.',
     sharedLoginProfileName: "{site} (partilhado)",
     modelNotListed: "não listado agora",
+    railCard: "Menu",
+    railByUseLabel: "Ordenar o menu pelo uso",
+    railByUseHint:
+      "Após 14 dias, os locais que mais abre sobem. Os locais fixados mantêm o seu lugar.",
+    railPinnedLabel: "Locais fixados",
+    railPinnedHint: "Toque num local para o fixar ou soltar.",
+    shortcutTipsLabel: "Dicas de atalhos",
+    shortcutTipsHint:
+      "Quando faz a mesma coisa duas vezes com o rato, uma dica mostra a tecla uma vez.",
+    shortcutTip: "Dica: {keys} faz isto pelo teclado.",
   },
   ru: {
     sharedLoginQuestion:
@@ -124,6 +229,16 @@ export const finishWorld: Record<string, FinishDictionary> = {
       "{a} и {b} теперь пользуются общим профилем браузера «{profile}» — со следующего открытия браузера.",
     sharedLoginProfileName: "{site} (общий)",
     modelNotListed: "сейчас нет в списке",
+    railCard: "Меню",
+    railByUseLabel: "Упорядочить меню по использованию",
+    railByUseHint:
+      "Через 14 дней разделы, которые вы открываете чаще, поднимаются выше. Закреплённые остаются на месте.",
+    railPinnedLabel: "Закреплённые разделы",
+    railPinnedHint: "Нажмите на раздел, чтобы закрепить или открепить его.",
+    shortcutTipsLabel: "Подсказки о сочетаниях клавиш",
+    shortcutTipsHint:
+      "Если сделать одно и то же мышью дважды, один раз появится подсказка с клавишей.",
+    shortcutTip: "Совет: {keys} делает это с клавиатуры.",
   },
   tr: {
     sharedLoginQuestion:
@@ -134,6 +249,15 @@ export const finishWorld: Record<string, FinishDictionary> = {
       '{a} ve {b}, tarayıcıları bir sonraki açılışından itibaren "{profile}" tarayıcı profilini paylaşıyor.',
     sharedLoginProfileName: "{site} (paylaşılan)",
     modelNotListed: "şu an listede yok",
+    railCard: "Menü",
+    railByUseLabel: "Menüyü kullanıma göre sırala",
+    railByUseHint:
+      "14 gün sonra en çok açtığınız yerler yukarı çıkar. Sabitlenen yerler yerinde kalır.",
+    railPinnedLabel: "Sabitlenen yerler",
+    railPinnedHint: "Sabitlemek veya kaldırmak için bir yere dokunun.",
+    shortcutTipsLabel: "Kısayol ipuçları",
+    shortcutTipsHint: "Aynı şeyi fareyle iki kez yaptığınızda, bir ipucu tuşunu bir kez gösterir.",
+    shortcutTip: "İpucu: {keys} bunu klavyeden yapar.",
   },
   zh: {
     sharedLoginQuestion:
@@ -143,5 +267,13 @@ export const finishWorld: Record<string, FinishDictionary> = {
     sharedLoginDone: "从下次打开浏览器起，{a} 和 {b} 共用浏览器配置文件“{profile}”。",
     sharedLoginProfileName: "{site}（共用）",
     modelNotListed: "当前未列出",
+    railCard: "菜单",
+    railByUseLabel: "按使用频率排列菜单",
+    railByUseHint: "14 天后，最常打开的位置会上移。已固定的位置保持不动。",
+    railPinnedLabel: "已固定的位置",
+    railPinnedHint: "点按某个位置即可固定或取消固定。",
+    shortcutTipsLabel: "快捷键提示",
+    shortcutTipsHint: "用鼠标做同一件事两次后，会显示一次对应快捷键的提示。",
+    shortcutTip: "提示：按 {keys} 可用键盘完成此操作。",
   },
 };
