@@ -8757,9 +8757,9 @@ fieldset.cadence-kinds {
 .center-view
 button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(
   .md-copy
-):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(.rail-pin-chip):not(
-  .segmented button
-):not(.theme-option) {
+):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
+  .rail-pin-chip
+):not(.segmented button):not(.theme-option) {
   border: 1px solid var(--sahkarmi-line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-1);
@@ -15539,9 +15539,9 @@ h3 {
 .center-view
 button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(
   .md-copy
-):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(.rail-pin-chip):not(
-  .segmented button
-):not(.theme-option) {
+):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
+  .rail-pin-chip
+):not(.segmented button):not(.theme-option) {
   min-height: 32px;
   font-weight: 500;
   transition:
@@ -15553,9 +15553,9 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 .center-view
   button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(
     .md-copy
-  ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(.rail-pin-chip):not(
-    .segmented button
-  ):not(.theme-option):not(:disabled):hover {
+  ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
+    .rail-pin-chip
+  ):not(.segmented button):not(.theme-option):not(:disabled):hover {
   border-color: rgb(var(--ink-rgb) / 0.26);
   background: var(--surface-2);
 }
@@ -15563,9 +15563,9 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 .center-view
   button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(
     .md-copy
-  ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(.rail-pin-chip):not(
-    .segmented button
-  ):not(.theme-option):not(:disabled):active {
+  ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
+    .rail-pin-chip
+  ):not(.segmented button):not(.theme-option):not(:disabled):active {
   background: var(--surface-3);
 }
 
