@@ -145,9 +145,6 @@ export function GlobalSearch(props: GlobalSearchProps) {
             }}
           />
           <div class="global-search-results" role="listbox" aria-label={t("searchEverything")}>
-            <Show when={botRows().length}>
-              <p class="global-search-heading">{t("searchCoworkers")}</p>
-            </Show>
             <For each={rows()}>
               {(row, index) => (
                 <>

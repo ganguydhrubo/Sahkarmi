@@ -35,6 +35,8 @@ import { ApiIntegrationService } from "../backend/api-integrations/api-service";
 import { AppMemoryMonitor } from "../backend/app-memory";
 import { ApprovalStore } from "../backend/approval-store";
 import { isUnderRoots, localAttachmentPath } from "../backend/attachment-text";
+import { BoardService } from "../backend/board-service";
+import { BoardStore } from "../backend/board-store";
 import { BotStore } from "../backend/bot-store";
 import { createCoworkerBrowser } from "../backend/browser-factory";
 import { configureBrowserGuards } from "../backend/browser-guard";
@@ -132,6 +134,7 @@ import {
   teamRunWorkflow,
   workflowFileName,
 } from "../backend/workflow-export";
+import { isBoardColumn } from "../shared/board";
 import {
   type AgentEvent,
   type AiRuntimeStatus,
@@ -2304,6 +2307,53 @@ function registerVoiceHandlers(voice: VoiceService, ready: Promise<unknown>): vo
   });
 }
 
+function registerBoardHandlers(board: BoardService): void {
+  const text = (value: unknown, name: string, max: number) => {
+    if (typeof value !== "string" || !value.trim() || value.length > max) {
+      throw new Error(`Invalid ${name}.`);
+    }
+    return value;
+  };
+  handleTrusted(IPC_CHANNELS.boardGet, () => board.get());
+  handleTrusted(IPC_CHANNELS.boardSummary, () => board.summary());
+  handleTrusted(IPC_CHANNELS.boardCreateCard, (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid card.");
+    const criteria = Array.isArray(input.acceptanceCriteria)
+      ? input.acceptanceCriteria
+          .filter((line): line is string => typeof line === "string")
+          .slice(0, 12)
+          .map((line) => line.slice(0, 500))
+      : [];
+    return board.createCard({
+      botId: text(input.botId, "coworker", 200),
+      text: text(input.text, "task", 20_000),
+      title: typeof input.title === "string" ? input.title.slice(0, 200) : undefined,
+      acceptanceCriteria: criteria,
+    });
+  });
+  handleTrusted(IPC_CHANNELS.boardMove, (input: unknown) => {
+    if (!isObject(input) || !isBoardColumn(input.column) || !isBoardColumn(input.basis)) {
+      throw new Error("Invalid move.");
+    }
+    return board.move({
+      key: text(input.key, "card", 400),
+      column: input.column,
+      basis: input.basis,
+    });
+  });
+  handleTrusted(IPC_CHANNELS.boardReassign, (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid card.");
+    return board.reassign({
+      key: text(input.key, "card", 400),
+      botId: text(input.botId, "coworker", 200),
+      fromBotId: text(input.fromBotId, "coworker", 200),
+    });
+  });
+  handleTrusted(IPC_CHANNELS.boardSetCoworkerReview, (enabled: unknown) =>
+    board.setCoworkerReview(enabled === true),
+  );
+}
+
 function registerPinHandlers(pins: PinStore): void {
   const text = (value: unknown, name: string, max: number) => {
     if (typeof value !== "string" || !value || value.length > max)
@@ -3287,6 +3337,19 @@ if (!hasSingleInstanceLock) {
       );
       orchestrator.onEvent((event) => forwardAgentEvent(event));
       orchestrator.onEvent((event) => intelligence.handleEvent(event));
+      // The Board: a view over the queues, team runs and approvals, plus its own small notes.
+      const boardStore = new BoardStore(app.getPath("userData"));
+      await boardStore.initialize().catch((error) => {
+        appLog.write("error", "board notes unreadable; starting with none", String(error));
+      });
+      const board = new BoardService(boardStore, service, {
+        runs: () => orchestrator.getRuns(),
+        onChanged: (state) => forwardAgentEvent({ type: "board-changed", state }),
+        onReviewed: () =>
+          usageEvents?.record("feature_used", { feature: "board", action: "reviewed" }),
+        log: (message, detail) => appLog.write("warn", message, detail),
+      });
+      registerBoardHandlers(board);
       const agentInitialization = new AgentInitializationGate(() => service.initialize());
       registerIpcHandlers(
         service,
@@ -3470,6 +3533,8 @@ if (!hasSingleInstanceLock) {
             sendTelegram: (text) => telegram.sendToOwner(text),
           }),
         );
+        // Board cards follow their coworker's queue from here on (events only, no timer loop).
+        board.start();
         // A team run paused on an approval before the restart listens for the decision again.
         void orchestrator
           .restoreWaitingRuns()

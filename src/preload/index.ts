@@ -335,6 +335,15 @@ const sahkarmiApi: SahkarmiDesktopApi = {
       return () => ipcRenderer.removeListener(IPC_CHANNELS.providerSetupEvent, handler);
     },
   },
+  board: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.boardGet),
+    summary: () => ipcRenderer.invoke(IPC_CHANNELS.boardSummary),
+    createCard: (input) => ipcRenderer.invoke(IPC_CHANNELS.boardCreateCard, input),
+    move: (input) => ipcRenderer.invoke(IPC_CHANNELS.boardMove, input),
+    reassign: (input) => ipcRenderer.invoke(IPC_CHANNELS.boardReassign, input),
+    setCoworkerReview: (enabled) =>
+      ipcRenderer.invoke(IPC_CHANNELS.boardSetCoworkerReview, enabled),
+  },
   pins: {
     list: (botId) => ipcRenderer.invoke(IPC_CHANNELS.pinsList, botId),
     toggle: (input) => ipcRenderer.invoke(IPC_CHANNELS.pinsToggle, input),

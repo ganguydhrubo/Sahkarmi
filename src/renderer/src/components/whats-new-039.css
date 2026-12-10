@@ -1,0 +1,159 @@
+/* "What's new in 0.39": one calm panel with a live preview, in the app's own paper/night tokens. */
+
+.whats-new-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.36);
+  padding: 16px;
+}
+
+.whats-new {
+  display: flex;
+  width: min(860px, 100%);
+  max-height: min(640px, 92vh);
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  border: 1px solid var(--sahkarmi-line-strong);
+  border-radius: 20px;
+  background: var(--bg-deep);
+  box-shadow: var(--shadow-pop);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  padding: 20px 22px;
+}
+
+.whats-new:focus {
+  outline: none;
+}
+
+.whats-new-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.whats-new-head h2 {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  line-height: var(--lh-tight);
+}
+
+.whats-new-head p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+}
+
+.whats-new-skip {
+  margin-inline-start: auto;
+  flex: none;
+  border: 1px solid var(--sahkarmi-line-strong);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: 600 var(--fs-sm) var(--font-ui);
+  padding: 7px 16px;
+  cursor: pointer;
+}
+
+.whats-new-skip:hover {
+  background: var(--sahkarmi-hover);
+}
+
+.whats-new button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.whats-new-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.whats-new-tabs button {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font: 600 var(--fs-sm) var(--font-ui);
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.whats-new-tabs button[aria-selected="true"] {
+  border-color: var(--sahkarmi-line-strong);
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.whats-new-pane {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.whats-new-live {
+  display: flex;
+  min-height: 250px;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+  background: var(--card-bg);
+  padding: 12px;
+}
+
+.whats-new-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.whats-new-foot p {
+  flex: 1;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+}
+
+.whats-new-foot strong {
+  display: block;
+  color: var(--text-primary);
+}
+
+.whats-new-foot p span + span {
+  margin-inline-start: 6px;
+}
+
+.whats-new-try {
+  color: var(--text-muted);
+}
+
+@keyframes whats-new-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .whats-new {
+    animation: whats-new-in var(--dur-slow) var(--ease-out-expo) backwards;
+  }
+}
+
+@media (max-width: 640px) {
+  .whats-new-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

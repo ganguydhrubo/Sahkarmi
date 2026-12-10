@@ -1,3 +1,4 @@
+import type { BoardDesktopApi, BoardState } from "./board";
 import type { IntelligenceDesktopApi } from "./intelligence";
 import type { ResourceAccess, ResourceKind } from "./resource-access";
 import type { TeachStep } from "./teach";
@@ -164,6 +165,12 @@ export const IPC_CHANNELS = {
   providerSetupEvent: "provider-setup:event",
   geminiAccountsList: "gemini-accounts:list",
   aiAccountsList: "ai-accounts:list",
+  boardGet: "board:get",
+  boardSummary: "board:summary",
+  boardCreateCard: "board:create-card",
+  boardMove: "board:move",
+  boardReassign: "board:reassign",
+  boardSetCoworkerReview: "board:set-coworker-review",
   pinsList: "pins:list",
   pinsToggle: "pins:toggle",
   aiAccountsAdd: "ai-accounts:add",
@@ -2183,6 +2190,8 @@ export type AgentEvent =
   | { type: "orchestrator-run-updated"; run: OrchestratorRun }
   | { type: "orchestrator-task-updated"; runId: string; task: OrchestratorTask }
   | { type: "orchestrator-handoff"; message: AgentCollaborationMessage }
+  /** The Board's own notes changed: a card was made, moved, reviewed or given to someone else. */
+  | { type: "board-changed"; state: BoardState }
   | { type: "error"; botId?: string; code: string; message: string }
   /** Something worth a line in the chat that is not a failure. */
   | { type: "notice"; botId: string; code: string; message: string }
@@ -2780,6 +2789,8 @@ export interface SahkarmiDesktopApi {
   aiRuntime: AiRuntimeDesktopApi;
   maintenance: MaintenanceDesktopApi;
   orchestrator: OrchestratorDesktopApi;
+  /** The Board page. Optional: older preloads and some tests do not have it. */
+  board?: BoardDesktopApi;
   /** Settings > Intelligence. Optional: older preloads do not have it. */
   intelligence?: IntelligenceDesktopApi;
   /** Home's AI preview before Start. Optional: older preloads do not have it. */

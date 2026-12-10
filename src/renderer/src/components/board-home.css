@@ -1,0 +1,40 @@
+/* Home's morning line into the Board: the same quiet card as "needs you", in the calm colour. */
+.home-board-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--card-line);
+  border-radius: 12px;
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+  padding: 12px 16px;
+  color: var(--text-primary);
+  font: 600 var(--fs-md) var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+}
+
+.home-board-summary:hover {
+  border-color: var(--sahkarmi-line-strong);
+}
+
+.home-board-summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.home-board-summary svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: var(--success-fill);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.home-board-summary-open {
+  margin-inline-start: auto;
+  color: var(--link-ink);
+  white-space: nowrap;
+}

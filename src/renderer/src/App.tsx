@@ -105,6 +105,13 @@ const SettingsView = lazy(() =>
 const TasksView = lazy(() =>
   import("./components/TasksView").then((module) => ({ default: module.TasksView })),
 );
+const BoardView = lazy(() =>
+  import("./components/BoardView").then((module) => ({ default: module.BoardView })),
+);
+// Shown once after the update to 0.39; its code loads only then.
+const WhatsNew039 = lazy(() =>
+  import("./components/WhatsNew039").then((module) => ({ default: module.WhatsNew039 })),
+);
 const HomeView = lazy(() =>
   import("./components/HomeView").then((module) => ({ default: module.HomeView })),
 );
@@ -126,6 +133,9 @@ const HelpPanel = lazy(() =>
 const GuidedTour = lazy(() =>
   import("./components/GuidedTour").then((module) => ({ default: module.GuidedTour })),
 );
+
+/** Set once the owner has seen (or skipped) "What's new in 0.39". */
+const WHATS_NEW_039_KEY = "sahkarmi:whats-new-0.39";
 
 /** What the app shows about the AI tools before the main process has answered. */
 const FALLBACK_STATUS: AgentStatus = {
@@ -262,6 +272,24 @@ export function App() {
   /** The provider review (InitialSetup opened again from Settings). */
   const [permissionsOpen, setPermissionsOpen] = createSignal(false);
   const [view, setView] = createSignal<CenterView>("coworker");
+  /** "What's new in 0.39": once, for an owner who updated. A fresh install is told nothing. */
+  const [whatsNew039, setWhatsNew039] = createSignal(false);
+  let whatsNewDecided = false;
+  createEffect(() => {
+    const info = appInfo();
+    if (whatsNewDecided || !setupRead() || !info) return;
+    whatsNewDecided = true;
+    try {
+      if (window.localStorage.getItem(WHATS_NEW_039_KEY)) return;
+      if (!untrack(setupState)?.completed) {
+        window.localStorage.setItem(WHATS_NEW_039_KEY, "new-install");
+        return;
+      }
+      if (info.version.startsWith("0.39")) setWhatsNew039(true);
+    } catch {
+      // No storage: say nothing rather than say it on every start.
+    }
+  });
   // Anonymous usage data (unless switched off): which screen was opened, as a count.
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("screen", view());
@@ -916,7 +944,7 @@ export function App() {
 
   /** The Tasks view lists recent work across the whole team, so it loads every queue. */
   createEffect(() => {
-    if (view() !== "tasks") return;
+    if (view() !== "tasks" && view() !== "board") return;
     for (const bot of untrack(workspaceBots)) {
       void window.sahkarmi.agent
         .listQueue(bot.id)
@@ -1122,7 +1150,7 @@ export function App() {
   }
 
   /** Starts a team project with this goal and shows it (Home and the CEO's chat use this). */
-  async function startTeamRun(goal: string): Promise<void> {
+  async function startTeamRun(goal: string, show = true): Promise<void> {
     const stored = (key: string) => {
       try {
         return window.localStorage.getItem(key);
@@ -1138,6 +1166,7 @@ export function App() {
       ...(model && modelOptions().some((option) => option.id === model) ? { model } : {}),
       ...(reasoningEffort ? { reasoningEffort } : {}),
     });
+    if (!show) return;
     setAgentPickerOpen(false);
     setView("orchestrator");
   }
@@ -1797,6 +1826,7 @@ export function App() {
                       setView("orchestrator");
                     }}
                     onOpenApprovals={() => setView("approvals")}
+                    onOpenBoard={() => setView("board")}
                     onOpenHeadsUp={(kind) => {
                       if (kind === "limit") {
                         setView("usage");
@@ -1814,6 +1844,22 @@ export function App() {
                     defaultBotId={activeBot()?.id ?? ""}
                     onSend={(botId, text) => sendMessageToBot(botId, text, [])}
                     onOpenCoworker={selectBot}
+                  />
+                </Match>
+                <Match when={view() === "board"}>
+                  <BoardView
+                    bots={workspaceBots()}
+                    queues={queues()}
+                    approvals={approvals()}
+                    leadBotId={
+                      workspaces().workspaces.find(
+                        (workspace) => workspace.id === workspaces().activeWorkspaceId,
+                      )?.ceoBotId ?? null
+                    }
+                    defaultBotId={activeBot()?.id ?? ""}
+                    onOpenCoworker={selectBot}
+                    onOpenApprovals={() => setView("approvals")}
+                    onStartTeam={(goal) => startTeamRun(goal, false)}
                   />
                 </Match>
                 <Match when={view() === "orchestrator"}>
@@ -2134,14 +2180,27 @@ export function App() {
               </Suspense>
             </Show>
             <WhatsNewDialog version={appInfo()?.version ?? "0.5.4"} />
+            <Show when={whatsNew039()}>
+              <Suspense>
+                <WhatsNew039
+                  bots={workspaceBots()}
+                  onClose={() => setWhatsNew039(false)}
+                  onOpenBoard={() => {
+                    setWhatsNew039(false);
+                    setAgentPickerOpen(false);
+                    setView("board");
+                  }}
+                />
+              </Suspense>
+            </Show>
             <GlobalSearch
               open={searchOpen()}
               bots={workspaceBots()}
               workspaceId={workspaces().activeWorkspaceId || null}
               onClose={() => setSearchOpen(false)}
               onOpenCoworker={openSearchResult}
-              places={
-                showOffice()
+              places={[
+                ...(showOffice()
                   ? [
                       {
                         id: "office",
@@ -2152,8 +2211,16 @@ export function App() {
                         },
                       },
                     ]
-                  : []
-              }
+                  : []),
+                {
+                  id: "board",
+                  label: t("navBoard"),
+                  onOpen: () => {
+                    setAgentPickerOpen(false);
+                    setView("board");
+                  },
+                },
+              ]}
             />
             <Show when={backupNote()}>
               {(note) => (
