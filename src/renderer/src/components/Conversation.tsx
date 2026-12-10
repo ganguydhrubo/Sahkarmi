@@ -144,6 +144,8 @@ import { WorkflowExportMenu } from "./WorkflowExportMenu";
 
 /** After this long with no update from the provider, the chat says so. */
 const PROVIDER_SILENCE_MS = 60_000;
+/** No new step for this long: offer Stop or Keep waiting. */
+const STUCK_MS = 300_000;
 /** With no network, the notice comes sooner. */
 const OFFLINE_NOTICE_MS = 5_000;
 
@@ -1254,7 +1256,10 @@ export function Conversation(props: ConversationProps) {
     return Math.max(0, activityNow() - since);
   };
   const noInternet = () => !online() && silenceMs() >= OFFLINE_NOTICE_MS;
-  const providerSilent = () => online() && silenceMs() >= PROVIDER_SILENCE_MS;
+  // "Keep waiting" hides the stuck line until the next step arrives (a new lastUpdateAt).
+  const [keptWaitingAt, setKeptWaitingAt] = createSignal<number | null>(null);
+  const stuck = () => online() && silenceMs() >= STUCK_MS && keptWaitingAt() !== lastUpdateAt();
+  const providerSilent = () => online() && silenceMs() >= PROVIDER_SILENCE_MS && !stuck();
   const silenceLabel = () => {
     const minutes = Math.max(1, Math.floor(silenceMs() / 60_000));
     return minutes === 1 ? t("minuteOne") : t("minutesMany", { count: String(minutes) });
@@ -2997,6 +3002,21 @@ export function Conversation(props: ConversationProps) {
         <Show when={scheduleNotice()}>
           <div class="composer-notice" role="status">
             {scheduleNotice()}
+          </div>
+        </Show>
+        <Show when={stuck()}>
+          <div class="composer-notice composer-notice-waiting composer-notice-stuck" role="status">
+            <span>{t("stuckLine", { duration: silenceLabel() })}</span>
+            <button type="button" class="link-button" onClick={() => props.onStop()}>
+              {t("stuckStop")}
+            </button>
+            <button
+              type="button"
+              class="link-button"
+              onClick={() => setKeptWaitingAt(lastUpdateAt())}
+            >
+              {t("stuckKeepWaiting")}
+            </button>
           </div>
         </Show>
         <Show when={noInternet() || providerSilent()}>

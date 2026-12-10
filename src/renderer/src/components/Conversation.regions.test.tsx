@@ -424,6 +424,22 @@ describe("Message list", () => {
     expect(view.onSendMessage).toHaveBeenCalledWith("Send the report", [], null);
   });
 
+  it("says a task is stuck after 5 minutes with no new step, with Stop and Keep waiting", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    try {
+      const view = mount({ activeTurnId: "turn-9", messages: [note("m1", "you", "Do it")] });
+      vi.advanceTimersByTime(299_000);
+      expect(screen.queryByText(t("stuckKeepWaiting"))).toBeNull();
+      vi.advanceTimersByTime(2_000);
+      fireEvent.click(screen.getByRole("button", { name: t("stuckStop") }));
+      expect(view.onStop).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole("button", { name: t("stuckKeepWaiting") }));
+      expect(screen.queryByText(t("stuckKeepWaiting"))).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("offers the one fix on a failure note: send again, or the right settings page", () => {
     const onFixFailure = vi.fn();
     const view = mount({

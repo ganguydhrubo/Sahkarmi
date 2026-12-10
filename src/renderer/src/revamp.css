@@ -3540,3 +3540,10 @@
   font-size: var(--fs-xs, 12px);
   font-variant-numeric: tabular-nums;
 }
+
+.composer-notice-stuck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}

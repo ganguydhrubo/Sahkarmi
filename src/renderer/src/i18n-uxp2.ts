@@ -41,6 +41,9 @@ export const uxp2En = {
   receiptFiles: "{count} files",
   receiptApproval: "{count} approval",
   receiptApprovals: "{count} approvals",
+  stuckLine: "Still working, but no new step for {duration}.",
+  stuckStop: "Stop",
+  stuckKeepWaiting: "Keep waiting",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;
