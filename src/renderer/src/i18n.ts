@@ -442,6 +442,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-workflow-world"),
     import("./i18n-browser-permission-world"),
     import("./i18n-attachments-world"),
+    import("./i18n-uxp2-world"),
   ]).then(
     ([
       main,
@@ -459,6 +460,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       workflow,
       browserPermission,
       attachments,
+      uxp2,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -475,6 +477,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...workflow.workflowWorld[code],
       ...browserPermission.browserPermissionWorld[code],
       ...attachments.attachmentsWorld[code],
+      ...uxp2.uxp2World[code],
     }),
   );
 }

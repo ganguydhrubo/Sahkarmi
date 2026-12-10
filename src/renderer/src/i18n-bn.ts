@@ -39,6 +39,7 @@ import { skillPacksBn } from "./i18n-skill-packs-bn";
 import { storageBn } from "./i18n-storage-bn";
 import { usageBn } from "./i18n-usage-bn";
 import { usageOwnAiBn } from "./i18n-usage-own-ai-bn";
+import { uxp2Bn } from "./i18n-uxp2-bn";
 import { vaultBn } from "./i18n-vault-bn";
 import { workflowBn } from "./i18n-workflow-bn";
 import { workspaceBn } from "./i18n-workspace-bn";
@@ -364,5 +365,6 @@ export const bn: Dictionary = {
   ...browserPermissionBn,
   ...boardBn,
   ...workflowBn,
+  ...uxp2Bn,
   ...routineExtrasBn,
 };
