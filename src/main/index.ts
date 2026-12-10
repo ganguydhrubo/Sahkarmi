@@ -3858,6 +3858,7 @@ function noteTurnUsage(event: NewRunEvent): void {
   usageEvents?.record("turn_completed", {
     outcome: event.outcome === "completed" ? "success" : "failed",
     failureCode: event.outcome === "completed" ? null : event.outcome,
+    reason: event.outcome === "completed" ? null : (event.failReason ?? null),
     totalMs: event.durationMs,
     // Not measured yet: the Performance record keeps no time-to-first-output.
     firstOutputMs: null,

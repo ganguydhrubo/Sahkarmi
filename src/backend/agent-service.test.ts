@@ -32,6 +32,7 @@ import {
   skillRef,
   steerOutcome,
   taskGrantKey,
+  turnErrorReason,
 } from "./agent-service";
 import { ApprovalStore } from "./approval-store";
 import { BotStore } from "./bot-store";
@@ -44,6 +45,7 @@ import { MailboxStore } from "./mailbox-store";
 import { setMemoryProbe } from "./memory-pressure";
 import { PermissionService } from "./permission-service";
 import { RoutineStore } from "./routine-store";
+import type { NewRunEvent } from "./run-events";
 import { LearnedSkills } from "./skill-library";
 
 let workDir: string;
@@ -2418,6 +2420,24 @@ describe.sequential("AgentService", () => {
     await eventually(() => service?.listQueue("asha-accounts").deliveries[0]?.status === "running");
   });
 
+  it("records why a turn stopped: the owner's Stop is stopped-by-you", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const runs: NewRunEvent[] = [];
+    service.configureRunEvents((event) => runs.push(event));
+    const events: AgentEvent[] = [];
+    service.on("event", (event) => events.push(event));
+    await service.initialize();
+
+    await service.sendMessage({ botId: "chief", text: "First" });
+    await eventually(() => events.some((event) => event.type === "turn-started"));
+    const started = events.find((event) => event.type === "turn-started");
+    if (started?.type !== "turn-started") throw new Error("no turn");
+    await service.interrupt("chief", started.turnId);
+    await eventually(() => runs.length > 0);
+    expect(runs[0]).toMatchObject({ outcome: "interrupted", failReason: "stopped-by-you" });
+  });
+
   it("waits for free memory instead of starting more work on a full PC, then starts by itself", async () => {
     const { store, mailbox } = openStores();
     service = new AgentService(store, mailbox, quietBrowser());
@@ -3813,6 +3833,30 @@ describe("plan and credit limits", () => {
     ["You've hit your usage limit", false],
   ])("isModelGoneError(%j) is %s", (reason, expected) => {
     expect(isModelGoneError(reason)).toBe(expected);
+  });
+
+  it.each([
+    [
+      "OpenCode's free limit is used up on this internet connection: its server answered",
+      "free-limit",
+    ],
+    ["OpenCode did not start answering within 90 seconds. On the free model this", "ai-silent"],
+    ["Sahkarmi now works without it and sends your message again", "tool-server"],
+    ["prompt is too long: 212000 tokens > 200000 maximum", "chat-too-long"],
+    ["You've hit your usage limit", "usage-limit"],
+    ["HTTP 429 Too Many Requests", "usage-limit"],
+    ["Error code: 401 - Incorrect API key provided", "sign-in"],
+    ["Invalid API key", "sign-in"],
+    ["Your session has expired, please log in again", "sign-in"],
+    ["fetch failed", "network"],
+    ["read ECONNRESET", "network"],
+    ["HTTP 503 Service Unavailable", "network"],
+    ["model_not_found", "model-gone"],
+    ["Something unexpected happened", "ai-error"],
+    ["", "ai-error"],
+    ["Wrote 401 rows to report.csv", "ai-error"],
+  ])("turnErrorReason(%j) is %s", (reason, expected) => {
+    expect(turnErrorReason(reason)).toBe(expected);
   });
 
   it.each([

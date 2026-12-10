@@ -70,6 +70,7 @@ import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } 
 import { featureOn, features, loadFeatures } from "./features";
 import { playFinishSound } from "./finish-sound";
 import { t } from "./i18n";
+import { FAIL_WHY_KEYS } from "./i18n-failure";
 import {
   dismissWelcome,
   setTourResult,
@@ -682,7 +683,13 @@ export function App() {
           appendUiError(event.botId, event.message, noteTitle());
           showBackupNote(event.botId, event.message);
         } else {
-          appendUiError(event.botId, event.message, vocab().ERROR_TITLES.error);
+          // A plain line with one next step goes above the AI's own words.
+          const plain = event.reason ? t(FAIL_WHY_KEYS[event.reason]) : "";
+          appendUiError(
+            event.botId,
+            plain ? `${plain}\n\n${event.message}` : event.message,
+            vocab().ERROR_TITLES.error,
+          );
         }
         return;
       }

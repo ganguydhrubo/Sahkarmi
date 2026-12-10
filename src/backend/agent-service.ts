@@ -75,6 +75,7 @@ import {
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import type { AccessSubject } from "../shared/resource-access";
+import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/turn-failure";
 import { createAcpAgentClient, resolveAcpAgentCli } from "./acp-agents";
 import {
   FREE_LIMIT_REACHED_HINT,
@@ -484,6 +485,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #warmStartedAt = new Map<AgentProvider, number>();
   /** The last error text each coworker's turn reported, to recognise a quota failure. */
   readonly #lastTurnError = new Map<string, string>();
+  /** Why a turn was stopped on purpose, by turn id; read when the turn ends. */
+  readonly #stopCauses = new Map<string, TurnStopReason>();
   /** Per coworker: how often the current request was continued, and the open steps last seen. */
   readonly #continuations = new Map<string, ContinuationState>();
   /** Digest of each coworker's rules file at the start of its current turn. */
@@ -2775,6 +2778,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         .listQueue(botId)
         .deliveries.find((item) => item.status === "running" || item.status === "starting");
       this.#steerInto.set(deliveryId, running?.text ?? "");
+      this.#stopCauses.set(turnId, "new-message");
       await this.interrupt(botId, turnId);
     }
     await this.#mailbox.setPaused(botId, false);
@@ -3265,6 +3269,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const client = this.#clientForBot(bot);
     if (!client) return;
     await this.#cancelPausedToolCalls(botId);
+    this.#stopCauses.set(turnId, reason);
     await client.request("turn/interrupt", { threadId: bot.threadId, turnId });
     const minutes = this.#engineSettings().watchdogMinutes;
     this.#emit({
@@ -3302,6 +3307,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#mailbox.setPaused(botId, true);
     this.#emitQueue(botId);
     await this.#cancelPausedToolCalls(botId);
+    if (!this.#stopCauses.has(turnId)) this.#stopCauses.set(turnId, "stopped-by-you");
     await client.request("turn/interrupt", { threadId: bot.threadId, turnId });
   }
 
@@ -3338,6 +3344,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             await this.#mailbox.setPaused(botId, true);
             this.#emitQueue(botId);
             await this.#cancelPausedToolCalls(botId);
+            this.#stopCauses.set(activeTurnId, "stop-all");
             await client.request("turn/interrupt", { threadId, turnId: activeTurnId });
           } catch (error) {
             this.#emitError("interrupt_failed", error, botId);
@@ -6696,12 +6703,27 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
     if (outcome === "failed" && delivery) await this.#recoverFailedTurn(botId, turnId, delivery);
 
+    const failReason: TurnFailReason | null =
+      outcome === "failed"
+        ? turnErrorReason(this.#lastTurnError.get(botId) ?? "")
+        : outcome === "interrupted"
+          ? (this.#stopCauses.get(turnId) ?? "interrupted-other")
+          : null;
+    this.#stopCauses.delete(turnId);
     this.#lastTurnError.delete(botId);
     const finalText = latest?.text ?? "";
     if (delivery) {
       await this.#learnRepeatRun(botId, turnId, status, delivery.delivery, snapshot, finalText);
     }
-    this.#recordRunEvent(botId, turnId, status, startedAt, delivery?.delivery ?? null, snapshot);
+    this.#recordRunEvent(
+      botId,
+      turnId,
+      status,
+      startedAt,
+      delivery?.delivery ?? null,
+      snapshot,
+      failReason,
+    );
     if (delivery && (outcome === "failed" || outcome === "interrupted")) {
       await this.#tellCeoOfFailure(botId, turnId, delivery, status);
     }
@@ -7057,6 +7079,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     startedAt: number | null,
     delivery: QueueDelivery | null,
     snapshot: ConversationSnapshot,
+    failReason: TurnFailReason | null,
   ): void {
     const tokens = this.#turnTokens.get(botId) ?? null;
     this.#turnTokens.delete(botId);
@@ -7080,6 +7103,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ).length,
         inputTokens: tokens?.input ?? null,
         outputTokens: tokens?.output ?? null,
+        failReason,
       });
     } catch (error) {
       this.emit("log", `run event not recorded: ${String(error)}`);
@@ -8132,11 +8156,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #emitError(code: string, error: unknown, botId?: string): void {
+    const message = error instanceof Error ? error.message : String(error);
     this.#emit({
       type: "error",
       botId,
       code,
-      message: error instanceof Error ? error.message : String(error),
+      message,
+      // The chat puts a plain line with one next step above an AI's own error text.
+      ...(code === "agent_error" ? { reason: turnErrorReason(message) } : {}),
     });
   }
 
@@ -8582,6 +8609,28 @@ let transientRetryDelaysMs: readonly number[] = TRANSIENT_RETRY_DELAYS_MS;
 /** Tests only: shorter waits between brief-fault retries. No argument restores the real ones. */
 export function setTransientRetryDelaysForTests(delays?: readonly number[]): void {
   transientRetryDelaysMs = delays ?? TRANSIENT_RETRY_DELAYS_MS;
+}
+
+/**
+ * One word for what a failed turn's error says went wrong (see shared/turn-failure.ts). Built
+ * on the same checks the rescues use, so the chat line, the usage data and the rescue agree.
+ */
+export function turnErrorReason(reason: string): TurnErrorReason {
+  if (reason.includes(FREE_LIMIT_REACHED_HINT)) return "free-limit";
+  if (/did not start answering within/.test(reason)) return "ai-silent";
+  if (reason.includes(MCP_SERVER_SKIPPED_HINT)) return "tool-server";
+  if (isChatTooLongError(reason)) return "chat-too-long";
+  if (isQuotaError(reason)) return "usage-limit";
+  if (
+    /(?:\b(?:HTTP|status(?: code)?|error|code)\b[\s:=#(]*40[13]\b)|\bunauthori[sz]ed\b|\bforbidden\b|invalid[_ ](?:api[_ ])?key|incorrect api key|api key (?:is )?(?:missing|invalid|not valid)|\bnot (?:signed|logged) in\b|sign in again|log ?in again|authenticat(?:e|ion) (?:failed|required|error)|(?:token|session|credentials?) (?:has |have )?expired|expired (?:token|session|credentials?)/i.test(
+      reason,
+    )
+  ) {
+    return "sign-in";
+  }
+  if (isTransientError(reason)) return "network";
+  if (isModelGoneError(reason)) return "model-gone";
+  return "ai-error";
 }
 
 /**
