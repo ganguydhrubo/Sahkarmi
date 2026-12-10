@@ -53,6 +53,7 @@ import { isSystemNote, routineDesignNote, routineNote, systemNoteText } from "..
 import { language, nextSuggestion, sendKey } from "../preferences";
 import { starterPrompts } from "../starter-prompts";
 import { teamPlanAsk, teamPlanReply } from "../team-run-text";
+import { noteToolTurn } from "../tool-trust";
 import { speakingId, speakText, stopSpeaking } from "../voice-store";
 import { ActivityIndicator } from "./ActivityIndicator";
 import { AgentAvatar } from "./AgentAvatar";
@@ -1220,6 +1221,17 @@ export function Conversation(props: ConversationProps) {
     const timer = window.setInterval(() => setActivityNow(Date.now()), 1_000);
     onCleanup(() => window.clearInterval(timer));
   });
+  // Each new task counts toward whether this coworker's tool steps start open (tool-trust.ts).
+  createEffect(
+    on(
+      () => props.activeTurnId,
+      (turnId) => {
+        const botId = props.bot?.id;
+        if (turnId && botId) noteToolTurn(botId);
+      },
+      { defer: true },
+    ),
+  );
   // Silence from the provider: nothing of the running turn (text, a thought, a step) has arrived
   // for a while. The count restarts after a question or an approval, which is not silence.
   const [lastUpdateAt, setLastUpdateAt] = createSignal<number | null>(null);
@@ -2766,9 +2778,9 @@ export function Conversation(props: ConversationProps) {
                         <div classList={{ "thinking-entry-animated": animate }}>
                           <Show
                             when={tools().length === 1 && tools()[0]}
-                            fallback={<ToolGroupCard tools={tools()} />}
+                            fallback={<ToolGroupCard tools={tools()} botId={props.bot?.id} />}
                           >
-                            {(tool) => <ToolCallCard tool={tool()} />}
+                            {(tool) => <ToolCallCard tool={tool()} botId={props.bot?.id} />}
                           </Show>
                         </div>
                       )}

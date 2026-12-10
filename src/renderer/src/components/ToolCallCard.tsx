@@ -5,6 +5,7 @@ export type { ToolCallSummary };
 
 import { vocab } from "../activity-vocab";
 import { type MessageKey, t } from "../i18n";
+import { noteToolOpened, toolsOpenByDefault } from "../tool-trust";
 
 export const KIND_GLYPHS: Record<ToolCallKind, string> = {
   command: "M5 7l4 3-4 3M11 14h4",
@@ -170,7 +171,8 @@ export function unwrapShell(command: string): string {
 }
 
 /** A single tool call card. */
-export function ToolCallCard(props: { tool: ToolCallSummary }) {
+export function ToolCallCard(props: { tool: ToolCallSummary; botId?: string }) {
+  const startOpen = toolsOpenByDefault(props.botId);
   const statusText = () =>
     props.tool.status === "running"
       ? vocab().LABELS.toolRunning
@@ -182,7 +184,12 @@ export function ToolCallCard(props: { tool: ToolCallSummary }) {
 
   return (
     <article class={`tool-card tool-card-${props.tool.status}`}>
-      <details>
+      <details
+        open={startOpen}
+        onToggle={(event) => {
+          if (event.currentTarget.open && props.botId) noteToolOpened(props.botId);
+        }}
+      >
         <summary>
           <span class={`tool-card-icon tool-card-icon-${props.tool.kind}`} aria-hidden="true">
             <svg viewBox="0 0 20 20">
@@ -219,16 +226,19 @@ export function ToolCallCard(props: { tool: ToolCallSummary }) {
  * Matches Claude, Codex, Grok, and Antigravity:
  * Compact single-line summary when collapsed, rich structured timeline when expanded.
  */
-export function ToolGroupCard(props: { tools: ToolCallSummary[] }) {
+export function ToolGroupCard(props: { tools: ToolCallSummary[]; botId?: string }) {
   const isAnyRunning = () => props.tools.some((t) => t.status === "running");
   const isAnyFailed = () => props.tools.some((t) => t.status === "failed");
   const isAllDone = () => props.tools.every((t) => t.status === "completed");
 
   // Opens only when the owner opens it: flipping open with each running step moved the whole chat.
-  const [isOpen, setIsOpen] = createSignal(false);
+  // A5: a coworker whose steps the owner keeps opening starts open; a trusted one starts closed.
+  const [isOpen, setIsOpen] = createSignal(toolsOpenByDefault(props.botId));
 
   const toggleOpen = () => {
-    setIsOpen(!isOpen());
+    const next = !isOpen();
+    setIsOpen(next);
+    if (next && props.botId) noteToolOpened(props.botId);
   };
 
   /** "2 commands, 1 file, 1 coworker message": what the steps were, never a bare "other". */
