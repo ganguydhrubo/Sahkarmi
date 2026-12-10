@@ -1833,31 +1833,50 @@
   color: var(--on-indigo);
 }
 
-/* The logo: glossy 3D mark. "turn" spins slowly in 3D, "shine" sweeps a light across it. */
+/* The logo: glossy 3D mark. "turn" sways in 3D, "shine" sweeps a light across it: once when
+   the mark appears and again on hover. Nothing loops while the app sits idle. */
 .logo-mark {
   overflow: visible;
-  filter: drop-shadow(0 3px 4px rgb(31 42 92 / 22%));
 }
 
 .logo-turn {
-  animation: logo-turn 7s ease-in-out infinite;
+  animation: logo-turn 2.8s ease-in-out both;
   transform-style: preserve-3d;
 }
 
+/* A second name for the same kind of sway, so hovering starts it again. */
+:hover > .logo-turn,
+.logo-turn:hover {
+  animation-name: logo-turn-again;
+}
+
 @keyframes logo-turn {
-  /* A slow sway, never side-on: a full spin showed the flat mark as a thin line half the time. */
-  0%,
-  100% {
+  /* A sway, never side-on: a full spin showed the flat mark as a thin line half the time. */
+  0% {
     transform: perspective(520px) rotateY(-30deg) rotateX(7deg) scale(1);
   }
-  25% {
+  25%,
+  75% {
     transform: perspective(520px) rotateY(0deg) rotateX(0deg) scale(1.04);
   }
   50% {
     transform: perspective(520px) rotateY(30deg) rotateX(-5deg) scale(1);
   }
-  75% {
-    transform: perspective(520px) rotateY(0deg) rotateX(0deg) scale(1.04);
+  100% {
+    transform: perspective(520px) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes logo-turn-again {
+  0%,
+  100% {
+    transform: perspective(520px) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+  33% {
+    transform: perspective(520px) rotateY(-24deg) rotateX(5deg) scale(1.04);
+  }
+  66% {
+    transform: perspective(520px) rotateY(24deg) rotateX(-4deg) scale(1.04);
   }
 }
 
@@ -1868,16 +1887,37 @@
 
 .logo-shine .logo-sweep,
 .logo-turn .logo-sweep {
-  animation: logo-sweep 6s ease-in-out infinite;
+  animation: logo-sweep 1.6s ease-in-out 0.8s both;
+}
+
+:hover > .logo-shine .logo-sweep,
+.logo-shine:hover .logo-sweep,
+:hover > .logo-turn .logo-sweep,
+.logo-turn:hover .logo-sweep {
+  animation-name: logo-sweep-again;
+  animation-delay: 0s;
 }
 
 @keyframes logo-sweep {
-  0%,
-  70% {
+  0% {
     opacity: 0;
     transform: translateX(0);
   }
-  72% {
+  8% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(200px);
+  }
+}
+
+@keyframes logo-sweep-again {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  8% {
     opacity: 1;
   }
   100% {
@@ -1964,7 +2004,6 @@
   width: 40px;
   height: 40px;
   place-items: center;
-  animation: rail-float 4.5s ease-in-out infinite;
   transition: transform 0.2s ease;
 }
 
@@ -1975,14 +2014,6 @@
 .support-3d-logo {
   grid-area: 1 / 1;
   margin-top: -2px;
-}
-
-.rail-support-link:nth-child(2) .support-3d {
-  animation-delay: -1.5s;
-}
-
-.rail-support-link:nth-child(3) .support-3d {
-  animation-delay: -3s;
 }
 
 .support-sparkle {
@@ -1996,7 +2027,6 @@
 
 .rail-support-link:hover .support-3d {
   transform: translateY(-3px) scale(1.1);
-  animation-play-state: paused;
 }
 
 .rail-support-link:hover .support-sparkle {
@@ -2004,32 +2034,41 @@
   transform: scale(1) rotate(45deg);
 }
 
+/* The heart beats twice when the rail appears and again while hovered; it does not loop at idle. */
 .support-heart {
   transform-origin: 20px 20px;
-  animation: support-beat 2.4s ease-in-out infinite;
+  animation: rail-heart-beat 1.2s ease-in-out 1s 2;
 }
 
-@keyframes support-beat {
+.rail-support-link:hover .support-heart {
+  animation: rail-heart-beat-again 1.2s ease-in-out 2;
+}
+
+@keyframes rail-heart-beat {
   0%,
   60%,
   100% {
     transform: scale(1);
   }
-  70% {
+  25% {
     transform: scale(1.12);
   }
-  80% {
+  40% {
     transform: scale(0.97);
   }
 }
 
-@keyframes rail-float {
+@keyframes rail-heart-beat-again {
   0%,
+  60%,
   100% {
-    transform: translateY(0) rotate(0deg);
+    transform: scale(1);
   }
-  50% {
-    transform: translateY(-3px) rotate(4deg);
+  25% {
+    transform: scale(1.12);
+  }
+  40% {
+    transform: scale(0.97);
   }
 }
 
@@ -2208,12 +2247,13 @@
   white-space: nowrap;
 }
 
+/* A long line slides once when it appears and twice more on hover; the list is still at idle. */
 .scroll-line-moving .scroll-line-text {
-  animation: scroll-line-slide var(--scroll-time, 8s) ease-in-out infinite;
+  animation: scroll-line-slide var(--scroll-time, 8s) ease-in-out 1s;
 }
 
 .team-row:hover .scroll-line-moving .scroll-line-text {
-  animation-duration: calc(var(--scroll-time, 8s) * 0.6);
+  animation: scroll-line-slide-again calc(var(--scroll-time, 8s) * 0.6) ease-in-out 2;
 }
 
 .team-row-live {
@@ -2222,6 +2262,20 @@
 }
 
 @keyframes scroll-line-slide {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  50%,
+  65% {
+    transform: translateX(var(--scroll-distance, 0));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes scroll-line-slide-again {
   0%,
   15% {
     transform: translateX(0);
@@ -2278,6 +2332,20 @@
 }
 
 .home-brain-reading li {
+  position: relative;
+  isolation: isolate;
+}
+
+.home-brain-reading li::before {
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border: 1px solid rgb(var(--primary-rgb) / 0.5);
+  border-radius: inherit;
+  background: rgb(var(--primary-rgb) / 0.12);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
   animation: home-brain-step 4s ease-in-out infinite;
 }
 
@@ -2330,36 +2398,33 @@
   text-align: start;
 }
 
-.home-brain-reading li:nth-child(2) {
+.home-brain-reading li:nth-child(2)::before {
   animation-delay: 1s;
 }
 
-.home-brain-reading li:nth-child(3) {
+.home-brain-reading li:nth-child(3)::before {
   animation-delay: 2s;
 }
 
-.home-brain-reading li:nth-child(4) {
+.home-brain-reading li:nth-child(4)::before {
   animation-delay: 3s;
 }
 
+/* The lit look sits on a layer that only fades, so the steps light up without repainting. */
 @keyframes home-brain-step {
   0%,
   30%,
   100% {
-    border-color: rgb(var(--ink-rgb) / 0.1);
-    background: rgb(var(--ink-rgb) / 0.03);
-    color: var(--text-secondary);
+    opacity: 0;
   }
   8%,
   22% {
-    border-color: rgb(var(--primary-rgb) / 0.5);
-    background: rgb(var(--primary-rgb) / 0.12);
-    color: var(--text-primary);
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-brain-reading li {
+  .home-brain-reading li::before {
     animation: none;
   }
 }

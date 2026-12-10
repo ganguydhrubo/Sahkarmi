@@ -597,7 +597,8 @@
   }
 
   .support-ticker-item:nth-child(1) .support-ticker-mark {
-    animation: support-beat 14s ease-in-out 4s infinite;
+    /* A few beats after start, then still: nothing loops while the app sits idle. */
+    animation: support-beat 14s ease-in-out 4s 3;
   }
 }
 

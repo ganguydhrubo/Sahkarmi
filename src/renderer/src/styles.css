@@ -1056,7 +1056,6 @@ textarea {
     0 18px 48px rgb(var(--shade-rgb) / 0.48),
     0 2px 8px rgb(var(--shade-rgb) / 0.32),
     inset 0 1px rgb(var(--ink-rgb) / 0.035);
-  backdrop-filter: blur(18px);
   transform-origin: top left;
   animation: bot-context-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -1850,7 +1849,6 @@ textarea {
   flex-direction: column;
   min-width: 0;
   background: var(--sahkarmi-main);
-  transition: padding-right var(--panel-resize-duration, 260ms) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .conversation-header {
@@ -2043,8 +2041,23 @@ textarea {
   overflow: visible;
 }
 
+/* The glow lives on a layer that only fades, so the pulse runs on the compositor. */
 .browser-tab-control-acting {
+  position: relative;
+  background: rgb(var(--primary-rgb) / 0.14);
   animation: browser-tab-control-glow 1.15s ease-in-out infinite;
+}
+
+.browser-tab-control-acting::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(var(--primary-rgb) / 0.14);
+  box-shadow: 0 0 10px rgb(var(--primary-rgb) / 0.42);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: browser-tab-control-glow-layer 1.15s ease-in-out infinite;
 }
 
 .browser-tab-close {
@@ -4850,31 +4863,25 @@ textarea {
   }
 }
 
-@keyframes browser-control-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.88);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
 @keyframes browser-tab-control-glow {
   0%,
   100% {
-    background: rgb(var(--primary-rgb) / 0.14);
-    box-shadow: 0 0 0 rgb(var(--primary-rgb) / 0);
     transform: scale(0.94);
   }
 
   50% {
-    background: rgb(var(--primary-rgb) / 0.28);
-    box-shadow: 0 0 10px rgb(var(--primary-rgb) / 0.42);
     transform: scale(1);
+  }
+}
+
+@keyframes browser-tab-control-glow-layer {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
   }
 }
 
@@ -4929,11 +4936,10 @@ textarea {
   place-items: center;
   border: 1px dashed color-mix(in srgb, var(--accent) 70%, white);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--background) 82%, transparent);
+  background: color-mix(in srgb, var(--background) 94%, transparent);
   color: var(--text-primary);
   font-size: var(--fs-md);
   font-weight: 600;
-  backdrop-filter: blur(12px);
   pointer-events: none;
 }
 
@@ -5148,14 +5154,18 @@ textarea {
   white-space: nowrap;
 }
 
+/* Reduced motion wins over every component rule: without !important, any rule with a more
+   specific selector (a hovered row, an active card) kept its loop running. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    scroll-behavior: auto;
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
-    transition-duration: 0.01ms;
+    /* biome-ignore-start lint/complexity/noImportantStyles: the reduced-motion reset must win */
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: the reduced-motion reset must win */
   }
 }
 
@@ -5286,8 +5296,31 @@ body {
   background: #8a90a8;
 }
 .status-dot-working {
+  position: relative;
   background: var(--success-fill);
+}
+
+/* The "working" ring: a fixed ring that only fades, used by the status dot, the running task
+   chip and the takeover button. */
+.status-dot-working::after,
+.task-chip-running .task-chip-dot::after,
+.takeover-button-requested::after {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 4px rgb(var(--success-rgb) / 0.22);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
   animation: status-pulse 1.6s ease-in-out infinite;
+}
+
+.task-chip-running .task-chip-dot::after {
+  inset: 0;
+}
+
+.takeover-button-requested::after {
+  inset: -1px;
 }
 .status-dot-waiting {
   background: var(--warning-fill);
@@ -5298,12 +5331,14 @@ body {
 
 @keyframes status-pulse {
   50% {
-    box-shadow: 0 0 0 4px rgb(var(--success-rgb) / 0.22);
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .status-dot-working {
+  .status-dot-working::after,
+  .task-chip-running .task-chip-dot::after,
+  .takeover-button-requested::after {
     animation: none;
   }
 }
@@ -5616,7 +5651,9 @@ body {
   position: relative;
   border-radius: var(--radius-md);
   padding: 4px;
-  transition: all 150ms ease;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .pinned-coworker-item:hover .pinned-coworker-avatar-wrap {
@@ -6204,8 +6241,8 @@ body {
   border-color: rgb(var(--success-rgb) / 0.45);
 }
 .task-chip-running .task-chip-dot {
+  position: relative;
   background: var(--success-fill);
-  animation: status-pulse 1.6s ease-in-out infinite;
 }
 .task-chip-done {
   opacity: 0.75;
@@ -6230,7 +6267,6 @@ body {
   border: 1px solid rgb(var(--ink-rgb) / 0.12);
   border-radius: var(--radius-sm);
   background: rgb(var(--ink-rgb) / 0.035);
-  backdrop-filter: blur(4px);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
   transition:
     background 150ms ease,
@@ -6705,19 +6741,24 @@ body {
   color: var(--danger);
 }
 
+/* A ring that grows and fades out from the mic while it records: transform and opacity only. */
 .voice-input-pulse {
   position: absolute;
   inset: 0;
+  border: 3px solid rgb(var(--danger-rgb) / 0.45);
   border-radius: 50%;
+  pointer-events: none;
   animation: voice-pulse 1.2s ease-out infinite;
 }
 
 @keyframes voice-pulse {
   from {
-    box-shadow: 0 0 0 0 rgb(var(--danger-rgb) / 0.45);
+    opacity: 1;
+    transform: scale(1);
   }
   to {
-    box-shadow: 0 0 0 10px rgb(var(--danger-rgb) / 0);
+    opacity: 0;
+    transform: scale(1.6);
   }
 }
 
@@ -7040,8 +7081,8 @@ body {
 .takeover-button-requested {
   border-color: transparent;
   background: var(--warning-fill);
+  position: relative;
   color: var(--brand-indigo);
-  animation: status-pulse 1.6s ease-in-out infinite;
 }
 
 .takeover-button-active {
@@ -8277,12 +8318,10 @@ body {
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.985);
-    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
@@ -8398,15 +8437,24 @@ body {
   border: 3px solid var(--surface-1);
   border-radius: 50%;
   background: linear-gradient(135deg, #e8772e, #b5451b, #7c5cff, #e8772e);
+  background-position: 50% 50%;
   background-size: 300% 300%;
   color: #fff;
   font-family: var(--font-heading);
   font-size: var(--fs-5xl);
   font-weight: 700;
   text-shadow: 0 0 12px rgb(255 255 255 / 0.45);
-  animation:
-    about-face-shift 7s ease-in-out infinite,
-    about-face-breathe 3.2s ease-in-out infinite;
+}
+
+/* The breathing ring grows and fades on its own layer (transform and opacity only). */
+.about-card .about-avatar-face::after {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / 0.35);
+  content: "";
+  pointer-events: none;
+  animation: about-face-breathe 3.2s ease-in-out infinite;
 }
 
 .about-avatar-letter {
@@ -8414,23 +8462,15 @@ body {
   animation: about-letter-float 3.2s ease-in-out infinite;
 }
 
-@keyframes about-face-shift {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
 @keyframes about-face-breathe {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(var(--primary-rgb) / 0.35);
+    opacity: 1;
+    transform: scale(1);
   }
   50% {
-    box-shadow: 0 0 0 8px rgb(var(--primary-rgb) / 0);
+    opacity: 0;
+    transform: scale(1.18);
   }
 }
 
@@ -8485,6 +8525,7 @@ body {
     #7c5cff 55%,
     var(--text-primary) 100%
   );
+  background-position: 50% 0;
   background-size: 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -8492,17 +8533,6 @@ body {
   font-family: var(--font-heading);
   font-size: var(--fs-4xl);
   line-height: 1.15;
-  animation: about-shimmer 5s ease-in-out infinite;
-}
-
-@keyframes about-shimmer {
-  0%,
-  100% {
-    background-position: 100% 0;
-  }
-  50% {
-    background-position: 0% 0;
-  }
 }
 
 .about-fullname {
@@ -10444,22 +10474,11 @@ ol.md-list {
   animation: activity-fade 220ms ease-out;
 }
 
+/* While the coworker works, its status line breathes softly (opacity only, no repaint). */
 .agent-activity-active .activity-primary {
-  background: linear-gradient(
-    90deg,
-    var(--text-primary) 0%,
-    var(--text-primary) 40%,
-    var(--primary-ink) 50%,
-    var(--text-primary) 60%,
-    var(--text-primary) 100%
-  );
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
   animation:
     activity-fade 220ms ease-out,
-    activity-shimmer 2.6s linear infinite;
+    activity-shimmer 2.6s ease-in-out 220ms infinite;
 }
 
 .activity-elapsed {
@@ -10523,11 +10542,12 @@ ol.md-list {
 }
 
 @keyframes activity-shimmer {
-  from {
-    background-position: 100% 0;
+  0%,
+  100% {
+    opacity: 1;
   }
-  to {
-    background-position: -150% 0;
+  50% {
+    opacity: 0.62;
   }
 }
 
@@ -13299,7 +13319,6 @@ fieldset.memory-filters {
   height: 100%;
   border-radius: inherit;
   background: var(--brand-indigo);
-  transition: width 0.25s;
 }
 
 .voice-settings .voice-show-all {
@@ -15195,7 +15214,6 @@ fieldset.memory-filters {
   display: block;
   height: 100%;
   background: var(--success);
-  transition: width 0.3s ease;
 }
 
 .memory-status[data-level="warn"] .memory-meter span {
@@ -16538,7 +16556,6 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   display: block;
   height: 100%;
   background: var(--primary);
-  transition: width 200ms linear;
 }
 
 /* Dictation: the live words are the main thing on screen. */
@@ -16774,19 +16791,29 @@ button.button-primary[disabled] {
   );
 }
 
+/* The live line's dashes travel on a wider layer that slides (transform only), clipped to the line. */
 .host-settings .host-hero-line-on {
+  position: relative;
+  overflow: hidden;
+  background: none;
+}
+
+.host-settings .host-hero-line-on::before {
+  position: absolute;
+  inset: 0 0 0 -18px;
   background: repeating-linear-gradient(90deg, rgb(var(--success-rgb)) 0 5px, transparent 5px 9px);
   background-size: 18px 3px;
+  content: "";
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .host-settings .host-hero-line-on {
+  .host-settings .host-hero-line-on::before {
     animation: host-flow 0.9s linear infinite;
   }
 
   @keyframes host-flow {
     to {
-      background-position: 18px 0;
+      transform: translateX(18px);
     }
   }
 }
