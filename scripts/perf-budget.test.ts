@@ -19,8 +19,11 @@ const KB = 1024;
 export const BUDGETS = {
   /** The script index.html loads first: everything a user downloads before Home can paint. */
   entryJsGzip: 228 * KB,
-  /** The stylesheet index.html loads first. */
-  entryCssGzip: 69 * KB,
+  /**
+   * The stylesheet index.html loads first. 63.6 KB after P2-14 removed rules no screen uses;
+   * ratcheted so it cannot creep back.
+   */
+  entryCssGzip: 64 * KB,
   /** Any lazily loaded chunk (a view, a dialog, a language pack). */
   lazyChunkGzip: 100 * KB,
 };
