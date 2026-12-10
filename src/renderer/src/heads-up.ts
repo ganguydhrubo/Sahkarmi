@@ -5,7 +5,7 @@ import type { DiskFree, ProviderUsageSummary } from "../../shared/ipc";
  * do about it. Built only from what this PC already knows (free disk space, the AI limits
  * already read, Windows' device list). No AI call, nothing sent anywhere.
  */
-export type HeadsUpKind = "disk" | "limit" | "device";
+export type HeadsUpKind = "disk" | "limit" | "device" | "rest";
 
 export interface HeadsUpItem {
   /** Stable for one cause, so "Hide for today" hides this cause only. */
@@ -21,6 +21,28 @@ export interface HeadsUpSignals {
   providers: ReadonlyArray<Pick<ProviderUsageSummary, "provider" | "limits">>;
   /** Names of devices Windows reports as not working. */
   deviceProblems: readonly string[];
+  /** AIs (or one of their accounts) resting after their limit, and until when (ISO). */
+  resting?: ReadonlyArray<{ provider: string; until: string }>;
+  now?: number;
+}
+
+/**
+ * "2 jobs will run tonight": schedules and routines due from now until 6 in the morning.
+ * Tonight starts at 6 in the evening; before that the footer stays quiet.
+ */
+export function jobsTonight(
+  due: ReadonlyArray<{ enabled: boolean; nextRunAt: string | null }>,
+  now: Date = new Date(),
+): number {
+  if (now.getHours() < 18 && now.getHours() >= 6) return 0;
+  const end = new Date(now);
+  if (now.getHours() >= 18) end.setDate(end.getDate() + 1);
+  end.setHours(6, 0, 0, 0);
+  return due.filter((job) => {
+    if (!job.enabled || !job.nextRunAt) return false;
+    const at = Date.parse(job.nextRunAt);
+    return at >= now.getTime() && at < end.getTime();
+  }).length;
 }
 
 const GB = 1024 ** 3;
@@ -70,6 +92,18 @@ export function headsUpItems(
         name: AI_NAMES[worst.provider] ?? worst.provider,
         percent: String(Math.min(100, Math.round(worst.percent))),
       },
+    });
+  }
+  const now = signals.now ?? Date.now();
+  const rest = (signals.resting ?? [])
+    .filter((entry) => Date.parse(entry.until) > now)
+    .sort((a, b) => Date.parse(b.until) - Date.parse(a.until))[0];
+  if (rest && !worst?.limited) {
+    items.push({
+      id: `rest:${rest.provider}`,
+      kind: "rest",
+      level: "warning",
+      values: { name: AI_NAMES[rest.provider] ?? rest.provider, until: rest.until },
     });
   }
   if (signals.deviceProblems.length > 0) {

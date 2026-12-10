@@ -5,6 +5,7 @@ import {
   headsUpItems,
   hiddenToday,
   hideToday,
+  jobsTonight,
 } from "../heads-up";
 import { t } from "../i18n";
 
@@ -12,7 +13,17 @@ const TEXT: Record<HeadsUpKind, { line: string; tip: string; action: string }> =
   disk: { line: "headsDisk", tip: "headsDiskTip", action: "headsDiskDo" },
   limit: { line: "headsLimit", tip: "headsLimitTip", action: "headsLimitDo" },
   device: { line: "headsDevice", tip: "headsDeviceTip", action: "headsDeviceDo" },
+  rest: { line: "headsRest", tip: "headsRestTip", action: "headsLimitDo" },
 };
+
+/** The resting time as the owner's clock shows it. */
+function shownValues(item: HeadsUpItem): Record<string, string> {
+  if (!item.values.until) return item.values;
+  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
+    new Date(item.values.until),
+  );
+  return { ...item.values, time };
+}
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -32,18 +43,36 @@ function storage(): Storage | null {
  */
 export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
   const [items, setItems] = createSignal<HeadsUpItem[]>([]);
+  const [tonight, setTonight] = createSignal(0);
   let alive = true;
 
   async function read() {
     const api = window.sahkarmi;
     if (!api) return;
     // Each reading may fail on its own (an older build, a switched-off feature): the others still count.
-    const [disk, usage, devices] = await Promise.all([
+    const [disk, usage, devices, status, accounts, schedules, routines] = await Promise.all([
       Promise.resolve(api.maintenance?.diskFree?.()).catch(() => null),
       Promise.resolve(api.usage?.overview?.()).catch(() => null),
       Promise.resolve(api.devices?.state?.()).catch(() => null),
+      Promise.resolve(api.agent?.getStatus?.()).catch(() => null),
+      Promise.resolve(api.aiAccounts?.list?.()).catch(() => null),
+      Promise.resolve(api.schedules?.list?.()).catch(() => null),
+      Promise.resolve(api.routines?.list?.()).catch(() => null),
     ]);
     if (!alive) return;
+    const resting = [
+      ...(status?.providers ?? []).flatMap((provider) =>
+        provider.limitedUntil ? [{ provider: provider.id, until: provider.limitedUntil }] : [],
+      ),
+      ...Object.entries(accounts?.providers ?? {}).flatMap(([provider, state]) =>
+        state.accounts.some((account) => account.active && account.restingUntil)
+          ? state.accounts
+              .filter((account) => account.active && account.restingUntil)
+              .map((account) => ({ provider, until: account.restingUntil as string }))
+          : [],
+      ),
+    ];
+    setTonight(jobsTonight([...(schedules ?? []), ...(routines?.routines ?? [])]));
     setItems(
       headsUpItems(
         {
@@ -52,6 +81,7 @@ export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
           deviceProblems: (devices?.devices ?? [])
             .filter((device) => device.problem)
             .map((device) => device.name),
+          resting,
         },
         hiddenToday(today(), storage()),
       ),
@@ -75,33 +105,43 @@ export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
   }
 
   return (
-    <Show when={items().length > 0}>
-      <section class="heads-up" aria-label={t("headsTitle")}>
-        <For each={items()}>
-          {(item) => (
-            <div
-              class="heads-up-card"
-              classList={{ "heads-up-critical": item.level === "critical" }}
-            >
-              <span class="heads-up-dot" aria-hidden="true" />
-              <div class="heads-up-text">
-                <strong>{t(TEXT[item.kind].line as never, item.values)}</strong>
-                <span>
-                  <em>{t("headsRecommended")}</em> {t(TEXT[item.kind].tip as never, item.values)}
-                </span>
+    <>
+      <Show when={items().length > 0}>
+        <section class="heads-up" aria-label={t("headsTitle")}>
+          <For each={items()}>
+            {(item) => (
+              <div
+                class="heads-up-card"
+                classList={{ "heads-up-critical": item.level === "critical" }}
+              >
+                <span class="heads-up-dot" aria-hidden="true" />
+                <div class="heads-up-text">
+                  <strong>{t(TEXT[item.kind].line as never, shownValues(item))}</strong>
+                  <span>
+                    <em>{t("headsRecommended")}</em>{" "}
+                    {t(TEXT[item.kind].tip as never, shownValues(item))}
+                  </span>
+                </div>
+                <div class="heads-up-actions">
+                  <button type="button" class="heads-up-do" onClick={() => props.onOpen(item.kind)}>
+                    {t(TEXT[item.kind].action as never)}
+                  </button>
+                  <button type="button" class="heads-up-hide" onClick={() => hide(item)}>
+                    {t("headsHide")}
+                  </button>
+                </div>
               </div>
-              <div class="heads-up-actions">
-                <button type="button" class="heads-up-do" onClick={() => props.onOpen(item.kind)}>
-                  {t(TEXT[item.kind].action as never)}
-                </button>
-                <button type="button" class="heads-up-hide" onClick={() => hide(item)}>
-                  {t("headsHide")}
-                </button>
-              </div>
-            </div>
-          )}
-        </For>
-      </section>
-    </Show>
+            )}
+          </For>
+        </section>
+      </Show>
+      <Show when={tonight() > 0}>
+        <p class="heads-up-tonight">
+          {t(tonight() === 1 ? "headsTonightOne" : "headsTonightMany", {
+            count: String(tonight()),
+          })}
+        </p>
+      </Show>
+    </>
   );
 }

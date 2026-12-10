@@ -1973,7 +1973,7 @@ export function App() {
                     }
                     onOpenBoard={() => setView("board")}
                     onOpenHeadsUp={(kind) => {
-                      if (kind === "limit") {
+                      if (kind === "limit" || kind === "rest") {
                         setView("usage");
                         return;
                       }

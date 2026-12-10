@@ -71,3 +71,27 @@ describe("heads-up", () => {
     expect(hiddenToday("2026-12-03", { getItem: () => "{broken" }).size).toBe(0);
   });
 });
+
+describe("resting AI and jobs tonight", () => {
+  it("says when a resting AI is back, and counts jobs due before 6 in the morning", async () => {
+    const { headsUpItems: items, jobsTonight } = await import("./heads-up");
+    const now = Date.parse("2026-12-10T20:00:00");
+    const found = items({
+      disk: null,
+      providers: [],
+      deviceProblems: [],
+      resting: [{ provider: "claude", until: "2026-12-10T23:30:00" }],
+      now,
+    });
+    expect(found.map((item) => [item.kind, item.values.name])).toEqual([["rest", "Claude"]]);
+    const evening = new Date("2026-12-10T20:00:00");
+    const due = [
+      { enabled: true, nextRunAt: "2026-12-10T22:00:00" },
+      { enabled: true, nextRunAt: "2026-12-11T05:30:00" },
+      { enabled: true, nextRunAt: "2026-12-11T09:00:00" },
+      { enabled: false, nextRunAt: "2026-12-10T23:00:00" },
+    ];
+    expect(jobsTonight(due, evening)).toBe(2);
+    expect(jobsTonight(due, new Date("2026-12-10T11:00:00"))).toBe(0);
+  });
+});

@@ -49,6 +49,10 @@ export const uxp2En = {
   whyChange: "Change",
   aiUsuallyIn: "usually {time}",
   aiLimitLeft: "{percent}% left",
+  headsRest: "{name} is resting until {time}.",
+  headsRestTip: "coworkers on it will wait; give urgent jobs to another AI.",
+  headsTonightOne: "1 job will run tonight.",
+  headsTonightMany: "{count} jobs will run tonight.",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;

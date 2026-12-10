@@ -3560,3 +3560,9 @@
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
+
+.heads-up-tonight {
+  margin: 4px 0 0;
+  color: var(--text-muted, #6b7280);
+  font-size: var(--fs-sm);
+}
