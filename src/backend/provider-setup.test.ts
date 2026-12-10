@@ -39,6 +39,42 @@ class FakeLogin extends EventEmitter {
   }
 }
 
+/**
+ * Resolves once the code under test listens for `event` on `emitter`: it has spawned the fake
+ * and wired it up. Before the spawn it really runs the tool's version check, which on a loaded
+ * PC can take longer than vi.waitFor's 1 s default; this waits for the event itself, so a slow
+ * PC only makes it later, never a failure.
+ */
+function listening(emitter: EventEmitter, event: string): Promise<void> {
+  if (emitter.listenerCount(event) > 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const onNew = (name: string | symbol) => {
+      if (name !== event) return;
+      emitter.off("newListener", onNew);
+      queueMicrotask(resolve);
+    };
+    emitter.on("newListener", onNew);
+  });
+}
+
+/** Resolves with the first state (already seen or still to come) in `phase`. */
+function reached(
+  setup: ProviderSetup,
+  states: ProviderSetupState[],
+  phase: ProviderSetupState["phase"],
+): Promise<ProviderSetupState> {
+  const seen = states.find((state) => state.phase === phase);
+  if (seen) return Promise.resolve(seen);
+  return new Promise((resolve) => {
+    const onState = (state: ProviderSetupState) => {
+      if (state.phase !== phase) return;
+      setup.off("state", onState);
+      resolve(state);
+    };
+    setup.on("state", onState);
+  });
+}
+
 /** Stands in for Google's Antigravity ACP server: signed out until `signIn` runs. */
 class FakeAcpClient extends EventEmitter {
   requests: string[] = [];
@@ -133,7 +169,7 @@ describe("ProviderSetup", () => {
     setup.on("state", (state) => states.push(state));
 
     const done = setup.connect("claude");
-    await vi.waitFor(() => expect(spawnImpl).toHaveBeenCalled());
+    await listening(login, "exit");
     if (process.platform === "win32") {
       expect(spawnImpl.mock.calls[0]?.[1]).toEqual([
         "/d",
@@ -148,8 +184,8 @@ describe("ProviderSetup", () => {
     login.stdout.write(
       "Opening browser to sign in…\nIf the browser didn't open, visit: https://claude.com/cai/oauth/authorize?code=true\nPaste code here if prompted > ",
     );
-    await vi.waitFor(() => expect(states.at(-1)?.phase).toBe("needs-code"));
-    expect(states.at(-1)?.url).toBe("https://claude.com/cai/oauth/authorize?code=true");
+    const needsCode = await reached(setup, states, "needs-code");
+    expect(needsCode.url).toBe("https://claude.com/cai/oauth/authorize?code=true");
 
     setup.submitCode("claude", "  abc#123  ");
     expect(login.stdin.written).toEqual(["abc#123\n"]);
@@ -200,7 +236,7 @@ describe("ProviderSetup", () => {
       spawnImpl: (() => login) as never,
     });
     const done = setup.connect("claude");
-    await vi.waitFor(() => expect(login.listenerCount("exit")).toBe(1));
+    await listening(login, "exit");
     login.stderr.write("Invalid code. Please try again.\n");
     await new Promise((resolve) => setTimeout(resolve, 10));
     login.finish(1);
@@ -224,7 +260,7 @@ describe("ProviderSetup", () => {
     });
     try {
       const done = setup.connect("copilot");
-      await vi.waitFor(() => expect(login.listenerCount("exit")).toBe(1));
+      await listening(login, "exit");
       login.stdout.write("Press any key to copy to clipboard and open browser...\n");
       login.stdout.write(
         "To authenticate, visit https://github.com/login/device and enter code ABCD-1234\n",
@@ -257,7 +293,7 @@ describe("ProviderSetup", () => {
       });
       try {
         void setup.connect("copilot");
-        await vi.waitFor(() => expect(spawnImpl).toHaveBeenCalledTimes(1));
+        await listening(installer, "exit");
         const again = await setup.connect("copilot");
         expect(again.phase).toBe("installing");
         expect(again.message).toContain("2–3 minutes");
