@@ -6,8 +6,8 @@ export const FOUNDER = {
   name: "Dhrubo",
   fullName: "Dhrubojyoti Gangopadhyay",
   email: "gangulydhrubo@gmail.com",
-  /** His own page. */
-  page: "https://dhruboai.agency/vibecv",
+  /** His site: the one link the app shows for him. */
+  site: "https://dhruboai.agency",
 } as const;
 
 /** "Write to Dhrubo": an email with the app version already in the subject. */

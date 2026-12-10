@@ -38,10 +38,25 @@ describe("the founder's signature", () => {
     ]);
   });
 
-  it("links to his own page only, never the old shop or the DhruboZ accounts", () => {
+  it("links to dhruboai.agency only, never the old shop or the DhruboZ accounts", () => {
     for (const file of sources) {
       expect(file.text, file.path).not.toMatch(/dhrubo\.shop|DhruboZ/i);
     }
-    expect(readFileSync(join(ROOT, "founder.ts"), "utf8")).toContain("dhruboai.agency/vibecv");
+    expect(readFileSync(join(ROOT, "founder.ts"), "utf8")).toContain(
+      'site: "https://dhruboai.agency"',
+    );
+  });
+
+  it('never shows the vibecv page (owner, 10 Dec): no "vibecv" in any file under src/', () => {
+    const found: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) walk(path);
+        else if (/vibecv/i.test(readFileSync(path, "utf8"))) found.push(path);
+      }
+    };
+    walk(join(__dirname, "..", "src"));
+    expect(found).toEqual([]);
   });
 });
