@@ -88,4 +88,10 @@ describe.skipIf(!built)("renderer size budgets (run `bun run build` first)", () 
     }
     expect(over, `chunks over ${kb(BUDGETS.lazyChunkGzip)} gzip:\n${over.join("\n")}`).toEqual([]);
   });
+  it("the 14 world languages are not in the entry script", () => {
+    // headsHide in Arabic lives only in a *-world pack. If it is in the entry, a module that
+    // holds world translations is imported statically somewhere (the i18n double-import bug).
+    const entrySource = readFileSync(join(ASSETS, entry.js), "utf8");
+    expect(entrySource.includes("إخفاء اليوم")).toBe(false);
+  });
 });
