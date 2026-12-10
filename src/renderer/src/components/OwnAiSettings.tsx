@@ -1,10 +1,12 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type {
   OwnAiConnection,
   OwnAiFound,
+  OwnAiKeyCheck,
   OwnAiKind,
   SaveOwnAiConnection,
 } from "../../../shared/ipc";
+import { OWN_AI_PRESETS, ownAiPreset, presetsForKey } from "../../../shared/own-ai-presets";
 import { type MessageKey, t } from "../i18n";
 
 const KIND_LABEL: Record<OwnAiKind, MessageKey> = {
@@ -19,6 +21,30 @@ const DEFAULT_URL: Record<OwnAiKind, string> = {
   "openai-compatible": "https://",
 };
 
+const KEY_RESULT: Record<OwnAiKeyCheck["result"], MessageKey> = {
+  works: "ownAiKeyWorks",
+  "key-ok": "ownAiKeyOk",
+  "pick-model": "ownAiKeyPickModel",
+  "wrong-key": "ownAiKeyWrong",
+  "no-credit": "ownAiKeyNoCredit",
+  region: "ownAiKeyRegion",
+  "wrong-model": "ownAiKeyModel",
+  busy: "ownAiKeyBusy",
+  network: "ownAiKeyNetwork",
+  other: "ownAiKeyOther",
+};
+
+/** "Test key" in plain words; the key itself is never part of it. */
+export function keyCheckText(check: OwnAiKeyCheck): string {
+  const text = t(KEY_RESULT[check.result], {
+    count: String(check.models.length),
+    status: String(check.status ?? ""),
+  });
+  // The company's error number helps when asking for help; "other" already names it.
+  const refused = check.status !== null && check.status >= 400 && check.result !== "other";
+  return refused ? `${text} (${check.status})` : text;
+}
+
 function message(cause: unknown): string {
   return String(cause instanceof Error ? cause.message : cause).replace(
     /^Error invoking remote method '[^']+': (Error: )?/,
@@ -27,7 +53,13 @@ function message(cause: unknown): string {
 }
 
 interface Draft extends SaveOwnAiConnection {
-  modelsText: string;
+  /** The models the coworkers may use (shown as tags). */
+  models: string[];
+  /** What "Find models" or "Test key" found, offered in the drop-down. */
+  offered: string[];
+  /** The owner chose to type a name the list does not have. */
+  typing: boolean;
+  typed: string;
 }
 
 function draftFor(kind: OwnAiKind, found?: OwnAiFound): Draft {
@@ -36,9 +68,15 @@ function draftFor(kind: OwnAiKind, found?: OwnAiFound): Draft {
     baseUrl: found?.baseUrl ?? DEFAULT_URL[kind],
     name: "",
     key: "",
-    modelsText: (found?.models ?? []).join("\n"),
+    models: found?.models ?? [],
+    offered: found?.models ?? [],
+    typing: false,
+    typed: "",
   };
 }
+
+/** The value of the drop-down entry that opens the "type a name" box. */
+const TYPE_OWN = "__sahkarmi_type_own__";
 
 /** Settings > Your own AI: local models and OpenAI-compatible services with the owner's key. */
 export function OwnAiSettings() {
@@ -50,6 +88,7 @@ export function OwnAiSettings() {
   const [busy, setBusy] = createSignal(false);
   const [detecting, setDetecting] = createSignal(false);
   const [finding, setFinding] = createSignal(false);
+  const [testing, setTesting] = createSignal(false);
   const [note, setNote] = createSignal<string | null>(null);
   const [error, setError] = createSignal<string | null>(null);
 
@@ -78,6 +117,7 @@ export function OwnAiSettings() {
     setEditingId(null);
     setNote(null);
     setDraft(draftFor(kind, from));
+    if (!from) findSoon();
   }
 
   function startEdit(connection: OwnAiConnection) {
@@ -89,17 +129,135 @@ export function OwnAiSettings() {
       baseUrl: connection.baseUrl,
       name: connection.name,
       key: "",
-      modelsText: connection.models.join("\n"),
+      models: [...connection.models],
+      offered: [...connection.models],
+      typing: false,
+      typed: "",
+      preset: connection.preset,
     });
+  }
+
+  /** Picking a company fills its address; its name stays unless the owner typed their own. */
+  function choosePreset(id: string) {
+    const current = draft();
+    if (!current) return;
+    const before = ownAiPreset(current.preset);
+    const next = ownAiPreset(id);
+    // Another company's models never carry over.
+    lookup += 1;
+    setFinding(false);
+    setNote(null);
+    setError(null);
+    patch({
+      preset: next?.id,
+      baseUrl: next?.baseUrl ?? (before ? DEFAULT_URL["openai-compatible"] : current.baseUrl),
+      name: !current.name || current.name === before?.label ? (next?.label ?? "") : current.name,
+      models: [],
+      offered: [],
+      typing: false,
+      typed: "",
+    });
+    findSoon();
+  }
+
+  async function testKey() {
+    const ownAi = api();
+    const current = draft();
+    if (!ownAi || !current) return;
+    setTesting(true);
+    setError(null);
+    setNote(null);
+    try {
+      const check = await ownAi.testKey({
+        kind: current.kind,
+        baseUrl: current.baseUrl,
+        preset: current.preset,
+        key: current.key || undefined,
+        id: editingId() ?? undefined,
+        model: current.models[0],
+      });
+      if (check.models.length > 0) offer(check.models);
+      if (check.result === "works" || check.result === "key-ok") setNote(keyCheckText(check));
+      else setError(keyCheckText(check));
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setTesting(false);
+    }
   }
 
   const patch = (change: Partial<Draft>) =>
     setDraft((current) => (current ? { ...current, ...change } : current));
 
-  async function findModels() {
+  /** Fills the drop-down; a single model is chosen at once, from a longer list the owner picks. */
+  function offer(models: string[]) {
+    const current = draft();
+    if (!current) return;
+    patch({
+      offered: models,
+      models: current.models.length > 0 || models.length !== 1 ? current.models : models,
+    });
+  }
+
+  function addModel(name: string) {
+    const current = draft();
+    const model = name.trim();
+    if (!current || !model) return;
+    patch({
+      models: current.models.includes(model) ? current.models : [...current.models, model],
+      typed: "",
+      typing: false,
+    });
+  }
+
+  function removeModel(name: string) {
+    const current = draft();
+    if (current) patch({ models: current.models.filter((model) => model !== name) });
+  }
+
+  /**
+   * A pasted key: when its shape belongs to one company, that company is chosen for the owner;
+   * when several use the same shape, they are offered as buttons. Then the models are looked up.
+   */
+  function keyTyped(value: string) {
+    patch({ key: value });
+    const current = draft();
+    if (!current || current.kind !== "openai-compatible") return findSoon();
+    const matches = presetsForKey(value);
+    const only = matches.length === 1 ? matches[0] : undefined;
+    if (only && only.id !== current.preset) return choosePreset(only.id);
+    findSoon();
+  }
+
+  /** Only the newest look-up may fill the list (the owner may switch company meanwhile). */
+  let lookup = 0;
+  let autoTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(autoTimer));
+
+  /**
+   * Finds the models without a button press: for a model on this PC, a company whose list is
+   * public, or once a key is pasted. Quiet when it is only guessing (no key typed yet).
+   */
+  function findSoon() {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => {
+      const current = draft();
+      if (!current) return;
+      const preset = ownAiPreset(current.preset);
+      const local = current.kind !== "openai-compatible";
+      const key = (current.key ?? "").trim();
+      const savedKey = Boolean(list().find((item) => item.id === editingId())?.hasKey);
+      if (local) void findModels(true);
+      else if (preset && !preset.noModelList && (key.length >= 8 || savedKey || preset.keyPath))
+        void findModels(!key);
+    }, 600);
+  }
+
+  async function findModels(quiet = false) {
     const ownAi = api();
     const current = draft();
     if (!ownAi || !current) return;
+    const mine = ++lookup;
     setFinding(true);
     setError(null);
     setNote(null);
@@ -109,13 +267,15 @@ export function OwnAiSettings() {
         baseUrl: current.baseUrl,
         key: current.key || undefined,
         id: editingId() ?? undefined,
+        preset: current.preset,
       });
-      patch({ modelsText: models.join("\n") });
+      if (mine !== lookup) return;
+      offer(models);
       setNote(t("ownAiModelsFound", { count: String(models.length) }));
     } catch (cause) {
-      setError(message(cause));
+      if (mine === lookup && !quiet) setError(message(cause));
     } finally {
-      setFinding(false);
+      if (mine === lookup) setFinding(false);
     }
   }
 
@@ -126,13 +286,10 @@ export function OwnAiSettings() {
     setBusy(true);
     setError(null);
     try {
-      const { modelsText, ...rest } = current;
-      setList(
-        await ownAi.save({
-          ...rest,
-          models: modelsText.split(/[\n,]/).map((model) => model.trim()),
-        }),
-      );
+      const { offered: _offered, typing: _typing, typed, ...rest } = current;
+      // A name still in the box counts, so it is not lost when Save is pressed first.
+      const models = typed.trim() ? [...rest.models, typed.trim()] : rest.models;
+      setList(await ownAi.save({ ...rest, models }));
       setDraft(null);
       setEditingId(null);
       setNote(t("ownAiHowTo"));
@@ -154,6 +311,12 @@ export function OwnAiSettings() {
   }
 
   const isLocalKind = () => draft()?.kind !== "openai-compatible";
+  const draftPreset = () => ownAiPreset(draft()?.preset);
+  /** Companies the pasted key's own shape points to (nothing is sent anywhere to find out). */
+  const guess = () => {
+    const current = draft();
+    return current && current.kind === "openai-compatible" ? presetsForKey(current.key ?? "") : [];
+  };
 
   return (
     <Show when={api()}>
@@ -169,7 +332,8 @@ export function OwnAiSettings() {
                   <span class="vault-item-text">
                     <strong>{connection.name}</strong>
                     <small>
-                      {t(KIND_LABEL[connection.kind])} · {connection.baseUrl}
+                      {ownAiPreset(connection.preset)?.label ?? t(KIND_LABEL[connection.kind])} ·{" "}
+                      {connection.baseUrl}
                     </small>
                     <small>
                       {t("ownAiModelCount", { count: String(connection.models.length) })}
@@ -250,15 +414,22 @@ export function OwnAiSettings() {
                       type="button"
                       aria-pressed={current().kind === kind}
                       classList={{ "segmented-active": current().kind === kind }}
-                      onClick={() =>
+                      onClick={() => {
+                        lookup += 1;
                         patch({
                           kind,
+                          preset: undefined,
                           baseUrl:
-                            current().baseUrl === DEFAULT_URL[current().kind] || !current().baseUrl
+                            current().preset ||
+                            current().baseUrl === DEFAULT_URL[current().kind] ||
+                            !current().baseUrl
                               ? DEFAULT_URL[kind]
                               : current().baseUrl,
-                        })
-                      }
+                          models: [],
+                          offered: [],
+                        });
+                        findSoon();
+                      }}
                     >
                       {t(KIND_LABEL[kind])}
                     </button>
@@ -266,33 +437,83 @@ export function OwnAiSettings() {
                 </For>
               </fieldset>
               <label>
-                {t("ownAiName")}
-                <input
-                  value={current().name ?? ""}
-                  onInput={(event) => patch({ name: event.currentTarget.value })}
-                />
-              </label>
-              <label>
-                {t("ownAiAddress")}
-                <input
-                  value={current().baseUrl}
-                  spellcheck={false}
-                  autocomplete="off"
-                  onInput={(event) => patch({ baseUrl: event.currentTarget.value })}
-                />
-              </label>
-              <label>
                 {t("ownAiKey")}
                 <input
                   type="password"
                   value={current().key ?? ""}
                   autocomplete="off"
                   placeholder={
-                    editingId() ? t("ownAiKeyKeep") : isLocalKind() ? t("ownAiKeyLocal") : "sk-…"
+                    editingId()
+                      ? t("ownAiKeyKeep")
+                      : isLocalKind()
+                        ? t("ownAiKeyLocal")
+                        : t("ownAiKeyPaste")
                   }
-                  onInput={(event) => patch({ key: event.currentTarget.value })}
+                  onInput={(event) => keyTyped(event.currentTarget.value)}
                 />
               </label>
+              <Show when={guess().length > 1}>
+                <fieldset class="own-ai-guess" aria-label={t("ownAiKeyCouldBe")}>
+                  <span>{t("ownAiKeyCouldBe")}</span>
+                  <For each={guess()}>
+                    {(preset) => (
+                      <button
+                        type="button"
+                        aria-pressed={current().preset === preset.id}
+                        onClick={() => choosePreset(preset.id)}
+                      >
+                        {preset.label}
+                      </button>
+                    )}
+                  </For>
+                </fieldset>
+              </Show>
+              <Show when={guess().length === 1 && guess()[0]?.id === current().preset}>
+                <p class="settings-meta" role="status">
+                  {t("ownAiKeyDetected", { name: draftPreset()?.label ?? "" })}
+                </p>
+              </Show>
+              <Show when={current().kind === "openai-compatible"}>
+                <label>
+                  {t("ownAiCompany")}
+                  <select
+                    value={current().preset ?? ""}
+                    onChange={(event) => choosePreset(event.currentTarget.value)}
+                  >
+                    <For each={OWN_AI_PRESETS}>
+                      {(preset) => <option value={preset.id}>{preset.label}</option>}
+                    </For>
+                    <option value="">{t("ownAiCompanyOther")}</option>
+                  </select>
+                </label>
+              </Show>
+              <label>
+                {t("ownAiName")}
+                <input
+                  value={current().name ?? ""}
+                  onInput={(event) => patch({ name: event.currentTarget.value })}
+                />
+              </label>
+              <Show
+                when={draftPreset()}
+                fallback={
+                  <label>
+                    {t("ownAiAddress")}
+                    <input
+                      value={current().baseUrl}
+                      spellcheck={false}
+                      autocomplete="off"
+                      onInput={(event) => patch({ baseUrl: event.currentTarget.value })}
+                    />
+                  </label>
+                }
+              >
+                {(preset) => (
+                  <p class="settings-meta">
+                    {t("ownAiKeyWhere")} <code>{preset().docs}</code>
+                  </p>
+                )}
+              </Show>
               <Show when={editingId() && list().find((item) => item.id === editingId())?.hasKey}>
                 <label class="own-ai-check">
                   <input
@@ -303,20 +524,76 @@ export function OwnAiSettings() {
                   {t("ownAiKeyClear")}
                 </label>
               </Show>
-              <label>
-                {t("ownAiModels")}
-                <textarea
-                  rows={4}
-                  value={current().modelsText}
-                  spellcheck={false}
-                  placeholder="llama3.2"
-                  onInput={(event) => patch({ modelsText: event.currentTarget.value })}
-                />
-              </label>
+              <fieldset class="own-ai-models">
+                <legend>{t("ownAiModelList")}</legend>
+                <Show when={current().models.length > 0}>
+                  <ul class="own-ai-model-tags">
+                    <For each={current().models}>
+                      {(model) => (
+                        <li>
+                          <code>{model}</code>
+                          <button
+                            type="button"
+                            aria-label={t("ownAiModelRemove", { name: model })}
+                            onClick={() => removeModel(model)}
+                          >
+                            ×
+                          </button>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+                <Show when={current().offered.length > 0 && !current().typing}>
+                  <select
+                    aria-label={t("ownAiModelPick")}
+                    value=""
+                    onChange={(event) => {
+                      const value = event.currentTarget.value;
+                      event.currentTarget.value = "";
+                      if (value === TYPE_OWN) patch({ typing: true });
+                      else addModel(value);
+                    }}
+                  >
+                    <option value="">{t("ownAiModelPick")}</option>
+                    <For
+                      each={current().offered.filter((model) => !current().models.includes(model))}
+                    >
+                      {(model) => <option value={model}>{model}</option>}
+                    </For>
+                    <option value={TYPE_OWN}>{t("ownAiModelType")}</option>
+                  </select>
+                </Show>
+                <Show when={current().offered.length === 0 || current().typing}>
+                  <div class="own-ai-model-typed">
+                    <input
+                      aria-label={t("ownAiModelType")}
+                      value={current().typed}
+                      spellcheck={false}
+                      autocomplete="off"
+                      placeholder={draftPreset()?.noModelList ? "" : "llama3.2"}
+                      onInput={(event) => patch({ typed: event.currentTarget.value })}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter") return;
+                        event.preventDefault();
+                        addModel(current().typed);
+                      }}
+                    />
+                    <button type="button" onClick={() => addModel(current().typed)}>
+                      {t("ownAiModelAdd")}
+                    </button>
+                  </div>
+                </Show>
+              </fieldset>
               <div class="settings-buttons">
                 <button type="button" disabled={finding()} onClick={() => void findModels()}>
                   {finding() ? t("ownAiFindingModels") : t("ownAiFindModels")}
                 </button>
+                <Show when={!isLocalKind()}>
+                  <button type="button" disabled={testing()} onClick={() => void testKey()}>
+                    {testing() ? t("ownAiTestingKey") : t("ownAiTestKey")}
+                  </button>
+                </Show>
                 <button type="submit" class="button-primary" disabled={busy()}>
                   {t("ownAiSave")}
                 </button>

@@ -85,13 +85,8 @@ import { McpServerStore } from "../backend/mcp-servers";
 import { readMemory, setMemoryBudget } from "../backend/memory-pressure";
 import { MyChromeBridge } from "../backend/my-chrome-bridge";
 import { OrchestratorStore } from "../backend/orchestrator-store";
-import {
-  fetchModelNames,
-  isLocalAddress,
-  normaliseBaseUrl,
-  OWN_AI_DEFAULT_URL,
-  OwnAiStore,
-} from "../backend/own-ai";
+import { fetchModelNames, OWN_AI_DEFAULT_URL, OwnAiStore } from "../backend/own-ai";
+import { findOwnAiModels, testOwnAiKey } from "../backend/own-ai-test-key";
 import { classifyCommand } from "../backend/permission-policy";
 import { PermissionService } from "../backend/permission-service";
 import { PinStore } from "../backend/pin-store";
@@ -1165,6 +1160,7 @@ function registerIpcHandlers(
         : [],
       key: text(input.key),
       clearKey: input.clearKey === true,
+      preset: text(input.preset),
     });
     void service
       .reloadOwnAi()
@@ -1176,18 +1172,13 @@ function registerIpcHandlers(
     void service.reloadOwnAi().catch(() => undefined);
     return list;
   });
-  handleTrusted(IPC_CHANNELS.ownAiFindModels, async (input: unknown) => {
+  handleTrusted(IPC_CHANNELS.ownAiFindModels, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid address.");
-    const kind = ownAiKind(input.kind);
-    const baseUrl = normaliseBaseUrl(kind, requireString(input.baseUrl, "baseUrl"));
-    if (!baseUrl) throw new Error("Type the address, for example http://127.0.0.1:11434.");
-    const typed = typeof input.key === "string" ? input.key.trim() : "";
-    const saved = typeof input.id === "string" ? requireOwnAi().keyFor(input.id, baseUrl) : null;
-    const key = typed || saved;
-    if (key && !isLocalAddress(baseUrl) && !baseUrl.startsWith("https:")) {
-      throw new Error("A key can only be sent to a service on this PC or one using https://.");
-    }
-    return fetchModelNames(baseUrl, key);
+    return findOwnAiModels(requireOwnAi(), input);
+  });
+  handleTrusted(IPC_CHANNELS.ownAiTestKey, (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid address.");
+    return testOwnAiKey(requireOwnAi(), input);
   });
   handleTrusted(IPC_CHANNELS.ownAiDetect, async () => {
     const found: Array<{ kind: OwnAiKind; baseUrl: string; models: string[] }> = [];

@@ -22,6 +22,7 @@ import { myChromeEn } from "./i18n-my-chrome";
 import { officeEn } from "./i18n-office";
 import { onboardingEn } from "./i18n-onboarding";
 import { ownAiEn } from "./i18n-own-ai";
+import { ownAiPresetsEn } from "./i18n-own-ai-presets";
 import { queueEditEn } from "./i18n-queue-edit";
 import { resilienceEn } from "./i18n-resilience";
 import { revampEn } from "./i18n-revamp";
@@ -343,6 +344,7 @@ const en = {
   ...resilienceEn,
   ...vaultEn,
   ...ownAiEn,
+  ...ownAiPresetsEn,
   ...helpNewEn,
   ...browserProfilesEn,
   ...devicesEn,
@@ -419,7 +421,8 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-office"),
     import("./i18n-failure"),
     import("./i18n-habit"),
-  ]).then(([main, features, headsUp, licence, usage, office, failure, habit]) => ({
+    import("./i18n-own-ai-presets"),
+  ]).then(([main, features, headsUp, licence, usage, office, failure, habit, ownAiPresets]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
@@ -428,6 +431,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     ...office.officeWorld[code],
     ...failure.failureWorld[code],
     ...habit.habitWorld[code],
+    ...ownAiPresets.ownAiPresetsWorld[code],
   }));
 }
 

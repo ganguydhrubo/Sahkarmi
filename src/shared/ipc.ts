@@ -103,6 +103,7 @@ export const IPC_CHANNELS = {
   ownAiRemove: "own-ai:remove",
   ownAiFindModels: "own-ai:find-models",
   ownAiDetect: "own-ai:detect",
+  ownAiTestKey: "own-ai:test-key",
   browserProfilesList: "browser-profiles:list",
   browserProfilesSave: "browser-profiles:save",
   browserProfilesRemove: "browser-profiles:remove",
@@ -1626,6 +1627,8 @@ export interface OwnAiConnection {
   /** How OpenCode names it: its models show as "<providerId>/<model>". */
   providerId: string;
   createdAt: string;
+  /** The company picked from the list (see own-ai-presets.ts); absent for a typed address. */
+  preset?: string;
 }
 
 export interface SaveOwnAiConnection {
@@ -1637,6 +1640,41 @@ export interface SaveOwnAiConnection {
   /** Empty while editing keeps the saved key. */
   key?: string;
   clearKey?: boolean;
+  preset?: string;
+}
+
+/** The kind of API a company speaks: OpenAI-style, Anthropic's own, or Gemini's own. */
+export type OwnAiApi = "openai" | "anthropic" | "google";
+
+/** "Test key", in plain words. */
+export type OwnAiKeyResult =
+  | "works"
+  | "key-ok"
+  | "pick-model"
+  | "wrong-key"
+  | "no-credit"
+  | "region"
+  | "wrong-model"
+  | "busy"
+  | "network"
+  | "other";
+
+export interface OwnAiKeyCheck {
+  result: OwnAiKeyResult;
+  /** The HTTP status, for "other"; null when nothing answered. */
+  status: number | null;
+  /** Models the key can use, when the service listed them. */
+  models: string[];
+}
+
+export interface OwnAiKeyCheckInput {
+  kind: OwnAiKind;
+  baseUrl: string;
+  preset?: string;
+  key?: string;
+  /** A saved connection whose key to use when none is typed. */
+  id?: string;
+  model?: string;
 }
 
 export interface OwnAiFound {
@@ -1724,9 +1762,12 @@ export interface OwnAiDesktopApi {
     baseUrl: string;
     key?: string;
     id?: string;
+    preset?: string;
   }) => Promise<string[]>;
   /** Ollama and LM Studio running on this PC right now, with their models. */
   detect: () => Promise<OwnAiFound[]>;
+  /** One small call with the key: does it work, and if not, why (never shows the key). */
+  testKey: (input: OwnAiKeyCheckInput) => Promise<OwnAiKeyCheck>;
 }
 
 export interface SubmitSecureInput {

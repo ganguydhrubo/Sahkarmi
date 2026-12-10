@@ -24,6 +24,7 @@ import { myChromeHi } from "./i18n-my-chrome";
 import { officeHi } from "./i18n-office";
 import { onboardingHi } from "./i18n-onboarding";
 import { ownAiHi } from "./i18n-own-ai";
+import { ownAiPresetsHi } from "./i18n-own-ai-presets";
 import { queueEditHi } from "./i18n-queue-edit";
 import { resilienceHi } from "./i18n-resilience";
 import { revampHi } from "./i18n-revamp";
@@ -343,6 +344,7 @@ export const hi: Dictionary = {
   ...resilienceHi,
   ...vaultHi,
   ...ownAiHi,
+  ...ownAiPresetsHi,
   ...helpNewHi,
   ...browserProfilesHi,
   ...devicesHi,

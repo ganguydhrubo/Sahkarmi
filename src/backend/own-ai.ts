@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { join } from "node:path";
-import type { OwnAiConnection, OwnAiKind, SaveOwnAiConnection } from "../shared/ipc";
+import type { OwnAiApi, OwnAiConnection, OwnAiKind, SaveOwnAiConnection } from "../shared/ipc";
+import { ownAiPreset } from "../shared/own-ai-presets";
 import { JsonFile } from "./json-file";
+import { authHeaders, modelNamesFrom } from "./own-ai-check";
 import { isRecord } from "./protocol";
 import type { SecretCodec } from "./secret-store";
 
@@ -18,12 +20,12 @@ import type { SecretCodec } from "./secret-store";
  */
 
 const FILE = "own-ai.json";
-export const MAX_OWN_AI = 8;
+export const MAX_OWN_AI = 24;
+const MAX_MODELS = 50;
 export const OWN_AI_KEY_ENV = Array.from(
   { length: MAX_OWN_AI },
   (_, index) => `SAHKARMI_OWN_AI_KEY_${index + 1}`,
 );
-const MAX_MODELS = 50;
 
 /** Where each kind usually listens, filled in for the owner. */
 export const OWN_AI_DEFAULT_URL: Record<OwnAiKind, string> = {
@@ -40,6 +42,19 @@ interface StoredConnection {
   models: string[];
   key: string;
   createdAt: string;
+  preset?: string;
+}
+
+/** The AI SDK package OpenCode loads for each kind of API (all three are built into OpenCode). */
+const OPENCODE_NPM: Record<OwnAiApi, string> = {
+  openai: "@ai-sdk/openai-compatible",
+  anthropic: "@ai-sdk/anthropic",
+  google: "@ai-sdk/google",
+};
+
+/** The API a connection speaks: its company's, or OpenAI-style for a typed address. */
+export function apiOf(preset: string | undefined): OwnAiApi {
+  return ownAiPreset(preset)?.api ?? "openai";
 }
 
 interface OwnAiFile {
@@ -107,14 +122,14 @@ export function providerId(connectionId: string): string {
  */
 export function openCodeProviders(
   connections: ReadonlyArray<
-    Pick<OwnAiConnection, "id" | "name" | "baseUrl" | "models" | "hasKey">
+    Pick<OwnAiConnection, "id" | "name" | "baseUrl" | "models" | "hasKey" | "preset">
   >,
 ): string | null {
   if (connections.length === 0) return null;
   const provider: Record<string, unknown> = {};
   connections.slice(0, MAX_OWN_AI).forEach((connection, index) => {
     provider[providerId(connection.id)] = {
-      npm: "@ai-sdk/openai-compatible",
+      npm: OPENCODE_NPM[apiOf(connection.preset)],
       name: connection.name,
       options: {
         baseURL: connection.baseUrl,
@@ -133,11 +148,12 @@ export async function fetchModelNames(
   key: string | null,
   fetcher: typeof fetch = fetch,
   timeoutMs = 6_000,
+  api: OwnAiApi = "openai",
 ): Promise<string[]> {
   let response: Response;
   try {
     response = await fetcher(`${baseUrl}/models`, {
-      headers: key ? { authorization: `Bearer ${key}` } : {},
+      headers: authHeaders(api, key),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
@@ -149,12 +165,7 @@ export async function fetchModelNames(
     throw new Error("The service refused the key. Check the key and try again.");
   }
   if (!response.ok) throw new Error(`The service answered ${response.status}.`);
-  const body = (await response.json().catch(() => null)) as unknown;
-  const list = isRecord(body) && Array.isArray(body.data) ? body.data : [];
-  const names = list
-    .map((entry) => (isRecord(entry) && typeof entry.id === "string" ? entry.id : null))
-    .filter((name): name is string => Boolean(name));
-  return [...new Set(names)].slice(0, MAX_MODELS);
+  return modelNamesFrom(api, (await response.json().catch(() => null)) as unknown);
 }
 
 export class OwnAiStore {
@@ -182,6 +193,7 @@ export class OwnAiStore {
       hasKey: Boolean(connection.key),
       providerId: providerId(connection.id),
       createdAt: connection.createdAt,
+      ...(connection.preset ? { preset: connection.preset } : {}),
     }));
   }
 
@@ -199,10 +211,14 @@ export class OwnAiStore {
   }
 
   async save(input: SaveOwnAiConnection): Promise<OwnAiConnection[]> {
-    const kind: OwnAiKind = ["ollama", "lmstudio", "openai-compatible"].includes(input.kind)
-      ? input.kind
-      : "openai-compatible";
-    const baseUrl = normaliseBaseUrl(kind, input.baseUrl);
+    // A company from the list always uses its own address, whatever was typed.
+    const preset = ownAiPreset(input.preset);
+    const kind: OwnAiKind = preset
+      ? "openai-compatible"
+      : ["ollama", "lmstudio", "openai-compatible"].includes(input.kind)
+        ? input.kind
+        : "openai-compatible";
+    const baseUrl = normaliseBaseUrl(kind, preset?.baseUrl ?? input.baseUrl);
     if (!baseUrl) throw new Error("Type the address, for example http://127.0.0.1:11434.");
     const key = (input.key ?? "").trim();
     if (key && !isLocalAddress(baseUrl) && !baseUrl.startsWith("https:")) {
@@ -221,7 +237,9 @@ export class OwnAiStore {
     ].slice(0, MAX_MODELS);
     if (models.length === 0) throw new Error("Add at least one model name, or press Find models.");
     const name =
-      (input.name ?? "").replace(/[{}]/g, "").trim().slice(0, 60) || defaultName(kind, baseUrl);
+      (input.name ?? "").replace(/[{}]/g, "").trim().slice(0, 60) ||
+      preset?.label ||
+      defaultName(kind, baseUrl);
     const existing = input.id
       ? this.#connections.find((connection) => connection.id === input.id)
       : undefined;
@@ -234,6 +252,8 @@ export class OwnAiStore {
       existing.kind = kind;
       existing.baseUrl = baseUrl;
       existing.models = models;
+      if (preset) existing.preset = preset.id;
+      else delete existing.preset;
       if (input.clearKey) existing.key = "";
       else if (key) existing.key = this.#codec.seal(key);
     } else {
@@ -248,6 +268,7 @@ export class OwnAiStore {
         models,
         key: key ? this.#codec.seal(key) : "",
         createdAt: new Date().toISOString(),
+        ...(preset ? { preset: preset.id } : {}),
       });
     }
     await this.#save();
@@ -299,7 +320,8 @@ function isStoredConnection(value: unknown): value is StoredConnection {
     Array.isArray(value.models) &&
     value.models.every((model) => typeof model === "string") &&
     typeof value.key === "string" &&
-    typeof value.createdAt === "string"
+    typeof value.createdAt === "string" &&
+    (value.preset === undefined || typeof value.preset === "string")
   );
 }
 
