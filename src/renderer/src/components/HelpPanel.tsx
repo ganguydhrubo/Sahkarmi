@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import type { HubId } from "../hubs";
 import { type MessageKey, t } from "../i18n";
 import {
   holdTips,
@@ -9,7 +10,8 @@ import {
 } from "../onboarding";
 import type { CenterView } from "./Sidebar";
 
-const SCREEN_HELP: Record<CenterView, { title: MessageKey; body: MessageKey }> = {
+/** Help for each real screen (a hub is never a screen: it opens one of its tabs). */
+const SCREEN_HELP: Record<Exclude<CenterView, HubId>, { title: MessageKey; body: MessageKey }> = {
   home: { title: "navHome", body: "helpAHome" },
   coworker: { title: "team", body: "screenCoworker" },
   tasks: { title: "navTasks", body: "screenTasks" },
@@ -272,7 +274,8 @@ export function HelpPanel(props: HelpPanelProps) {
     items().every((item) => item.status === "done" || item.id === "browser"),
   );
   const shown = createMemo(() => (expanded() ? items() : items().slice(0, VISIBLE_ITEMS)));
-  const screen = () => SCREEN_HELP[props.view] ?? SCREEN_HELP.coworker;
+  const screen = () =>
+    SCREEN_HELP[props.view as Exclude<CenterView, HubId>] ?? SCREEN_HELP.coworker;
 
   return (
     <section

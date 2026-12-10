@@ -26,6 +26,7 @@ import type {
 import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { featureOn } from "../features";
+import { HUBS, type HubId, hubOf, hubTabs } from "../hubs";
 import { type MessageKey, t } from "../i18n";
 import { showOffice } from "../preferences";
 import type { TeamWork } from "../team-work";
@@ -69,7 +70,9 @@ export type CenterView =
   | "marketplace"
   | "activity"
   | "office"
-  | "settings";
+  | "settings"
+  // Simple rail hubs: App opens the hub on its last tab (hubs.ts), so view() is never a hub.
+  | HubId;
 
 /** Rail groups, top to bottom; a thin divider separates each group. */
 type RailGroup = "work" | "knowledge" | "automate" | "business" | "app";
@@ -1624,7 +1627,14 @@ const COMMUNITY_LINKS = [
 ];
 
 /** The places that stay on the simple menu; everything else is under More. */
-const SIMPLE_PLACES: CenterView[] = ["orchestrator", "approvals", "settings"];
+const SIMPLE_PLACES: CenterView[] = ["approvals", "settings"];
+
+const HUB_ICONS: Record<HubId, () => JSX.Element> = {
+  work: BoardIcon,
+  automate: RoutineIcon,
+  library: KnowledgeIcon,
+  insights: ActivityIcon,
+};
 
 /**
  * The simple menu: five places with their names (Home, Coworkers, Team projects, Approvals,
@@ -1658,7 +1668,9 @@ function SimpleNavigation(props: NavigationProps) {
           featureOn(item.feature) ||
           (item.feature === "business-targets" && featureOn("integrations"))),
     );
-  const inMore = () => moreItems().some((item) => item.view === props.view);
+  // A screen that belongs to a hub lights its hub, not More (More stays as the old fallback).
+  const inMore = () =>
+    hubOf(props.view) === null && moreItems().some((item) => item.view === props.view);
 
   onMount(() => {
     const close = (event: MouseEvent) => {
@@ -1685,6 +1697,24 @@ function SimpleNavigation(props: NavigationProps) {
     setMoreOpen(false);
     props.onSelectView(view);
   };
+
+  /** A hub (Work, Automate, Library, Insights): opens its last tab; lit on any of its tabs. */
+  const hubButton = (hub: HubId) => (
+    <Show when={hubTabs(hub).length > 0}>
+      <button
+        type="button"
+        class="simple-rail-place"
+        classList={{ "rail-nav-active": hubOf(props.view) === hub }}
+        data-hub={hub}
+        data-tour={hub === "work" ? "orchestrator" : undefined}
+        aria-current={hubOf(props.view) === hub ? "page" : undefined}
+        onClick={() => go(hub)}
+      >
+        {HUB_ICONS[hub]()}
+        <span>{t(HUBS.find((entry) => entry.id === hub)?.label ?? "hubWork")}</span>
+      </button>
+    </Show>
+  );
 
   return (
     <nav class="app-icon-rail simple-rail" aria-label="Sahkarmi">
@@ -1721,17 +1751,7 @@ function SimpleNavigation(props: NavigationProps) {
           <CoworkersIcon />
           <span>{t("navCoworkers")}</span>
         </button>
-        <button
-          type="button"
-          class="simple-rail-place"
-          classList={{ "rail-nav-active": props.view === "orchestrator" }}
-          data-tour="orchestrator"
-          aria-current={props.view === "orchestrator" ? "page" : undefined}
-          onClick={() => go("orchestrator")}
-        >
-          <OrchestratorIcon />
-          <span>{t("navOrchestrator")}</span>
-        </button>
+        {hubButton("work")}
         <button
           type="button"
           class="simple-rail-place"
@@ -1749,6 +1769,9 @@ function SimpleNavigation(props: NavigationProps) {
             </span>
           </Show>
         </button>
+        {hubButton("automate")}
+        {hubButton("library")}
+        {hubButton("insights")}
         <div class="simple-rail-more" ref={moreRoot}>
           <button
             type="button"

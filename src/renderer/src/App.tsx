@@ -58,6 +58,7 @@ import { BrowserPermissionCards } from "./components/BrowserPermissionCard";
 import { GlobalSearch } from "./components/GlobalSearch";
 import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
 import { HomeView } from "./components/HomeView";
+import { HubTabs } from "./components/HubTabs";
 import { InitialSetup } from "./components/InitialSetup";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
@@ -72,6 +73,7 @@ import { WhatsNewDialog } from "./components/WhatsNewDialog";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
 import { featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
+import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
 import { buildMorningBrief, dismissMorningBrief, showMorningBrief } from "./morning-brief";
@@ -282,7 +284,19 @@ export function App() {
   // Home right away when the simple home was on last time (or on a first run), so no other
   // screen is drawn first; the feature list corrects a wrong guess below.
   const startedOnHome = simpleHomeAtStart();
-  const [view, setView] = createSignal<CenterView>(startedOnHome ? "home" : "coworker");
+  const [view, setViewSignal] = createSignal<CenterView>(startedOnHome ? "home" : "coworker");
+  /** Opens a screen. A hub id (Simple rail) opens that hub on its last tab; tabs are remembered. */
+  function setView(next: CenterView): void {
+    const screen = isHub(next) ? hubEntry(next) : next;
+    rememberHubTab(screen);
+    setViewSignal(screen);
+  }
+  /** The hub whose tab bar shows above the screen (Simple mode, a hub with two or more tabs). */
+  const currentHub = () => {
+    if (!featureOn("simple-home")) return null;
+    const hub = hubOf(view());
+    return hub && hubTabs(hub).length > 1 ? hub : null;
+  };
   // Anonymous usage data (unless switched off): which screen was opened, as a count.
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("screen", view());
@@ -1788,6 +1802,7 @@ export function App() {
             classList={{
               "app-frame-sidebar-collapsed": leftPanelCollapsed(),
               "app-frame-simple": featureOn("simple-home"),
+              "app-frame-hub": currentHub() !== null,
             }}
             style={{
               "--left-panel-width": `${leftPanelCollapsed() ? 0 : leftPanelWidth()}px`,
@@ -1893,6 +1908,9 @@ export function App() {
                 onResize={setLeftPanelWidth}
                 onResizeEnd={(value) => savePanelWidth(LEFT_PANEL_WIDTH_KEY, value)}
               />
+            </Show>
+            <Show when={currentHub()}>
+              {(hub) => <HubTabs hub={hub()} current={view()} onSelect={setView} />}
             </Show>
             <Suspense fallback={<section class="center-view" aria-busy="true" />}>
               <Switch>

@@ -17,6 +17,7 @@ import { habitEn } from "./i18n-habit";
 import { headsUpEn } from "./i18n-heads-up";
 import { helpNewEn } from "./i18n-help-new";
 import { hostEn } from "./i18n-host";
+import { hubsEn } from "./i18n-hubs";
 import { intelligenceEn } from "./i18n-intelligence";
 import { licenceEn } from "./i18n-licence";
 import { marketplaceEn } from "./i18n-marketplace";
@@ -350,6 +351,7 @@ const en = {
   ...queueEditEn,
   ...attachmentsEn,
   ...commandsEn,
+  ...hubsEn,
   ...resilienceEn,
   ...vaultEn,
   ...ownAiEn,
@@ -443,6 +445,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-browser-permission-world"),
     import("./i18n-attachments-world"),
     import("./i18n-commands-world"),
+    import("./i18n-hubs-world"),
   ]).then(
     ([
       main,
@@ -461,6 +464,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       browserPermission,
       attachments,
       commands,
+      hubs,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -478,6 +482,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...browserPermission.browserPermissionWorld[code],
       ...attachments.attachmentsWorld[code],
       ...commands.commandsWorld[code],
+      ...hubs.hubsWorld[code],
     }),
   );
 }

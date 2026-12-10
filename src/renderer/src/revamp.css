@@ -3533,3 +3533,73 @@
   font-weight: 600;
   line-height: 1.6;
 }
+
+/* Simple rail hubs (P1-2): the hub's tab bar is a row above the screen. Every other part of the
+   frame spans both rows; the screen sits in the second. */
+.hub-tabs {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  background: var(--bg-deep);
+  padding: 10px 16px 6px;
+}
+
+.hub-tabs .work-switch {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-frame.app-frame-hub {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.app-frame.app-frame-hub > :not(.hub-tabs) {
+  grid-row: 1 / -1;
+}
+
+.app-frame.app-frame-hub > .hub-tabs {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+.app-frame.app-frame-hub > .center-view,
+.app-frame.app-frame-hub > .home-view {
+  grid-row: 2;
+}
+
+/* The hub bar names every tab, so the screens' own Office | Board | Workflow switch steps back. */
+.app-frame-hub .center-view-header .work-switch {
+  display: none;
+}
+
+/* The Simple rail holds eight places since the hubs (P1-2): tighter buttons, a shorter step for
+   short windows, and the rail scrolls rather than cut off Search, Help and Settings. */
+.simple-rail {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.simple-rail-places {
+  gap: 2px;
+  margin-top: 10px;
+}
+
+.simple-rail .simple-rail-place {
+  min-height: 54px;
+  gap: 4px;
+  padding: 6px 2px;
+}
+
+@media (max-height: 860px) {
+  .simple-rail .simple-rail-place {
+    min-height: 46px;
+    gap: 2px;
+    padding: 4px 2px;
+  }
+
+  .simple-rail .app-rail-bottom {
+    gap: 4px;
+  }
+}

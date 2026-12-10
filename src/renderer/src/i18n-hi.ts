@@ -19,6 +19,7 @@ import { habitHi } from "./i18n-habit-hi";
 import { headsUpHi } from "./i18n-heads-up-hi";
 import { helpNewHi } from "./i18n-help-new-hi";
 import { hostHi } from "./i18n-host-hi";
+import { hubsHi } from "./i18n-hubs-hi";
 import { intelligenceHi } from "./i18n-intelligence-hi";
 import { licenceHi } from "./i18n-licence-hi";
 import { marketplaceHi } from "./i18n-marketplace-hi";
@@ -350,6 +351,7 @@ export const hi: Dictionary = {
   ...queueEditHi,
   ...attachmentsHi,
   ...commandsHi,
+  ...hubsHi,
   ...resilienceHi,
   ...vaultHi,
   ...ownAiHi,

@@ -20,6 +20,8 @@ import type {
 import { App } from "./App";
 import { REVEAL_MESSAGE_EVENT } from "./components/Conversation";
 import { applyFeatures } from "./features";
+import { HUBS, hubTabs } from "./hubs";
+import { tEnglish } from "./i18n";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
 import { applyStoredPreferences } from "./preferences";
 
@@ -3285,5 +3287,82 @@ describe("one-message chat updates on screen", () => {
     expect(screen.queryByText("Working on it")).toBeNull();
     // The whole chat has three stored messages; only the changed one was converted.
     expect(conversions.sizes).toEqual([1]);
+  });
+});
+
+describe("Simple rail hubs", () => {
+  async function simpleApp() {
+    window.localStorage.setItem("sahkarmi:simple-home", "1");
+    applyStoredPreferences();
+    vi.mocked(window.sahkarmi.features.list).mockResolvedValue([
+      feature("simple-home", true),
+      feature("auto-team", true),
+    ]);
+    mountApp();
+    await screen.findByRole("heading", { name: "What do you want done today?" });
+  }
+  const rail = () => screen.getByRole("navigation", { name: "Sahkarmi" });
+  const press = (key: string) => fireEvent.keyDown(document.body, { key, ctrlKey: true });
+
+  it("opens each hub with a tab bar, and every tab shows its own screen", async () => {
+    await simpleApp();
+    for (const hub of HUBS) {
+      const tabs = hubTabs(hub.id);
+      await fireEvent.click(within(rail()).getByRole("button", { name: tEnglish(hub.label) }));
+      if (tabs.length < 2) continue;
+      for (const tab of tabs) {
+        const bar = await screen.findByRole("navigation", {
+          name: `Places in ${tEnglish(hub.label)}`,
+        });
+        await fireEvent.click(within(bar).getByRole("button", { name: tEnglish(tab.label) }));
+        await waitFor(() =>
+          expect(
+            within(
+              screen.getByRole("navigation", { name: `Places in ${tEnglish(hub.label)}` }),
+            ).getByRole("button", { name: tEnglish(tab.label) }),
+          ).toHaveAttribute("aria-current", "page"),
+        );
+        // The screen itself rendered (not the loading shell) and the hub stays lit.
+        await waitFor(() => expect(document.querySelector(".center-view[aria-busy]")).toBeNull());
+        expect(within(rail()).getByRole("button", { name: tEnglish(hub.label) })).toHaveAttribute(
+          "aria-current",
+          "page",
+        );
+      }
+    }
+  });
+
+  it("lands an old screen id on its hub tab, and reopens a hub on its last tab", async () => {
+    await simpleApp();
+    await press("k");
+    await fireEvent.input(screen.getByRole("searchbox", { name: "Do or find anything" }), {
+      target: { value: "workflows" },
+    });
+    await fireEvent.keyDown(screen.getByRole("searchbox", { name: "Do or find anything" }), {
+      key: "Enter",
+    });
+    const work = within(rail()).getByRole("button", { name: "Work" });
+    await waitFor(() => expect(work).toHaveAttribute("aria-current", "page"));
+    expect(
+      within(screen.getByRole("navigation", { name: "Places in Work" })).getByRole("button", {
+        name: "Workflows",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+    await fireEvent.click(within(rail()).getByRole("button", { name: "Home" }));
+    await fireEvent.click(work);
+    expect(
+      within(await screen.findByRole("navigation", { name: "Places in Work" })).getByRole(
+        "button",
+        { name: "Workflows" },
+      ),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("keeps the tour's places and the More menu", async () => {
+    await simpleApp();
+    for (const target of ["approvals", "orchestrator"]) {
+      expect(document.querySelector(`[data-tour="${target}"]`)).not.toBeNull();
+    }
+    expect(within(rail()).getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 });

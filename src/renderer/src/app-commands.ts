@@ -22,6 +22,10 @@ export const GO_TO_VIEWS: Array<{
   aliases?: string[];
 }> = [
   { view: "home", label: "navHome", aliases: ["start", "new job"] },
+  { view: "work", label: "hubWork", aliases: ["work hub"] },
+  { view: "automate", label: "hubAutomate", aliases: ["automate hub"] },
+  { view: "library", label: "hubLibrary", aliases: ["library hub"] },
+  { view: "insights", label: "hubInsights", aliases: ["insights hub", "reports"] },
   { view: "coworker", label: "navCoworkers", aliases: ["team", "chat"] },
   { view: "tasks", label: "navTasks" },
   { view: "board", label: "navBoard", aliases: ["kanban", "cards"] },
