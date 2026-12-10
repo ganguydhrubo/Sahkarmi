@@ -31,19 +31,77 @@ function isBlockEqual(a: MarkdownBlock, b: MarkdownBlock): boolean {
   }
 }
 
-/** Block-level rendering of a reply. Parsed once per body change (memoised and block-stabilized while streaming). */
-export function RichMarkdown(props: RichMarkdownProps) {
-  const blocks = createMemo<MarkdownBlock[]>((prev = []) => {
-    const next = parseMarkdown(props.body);
-    if (!prev || prev.length === 0) return next;
-    return next.map((newBlock, i) => {
-      const oldBlock = prev[i];
-      if (oldBlock && isBlockEqual(oldBlock, newBlock)) {
-        return oldBlock;
-      }
-      return newBlock;
+function sameBlocks(a: MarkdownBlock[], b: MarkdownBlock[]): boolean {
+  return a.length === b.length && a.every((block, i) => isBlockEqual(block, b[i] as MarkdownBlock));
+}
+
+/** A block that text arriving later (after a blank line) can never change. */
+function isSettled(block: MarkdownBlock): boolean {
+  switch (block.type) {
+    case "code":
+    case "math":
+      return block.closed;
+    case "list":
+    case "quote":
+    case "table":
+      // Lists and quotes continue across blank lines; a table is only safe once it has ended.
+      return false;
+    default:
+      return true;
+  }
+}
+
+/**
+ * Parses a streamed reply without re-reading its settled start on every frame. The head is the
+ * text up to a blank line whose blocks later text cannot change; only the tail after it is
+ * parsed again. The head grows only when head + tail parse exactly like the whole, so the result
+ * never differs from a full parse. A body that does not continue the previous one starts over.
+ */
+export function createIncrementalParser(): (body: string) => MarkdownBlock[] {
+  let headText = "";
+  let headBlocks: MarkdownBlock[] = [];
+  let tailBlocks: MarkdownBlock[] = [];
+  let triedCut = -1;
+  return (body) => {
+    if (!body.startsWith(headText)) {
+      headText = "";
+      headBlocks = [];
+      tailBlocks = [];
+      triedCut = -1;
+    }
+    const tail = body.slice(headText.length);
+    const parsed = parseMarkdown(tail);
+    // Unchanged tail blocks keep their identity, so Solid leaves their DOM alone.
+    tailBlocks = parsed.map((block, i) => {
+      const old = tailBlocks[i];
+      return old && isBlockEqual(old, block) ? old : block;
     });
-  });
+    // A new blank line in the tail: try once to move the settled part into the head.
+    const blank = tail.lastIndexOf("\n\n");
+    if (blank > 0 && blank !== triedCut) {
+      triedCut = blank;
+      const cut = blank + 2;
+      const head = parseMarkdown(tail.slice(0, cut));
+      const last = head.at(-1);
+      if (
+        last &&
+        isSettled(last) &&
+        sameBlocks([...head, ...parseMarkdown(tail.slice(cut))], tailBlocks)
+      ) {
+        headText += tail.slice(0, cut);
+        headBlocks = [...headBlocks, ...tailBlocks.slice(0, head.length)];
+        tailBlocks = tailBlocks.slice(head.length);
+        triedCut = -1;
+      }
+    }
+    return headBlocks.length ? [...headBlocks, ...tailBlocks] : tailBlocks;
+  };
+}
+
+/** Block-level rendering of a reply. While streaming, only the unfinished tail is parsed again. */
+export function RichMarkdown(props: RichMarkdownProps) {
+  const parse = createIncrementalParser();
+  const blocks = createMemo<MarkdownBlock[]>(() => parse(props.body));
   return (
     <div class="rich-markdown">
       <Blocks blocks={blocks()} inline={props.inline} />

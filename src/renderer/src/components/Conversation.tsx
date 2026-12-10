@@ -1453,6 +1453,9 @@ export function Conversation(props: ConversationProps) {
     return done;
   }
 
+  let scrollFrame: number | undefined;
+  const scrollWish = { instant: false, grew: false, streaming: false };
+
   /** Follows new messages only while the owner is at the bottom; scrolling up stops it. */
   function trackScrollPosition(element: HTMLDivElement) {
     const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
@@ -1464,12 +1467,20 @@ export function Conversation(props: ConversationProps) {
     if (!away) setUnseenWhileAway(false);
   }
 
-  function scrollToLatest(behavior: ScrollBehavior) {
+  /**
+   * Scrolls to the newest message. Reads the layout once, then writes; returns the position it
+   * set, or null when already there. "auto" sets the position outright (no animation while
+   * text streams in, which would fight every frame).
+   */
+  function scrollToLatest(behavior: ScrollBehavior): number | null {
     const element = scrollElement;
-    if (!element) return;
-    if (element.scrollHeight - element.scrollTop - element.clientHeight <= 1) return;
+    if (!element) return null;
+    const top = element.scrollHeight - element.clientHeight;
+    if (top - element.scrollTop <= 1) return null;
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    element.scrollTo({ top: element.scrollHeight, behavior: reduceMotion ? "auto" : behavior });
+    if (behavior === "auto" || reduceMotion) element.scrollTop = top;
+    else element.scrollTo({ top, behavior });
+    return top;
   }
 
   function jumpToLatest() {
@@ -1608,6 +1619,7 @@ export function Conversation(props: ConversationProps) {
     const last = props.messages.at(-1);
     void last?.body;
     void last?.status;
+    const streaming = Boolean(last?.streaming);
     void last?.exchange?.deliveries
       .map((delivery) => `${delivery.id}:${delivery.status}:${delivery.position}`)
       .join();
@@ -1628,10 +1640,27 @@ export function Conversation(props: ConversationProps) {
       const grew = count > lastMessageCount;
       lastMessageCount = count;
       lastLoaded = loaded;
-      requestAnimationFrame(() => {
+      // One frame per batch of changes: a streamed reply updates many times between frames.
+      scrollWish.instant ||= instant;
+      scrollWish.grew ||= grew;
+      scrollWish.streaming = streaming;
+      if (scrollFrame !== undefined) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = undefined;
+        const wish = { ...scrollWish };
+        scrollWish.instant = false;
+        scrollWish.grew = false;
         if (!scrollElement) return;
-        if (stickToLatest) scrollToLatest(instant ? "auto" : "smooth");
-        else if (grew) setUnseenWhileAway(true);
+        if (stickToLatest) {
+          const jump = wish.instant || wish.streaming;
+          const top = scrollToLatest(jump ? "auto" : "smooth");
+          if (top !== null && jump) {
+            // Pinned to the bottom: the fades follow from the position just set, no second read.
+            setFadeAtTop(top > 2);
+            setFadeAtBottom(false);
+            return;
+          }
+        } else if (wish.grew) setUnseenWhileAway(true);
         updateScrollFade();
       });
     });
