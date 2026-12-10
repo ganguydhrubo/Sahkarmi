@@ -64,6 +64,14 @@ export const uxp2En = {
   milestoneFirstRoutine: "Your first routine just ran by itself, while you did something else.",
   milestoneSince: "Working with you since {since}",
   milestoneClose: "Close",
+  founderStory:
+    "I started Sahkarmi for small teams like mine: real work done by AI coworkers, free to begin, in your own language.",
+  founderPage: "More about {name}",
+  founderWhatsNew:
+    "Thank you for working with Sahkarmi. Every change here came from what people like you asked for, so keep telling me.",
+  founderWelcome: "Hi, I am {name}, I made Sahkarmi. Welcome.",
+  founderWrite: "Write to {name}",
+  founderHeart: "From {name}, who makes Sahkarmi",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;

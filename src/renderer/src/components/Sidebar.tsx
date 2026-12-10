@@ -26,6 +26,7 @@ import type {
 import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { featureOn } from "../features";
+import { FOUNDER } from "../founder";
 import { type MessageKey, t } from "../i18n";
 import { JOB_DONE_EVENT, replayAnimation } from "../job-done";
 import { workingSince } from "../milestones";
@@ -1819,6 +1820,7 @@ function SimpleNavigation(props: NavigationProps) {
             aria-label={t("railSupportGroup")}
           >
             <div class="rail-support-card">
+              <small class="rail-support-from">{t("founderHeart", { name: FOUNDER.name })}</small>
               <strong>{t("railSupportTitle")}</strong>
               <p>{t("railSupportPitch")}</p>
               <button

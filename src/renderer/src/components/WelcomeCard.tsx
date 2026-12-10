@@ -1,4 +1,5 @@
 import { onCleanup, onMount, Show } from "solid-js";
+import { FOUNDER } from "../founder";
 import { t } from "../i18n";
 import { holdTips } from "../onboarding";
 
@@ -14,6 +15,7 @@ export function WelcomeCard(props: {
   return (
     <section class="welcome-card" aria-labelledby="welcome-card-title">
       <div class="welcome-card-copy">
+        <p class="welcome-founder">{t("founderWelcome", { name: FOUNDER.name })}</p>
         <h2 id="welcome-card-title">{t("welcomeTitle")}</h2>
         <p>{t("welcomeBody")}</p>
         <Show when={!props.agentReady}>

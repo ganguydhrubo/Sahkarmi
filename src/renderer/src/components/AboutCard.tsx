@@ -1,4 +1,5 @@
 import { createSignal, For, type JSX, Show } from "solid-js";
+import { FOUNDER } from "../founder";
 import { type MessageKey, t } from "../i18n";
 import { chooseUsageCount, usageCountChoice } from "../usage-count";
 import { LogoMark } from "./Logo";
@@ -6,7 +7,7 @@ import { OpenSourceCredits } from "./OpenSourceCredits";
 
 const FOUNDER_LINKEDIN = "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay";
 const FOUNDER_TELEGRAM = "https://t.me/druboG";
-const FOUNDER_EMAIL = "gangulydhrubo@gmail.com";
+const FOUNDER_EMAIL = FOUNDER.email;
 /** Where a business asks for a paid licence; the licence needs this to be easy to find. */
 const LICENCE_EMAIL = "sahkarmi.site@gmail.com";
 
@@ -84,7 +85,7 @@ const CONTACT: LinkItem[] = [
     id: "linkedin",
     href: FOUNDER_LINKEDIN,
     label: "LinkedIn",
-    detail: "Dhrubojyoti Gangopadhyay",
+    detail: FOUNDER.fullName,
     icon: LinkedInIcon,
   },
   {
@@ -213,7 +214,7 @@ export function AboutCard(props: { version: string | null }) {
         <button
           type="button"
           class="about-btn about-avatar"
-          aria-label="Dhrubo on LinkedIn"
+          aria-label={`${FOUNDER.name} on LinkedIn`}
           title="LinkedIn"
           onClick={() => open(FOUNDER_LINKEDIN)}
         >
@@ -227,9 +228,13 @@ export function AboutCard(props: { version: string | null }) {
         </button>
         <div class="about-founder-text">
           <span class="about-eyebrow">{t("aboutFounder")}</span>
-          <strong class="about-name">Dhrubo</strong>
-          <span class="about-fullname">Dhrubojyoti Gangopadhyay</span>
+          <strong class="about-name">{FOUNDER.name}</strong>
+          <span class="about-fullname">{FOUNDER.fullName}</span>
           <p class="about-quote">{t("aboutFounderLine")}</p>
+          <p class="about-story">{t("founderStory")}</p>
+          <button type="button" class="help-panel-link" onClick={() => open(FOUNDER.page)}>
+            {t("founderPage", { name: FOUNDER.name })}
+          </button>
         </div>
       </div>
 

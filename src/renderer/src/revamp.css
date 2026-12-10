@@ -3579,3 +3579,16 @@
   color: var(--text-secondary);
   font-size: var(--fs-sm);
 }
+
+.about-story,
+.welcome-founder,
+.rail-support-from {
+  color: var(--text-muted, #6b7280);
+  font-size: var(--fs-sm);
+}
+
+.rail-support-from {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+}

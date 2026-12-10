@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { FOUNDER, writeToFounder } from "../founder";
 import { type MessageKey, t } from "../i18n";
 import {
   holdTips,
@@ -418,6 +419,13 @@ export function HelpPanel(props: HelpPanelProps) {
       <div class="help-panel-footer">
         <button type="button" class="button-primary" onClick={props.onStartTour}>
           {t("helpShowMeAround")}
+        </button>
+        <button
+          type="button"
+          class="help-panel-link"
+          onClick={() => void writeToFounder().catch(() => undefined)}
+        >
+          {t("founderWrite", { name: FOUNDER.name })}
         </button>
         <button
           type="button"

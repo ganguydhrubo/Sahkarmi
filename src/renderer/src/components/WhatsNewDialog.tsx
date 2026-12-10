@@ -1,4 +1,5 @@
 import { createSignal, onMount, Show } from "solid-js";
+import { FOUNDER } from "../founder";
 import { t } from "../i18n";
 
 export interface WhatsNewFeature {
@@ -535,6 +536,9 @@ export function WhatsNewDialog(props: {
           </div>
 
           <div class="py-4 space-y-3 overflow-y-auto pr-1 flex-1">
+            <p class="text-sm text-gray-100 whats-new-note">
+              {t("founderWhatsNew")} <em>— {FOUNDER.name}</em>
+            </p>
             {(RELEASE_FEATURES[props.version] ?? []).map((item) => (
               <div class="bg-[#1F2333] border border-[#2B3044] rounded-xl p-3 flex gap-3 items-start hover:border-amber-500/40 transition-colors">
                 <span class="text-xl p-1.5 bg-[#181B26] rounded-lg border border-[#2B3044] flex-shrink-0">
