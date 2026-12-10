@@ -39,6 +39,7 @@ import { safetyHi } from "./i18n-safety-hi";
 import { securityHi } from "./i18n-security-hi";
 import { skillPacksHi } from "./i18n-skill-packs-hi";
 import { storageHi } from "./i18n-storage-hi";
+import { todayHi } from "./i18n-today-hi";
 import { usageHi } from "./i18n-usage-hi";
 import { usageOwnAiHi } from "./i18n-usage-own-ai-hi";
 import { vaultHi } from "./i18n-vault-hi";
@@ -352,6 +353,7 @@ export const hi: Dictionary = {
   ...attachmentsHi,
   ...commandsHi,
   ...hubsHi,
+  ...todayHi,
   ...resilienceHi,
   ...vaultHi,
   ...ownAiHi,

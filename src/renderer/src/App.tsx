@@ -1994,6 +1994,8 @@ export function App() {
                       setView("orchestrator");
                     }}
                     onOpenApprovals={() => setView("approvals")}
+                    onOpenActivity={() => setView("activity")}
+                    whatsNewVersion={appInfo()?.version}
                     brief={
                       <Show
                         when={
@@ -2454,7 +2456,10 @@ export function App() {
                 />
               </Suspense>
             </Show>
-            <WhatsNewDialog version={appInfo()?.version ?? "0.5.4"} />
+            {/* Simple mode shows the release news as a card in Home's Today shelf instead. */}
+            <Show when={!featureOn("simple-home")}>
+              <WhatsNewDialog version={appInfo()?.version ?? "0.5.4"} />
+            </Show>
             <GlobalSearch
               open={searchOpen()}
               chatOnly={paletteChatOnly()}

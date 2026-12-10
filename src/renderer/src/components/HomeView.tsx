@@ -30,7 +30,9 @@ import {
 import { AgentAvatar } from "./AgentAvatar";
 import { HeadsUp } from "./HeadsUp";
 import { HomeBoardSummary } from "./HomeBoardSummary";
+import { TodayShelf } from "./TodayShelf";
 import { VoiceRecorder } from "./VoiceRecorder";
+import { WhatsNewCard } from "./WhatsNewDialog";
 
 /** Words that point to a kind of work, in English, Hindi and Bengali. */
 const ROLE_WORDS: Record<JobRole, RegExp> = {
@@ -105,6 +107,10 @@ export function HomeView(props: {
   /** The workspace's CEO, when there is one: jobs with no clear owner go to it. */
   ceoBotId: string | null;
   pendingApprovals: number;
+  /** Opens where finished runs are listed (Insights › Activity); the Today shelf links to it. */
+  onOpenActivity?: () => void;
+  /** The app version, for the What's new card in the Today shelf. */
+  whatsNewVersion?: string;
   /** Coworkers that are working right now; the AI preview prefers a free one. */
   busyBotIds?: string[];
   onSend: (
@@ -395,22 +401,25 @@ export function HomeView(props: {
           <p>{t("homeSubtitle")}</p>
         </header>
 
-        <Show when={props.pendingApprovals > 0}>
-          <button type="button" class="home-needs-you" onClick={props.onOpenApprovals}>
-            <span class="home-needs-dot" aria-hidden="true" />
-            {props.pendingApprovals === 1
-              ? t("homeApprovalOne")
-              : t("homeApprovals", { count: String(props.pendingApprovals) })}
-            <span class="home-needs-open">{t("homeApprovalsOpen")}</span>
-          </button>
-        </Show>
-        {props.brief}
-
-        <Show when={props.onOpenBoard}>
-          {(open) => <HomeBoardSummary onOpen={() => open()()} />}
-        </Show>
-
-        <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
+        <TodayShelf onOpenActivity={() => (props.onOpenActivity ?? props.onOpenBoard)?.()}>
+          <Show when={props.pendingApprovals > 0}>
+            <button type="button" class="home-needs-you" onClick={props.onOpenApprovals}>
+              <span class="home-needs-dot" aria-hidden="true" />
+              {props.pendingApprovals === 1
+                ? t("homeApprovalOne")
+                : t("homeApprovals", { count: String(props.pendingApprovals) })}
+              <span class="home-needs-open">{t("homeApprovalsOpen")}</span>
+            </button>
+          </Show>
+          {props.brief}
+          <Show when={props.onOpenBoard}>
+            {(open) => <HomeBoardSummary onOpen={() => open()()} />}
+          </Show>
+          <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
+          <Show when={props.whatsNewVersion}>
+            {(version) => <WhatsNewCard version={version()} />}
+          </Show>
+        </TodayShelf>
 
         <Show when={guiding()}>
           <section class="home-guide" aria-label={t("guideTitle")}>

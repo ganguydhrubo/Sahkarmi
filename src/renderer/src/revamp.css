@@ -3674,3 +3674,121 @@
 .rail-status-pill-error .rail-status-dot {
   background: var(--brand-sindoor);
 }
+
+@media (max-height: 760px) {
+  .simple-rail .rail-status-text {
+    font-size: 9.5px;
+  }
+}
+
+/* Home's Today shelf (P1-3): one heading, one card grammar, folds to a line once seen. */
+.today-shelf {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.today-shelf[hidden] {
+  display: none;
+}
+
+.today-shelf-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-shelf-header h2 {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+}
+
+.today-shelf-toggle {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.today-shelf-body {
+  display: grid;
+  gap: 8px;
+}
+
+.today-shelf-body[hidden] {
+  display: none;
+}
+
+/* Every card on the shelf sits on the same grid; their own outer spacing steps back. */
+.today-shelf-body > * {
+  margin: 0;
+}
+
+.today-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid var(--card-line);
+  border-radius: 12px;
+  background: var(--surface-1);
+  padding: 10px 14px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: start;
+}
+
+button.today-card {
+  cursor: pointer;
+}
+
+.today-card-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success-fill);
+}
+
+.today-card-action {
+  margin-inline-start: auto;
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--link-ink, var(--primary-ink));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.today-whats-new {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.today-whats-new > strong {
+  flex: 1 1 auto;
+}
+
+.today-whats-new ul {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}

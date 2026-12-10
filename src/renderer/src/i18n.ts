@@ -37,6 +37,7 @@ import { safetyEn } from "./i18n-safety";
 import { securityEn } from "./i18n-security";
 import { skillPacksEn } from "./i18n-skill-packs";
 import { storageEn } from "./i18n-storage";
+import { todayEn } from "./i18n-today";
 import { usageEn } from "./i18n-usage";
 import { usageOwnAiEn } from "./i18n-usage-own-ai";
 import { vaultEn } from "./i18n-vault";
@@ -352,6 +353,7 @@ const en = {
   ...attachmentsEn,
   ...commandsEn,
   ...hubsEn,
+  ...todayEn,
   ...resilienceEn,
   ...vaultEn,
   ...ownAiEn,
@@ -446,6 +448,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-attachments-world"),
     import("./i18n-commands-world"),
     import("./i18n-hubs-world"),
+    import("./i18n-today-world"),
   ]).then(
     ([
       main,
@@ -465,6 +468,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       attachments,
       commands,
       hubs,
+      today,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -483,6 +487,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...attachments.attachmentsWorld[code],
       ...commands.commandsWorld[code],
       ...hubs.hubsWorld[code],
+      ...today.todayWorld[code],
     }),
   );
 }

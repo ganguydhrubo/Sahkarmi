@@ -9,7 +9,7 @@ export interface WhatsNewFeature {
 }
 
 /** One entry per release that is worth a dialog; versions without one show nothing. */
-const RELEASE_FEATURES: Record<string, WhatsNewFeature[]> = {
+export const RELEASE_FEATURES: Record<string, WhatsNewFeature[]> = {
   "0.26.0": [
     {
       icon: "🧠",
@@ -482,13 +482,62 @@ const RELEASE_FEATURES: Record<string, WhatsNewFeature[]> = {
   ],
 };
 
+/** The version whose news the owner has already closed (dialog or Home card). */
+export const WHATS_NEW_SEEN_KEY = "sahkarmi_seen_release";
+
+function seenRelease(): string | null {
+  try {
+    return localStorage.getItem(WHATS_NEW_SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Simple mode: the release news as one card in Home's Today shelf instead of a dialog. Shows
+ * once per version that has news; "Got it" puts it away.
+ */
+export function WhatsNewCard(props: { version: string }) {
+  const [open, setOpen] = createSignal(
+    seenRelease() !== props.version && Boolean(RELEASE_FEATURES[props.version]),
+  );
+  const dismiss = () => {
+    try {
+      localStorage.setItem(WHATS_NEW_SEEN_KEY, props.version);
+    } catch {
+      // It shows again next time; nothing is lost.
+    }
+    setOpen(false);
+  };
+  return (
+    <Show when={open()}>
+      <section
+        class="today-card today-whats-new"
+        aria-label={t("todayWhatsNew", { version: props.version })}
+      >
+        <strong>{t("todayWhatsNew", { version: props.version })}</strong>
+        <ul>
+          {(RELEASE_FEATURES[props.version] ?? []).map((item) => (
+            <li>
+              <span aria-hidden="true">{item.icon}</span> {item.title}
+            </li>
+          ))}
+        </ul>
+        <button type="button" class="today-card-action" onClick={dismiss}>
+          {t("todayGotIt")}
+        </button>
+      </section>
+    </Show>
+  );
+}
+
 export function WhatsNewDialog(props: {
   version: string;
   forceOpen?: boolean;
   onClose?: () => void;
 }) {
   const [open, setOpen] = createSignal(false);
-  const storageKey = "sahkarmi_seen_release";
+  const storageKey = WHATS_NEW_SEEN_KEY;
 
   onMount(() => {
     if (props.forceOpen) {

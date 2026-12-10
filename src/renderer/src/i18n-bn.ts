@@ -39,6 +39,7 @@ import { safetyBn } from "./i18n-safety-bn";
 import { securityBn } from "./i18n-security-bn";
 import { skillPacksBn } from "./i18n-skill-packs-bn";
 import { storageBn } from "./i18n-storage-bn";
+import { todayBn } from "./i18n-today-bn";
 import { usageBn } from "./i18n-usage-bn";
 import { usageOwnAiBn } from "./i18n-usage-own-ai-bn";
 import { vaultBn } from "./i18n-vault-bn";
@@ -350,6 +351,7 @@ export const bn: Dictionary = {
   ...attachmentsBn,
   ...commandsBn,
   ...hubsBn,
+  ...todayBn,
   ...resilienceBn,
   ...vaultBn,
   ...ownAiBn,
