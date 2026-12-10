@@ -1,5 +1,6 @@
-import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import type { MessageSearchHit } from "../../../shared/ipc";
+import { type Command, commandLabel, runCommand, searchCommands } from "../commands";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
 
@@ -9,22 +10,19 @@ export interface GlobalSearchProps {
   workspaceId: string | null;
   onClose: () => void;
   onOpenCoworker: (botId: string, messageId?: string) => void;
-  /** Screens that can be opened from the palette by their name (for example the Office). */
-  places?: SearchPlace[];
-}
-
-export interface SearchPlace {
-  id: string;
-  label: string;
-  onOpen: () => void;
+  /** Opened by "/" in the message box: only the chat commands, no coworkers or messages. */
+  chatOnly?: boolean;
 }
 
 type SearchRow =
-  | { kind: "place"; id: string; place: SearchPlace }
+  | { kind: "command"; id: string; command: Command }
   | { kind: "bot"; id: string; bot: BotProfile }
   | { kind: "message"; id: string; hit: MessageSearchHit };
 
-/** Ctrl/Cmd+K palette: coworkers by name or role, and every message of the workspace. */
+/**
+ * Ctrl/Cmd+K "Do or find anything": commands from the registry (commands.ts), coworkers by name
+ * or role, and every message of the workspace.
+ */
 export function GlobalSearch(props: GlobalSearchProps) {
   const [query, setQuery] = createSignal("");
   const [hits, setHits] = createSignal<MessageSearchHit[]>([]);
@@ -35,6 +33,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
   let requestId = 0;
 
   const botRows = (): SearchRow[] => {
+    if (props.chatOnly) return [];
     const needle = query().trim().toLowerCase();
     return props.bots
       .filter(
@@ -46,20 +45,19 @@ export function GlobalSearch(props: GlobalSearchProps) {
       .slice(0, needle ? 6 : 9)
       .map((bot) => ({ kind: "bot" as const, id: `bot:${bot.id}`, bot }));
   };
-  const placeRows = (): SearchRow[] => {
-    const needle = query().trim().toLowerCase();
-    return (props.places ?? [])
-      .filter((place) => !needle || place.label.toLowerCase().includes(needle))
-      .map((place) => ({ kind: "place" as const, id: `place:${place.id}`, place }));
-  };
+  const commandRows = (): SearchRow[] =>
+    searchCommands(query(), { chatOnly: props.chatOnly, limit: props.chatOnly ? 12 : 8 }).map(
+      (command) => ({ kind: "command" as const, id: `cmd:${command.id}`, command }),
+    );
   const rows = (): SearchRow[] => [
-    ...placeRows(),
+    ...commandRows(),
     ...botRows(),
     ...hits().map((hit) => ({ kind: "message" as const, id: `msg:${hit.messageId}`, hit })),
   ];
 
   function runSearch(text: string) {
     const needle = text.trim();
+    if (props.chatOnly) return;
     if (timer) clearTimeout(timer);
     if (needle.length < 2) {
       setHits([]);
@@ -87,8 +85,13 @@ export function GlobalSearch(props: GlobalSearchProps) {
 
   function choose(row: SearchRow | undefined) {
     if (!row) return;
-    if (row.kind === "place") row.place.onOpen();
-    else if (row.kind === "bot") props.onOpenCoworker(row.bot.id);
+    // Close first: a command may open a dialog or move focus.
+    if (row.kind === "command") {
+      props.onClose();
+      runCommand(row.command);
+      return;
+    }
+    if (row.kind === "bot") props.onOpenCoworker(row.bot.id);
     else props.onOpenCoworker(row.hit.botId, row.hit.messageId);
     props.onClose();
   }
@@ -110,13 +113,32 @@ export function GlobalSearch(props: GlobalSearchProps) {
     }
   }
 
-  createEffect(() => {
-    if (!props.open) return;
-    setQuery("");
-    setHits([]);
-    setActive(0);
-    requestAnimationFrame(() => input?.focus());
-  });
+  // Opening clears the last search; closing hands focus back to where it was (the message box
+  // after "/"), unless a command moved it somewhere else.
+  let returnFocus: HTMLElement | null = null;
+  createEffect(
+    on(
+      () => props.open,
+      (open, wasOpen) => {
+        if (open) {
+          returnFocus =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          setQuery("");
+          setHits([]);
+          setActive(0);
+          requestAnimationFrame(() => input?.focus());
+          return;
+        }
+        if (!wasOpen) return;
+        const target = returnFocus;
+        returnFocus = null;
+        requestAnimationFrame(() => {
+          const lost = !document.activeElement || document.activeElement === document.body;
+          if (lost && target?.isConnected) target.focus();
+        });
+      },
+    ),
+  );
   onMount(() => onCleanup(() => timer && clearTimeout(timer)));
 
   const botName = (botId: string) => props.bots.find((bot) => bot.id === botId)?.name ?? botId;
@@ -128,7 +150,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
         <div
           class="global-search"
           role="dialog"
-          aria-label={t("searchEverything")}
+          aria-label={t("cmdPaletteTitle")}
           onClick={(event) => event.stopPropagation()}
           onKeyDown={onKeyDown}
         >
@@ -136,24 +158,27 @@ export function GlobalSearch(props: GlobalSearchProps) {
             ref={input}
             type="search"
             class="global-search-input"
-            placeholder={t("searchEverythingHint")}
-            aria-label={t("searchEverything")}
+            placeholder={t("cmdPaletteHint")}
+            aria-label={t("cmdPaletteTitle")}
             value={query()}
             onInput={(event) => {
               setQuery(event.currentTarget.value);
               runSearch(event.currentTarget.value);
             }}
           />
-          <div class="global-search-results" role="listbox" aria-label={t("searchEverything")}>
-            <Show when={botRows().length}>
-              <p class="global-search-heading">{t("searchCoworkers")}</p>
+          <div class="global-search-results" role="listbox" aria-label={t("cmdPaletteTitle")}>
+            <Show when={commandRows().length}>
+              <p class="global-search-heading">{t("cmdHeading")}</p>
             </Show>
             <For each={rows()}>
               {(row, index) => (
                 <>
+                  <Show when={row.kind === "bot" && index() === commandRows().length}>
+                    <p class="global-search-heading">{t("searchCoworkers")}</p>
+                  </Show>
                   <Show
                     when={
-                      row.kind === "message" && index() === placeRows().length + botRows().length
+                      row.kind === "message" && index() === commandRows().length + botRows().length
                     }
                   >
                     <p class="global-search-heading">{t("searchMessages")}</p>
@@ -166,11 +191,22 @@ export function GlobalSearch(props: GlobalSearchProps) {
                       "global-search-row": true,
                       "global-search-row-active": index() === active(),
                     }}
+                    aria-label={row.kind === "command" ? commandLabel(row.command) : undefined}
                     onMouseEnter={() => setActive(index())}
                     onClick={() => choose(row)}
                   >
-                    <Show when={row.kind === "place" && row}>
-                      {(item) => <strong>{item().place.label}</strong>}
+                    <Show when={row.kind === "command" && row}>
+                      {(item) => (
+                        <span class="global-search-command">
+                          <span class="global-search-crumb" aria-hidden="true">
+                            {t(item().command.breadcrumbKey)} ›
+                          </span>
+                          <strong>{commandLabel(item().command)}</strong>
+                          <Show when={item().command.shortcut}>
+                            {(shortcut) => <kbd>{shortcut()}</kbd>}
+                          </Show>
+                        </span>
+                      )}
                     </Show>
                     <Show
                       when={row.kind === "bot" && row}

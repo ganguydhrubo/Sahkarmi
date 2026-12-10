@@ -8,6 +8,7 @@ import { backgroundBn } from "./i18n-background-bn";
 import { boardBn } from "./i18n-board-bn";
 import { browserPermissionBn } from "./i18n-browser-permission-bn";
 import { browserProfilesBn } from "./i18n-browser-profiles-bn";
+import { commandsBn } from "./i18n-commands-bn";
 import { connectorsBn } from "./i18n-connectors-bn";
 import { devicesBn } from "./i18n-devices-bn";
 import { engineBn } from "./i18n-engine-bn";
@@ -18,6 +19,7 @@ import { habitBn } from "./i18n-habit-bn";
 import { headsUpBn } from "./i18n-heads-up-bn";
 import { helpNewBn } from "./i18n-help-new-bn";
 import { hostBn } from "./i18n-host-bn";
+import { hubsBn } from "./i18n-hubs-bn";
 import { intelligenceBn } from "./i18n-intelligence-bn";
 import { licenceBn } from "./i18n-licence-bn";
 import { marketplaceBn } from "./i18n-marketplace-bn";
@@ -37,6 +39,7 @@ import { safetyBn } from "./i18n-safety-bn";
 import { securityBn } from "./i18n-security-bn";
 import { skillPacksBn } from "./i18n-skill-packs-bn";
 import { storageBn } from "./i18n-storage-bn";
+import { todayBn } from "./i18n-today-bn";
 import { usageBn } from "./i18n-usage-bn";
 import { usageOwnAiBn } from "./i18n-usage-own-ai-bn";
 import { uxp2Bn } from "./i18n-uxp2-bn";
@@ -347,6 +350,9 @@ export const bn: Dictionary = {
   ...myChromeBn,
   ...queueEditBn,
   ...attachmentsBn,
+  ...commandsBn,
+  ...hubsBn,
+  ...todayBn,
   ...resilienceBn,
   ...vaultBn,
   ...ownAiBn,

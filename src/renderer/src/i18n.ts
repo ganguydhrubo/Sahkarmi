@@ -6,6 +6,7 @@ import { backgroundEn } from "./i18n-background";
 import { boardEn } from "./i18n-board";
 import { browserPermissionEn } from "./i18n-browser-permission";
 import { browserProfilesEn } from "./i18n-browser-profiles";
+import { commandsEn } from "./i18n-commands";
 import { connectorsEn } from "./i18n-connectors";
 import { devicesEn } from "./i18n-devices";
 import { engineEn } from "./i18n-engine";
@@ -16,6 +17,7 @@ import { habitEn } from "./i18n-habit";
 import { headsUpEn } from "./i18n-heads-up";
 import { helpNewEn } from "./i18n-help-new";
 import { hostEn } from "./i18n-host";
+import { hubsEn } from "./i18n-hubs";
 import { intelligenceEn } from "./i18n-intelligence";
 import { licenceEn } from "./i18n-licence";
 import { marketplaceEn } from "./i18n-marketplace";
@@ -35,6 +37,7 @@ import { safetyEn } from "./i18n-safety";
 import { securityEn } from "./i18n-security";
 import { skillPacksEn } from "./i18n-skill-packs";
 import { storageEn } from "./i18n-storage";
+import { todayEn } from "./i18n-today";
 import { usageEn } from "./i18n-usage";
 import { usageOwnAiEn } from "./i18n-usage-own-ai";
 import { uxp2En } from "./i18n-uxp2";
@@ -349,6 +352,9 @@ const en = {
   ...myChromeEn,
   ...queueEditEn,
   ...attachmentsEn,
+  ...commandsEn,
+  ...hubsEn,
+  ...todayEn,
   ...resilienceEn,
   ...vaultEn,
   ...ownAiEn,
@@ -395,27 +401,6 @@ export const LANGUAGE_OPTIONS: Array<{ code: LanguageCode; label: string }> = [
   { code: "zh", label: "简体中文" },
 ];
 
-/** Kept as plain text so the splash line never waits for a language pack. */
-export const TAGLINES: Record<LanguageCode, string> = {
-  en: en.tagline,
-  hi: "आपकी AI टीम.",
-  bn: "আপনার AI টিম.",
-  ar: "فريقك من الذكاء الاصطناعي.",
-  de: "Dein KI-Team.",
-  es: "Tu equipo de IA.",
-  fr: "Votre équipe IA.",
-  he: "צוות ה-AI שלך.",
-  it: "Il tuo team di IA.",
-  ja: "あなたのAIチーム。",
-  ko: "당신의 AI 팀.",
-  nl: "Jouw AI-team.",
-  pl: "Twój zespół AI.",
-  pt: "Sua equipe de IA.",
-  ru: "Ваша команда ИИ.",
-  tr: "Yapay zekâ ekibin.",
-  zh: "你的 AI 团队。",
-};
-
 type Pack = Partial<Dictionary>;
 
 /**
@@ -443,6 +428,9 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-browser-permission-world"),
     import("./i18n-attachments-world"),
     import("./i18n-uxp2-world"),
+    import("./i18n-commands-world"),
+    import("./i18n-hubs-world"),
+    import("./i18n-today-world"),
   ]).then(
     ([
       main,
@@ -461,6 +449,9 @@ function worldPack(code: WorldCode): Promise<Pack> {
       browserPermission,
       attachments,
       uxp2,
+      commands,
+      hubs,
+      today,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -478,6 +469,9 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...browserPermission.browserPermissionWorld[code],
       ...attachments.attachmentsWorld[code],
       ...uxp2.uxp2World[code],
+      ...commands.commandsWorld[code],
+      ...hubs.hubsWorld[code],
+      ...today.todayWorld[code],
     }),
   );
 }
@@ -531,6 +525,11 @@ export function t(key: MessageKey, values: Record<string, string> = {}): string 
   const template = (mac ? macTwin(dict, key) : undefined) ?? dict?.[key] ?? en[key] ?? "";
   const text = template.replace(/\{(\w+)\}/g, (_match, name: string) => values[name] ?? "");
   return mac ? macWording(text) : text;
+}
+
+/** The English words of a key, whatever the app language (Ctrl+K also matches English). */
+export function tEnglish(key: MessageKey, values: Record<string, string> = {}): string {
+  return (en[key] ?? "").replace(/\{(\w+)\}/g, (_match, name: string) => values[name] ?? "");
 }
 
 /**

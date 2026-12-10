@@ -23,6 +23,7 @@ import type {
   AgentReasoningEffort,
   AgentStatus,
   AiRuntimeStatus,
+  AiToolId,
   AppInfo,
   ApprovalRequest,
   AppSetupState,
@@ -50,16 +51,21 @@ import { providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
 import { vocab } from "./activity-vocab";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
+import { registerAppCommands } from "./app-commands";
 import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
+import { paletteRequest } from "./commands";
 import { ApprovalsView } from "./components/ApprovalsView";
 import { BrowserPermissionCards } from "./components/BrowserPermissionCard";
 import { GlobalSearch } from "./components/GlobalSearch";
 import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
 import { HomeView } from "./components/HomeView";
+import { HubTabs } from "./components/HubTabs";
 import { InitialSetup } from "./components/InitialSetup";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
+import { aiNews, ProviderUpdates } from "./components/ProviderUpdates";
+import { RailStatusPill } from "./components/RailStatusPill";
 import { SchedulesView } from "./components/SchedulesView";
 import { SharedFilesView } from "./components/SharedFilesView";
 import { AppNavigation, type CenterView, Sidebar } from "./components/Sidebar";
@@ -71,6 +77,7 @@ import { WhatsNewDialog } from "./components/WhatsNewDialog";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
 import { featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
+import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
 import { announceJobDone } from "./job-done";
@@ -112,6 +119,12 @@ const Conversation = lazy(() =>
 );
 const RoutinesView = lazy(() =>
   import("./components/RoutinesView").then((module) => ({ default: module.RoutinesView })),
+);
+/** Settings › Intelligence, also shown as Insights › Intelligence (the same component). */
+const IntelligenceSettings = lazy(() =>
+  import("./components/IntelligenceSettings").then((module) => ({
+    default: module.IntelligenceSettings,
+  })),
 );
 const ActivityView = lazy(() =>
   import("./components/ActivityView").then((module) => ({ default: module.ActivityView })),
@@ -294,7 +307,19 @@ export function App() {
   // Home right away when the simple home was on last time (or on a first run), so no other
   // screen is drawn first; the feature list corrects a wrong guess below.
   const startedOnHome = simpleHomeAtStart();
-  const [view, setView] = createSignal<CenterView>(startedOnHome ? "home" : "coworker");
+  const [view, setViewSignal] = createSignal<CenterView>(startedOnHome ? "home" : "coworker");
+  /** Opens a screen. A hub id (Simple rail) opens that hub on its last tab; tabs are remembered. */
+  function setView(next: CenterView): void {
+    const screen = isHub(next) ? hubEntry(next) : next;
+    rememberHubTab(screen);
+    setViewSignal(screen);
+  }
+  /** The hub whose tab bar shows above the screen (Simple mode, a hub with two or more tabs). */
+  const currentHub = () => {
+    if (!featureOn("simple-home")) return null;
+    const hub = hubOf(view());
+    return hub && hubTabs(hub).length > 1 ? hub : null;
+  };
   // Anonymous usage data (unless switched off): which screen was opened, as a count.
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("screen", view());
@@ -319,6 +344,19 @@ export function App() {
   /** A goal typed on Home and handed to Team projects. */
   const [teamGoal, setTeamGoal] = createSignal("");
   const [searchOpen, setSearchOpen] = createSignal(false);
+  /** The palette shows only the chat commands when "/" in the message box opened it. */
+  const [paletteChatOnly, setPaletteChatOnly] = createSignal(false);
+  createEffect(
+    on(
+      paletteRequest,
+      (request) => {
+        if (!request) return;
+        setPaletteChatOnly(request.chatOnly);
+        setSearchOpen(true);
+      },
+      { defer: true },
+    ),
+  );
   const [botsLoaded, setBotsLoaded] = createSignal(false);
   const [helpOpen, setHelpOpen] = createSignal(false);
   const [tourOpen, setTourOpen] = createSignal(false);
@@ -436,6 +474,7 @@ export function App() {
       const key = event.key.toLowerCase();
       if (key === "k") {
         event.preventDefault();
+        setPaletteChatOnly(false);
         setSearchOpen((open) => !open);
         return;
       }
@@ -1819,6 +1858,48 @@ export function App() {
     setUpdateStatus(await (download ? update.download() : update.check()));
   }
 
+  async function refreshModelsAndTools(): Promise<void> {
+    setModelOptions(await window.sahkarmi.agent.refreshModels());
+    setRuntimeStatus(await window.sahkarmi.aiRuntime.check());
+  }
+
+  async function updateAiTool(toolId: AiToolId): Promise<void> {
+    setRuntimeStatus(await window.sahkarmi.aiRuntime.update(toolId));
+    setModelOptions(await window.sahkarmi.agent.refreshModels());
+  }
+
+  // Ctrl+K: every place, settings section, coworker action and app switch as a command.
+  onCleanup(
+    registerAppCommands({
+      bots: workspaceBots,
+      setView: (next) => setView(next),
+      selectBot,
+      editBot,
+      markUnread,
+      setBotMuted: (botId, muted) => {
+        void updateBot(botId, { notifications: !muted }).catch(() => undefined);
+      },
+      createCoworker: () => void createAgent(),
+      toggleSidebar: () => setSidebarCollapsed(!leftPanelCollapsed()),
+      startTour,
+      openHelp: () => setHelpOpen(true),
+      checkUpdates: () => {
+        rememberSettingsSection("updates");
+        setView("settings");
+        void window.sahkarmi.update
+          .check()
+          .then(setUpdateStatus)
+          .catch(() => undefined);
+      },
+      refreshModels: () => {
+        void window.sahkarmi.agent
+          .refreshModels()
+          .then(setModelOptions)
+          .catch(() => undefined);
+      },
+    }),
+  );
+
   return (
     <>
       <BrowserPermissionCards
@@ -1849,6 +1930,7 @@ export function App() {
             classList={{
               "app-frame-sidebar-collapsed": leftPanelCollapsed(),
               "app-frame-simple": featureOn("simple-home"),
+              "app-frame-hub": currentHub() !== null,
             }}
             style={{
               "--left-panel-width": `${leftPanelCollapsed() ? 0 : leftPanelWidth()}px`,
@@ -1858,6 +1940,8 @@ export function App() {
               when={
                 view() !== "settings" &&
                 // With the sidebar open, its update bar shows progress; errors still float here.
+                // In Simple mode the rail status pill carries all of this (P1-8).
+                !featureOn("simple-home") &&
                 (leftPanelCollapsed() || updateStatus().phase === "ready") &&
                 ["available", "downloading", "ready", "error", "installing"].includes(
                   updateStatus().phase,
@@ -1880,6 +1964,27 @@ export function App() {
               }}
               helpOpen={helpOpen()}
               onToggleHelp={() => (helpOpen() ? closeHelp() : setHelpOpen(true))}
+              statusPill={
+                <RailStatusPill
+                  update={updateStatus()}
+                  newModels={
+                    aiNews(agentStatus(), runtimeStatus() ?? undefined, providerRefreshes())
+                      .addedModels
+                  }
+                  toolUpdates={
+                    aiNews(agentStatus(), runtimeStatus() ?? undefined, providerRefreshes())
+                      .toolUpdates
+                  }
+                  onOpen={() => {
+                    rememberSettingsSection("updates");
+                    setView("settings");
+                  }}
+                />
+              }
+              onOpenSearch={() => {
+                setPaletteChatOnly(false);
+                setSearchOpen(true);
+              }}
             />
             <Show when={!leftPanelCollapsed()}>
               <Sidebar
@@ -1931,15 +2036,9 @@ export function App() {
                 agentStatus={agentStatus()}
                 modelOptions={modelOptions()}
                 providerRefreshes={providerRefreshes()}
-                onRefreshModels={async () => {
-                  setModelOptions(await window.sahkarmi.agent.refreshModels());
-                  setRuntimeStatus(await window.sahkarmi.aiRuntime.check());
-                }}
+                onRefreshModels={refreshModelsAndTools}
                 runtimeStatus={runtimeStatus() ?? undefined}
-                onUpdateTool={async (toolId) => {
-                  setRuntimeStatus(await window.sahkarmi.aiRuntime.update(toolId));
-                  setModelOptions(await window.sahkarmi.agent.refreshModels());
-                }}
+                onUpdateTool={updateAiTool}
               />
               <PanelResizer
                 class="left-panel-resizer"
@@ -1953,6 +2052,9 @@ export function App() {
                 onResize={setLeftPanelWidth}
                 onResizeEnd={(value) => savePanelWidth(LEFT_PANEL_WIDTH_KEY, value)}
               />
+            </Show>
+            <Show when={currentHub()}>
+              {(hub) => <HubTabs hub={hub()} current={view()} onSelect={setView} />}
             </Show>
             <Suspense fallback={<section class="center-view" aria-busy="true" />}>
               <Switch>
@@ -1986,6 +2088,8 @@ export function App() {
                       setView("orchestrator");
                     }}
                     onOpenApprovals={() => setView("approvals")}
+                    onOpenActivity={() => setView("activity")}
+                    whatsNewVersion={appInfo()?.version}
                     brief={
                       <Show
                         when={
@@ -2186,8 +2290,31 @@ export function App() {
                 <Match when={view() === "activity"}>
                   <ActivityView bots={botList()} />
                 </Match>
+                <Match when={view() === "intelligence"}>
+                  <section
+                    class="center-view intelligence-view"
+                    aria-labelledby="intelligence-heading"
+                  >
+                    <header class="center-view-header window-drag">
+                      <h1 id="intelligence-heading">{t("setIntelligence")}</h1>
+                    </header>
+                    <div class="center-view-body">
+                      <IntelligenceSettings />
+                    </div>
+                  </section>
+                </Match>
                 <Match when={view() === "settings"}>
                   <SettingsView
+                    aiUpdates={
+                      <ProviderUpdates
+                        status={agentStatus()}
+                        models={modelOptions()}
+                        refreshes={providerRefreshes()}
+                        onRefresh={refreshModelsAndTools}
+                        runtime={runtimeStatus() ?? undefined}
+                        onUpdateTool={updateAiTool}
+                      />
+                    }
                     appInfo={appInfo()}
                     agentStatus={agentStatus()}
                     updateStatus={updateStatus()}
@@ -2441,40 +2568,17 @@ export function App() {
                 />
               </Suspense>
             </Show>
-            <WhatsNewDialog version={appInfo()?.version ?? "0.5.4"} />
+            {/* Simple mode shows the release news as a card in Home's Today shelf instead. */}
+            <Show when={!featureOn("simple-home")}>
+              <WhatsNewDialog version={appInfo()?.version ?? "0.5.4"} />
+            </Show>
             <GlobalSearch
               open={searchOpen()}
+              chatOnly={paletteChatOnly()}
               bots={workspaceBots()}
               workspaceId={workspaces().activeWorkspaceId || null}
               onClose={() => setSearchOpen(false)}
               onOpenCoworker={openSearchResult}
-              places={[
-                ...(showOffice()
-                  ? [
-                      {
-                        id: "office",
-                        label: t("navOffice"),
-                        onOpen: () => {
-                          setView("office");
-                        },
-                      },
-                    ]
-                  : []),
-                {
-                  id: "board",
-                  label: t("navBoard"),
-                  onOpen: () => {
-                    setView("board");
-                  },
-                },
-                {
-                  id: "workflows",
-                  label: t("navWorkflows"),
-                  onOpen: () => {
-                    setView("workflows");
-                  },
-                },
-              ]}
             />
             <Show when={backupNote()}>
               {(note) => (

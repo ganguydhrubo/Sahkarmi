@@ -8,6 +8,7 @@ import { backgroundHi } from "./i18n-background-hi";
 import { boardHi } from "./i18n-board-hi";
 import { browserPermissionHi } from "./i18n-browser-permission-hi";
 import { browserProfilesHi } from "./i18n-browser-profiles-hi";
+import { commandsHi } from "./i18n-commands-hi";
 import { connectorsHi } from "./i18n-connectors-hi";
 import { devicesHi } from "./i18n-devices-hi";
 import { engineHi } from "./i18n-engine-hi";
@@ -18,6 +19,7 @@ import { habitHi } from "./i18n-habit-hi";
 import { headsUpHi } from "./i18n-heads-up-hi";
 import { helpNewHi } from "./i18n-help-new-hi";
 import { hostHi } from "./i18n-host-hi";
+import { hubsHi } from "./i18n-hubs-hi";
 import { intelligenceHi } from "./i18n-intelligence-hi";
 import { licenceHi } from "./i18n-licence-hi";
 import { marketplaceHi } from "./i18n-marketplace-hi";
@@ -37,6 +39,7 @@ import { safetyHi } from "./i18n-safety-hi";
 import { securityHi } from "./i18n-security-hi";
 import { skillPacksHi } from "./i18n-skill-packs-hi";
 import { storageHi } from "./i18n-storage-hi";
+import { todayHi } from "./i18n-today-hi";
 import { usageHi } from "./i18n-usage-hi";
 import { usageOwnAiHi } from "./i18n-usage-own-ai-hi";
 import { uxp2Hi } from "./i18n-uxp2-hi";
@@ -349,6 +352,9 @@ export const hi: Dictionary = {
   ...myChromeHi,
   ...queueEditHi,
   ...attachmentsHi,
+  ...commandsHi,
+  ...hubsHi,
+  ...todayHi,
   ...resilienceHi,
   ...vaultHi,
   ...ownAiHi,

@@ -27,6 +27,7 @@ import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import { FOUNDER } from "../founder";
+import { HUBS, type HubId, hubOf, hubTabs } from "../hubs";
 import { type MessageKey, t } from "../i18n";
 import { JOB_DONE_EVENT, replayAnimation } from "../job-done";
 import { workingSince } from "../milestones";
@@ -72,7 +73,10 @@ export type CenterView =
   | "marketplace"
   | "activity"
   | "office"
-  | "settings";
+  | "intelligence"
+  | "settings"
+  // Simple rail hubs: App opens the hub on its last tab (hubs.ts), so view() is never a hub.
+  | HubId;
 
 /** Rail groups, top to bottom; a thin divider separates each group. */
 type RailGroup = "work" | "knowledge" | "automate" | "business" | "app";
@@ -423,6 +427,15 @@ function SettingsIcon() {
     <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
       <circle cx="10" cy="10" r="2.6" />
       <path d="M10 2.8v2M10 15.2v2M17.2 10h-2M4.8 10h-2M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4M15.1 15.1l-1.4-1.4M6.3 6.3 4.9 4.9" />
+    </svg>
+  );
+}
+
+function RailSearchIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <circle cx="8.8" cy="8.8" r="5.3" />
+      <path d="m12.8 12.8 3.7 3.7" />
     </svg>
   );
 }
@@ -1240,7 +1253,8 @@ export function Sidebar(props: SidebarProps) {
       </nav>
 
       <div class="coworker-panel-footer">
-        <Show when={props.agentStatus && props.onRefreshModels}>
+        {/* In Simple mode the rail status pill carries this news (P1-8); Classic keeps it here. */}
+        <Show when={!featureOn("simple-home") && props.agentStatus && props.onRefreshModels}>
           <ProviderUpdates
             status={props.agentStatus as AgentStatus}
             models={props.modelOptions ?? []}
@@ -1250,7 +1264,7 @@ export function Sidebar(props: SidebarProps) {
             onUpdateTool={props.onUpdateTool}
           />
         </Show>
-        <Show when={props.updateStatus && props.onUpdateAction}>
+        <Show when={!featureOn("simple-home") && props.updateStatus && props.onUpdateAction}>
           <SidebarUpdateBar
             status={props.updateStatus as UpdateStatus}
             onAction={() => props.onUpdateAction?.() ?? Promise.resolve()}
@@ -1567,6 +1581,10 @@ interface NavigationProps {
   onShowTeam: () => void;
   helpOpen?: boolean;
   onToggleHelp?: () => void;
+  /** Opens Ctrl+K "Do or find anything" (Simple rail only; Classic stays as it was). */
+  onOpenSearch?: () => void;
+  /** The update and AI news pill (Simple rail only; Classic keeps its old update surfaces). */
+  statusPill?: JSX.Element;
 }
 
 function HomeIcon() {
@@ -1634,7 +1652,14 @@ const COMMUNITY_LINKS = [
 ];
 
 /** The places that stay on the simple menu; everything else is under More. */
-const SIMPLE_PLACES: CenterView[] = ["orchestrator", "approvals", "settings"];
+const SIMPLE_PLACES: CenterView[] = ["approvals", "settings"];
+
+const HUB_ICONS: Record<HubId, () => JSX.Element> = {
+  work: BoardIcon,
+  automate: RoutineIcon,
+  library: KnowledgeIcon,
+  insights: ActivityIcon,
+};
 
 /**
  * The simple menu: five places with their names (Home, Coworkers, Team projects, Approvals,
@@ -1668,7 +1693,9 @@ function SimpleNavigation(props: NavigationProps) {
           featureOn(item.feature) ||
           (item.feature === "business-targets" && featureOn("integrations"))),
     );
-  const inMore = () => moreItems().some((item) => item.view === props.view);
+  // A screen that belongs to a hub lights its hub, not More (More stays as the old fallback).
+  const inMore = () =>
+    hubOf(props.view) === null && moreItems().some((item) => item.view === props.view);
 
   onMount(() => {
     const close = (event: MouseEvent) => {
@@ -1696,6 +1723,25 @@ function SimpleNavigation(props: NavigationProps) {
     props.onSelectView(view);
   };
 
+  /** A hub (Work, Automate, Library, Insights): opens its last tab; lit on any of its tabs. */
+  const hubButton = (hub: HubId) => (
+    <Show when={hubTabs(hub).length > 0}>
+      <button
+        type="button"
+        class="simple-rail-place"
+        classList={{ "rail-nav-active": hubOf(props.view) === hub }}
+        data-hub={hub}
+        title={t(HUBS.find((entry) => entry.id === hub)?.label ?? "hubWork")}
+        data-tour={hub === "work" ? "orchestrator" : undefined}
+        aria-current={hubOf(props.view) === hub ? "page" : undefined}
+        onClick={() => go(hub)}
+      >
+        {HUB_ICONS[hub]()}
+        <span>{t(HUBS.find((entry) => entry.id === hub)?.label ?? "hubWork")}</span>
+      </button>
+    </Show>
+  );
+
   return (
     <nav class="app-icon-rail simple-rail" aria-label="Sahkarmi">
       <button
@@ -1712,6 +1758,7 @@ function SimpleNavigation(props: NavigationProps) {
           type="button"
           class="simple-rail-place"
           classList={{ "rail-nav-active": props.view === "home" }}
+          title={t("navHome")}
           aria-current={props.view === "home" ? "page" : undefined}
           onClick={() => go("home")}
         >
@@ -1722,6 +1769,7 @@ function SimpleNavigation(props: NavigationProps) {
           type="button"
           class="simple-rail-place"
           classList={{ "rail-nav-active": props.view === "coworker" }}
+          title={t("navCoworkers")}
           aria-current={props.view === "coworker" ? "page" : undefined}
           onClick={() => {
             setMoreOpen(false);
@@ -1731,21 +1779,12 @@ function SimpleNavigation(props: NavigationProps) {
           <CoworkersIcon />
           <span>{t("navCoworkers")}</span>
         </button>
-        <button
-          type="button"
-          class="simple-rail-place"
-          classList={{ "rail-nav-active": props.view === "orchestrator" }}
-          data-tour="orchestrator"
-          aria-current={props.view === "orchestrator" ? "page" : undefined}
-          onClick={() => go("orchestrator")}
-        >
-          <OrchestratorIcon />
-          <span>{t("navOrchestrator")}</span>
-        </button>
+        {hubButton("work")}
         <button
           type="button"
           class="simple-rail-place"
           classList={{ "rail-nav-active": props.view === "approvals" }}
+          title={t("approvals")}
           data-tour="approvals"
           aria-current={props.view === "approvals" ? "page" : undefined}
           onClick={() => go("approvals")}
@@ -1759,11 +1798,15 @@ function SimpleNavigation(props: NavigationProps) {
             </span>
           </Show>
         </button>
+        {hubButton("automate")}
+        {hubButton("library")}
+        {hubButton("insights")}
         <div class="simple-rail-more" ref={moreRoot}>
           <button
             type="button"
             class="simple-rail-place"
             classList={{ "rail-nav-active": moreOpen() || inMore() }}
+            title={t("navMore")}
             aria-expanded={moreOpen()}
             aria-haspopup="menu"
             onClick={() => setMoreOpen((open) => !open)}
@@ -1800,6 +1843,7 @@ function SimpleNavigation(props: NavigationProps) {
         </div>
       </div>
       <div class="app-rail-bottom">
+        {props.statusPill}
         <UsageRings onOpenUsage={() => go("usage")} />
         <div class="simple-rail-more" ref={communityRoot}>
           <button
@@ -1856,11 +1900,26 @@ function SimpleNavigation(props: NavigationProps) {
             </For>
           </div>
         </div>
+        <Show when={props.onOpenSearch}>
+          <button
+            type="button"
+            class="simple-rail-place"
+            data-search-button
+            title={t("cmdSearchButton")}
+            aria-label={t("cmdSearchButton")}
+            aria-haspopup="dialog"
+            onClick={() => props.onOpenSearch?.()}
+          >
+            <RailSearchIcon />
+            <span>{t("marketSearch")}</span>
+          </button>
+        </Show>
         <Show when={props.onToggleHelp}>
           <button
             type="button"
             class="simple-rail-place"
             classList={{ "rail-nav-active": props.helpOpen === true }}
+            title={t("helpButton")}
             data-help-button
             aria-expanded={props.helpOpen === true}
             aria-haspopup="dialog"
@@ -1875,6 +1934,7 @@ function SimpleNavigation(props: NavigationProps) {
           class="simple-rail-place"
           classList={{ "rail-nav-active": props.view === "settings" }}
           aria-current={props.view === "settings" ? "page" : undefined}
+          title={t("settings")}
           onClick={() => go("settings")}
         >
           <SettingsIcon />

@@ -1,4 +1,4 @@
-import { createSignal, For, Match, Switch } from "solid-js";
+import { createEffect, createSignal, For, Match, on, Switch } from "solid-js";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { EmailSettings } from "./EmailSettings";
@@ -13,9 +13,22 @@ const WAYS: Array<{ id: PhoneWay; label: MessageKey }> = [
   { id: "wifi", label: "phoneWifi" },
 ];
 
-/** Settings > Phone: three plain ways to reach the owner away from the desk. */
+/**
+ * Settings > Phone: three plain ways to reach the owner away from the desk. Same Wi-Fi holds the
+ * Host settings (the old "Phone & Host" place opens it).
+ */
 export function PhoneSettings(props: { bots: BotProfile[]; initial?: PhoneWay }) {
   const [way, setWay] = createSignal<PhoneWay>(props.initial ?? "telegram");
+  // A later ask for a tab (Ctrl+K "host" while Phone is open) switches to it.
+  createEffect(
+    on(
+      () => props.initial,
+      (next) => {
+        if (next) setWay(next);
+      },
+      { defer: true },
+    ),
+  );
   return (
     <div class="phone-settings">
       <p>{t("phoneIntro")}</p>

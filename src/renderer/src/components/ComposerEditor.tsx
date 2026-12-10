@@ -32,6 +32,8 @@ interface ComposerEditorProps {
   onAcceptSuggestion?: () => void;
   onEscape?: () => void;
   onLongPaste?: (text: string) => void;
+  /** "/" typed into an empty box: open the chat commands instead of writing the slash. */
+  onSlash?: () => void;
 }
 
 /** An open `@` tag: the query typed after it and where it sits, as text offsets in the box. */
@@ -271,6 +273,22 @@ export function ComposerEditor(props: ComposerEditorProps) {
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Enter" && (composing || event.isComposing)) return;
+
+    // "/" as the first character opens the chat commands; an IME composition never does.
+    if (
+      event.key === "/" &&
+      props.onSlash &&
+      !composing &&
+      !event.isComposing &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      props.value.trim() === ""
+    ) {
+      event.preventDefault();
+      props.onSlash();
+      return;
+    }
 
     if (pickerShown()) {
       const count = choices().length;

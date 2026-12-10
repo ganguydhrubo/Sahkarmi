@@ -43,6 +43,7 @@ import { parseQuickReplies } from "../../../shared/quick-replies";
 import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
 import { deriveActivity, isActivePhase } from "../activity";
 import { copySelectionAsPlainText, copyText } from "../clipboard";
+import { type Command, openPalette, registerCommands } from "../commands";
 import { CREW } from "../crew";
 import type { BotMessage, BotProfile } from "../data";
 import { AVATAR_COLORS, AVATAR_SHAPES } from "../data";
@@ -912,6 +913,72 @@ export function Conversation(props: ConversationProps) {
     } catch {
       // The choice still holds until the app closes.
     }
+  }
+  // Chat commands for Ctrl+K and "/" in the message box, while this chat is on screen.
+  onCleanup(registerCommands("chat", () => (props.bot ? chatCommands() : [])));
+  function chatCommands(): Command[] {
+    const press = (selector: string) => () =>
+      document.querySelector<HTMLButtonElement>(selector)?.click();
+    const chat = (command: Omit<Command, "breadcrumbKey" | "chat">): Command => ({
+      ...command,
+      breadcrumbKey: "cmdGroupChat",
+      chat: true,
+    });
+    const list: Command[] = [
+      chat({
+        id: "chat:attach",
+        labelKey: "attachFile",
+        aliases: ["file", "upload", "paperclip", "photo"],
+        run: () => void chooseAttachments(),
+      }),
+      chat({
+        id: "chat:schedule",
+        labelKey: "runOnSchedule",
+        aliases: ["schedule", "every day", "repeat", "later"],
+        run: () => setScheduleMode(true),
+      }),
+      chat({
+        id: "chat:export",
+        labelKey: "cmdExportChat",
+        aliases: ["export", "download", "save chat"],
+        // The export menu keeps its own open state: press its header button.
+        run: press(".workflow-export-header"),
+      }),
+      chat({
+        id: "chat:browser",
+        labelKey: "showBrowser",
+        aliases: ["web", "website", "internet"],
+        run: () => showBrowserPanel(),
+      }),
+      chat({
+        id: "chat:coworker-settings",
+        labelKey: "cmdCoworkerSettings",
+        aliases: ["instructions", "model", "avatar"],
+        run: () => setActiveRightPanel("settings"),
+      }),
+    ];
+    // Offered only while their buttons are on screen (a coworker at work; the owner in control).
+    if (document.querySelector(".side-question-open")) {
+      list.push(
+        chat({
+          id: "chat:ask-side",
+          labelKey: "sideAskOpen",
+          aliases: ["ask", "side question"],
+          run: press(".side-question-open"),
+        }),
+      );
+    }
+    if (document.querySelector(".teach-start")) {
+      list.push(
+        chat({
+          id: "chat:teach",
+          labelKey: "teachStart",
+          aliases: ["teach", "record"],
+          run: press(".teach-start"),
+        }),
+      );
+    }
+    return list;
   }
   const [cadenceDraft, setCadenceDraft] = createSignal<CadenceDraft>(defaultCadenceDraft());
   const [scheduleNotice, setScheduleNotice] = createSignal<string | null>(null);
@@ -3049,6 +3116,7 @@ export function Conversation(props: ConversationProps) {
         >
           <div class="composer-input-label">
             <ComposerEditor
+              onSlash={() => openPalette({ chatOnly: true })}
               botId={props.bot?.id}
               bots={props.bots}
               value={currentDraft().text}

@@ -20,8 +20,11 @@ import type {
 import { App } from "./App";
 import { REVEAL_MESSAGE_EVENT } from "./components/Conversation";
 import { applyFeatures } from "./features";
+import { HUBS, hubTabs } from "./hubs";
+import { tEnglish } from "./i18n";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
 import { applyStoredPreferences } from "./preferences";
+import { rememberSettingsSection, SECTIONS } from "./settings-section";
 
 // Records how many stored messages each chat conversion reads, so a one-message update can prove
 // it did not rebuild the whole chat.
@@ -796,6 +799,35 @@ describe("Sahkarmi desktop shell", () => {
     expect(screen.getByRole("tab", { name: "Voice" })).toBeInTheDocument();
   });
 
+  it("still finds every settings place by its name, and the old Host place inside Phone", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const search = await screen.findByRole("searchbox", { name: "Search settings" });
+    for (const item of SECTIONS) {
+      await fireEvent.input(search, { target: { value: tEnglish(item.label) } });
+      expect(screen.getByRole("tab", { name: tEnglish(item.label) })).toBeInTheDocument();
+    }
+    // "Phone & Host" is no longer its own place; its words lead to Phone.
+    await fireEvent.input(search, { target: { value: tEnglish("setHost") } });
+    expect(screen.getByRole("tab", { name: "Phone" })).toBeInTheDocument();
+  });
+
+  it(`opens Phone on its Same Wi-Fi tab when asked for the old "host" place`, async () => {
+    rememberSettingsSection("host");
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(await screen.findByRole("tab", { name: "Phone" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: tEnglish("phoneWifi") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("tucks the model, effort and schedule controls behind one button and remembers it", async () => {
     mountApp();
     await chiefOpen();
@@ -1225,6 +1257,55 @@ describe("Sahkarmi desktop shell", () => {
     mountApp();
     await fireEvent.click(await screen.findByRole("button", { name: "Retry update" }));
     await waitFor(() => expect(window.sahkarmi.update.download).toHaveBeenCalledOnce());
+  });
+
+  describe("the rail status pill (Simple mode)", () => {
+    async function simpleApp() {
+      window.localStorage.setItem("sahkarmi:simple-home", "1");
+      applyStoredPreferences();
+      vi.mocked(window.sahkarmi.features.list).mockResolvedValue([
+        feature("simple-home", true),
+        feature("auto-team", true),
+      ]);
+      mountApp();
+      await screen.findByRole("heading", { name: "What do you want done today?" });
+    }
+
+    it("replaces the update bars: Update ready opens Settings › Updates, which restarts", async () => {
+      mockUpdate("ready");
+      await simpleApp();
+      const pill = await screen.findByRole("button", { name: "Update ready. Open Updates" });
+      expect(document.querySelector(".sidebar-update-bar")).toBeNull();
+      expect(document.querySelector(".update-notice")).toBeNull();
+      await fireEvent.click(pill);
+      expect(await screen.findByRole("tab", { name: "Updates" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await fireEvent.click(await screen.findByRole("button", { name: "Restart to update" }));
+      await waitFor(() => expect(window.sahkarmi.update.install).toHaveBeenCalledOnce());
+    });
+
+    it("names new models, and Settings › Updates still offers the AI tools and a refresh", async () => {
+      await simpleApp();
+      agentEvent({
+        type: "provider-models-refreshed",
+        provider: "claude",
+        checkedAt: new Date().toISOString(),
+        addedModels: 2,
+      });
+      await fireEvent.click(
+        await screen.findByRole("button", { name: "2 new AI models. Open Updates" }),
+      );
+      await fireEvent.click(await screen.findByText("AI updates"));
+      await fireEvent.click(await screen.findByRole("button", { name: "Refresh AI models" }));
+      await waitFor(() => expect(window.sahkarmi.agent.refreshModels).toHaveBeenCalled());
+    });
+
+    it("hides when there is nothing new", async () => {
+      await simpleApp();
+      expect(screen.queryByRole("button", { name: /Open Updates/ })).toBeNull();
+    });
   });
 
   it("queues a task from the Tasks view to the chosen coworker and opens its chat", async () => {
@@ -2268,6 +2349,14 @@ describe("onboarding a coworker", () => {
 });
 
 describe("model picker", () => {
+  it("refreshes the AI models in one click from the picker", async () => {
+    mountApp();
+    await chiefOpen();
+    const picker = await openPicker(screen.getByRole("button", { name: "Agent model: Luna" }));
+    await fireEvent.click(within(picker).getByRole("button", { name: "Refresh AI models" }));
+    await waitFor(() => expect(window.sahkarmi.agent.refreshModels).toHaveBeenCalledOnce());
+  });
+
   it("moves Chief to a Claude model from the chat header", async () => {
     mountApp();
     await chiefOpen();
@@ -3113,7 +3202,7 @@ describe("app wiring around the chat", () => {
   it("toggles search with Ctrl+K, closes it with Escape and opens Settings with Ctrl+comma", async () => {
     mountApp();
     await chiefOpen();
-    const search = () => screen.queryByRole("dialog", { name: "Search coworkers and messages" });
+    const search = () => screen.queryByRole("dialog", { name: "Do or find anything" });
     await press("k");
     expect(search()).not.toBeNull();
     await fireEvent.keyDown(document.body, { key: "Escape" });
@@ -3285,5 +3374,142 @@ describe("one-message chat updates on screen", () => {
     expect(screen.queryByText("Working on it")).toBeNull();
     // The whole chat has three stored messages; only the changed one was converted.
     expect(conversions.sizes).toEqual([1]);
+  });
+});
+
+describe("Simple rail hubs", () => {
+  async function simpleApp() {
+    window.localStorage.setItem("sahkarmi:simple-home", "1");
+    applyStoredPreferences();
+    vi.mocked(window.sahkarmi.features.list).mockResolvedValue([
+      feature("simple-home", true),
+      feature("auto-team", true),
+    ]);
+    mountApp();
+    await screen.findByRole("heading", { name: "What do you want done today?" });
+  }
+  const rail = () => screen.getByRole("navigation", { name: "Sahkarmi" });
+  const press = (key: string) => fireEvent.keyDown(document.body, { key, ctrlKey: true });
+
+  it("opens each hub with a tab bar, and every tab shows its own screen", async () => {
+    await simpleApp();
+    for (const hub of HUBS) {
+      const tabs = hubTabs(hub.id);
+      await fireEvent.click(within(rail()).getByRole("button", { name: tEnglish(hub.label) }));
+      if (tabs.length < 2) continue;
+      for (const tab of tabs) {
+        const bar = await screen.findByRole("navigation", {
+          name: `Places in ${tEnglish(hub.label)}`,
+        });
+        await fireEvent.click(within(bar).getByRole("button", { name: tEnglish(tab.label) }));
+        await waitFor(() =>
+          expect(
+            within(
+              screen.getByRole("navigation", { name: `Places in ${tEnglish(hub.label)}` }),
+            ).getByRole("button", { name: tEnglish(tab.label) }),
+          ).toHaveAttribute("aria-current", "page"),
+        );
+        // The screen itself rendered (not the loading shell) and the hub stays lit.
+        await waitFor(() => expect(document.querySelector(".center-view[aria-busy]")).toBeNull());
+        expect(within(rail()).getByRole("button", { name: tEnglish(hub.label) })).toHaveAttribute(
+          "aria-current",
+          "page",
+        );
+      }
+    }
+  });
+
+  it("lands an old screen id on its hub tab, and reopens a hub on its last tab", async () => {
+    await simpleApp();
+    await press("k");
+    await fireEvent.input(screen.getByRole("searchbox", { name: "Do or find anything" }), {
+      target: { value: "workflows" },
+    });
+    await fireEvent.keyDown(screen.getByRole("searchbox", { name: "Do or find anything" }), {
+      key: "Enter",
+    });
+    const work = within(rail()).getByRole("button", { name: "Work" });
+    await waitFor(() => expect(work).toHaveAttribute("aria-current", "page"));
+    expect(
+      within(screen.getByRole("navigation", { name: "Places in Work" })).getByRole("button", {
+        name: "Workflows",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+    await fireEvent.click(within(rail()).getByRole("button", { name: "Home" }));
+    await fireEvent.click(work);
+    expect(
+      within(await screen.findByRole("navigation", { name: "Places in Work" })).getByRole(
+        "button",
+        { name: "Workflows" },
+      ),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("keeps the tour's places and the More menu", async () => {
+    await simpleApp();
+    for (const target of ["approvals", "orchestrator"]) {
+      expect(document.querySelector(`[data-tour="${target}"]`)).not.toBeNull();
+    }
+    expect(within(rail()).getByRole("button", { name: "More" })).toBeInTheDocument();
+  });
+});
+
+describe('"/" in the message box', () => {
+  const palette = () => screen.queryByRole("dialog", { name: "Do or find anything" });
+
+  it("opens only the chat commands, and Escape closes them back into the box", async () => {
+    mountApp();
+    await chiefOpen();
+    const box = await screen.findByRole("textbox", { name: "Message Chief" });
+    box.focus();
+    await fireEvent.keyDown(box, { key: "/" });
+    const dialog = palette();
+    expect(dialog).not.toBeNull();
+    if (!dialog) return;
+    const options = within(dialog)
+      .getAllByRole("option")
+      .map((option) => option.getAttribute("aria-label"));
+    expect(options).toEqual(
+      expect.arrayContaining([
+        "Attach file",
+        "Run on schedule",
+        "Export this chat",
+        "Show browser",
+      ]),
+    );
+    // Chat commands only: no coworkers, no places.
+    expect(within(dialog).queryByText("Coworkers")).toBeNull();
+    expect(options).not.toContain("Board");
+    await fireEvent.keyDown(within(dialog).getByRole("searchbox"), { key: "Escape" });
+    await waitFor(() => expect(palette()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it("is a plain slash after other words, and never fires during an IME composition", async () => {
+    mountApp();
+    await chiefOpen();
+    const box = await screen.findByRole("textbox", { name: "Message Chief" });
+    box.textContent = "see";
+    await fireEvent.input(box);
+    await fireEvent.keyDown(box, { key: "/" });
+    expect(palette()).toBeNull();
+    box.textContent = "";
+    await fireEvent.input(box);
+    await fireEvent.keyDown(box, { key: "/", isComposing: true });
+    expect(palette()).toBeNull();
+  });
+
+  it("runs a chat command: Run on schedule turns the schedule switch on", async () => {
+    mountApp();
+    await chiefOpen();
+    const box = await screen.findByRole("textbox", { name: "Message Chief" });
+    await fireEvent.keyDown(box, { key: "/" });
+    const dialog = palette();
+    if (!dialog) throw new Error("palette did not open");
+    await fireEvent.click(within(dialog).getByRole("option", { name: "Run on schedule" }));
+    expect(await screen.findByRole("switch", { name: "Run on schedule" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 });

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { registerAppCommands } from "../app-commands";
+import { resetCommandsForTests } from "../commands";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { AppNavigation } from "../components/Sidebar";
 import { applyFeatures } from "../features";
@@ -10,6 +12,7 @@ import { officeWorld } from "../i18n-office-world";
 import { SUPPORTED_LANGUAGES, setShowOffice, showOffice } from "../preferences";
 
 afterEach(() => {
+  resetCommandsForTests();
   setShowOffice(true);
   applyFeatures([]);
   vi.unstubAllGlobals();
@@ -63,10 +66,27 @@ describe("the Office in the menu", () => {
 });
 
 describe("the Office in Ctrl+K search", () => {
-  function palette(places: Parameters<typeof GlobalSearch>[0]["places"]) {
+  /** The palette with the app commands registered, as App does; returns the view it opened. */
+  function palette() {
     vi.stubGlobal("sahkarmi", { agent: { searchMessages: vi.fn(async () => []) } });
+    const setView = vi.fn();
     const onClose = vi.fn();
     const onOpenCoworker = vi.fn();
+    const noop = () => undefined;
+    registerAppCommands({
+      bots: () => [],
+      setView,
+      selectBot: noop,
+      editBot: noop,
+      markUnread: noop,
+      setBotMuted: noop,
+      createCoworker: noop,
+      toggleSidebar: noop,
+      startTour: noop,
+      openHelp: noop,
+      checkUpdates: noop,
+      refreshModels: noop,
+    });
     render(() => (
       <GlobalSearch
         open
@@ -74,35 +94,35 @@ describe("the Office in Ctrl+K search", () => {
         workspaceId={null}
         onClose={onClose}
         onOpenCoworker={onOpenCoworker}
-        places={places}
       />
     ));
-    return { onClose, onOpenCoworker };
+    return { setView, onClose, onOpenCoworker };
   }
 
   it("lists the Office by name and opens it with Enter", () => {
-    const onOpen = vi.fn();
-    const { onClose, onOpenCoworker } = palette([{ id: "office", label: "Office", onOpen }]);
+    const { setView, onClose, onOpenCoworker } = palette();
     const input = screen.getByRole("searchbox");
     fireEvent.input(input, { target: { value: "offi" } });
     expect(screen.getByRole("option", { name: "Office" })).toBeInTheDocument();
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(setView).toHaveBeenCalledWith("office");
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenCoworker).not.toHaveBeenCalled();
   });
 
   it("opens it with a click, and hides it for other words", () => {
-    const onOpen = vi.fn();
-    palette([{ id: "office", label: "Office", onOpen }]);
+    const { setView } = palette();
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "office" } });
     fireEvent.click(screen.getByRole("option", { name: "Office" }));
-    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(setView).toHaveBeenCalledWith("office");
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "invoice" } });
     expect(screen.queryByRole("option", { name: "Office" })).toBeNull();
   });
 
   it("has no Office row when the Office is switched off", () => {
-    palette([]);
+    setShowOffice(false);
+    palette();
+    fireEvent.input(screen.getByRole("searchbox"), { target: { value: "office" } });
     expect(screen.queryByRole("option", { name: "Office" })).toBeNull();
   });
 });

@@ -3592,3 +3592,261 @@
   margin-bottom: 2px;
   font-size: 11px;
 }
+/* Simple rail hubs (P1-2): the hub's tab bar is a row above the screen. Every other part of the
+   frame spans both rows; the screen sits in the second. */
+.hub-tabs {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  background: var(--bg-deep);
+  padding: 10px 16px 6px;
+}
+
+.hub-tabs .work-switch {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-frame.app-frame-hub {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.app-frame.app-frame-hub > :not(.hub-tabs) {
+  grid-row: 1 / -1;
+}
+
+.app-frame.app-frame-hub > .hub-tabs {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+.app-frame.app-frame-hub > .center-view,
+.app-frame.app-frame-hub > .home-view {
+  grid-row: 2;
+}
+
+/* The hub bar names every tab, so the screens' own Office | Board | Workflow switch steps back. */
+.app-frame-hub .center-view-header .work-switch {
+  display: none;
+}
+
+/* The Simple rail holds eight places since the hubs (P1-2). It never scrolls: a scrolling rail
+   clips the pop-ups that open beside it (usage ring, More, Support). It gets smaller instead:
+   tighter buttons, then icons only (names stay for screen readers and in tooltips), then no
+   big logo (Home is right below it). */
+.simple-rail-places {
+  gap: 2px;
+  margin-top: 10px;
+}
+
+.simple-rail .simple-rail-place {
+  min-height: 54px;
+  gap: 4px;
+  padding: 6px 2px;
+}
+
+@media (max-height: 860px) {
+  .simple-rail .simple-rail-place {
+    min-height: 46px;
+    gap: 2px;
+    padding: 4px 2px;
+  }
+
+  .simple-rail .app-rail-bottom {
+    gap: 4px;
+  }
+}
+
+@media (max-height: 760px) {
+  .simple-rail .simple-rail-place {
+    min-height: 36px;
+    padding: 3px 2px;
+  }
+
+  .simple-rail .simple-rail-place > span:not(.rail-badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-height: 620px) {
+  .simple-rail .app-rail-brand {
+    display: none;
+  }
+
+  .simple-rail-places {
+    margin-top: 0;
+  }
+}
+
+/* The rail status pill (P1-8): one place for a Sahkarmi update, AI tool updates and new models. */
+.rail-status-pill {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  border: 1px solid var(--card-line);
+  border-radius: 12px;
+  background: var(--surface-1);
+  padding: 6px 4px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.rail-status-pill:hover {
+  color: var(--text-primary);
+}
+
+.rail-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--indigo-accent);
+}
+
+.rail-status-text {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rail-status-pill-app .rail-status-dot {
+  background: var(--primary);
+}
+
+.rail-status-pill-ready {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.rail-status-pill-error .rail-status-dot {
+  background: var(--brand-sindoor);
+}
+
+@media (max-height: 760px) {
+  .simple-rail .rail-status-text {
+    font-size: 9.5px;
+  }
+}
+
+/* Home's Today shelf (P1-3): one heading, one card grammar, folds to a line once seen. */
+.today-shelf {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.today-shelf[hidden] {
+  display: none;
+}
+
+.today-shelf-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-shelf-header h2 {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+}
+
+.today-shelf-toggle {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.today-shelf-body {
+  display: grid;
+  gap: 8px;
+}
+
+.today-shelf-body[hidden] {
+  display: none;
+}
+
+/* Every card on the shelf sits on the same grid; their own outer spacing steps back. */
+.today-shelf-body > * {
+  margin: 0;
+}
+
+.today-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid var(--card-line);
+  border-radius: 12px;
+  background: var(--surface-1);
+  padding: 10px 14px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: start;
+}
+
+button.today-card {
+  cursor: pointer;
+}
+
+.today-card-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success-fill);
+}
+
+.today-card-action {
+  margin-inline-start: auto;
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--link-ink, var(--primary-ink));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.today-whats-new {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.today-whats-new > strong {
+  flex: 1 1 auto;
+}
+
+.today-whats-new ul {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}

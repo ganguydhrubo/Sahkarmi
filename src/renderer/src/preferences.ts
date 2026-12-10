@@ -243,11 +243,17 @@ function applyTheme(next: ThemePreference): void {
 }
 
 export function applyStoredPreferences(): void {
-  if (keepAwake()) window.sahkarmi?.setKeepAwake?.(true);
   applyTheme(theme());
   applyUiSize(uiSize());
-  void window.sahkarmi?.setTheme?.(theme())?.catch(() => undefined);
   applyLanguage(language());
+  // The window opens before the main process has its handlers (window first, P0-1): tell it the
+  // theme and keep-awake once it is ready, or the calls fail and the native theme stays unset.
+  void (window.sahkarmi?.ready?.() ?? Promise.resolve())
+    .then(() => {
+      if (keepAwake()) window.sahkarmi?.setKeepAwake?.(true);
+      return window.sahkarmi?.setTheme?.(theme());
+    })
+    .catch(() => undefined);
 }
 
 const SPEECH_LOCALES: Record<LanguageCode, string> = {

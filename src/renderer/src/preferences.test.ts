@@ -1,5 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { activityStyle, SUPPORTED_LANGUAGES, setLanguage } from "./preferences";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  activityStyle,
+  applyStoredPreferences,
+  SUPPORTED_LANGUAGES,
+  setLanguage,
+} from "./preferences";
 
 afterEach(() => {
   setLanguage("en");
@@ -28,6 +33,27 @@ describe("status line style", () => {
     for (const code of ["en", "hi", "bn", "de"] as const) {
       setLanguage(code);
       expect(activityStyle()).toBe("english");
+    }
+  });
+});
+
+describe("start-up preferences", () => {
+  it("tells the main process the theme only once it is ready", async () => {
+    let markReady: () => void = () => undefined;
+    const ready = new Promise<void>((resolve) => {
+      markReady = resolve;
+    });
+    const setTheme = vi.fn(async () => undefined);
+    const previous = window.sahkarmi;
+    window.sahkarmi = { ready: () => ready, setTheme } as unknown as typeof window.sahkarmi;
+    try {
+      applyStoredPreferences();
+      await Promise.resolve();
+      expect(setTheme).not.toHaveBeenCalled();
+      markReady();
+      await vi.waitFor(() => expect(setTheme).toHaveBeenCalledTimes(1));
+    } finally {
+      window.sahkarmi = previous;
     }
   });
 });
