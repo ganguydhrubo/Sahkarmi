@@ -1,4 +1,4 @@
-/** Settings → Phone & Host: use this PC from the owner's phone (Sahkarmi Host). */
+/** Settings → Phone → Same Wi-Fi (the Host): use this PC from the owner's phone. "setHost" is kept as search words. */
 export const hostEn = {
   setHost: "Phone & Host",
   setDescHost: "Approve requests, chat and run routines from your phone. Free and private.",

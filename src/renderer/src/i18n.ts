@@ -399,27 +399,6 @@ export const LANGUAGE_OPTIONS: Array<{ code: LanguageCode; label: string }> = [
   { code: "zh", label: "简体中文" },
 ];
 
-/** Kept as plain text so the splash line never waits for a language pack. */
-export const TAGLINES: Record<LanguageCode, string> = {
-  en: en.tagline,
-  hi: "आपकी AI टीम.",
-  bn: "আপনার AI টিম.",
-  ar: "فريقك من الذكاء الاصطناعي.",
-  de: "Dein KI-Team.",
-  es: "Tu equipo de IA.",
-  fr: "Votre équipe IA.",
-  he: "צוות ה-AI שלך.",
-  it: "Il tuo team di IA.",
-  ja: "あなたのAIチーム。",
-  ko: "당신의 AI 팀.",
-  nl: "Jouw AI-team.",
-  pl: "Twój zespół AI.",
-  pt: "Sua equipe de IA.",
-  ru: "Ваша команда ИИ.",
-  tr: "Yapay zekâ ekibin.",
-  zh: "你的 AI 团队。",
-};
-
 type Pack = Partial<Dictionary>;
 
 /**

@@ -131,7 +131,7 @@ export const onboardingEn = {
     "On your computer. Your chats, files, memory and knowledge stay here. A message goes only to the AI you chose for that coworker.",
   helpQTelegram: "Can I use Sahkarmi from my phone?",
   helpAPhone:
-    "Yes, two free ways. Phone & Host (Settings): approve requests, chat and run routines from a private page on your phone; set it up once with the free Tailscale app and a QR code. Or Telegram (Settings): tap Approve or Reject, or send /pending. Either way, Sahkarmi must be running on your PC (the tray is enough).",
+    "Yes, two free ways. Phone › Same Wi-Fi or Tailscale (Settings): approve requests, chat and run routines from a private page on your phone; set it up once with the free Tailscale app and a QR code. Or Telegram (Settings): tap Approve or Reject, or send /pending. Either way, Sahkarmi must be running on your PC (the tray is enough).",
   helpQBrowser: "How do coworkers use websites?",
   helpQMcp: "How do I add a tool server (MCP)?",
   helpQInterrupted: "My message says Interrupted. What now?",
