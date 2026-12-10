@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { QueueDelivery, QueueSnapshot, ToolCallSummary } from "../../shared/ipc";
 import { type ActivityInput, classifyTool, deriveActivity, OUTCOME_VISIBLE_MS } from "./activity";
-import * as vocabulary from "./activity-hinglish";
-import { formatElapsed, LONG_RUNNING, PRIMARY } from "./activity-hinglish";
+import * as vocabulary from "./activity-english";
+import { formatElapsed, LONG_RUNNING, PRIMARY } from "./activity-english";
 import {
   LONG_WAIT_MS,
   primaryLine,
@@ -11,10 +11,6 @@ import {
   secondaryPool,
 } from "./components/ActivityIndicator";
 import type { BotMessage } from "./data";
-import { setActivityStyle } from "./preferences";
-
-// These tests pin the Hinglish vocabulary; English is checked separately below.
-beforeEach(() => setActivityStyle("seedha"));
 
 const NOW = 1_000_000;
 
@@ -178,7 +174,7 @@ describe("rotation", () => {
   it("switches to honest long-wait lines after a while without new events", () => {
     expect(secondaryPool(thinking, LONG_WAIT_MS - 1)).not.toBe(LONG_RUNNING);
     expect(secondaryPool(thinking, LONG_WAIT_MS)).toBe(LONG_RUNNING);
-    expect(LONG_RUNNING.join(" ")).not.toMatch(/bas|almost|final|poora ho gaya/i);
+    expect(LONG_RUNNING.join(" ")).not.toMatch(/almost|nearly|final/i);
     expect(ROTATE_MS).toBeGreaterThanOrEqual(3_000);
   });
 
@@ -186,8 +182,8 @@ describe("rotation", () => {
     const active = Object.entries(PRIMARY).filter(
       ([phase]) => !["completed", "cancelled", "failed", "idle"].includes(phase),
     );
-    for (const [, text] of active) expect(text).not.toMatch(/poora ho gaya|complete ho gaya/i);
-    expect(primaryLine({ ...thinking, phase: "completed" })).toBe("Kaam poora ho gaya!");
+    for (const [, text] of active) expect(text).not.toMatch(/\bdone\b|completed/i);
+    expect(primaryLine({ ...thinking, phase: "completed" })).toBe("Done!");
   });
 
   it("formats elapsed time compactly", () => {
@@ -197,7 +193,7 @@ describe("rotation", () => {
   });
 });
 
-describe("Hinglish vocabulary", () => {
+describe("the vocabulary is plain English", () => {
   const all: string[] = [];
   for (const value of Object.values(vocabulary)) {
     if (typeof value === "string") all.push(value);
@@ -210,70 +206,24 @@ describe("Hinglish vocabulary", () => {
     }
   }
 
-  it("is written only in Roman script (no Devanagari, no Bengali)", () => {
-    expect(all.length).toBeGreaterThan(100);
-    for (const text of all) expect(text).not.toMatch(/[\u0900-\u097F\u0980-\u09FF]/);
-  });
-
-  it("contains no English-only status lines", () => {
-    const englishOnly =
-      /^(thinking|working|searching|analyzing|loading|processing|executing|retrying|finalizing|completed|please wait|something went wrong)\b/i;
-    for (const text of all) expect(text).not.toMatch(englishOnly);
-    // Every full sentence carries Hindi grammar.
-    const hindi =
-      /\b(hai|hain|ho|raha|rahi|rahe|gaya|gayi|gaye|ka|ki|ke|mein|se|kar|karein|nahi|abhi|aap|kaam|dijiye|lekar|line|ruka|ruki|poore|chal)\b/i;
-    for (const text of all.filter((line) => line.includes(" ") && !line.includes("{"))) {
-      expect(text, text).toMatch(hindi);
+  it("is written only in Latin script, with no Hindi or Hinglish words", () => {
+    expect(all.length).toBeGreaterThan(80);
+    const hinglish =
+      /\b(hai|hain|ho|raha|rahi|rahe|gaya|gayi|gaye|kaam|karein|dijiye|koshish|abhi|nahi|poora)\b/i;
+    for (const text of all) {
+      expect(text).not.toMatch(/[\u0900-\u097F\u0980-\u09FF]/);
+      expect(text, text).not.toMatch(hinglish);
     }
   });
-});
 
-describe("masti style", () => {
-  const base = deriveActivity(
-    input({ queue: queue(delivery("running")), activeTurnId: "t", messages: [request] }),
-  );
-
-  it("adds playful lines only while thinking, never during real actions", async () => {
-    const { mastiLine } = await import("./components/ActivityIndicator");
-    const { MASTI_LONG, MASTI_THINKING } = await import("./activity-hinglish");
-    expect(MASTI_THINKING).toContain(mastiLine(base, "masti", 0, 0));
-    expect(MASTI_LONG).toContain(mastiLine(base, "masti", LONG_WAIT_MS, 0));
-    expect(mastiLine(base, "seedha", 0, 0)).toBeNull();
-    for (const phase of [
-      "executing_tool",
-      "researching",
-      "waiting_approval",
-      "retrying",
-      "completed",
-      "failed",
-    ] as const) {
-      expect(mastiLine({ ...base, phase }, "masti", 0, 0)).toBeNull();
-    }
-    // Rotates like Claude Code's verbs without repeating back-to-back.
-    expect(mastiLine(base, "masti", 0, 0)).not.toBe(mastiLine(base, "masti", ROTATE_MS, 0));
-  });
-
-  it("is Roman-script Hinglish and never claims the work is done", async () => {
-    const { MASTI_LONG, MASTI_THINKING } = await import("./activity-hinglish");
-    const lines = [...MASTI_THINKING, ...MASTI_LONG];
-    expect(MASTI_THINKING.length).toBeGreaterThanOrEqual(20);
-    expect(new Set(lines).size).toBe(lines.length);
-    for (const line of lines) {
-      expect(line).not.toMatch(/[ऀ-ॿঀ-৿]/);
-      expect(line).toMatch(/\b(hai|hain|ho|raha|rahi|rahe|lijiye|rakhiye)\b/);
-      expect(line).not.toMatch(/poora ho gaya|bas ho gaya|almost/i);
-    }
-  });
-});
-
-describe("English activity", () => {
-  it("uses plain English lines when the English style is chosen", async () => {
-    const english = await import("./activity-english");
-    setActivityStyle("english");
+  it("is the only vocabulary, whatever the app language", async () => {
     const { vocab } = await import("./activity-vocab");
-    expect(vocab().PRIMARY.thinking).toBe(english.PRIMARY.thinking);
-    expect(vocab().LABELS.queueQueued).toBe("queued");
-    expect(Object.keys(english.PRIMARY).sort()).toEqual(Object.keys(PRIMARY).sort());
-    expect(Object.keys(english.LABELS).sort()).toEqual(Object.keys(vocabulary.LABELS).sort());
+    const { setLanguage } = await import("./preferences");
+    for (const code of ["en", "hi", "bn"] as const) {
+      setLanguage(code);
+      expect(vocab().PRIMARY.thinking).toBe("Working on your request…");
+      expect(vocab().LABELS.queueQueued).toBe("queued");
+    }
+    setLanguage("en");
   });
 });

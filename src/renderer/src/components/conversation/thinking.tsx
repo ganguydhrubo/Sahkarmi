@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { format } from "../../activity-hinglish";
+import { format } from "../../activity-english";
 import { vocab } from "../../activity-vocab";
 import { ChevronIcon, ThinkingIcon } from "./icons";
 

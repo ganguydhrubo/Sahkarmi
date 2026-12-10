@@ -9,7 +9,6 @@ import type {
   AttachmentSummary,
   BotAvatarColor,
   BotAvatarShape,
-  BrowserControlAction,
   BrowserControlState,
   BrowserTab,
   BrowserTakeoverState,
@@ -147,24 +146,6 @@ export const BROWSER_PANEL_MIN = 220;
 export const BROWSER_PANEL_MAX = 1600;
 /** The chat always keeps at least this much room beside a right panel. */
 export const CONVERSATION_PANEL_MIN = 96;
-
-export const BROWSER_ACTION_LABELS: Record<BrowserControlAction, string> = {
-  open: "Page khola ja raha hai…",
-  "list-tabs": "Tabs check ho rahe hain…",
-  snapshot: "Page padha ja raha hai…",
-  click: "Click ho raha hai…",
-  type: "Type ho raha hai…",
-  key: "Keyboard se action ho raha hai…",
-  paste: "Paste ho raha hai…",
-  scroll: "Page scroll ho raha hai…",
-  upload: "File upload ho rahi hai…",
-  back: "Pichhle page par ja rahe hain…",
-  forward: "Agle page par ja rahe hain…",
-  reload: "Page reload ho raha hai…",
-  screenshot: "Screenshot liya ja raha hai…",
-  "close-tab": "Tab band ho raha hai…",
-  "meeting-notes": "Meeting sun rahe hain…",
-};
 
 export const AVATAR_COLOR_LABELS: Record<BotAvatarColor, string> = {
   black: "Black",

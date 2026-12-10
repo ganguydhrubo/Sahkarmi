@@ -60,10 +60,6 @@ export const marketplaceHi: MarketplaceDictionary = {
   capabilityDelegation: "टीम वर्क",
   capabilitySchedule: "शेड्यूल",
   capabilityImages: "इमेज",
-  activityAuto: "ऐप की भाषा जैसी",
-  activityEnglish: "अंग्रेज़ी (सीधी)",
   queuePauseHint: "क़तार रोकें: अभी चल रहा काम पूरा होगा, बाकी इंतज़ार करेंगे।",
   queueStopHint: "अभी चल रहा काम रोकें।",
-  activityStyleHint:
-    "सहकर्मी की स्टेटस लाइनें कैसे दिखें। अंग्रेज़ी और सीधा सिर्फ़ वही बताते हैं जो सहकर्मी सच में कर रहा है; मस्ती सोचते समय मज़ेदार हिंग्लिश लाइनें जोड़ती है।",
 };

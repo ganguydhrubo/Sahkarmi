@@ -1,6 +1,6 @@
 import { createEffect, createSignal, For, type JSX, on, onCleanup, Show } from "solid-js";
 import type { CoworkerStatus } from "../../../shared/ipc";
-import type { ActivityPhase } from "../activity-hinglish";
+import type { ActivityPhase } from "../activity-english";
 
 /**
  * What a coworker is doing, shown as a small Indian-themed animation around its avatar:

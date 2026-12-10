@@ -43,15 +43,7 @@ export const SUPPORTED_LANGUAGES: LanguageCode[] = [
 
 const THEME_KEY = "sahkarmi:theme";
 const TRADE_KEY = "sahkarmi:trade";
-const ACTIVITY_STYLE_KEY = "sahkarmi:activity-style";
 
-/**
- * masti: playful Hinglish while thinking · seedha: plain Hinglish · english: plain English.
- * With nothing chosen, activity follows the app language (English unless the app is not).
- */
-export type ActivityStyle = "masti" | "seedha" | "english";
-/** "auto" follows the app language: Hinglish only when the app is in Hindi, else plain English. */
-export type ActivityStyleChoice = ActivityStyle | "auto";
 const LANGUAGE_KEY = "sahkarmi:language";
 const UI_SIZE_KEY = "sahkarmi:ui-size";
 const SEND_KEY_KEY = "sahkarmi:send-key";
@@ -107,19 +99,12 @@ const [language, setLanguageSignal] = createSignal<LanguageCode>(
   parseLanguage(readStored(LANGUAGE_KEY)),
 );
 
-const [activityStyleChoice, setActivityStyleSignal] = createSignal<ActivityStyleChoice>(
-  parseActivityStyle(readStored(ACTIVITY_STYLE_KEY)),
-);
-
-function parseActivityStyle(value: string | null): ActivityStyleChoice {
-  return value === "masti" || value === "seedha" || value === "english" ? value : "auto";
-}
-
-/** The style status lines really use. Bengali, Tamil and the rest read plain English, not Hinglish. */
-function activityStyle(): ActivityStyle {
-  const choice = activityStyleChoice();
-  if (choice !== "auto") return choice;
-  return language() === "hi" ? "seedha" : "english";
+/**
+ * Status lines are plain English in every app language (owner's rule, December 2026). An old
+ * stored "activity style" choice is ignored.
+ */
+function activityStyle(): "english" {
+  return "english";
 }
 
 const [uiSize, setUiSizeSignal] = createSignal<UiSize>(parseUiSize(readStored(UI_SIZE_KEY)));
@@ -161,7 +146,6 @@ export function setTrade(next: TradeId): void {
 
 export {
   activityStyle,
-  activityStyleChoice,
   finishSound,
   homeReader,
   keepAwake,
@@ -232,11 +216,6 @@ function applyUiSize(next: UiSize): void {
   }
 }
 
-export function setActivityStyle(next: ActivityStyleChoice): void {
-  setActivityStyleSignal(next);
-  writeStored(ACTIVITY_STYLE_KEY, next);
-}
-
 /** Arabic and Hebrew read right to left. */
 export function isRtl(code: LanguageCode): boolean {
   return code === "ar" || code === "he";
@@ -255,8 +234,6 @@ export function hasChosenLanguage(): boolean {
 export function setLanguage(next: LanguageCode): void {
   setLanguageSignal(next);
   writeStored(LANGUAGE_KEY, next);
-  // A new app language is a clear wish: status lines follow it again instead of an old choice.
-  setActivityStyle("auto");
   applyLanguage(next);
 }
 

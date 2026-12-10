@@ -1,5 +1,5 @@
 import type { QueueSnapshot, ToolCallSummary } from "../../shared/ipc";
-import type { ActivityCategory, ActivityPhase } from "./activity-hinglish";
+import type { ActivityCategory, ActivityPhase } from "./activity-english";
 import type { BotMessage } from "./data";
 
 /** Observable facts about one coworker. Nothing here is inferred from elapsed time. */

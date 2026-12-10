@@ -60,10 +60,6 @@ export const marketplaceBn: MarketplaceDictionary = {
   capabilityDelegation: "টিমওয়ার্ক",
   capabilitySchedule: "সময়সূচি",
   capabilityImages: "ছবি",
-  activityAuto: "অ্যাপের ভাষার মতো",
-  activityEnglish: "ইংরেজি (সরল)",
   queuePauseHint: "সারি থামান: এখন চলা কাজ শেষ হবে, বাকিগুলো অপেক্ষা করবে।",
   queueStopHint: "এখন চলা কাজটি থামান।",
-  activityStyleHint:
-    "সহকর্মীর স্ট্যাটাস লাইন কেমন দেখাবে। ইংরেজি ও সিধা শুধু সহকর্মী আসলে যা করছে তা-ই বলে; মস্তি ভাবার সময় মজার হিংলিশ লাইন যোগ করে।",
 };

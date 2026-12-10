@@ -1,9 +1,8 @@
 import { createEffect, createMemo, createSignal, on, Show, untrack } from "solid-js";
 import { type ActivityState, isActivePhase } from "../activity";
-import { format, formatElapsed } from "../activity-hinglish";
+import { format, formatElapsed } from "../activity-english";
 import { vocab } from "../activity-vocab";
 import type { BotProfile } from "../data";
-import { type ActivityStyle, activityStyle } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 import { AvatarAura, phaseAura } from "./AvatarAura";
 import { WorkBadge, workKind } from "./WorkBadge";
@@ -12,21 +11,6 @@ import { WorkBadge, workKind } from "./WorkBadge";
 export const ROTATE_MS = 4_000;
 /** After this long without a new event, rotate reassuring long-wait lines instead. */
 export const LONG_WAIT_MS = 20_000;
-
-/**
- * Masti style only replaces the generic "thinking" line, where no specific action is claimed;
- * it rotates like Claude Code's verbs. Everything tied to a real action stays factual.
- */
-export function mastiLine(
-  activity: ActivityState,
-  style: ActivityStyle,
-  msInState: number,
-  seed: number,
-): string | null {
-  if (style !== "masti" || activity.phase !== "thinking") return null;
-  const pool = msInState >= LONG_WAIT_MS ? vocab().MASTI_LONG : vocab().MASTI_THINKING;
-  return secondaryLine(pool, Math.floor(msInState / ROTATE_MS), seed);
-}
 
 export function primaryLine(activity: ActivityState): string {
   if (activity.phase === "processing_result" && activity.toolFailed)
@@ -64,7 +48,7 @@ export function secondaryLine(pool: string[], slot: number, seed: number): strin
 }
 
 /**
- * Claude Code-style live activity line for one coworker. Every message is Roman-script Hinglish.
+ * Live activity line for one coworker. Every message is plain English.
  * The primary line only changes on real events; the secondary line rotates within the event's
  * own vocabulary, and nothing is claimed that the event does not imply.
  */
@@ -91,9 +75,6 @@ export function ActivityIndicator(props: {
   const active = () => isActivePhase(props.activity.phase);
   const msInState = () => Math.max(0, props.now - stateSince());
   const primary = createMemo(() => primaryLine(props.activity));
-  const shownPrimary = createMemo(
-    () => mastiLine(props.activity, activityStyle(), msInState(), seed()) ?? primary(),
-  );
   const secondary = createMemo(() => {
     const pool = secondaryPool(props.activity, msInState());
     const slot = Math.floor(msInState() / ROTATE_MS);
@@ -161,7 +142,7 @@ export function ActivityIndicator(props: {
           </span>
           <span class="activity-primary-wrap">
             {/* Keyed by text so each new event fades in instead of swapping abruptly. */}
-            <Show when={shownPrimary()} keyed>
+            <Show when={primary()} keyed>
               {(text) => <span class="activity-primary">{text}</span>}
             </Show>
           </span>

@@ -513,9 +513,6 @@ export const workspaceHi: WorkspaceDictionary = {
   voiceDiscard: "हटाएँ",
   voiceStop: "रोकें",
   voiceAttach: "मैसेज में जोड़ें",
-  activityStyleTitle: "लाइव स्टेटस की शैली",
-  activityMasti: "मस्ती (मज़ेदार)",
-  activitySeedha: "सीधा (सादा)",
   autoModeTitle: "ऑटो मोड",
   autoModeHint:
     "सहकर्मी बिना पूछे काम करते हैं: कहीं भी फ़ाइलें, कमांड, ब्राउज़िंग और डाउनलोड. भुगतान, संदेश भेजना, पोस्ट करना, ऑर्डर, अकाउंट बदलाव और सरकारी फ़ॉर्म के लिए अब भी आपसे पूछा जाएगा. जो ब्लॉक है वह ब्लॉक ही रहेगा.",

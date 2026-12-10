@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import type { ActivityCategory, ActivityPhase } from "../activity-hinglish";
+import type { ActivityCategory, ActivityPhase } from "../activity-english";
 
 /** The kind of work a coworker is doing right now, for the small animated badge on its avatar. */
 export type WorkKind =

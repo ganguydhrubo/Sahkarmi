@@ -511,9 +511,6 @@ export const workspaceBn: WorkspaceDictionary = {
   voiceDiscard: "বাদ দিন",
   voiceStop: "থামান",
   voiceAttach: "মেসেজে যোগ করুন",
-  activityStyleTitle: "লাইভ স্ট্যাটাসের ধরন",
-  activityMasti: "মস্তি (মজার)",
-  activitySeedha: "সোজা (সাধারণ)",
   autoModeTitle: "অটো মোড",
   autoModeHint:
     "সহকর্মীরা জিজ্ঞেস না করেই কাজ করে: যেকোনো জায়গার ফাইল, কমান্ড, ব্রাউজিং ও ডাউনলোড। পেমেন্ট, বার্তা পাঠানো, পোস্ট, অর্ডার, অ্যাকাউন্ট পরিবর্তন ও সরকারি ফর্মের জন্য এখনও আপনাকে জিজ্ঞেস করা হবে। যা ব্লক করা আছে তা ব্লকই থাকবে।",

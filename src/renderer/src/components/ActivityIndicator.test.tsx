@@ -1,11 +1,8 @@
 import { render, screen } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ActivityState } from "../activity";
-import { setActivityStyle } from "../preferences";
 import { ActivityIndicator, ROTATE_MS } from "./ActivityIndicator";
-
-beforeEach(() => setActivityStyle("seedha"));
 
 const THINKING: ActivityState = {
   phase: "thinking",
@@ -34,9 +31,7 @@ describe("ActivityIndicator", () => {
     }
     setNow(start + ROTATE_MS + 10);
     expect(secondary()).not.toBe(first);
-    expect(screen.getByRole("status")).toHaveAccessibleName(
-      "Coworker: Request par kaam chal raha hai…",
-    );
+    expect(screen.getByRole("status")).toHaveAccessibleName("Coworker: Working on your request…");
     expect(document.querySelector(".activity-elapsed")?.textContent).toBe("4s");
   });
 
@@ -51,7 +46,7 @@ describe("ActivityIndicator", () => {
     ));
     expect(document.querySelector(".activity-spinner")).toBeNull();
     expect(screen.getByRole("status")).toHaveAccessibleName(
-      "Coworker: Task complete nahi ho paya. Dobara try karein.",
+      "Coworker: The task could not be completed. Please try again.",
     );
     expect(document.querySelector(".activity-secondary")).toBeNull();
   });

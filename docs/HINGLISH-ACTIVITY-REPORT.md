@@ -1,5 +1,9 @@
 # Hinglish agent activity system — report
 
+> Removed in 0.41 (owner order, 10 Dec 2026): status lines are plain English in every app language.
+> The activity model (phases, categories, honesty rules) stays in `activity.ts` and `activity-english.ts`.
+> This page is kept as history only.
+
 Branch: `feat/workspace-upgrade` (on top of the workspace upgrade). Not released.
 
 ## About "Groq"

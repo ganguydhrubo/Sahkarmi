@@ -532,9 +532,6 @@ export const workspaceEn = {
   voiceDiscard: "Discard",
   voiceStop: "Stop",
   voiceAttach: "Attach to message",
-  activityStyleTitle: "Status line style",
-  activityMasti: "Masti (playful)",
-  activitySeedha: "Seedha (plain)",
   autoModeTitle: "Auto mode",
   autoModeHint:
     "Coworkers work without asking: files anywhere, commands, browsing and downloads. Payments, sending messages, posting, orders, account changes and government forms still ask you. Anything set to Block stays blocked.",

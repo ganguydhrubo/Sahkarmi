@@ -157,7 +157,7 @@ const FALLBACK_STATUS: AgentStatus = {
     message: null,
   })),
   capabilities: { chat: "unavailable", browser: "unavailable", computerUse: "unavailable" },
-  message: "AI tools start ho rahe hain…",
+  message: "The AI tools are starting…",
   fullAccess: true,
 };
 

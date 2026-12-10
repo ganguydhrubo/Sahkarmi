@@ -1,10 +1,42 @@
-import type { ActivityCategory, ActivityPhase } from "./activity-hinglish";
-
 /**
- * Plain English agent activity, used when the app is in English (or the owner picks it in
- * Settings). Same shape as activity-hinglish.ts and the same honesty rules: each line names a
- * real event and long waits never claim the work is nearly done.
+ * Every user-facing coworker activity line, in plain English. Status lines are English in every
+ * app language (owner's rule, December 2026). Honesty rules: each line names a real event and
+ * long waits never claim the work is nearly done. Machine identifiers (phases, categories) are
+ * defined here too.
  */
+
+export type ActivityPhase =
+  | "idle"
+  | "sending"
+  | "queued"
+  | "paused"
+  | "initializing"
+  | "thinking"
+  | "generating"
+  | "researching"
+  | "executing_tool"
+  | "processing_result"
+  | "waiting_approval"
+  | "waiting_user"
+  | "waiting_provider"
+  | "retrying"
+  | "finalizing"
+  | "completed"
+  | "cancelled"
+  | "failed";
+
+/** What kind of real tool call is running; decides which vocabulary is truthful. */
+export type ActivityCategory =
+  | "research"
+  | "browser"
+  | "code"
+  | "tests"
+  | "command"
+  | "files_read"
+  | "files_write"
+  | "coworker"
+  | "approval"
+  | "generic";
 
 export const PRIMARY: Record<ActivityPhase, string> = {
   idle: "",
@@ -80,10 +112,6 @@ export const TOOL_SECONDARY: Record<ActivityCategory, string[]> = {
   generic: ["Waiting for the step to finish…"],
 };
 
-/** English has no playful variant: thinking lines stay plain. */
-export const MASTI_THINKING: string[] = SECONDARY.thinking;
-export const MASTI_LONG: string[] = ["This is taking a while; the work is still going…"];
-
 export const LONG_RUNNING: string[] = [
   "This is taking a while; the work is still going…",
   "The task is bigger than expected; still working…",
@@ -126,3 +154,16 @@ export const ERROR_TITLES: Record<string, string> = {
   schedule: "Couldn't set the schedule",
   stop: "Couldn't stop the work",
 };
+
+export function format(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_match, key: string) => String(values[key] ?? ""));
+}
+
+/** "45s", "1m 05s", "1h 02m": compact and language-neutral. */
+export function formatElapsed(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1_000));
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ${String(seconds % 60).padStart(2, "0")}s`;
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
+}

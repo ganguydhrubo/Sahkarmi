@@ -1,16 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  activityStyle,
-  activityStyleChoice,
-  language,
-  SUPPORTED_LANGUAGES,
-  setActivityStyle,
-  setLanguage,
-} from "./preferences";
+import { activityStyle, SUPPORTED_LANGUAGES, setLanguage } from "./preferences";
 
 afterEach(() => {
   setLanguage("en");
-  setActivityStyle("auto");
 });
 
 describe("reading direction", () => {
@@ -31,25 +23,11 @@ describe("reading direction", () => {
 });
 
 describe("status line style", () => {
-  it("follows the app language when nothing is chosen: Hinglish only for Hindi", () => {
-    setActivityStyle("auto");
-    setLanguage("en");
-    expect(activityStyle()).toBe("english");
-    setLanguage("hi");
-    expect(activityStyle()).toBe("seedha");
-    setLanguage("bn");
-    expect(activityStyle()).toBe("english");
-    setLanguage("de");
-    expect(activityStyle()).toBe("english");
-  });
-
-  it("keeps an owner's own choice until the app language changes", () => {
-    setLanguage("hi");
-    setActivityStyle("masti");
-    expect(activityStyle()).toBe("masti");
-    setLanguage("en");
-    expect(language()).toBe("en");
-    expect(activityStyleChoice()).toBe("auto");
-    expect(activityStyle()).toBe("english");
+  it("is plain English in every app language, whatever an old stored choice says", () => {
+    window.localStorage.setItem("sahkarmi:activity-style", "masti");
+    for (const code of ["en", "hi", "bn", "de"] as const) {
+      setLanguage(code);
+      expect(activityStyle()).toBe("english");
+    }
   });
 });

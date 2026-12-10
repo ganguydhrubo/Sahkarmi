@@ -59,12 +59,8 @@ export const marketplaceEn = {
   capabilityDelegation: "Team work",
   capabilitySchedule: "Schedules",
   capabilityImages: "Images",
-  activityAuto: "Same as app language",
-  activityEnglish: "English (plain)",
   queuePauseHint: "Pause the queue: the task running now finishes, the rest wait.",
   queueStopHint: "Stop the task that is running now.",
-  activityStyleHint:
-    "How coworker status lines read. English and Seedha describe only what a coworker is actually doing; Masti adds playful Hinglish lines while it is thinking.",
 };
 
 export type MarketplaceDictionary = typeof marketplaceEn;

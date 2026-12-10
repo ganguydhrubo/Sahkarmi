@@ -10325,7 +10325,7 @@ ol.md-list {
 }
 
 /* ---------------------------------------------------------------------------
-   Live agent activity (Hinglish). Fixed height so rotating lines never shift layout.
+   Live agent activity (plain English). Fixed height so rotating lines never shift layout.
    --------------------------------------------------------------------------- */
 
 .agent-activity-entry {

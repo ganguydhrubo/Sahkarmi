@@ -21,7 +21,7 @@ import { App } from "./App";
 import { REVEAL_MESSAGE_EVENT } from "./components/Conversation";
 import { applyFeatures } from "./features";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
-import { applyStoredPreferences, setActivityStyle } from "./preferences";
+import { applyStoredPreferences } from "./preferences";
 
 // Counts how often the chat view is created, so a start on Home can prove it never drew the chat.
 const conversationMounts = vi.hoisted(() => ({ count: 0 }));
@@ -688,8 +688,6 @@ function rowFor(name: RegExp): HTMLElement {
 }
 
 beforeEach(() => {
-  // Activity assertions are written for the Hinglish vocabulary.
-  setActivityStyle("seedha");
   listeners.agent = undefined;
   listeners.paste = undefined;
   listeners.providerSetup = undefined;
@@ -1134,11 +1132,11 @@ describe("Sahkarmi desktop shell", () => {
     mountApp();
     expect(
       await screen.findByRole("button", {
-        name: "Sales Outbound, New coworker, Aapka intezaar hai",
+        name: "Sales Outbound, New coworker, Needs you",
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Chief, New coworker, Available hai" }),
+      screen.getByRole("button", { name: "Chief, New coworker, Available" }),
     ).toBeInTheDocument();
   });
 
@@ -1603,7 +1601,7 @@ describe("Sahkarmi desktop shell", () => {
     expect(await screen.findByRole("heading", { name: "Tasks" })).toBeInTheDocument();
   });
 
-  it("describes real tool, retry and cancel events in Hinglish, per coworker", async () => {
+  it("describes real tool, retry and cancel events in plain English, per coworker", async () => {
     mountApp();
     await chiefOpen();
     const createdAt = "2026-08-12T10:00:00.000Z";
@@ -1646,7 +1644,7 @@ describe("Sahkarmi desktop shell", () => {
       },
     });
     const indicator = await screen.findByRole("status", {
-      name: "Chief: Tests aur build check ho rahe hain…",
+      name: "Chief: Checking tests and the build…",
     });
     expect(indicator).toHaveTextContent("npm test");
 
@@ -1658,9 +1656,9 @@ describe("Sahkarmi desktop shell", () => {
       maxRetries: 10,
       delayMs: 2000,
     });
-    expect(
-      await screen.findByRole("status", { name: "Chief: Ek baar phir try ho raha hai…" }),
-    ).toHaveTextContent("Koshish 2/10");
+    expect(await screen.findByRole("status", { name: "Chief: Trying again…" })).toHaveTextContent(
+      "Attempt 2/10",
+    );
 
     // Another coworker's activity never leaks into this one.
     agentEvent({
@@ -1672,9 +1670,9 @@ describe("Sahkarmi desktop shell", () => {
     expect(screen.getByRole("status", { name: /^Chief: / })).toBe(indicator);
 
     chiefTurnFinished("turn-tool", "interrupted");
-    expect(
-      await screen.findByRole("status", { name: "Chief: Task cancel kar diya gaya hai." }),
-    ).toBe(indicator);
+    expect(await screen.findByRole("status", { name: "Chief: The task was cancelled." })).toBe(
+      indicator,
+    );
   });
 
   it("shows your message and clears the box at once while a slow send completes", async () => {
@@ -2568,7 +2566,8 @@ describe("embedded browser", () => {
       ownerThreadId: "thread-chief",
       ownerBotId: "chief",
     });
-    expect(screen.queryByText("Typing…")).toBeNull();
+    // The browser strip says what the coworker is doing there; the chat itself never says "Typing…".
+    expect(screen.queryByText("Typing…", { ignore: ".browser-control-strip *" })).toBeNull();
     const indicator = screen.getByRole("button", { name: "Chief is controlling the browser" });
     expect(indicator.getAttribute("aria-expanded")).toBe("true");
     expect(indicator).toHaveClass("header-panel-toggle");
@@ -2846,9 +2845,9 @@ describe("how a chat is drawn", () => {
 
     chiefTurnStarted("turn-live");
     const activity = await screen.findByRole("status", { name: /^Chief: / });
-    // A real turn started: the line describes work in Hinglish, never a bare "Working".
-    expect(activity).toHaveAccessibleName(/^Chief: .*(kaam|ho rahi|ho raha|receive)/i);
-    expect(activity).not.toHaveTextContent(/Working/);
+    // A real turn started: the line describes the work, never the bare "Working" status word.
+    expect(activity).toHaveAccessibleName(/^Chief: (Request received…|Working on your request…)$/);
+    expect(activity).not.toHaveAccessibleName("Chief: Working");
 
     pushChat(chat("chief", 2, [ask("running")], running));
     expect(screen.getByText("Do the work").closest(".message-entry")).toBe(askEntry);
@@ -2891,9 +2890,7 @@ describe("how a chat is drawn", () => {
 
     chiefTurnFinished("turn-live");
     // The outcome shows briefly, then the same line hides.
-    expect(await screen.findByRole("status", { name: "Chief: Kaam poora ho gaya!" })).toBe(
-      activity,
-    );
+    expect(await screen.findByRole("status", { name: "Chief: Done!" })).toBe(activity);
     await waitFor(() => expect(activity.getAttribute("aria-hidden")).toBe("true"), {
       timeout: 5_000,
     });
@@ -2927,9 +2924,9 @@ describe("how a chat is drawn", () => {
       ]),
     );
 
-    const summary = await screen.findByText("Soch-vichaar");
+    const summary = await screen.findByText("Thinking");
     const section = summary.closest("details");
-    expect(screen.getAllByText("Soch-vichaar")).toHaveLength(1);
+    expect(screen.getAllByText("Thinking")).toHaveLength(1);
     expect(screen.getByText(firstThought)).not.toBeVisible();
     expect(screen.getByText("Checking that the page loaded.")).not.toBeVisible();
     expect(screen.getByText("Opened example.in.")).toBeVisible();
@@ -2940,7 +2937,7 @@ describe("how a chat is drawn", () => {
 
     // The backend drops the commentary from the refreshed chat; the section stays as it was.
     pushChat(chat("chief", 2, [question, finalAnswer]));
-    await waitFor(() => expect(screen.getByText("Soch-vichaar").closest("details")).toBe(section));
+    await waitFor(() => expect(screen.getByText("Thinking").closest("details")).toBe(section));
     expect(screen.getByText(firstThought)).toBeVisible();
   });
 

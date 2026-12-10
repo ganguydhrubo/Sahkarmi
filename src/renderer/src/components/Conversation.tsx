@@ -50,7 +50,7 @@ import { featureOn } from "../features";
 import { t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
 import { isSystemNote, routineDesignNote, routineNote, systemNoteText } from "../message-display";
-import { activityStyle, language, nextSuggestion, sendKey } from "../preferences";
+import { language, nextSuggestion, sendKey } from "../preferences";
 import { starterPrompts } from "../starter-prompts";
 import { teamPlanAsk, teamPlanReply } from "../team-run-text";
 import { speakingId, speakText, stopSpeaking } from "../voice-store";
@@ -97,7 +97,6 @@ import {
 import {
   AVATAR_COLOR_LABELS,
   AVATAR_SHAPE_LABELS,
-  BROWSER_ACTION_LABELS,
   BROWSER_PANEL_DEFAULT,
   BROWSER_PANEL_MAX,
   BROWSER_PANEL_MIN,
@@ -173,7 +172,7 @@ function browserPanelDefault(): number {
 /** An expanded browser still leaves this much of the chat visible. */
 const EXPANDED_CHAT_MIN = 280;
 
-const BROWSER_ACTION_LABELS_EN: Record<BrowserControlAction, string> = {
+const BROWSER_ACTION_LABELS: Record<BrowserControlAction, string> = {
   open: "Opening a page…",
   "list-tabs": "Checking tabs…",
   snapshot: "Reading the page…",
@@ -192,7 +191,7 @@ const BROWSER_ACTION_LABELS_EN: Record<BrowserControlAction, string> = {
 };
 
 function browserActionLabel(action: BrowserControlAction): string {
-  return (activityStyle() === "english" ? BROWSER_ACTION_LABELS_EN : BROWSER_ACTION_LABELS)[action];
+  return BROWSER_ACTION_LABELS[action];
 }
 
 function ExpandIcon() {

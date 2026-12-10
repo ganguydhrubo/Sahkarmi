@@ -1,7 +1,7 @@
 import type { CoworkerStatus } from "../../../shared/ipc";
 import { vocab } from "../activity-vocab";
 
-/** Coworker status in the owner's chosen activity style (English or Hinglish). */
+/** Coworker status, in plain English. */
 export function statusLabel(status: CoworkerStatus): string {
   const labels = vocab().LABELS;
   const byStatus: Record<CoworkerStatus, string> = {

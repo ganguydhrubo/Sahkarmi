@@ -10,8 +10,6 @@ import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import { LANGUAGE_OPTIONS, type MessageKey, t } from "../i18n";
 import {
-  type ActivityStyleChoice,
-  activityStyleChoice,
   finishSound,
   type HomeReader,
   homeReader,
@@ -21,7 +19,6 @@ import {
   officeCalm,
   type SendKey,
   sendKey,
-  setActivityStyle,
   setFinishSound,
   setHomeReader,
   setKeepAwake,
@@ -251,12 +248,6 @@ const SEND_KEYS: Array<{ value: SendKey; label: MessageKey }> = [
   { value: "enter", label: "sendKeyEnter" },
   { value: "ctrl-enter", label: "sendKeyCtrlEnter" },
 ];
-const ACTIVITY_STYLES: Array<{ value: ActivityStyleChoice; label: MessageKey }> = [
-  { value: "auto", label: "activityAuto" },
-  { value: "masti", label: "activityMasti" },
-  { value: "seedha", label: "activitySeedha" },
-  { value: "english", label: "activityEnglish" },
-];
 
 export function SettingsView(props: SettingsViewProps) {
   const [message, setMessage] = createSignal<string | null>(null);
@@ -485,17 +476,6 @@ export function SettingsView(props: SettingsViewProps) {
                       )}
                     </For>
                   </fieldset>,
-                  true,
-                )}
-                {row(
-                  "activityStyleTitle",
-                  "activityStyleHint",
-                  segmented(
-                    "activityStyleTitle",
-                    ACTIVITY_STYLES,
-                    activityStyleChoice,
-                    setActivityStyle,
-                  ),
                   true,
                 )}
               </section>
