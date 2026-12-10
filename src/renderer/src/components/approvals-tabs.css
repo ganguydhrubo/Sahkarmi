@@ -67,3 +67,14 @@
   font-family: var(--font-mono, monospace);
   font-size: var(--fs-xs, 12px);
 }
+
+/* One column for every tab, so nothing runs wider than the cards (motion.css set it before tabs). */
+#approvals-panel {
+  max-width: 820px;
+}
+
+.coworker-peek {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+}

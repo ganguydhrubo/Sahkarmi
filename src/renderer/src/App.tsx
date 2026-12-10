@@ -2093,6 +2093,7 @@ export function App() {
                     bots={botList()}
                     onDecide={decideApproval}
                     onOpenCoworker={selectBot}
+                    onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
                   />
                 </Match>
                 <Match when={view() === "office" && showOffice()}>

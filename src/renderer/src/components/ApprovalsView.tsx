@@ -5,6 +5,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { ApprovalCard, type ApprovalDecide } from "./ApprovalCard";
 import { EmptyState } from "./EmptyState";
+import { CoworkerPeek } from "./Peek";
 import { PermissionsSettings } from "./PermissionsSettings";
 import "./approvals-tabs.css";
 
@@ -54,6 +55,8 @@ export interface ApprovalsViewProps {
   bots: BotProfile[];
   onDecide: ApprovalDecide;
   onOpenCoworker: (botId: string) => void;
+  /** With it, a coworker's name opens a quick look first; "Open chat" still goes to the chat. */
+  onSendMessage?: (botId: string, text: string) => Promise<boolean>;
 }
 
 /**
@@ -131,12 +134,14 @@ export function ApprovalsView(props: ApprovalsViewProps) {
     props.approvals.filter((approval) => approval.status !== "pending"),
   );
   const [tab, setTab] = createSignal<ApprovalsTab>("waiting");
+  const [peekId, setPeekId] = createSignal<string | null>(null);
+  const peekBot = () => props.bots.find((bot) => bot.id === peekId());
   const card = (approval: ApprovalRequest) => (
     <ApprovalCard
       approval={approval}
       bot={props.bots.find((bot) => bot.id === approval.botId)}
       onDecide={props.onDecide}
-      onOpenCoworker={props.onOpenCoworker}
+      onOpenCoworker={(botId) => setPeekId(botId)}
     />
   );
   const onTabKey = (event: KeyboardEvent) => {
@@ -216,6 +221,19 @@ export function ApprovalsView(props: ApprovalsViewProps) {
             </Match>
           </Switch>
         </div>
+        <Show when={peekBot()}>
+          {(bot) => (
+            <CoworkerPeek
+              bot={bot()}
+              onSend={props.onSendMessage}
+              onOpenChat={(botId) => {
+                setPeekId(null);
+                props.onOpenCoworker(botId);
+              }}
+              onClose={() => setPeekId(null)}
+            />
+          )}
+        </Show>
       </div>
     </section>
   );

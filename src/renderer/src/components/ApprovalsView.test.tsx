@@ -180,3 +180,28 @@ describe("Approvals tabs", () => {
     expect(PHONE_MENU.map((entry) => `/${entry.command}`)).toContain("/flow");
   });
 });
+
+describe("Approvals peek", () => {
+  it("opens a quick look at the coworker; Open chat still goes to the chat", async () => {
+    const { ApprovalsView } = await import("./ApprovalsView");
+    const onOpenCoworker = vi.fn();
+    render(() => (
+      <ApprovalsView
+        approvals={[approval]}
+        bots={[{ id: "chief", name: "Chief", role: "Lead" } as never]}
+        onDecide={async () => undefined}
+        onOpenCoworker={onOpenCoworker}
+        onSendMessage={async () => true}
+      />
+    ));
+    const open = screen
+      .queryAllByRole("button")
+      .find((button) => /Chief/.test(button.textContent ?? ""));
+    expect(open).toBeTruthy();
+    fireEvent.click(open as HTMLElement);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(onOpenCoworker).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Open chat|chat/i }));
+    expect(onOpenCoworker).toHaveBeenCalledWith("chief");
+  });
+});
