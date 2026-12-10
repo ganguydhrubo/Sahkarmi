@@ -72,6 +72,9 @@ export const uxp2En = {
   founderWelcome: "Hi, I am {name}, I made Sahkarmi. Welcome.",
   founderWrite: "Write to {name}",
   founderHeart: "From {name}, who makes Sahkarmi",
+  routinePanelWho: "Who does it",
+  routinePanelWhat: "What to do",
+  routinePanelMore: "All settings",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;

@@ -752,3 +752,40 @@
 .routines-view > .feature-tip {
   margin: 0 24px 12px;
 }
+
+.routine-node {
+  cursor: pointer;
+}
+
+.routine-node-picked {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.routine-step-panel {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.routine-step-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.routine-step-panel label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-sm);
+}
+
+.routine-step-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

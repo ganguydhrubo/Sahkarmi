@@ -213,6 +213,8 @@ export function RoutinesView(props: {
 }) {
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
   const [draft, setDraft] = createSignal<Draft | null>(null);
+  /** The step whose properties show in the side panel (click a step to pick it). */
+  const [picked, setPicked] = createSignal<string | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   const [busy, setBusy] = createSignal(false);
   const [importing, setImporting] = createSignal<WorkflowImportPreview | null>(null);
@@ -716,7 +718,23 @@ export function RoutinesView(props: {
                                 return (
                                   <li
                                     class="routine-node"
-                                    classList={{ [`routine-node-${status()}`]: Boolean(status()) }}
+                                    classList={{
+                                      [`routine-node-${status()}`]: Boolean(status()),
+                                      "routine-node-picked": picked() === step.id,
+                                    }}
+                                    tabIndex={0}
+                                    aria-label={t("routineStepN", { n: String(index() + 1) })}
+                                    onClick={(event) => {
+                                      if ((event.target as Element).closest("button")) return;
+                                      setPicked(step.id);
+                                    }}
+                                    onKeyDown={(event) => {
+                                      if (
+                                        event.key === "Enter" &&
+                                        event.target === event.currentTarget
+                                      )
+                                        setPicked(step.id);
+                                    }}
                                   >
                                     <div class="routine-node-head">
                                       <Show
@@ -808,6 +826,38 @@ export function RoutinesView(props: {
                           </ol>
                         </div>
                         <aside class="routine-inspector">
+                          <Show when={routine().steps.find((step) => step.id === picked())} keyed>
+                            {(step) => (
+                              <StepPanel
+                                step={step}
+                                index={routine().steps.indexOf(step)}
+                                bots={props.bots}
+                                busy={busy()}
+                                onClose={() => setPicked(null)}
+                                onMore={() => {
+                                  setPicked(null);
+                                  setDraft(draftFrom(routine(), props.bots));
+                                }}
+                                onSave={(patch) =>
+                                  act(async () => {
+                                    const current = routine();
+                                    await props.onSave({
+                                      id: current.id,
+                                      name: current.name,
+                                      steps: current.steps.map((entry) =>
+                                        entry.id === step.id ? { ...entry, ...patch } : entry,
+                                      ),
+                                      cadence: current.cadence,
+                                      trigger: current.trigger ?? null,
+                                      enabled: current.enabled,
+                                      confirmFrequent: true,
+                                    });
+                                    setPicked(null);
+                                  })
+                                }
+                              />
+                            )}
+                          </Show>
                           <header class="routine-details-head">
                             <div>
                               <h2>{routine().name}</h2>
@@ -1227,6 +1277,71 @@ export function RoutinesView(props: {
             </form>
           )}
         </Show>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The picked step's properties beside the flow (the Figma pattern): who does it and what to do.
+ * Kind, output and the "if no" path stay in the full editor, one click away.
+ */
+function StepPanel(props: {
+  step: RoutineStep;
+  index: number;
+  bots: BotProfile[];
+  busy: boolean;
+  onSave: (patch: { botId: string; instruction: string }) => Promise<void> | void;
+  onMore: () => void;
+  onClose: () => void;
+}) {
+  const [botId, setBotId] = createSignal(props.step.botId);
+  const [instruction, setInstruction] = createSignal(props.step.instruction);
+  const changed = () => botId() !== props.step.botId || instruction() !== props.step.instruction;
+  return (
+    <section
+      class="routine-step-panel"
+      aria-label={t("routineStepN", { n: String(props.index + 1) })}
+    >
+      <header>
+        <strong>{t("routineStepN", { n: String(props.index + 1) })}</strong>
+        <button
+          type="button"
+          class="office-peek-close"
+          aria-label={t("close")}
+          onClick={props.onClose}
+        >
+          ×
+        </button>
+      </header>
+      <Show when={!props.step.kind || props.step.kind === "agent"}>
+        <label>
+          <span>{t("routinePanelWho")}</span>
+          <select value={botId()} onChange={(event) => setBotId(event.currentTarget.value)}>
+            <For each={props.bots}>{(bot) => <option value={bot.id}>{bot.name}</option>}</For>
+          </select>
+        </label>
+      </Show>
+      <label>
+        <span>{t("routinePanelWhat")}</span>
+        <textarea
+          rows={5}
+          value={instruction()}
+          onInput={(event) => setInstruction(event.currentTarget.value)}
+        />
+      </label>
+      <div class="routine-step-panel-actions">
+        <button
+          type="button"
+          class="button-primary"
+          disabled={props.busy || !changed() || !instruction().trim()}
+          onClick={() => void props.onSave({ botId: botId(), instruction: instruction().trim() })}
+        >
+          {t("save")}
+        </button>
+        <button type="button" class="link-button" onClick={props.onMore}>
+          {t("routinePanelMore")}
+        </button>
       </div>
     </section>
   );
