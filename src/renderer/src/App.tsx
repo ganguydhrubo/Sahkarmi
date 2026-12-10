@@ -112,6 +112,7 @@ import { rememberSettingsSection } from "./settings-section";
 import { teamWork } from "./team-work";
 import { optimistic, showToast } from "./toast";
 import { noteSignal, usageSignalsChoice } from "./usage-count";
+import { withTransition } from "./view-transition";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
 
 // Views opened from the rail load on demand, keeping start-up lean. Home is the first screen
@@ -348,7 +349,8 @@ export function App() {
     // P2-6: counts which rail place was opened, for the menu order by use.
     const place = placeOf(screen);
     if (place) recordPlaceUse(place);
-    setViewSignal(screen);
+    if (screen === view()) return;
+    withTransition("screen", () => setViewSignal(screen));
   }
   /** The hub whose tab bar shows above the screen (Simple mode, a hub with two or more tabs). */
   const currentHub = () => {
@@ -388,7 +390,7 @@ export function App() {
       (request) => {
         if (!request) return;
         setPaletteChatOnly(request.chatOnly);
-        setSearchOpen(true);
+        withTransition("palette", () => setSearchOpen(true));
       },
       { defer: true },
     ),
@@ -511,7 +513,8 @@ export function App() {
       if (key === "k") {
         event.preventDefault();
         setPaletteChatOnly(false);
-        setSearchOpen((open) => !open);
+        if (searchOpen()) setSearchOpen(false);
+        else withTransition("palette", () => setSearchOpen(true));
         return;
       }
       if (key === "n" && !event.shiftKey) {
@@ -1712,7 +1715,7 @@ export function App() {
   ) {
     await window.sahkarmi.approvals.decide({ approvalId, decision, note: note.trim() || null });
     const latest = await window.sahkarmi.approvals.list();
-    setApprovals((current) => stableApprovals(current, latest));
+    withTransition("approval", () => setApprovals((current) => stableApprovals(current, latest)));
   }
 
   /** Errors propagate so the Routines view can show them next to the form. */
@@ -2138,7 +2141,7 @@ export function App() {
               onPrefetchView={prefetchView}
               onOpenSearch={() => {
                 setPaletteChatOnly(false);
-                setSearchOpen(true);
+                withTransition("palette", () => setSearchOpen(true));
               }}
             />
             <Show when={!leftPanelCollapsed()}>

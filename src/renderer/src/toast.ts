@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { withTransition } from "./view-transition";
 
 /** One short line at the foot of the window, with at most one Undo (P1-9). */
 export interface ToastMessage {
@@ -21,7 +22,7 @@ export function showToast(
 ): number {
   if (timer) clearTimeout(timer);
   const item: ToastMessage = { id: nextId++, tone: message.tone ?? "info", ...message };
-  setToast(item);
+  withTransition("toast", () => setToast(item));
   timer = setTimeout(() => dismissToast(item.id), durationMs);
   return item.id;
 }

@@ -723,3 +723,60 @@
     background: rgb(var(--ink-rgb) / 0.3);
   }
 }
+
+/* P2-10 view transitions (view-transition.ts). Only these parts move; the rail, the coworker
+   list and the window frame stay still. Short and calm: 180 ms, no bounce. */
+.center-view {
+  view-transition-name: main-screen;
+}
+
+.global-search {
+  view-transition-name: cmd-palette;
+}
+
+.undo-toast {
+  view-transition-name: undo-toast;
+}
+
+.approval-dock,
+.approvals-view {
+  view-transition-name: approval-area;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-vt="screen"]::view-transition-new(main-screen) {
+    animation: vt-rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  html[data-vt="screen"]::view-transition-old(main-screen) {
+    animation: vt-fade-out 120ms ease-out both;
+  }
+
+  html[data-vt="palette"]::view-transition-new(cmd-palette),
+  html[data-vt="toast"]::view-transition-new(undo-toast) {
+    animation: vt-rise 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes vt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
