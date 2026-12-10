@@ -24,6 +24,7 @@ import {
 } from "../voice-recorder";
 import { cleanVoiceError, loadVoiceState, localDictationReady, voiceState } from "../voice-store";
 import { recognitionConstructor, type SpeechRecognitionLike } from "./VoiceInputButton";
+import { fitVoicePanel } from "./voice-panel-fit";
 
 /** The free on-PC model to offer first for each app language. */
 export function preferredDictationModels(code: string): string[] {
@@ -492,6 +493,7 @@ export function VoiceRecorder(props: {
         />
         <div
           class="voice-panel"
+          ref={keepVoicePanelInView}
           classList={{ "voice-panel-dictate": mode() === "dictate" }}
           role="dialog"
           aria-label={t("voiceRecord")}
@@ -741,4 +743,21 @@ export function revealRecordedDuration(audio: HTMLAudioElement) {
   };
   audio.addEventListener("durationchange", rewind);
   audio.currentTime = Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * Keeps the open voice pop-up inside what can be seen: near the right edge of the chat (or with a
+ * side pane open) it was centred on the mic and cut off. Refits when the window or panel resizes.
+ */
+function keepVoicePanelInView(panel: HTMLDivElement): void {
+  const fit = () => fitVoicePanel(panel);
+  const frame = requestAnimationFrame(fit);
+  window.addEventListener("resize", fit);
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+  observer?.observe(panel);
+  onCleanup(() => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("resize", fit);
+    observer?.disconnect();
+  });
 }

@@ -1160,7 +1160,7 @@
   width: min(380px, 86vw);
   max-height: min(70vh, 520px);
   overflow-y: auto;
-  transform: none;
+  transform: translateX(var(--voice-panel-shift, 0px));
   border-color: var(--card-line);
   border-radius: 16px;
   background: var(--card-bg);
