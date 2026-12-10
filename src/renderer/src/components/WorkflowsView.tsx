@@ -49,6 +49,7 @@ import {
   workflowFromText,
   workflowToText,
 } from "../workflow/WorkflowExtras";
+import { EmptyAction } from "./EmptyState";
 import { localeTag } from "./ScheduleControls";
 import { WorkSwitch } from "./WorkSwitch";
 import "./workflows.css";
@@ -606,7 +607,13 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                 when={state().workflows.length > 0}
                 fallback={
                   <Show when={loaded()}>
-                    <p class="wf-muted">{t("wfEmpty")}</p>
+                    <EmptyAction
+                      text={t("wfEmpty")}
+                      label={t("emptyActReadyMade")}
+                      onAction={() =>
+                        document.getElementById("wf-ready")?.scrollIntoView({ behavior: "smooth" })
+                      }
+                    />
                   </Show>
                 }
               >

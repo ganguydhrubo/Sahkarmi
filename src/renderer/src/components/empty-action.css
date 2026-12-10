@@ -1,0 +1,10 @@
+.empty-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-action .center-view-empty {
+  margin: 0;
+}

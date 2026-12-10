@@ -1,4 +1,5 @@
 import { type JSX, Show } from "solid-js";
+import "./empty-action.css";
 
 /**
  * An empty page that says what the page is for: a quiet first line, the promise in bold, one
@@ -42,4 +43,23 @@ export function EmptyState(props: {
       </Show>
     </div>
   );
+}
+
+/** A page with nothing in it yet: the one sentence, and the one thing to press. */
+export function EmptyAction(props: { text: string; label: string; onAction: () => void }) {
+  return (
+    <div class="empty-action">
+      <p class="center-view-empty">{props.text}</p>
+      <button type="button" onClick={() => props.onAction()}>
+        {props.label}
+      </button>
+    </div>
+  );
+}
+
+/** Puts the cursor in the first field that matches, as if the owner clicked it. */
+export function focusField(selector: string): void {
+  const field = document.querySelector<HTMLElement>(selector);
+  field?.scrollIntoView({ block: "center" });
+  field?.focus();
 }

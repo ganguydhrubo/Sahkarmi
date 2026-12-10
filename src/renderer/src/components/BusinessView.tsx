@@ -10,6 +10,7 @@ import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
+import { EmptyAction, focusField } from "./EmptyState";
 
 const formatValue = (value: number) => new Intl.NumberFormat(speechLocale()).format(value);
 
@@ -222,7 +223,13 @@ export function BusinessView(props: { bots: BotProfile[] }) {
 
           <Show
             when={targets().length > 0}
-            fallback={<p class="center-view-empty">{t("targetsEmpty")}</p>}
+            fallback={
+              <EmptyAction
+                text={t("targetsEmpty")}
+                label={t("emptyActAddTarget")}
+                onAction={() => focusField(".target-form input")}
+              />
+            }
           >
             <ul class="target-list">
               <For each={targets()}>

@@ -1,6 +1,7 @@
 import { createResource, createSignal, For, Show } from "solid-js";
 import type { SharedFileEntry } from "../../../shared/ipc";
 import { t } from "../i18n";
+import { EmptyAction } from "./EmptyState";
 
 export function SharedFilesView() {
   const [directory, setDirectory] = createSignal("");
@@ -79,7 +80,15 @@ export function SharedFilesView() {
         </Show>
         <Show
           when={(listing()?.entries.length ?? 0) > 0}
-          fallback={<p class="center-view-empty">{listing.loading ? "…" : t("emptyFolder")}</p>}
+          fallback={
+            <Show when={!listing.loading} fallback={<p class="center-view-empty">…</p>}>
+              <EmptyAction
+                text={t("emptyFolder")}
+                label={t("openFolder")}
+                onAction={() => act(null, "reveal")}
+              />
+            </Show>
+          }
         >
           <table class="files-table">
             <tbody>

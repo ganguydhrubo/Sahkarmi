@@ -7,6 +7,7 @@ import {
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
+import { EmptyAction } from "./EmptyState";
 import { permissionCategoryLabel } from "./PermissionsSettings";
 
 const DECISION_LABELS: Record<PermissionAuditEntry["decision"], MessageKey> = {
@@ -115,7 +116,21 @@ export function ActivityView(props: { bots: BotProfile[] }) {
         </div>
         <Show
           when={visible().length > 0}
-          fallback={<p class="center-view-empty">{t("activityEmpty")}</p>}
+          fallback={
+            <Show
+              when={category() || onlyBlocked()}
+              fallback={<p class="center-view-empty">{t("activityEmpty")}</p>}
+            >
+              <EmptyAction
+                text={t("activityEmpty")}
+                label={t("emptyActShowAll")}
+                onAction={() => {
+                  setCategory("");
+                  setOnlyBlocked(false);
+                }}
+              />
+            </Show>
+          }
         >
           <table class="usage-table activity-table">
             <thead>

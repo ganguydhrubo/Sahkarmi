@@ -21,6 +21,7 @@ import { AgentAvatar } from "./AgentAvatar";
 import { ApiIntegrationsPanel } from "./ApiIntegrationsPanel";
 import { AppsPanel } from "./AppsPanel";
 import { AssignButton } from "./AssignAccess";
+import { EmptyAction } from "./EmptyState";
 import { Tip } from "./Tip";
 
 type Tab = "agents" | "apps" | "apis" | "skills";
@@ -410,13 +411,20 @@ export function MarketplaceView(props: {
           <Show
             when={agents().length > 0}
             fallback={
-              <p class="center-view-empty">
-                {searching()
-                  ? t("marketNoResults", { query: query().trim() })
-                  : filter() === "added"
-                    ? t("marketNoneAdded")
-                    : t("noMatches")}
-              </p>
+              <EmptyAction
+                text={
+                  searching()
+                    ? t("marketNoResults", { query: query().trim() })
+                    : filter() === "added"
+                      ? t("marketNoneAdded")
+                      : t("noMatches")
+                }
+                label={t("emptyActShowAll")}
+                onAction={() => {
+                  setQuery("");
+                  setFilter("all");
+                }}
+              />
             }
           >
             <Show

@@ -24,6 +24,10 @@ export const uxp2En = {
   phoneCmdCancel: "Refuse it and tell the coworker to stop",
   phoneCmdPolicy: "Your current permission settings",
   phoneCmdHelp: "Show all commands",
+  emptyActWriteTask: "Write a task",
+  emptyActShowAll: "Show everything",
+  emptyActAddTarget: "Add a target",
+  emptyActReadyMade: "See the ready-made ones",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;
