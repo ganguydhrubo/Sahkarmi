@@ -18,6 +18,7 @@ import {
   historyUndo,
   isNote,
   validateWorkflow,
+  WORKFLOW_START_MODES,
   type WorkflowCadence,
   type WorkflowEdge,
   type WorkflowGraph,
@@ -29,13 +30,25 @@ import {
   type WorkflowRun,
   type WorkflowRunStep,
   type WorkflowStart,
+  type WorkflowVersion,
 } from "../../../shared/workflow-graph";
 import { WORKFLOW_TEMPLATES, workflowFromTemplate } from "../../../shared/workflow-templates";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { BOX_KINDS, latestSteps, miniLayout, TONE_COLOR } from "../workflow/canvas-model";
 import { BoxIcon } from "../workflow/icons";
-import { type CanvasGraph, WorkflowCanvas } from "../workflow/WorkflowCanvas";
+import { type CanvasGraph, START_TEXT, WorkflowCanvas } from "../workflow/WorkflowCanvas";
+import {
+  BOX_TEXT_ID,
+  BOX_TITLE_ID,
+  BoxExtras,
+  ShortcutSheet,
+  StartExtras,
+  StepIO,
+  VersionsSection,
+  workflowFromText,
+  workflowToText,
+} from "../workflow/WorkflowExtras";
 import { localeTag } from "./ScheduleControls";
 import { WorkSwitch } from "./WorkSwitch";
 import "./workflows.css";
@@ -59,6 +72,7 @@ interface Draft {
   edges: WorkflowEdge[];
   start: WorkflowStart;
   enabled: boolean;
+  alertOnFail?: boolean;
   fromRoutineId?: string;
 }
 
@@ -74,6 +88,9 @@ const PROBLEM_TEXT: Record<WorkflowProblemCode, MessageKey> = {
   "needs-text": "wfProbNeedsText",
   "no-way-out": "wfProbNoWayOut",
   "end-has-outgoing": "wfProbEndOutgoing",
+  "needs-address": "wfProbNeedsAddress",
+  "bad-token": "wfProbBadToken",
+  "needs-routine": "wfProbNeedsRoutine",
 };
 
 const NOTE_TEXT: Record<WorkflowNote, MessageKey> = {
@@ -93,6 +110,14 @@ const NOTE_TEXT: Record<WorkflowNote, MessageKey> = {
   "sent-to-phone": "wfNoteSentToPhone",
   "no-phone": "wfNoteNoPhone",
   skipped: "wfNoteSkipped",
+  disabled: "wfNoteDisabled",
+  retried: "wfNoteRetried",
+  "went-on": "wfNoteWentOn",
+  pinned: "wfNotePinned",
+  "test-not-sent": "wfNoteTestNotSent",
+  "sent-email": "wfNoteSentEmail",
+  "no-email": "wfNoteNoEmail",
+  "not-sent": "wfNoteNotSent",
 };
 
 const RUN_TEXT: Record<WorkflowRun["status"], MessageKey> = {
@@ -130,6 +155,7 @@ function toDraft(graph: WorkflowGraph): Draft {
     edges: structuredClone(graph.edges),
     start: structuredClone(graph.start),
     enabled: graph.enabled,
+    ...(graph.alertOnFail ? { alertOnFail: true } : {}),
     ...(graph.fromRoutineId ? { fromRoutineId: graph.fromRoutineId } : {}),
   };
 }
@@ -247,7 +273,9 @@ export function WorkflowsView(props: WorkflowsViewProps) {
   const [message, setMessage] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = createSignal(false);
   const [confirmDelete, setConfirmDelete] = createSignal(false);
-  const [replies, setReplies] = createSignal<Record<string, string>>({});
+  const [keysOpen, setKeysOpen] = createSignal(false);
+  const [fitRequest, setFitRequest] = createSignal(0);
+  const [onlyFailed, setOnlyFailed] = createSignal(false);
   const [undoNote, setUndoNote] = createSignal<string | null>(null);
   const [addRequest, setAddRequest] = createSignal(0);
   const [panelOpen, setPanelOpen] = createSignal(true);
@@ -269,7 +297,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
     return id
       ? state()
           .runs.filter((run) => run.workflowId === id)
-          .slice(0, 8)
+          .slice(0, 30)
       : [];
   });
   const shownRun = createMemo(() => {
@@ -310,9 +338,30 @@ export function WorkflowsView(props: WorkflowsViewProps) {
       } else if (mod && event.key.toLowerCase() === "s") {
         event.preventDefault();
         void save();
-      } else if (!mod && !event.altKey && event.key === "a") {
+      } else if (!mod && !event.altKey && (event.key === "a" || event.key === "Tab")) {
         event.preventDefault();
         setAddRequest((count) => count + 1);
+      } else if (!mod && event.key === "?") {
+        event.preventDefault();
+        setKeysOpen((open) => !open);
+      } else if (event.key === "Escape" && keysOpen()) {
+        setKeysOpen(false);
+      } else if (!mod && event.key === "1") {
+        event.preventDefault();
+        setFitRequest((count) => count + 1);
+      } else if (event.key === "F2") {
+        event.preventDefault();
+        setPanelOpen(true);
+        requestAnimationFrame(() => {
+          const field = document.getElementById(selectedBox() ? BOX_TITLE_ID : "wf-name-field");
+          (field as HTMLInputElement | null)?.select();
+        });
+      } else if (!mod && !event.altKey && event.key === "d") {
+        const node = selectedNode();
+        if (node && node.type !== "start" && node.type !== "note") {
+          event.preventDefault();
+          updateBox(node.id, { disabled: node.disabled ? undefined : true });
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -399,6 +448,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
         edges: current.edges,
         start: current.start,
         enabled: current.enabled,
+        alertOnFail: !!current.alertOnFail,
         ...(current.fromRoutineId ? { fromRoutineId: current.fromRoutineId } : {}),
       });
       setHistory((past) =>
@@ -456,13 +506,43 @@ export function WorkflowsView(props: WorkflowsViewProps) {
     }
   }
 
-  async function readReply(run: WorkflowRun, step: number) {
-    const key = `${run.id}:${step}`;
+  /** Test one box, or everything up to it: saved first, then a "test" run. */
+  async function test(nodeId: string, mode: "box" | "until") {
+    const id = dirty() || !draft()?.id ? await save() : (draft()?.id ?? null);
+    if (!id) return;
+    setBusy(true);
     try {
-      const text = await api().reply({ runId: run.id, step });
-      setReplies((current) => ({ ...current, [key]: text ?? t("wfReplyGone") }));
-    } catch {
-      setReplies((current) => ({ ...current, [key]: t("wfReplyGone") }));
+      setShownRunId(null);
+      setState(await api().test({ workflowId: id, nodeId, mode }));
+      setMessage(null);
+    } catch (error) {
+      setMessage({ kind: "error", text: t("wfFailed", { reason: errorText(error) }) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyAsText() {
+    const current = draft();
+    if (!current) return;
+    try {
+      await navigator.clipboard.writeText(workflowToText(current));
+      setMessage({ kind: "ok", text: t("wfCopiedWorkflow") });
+    } catch (error) {
+      setMessage({ kind: "error", text: t("wfFailed", { reason: errorText(error) }) });
+    }
+  }
+
+  async function pasteWorkflow() {
+    try {
+      const made = workflowFromText(await navigator.clipboard.readText());
+      if (!made) {
+        setMessage({ kind: "error", text: t("wfPasteNone") });
+        return;
+      }
+      open({ ...made, name: made.name || t("wfUntitled"), enabled: false }, true);
+    } catch (error) {
+      setMessage({ kind: "error", text: t("wfFailed", { reason: errorText(error) }) });
     }
   }
 
@@ -513,7 +593,15 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                 >
                   + {t("wfNew")}
                 </button>
+                <button type="button" class="wf-paste" onClick={() => void pasteWorkflow()}>
+                  {t("wfPaste")}
+                </button>
               </div>
+              <Show when={message()?.kind === "error"}>
+                <p class="wf-message wf-message-error" role="alert">
+                  {message()?.text}
+                </p>
+              </Show>
               <Show
                 when={state().workflows.length > 0}
                 fallback={
@@ -597,6 +685,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                 ← <span>{t("wfListLabel")}</span>
               </button>
               <input
+                id="wf-name-field"
                 class="wf-name"
                 value={current().name}
                 aria-label={t("wfName")}
@@ -724,6 +813,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                   selectedId={selectedBox()}
                   approvals={props.approvals ?? []}
                   addRequest={addRequest()}
+                  fitRequest={fitRequest()}
                   onChange={(next) =>
                     change((copy) => {
                       copy.nodes = next.nodes;
@@ -747,9 +837,6 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                   onOpenReply={(nodeId) => {
                     setSelectedBox(nodeId);
                     setPanelOpen(true);
-                    const shown = shownRun();
-                    const step = steps().get(nodeId);
-                    if (shown && step?.hasReply) void readReply(shown, step.index);
                   }}
                 />
                 <Show when={running()}>
@@ -787,6 +874,24 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                         runs={runsOfThis()}
                         shownRunId={shownRun()?.id ?? null}
                         running={running()}
+                        dirty={dirty()}
+                        onlyFailed={onlyFailed()}
+                        onOnlyFailed={setOnlyFailed}
+                        onRunAgain={() => void run()}
+                        onAlert={(on) =>
+                          change((copy) => {
+                            copy.alertOnFail = on || undefined;
+                          })
+                        }
+                        onRestore={(version) =>
+                          change((copy) => {
+                            copy.name = version.name;
+                            copy.nodes = structuredClone(version.nodes);
+                            copy.edges = structuredClone(version.edges);
+                            copy.start = structuredClone(version.start);
+                          })
+                        }
+                        onCopy={() => void copyAsText()}
                         confirmDelete={confirmDelete()}
                         onStart={(start) =>
                           change((copy) => {
@@ -821,6 +926,9 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                           start={current().start}
                           enabled={current().enabled}
                           disabled={running()}
+                          workflowId={current().id}
+                          name={current().name}
+                          dirty={dirty()}
                           onChange={(patch) => updateBox(node().id, patch)}
                           onStart={(start) =>
                             change((copy) => {
@@ -834,9 +942,25 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                           }
                           onOpenCoworker={props.onOpenCoworker}
                         />
+                        <BoxExtras
+                          node={node()}
+                          nodes={current().nodes}
+                          edges={current().edges}
+                          start={current().start}
+                          bots={props.bots}
+                          disabled={running() || busy()}
+                          lastStep={(() => {
+                            const shown = shownRun();
+                            const step = selectedStep();
+                            return shown && step?.hasReply
+                              ? { runId: shown.id, index: step.index }
+                              : null;
+                          })()}
+                          onChange={(patch) => updateBox(node().id, patch)}
+                          onTest={(mode) => void test(node().id, mode)}
+                        />
                         <Show when={selectedStep()}>
                           {(step) => {
-                            const key = () => `${shownRun()?.id}:${step().index}`;
                             return (
                               <section class="wf-box-run" aria-label={t("wfThisBoxLastRun")}>
                                 <h3 class="wf-panel-heading">{t("wfThisBoxLastRun")}</h3>
@@ -846,29 +970,15 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                                     {(note) => <> · {t(NOTE_TEXT[note()])}</>}
                                   </Show>
                                 </p>
-                                <Show
-                                  when={replies()[key()]}
-                                  fallback={
-                                    <>
-                                      <Show when={step().result}>
-                                        <p class="wf-result-text">{step().result}</p>
-                                      </Show>
-                                      <Show when={step().hasReply}>
-                                        <button
-                                          type="button"
-                                          class="link-button"
-                                          onClick={() => {
-                                            const shown = shownRun();
-                                            if (shown) void readReply(shown, step().index);
-                                          }}
-                                        >
-                                          {t("wfReadReply")}
-                                        </button>
-                                      </Show>
-                                    </>
-                                  }
-                                >
-                                  {(text) => <pre class="wf-reply">{text()}</pre>}
+                                <Show when={step().tries}>
+                                  {(tries) => (
+                                    <p class="wf-muted">
+                                      {t("wfTries", { count: String(tries()) })}
+                                    </p>
+                                  )}
+                                </Show>
+                                <Show when={shownRun()?.id}>
+                                  {(runId) => <StepIO runId={runId()} index={step().index} />}
                                 </Show>
                               </section>
                             );
@@ -883,6 +993,9 @@ export function WorkflowsView(props: WorkflowsViewProps) {
           </div>
         )}
       </Show>
+      <Show when={keysOpen()}>
+        <ShortcutSheet onClose={() => setKeysOpen(false)} />
+      </Show>
     </section>
   );
 }
@@ -894,6 +1007,13 @@ function WorkflowSettings(props: {
   runs: WorkflowRun[];
   shownRunId: string | null;
   running: boolean;
+  dirty: boolean;
+  onlyFailed: boolean;
+  onOnlyFailed: (on: boolean) => void;
+  onRunAgain: () => void;
+  onAlert: (on: boolean) => void;
+  onRestore: (version: WorkflowVersion) => void;
+  onCopy: () => void;
   confirmDelete: boolean;
   onStart: (start: WorkflowStart) => void;
   onEnabled: (enabled: boolean) => void;
@@ -913,9 +1033,21 @@ function WorkflowSettings(props: {
           start={props.draft.start}
           enabled={props.draft.enabled}
           disabled={props.running}
+          workflowId={props.draft.id}
+          name={props.draft.name}
+          dirty={props.dirty}
           onStart={props.onStart}
           onEnabled={props.onEnabled}
         />
+        <label class="wf-check">
+          <input
+            type="checkbox"
+            checked={!!props.draft.alertOnFail}
+            disabled={props.running}
+            onChange={(event) => props.onAlert(event.currentTarget.checked)}
+          />
+          {t("wfAlertOnFail")}
+        </label>
       </section>
 
       <Show when={props.problems.length > 0} fallback={<p class="wf-ready">✓ {t("wfReady")}</p>}>
@@ -951,8 +1083,29 @@ function WorkflowSettings(props: {
           {t("wfRunsLabel")}
         </h3>
         <Show when={props.runs.length > 0} fallback={<p class="wf-muted">{t("wfNoRuns")}</p>}>
+          <div class="wf-runs-tools">
+            <label class="wf-check">
+              <input
+                type="checkbox"
+                checked={props.onlyFailed}
+                onChange={(event) => props.onOnlyFailed(event.currentTarget.checked)}
+              />
+              {t("wfOnlyFailed")}
+            </label>
+            <Show when={props.runs[0]?.status === "failed" && !props.running}>
+              <button type="button" class="link-button" onClick={props.onRunAgain}>
+                {t("wfRunAgain")}
+              </button>
+            </Show>
+          </div>
           <ul class="wf-runs">
-            <For each={props.runs}>
+            <For
+              each={
+                props.onlyFailed
+                  ? props.runs.filter((entry) => entry.status === "failed")
+                  : props.runs
+              }
+            >
               {(entry) => (
                 <li>
                   <button
@@ -965,13 +1118,28 @@ function WorkflowSettings(props: {
                       {t(RUN_TEXT[entry.status])}
                       <Show when={entry.note}>{(note) => <> · {t(NOTE_TEXT[note()])}</>}</Show>
                     </span>
-                    <small>{whenText(entry.startedAt)}</small>
+                    <small>
+                      {entry.trigger === "test" ? `${t("wfTestRun")} · ` : ""}
+                      {whenText(entry.startedAt)}
+                    </small>
                   </button>
                 </li>
               )}
             </For>
           </ul>
         </Show>
+      </section>
+
+      <VersionsSection
+        workflowId={props.draft.id}
+        disabled={props.running}
+        onRestore={props.onRestore}
+      />
+
+      <section class="wf-share">
+        <button type="button" class="link-button" onClick={props.onCopy}>
+          {t("wfCopyAsText")}
+        </button>
       </section>
 
       <div class="wf-danger">
@@ -1007,39 +1175,34 @@ function StartFields(props: {
   start: WorkflowStart;
   enabled: boolean;
   disabled: boolean;
+  workflowId?: string;
+  name: string;
+  dirty: boolean;
   onStart: (start: WorkflowStart) => void;
   onEnabled: (enabled: boolean) => void;
 }): JSX.Element {
   return (
     <fieldset class="wf-start-fields" disabled={props.disabled}>
       <legend class="sr-only">{t("wfStartLabel")}</legend>
-      <div class="wf-segment">
-        <For each={["manual", "schedule", "board"] as const}>
-          {(mode) => (
-            <label classList={{ "wf-segment-on": props.start.mode === mode }}>
-              <input
-                type="radio"
-                name="wf-start"
-                checked={props.start.mode === mode}
-                onChange={() =>
-                  props.onStart(
-                    mode === "schedule"
-                      ? { mode, cadence: { kind: "daily", time: "09:00" } }
-                      : { mode },
-                  )
-                }
-              />
-              {t(
-                mode === "manual"
-                  ? "wfStartManual"
-                  : mode === "schedule"
-                    ? "wfStartSchedule"
-                    : "wfStartBoard",
-              )}
-            </label>
-          )}
+      <select
+        class="wf-start-pick"
+        value={props.start.mode}
+        aria-label={t("wfStartLabel")}
+        onChange={(event) => {
+          const mode = event.currentTarget.value as WorkflowStart["mode"];
+          props.onStart(
+            mode === "schedule"
+              ? { mode, cadence: { kind: "daily", time: "09:00" } }
+              : mode === "routine"
+                ? { mode, routineId: "" }
+                : { mode },
+          );
+        }}
+      >
+        <For each={WORKFLOW_START_MODES}>
+          {(mode) => <option value={mode}>{t(START_TEXT[mode])}</option>}
         </For>
-      </div>
+      </select>
       <Show when={props.start.mode === "schedule" ? props.start : null}>
         {(scheduled) => (
           <CadenceFields
@@ -1048,6 +1211,14 @@ function StartFields(props: {
           />
         )}
       </Show>
+      <StartExtras
+        start={props.start}
+        workflowId={props.workflowId}
+        name={props.name}
+        enabled={props.enabled}
+        dirty={props.dirty}
+        onStart={props.onStart}
+      />
       <Show when={props.start.mode !== "manual"}>
         <label class="wf-check">
           <input
@@ -1070,6 +1241,9 @@ function BoxFields(props: {
   start: WorkflowStart;
   enabled: boolean;
   disabled: boolean;
+  workflowId?: string;
+  name: string;
+  dirty: boolean;
   onChange: (patch: Partial<WorkflowNode>) => void;
   onStart: (start: WorkflowStart) => void;
   onEnabled: (enabled: boolean) => void;
@@ -1086,6 +1260,8 @@ function BoxFields(props: {
         return t("wfPhoneLine");
       case "note":
         return t("wfNoteText");
+      case "email":
+        return t("wfEmailText");
       default:
         return t("wfQuestion");
     }
@@ -1105,6 +1281,9 @@ function BoxFields(props: {
             start={props.start}
             enabled={props.enabled}
             disabled={props.disabled}
+            workflowId={props.workflowId}
+            name={props.name}
+            dirty={props.dirty}
             onStart={props.onStart}
             onEnabled={props.onEnabled}
           />
@@ -1172,9 +1351,16 @@ function BoxFields(props: {
         <label>
           <span>{textLabel()}</span>
           <textarea
+            id={BOX_TEXT_ID}
             rows={props.node.type === "note" ? 6 : 5}
             value={props.node.text ?? ""}
-            placeholder={props.node.type === "coworker" ? t("wfInstructionHint") : undefined}
+            placeholder={
+              props.node.type === "coworker"
+                ? t("wfInstructionHint")
+                : props.node.type === "email"
+                  ? t("wfEmailTextHint")
+                  : undefined
+            }
             onChange={(event) => props.onChange({ text: event.currentTarget.value })}
           />
         </label>

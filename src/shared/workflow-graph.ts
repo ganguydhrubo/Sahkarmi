@@ -416,7 +416,10 @@ export function cleanWorkflowGraph(value: unknown): {
       if (node.retries) node.retryWait = Math.max(5, Math.min(600, finite(raw.retryWait, 30)));
       if (raw.onError === "go-on") node.onError = "go-on";
     }
-    if ((type === "coworker" || type === "if") && typeof raw.pinned === "string") {
+    if (
+      (type === "coworker" || type === "if" || type === "start") &&
+      typeof raw.pinned === "string"
+    ) {
       node.pinned = raw.pinned.slice(0, WORKFLOW_TEXT_LIMIT);
     }
     if (type === "email") {
@@ -466,7 +469,8 @@ export type WorkflowProblemCode =
   | "no-way-out"
   | "end-has-outgoing"
   | "needs-address"
-  | "bad-token";
+  | "bad-token"
+  | "needs-routine";
 
 export interface WorkflowProblem {
   code: WorkflowProblemCode;
@@ -520,6 +524,9 @@ export function validateWorkflow(
   const problems: WorkflowProblem[] = [];
   const starts = nodes.filter((node) => node.type === "start");
   if (starts.length === 0) problems.push({ code: "no-start" });
+  if (graph.start?.mode === "routine" && !graph.start.routineId) {
+    problems.push({ code: "needs-routine", ...(starts[0] ? { nodeId: starts[0].id } : {}) });
+  }
   for (const extra of starts.slice(1)) problems.push({ code: "two-starts", nodeId: extra.id });
   const out = new Map<string, WorkflowEdge[]>();
   for (const edge of edges) out.set(edge.from, [...(out.get(edge.from) ?? []), edge]);

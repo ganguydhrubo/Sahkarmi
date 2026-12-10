@@ -297,6 +297,43 @@ describe("tests of part of a workflow", () => {
   });
 });
 
+describe("tests of a workflow that starts from outside", () => {
+  it("needs a sample on Start, then uses it", async () => {
+    const team = fakeTeam({ asha: "Draft answer" });
+    const { store, engine } = await setup(team);
+    const saved = await store.save(
+      flow(
+        [box({ id: "a", type: "coworker", botId: "asha", text: "Answer" })],
+        [arrow("start", "a")],
+        {
+          start: { mode: "email" },
+        },
+      ),
+    );
+    await expect(engine.test({ workflowId: saved.id, nodeId: "a", mode: "box" })).rejects.toThrow(
+      "Write a sample on the Start box first",
+    );
+    expect(team.sent).toHaveLength(0);
+    const withSample = await store.save({
+      ...flow(
+        [box({ id: "a", type: "coworker", botId: "asha", text: "Answer" })],
+        [arrow("start", "a")],
+        { start: { mode: "email" } },
+      ),
+      id: saved.id,
+      nodes: [
+        box({ id: "start", type: "start", pinned: "From: a@b.in\nWhere is my order?" }),
+        box({ id: "a", type: "coworker", botId: "asha", text: "Answer" }),
+      ],
+    });
+    await engine.test({ workflowId: withSample.id, nodeId: "a", mode: "until" });
+    await engine.idle();
+    expect(team.sent[0]?.text).toContain("Where is my order?");
+    // The sample's sender is who a Send email box would answer (a test only shows it).
+    expect(engine.state().runs[0]?.status).toBe("done");
+  });
+});
+
 describe("starting from outside", () => {
   const reply = (startMode: SaveWorkflowInput["start"], withAsk: boolean) =>
     flow(
@@ -352,6 +389,30 @@ describe("starting from outside", () => {
     expect(team.asked).toEqual(["Send this email to priya@shop.in?"]);
     expect(mails).toHaveLength(0);
     expect(engine.state().runs[0]?.steps.at(-1)?.note).toBe("not-sent");
+  });
+
+  it("a test of an email workflow answers the sample's sender and sends nothing", async () => {
+    const team = fakeTeam({ asha: "Ships today." });
+    const { store, engine, mails } = await setup(team);
+    const graph = reply({ mode: "email" }, false);
+    const saved = await store.save({
+      ...graph,
+      nodes: graph.nodes.map((node) =>
+        node.type === "start"
+          ? { ...node, pinned: "From: Priya <priya@shop.in>\nSubject: Order 55\n\nWhere is it?" }
+          : node,
+      ),
+    });
+    await engine.test({ workflowId: saved.id, nodeId: "m", mode: "until" });
+    await engine.idle();
+    const run = engine.state().runs[0];
+    expect(run?.status).toBe("done");
+    expect(run?.steps.at(-1)?.note).toBe("test-not-sent");
+    expect(store.stepIO(run?.id ?? "", (run?.steps.length ?? 1) - 1).output).toContain(
+      "To: priya@shop.in\nSubject: Re: Order 55",
+    );
+    expect(mails).toHaveLength(0);
+    expect(team.asked).toHaveLength(0);
   });
 
   it("starts from the phone by name, from a webhook, and after a routine", async () => {

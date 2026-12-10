@@ -141,10 +141,37 @@ function waitLine(box: WorkflowNode): string {
   return `${box.amount ?? 0} ${t(box.unit === "hours" ? "wfHours" : "wfMinutes")}`;
 }
 
+export const START_TEXT: Record<WorkflowStart["mode"], MessageKey> = {
+  manual: "wfStartManual",
+  schedule: "wfStartSchedule",
+  board: "wfStartBoard",
+  webhook: "wfStartWebhook",
+  telegram: "wfStartTelegram",
+  email: "wfStartEmail",
+  routine: "wfStartRoutine",
+};
+
 function startLine(start: WorkflowStart): string {
-  if (start.mode === "board") return t("wfStartBoard");
-  if (start.mode === "manual") return t("wfStartManual");
-  return t("wfStartSchedule");
+  return t(START_TEXT[start.mode]);
+}
+
+/**
+ * Where the camera starts, from the boxes' saved places, so the drawing is on screen at once
+ * (the exact fit follows when the boxes are measured). Card size and panel width are estimates.
+ */
+function firstView(boxes: WorkflowNode[]): { x: number; y: number; zoom: number } {
+  if (boxes.length === 0) return { x: 0, y: 0, zoom: 1 };
+  const xs = boxes.map((box) => box.x);
+  const ys = boxes.map((box) => box.y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  const width = Math.max(...xs) - left + 256;
+  const height = Math.max(...ys) - top + 130;
+  const viewW = Math.max(400, window.innerWidth - 640);
+  const viewH = Math.max(300, window.innerHeight - 200);
+  const zoom = Math.max(0.72, Math.min(1, (viewW * 0.85) / width, (viewH * 0.85) / height));
+  const x = width * zoom < viewW ? (viewW - width * zoom) / 2 - left * zoom : 48 - left * zoom;
+  return { x, y: (viewH - height * zoom) / 2 - top * zoom, zoom };
 }
 
 /** The ring in a card's corner: empty, turning, ticked or crossed. */
@@ -191,6 +218,8 @@ function BoxCard(props: NodeProps<BoxData, "wf">) {
     );
   };
   const title = () => {
+    const own = box().title?.trim();
+    if (own) return own;
     if (box().type === "coworker") return bot()?.name ?? t("wfChoose");
     if (box().type === "if") {
       const decider = bot()?.name ?? t("wfTeamLead");
@@ -201,6 +230,11 @@ function BoxCard(props: NodeProps<BoxData, "wf">) {
   const body = () => {
     if (box().type === "start") return startLine(canvas.props.start);
     if (box().type === "wait") return waitLine(box());
+    if (box().type === "email") {
+      const to =
+        box().to?.trim() || (canvas.props.start.mode === "email" ? t("wfEmailSender") : "");
+      return to ? `${t("wfEmailTo")} ${to}` : "";
+    }
     return box().text?.trim() ?? "";
   };
   const empty = () =>
@@ -212,6 +246,7 @@ function BoxCard(props: NodeProps<BoxData, "wf">) {
       classList={{
         "wfc-selected": props.selected,
         "wfc-problem": problem(),
+        "wfc-off": !!box().disabled,
         [`wfc-status-${step()?.status ?? "none"}`]: !!step(),
         "wfc-skipped": !step() && canvas.props.steps.size > 0 && !canvas.props.running,
       }}
@@ -265,6 +300,14 @@ function BoxCard(props: NodeProps<BoxData, "wf">) {
             <small>{bot()?.role}</small>
           </Show>
         </span>
+        <Show when={box().disabled}>
+          <span class="wfc-off-tag">{t("wfOffTag")}</span>
+        </Show>
+        <Show when={box().pinned !== undefined && !box().disabled}>
+          <span class="wfc-pin-tag" title={t("wfPinnedTitle")}>
+            {t("wfPinnedTag")}
+          </span>
+        </Show>
         <Show when={box().type !== "note"}>
           <StatusRing status={step()?.status} />
         </Show>
@@ -369,13 +412,6 @@ function Arrow(props: EdgeProps<{ label?: WorkflowBranch }, "wf">) {
             transform: `translate(-50%, -50%) translate(${geometry()[1]}px, ${geometry()[2]}px)`,
           }}
         >
-          <Show when={props.data?.label}>
-            {(label) => (
-              <span class={`wfc-branch wfc-branch-${label()}`}>
-                {t(label() === "yes" ? "wfYes" : "wfNo")}
-              </span>
-            )}
-          </Show>
           <Show when={props.selected && !canvas.props.running}>
             <button
               type="button"
@@ -499,7 +535,7 @@ function AddMenu(props: {
   );
 }
 
-function Flow(props: WorkflowCanvasProps & { addRequest?: number }) {
+function Flow(props: WorkflowCanvasProps & { addRequest?: number; fitRequest?: number }) {
   const flow = useSolidFlow();
   // solid-flow types its stores by a node-type map; our one custom box type is simpler to name
   // directly, so the stores are read and written as plain lists of our own node and arrow shapes.
@@ -560,6 +596,15 @@ function Flow(props: WorkflowCanvasProps & { addRequest?: number }) {
     on(measured, (ready) => {
       if (ready) requestAnimationFrame(() => void fitNicely());
     }),
+  );
+
+  // The 1 key: show all of it again.
+  createEffect(
+    on(
+      () => props.fitRequest,
+      () => void fitNicely(),
+      { defer: true },
+    ),
   );
 
   // Another workflow opened: show all of it.
@@ -738,6 +783,7 @@ function Flow(props: WorkflowCanvasProps & { addRequest?: number }) {
           nodeTypes={{ wf: BoxCard }}
           edgeTypes={{ wf: Arrow }}
           fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
+          initialViewport={firstView(props.graph.nodes)}
           minZoom={0.25}
           maxZoom={1.75}
           zoomOnDoubleClick={false}
@@ -877,7 +923,9 @@ let clipboard: CanvasGraph | null = null;
  * card to move it, drag from a dot to another card to join them (or to empty paper to add a new
  * card there), scroll to zoom. While it runs, the cards and arrows show how far the work is.
  */
-export function WorkflowCanvas(props: WorkflowCanvasProps & { addRequest?: number }) {
+export function WorkflowCanvas(
+  props: WorkflowCanvasProps & { addRequest?: number; fitRequest?: number },
+) {
   return (
     <SolidFlowProvider>
       <Flow {...props} />

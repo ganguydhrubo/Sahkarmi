@@ -117,6 +117,32 @@
   opacity: 0.55;
 }
 
+/* Switched off: faded, dashed, and says so. */
+.wfc-card.wfc-off {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.wfc-off-tag,
+.wfc-pin-tag {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.wfc-off-tag {
+  background: #eef0f3;
+  color: #475467;
+}
+
+.wfc-pin-tag {
+  background: #f3edff;
+  color: #6941c6;
+}
+
 .wfc-head {
   display: flex;
   align-items: center;
@@ -520,23 +546,6 @@
   align-items: center;
   gap: 4px;
   pointer-events: all;
-}
-
-.wfc-branch {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 0 0 1px var(--wfc-line);
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
-.wfc-branch-yes {
-  color: var(--wfc-done);
-}
-
-.wfc-branch-no {
-  color: var(--wfc-fail);
 }
 
 .wfc-arrow-delete {

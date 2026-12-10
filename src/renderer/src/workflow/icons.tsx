@@ -29,6 +29,10 @@ export function BoxIcon(props: { type: WorkflowNodeType }) {
           <rect x="4.4" y="1.8" width="7.2" height="12.4" rx="1.6" />
           <path d="M7 11.8h2" />
         </Match>
+        <Match when={props.type === "email"}>
+          <rect x="2" y="3.5" width="12" height="9" rx="1.6" />
+          <path d="M2.6 4.4L8 8.6l5.4-4.2" />
+        </Match>
         <Match when={props.type === "end"}>
           <path d="M4 13.5V2.8M4 3h7.4l-1.6 2.4L11.4 8H4" />
         </Match>

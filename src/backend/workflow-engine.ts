@@ -14,6 +14,7 @@ import {
   type WorkflowNode,
   type WorkflowNote,
   type WorkflowProblem,
+  type WorkflowStart,
   type WorkflowTestInput,
   type WorkflowTrigger,
   waitMinutes,
@@ -87,6 +88,9 @@ function excerpt(text: string): string {
 const capped = (text: string, limit: number) =>
   text.length > limit ? `${text.slice(0, limit)}\n…` : text;
 
+/** Starts whose input comes from outside: a test needs a sample in their place. */
+const OUTSIDE_STARTS = new Set<WorkflowStart["mode"]>(["email", "webhook", "telegram", "routine"]);
+
 /** Runs started from outside the computer carry text nobody in the team wrote. */
 const OUTSIDE: Partial<Record<WorkflowTrigger, string>> = {
   email: "an email",
@@ -109,6 +113,14 @@ function reSubject(subject: string): string {
 export function mailAddress(text: string): string {
   const inside = /<([^>]+)>/.exec(text);
   return (inside?.[1] ?? text).trim();
+}
+
+/** "From:" and "Subject:" lines of a sample mail written on the Start box. */
+function mailFromSample(text: string): WorkflowRunMail | null {
+  const from = /^from:\s*(.+)$/im.exec(text)?.[1]?.trim();
+  if (!from) return null;
+  const subject = /^subject:\s*(.+)$/im.exec(text)?.[1]?.trim() ?? "";
+  return { from, subject };
 }
 
 const looksLikeAddress = (text: string) => /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(text);
@@ -372,9 +384,18 @@ export class WorkflowEngine {
     if (problemsInScope(validateWorkflow(workflow, this.#botIds()), scope).length > 0) {
       throw new Error("This part is not ready yet. Fix the marked boxes first.");
     }
-    const carry = input.mode === "box" ? this.#lastInput(workflow, node.id) : null;
+    const sample = start?.pinned?.trim() ? start.pinned : null;
+    const carry = input.mode === "box" ? this.#lastInput(workflow, node.id) : sample;
+    // A workflow started by a mail, an app or the phone has nothing to work on in a test
+    // without a sample: a coworker would go looking for one on its own.
+    if (!carry?.trim() && OUTSIDE_STARTS.has(workflow.start.mode) && node.type !== "start") {
+      throw new Error("Write a sample on the Start box first, so the test has something to use.");
+    }
+    // An email workflow's test answers the sample mail's sender (shown only, never sent).
+    const mail = workflow.start.mode === "email" && sample ? mailFromSample(sample) : null;
     await this.#launch(workflow, "test", carry, undefined, {
       limit: { from: input.mode === "box" ? node.id : start?.id, allowed: scope },
+      ...(mail ? { mail } : {}),
     });
     return this.#store.state();
   }

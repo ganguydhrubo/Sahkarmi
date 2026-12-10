@@ -505,6 +505,24 @@ describe("TelegramBridge", () => {
     expect(started).toEqual(["r1"]);
   });
 
+  it("starts a workflow from the phone with its input on the next line", async () => {
+    const started: Array<[string, string]> = [];
+    const { telegram } = await paired({
+      agent: {
+        runWorkflow: async (name: string, input: string) => {
+          if (!name) throw new Error("Which workflow?");
+          started.push([name, input]);
+          return "Daily report";
+        },
+      },
+    });
+    telegram.say(OWNER, "/flow daily\nfor Monday, short");
+    await until(() => telegram.sent.at(-1)?.text === "Started: Daily report");
+    expect(started).toEqual([["daily", "for Monday, short"]]);
+    telegram.say(OWNER, "/flow");
+    await until(() => telegram.sent.at(-1)?.text === "Which workflow?");
+  });
+
   it("matches a routine by exact name first, then by the only name that starts so", () => {
     const routines = [{ name: "Report" }, { name: "Report weekly" }, { name: "Stock check" }];
     expect(matchRoutine(routines, "report")).toEqual({ name: "Report" });
