@@ -1,4 +1,5 @@
 import type { RoutineRun, ScheduledTask } from "../../shared/ipc";
+import { t } from "./i18n";
 
 /** What ran since yesterday and what waits for the owner, for the card on Home. */
 export interface MorningBrief {
@@ -64,5 +65,116 @@ export function dismissMorningBrief(now = new Date()): void {
     localStorage.setItem(DISMISS_KEY, dayKey(now));
   } catch {
     // Without storage the card simply shows again next time.
+  }
+}
+
+/** One line of the brief: the same words on Home, in Telegram and in the email. */
+export interface BriefLine {
+  mark: string;
+  text: string;
+  detail?: string;
+  tone?: "failed" | "waiting";
+}
+
+function names(list: string[]): string {
+  return list
+    .slice(0, 3)
+    .map((name) => (name.length > 60 ? `${name.slice(0, 57)}…` : name))
+    .join(" · ");
+}
+
+/** The four lines: what ran, what did not finish, what waits, what comes next. */
+export function morningBriefLines(brief: MorningBrief, time: (iso: string) => string): BriefLine[] {
+  const lines: BriefLine[] = [];
+  if (brief.ran.length + brief.failed.length === 0)
+    lines.push({ mark: "", text: t("briefNothing") });
+  if (brief.ran.length > 0)
+    lines.push({
+      mark: "✓",
+      text: t("briefRan", { count: String(brief.ran.length) }),
+      detail: names(brief.ran),
+    });
+  if (brief.failed.length > 0)
+    lines.push({
+      mark: "!",
+      text: t("briefFailed", { count: String(brief.failed.length) }),
+      detail: names(brief.failed),
+      tone: "failed",
+    });
+  if (brief.waiting > 0)
+    lines.push({
+      mark: "•",
+      text: t("briefWaiting", { count: String(brief.waiting) }),
+      tone: "waiting",
+    });
+  if (brief.next)
+    lines.push({
+      mark: "→",
+      text: t("briefNext", { title: names([brief.next.title]), time: time(brief.next.at) }),
+    });
+  return lines;
+}
+
+/** The brief as plain text for the phone: the card's title and its lines, nothing more. */
+export function morningBriefText(
+  brief: MorningBrief,
+  time: (iso: string) => string,
+  now = new Date(),
+): string {
+  const title = now.getHours() < 12 ? t("briefMorning") : t("briefDay");
+  const lines = morningBriefLines(brief, time).map((line) =>
+    [line.mark, line.text, line.detail ? `(${line.detail})` : ""].filter(Boolean).join(" "),
+  );
+  return [title, ...lines].join("\n");
+}
+
+/** Sending the brief to the phone: off until the owner turns it on, at their time. */
+export interface BriefPhoneSettings {
+  on: boolean;
+  /** "08:00", the owner's clock. */
+  time: string;
+}
+
+const PHONE_KEY = "sahkarmi.morningBrief.phone";
+const SENT_KEY = "sahkarmi.morningBrief.sent";
+
+export function readBriefPhone(): BriefPhoneSettings {
+  try {
+    const value = JSON.parse(localStorage.getItem(PHONE_KEY) ?? "null");
+    if (value && typeof value.on === "boolean" && /^\d{2}:\d{2}$/.test(value.time)) return value;
+  } catch {
+    // Unreadable: the default below.
+  }
+  return { on: false, time: "08:00" };
+}
+
+export function saveBriefPhone(settings: BriefPhoneSettings): void {
+  try {
+    localStorage.setItem(PHONE_KEY, JSON.stringify(settings));
+  } catch {
+    // Without storage the setting lasts until the app closes.
+  }
+}
+
+/** Due once a day, at or after the owner's time (a PC asleep at 8 sends it on waking). */
+export function briefPhoneDue(settings: BriefPhoneSettings, now = new Date()): boolean {
+  if (!settings.on) return false;
+  const [hours, minutes] = settings.time.split(":").map(Number);
+  const at = new Date(now);
+  at.setHours(hours ?? 8, minutes ?? 0, 0, 0);
+  // Not more than 12 hours late: a brief at night is no longer a morning brief.
+  if (now < at || now.getTime() - at.getTime() > 12 * 60 * 60_000) return false;
+  try {
+    return localStorage.getItem(SENT_KEY) !== dayKey(now);
+  } catch {
+    return false;
+  }
+}
+
+export function markBriefSent(now = new Date()): void {
+  try {
+    localStorage.setItem(SENT_KEY, dayKey(now));
+  } catch {
+    // Without storage nothing more is sent (briefPhoneDue reads false).
   }
 }

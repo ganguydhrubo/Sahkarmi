@@ -267,6 +267,7 @@ export const IPC_CHANNELS = {
   apisRevoke: "apis:revoke",
   telegramStatus: "telegram:status",
   emailStatus: "email:status",
+  phoneSendBrief: "phone:send-brief",
   emailSave: "email:save",
   emailSetCoworker: "email:set-coworker",
   emailRemove: "email:remove",
@@ -3467,6 +3468,8 @@ export interface EmailDesktopApi {
   save: (input: SaveEmailSettings) => Promise<EmailStatus>;
   setCoworker: (botId: string) => Promise<EmailStatus>;
   remove: () => Promise<EmailStatus>;
+  /** The morning brief, sent to every phone channel connected (Telegram, email). */
+  sendBrief?: (text: string) => Promise<string[]>;
 }
 
 export interface TelegramStatus {

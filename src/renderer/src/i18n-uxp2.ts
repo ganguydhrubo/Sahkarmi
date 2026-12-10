@@ -53,6 +53,12 @@ export const uxp2En = {
   headsRestTip: "coworkers on it will wait; give urgent jobs to another AI.",
   headsTonightOne: "1 job will run tonight.",
   headsTonightMany: "{count} jobs will run tonight.",
+  briefPhoneTitle: "Morning brief on your phone",
+  briefPhoneOn: "Send the morning brief to my phone every day",
+  briefPhoneTime: "At",
+  briefPhoneEmail: "email",
+  briefPhoneTo: "It goes to: {channels}. The same lines as the card on Home.",
+  briefPhoneNone: "Connect Telegram or email in Settings › Phone first.",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;

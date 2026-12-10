@@ -85,5 +85,11 @@ export function setUpPhoneChannels(input: {
     return need().setCoworker(botId);
   });
   handleTrusted(IPC_CHANNELS.emailRemove, () => need().remove());
+  // The morning brief: the very text the Home card shows, to every channel the owner connected.
+  handleTrusted(IPC_CHANNELS.phoneSendBrief, async (input: unknown) => {
+    const text = (input as { text?: unknown } | null)?.text;
+    if (typeof text !== "string" || !text.trim()) return [];
+    return channels.sendToOwner(text.slice(0, 3_500), "Sahkarmi: your morning brief");
+  });
   return { channels, email };
 }

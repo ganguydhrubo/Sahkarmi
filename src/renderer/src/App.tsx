@@ -73,7 +73,15 @@ import { featureOn, features, loadFeatures, simpleHomeAtStart } from "./features
 import { playFinishSound } from "./finish-sound";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
-import { buildMorningBrief, dismissMorningBrief, showMorningBrief } from "./morning-brief";
+import {
+  briefPhoneDue,
+  buildMorningBrief,
+  dismissMorningBrief,
+  markBriefSent,
+  morningBriefText,
+  readBriefPhone,
+  showMorningBrief,
+} from "./morning-brief";
 import {
   dismissWelcome,
   setTourResult,
@@ -327,6 +335,26 @@ export function App() {
     backupNoteTimer = setTimeout(() => setBackupNote(null), 12_000);
   }
   onCleanup(() => clearTimeout(backupNoteTimer));
+  // The morning brief to the phone: checked each minute, sent once a day at the owner's time.
+  const briefTimer = window.setInterval(() => {
+    if (!briefPhoneDue(readBriefPhone())) return;
+    const send = window.sahkarmi.email?.sendBrief;
+    if (!send) return;
+    markBriefSent();
+    const brief = buildMorningBrief({
+      schedules: schedules(),
+      runs: routines().runs,
+      waiting: pendingApprovals().length,
+    });
+    const time = (iso: string) =>
+      new Intl.DateTimeFormat(undefined, {
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(iso));
+    void send(morningBriefText(brief, time)).catch(() => undefined);
+  }, 60_000);
+  onCleanup(() => window.clearInterval(briefTimer));
   const [workspaces, setWorkspaces] = createSignal<WorkspaceState>({
     workspaces: [],
     activeWorkspaceId: "",

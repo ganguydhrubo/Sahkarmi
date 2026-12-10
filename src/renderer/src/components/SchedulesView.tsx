@@ -14,6 +14,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { EmptyState } from "./EmptyState";
+import { MorningBriefSettings } from "./MorningBriefSettings";
 import { localeTag, ScheduleList } from "./ScheduleControls";
 import { Tip } from "./Tip";
 
@@ -142,6 +143,7 @@ export function SchedulesView(props: {
             )}
           </For>
         </Show>
+        <MorningBriefSettings />
       </div>
     </section>
   );

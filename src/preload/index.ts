@@ -526,6 +526,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     save: (input) => ipcRenderer.invoke(IPC_CHANNELS.emailSave, input),
     setCoworker: (botId: string) => ipcRenderer.invoke(IPC_CHANNELS.emailSetCoworker, { botId }),
     remove: () => ipcRenderer.invoke(IPC_CHANNELS.emailRemove),
+    sendBrief: (text: string) => ipcRenderer.invoke(IPC_CHANNELS.phoneSendBrief, { text }),
   },
   myChrome: {
     status: () => ipcRenderer.invoke(IPC_CHANNELS.myChromeStatus),

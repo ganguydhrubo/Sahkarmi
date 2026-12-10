@@ -1,7 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import type { ScheduleCadence } from "../../../shared/ipc";
 import { t } from "../i18n";
-import type { MorningBrief } from "../morning-brief";
+import { type MorningBrief, morningBriefLines } from "../morning-brief";
 import { type OfferRepeat, offerCadence, offerDefaultTime } from "../routine-offer";
 import { describeCadence, localeTag } from "./ScheduleControls";
 import "./habit-cards.css";
@@ -142,58 +142,32 @@ export function MorningBriefCard(props: {
       hour: "numeric",
       minute: "2-digit",
     }).format(new Date(value));
-  const names = (list: string[]) =>
-    list
-      .slice(0, 3)
-      .map((name) => (name.length > 60 ? `${name.slice(0, 57)}…` : name))
-      .join(" · ");
   return (
     <section class="habit-card morning-brief" aria-labelledby="morning-brief-title">
       <p class="habit-card-title" id="morning-brief-title">
         {now().getHours() < 12 ? t("briefMorning") : t("briefDay")}
       </p>
       <ul class="morning-brief-lines">
-        <Show
-          when={props.brief.ran.length + props.brief.failed.length > 0}
-          fallback={<li>{t("briefNothing")}</li>}
-        >
-          <Show when={props.brief.ran.length > 0}>
-            <li>
-              <span class="morning-brief-mark" aria-hidden="true">
-                ✓
-              </span>
-              {t("briefRan", { count: String(props.brief.ran.length) })}
-              <small>{names(props.brief.ran)}</small>
-            </li>
-          </Show>
-          <Show when={props.brief.failed.length > 0}>
-            <li class="morning-brief-failed">
-              <span class="morning-brief-mark" aria-hidden="true">
-                !
-              </span>
-              {t("briefFailed", { count: String(props.brief.failed.length) })}
-              <small>{names(props.brief.failed)}</small>
-            </li>
-          </Show>
-        </Show>
-        <Show when={props.brief.waiting > 0}>
-          <li class="morning-brief-waiting">
-            <span class="morning-brief-mark" aria-hidden="true">
-              •
-            </span>
-            {t("briefWaiting", { count: String(props.brief.waiting) })}
-          </li>
-        </Show>
-        <Show when={props.brief.next}>
-          {(next) => (
-            <li>
-              <span class="morning-brief-mark" aria-hidden="true">
-                →
-              </span>
-              {t("briefNext", { title: names([next().title]), time: time(next().at) })}
+        <For each={morningBriefLines(props.brief, time)}>
+          {(line) => (
+            <li
+              classList={{
+                "morning-brief-failed": line.tone === "failed",
+                "morning-brief-waiting": line.tone === "waiting",
+              }}
+            >
+              <Show when={line.mark}>
+                <span class="morning-brief-mark" aria-hidden="true">
+                  {line.mark}
+                </span>
+              </Show>
+              {line.text}
+              <Show when={line.detail}>
+                <small>{line.detail}</small>
+              </Show>
             </li>
           )}
-        </Show>
+        </For>
       </ul>
       <div class="habit-card-actions">
         <Show when={props.brief.waiting > 0}>
