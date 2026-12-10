@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { AppNavigation } from "../components/Sidebar";
+import { applyFeatures } from "../features";
 import { officeEn } from "../i18n-office";
 import { officeBn } from "../i18n-office-bn";
 import { officeHi } from "../i18n-office-hi";
@@ -10,10 +11,25 @@ import { SUPPORTED_LANGUAGES, setShowOffice, showOffice } from "../preferences";
 
 afterEach(() => {
   setShowOffice(true);
+  applyFeatures([]);
   vi.unstubAllGlobals();
 });
 
 function menu(onSelectView = vi.fn()) {
+  // The classic icon rail (every place as a button): the simple Home is on by default now.
+  applyFeatures([
+    {
+      id: "simple-home",
+      name: "simple-home",
+      description: "",
+      category: "core",
+      origin: "built-in",
+      availability: "available",
+      reason: null,
+      enabled: false,
+      canDisable: true,
+    },
+  ]);
   render(() => (
     <AppNavigation
       view="coworker"
