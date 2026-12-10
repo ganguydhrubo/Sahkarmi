@@ -154,6 +154,8 @@ export function ScheduleList(props: {
   onToggle: (task: ScheduledTask) => void;
   onDelete: (task: ScheduledTask) => void;
   onRunNow: (task: ScheduledTask) => void;
+  /** "Result to phone" on or off; absent where the list has no room for it. */
+  onTogglePhone?: (task: ScheduledTask) => void;
 }) {
   const formatNext = (value: string | null) =>
     value
@@ -186,6 +188,17 @@ export function ScheduleList(props: {
                   <button type="button" onClick={() => props.onToggle(task)}>
                     {task.enabled ? t("disable") : t("enable")}
                   </button>
+                  <Show when={props.onTogglePhone}>
+                    {(toggle) => (
+                      <button
+                        type="button"
+                        aria-pressed={task.sendResultToPhone === true}
+                        onClick={() => toggle()(task)}
+                      >
+                        {task.sendResultToPhone ? t("schedulePhoneOn") : t("schedulePhoneOff")}
+                      </button>
+                    )}
+                  </Show>
                   <button
                     type="button"
                     class="schedule-delete"

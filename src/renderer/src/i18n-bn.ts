@@ -11,6 +11,7 @@ import { engineBn } from "./i18n-engine";
 import { extensionsBn } from "./i18n-extensions-bn";
 import { extrasBn } from "./i18n-extras";
 import { failureBn } from "./i18n-failure";
+import { habitBn } from "./i18n-habit";
 import { headsUpBn } from "./i18n-heads-up";
 import { helpNewBn } from "./i18n-help-new";
 import { hostBn } from "./i18n-host";
@@ -348,5 +349,6 @@ export const bn: Dictionary = {
   ...usageBn,
   ...officeBn,
   ...failureBn,
+  ...habitBn,
   ...routineExtrasBn,
 };

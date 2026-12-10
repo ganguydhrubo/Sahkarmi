@@ -132,6 +132,7 @@ export const IPC_CHANNELS = {
   schedulesSetEnabled: "schedules:set-enabled",
   schedulesDelete: "schedules:delete",
   schedulesRunNow: "schedules:run-now",
+  schedulesSetSendToPhone: "schedules:set-send-to-phone",
   routinesList: "routines:list",
   routinesSave: "routines:save",
   routinesDelete: "routines:delete",
@@ -1328,6 +1329,8 @@ export interface ScheduledTask {
   nextRunAt: string | null;
   /** Why the last run was late or waited; null after an on-time run. */
   lastNote?: RunNote | null;
+  /** After each run the coworker's reply also goes to the owner's phone (Telegram today). */
+  sendResultToPhone?: boolean;
 }
 
 /** Routines also accept "every N minutes" (N >= 1; under 5 needs explicit confirmation). */
@@ -1489,6 +1492,7 @@ export interface CreateScheduleInput {
   botId: string;
   text: string;
   cadence: ScheduleCadence;
+  sendResultToPhone?: boolean;
 }
 
 export interface SharedFileEntry {
@@ -2470,6 +2474,8 @@ export interface SchedulesDesktopApi {
   setEnabled: (scheduleId: string, enabled: boolean) => Promise<ScheduledTask>;
   delete: (scheduleId: string) => Promise<void>;
   runNow: (scheduleId: string) => Promise<void>;
+  /** Absent in older builds. */
+  setSendToPhone?: (scheduleId: string, on: boolean) => Promise<ScheduledTask>;
 }
 
 export interface FilesDesktopApi {

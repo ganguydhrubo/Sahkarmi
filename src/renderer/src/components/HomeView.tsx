@@ -1,4 +1,13 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  type JSX,
+  on,
+  onCleanup,
+  Show,
+} from "solid-js";
 import type { DraftAttachment, HomeUnderstanding } from "../../../shared/ipc";
 import { looksBig } from "../big-job";
 import type { BotProfile } from "../data";
@@ -109,6 +118,8 @@ export function HomeView(props: {
   /** Starts a team project with this goal at once (feature "auto-team"). */
   onStartTeam?: (goal: string) => void | Promise<void>;
   onOpenApprovals: () => void;
+  /** The morning brief card, shown under the approvals line. */
+  brief?: JSX.Element;
   /** Heads-up: opens the place where the owner can act on a warning. */
   onOpenHeadsUp?: (kind: HeadsUpKind) => void;
 }) {
@@ -390,6 +401,7 @@ export function HomeView(props: {
             <span class="home-needs-open">{t("homeApprovalsOpen")}</span>
           </button>
         </Show>
+        {props.brief}
 
         <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
 

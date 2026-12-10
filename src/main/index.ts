@@ -102,6 +102,7 @@ import { createRoutineExecutor } from "../backend/routine-executor";
 import { parseRoutineCadence, parseRoutineTrigger, RoutineStore } from "../backend/routine-store";
 import { RoutineWebhooks } from "../backend/routine-webhooks";
 import { type NewRunEvent, RunEventStore } from "../backend/run-events";
+import { sendScheduleResultToPhone } from "../backend/schedule-phone";
 import { parseCadence, ScheduleStore } from "../backend/schedule-store";
 import { SecretCodec, SecretStore } from "../backend/secret-store";
 import { SharedFiles } from "../backend/shared-files";
@@ -1556,6 +1557,12 @@ function registerIpcHandlers(
     }
     return schedules.setEnabled(requireString(input.scheduleId, "scheduleId"), input.enabled);
   });
+  handleTrusted(IPC_CHANNELS.schedulesSetSendToPhone, (input: unknown) => {
+    if (!isObject(input) || typeof input.on !== "boolean") {
+      throw new Error("Invalid schedule update.");
+    }
+    return schedules.setSendToPhone(requireString(input.scheduleId, "scheduleId"), input.on);
+  });
   handleTrusted(IPC_CHANNELS.schedulesDelete, (scheduleId: unknown) =>
     schedules.delete(requireString(scheduleId, "scheduleId")),
   );
@@ -1837,6 +1844,7 @@ function parseCreateSchedule(value: unknown): CreateScheduleInput {
     botId: requireString(value.botId, "botId"),
     text: requireString(value.text, "text"),
     cadence: parseCadence(value.cadence),
+    ...(value.sendResultToPhone === true ? { sendResultToPhone: true } : {}),
   };
 }
 
@@ -3459,11 +3467,20 @@ if (!hasSingleInstanceLock) {
           appLog.write(summary.slow ? "warn" : "info", "startup timings", summary);
         }
         schedules.start(async (task) => {
-          await service.sendMessage({
+          const receipt = await service.sendMessage({
             botId: task.botId,
             text: `[Scheduled task] ${task.text}`,
             origin: "schedule",
           });
+          // "Send the result to my phone": wait for the reply without holding up other tasks.
+          const delivery = receipt.deliveries.find((entry) => entry.recipientBotId === task.botId);
+          if (task.sendResultToPhone && delivery) {
+            const name = service.listBots().find((bot) => bot.id === task.botId)?.name ?? "";
+            void sendScheduleResultToPhone(service, { ...task, botName: name }, delivery.id, {
+              phoneReady: () => telegram.status().paired,
+              send: (text) => telegram.sendToOwner(text),
+            }).catch((error) => appLog.write("warn", "schedule result to phone", String(error)));
+          }
         });
         routines.start(
           createRoutineExecutor(service, undefined, {

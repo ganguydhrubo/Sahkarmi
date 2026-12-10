@@ -44,6 +44,7 @@ export function SchedulesView(props: {
   onToggle: (task: ScheduledTask) => void;
   onDelete: (task: ScheduledTask) => void;
   onRunNow: (task: ScheduledTask) => void;
+  onTogglePhone?: (task: ScheduledTask) => void;
   onOpenCoworker: (botId: string) => void;
 }) {
   const groups = () =>
@@ -135,6 +136,7 @@ export function SchedulesView(props: {
                   onToggle={props.onToggle}
                   onDelete={props.onDelete}
                   onRunNow={props.onRunNow}
+                  onTogglePhone={props.onTogglePhone}
                 />
               </section>
             )}

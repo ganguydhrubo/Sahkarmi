@@ -54,6 +54,7 @@ import { looksBig, wantsOneCoworker } from "./big-job";
 import { ApprovalsView } from "./components/ApprovalsView";
 import { Conversation, REVEAL_MESSAGE_EVENT } from "./components/Conversation";
 import { GlobalSearch } from "./components/GlobalSearch";
+import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
 import { InitialSetup } from "./components/InitialSetup";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
@@ -71,6 +72,7 @@ import { featureOn, features, loadFeatures } from "./features";
 import { playFinishSound } from "./finish-sound";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
+import { buildMorningBrief, dismissMorningBrief, showMorningBrief } from "./morning-brief";
 import {
   dismissWelcome,
   setTourResult,
@@ -79,6 +81,12 @@ import {
 } from "./onboarding";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, showOffice } from "./preferences";
+import {
+  noteRoutineOfferShown,
+  type RoutineOfferState,
+  shouldOfferRoutine,
+  turnRoutineOfferOff,
+} from "./routine-offer";
 import { rememberSettingsSection } from "./settings-section";
 import { teamWork } from "./team-work";
 import { noteSignal, usageSignalsChoice } from "./usage-count";
@@ -310,6 +318,18 @@ export function App() {
   const [approvals, setApprovals] = createSignal<ApprovalRequest[]>([]);
   const [schedules, setSchedules] = createSignal<ScheduledTask[]>([]);
   const [routines, setRoutines] = createSignal<RoutinesState>({ routines: [], runs: [] });
+  /** The job the owner last asked each coworker for, until that turn ends. */
+  const ownerAsks = new Map<string, string>();
+  /** "Do this every day?" waiting under a coworker's finished task. */
+  const [routineOffers, setRoutineOffers] = createSignal<Record<string, RoutineOfferState>>({});
+  const [phoneReady, setPhoneReady] = createSignal(false);
+  const [briefHidden, setBriefHidden] = createSignal(false);
+  const closeRoutineOffer = (botId: string) =>
+    setRoutineOffers((current) => {
+      const next = { ...current };
+      delete next[botId];
+      return next;
+    });
   const [retries, setRetries] = createSignal<
     Record<string, { attempt: number | null; maxRetries: number | null } | null>
   >({});
@@ -651,6 +671,20 @@ export function App() {
         if (finishSound() && bot?.notifications !== false && !watching) playFinishSound();
         markReplyCompleted(botId);
         readReplyAloud(botId);
+        const ask = ownerAsks.get(botId);
+        ownerAsks.delete(botId);
+        if (
+          ask &&
+          featureOn("schedules") &&
+          shouldOfferRoutine({ botId, text: ask, schedules: schedules() })
+        ) {
+          noteRoutineOfferShown(botId);
+          void window.sahkarmi.telegram
+            ?.status()
+            .then((status) => setPhoneReady(status.paired))
+            .catch(() => setPhoneReady(false));
+          setRoutineOffers((current) => ({ ...current, [botId]: { botId, text: ask } }));
+        }
         return;
       }
       case "prompt":
@@ -1178,6 +1212,8 @@ export function App() {
         // The team could not start: the CEO gets the message as usual.
       }
     }
+    if (body.trim()) ownerAsks.set(bot.id, body.trim());
+    closeRoutineOffer(bot.id);
     return sendMessageToBot(bot.id, body, attachmentDraftIds, replyToMessageId, true);
   }
 
@@ -1788,6 +1824,7 @@ export function App() {
                       .filter(([, status]) => status === "working")
                       .map(([botId]) => botId)}
                     onSend={async (botId, text, attachmentDraftIds, options) => {
+                      if (text.trim()) ownerAsks.set(botId, text.trim());
                       await sendMessageToBot(
                         botId,
                         text,
@@ -1804,6 +1841,39 @@ export function App() {
                       setView("orchestrator");
                     }}
                     onOpenApprovals={() => setView("approvals")}
+                    brief={
+                      <Show
+                        when={
+                          !briefHidden() &&
+                          featureOn("schedules") &&
+                          (() => {
+                            const brief = buildMorningBrief({
+                              schedules: schedules(),
+                              runs: routines().runs,
+                              waiting: pendingApprovals().length,
+                            });
+                            return showMorningBrief(
+                              brief,
+                              schedules().length > 0 || routines().routines.length > 0,
+                            )
+                              ? brief
+                              : null;
+                          })()
+                        }
+                      >
+                        {(brief) => (
+                          <MorningBriefCard
+                            brief={brief()}
+                            onOpenApprovals={() => setView("approvals")}
+                            onOpenSchedules={() => setView("schedules")}
+                            onDismiss={() => {
+                              dismissMorningBrief();
+                              setBriefHidden(true);
+                            }}
+                          />
+                        )}
+                      </Show>
+                    }
                     onOpenHeadsUp={(kind) => {
                       if (kind === "limit") {
                         setView("usage");
@@ -1882,6 +1952,18 @@ export function App() {
                     onRunNow={(task) =>
                       scheduleAction(() => window.sahkarmi.schedules.runNow(task.id))
                     }
+                    onTogglePhone={
+                      window.sahkarmi.schedules.setSendToPhone
+                        ? (task) =>
+                            scheduleAction(
+                              () =>
+                                window.sahkarmi.schedules.setSendToPhone?.(
+                                  task.id,
+                                  !task.sendResultToPhone,
+                                ) ?? Promise.resolve(),
+                            )
+                        : undefined
+                    }
                     onOpenCoworker={selectBot}
                   />
                 </Match>
@@ -1942,6 +2024,38 @@ export function App() {
                   <Conversation
                     topStrip={
                       <TeamRunStrip workers={teamRunWorkers()} onOpenCoworker={selectBot} />
+                    }
+                    dock={
+                      <Show
+                        when={
+                          activeBot() && !activeTurns()[activeBot()?.id ?? ""]
+                            ? routineOffers()[activeBot()?.id ?? ""]
+                            : undefined
+                        }
+                        keyed
+                      >
+                        {(offer) => (
+                          <RoutineOfferCard
+                            botName={botList().find((bot) => bot.id === offer.botId)?.name ?? ""}
+                            phoneReady={phoneReady()}
+                            onSave={async (cadence, sendResultToPhone) => {
+                              await window.sahkarmi.schedules.create({
+                                botId: offer.botId,
+                                text: offer.text,
+                                cadence,
+                                ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
+                              });
+                              setSchedules(await window.sahkarmi.schedules.list());
+                              return true;
+                            }}
+                            onNotNow={() => closeRoutineOffer(offer.botId)}
+                            onNever={() => {
+                              turnRoutineOfferOff();
+                              setRoutineOffers({});
+                            }}
+                          />
+                        )}
+                      </Show>
                     }
                     agentStatus={agentStatus()}
                     bot={activeBot()}
