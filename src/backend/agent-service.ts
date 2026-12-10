@@ -3351,7 +3351,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#status.phase !== "ready") return;
     const stops: Promise<void>[] = [];
     for (const snapshot of this.#snapshots.values()) {
-      const { botId, threadId, activeTurnId } = snapshot;
+      const { botId, threadId } = snapshot;
+      // A turn is marked running in the queue (saved first) a moment before the chat learns
+      // its id; Stop pressed in that moment used to miss it. The running delivery knows it.
+      const activeTurnId =
+        snapshot.activeTurnId ??
+        this.#mailbox.listQueue(botId).deliveries.find((item) => item.status === "running")
+          ?.turnId ??
+        null;
       if (!threadId || !activeTurnId) continue;
       const bot = this.#store.list().find((candidate) => candidate.id === botId);
       const client = bot ? this.#clientForBot(bot) : null;

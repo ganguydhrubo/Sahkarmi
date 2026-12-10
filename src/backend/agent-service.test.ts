@@ -83,6 +83,7 @@ const STUB_SWITCHES = [
   "SAHKARMI_FAKE_RETRY",
   "SAHKARMI_FAKE_EXIT_ON_TURN",
   "SAHKARMI_FAKE_EXIT_ONCE_FILE",
+  "SAHKARMI_FAKE_EXIT_WHEN_FILE",
   "SAHKARMI_FAKE_FAIL_TURNS",
   "SAHKARMI_FAKE_FAIL_MESSAGE",
   "SAHKARMI_FAKE_FAIL_INFO",
@@ -2899,6 +2900,8 @@ describe.sequential("AgentService", () => {
     // the environment after the exit raced the restart, which could start with the old settings.
     process.env.SAHKARMI_FAKE_EXIT_ON_TURN = "1";
     process.env.SAHKARMI_FAKE_EXIT_ONCE_FILE = join(workDir, "fake-exit-once");
+    const exitNow = join(workDir, "fake-exit-now");
+    process.env.SAHKARMI_FAKE_EXIT_WHEN_FILE = exitNow;
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Answer after restart";
     process.env.SAHKARMI_FAKE_REFUSE_STEER = "1";
     const { store, mailbox } = openStores();
@@ -2912,6 +2915,8 @@ describe.sequential("AgentService", () => {
 
     await service.sendMessage({ botId: "chief", text: "Queued during turn 1" });
     expect(service.listQueue("chief").deliveries[1]?.status).toBe("queued");
+    // Only now does the engine exit mid-turn (it waits for this file).
+    await writeFile(exitNow, "now");
 
     // Wait for codex to exit mid-turn
     await eventually(() =>
@@ -3627,7 +3632,18 @@ function startTurn(request) {
   }
   if (exitsNow) {
     if (exitMarker) fs.writeFileSync(exitMarker, "exited");
-    after(30, () => process.exit(1));
+    // With a "when" file the test says when to exit (after it has seen the turn running);
+    // a fixed 30 ms could pass before the app even marked the turn running on a loaded PC.
+    const when = env.SAHKARMI_FAKE_EXIT_WHEN_FILE;
+    if (when) {
+      const poll = setInterval(() => {
+        if (!fs.existsSync(when)) return;
+        clearInterval(poll);
+        process.exit(1);
+      }, 10);
+    } else {
+      after(30, () => process.exit(1));
+    }
   }
 }
 
