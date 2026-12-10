@@ -3857,3 +3857,42 @@ button.today-card {
   color: var(--text-secondary);
   font-size: var(--fs-sm);
 }
+
+/* Reading screens sit in one centred column (owner: "content in the middle, not to the side").
+   Header and body share the column, and the padding does the centring, so the scrollbar stays
+   at the window edge. Blocks capped at 760 px fill the column instead of hugging its left. */
+.app-frame :is(.tasks-view, .routines-view, .memory-view, .intelligence-view, .business-view) {
+  --reading-column: 880px;
+}
+
+.app-frame :is(.activity-view, .usage-view) {
+  --reading-column: 1040px;
+}
+
+.app-frame
+  :is(
+    .tasks-view,
+    .routines-view,
+    .memory-view,
+    .intelligence-view,
+    .business-view,
+    .activity-view,
+    .usage-view
+  )
+  > :is(.center-view-header, .center-view-body) {
+  padding-inline: max(24px, calc((100% - var(--reading-column)) / 2));
+}
+
+.app-frame
+  :is(
+    .tasks-view,
+    .routines-view,
+    .memory-view,
+    .intelligence-view,
+    .business-view,
+    .activity-view,
+    .usage-view
+  )
+  :is(.center-view-intro, .center-view-empty, .task-box) {
+  max-width: none;
+}
