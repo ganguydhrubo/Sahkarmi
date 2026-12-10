@@ -20,6 +20,8 @@ export const GO_TO_VIEWS: Array<{
   label: MessageKey;
   feature?: string;
   aliases?: string[];
+  /** Also offered by "/" in the message box. */
+  chat?: boolean;
 }> = [
   { view: "home", label: "navHome", aliases: ["start", "new job"] },
   { view: "work", label: "hubWork", aliases: ["work hub"] },
@@ -29,7 +31,12 @@ export const GO_TO_VIEWS: Array<{
   { view: "coworker", label: "navCoworkers", aliases: ["team", "chat"] },
   { view: "tasks", label: "navTasks" },
   { view: "board", label: "navBoard", aliases: ["kanban", "cards"] },
-  { view: "orchestrator", label: "navOrchestrator", aliases: ["team run", "team project"] },
+  {
+    view: "orchestrator",
+    label: "navOrchestrator",
+    aliases: ["team run", "team project"],
+    chat: true,
+  },
   { view: "approvals", label: "approvals", aliases: ["allow", "permission", "waiting"] },
   { view: "activity", label: "navActivity", aliases: ["log", "history"] },
   { view: "office", label: "navOffice", aliases: ["pixel"] },
@@ -86,6 +93,7 @@ export function appCommands(deps: AppCommandDeps): Command[] {
     labelKey: entry.label,
     breadcrumbKey: "cmdGroupGoTo",
     aliases: entry.aliases,
+    chat: entry.chat,
     run: () => deps.setView(entry.view),
   }));
 

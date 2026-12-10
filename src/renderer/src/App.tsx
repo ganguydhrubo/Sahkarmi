@@ -53,6 +53,7 @@ import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from ".
 import { registerAppCommands } from "./app-commands";
 import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
+import { paletteRequest } from "./commands";
 import { ApprovalsView } from "./components/ApprovalsView";
 import { BrowserPermissionCards } from "./components/BrowserPermissionCard";
 import { GlobalSearch } from "./components/GlobalSearch";
@@ -321,6 +322,19 @@ export function App() {
   /** A goal typed on Home and handed to Team projects. */
   const [teamGoal, setTeamGoal] = createSignal("");
   const [searchOpen, setSearchOpen] = createSignal(false);
+  /** The palette shows only the chat commands when "/" in the message box opened it. */
+  const [paletteChatOnly, setPaletteChatOnly] = createSignal(false);
+  createEffect(
+    on(
+      paletteRequest,
+      (request) => {
+        if (!request) return;
+        setPaletteChatOnly(request.chatOnly);
+        setSearchOpen(true);
+      },
+      { defer: true },
+    ),
+  );
   const [botsLoaded, setBotsLoaded] = createSignal(false);
   const [helpOpen, setHelpOpen] = createSignal(false);
   const [tourOpen, setTourOpen] = createSignal(false);
@@ -417,6 +431,7 @@ export function App() {
       const key = event.key.toLowerCase();
       if (key === "k") {
         event.preventDefault();
+        setPaletteChatOnly(false);
         setSearchOpen((open) => !open);
         return;
       }
@@ -1834,7 +1849,10 @@ export function App() {
               }}
               helpOpen={helpOpen()}
               onToggleHelp={() => (helpOpen() ? closeHelp() : setHelpOpen(true))}
-              onOpenSearch={() => setSearchOpen(true)}
+              onOpenSearch={() => {
+                setPaletteChatOnly(false);
+                setSearchOpen(true);
+              }}
             />
             <Show when={!leftPanelCollapsed()}>
               <Sidebar
@@ -2384,6 +2402,7 @@ export function App() {
             <WhatsNewDialog version={appInfo()?.version ?? "0.5.4"} />
             <GlobalSearch
               open={searchOpen()}
+              chatOnly={paletteChatOnly()}
               bots={workspaceBots()}
               workspaceId={workspaces().activeWorkspaceId || null}
               onClose={() => setSearchOpen(false)}

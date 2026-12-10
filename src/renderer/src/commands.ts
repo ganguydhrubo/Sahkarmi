@@ -142,3 +142,12 @@ export function resetCommandsForTests(): void {
   setSources(new Map());
   setRecent([]);
 }
+
+const [paletteRequest, setPaletteRequest] = createSignal<{ chatOnly: boolean } | null>(null);
+
+/** The latest ask to open the palette from inside a screen ("/" in the message box). */
+export { paletteRequest };
+
+export function openPalette(options: { chatOnly?: boolean } = {}): void {
+  setPaletteRequest({ chatOnly: options.chatOnly === true });
+}

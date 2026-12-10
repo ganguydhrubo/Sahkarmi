@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import type { MessageSearchHit } from "../../../shared/ipc";
 import { type Command, commandLabel, runCommand, searchCommands } from "../commands";
 import type { BotProfile } from "../data";
@@ -113,13 +113,32 @@ export function GlobalSearch(props: GlobalSearchProps) {
     }
   }
 
-  createEffect(() => {
-    if (!props.open) return;
-    setQuery("");
-    setHits([]);
-    setActive(0);
-    requestAnimationFrame(() => input?.focus());
-  });
+  // Opening clears the last search; closing hands focus back to where it was (the message box
+  // after "/"), unless a command moved it somewhere else.
+  let returnFocus: HTMLElement | null = null;
+  createEffect(
+    on(
+      () => props.open,
+      (open, wasOpen) => {
+        if (open) {
+          returnFocus =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          setQuery("");
+          setHits([]);
+          setActive(0);
+          requestAnimationFrame(() => input?.focus());
+          return;
+        }
+        if (!wasOpen) return;
+        const target = returnFocus;
+        returnFocus = null;
+        requestAnimationFrame(() => {
+          const lost = !document.activeElement || document.activeElement === document.body;
+          if (lost && target?.isConnected) target.focus();
+        });
+      },
+    ),
+  );
   onMount(() => onCleanup(() => timer && clearTimeout(timer)));
 
   const botName = (botId: string) => props.bots.find((bot) => bot.id === botId)?.name ?? botId;

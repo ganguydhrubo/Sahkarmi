@@ -3366,3 +3366,63 @@ describe("Simple rail hubs", () => {
     expect(within(rail()).getByRole("button", { name: "More" })).toBeInTheDocument();
   });
 });
+
+describe('"/" in the message box', () => {
+  const palette = () => screen.queryByRole("dialog", { name: "Do or find anything" });
+
+  it("opens only the chat commands, and Escape closes them back into the box", async () => {
+    mountApp();
+    await chiefOpen();
+    const box = await screen.findByRole("textbox", { name: "Message Chief" });
+    box.focus();
+    await fireEvent.keyDown(box, { key: "/" });
+    const dialog = palette();
+    expect(dialog).not.toBeNull();
+    if (!dialog) return;
+    const options = within(dialog)
+      .getAllByRole("option")
+      .map((option) => option.getAttribute("aria-label"));
+    expect(options).toEqual(
+      expect.arrayContaining([
+        "Attach file",
+        "Run on schedule",
+        "Export this chat",
+        "Show browser",
+      ]),
+    );
+    // Chat commands only: no coworkers, no places.
+    expect(within(dialog).queryByText("Coworkers")).toBeNull();
+    expect(options).not.toContain("Board");
+    await fireEvent.keyDown(within(dialog).getByRole("searchbox"), { key: "Escape" });
+    await waitFor(() => expect(palette()).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it("is a plain slash after other words, and never fires during an IME composition", async () => {
+    mountApp();
+    await chiefOpen();
+    const box = await screen.findByRole("textbox", { name: "Message Chief" });
+    box.textContent = "see";
+    await fireEvent.input(box);
+    await fireEvent.keyDown(box, { key: "/" });
+    expect(palette()).toBeNull();
+    box.textContent = "";
+    await fireEvent.input(box);
+    await fireEvent.keyDown(box, { key: "/", isComposing: true });
+    expect(palette()).toBeNull();
+  });
+
+  it("runs a chat command: Run on schedule turns the schedule switch on", async () => {
+    mountApp();
+    await chiefOpen();
+    const box = await screen.findByRole("textbox", { name: "Message Chief" });
+    await fireEvent.keyDown(box, { key: "/" });
+    const dialog = palette();
+    if (!dialog) throw new Error("palette did not open");
+    await fireEvent.click(within(dialog).getByRole("option", { name: "Run on schedule" }));
+    expect(await screen.findByRole("switch", { name: "Run on schedule" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+});
