@@ -40,6 +40,8 @@ export interface BotMessage {
   items?: string[];
   tool?: ToolCallSummary;
   /** Something the coworker saved for later use; the owner may undo it from the chat. */
+  /** A one-line receipt after a finished task (what it did, how long it took). */
+  receipt?: boolean;
   /** Why the task failed (shared/turn-failure.ts): the note shows the one button that fixes it. */
   fix?: import("../../shared/turn-failure").TurnErrorReason;
   learned?: { source: "skill" | "memory"; id: string; workspaceId: string; undone?: boolean };

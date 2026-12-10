@@ -32,6 +32,15 @@ export const uxp2En = {
   fixOpenAi: "Open AI settings",
   fixNewChat: "Start a new chat",
   fixOpenMcp: "Open MCP servers",
+  receiptDone: "Done in {time}",
+  receiptSeconds: "{count} s",
+  receiptMinutes: "{count} min",
+  receiptStep: "{count} step",
+  receiptSteps: "{count} steps",
+  receiptFile: "{count} file",
+  receiptFiles: "{count} files",
+  receiptApproval: "{count} approval",
+  receiptApprovals: "{count} approvals",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;

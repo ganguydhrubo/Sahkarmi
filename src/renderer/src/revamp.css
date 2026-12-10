@@ -3533,3 +3533,10 @@
   font-weight: 600;
   line-height: 1.6;
 }
+
+.turn-receipt {
+  margin: 2px 0 10px 44px;
+  color: var(--text-muted, #6b7280);
+  font-size: var(--fs-xs, 12px);
+  font-variant-numeric: tabular-nums;
+}

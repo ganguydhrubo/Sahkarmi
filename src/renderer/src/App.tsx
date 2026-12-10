@@ -82,6 +82,7 @@ import {
 } from "./onboarding";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, showOffice } from "./preferences";
+import { receiptText } from "./receipt";
 import { REVEAL_MESSAGE_EVENT } from "./reveal-message";
 import {
   noteRoutineOfferShown,
@@ -225,6 +226,8 @@ export function App() {
   const [activeBotId, setActiveBotId] = createSignal("");
   /** Chat lines from the backend, per coworker. */
   const [liveMessages, setLiveMessages] = createSignal<Record<string, BotMessage[]>>({});
+  /** When each running task began, for the receipt line. */
+  const turnStarts = new Map<string, number>();
   /** Notes the app adds itself (errors, notices, learned items), per coworker. */
   const [uiErrors, setUiErrors] = createSignal<Record<string, BotMessage[]>>({});
   /** Messages on screen from the moment you press Send until the coworker's queue has them. */
@@ -679,6 +682,7 @@ export function App() {
         return;
       }
       case "turn-started":
+        turnStarts.set(event.turnId, Date.now());
         clearRetry(event.botId);
         clearWaitNotes(event.botId);
         clearRecentReply(event.botId);
@@ -692,7 +696,10 @@ export function App() {
           [botId]: { status: outcomeStatus(event.status), at: Date.now() },
         }));
         setActiveTurns((current) => ({ ...current, [botId]: null }));
+        const startedAt = turnStarts.get(event.turnId);
+        turnStarts.delete(event.turnId);
         if (event.status !== "completed") return;
+        if (!event.quiet && startedAt) addReceipt(botId, event.turnId, startedAt);
         const bot = botList().find((candidate) => candidate.id === botId);
         const watching = activeBot()?.id === botId && document.hasFocus();
         if (finishSound() && bot?.notifications !== false && !watching) playFinishSound();
@@ -1516,6 +1523,36 @@ export function App() {
     void window.sahkarmi.agent
       .interrupt({ botId: bot.id, turnId })
       .catch((error) => appendUiError(bot.id, error, vocab().ERROR_TITLES.stop));
+  }
+
+  /** One grey line after a finished task that did something: steps, files, approvals, time. */
+  function addReceipt(botId: string, turnId: string, startedAt: number) {
+    const tools = (liveMessages()[botId] ?? []).filter(
+      (message) => message.turnId === turnId && message.kind === "tool" && message.tool,
+    );
+    if (tools.length === 0) return;
+    const files = new Set(
+      tools.filter((message) => message.tool?.kind === "file").map((m) => m.tool?.input ?? m.id),
+    ).size;
+    const asked = approvals().filter(
+      (approval) =>
+        approval.botId === botId &&
+        approval.status !== "pending" &&
+        approval.decidedAt &&
+        Date.parse(approval.decidedAt) >= startedAt,
+    ).length;
+    addChatNote(botId, {
+      id: `receipt-${turnId}`,
+      author: "bot",
+      body: receiptText({
+        steps: tools.length,
+        files,
+        approvals: asked,
+        ms: Date.now() - startedAt,
+      }),
+      time: formatTime(new Date().toISOString()),
+      receipt: true,
+    });
   }
 
   function addChatNote(botId: string, note: BotMessage) {

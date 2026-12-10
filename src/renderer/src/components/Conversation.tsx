@@ -2750,6 +2750,11 @@ export function Conversation(props: ConversationProps) {
                     </article>
                   }
                 >
+                  <Match when={message.receipt}>
+                    <p class="turn-receipt" data-message-id={message.id}>
+                      {message.body}
+                    </p>
+                  </Match>
                   <Match when={message.kind === "tool" && message.tool}>
                     <Show when={toolRun()}>
                       {(tools) => (
