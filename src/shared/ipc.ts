@@ -294,6 +294,12 @@ export const IPC_CHANNELS = {
   mcpAddConnector: "mcp:add-connector",
   workflowExport: "workflow:export",
   workflowReadImport: "workflow:read-import",
+  workflowGraphsList: "workflow-graphs:list",
+  workflowGraphsSave: "workflow-graphs:save",
+  workflowGraphsDelete: "workflow-graphs:delete",
+  workflowGraphsRun: "workflow-graphs:run",
+  workflowGraphsStop: "workflow-graphs:stop",
+  workflowGraphsReply: "workflow-graphs:reply",
   voiceGetState: "voice:get-state",
   voiceInstall: "voice:install",
   voiceCancel: "voice:cancel",
@@ -2178,6 +2184,8 @@ export type AgentEvent =
   | { type: "approvals-changed"; approvals: ApprovalRequest[] }
   | { type: "schedules-changed"; schedules: ScheduledTask[] }
   | { type: "routines-changed"; state: RoutinesState }
+  /** Visual workflows or their runs changed (a box started, finished, a workflow was saved). */
+  | { type: "workflow-graphs-changed"; state: import("./workflow-graph").WorkflowGraphsState }
   /** Main asks the window to open a coworker's chat, e.g. after a notification was clicked. */
   | { type: "open-requested"; botId: string | null; approvalId?: string }
   | { type: "orchestrator-run-updated"; run: OrchestratorRun }
@@ -2797,6 +2805,8 @@ export interface SahkarmiDesktopApi {
   customSkills: CustomSkillsDesktopApi;
   mcp: McpDesktopApi;
   workflow: WorkflowDesktopApi;
+  /** Visual workflows (the Workflows page): boxes and arrows, their runs. */
+  workflows: import("./workflow-graph").WorkflowGraphsDesktopApi;
   voice: VoiceDesktopApi;
 }
 
@@ -3889,3 +3899,10 @@ export interface SideQuestionRequest {
   recent: Array<{ from: "owner" | "coworker"; text: string }>;
   language: string;
 }
+
+export type {
+  SaveWorkflowInput,
+  WorkflowGraph,
+  WorkflowGraphsDesktopApi,
+  WorkflowGraphsState,
+} from "./workflow-graph";

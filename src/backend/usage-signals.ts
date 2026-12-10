@@ -22,6 +22,7 @@ export const SIGNAL_SCREENS = [
   "approvals",
   "schedules",
   "routines",
+  "workflows",
   "usage",
   "business",
   "marketplace",
