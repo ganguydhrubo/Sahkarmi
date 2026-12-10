@@ -7338,7 +7338,7 @@ textarea {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 12px;
-  margin: 12px 0 4px;
+  margin: 0 0 8px;
   color: var(--text-primary);
   font-size: var(--fs-xl);
 }

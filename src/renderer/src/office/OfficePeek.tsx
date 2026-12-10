@@ -1,6 +1,6 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import type { ApprovalRequest } from "../../../shared/ipc";
-import { ApprovalCard, type ApprovalsViewProps } from "../components/ApprovalsView";
+import { ApprovalCard, type ApprovalDecide } from "../components/ApprovalCard";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
 import "./office.css";
@@ -11,7 +11,7 @@ export interface OfficePeekProps {
   state: string;
   /** A request of this coworker that waits for the owner's OK, if there is one. */
   approval: ApprovalRequest | undefined;
-  onDecide: ApprovalsViewProps["onDecide"];
+  onDecide: ApprovalDecide;
   onSend: (botId: string, text: string) => Promise<boolean>;
   onOpenChat: (botId: string) => void;
   onClose: () => void;
@@ -76,7 +76,7 @@ export function OfficePeek(props: OfficePeekProps) {
 export function PeekApproval(props: {
   approval: ApprovalRequest | undefined;
   bot: BotProfile | undefined;
-  onDecide: ApprovalsViewProps["onDecide"];
+  onDecide: ApprovalDecide;
   onOpenChat: (botId: string) => void;
 }) {
   return (

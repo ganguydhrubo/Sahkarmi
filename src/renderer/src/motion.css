@@ -466,9 +466,10 @@
   font-size: var(--fs-md, 15px);
 }
 
+/* The title leads the card, so a decided request reads "title · outcome" on its first row. */
 .approval-history .approval-card > .approval-outcome {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 1;
 }
 
 .approval-toggle {
@@ -618,9 +619,9 @@
   }
 }
 
-/* In the chat the Details opener sits right under the title, as a quiet link. */
+/* In the chat the Details opener is the card's last, quiet line. */
 .approval-dock .approval-toggle {
-  margin: 0 0 8px;
+  margin: 4px 0 0;
 }
 
 .approval-dock .approval-card > h3 {

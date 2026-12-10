@@ -1,0 +1,96 @@
+import { fireEvent, render, within } from "@solidjs/testing-library";
+import { describe, expect, it } from "vitest";
+import type { ApprovalRequest } from "../../../shared/ipc";
+import type { BotProfile } from "../data";
+import { PeekApproval } from "../office/OfficePeek";
+import { ApprovalCard } from "./ApprovalCard";
+import { ApprovalsView } from "./ApprovalsView";
+
+const bot = { id: "asha", name: "Asha Ledger", role: "Accountant" } as BotProfile;
+
+const request = {
+  id: "approval-7",
+  botId: "asha",
+  title: "Asha Ledger wants to send the March invoice to Rao Traders",
+  status: "pending" as const,
+  kind: "permission" as const,
+  permissionCategory: "external_messages",
+  riskLevel: "high" as const,
+  details: [
+    "Asha Ledger is asking your permission to send an email to Rao Traders.",
+    "Why: you asked for the March invoice to go out today.",
+    "What will happen: the email leaves your computer and Rao Traders can read it.",
+    "Can it be undone? No. Once it is sent or posted, other people can see it.",
+  ].join("\n"),
+  technical: "send_email to=accounts@raotraders.in",
+  provenance: { kind: "owner" as const },
+  category: "message" as const,
+  amount: null,
+  createdAt: "2026-12-10T10:00:00.000Z",
+  decidedAt: null,
+  note: null,
+} satisfies ApprovalRequest;
+
+const decide = async () => undefined;
+
+/** The card as each place renders it. */
+const places = {
+  approvals: () =>
+    render(() => (
+      <ApprovalsView
+        approvals={[request]}
+        bots={[bot]}
+        onDecide={decide}
+        onOpenCoworker={() => undefined}
+      />
+    )),
+  office: () =>
+    render(() => (
+      <PeekApproval approval={request} bot={bot} onDecide={decide} onOpenChat={() => undefined} />
+    )),
+  // The chat dock renders the card inline (Conversation.tsx).
+  chat: () =>
+    render(() => (
+      <ul>
+        <ApprovalCard
+          approval={request}
+          bot={bot}
+          onDecide={decide}
+          onOpenCoworker={() => undefined}
+          inline
+        />
+      </ul>
+    )),
+};
+
+describe("one ApprovalCard in every place", () => {
+  for (const [place, mount] of Object.entries(places)) {
+    it(`${place}: plain title first, who and why next, Allow once primary, details folded`, () => {
+      const { container, unmount } = mount();
+      const card = container.querySelector<HTMLElement>(".approval-card");
+      if (!card) throw new Error("no approval card");
+
+      expect(card.firstElementChild?.tagName).toBe("H3");
+      expect(card.querySelector("h3")?.textContent).toBe(request.title);
+      expect(card).toHaveClass("approval-risk-high");
+      expect(card.dataset.risk).toBe("high");
+
+      const head = card.querySelector(".approval-card-head");
+      expect(head?.textContent).toContain("Asha Ledger");
+      expect(card.querySelector(".approval-provenance")?.textContent).toBe(
+        "Where this request came from: You asked",
+      );
+      const view = within(card);
+      expect(view.getByText(/you asked for the March invoice/)).toBeInTheDocument();
+      expect(view.getByRole("button", { name: "Allow once" })).toHaveClass("button-primary");
+
+      // What will happen, the undo line and the technical text wait behind Details.
+      expect(view.queryByText(/the email leaves your computer/)).toBeNull();
+      expect(card.querySelector(".approval-technical")).toBeNull();
+      fireEvent.click(view.getByRole("button", { name: "Details" }));
+      expect(view.getByText(/the email leaves your computer/)).toBeInTheDocument();
+      expect(card.querySelector(".approval-technical pre")?.textContent).toBe(request.technical);
+      unmount();
+    });
+  }
+});

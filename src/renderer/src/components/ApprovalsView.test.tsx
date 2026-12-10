@@ -3,7 +3,7 @@ import { createSignal, For } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import type { ApprovalRequest } from "../../../shared/ipc";
 import { stableApprovals } from "../approval-list";
-import { ApprovalCard } from "./ApprovalsView";
+import { ApprovalCard } from "./ApprovalCard";
 
 const approval = {
   id: "approval-1",

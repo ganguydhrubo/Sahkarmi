@@ -57,7 +57,7 @@ import { speakingId, speakText, stopSpeaking } from "../voice-store";
 import { ActivityIndicator } from "./ActivityIndicator";
 import { AgentAvatar } from "./AgentAvatar";
 import { AiOutcomeChoice } from "./AiOutcomeChoice";
-import { ApprovalCard } from "./ApprovalsView";
+import { ApprovalCard } from "./ApprovalCard";
 import { AvatarAura, statusAura } from "./AvatarAura";
 import { BrowserPageList, type BrowserStartAction, BrowserStartMenu } from "./BrowserPages";
 import { ComposerEditor, expandComposerMentions } from "./ComposerEditor";
