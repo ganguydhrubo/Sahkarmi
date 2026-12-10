@@ -197,3 +197,65 @@ export const OWN_AI_PRESETS: readonly OwnAiPreset[] = [
 export function ownAiPreset(id: string | null | undefined): OwnAiPreset | undefined {
   return id ? OWN_AI_PRESETS.find((preset) => preset.id === id) : undefined;
 }
+
+/**
+ * Which companies a pasted key can belong to, judged ONLY by its own shape. The key is never
+ * tried against several companies to see which one accepts it: that would hand one company's
+ * key to the others. A shape several companies share returns all of them for the owner to pick.
+ */
+export function presetsForKey(key: string): OwnAiPreset[] {
+  const text = key.trim();
+  if (text.length < 8) return [];
+  for (const rule of KEY_SHAPES) {
+    if (rule.shape.test(text)) {
+      return rule.presets
+        .map((id) => ownAiPreset(id))
+        .filter((preset): preset is OwnAiPreset => Boolean(preset));
+    }
+  }
+  return [];
+}
+
+/**
+ * First match wins, so the longer, more specific prefixes come first. Sources: the company's own
+ * docs where they show the prefix; otherwise the gitleaks and trufflehog secret-scanner rules.
+ */
+const KEY_SHAPES: ReadonlyArray<{ shape: RegExp; presets: readonly string[] }> = [
+  // "export ANTHROPIC_API_KEY=sk-ant-..." (platform.claude.com/docs/en/manage-claude/api-keys).
+  // sk-ant-oat… is a sign-in token, not an API key.
+  { shape: /^sk-ant-(?!oat)/, presets: ["anthropic"] },
+  // "sk-or-v1- followed by 64 lowercase hexadecimal characters" (openrouter.ai/docs/api-reference/authentication)
+  { shape: /^sk-or-v1-/, presets: ["openrouter"] },
+  // Project, service-account and admin keys (gitleaks "openai-api-key" rule).
+  { shape: /^sk-(proj|svcacct|admin)-/, presets: ["openai"] },
+  // MiniMax subscription keys, "prefix sk-cp-" (platform.minimax.io/docs/m-plan/other-tools).
+  { shape: /^sk-cp-/, presets: ["minimax", "minimax-cn"] },
+  // Model Studio plan keys (www.alibabacloud.com/help/en/model-studio/get-api-key).
+  { shape: /^sk-sp-/, presets: ["qwen-intl", "qwen-cn"] },
+  // Older OpenAI keys carry "T3BlbkFJ", base64 for "OpenAI" (gitleaks, trufflehog).
+  { shape: /^sk-[A-Za-z0-9]{10,}T3BlbkFJ/, presets: ["openai"] },
+  // 'export XAI_API_KEY="xai-..."' (docs.grok.com)
+  { shape: /^xai-/, presets: ["xai"] },
+  // 'api_key = "gsk_your_groq_api_key_here"' (console.groq.com)
+  { shape: /^gsk_/, presets: ["groq"] },
+  // Google API keys (cloud.google.com/docs/authentication/api-keys).
+  { shape: /^AIza[\w-]{30,}$/, presets: ["gemini"] },
+  // Zhipu keys are "id.secret" (docs.bigmodel.cn/cn/guide/develop/http/introduction).
+  { shape: /^[A-Za-z0-9]{16,}\.[A-Za-z0-9]{8,}$/, presets: ["zhipu-cn", "zai"] },
+  // A plain "sk-" key is used by many companies: the owner picks.
+  {
+    shape: /^sk-(?!ant-)[A-Za-z0-9_-]{16,}$/,
+    presets: [
+      "openai",
+      "deepseek",
+      "kimi",
+      "kimi-cn",
+      "qwen-intl",
+      "qwen-cn",
+      "siliconflow",
+      "siliconflow-cn",
+      "minimax",
+      "minimax-cn",
+    ],
+  },
+];

@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { OWN_AI_PRESETS, ownAiPreset } from "../shared/own-ai-presets";
+import { OWN_AI_PRESETS, ownAiPreset, presetsForKey } from "../shared/own-ai-presets";
 import { MAX_OWN_AI, OWN_AI_KEY_ENV, OwnAiStore } from "./own-ai";
 import { findOwnAiModels, testOwnAiKey } from "./own-ai-test-key";
 import { hideInheritedKeys, SecretCodec } from "./secret-store";
@@ -102,6 +102,43 @@ describe("company presets", () => {
     const hidden = hideInheritedKeys({}, "opencode");
     for (const name of OWN_AI_KEY_ENV) expect(hidden[name], name).toBe("");
     expect(OWN_AI_KEY_ENV).toHaveLength(MAX_OWN_AI);
+  });
+});
+
+describe("recognising the company from the key's own shape", () => {
+  const ids = (key: string) => presetsForKey(key).map((preset) => preset.id);
+  const hex = "0123456789abcdef".repeat(4);
+
+  it.each([
+    [`sk-ant-api03-${"a".repeat(93)}AA`, ["anthropic"]],
+    [`sk-or-v1-${hex}`, ["openrouter"]],
+    [`sk-proj-${"A1".repeat(40)}`, ["openai"]],
+    [`sk-svcacct-${"A1".repeat(40)}`, ["openai"]],
+    [`sk-${"a".repeat(20)}T3BlbkFJ${"b".repeat(20)}`, ["openai"]],
+    [`xai-${"a".repeat(80)}`, ["xai"]],
+    [`gsk_${"a".repeat(52)}`, ["groq"]],
+    [`AIzaSy${"a".repeat(33)}`, ["gemini"]],
+    [`sk-cp-${"a".repeat(40)}`, ["minimax", "minimax-cn"]],
+    [`${"a1".repeat(16)}.${"b2".repeat(8)}`, ["zhipu-cn", "zai"]],
+  ])("%s → %j", (key, expected) => {
+    expect(ids(key)).toEqual(expected);
+  });
+
+  it("offers every company that uses a plain sk- key, and knows nothing from noise", () => {
+    expect(ids(`sk-${"a".repeat(32)}`)).toEqual(
+      expect.arrayContaining(["openai", "deepseek", "kimi", "qwen-intl", "siliconflow"]),
+    );
+    expect(ids(`sk-${"a".repeat(32)}`)).not.toContain("anthropic");
+    expect(ids("sk-ant-oat01-signin-token-not-an-api-key")).toEqual([]);
+    expect(ids("hello")).toEqual([]);
+    expect(ids("")).toEqual([]);
+    expect(ids(`  gsk_${"a".repeat(52)}  `)).toEqual(["groq"]);
+  });
+
+  it("only ever names companies that are in the list", () => {
+    for (const key of [`sk-${"a".repeat(32)}`, `sk-sp-${"a".repeat(30)}`]) {
+      for (const preset of presetsForKey(key)) expect(ownAiPreset(preset.id)).toBe(preset);
+    }
   });
 });
 

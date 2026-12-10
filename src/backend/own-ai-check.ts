@@ -55,7 +55,8 @@ export function classifyRefusal(status: number, text: string): OwnAiKeyResult {
   if (status === 402 || CREDIT.test(text)) return "no-credit";
   if (MODEL.test(text) && status !== 401) return "wrong-model";
   if (status === 401) return "wrong-key";
-  if (status === 403) return "wrong-key";
+  // 403 also means "no access to this model" or "account blocked": too wide to call the key wrong.
+  if (status === 403 && KEY.test(text)) return "wrong-key";
   if (status === 400 && KEY.test(text)) return "wrong-key";
   if (status === 404) return "wrong-model";
   if (status === 429) return "busy";

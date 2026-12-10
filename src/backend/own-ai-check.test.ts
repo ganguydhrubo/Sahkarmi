@@ -71,7 +71,8 @@ describe("key headers and model lists per API", () => {
 describe("Test key: refusals in plain words", () => {
   it.each([
     [401, '{"error":{"message":"Incorrect API key provided: sk-se***23"}}', "wrong-key"],
-    [403, "Forbidden", "wrong-key"],
+    [403, "Forbidden", "other"],
+    [403, '{"error":{"message":"Invalid API key"}}', "wrong-key"],
     [400, '{"error":{"status":"INVALID_ARGUMENT","message":"API key not valid."}}', "wrong-key"],
     [402, '{"error":{"message":"Insufficient Balance"}}', "no-credit"],
     [429, '{"error":{"code":"insufficient_quota"}}', "no-credit"],

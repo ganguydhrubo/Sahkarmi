@@ -1,6 +1,14 @@
 /** Settings > Your own AI: pick a company, paste only the key, and "Test key". */
 export const ownAiPresetsEn = {
   ownAiCompany: "Company",
+  ownAiModelList: "Models",
+  ownAiKeyPaste: "Paste your key here",
+  ownAiKeyDetected: "Recognised from the key: {name}.",
+  ownAiKeyCouldBe: "This key could be from:",
+  ownAiModelPick: "Choose a model",
+  ownAiModelType: "Type a model name…",
+  ownAiModelAdd: "Add",
+  ownAiModelRemove: "Remove {name}",
   ownAiCompanyOther: "Other (type the address)",
   ownAiKeyWhere: "The company's own guide (keys and address):",
   ownAiKeyPickModel:
@@ -22,6 +30,14 @@ export type OwnAiPresetsDictionary = Record<keyof typeof ownAiPresetsEn, string>
 
 export const ownAiPresetsHi: OwnAiPresetsDictionary = {
   ownAiCompany: "कंपनी",
+  ownAiModelList: "मॉडल",
+  ownAiKeyPaste: "अपनी key यहाँ पेस्ट करें",
+  ownAiKeyDetected: "Key से पहचाना: {name}।",
+  ownAiKeyCouldBe: "यह key इनमें से किसी की हो सकती है:",
+  ownAiModelPick: "मॉडल चुनें",
+  ownAiModelType: "मॉडल का नाम लिखें…",
+  ownAiModelAdd: "जोड़ें",
+  ownAiModelRemove: "{name} हटाएँ",
   ownAiCompanyOther: "दूसरी (पता लिखें)",
   ownAiKeyWhere: "कंपनी की अपनी गाइड (key और पता):",
   ownAiKeyPickModel: "यह कंपनी अपने मॉडल की सूची नहीं देती। उसकी गाइड से कोई मॉडल नाम लिखें, फिर से जाँचें।",
@@ -40,6 +56,14 @@ export const ownAiPresetsHi: OwnAiPresetsDictionary = {
 
 export const ownAiPresetsBn: OwnAiPresetsDictionary = {
   ownAiCompany: "কোম্পানি",
+  ownAiModelList: "মডেল",
+  ownAiKeyPaste: "আপনার key এখানে পেস্ট করুন",
+  ownAiKeyDetected: "Key দেখে চেনা গেছে: {name}।",
+  ownAiKeyCouldBe: "এই key এদের যেকোনো একটার হতে পারে:",
+  ownAiModelPick: "মডেল বাছুন",
+  ownAiModelType: "মডেলের নাম লিখুন…",
+  ownAiModelAdd: "যোগ করুন",
+  ownAiModelRemove: "{name} সরান",
   ownAiCompanyOther: "অন্য (ঠিকানা লিখুন)",
   ownAiKeyWhere: "কোম্পানির নিজের গাইড (key আর ঠিকানা):",
   ownAiKeyPickModel: "এই কোম্পানি মডেলের তালিকা দেয় না। ওদের গাইড থেকে একটা মডেলের নাম লিখে আবার পরীক্ষা করুন।",
@@ -60,6 +84,14 @@ export const ownAiPresetsBn: OwnAiPresetsDictionary = {
 export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   ar: {
     ownAiCompany: "الشركة",
+    ownAiModelList: "النماذج",
+    ownAiKeyPaste: "الصق مفتاحك هنا",
+    ownAiKeyDetected: "تم التعرّف عليه من المفتاح: {name}.",
+    ownAiKeyCouldBe: "قد يكون هذا المفتاح من:",
+    ownAiModelPick: "اختر نموذجًا",
+    ownAiModelType: "اكتب اسم نموذج…",
+    ownAiModelAdd: "إضافة",
+    ownAiModelRemove: "إزالة {name}",
     ownAiCompanyOther: "أخرى (اكتب العنوان)",
     ownAiKeyWhere: "دليل الشركة نفسها (المفاتيح والعنوان):",
     ownAiKeyPickModel:
@@ -78,6 +110,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   de: {
     ownAiCompany: "Anbieter",
+    ownAiModelList: "Modelle",
+    ownAiKeyPaste: "Schlüssel hier einfügen",
+    ownAiKeyDetected: "Am Schlüssel erkannt: {name}.",
+    ownAiKeyCouldBe: "Dieser Schlüssel kann sein von:",
+    ownAiModelPick: "Modell wählen",
+    ownAiModelType: "Modellnamen eingeben…",
+    ownAiModelAdd: "Hinzufügen",
+    ownAiModelRemove: "{name} entfernen",
     ownAiCompanyOther: "Andere (Adresse eingeben)",
     ownAiKeyWhere: "Anleitung des Anbieters (Schlüssel und Adresse):",
     ownAiKeyPickModel:
@@ -99,6 +139,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   es: {
     ownAiCompany: "Empresa",
+    ownAiModelList: "Modelos",
+    ownAiKeyPaste: "Pega aquí tu clave",
+    ownAiKeyDetected: "Reconocido por la clave: {name}.",
+    ownAiKeyCouldBe: "Esta clave puede ser de:",
+    ownAiModelPick: "Elige un modelo",
+    ownAiModelType: "Escribe un nombre de modelo…",
+    ownAiModelAdd: "Añadir",
+    ownAiModelRemove: "Quitar {name}",
     ownAiCompanyOther: "Otra (escribe la dirección)",
     ownAiKeyWhere: "Guía de la propia empresa (claves y dirección):",
     ownAiKeyPickModel:
@@ -118,6 +166,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   fr: {
     ownAiCompany: "Fournisseur",
+    ownAiModelList: "Modèles",
+    ownAiKeyPaste: "Collez votre clé ici",
+    ownAiKeyDetected: "Reconnu d'après la clé : {name}.",
+    ownAiKeyCouldBe: "Cette clé peut venir de :",
+    ownAiModelPick: "Choisir un modèle",
+    ownAiModelType: "Saisir un nom de modèle…",
+    ownAiModelAdd: "Ajouter",
+    ownAiModelRemove: "Retirer {name}",
     ownAiCompanyOther: "Autre (saisir l'adresse)",
     ownAiKeyWhere: "Guide du fournisseur (clés et adresse) :",
     ownAiKeyPickModel:
@@ -137,6 +193,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   he: {
     ownAiCompany: "חברה",
+    ownAiModelList: "מודלים",
+    ownAiKeyPaste: "הדביקו כאן את המפתח",
+    ownAiKeyDetected: "זוהה לפי המפתח: {name}.",
+    ownAiKeyCouldBe: "המפתח הזה יכול להיות של:",
+    ownAiModelPick: "בחרו מודל",
+    ownAiModelType: "הקלידו שם מודל…",
+    ownAiModelAdd: "הוספה",
+    ownAiModelRemove: "הסרת {name}",
     ownAiCompanyOther: "אחרת (הקלידו כתובת)",
     ownAiKeyWhere: "המדריך של החברה עצמה (מפתחות וכתובת):",
     ownAiKeyPickModel: "החברה הזו לא מפרסמת רשימת מודלים. הקלידו שם מודל מהמדריך שלה ובדקו שוב.",
@@ -154,6 +218,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   it: {
     ownAiCompany: "Fornitore",
+    ownAiModelList: "Modelli",
+    ownAiKeyPaste: "Incolla qui la tua chiave",
+    ownAiKeyDetected: "Riconosciuto dalla chiave: {name}.",
+    ownAiKeyCouldBe: "Questa chiave può essere di:",
+    ownAiModelPick: "Scegli un modello",
+    ownAiModelType: "Scrivi il nome di un modello…",
+    ownAiModelAdd: "Aggiungi",
+    ownAiModelRemove: "Rimuovi {name}",
     ownAiCompanyOther: "Altro (scrivi l'indirizzo)",
     ownAiKeyWhere: "Guida del fornitore (chiavi e indirizzo):",
     ownAiKeyPickModel:
@@ -173,6 +245,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   ja: {
     ownAiCompany: "提供会社",
+    ownAiModelList: "モデル",
+    ownAiKeyPaste: "ここにキーを貼り付け",
+    ownAiKeyDetected: "キーから判別しました: {name}。",
+    ownAiKeyCouldBe: "このキーの提供会社の候補:",
+    ownAiModelPick: "モデルを選択",
+    ownAiModelType: "モデル名を入力…",
+    ownAiModelAdd: "追加",
+    ownAiModelRemove: "{name} を削除",
     ownAiCompanyOther: "その他(アドレスを入力)",
     ownAiKeyWhere: "提供会社のガイド(キーとアドレス):",
     ownAiKeyPickModel:
@@ -193,6 +273,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   ko: {
     ownAiCompany: "제공 회사",
+    ownAiModelList: "모델",
+    ownAiKeyPaste: "여기에 키를 붙여 넣으세요",
+    ownAiKeyDetected: "키로 알아냈습니다: {name}.",
+    ownAiKeyCouldBe: "이 키는 다음 중 하나일 수 있습니다:",
+    ownAiModelPick: "모델 선택",
+    ownAiModelType: "모델 이름 입력…",
+    ownAiModelAdd: "추가",
+    ownAiModelRemove: "{name} 삭제",
     ownAiCompanyOther: "기타 (주소 입력)",
     ownAiKeyWhere: "회사 공식 안내 (키와 주소):",
     ownAiKeyPickModel:
@@ -212,6 +300,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   nl: {
     ownAiCompany: "Aanbieder",
+    ownAiModelList: "Modellen",
+    ownAiKeyPaste: "Plak hier je sleutel",
+    ownAiKeyDetected: "Herkend aan de sleutel: {name}.",
+    ownAiKeyCouldBe: "Deze sleutel kan zijn van:",
+    ownAiModelPick: "Kies een model",
+    ownAiModelType: "Typ een modelnaam…",
+    ownAiModelAdd: "Toevoegen",
+    ownAiModelRemove: "{name} verwijderen",
     ownAiCompanyOther: "Andere (typ het adres)",
     ownAiKeyWhere: "Handleiding van de aanbieder (sleutels en adres):",
     ownAiKeyPickModel:
@@ -232,6 +328,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   pl: {
     ownAiCompany: "Dostawca",
+    ownAiModelList: "Modele",
+    ownAiKeyPaste: "Wklej tutaj swój klucz",
+    ownAiKeyDetected: "Rozpoznano po kluczu: {name}.",
+    ownAiKeyCouldBe: "Ten klucz może być od:",
+    ownAiModelPick: "Wybierz model",
+    ownAiModelType: "Wpisz nazwę modelu…",
+    ownAiModelAdd: "Dodaj",
+    ownAiModelRemove: "Usuń {name}",
     ownAiCompanyOther: "Inny (wpisz adres)",
     ownAiKeyWhere: "Przewodnik dostawcy (klucze i adres):",
     ownAiKeyPickModel:
@@ -251,6 +355,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   pt: {
     ownAiCompany: "Empresa",
+    ownAiModelList: "Modelos",
+    ownAiKeyPaste: "Cole sua chave aqui",
+    ownAiKeyDetected: "Reconhecido pela chave: {name}.",
+    ownAiKeyCouldBe: "Esta chave pode ser de:",
+    ownAiModelPick: "Escolha um modelo",
+    ownAiModelType: "Digite um nome de modelo…",
+    ownAiModelAdd: "Adicionar",
+    ownAiModelRemove: "Remover {name}",
     ownAiCompanyOther: "Outra (digite o endereço)",
     ownAiKeyWhere: "Guia da própria empresa (chaves e endereço):",
     ownAiKeyPickModel:
@@ -270,6 +382,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   ru: {
     ownAiCompany: "Компания",
+    ownAiModelList: "Модели",
+    ownAiKeyPaste: "Вставьте ключ сюда",
+    ownAiKeyDetected: "Определено по ключу: {name}.",
+    ownAiKeyCouldBe: "Этот ключ может быть от:",
+    ownAiModelPick: "Выберите модель",
+    ownAiModelType: "Введите название модели…",
+    ownAiModelAdd: "Добавить",
+    ownAiModelRemove: "Убрать {name}",
     ownAiCompanyOther: "Другая (введите адрес)",
     ownAiKeyWhere: "Руководство самой компании (ключи и адрес):",
     ownAiKeyPickModel:
@@ -289,6 +409,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   tr: {
     ownAiCompany: "Şirket",
+    ownAiModelList: "Modeller",
+    ownAiKeyPaste: "Anahtarınızı buraya yapıştırın",
+    ownAiKeyDetected: "Anahtardan tanındı: {name}.",
+    ownAiKeyCouldBe: "Bu anahtar şunlardan birine ait olabilir:",
+    ownAiModelPick: "Model seçin",
+    ownAiModelType: "Model adı yazın…",
+    ownAiModelAdd: "Ekle",
+    ownAiModelRemove: "{name} kaldır",
     ownAiCompanyOther: "Diğer (adresi yazın)",
     ownAiKeyWhere: "Şirketin kendi rehberi (anahtarlar ve adres):",
     ownAiKeyPickModel:
@@ -308,6 +436,14 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
   },
   zh: {
     ownAiCompany: "服务商",
+    ownAiModelList: "模型",
+    ownAiKeyPaste: "在此粘贴你的密钥",
+    ownAiKeyDetected: "已从密钥识别:{name}。",
+    ownAiKeyCouldBe: "这个密钥可能来自:",
+    ownAiModelPick: "选择模型",
+    ownAiModelType: "输入模型名称…",
+    ownAiModelAdd: "添加",
+    ownAiModelRemove: "移除 {name}",
     ownAiCompanyOther: "其他(输入地址)",
     ownAiKeyWhere: "服务商自己的指南(密钥和地址):",
     ownAiKeyPickModel: "该服务商不提供模型列表。请从其指南中填写一个模型名称,然后再测试。",

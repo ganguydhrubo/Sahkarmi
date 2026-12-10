@@ -62,23 +62,48 @@ describe("OwnAiSettings company presets", () => {
     expect(screen.getByLabelText("Address")).toBeTruthy();
   });
 
-  it("tests the key and fills the models it found, then saves with only the key", async () => {
-    const ownAi = install();
+  it("tests the key, offers the models in a drop-down, then saves with only the key", async () => {
+    const three = ["model-a", "model-b", "model-c"];
+    const ownAi = install({
+      findModels: vi.fn(async () => three),
+      testKey: vi.fn(async () => ({ result: "key-ok" as const, status: 200, models: three })),
+    });
     await openCompanyForm();
     fireEvent.input(screen.getByLabelText("API key"), { target: { value: "sk-typed" } });
     fireEvent.click(screen.getByRole("button", { name: "Test key" }));
-    await screen.findByText(/The key works \(1 models\)/);
+    await screen.findByText(/The key works \(3 models\)/);
     expect(ownAi.testKey).toHaveBeenCalledWith(
       expect.objectContaining({ preset: preset?.id, key: "sk-typed", model: undefined }),
     );
-    expect((screen.getByLabelText("Model names (one per line)") as HTMLTextAreaElement).value).toBe(
-      "model-a",
+    // From a longer list nothing is chosen for the owner; they pick in the drop-down.
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
+    const pick = screen.getByLabelText("Choose a model") as HTMLSelectElement;
+    expect([...pick.options].map((option) => option.value)).toEqual(
+      expect.arrayContaining(["model-a", "model-b", "model-c"]),
     );
+    fireEvent.change(pick, { target: { value: "model-a" } });
+    fireEvent.change(pick, { target: { value: "model-c" } });
+    expect([...pick.options].map((option) => option.value)).not.toContain("model-c");
+    fireEvent.click(screen.getByRole("button", { name: "Remove model-a" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(ownAi.save).toHaveBeenCalledWith(
-        expect.objectContaining({ preset: preset?.id, key: "sk-typed", models: ["model-a"] }),
+        expect.objectContaining({ preset: preset?.id, key: "sk-typed", models: ["model-c"] }),
       ),
+    );
+  });
+
+  it("lets the owner type a model name when the company lists none", async () => {
+    const ownAi = install();
+    await openCompanyForm();
+    // Nothing found yet: the box to type a name is shown straight away.
+    const box = screen.getByLabelText("Type a model name…");
+    fireEvent.input(box, { target: { value: "qwen-plus" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByRole("button", { name: "Remove qwen-plus" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Test key" }));
+    await waitFor(() =>
+      expect(ownAi.testKey).toHaveBeenCalledWith(expect.objectContaining({ model: "qwen-plus" })),
     );
   });
 
@@ -92,9 +117,62 @@ describe("OwnAiSettings company presets", () => {
   });
 });
 
+describe("OwnAiSettings: paste only the key", () => {
+  async function openForm() {
+    render(() => <OwnAiSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add your own AI" }));
+    fireEvent.click(screen.getByRole("button", { name: "Other service (OpenAI-compatible)" }));
+  }
+
+  it("recognises the company from the key and finds its models without a button", async () => {
+    const ownAi = install({ findModels: vi.fn(async () => ["llama-3.3-70b", "qwen3-32b"]) });
+    await openForm();
+    fireEvent.input(screen.getByLabelText("API key"), {
+      target: { value: `gsk_${"a".repeat(52)}` },
+    });
+    expect((screen.getByLabelText("Company") as HTMLSelectElement).value).toBe("groq");
+    expect(screen.getByText("Recognised from the key: Groq.")).toBeTruthy();
+    await waitFor(() =>
+      expect(ownAi.findModels).toHaveBeenCalledWith(expect.objectContaining({ preset: "groq" })),
+    );
+    const pick = (await screen.findByLabelText("Choose a model")) as HTMLSelectElement;
+    expect([...pick.options].map((option) => option.value)).toContain("qwen3-32b");
+  });
+
+  it("asks which company when many use the same key shape, and never guesses", async () => {
+    const ownAi = install();
+    await openForm();
+    fireEvent.input(screen.getByLabelText("API key"), {
+      target: { value: `sk-${"a".repeat(32)}` },
+    });
+    expect(screen.getByText("This key could be from:")).toBeTruthy();
+    expect(ownAi.findModels).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "DeepSeek" }));
+    expect((screen.getByLabelText("Company") as HTMLSelectElement).value).toBe("deepseek");
+    await waitFor(() =>
+      expect(ownAi.findModels).toHaveBeenCalledWith(
+        expect.objectContaining({ preset: "deepseek" }),
+      ),
+    );
+  });
+
+  it("drops the old company's models when the company changes", async () => {
+    install({ findModels: vi.fn(async () => ["model-x"]) });
+    await openForm();
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "openrouter" } });
+    // OpenRouter's list is public: found at once, and a single model is chosen.
+    await screen.findByRole("button", { name: "Remove model-x" });
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "groq" } });
+    expect(screen.queryByRole("button", { name: "Remove model-x" })).toBeNull();
+  });
+});
+
 describe("keyCheckText", () => {
   it("names the status only for an unknown error", () => {
     expect(keyCheckText({ result: "other", status: 503, models: [] })).toMatch(/503/);
-    expect(keyCheckText({ result: "wrong-key", status: 401, models: [] })).toMatch(/Wrong key/);
+    expect(keyCheckText({ result: "wrong-key", status: 401, models: [] })).toMatch(
+      /^Wrong key.*\(401\)$/,
+    );
+    expect(keyCheckText({ result: "other", status: 503, models: [] })).not.toMatch(/\(503\)/);
   });
 });

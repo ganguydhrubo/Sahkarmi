@@ -11979,6 +11979,76 @@ ol.md-list {
 .vault-form textarea {
   font-family: var(--font-mono, monospace);
 }
+/* Your own AI: chosen models as tags, a drop-down of what the company offers */
+.own-ai-models {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.own-ai-models legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.own-ai-models select {
+  max-width: 100%;
+}
+.own-ai-model-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.own-ai-model-tags li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 999px;
+  background: var(--surface-2, transparent);
+}
+.own-ai-model-tags code {
+  overflow-wrap: anywhere;
+}
+.own-ai-model-tags button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.own-ai-model-typed {
+  display: flex;
+  gap: 6px;
+}
+.own-ai-model-typed input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, monospace);
+}
+.own-ai-guess {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.own-ai-guess button[aria-pressed="true"] {
+  border-color: var(--accent, currentColor);
+  font-weight: 600;
+}
 .secure-input-vault {
   display: flex;
   flex-wrap: wrap;
