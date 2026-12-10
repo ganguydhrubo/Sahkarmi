@@ -3212,6 +3212,9 @@ textarea {
 .message-entry {
   max-width: none;
   margin: 12px 0 0;
+  /* Messages scrolled out of view skip layout and paint until they come back. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
 }
 
 .message-entry-animated {

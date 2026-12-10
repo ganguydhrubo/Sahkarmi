@@ -447,18 +447,20 @@ function MessageBody(props: {
   );
 }
 
-/**
- * The run of consecutive tool calls shown by the tool row at `index`, or null when that row
- * continues the run of the row above it (the first row of a run shows the whole run).
- */
-export function toolRunAt(messages: BotMessage[], index: number): ToolCallSummary[] | null {
-  const isTool = (message: BotMessage | undefined) => message?.kind === "tool" && !!message.tool;
-  if (!isTool(messages[index]) || isTool(messages[index - 1])) return null;
-  const tools: ToolCallSummary[] = [];
-  for (let next = index; isTool(messages[next]); next++) {
-    tools.push(messages[next]?.tool as ToolCallSummary);
-  }
-  return tools;
+/** Every run of consecutive tool calls, keyed by the index of its first row. */
+export function toolRunStarts(messages: BotMessage[]): Map<number, ToolCallSummary[]> {
+  const runs = new Map<number, ToolCallSummary[]>();
+  let current: ToolCallSummary[] | null = null;
+  messages.forEach((message, index) => {
+    if (message.kind === "tool" && message.tool) {
+      if (!current) {
+        current = [];
+        runs.set(index, current);
+      }
+      current.push(message.tool);
+    } else current = null;
+  });
+  return runs;
 }
 
 function sameTools(left: ToolCallSummary[] | null, right: ToolCallSummary[] | null): boolean {
@@ -908,12 +910,16 @@ export function Conversation(props: ConversationProps) {
   let suggestedFor = "";
   let suggestTimer: ReturnType<typeof setTimeout> | undefined;
   let suggestToken = 0;
+  const isSaid = (message: BotMessage) =>
+    (message.kind === "text" || !message.kind) && Boolean(message.body.trim());
+  // Only the newest said line matters here: read from the end instead of trimming every body.
   const lastAnswer = createMemo(() => {
-    const said = props.messages.filter(
-      (message) => (message.kind === "text" || !message.kind) && message.body.trim(),
-    );
-    const last = said[said.length - 1];
-    return last && last.author === "bot" && !last.streaming ? { last, said } : null;
+    for (let index = props.messages.length - 1; index >= 0; index -= 1) {
+      const message = props.messages[index];
+      if (!message || !isSaid(message)) continue;
+      return message.author === "bot" && !message.streaming ? { last: message } : null;
+    }
+    return null;
   });
   const shownSuggestion = () => {
     const current = suggestion();
@@ -938,10 +944,13 @@ export function Conversation(props: ConversationProps) {
       void ask({
         coworkerName: props.bot?.name ?? "",
         coworkerRole: props.bot?.role ?? "",
-        recent: answer.said.slice(-8).map((message) => ({
-          from: message.author === "you" ? ("owner" as const) : ("coworker" as const),
-          text: message.body,
-        })),
+        recent: props.messages
+          .filter(isSaid)
+          .slice(-8)
+          .map((message) => ({
+            from: message.author === "you" ? ("owner" as const) : ("coworker" as const),
+            text: message.body,
+          })),
         language: new Intl.DisplayNames(["en"], { type: "language" }).of(language()) ?? "",
       })
         .then((text) => {
@@ -1048,6 +1057,8 @@ export function Conversation(props: ConversationProps) {
   const shownMessages = createMemo(() =>
     hiddenCount() === 0 ? props.messages : props.messages.slice(hiddenCount()),
   );
+  // Which rows start a run of tool calls, found once per list change instead of once per row.
+  const toolRuns = createMemo(() => toolRunStarts(shownMessages()));
   function showEarlier(toIndex?: number) {
     const botId = props.bot?.id;
     if (!botId || !scrollElement) return;
@@ -2682,7 +2693,7 @@ export function Conversation(props: ConversationProps) {
           <For each={shownMessages()}>
             {(message, index) => {
               const animate = message.animate === true && markMessageSeen(message.id);
-              const toolRun = createMemo(() => toolRunAt(shownMessages(), index()), null, {
+              const toolRun = createMemo(() => toolRuns().get(index()) ?? null, null, {
                 equals: sameTools,
               });
               return (

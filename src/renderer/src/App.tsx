@@ -883,17 +883,44 @@ export function App() {
    * as usual. A chat this window never loaded is skipped: it is read in full when opened.
    */
   function applyMessageUpsert(event: Extract<AgentEvent, { type: "message-upsert" }>) {
-    const stored = chatSnapshots.get(event.botId);
-    if (!stored || event.revision <= (conversationRevisions()[event.botId] ?? -1)) return;
+    const botId = event.botId;
+    const stored = chatSnapshots.get(botId);
+    if (!stored || event.revision <= (conversationRevisions()[botId] ?? -1)) return;
     stored.revision = event.revision;
     stored.activeTurnId = event.activeTurnId;
     stored.threadId = event.threadId;
     if (event.message) {
-      upsertMessage(stored.messages, event.message, event.afterId ?? null);
+      const message = event.message;
+      const before = stored.messages.findIndex((candidate) => candidate.id === message.id);
+      upsertMessage(stored.messages, message, event.afterId ?? null);
+      const after = stored.messages.findIndex((candidate) => candidate.id === message.id);
+      // A message already on screen, still in its place (a tool step finishing, a reply
+      // settling): change that one line instead of rebuilding the whole chat.
+      if (before >= 0 && before === after && updateOneLine(botId, message)) {
+        setConversationRevisions((current) => ({ ...current, [botId]: event.revision }));
+        if (activeTurns()[botId] !== event.activeTurnId) {
+          setActiveTurns((current) => ({ ...current, [botId]: event.activeTurnId }));
+        }
+        return;
+      }
     } else if (event.plan !== undefined) {
       stored.plan = event.plan;
     }
     applyConversation(stored);
+  }
+
+  /** Updates the one chat line that shows this message; false when the chat must be rebuilt. */
+  function updateOneLine(botId: string, message: ConversationMessage): boolean {
+    const lines = toBotMessages([message]);
+    const line = lines[0];
+    // Commentary folds into a per-turn thinking line with other messages: rebuild for those.
+    if (lines.length !== 1 || !line || line.kind === "thinking") return false;
+    const existing = (liveMessages()[botId] ?? []).find((candidate) => candidate.id === line.id);
+    if (!existing || existing.kind === "thinking") return false;
+    // Citations come from the owner's message above it, which this single conversion lacks.
+    if (!line.citations?.length && existing.citations?.length) line.citations = existing.citations;
+    if (!botMessagesEqual(existing, line)) copyChangedFields(existing, line);
+    return true;
   }
 
   function applyConversation(snapshot: ConversationSnapshot) {

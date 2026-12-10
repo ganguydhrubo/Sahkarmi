@@ -23,6 +23,20 @@ import { applyFeatures } from "./features";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
 import { applyStoredPreferences } from "./preferences";
 
+// Records how many stored messages each chat conversion reads, so a one-message update can prove
+// it did not rebuild the whole chat.
+const conversions = vi.hoisted(() => ({ sizes: [] as number[] }));
+vi.mock("./app/chat-lines", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./app/chat-lines")>();
+  return {
+    ...actual,
+    toBotMessages: (messages: Parameters<typeof actual.toBotMessages>[0]) => {
+      conversions.sizes.push(messages.length);
+      return actual.toBotMessages(messages);
+    },
+  };
+});
+
 // Counts how often the chat view is created, so a start on Home can prove it never drew the chat.
 const conversationMounts = vi.hoisted(() => ({ count: 0 }));
 vi.mock("./components/Conversation", async (importOriginal) => {
@@ -3237,5 +3251,38 @@ describe("the first screen", () => {
     await chiefOpen();
     // The answer is remembered, so the next start opens on the chat directly.
     expect(window.localStorage.getItem("sahkarmi:simple-home")).toBe("0");
+  });
+});
+
+describe("one-message chat updates on screen", () => {
+  it("changes the one line a message-upsert names without converting the whole chat", async () => {
+    mountApp();
+    await chiefOpen();
+    const createdAt = "2026-08-12T10:00:00.000Z";
+    const stored = (id: string, text: string, status: ConversationMessage["status"]) =>
+      ({ id, author: "assistant", text, createdAt, status }) as ConversationMessage;
+    pushChat(
+      chat("chief", 1, [
+        { id: "ask", author: "user", text: "Do the work", createdAt, status: "completed" },
+        stored("tool-1", "", "completed"),
+        stored("reply", "Working on it", "streaming"),
+      ]),
+    );
+    await screen.findByText("Working on it");
+    conversions.sizes.length = 0;
+
+    agentEvent({
+      type: "message-upsert",
+      botId: "chief",
+      threadId: "thread-chief",
+      activeTurnId: null,
+      revision: 2,
+      message: stored("reply", "All done: three invoices sent.", "completed"),
+      afterId: "tool-1",
+    });
+    expect(await screen.findByText("All done: three invoices sent.")).toBeInTheDocument();
+    expect(screen.queryByText("Working on it")).toBeNull();
+    // The whole chat has three stored messages; only the changed one was converted.
+    expect(conversions.sizes).toEqual([1]);
   });
 });
