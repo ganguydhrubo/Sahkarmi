@@ -54,23 +54,22 @@ import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
 import { ApprovalsView } from "./components/ApprovalsView";
 import { BrowserPermissionCards } from "./components/BrowserPermissionCard";
-import { Conversation, REVEAL_MESSAGE_EVENT } from "./components/Conversation";
 import { GlobalSearch } from "./components/GlobalSearch";
 import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
+import { HomeView } from "./components/HomeView";
 import { InitialSetup } from "./components/InitialSetup";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
 import { SchedulesView } from "./components/SchedulesView";
 import { SharedFilesView } from "./components/SharedFilesView";
 import { AppNavigation, type CenterView, Sidebar } from "./components/Sidebar";
-import { SplashScreen } from "./components/SplashScreen";
 import { SupportTicker } from "./components/SupportTicker";
 import { TeamRunStrip } from "./components/TeamRunStrip";
 import { UpdateControl } from "./components/UpdateControl";
 import { WelcomeCard } from "./components/WelcomeCard";
 import { WhatsNewDialog } from "./components/WhatsNewDialog";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
-import { featureOn, features, loadFeatures } from "./features";
+import { featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
@@ -83,6 +82,7 @@ import {
 } from "./onboarding";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, showOffice } from "./preferences";
+import { REVEAL_MESSAGE_EVENT } from "./reveal-message";
 import {
   noteRoutineOfferShown,
   type RoutineOfferState,
@@ -94,7 +94,11 @@ import { teamWork } from "./team-work";
 import { noteSignal, usageSignalsChoice } from "./usage-count";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
 
-// Views opened from the rail load on demand, keeping start-up lean.
+// Views opened from the rail load on demand, keeping start-up lean. Home is the first screen
+// and ships in the first script; the chat (the largest view) loads once Home is on screen.
+const Conversation = lazy(() =>
+  import("./components/Conversation").then((module) => ({ default: module.Conversation })),
+);
 const RoutinesView = lazy(() =>
   import("./components/RoutinesView").then((module) => ({ default: module.RoutinesView })),
 );
@@ -121,9 +125,6 @@ const WorkflowsView = lazy(() =>
 );
 const BoardView = lazy(() =>
   import("./components/BoardView").then((module) => ({ default: module.BoardView })),
-);
-const HomeView = lazy(() =>
-  import("./components/HomeView").then((module) => ({ default: module.HomeView })),
 );
 const OrchestratorView = lazy(() =>
   import("./components/OrchestratorView").then((module) => ({ default: module.OrchestratorView })),
@@ -278,7 +279,10 @@ export function App() {
   const [setupRead, setSetupRead] = createSignal(false);
   /** The provider review (InitialSetup opened again from Settings). */
   const [permissionsOpen, setPermissionsOpen] = createSignal(false);
-  const [view, setView] = createSignal<CenterView>("coworker");
+  // Home right away when the simple home was on last time (or on a first run), so no other
+  // screen is drawn first; the feature list corrects a wrong guess below.
+  const startedOnHome = simpleHomeAtStart();
+  const [view, setView] = createSignal<CenterView>(startedOnHome ? "home" : "coworker");
   // Anonymous usage data (unless switched off): which screen was opened, as a count.
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("screen", view());
@@ -286,13 +290,15 @@ export function App() {
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("language", language());
   });
-  // Home is the landing screen once the feature list is known and says so; an owner who has
-  // already opened another screen by then stays where they are.
+  // The feature list decides the landing screen; an owner who has already opened another
+  // screen by then stays where they are.
   let landed = false;
   createEffect(() => {
     if (landed || features().length === 0) return;
     landed = true;
-    if (featureOn("simple-home") && untrack(view) === "coworker") setView("home");
+    const guessed: CenterView = startedOnHome ? "home" : "coworker";
+    const wanted: CenterView = featureOn("simple-home") ? "home" : "coworker";
+    if (wanted !== guessed && untrack(view) === guessed) setView(wanted);
   });
   // "Show office" switched off while the Office is open: back to the coworker's chat.
   createEffect(() => {
@@ -436,6 +442,12 @@ export function App() {
     loadVoiceState();
     void loadFeatures();
     void loadEverything();
+    // The chat is the next screen after Home: fetch its code while the owner reads Home.
+    if (untrack(view) === "home") {
+      const warm = () => void import("./components/Conversation").catch(() => undefined);
+      if ("requestIdleCallback" in window) window.requestIdleCallback(warm, { timeout: 2_000 });
+      else setTimeout(warm, 400);
+    }
   });
 
   /** Everything the window needs from the main process at start; each piece may fail alone. */
@@ -1694,7 +1706,6 @@ export function App() {
 
   return (
     <>
-      <SplashScreen />
       <BrowserPermissionCards
         asks={permissionAsks()}
         onAnswer={(id, decision) => {

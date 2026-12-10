@@ -487,8 +487,9 @@ export function addressToUrl(value: string): string {
   return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
 }
 
-/** Window event the app sends to bring an older message into the rendered window. */
-export const REVEAL_MESSAGE_EVENT = "sahkarmi:reveal-message";
+import { REVEAL_MESSAGE_EVENT } from "../reveal-message";
+
+export { REVEAL_MESSAGE_EVENT };
 
 /** The small toolbar under a message: react, copy, reply and a "more" menu. */
 function MessageActions(props: {

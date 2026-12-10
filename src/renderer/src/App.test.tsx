@@ -11,6 +11,7 @@ import type {
   BrowserTab,
   ConversationMessage,
   ConversationSnapshot,
+  FeatureState,
   PermissionPolicyState,
   QueueDelivery,
   UpdateStatus,
@@ -18,8 +19,22 @@ import type {
 } from "../../shared/ipc";
 import { App } from "./App";
 import { REVEAL_MESSAGE_EVENT } from "./components/Conversation";
+import { applyFeatures } from "./features";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
 import { applyStoredPreferences, setActivityStyle } from "./preferences";
+
+// Counts how often the chat view is created, so a start on Home can prove it never drew the chat.
+const conversationMounts = vi.hoisted(() => ({ count: 0 }));
+vi.mock("./components/Conversation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./components/Conversation")>();
+  return {
+    ...actual,
+    Conversation: (props: Parameters<typeof actual.Conversation>[0]) => {
+      conversationMounts.count += 1;
+      return actual.Conversation(props);
+    },
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Listeners the app registers on the bridge; tests push events through them.
@@ -381,6 +396,24 @@ function chiefSession(
 
 const resolves = (value?: unknown) => vi.fn().mockResolvedValue(value);
 
+/** A feature switch as the main process reports it. */
+function feature(id: string, enabled: boolean): FeatureState {
+  return {
+    id,
+    name: id,
+    description: "",
+    category: "core",
+    origin: "built-in",
+    availability: "available",
+    reason: null,
+    enabled,
+    canDisable: true,
+  };
+}
+
+/** The owner of these tests switched the simple Home off: the app opens on the chat. */
+const FEATURES_OFF: FeatureState[] = [feature("simple-home", false), feature("auto-team", false)];
+
 const FIRST_DELIVERY = { id: "delivery-1", recipientBotId: "chief", status: "queued", position: 1 };
 
 const CODEX_LIMITS = {
@@ -520,7 +553,7 @@ function installBridge(): void {
     },
     usage: { overview: resolves(USAGE), refresh: resolves(USAGE), clear: resolves(USAGE) },
     features: {
-      list: resolves([]),
+      list: resolves(FEATURES_OFF),
       setEnabled: resolves([]),
       previewManifest: vi.fn(),
       applyManifest: resolves([]),
@@ -663,6 +696,11 @@ beforeEach(() => {
   window.localStorage.clear();
   // A language was chosen before, so setup goes straight to its questions (no language wheel).
   window.localStorage.setItem("sahkarmi:language", "en");
+  // The simple Home was off last time too, so the first frame is the chat, as the main process
+  // will confirm.
+  window.localStorage.setItem("sahkarmi:simple-home", "0");
+  // The feature list is module state: start each test before the main process has answered.
+  applyFeatures([]);
   reloadOnboardingForTests();
   installBridge();
 });
@@ -3173,5 +3211,34 @@ describe("app wiring around the chat", () => {
     await tap("Open chat");
     await screen.findByRole("heading", { name: "Sales Outbound" });
     expect(document.querySelector(".backup-toast")).toBeNull();
+  });
+});
+
+describe("the first screen", () => {
+  it("opens on Home at once, without drawing the chat first, when the simple Home is on", async () => {
+    window.localStorage.setItem("sahkarmi:simple-home", "1");
+    applyStoredPreferences();
+    vi.mocked(window.sahkarmi.features.list).mockResolvedValue([
+      feature("simple-home", true),
+      feature("auto-team", true),
+    ]);
+    conversationMounts.count = 0;
+    mountApp();
+    expect(
+      await screen.findByRole("heading", { name: "What do you want done today?" }),
+    ).toBeInTheDocument();
+    // Give the feature list and any lazy chunk time to land: still no chat.
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(conversationMounts.count).toBe(0);
+    expect(screen.queryByRole("heading", { name: "Chief" })).toBeNull();
+  });
+
+  it("guesses Home on a first run and moves to the chat once the main process says the simple Home is off", async () => {
+    window.localStorage.removeItem("sahkarmi:simple-home");
+    applyStoredPreferences();
+    mountApp();
+    await chiefOpen();
+    // The answer is remembered, so the next start opens on the chat directly.
+    expect(window.localStorage.getItem("sahkarmi:simple-home")).toBe("0");
   });
 });
