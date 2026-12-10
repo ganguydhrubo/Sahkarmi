@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { FEATURES_OFF_BY_DEFAULT } from "../../shared/feature-defaults";
 import type { FeatureState } from "../../shared/ipc";
 
 const [features, setFeatures] = createSignal<FeatureState[]>([]);
@@ -42,9 +43,10 @@ export function simpleHomeAtStart(): boolean {
 
 /**
  * Built-in features are on unless the owner switched them off. The exceptions are the ones the
- * backend ships off (feature-registry.ts), so an unanswered window shows the same app.
+ * backend ships off (shared/feature-defaults.ts, tested against feature-registry.ts), so an
+ * unanswered window shows the same app.
  */
 export function featureOn(id: string): boolean {
   const feature = features().find((candidate) => candidate.id === id);
-  return feature ? feature.enabled : !["live-dictation", "model-suggestions"].includes(id);
+  return feature ? feature.enabled : !FEATURES_OFF_BY_DEFAULT.includes(id);
 }

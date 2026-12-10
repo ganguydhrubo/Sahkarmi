@@ -682,7 +682,8 @@ describe("Attachments on messages", () => {
     expect(sheetButton).toHaveTextContent("3.0 MB");
     const card = sheetButton.closest(".message-attachment") as HTMLElement;
     fireEvent.click(within(card).getByRole("button", { name: "Open" }));
-    fireEvent.click(within(card).getByRole("button", { name: "Finder" }));
+    // Windows and Linux say "Show in folder"; Finder is the Mac's name for it.
+    fireEvent.click(within(card).getByRole("button", { name: "Show in folder" }));
     await waitFor(() =>
       expect(bridge.agent.openAttachment).toHaveBeenCalledWith({
         attachmentId: "a2",
@@ -704,7 +705,7 @@ describe("Attachments on messages", () => {
       "src",
       "sahkarmi-attachment://a1",
     );
-    fireEvent.click(within(dialog).getByRole("button", { name: "Show in Finder" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show in folder" }));
     expect(bridge.agent.openAttachment).toHaveBeenCalledWith({
       attachmentId: "a1",
       action: "reveal",

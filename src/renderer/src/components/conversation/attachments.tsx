@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import type { AttachmentSummary } from "../../../../shared/ipc";
+import { t } from "../../i18n";
 
 export type AttachmentAction = "open" | "reveal";
 
@@ -12,13 +13,20 @@ export function fileBadge(attachment: AttachmentSummary): string {
   return extension ? extension.toUpperCase().slice(0, 4) : "FILE";
 }
 
+/** "Show in Finder" on a Mac, "Show in folder" on Windows and Linux. */
+export function revealLabel(): string {
+  return document.documentElement.dataset.platform === "darwin"
+    ? t("attachmentShowInFinder")
+    : t("attachmentShowInFolder");
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** Files carried by a message: a preview button plus Open and Finder actions each. */
+/** Files carried by a message: a preview button plus Open and Show in folder actions each. */
 export function AttachmentCards(props: {
   attachments: AttachmentSummary[];
   onPreview: (attachment: AttachmentSummary) => void;
@@ -32,7 +40,7 @@ export function AttachmentCards(props: {
             <button
               type="button"
               class="attachment-preview-button"
-              aria-label={`Preview ${attachment.name}`}
+              aria-label={t("attachmentPreview", { name: attachment.name })}
               disabled={attachment.previewKind === "none"}
               onClick={() => props.onPreview(attachment)}
             >
@@ -49,10 +57,10 @@ export function AttachmentCards(props: {
             </button>
             <div class="attachment-actions">
               <button type="button" onClick={() => props.onAction(attachment, "open")}>
-                Open
+                {t("attachmentOpen")}
               </button>
               <button type="button" onClick={() => props.onAction(attachment, "reveal")}>
-                Finder
+                {revealLabel()}
               </button>
             </div>
           </div>

@@ -3,6 +3,7 @@
 import type { Dictionary } from "./i18n";
 import { apisHi } from "./i18n-apis-hi";
 import { assignHi } from "./i18n-assign-hi";
+import { attachmentsHi } from "./i18n-attachments-hi";
 import { backgroundHi } from "./i18n-background-hi";
 import { boardHi } from "./i18n-board-hi";
 import { browserPermissionHi } from "./i18n-browser-permission-hi";
@@ -346,6 +347,7 @@ export const hi: Dictionary = {
   ...hostHi,
   ...myChromeHi,
   ...queueEditHi,
+  ...attachmentsHi,
   ...resilienceHi,
   ...vaultHi,
   ...ownAiHi,

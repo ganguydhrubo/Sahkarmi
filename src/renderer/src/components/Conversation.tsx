@@ -68,6 +68,7 @@ import {
   AttachmentCards,
   fileBadge,
   formatFileSize,
+  revealLabel,
 } from "./conversation/attachments";
 import { ExchangeSystemRow } from "./conversation/exchange";
 import {
@@ -3220,13 +3221,13 @@ export function Conversation(props: ConversationProps) {
                   type="button"
                   onClick={() => void attachmentAction(preview().attachment, "open")}
                 >
-                  Open
+                  {t("attachmentOpen")}
                 </button>
                 <button
                   type="button"
                   onClick={() => void attachmentAction(preview().attachment, "reveal")}
                 >
-                  Show in Finder
+                  {revealLabel()}
                 </button>
               </div>
             </section>

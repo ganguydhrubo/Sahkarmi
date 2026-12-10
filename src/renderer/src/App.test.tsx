@@ -3085,8 +3085,9 @@ describe("how a chat is drawn", () => {
       ),
     );
     await tap("Preview brief.pdf", "wait");
-    expect(screen.queryByRole("dialog", { name: "brief.pdf" })).not.toBeNull();
-    await tap("Show in Finder");
+    const previewDialog = screen.getByRole("dialog", { name: "brief.pdf" });
+    // This test's app runs on a Mac, so the reveal button names Finder.
+    await fireEvent.click(within(previewDialog).getByRole("button", { name: "Show in Finder" }));
     expect(vi.mocked(window.sahkarmi.agent.openAttachment)).toHaveBeenCalledWith({
       attachmentId: "file-1",
       action: "reveal",

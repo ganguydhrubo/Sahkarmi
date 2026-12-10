@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import { apisEn } from "./i18n-apis";
 import { assignEn } from "./i18n-assign";
+import { attachmentsEn } from "./i18n-attachments";
 import { backgroundEn } from "./i18n-background";
 import { boardEn } from "./i18n-board";
 import { browserPermissionEn } from "./i18n-browser-permission";
@@ -346,6 +347,7 @@ const en = {
   ...hostEn,
   ...myChromeEn,
   ...queueEditEn,
+  ...attachmentsEn,
   ...resilienceEn,
   ...vaultEn,
   ...ownAiEn,
@@ -437,6 +439,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-board-world"),
     import("./i18n-workflow-world"),
     import("./i18n-browser-permission-world"),
+    import("./i18n-attachments-world"),
   ]).then(
     ([
       main,
@@ -453,6 +456,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       board,
       workflow,
       browserPermission,
+      attachments,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -468,6 +472,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...board.boardWorld[code],
       ...workflow.workflowWorld[code],
       ...browserPermission.browserPermissionWorld[code],
+      ...attachments.attachmentsWorld[code],
     }),
   );
 }

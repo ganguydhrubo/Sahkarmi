@@ -3,6 +3,7 @@
 import type { Dictionary } from "./i18n";
 import { apisBn } from "./i18n-apis-bn";
 import { assignBn } from "./i18n-assign-bn";
+import { attachmentsBn } from "./i18n-attachments-bn";
 import { backgroundBn } from "./i18n-background-bn";
 import { boardBn } from "./i18n-board-bn";
 import { browserPermissionBn } from "./i18n-browser-permission-bn";
@@ -344,6 +345,7 @@ export const bn: Dictionary = {
   ...hostBn,
   ...myChromeBn,
   ...queueEditBn,
+  ...attachmentsBn,
   ...resilienceBn,
   ...vaultBn,
   ...ownAiBn,
