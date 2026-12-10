@@ -7,4 +7,6 @@ export const hubsBn: HubsDictionary = {
   hubLibrary: "লাইব্রেরি",
   hubInsights: "তথ্য",
   hubTabsLabel: "{hub}-এর জায়গাগুলো",
+  setGroupAi: "AI",
+  setGroupTools: "টুল",
 };

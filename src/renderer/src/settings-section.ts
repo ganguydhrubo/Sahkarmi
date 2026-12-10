@@ -27,6 +27,8 @@ export interface SectionItem {
   id: SettingsSection;
   label: MessageKey;
   description: MessageKey;
+  /** Words of a place merged into this one, so Settings search still finds it there. */
+  alsoFinds?: MessageKey[];
 }
 
 /** Settings sections, grouped the way people look for them: their own setup, the team, the app. */
@@ -36,23 +38,33 @@ export const SECTION_GROUPS: Array<{ label: MessageKey; items: SectionItem[] }> 
     items: [
       { id: "general", label: "setGeneral", description: "setDescGeneral" },
       { id: "voice", label: "setVoice", description: "setDescVoice" },
-      { id: "host", label: "setHost", description: "setDescHost" },
-      { id: "telegram", label: "setPhone", description: "setDescPhone" },
-      { id: "mychrome", label: "setMyChrome", description: "setDescMyChrome" },
-      { id: "vault", label: "setVault", description: "setDescVault" },
-      { id: "profiles", label: "setBrowserProfiles", description: "setDescBrowserProfiles" },
+      // Phone holds Telegram, Email and Same Wi-Fi (the Host); "host" opens its third tab.
+      {
+        id: "telegram",
+        label: "setPhone",
+        description: "setDescPhone",
+        alsoFinds: ["setHost", "setDescHost"],
+      },
     ],
   },
   {
-    label: "setGroupCoworkers",
+    label: "setGroupAi",
     items: [
       { id: "ai", label: "setAi", description: "setDescAi" },
       { id: "ownai", label: "setOwnAi", description: "setDescOwnAi" },
       { id: "permissions", label: "setPermissions", description: "setDescPermissions" },
-      { id: "skills", label: "setSkills", description: "setDescSkills" },
-      { id: "mcp", label: "setMcp", description: "setDescMcp" },
       { id: "assignments", label: "assignmentsTitle", description: "setDescAssignments" },
       { id: "intelligence", label: "setIntelligence", description: "setDescIntelligence" },
+    ],
+  },
+  {
+    label: "setGroupTools",
+    items: [
+      { id: "mychrome", label: "setMyChrome", description: "setDescMyChrome" },
+      { id: "vault", label: "setVault", description: "setDescVault" },
+      { id: "profiles", label: "setBrowserProfiles", description: "setDescBrowserProfiles" },
+      { id: "skills", label: "setSkills", description: "setDescSkills" },
+      { id: "mcp", label: "setMcp", description: "setDescMcp" },
     ],
   },
   {
@@ -98,6 +110,17 @@ export function rememberSettingsSection(section: string): void {
   setRequest({ section });
 }
 
+/** Old section ids that now open inside another section (P1-6: the Host is Phone › Same Wi-Fi). */
+export const SECTION_ALIASES: Partial<Record<SettingsSection, SettingsSection>> = {
+  host: "telegram",
+};
+
+/** A section id, or an alias of one, that Settings can open. */
 export function isSettingsSection(value: string): value is SettingsSection {
-  return SECTIONS.some((item) => item.id === value);
+  return SECTIONS.some((item) => item.id === value) || value in SECTION_ALIASES;
+}
+
+/** The section that shows for an id: an alias opens its new home. */
+export function settingsSectionFor(id: SettingsSection): SettingsSection {
+  return SECTION_ALIASES[id] ?? id;
 }

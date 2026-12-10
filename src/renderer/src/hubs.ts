@@ -53,6 +53,8 @@ export const HUBS: Array<{ id: HubId; label: MessageKey; tabs: HubTab[] }> = [
     tabs: [
       { view: "activity", label: "navActivity" },
       { view: "usage", label: "navUsage", feature: "model-usage" },
+      // The same component as Settings › Intelligence.
+      { view: "intelligence", label: "setIntelligence" },
     ],
   },
 ];

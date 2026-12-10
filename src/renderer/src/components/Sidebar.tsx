@@ -70,6 +70,7 @@ export type CenterView =
   | "marketplace"
   | "activity"
   | "office"
+  | "intelligence"
   | "settings"
   // Simple rail hubs: App opens the hub on its last tab (hubs.ts), so view() is never a hub.
   | HubId;

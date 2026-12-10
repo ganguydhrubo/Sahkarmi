@@ -13,6 +13,7 @@ import type { CenterView } from "./Sidebar";
 /** Help for each real screen (a hub is never a screen: it opens one of its tabs). */
 const SCREEN_HELP: Record<Exclude<CenterView, HubId>, { title: MessageKey; body: MessageKey }> = {
   home: { title: "navHome", body: "helpAHome" },
+  intelligence: { title: "setIntelligence", body: "setDescIntelligence" },
   coworker: { title: "team", body: "screenCoworker" },
   tasks: { title: "navTasks", body: "screenTasks" },
   board: { title: "navBoard", body: "boardWelcomeBody" },

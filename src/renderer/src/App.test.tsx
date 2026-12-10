@@ -24,6 +24,7 @@ import { HUBS, hubTabs } from "./hubs";
 import { tEnglish } from "./i18n";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
 import { applyStoredPreferences } from "./preferences";
+import { rememberSettingsSection, SECTIONS } from "./settings-section";
 
 // Records how many stored messages each chat conversion reads, so a one-message update can prove
 // it did not rebuild the whole chat.
@@ -796,6 +797,35 @@ describe("Sahkarmi desktop shell", () => {
     expect(screen.getByText("No setting matches. Try another word.")).toBeInTheDocument();
     await fireEvent.input(search, { target: { value: "" } });
     expect(screen.getByRole("tab", { name: "Voice" })).toBeInTheDocument();
+  });
+
+  it("still finds every settings place by its name, and the old Host place inside Phone", async () => {
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const search = await screen.findByRole("searchbox", { name: "Search settings" });
+    for (const item of SECTIONS) {
+      await fireEvent.input(search, { target: { value: tEnglish(item.label) } });
+      expect(screen.getByRole("tab", { name: tEnglish(item.label) })).toBeInTheDocument();
+    }
+    // "Phone & Host" is no longer its own place; its words lead to Phone.
+    await fireEvent.input(search, { target: { value: tEnglish("setHost") } });
+    expect(screen.getByRole("tab", { name: "Phone" })).toBeInTheDocument();
+  });
+
+  it(`opens Phone on its Same Wi-Fi tab when asked for the old "host" place`, async () => {
+    rememberSettingsSection("host");
+    mountApp();
+    await chiefOpen();
+    await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(await screen.findByRole("tab", { name: "Phone" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: tEnglish("phoneWifi") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("tucks the model, effort and schedule controls behind one button and remembers it", async () => {

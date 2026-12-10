@@ -12,6 +12,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "المكتبة",
     hubInsights: "الرؤى",
     hubTabsLabel: "الأماكن في {hub}",
+    setGroupAi: "الذكاء الاصطناعي",
+    setGroupTools: "الأدوات",
   },
   de: {
     hubWork: "Arbeit",
@@ -19,6 +21,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Bibliothek",
     hubInsights: "Einblicke",
     hubTabsLabel: "Bereiche in {hub}",
+    setGroupAi: "KI",
+    setGroupTools: "Werkzeuge",
   },
   es: {
     hubWork: "Trabajo",
@@ -26,6 +30,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Biblioteca",
     hubInsights: "Datos",
     hubTabsLabel: "Secciones de {hub}",
+    setGroupAi: "IA",
+    setGroupTools: "Herramientas",
   },
   fr: {
     hubWork: "Travail",
@@ -33,6 +39,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Bibliothèque",
     hubInsights: "Aperçus",
     hubTabsLabel: "Espaces de {hub}",
+    setGroupAi: "IA",
+    setGroupTools: "Outils",
   },
   he: {
     hubWork: "עבודה",
@@ -40,6 +48,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "ספרייה",
     hubInsights: "תובנות",
     hubTabsLabel: "מקומות ב{hub}",
+    setGroupAi: "בינה מלאכותית",
+    setGroupTools: "כלים",
   },
   it: {
     hubWork: "Lavoro",
@@ -47,6 +57,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Libreria",
     hubInsights: "Dati",
     hubTabsLabel: "Sezioni di {hub}",
+    setGroupAi: "IA",
+    setGroupTools: "Strumenti",
   },
   ja: {
     hubWork: "仕事",
@@ -54,6 +66,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "ライブラリ",
     hubInsights: "分析",
     hubTabsLabel: "{hub} の場所",
+    setGroupAi: "AI",
+    setGroupTools: "ツール",
   },
   ko: {
     hubWork: "작업",
@@ -61,6 +75,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "라이브러리",
     hubInsights: "인사이트",
     hubTabsLabel: "{hub}의 공간",
+    setGroupAi: "AI",
+    setGroupTools: "도구",
   },
   nl: {
     hubWork: "Werk",
@@ -68,6 +84,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Bibliotheek",
     hubInsights: "Inzichten",
     hubTabsLabel: "Plekken in {hub}",
+    setGroupAi: "AI",
+    setGroupTools: "Hulpmiddelen",
   },
   pl: {
     hubWork: "Praca",
@@ -75,6 +93,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Biblioteka",
     hubInsights: "Statystyki",
     hubTabsLabel: "Miejsca: {hub}",
+    setGroupAi: "AI",
+    setGroupTools: "Narzędzia",
   },
   pt: {
     hubWork: "Trabalho",
@@ -82,6 +102,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Biblioteca",
     hubInsights: "Dados",
     hubTabsLabel: "Secções de {hub}",
+    setGroupAi: "IA",
+    setGroupTools: "Ferramentas",
   },
   ru: {
     hubWork: "Работа",
@@ -89,6 +111,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Библиотека",
     hubInsights: "Аналитика",
     hubTabsLabel: "Разделы: {hub}",
+    setGroupAi: "ИИ",
+    setGroupTools: "Инструменты",
   },
   tr: {
     hubWork: "İş",
@@ -96,6 +120,8 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "Kitaplık",
     hubInsights: "Analizler",
     hubTabsLabel: "{hub} bölümleri",
+    setGroupAi: "Yapay zekâ",
+    setGroupTools: "Araçlar",
   },
   zh: {
     hubWork: "工作",
@@ -103,5 +129,7 @@ export const hubsWorld: Record<string, HubsDictionary> = {
     hubLibrary: "资料库",
     hubInsights: "洞察",
     hubTabsLabel: "{hub} 中的页面",
+    setGroupAi: "AI",
+    setGroupTools: "工具",
   },
 };

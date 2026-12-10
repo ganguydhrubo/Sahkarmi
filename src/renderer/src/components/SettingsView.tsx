@@ -40,6 +40,7 @@ import {
   type SectionItem,
   type SettingsSection,
   SIMPLE_SECTIONS,
+  settingsSectionFor,
   settingsSectionRequest,
 } from "../settings-section";
 import { AboutCard } from "./AboutCard";
@@ -48,7 +49,6 @@ import { AssignmentsSettings } from "./AssignmentsSettings";
 import { BrowserProfilesSettings } from "./BrowserProfilesSettings";
 import { DevicesSettings } from "./DevicesSettings";
 import { FeaturesSettings } from "./FeaturesSettings";
-import { HostSettings } from "./HostSettings";
 import { IntelligenceSettings } from "./IntelligenceSettings";
 import { McpSettings } from "./McpSettings";
 import { ModelSuggestions } from "./ModelSuggestions";
@@ -141,12 +141,11 @@ function storedShowAll(): boolean {
 }
 const SECTION_KEY = SETTINGS_SECTION_KEY;
 
+/** The section asked for last (an alias such as "host" kept as asked; see settingsSectionFor). */
 function storedSection(): SettingsSection {
   try {
-    const value = window.localStorage.getItem(SECTION_KEY);
-    return SECTIONS.some((section) => section.id === value)
-      ? (value as SettingsSection)
-      : "general";
+    const value = window.localStorage.getItem(SECTION_KEY) ?? "";
+    return isSettingsSection(value) ? value : "general";
   } catch {
     return "general";
   }
@@ -182,7 +181,17 @@ const SEND_KEYS: Array<{ value: SendKey; label: MessageKey }> = [
 
 export function SettingsView(props: SettingsViewProps) {
   const [message, setMessage] = createSignal<string | null>(null);
-  const [section, setSection] = createSignal<SettingsSection>(storedSection());
+  const [section, setSectionShown] = createSignal<SettingsSection>(
+    settingsSectionFor(storedSection()),
+  );
+  // "host" opens Phone on its Same Wi-Fi tab, where the Host settings live now.
+  const [phoneWay, setPhoneWay] = createSignal<"telegram" | "wifi" | undefined>(
+    storedSection() === "host" ? "wifi" : undefined,
+  );
+  const setSection = (asked: SettingsSection) => {
+    if (asked === "host") setPhoneWay("wifi");
+    setSectionShown(settingsSectionFor(asked));
+  };
   // Simple view: fewer places in the menu. Nothing is removed; "Show all settings" brings back
   // every one, and a section opened from elsewhere (for example Permissions) always shows.
   const [showAll, setShowAll] = createSignal(storedShowAll());
@@ -191,7 +200,11 @@ export function SettingsView(props: SettingsViewProps) {
   const [query, setQuery] = createSignal("");
   const wanted = () => query().trim().toLocaleLowerCase();
   const matches = (item: SectionItem) =>
-    `${t(item.label)} ${t(item.description)}`.toLocaleLowerCase().includes(wanted());
+    [item.label, item.description, ...(item.alsoFinds ?? [])]
+      .map((key) => t(key))
+      .join(" ")
+      .toLocaleLowerCase()
+      .includes(wanted());
   const visibleGroups = () =>
     SECTION_GROUPS.map((group) => ({
       ...group,
@@ -620,19 +633,13 @@ export function SettingsView(props: SettingsViewProps) {
 
           {panel("telegram", () => (
             <section class="settings-card">
-              <PhoneSettings bots={props.bots} />
+              <PhoneSettings bots={props.bots} initial={phoneWay()} />
             </section>
           ))}
 
           {panel("mychrome", () => (
             <section class="settings-card">
               <MyChromeSettings />
-            </section>
-          ))}
-
-          {panel("host", () => (
-            <section class="settings-card">
-              <HostSettings />
             </section>
           ))}
 

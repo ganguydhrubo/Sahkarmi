@@ -47,6 +47,7 @@ export const GO_TO_VIEWS: Array<{
   { view: "routines", label: "navRoutines", feature: "schedules", aliases: ["automation"] },
   { view: "workflows", label: "navWorkflows", aliases: ["automation", "canvas"] },
   { view: "usage", label: "navUsage", feature: "model-usage", aliases: ["tokens", "cost"] },
+  { view: "intelligence", label: "setIntelligence", aliases: ["forecast", "track record"] },
   { view: "business", label: "navBusiness", feature: "business-targets", aliases: ["targets"] },
   { view: "marketplace", label: "navMarketplace", feature: "marketplace", aliases: ["store"] },
 ];
@@ -55,8 +56,7 @@ export const GO_TO_VIEWS: Array<{
 const SECTION_ALIASES: Partial<Record<SettingsSection, string[]>> = {
   general: ["look", "size", "keyboard", "send key"],
   voice: ["microphone", "speak", "dictation", "read aloud"],
-  telegram: ["phone", "telegram", "email", "whatsapp"],
-  host: ["phone", "tailscale", "wifi", "pair"],
+  telegram: ["phone", "telegram", "email", "whatsapp", "host", "tailscale", "wifi", "pair"],
   vault: ["passwords", "logins"],
   ai: ["model", "claude", "chatgpt", "gemini", "codex", "backup"],
   ownai: ["ollama", "lm studio", "api key", "own ai"],

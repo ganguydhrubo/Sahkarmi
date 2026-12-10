@@ -107,7 +107,7 @@ describe("the command registry", () => {
 
   it("finds settings by an alias the name does not say", () => {
     registerAppCommands(deps());
-    expect(searchCommands("tailscale").map((command) => command.id)).toContain("settings:host");
+    expect(searchCommands("tailscale").map((command) => command.id)).toContain("settings:telegram");
     expect(searchCommands("ollama")[0]?.id).toBe("settings:ownai");
   });
 

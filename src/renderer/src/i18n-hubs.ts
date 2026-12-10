@@ -5,6 +5,8 @@ export const hubsEn = {
   hubLibrary: "Library",
   hubInsights: "Insights",
   hubTabsLabel: "Places in {hub}",
+  setGroupAi: "AI",
+  setGroupTools: "Tools",
 };
 
 export type HubsDictionary = Record<keyof typeof hubsEn, string>;

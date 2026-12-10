@@ -106,6 +106,12 @@ const Conversation = lazy(() =>
 const RoutinesView = lazy(() =>
   import("./components/RoutinesView").then((module) => ({ default: module.RoutinesView })),
 );
+/** Settings › Intelligence, also shown as Insights › Intelligence (the same component). */
+const IntelligenceSettings = lazy(() =>
+  import("./components/IntelligenceSettings").then((module) => ({
+    default: module.IntelligenceSettings,
+  })),
+);
 const ActivityView = lazy(() =>
   import("./components/ActivityView").then((module) => ({ default: module.ActivityView })),
 );
@@ -2160,6 +2166,19 @@ export function App() {
                 </Match>
                 <Match when={view() === "activity"}>
                   <ActivityView bots={botList()} />
+                </Match>
+                <Match when={view() === "intelligence"}>
+                  <section
+                    class="center-view intelligence-view"
+                    aria-labelledby="intelligence-heading"
+                  >
+                    <header class="center-view-header window-drag">
+                      <h1 id="intelligence-heading">{t("setIntelligence")}</h1>
+                    </header>
+                    <div class="center-view-body">
+                      <IntelligenceSettings />
+                    </div>
+                  </section>
                 </Match>
                 <Match when={view() === "settings"}>
                   <SettingsView
