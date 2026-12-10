@@ -29,6 +29,9 @@ export const uxp2En = {
   emptyActAddTarget: "Add a target",
   emptyActReadyMade: "See the ready-made ones",
   activityShowMore: "Show more ({count} left)",
+  fixOpenAi: "Open AI settings",
+  fixNewChat: "Start a new chat",
+  fixOpenMcp: "Open MCP servers",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;

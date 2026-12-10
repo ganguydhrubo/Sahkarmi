@@ -424,6 +424,22 @@ describe("Message list", () => {
     expect(view.onSendMessage).toHaveBeenCalledWith("Send the report", [], null);
   });
 
+  it("offers the one fix on a failure note: send again, or the right settings page", () => {
+    const onFixFailure = vi.fn();
+    const view = mount({
+      onFixFailure,
+      messages: [
+        note("m1", "you", "Write the summary"),
+        note("m2", "bot", "The connection dropped.", { status: "Error", fix: "network" }),
+        note("m3", "bot", "The free limit is used up.", { status: "Error", fix: "free-limit" }),
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: t("sendAgain") }));
+    expect(view.onSendMessage).toHaveBeenCalledWith("Write the summary", [], null);
+    fireEvent.click(screen.getByRole("button", { name: t("fixOpenAi") }));
+    expect(onFixFailure).toHaveBeenCalledWith("free-limit");
+  });
+
   it("turns web links into safe links with a site icon that open through the app", async () => {
     mount({
       messages: [

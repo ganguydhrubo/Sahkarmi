@@ -47,7 +47,7 @@ import { CREW } from "../crew";
 import type { BotMessage, BotProfile } from "../data";
 import { AVATAR_COLORS, AVATAR_SHAPES } from "../data";
 import { featureOn } from "../features";
-import { t } from "../i18n";
+import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
 import { isSystemNote, routineDesignNote, routineNote, systemNoteText } from "../message-display";
 import { language, nextSuggestion, sendKey } from "../preferences";
@@ -299,6 +299,7 @@ function MessageBody(props: {
   onAttachmentAction: (attachment: AttachmentSummary, action: AttachmentAction) => void;
   onResend?: (body: string) => void;
   onUndoLearned?: (messageId: string) => void;
+  onFix?: (reason: NonNullable<BotMessage["fix"]>) => void;
   onQuickReply?: (choice: string) => void;
 }) {
   const [expanded, setExpanded] = createSignal(false);
@@ -423,6 +424,18 @@ function MessageBody(props: {
               onClick={() => props.onResend?.(props.message.body)}
             >
               {t("sendAgain")}
+            </button>
+          </Show>
+          <Show when={props.message.fix && props.onFix}>
+            <button
+              type="button"
+              class="message-resend message-fix"
+              onClick={() => {
+                const reason = props.message.fix;
+                if (reason) props.onFix?.(reason);
+              }}
+            >
+              {t(FIX_LABELS[props.message.fix ?? "ai-error"])}
             </button>
           </Show>
           <Show when={canUndoLearned()}>
@@ -835,6 +848,20 @@ function emphasisParts(text: string): RichMessagePart[] {
   if (cursor < text.length) parts.push({ text: text.slice(cursor) });
   return parts;
 }
+
+/** The one button each failure note offers (shared/turn-failure.ts TURN_ERROR_REASONS). */
+const FIX_LABELS: Record<NonNullable<BotMessage["fix"]>, MessageKey> = {
+  "free-limit": "fixOpenAi",
+  "usage-limit": "fixOpenAi",
+  "sign-in": "fixOpenAi",
+  "model-gone": "fixOpenAi",
+  network: "sendAgain",
+  "ai-silent": "sendAgain",
+  "ai-error": "sendAgain",
+  "chat-too-long": "fixNewChat",
+  "tool-server": "fixOpenMcp",
+};
+const RESEND_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["network", "ai-silent", "ai-error"]);
 
 export function Conversation(props: ConversationProps) {
   const titleAura = statusAura(() => props.status);
@@ -2645,6 +2672,16 @@ export function Conversation(props: ConversationProps) {
                             }
                             onResend={(body) => void submitMessage(body)}
                             onUndoLearned={props.onUndoLearned}
+                            onFix={(reason) => {
+                              if (RESEND_FIXES.has(reason)) {
+                                const last = props.messages.findLast(
+                                  (item) => item.author === "you" && item.body.trim(),
+                                );
+                                if (last) void submitMessage(last.body);
+                                return;
+                              }
+                              props.onFixFailure?.(reason);
+                            }}
                             onQuickReply={
                               message.author === "bot" && props.messages.at(-1)?.id === message.id
                                 ? (choice) => void submitMessage(choice)

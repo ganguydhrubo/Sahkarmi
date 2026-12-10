@@ -176,7 +176,7 @@ export function ActivityView(props: { bots: BotProfile[] }) {
                 {(entry) => (
                   <tr>
                     <td>{when().format(new Date(entry.at))}</td>
-                    <td>{names().get(entry.botId) ?? "—"}</td>
+                    <td>{(entry.botId && names().get(entry.botId)) || "—"}</td>
                     <td>{permissionCategoryLabel(entry.category)}</td>
                     <td class="activity-action" title={entry.reason}>
                       <code>{entry.action}</code>

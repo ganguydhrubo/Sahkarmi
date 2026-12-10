@@ -97,6 +97,8 @@ export interface ConversationProps {
     note: string,
   ) => Promise<void>;
   onUndoLearned?: (messageId: string) => void;
+  /** The fix button on a failure note: open settings, or start a new chat. */
+  onFixFailure?: (reason: import("../../../../shared/turn-failure").TurnErrorReason) => void;
   onDeleteBot?: (botId: string) => void;
   onDeclineTakeover?: () => void;
   onSendQueuedNow?: (deliveryId: string) => void;

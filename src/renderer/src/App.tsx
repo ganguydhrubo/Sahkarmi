@@ -750,6 +750,8 @@ export function App() {
             event.botId,
             plain ? `${plain}\n\n${event.message}` : event.message,
             vocab().ERROR_TITLES.error,
+            undefined,
+            event.reason,
           );
         }
         return;
@@ -1521,13 +1523,20 @@ export function App() {
   }
 
   /** Adds a note to a coworker's chat; `status` is its title. */
-  function appendUiError(botId: string, error: unknown, status: string, idPrefix = "ui-") {
+  function appendUiError(
+    botId: string,
+    error: unknown,
+    status: string,
+    idPrefix = "ui-",
+    fix?: BotMessage["fix"],
+  ) {
     const note: BotMessage = {
       id: `${idPrefix}${Date.now()}-${Math.random()}`,
       author: "bot",
       body: error instanceof Error ? error.message : String(error),
       time: formatTime(new Date().toISOString()),
       status,
+      ...(fix ? { fix } : {}),
     };
     if (idPrefix === WAIT_NOTE_PREFIX) {
       setUiErrors((current) => ({
@@ -2227,6 +2236,23 @@ export function App() {
                     onUndoLearned={(messageId) => {
                       const botId = activeBot()?.id;
                       if (botId) void undoLearned(botId, messageId);
+                    }}
+                    onFixFailure={(reason) => {
+                      const botId = activeBot()?.id;
+                      if (reason === "chat-too-long") {
+                        if (!botId) return;
+                        void window.sahkarmi.agent
+                          .clearConversation?.(botId)
+                          .then(() => clearReplyIndicators(botId))
+                          .catch(() => undefined);
+                        return;
+                      }
+                      if (reason === "tool-server") {
+                        rememberSettingsSection("mcp");
+                        setView("settings");
+                        return;
+                      }
+                      openAiSettings();
                     }}
                     onSendMessage={sendMessage}
                     onScheduleMessage={scheduleMessage}
