@@ -20,6 +20,7 @@ import { headsUpBn } from "./i18n-heads-up-bn";
 import { helpNewBn } from "./i18n-help-new-bn";
 import { hostBn } from "./i18n-host-bn";
 import { hubsBn } from "./i18n-hubs-bn";
+import { inspectorBn } from "./i18n-inspector-bn";
 import { intelligenceBn } from "./i18n-intelligence-bn";
 import { licenceBn } from "./i18n-licence-bn";
 import { marketplaceBn } from "./i18n-marketplace-bn";
@@ -353,6 +354,7 @@ export const bn: Dictionary = {
   ...commandsBn,
   ...hubsBn,
   ...todayBn,
+  ...inspectorBn,
   ...resilienceBn,
   ...vaultBn,
   ...ownAiBn,

@@ -8,6 +8,8 @@ import type {
   AttachmentSummary,
   BrowserTab,
 } from "../../../shared/ipc";
+import { searchCommands } from "../command-search";
+import { runCommand } from "../commands";
 import type { BotMessage, BotProfile } from "../data";
 import { t } from "../i18n";
 import { Conversation } from "./Conversation";
@@ -122,6 +124,9 @@ function installBridge() {
       revealInstructions: vi.fn(async () => undefined),
       branchConversation: vi.fn(),
       importData: vi.fn(async () => []),
+    },
+    files: {
+      list: vi.fn(async () => ({ root: "C:/Sahkarmi/Shared", directory: "", entries: [] })),
     },
     browser: {
       setVisible: vi.fn(async () => undefined),
@@ -1070,5 +1075,67 @@ describe("Settings panel", () => {
     await waitFor(() =>
       expect(within(panel).getByRole("textbox", { name: "Agent name" })).toHaveValue("Asha Prime"),
     );
+  });
+});
+
+describe("Inspector (right-hand panel)", () => {
+  const tabs = () => screen.getByRole("tablist", { name: "Coworker panel" });
+  const tab = (name: string) => within(tabs()).getByRole("tab", { name });
+  const openSettings = () =>
+    fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
+
+  it("puts Browser, Coworker, Files and Schedule tabs over the coworker settings", () => {
+    mount();
+    openSettings();
+    expect(
+      within(tabs())
+        .getAllByRole("tab")
+        .map((item) => item.textContent),
+    ).toEqual(["Browser", "Coworker", "Files", "Schedule"]);
+    expect(tab("Coworker")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("complementary", { name: "Agent settings" })).toBeInTheDocument();
+  });
+
+  it("shows the shared files and opens the coworker's own folder", async () => {
+    mount();
+    openSettings();
+    fireEvent.click(tab("Files"));
+    expect(tab("Files")).toHaveAttribute("aria-selected", "true");
+    const panel = screen.getByRole("complementary", { name: "Coworker panel" });
+    fireEvent.click(within(panel).getByRole("button", { name: `Open ${asha.name}'s folder` }));
+    expect(bridge.agent.revealInstructions).toHaveBeenCalledWith(asha.id);
+    await waitFor(() => expect(bridge.files.list).toHaveBeenCalled());
+  });
+
+  it("lists this coworker's schedules and starts a new one in the message box", () => {
+    mount();
+    openSettings();
+    fireEvent.click(tab("Schedule"));
+    const panel = screen.getByRole("complementary", { name: "Coworker panel" });
+    expect(within(panel).getByText(t("noSchedules"))).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Set up a new schedule" }));
+    expect(screen.getByRole("switch", { name: "Run on schedule" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  it("opens the browser from its tab, and Escape hides the panel", () => {
+    mount();
+    openSettings();
+    fireEvent.click(tab("Schedule"));
+    fireEvent.click(tab("Browser"));
+    expect(screen.getByRole("complementary", { name: "Browser" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("complementary", { name: "Browser" })).toBeNull();
+    expect(screen.queryByRole("tablist", { name: "Coworker panel" })).toBeNull();
+  });
+
+  it('opens the Schedule tab from Ctrl+K ("schedule this")', async () => {
+    mount();
+    const [command] = searchCommands("schedule this");
+    expect(command?.id).toBe("chat:inspector-schedule");
+    if (command) runCommand(command);
+    await waitFor(() => expect(tab("Schedule")).toHaveAttribute("aria-selected", "true"));
   });
 });

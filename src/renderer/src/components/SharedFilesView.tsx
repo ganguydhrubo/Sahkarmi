@@ -3,7 +3,8 @@ import type { SharedFileEntry } from "../../../shared/ipc";
 import { t } from "../i18n";
 import { EmptyAction } from "./EmptyState";
 
-export function SharedFilesView() {
+/** Library › Shared files; `compact` is the same list inside the chat Inspector's Files tab. */
+export function SharedFilesView(props: { compact?: boolean } = {}) {
   const [directory, setDirectory] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
   const [listing, { mutate, refetch }] = createResource(directory, (path) =>
@@ -34,7 +35,11 @@ export function SharedFilesView() {
   }
 
   return (
-    <section class="center-view files-view" aria-labelledby="files-heading">
+    <section
+      class={props.compact ? "files-view files-compact" : "center-view files-view"}
+      aria-labelledby={props.compact ? undefined : "files-heading"}
+      aria-label={props.compact ? t("sharedFiles") : undefined}
+    >
       <header class="center-view-header window-drag">
         <h1 id="files-heading">{t("sharedFiles")}</h1>
         <div class="center-view-actions no-drag">

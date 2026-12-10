@@ -3896,3 +3896,114 @@ button.today-card {
   :is(.center-view-intro, .center-view-empty, .task-box) {
   max-width: none;
 }
+
+/* The chat Inspector (P1-4): four tabs at the top of the right-hand panel. */
+.inspector-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin: 8px 10px 4px;
+  border: 1px solid var(--card-line);
+  border-radius: 999px;
+  background: var(--surface-1);
+  padding: 2px;
+}
+
+.inspector-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 28px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inspector-tabs button.segmented-active {
+  background: var(--indigo-accent);
+  color: var(--on-indigo);
+  cursor: default;
+}
+
+.inspector-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 14px 16px;
+}
+
+.inspector-folder,
+.inspector-new-schedule {
+  justify-self: start;
+}
+
+.files-compact .center-view-header {
+  height: auto;
+  border: 0;
+  padding: 0;
+}
+
+.files-compact .center-view-header h1 {
+  font-size: var(--fs-lg);
+}
+
+.files-compact .center-view-body {
+  overflow: visible;
+  padding: 0;
+}
+
+/* Inspector tabs fit four names in the narrow panel; the Files list wraps instead of
+   scrolling sideways. */
+.inspector-tabs button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+}
+
+.files-compact {
+  min-width: 0;
+}
+
+.files-compact .center-view-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.files-compact .center-view-intro code {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.files-compact .files-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.files-compact .files-name {
+  overflow-wrap: anywhere;
+}
+
+.files-compact :is(.files-size, .files-date) {
+  display: none;
+}
+
+.inspector-folder {
+  border: 1px solid var(--card-line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  padding: 6px 12px;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

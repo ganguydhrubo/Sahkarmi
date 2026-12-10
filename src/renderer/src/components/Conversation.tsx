@@ -73,6 +73,7 @@ import {
   revealLabel,
 } from "./conversation/attachments";
 import { ExchangeSystemRow } from "./conversation/exchange";
+import { type InspectorTab, InspectorTabs } from "./conversation/InspectorTabs";
 import {
   BackIcon,
   BrowserBackIcon,
@@ -134,6 +135,7 @@ import {
   ScheduleList,
 } from "./ScheduleControls";
 import { SecureInputCard } from "./SecureInputCard";
+import { SharedFilesView } from "./SharedFilesView";
 import { SidebarToggleIcon } from "./Sidebar";
 import { SideQuestion } from "./SideQuestion";
 import { StatusDot, statusLabel } from "./StatusDot";
@@ -951,6 +953,18 @@ export function Conversation(props: ConversationProps) {
         run: () => showBrowserPanel(),
       }),
       chat({
+        id: "chat:inspector-files",
+        labelKey: "cmdInspectorFiles",
+        aliases: ["files", "folder", "documents"],
+        run: () => setActiveRightPanel("files"),
+      }),
+      chat({
+        id: "chat:inspector-schedule",
+        labelKey: "cmdInspectorSchedule",
+        aliases: ["schedule this", "schedules", "timetable"],
+        run: () => setActiveRightPanel("schedule"),
+      }),
+      chat({
         id: "chat:coworker-settings",
         labelKey: "cmdCoworkerSettings",
         aliases: ["instructions", "model", "avatar"],
@@ -1202,6 +1216,8 @@ export function Conversation(props: ConversationProps) {
   /** The full browser panel is on screen (not shrunk to the compact preview card). */
   const browserLive = () => screenOpen() && !browserCompact();
   const settingsOpen = () => activeRightPanel() === "settings";
+  const filesOpen = () => activeRightPanel() === "files";
+  const scheduleOpen = () => activeRightPanel() === "schedule";
   const browserTabs = createMemo((): BrowserTab[] => {
     const bot = props.bot;
     if (!bot) return [];
@@ -2325,6 +2341,12 @@ export function Conversation(props: ConversationProps) {
           .map((tab) => tab.id),
       ),
   );
+
+  /** Switches the Inspector tab; the browser tab also places the page. */
+  function openInspector(tab: InspectorTab) {
+    if (tab === "browser") showBrowserPanel();
+    else setActiveRightPanel(tab);
+  }
 
   function hideBrowserPanel() {
     setActiveRightPanel("none");
@@ -3457,6 +3479,7 @@ export function Conversation(props: ConversationProps) {
               savePanelWidth(BROWSER_PANEL_STORAGE_KEY, value);
             }}
           />
+          <InspectorTabs current="browser" onSelect={openInspector} />
           <header class="browser-panel-header">
             <div class="browser-tabs">
               <div class="browser-tab-strip" role="tablist" aria-label="Browser tabs">
@@ -3714,6 +3737,51 @@ export function Conversation(props: ConversationProps) {
         </aside>
       </Show>
 
+      <Show when={(filesOpen() || scheduleOpen()) && props.bot}>
+        {(bot) => (
+          <aside
+            id="inspector-side-panel"
+            class="agent-settings-panel inspector-panel"
+            aria-label={t("inspectorTabsLabel")}
+          >
+            <InspectorTabs current={filesOpen() ? "files" : "schedule"} onSelect={openInspector} />
+            <Show when={filesOpen()}>
+              <div class="inspector-body">
+                <p class="settings-meta">{t("inspectorFilesHint", { name: bot().name })}</p>
+                <button
+                  type="button"
+                  class="inspector-folder"
+                  onClick={() =>
+                    void window.sahkarmi.agent.revealInstructions(bot().id).catch(() => undefined)
+                  }
+                >
+                  {t("inspectorOpenFolder", { name: bot().name })}
+                </button>
+                <SharedFilesView compact />
+              </div>
+            </Show>
+            <Show when={scheduleOpen()}>
+              <div class="inspector-body">
+                <p class="settings-meta">{t("inspectorScheduleHint", { name: bot().name })}</p>
+                <button
+                  type="button"
+                  class="button-primary inspector-new-schedule"
+                  onClick={() => setScheduleMode(true)}
+                >
+                  {t("inspectorNewSchedule")}
+                </button>
+                <ScheduleList
+                  schedules={props.schedules}
+                  onToggle={props.onToggleSchedule}
+                  onDelete={props.onDeleteSchedule}
+                  onRunNow={props.onRunSchedule}
+                />
+              </div>
+            </Show>
+          </aside>
+        )}
+      </Show>
+
       <Show when={settingsOpen() && props.bot}>
         <aside id="settings-side-panel" class="agent-settings-panel" aria-label="Agent settings">
           <PanelResizer
@@ -3736,6 +3804,7 @@ export function Conversation(props: ConversationProps) {
             onResize={setSettingsPanelWidth}
             onResizeEnd={(value) => savePanelWidth(SETTINGS_PANEL_STORAGE_KEY, value)}
           />
+          <InspectorTabs current="settings" onSelect={openInspector} />
           <header class="agent-settings-header">
             <button
               type="button"
