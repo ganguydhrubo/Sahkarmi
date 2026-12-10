@@ -158,6 +158,11 @@ export class BrowserPermissionDesk {
     if (this.#sites.delete(site)) void this.#save();
   }
 
+  /** Resolves once every change so far is on disk (saving runs in the background). */
+  saved(): Promise<void> {
+    return this.#saving;
+  }
+
   /** Answers everything still waiting with "no" (the app is closing). */
   dispose(): void {
     for (const id of [...this.#pending.keys()]) this.answer(id, "block");

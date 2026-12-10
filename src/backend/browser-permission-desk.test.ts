@@ -5,19 +5,26 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrowserPermissionDesk, permissionKinds, siteOf } from "./browser-permission-desk";
 
 let folder = "";
+/** Every desk a test made: its background saves must finish before the folder goes. */
+let desks: BrowserPermissionDesk[] = [];
 afterEach(async () => {
   vi.useRealTimers();
+  // An "always" answer saves in the background. Removing the folder while that save was
+  // still writing failed under load (or the save made the folder again after it was gone).
+  await Promise.all(desks.map((one) => one.saved()));
+  desks = [];
   if (folder) await rm(folder, { recursive: true, force: true });
 });
 
 async function desk() {
   folder = await mkdtemp(join(tmpdir(), "bp-"));
   const changes: number[] = [];
-  const made = new BrowserPermissionDesk(join(folder, "p.json"), (asks) =>
+  const one = new BrowserPermissionDesk(join(folder, "p.json"), (asks) =>
     changes.push(asks.length),
   );
-  await made.load();
-  return { made, changes, file: join(folder, "p.json") };
+  desks.push(one);
+  await one.load();
+  return { made: one, changes, file: join(folder, "p.json") };
 }
 
 describe("browser permissions", () => {
@@ -50,6 +57,7 @@ describe("browser permissions", () => {
     );
     await vi.waitFor(async () => expect(await readFile(file, "utf8")).toContain("whatsapp"));
     const again = new BrowserPermissionDesk(file, () => undefined);
+    desks.push(again);
     await again.load();
     expect(again.allowedAlways("https://web.whatsapp.com", ["microphone"])).toBe(true);
     expect(again.allowedAlways("https://zoom.us", ["microphone"])).toBe(false);
