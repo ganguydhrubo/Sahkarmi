@@ -2946,6 +2946,7 @@ export function Conversation(props: ConversationProps) {
                   props.onSubmitSecureInput?.(id, value) ?? Promise.resolve()
                 }
                 onFillFromVault={props.onFillSecureInputFromVault}
+                botName={props.bot?.name}
                 onTakeOver={(id) => props.onTakeOverSecureInput?.(id)}
                 onDismiss={(id) => props.onDismissSecureInput?.(id)}
               />

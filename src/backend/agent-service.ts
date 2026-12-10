@@ -43,6 +43,7 @@ import type {
   UpdateBotInput,
   UsageLimitWindow,
   UsageOverview,
+  VaultMatch,
   Weekday,
   WorkspaceState,
 } from "../shared/ipc";
@@ -1976,7 +1977,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return [...this.#secureInputs.values()].map((pending) => {
       const request = { ...pending.request };
       const fillable = request.kind === "password" || request.kind === "username";
-      const matches = fillable ? (this.#vault?.matches(request.origin) ?? []) : [];
+      const bots = this.#store.list();
+      const matches = (fillable ? (this.#vault?.matches(request.origin) ?? []) : []).map(
+        ({ usedBy, ...match }): VaultMatch => {
+          // The latest other coworker still on the team that used this login on this site.
+          const other = [...(usedBy ?? [])]
+            .reverse()
+            .filter((botId) => botId !== request.botId)
+            .map((botId) => bots.find((bot) => bot.id === botId))
+            .find((bot) => bot !== undefined);
+          return other ? { ...match, signedInBy: { botId: other.id, name: other.name } } : match;
+        },
+      );
       if (matches.length > 0) request.vaultMatches = matches;
       return request;
     });
@@ -1998,7 +2010,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (kind === "password" && !this.#browser.fillSecureField) {
       throw new Error("Saved passwords are not filled in your own Chrome. Type it there yourself.");
     }
-    const value = await this.#vault?.valueFor(loginId, pending.request.origin, kind);
+    const value = await this.#vault?.valueFor(
+      loginId,
+      pending.request.origin,
+      kind,
+      pending.request.botId,
+    );
     if (!value) throw new Error("That saved login is not for this site, or cannot be opened here.");
     return this.#fillSecureInput(id, value, "vault");
   }

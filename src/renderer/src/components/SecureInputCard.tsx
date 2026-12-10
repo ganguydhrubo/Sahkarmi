@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import type { SecureInputKind, SecureInputRequest } from "../../../shared/ipc";
+import type { SecureInputKind, SecureInputRequest, VaultMatch } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
+import { showToast } from "../toast";
 
 const TITLES: Record<SecureInputKind, MessageKey> = {
   password: "secureTitlePassword",
@@ -17,6 +18,17 @@ interface SecureInputCardProps {
   onDismiss: (id: string) => void;
   /** Types a saved login into the page; it never reaches the screen. */
   onFillFromVault?: (id: string, loginId: string) => Promise<void>;
+  /** The coworker signing in, for the shared-account question. */
+  botName?: string;
+}
+
+/** "https://www.mail.example.com" → "mail.example.com". */
+function siteOf(origin: string): string {
+  try {
+    return new URL(origin).hostname.replace(/^www./, "");
+  } catch {
+    return origin;
+  }
 }
 
 /**
@@ -29,6 +41,8 @@ export function SecureInputCard(props: SecureInputCardProps) {
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   const [preview, setPreview] = createSignal<string | null>(null);
+  /** A saved login another coworker already signed in with: ask before filling (new-1). */
+  const [sharing, setSharing] = createSignal<VaultMatch | null>(null);
   let input: HTMLInputElement | undefined;
   /** The sentence around the bold origin, in whichever language puts it first or last. */
   const originParts = () => {
@@ -51,6 +65,66 @@ export function SecureInputCard(props: SecureInputCardProps) {
       setValue("");
     });
   });
+
+  /**
+   * The owner picked a saved login. If another coworker already signed in to this site with it,
+   * ask first whether they should share one browser profile (and so one sign-in); the browser
+   * itself works as before, this only uses the Browser profiles setting.
+   */
+  async function pickLogin(match: VaultMatch) {
+    const other = match.signedInBy;
+    const profiles = window.sahkarmi.browserProfiles;
+    if (other && profiles && !busy()) {
+      const state = await profiles.list().catch(() => null);
+      const theirs = state?.members[other.botId];
+      if (state && !(theirs && theirs === state.members[props.request.botId])) {
+        setSharing(match);
+        return;
+      }
+    }
+    await fillFromVault(match.id);
+  }
+
+  /** Puts both coworkers in one browser profile: theirs, this one's, or a new one for the site. */
+  async function shareProfile(match: VaultMatch) {
+    const other = match.signedInBy;
+    const profiles = window.sahkarmi.browserProfiles;
+    if (!other || !profiles) return;
+    const me = props.request.botId;
+    let state = await profiles.list();
+    let profileId: string | undefined = state.members[other.botId] ?? state.members[me];
+    if (!profileId) {
+      const before = new Set(state.profiles.map((profile) => profile.id));
+      state = await profiles.save({
+        name: t("sharedLoginProfileName", { site: siteOf(props.request.origin) }),
+      });
+      const made = state.profiles.find((profile) => !before.has(profile.id))?.id;
+      if (!made) throw new Error("The browser profile could not be made.");
+      profileId = made;
+    }
+    if (state.members[other.botId] !== profileId)
+      state = await profiles.assign(other.botId, profileId);
+    if (state.members[me] !== profileId) state = await profiles.assign(me, profileId);
+    const name = state.profiles.find((profile) => profile.id === profileId)?.name ?? "";
+    showToast({
+      text: t("sharedLoginDone", { a: other.name, b: props.botName ?? "", profile: name }),
+    });
+  }
+
+  async function answerSharing(share: boolean) {
+    const match = sharing();
+    if (!match || busy()) return;
+    setSharing(null);
+    if (share) {
+      try {
+        await shareProfile(match);
+      } catch (failure) {
+        setError(String(failure instanceof Error ? failure.message : failure));
+        return;
+      }
+    }
+    await fillFromVault(match.id);
+  }
 
   async function fillFromVault(loginId: string) {
     if (busy() || !props.onFillFromVault) return;
@@ -152,13 +226,38 @@ export function SecureInputCard(props: SecureInputCardProps) {
           <span>{t("vaultFillFrom")}</span>
           <For each={props.request.vaultMatches ?? []}>
             {(match) => (
-              <button type="button" disabled={busy()} onClick={() => void fillFromVault(match.id)}>
+              <button type="button" disabled={busy()} onClick={() => void pickLogin(match)}>
                 {t("vaultFill")}: {match.label}
                 {match.usernameHint ? ` (${match.usernameHint})` : ""}
               </button>
             )}
           </For>
         </div>
+      </Show>
+      <Show when={sharing()}>
+        {(match) => (
+          <fieldset class="secure-input-share">
+            <p>
+              {t("sharedLoginQuestion", {
+                name: match().signedInBy?.name ?? "",
+                site: siteOf(props.request.origin),
+              })}
+            </p>
+            <div class="secure-input-share-actions">
+              <button
+                type="button"
+                class="button-primary"
+                disabled={busy()}
+                onClick={() => void answerSharing(true)}
+              >
+                {t("sharedLoginYes")}
+              </button>
+              <button type="button" disabled={busy()} onClick={() => void answerSharing(false)}>
+                {t("sharedLoginNo")}
+              </button>
+            </div>
+          </fieldset>
+        )}
       </Show>
       <Show when={error()}>
         <p class="secure-input-error" role="alert">

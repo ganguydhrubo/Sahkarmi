@@ -1638,6 +1638,8 @@ export interface VaultMatch {
   id: string;
   label: string;
   usernameHint: string;
+  /** Another coworker this login was already filled in for (the site may keep it signed in). */
+  signedInBy?: { botId: string; name: string };
 }
 
 export interface SaveVaultLogin {

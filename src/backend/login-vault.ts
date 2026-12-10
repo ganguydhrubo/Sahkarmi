@@ -25,7 +25,12 @@ interface StoredLogin {
   password: string;
   createdAt: string;
   lastUsedAt: string | null;
+  /** Coworkers this login was filled in for, latest last: the site may still have them signed in. */
+  usedBy?: string[];
 }
+
+/** How many coworkers each login remembers. */
+const MAX_USED_BY = 20;
 
 interface VaultFile {
   v: 1;
@@ -232,13 +237,14 @@ export class LoginVault {
   }
 
   /** Saved logins for the page a coworker is on (no secrets, only what the card shows). */
-  matches(pageOrigin: string): VaultMatch[] {
+  matches(pageOrigin: string): (VaultMatch & { usedBy?: string[] })[] {
     return this.#logins
       .filter((login) => sameSite(login.origin, pageOrigin))
       .map((login) => ({
         id: login.id,
         label: login.label,
         usernameHint: usernameHint(this.#codec.open(login.username) ?? ""),
+        usedBy: [...(login.usedBy ?? [])],
       }));
   }
 
@@ -250,12 +256,18 @@ export class LoginVault {
     id: string,
     pageOrigin: string,
     field: "username" | "password",
+    botId?: string,
   ): Promise<string | null> {
     const login = this.#logins.find((candidate) => candidate.id === id);
     if (!login || !sameSite(login.origin, pageOrigin)) return null;
     const value = this.#codec.open(field === "username" ? login.username : login.password);
     if (!value) return null;
     login.lastUsedAt = new Date().toISOString();
+    if (botId) {
+      login.usedBy = [...(login.usedBy ?? []).filter((id) => id !== botId), botId].slice(
+        -MAX_USED_BY,
+      );
+    }
     await this.#save().catch(() => undefined);
     return value;
   }

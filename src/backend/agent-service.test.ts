@@ -1294,22 +1294,45 @@ describe.sequential("AgentService", () => {
       },
     } as unknown as BrowserHost;
     service = new AgentService(store, mailbox, browser);
+    const filledFor: (string | undefined)[] = [];
+    const other = () => {
+      const bot = store.list().find((candidate) => candidate.id !== "asha-accounts");
+      if (!bot) throw new Error("the test team needs a second coworker");
+      return bot;
+    };
     service.setLoginVault({
+      // Another coworker on the team used this login before; Asha did too (she is skipped).
       matches: (origin) =>
         origin === "https://mail.rediff.com"
-          ? [{ id: "v1", label: "Rediff", usernameHint: "as•••" }]
+          ? [
+              {
+                id: "v1",
+                label: "Rediff",
+                usernameHint: "as•••",
+                usedBy: [other().id, "asha-accounts", "gone-bot"],
+              },
+            ]
           : [],
-      valueFor: async (id, origin, field) =>
-        id === "v1" && origin === "https://mail.rediff.com" && field === "password"
+      valueFor: async (id, origin, field, botId) => {
+        filledFor.push(botId);
+        return id === "v1" && origin === "https://mail.rediff.com" && field === "password"
           ? "vault-pw"
-          : null,
+          : null;
+      },
     });
     await service.initialize();
     await service.sendMessage({ botId: "asha-accounts", text: "Check my Rediffmail" });
 
     await eventually(() => service?.listSecureInputs().length === 1);
     const [request] = service.listSecureInputs();
-    expect(request?.vaultMatches).toEqual([{ id: "v1", label: "Rediff", usernameHint: "as•••" }]);
+    expect(request?.vaultMatches).toEqual([
+      {
+        id: "v1",
+        label: "Rediff",
+        usernameHint: "as•••",
+        signedInBy: { botId: other().id, name: other().name },
+      },
+    ]);
 
     tabUrl = "https://evil.example/login";
     await expect(service.fillSecureInputFromVault(request?.id ?? "", "v1")).rejects.toThrow();
@@ -1324,6 +1347,8 @@ describe.sequential("AgentService", () => {
     secureCheck = true;
     expect(await service.fillSecureInputFromVault(request?.id ?? "", "v1")).toEqual([]);
     expect(acts).toEqual([{ type: "type", ref: "4:7", text: "vault-pw", submit: true }]);
+    // The vault learns whose sign-in it filled (new-1: the shared-account question).
+    expect(filledFor.at(-1)).toBe("asha-accounts");
     const resumed = service.listQueue("asha-accounts").deliveries.at(-1);
     expect(resumed?.text).toContain("filled in their saved password");
     expect(resumed?.text).not.toContain("vault-pw");

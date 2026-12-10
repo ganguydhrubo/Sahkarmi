@@ -63,6 +63,22 @@ describe("login vault", () => {
     expect(await store.valueFor(id, "http://www.example.com", "password")).toBeNull();
   });
 
+  it("remembers which coworkers a login was filled in for, across restarts", async () => {
+    const store = await vault();
+    const [login] = await store.save({ address: "a.com", username: "me", password: "one" });
+    const id = login?.id ?? "";
+    expect(store.matches("https://a.com")[0]?.usedBy).toEqual([]);
+    await store.valueFor(id, "https://a.com", "username", "asha");
+    await store.valueFor(id, "https://a.com", "password", "wei");
+    await store.valueFor(id, "https://a.com", "password", "asha");
+    // A page on another site records nothing.
+    await store.valueFor(id, "https://evil.example", "password", "kenji");
+    expect(store.matches("https://a.com")[0]?.usedBy).toEqual(["wei", "asha"]);
+    const again = new LoginVault(root, codec(true));
+    await again.initialize();
+    expect(again.matches("https://a.com")[0]?.usedBy).toEqual(["wei", "asha"]);
+  });
+
   it("keeps saved values when edit boxes are left empty", async () => {
     const store = await vault();
     const [login] = await store.save({ address: "a.com", username: "me", password: "one" });

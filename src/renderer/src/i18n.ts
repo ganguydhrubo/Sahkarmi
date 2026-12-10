@@ -13,6 +13,7 @@ import { engineEn } from "./i18n-engine";
 import { extensionsEn } from "./i18n-extensions";
 import { extrasEn } from "./i18n-extras";
 import { failureEn } from "./i18n-failure";
+import { finishEn } from "./i18n-finish";
 import { habitEn } from "./i18n-habit";
 import { headsUpEn } from "./i18n-heads-up";
 import { helpNewEn } from "./i18n-help-new";
@@ -357,6 +358,7 @@ const en = {
   ...hubsEn,
   ...todayEn,
   ...inspectorEn,
+  ...finishEn,
   ...resilienceEn,
   ...vaultEn,
   ...ownAiEn,
@@ -434,6 +436,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-hubs-world"),
     import("./i18n-today-world"),
     import("./i18n-inspector-world"),
+    import("./i18n-finish-world"),
   ]).then(
     ([
       main,
@@ -456,6 +459,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       hubs,
       today,
       inspector,
+      finish,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -477,6 +481,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...hubs.hubsWorld[code],
       ...today.todayWorld[code],
       ...inspector.inspectorWorld[code],
+      ...finish.finishWorld[code],
     }),
   );
 }
