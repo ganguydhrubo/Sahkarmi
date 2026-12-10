@@ -9999,7 +9999,8 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   width: min(340px, 80vw);
   flex-direction: column;
   gap: 12px;
-  transform: translateX(-50%);
+  /* --voice-panel-shift: set by fitVoicePanel so the pop-up never leaves what can be seen. */
+  transform: translateX(calc(-50% + var(--voice-panel-shift, 0px)));
   border: 1px solid var(--sahkarmi-line-strong);
   border-radius: var(--radius-md);
   background: var(--surface-1);
