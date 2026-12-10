@@ -3876,6 +3876,10 @@ describe("plan and credit limits", () => {
     ["fetch failed", "network"],
     ["read ECONNRESET", "network"],
     ["HTTP 503 Service Unavailable", "network"],
+    // Gemini (new-3): its dropped-connection wording gets the Resend button.
+    ["There was a network issue. Please check your connection and try again.", "network"],
+    ["[API Error: Network issue, connection was lost]", "network"],
+    ["A network problem stopped the request", "network"],
     ["model_not_found", "model-gone"],
     ["Something unexpected happened", "ai-error"],
     ["", "ai-error"],

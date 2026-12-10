@@ -8618,11 +8618,12 @@ export function isQuotaError(reason: string): boolean {
 
 /**
  * A brief fault worth one more try on the same model: an overloaded server (Claude's 529), an
- * HTTP 5xx status, or the network dropping. Digits alone never count.
+ * HTTP 5xx status, or the network dropping. Digits alone never count. Gemini reports a dropped
+ * connection as "network issue" (new-3), which counts too.
  */
 export function isTransientError(reason: string): boolean {
   if (isQuotaError(reason)) return false;
-  return /\boverloaded\b|(?:\b(?:HTTP|status(?: code)?|error|code)\b[\s:=#(]*5(?:0[0-4]|29)\b)|\b(?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out)\b|\b(?:ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE)\b|socket hang up|fetch failed|network (?:error|connection was lost)/i.test(
+  return /\boverloaded\b|(?:\b(?:HTTP|status(?: code)?|error|code)\b[\s:=#(]*5(?:0[0-4]|29)\b)|\b(?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out)\b|\b(?:ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EPIPE)\b|socket hang up|fetch failed|network (?:error|issue|problem|connection was lost)|connection (?:was )?(?:lost|reset)/i.test(
     reason,
   );
 }
