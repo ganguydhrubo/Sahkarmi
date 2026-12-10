@@ -29,3 +29,6 @@ test-results/
 .idea/
 .vscode/
 .DS_Store
+
+# Local perf notes (ux work)
+ux-numbers.md

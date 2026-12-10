@@ -1,6 +1,20 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
+import { visualizer } from "rollup-plugin-visualizer";
+import type { PluginOption } from "vite";
 import solid from "vite-plugin-solid";
+
+/** `ANALYZE=1 bun run build` writes a treemap of the renderer bundle to out/analyze/renderer.html. */
+const analyze: PluginOption[] = process.env.ANALYZE
+  ? [
+      visualizer({
+        filename: "out/analyze/renderer.html",
+        template: "treemap",
+        gzipSize: true,
+        brotliSize: false,
+      }) as PluginOption,
+    ]
+  : [];
 
 export default defineConfig({
   main: {
@@ -28,6 +42,6 @@ export default defineConfig({
     },
   },
   renderer: {
-    plugins: [solid(), tailwindcss()],
+    plugins: [solid(), tailwindcss(), ...analyze],
   },
 });

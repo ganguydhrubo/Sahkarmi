@@ -51,7 +51,7 @@
     "test:filesystem": "bun scripts/filesystem-smoke.ts",
     "test:imagegen": "bun scripts/filesystem-smoke.ts --imagegen",
     "codex:doctor": "bun scripts/codex-doctor.ts",
-    "check": "bun run lint && bun run typecheck && bun run test && bun run test:browser && bun run build",
+    "check": "bun run lint && bun run typecheck && bun run test && bun run test:browser && bun run build && bun run test:budget",
     "release:preflight": "bun scripts/release-preflight.ts",
     "release:patch": "bun scripts/prepare-release.ts patch",
     "release:minor": "bun scripts/prepare-release.ts minor",
@@ -66,7 +66,8 @@
     "dist:win": "bun run build && bun run fetch:opencode && electron-builder --win nsis --x64 --publish never",
     "dist:mac": "bun run build && bun run fetch:opencode && electron-builder --mac --arm64 --config.mac.identity=null --config.mac.notarize=false --publish never",
     "dist:release": "bun run build && bun run fetch:opencode && electron-builder --mac --arm64 --publish never",
-    "dist:linux": "bun run build && bun run fetch:opencode && electron-builder --linux AppImage --x64 --publish never"
+    "dist:linux": "bun run build && bun run fetch:opencode && electron-builder --linux AppImage --x64 --publish never",
+    "test:budget": "vitest run scripts/perf-budget.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.228",
@@ -104,6 +105,7 @@
     "electron-builder": "26.15.3",
     "electron-vite": "5.0.0",
     "jsdom": "30.0.1",
+    "rollup-plugin-visualizer": "7.3.0",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
     "vite": "7.3.6",
