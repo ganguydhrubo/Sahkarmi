@@ -49,10 +49,10 @@ import { ModelSuggestions } from "./ModelSuggestions";
 import { MyChromeSettings } from "./MyChromeSettings";
 import { OwnAiSettings } from "./OwnAiSettings";
 import { PermissionsSettings } from "./PermissionsSettings";
+import { PhoneSettings } from "./PhoneSettings";
 import { ProviderConnect } from "./ProviderConnect";
 import { SkillsSettings } from "./SkillsSettings";
 import { StorageView } from "./StorageView";
-import { TelegramSettings } from "./TelegramSettings";
 import { Tip } from "./Tip";
 import { UpdateControl } from "./UpdateControl";
 import { VaultSettings } from "./VaultSettings";
@@ -160,7 +160,7 @@ const SECTION_GROUPS: Array<{ label: MessageKey; items: SectionItem[] }> = [
       { id: "general", label: "setGeneral", description: "setDescGeneral" },
       { id: "voice", label: "setVoice", description: "setDescVoice" },
       { id: "host", label: "setHost", description: "setDescHost" },
-      { id: "telegram", label: "setTelegram", description: "setDescTelegram" },
+      { id: "telegram", label: "setPhone", description: "setDescPhone" },
       { id: "mychrome", label: "setMyChrome", description: "setDescMyChrome" },
       { id: "vault", label: "setVault", description: "setDescVault" },
       { id: "profiles", label: "setBrowserProfiles", description: "setDescBrowserProfiles" },
@@ -698,7 +698,7 @@ export function SettingsView(props: SettingsViewProps) {
 
           {panel("telegram", () => (
             <section class="settings-card">
-              <TelegramSettings bots={props.bots} />
+              <PhoneSettings bots={props.bots} />
             </section>
           ))}
 

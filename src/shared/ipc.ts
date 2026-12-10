@@ -248,6 +248,10 @@ export const IPC_CHANNELS = {
   apisActivity: "apis:activity",
   apisRevoke: "apis:revoke",
   telegramStatus: "telegram:status",
+  emailStatus: "email:status",
+  emailSave: "email:save",
+  emailSetCoworker: "email:set-coworker",
+  emailRemove: "email:remove",
   telegramSetToken: "telegram:set-token",
   telegramSetCoworker: "telegram:set-coworker",
   telegramUnpair: "telegram:unpair",
@@ -2790,6 +2794,7 @@ export interface SahkarmiDesktopApi {
   apis: ApiIntegrationsDesktopApi;
   assignments: AssignmentsDesktopApi;
   telegram: TelegramDesktopApi;
+  email: EmailDesktopApi;
   /** Sahkarmi Host: use this PC from a phone. Absent in older builds and some tests. */
   host?: HostDesktopApi;
   /** My Chrome: coworkers in the owner's own Chrome. Absent in older builds and some tests. */
@@ -3310,6 +3315,39 @@ export interface ComposioConnectionStatus {
 }
 
 /** Chatting with coworkers from Telegram, as Settings > Telegram shows it (never the token). */
+/** Email as the phone channel: the owner's own mailbox (see channels/email-channel.ts). */
+export interface EmailStatus {
+  configured: boolean;
+  connected: boolean;
+  address: string | null;
+  imapHost: string | null;
+  smtpHost: string | null;
+  coworkerId: string | null;
+  /** When the owner's last reply to Sahkarmi arrived. */
+  lastMailAt: string | null;
+  error: string | null;
+}
+
+export interface SaveEmailSettings {
+  address: string;
+  /** Sign-in name when it differs from the address (rare). */
+  user?: string;
+  /** The app password; empty keeps the saved one. Never sent back to the screen. */
+  password?: string;
+  imapHost: string;
+  imapPort?: number;
+  smtpHost: string;
+  smtpPort?: number;
+  coworkerId?: string | null;
+}
+
+export interface EmailDesktopApi {
+  status: () => Promise<EmailStatus>;
+  save: (input: SaveEmailSettings) => Promise<EmailStatus>;
+  setCoworker: (botId: string) => Promise<EmailStatus>;
+  remove: () => Promise<EmailStatus>;
+}
+
 export interface TelegramStatus {
   configured: boolean;
   botUsername: string | null;

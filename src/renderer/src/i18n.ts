@@ -20,6 +20,7 @@ import { myChromeEn } from "./i18n-my-chrome";
 import { officeEn } from "./i18n-office";
 import { onboardingEn } from "./i18n-onboarding";
 import { ownAiEn } from "./i18n-own-ai";
+import { phoneEmailEn } from "./i18n-phone-email";
 import { queueEditEn } from "./i18n-queue-edit";
 import { resilienceEn } from "./i18n-resilience";
 import { revampEn } from "./i18n-revamp";
@@ -341,6 +342,7 @@ const en = {
   ...resilienceEn,
   ...vaultEn,
   ...ownAiEn,
+  ...phoneEmailEn,
   ...helpNewEn,
   ...browserProfilesEn,
   ...devicesEn,
@@ -413,13 +415,15 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-licence"),
     import("./i18n-usage"),
     import("./i18n-office"),
-  ]).then(([main, features, headsUp, licence, usage, office]) => ({
+    import("./i18n-phone-email"),
+  ]).then(([main, features, headsUp, licence, usage, office, phoneEmail]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
     ...licence.licenceWorld[code],
     ...usage.usageWorld[code],
     ...office.officeWorld[code],
+    ...phoneEmail.phoneEmailWorld[code],
   }));
 }
 

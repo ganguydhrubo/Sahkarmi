@@ -200,6 +200,7 @@ import {
   exportSahkarmiData,
   readStorageUsage,
 } from "./maintenance-service";
+import { type PhoneChannels, setUpPhoneChannels } from "./phone-channels";
 import { cleanUpRuntimes, markRuntimeStarted } from "./runtime-cleanup";
 import { readSetupState, writeSetupState } from "./setup-store";
 import {
@@ -421,6 +422,8 @@ function vaultState(vault: LoginVault) {
   return { available: vault.available, logins: vault.list() };
 }
 let telegramBridge: TelegramBridge | null = null;
+/** Telegram + email (phone-channels.ts); the morning brief sends through phoneChannels.channels. */
+let phoneChannels: PhoneChannels | null = null;
 let hostServer: HostServer | null = null;
 /** Started by Windows at sign-in for Sahkarmi Host: stay in the tray until the owner opens it. */
 const startedInBackground = process.argv.includes("--background");
@@ -3367,6 +3370,20 @@ if (!hasSingleInstanceLock) {
       });
       telegramBridge = telegram;
       registerTelegramIpc(telegram);
+      phoneChannels = setUpPhoneChannels({
+        userDataPath: app.getPath("userData"),
+        telegram,
+        service,
+        codec: secretCodec,
+        ceos: () => {
+          const bots = service.listBots();
+          return store
+            .workspaces()
+            .workspaces.flatMap((space) => bots.filter((bot) => bot.id === space.ceoBotId));
+        },
+        log: (level, message, detail) => appLog.write(level, message, detail),
+      });
+      powerMonitor.on("resume", () => phoneChannels?.email?.wake());
       // Devices (Windows): read-only list, a quick check now and then, and a notice on a new problem.
       const devices = new DeviceService(
         app.getPath("userData"),
@@ -3386,7 +3403,7 @@ if (!hasSingleInstanceLock) {
           notice.on("click", () => openMainWindow());
           notice.show();
         }
-        void telegram.sendToOwner(`⚠️ ${body}`).catch(() => undefined);
+        void phoneChannels?.channels.sendToOwner(`⚠️ ${body}`).catch(() => undefined);
       });
       service.setDeviceReader(() =>
         devicesOn() && devices.supported
@@ -3467,7 +3484,12 @@ if (!hasSingleInstanceLock) {
         });
         routines.start(
           createRoutineExecutor(service, undefined, {
-            sendTelegram: (text) => telegram.sendToOwner(text),
+            // Routine results reach every phone channel the owner connected (Telegram, email).
+            sendTelegram: async (text) => {
+              const delivered = (await phoneChannels?.channels.sendToOwner(text)) ?? [];
+              // Nothing connected: Telegram's own reason reaches the routine, as before.
+              if (delivered.length === 0) await telegram.sendToOwner(text);
+            },
           }),
         );
         // A team run paused on an approval before the restart listens for the decision again.
@@ -3477,6 +3499,9 @@ if (!hasSingleInstanceLock) {
         void telegram
           .initialize()
           .catch((error) => appLog.write("error", "Telegram bridge did not start", error));
+        void phoneChannels?.email
+          ?.initialize()
+          .catch((error) => appLog.write("error", "Email channel did not start", error));
       });
       // The AI engines start in the background; the window is already usable.
       void agentInitialization.start().catch((error: unknown) => {
@@ -3554,6 +3579,7 @@ async function prepareForShutdown(): Promise<void> {
   const closing = [
     () => browserHost?.destroy(),
     () => telegramBridge?.stop(),
+    () => phoneChannels?.email?.stop(),
     () => hostServer?.close(),
     () => agentService?.stop(),
     () => usageService?.flush(),

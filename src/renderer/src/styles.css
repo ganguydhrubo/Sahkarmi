@@ -17878,3 +17878,10 @@ button.orch-instance:hover {
     translate: 0 8px;
   }
 }
+
+/* Settings > Phone > Email: incoming and outgoing server with their ports side by side */
+.email-server-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  gap: 8px;
+}

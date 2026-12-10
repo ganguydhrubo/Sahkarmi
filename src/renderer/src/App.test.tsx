@@ -733,11 +733,12 @@ describe("Sahkarmi desktop shell", () => {
     const search = await screen.findByRole("searchbox", { name: "Search settings" });
     expect(screen.getByRole("tab", { name: "Voice" })).toBeInTheDocument();
 
+    // Telegram now lives in Settings > Phone (with email and same Wi-Fi); the word still finds it.
     await fireEvent.input(search, { target: { value: "telegram" } });
-    expect(screen.getByRole("tab", { name: "Telegram" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Phone" })).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Voice" })).toBeNull();
     await fireEvent.keyDown(search, { key: "Enter" });
-    expect(screen.getByRole("tab", { name: "Telegram" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Phone" })).toHaveAttribute("aria-selected", "true");
 
     await fireEvent.input(search, { target: { value: "zzzz" } });
     expect(screen.getByText("No setting matches. Try another word.")).toBeInTheDocument();

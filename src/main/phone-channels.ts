@@ -1,0 +1,89 @@
+import type { AgentService } from "../backend/agent-service";
+import { ChannelRegistry, TelegramChannel } from "../backend/channels/channel";
+import { EmailChannel } from "../backend/channels/email-channel";
+import { imapSmtpTransport } from "../backend/channels/imap-smtp";
+import type { SecretCodec } from "../backend/secret-store";
+import type { TelegramBridge } from "../backend/telegram-bridge";
+import { IPC_CHANNELS } from "../shared/ipc";
+import { handleTrusted } from "./trusted-ipc";
+
+/**
+ * The two phone channels behind one registry: Telegram (its bridge untouched) and the owner's
+ * own mailbox. Anything that wants to reach the owner away from the desk calls
+ * `channels.sendToOwner(text, subject)` and reaches every channel they connected.
+ *
+ * Hook for the morning brief (0.41 item 6): send it with `phoneChannels.channels.sendToOwner`.
+ */
+export interface PhoneChannels {
+  channels: ChannelRegistry;
+  email: EmailChannel | null;
+}
+
+export function setUpPhoneChannels(input: {
+  userDataPath: string;
+  telegram: TelegramBridge;
+  service: AgentService;
+  codec: SecretCodec | null;
+  ceos: () => Array<{ id: string; name: string; role: string }>;
+  log: (level: "info" | "warn" | "error", message: string, detail?: unknown) => void;
+}): PhoneChannels {
+  const channels = new ChannelRegistry((message, detail) => input.log("warn", message, detail));
+  channels.register(new TelegramChannel(input.telegram));
+  const { service } = input;
+  // Without the OS secret store the app password could not be locked, so email stays off.
+  const email = input.codec
+    ? new EmailChannel({
+        userDataPath: input.userDataPath,
+        codec: input.codec,
+        transport: imapSmtpTransport,
+        log: input.log,
+        // The same calls Telegram and the desktop use: one store, one policy, one audit trail.
+        agent: {
+          listBots: () => service.listBots(),
+          ceos: input.ceos,
+          sendMessage: (message) => service.sendMessage(message),
+          readConversation: (botId) => service.readConversation(botId),
+          subscribe: (listener) => {
+            service.on("event", listener);
+            return () => service.off("event", listener);
+          },
+          listApprovals: () => service.listApprovals(),
+          decideApproval: (decision) => service.decideApproval(decision),
+          recordApprovalDelivery: (approvalId, error) =>
+            service.recordApprovalDelivery(approvalId, error),
+        },
+      })
+    : null;
+  if (email) channels.register(email);
+
+  const need = (): EmailChannel => {
+    if (!email) throw new Error("Email needs Windows' secure storage, which is not available.");
+    return email;
+  };
+  handleTrusted(IPC_CHANNELS.emailStatus, () => email?.status() ?? null);
+  handleTrusted(IPC_CHANNELS.emailSave, (settings: unknown) => {
+    if (!settings || typeof settings !== "object") throw new Error("Invalid email settings.");
+    const value = settings as Record<string, unknown>;
+    const text = (key: string) => (typeof value[key] === "string" ? (value[key] as string) : "");
+    const port = (key: string) =>
+      typeof value[key] === "number" ? (value[key] as number) : undefined;
+    return need().save({
+      address: text("address"),
+      user: text("user") || undefined,
+      password: text("password") || undefined,
+      imapHost: text("imapHost"),
+      imapPort: port("imapPort"),
+      smtpHost: text("smtpHost"),
+      smtpPort: port("smtpPort"),
+      coworkerId: text("coworkerId") || undefined,
+    });
+  });
+  handleTrusted(IPC_CHANNELS.emailSetCoworker, (choice: unknown) => {
+    const botId =
+      choice && typeof choice === "object" ? (choice as { botId?: unknown }).botId : null;
+    if (typeof botId !== "string" || !botId) throw new Error("Choose a coworker.");
+    return need().setCoworker(botId);
+  });
+  handleTrusted(IPC_CHANNELS.emailRemove, () => need().remove());
+  return { channels, email };
+}

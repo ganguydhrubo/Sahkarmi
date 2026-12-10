@@ -469,6 +469,12 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     setAllowPasswords: (allow: boolean) =>
       ipcRenderer.invoke(IPC_CHANNELS.telegramSetAllowPasswords, { allow }),
   },
+  email: {
+    status: () => ipcRenderer.invoke(IPC_CHANNELS.emailStatus),
+    save: (input) => ipcRenderer.invoke(IPC_CHANNELS.emailSave, input),
+    setCoworker: (botId: string) => ipcRenderer.invoke(IPC_CHANNELS.emailSetCoworker, { botId }),
+    remove: () => ipcRenderer.invoke(IPC_CHANNELS.emailRemove),
+  },
   myChrome: {
     status: () => ipcRenderer.invoke(IPC_CHANNELS.myChromeStatus),
     setEnabled: (enabled: boolean) =>
