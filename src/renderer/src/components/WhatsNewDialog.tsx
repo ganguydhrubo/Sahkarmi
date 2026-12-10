@@ -562,62 +562,51 @@ export function WhatsNewDialog(props: {
 
   return (
     <Show when={open()}>
-      <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-fade-in">
-        <div class="bg-[#181B26] border border-[#2D3142] text-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative overflow-hidden flex flex-col max-h-[90vh]">
-          {/* Header decorative glow */}
-          <div class="absolute -top-12 -right-12 w-36 h-36 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
-
-          <div class="flex items-center justify-between pb-4 border-b border-[#2D3142]">
-            <div class="flex items-center gap-2.5">
-              <span class="text-2xl">🎉</span>
-              <div>
-                <h3 class="font-bold text-lg text-white leading-tight">{t("whatsNewTitle")}</h3>
-                <span class="text-xs text-amber-400 font-medium">
-                  v{props.version} · Latest Update
-                </span>
-              </div>
+      <div class="whats-new-backdrop">
+        <div
+          class="whats-new-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="whats-new-title"
+        >
+          <header class="whats-new-head">
+            <span class="whats-new-mark" aria-hidden="true">
+              🎉
+            </span>
+            <div>
+              <h3 id="whats-new-title">{t("whatsNewTitle")}</h3>
+              <span class="whats-new-version">v{props.version} · Latest Update</span>
             </div>
-            <button
-              type="button"
-              onClick={dismiss}
-              class="text-gray-400 hover:text-white p-1 rounded-lg transition-colors"
-              aria-label="Close"
-            >
+            <button type="button" class="whats-new-close" onClick={dismiss} aria-label="Close">
               ✕
             </button>
-          </div>
+          </header>
 
-          <div class="py-4 space-y-3 overflow-y-auto pr-1 flex-1">
-            <p class="text-sm text-gray-100 whats-new-note">
+          <div class="whats-new-body">
+            <p class="whats-new-note">
               {t("founderWhatsNew")} <em>— {FOUNDER.name}</em>
             </p>
             {(RELEASE_FEATURES[props.version] ?? []).map((item) => (
-              <div class="bg-[#1F2333] border border-[#2B3044] rounded-xl p-3 flex gap-3 items-start hover:border-amber-500/40 transition-colors">
-                <span class="text-xl p-1.5 bg-[#181B26] rounded-lg border border-[#2B3044] flex-shrink-0">
+              <div class="whats-new-item">
+                <span class="whats-new-icon" aria-hidden="true">
                   {item.icon}
                 </span>
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <h4 class="text-sm font-semibold text-gray-100">{item.title}</h4>
-                    <span class="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      {item.badge}
-                    </span>
+                <div>
+                  <div class="whats-new-item-head">
+                    <h4>{item.title}</h4>
+                    <span class="whats-new-badge">{item.badge}</span>
                   </div>
-                  <p class="text-xs text-gray-300 mt-1 leading-relaxed">{item.desc}</p>
+                  <p>{item.desc}</p>
                 </div>
               </div>
             ))}
           </div>
 
-          <div class="pt-3 border-t border-[#2D3142] flex justify-end">
-            <button
-              type="button"
-              onClick={dismiss}
-              class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-semibold text-sm transition-all shadow-lg shadow-amber-500/20 cursor-pointer"
-            >
+          <footer class="whats-new-foot">
+            <button type="button" class="button-primary" onClick={dismiss}>
               {t("whatsNewDismiss")}
             </button>
-          </div>
+          </footer>
         </div>
       </div>
     </Show>
