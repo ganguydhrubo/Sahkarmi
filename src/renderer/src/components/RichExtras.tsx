@@ -1,4 +1,4 @@
-import { createResource, type JSX, Show } from "solid-js";
+import { createResource, createSignal, type JSX, onCleanup, Show } from "solid-js";
 import { t } from "../i18n";
 
 /**
@@ -63,27 +63,61 @@ export async function typesetMath(source: string): Promise<string | null> {
   }
 }
 
+/** How far outside the chat's visible part a diagram or formula is already drawn. */
+const NEAR_MARGIN = "800px 0px";
+
+/**
+ * True once the element comes within NEAR_MARGIN of the screen (new-5). A long chat with many
+ * diagrams or formulas opens at once: each is drawn only when the owner scrolls near it, and
+ * shows as its plain code until then. Without IntersectionObserver (tests) it is near at once.
+ */
+export function createNear(): [ref: (element: Element) => void, near: () => boolean] {
+  const [near, setNear] = createSignal(typeof IntersectionObserver === "undefined");
+  const ref = (element: Element) => {
+    if (near()) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setNear(true);
+        observer.disconnect();
+      },
+      { rootMargin: NEAR_MARGIN },
+    );
+    observer.observe(element);
+    onCleanup(() => observer.disconnect());
+  };
+  return [ref, near];
+}
+
 export function MermaidDiagram(props: { code: string; fallback: JSX.Element }) {
-  const [svg] = createResource(() => props.code, drawDiagram);
+  const [ref, near] = createNear();
+  const [svg] = createResource(() => (near() ? props.code : false), drawDiagram);
   return (
-    <Show
-      when={!svg.loading}
-      fallback={<div class="md-diagram md-diagram-loading">{t("mdDrawing")}</div>}
-    >
-      <Show when={svg()} fallback={props.fallback}>
-        {(markup) => <figure class="md-diagram" aria-label={t("mdDiagram")} innerHTML={markup()} />}
+    <div ref={ref} class="md-near">
+      <Show
+        when={!svg.loading}
+        fallback={<div class="md-diagram md-diagram-loading">{t("mdDrawing")}</div>}
+      >
+        <Show when={svg()} fallback={props.fallback}>
+          {(markup) => (
+            <figure class="md-diagram" aria-label={t("mdDiagram")} innerHTML={markup()} />
+          )}
+        </Show>
       </Show>
-    </Show>
+    </div>
   );
 }
 
 export function MathBlock(props: { tex: string; fallback: JSX.Element }) {
-  const [html] = createResource(() => props.tex, typesetMath);
+  const [ref, near] = createNear();
+  const [html] = createResource(() => (near() ? props.tex : false), typesetMath);
   return (
-    <Show when={!html.loading} fallback={<div class="md-math">{props.tex}</div>}>
-      <Show when={html()} fallback={props.fallback}>
-        {(markup) => <div class="md-math" innerHTML={markup()} />}
+    <div ref={ref} class="md-near">
+      <Show when={!html.loading} fallback={<div class="md-math">{props.tex}</div>}>
+        <Show when={html()} fallback={props.fallback}>
+          {(markup) => <div class="md-math" innerHTML={markup()} />}
+        </Show>
       </Show>
-    </Show>
+    </div>
   );
 }
