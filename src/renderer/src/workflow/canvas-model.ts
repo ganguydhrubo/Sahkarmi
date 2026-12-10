@@ -33,12 +33,22 @@ export const BOX_KINDS: Record<WorkflowNodeType, BoxKind> = {
   if: { type: "if", name: "wfBoxIf", hint: "wfHintIf", tone: "violet" },
   wait: { type: "wait", name: "wfBoxWait", hint: "wfHintWait", tone: "slate" },
   phone: { type: "phone", name: "wfBoxPhone", hint: "wfHintPhone", tone: "teal" },
+  email: { type: "email", name: "wfBoxEmail", hint: "wfHintEmail", tone: "teal" },
   end: { type: "end", name: "wfBoxEnd", hint: "wfHintEnd", tone: "slate" },
   note: { type: "note", name: "wfBoxNote", hint: "wfHintNote", tone: "yellow" },
 };
 
 /** The order of the Add menu. */
-export const ADD_ORDER: AddableType[] = ["coworker", "ask", "if", "wait", "phone", "end", "note"];
+export const ADD_ORDER: AddableType[] = [
+  "coworker",
+  "ask",
+  "if",
+  "wait",
+  "phone",
+  "email",
+  "end",
+  "note",
+];
 
 export const TONE_COLOR: Record<BoxKind["tone"], string> = {
   green: "#2f8a57",

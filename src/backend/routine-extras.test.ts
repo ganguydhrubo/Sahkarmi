@@ -255,6 +255,48 @@ describe("webhook server", () => {
     }
   });
 
+  it("starts workflows at their own address, never with a routine's key", async () => {
+    const root = await mkdtemp(join(tmpdir(), "sahkarmi-wf-hooks-"));
+    const flows: Array<[string, string]> = [];
+    const routines: string[] = [];
+    const hooks = new RoutineWebhooks(root, {
+      ports,
+      run: async (id) => {
+        routines.push(id);
+      },
+      runWorkflow: async (id, input) => {
+        flows.push([id, input]);
+      },
+    });
+    await hooks.initialize();
+    try {
+      await hooks.sync([routine("r1", true)]);
+      await hooks.syncWorkflows(["w1", "w2"], ["w1"]);
+      const url = hooks.workflowInfo("w1").url as string;
+      expect(url).toMatch(/\/workflows\/w1\?key=/);
+      // Switched off: no address shown and a call is refused.
+      expect(hooks.workflowInfo("w2").url).toBeNull();
+      expect((await post(url, "order 55")).status).toBe(202);
+      expect(flows).toEqual([["w1", "order 55"]]);
+      // A routine's key never opens a workflow, and a workflow's never opens a routine.
+      const routineKey = new URL(hooks.info("r1").url as string).searchParams.get("key");
+      expect((await post(url.replace(/key=.*/, `key=${routineKey}`), "x")).status).toBe(401);
+      const flowKey = new URL(url).searchParams.get("key");
+      const routineUrl = (hooks.info("r1").url as string).replace(/key=.*/, `key=${flowKey}`);
+      expect((await post(routineUrl, "x")).status).toBe(401);
+      expect(routines).toEqual([]);
+      // Routines changing never drop the workflow keys; the server stays up while one is on.
+      await hooks.sync([]);
+      expect(hooks.port).toBeGreaterThan(0);
+      expect(hooks.workflowInfo("w1").url).toBe(url);
+      await hooks.syncWorkflows([], []);
+      expect(hooks.port).toBeNull();
+    } finally {
+      await hooks.stop();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("compares keys safely and shows JSON tidily", () => {
     expect(webhookKeysMatch("abc", "abc")).toBe(true);
     expect(webhookKeysMatch("abd", "abc")).toBe(false);

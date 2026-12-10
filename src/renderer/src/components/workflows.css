@@ -686,3 +686,150 @@
     display: none;
   }
 }
+
+/* 0.41 workflow additions: earlier results, tests, start extras, versions, keys. */
+.wf-fields input[type="text"],
+.wf-fields input:not([type]),
+.wf-start-pick,
+.wf-copy-line input {
+  padding: 7px 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.wf-start-pick {
+  width: 100%;
+}
+
+.wf-tokens {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-xs, 12px);
+}
+
+.wf-token-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wf-token {
+  padding: 3px 9px;
+  border: 1px solid #d6ccf5;
+  border-radius: 999px;
+  background: #f6f2ff;
+  color: #5b3fb0;
+  font-size: var(--fs-xs, 12px);
+  cursor: grab;
+}
+
+.wf-token:hover {
+  background: #ece4ff;
+}
+
+.wf-more {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-deep);
+}
+
+.wf-more summary {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wf-test-row,
+.wf-copy-line,
+.wf-runs-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wf-test-row button {
+  flex: 1;
+}
+
+.wf-copy-line input {
+  flex: 1;
+  min-width: 0;
+}
+
+.wf-runs-tools {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.wf-io {
+  display: grid;
+  gap: 8px;
+}
+
+.wf-io summary {
+  font-size: var(--fs-xs, 12px);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.wf-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+
+.wf-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgb(16 24 40 / 30%);
+}
+
+.wf-sheet-card {
+  display: grid;
+  gap: 12px;
+  min-width: 320px;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgb(16 24 40 / 18%);
+}
+
+.wf-sheet-card h2 {
+  margin: 0;
+  font-size: var(--fs-md, 15px);
+}
+
+.wf-sheet-card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.wf-sheet-card dd {
+  margin: 0;
+}
+
+.wf-sheet-card kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-deep);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs, 12px);
+}

@@ -250,6 +250,27 @@ describe("EmailChannel: tasks and results", () => {
   });
 });
 
+describe("EmailChannel: workflows", () => {
+  it("tells workflows about new outside mail, never the owner's commands or its own mail", async () => {
+    const { email, server, agent } = await connected();
+    const heard: string[] = [];
+    email.setMailListener((mail) => heard.push(mail.text));
+    await server.reply(null, "Where is my order?", { from: "Priya <priya@shop.in>" });
+    // The owner's answer to a Sahkarmi mail stays a command, not a workflow start.
+    await server.reply(server.last(), "Make the GST summary");
+    expect(heard).toEqual(["Where is my order?"]);
+    expect(agent.sendMessage).toHaveBeenCalledTimes(1);
+
+    await email.sendTo({ to: "priya@shop.in", subject: "Re: Order", text: "Ships today." });
+    const sent = server.last();
+    expect(sent).toMatchObject({ to: "priya@shop.in", text: "Ships today." });
+    // Its own mail coming back to the inbox is not news for a workflow.
+    await server.reply(null, "Ships today.", { messageId: sent.id, from: OWNER });
+    expect(heard).toEqual(["Where is my order?"]);
+    await email.stop();
+  });
+});
+
 describe("EmailChannel: approvals", () => {
   async function asked(request: ApprovalRequest) {
     const setup = await connected();

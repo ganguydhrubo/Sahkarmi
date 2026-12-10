@@ -508,12 +508,24 @@ describe("workflow templates", () => {
     { id: "ria", role: "Research" },
   ];
 
-  it("has the three starting points the owner asked for", () => {
-    expect(WORKFLOW_TEMPLATES.map((template) => template.id)).toEqual([
+  it("starts with the three the owner asked for, among fifteen ready-made ones", () => {
+    const ids = WORKFLOW_TEMPLATES.map((template) => template.id);
+    expect(ids.slice(0, 3)).toEqual([
       "daily-sales-summary",
       "unpaid-invoice-reminder",
       "new-lead-reply",
     ]);
+    expect(new Set(ids).size).toBe(15);
+  });
+
+  it("a Send email in a template only goes out after the owner's yes", () => {
+    for (const template of WORKFLOW_TEMPLATES) {
+      for (const box of template.boxes.filter((entry) => entry.type === "email")) {
+        const into = template.arrows.filter(([, to]) => to === box.key);
+        expect(into.length).toBeGreaterThan(0);
+        expect(into.every(([, , label]) => label === "yes")).toBe(true);
+      }
+    }
   });
 
   it("every template becomes a workflow that can run with the owner's own team", () => {

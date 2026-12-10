@@ -11,12 +11,15 @@ export const WORKFLOW_NODE_TYPES = [
   "if",
   "wait",
   "phone",
+  "email",
   "end",
   "note",
 ] as const;
 export type WorkflowNodeType = (typeof WORKFLOW_NODE_TYPES)[number];
 export type WorkflowBranch = "yes" | "no";
 export type WorkflowWaitUnit = "minutes" | "hours";
+/** What a box does when it fails (after its tries): stop the run, or go on with its input. */
+export type WorkflowOnError = "stop" | "go-on";
 
 export interface WorkflowNode {
   id: string;
@@ -35,6 +38,20 @@ export interface WorkflowNode {
   unit?: WorkflowWaitUnit;
   /** Only on a routine shown as a workflow: a "save or send the result" step (read-only). */
   output?: "file" | "telegram";
+  /** The owner's own short name for the box, shown instead of the default title. */
+  title?: string;
+  /** Switched off: the box is skipped and its input goes on unchanged. */
+  disabled?: boolean;
+  /** Coworker / If / phone / email: how many more times to try after a failure (0-3). */
+  retries?: number;
+  /** Seconds between tries (5-600). */
+  retryWait?: number;
+  onError?: WorkflowOnError;
+  /** Coworker / If: a kept sample result. Only test runs use it, so no AI is called there. */
+  pinned?: string;
+  /** Send email: to whom ("" = answer the mail that started the run) and the subject. */
+  to?: string;
+  subject?: string;
 }
 
 export interface WorkflowEdge {
@@ -51,7 +68,25 @@ export type WorkflowCadence = Exclude<ScheduleCadence, { kind: "once" }>;
 export type WorkflowStart =
   | { mode: "manual" }
   | { mode: "schedule"; cadence: WorkflowCadence }
-  | { mode: "board" };
+  | { mode: "board" }
+  /** Another app calls a local address (127.0.0.1 only) with a secret key. */
+  | { mode: "webhook" }
+  /** The owner sends "/flow <name> <text>" to the paired Telegram bot. */
+  | { mode: "telegram" }
+  /** A new mail arrives in the connected mailbox; optional words the sender / subject must have. */
+  | { mode: "email"; from?: string; subject?: string }
+  /** A routine finishes; its result is the input. */
+  | { mode: "routine"; routineId: string };
+
+export const WORKFLOW_START_MODES = [
+  "manual",
+  "schedule",
+  "webhook",
+  "email",
+  "telegram",
+  "routine",
+  "board",
+] as const;
 
 export interface WorkflowGraph {
   id: string;
@@ -67,6 +102,8 @@ export interface WorkflowGraph {
   nextRunAt: string | null;
   /** Set on a copy made from a routine with "Edit as workflow". */
   fromRoutineId?: string;
+  /** When a run fails, tell the owner (a notice, and the phone when paired). */
+  alertOnFail?: boolean;
 }
 
 export type WorkflowBoxStatus = "waiting" | "running" | "done" | "failed";
@@ -90,6 +127,14 @@ export const WORKFLOW_NOTES = [
   "sent-to-phone",
   "no-phone",
   "skipped",
+  "disabled",
+  "retried",
+  "went-on",
+  "pinned",
+  "test-not-sent",
+  "sent-email",
+  "no-email",
+  "not-sent",
 ] as const;
 export type WorkflowNote = (typeof WORKFLOW_NOTES)[number];
 
@@ -110,13 +155,27 @@ export interface WorkflowRunStep {
   wakeAt?: string;
   /** True when the full reply can be read with `reply()`. */
   hasReply?: boolean;
+  /** How many tries it took (only when more than one). */
+  tries?: number;
 }
+
+export const WORKFLOW_TRIGGERS = [
+  "manual",
+  "schedule",
+  "board",
+  "webhook",
+  "telegram",
+  "email",
+  "routine",
+  "test",
+] as const;
+export type WorkflowTrigger = (typeof WORKFLOW_TRIGGERS)[number];
 
 export interface WorkflowRun {
   id: string;
   workflowId: string;
   workflowName: string;
-  trigger: "manual" | "schedule" | "board";
+  trigger: WorkflowTrigger;
   status: WorkflowRunStatus;
   startedAt: string;
   finishedAt: string | null;
@@ -139,6 +198,29 @@ export interface SaveWorkflowInput {
   start: WorkflowStart;
   enabled: boolean;
   fromRoutineId?: string;
+  alertOnFail?: boolean;
+}
+
+/** A saved version of a workflow, kept so the owner can go back. */
+export interface WorkflowVersion {
+  savedAt: string;
+  name: string;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  start: WorkflowStart;
+}
+
+/** What one box received and what it gave on, as kept for one run. */
+export interface WorkflowStepIO {
+  input: string | null;
+  output: string | null;
+}
+
+/** A test run: one box alone, or everything up to (and with) one box. */
+export interface WorkflowTestInput {
+  workflowId: string;
+  nodeId: string;
+  mode: "box" | "until";
 }
 
 export interface WorkflowGraphsDesktopApi {
@@ -150,9 +232,17 @@ export interface WorkflowGraphsDesktopApi {
   stop: (runId: string) => Promise<WorkflowGraphsState>;
   /** The full reply of one box of one run, or null when it was not kept. */
   reply: (input: { runId: string; step: number }) => Promise<string | null>;
+  /** What one box of one run received and gave on (null parts were not kept). */
+  stepIO: (input: { runId: string; step: number }) => Promise<WorkflowStepIO>;
+  /** Test one box, or run up to one box; nothing leaves the computer in a test. */
+  test: (input: WorkflowTestInput) => Promise<WorkflowGraphsState>;
+  /** Saved versions, newest first. */
+  versions: (workflowId: string) => Promise<WorkflowVersion[]>;
+  /** The local address and key another app uses to start a webhook workflow. */
+  webhook: (workflowId: string) => Promise<{ url: string | null; listening: boolean }>;
 }
 
-export const WORKFLOW_MAX_NODES = 60;
+export const WORKFLOW_MAX_NODES = 150;
 export const WORKFLOW_TEXT_LIMIT = 20_000;
 export const WORKFLOW_NAME_LIMIT = 80;
 /** Longest wait: 7 days, in minutes. */
@@ -162,6 +252,60 @@ export const WF_NODE_W = 240;
 export const WF_NODE_H = 104;
 export const WF_GAP_X = 96;
 export const WF_GAP_Y = 32;
+
+export const WORKFLOW_TITLE_LIMIT = 60;
+export const WORKFLOW_VERSIONS_KEPT = 20;
+export const WORKFLOW_MAX_RETRIES = 3;
+
+/** Boxes that can fail on their own and so can be tried again. */
+export const canRetry = (type: WorkflowNodeType) =>
+  type === "coworker" || type === "if" || type === "phone" || type === "email";
+
+/**
+ * Earlier results inside a box's words: {{input}} (what came in), {{start}} (what started the
+ * run) and {{box:<id>}} (one earlier box's result in this run).
+ */
+export const WORKFLOW_TOKEN = /\{\{\s*(input|start|box:[A-Za-z0-9_-]{1,80})\s*\}\}/g;
+
+export type WorkflowToken = "input" | "start" | `box:${string}`;
+
+/** The tokens a text uses, each once, in order. */
+export function tokensIn(text: string | undefined): WorkflowToken[] {
+  if (!text) return [];
+  const found: WorkflowToken[] = [];
+  for (const match of text.matchAll(WORKFLOW_TOKEN)) {
+    const token = match[1] as WorkflowToken;
+    if (!found.includes(token)) found.push(token);
+  }
+  return found;
+}
+
+/** Puts the earlier results into a box's words. A result that is not there becomes empty. */
+export function fillTokens(
+  text: string,
+  lookup: { input: string | null; start: string | null; box: (id: string) => string | null },
+): string {
+  return text.replace(WORKFLOW_TOKEN, (_whole, token: string) => {
+    if (token === "input") return lookup.input ?? "";
+    if (token === "start") return lookup.start ?? "";
+    return lookup.box(token.slice(4)) ?? "";
+  });
+}
+
+/** Every box a box can get results from: all boxes with a path of arrows to it. */
+export function upstreamOf(nodeId: string, edges: WorkflowEdge[]): Set<string> {
+  const parents = new Map<string, string[]>();
+  for (const edge of edges) parents.set(edge.to, [...(parents.get(edge.to) ?? []), edge.from]);
+  const seen = new Set<string>();
+  const queue = [...(parents.get(nodeId) ?? [])];
+  while (queue.length > 0) {
+    const id = queue.pop() as string;
+    if (seen.has(id) || id === nodeId) continue;
+    seen.add(id);
+    queue.push(...(parents.get(id) ?? []));
+  }
+  return seen;
+}
 
 /** Sticky notes sit on the paper only: no arrows, never run, never block a run. */
 export const isNote = (type: WorkflowNodeType) => type === "note";
@@ -178,6 +322,20 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function cleanWorkflowStart(value: unknown): WorkflowStart {
   if (!isRecord(value)) return { mode: "manual" };
   if (value.mode === "board") return { mode: "board" };
+  if (value.mode === "webhook") return { mode: "webhook" };
+  if (value.mode === "telegram") return { mode: "telegram" };
+  if (value.mode === "email") {
+    const words = (raw: unknown) =>
+      typeof raw === "string" && raw.trim() ? raw.trim().slice(0, 120) : undefined;
+    const from = words(value.from);
+    const subject = words(value.subject);
+    return { mode: "email", ...(from ? { from } : {}), ...(subject ? { subject } : {}) };
+  }
+  if (value.mode === "routine") {
+    return typeof value.routineId === "string" && value.routineId
+      ? { mode: "routine", routineId: value.routineId.slice(0, 80) }
+      : { mode: "manual" };
+  }
   if (value.mode !== "schedule" || !isRecord(value.cadence)) return { mode: "manual" };
   const cadence = value.cadence;
   if (cadence.kind === "hourly") return { mode: "schedule", cadence: { kind: "hourly" } };
@@ -248,6 +406,26 @@ export function cleanWorkflowGraph(value: unknown): {
     if (type === "end" && (raw.output === "file" || raw.output === "telegram")) {
       node.output = raw.output;
     }
+    if (type !== "note" && typeof raw.title === "string" && raw.title.trim()) {
+      node.title = raw.title.trim().slice(0, WORKFLOW_TITLE_LIMIT);
+    }
+    if (type !== "start" && type !== "note" && raw.disabled === true) node.disabled = true;
+    if (canRetry(type)) {
+      const retries = finite(raw.retries, 0);
+      if (retries > 0) node.retries = Math.min(WORKFLOW_MAX_RETRIES, retries);
+      if (node.retries) node.retryWait = Math.max(5, Math.min(600, finite(raw.retryWait, 30)));
+      if (raw.onError === "go-on") node.onError = "go-on";
+    }
+    if (
+      (type === "coworker" || type === "if" || type === "start") &&
+      typeof raw.pinned === "string"
+    ) {
+      node.pinned = raw.pinned.slice(0, WORKFLOW_TEXT_LIMIT);
+    }
+    if (type === "email") {
+      node.to = typeof raw.to === "string" ? raw.to.trim().slice(0, 320) : "";
+      node.subject = typeof raw.subject === "string" ? raw.subject.slice(0, 200) : "";
+    }
     nodes.push(node);
   }
   const ids = new Set(nodes.map((node) => node.id));
@@ -289,7 +467,10 @@ export type WorkflowProblemCode =
   | "needs-coworker"
   | "needs-text"
   | "no-way-out"
-  | "end-has-outgoing";
+  | "end-has-outgoing"
+  | "needs-address"
+  | "bad-token"
+  | "needs-routine";
 
 export interface WorkflowProblem {
   code: WorkflowProblemCode;
@@ -333,7 +514,7 @@ export function findCycle(nodes: WorkflowNode[], edges: WorkflowEdge[]): string 
  * empty list means it can run. `botIds` (when given) also catches a coworker that was deleted.
  */
 export function validateWorkflow(
-  graph: { nodes: WorkflowNode[]; edges: WorkflowEdge[] },
+  graph: { nodes: WorkflowNode[]; edges: WorkflowEdge[]; start?: WorkflowStart },
   botIds?: ReadonlySet<string>,
 ): WorkflowProblem[] {
   // Sticky notes are only words on the paper: the rules below never look at them.
@@ -343,6 +524,9 @@ export function validateWorkflow(
   const problems: WorkflowProblem[] = [];
   const starts = nodes.filter((node) => node.type === "start");
   if (starts.length === 0) problems.push({ code: "no-start" });
+  if (graph.start?.mode === "routine" && !graph.start.routineId) {
+    problems.push({ code: "needs-routine", ...(starts[0] ? { nodeId: starts[0].id } : {}) });
+  }
   for (const extra of starts.slice(1)) problems.push({ code: "two-starts", nodeId: extra.id });
   const out = new Map<string, WorkflowEdge[]>();
   for (const edge of edges) out.set(edge.from, [...(out.get(edge.from) ?? []), edge]);
@@ -392,6 +576,19 @@ export function validateWorkflow(
       if (leaving.length === 0) problems.push({ code: "no-way-out", nodeId: node.id });
     } else if (node.type === "end") {
       if (leaving.length > 0) problems.push({ code: "end-has-outgoing", nodeId: node.id });
+    }
+    if (node.type === "email" && !node.to?.trim() && graph.start?.mode !== "email") {
+      problems.push({ code: "needs-address", nodeId: node.id });
+    }
+    // {{box:…}} may only name a box that comes earlier on the arrows.
+    const boxTokens = [...tokensIn(node.text), ...tokensIn(node.subject), ...tokensIn(node.to)]
+      .filter((token) => token.startsWith("box:"))
+      .map((token) => token.slice(4));
+    if (boxTokens.length > 0) {
+      const earlier = upstreamOf(node.id, edges);
+      if (boxTokens.some((id) => !earlier.has(id))) {
+        problems.push({ code: "bad-token", nodeId: node.id });
+      }
     }
   }
   return problems;

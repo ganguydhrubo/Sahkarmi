@@ -73,6 +73,10 @@ function stub(initial: WorkflowGraphsState) {
     run: vi.fn(async () => state),
     stop: vi.fn(async () => state),
     reply: vi.fn(async () => "The whole reply"),
+    stepIO: vi.fn(async () => ({ input: "What came in", output: "The whole reply" })),
+    test: vi.fn(async () => state),
+    versions: vi.fn(async () => []),
+    webhook: vi.fn(async () => ({ url: null, listening: false })),
   };
   (window as unknown as { sahkarmi: unknown }).sahkarmi = {
     workflows: api,
@@ -235,6 +239,33 @@ describe("WorkflowsView", () => {
     expect(screen.queryByRole("button", { name: "Run now" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Stop" })[0] as HTMLElement);
     await waitFor(() => expect(api.stop).toHaveBeenCalledWith("r1"));
+  });
+
+  it("tests one box, puts earlier results into the words, and shows the keys", async () => {
+    const api = stub({
+      workflows: [
+        graph({
+          nodes: [
+            { id: "start", type: "start", x: 40, y: 40 },
+            { id: "a", type: "coworker", x: 340, y: 40, botId: "asha", text: "" },
+          ],
+          edges: [{ id: "e1", from: "start", to: "a" }],
+        }),
+      ],
+      runs: [],
+    });
+    show();
+    await openMorningCheck();
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous result" }));
+    expect((screen.getByLabelText("What to do") as HTMLTextAreaElement).value).toBe("{{input}}");
+    fireEvent.click(screen.getByRole("button", { name: "Test this box" }));
+    await waitFor(() =>
+      expect(api.test).toHaveBeenCalledWith({ workflowId: "w1", nodeId: "a", mode: "box" }),
+    );
+    expect(api.save).toHaveBeenCalledBefore(api.test);
+    fireEvent.keyDown(window, { key: "?" });
+    expect(screen.getByRole("dialog", { name: "Keys" })).toBeTruthy();
   });
 
   it("deletes only after a second, plain yes", async () => {

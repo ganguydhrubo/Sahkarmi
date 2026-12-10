@@ -29,7 +29,12 @@ export interface RoutineWebhooksOptions {
   ports?: number[];
   /** Starts the routine; throws with a short reason when it cannot start now. */
   run: (routineId: string, input: string) => Promise<void>;
+  /** Starts a workflow (POST /workflows/<id>); throws with a short reason. */
+  runWorkflow?: (workflowId: string, input: string) => Promise<void>;
 }
+
+/** Workflow keys sit in the same file under "wf:<id>", apart from routine keys. */
+const WF = "wf:";
 
 export function newWebhookKey(): string {
   return randomBytes(24).toString("base64url");
@@ -60,8 +65,10 @@ export class RoutineWebhooks {
   readonly #file: JsonFile<WebhookFile>;
   readonly #ports: number[];
   readonly #run: RoutineWebhooksOptions["run"];
+  readonly #runWorkflow: RoutineWebhooksOptions["runWorkflow"];
   #keys: Record<string, string> = {};
   #enabled = new Set<string>();
+  #enabledWorkflows = new Set<string>();
   #server: Server | null = null;
   #port: number | null = null;
   #starting: Promise<void> | null = null;
@@ -72,6 +79,7 @@ export class RoutineWebhooks {
     });
     this.#ports = options.ports ?? WEBHOOK_PORTS;
     this.#run = options.run;
+    this.#runWorkflow = options.runWorkflow;
   }
 
   async initialize(): Promise<void> {
@@ -89,7 +97,7 @@ export class RoutineWebhooks {
     const ids = new Set(webhook.map((routine) => routine.id));
     let changed = false;
     for (const id of Object.keys(this.#keys)) {
-      if (ids.has(id)) continue;
+      if (ids.has(id) || id.startsWith(WF)) continue;
       delete this.#keys[id];
       changed = true;
     }
@@ -100,8 +108,43 @@ export class RoutineWebhooks {
     }
     if (changed) await this.#save();
     this.#enabled = new Set(webhook.filter((routine) => routine.enabled).map((r) => r.id));
-    if (this.#enabled.size > 0) await this.#start();
+    await this.#listenOrStop();
+  }
+
+  /** The same for workflows: `all` start from a webhook, `on` of them are switched on. */
+  async syncWorkflows(all: readonly string[], on: readonly string[]): Promise<void> {
+    const ids = new Set(all.map((id) => `${WF}${id}`));
+    let changed = false;
+    for (const id of Object.keys(this.#keys)) {
+      if (!id.startsWith(WF) || ids.has(id)) continue;
+      delete this.#keys[id];
+      changed = true;
+    }
+    for (const id of ids) {
+      if (this.#keys[id]) continue;
+      this.#keys[id] = newWebhookKey();
+      changed = true;
+    }
+    if (changed) await this.#save();
+    this.#enabledWorkflows = new Set(on.filter((id) => ids.has(`${WF}${id}`)));
+    await this.#listenOrStop();
+  }
+
+  async #listenOrStop(): Promise<void> {
+    if (this.#enabled.size > 0 || this.#enabledWorkflows.size > 0) await this.#start();
     else await this.stop();
+  }
+
+  workflowInfo(workflowId: string): RoutineWebhookInfo {
+    const key = this.#keys[`${WF}${workflowId}`];
+    const listening = this.#server !== null && this.#port !== null;
+    if (!key || !listening || !this.#enabledWorkflows.has(workflowId)) {
+      return { url: null, listening };
+    }
+    return {
+      url: `http://127.0.0.1:${this.#port}/workflows/${encodeURIComponent(workflowId)}?key=${key}`,
+      listening,
+    };
   }
 
   info(routineId: string): RoutineWebhookInfo {
@@ -179,14 +222,20 @@ export class RoutineWebhooks {
       return;
     }
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    const match = /^\/routines\/([^/]+)\/?$/.exec(url.pathname);
+    const match = /^\/(routines|workflows)\/([^/]+)\/?$/.exec(url.pathname);
     if (request.method !== "POST" || !match) {
       reply(404, { ok: false, error: "Use POST /routines/<routine id>." });
       request.resume();
       return;
     }
-    const routineId = decodeURIComponent(match[1]);
-    const key = Object.hasOwn(this.#keys, routineId) ? this.#keys[routineId] : undefined;
+    const isWorkflow = match[1] === "workflows";
+    const routineId = decodeURIComponent(match[2]);
+    const keyName = isWorkflow ? `${WF}${routineId}` : routineId;
+    // A routine id can never reach a workflow key (or the other way round).
+    const key =
+      Object.hasOwn(this.#keys, keyName) && isWorkflow === keyName.startsWith(WF)
+        ? this.#keys[keyName]
+        : undefined;
     const given =
       (typeof request.headers["x-sahkarmi-key"] === "string"
         ? request.headers["x-sahkarmi-key"]
@@ -212,15 +261,21 @@ export class RoutineWebhooks {
       request.destroy();
       return;
     }
-    if (!this.#enabled.has(routineId)) {
-      reply(409, { ok: false, error: "This routine is switched off in Sahkarmi." });
+    const on = isWorkflow ? this.#enabledWorkflows : this.#enabled;
+    if (!on.has(routineId)) {
+      reply(409, {
+        ok: false,
+        error: `This ${isWorkflow ? "workflow" : "routine"} is switched off in Sahkarmi.`,
+      });
+      return;
+    }
+    const start = isWorkflow ? this.#runWorkflow : this.#run;
+    if (!start) {
+      reply(409, { ok: false, error: "Workflows are not ready yet." });
       return;
     }
     try {
-      await this.#run(
-        routineId,
-        webhookInput(Buffer.concat(chunks), request.headers["content-type"]),
-      );
+      await start(routineId, webhookInput(Buffer.concat(chunks), request.headers["content-type"]));
       reply(202, { ok: true, started: true });
     } catch (error) {
       reply(409, { ok: false, error: error instanceof Error ? error.message : String(error) });

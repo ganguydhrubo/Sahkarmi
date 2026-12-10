@@ -79,6 +79,8 @@ export interface TelegramAgent {
   listRoutines?(): Array<{ id: string; name: string; enabled: boolean }>;
   /** Starts a routine now, exactly as "Run now" in the app does. Rejects with the reason. */
   runRoutine?(id: string): Promise<unknown>;
+  /** /flow: starts a workflow whose start is "From my phone". Resolves with its name. */
+  runWorkflow?(name: string, input: string): Promise<string>;
   /** /stop: stops the coworker's current run, as the Stop button does. False: nothing running. */
   stopCoworker?(botId: string): Promise<boolean>;
 }
@@ -267,6 +269,7 @@ const BOT_COMMANDS = [
   { command: "stop", description: "Stop what the coworker is doing now" },
   { command: "pending", description: "Approvals waiting for you" },
   { command: "routines", description: "Your routines" },
+  { command: "flow", description: "Start a workflow" },
   { command: "ceo", description: "Talk to your workspace CEO" },
   { command: "help", description: "Show all commands" },
 ];
@@ -299,6 +302,7 @@ const HELP = [
   "Routines:",
   "/routines - your routines",
   "/run <name> - start a routine now",
+  "/flow <name> - start a workflow; write its input on the next lines",
   "",
   "Approvals, when you are away from your computer:",
   "/pending - approvals waiting for you",
@@ -876,6 +880,12 @@ export class TelegramBridge {
       );
       return;
     }
+    const flowCommand = text.match(/^\/flow(?:@\w+)?(?:\s+([\s\S]*))?$/i);
+    if (flowCommand) {
+      this.#adoptPrivateChatOwner(chat.type, chat.id, from?.id);
+      await this.#handleFlowCommand(chat.id, from, flowCommand[1]?.trim() ?? "");
+      return;
+    }
     const routineCommand = text.match(/^\/(run|routines)(?:@\w+)?(?:\s+(.*))?$/i);
     if (routineCommand) {
       this.#adoptPrivateChatOwner(chat.type, chat.id, from?.id);
@@ -952,6 +962,38 @@ export class TelegramBridge {
    * /routines lists the owner's routines; /run <name> starts one now, as "Run now" in the app
    * does. Only the owner's own Telegram user may do it, the same check as for approvals.
    */
+  /**
+   * /flow <name> starts a workflow whose start is "From my phone". The first line is the name;
+   * the lines after it (or the words after "name:") are the workflow's input. Owner only.
+   */
+  async #handleFlowCommand(
+    chatId: number,
+    from: { id: number; username?: string; is_bot?: boolean } | undefined,
+    argument: string,
+  ): Promise<void> {
+    const ownerId = this.#ownerUserId();
+    if (ownerId == null || from?.id !== ownerId || from.is_bot === true) {
+      this.#log("warn", "Telegram workflow command refused: not the owner");
+      await this.#send(chatId, "Not allowed.");
+      return;
+    }
+    if (!this.#agent.runWorkflow) {
+      await this.#send(chatId, "Workflows are not available here.");
+      return;
+    }
+    const newline = argument.indexOf("\n");
+    const colon = argument.indexOf(":");
+    const cut = newline >= 0 ? newline : colon;
+    const name = (cut >= 0 ? argument.slice(0, cut) : argument).trim();
+    const input = cut >= 0 ? argument.slice(cut + 1).trim() : "";
+    try {
+      const started = await this.#agent.runWorkflow(name, input);
+      await this.#send(chatId, `Started: ${started}`);
+    } catch (error) {
+      await this.#send(chatId, error instanceof Error ? error.message : String(error));
+    }
+  }
+
   async #handleRoutineCommand(
     chatId: number,
     from: { id: number; username?: string; is_bot?: boolean } | undefined,
