@@ -25,6 +25,7 @@ import { officeBn } from "./i18n-office";
 import { onboardingBn } from "./i18n-onboarding";
 import { ownAiBn } from "./i18n-own-ai";
 import { ownAiPresetsBn } from "./i18n-own-ai-presets";
+import { phoneEmailBn } from "./i18n-phone-email";
 import { queueEditBn } from "./i18n-queue-edit";
 import { resilienceBn } from "./i18n-resilience";
 import { revampBn } from "./i18n-revamp";
@@ -344,6 +345,7 @@ export const bn: Dictionary = {
   ...vaultBn,
   ...ownAiBn,
   ...ownAiPresetsBn,
+  ...phoneEmailBn,
   ...helpNewBn,
   ...browserProfilesBn,
   ...devicesBn,

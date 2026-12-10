@@ -23,6 +23,7 @@ import { officeEn } from "./i18n-office";
 import { onboardingEn } from "./i18n-onboarding";
 import { ownAiEn } from "./i18n-own-ai";
 import { ownAiPresetsEn } from "./i18n-own-ai-presets";
+import { phoneEmailEn } from "./i18n-phone-email";
 import { queueEditEn } from "./i18n-queue-edit";
 import { resilienceEn } from "./i18n-resilience";
 import { revampEn } from "./i18n-revamp";
@@ -346,6 +347,7 @@ const en = {
   ...vaultEn,
   ...ownAiEn,
   ...ownAiPresetsEn,
+  ...phoneEmailEn,
   ...helpNewEn,
   ...browserProfilesEn,
   ...devicesEn,
@@ -425,7 +427,8 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-habit"),
     import("./i18n-own-ai-presets"),
     import("./i18n-usage-own-ai"),
-  ]).then(([main, features, headsUp, licence, usage, office, failure, habit, ownAiPresets, usageOwnAi]) => ({
+    import("./i18n-phone-email"),
+  ]).then(([main, features, headsUp, licence, usage, office, failure, habit, ownAiPresets, usageOwnAi, phoneEmail]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
@@ -436,6 +439,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     ...habit.habitWorld[code],
     ...ownAiPresets.ownAiPresetsWorld[code],
     ...usageOwnAi.usageOwnAiWorld[code],
+    ...phoneEmail.phoneEmailWorld[code],
   }));
 }
 

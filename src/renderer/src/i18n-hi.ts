@@ -25,6 +25,7 @@ import { officeHi } from "./i18n-office";
 import { onboardingHi } from "./i18n-onboarding";
 import { ownAiHi } from "./i18n-own-ai";
 import { ownAiPresetsHi } from "./i18n-own-ai-presets";
+import { phoneEmailHi } from "./i18n-phone-email";
 import { queueEditHi } from "./i18n-queue-edit";
 import { resilienceHi } from "./i18n-resilience";
 import { revampHi } from "./i18n-revamp";
@@ -346,6 +347,7 @@ export const hi: Dictionary = {
   ...vaultHi,
   ...ownAiHi,
   ...ownAiPresetsHi,
+  ...phoneEmailHi,
   ...helpNewHi,
   ...browserProfilesHi,
   ...devicesHi,
