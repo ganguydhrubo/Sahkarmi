@@ -512,8 +512,13 @@ async function startApp(options: {
   const wanted = options.waitFor ?? "renderer";
   if (wanted === "renderer") {
     await waitFor(
-      () => h.windows.some((window) => (window as unknown as FakeWin).loaded.length > 0),
-      "the renderer to load",
+      () =>
+        h.windows.some((window) =>
+          (window as unknown as FakeWin).sent.some(
+            ([channel]) => channel === IPC_CHANNELS.appReady,
+          ),
+        ),
+      "the main process to tell the page it is ready",
     );
   } else if (wanted === "error") {
     await waitFor(() => callsTo("dialog.showErrorBox").length > 0, "the start-up error");

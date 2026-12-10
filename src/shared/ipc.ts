@@ -6,6 +6,12 @@ import type { TurnErrorReason, TurnFailReason } from "./turn-failure";
 export const IPC_CHANNELS = {
   setTheme: "app:set-theme",
   getAppInfo: "app:get-info",
+  /** Main → window: every service has started, IPC requests can begin. */
+  appReady: "app:ready",
+  /** Window → main (invoke): has every service started? Registered before anything else. */
+  appIsReady: "app:is-ready",
+  /** Window → main (send): the first screen is on with its data (startup timings). */
+  appFirstScreen: "app:first-screen",
   getSetupState: "app:get-setup-state",
   saveSetup: "app:save-setup",
   getMacPermissions: "app:get-mac-permissions",
@@ -2830,6 +2836,13 @@ export interface SahkarmiDesktopApi {
   setUiZoom?: (factor: number) => void;
   /** Stops Windows from sleeping while the app is open (the screen may still switch off). */
   setKeepAwake?: (on: boolean) => void;
+  /**
+   * Resolves once the main process has started every service. The window opens before that, so
+   * the first requests wait here instead of finding no handler.
+   */
+  ready?: () => Promise<void>;
+  /** Tells the main process the first screen is on with its data (startup timings). */
+  firstScreenShown?: () => void;
   getAppInfo: () => Promise<AppInfo>;
   getSetupState: () => Promise<AppSetupState>;
   saveSetup: (input: SaveSetupInput) => Promise<AppSetupState>;

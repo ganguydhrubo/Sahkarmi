@@ -8,6 +8,7 @@ import {
   BrowserWindow,
   crashReporter,
   dialog,
+  ipcMain,
   Menu,
   type MenuItemConstructorOptions,
   Notification,
@@ -1930,6 +1931,9 @@ function rememberWindowState(window: BrowserWindow): void {
   window.on("close", save);
 }
 
+/** True while an update is still installing: the main window stays hidden and the app quits. */
+let mainWindowHold: Promise<boolean> = Promise.resolve(false);
+
 function createWindow(): BrowserWindow {
   const icon = windowIcon();
   const saved = readWindowState();
@@ -1984,14 +1988,17 @@ function createWindow(): BrowserWindow {
       firstWindowReadyMs = performance.now();
       usageSignals?.note("startMs", firstWindowReadyMs);
     }
-    if (startedInBackground && window === mainWindow && !backgroundTray?.visible) {
-      // maximize() would show the window on Windows: apply it when the owner opens it.
-      if (saved?.maximized) window.once("show", () => window.maximize());
-      showBackgroundTray();
-      return;
-    }
-    if (saved?.maximized) window.maximize();
-    window.show();
+    void mainWindowHold.then((hold) => {
+      if (hold || window.isDestroyed()) return;
+      if (startedInBackground && window === mainWindow && !backgroundTray?.visible) {
+        // maximize() would show the window on Windows: apply it when the owner opens it.
+        if (saved?.maximized) window.once("show", () => window.maximize());
+        showBackgroundTray();
+        return;
+      }
+      if (saved?.maximized) window.maximize();
+      window.show();
+    });
   });
   rememberWindowState(window);
   window.on("close", (event) => {
@@ -2674,7 +2681,13 @@ async function findRunningInstaller(): Promise<string | null> {
   return runningInstallerName(tasks, app.getVersion());
 }
 
-async function waitForRunningInstaller(installer: string | null): Promise<boolean> {
+interface InstallBlocker {
+  installer: string | null;
+  busyFile: string | null;
+}
+
+/** What says "do not open yet": a running installer or the update helper's busy marker. */
+function installBlocker(installer: string | null): InstallBlocker | null {
   // The update helper may still be waiting for the closed Sahkarmi to end (Windows can take a
   // minute on a busy PC): no installer runs yet, but opening now would show the old version.
   const busyFile =
@@ -2684,7 +2697,12 @@ async function waitForRunningInstaller(installer: string | null): Promise<boolea
     !process.argv.includes(AFTER_INSTALL_WAIT)
       ? installBusyFile(app.getPath("userData"), app.getVersion())
       : null;
-  if (!installer && !busyFile) return false;
+  if (!installer && !busyFile) return null;
+  return { installer, busyFile };
+}
+
+/** Lets the installer finish, relaunches Sahkarmi afterwards and quits this copy. */
+async function waitForRunningInstaller({ installer, busyFile }: InstallBlocker): Promise<boolean> {
   const quote = (text: string) => `'${text.replace(/'/g, "''")}'`;
   const script = [
     installer
@@ -2734,17 +2752,34 @@ if (!hasSingleInstanceLock) {
     .whenReady()
     .then(async () => {
       const timings = new StartupTimings();
-      // tasklist takes a few hundred ms: it runs while everything else starts. The window only
-      // shows once the page is loaded, which waits for this answer.
+      // tasklist takes a few hundred ms: it runs while everything else starts. An update still
+      // installing keeps the window hidden (mainWindowHold) and the app quits further down.
       const runningInstaller = findRunningInstaller().catch(() => null);
+      const installBlock = runningInstaller.then((installer) => installBlocker(installer));
+      mainWindowHold = installBlock.then((blocker) => blocker !== null);
       configureContentSecurityPolicy();
       mainWindow = createWindow();
       timings.mark("window");
+      // The page loads and paints now, while the stores below initialise. Its first requests
+      // wait for app:ready (preload ready()), so nothing is asked before the services exist.
+      let servicesReady = false;
+      handleTrusted(IPC_CHANNELS.appIsReady, () => servicesReady);
+      ipcMain.on(IPC_CHANNELS.appFirstScreen, (event) => {
+        if (isTrustedRendererUrl(event.senderFrame?.url ?? undefined)) {
+          timings.moment("first screen");
+        }
+      });
+      const pageLoaded = loadRenderer(mainWindow).catch((error: unknown) =>
+        appLog.write("error", "window page did not load", String(error)),
+      );
       let timingsLogged = false;
       // Work that the first screen does not need starts once the window is on screen.
       const shownWindow = mainWindow;
       const windowShown = new Promise<void>((resolve) => {
-        shownWindow.once("ready-to-show", () => resolve());
+        shownWindow.once("ready-to-show", () => {
+          timings.moment("first paint");
+          resolve();
+        });
         setTimeout(resolve, 15_000).unref?.();
       });
       await restoreSavedApiKeys();
@@ -3622,10 +3657,13 @@ if (!hasSingleInstanceLock) {
         .then(() => backgroundTray?.refresh())
         .catch((error) => appLog.write("error", "Sahkarmi Host did not start", error));
       configureApplicationMenu(service, updateService);
-      if (await waitForRunningInstaller(await runningInstaller)) return;
+      const blocker = await installBlock;
+      if (blocker && (await waitForRunningInstaller(blocker))) return;
       timings.mark("services");
-      await loadRenderer(mainWindow);
-      timings.mark("first screen");
+      servicesReady = true;
+      await pageLoaded;
+      if (!mainWindow.isDestroyed()) mainWindow.webContents.send(IPC_CHANNELS.appReady);
+      timings.mark("page loaded");
       mainProcessStarted = true;
       showCorruptFileNotices();
       void pruneCrashDumps(app.getPath("crashDumps"))

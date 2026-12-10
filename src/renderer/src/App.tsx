@@ -439,9 +439,13 @@ export function App() {
       replyTimers.clear();
     });
 
-    loadVoiceState();
-    void loadFeatures();
-    void loadEverything();
+    // The window opens while the main process still starts its services: the first requests
+    // wait for it to say it is ready (an older preload answers at once).
+    void (window.sahkarmi.ready?.() ?? Promise.resolve()).then(() => {
+      loadVoiceState();
+      void loadFeatures();
+      void loadEverything().finally(() => window.sahkarmi.firstScreenShown?.());
+    });
     // The chat is the next screen after Home: fetch its code while the owner reads Home.
     if (untrack(view) === "home") {
       const warm = () => void import("./components/Conversation").catch(() => undefined);

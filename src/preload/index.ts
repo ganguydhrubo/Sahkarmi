@@ -74,7 +74,32 @@ window.addEventListener("paste", (event) => {
   void importFiles(files);
 });
 
+/**
+ * The window loads while the main process is still starting its services. This resolves on the
+ * app:ready message, or as soon as app:is-ready answers true (the message may have been sent
+ * before this script ran, and the handler exists from the first moment of start-up).
+ */
+const mainReady = new Promise<void>((resolve) => {
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    resolve();
+  };
+  ipcRenderer.once(IPC_CHANNELS.appReady, finish);
+  const ask = () => {
+    if (done) return;
+    ipcRenderer.invoke(IPC_CHANNELS.appIsReady).then(
+      (ready) => (ready ? finish() : setTimeout(ask, 100)),
+      () => setTimeout(ask, 100),
+    );
+  };
+  ask();
+});
+
 const sahkarmiApi: SahkarmiDesktopApi = {
+  ready: () => mainReady,
+  firstScreenShown: () => ipcRenderer.send(IPC_CHANNELS.appFirstScreen),
   setTheme: (theme) => ipcRenderer.invoke(IPC_CHANNELS.setTheme, theme),
   setKeepAwake: (on) => {
     void ipcRenderer.invoke(IPC_CHANNELS.powerKeepAwake, on === true).catch(() => undefined);
