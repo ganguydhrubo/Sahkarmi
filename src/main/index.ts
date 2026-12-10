@@ -2758,6 +2758,8 @@ if (!hasSingleInstanceLock) {
       const installBlock = runningInstaller.then((installer) => installBlocker(installer));
       mainWindowHold = installBlock.then((blocker) => blocker !== null);
       configureContentSecurityPolicy();
+      // The page is served over the app scheme, so its handler must exist before the page loads.
+      configureApplicationProtocol();
       mainWindow = createWindow();
       timings.mark("window");
       // The page loads and paints now, while the stores below initialise. Its first requests
@@ -2833,7 +2835,6 @@ if (!hasSingleInstanceLock) {
       mailboxStore = new MailboxStore(app.getPath("userData"), store.sharedRoot);
       await mailboxStore.initialize();
       timings.mark("keys, coworkers, chats");
-      configureApplicationProtocol();
       configureAttachmentProtocol(mailboxStore, store);
       // My Chrome (off by default): a failure here must never stop the app from starting.
       let myChrome: MyChromeBridge | null = null;
