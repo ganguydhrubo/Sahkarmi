@@ -54,6 +54,7 @@ import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from ".
 import { registerAppCommands } from "./app-commands";
 import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
+import { createBotView } from "./bot-view";
 import { paletteRequest } from "./commands";
 import { ApprovalsView } from "./components/ApprovalsView";
 import { BrowserPermissionCards } from "./components/BrowserPermissionCard";
@@ -73,7 +74,6 @@ import { TeamRunStrip } from "./components/TeamRunStrip";
 import { Toast } from "./components/Toast";
 import { UpdateControl } from "./components/UpdateControl";
 import { WelcomeCard } from "./components/WelcomeCard";
-import { WhatsNewDialog } from "./components/WhatsNewDialog";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
 import { featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
@@ -166,6 +166,11 @@ const KnowledgeView = lazy(() =>
   import("./components/KnowledgeView").then((module) => ({ default: module.KnowledgeView })),
 );
 // Help and the tour are mounted only while open.
+/** The release notes are only needed when a version has news: kept out of the first script. */
+const WhatsNewDialog = lazy(() =>
+  import("./components/WhatsNewDialog").then((module) => ({ default: module.WhatsNewDialog })),
+);
+
 /** Starts loading a screen's code (P1-10): rail, hub tabs and More call it on hover or focus. */
 const VIEW_PRELOAD: Partial<Record<CenterView, () => unknown>> = {
   coworker: () => Conversation.preload(),
@@ -1904,6 +1909,15 @@ export function App() {
       now: Date.now(),
     }),
   );
+  // The team list reads one store keyed by coworker (P1-11): a change for one coworker re-runs
+  // only that coworker's row.
+  const botView = createBotView(() => ({
+    statuses: coworkerStatuses(),
+    unread: unreadReplies(),
+    planLines: planLines(),
+    work: work(),
+  }));
+
   /** The other coworkers working right now, shown on top of the CEO's chat. */
   const teamRunWorkers = createMemo(() => {
     const open = activeBot();
@@ -2126,14 +2140,14 @@ export function App() {
             <Show when={!leftPanelCollapsed()}>
               <Sidebar
                 bots={workspaceBots()}
-                planLines={planLines()}
-                work={work()}
+                planLines={botView.planLines}
+                work={botView.work}
                 activeBotId={activeBot()?.id ?? ""}
                 view={view()}
                 appInfo={appInfo()}
                 workspaces={workspaces()}
-                statuses={coworkerStatuses()}
-                unread={unreadReplies()}
+                statuses={botView.statuses}
+                unread={botView.unread}
                 pendingApprovals={pendingApprovals().length}
                 onSelectBot={selectBot}
                 onPrefetchBot={warmChat}

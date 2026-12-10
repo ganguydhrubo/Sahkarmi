@@ -4,6 +4,7 @@ import {
   createSignal,
   For,
   type JSX,
+  lazy,
   on,
   onCleanup,
   Show,
@@ -45,7 +46,6 @@ import { HeadsUp } from "./HeadsUp";
 import { HomeBoardSummary } from "./HomeBoardSummary";
 import { TodayShelf } from "./TodayShelf";
 import { VoiceRecorder } from "./VoiceRecorder";
-import { WhatsNewCard } from "./WhatsNewDialog";
 
 /** Words that point to a kind of work, in English, Hindi and Bengali. */
 const ROLE_WORDS: Record<JobRole, RegExp> = {
@@ -114,6 +114,11 @@ function storedJobsChoice(): boolean | null {
     return null;
   }
 }
+
+/** The release notes load on their own (they are not part of the first script). */
+const WhatsNewCard = lazy(() =>
+  import("./WhatsNewDialog").then((module) => ({ default: module.WhatsNewCard })),
+);
 
 export function HomeView(props: {
   bots: BotProfile[];
