@@ -4062,3 +4062,35 @@ time,
 .bot-row-time {
   font-variant-numeric: tabular-nums;
 }
+
+/* P2-15 density by width. Measured first at 1024 px: five screens scrolled sideways by a few
+   pixels (the empty-state sample card's 28 px offset, and the licence text box). Now:
+   - nothing scrolls sideways at 1024 px;
+   - under 1100 px the page gutters are tighter, so a screen keeps a usable width (the
+     coworker list keeps its width: narrower, its pinned faces would scroll sideways);
+   - from 1500 px the coworker panel (settings, files, schedule) sits beside the chat instead
+     of over it, as the browser already does; narrower windows keep it floating. */
+.empty-state-sample {
+  overflow: clip;
+}
+
+.open-source-notice {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@container (max-width: 1099.98px) {
+  .center-view-header {
+    padding-inline: var(--space-4);
+  }
+
+  .center-view-body {
+    padding-inline: 16px;
+  }
+}
+
+@media (min-width: 1500px) {
+  .conversation-panel:has(> .agent-settings-panel) {
+    padding-right: var(--settings-panel-width, 296px);
+  }
+}
