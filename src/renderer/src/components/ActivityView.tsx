@@ -1,4 +1,13 @@
-import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
 import {
   PERMISSION_CATEGORIES,
   type PermissionAuditEntry,
@@ -34,6 +43,26 @@ export function ActivityView(props: { bots: BotProfile[] }) {
         (!onlyBlocked() || ["denied", "rejected", "timed-out"].includes(entry.decision)),
     ),
   );
+
+  // A long log draws in steps: the first rows at once, more as the list scrolls into view.
+  const STEP = 150;
+  const [shown, setShown] = createSignal(STEP);
+  createEffect(on([category, onlyBlocked], () => setShown(STEP), { defer: true }));
+  const rows = createMemo(() => visible().slice(0, shown()));
+  const when = createMemo(
+    () => new Intl.DateTimeFormat(speechLocale(), { dateStyle: "short", timeStyle: "short" }),
+  );
+  const names = createMemo(() => new Map(props.bots.map((bot) => [bot.id, bot.name])));
+  let observer: IntersectionObserver | undefined;
+  const watchEnd = (element: HTMLElement) => {
+    if (typeof IntersectionObserver === "undefined") return;
+    observer?.disconnect();
+    observer = new IntersectionObserver((seen) => {
+      if (seen.some((entry) => entry.isIntersecting)) setShown((count) => count + STEP);
+    });
+    observer.observe(element);
+  };
+  onCleanup(() => observer?.disconnect());
 
   function exportCsv() {
     const header = [
@@ -143,16 +172,11 @@ export function ActivityView(props: { bots: BotProfile[] }) {
               </tr>
             </thead>
             <tbody>
-              <For each={visible()}>
+              <For each={rows()}>
                 {(entry) => (
                   <tr>
-                    <td>
-                      {new Intl.DateTimeFormat(speechLocale(), {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      }).format(new Date(entry.at))}
-                    </td>
-                    <td>{props.bots.find((bot) => bot.id === entry.botId)?.name ?? "—"}</td>
+                    <td>{when().format(new Date(entry.at))}</td>
+                    <td>{names().get(entry.botId) ?? "—"}</td>
                     <td>{permissionCategoryLabel(entry.category)}</td>
                     <td class="activity-action" title={entry.reason}>
                       <code>{entry.action}</code>
@@ -168,6 +192,16 @@ export function ActivityView(props: { bots: BotProfile[] }) {
               </For>
             </tbody>
           </table>
+          <Show when={rows().length < visible().length}>
+            <button
+              type="button"
+              class="link-button activity-more"
+              ref={watchEnd}
+              onClick={() => setShown((count) => count + STEP)}
+            >
+              {t("activityShowMore", { count: String(visible().length - rows().length) })}
+            </button>
+          </Show>
         </Show>
         <div class="settings-buttons">
           <button

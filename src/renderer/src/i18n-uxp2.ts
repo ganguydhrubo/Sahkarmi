@@ -28,6 +28,7 @@ export const uxp2En = {
   emptyActShowAll: "Show everything",
   emptyActAddTarget: "Add a target",
   emptyActReadyMade: "See the ready-made ones",
+  activityShowMore: "Show more ({count} left)",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;
