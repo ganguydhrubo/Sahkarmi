@@ -722,19 +722,6 @@ export function RoutinesView(props: {
                                       [`routine-node-${status()}`]: Boolean(status()),
                                       "routine-node-picked": picked() === step.id,
                                     }}
-                                    tabIndex={0}
-                                    aria-label={t("routineStepN", { n: String(index() + 1) })}
-                                    onClick={(event) => {
-                                      if ((event.target as Element).closest("button")) return;
-                                      setPicked(step.id);
-                                    }}
-                                    onKeyDown={(event) => {
-                                      if (
-                                        event.key === "Enter" &&
-                                        event.target === event.currentTarget
-                                      )
-                                        setPicked(step.id);
-                                    }}
                                   >
                                     <div class="routine-node-head">
                                       <Show
@@ -788,6 +775,13 @@ export function RoutinesView(props: {
                                     <Show when={step.instruction}>
                                       <p class="routine-node-text">{step.instruction}</p>
                                     </Show>
+                                    <button
+                                      type="button"
+                                      class="link-button routine-node-edit"
+                                      onClick={() => setPicked(step.id)}
+                                    >
+                                      {t("routineEdit")}
+                                    </button>
                                     <Show when={stepRun(step.id)?.result}>
                                       {(result) => <p class="routine-node-result">{result()}</p>}
                                     </Show>

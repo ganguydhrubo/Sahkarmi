@@ -45,7 +45,8 @@ describe("routine step panel", () => {
     ));
     const routine = screen.queryAllByText("Daily sales")[0];
     if (routine) fireEvent.click(routine);
-    fireEvent.click(screen.getByText("Write a short note"));
+    const nodes = document.querySelectorAll(".routine-node");
+    fireEvent.click(nodes[nodes.length - 1]?.querySelector(".routine-node-edit") as HTMLElement);
     const panel = document.querySelector(".routine-step-panel") as HTMLElement;
     expect(panel).toBeTruthy();
     fireEvent.input(panel.querySelector("textarea") as HTMLTextAreaElement, {
