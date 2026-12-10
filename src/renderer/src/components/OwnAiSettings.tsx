@@ -2,9 +2,11 @@ import { createSignal, For, onMount, Show } from "solid-js";
 import type {
   OwnAiConnection,
   OwnAiFound,
+  OwnAiKeyCheck,
   OwnAiKind,
   SaveOwnAiConnection,
 } from "../../../shared/ipc";
+import { OWN_AI_PRESETS, ownAiPreset } from "../../../shared/own-ai-presets";
 import { type MessageKey, t } from "../i18n";
 
 const KIND_LABEL: Record<OwnAiKind, MessageKey> = {
@@ -18,6 +20,27 @@ const DEFAULT_URL: Record<OwnAiKind, string> = {
   lmstudio: "http://127.0.0.1:1234/v1",
   "openai-compatible": "https://",
 };
+
+const KEY_RESULT: Record<OwnAiKeyCheck["result"], MessageKey> = {
+  works: "ownAiKeyWorks",
+  "key-ok": "ownAiKeyOk",
+  "pick-model": "ownAiKeyPickModel",
+  "wrong-key": "ownAiKeyWrong",
+  "no-credit": "ownAiKeyNoCredit",
+  region: "ownAiKeyRegion",
+  "wrong-model": "ownAiKeyModel",
+  busy: "ownAiKeyBusy",
+  network: "ownAiKeyNetwork",
+  other: "ownAiKeyOther",
+};
+
+/** "Test key" in plain words; the key itself is never part of it. */
+export function keyCheckText(check: OwnAiKeyCheck): string {
+  return t(KEY_RESULT[check.result], {
+    count: String(check.models.length),
+    status: String(check.status ?? ""),
+  });
+}
 
 function message(cause: unknown): string {
   return String(cause instanceof Error ? cause.message : cause).replace(
@@ -50,6 +73,7 @@ export function OwnAiSettings() {
   const [busy, setBusy] = createSignal(false);
   const [detecting, setDetecting] = createSignal(false);
   const [finding, setFinding] = createSignal(false);
+  const [testing, setTesting] = createSignal(false);
   const [note, setNote] = createSignal<string | null>(null);
   const [error, setError] = createSignal<string | null>(null);
 
@@ -90,7 +114,49 @@ export function OwnAiSettings() {
       name: connection.name,
       key: "",
       modelsText: connection.models.join("\n"),
+      preset: connection.preset,
     });
+  }
+
+  /** Picking a company fills its address; its name stays unless the owner typed their own. */
+  function choosePreset(id: string) {
+    const current = draft();
+    if (!current) return;
+    const before = ownAiPreset(current.preset);
+    const next = ownAiPreset(id);
+    patch({
+      preset: next?.id,
+      baseUrl: next?.baseUrl ?? (before ? DEFAULT_URL["openai-compatible"] : current.baseUrl),
+      name: !current.name || current.name === before?.label ? (next?.label ?? "") : current.name,
+    });
+  }
+
+  async function testKey() {
+    const ownAi = api();
+    const current = draft();
+    if (!ownAi || !current) return;
+    setTesting(true);
+    setError(null);
+    setNote(null);
+    try {
+      const check = await ownAi.testKey({
+        kind: current.kind,
+        baseUrl: current.baseUrl,
+        preset: current.preset,
+        key: current.key || undefined,
+        id: editingId() ?? undefined,
+        model: current.modelsText.split(/[\n,]/)[0]?.trim() || undefined,
+      });
+      if (check.models.length > 0 && !current.modelsText.trim()) {
+        patch({ modelsText: check.models.join("\n") });
+      }
+      if (check.result === "works" || check.result === "key-ok") setNote(keyCheckText(check));
+      else setError(keyCheckText(check));
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setTesting(false);
+    }
   }
 
   const patch = (change: Partial<Draft>) =>
@@ -109,6 +175,7 @@ export function OwnAiSettings() {
         baseUrl: current.baseUrl,
         key: current.key || undefined,
         id: editingId() ?? undefined,
+        preset: current.preset,
       });
       patch({ modelsText: models.join("\n") });
       setNote(t("ownAiModelsFound", { count: String(models.length) }));
@@ -154,6 +221,7 @@ export function OwnAiSettings() {
   }
 
   const isLocalKind = () => draft()?.kind !== "openai-compatible";
+  const draftPreset = () => ownAiPreset(draft()?.preset);
 
   return (
     <Show when={api()}>
@@ -169,7 +237,8 @@ export function OwnAiSettings() {
                   <span class="vault-item-text">
                     <strong>{connection.name}</strong>
                     <small>
-                      {t(KIND_LABEL[connection.kind])} · {connection.baseUrl}
+                      {ownAiPreset(connection.preset)?.label ?? t(KIND_LABEL[connection.kind])} ·{" "}
+                      {connection.baseUrl}
                     </small>
                     <small>
                       {t("ownAiModelCount", { count: String(connection.models.length) })}
@@ -253,8 +322,11 @@ export function OwnAiSettings() {
                       onClick={() =>
                         patch({
                           kind,
+                          preset: undefined,
                           baseUrl:
-                            current().baseUrl === DEFAULT_URL[current().kind] || !current().baseUrl
+                            current().preset ||
+                            current().baseUrl === DEFAULT_URL[current().kind] ||
+                            !current().baseUrl
                               ? DEFAULT_URL[kind]
                               : current().baseUrl,
                         })
@@ -265,6 +337,20 @@ export function OwnAiSettings() {
                   )}
                 </For>
               </fieldset>
+              <Show when={current().kind === "openai-compatible"}>
+                <label>
+                  {t("ownAiCompany")}
+                  <select
+                    value={current().preset ?? ""}
+                    onChange={(event) => choosePreset(event.currentTarget.value)}
+                  >
+                    <For each={OWN_AI_PRESETS}>
+                      {(preset) => <option value={preset.id}>{preset.label}</option>}
+                    </For>
+                    <option value="">{t("ownAiCompanyOther")}</option>
+                  </select>
+                </label>
+              </Show>
               <label>
                 {t("ownAiName")}
                 <input
@@ -272,15 +358,26 @@ export function OwnAiSettings() {
                   onInput={(event) => patch({ name: event.currentTarget.value })}
                 />
               </label>
-              <label>
-                {t("ownAiAddress")}
-                <input
-                  value={current().baseUrl}
-                  spellcheck={false}
-                  autocomplete="off"
-                  onInput={(event) => patch({ baseUrl: event.currentTarget.value })}
-                />
-              </label>
+              <Show
+                when={draftPreset()}
+                fallback={
+                  <label>
+                    {t("ownAiAddress")}
+                    <input
+                      value={current().baseUrl}
+                      spellcheck={false}
+                      autocomplete="off"
+                      onInput={(event) => patch({ baseUrl: event.currentTarget.value })}
+                    />
+                  </label>
+                }
+              >
+                {(preset) => (
+                  <p class="settings-meta">
+                    {t("ownAiKeyWhere")} <code>{preset().docs}</code>
+                  </p>
+                )}
+              </Show>
               <label>
                 {t("ownAiKey")}
                 <input
@@ -317,6 +414,11 @@ export function OwnAiSettings() {
                 <button type="button" disabled={finding()} onClick={() => void findModels()}>
                   {finding() ? t("ownAiFindingModels") : t("ownAiFindModels")}
                 </button>
+                <Show when={!isLocalKind()}>
+                  <button type="button" disabled={testing()} onClick={() => void testKey()}>
+                    {testing() ? t("ownAiTestingKey") : t("ownAiTestKey")}
+                  </button>
+                </Show>
                 <button type="submit" class="button-primary" disabled={busy()}>
                   {t("ownAiSave")}
                 </button>

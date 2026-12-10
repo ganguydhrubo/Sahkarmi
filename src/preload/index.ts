@@ -102,6 +102,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.ownAiRemove, id),
     findModels: (input) => ipcRenderer.invoke(IPC_CHANNELS.ownAiFindModels, input),
     detect: () => ipcRenderer.invoke(IPC_CHANNELS.ownAiDetect),
+    testKey: (input) => ipcRenderer.invoke(IPC_CHANNELS.ownAiTestKey, input),
   },
   devices: {
     state: () => ipcRenderer.invoke(IPC_CHANNELS.devicesState),

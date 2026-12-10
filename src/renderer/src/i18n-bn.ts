@@ -22,6 +22,7 @@ import { myChromeBn } from "./i18n-my-chrome";
 import { officeBn } from "./i18n-office";
 import { onboardingBn } from "./i18n-onboarding";
 import { ownAiBn } from "./i18n-own-ai";
+import { ownAiPresetsBn } from "./i18n-own-ai-presets";
 import { queueEditBn } from "./i18n-queue-edit";
 import { resilienceBn } from "./i18n-resilience";
 import { revampBn } from "./i18n-revamp";
@@ -339,6 +340,7 @@ export const bn: Dictionary = {
   ...resilienceBn,
   ...vaultBn,
   ...ownAiBn,
+  ...ownAiPresetsBn,
   ...helpNewBn,
   ...browserProfilesBn,
   ...devicesBn,

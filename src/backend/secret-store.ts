@@ -272,7 +272,8 @@ export const PROVIDER_SECRET_ENV: Record<string, readonly string[]> = {
   // the MCP servers OpenCode starts never inherit them.
   opencode: [
     "OPENCODE_CONFIG_CONTENT",
-    ...Array.from({ length: 8 }, (_, index) => `SAHKARMI_OWN_AI_KEY_${index + 1}`),
+    // As many as MAX_OWN_AI in own-ai.ts (a test checks they match).
+    ...Array.from({ length: 24 }, (_, index) => `SAHKARMI_OWN_AI_KEY_${index + 1}`),
   ],
 };
 
