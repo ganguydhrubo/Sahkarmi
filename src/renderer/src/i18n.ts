@@ -29,6 +29,7 @@ import { securityEn } from "./i18n-security";
 import { skillPacksEn } from "./i18n-skill-packs";
 import { storageEn } from "./i18n-storage";
 import { usageEn } from "./i18n-usage";
+import { usageOwnAiEn } from "./i18n-usage-own-ai";
 import { vaultEn } from "./i18n-vault";
 import { workspaceEn } from "./i18n-workspace";
 import { type LanguageCode, language } from "./preferences";
@@ -347,6 +348,7 @@ const en = {
   ...headsUpEn,
   ...licenceEn,
   ...usageEn,
+  ...usageOwnAiEn,
   ...officeEn,
   ...routineExtrasEn,
   ...revampEn,
@@ -413,13 +415,15 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-licence"),
     import("./i18n-usage"),
     import("./i18n-office"),
-  ]).then(([main, features, headsUp, licence, usage, office]) => ({
+    import("./i18n-usage-own-ai"),
+  ]).then(([main, features, headsUp, licence, usage, office, usageOwnAi]) => ({
     ...main[code],
     ...features.worldFeatures[code],
     ...headsUp.headsUpWorld[code],
     ...licence.licenceWorld[code],
     ...usage.usageWorld[code],
     ...office.officeWorld[code],
+    ...usageOwnAi.usageOwnAiWorld[code],
   }));
 }
 

@@ -5,6 +5,7 @@ import {
   AGENT_PROVIDERS,
   type AgentProviderId,
   type AgentProviderStatus,
+  type OwnAiUsage,
   PROVIDER_LABELS,
   type ProviderUsageSummary,
   providerFeatureId,
@@ -38,7 +39,16 @@ export type UsageObservation =
       resumed?: boolean;
     }
   | { kind: "limits"; provider: AgentProviderId; windows: UsageLimitWindow[]; replace: boolean }
-  | { kind: "context"; provider: AgentProviderId; used: number; size: number };
+  | { kind: "context"; provider: AgentProviderId; used: number; size: number }
+  | {
+      /** One finished turn's own token count, as the agent reported it (ACP session/prompt). */
+      kind: "turn";
+      provider: AgentProviderId;
+      botId: string | null;
+      tokens: number;
+      /** The own-AI connection the turn ran on ("sahkarmi-ab12cd34"), if any. */
+      ownAi?: string | null;
+    };
 
 interface DayBucket {
   tokens: number;
@@ -58,6 +68,10 @@ interface UsageFileState {
   context: Partial<Record<AgentProviderId, { used: number; size: number; observedAt: string }>>;
   /** When a provider's wrong totals were removed, so the page can say why counting restarted. */
   recounted?: Partial<Record<AgentProviderId, string>>;
+  /** Last time each provider reported a turn's tokens: from then on its token numbers are real. */
+  tokenReports?: Partial<Record<AgentProviderId, string>>;
+  /** "YYYY-MM-DD|<own-AI provider id>" → that own AI's totals for the day. */
+  ownAi?: Record<string, DayBucket>;
 }
 
 const RETENTION_DAYS = 90;
@@ -77,7 +91,7 @@ export const USAGE_SOURCES: Record<AgentProviderId, { limits: string; tokens: st
   },
   opencode: {
     limits: "The free model does not publish a limit.",
-    tokens: "OpenCode ACP · usage_update (context size and session cost)",
+    tokens: "OpenCode ACP · session/prompt usage (tokens), usage_update (context and cost)",
   },
   antigravity: {
     limits: "Google Antigravity shows its quota here once it reports one.",
@@ -88,7 +102,7 @@ export const USAGE_SOURCES: Record<AgentProviderId, { limits: string; tokens: st
       provider,
       {
         limits: `${PROVIDER_LABELS[provider]} does not share its limits with Sahkarmi.`,
-        tokens: `${PROVIDER_LABELS[provider]} ACP · usage_update`,
+        tokens: `${PROVIDER_LABELS[provider]} ACP · session/prompt usage, usage_update`,
       },
     ]),
   ) as Record<AcpAgentProviderId, { limits: string; tokens: string }>),
@@ -140,10 +154,30 @@ export class UsageService {
         size: Math.max(0, observation.size),
         observedAt: at,
       };
+    } else if (observation.kind === "turn") {
+      this.#recordTurn(observation, at);
     } else {
       this.#recordCumulative(observation, at);
     }
     this.#scheduleSave();
+  }
+
+  #recordTurn(observation: Extract<UsageObservation, { kind: "turn" }>, at: string) {
+    const tokens = Math.max(0, Math.round(observation.tokens));
+    this.#state.tokenReports = { ...this.#state.tokenReports, [observation.provider]: at };
+    const add = (buckets: Record<string, DayBucket>, key: string) => {
+      const bucket = buckets[key] ?? { tokens: 0, costUsd: null, turns: 0, lastAt: at };
+      bucket.tokens += tokens;
+      bucket.turns += 1;
+      bucket.lastAt = at;
+      buckets[key] = bucket;
+    };
+    const date = at.slice(0, 10);
+    add(this.#state.days, `${date}|${observation.provider}|${observation.botId ?? ""}`);
+    if (observation.ownAi) {
+      this.#state.ownAi ??= {};
+      add(this.#state.ownAi, `${date}|${observation.ownAi}`);
+    }
   }
 
   #recordCumulative(observation: Extract<UsageObservation, { kind: "cumulative" }>, at: string) {
@@ -177,7 +211,9 @@ export class UsageService {
     bucket.tokens += Math.max(0, tokenDelta);
     if (observation.costUsd !== null)
       bucket.costUsd = (bucket.costUsd ?? 0) + Math.max(0, costDelta);
-    bucket.turns += 1;
+    // A provider that reports each turn's tokens counts its turns there, not again here.
+    if (observation.tokens !== null || !this.#state.tokenReports?.[observation.provider])
+      bucket.turns += 1;
     bucket.lastAt = at;
     this.#state.days[key] = bucket;
   }
@@ -208,7 +244,11 @@ export class UsageService {
           .filter((entry) => entry.date >= since)
           .reduce((total, entry) => total + entry.tokens, 0);
       const costs = own.filter((entry) => entry.date >= since30 && entry.costUsd !== null);
-      const hasTokens = provider === "codex" || provider === "claude";
+      // Only providers that have really reported tokens get numbers; the rest say they do not.
+      const hasTokens =
+        provider === "codex" ||
+        provider === "claude" ||
+        Boolean(this.#state.tokenReports?.[provider]);
       const limits = (this.#state.limits[provider] ?? []).map((window) => ({
         ...window,
         dataLabel: freshness(window, now),
@@ -275,8 +315,29 @@ export class UsageService {
       botMap.set(key, bot);
     }
 
+    const ownAiMap = new Map<string, OwnAiUsage>();
+    for (const [key, bucket] of Object.entries(this.#state.ownAi ?? {})) {
+      const [date = "", providerId = ""] = key.split("|");
+      if (date < since30 || !providerId) continue;
+      const row = ownAiMap.get(providerId) ?? {
+        providerId,
+        tokensToday: 0,
+        tokens7d: 0,
+        tokens30d: 0,
+        turns30d: 0,
+        lastAt: bucket.lastAt,
+      };
+      row.tokens30d += bucket.tokens;
+      row.turns30d += bucket.turns;
+      if (date >= since7) row.tokens7d += bucket.tokens;
+      if (date === today) row.tokensToday += bucket.tokens;
+      if (bucket.lastAt > row.lastAt) row.lastAt = bucket.lastAt;
+      ownAiMap.set(providerId, row);
+    }
+
     const dates = entries.map((entry) => entry.date).sort();
     return {
+      ownAi: [...ownAiMap.values()].sort((left, right) => right.tokens30d - left.tokens30d),
       generatedAt: now.toISOString(),
       providers: summaries,
       days: [...dayMap.values()].sort((left, right) => left.date.localeCompare(right.date)),
@@ -312,6 +373,9 @@ export class UsageService {
     const cutoff = dayOffset(this.#now(), -(RETENTION_DAYS - 1));
     for (const key of Object.keys(this.#state.days)) {
       if (key.slice(0, 10) < cutoff) delete this.#state.days[key];
+    }
+    for (const key of Object.keys(this.#state.ownAi ?? {})) {
+      if (key.slice(0, 10) < cutoff) delete this.#state.ownAi?.[key];
     }
     const counters = Object.keys(this.#state.counters);
     if (counters.length > 2_000) {

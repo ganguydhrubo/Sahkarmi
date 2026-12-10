@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import {
+  type OwnAiUsage,
   PROVIDER_LABELS,
   type ProviderUsageSummary,
   type UsageLimitWindow,
@@ -32,8 +33,17 @@ export function ModelUsageView(props: { bots: BotProfile[] }) {
     }
   }
 
+  /** Own-AI names by OpenCode provider id, for their usage rows. */
+  const [ownAiNames, setOwnAiNames] = createSignal<Record<string, string>>({});
+
   onMount(() => {
     void load(true);
+    void window.sahkarmi.ownAi
+      ?.list()
+      .then((connections) =>
+        setOwnAiNames(Object.fromEntries(connections.map((item) => [item.providerId, item.name]))),
+      )
+      .catch(() => undefined);
     // Only while this view is open; nothing polls in the background.
     const timer = window.setInterval(() => void load(), REFRESH_MS);
     onCleanup(() => window.clearInterval(timer));
@@ -103,11 +113,16 @@ export function ModelUsageView(props: { bots: BotProfile[] }) {
                 <For each={reporting()}>{(summary) => <ProviderCard summary={summary} />}</For>
               </div>
 
+              <Show when={(data().ownAi?.length ?? 0) > 0 || Object.keys(ownAiNames()).length > 0}>
+                <OwnAiUsageRows rows={data().ownAi ?? []} names={ownAiNames()} />
+              </Show>
+
               <Show when={quiet().length > 0}>
                 <section class="usage-quiet" aria-labelledby="usage-quiet-heading">
                   <h2 id="usage-quiet-heading" class="usage-quiet-heading">
                     {t("usageOtherProviders")}
                   </h2>
+                  <p class="settings-meta">{t("usageQuietHint")}</p>
                   <ul class="usage-quiet-list">
                     <For each={quiet()}>
                       {(summary) => (
@@ -231,6 +246,38 @@ export function ModelUsageView(props: { bots: BotProfile[] }) {
           )}
         </Show>
       </div>
+    </section>
+  );
+}
+
+/** One row per own AI (Settings > Your own AI), from the tokens OpenCode reported. */
+export function OwnAiUsageRows(props: { rows: OwnAiUsage[]; names: Record<string, string> }) {
+  return (
+    <section class="usage-section usage-panel" aria-labelledby="usage-own-ai">
+      <h2 id="usage-own-ai" class="center-view-subheading">
+        {t("usageOwnAiHeading")} <DataLabel label="verified" />
+      </h2>
+      <p class="settings-meta">{t("usageOwnAiHint")}</p>
+      <Show
+        when={props.rows.length > 0}
+        fallback={<p class="usage-unavailable">{t("usageOwnAiNone")}</p>}
+      >
+        <ul class="usage-own-ai">
+          <For each={props.rows}>
+            {(row) => (
+              <li class="usage-own-ai-row">
+                <strong>{props.names[row.providerId] ?? t("usageOwnAiRemoved")}</strong>
+                <dl class="usage-stats">
+                  <Stat label={t("usageToday")} value={row.tokensToday} />
+                  <Stat label={t("usage7d")} value={row.tokens7d} />
+                  <Stat label={t("usage30d")} value={row.tokens30d} />
+                </dl>
+                <small>{t("usageOwnAiTasks", { count: String(row.turns30d) })}</small>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
     </section>
   );
 }

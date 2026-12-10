@@ -295,3 +295,101 @@ describe("UsageService", () => {
     expect(JSON.parse(await readFile(join(root, "usage.json"), "utf8")).counters).toEqual({});
   });
 });
+
+describe("UsageService: every AI that reports tokens", () => {
+  const find = (usage: UsageService, provider: string) =>
+    usage.overview(PROVIDERS).providers.find((p) => p.provider === provider);
+
+  it("shows OpenCode tokens once it reports a turn, and none before", async () => {
+    const usage = new UsageService(root, clock);
+    await usage.initialize();
+    expect(find(usage, "opencode")).toMatchObject({ tokens30d: null, tokensLabel: "unavailable" });
+    usage.record({ kind: "turn", provider: "opencode", botId: "bot_a", tokens: 1310 });
+    usage.record({ kind: "turn", provider: "opencode", botId: "bot_a", tokens: 90 });
+    expect(find(usage, "opencode")).toMatchObject({
+      tokensToday: 1400,
+      tokens30d: 1400,
+      tokensLabel: "verified",
+    });
+    expect(usage.overview(PROVIDERS).bots).toContainEqual(
+      expect.objectContaining({
+        botId: "bot_a",
+        provider: "opencode",
+        tokens30d: 1400,
+        turns30d: 2,
+      }),
+    );
+  });
+
+  it("counts a turn once when the same agent also reports its session cost", async () => {
+    const usage = new UsageService(root, clock);
+    await usage.initialize();
+    usage.record({ kind: "turn", provider: "opencode", botId: "bot_a", tokens: 500 });
+    usage.record({
+      kind: "cumulative",
+      provider: "opencode",
+      botId: "bot_a",
+      counterKey: "s1",
+      persistent: false,
+      tokens: null,
+      costUsd: 0.02,
+    });
+    const bot = usage.overview(PROVIDERS).bots.find((row) => row.botId === "bot_a");
+    expect(bot).toMatchObject({ tokens30d: 500, turns30d: 1 });
+    expect(find(usage, "opencode")?.costUsd30d).toBeCloseTo(0.02);
+  });
+
+  it("gives each own AI its own row, kept across restarts", async () => {
+    const usage = new UsageService(root, clock);
+    await usage.initialize();
+    usage.record({
+      kind: "turn",
+      provider: "opencode",
+      botId: "bot_a",
+      tokens: 800,
+      ownAi: "sahkarmi-groq0001",
+    });
+    usage.record({
+      kind: "turn",
+      provider: "opencode",
+      botId: "bot_b",
+      tokens: 200,
+      ownAi: "sahkarmi-grok0002",
+    });
+    now = new Date("2026-10-23T10:00:00Z");
+    usage.record({
+      kind: "turn",
+      provider: "opencode",
+      botId: "bot_a",
+      tokens: 100,
+      ownAi: "sahkarmi-groq0001",
+    });
+    await usage.flush();
+    const reopened = new UsageService(root, clock);
+    await reopened.initialize();
+    expect(reopened.overview(PROVIDERS).ownAi).toEqual([
+      {
+        providerId: "sahkarmi-groq0001",
+        tokensToday: 100,
+        tokens7d: 900,
+        tokens30d: 900,
+        turns30d: 2,
+        lastAt: "2026-10-23T10:00:00.000Z",
+      },
+      expect.objectContaining({ providerId: "sahkarmi-grok0002", tokens30d: 200, tokensToday: 0 }),
+    ]);
+    // The OpenCode card still shows the total of everything it ran.
+    expect(find(reopened, "opencode")?.tokens30d).toBe(1100);
+  });
+
+  it("keeps an AI that never reported tokens at 'not reported', never zero", async () => {
+    const usage = new UsageService(root, clock);
+    await usage.initialize();
+    usage.record({ kind: "context", provider: "antigravity", used: 5000, size: 200000 });
+    expect(find(usage, "antigravity")).toMatchObject({
+      tokens30d: null,
+      tokensLabel: "unavailable",
+      context: expect.objectContaining({ used: 5000, size: 200000 }),
+    });
+  });
+});
