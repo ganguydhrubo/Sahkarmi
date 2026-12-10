@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VoiceState } from "../../shared/ipc";
 import { MAC_VOICE_ENGINE, SHERPA_VERSION, VOICE_ENGINE, VOICE_MODELS } from "./voice-catalog";
 import {
@@ -221,6 +221,23 @@ describe("MacVoiceHost", () => {
       timeoutMs: 30,
     });
     await expect(host.transcribe(setup, new Float32Array(16_000))).rejects.toThrow(/took too long/);
+    expect(await readdir(join(folder, "tmp"))).toEqual([]);
+  });
+
+  it("starts no program for a request that timed out while its clip was being written", async () => {
+    // Under load the clock can run out before the program starts; the program used to be
+    // started anyway with a signal that had already fired, and a runner that only listens
+    // for the abort event then waited forever.
+    const folder = await tempFolder();
+    const run = vi.fn(hangingRunner);
+    const host = new MacVoiceHost({
+      engineDir: join(folder, "engine"),
+      tmpDir: join(folder, "tmp"),
+      run,
+      timeoutMs: 0,
+    });
+    await expect(host.transcribe(setup, new Float32Array(16_000))).rejects.toThrow(/took too long/);
+    expect(run).not.toHaveBeenCalled();
     expect(await readdir(join(folder, "tmp"))).toEqual([]);
   });
 

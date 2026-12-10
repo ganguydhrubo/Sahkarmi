@@ -252,6 +252,9 @@ export class MacVoiceHost implements VoiceHost {
   }
 
   async #program(name: string, args: string[], signal: AbortSignal): Promise<ProgramResult> {
+    // The request may have timed out or been stopped while its clip was still being written:
+    // start nothing then. (A program given a signal that is already aborted may never hear it.)
+    signal.throwIfAborted();
     let result: ProgramResult;
     try {
       result = await this.#run(join(this.#engineDir, "bin", name), args, { signal });
