@@ -1792,7 +1792,13 @@ export class BrowserHost implements CoworkerBrowser {
         permission,
         details?.mediaType ? [details.mediaType] : undefined,
       );
-      return this.#permissionAsker?.allowedAlways(siteOf(origin), kinds) ?? false;
+      const asker = this.#permissionAsker;
+      if (!asker) return false;
+      // Microphone and camera: the real gate is the request handler, which asks the owner every
+      // time. Saying "no" here makes a page (Google Meet, Zoom) treat the device as blocked for
+      // good after one unanswered question, and point at browser settings this app does not have.
+      if (permission === "media" && kinds.length > 0) return true;
+      return asker.allowedAlways(siteOf(origin), kinds);
     });
     target.setDisplayMediaRequestHandler((request, answer) => {
       const contents = request.frame ? webContentsOfFrame(request.frame) : null;

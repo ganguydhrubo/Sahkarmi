@@ -1073,6 +1073,40 @@ describe("the built-in browser", () => {
     expect(shared.permissionCheck?.({}, "notifications")).toBe(false);
   });
 
+  it("lets a meeting page ask for mic and camera again after an unanswered question", () => {
+    const { browser } = make();
+    const shared = sessionOf("persist:sahkarmi-browser");
+    // No one to ask: the device stays blocked.
+    expect(
+      shared.permissionCheck?.({}, "media", "https://meet.google.com", { mediaType: "audio" }),
+    ).toBe(false);
+    browser.setPermissionAsker({
+      ask: async () => false,
+      allowedAlways: () => false,
+    } as unknown as Parameters<typeof browser.setPermissionAsker>[0]);
+    // The page may try again (each try asks the owner); notifications still need "always".
+    expect(
+      shared.permissionCheck?.({}, "media", "https://meet.google.com", { mediaType: "audio" }),
+    ).toBe(true);
+    expect(
+      shared.permissionCheck?.({}, "media", "https://meet.google.com", { mediaType: "video" }),
+    ).toBe(true);
+    expect(shared.permissionCheck?.({}, "notifications", "https://meet.google.com", {})).toBe(
+      false,
+    );
+    const answers: unknown[] = [];
+    shared.permissionRequest?.({}, "media", (allowed: boolean) => answers.push(allowed), {
+      mediaTypes: ["audio"],
+      requestingUrl: "https://meet.google.com/abc",
+    });
+    return new Promise<void>((done) =>
+      setTimeout(() => {
+        expect(answers).toEqual([false]);
+        done();
+      }, 0),
+    );
+  });
+
   it("opens a page in a hardened view, makes it the shown tab and saves the list", async () => {
     const { browser, win, statePath } = make();
     const changes: Array<[unknown[], string | null]> = [];

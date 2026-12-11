@@ -300,11 +300,10 @@ if (onMac) {
 console.log("5. Every main screen opens");
 const screens = [
   ["Coworkers", "coworkers"],
-  ["Team project", "team-project"],
+  ["Work", "work"],
   ["Approvals", "approvals"],
-  ["Knowledge", "knowledge"],
-  ["Schedules", "schedules"],
-  ["Marketplace", "marketplace"],
+  ["Automate", "automate"],
+  ["Library", "library"],
   ["Help", "help"],
   ["Settings", "settings"],
 ];
