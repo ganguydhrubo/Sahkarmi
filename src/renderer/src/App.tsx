@@ -111,7 +111,20 @@ import {
 import { rememberSettingsSection } from "./settings-section";
 import { teamWork } from "./team-work";
 import { optimistic, showToast } from "./toast";
-import { noteSignal, usageSignalsChoice } from "./usage-count";
+import {
+  modeOfModel,
+  noteLink,
+  noteSignal,
+  noteUsagePrefs,
+  usageSignalsChoice,
+} from "./usage-count";
+
+/** For anonymous usage data only: how a message began and the Quick/Careful/Free choice. */
+type SendExtra = {
+  start?: "starter" | "typed" | "suggestion" | "voice";
+  mode?: "quick" | "careful" | "free";
+};
+
 import { withTransition } from "./view-transition";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
 
@@ -280,6 +293,23 @@ const WAIT_NOTE_PREFIX = "wait-";
 export function App() {
   const [botList, setBotList] = createSignal<BotProfile[]>([]);
   const [modelOptions, setModelOptions] = createSignal<AgentModelOption[]>([]);
+  // The daily usage picture asks the window two things: the usual Quick/Careful/Free, the brief.
+  createEffect(() => {
+    const bot = activeBot();
+    noteUsagePrefs({
+      mode: modeOfModel(bot?.model, agentStatus(), modelOptions()),
+      brief: readBriefPhone().on,
+    });
+  });
+  // A failure note's "Sahkarmi Pro" link (ProOffer): open Settings on the Pro offer.
+  onMount(() => {
+    const openPro = () => {
+      rememberSettingsSection("pro");
+      setView("settings");
+    };
+    window.addEventListener("sahkarmi:open-pro", openPro);
+    onCleanup(() => window.removeEventListener("sahkarmi:open-pro", openPro));
+  });
   const [activeBotId, setActiveBotId] = createSignal("");
   /** Chat lines from the backend, per coworker. */
   const [liveMessages, setLiveMessages] = createSignal<Record<string, BotMessage[]>>({});
@@ -1424,6 +1454,7 @@ export function App() {
     body: string,
     attachmentDraftIds: string[],
     replyToMessageId: string | null,
+    extra?: SendExtra,
   ): Promise<boolean> {
     const bot = activeBot();
     if (!bot || (!body.trim() && attachmentDraftIds.length === 0)) return false;
@@ -1450,7 +1481,7 @@ export function App() {
     }
     if (body.trim()) ownerAsks.set(bot.id, body.trim());
     closeRoutineOffer(bot.id);
-    return sendMessageToBot(bot.id, body, attachmentDraftIds, replyToMessageId, true);
+    return sendMessageToBot(bot.id, body, attachmentDraftIds, replyToMessageId, true, false, extra);
   }
 
   async function sendMessageToBot(
@@ -1460,6 +1491,7 @@ export function App() {
     replyToMessageId: string | null = null,
     steer = false,
     understandFirst = false,
+    extra?: SendExtra,
   ): Promise<boolean> {
     const text = body.trim();
     let pendingId: string | null = null;
@@ -1493,6 +1525,8 @@ export function App() {
         ...(replyToMessageId ? { replyToMessageId } : {}),
         ...(steer ? { steer: true } : {}),
         ...(understandFirst ? { understandFirst: true } : {}),
+        ...(extra?.start ? { start: extra.start } : {}),
+        ...(extra?.mode ? { mode: extra.mode } : {}),
       });
       if (uiErrors()[botId]?.length) setUiErrors((current) => withoutBot(current, botId));
       // Goes in the same frame as the snapshot that brings the real message.
@@ -2039,7 +2073,10 @@ export function App() {
       createCoworker: () => void createAgent(),
       toggleSidebar: () => setSidebarCollapsed(!leftPanelCollapsed()),
       startTour,
-      openHelp: () => setHelpOpen(true),
+      openHelp: () => {
+        noteLink("help");
+        setHelpOpen(true);
+      },
       checkUpdates: () => {
         rememberSettingsSection("updates");
         setView("settings");
@@ -2081,7 +2118,9 @@ export function App() {
             />
           }
         >
-          <SupportTicker />
+          <Show when={view() === "home"}>
+            <SupportTicker />
+          </Show>
           <div
             class="app-frame"
             classList={{
@@ -2120,7 +2159,14 @@ export function App() {
                 setView("coworker");
               }}
               helpOpen={helpOpen()}
-              onToggleHelp={() => (helpOpen() ? closeHelp() : setHelpOpen(true))}
+              onToggleHelp={() => {
+                if (helpOpen()) {
+                  closeHelp();
+                  return;
+                }
+                noteLink("help");
+                setHelpOpen(true);
+              }}
               statusPill={
                 <RailStatusPill
                   update={updateStatus()}
@@ -2238,6 +2284,7 @@ export function App() {
                       .map(([botId]) => botId)}
                     onSend={async (botId, text, attachmentDraftIds, options) => {
                       if (text.trim()) ownerAsks.set(botId, text.trim());
+                      const model = botList().find((bot) => bot.id === botId)?.model;
                       await sendMessageToBot(
                         botId,
                         text,
@@ -2245,6 +2292,10 @@ export function App() {
                         null,
                         false,
                         options?.understandFirst === true,
+                        {
+                          start: options?.start ?? "typed",
+                          mode: modeOfModel(model, agentStatus(), modelOptions()) ?? undefined,
+                        },
                       );
                     }}
                     onOpenCoworker={selectBot}

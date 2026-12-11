@@ -18,7 +18,7 @@ export const ownAiHi: OwnAiDictionary = {
   ownAiKind: "प्रकार",
   ownAiKindOllama: "Ollama",
   ownAiKindLmStudio: "LM Studio",
-  ownAiKindOther: "दूसरी सेवा (OpenAI-compatible)",
+  ownAiKindOther: "AI कंपनी (OpenAI, Claude, Gemini, DeepSeek…)",
   ownAiName: "नाम (ज़रूरी नहीं)",
   ownAiAddress: "पता",
   ownAiKey: "API key",
@@ -39,4 +39,14 @@ export const ownAiHi: OwnAiDictionary = {
   ownAiModelCount: "{count} मॉडल",
   ownAiPrivacy:
     "Keys Windows के अपने एन्क्रिप्शन से बंद रहती हैं और सिर्फ़ OpenCode को दी जाती हैं। Key सिर्फ़ इस PC की सेवा या https:// वाली सेवा को भेजी जाती है।",
+  ownAiQuickTitle: "Key चिपकाएँ। बाकी Sahkarmi करेगा।",
+  ownAiQuickWhy:
+    "Groq, OpenAI, Claude, Gemini, DeepSeek, OpenRouter और भी: key से कंपनी पता चल जाती है। Sahkarmi मॉडल ढूँढता है, सबसे अच्छा चुनता है, जाँचता है और सहेज लेता है।",
+  ownAiQuickPlaceholder: "अपनी API key चिपकाएँ",
+  ownAiQuickConnect: "जोड़ें",
+  ownAiQuickWorking: "सबसे अच्छा मॉडल ढूँढ रहा है…",
+  ownAiQuickDone:
+    "{name} से जुड़ गया। चुना गया मॉडल: {model}। OpenCode वाले सहकर्मी अब इसे इस्तेमाल कर सकते हैं।",
+  ownAiQuickUnknown: "इस key के रूप से कंपनी पता नहीं चलती। नीचे कंपनी चुनें या पता लिखें।",
+  ownAiQuickNoModel: "कंपनी ने इस key के लिए कोई मॉडल नहीं दिखाया।",
 };

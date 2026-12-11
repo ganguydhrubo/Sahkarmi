@@ -11,6 +11,7 @@ import {
   readEffortOption,
   readModelOptions,
   stripLeakedToolCalls,
+  stripPrivateNotes,
 } from "./acp-client";
 import { createOpenCodeClient, openCodeModelValue, readAntigravityAccount } from "./acp-providers";
 import { AgentService } from "./agent-service";
@@ -1029,6 +1030,51 @@ describe("provider helpers", () => {
     expect(stripLeakedToolCalls("Plain reply with <b>html</b>")).toBe(
       "Plain reply with <b>html</b>",
     );
+  });
+
+  it("holds back the engine's private notes and keeps the answer around them", () => {
+    const notes = [
+      "## Objective",
+      "- Draft the Diwali post for the owner.",
+      "",
+      "## Important Details",
+      "- Hindi and English, short.",
+      "",
+      "## Work State",
+      "### Completed",
+      "- (none)",
+      "",
+      "### Active",
+      "- Reading AGENTS.md",
+      "",
+      "### Blocked",
+      "- (none)",
+      "",
+      "## Next Move",
+      "1. Write the post.",
+      "2. (none)",
+      "",
+      "## Relevant Files",
+      "- diwali_posts.md: the drafts",
+    ].join("\n");
+    // Whole notes, nothing else: nothing shows.
+    expect(stripPrivateNotes(notes)).toBe("");
+    // The answer after the notes shows; the notes do not.
+    expect(stripPrivateNotes(`${notes}\n\nHere is the post:\n\nHappy Diwali!`)).toBe(
+      "Here is the post:\n\nHappy Diwali!",
+    );
+    // Text before the notes stays.
+    expect(stripPrivateNotes(`Working on it.\n\n${notes}`)).toBe("Working on it.");
+    // While the notes are still streaming in, nothing of them shows.
+    expect(stripPrivateNotes("##")).toBe("");
+    expect(stripPrivateNotes("## Obj")).toBe("");
+    expect(stripPrivateNotes("## Objective\n- Draft the")).toBe("");
+    expect(stripPrivateNotes(`${notes.slice(0, 200)}`)).toBe("");
+    // An ordinary answer is untouched, even one with its own Objective heading.
+    expect(stripPrivateNotes("## Summary\n\nDone.")).toBe("## Summary\n\nDone.");
+    const own = `## Objective\nShip 0.41.\n\n## Plan\n- Test\n${"x".repeat(4_000)}`;
+    expect(stripPrivateNotes(own)).toBe(own);
+    expect(stripPrivateNotes("Okay")).toBe("Okay");
   });
 
   it("maps Sahkarmi model ids onto the agent's model list", () => {

@@ -3884,6 +3884,11 @@ describe("plan and credit limits", () => {
     ["OpenCode did not start answering within 90 seconds. On the free model this", "ai-silent"],
     ["Sahkarmi now works without it and sends your message again", "tool-server"],
     ["prompt is too long: 212000 tokens > 200000 maximum", "chat-too-long"],
+    [
+      "Request too large for model `llama-3.3-70b-versatile` in organization `org_x` service tier `on_demand` on tokens per minute (TPM): Limit 12000, Requested 25317, please reduce your message size and try again. Visit https://console.groq.com/docs/rate-limits for more information",
+      "plan-too-small",
+    ],
+    ["Request too large for gpt-5 on tokens per min (TPM): Limit 30000", "plan-too-small"],
     ["You've hit your usage limit", "usage-limit"],
     ["HTTP 429 Too Many Requests", "usage-limit"],
     ["Error code: 401 - Incorrect API key provided", "sign-in"],

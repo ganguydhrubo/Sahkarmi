@@ -125,6 +125,7 @@ describe("Home", () => {
     await waitFor(() => expect(onOpenCoworker).toHaveBeenCalledWith("acc"));
     expect(onSend).toHaveBeenCalledWith("acc", expect.any(String), [], {
       understandFirst: false,
+      start: "starter",
     });
     expect(onSend.mock.calls[0][1]).toContain("payment reminders");
     // The job is remembered, so it comes first next time.
@@ -157,7 +158,7 @@ describe("Home", () => {
     await waitFor(() => expect(onSend).toHaveBeenCalled());
     expect(onSend.mock.calls[0][0]).toBe("lead");
     // Typed words, not a ready job: the coworker's AI reads them first.
-    expect(onSend.mock.calls[0][3]).toEqual({ understandFirst: true });
+    expect(onSend.mock.calls[0][3]).toEqual({ understandFirst: true, start: "typed" });
   });
 
   it("keeps a recorded voice note and sends it with the job", async () => {
@@ -169,7 +170,12 @@ describe("Home", () => {
     expect(start).toBeEnabled();
     await fireEvent.click(start);
     await waitFor(() => expect(onSend).toHaveBeenCalled());
-    expect(onSend.mock.calls[0]).toEqual(["lead", "", ["draft-1"], { understandFirst: false }]);
+    expect(onSend.mock.calls[0]).toEqual([
+      "lead",
+      "",
+      ["draft-1"],
+      { understandFirst: false, start: "typed" },
+    ]);
   });
 
   it("sends a big job to a team by itself when that is switched on, unless the owner says no", async () => {
@@ -288,7 +294,7 @@ describe("Home", () => {
       await waitFor(() => expect(onSend).toHaveBeenCalled());
       // The keyword pick still chose the accountant.
       expect(onSend.mock.calls[0][0]).toBe("acc");
-      expect(onSend.mock.calls[0][3]).toEqual({ understandFirst: true });
+      expect(onSend.mock.calls[0][3]).toEqual({ understandFirst: true, start: "typed" });
     });
 
     it("stays quiet when the owner switched the free AI reader off", async () => {

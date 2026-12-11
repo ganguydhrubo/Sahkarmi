@@ -1,14 +1,25 @@
 import { createSignal, For, Show } from "solid-js";
 import { type MessageKey, t } from "../i18n";
+import { noteLink } from "../usage-count";
 
 const HIDDEN_KEY = "sahkarmi:support-ticker-hidden-until";
 /** After the owner closes it, the strip stays away this long. */
 const HIDE_DAYS = 14;
 
-const ITEMS: Array<{ label: MessageKey; mark: string; url: string }> = [
-  { label: "tickerSupport", mark: "❤", url: "https://github.com/sponsors/ganguydhrubo" },
-  { label: "tickerStar", mark: "★", url: "https://github.com/ganguydhrubo/Sahkarmi" },
-  { label: "tickerFree", mark: "✦", url: "https://sahkarmi.site" },
+const ITEMS: Array<{ label: MessageKey; mark: string; url: string; which: string }> = [
+  {
+    label: "tickerSupport",
+    mark: "❤",
+    url: "https://github.com/sponsors/ganguydhrubo",
+    which: "sponsor",
+  },
+  {
+    label: "tickerStar",
+    mark: "★",
+    url: "https://github.com/ganguydhrubo/Sahkarmi",
+    which: "star",
+  },
+  { label: "tickerFree", mark: "✦", url: "https://sahkarmi.site", which: "website" },
 ];
 
 function hiddenNow(): boolean {
@@ -25,7 +36,10 @@ function hiddenNow(): boolean {
  */
 export function SupportTicker() {
   const [hidden, setHidden] = createSignal(hiddenNow());
-  const open = (url: string) => void window.sahkarmi.openUrl?.(url)?.catch(() => undefined);
+  const open = (url: string, which: string) => {
+    noteLink(which);
+    void window.sahkarmi.openUrl?.(url)?.catch(() => undefined);
+  };
   const run = (copy: boolean) => (
     <span class="support-ticker-run" aria-hidden={copy ? "true" : undefined}>
       <For each={ITEMS}>
@@ -34,7 +48,7 @@ export function SupportTicker() {
             type="button"
             class="support-ticker-item"
             tabIndex={copy ? -1 : 0}
-            onClick={() => open(item.url)}
+            onClick={() => open(item.url, item.which)}
           >
             <span class="support-ticker-mark" aria-hidden="true">
               {item.mark}
@@ -54,7 +68,7 @@ export function SupportTicker() {
         <button
           type="button"
           class="support-ticker-agency"
-          onClick={() => open("https://dhruboai.agency")}
+          onClick={() => open("https://dhruboai.agency", "agency")}
         >
           {t("tickerCustom")}
           <strong>dhruboai.agency</strong>

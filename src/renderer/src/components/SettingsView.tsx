@@ -64,6 +64,7 @@ import {
   settingsSectionFor,
   settingsSectionRequest,
 } from "../settings-section";
+import { proOfferOn, refreshSiteNotes } from "../site-notes-store";
 import { AboutCard } from "./AboutCard";
 import { AccountHealth, BackupOrder } from "./AiBackupHealth";
 import { AssignmentsSettings } from "./AssignmentsSettings";
@@ -77,6 +78,7 @@ import { MyChromeSettings } from "./MyChromeSettings";
 import { OwnAiSettings } from "./OwnAiSettings";
 import { PermissionsSettings } from "./PermissionsSettings";
 import { PhoneSettings } from "./PhoneSettings";
+import { ProOffer } from "./ProOffer";
 import { ProviderConnect } from "./ProviderConnect";
 import { SkillsSettings } from "./SkillsSettings";
 import { StorageView } from "./StorageView";
@@ -148,6 +150,10 @@ const SECTION_ICONS: Partial<Record<SettingsSection, { tone: string; path: strin
     tone: "#0D9488",
     path: "M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zm0 0v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3",
   },
+  pro: {
+    tone: "#D97706",
+    path: "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z",
+  },
   about: { tone: "#1F2A5C", path: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-10v6m0-9.5v.5" },
 };
 
@@ -203,6 +209,8 @@ const SEND_KEYS: Array<{ value: SendKey; label: MessageKey }> = [
 ];
 
 export function SettingsView(props: SettingsViewProps) {
+  // The Pro row depends on the website's file: ask for it when Settings opens.
+  void refreshSiteNotes("settings");
   const [message, setMessage] = createSignal<string | null>(null);
   const [section, setSectionShown] = createSignal<SettingsSection>(
     settingsSectionFor(storedSection()),
@@ -239,7 +247,10 @@ export function SettingsView(props: SettingsViewProps) {
     }))
       .map((group) => ({
         ...group,
-        items: group.items.filter((item) => item.id !== "devices" || featureOn("devices")),
+        items: group.items.filter(
+          (item) =>
+            (item.id !== "devices" || featureOn("devices")) && (item.id !== "pro" || proOfferOn()),
+        ),
       }))
       .filter((group) => group.items.length > 0);
   function toggleShowAll() {
@@ -756,6 +767,10 @@ export function SettingsView(props: SettingsViewProps) {
 
           {panel("storage", () => (
             <StorageView />
+          ))}
+
+          {panel("pro", () => (
+            <ProOffer from="settings" />
           ))}
 
           {panel("about", () => (

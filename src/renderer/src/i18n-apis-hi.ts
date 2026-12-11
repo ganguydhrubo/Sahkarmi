@@ -100,4 +100,6 @@ export const apisHi: ApisDictionary = {
   apisRemoveConfirm:
     "{name} हटाएँ? Sahkarmi सहेजी गई key मिटा देगा और कोई भी सहकर्मी यह API इस्तेमाल नहीं कर पाएगा।",
   apisRemoving: "हटा रहा है…",
+  apisWhichService: "यह key किस सेवा ने दी? उस पर टैप करें, Sahkarmi उसे जाँचकर चालू कर देगा।",
+  apisNotInList: "सूची में नहीं है? नीचे ब्यौरा लिखें।",
 };

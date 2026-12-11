@@ -12,6 +12,7 @@ import type {
   WorkspaceSummary,
 } from "../../../shared/ipc";
 import { PROVIDER_LABELS } from "../../../shared/ipc";
+import { KNOWN_API_SERVICES } from "../../../shared/known-api-services";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { assignableEngines } from "./AssignAccess";
@@ -443,6 +444,35 @@ function ApiCard(props: {
           onSubmit={(event) => submitMissing(event)}
         >
           <strong>{t("apisMissingTitle")}</strong>
+          <p>{t("apisWhichService")}</p>
+          <div class="apis-known">
+            <For each={KNOWN_API_SERVICES}>
+              {(service) => (
+                <button
+                  type="button"
+                  class="apis-known-chip"
+                  disabled={busy() !== null}
+                  onClick={() =>
+                    void act("update", async () => {
+                      props.onChange(
+                        await window.sahkarmi.apis.update(api().id, {
+                          provider: service.provider,
+                          baseUrl: service.baseUrl,
+                          example: service.testRequest,
+                          auth: service.auth,
+                          docsUrl: service.docsUrl,
+                        }),
+                      );
+                    })
+                  }
+                >
+                  <strong>{service.provider}</strong>
+                  <small>{service.blurb}</small>
+                </button>
+              )}
+            </For>
+          </div>
+          <p class="settings-meta">{t("apisNotInList")}</p>
           <p>{t("apisMissingWhy")}</p>
           <div class="apis-fields">
             <For each={api().missing}>

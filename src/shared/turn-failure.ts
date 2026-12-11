@@ -22,6 +22,7 @@ export const TURN_ERROR_REASONS = [
   "ai-silent",
   "model-gone",
   "chat-too-long",
+  "plan-too-small",
   "tool-server",
   "ai-error",
 ] as const;

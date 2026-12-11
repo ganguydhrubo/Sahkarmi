@@ -6,12 +6,18 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   attachmentKind,
+  cleanSlug,
+  countBand,
+  dayBand,
+  isoWeek,
+  minuteBand,
   sanitizeUsageEvent,
   USAGE_EVENT_RULES,
   type UsageEventName,
   UsageEvents,
   usageModelName,
   usageProviderName,
+  workKindOf,
 } from "./usage-events";
 import { UsagePing } from "./usage-ping";
 import { UsageSignals } from "./usage-signals";
@@ -69,6 +75,62 @@ const EXAMPLES: Record<UsageEventName, Record<string, string | number | boolean 
   unclean_exit: { process: "app", reason: "not-closed-properly" },
   crash: { process: "gpu", reason: "crashed" },
   resources: { cpuAvg: 3, cpuPeak: 41, ramAvgMb: 512, ramPeakMb: 901, startMs: 2400 },
+  task_rated: { good: true, kind: "content" },
+  auto_run: { what: "schedule", ok: true },
+  thing_changed: { thing: "schedule", state: "added", from: "offer" },
+  approval_decided: { decision: "allow", tool: "payment" },
+  update_step: { step: "failed", reason: "install-failed" },
+  install_source: {
+    via: "link",
+    src: "youtube",
+    medium: "video",
+    campaign: "dec-launch",
+    ref: "k7x2p9q1",
+  },
+  first_task_shown: {},
+  share_clicked: { place: "home" },
+  link_clicked: { which: "sponsor" },
+  notification: { kind: "task-done", state: "clicked" },
+  came_back: { after_days: "4-7", by: "notification" },
+  app_active: {
+    days_since_install: "8-14",
+    install_week: "2026-W49",
+    active_minutes: "16-60",
+    sessions: "2-3",
+    coworkers: "4-10",
+    custom_coworkers: "1",
+    schedules_on: "2-3",
+    routines: "0",
+    workflows: "1",
+    custom_skills: "0",
+    learned_skills: "1",
+    mcp_servers: "0",
+    connectors: "1",
+    knowledge_files: "11-30",
+    ais_connected: "2-3",
+    phone_linked: true,
+    email_on: false,
+    brief_on: true,
+    remote_on: false,
+    paid_ai: true,
+    own_key: false,
+    starts_with_pc: true,
+    default_mode: "quick",
+    screen: "medium",
+    streak_days: "2-3",
+    tasks_yesterday: "4-10",
+    auto_tasks_yesterday: "1",
+  },
+  app_closed: { minutes: "61-180" },
+  question_answered: { id: "q4", choice: 2 },
+  question_skipped: { id: "q1" },
+  pro_interest: { from: "limit" },
+  pro_vote: { choice: 1 },
+  pro_price: { choice: 3 },
+  pro_button: { id: "b1" },
+  note_seen: { id: "n2" },
+  note_clicked: { id: "n2" },
+  waitlist_joined: {},
 };
 
 /** Things a person could have typed, named or opened. None of it may ever be sent. */
@@ -100,11 +162,83 @@ function allowedWords(): Set<string> {
 
 describe("usage events: only fixed words and numbers can be sent", () => {
   it("has no field that takes free text", () => {
-    for (const rules of Object.values(USAGE_EVENT_RULES)) {
+    for (const [name, rules] of Object.entries(USAGE_EVENT_RULES)) {
       for (const rule of Object.values(rules) as Array<{ kind: string }>) {
-        expect(["int", "bool", "version", "word", "model"]).toContain(rule.kind);
+        expect(["int", "bool", "version", "word", "model", "slug", "week"]).toContain(rule.kind);
+        // A link tag (letters, digits, dashes, 40 at most) is allowed in install_source only.
+        if (rule.kind === "slug") expect(name).toBe("install_source");
       }
     }
+  });
+
+  it("keeps only a clean link tag, never an address, a key or typed words", () => {
+    expect(cleanSlug(" YouTube ")).toBe("youtube");
+    expect(cleanSlug("dec-launch-2")).toBe("dec-launch-2");
+    expect(cleanSlug("asha@example.com")).toBeNull();
+    expect(cleanSlug("My Company Assistant")).toBeNull();
+    expect(cleanSlug("https://bank.example/login")).toBeNull();
+    expect(cleanSlug("a".repeat(41))).toBeNull();
+    expect(cleanSlug("")).toBeNull();
+    expect(
+      sanitizeUsageEvent("install_source", { via: "link", src: "sk-ant-api03-SECRETKEY" }, NOW),
+    ).toBeNull();
+    expect(sanitizeUsageEvent("install_source", { via: "store" }, NOW)).toMatchObject({
+      via: "store",
+      src: null,
+      medium: null,
+      campaign: null,
+      ref: null,
+    });
+  });
+
+  it("turns counts, days and minutes into bands, never exact numbers", () => {
+    expect([0, 1, 3, 7, 30, 99, 500].map(countBand)).toEqual([
+      "0",
+      "1",
+      "2-3",
+      "4-10",
+      "11-30",
+      "31-100",
+      "100+",
+    ]);
+    expect([0, 2, 7, 14, 29, 90, 400].map(dayBand)).toEqual([
+      "0",
+      "2-3",
+      "4-7",
+      "8-14",
+      "15-30",
+      "31-90",
+      "90+",
+    ]);
+    expect([0, 5, 15, 59, 180, 181].map(minuteBand)).toEqual([
+      "0",
+      "1-5",
+      "6-15",
+      "16-60",
+      "61-180",
+      "180+",
+    ]);
+    expect(countBand(-1)).toBeNull();
+    expect(countBand("7")).toBeNull();
+    expect(isoWeek(new Date(2026, 11, 11))).toBe("2026-W50");
+    expect(isoWeek(new Date(2027, 0, 1))).toBe("2026-W53");
+  });
+
+  it("names a coworker's kind of work from its role, never the role text itself", () => {
+    expect(workKindOf("Accounts")).toBe("accounts");
+    expect(workKindOf("Sales")).toBe("sales");
+    expect(workKindOf("Support")).toBe("support");
+    expect(workKindOf("Content")).toBe("content");
+    expect(workKindOf("Research")).toBe("research");
+    expect(workKindOf("Code")).toBe("coding");
+    expect(workKindOf("Security")).toBe("coding");
+    expect(workKindOf("Ops")).toBe("office");
+    expect(workKindOf("Orchestrator")).toBe("office");
+    expect(workKindOf("GST Accountant", "finance")).toBe("accounts");
+    expect(workKindOf("Teacher's helper", "education")).toBe("study");
+    expect(workKindOf("Sharma Traders helper")).toBe("other");
+    expect(workKindOf("")).toBe("other");
+    expect(workKindOf(null)).toBe("other");
   });
 
   it("accepts a good example of every event, with exactly its own fields", () => {
@@ -155,6 +289,7 @@ describe("usage events: only fixed words and numbers can be sent", () => {
         const fine =
           words.has(value) ||
           /^\d+\.\d+\.\d+$/.test(value) ||
+          /^20\d\d-W\d\d$/.test(value) ||
           /^[a-z0-9][a-z0-9._:/-]*$/.test(value);
         expect(fine, `${name}.${key}=${value}`).toBe(true);
       }
@@ -417,5 +552,45 @@ describe("usage events: what a capture server receives", () => {
       },
     ]);
     await events.close();
+  });
+});
+
+describe("usage events: one send takes everything that waits", () => {
+  it("sends 250 waiting events as three batches of at most 100, and nothing is left", async () => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+    const events = new UsageEvents(await folder(), {
+      installId: () => "3f2b6c1e-8a4d-4f0b-9c7e-1d2a3b4c5d6e",
+      enabled: () => true,
+      common: COMMON,
+      fetch,
+      now: () => NOW,
+      flushEveryMs: 3_600_000,
+    });
+    await events.initialize();
+    for (let i = 0; i < 249; i++) events.record("tool_used", { tool: "file", ok: true });
+    expect(events.pending()).toBe(250); // app_opened + 249
+    await events.flush();
+    expect(fetch).toHaveBeenCalledTimes(3);
+    const sizes = fetch.mock.calls.map((call) => JSON.parse(String(call[1].body)).events.length);
+    expect(sizes).toEqual([100, 100, 50]);
+    expect(events.pending()).toBe(0);
+    await events.close();
+  });
+
+  it("stops after one try when there is no install id yet, and keeps the events", async () => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+    const events = new UsageEvents(await folder(), {
+      installId: () => null,
+      enabled: () => true,
+      common: COMMON,
+      fetch,
+      now: () => NOW,
+      flushEveryMs: 3_600_000,
+    });
+    await events.initialize();
+    events.record("tool_used", { tool: "file", ok: true });
+    await events.flush();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(events.pending()).toBe(2);
   });
 });

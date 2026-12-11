@@ -23,6 +23,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "اختبار المفتاح",
     ownAiTestingKey: "جارٍ الاختبار…",
     ownAiKeyWorks: "المفتاح يعمل: أجاب الذكاء الاصطناعي.",
+    ownAiKeySmallPlan:
+      "المفتاح يعمل، لكن هذه الخطة تسمح بـ {limit} رمزًا فقط في الدقيقة؛ مهمة زميل واحدة تحتاج نحو 25,000. ستفشل المهام هنا: اختر خطة أكبر أو شركة أخرى.",
     ownAiKeyOk: "المفتاح يعمل ({count} نموذجًا). اختر نموذجًا واختبر مرة أخرى للتحقق من الرصيد.",
     ownAiKeyWrong: "مفتاح خاطئ: رفضته الشركة. انسخ المفتاح مرة أخرى من موقعها.",
     ownAiKeyNoCredit: "المفتاح صحيح، لكن لم يتبقَّ في الحساب رصيد أو حصة مجانية.",
@@ -49,6 +51,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Schlüssel testen",
     ownAiTestingKey: "Wird getestet…",
     ownAiKeyWorks: "Der Schlüssel funktioniert: Die KI hat geantwortet.",
+    ownAiKeySmallPlan:
+      "Der Schlüssel funktioniert, aber dieser Tarif erlaubt nur {limit} Tokens pro Minute; ein Auftrag eines Kollegen braucht etwa 25.000. Aufträge werden hier scheitern: einen größeren Tarif oder eine andere Firma wählen.",
     ownAiKeyOk:
       "Der Schlüssel funktioniert ({count} Modelle). Wähle ein Modell und teste erneut, um das Guthaben zu prüfen.",
     ownAiKeyWrong:
@@ -78,6 +82,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Probar clave",
     ownAiTestingKey: "Probando…",
     ownAiKeyWorks: "La clave funciona: la IA respondió.",
+    ownAiKeySmallPlan:
+      "La clave funciona, pero este plan solo permite {limit} tokens por minuto; una tarea de un compañero necesita unos 25.000. Las tareas fallarán aquí: elige un plan mayor u otra empresa.",
     ownAiKeyOk:
       "La clave funciona ({count} modelos). Elige un modelo y vuelve a probar para comprobar el saldo.",
     ownAiKeyWrong: "Clave incorrecta: la empresa la rechazó. Vuelve a copiarla desde su sitio.",
@@ -105,6 +111,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Tester la clé",
     ownAiTestingKey: "Test en cours…",
     ownAiKeyWorks: "La clé fonctionne : l'IA a répondu.",
+    ownAiKeySmallPlan:
+      "La clé fonctionne, mais ce forfait n'autorise que {limit} tokens par minute ; une tâche de collègue en demande environ 25 000. Les tâches échoueront ici : choisissez un forfait plus grand ou une autre société.",
     ownAiKeyOk:
       "La clé fonctionne ({count} modèles). Choisissez un modèle et testez à nouveau pour vérifier le crédit.",
     ownAiKeyWrong: "Clé incorrecte : le fournisseur l'a refusée. Recopiez-la depuis son site.",
@@ -131,6 +139,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "בדיקת מפתח",
     ownAiTestingKey: "בודק…",
     ownAiKeyWorks: "המפתח עובד: ה-AI ענה.",
+    ownAiKeySmallPlan:
+      "המפתח עובד, אבל התוכנית הזו מאפשרת רק {limit} טוקנים בדקה; משימה אחת של עמית צריכה כ-25,000. משימות ייכשלו כאן: בחרו תוכנית גדולה יותר או חברה אחרת.",
     ownAiKeyOk: "המפתח עובד ({count} מודלים). בחרו מודל ובדקו שוב כדי לבדוק את היתרה.",
     ownAiKeyWrong: "מפתח שגוי: החברה דחתה אותו. העתיקו את המפתח שוב מהאתר שלה.",
     ownAiKeyNoCredit: "המפתח נכון, אבל בחשבון לא נשארו קרדיט או מכסה חינמית.",
@@ -157,6 +167,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Prova chiave",
     ownAiTestingKey: "Prova in corso…",
     ownAiKeyWorks: "La chiave funziona: l'IA ha risposto.",
+    ownAiKeySmallPlan:
+      "La chiave funziona, ma questo piano consente solo {limit} token al minuto; un incarico di un collega ne richiede circa 25.000. Gli incarichi falliranno qui: scegli un piano più grande o un'altra azienda.",
     ownAiKeyOk:
       "La chiave funziona ({count} modelli). Scegli un modello e riprova per controllare il credito.",
     ownAiKeyWrong: "Chiave errata: il fornitore l'ha rifiutata. Copiala di nuovo dal suo sito.",
@@ -184,6 +196,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "キーをテスト",
     ownAiTestingKey: "テスト中…",
     ownAiKeyWorks: "キーは使えます: AI が応答しました。",
+    ownAiKeySmallPlan:
+      "キーは使えますが、このプランは 1 分あたり {limit} トークンしか許可しません。同僚の仕事 1 件には約 25,000 必要です。ここでは仕事が失敗します。より大きなプランか別の会社を選んでください。",
     ownAiKeyOk:
       "キーは使えます({count} 個のモデル)。残高を確かめるには、モデルを選んでもう一度テストしてください。",
     ownAiKeyWrong:
@@ -212,6 +226,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "키 테스트",
     ownAiTestingKey: "테스트 중…",
     ownAiKeyWorks: "키가 작동합니다: AI가 응답했습니다.",
+    ownAiKeySmallPlan:
+      "키는 작동하지만 이 요금제는 분당 {limit} 토큰만 허용합니다. 동료의 작업 하나에 약 25,000이 필요합니다. 여기서는 작업이 실패합니다. 더 큰 요금제나 다른 회사를 선택하세요.",
     ownAiKeyOk:
       "키가 작동합니다 (모델 {count}개). 잔액을 확인하려면 모델을 골라 다시 테스트하세요.",
     ownAiKeyWrong: "잘못된 키: 회사가 거부했습니다. 사이트에서 키를 다시 복사하세요.",
@@ -239,6 +255,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Sleutel testen",
     ownAiTestingKey: "Bezig met testen…",
     ownAiKeyWorks: "De sleutel werkt: de AI gaf antwoord.",
+    ownAiKeySmallPlan:
+      "De sleutel werkt, maar dit abonnement staat maar {limit} tokens per minuut toe; één opdracht van een collega heeft er ongeveer 25.000 nodig. Opdrachten zullen hier mislukken: kies een groter abonnement of een ander bedrijf.",
     ownAiKeyOk:
       "De sleutel werkt ({count} modellen). Kies een model en test opnieuw om het tegoed te controleren.",
     ownAiKeyWrong:
@@ -267,6 +285,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Sprawdź klucz",
     ownAiTestingKey: "Sprawdzanie…",
     ownAiKeyWorks: "Klucz działa: AI odpowiedziała.",
+    ownAiKeySmallPlan:
+      "Klucz działa, ale ten plan pozwala tylko na {limit} tokenów na minutę; jedno zadanie współpracownika potrzebuje około 25 000. Zadania będą tu zawodzić: wybierz większy plan lub inną firmę.",
     ownAiKeyOk:
       "Klucz działa ({count} modeli). Wybierz model i sprawdź ponownie, aby zobaczyć stan środków.",
     ownAiKeyWrong: "Zły klucz: dostawca go odrzucił. Skopiuj klucz ponownie z jego strony.",
@@ -294,6 +314,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Testar chave",
     ownAiTestingKey: "Testando…",
     ownAiKeyWorks: "A chave funciona: a IA respondeu.",
+    ownAiKeySmallPlan:
+      "A chave funciona, mas este plano permite só {limit} tokens por minuto; uma tarefa de um colega precisa de cerca de 25.000. As tarefas vão falhar aqui: escolha um plano maior ou outra empresa.",
     ownAiKeyOk:
       "A chave funciona ({count} modelos). Escolha um modelo e teste de novo para verificar o saldo.",
     ownAiKeyWrong: "Chave errada: a empresa a recusou. Copie a chave de novo do site dela.",
@@ -321,6 +343,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Проверить ключ",
     ownAiTestingKey: "Проверяем…",
     ownAiKeyWorks: "Ключ работает: ИИ ответил.",
+    ownAiKeySmallPlan:
+      "Ключ работает, но этот тариф разрешает лишь {limit} токенов в минуту; одному заданию сотрудника нужно около 25 000. Задания здесь будут падать: выберите больший тариф или другую компанию.",
     ownAiKeyOk:
       "Ключ работает ({count} моделей). Выберите модель и проверьте ещё раз, чтобы узнать о балансе.",
     ownAiKeyWrong: "Неверный ключ: компания его отклонила. Скопируйте ключ с её сайта ещё раз.",
@@ -348,6 +372,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "Anahtarı dene",
     ownAiTestingKey: "Deneniyor…",
     ownAiKeyWorks: "Anahtar çalışıyor: yapay zekâ yanıt verdi.",
+    ownAiKeySmallPlan:
+      "Anahtar çalışıyor ama bu plan dakikada yalnızca {limit} jetona izin veriyor; bir çalışma arkadaşının tek işi yaklaşık 25.000 ister. İşler burada başarısız olur: daha büyük bir plan veya başka bir şirket seçin.",
     ownAiKeyOk:
       "Anahtar çalışıyor ({count} model). Bakiyeyi görmek için bir model seçip yeniden deneyin.",
     ownAiKeyWrong: "Yanlış anahtar: şirket reddetti. Anahtarı sitelerinden yeniden kopyalayın.",
@@ -374,6 +400,8 @@ export const ownAiPresetsWorld: Record<string, OwnAiPresetsDictionary> = {
     ownAiTestKey: "测试密钥",
     ownAiTestingKey: "正在测试…",
     ownAiKeyWorks: "密钥可用:AI 已回复。",
+    ownAiKeySmallPlan:
+      "密钥可用，但这个套餐每分钟只允许 {limit} 个 token；一位同事的一项工作大约需要 25,000。在这里工作会失败：请选择更大的套餐或其他公司。",
     ownAiKeyOk: "密钥可用({count} 个模型)。选一个模型再测一次,即可检查余额。",
     ownAiKeyWrong: "密钥错误:服务商拒绝了它。请从其网站重新复制密钥。",
     ownAiKeyNoCredit: "密钥正确,但账户已没有余额或免费额度。",

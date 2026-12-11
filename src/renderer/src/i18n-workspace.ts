@@ -438,7 +438,7 @@ export const workspaceEn = {
   updatePermissionHint:
     "To approve each download yourself, set Download app updates to “Ask me each time” under Permissions.",
   dataStoredLocally:
-    "Coworkers, chats, files, usage history and the activity log are stored on this computer. Sahkarmi sends no analytics.",
+    "Coworkers, chats, files, usage history and the activity log are stored on this computer. Only anonymous counts leave it, and you can switch that off in About.",
   voiceSettingsNotes:
     "Press the microphone in the message box to record a voice note (up to 5 minutes). You can pause, listen back and discard it before attaching.",
   voiceSettingsPrivacy:
@@ -537,7 +537,7 @@ export const workspaceEn = {
     "Coworkers work without asking: files anywhere, commands, browsing and downloads. Payments, sending messages, posting, orders, account changes and government forms still ask you. Anything set to Block stays blocked.",
 
   navMarketplace: "Marketplace",
-  marketAgents: "Agents",
+  marketAgents: "Coworkers",
   marketSkills: "Skills",
   marketSearch: "Search",
   marketAgentsIntro:
@@ -798,7 +798,7 @@ export const workspaceEn = {
   themeHint: "Follow Windows, or keep one look all day.",
   uiSizeHint: "Scales text and controls across the app.",
   languageHint: "Used for menus and for your coworkers' replies.",
-  setDescGeneral: "Theme, language and how Sahkarmi responds to your keyboard.",
+  setDescGeneral: "Language, size and how Sahkarmi responds to your keyboard.",
   setDescVoice: "Talk to your coworkers and hear them reply. Everything runs on this PC.",
   setDescTelegram: "Message your coworkers and answer their requests from your phone.",
   setDescAi: "Connect your AI accounts and pick the right model for each coworker.",
@@ -810,7 +810,7 @@ export const workspaceEn = {
   setDescUpdates: "Sahkarmi keeps itself up to date. Check for a new version any time.",
   setDescData: "Your data stays on this PC. Export a copy whenever you like.",
   setDescStorage: "See what uses disk space and clear what you no longer need.",
-  setDescAbout: "Version, the team behind Sahkarmi, and how to reach us.",
+  setDescAbout: "Version, the person behind Sahkarmi, and how to reach him.",
 };
 
 export type WorkspaceDictionary = typeof workspaceEn;

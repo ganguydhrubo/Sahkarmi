@@ -20,6 +20,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyModelGone: "النموذج المختار لم يعد متاحًا. الخطوة التالية: اختر نموذجًا آخر لهذا الزميل.",
     failWhyChatTooLong:
       "أصبحت هذه المحادثة طويلة جدًا على الذكاء الاصطناعي. الخطوة التالية: ابدأ محادثة جديدة مع هذا الزميل.",
+    failWhyPlanTooSmall:
+      "خطة الذكاء الاصطناعي هذه أصغر من أن تكفي لعمل زميل: فهي تسمح في الدقيقة بكلمات أقل مما تحتاجه مهمة واحدة. الخطوة التالية: اختر نموذجًا آخر أو خطة أكبر من Settings → AI and models.",
     failWhyToolServer:
       'تعذّر تشغيل خادم أدوات. الخطوة التالية: أصلحه باستخدام "Test server" في Settings → MCP Servers.',
     failWhyAiError:
@@ -40,6 +42,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Das gewählte Modell ist nicht mehr verfügbar. Nächster Schritt: ein anderes Modell für diesen Kollegen wählen.",
     failWhyChatTooLong:
       "Dieser Chat ist für die KI zu lang geworden. Nächster Schritt: einen neuen Chat mit diesem Kollegen beginnen.",
+    failWhyPlanTooSmall:
+      "Dieser KI-Tarif ist zu klein für die Arbeit eines Kollegen: Er erlaubt pro Minute weniger Wörter, als ein Auftrag braucht. Nächster Schritt: unter Settings → AI and models ein anderes Modell oder einen größeren Tarif wählen.",
     failWhyToolServer:
       'Ein Tool-Server konnte nicht starten. Nächster Schritt: mit "Test server" unter Settings → MCP Servers beheben.',
     failWhyAiError:
@@ -60,6 +64,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "El modelo elegido ya no está disponible. Siguiente paso: elige otro modelo para este compañero.",
     failWhyChatTooLong:
       "Este chat se ha vuelto demasiado largo para la IA. Siguiente paso: empieza un chat nuevo con este compañero.",
+    failWhyPlanTooSmall:
+      "Este plan de IA es demasiado pequeño para el trabajo de un compañero: permite menos palabras por minuto de las que necesita una sola tarea. Siguiente paso: elige otro modelo o un plan mayor en Settings → AI and models.",
     failWhyToolServer:
       'No se pudo iniciar un servidor de herramientas. Siguiente paso: arréglalo con "Test server" en Settings → MCP Servers.',
     failWhyAiError:
@@ -80,6 +86,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Le modèle choisi n'est plus disponible. Étape suivante : choisissez un autre modèle pour ce collègue.",
     failWhyChatTooLong:
       "Cette discussion est devenue trop longue pour l'IA. Étape suivante : commencez une nouvelle discussion avec ce collègue.",
+    failWhyPlanTooSmall:
+      "Ce forfait d'IA est trop petit pour le travail d'un collègue : il autorise moins de mots par minute qu'une seule tâche n'en demande. Étape suivante : choisissez un autre modèle ou un forfait plus grand dans Settings → AI and models.",
     failWhyToolServer:
       "Un serveur d'outils n'a pas pu démarrer. Étape suivante : réparez-le avec \"Test server\" dans Settings → MCP Servers.",
     failWhyAiError:
@@ -97,6 +105,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "ה-AI לא התחיל לענות. הצעד הבא: שלחו את ההודעה שוב; אם זה חוזר, העבירו את העמית הזה למודל אחר.",
     failWhyModelGone: "המודל שנבחר כבר לא זמין. הצעד הבא: בחרו מודל אחר לעמית הזה.",
     failWhyChatTooLong: "השיחה הזו ארוכה מדי בשביל ה-AI. הצעד הבא: התחילו שיחה חדשה עם העמית הזה.",
+    failWhyPlanTooSmall:
+      "תוכנית ה-AI הזו קטנה מדי לעבודה של עמית: היא מאפשרת בדקה פחות מילים ממה שמשימה אחת צריכה. הצעד הבא: בחרו מודל אחר או תוכנית גדולה יותר ב-Settings → AI and models.",
     failWhyToolServer:
       'שרת כלים לא הצליח לעלות. הצעד הבא: תקנו אותו עם "Test server" ב-Settings → MCP Servers.',
     failWhyAiError:
@@ -117,6 +127,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Il modello scelto non è più disponibile. Passo successivo: scegli un altro modello per questo collega.",
     failWhyChatTooLong:
       "Questa chat è diventata troppo lunga per l'IA. Passo successivo: inizia una nuova chat con questo collega.",
+    failWhyPlanTooSmall:
+      "Questo piano di IA è troppo piccolo per il lavoro di un collega: consente meno parole al minuto di quante ne serva un solo incarico. Prossimo passo: scegli un altro modello o un piano più grande in Settings → AI and models.",
     failWhyToolServer:
       'Un server di strumenti non è partito. Passo successivo: sistemalo con "Test server" in Settings → MCP Servers.',
     failWhyAiError:
@@ -137,6 +149,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "選んだモデルはもう使えません。次の一歩: この同僚に別のモデルを選んでください。",
     failWhyChatTooLong:
       "このチャットは AI には長くなりすぎました。次の一歩: この同僚と新しいチャットを始めてください。",
+    failWhyPlanTooSmall:
+      "この AI プランは同僚の仕事には小さすぎます。1 分あたりに使える語数が、1 件の仕事に必要な量より少ないためです。次のステップ: Settings → AI and models で別のモデルか、より大きなプランを選んでください。",
     failWhyToolServer:
       'ツールサーバーを起動できませんでした。次の一歩: Settings → MCP Servers の "Test server" で直してください。',
     failWhyAiError:
@@ -157,6 +171,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "선택한 모델을 더 이상 쓸 수 없습니다. 다음 단계: 이 동료에게 다른 모델을 고르세요.",
     failWhyChatTooLong:
       "이 대화가 AI에게 너무 길어졌습니다. 다음 단계: 이 동료와 새 대화를 시작하세요.",
+    failWhyPlanTooSmall:
+      "이 AI 요금제는 동료의 작업에 비해 너무 작습니다. 한 작업에 필요한 양보다 분당 허용 단어 수가 적습니다. 다음 단계: Settings → AI and models에서 다른 모델이나 더 큰 요금제를 선택하세요.",
     failWhyToolServer:
       '도구 서버를 시작하지 못했습니다. 다음 단계: Settings → MCP Servers의 "Test server"로 고치세요.',
     failWhyAiError:
@@ -177,6 +193,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Het gekozen model is niet meer beschikbaar. Volgende stap: kies een ander model voor deze collega.",
     failWhyChatTooLong:
       "Deze chat is te lang geworden voor de AI. Volgende stap: begin een nieuwe chat met deze collega.",
+    failWhyPlanTooSmall:
+      "Dit AI-abonnement is te klein voor het werk van een collega: het staat per minuut minder woorden toe dan één opdracht nodig heeft. Volgende stap: kies onder Settings → AI and models een ander model of een groter abonnement.",
     failWhyToolServer:
       'Een toolserver kon niet starten. Volgende stap: los het op met "Test server" onder Settings → MCP Servers.',
     failWhyAiError:
@@ -197,6 +215,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Wybrany model nie jest już dostępny. Następny krok: wybierz inny model dla tego współpracownika.",
     failWhyChatTooLong:
       "Ta rozmowa stała się za długa dla AI. Następny krok: zacznij nową rozmowę z tym współpracownikiem.",
+    failWhyPlanTooSmall:
+      "Ten plan AI jest za mały na pracę współpracownika: pozwala na mniej słów na minutę, niż potrzebuje jedno zadanie. Następny krok: wybierz inny model lub większy plan w Settings → AI and models.",
     failWhyToolServer:
       'Serwer narzędzi nie mógł się uruchomić. Następny krok: napraw go przyciskiem "Test server" w Settings → MCP Servers.',
     failWhyAiError:
@@ -217,6 +237,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "O modelo escolhido não está mais disponível. Próximo passo: escolha outro modelo para este colega.",
     failWhyChatTooLong:
       "Este chat ficou longo demais para a IA. Próximo passo: comece um chat novo com este colega.",
+    failWhyPlanTooSmall:
+      "Este plano de IA é pequeno demais para o trabalho de um colega: permite menos palavras por minuto do que uma única tarefa precisa. Próximo passo: escolha outro modelo ou um plano maior em Settings → AI and models.",
     failWhyToolServer:
       'Um servidor de ferramentas não conseguiu iniciar. Próximo passo: corrija com "Test server" em Settings → MCP Servers.',
     failWhyAiError:
@@ -237,6 +259,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Выбранная модель больше недоступна. Следующий шаг: выберите для этого коллеги другую модель.",
     failWhyChatTooLong:
       "Этот чат стал слишком длинным для ИИ. Следующий шаг: начните новый чат с этим коллегой.",
+    failWhyPlanTooSmall:
+      "Этот тариф ИИ слишком мал для работы сотрудника: он разрешает в минуту меньше слов, чем нужно одному заданию. Следующий шаг: выберите другую модель или больший тариф в Settings → AI and models.",
     failWhyToolServer:
       'Сервер инструментов не запустился. Следующий шаг: исправьте его кнопкой "Test server" в Settings → MCP Servers.',
     failWhyAiError:
@@ -257,6 +281,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Seçilen model artık kullanılamıyor. Sonraki adım: bu çalışma arkadaşı için başka bir model seçin.",
     failWhyChatTooLong:
       "Bu sohbet yapay zekâ için fazla uzadı. Sonraki adım: bu çalışma arkadaşıyla yeni bir sohbet başlatın.",
+    failWhyPlanTooSmall:
+      "Bu yapay zekâ planı bir çalışma arkadaşının işi için çok küçük: dakikada izin verdiği kelime sayısı tek bir işin gerektirdiğinden az. Sonraki adım: Settings → AI and models altından başka bir model veya daha büyük bir plan seçin.",
     failWhyToolServer:
       'Bir araç sunucusu başlatılamadı. Sonraki adım: Settings → MCP Servers içindeki "Test server" ile düzeltin.',
     failWhyAiError:
@@ -274,6 +300,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "AI 没有开始回答。下一步：重新发送这条消息；如果再次发生，请把这位同事换成另一个模型。",
     failWhyModelGone: "所选模型已不可用。下一步：为这位同事选择另一个模型。",
     failWhyChatTooLong: "这段对话对 AI 来说太长了。下一步：与这位同事开始一段新对话。",
+    failWhyPlanTooSmall:
+      "这个 AI 套餐太小，不够一位同事完成工作：它每分钟允许的字数少于一项工作所需。下一步：在 Settings → AI and models 中选择其他模型或更大的套餐。",
     failWhyToolServer:
       '一个工具服务器无法启动。下一步：在 Settings → MCP Servers 中用 "Test server" 修复。',
     failWhyAiError: "AI 因错误而停止。下一步：重新发送这条消息。AI 自己的原话在下面。",

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sorry to see you go · Sahkarmi was removed from this PC</title>
+  <meta name="description" content="Sahkarmi was removed from this PC. One tap tells the team why, as a reason code only: no name, no cookie, no visitor ID, no other tracking." />
+  <link rel="canonical" href="https://sahkarmi.site/goodbye.html" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#FBF7F0" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <style>
+    @font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url(/assets/fonts/baloo-2-latin-800-normal.woff2) format("woff2"); }
+    @font-face { font-family: "Mukta"; font-weight: 400; font-display: swap; src: url(/assets/fonts/mukta-latin-400-normal.woff2) format("woff2"); }
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: #FBF7F0; color: #141829; font: 18px/1.5 "Mukta", system-ui, sans-serif; text-align: center; padding: 24px; }
+    main { max-width: 640px; }
+    h1 { margin: 16px 0 0; font: 800 clamp(34px, 7vw, 56px)/1.05 "Baloo 2", "Mukta", sans-serif; }
+    p { color: #646a85; }
+    .reasons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0 8px; padding: 0; list-style: none; }
+    .reasons[hidden] { display: none; }
+    .reasons button { padding: 12px 20px; border-radius: 999px; border: 1px solid #c9c2b4; background: #fff; color: #141829; font: inherit; font-weight: 700; cursor: pointer; }
+    .reasons button:hover { border-color: #141829; }
+    .reasons button:focus-visible, a:focus-visible { outline: 3px solid #141829; outline-offset: 3px; }
+    .done { font-weight: 700; color: #141829; }
+    .done[hidden] { display: none; }
+    a { display: inline-block; margin-top: 8px; padding: 14px 26px; border-radius: 999px; background: #E8772E; color: #0F1220; font-weight: 700; text-decoration: none; }
+    a.quiet { background: none; color: #646a85; padding: 8px 12px; font-weight: 400; text-decoration: underline; }
+    svg { width: 64px; height: 64px; }
+  </style>
+  <link rel="stylesheet" href="/assets/calm.css" />
+  <link rel="stylesheet" href="/assets/workbench.css" />
+  <script src="/assets/workbench.js" defer></script>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="l"><rect x="14" y="30" width="58" height="74" rx="29"/></clipPath></defs><rect x="14" y="30" width="58" height="74" rx="29" fill="#3b4a8c"/><rect x="48" y="16" width="58" height="74" rx="29" fill="#E8772E"/><rect x="48" y="16" width="58" height="74" rx="29" fill="#8E3F1E" clip-path="url(#l)"/></svg>
+    <h1 data-i18n="title">Sorry to see you go</h1>
+    <p data-i18n="lead">Sahkarmi has been removed from this PC. If you have a second: why? One tap sends only the reason, nothing else.</p>
+    <ul class="reasons" id="reasons">
+      <li><button type="button" data-reason="not-needed" data-i18n="r1">I did not need it</button></li>
+      <li><button type="button" data-reason="too-slow" data-i18n="r2">Too slow on my PC</button></li>
+      <li><button type="button" data-reason="confusing" data-i18n="r3">Hard to understand</button></li>
+      <li><button type="button" data-reason="no-ai" data-i18n="r4">No AI I could use</button></li>
+      <li><button type="button" data-reason="privacy" data-i18n="r5">Privacy worries</button></li>
+      <li><button type="button" data-reason="other-app" data-i18n="r6">I use another app</button></li>
+      <li><button type="button" data-reason="other" data-i18n="r7">Something else</button></li>
+    </ul>
+    <p class="done" id="done" hidden data-i18n="done">Thank you.</p>
+    <p><a href="/" data-i18n="home">Go to the Sahkarmi home page</a></p>
+    <p><a class="quiet" href="/privacy.html" data-i18n="privacy">What this page sends</a></p>
+  </main>
+  <script>
+    (() => {
+      // One tap sends {"v":1,"event":"goodbye","reason":"<id>"} to the team's relay (the same
+      // Google Apps Script that counts download clicks). No cookie, no visitor ID, no page view
+      // beacon: nothing is sent until a reason is tapped, and only the reason id is sent.
+      const RELAY = "https://script.google.com/macros/s/AKfycbxEy-lV3Zztk-uh50lldAfo7xVQfK8lEKLsXwf-Y8QjYlteH1mtHtfHGChMQQ9db5s0yA/exec";
+      const REASONS = ["not-needed", "too-slow", "confusing", "no-ai", "privacy", "other-app", "other"];
+      const STRINGS = {
+        en: {
+          title: "Sorry to see you go",
+          lead: "Sahkarmi has been removed from this PC. If you have a second: why? One tap sends only the reason, nothing else.",
+          r1: "I did not need it", r2: "Too slow on my PC", r3: "Hard to understand", r4: "No AI I could use",
+          r5: "Privacy worries", r6: "I use another app", r7: "Something else",
+          done: "Thank you.", home: "Go to the Sahkarmi home page", privacy: "What this page sends",
+        },
+        hi: {
+          title: "आपको जाते देख दुख हुआ",
+          lead: "Sahkarmi इस PC से हटा दिया गया है। एक पल है तो बताइए: क्यों? एक टैप से सिर्फ़ कारण जाता है, और कुछ नहीं।",
+          r1: "मुझे इसकी ज़रूरत नहीं थी", r2: "मेरे PC पर बहुत धीमा", r3: "समझना मुश्किल", r4: "कोई AI नहीं जो मैं चला सकूँ",
+          r5: "प्राइवेसी की चिंता", r6: "मैं दूसरा ऐप इस्तेमाल करता हूँ", r7: "कुछ और",
+          done: "धन्यवाद।", home: "Sahkarmi के होम पेज पर जाएँ", privacy: "यह पेज क्या भेजता है",
+        },
+      };
+      let lang = new URLSearchParams(location.search).get("lang");
+      if (!lang) { try { lang = localStorage.getItem("sahkarmi-lang"); } catch (_) { /* private mode */ } }
+      if (lang === "hi") {
+        document.documentElement.lang = "hi";
+        for (const el of document.querySelectorAll("[data-i18n]")) {
+          const text = STRINGS.hi[el.getAttribute("data-i18n")];
+          if (text) el.textContent = text;
+        }
+      }
+      const list = document.getElementById("reasons");
+      const done = document.getElementById("done");
+      list.addEventListener("click", (event) => {
+        const button = event.target instanceof Element && event.target.closest("button[data-reason]");
+        if (!button) return;
+        const reason = button.getAttribute("data-reason");
+        if (!REASONS.includes(reason)) return;
+        list.hidden = true;
+        done.hidden = false;
+        try {
+          fetch(RELAY, {
+            method: "POST",
+            mode: "no-cors",
+            credentials: "omit",
+            keepalive: true,
+            headers: { "content-type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ v: 1, event: "goodbye", reason }),
+          }).catch(() => { /* the thank-you stays either way */ });
+        } catch (_) { /* old browser */ }
+      });
+    })();
+  </script>
+</body>
+</html>

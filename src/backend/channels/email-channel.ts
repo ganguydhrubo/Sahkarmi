@@ -68,6 +68,8 @@ export interface MailTransport {
     uidValidity: number | null;
     onMail: (mail: IncomingMail) => Promise<void>;
     onClose: (error?: unknown) => void;
+    /** A read of new mail failed (the connection itself is still up). */
+    onError?: (error: Error) => void;
   }): Promise<{ uidValidity: number; lastUid: number }>;
   /** Sends and returns the new mail's Message-ID (without angle brackets). */
   send(mail: OutgoingMail): Promise<string>;
@@ -273,13 +275,21 @@ export class EmailChannel implements Channel {
       await this.#send({
         subject: `${SUBJECT}: connected`,
         text: [
-          "Sahkarmi can now reach you by email.",
+          "Hi,",
           "",
-          `To give ${name} a task, reply to this mail (or to any mail from Sahkarmi) and write the task.`,
-          "Approvals come here with a 6-digit code. Reply YES or NO with that code.",
-          "Payments and messages to other people can only be approved on your computer.",
+          "Sahkarmi can now work with you by email.",
           "",
-          "Only replies from this address are read. Other mail in your inbox is never opened.",
+          "1. Give a task: reply to this mail and write the task.",
+          '   Example: "Make a short list of my meetings for tomorrow."',
+          "",
+          `2. Approve: when ${name} needs your OK, you get a mail with a 6-digit code.`,
+          "   Reply: YES 123456  (or NO 123456)",
+          "",
+          "3. Payments and messages to other people: approve these only on your computer.",
+          "",
+          "Only your replies to Sahkarmi mails are read. Other mail in your inbox is never opened.",
+          "",
+          "Sahkarmi",
         ].join("\n"),
       }).catch((error) => this.#log("warn", "Email welcome not sent", error));
     }
@@ -302,6 +312,7 @@ export class EmailChannel implements Channel {
         uidValidity: state.uidValidity,
         onMail: (mail) => this.#onMail(mail),
         onClose: (error) => this.#onClose(transport, error),
+        onError: (error) => this.#log("warn", "Email: reading new mail failed", error),
       });
       if (this.#transport !== transport) return;
       state.uidValidity = opened.uidValidity;

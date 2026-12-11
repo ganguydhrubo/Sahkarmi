@@ -426,7 +426,7 @@ describe("Message list", () => {
     const status = document.querySelector(".message-status");
     expect(status).toHaveTextContent("Failed");
     fireEvent.click(screen.getByRole("button", { name: t("sendAgain") }));
-    expect(view.onSendMessage).toHaveBeenCalledWith("Send the report", [], null);
+    expect(view.onSendMessage).toHaveBeenCalledWith("Send the report", [], null, expect.anything());
   });
 
   it("says a task is stuck after 5 minutes with no new step, with Stop and Keep waiting", () => {
@@ -456,7 +456,12 @@ describe("Message list", () => {
       ],
     });
     fireEvent.click(screen.getByRole("button", { name: t("sendAgain") }));
-    expect(view.onSendMessage).toHaveBeenCalledWith("Write the summary", [], null);
+    expect(view.onSendMessage).toHaveBeenCalledWith(
+      "Write the summary",
+      [],
+      null,
+      expect.anything(),
+    );
     fireEvent.click(screen.getByRole("button", { name: t("fixOpenAi") }));
     expect(onFixFailure).toHaveBeenCalledWith("free-limit");
   });
@@ -809,7 +814,9 @@ describe("Composer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
     await screen.findByText("scan.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-    await waitFor(() => expect(view.onSendMessage).toHaveBeenCalledWith("", ["d1"], null));
+    await waitFor(() =>
+      expect(view.onSendMessage).toHaveBeenCalledWith("", ["d1"], null, expect.anything()),
+    );
     expect(screen.queryByText("scan.pdf")).not.toBeInTheDocument();
   });
 
@@ -832,7 +839,9 @@ describe("Composer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
     await screen.findByText("scan.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-    await waitFor(() => expect(view.onSendMessage).toHaveBeenCalledWith("", ["d1"], "m9"));
+    await waitFor(() =>
+      expect(view.onSendMessage).toHaveBeenCalledWith("", ["d1"], "m9", expect.anything()),
+    );
   });
 
   it("follows attachment imports reported by the bridge", async () => {

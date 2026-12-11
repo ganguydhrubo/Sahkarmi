@@ -43,7 +43,9 @@ afterEach(() => {
 async function openCompanyForm() {
   render(() => <OwnAiSettings />);
   fireEvent.click(await screen.findByRole("button", { name: "Add your own AI" }));
-  fireEvent.click(screen.getByRole("button", { name: "Other service (OpenAI-compatible)" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "AI company (OpenAI, Claude, Gemini, DeepSeek…)" }),
+  );
   const company = screen.getByLabelText("Company") as HTMLSelectElement;
   fireEvent.change(company, { target: { value: preset?.id } });
 }
@@ -121,7 +123,9 @@ describe("OwnAiSettings: paste only the key", () => {
   async function openForm() {
     render(() => <OwnAiSettings />);
     fireEvent.click(await screen.findByRole("button", { name: "Add your own AI" }));
-    fireEvent.click(screen.getByRole("button", { name: "Other service (OpenAI-compatible)" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "AI company (OpenAI, Claude, Gemini, DeepSeek…)" }),
+    );
   }
 
   it("recognises the company from the key and finds its models without a button", async () => {

@@ -8,6 +8,7 @@
 // that is not on its list is dropped whole. There is no field that takes free text.
 import { join } from "node:path";
 import { AGENT_PROVIDERS } from "../shared/ipc";
+import { OWN_AI_PRESETS } from "../shared/own-ai-presets";
 import { TURN_FAIL_REASONS } from "../shared/turn-failure";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
@@ -16,13 +17,23 @@ import { SIGNAL_LANGUAGES, SIGNAL_SCREENS } from "./usage-signals";
 
 type Rule =
   | { kind: "int"; max: number; optional?: boolean }
-  | { kind: "bool" }
+  | { kind: "bool"; optional?: boolean }
   | { kind: "version" }
   | { kind: "word"; of: readonly string[]; optional?: boolean }
-  | { kind: "model"; optional?: boolean };
+  | { kind: "model"; optional?: boolean }
+  /**
+   * A short tag the website put in a link (a campaign name such as "yt-dec" or a share code):
+   * lower-case letters, digits and dashes, at most 40. Nobody types it in the app; anything
+   * else in the link is dropped. Only install_source may carry one.
+   */
+  | { kind: "slug"; optional?: boolean }
+  /** An ISO week such as "2026-W50" (the week the app was first run, for cohorts). */
+  | { kind: "week" };
 
 const int = (max: number, optional = false): Rule => ({ kind: "int", max, optional });
 const word = (of: readonly string[], optional = false): Rule => ({ kind: "word", of, optional });
+const bool = (optional = false): Rule => ({ kind: "bool", optional });
+const slug = (): Rule => ({ kind: "slug", optional: true });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOKENS_MAX = 2_000_000_000;
@@ -35,7 +46,161 @@ export const USAGE_FEATURES: readonly string[] = [
   "connectors",
   "workflows",
   "file-making",
+  "meeting-notes",
+  "share",
 ];
+
+/**
+ * Bands, never exact counts, for anything about the person's own things (how many coworkers,
+ * schedules, files…). Two people with 7 and 9 coworkers look the same.
+ */
+export const COUNT_BANDS = ["0", "1", "2-3", "4-10", "11-30", "31-100", "100+"] as const;
+export const DAY_BANDS = ["0", "1", "2-3", "4-7", "8-14", "15-30", "31-90", "90+"] as const;
+export const MINUTE_BANDS = ["0", "1-5", "6-15", "16-60", "61-180", "180+"] as const;
+
+function bandOf(value: unknown, bands: readonly string[]): string | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
+  const n = Math.floor(value);
+  for (const band of bands) {
+    if (band.endsWith("+")) return band;
+    const [low, high] = band.split("-").map(Number);
+    if (n <= (high ?? low ?? 0)) return band;
+  }
+  return bands[bands.length - 1] ?? null;
+}
+/** A count as one of COUNT_BANDS ("4-10"); null for anything that is not a count. */
+export const countBand = (value: unknown): string | null => bandOf(value, COUNT_BANDS);
+/** Days as one of DAY_BANDS. */
+export const dayBand = (value: unknown): string | null => bandOf(value, DAY_BANDS);
+/** Minutes as one of MINUTE_BANDS. */
+export const minuteBand = (value: unknown): string | null => bandOf(value, MINUTE_BANDS);
+
+/** The kind of work a coworker does, from its built-in role or template; a custom one is "other". */
+export const USAGE_WORK_KINDS = [
+  "accounts",
+  "sales",
+  "support",
+  "content",
+  "research",
+  "coding",
+  "office",
+  "study",
+  "personal",
+  "other",
+] as const;
+export type UsageWorkKind = (typeof USAGE_WORK_KINDS)[number];
+
+/**
+ * A coworker's kind of work from the words of its role or marketplace category. Only the fixed
+ * list comes out; the role text itself never leaves the app.
+ */
+export function workKindOf(
+  role: string | null | undefined,
+  category?: string | null,
+): UsageWorkKind {
+  const text = `${category ?? ""} ${role ?? ""}`.toLowerCase();
+  if (!text.trim()) return "other";
+  if (/account|finance|gst|tax|invoice|bookkeep|payroll|billing/.test(text)) return "accounts";
+  if (/sales|lead|crm|ecommerce|e-commerce|shop|store|marketing|growth|seo|ads?\b/.test(text)) {
+    return "sales";
+  }
+  if (/support|helpdesk|customer|service desk|complaint/.test(text)) return "support";
+  if (/content|writ|copy|social|design|video|creative|blog|brand/.test(text)) return "content";
+  if (/research|analy|data|insight|market study|survey/.test(text)) return "research";
+  if (/cod|develop|engineer|software|devops|security|qa\b|test|web\b|it\b|tech/.test(text)) {
+    return "coding";
+  }
+  if (
+    /orchestrat|lead\b|ceo|ops|operation|admin|office|hr\b|recruit|legal|productiv|assistant|manager/.test(
+      text,
+    )
+  ) {
+    return "office";
+  }
+  if (/educat|teach|school|student|tutor|course|exam|study|learn/.test(text)) return "study";
+  if (/personal|health|fitness|travel|family|home\b|cook|budget/.test(text)) return "personal";
+  return "other";
+}
+
+/** Where a message or a run came from (turn_completed.source, auto_run.what). */
+export const USAGE_SOURCES = [
+  "user",
+  "schedule",
+  "routine",
+  "workflow",
+  "phone",
+  "email",
+  "team",
+] as const;
+export const USAGE_MESSAGE_STARTS = ["starter", "typed", "suggestion", "voice", "phone"] as const;
+export const USAGE_MODES = ["quick", "careful", "free"] as const;
+export const USAGE_THINGS = [
+  "coworker",
+  "schedule",
+  "routine",
+  "workflow",
+  "skill",
+  "mcp-server",
+  "connector",
+  "knowledge-file",
+  "marketplace-item",
+  "phone-link",
+  "email-channel",
+  "remote-access",
+] as const;
+export const USAGE_THING_STATES = ["added", "removed", "switched-off"] as const;
+export const USAGE_THING_FROM = ["template", "custom", "offer", "paste", "marketplace"] as const;
+export const USAGE_NOTIFICATION_KINDS = [
+  "task-done",
+  "approval",
+  "schedule",
+  "brief",
+  "stuck",
+  "update",
+] as const;
+export const USAGE_UPDATE_STEPS = [
+  "found",
+  "downloaded",
+  "install-started",
+  "failed",
+  "rolled-back",
+] as const;
+export const USAGE_UPDATE_REASONS = [
+  "network",
+  "checksum",
+  "install-failed",
+  "cancelled",
+  "unsupported",
+  "other",
+] as const;
+export const USAGE_LINKS = [
+  "support",
+  "sponsor",
+  "star",
+  "share",
+  "help",
+  "website",
+  "discord",
+  "telegram",
+  "github",
+  "agency",
+  "privacy",
+] as const;
+export const USAGE_APPROVAL_TOOLS = [
+  "payment",
+  "message",
+  "submission",
+  "data",
+  "command",
+  "browser",
+  "other",
+] as const;
+/** The questions and notes the website file may define (its ids are fixed in advance). */
+export const USAGE_QUESTION_IDS = Array.from({ length: 30 }, (_, i) => `q${i + 1}`);
+export const USAGE_NOTE_IDS = Array.from({ length: 30 }, (_, i) => `n${i + 1}`);
+export const USAGE_PRO_BUTTON_IDS = Array.from({ length: 9 }, (_, i) => `b${i + 1}`);
+/** Own-AI companies from the app's own preset list; anything typed by hand is "custom". */
+export const USAGE_OWN_AI_COMPANIES = [...OWN_AI_PRESETS.map((preset) => preset.id), "custom"];
 export const USAGE_ACTIONS: readonly string[] = [
   "opened",
   "started",
@@ -80,6 +245,10 @@ export const USAGE_EVENT_RULES = {
   provider_connected: {
     provider: word(USAGE_PROVIDERS),
     plan: word(["free", "plan", "own-key"]),
+    /** Where it happened and what changed (0.41+; older copies send only provider and plan). */
+    place: word(["setup", "settings", "limit"], true),
+    state: word(["added", "removed", "made-default"], true),
+    company: word(USAGE_OWN_AI_COMPANIES, true),
   },
   message_sent: {
     count: int(1000),
@@ -87,6 +256,8 @@ export const USAGE_EVENT_RULES = {
     document: int(1000),
     spreadsheet: int(1000),
     other: int(1000),
+    /** How the message began: a ready job, typing, the Tab suggestion, the mic, or the phone. */
+    start: word(USAGE_MESSAGE_STARTS, true),
   },
   turn_completed: {
     outcome: word(["success", "failed"]),
@@ -98,7 +269,85 @@ export const USAGE_EVENT_RULES = {
     tools: int(10_000),
     provider: word(USAGE_PROVIDERS, true),
     model: { kind: "model", optional: true },
+    kind: word(USAGE_WORK_KINDS, true),
+    source: word(USAGE_SOURCES, true),
+    coworker: word(["template", "custom", "ceo"], true),
+    mode: word(USAGE_MODES, true),
+    files_made: int(1000, true),
+    approvals: int(1000, true),
   },
+  task_rated: { good: bool(), kind: word(USAGE_WORK_KINDS, true) },
+  auto_run: {
+    what: word(["schedule", "routine", "brief", "phone-message", "email-in"]),
+    ok: bool(),
+  },
+  thing_changed: {
+    thing: word(USAGE_THINGS),
+    state: word(USAGE_THING_STATES),
+    from: word(USAGE_THING_FROM, true),
+  },
+  approval_decided: {
+    decision: word(["allow", "deny", "always"]),
+    tool: word(USAGE_APPROVAL_TOOLS),
+  },
+  update_step: { step: word(USAGE_UPDATE_STEPS), reason: word(USAGE_UPDATE_REASONS, true) },
+  /** How this copy was found: the website's link, the store, or nothing known. */
+  install_source: {
+    via: word(["link", "store", "installer", "unknown"]),
+    src: slug(),
+    medium: slug(),
+    campaign: slug(),
+    ref: slug(),
+  },
+  first_task_shown: {},
+  share_clicked: { place: word(["home", "settings", "about"]) },
+  link_clicked: { which: word(USAGE_LINKS) },
+  notification: { kind: word(USAGE_NOTIFICATION_KINDS), state: word(["shown", "clicked"]) },
+  came_back: {
+    after_days: word(DAY_BANDS),
+    by: word(["self", "notification", "phone", "schedule"]),
+  },
+  /** Once a local day: how deep this copy is in use, all in bands and yes/no. */
+  app_active: {
+    days_since_install: word(DAY_BANDS),
+    install_week: { kind: "week" },
+    active_minutes: word(MINUTE_BANDS),
+    sessions: word(COUNT_BANDS),
+    coworkers: word(COUNT_BANDS),
+    custom_coworkers: word(COUNT_BANDS),
+    schedules_on: word(COUNT_BANDS),
+    routines: word(COUNT_BANDS),
+    workflows: word(COUNT_BANDS),
+    custom_skills: word(COUNT_BANDS),
+    learned_skills: word(COUNT_BANDS),
+    mcp_servers: word(COUNT_BANDS),
+    connectors: word(COUNT_BANDS),
+    knowledge_files: word(COUNT_BANDS),
+    ais_connected: word(COUNT_BANDS),
+    phone_linked: bool(),
+    email_on: bool(),
+    brief_on: bool(),
+    remote_on: bool(),
+    paid_ai: bool(),
+    own_key: bool(),
+    starts_with_pc: bool(),
+    default_mode: word(USAGE_MODES, true),
+    screen: word(["small", "medium", "large"]),
+    streak_days: word(DAY_BANDS),
+    tasks_yesterday: word(COUNT_BANDS),
+    auto_tasks_yesterday: word(COUNT_BANDS),
+  },
+  app_closed: { minutes: word(MINUTE_BANDS) },
+  /** Answers to the website's questions: the choice number only, never the text. */
+  question_answered: { id: word(USAGE_QUESTION_IDS), choice: int(9) },
+  question_skipped: { id: word(USAGE_QUESTION_IDS) },
+  pro_interest: { from: word(["settings", "limit", "feature", "note"]) },
+  pro_vote: { choice: int(9) },
+  pro_price: { choice: int(9) },
+  pro_button: { id: word(USAGE_PRO_BUTTON_IDS) },
+  note_seen: { id: word(USAGE_NOTE_IDS) },
+  note_clicked: { id: word(USAGE_NOTE_IDS) },
+  waitlist_joined: {},
   token_usage: {
     provider: word(USAGE_PROVIDERS, true),
     model: { kind: "model", optional: true },
@@ -179,7 +428,31 @@ function clean(
     case "model":
       if (typeof value !== "string") return undefined;
       return MODEL.test(value) && known(value) ? value.toLowerCase() : "custom";
+    case "slug":
+      return typeof value === "string" && SLUG.test(value) ? value : undefined;
+    case "week":
+      return typeof value === "string" && WEEK.test(value) ? value : undefined;
   }
+}
+
+const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const WEEK = /^20\d{2}-W(0[1-9]|[1-4]\d|5[0-3])$/;
+
+/** A link tag as the app may keep it: lower-case letters, digits and dashes only, or null. */
+export function cleanSlug(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim().toLowerCase();
+  return SLUG.test(text) ? text : null;
+}
+
+/** The ISO week of a date, as "2026-W50". */
+export function isoWeek(date: Date): string {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
+  const week = Math.ceil(((d.getTime() - yearStart) / DAY_MS + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
 /** The event as it may be sent, or null when its name or any field is not allowed. */
@@ -237,7 +510,7 @@ export interface UsageEventsOptions {
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   now?: () => Date;
   timeZone?: () => string;
-  /** Milliseconds between batches (default one minute). */
+  /** Milliseconds between sends (default one minute; the app uses one hour). */
   flushEveryMs?: number;
 }
 
@@ -292,6 +565,11 @@ export class UsageEvents {
     }
     this.#timer = setInterval(() => void this.flush(), this.#options.flushEveryMs ?? 60_000);
     this.#timer.unref?.();
+  }
+
+  /** The app language as last reported by the window ("en" until then). */
+  language(): string {
+    return this.#language ?? "en";
   }
 
   /** The app language (from the fixed list of 17); sent with every batch. */
@@ -354,12 +632,28 @@ export class UsageEvents {
     return this.#queue.length;
   }
 
-  /** Sends what is waiting. Never throws; a batch that fails is dropped, not retried. */
+  /**
+   * Sends everything that is waiting, in batches of at most MAX_BATCH (one relay call each).
+   * Never throws; a batch that fails is dropped, not retried.
+   */
   flush(): Promise<void> {
-    this.#sending ??= this.#send().finally(() => {
+    this.#sending ??= this.#sendAll().finally(() => {
       this.#sending = null;
     });
     return this.#sending;
+  }
+
+  async #sendAll(): Promise<void> {
+    // The queue holds at most MAX_QUEUE events, so this is at most MAX_QUEUE / MAX_BATCH calls.
+    for (
+      let round = 0;
+      round < Math.ceil(MAX_QUEUE / MAX_BATCH) && this.#queue.length > 0;
+      round++
+    ) {
+      const before = this.#queue.length;
+      await this.#send();
+      if (this.#queue.length >= before) return; // nothing left the queue (off, or no install id yet)
+    }
   }
 
   async #send(): Promise<void> {

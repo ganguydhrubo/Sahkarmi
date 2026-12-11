@@ -75,6 +75,22 @@ export const uxp2En = {
   routinePanelWho: "Who does it",
   routinePanelWhat: "What to do",
   routinePanelMore: "All settings",
+  shareSahkarmi: "Share Sahkarmi",
+  shareCopied: "Link copied. Send it to someone who could use a team of coworkers.",
+  shareHint: "Your link: {link}",
+  questionSkip: "Skip",
+  questionThanks: "Thank you.",
+  proRow: "Sahkarmi Pro",
+  proVoteTitle: "Which extras would you pay for? Pick one.",
+  proPriceTitle: "A fair monthly price?",
+  waitlistEmail: "Your email",
+  waitlistConsent:
+    "Only for one message when Pro is ready. Kept in a private list, never with usage data.",
+  waitlistJoin: "Join the list",
+  waitlistDone: "You are on the list.",
+  waitlistFailed: "Could not save it. Try again later.",
+  noteHide: "Hide",
+  proFromLimit: "See what Sahkarmi Pro would offer",
 };
 
 export type Uxp2Dictionary = Record<keyof typeof uxp2En, string>;

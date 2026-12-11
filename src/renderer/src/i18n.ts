@@ -327,7 +327,7 @@ const en = {
   aboutFollow: "Follow Sahkarmi",
   aboutBody:
     "Sahkarmi runs on your computer. Coworkers use your local Codex or Claude sign-in; there is no Sahkarmi cloud account.",
-  attribution: "Sahkarmi — Your autonomous AI coworker team.",
+  attribution: "Sahkarmi: your AI coworker team.",
   stopAll: "Stop all coworkers",
   role: "Role",
   messagePlaceholder: "Message {name}",

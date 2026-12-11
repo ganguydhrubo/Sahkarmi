@@ -7,6 +7,7 @@ import {
   lazy,
   on,
   onCleanup,
+  onMount,
   Show,
 } from "solid-js";
 import type { DraftAttachment, HomeUnderstanding } from "../../../shared/ipc";
@@ -41,11 +42,15 @@ import {
   starterJobs,
   starterUseCounts,
 } from "../trades";
+import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { HeadsUp } from "./HeadsUp";
 import { HomeBoardSummary } from "./HomeBoardSummary";
+import { ShareLine, SiteNotesCard } from "./SiteNotesCard";
 import { TodayShelf } from "./TodayShelf";
 import { VoiceRecorder } from "./VoiceRecorder";
+
+const FIRST_TASK_SHOWN_KEY = "sahkarmi:first-task-shown";
 
 /** Words that point to a kind of work, in English, Hindi and Bengali. */
 const ROLE_WORDS: Record<JobRole, RegExp> = {
@@ -136,7 +141,7 @@ export function HomeView(props: {
     text: string,
     attachmentDraftIds: string[],
     /** Words the owner typed or spoke (not an untouched ready job): the AI reads them first. */
-    options?: { understandFirst: boolean },
+    options?: { understandFirst: boolean; start?: "starter" | "typed" | "voice" },
   ) => void | Promise<void>;
   onOpenCoworker: (botId: string) => void;
   onOpenTeamProject: (goal: string) => void;
@@ -185,6 +190,18 @@ export function HomeView(props: {
   const [error, setError] = createSignal("");
   const [micRequest, setMicRequest] = createSignal(0);
   const [useCounts, setUseCounts] = createSignal(starterUseCounts());
+  const [voiceUsed, setVoiceUsed] = createSignal(false);
+  // The owner reached a place where a task can be given: once per install (usage data).
+  onMount(() => {
+    try {
+      if (!window.localStorage.getItem(FIRST_TASK_SHOWN_KEY)) {
+        window.localStorage.setItem(FIRST_TASK_SHOWN_KEY, "1");
+        noteUsageEvent({ name: "first_task_shown", fields: {} });
+      }
+    } catch {
+      // Storage may be unavailable; the signal is only a count.
+    }
+  });
   let box: HTMLTextAreaElement | undefined;
 
   const jobs = createMemo(() => starterJobs(trade() ?? "other", language(), useCounts()));
@@ -393,8 +410,12 @@ export function HomeView(props: {
         bot.id,
         ask,
         files().map((file) => file.id),
-        { understandFirst: Boolean(ask) && !jobId() },
+        {
+          understandFirst: Boolean(ask) && !jobId(),
+          start: jobId() ? "starter" : voiceUsed() ? "voice" : "typed",
+        },
       );
+      setVoiceUsed(false);
       setFiles([]);
       const started = jobId();
       if (started) setUseCounts(noteStarterUsed(started));
@@ -430,6 +451,7 @@ export function HomeView(props: {
             </button>
           </Show>
           {props.brief}
+          <SiteNotesCard screen="home" />
           <Show when={props.onOpenBoard}>
             {(open) => <HomeBoardSummary onOpen={() => open()()} />}
           </Show>
@@ -452,6 +474,7 @@ export function HomeView(props: {
           <Show when={props.whatsNewVersion}>
             {(version) => <WhatsNewCard version={version()} />}
           </Show>
+          <ShareLine place="home" />
         </TodayShelf>
 
         <Show when={guiding()}>
@@ -551,6 +574,11 @@ export function HomeView(props: {
                   // A voice note is a file: keep it, or the recording is lost.
                   if (attachments.length > 0) setFiles((current) => [...current, ...attachments]);
                   if (transcript.trim()) {
+                    setVoiceUsed(true);
+                    noteUsageEvent({
+                      name: "feature_used",
+                      fields: { feature: "voice", action: "finished" },
+                    });
                     setText(
                       (current) => `${current}${current.trim() ? " " : ""}${transcript.trim()}`,
                     );

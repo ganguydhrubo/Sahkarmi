@@ -30,4 +30,44 @@ export const phoneEmailHi: PhoneEmailDictionary = {
     "सिर्फ़ आपके अपने पते से Sahkarmi के मेल पर आए जवाब पढ़े जाते हैं; दूसरे मेल कभी नहीं खोले जाते। मंज़ूरी के लिए मेल का 6 अंकों का कोड चाहिए। भुगतान और दूसरों को संदेश सिर्फ़ कंप्यूटर पर मंज़ूर हो सकते हैं। ऐप पासवर्ड इसी कंप्यूटर पर ताले में रहता है।",
   emailOutlookNote:
     "Outlook, Hotmail और Microsoft 365 अब इसके लिए ऐप पासवर्ड नहीं मानते। उन्हें Microsoft साइन-इन चाहिए जो Sahkarmi में अभी नहीं है। Gmail, Yahoo, Zoho या कोई दूसरा मेलबॉक्स इस्तेमाल करें।",
+  emGuideShow: "ऐप पासवर्ड कैसे लें, क़दम-दर-क़दम दिखाएँ ({count} क़दम, करीब 2 मिनट)",
+  emGuideWhy:
+    "ऐप पासवर्ड 16 अक्षरों का एक अलग पासवर्ड है जो आपकी मेल कंपनी सिर्फ़ Sahkarmi के लिए बनाती है। आपका असली पासवर्ड यहाँ कभी नहीं लिखा जाता, और ऐप पासवर्ड आप कभी भी हटा सकते हैं।",
+  emGuideOpen: "{name} का ऐप-पासवर्ड पेज खोलें",
+  emGuideGmail1Title: "अपना Google खाता खोलें, फिर Security",
+  emGuideGmail1Text:
+    "myaccount.google.com पर जाएँ, बाईं ओर Security चुनें और “How you sign in to Google” ढूँढें।",
+  emGuideGmail2Title: "2-Step Verification चालू करें",
+  emGuideGmail2Text:
+    "अगर Off लिखा है तो उसे दबाकर फ़ोन के साथ Google के क़दम पूरे करें। ऐप पासवर्ड तभी दिखते हैं जब यह चालू हो। पहले से चालू है? आगे बढ़ें।",
+  emGuideGmail3Title: "App passwords खोलें और नाम Sahkarmi रखें",
+  emGuideGmail3Text:
+    "ऊपर का बटन दबाएँ (या Google खाते के पेज में ऊपर खोज बॉक्स में “App passwords” लिखें)। नाम Sahkarmi लिखकर Create दबाएँ।",
+  emGuideGmail4Title: "16 अक्षर कॉपी करें",
+  emGuideGmail4Text:
+    "Google पासवर्ड एक ही बार दिखाता है, चार-चार अक्षरों के चार हिस्सों में। अभी कॉपी कर लें; बीच की जगह मायने नहीं रखती।",
+  emGuideGmail5Title: "Sahkarmi में चिपकाएँ और Connect दबाएँ",
+  emGuideGmail5Text:
+    "यहाँ वापस आएँ, नीचे App password बॉक्स में 16 अक्षर चिपकाएँ और Connect दबाएँ। Sahkarmi साइन इन करके आपको स्वागत मेल भेजेगा।",
+  emGuideYahoo1Title: "Account security खोलें",
+  emGuideYahoo1Text:
+    "login.yahoo.com पर जाएँ, Account info खोलें, फिर Account security। two-step verification बंद हो तो चालू करें।",
+  emGuideYahoo2Title: "Sahkarmi नाम का ऐप पासवर्ड बनाएँ",
+  emGuideYahoo2Text:
+    "“Generate and manage app passwords” दबाएँ, Sahkarmi लिखें और Generate password दबाएँ।",
+  emGuideYahoo3Title: "पासवर्ड कॉपी करें",
+  emGuideYahoo3Text: "Yahoo इसे एक ही बार दिखाता है। अभी कॉपी कर लें।",
+  emGuideYahoo4Title: "Sahkarmi में चिपकाएँ और Connect दबाएँ",
+  emGuideYahoo4Text: "नीचे App password बॉक्स में चिपकाएँ और Connect दबाएँ।",
+  emGuideOther1Title: "अपनी मेल कंपनी की सुरक्षा सेटिंग खोलें",
+  emGuideOther1Text:
+    "कंपनी की वेबसाइट पर साइन इन करें, खाते या सुरक्षा का पेज खोलें और two-step verification बंद हो तो चालू करें।",
+  emGuideOther2Title: "Sahkarmi नाम का ऐप पासवर्ड बनाएँ",
+  emGuideOther2Text:
+    "“App passwords” ढूँढें (कभी “Passwords for apps” या “Third-party app access”)। Sahkarmi के लिए एक बनाएँ और कॉपी करें।",
+  emGuideOther3Title: "Sahkarmi में चिपकाएँ और Connect दबाएँ",
+  emGuideOther3Text:
+    "नीचे App password बॉक्स में चिपकाएँ और Connect दबाएँ। अगर कंपनी ऐप पासवर्ड नहीं देती, तो वह अभी यहाँ नहीं चल सकती।",
+  emGuideDone:
+    "अटक गए? ऊपर का बटन दबाएँ: वह सही पेज खोलता है। ऐप पासवर्ड सिर्फ़ Sahkarmi के लिए है; आपका मेल पासवर्ड आपका ही रहता है।",
 };

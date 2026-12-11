@@ -17,6 +17,7 @@ import {
 import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
+import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 import { ApiIntegrationsPanel } from "./ApiIntegrationsPanel";
 import { AppsPanel } from "./AppsPanel";
@@ -368,7 +369,9 @@ export function MarketplaceView(props: {
                 ? t("apisIntro")
                 : t("marketSkillsIntro")}
         </p>
-        <Tip id="marketplace" text="tipMarketplace" />
+        <Show when={tab() === "agents"}>
+          <Tip id="marketplace" text="tipMarketplace" />
+        </Show>
         <Show when={error()}>
           <p class="center-view-error" role="alert">
             {error()}
@@ -562,7 +565,7 @@ export function MarketplaceView(props: {
                             {t("marketLearnedMeta", {
                               version: String(skill.version),
                               author: skill.author,
-                              date: new Date(skill.updatedAt).toLocaleDateString("en-GB"),
+                              date: new Date(skill.updatedAt).toLocaleDateString(speechLocale()),
                             })}
                           </small>
                         </div>

@@ -292,7 +292,7 @@ export const revampEn = {
   askLess: "Ask me less",
   askLessHint:
     "Everyday steps on this computer run by themselves: making and changing files, downloads and ordinary commands. Deleting, installing, internet commands, messages, posting and money always ask.",
-  askLevelMore: "More choices for each kind of step are in Settings > Permissions.",
+  askLevelMore: "Each kind of step has its own rule below.",
   askLevelAuto:
     "Auto mode is on, so everyday work does not ask. You can change it in Settings > Permissions.",
   settingsShowAll: "Show all settings",

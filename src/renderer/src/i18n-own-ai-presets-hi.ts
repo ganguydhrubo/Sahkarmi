@@ -17,6 +17,8 @@ export const ownAiPresetsHi: OwnAiPresetsDictionary = {
   ownAiTestKey: "Key जाँचें",
   ownAiTestingKey: "जाँच रहे हैं…",
   ownAiKeyWorks: "Key काम कर रही है: AI ने जवाब दिया।",
+  ownAiKeySmallPlan:
+    "Key काम कर रही है, पर यह प्लान एक मिनट में सिर्फ़ {limit} टोकन देता है; एक साथी के काम को लगभग 25,000 चाहिए। यहाँ काम फ़ेल होंगे: बड़ा प्लान या कोई दूसरी कंपनी चुनें।",
   ownAiKeyOk: "Key काम कर रही है ({count} मॉडल)। क्रेडिट जाँचने के लिए कोई मॉडल चुनें और फिर से जाँचें।",
   ownAiKeyWrong: "गलत key: कंपनी ने इसे नहीं माना। उनकी साइट से key फिर से कॉपी करें।",
   ownAiKeyNoCredit: "Key सही है, पर खाते में क्रेडिट या मुफ़्त सीमा नहीं बची।",

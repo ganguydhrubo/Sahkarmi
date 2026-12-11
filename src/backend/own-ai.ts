@@ -52,6 +52,20 @@ const OPENCODE_NPM: Record<OwnAiApi, string> = {
   google: "@ai-sdk/google",
 };
 
+/**
+ * Companies that need their own package. Groq refuses the "reasoning_content" the OpenAI-style
+ * package sends back on the second message ("property 'reasoning_content' is unsupported"), so
+ * every job on a thinking model failed; Groq's own package (also built into OpenCode) is right.
+ */
+const OPENCODE_NPM_BY_PRESET: Record<string, string> = {
+  groq: "@ai-sdk/groq",
+};
+
+/** The package OpenCode loads for a connection. */
+export function npmOf(preset: string | undefined): string {
+  return (preset && OPENCODE_NPM_BY_PRESET[preset]) || OPENCODE_NPM[apiOf(preset)];
+}
+
 /** The API a connection speaks: its company's, or OpenAI-style for a typed address. */
 export function apiOf(preset: string | undefined): OwnAiApi {
   return ownAiPreset(preset)?.api ?? "openai";
@@ -129,7 +143,7 @@ export function openCodeProviders(
   const provider: Record<string, unknown> = {};
   connections.slice(0, MAX_OWN_AI).forEach((connection, index) => {
     provider[providerId(connection.id)] = {
-      npm: OPENCODE_NPM[apiOf(connection.preset)],
+      npm: npmOf(connection.preset),
       name: connection.name,
       options: {
         baseURL: connection.baseUrl,
@@ -139,7 +153,10 @@ export function openCodeProviders(
       models: Object.fromEntries(connection.models.map((model) => [model, { name: model }])),
     };
   });
-  return JSON.stringify({ provider });
+  // Sahkarmi shortens long chats itself. OpenCode's own automatic summary must stay off here: on a
+  // small plan ("Request too large … tokens per minute") it summarised again and again and printed
+  // its private notes ("Objective / Work State / Next Move") into the chat as the answer.
+  return JSON.stringify({ provider, compaction: { auto: false } });
 }
 
 /** Model names the server offers (GET <base>/models); throws a short reason when it cannot. */

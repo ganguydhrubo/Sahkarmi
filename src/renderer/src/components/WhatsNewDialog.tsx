@@ -11,6 +11,26 @@ export interface WhatsNewFeature {
 
 /** One entry per release that is worth a dialog; versions without one show nothing. */
 export const RELEASE_FEATURES: Record<string, WhatsNewFeature[]> = {
+  "0.41.0": [
+    {
+      icon: "🔑",
+      badge: "Fixed",
+      title: "Your own AI on a small plan now says so",
+      desc: "A job too big for the plan's limit ends in seconds with one plain line and an Open AI settings button, instead of looping. Test key warns when a plan is too small. Groq thinking models work.",
+    },
+    {
+      icon: "🔗",
+      badge: "New",
+      title: "Share Sahkarmi, and have a say in Pro",
+      desc: "Home and Settings > About copy a personal link to pass on. When the maker asks, up to three short questions with choices appear, and a Sahkarmi Pro page lets you vote on extras and a fair price.",
+    },
+    {
+      icon: "🧹",
+      badge: "Fixed",
+      title: "Cleaner screens, one Updates place",
+      desc: "Model picker opens at full size, the Tab suggestion stays on one line, settings rows line up in every size, and updates live in one Updates place on the rail.",
+    },
+  ],
   "0.26.0": [
     {
       icon: "🧠",

@@ -11,6 +11,7 @@ import {
 import type { ComposioAppMeta, ComposioStatus } from "../../../shared/ipc";
 import { t } from "../i18n";
 import { speechLocale } from "../preferences";
+import { noteUsageEvent } from "../usage-count";
 import { AssignButton } from "./AssignAccess";
 
 const PAGE_SIZE = 24;
@@ -124,11 +125,16 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
     setBusy({ id: app.id, kind: "connect" });
     setError(null);
     setNotice(null);
+    noteUsageEvent({ name: "feature_used", fields: { feature: "connectors", action: "started" } });
     try {
       const { connectionId, redirectUrl } = await window.sahkarmi.composio.connect(app.id);
       await window.sahkarmi.openUrl(redirectUrl);
       setNotice(t("appsSignInOpened", { name: app.name }));
       await waitForConnection(app.id, connectionId);
+      noteUsageEvent({
+        name: "feature_used",
+        fields: { feature: "connectors", action: "finished" },
+      });
     } catch (cause) {
       setError(plainError(cause));
     } finally {

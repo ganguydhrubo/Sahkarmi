@@ -62,6 +62,13 @@ publish:
   owner: ganguydhrubo
   repo: Sahkarmi
 
+# The app's own link (sahkarmi://open?src=…): the website's thank-you page uses it to tell the
+# installed app how it was found. The app reads only short tags from it (usage-depth.ts).
+protocols:
+  - name: Sahkarmi
+    schemes:
+      - sahkarmi
+
 win:
   icon: build/icon.ico
   # Installers leave the builder unsigned; CI signs them afterwards through SignPath.

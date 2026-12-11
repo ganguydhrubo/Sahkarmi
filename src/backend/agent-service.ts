@@ -379,6 +379,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Messages the owner sent from their phone, so a card can say so. Bounded; memory only. */
   readonly #remoteMessageIds = new Set<string>();
   /**
+   * For anonymous usage data only: how a message began (ready job, typing, Tab, mic), which
+   * remote channel it came through and the Quick / Careful / Free choice. Bounded; memory only.
+   */
+  readonly #messageMeta = new Map<
+    string,
+    { via?: "phone" | "email"; mode?: "quick" | "careful" | "free"; start?: string }
+  >();
+  /** When the coworker's first words of the running turn arrived, per coworker. */
+  readonly #turnFirstOutputAt = new Map<string, number>();
+  /** Approvals asked during the running turn, per coworker. */
+  readonly #turnApprovals = new Map<string, number>();
+  /**
    * Task refusals: the owner said "no" to this exact step for this task, so a retry (the
    * coworker's own, or an automatic re-send after a failure) is refused without a new card.
    */
@@ -1649,6 +1661,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   } {
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     const provenance = this.#turnProvenance(botId);
+    if (this.#snapshots.get(botId)?.activeTurnId) {
+      this.#turnApprovals.set(botId, (this.#turnApprovals.get(botId) ?? 0) + 1);
+    }
     return {
       workspaceId: bot?.workspaceId,
       taskId: this.#snapshots.get(botId)?.activeTurnId ?? null,
@@ -2855,6 +2870,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       for (const oldest of this.#remoteMessageIds) {
         if (this.#remoteMessageIds.size <= 500) break;
         this.#remoteMessageIds.delete(oldest);
+      }
+    }
+    if (input.via || input.mode || input.start) {
+      this.#messageMeta.set(receipt.messageId, {
+        ...(input.via ? { via: input.via } : {}),
+        ...(input.mode ? { mode: input.mode } : {}),
+        ...(input.start ? { start: input.start } : {}),
+      });
+      for (const oldest of this.#messageMeta.keys()) {
+        if (this.#messageMeta.size <= 500) break;
+        this.#messageMeta.delete(oldest);
       }
     }
 
@@ -6603,6 +6629,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     delta: string,
   ): void {
     this.#itemTurns.set(itemId, turnId);
+    if (!this.#turnFirstOutputAt.has(botId)) this.#turnFirstOutputAt.set(botId, Date.now());
     const snapshot = this.#ensureSnapshot(botId, threadId);
     let message = snapshot.messages.find((candidate) => candidate.id === itemId);
     if (!message) {
@@ -7121,9 +7148,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ): void {
     const tokens = this.#turnTokens.get(botId) ?? null;
     this.#turnTokens.delete(botId);
+    const firstOutputAt = this.#turnFirstOutputAt.get(botId) ?? null;
+    this.#turnFirstOutputAt.delete(botId);
+    const approvals = this.#turnApprovals.get(botId) ?? 0;
+    this.#turnApprovals.delete(botId);
     if (!this.#runEvents) return;
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     const begun = startedAt ?? Date.now();
+    const meta = delivery ? this.#messageMeta.get(delivery.messageId) : undefined;
     try {
       this.#runEvents({
         botId,
@@ -7142,6 +7174,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         inputTokens: tokens?.input ?? null,
         outputTokens: tokens?.output ?? null,
         failReason,
+        firstOutputMs: firstOutputAt === null ? null : Math.max(0, firstOutputAt - begun),
+        via:
+          meta?.via ??
+          (delivery && this.#remoteMessageIds.has(delivery.messageId) ? "phone" : null),
+        mode: meta?.mode ?? null,
+        approvals,
+        // Files the coworker handed over in this turn (never their names).
+        filesMade: snapshot.messages
+          .filter((message) => message.turnId === turnId && message.author !== "user")
+          .reduce((sum, message) => sum + (message.attachments?.length ?? 0), 0),
       });
     } catch (error) {
       this.emit("log", `run event not recorded: ${String(error)}`);
@@ -8659,6 +8701,7 @@ export function turnErrorReason(reason: string): TurnErrorReason {
   if (/did not start answering within/.test(reason)) return "ai-silent";
   if (reason.includes(MCP_SERVER_SKIPPED_HINT)) return "tool-server";
   if (isChatTooLongError(reason)) return "chat-too-long";
+  if (isPlanTooSmallError(reason)) return "plan-too-small";
   if (isQuotaError(reason)) return "usage-limit";
   if (
     /(?:\b(?:HTTP|status(?: code)?|error|code)\b[\s:=#(]*40[13]\b)|\bunauthori[sz]ed\b|\bforbidden\b|invalid[_ ](?:api[_ ])?key|incorrect api key|api key (?:is )?(?:missing|invalid|not valid)|\bnot (?:signed|logged) in\b|sign in again|log ?in again|authenticat(?:e|ion) (?:failed|required|error)|(?:token|session|credentials?) (?:has |have )?expired|expired (?:token|session|credentials?)/i.test(
@@ -8680,6 +8723,18 @@ export function isModelGoneError(reason: string): boolean {
   if (isQuotaError(reason) || isTransientError(reason)) return false;
   return /\bmodel_not_found\b|\b(?:model|engine)\b[^\n]{0,80}?\b(?:not found|does not exist|doesn't exist|is not available|no longer (?:available|supported)|has been (?:deprecated|removed|retired|shut down)|is deprecated|was removed)\b|\b(?:unknown|invalid|unsupported) model\b|\b(?:HTTP|status(?: code)?|error|code)\b[\s:=#(]*410\b/i.test(
     reason,
+  );
+}
+
+/**
+ * One message is bigger than the plan allows in a whole minute ("Request too large for model …
+ * on tokens per minute (TPM): Limit 8000, Requested 25000"). Waiting does not help: a coworker's
+ * job needs about 25,000 tokens, so the plan or the model has to change.
+ */
+export function isPlanTooSmallError(reason: string): boolean {
+  return (
+    /request too large|too large for (?:the )?model/i.test(reason) &&
+    /per min\b|\bTPM\b|tokens per minute/i.test(reason)
   );
 }
 

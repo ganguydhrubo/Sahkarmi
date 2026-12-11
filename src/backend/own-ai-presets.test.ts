@@ -71,7 +71,8 @@ describe("company presets", () => {
       expect(env.SAHKARMI_OWN_AI_KEY_1).toBe("sk-only-the-key");
       const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}");
       expect(config.provider[saved?.providerId ?? ""]).toEqual({
-        npm: NPM[preset.api],
+        // Groq needs its own package: it refuses the "reasoning_content" the OpenAI-style one sends.
+        npm: preset.id === "groq" ? "@ai-sdk/groq" : NPM[preset.api],
         name: preset.label,
         options: { baseURL: preset.baseUrl, apiKey: "{env:SAHKARMI_OWN_AI_KEY_1}" },
         models: { "model-a": { name: "model-a" } },

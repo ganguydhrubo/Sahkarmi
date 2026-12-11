@@ -23,7 +23,7 @@ export const helpNewEn = {
     "The queue shows the reason under a waiting message: the list is paused, an earlier task is still running, or the AI or a free working slot is not ready yet. It starts by itself as soon as it can.",
   helpQTrigger: "What is a trigger, and where is it?",
   helpATrigger:
-    "A trigger is what starts a routine by itself: a time of day, every few minutes, a new file in a folder, or another app calling it. Open More, then Routines, press New routine and choose it under Trigger. After you save, the picture of the routine shows the trigger at the top and each step under it. Run now starts it by hand any time.",
+    "A trigger is what starts a routine by itself: a time of day, every few minutes, a new file in a folder, or another app calling it. Open Automate, then Routines, press New routine and choose it under Trigger. After you save, the picture of the routine shows the trigger at the top and each step under it. Run now starts it by hand any time.",
   helpQPlus: "Where are the model, effort and schedule buttons in the message box?",
   helpAPlus:
     "Press the + at the left of the message box. They come up under your words. Press it again to put them away. Sahkarmi remembers what you chose. Attach, speak and send always stay in view.",

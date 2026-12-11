@@ -9,9 +9,13 @@ import { join } from "node:path";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
 
-/** The download-click relay (repository variable DOWNLOAD_NOTIFY_URL); public by design. */
-export const USAGE_RELAY_URL =
-  "https://script.google.com/macros/s/AKfycbxEy-lV3Zztk-uh50lldAfo7xVQfK8lEKLsXwf-Y8QjYlteH1mtHtfHGChMQQ9db5s0yA/exec";
+/**
+ * The usage relay; public by design. Since 0.41 this is the Cloudflare Worker on the project's own
+ * domain (deploy/cloudflare-relay in the relay repository): it collects usage batches and hands
+ * them to the Apps Script relay (repository variable DOWNLOAD_NOTIFY_URL) a few times an hour, and
+ * passes every other note straight through. The own domain lets the relay move without an app update.
+ */
+export const USAGE_RELAY_URL = "https://relay.sahkarmi.site/";
 
 export type InstallChannel = "installer" | "store" | "scoop" | "other";
 
@@ -102,6 +106,11 @@ export class UsagePing {
   /** The random ID of this copy, shared with the usage events; null until ready. */
   installId(): string | null {
     return this.#state?.installId ?? null;
+  }
+
+  /** The local day this copy first counted (YYYY-MM-DD); null until ready. */
+  firstDay(): string | null {
+    return this.#state?.firstDay ?? null;
   }
 
   async setEnabled(enabled: boolean): Promise<UsageCountChoice> {

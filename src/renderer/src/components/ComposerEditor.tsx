@@ -366,7 +366,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
           <Show when={props.suggestion} fallback={props.placeholder}>
             {(text) => (
               <span class="composer-suggestion">
-                {text()}
+                <span class="composer-suggestion-text">{text()}</span>
                 <kbd class="composer-suggestion-key">Tab</kbd>
               </span>
             )}

@@ -324,7 +324,7 @@ export const bn: Dictionary = {
   aboutFollow: "সহকর্মীকে ফলো করুন",
   aboutBody:
     "সহকর্মী আপনার কম্পিউটারে চলে। সহকর্মীরা আপনার লোকাল Codex বা Claude সাইন-ইন ব্যবহার করে; কোনো Sahkarmi ক্লাউড অ্যাকাউন্ট নেই।",
-  attribution: "সহকর্মী — আপনার স্বায়ত্তশাসিত AI টিম।",
+  attribution: "সহকর্মী: আপনার AI টিম।",
   stopAll: "সব সহকর্মীকে থামান",
   role: "ভূমিকা",
   messagePlaceholder: "{name}-কে বার্তা",

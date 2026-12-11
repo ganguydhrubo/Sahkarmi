@@ -24,6 +24,13 @@ export const IPC_CHANNELS = {
   usageSignalsGet: "app:usage-signals-get",
   usageSignalsSet: "app:usage-signals-set",
   usageSignalsNote: "app:usage-signals-note",
+  usageShareLink: "app:usage-share-link",
+  siteNotesGet: "site-notes:get",
+  siteNotesAnswer: "site-notes:answer",
+  siteNotesSkip: "site-notes:skip",
+  siteNotesNote: "site-notes:note",
+  siteNotesPro: "site-notes:pro",
+  siteNotesWaitlist: "site-notes:waitlist",
   updateGetStatus: "update:get-status",
   updateCheck: "update:check",
   updateDownload: "update:download",
@@ -1708,6 +1715,7 @@ export type OwnAiApi = "openai" | "anthropic" | "google";
 /** "Test key", in plain words. */
 export type OwnAiKeyResult =
   | "works"
+  | "small-plan"
   | "key-ok"
   | "pick-model"
   | "wrong-key"
@@ -1718,12 +1726,28 @@ export type OwnAiKeyResult =
   | "network"
   | "other";
 
+/** What the website's notes file says to show now (backend/site-notes.ts). */
+export interface SiteNotesView {
+  questions: Array<{ id: string; text: string; choices: string[] }>;
+  pro: {
+    title: string;
+    lines: string[];
+    features: string[];
+    prices: string[];
+    buttons: Array<{ id: string; text: string; link: string }>;
+    waitlist: boolean;
+  } | null;
+  notes: Array<{ id: string; text: string; link: string | null }>;
+}
+
 export interface OwnAiKeyCheck {
   result: OwnAiKeyResult;
   /** The HTTP status, for "other"; null when nothing answered. */
   status: number | null;
   /** Models the key can use, when the service listed them. */
   models: string[];
+  /** The plan's tokens a minute, when the service said so (for "small-plan"). */
+  tokensPerMinute?: number;
 }
 
 export interface OwnAiKeyCheckInput {
@@ -2004,6 +2028,12 @@ export interface SendMessageInput {
   understandFirst?: boolean;
   origin?: MessageOrigin;
   remote?: boolean;
+  /** Which remote channel a remote message came through (anonymous usage data only). */
+  via?: "phone" | "email";
+  /** The Quick / Careful / Free choice behind the message (anonymous usage data only). */
+  mode?: "quick" | "careful" | "free";
+  /** How the message began: a ready job, typing, the Tab suggestion or the mic (usage data only). */
+  start?: "starter" | "typed" | "suggestion" | "voice";
 }
 
 export interface SetMessageReactionInput {
@@ -2811,6 +2841,12 @@ export interface RunEvent {
   outputTokens: number | null;
   /** Why it did not finish (failed or stopped); not kept in the Performance record. */
   failReason?: TurnFailReason | null;
+  /** Extra facts for anonymous usage data; not kept in the Performance record. */
+  firstOutputMs?: number | null;
+  via?: "phone" | "email" | null;
+  mode?: "quick" | "careful" | "free" | null;
+  approvals?: number;
+  filesMade?: number;
 }
 
 export interface PerformanceRow {
@@ -2868,6 +2904,8 @@ export interface SahkarmiDesktopApi {
   usageCount: {
     get: () => Promise<"ask" | "on" | "off" | null>;
     set: (enabled: boolean) => Promise<"ask" | "on" | "off">;
+    /** The owner's share link (sahkarmi.site/?ref=<random code>); null in copies that never count. */
+    shareLink?: () => Promise<string | null>;
   };
   /**
    * App health and usage events, part of "Send anonymous usage data". Only counts and words from
@@ -2877,9 +2915,25 @@ export interface SahkarmiDesktopApi {
     get: () => Promise<"ask" | "on" | "off" | null>;
     set: (enabled: boolean) => Promise<"ask" | "on" | "off">;
     note: (
-      kind: "screen" | "language" | "event",
-      value: string | { name: string; fields: Record<string, string> },
+      kind: "screen" | "language" | "event" | "prefs",
+      value:
+        | string
+        | { name: string; fields: Record<string, string | number | boolean> }
+        | { mode?: string; brief?: boolean },
     ) => Promise<void>;
+  };
+  /**
+   * The website's notes file (questions, the Pro offer, a line for Home), already in the app's
+   * language. Answers leave the app as choice numbers only; the waiting-list email goes to its
+   * own relay action. Absent in copies that never count.
+   */
+  siteNotes?: {
+    get: (screen?: string | null) => Promise<SiteNotesView>;
+    answer: (id: string, choice: number) => Promise<void>;
+    skip: (id: string) => Promise<void>;
+    note: (id: string, state: "seen" | "clicked" | "hidden") => Promise<void>;
+    pro: (kind: "interest" | "vote" | "price" | "button", value: string | number) => Promise<void>;
+    waitlist: (email: string) => Promise<{ ok: boolean; error?: string }>;
   };
   /** Saved logins coworkers can use on sign-in pages, one click from the owner each time. */
   vault?: VaultDesktopApi;

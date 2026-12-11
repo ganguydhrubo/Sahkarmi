@@ -26,6 +26,7 @@ import { type RailPlace, railOrder } from "../place-order";
 import { showOffice } from "../preferences";
 import { noteMouseUse } from "../shortcut-tips";
 import type { TeamWork } from "../team-work";
+import { noteLink } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { AvatarAura, statusAura } from "./AvatarAura";
 import { LogoMark } from "./Logo";
@@ -1821,6 +1822,7 @@ function SimpleNavigation(props: NavigationProps) {
                 class="rail-support-cta"
                 onClick={() => {
                   setCommunityOpen(false);
+                  noteLink("sponsor");
                   void window.sahkarmi.openUrl?.("https://github.com/sponsors/ganguydhrubo");
                 }}
               >
@@ -1836,6 +1838,7 @@ function SimpleNavigation(props: NavigationProps) {
                   class="simple-more-item rail-community-item"
                   onClick={() => {
                     setCommunityOpen(false);
+                    noteLink(link.kind);
                     void window.sahkarmi.openUrl?.(link.url);
                   }}
                 >

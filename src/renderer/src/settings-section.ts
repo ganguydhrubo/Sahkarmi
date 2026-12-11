@@ -21,6 +21,7 @@ export type SettingsSection =
   | "updates"
   | "data"
   | "storage"
+  | "pro"
   | "about";
 
 export interface SectionItem {
@@ -75,6 +76,8 @@ export const SECTION_GROUPS: Array<{ label: MessageKey; items: SectionItem[] }> 
       { id: "updates", label: "updates", description: "setDescUpdates" },
       { id: "data", label: "dataPrivacy", description: "setDescData" },
       { id: "storage", label: "setStorage", description: "setDescStorage" },
+      // Shown only while the website's notes file has the Pro offer on (SettingsView filters it).
+      { id: "pro", label: "proRow", description: "proFromLimit" },
       { id: "about", label: "about", description: "setDescAbout" },
     ],
   },
@@ -89,6 +92,7 @@ export const SIMPLE_SECTIONS: SettingsSection[] = [
   "ownai",
   "devices",
   "updates",
+  "pro",
   "about",
 ];
 

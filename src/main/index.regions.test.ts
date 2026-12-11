@@ -556,9 +556,10 @@ afterAll(async () => {
 });
 
 describe("start-up on Windows (development run)", () => {
+  // 30 s: under a full parallel run on a busy laptop the first start needs more than 10 s.
   beforeAll(async () => {
     await startApp({ platform: "win32" });
-  });
+  }, 30_000);
 
   it("uses the development profile folder and turns the sandbox on", () => {
     expect(callsTo("app.setPath")).toContainEqual(["userData", join(root, "dev-profile")]);

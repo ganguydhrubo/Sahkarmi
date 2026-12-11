@@ -278,5 +278,9 @@ const SPEECH_LOCALES: Record<LanguageCode, string> = {
 
 /** BCP-47 tag used for voice input and date formatting. */
 export function speechLocale(code: LanguageCode = language()): string {
+  // An English speaker in the US or UK must not get Indian dates and 1,00,000 numbers: when the
+  // computer's own region is in the app's language, use it; otherwise the usual region.
+  const own = typeof navigator === "undefined" ? "" : (navigator.language ?? "");
+  if (own.toLowerCase().split("-")[0] === code && own.includes("-")) return own;
   return SPEECH_LOCALES[code];
 }

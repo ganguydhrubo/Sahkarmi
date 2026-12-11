@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type {
   AgentEvent,
   AgentProviderStatus,
@@ -23,7 +23,7 @@ import { applyFeatures } from "./features";
 import { HUBS, hubTabs } from "./hubs";
 import { tEnglish } from "./i18n";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
-import { applyStoredPreferences } from "./preferences";
+import { applyStoredPreferences, speechLocale } from "./preferences";
 import { rememberSettingsSection, SECTIONS } from "./settings-section";
 
 // Records how many stored messages each chat conversion reads, so a one-message update can prove
@@ -804,7 +804,8 @@ describe("Sahkarmi desktop shell", () => {
     await chiefOpen();
     await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const search = await screen.findByRole("searchbox", { name: "Search settings" });
-    for (const item of SECTIONS) {
+    // The Pro row exists only while the website file switches the offer on.
+    for (const item of SECTIONS.filter((entry) => entry.id !== "pro")) {
       await fireEvent.input(search, { target: { value: tEnglish(item.label) } });
       expect(screen.getByRole("tab", { name: tEnglish(item.label) })).toBeInTheDocument();
     }
@@ -843,6 +844,9 @@ describe("Sahkarmi desktop shell", () => {
   });
 
   it("shows model usage with a label on every number and no invented values", async () => {
+    // This test reads Indian number words (1.23Cr): give it an Indian computer.
+    const language = vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-IN");
+    onTestFinished(() => language.mockRestore());
     const [codexUsage, antigravityUsage] = USAGE.providers;
     const [primary] = codexUsage?.limits ?? [];
     if (!codexUsage || !antigravityUsage || !primary) throw new Error("usage fixture");
@@ -1032,7 +1036,11 @@ describe("Sahkarmi desktop shell", () => {
     const card = (await screen.findByRole("heading", { name: "Bank reconciliation" })).closest(
       "li",
     ) as HTMLElement;
-    expect(within(card).getByText("Version 2 · by Asha · 26/10/2026")).toBeInTheDocument();
+    expect(
+      within(card).getByText(
+        `Version 2 · by Asha · ${new Date("2026-10-26T10:00:00.000Z").toLocaleDateString(speechLocale())}`,
+      ),
+    ).toBeInTheDocument();
     await fireEvent.click(within(card).getByRole("button", { name: "Open Bank reconciliation" }));
     expect(window.sahkarmi.files.open).toHaveBeenCalledWith({
       path: "Skills/Learned/bank-reconciliation.md",
@@ -2735,6 +2743,8 @@ describe("the composer and the queue", () => {
         text: "Run this Monday",
         attachmentDraftIds: [],
         steer: true,
+        mode: "quick",
+        start: "typed",
       }),
     );
     await waitFor(() => expect(box.textContent).toBe(""));
@@ -2788,6 +2798,8 @@ describe("the composer and the queue", () => {
         attachmentDraftIds: [],
         replyToMessageId: "assistant-1",
         steer: true,
+        mode: "quick",
+        start: "typed",
       }),
     );
     await waitFor(() => expect(quote()).toBeNull());
@@ -2846,6 +2858,8 @@ describe("the composer and the queue", () => {
         text: "",
         attachmentDraftIds: ["draft-1"],
         steer: true,
+        mode: "quick",
+        start: "typed",
       }),
     );
   });

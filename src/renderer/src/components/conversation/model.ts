@@ -64,6 +64,11 @@ export interface ConversationProps {
     body: string,
     attachmentDraftIds: string[],
     replyToMessageId: string | null,
+    /** For anonymous usage data only: how the message began and the Quick/Careful/Free choice. */
+    extra?: {
+      start?: "starter" | "typed" | "suggestion" | "voice";
+      mode?: "quick" | "careful" | "free";
+    },
   ) => Promise<boolean>;
   onScheduleMessage: (text: string, cadence: ScheduleCadence) => Promise<boolean>;
   onToggleSchedule: (task: ScheduledTask) => void;

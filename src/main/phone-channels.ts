@@ -6,6 +6,7 @@ import type { SecretCodec } from "../backend/secret-store";
 import type { TelegramBridge } from "../backend/telegram-bridge";
 import { IPC_CHANNELS } from "../shared/ipc";
 import { handleTrusted } from "./trusted-ipc";
+import { afterThing, depthSource, noteUsage } from "./usage-hooks";
 
 /**
  * The two phone channels behind one registry: Telegram (its bridge untouched) and the owner's
@@ -41,7 +42,19 @@ export function setUpPhoneChannels(input: {
         agent: {
           listBots: () => service.listBots(),
           ceos: input.ceos,
-          sendMessage: (message) => service.sendMessage(message),
+          sendMessage: async (message) => {
+            const receipt = await service.sendMessage({ ...message, via: "email" });
+            // Counts only: a message came in by email (anonymous usage data).
+            noteUsage("message_sent", {
+              count: 1,
+              image: 0,
+              document: 0,
+              spreadsheet: 0,
+              other: 0,
+              start: "phone",
+            });
+            return receipt;
+          },
           readConversation: (botId) => service.readConversation(botId),
           subscribe: (listener) => {
             service.on("event", listener);
@@ -55,6 +68,7 @@ export function setUpPhoneChannels(input: {
       })
     : null;
   if (email) channels.register(email);
+  depthSource("emailOn", () => email?.status().connected ?? false);
 
   const need = (): EmailChannel => {
     if (!email) throw new Error("Email needs Windows' secure storage, which is not available.");
@@ -67,16 +81,21 @@ export function setUpPhoneChannels(input: {
     const text = (key: string) => (typeof value[key] === "string" ? (value[key] as string) : "");
     const port = (key: string) =>
       typeof value[key] === "number" ? (value[key] as number) : undefined;
-    return need().save({
-      address: text("address"),
-      user: text("user") || undefined,
-      password: text("password") || undefined,
-      imapHost: text("imapHost"),
-      imapPort: port("imapPort"),
-      smtpHost: text("smtpHost"),
-      smtpPort: port("smtpPort"),
-      coworkerId: text("coworkerId") || undefined,
-    });
+    return afterThing(
+      need().save({
+        address: text("address"),
+        user: text("user") || undefined,
+        password: text("password") || undefined,
+        imapHost: text("imapHost"),
+        imapPort: port("imapPort"),
+        smtpHost: text("smtpHost"),
+        smtpPort: port("smtpPort"),
+        coworkerId: text("coworkerId") || undefined,
+      }),
+      "email-channel",
+      "added",
+      "custom",
+    );
   });
   handleTrusted(IPC_CHANNELS.emailSetCoworker, (choice: unknown) => {
     const botId =
@@ -84,12 +103,16 @@ export function setUpPhoneChannels(input: {
     if (typeof botId !== "string" || !botId) throw new Error("Choose a coworker.");
     return need().setCoworker(botId);
   });
-  handleTrusted(IPC_CHANNELS.emailRemove, () => need().remove());
+  handleTrusted(IPC_CHANNELS.emailRemove, () =>
+    afterThing(need().remove(), "email-channel", "removed"),
+  );
   // The morning brief: the very text the Home card shows, to every channel the owner connected.
   handleTrusted(IPC_CHANNELS.phoneSendBrief, async (input: unknown) => {
     const text = (input as { text?: unknown } | null)?.text;
     if (typeof text !== "string" || !text.trim()) return [];
-    return channels.sendToOwner(text.slice(0, 3_500), "Sahkarmi: your morning brief");
+    const sent = await channels.sendToOwner(text.slice(0, 3_500), "Sahkarmi: your morning brief");
+    noteUsage("auto_run", { what: "brief", ok: Array.isArray(sent) ? sent.length > 0 : true });
+    return sent;
   });
   return { channels, email };
 }

@@ -3875,10 +3875,15 @@ textarea {
 .composer-editor-placeholder {
   position: absolute;
   top: 5px;
+  right: 0;
   left: 0;
+  /* One line only: a long suggestion is cut with "…", never wrapped under the box. */
+  overflow: hidden;
   color: var(--text-dim);
   font-size: var(--fs-md);
   line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   pointer-events: none;
   user-select: none;
 }
@@ -7698,7 +7703,7 @@ textarea {
     rgb(124 92 255 / 0.14) 220deg,
     transparent 300deg
   );
-  animation: about-spin 14s linear infinite;
+  animation: about-spin 14s linear 1;
 }
 
 @keyframes about-spin {
@@ -7771,7 +7776,7 @@ textarea {
   inset: 0;
   border-radius: 50%;
   background: conic-gradient(from 0deg, #e8772e, #f5b041, #7c5cff, #0a66c2, #e8772e);
-  animation: about-spin 6s linear infinite;
+  animation: about-spin 6s linear 1;
 }
 
 .about-card .about-avatar-face {
@@ -7800,12 +7805,12 @@ textarea {
   box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / 0.35);
   content: "";
   pointer-events: none;
-  animation: about-face-breathe 3.2s ease-in-out infinite;
+  animation: about-face-breathe 3.2s ease-in-out 2;
 }
 
 .about-avatar-letter {
   display: inline-block;
-  animation: about-letter-float 3.2s ease-in-out infinite;
+  animation: about-letter-float 3.2s ease-in-out 2;
 }
 
 @keyframes about-face-breathe {
@@ -11028,6 +11033,71 @@ ol.md-list {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.own-ai-quick {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+
+.own-ai-quick-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.own-ai-quick-row input {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.em-guide-why {
+  margin: 8px 0 0;
+}
+
+.em-guide-open {
+  margin: 10px 0 4px;
+}
+
+.em-screen {
+  background: #f6f7f9;
+}
+
+.em-screen-bar {
+  background: #2b2f3a;
+  font-family: var(--font-mono, monospace);
+  font-weight: 400;
+}
+
+.em-screen-body {
+  gap: 6px;
+}
+
+.em-menu {
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  color: #333;
+}
+
+.em-menu-on {
+  background: #e3ecff;
+  color: #1a56db;
+  font-weight: 600;
+}
+
+.em-text {
+  padding: 2px 8px;
+  color: #222;
+}
+
+.em-code {
+  font-size: var(--fs-md);
+  letter-spacing: 0.08em;
+}
+
 .vault-form {
   display: grid;
   gap: 10px;
@@ -12007,6 +12077,34 @@ fieldset.memory-filters {
   content: "• ";
   color: var(--text-muted);
 }
+.apis-known {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+
+.apis-known-chip {
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 8px 12px;
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  text-align: left;
+  cursor: pointer;
+}
+
+.apis-known-chip:hover {
+  border-color: var(--accent, #d97706);
+}
+
+.apis-known-chip small {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
 .apis-missing {
   display: grid;
   gap: 8px;
@@ -13841,6 +13939,14 @@ fieldset.memory-filters {
   font-size: var(--fs-sm);
 }
 
+.knowledge-semantic > .knowledge-actions {
+  flex: none;
+}
+
+.knowledge-semantic > .knowledge-actions button {
+  white-space: nowrap;
+}
+
 .knowledge-semantic-progress {
   width: 100%;
   max-width: 320px;
@@ -14283,6 +14389,16 @@ fieldset.memory-filters {
 /* Settings › MCP servers: checks, tests, guided connect */
 .mcp-server-item {
   align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+/* In a narrow panel the three buttons drop under the words instead of squeezing them. */
+.mcp-server-item > .extension-item-text {
+  flex: 1 1 280px;
+}
+
+.mcp-server-item > button {
+  flex: none;
 }
 
 .mcp-stderr {
@@ -14636,6 +14752,17 @@ fieldset.memory-filters {
 .about-usage > span {
   display: grid;
   gap: 2px;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+.about-usage-label {
+  font-weight: 400;
+}
+
+.about-usage > span .settings-meta {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
 }
 
 .usage-ask {
@@ -15014,6 +15141,33 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 
 .engine-setting > span {
   font-weight: 500;
+}
+
+/* A switch row: the box sits on the left, its words run beside it (Engine, My Chrome, Telegram). */
+.engine-setting-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.engine-setting-toggle > input[type="checkbox"] {
+  flex: none;
+  margin: 3px 0 0;
+}
+
+.engine-setting-toggle > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The explanation under a switch goes on its own line, under the words, not beside them. */
+.engine-setting-toggle {
+  flex-wrap: wrap;
+}
+
+.engine-setting-toggle > small {
+  flex: 1 1 100%;
+  margin-left: 26px;
 }
 
 /* Settings > Intelligence */

@@ -144,6 +144,15 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   usageCount: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.usageCountGet),
     set: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.usageCountSet, enabled),
+    shareLink: () => ipcRenderer.invoke(IPC_CHANNELS.usageShareLink),
+  },
+  siteNotes: {
+    get: (screen) => ipcRenderer.invoke(IPC_CHANNELS.siteNotesGet, screen ?? null),
+    answer: (id, choice) => ipcRenderer.invoke(IPC_CHANNELS.siteNotesAnswer, { id, choice }),
+    skip: (id) => ipcRenderer.invoke(IPC_CHANNELS.siteNotesSkip, { id }),
+    note: (id, state) => ipcRenderer.invoke(IPC_CHANNELS.siteNotesNote, { id, state }),
+    pro: (kind, value) => ipcRenderer.invoke(IPC_CHANNELS.siteNotesPro, { kind, value }),
+    waitlist: (email) => ipcRenderer.invoke(IPC_CHANNELS.siteNotesWaitlist, { email }),
   },
   usageSignals: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.usageSignalsGet),

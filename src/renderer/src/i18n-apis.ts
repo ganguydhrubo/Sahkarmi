@@ -99,6 +99,9 @@ export const apisEn = {
   apisRemoveConfirm:
     "Remove {name}? Sahkarmi deletes the saved key and no coworker can use this API any more.",
   apisRemoving: "Removing…",
+  apisWhichService:
+    "Which service gave you this key? Tap it and Sahkarmi tests it and switches it on.",
+  apisNotInList: "Not in the list? Type the details below instead.",
 };
 
 export type ApisDictionary = Record<keyof typeof apisEn, string>;

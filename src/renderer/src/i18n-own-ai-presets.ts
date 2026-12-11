@@ -16,6 +16,8 @@ export const ownAiPresetsEn = {
   ownAiTestKey: "Test key",
   ownAiTestingKey: "Testing…",
   ownAiKeyWorks: "The key works: the AI answered.",
+  ownAiKeySmallPlan:
+    "The key works, but this plan allows only {limit} tokens a minute; one coworker job needs about 25,000. Jobs will fail here: pick a bigger plan or another company.",
   ownAiKeyOk: "The key works ({count} models). Choose a model and test again to check the credit.",
   ownAiKeyWrong: "Wrong key: the company refused it. Copy the key again from their site.",
   ownAiKeyNoCredit: "The key is right, but the account has no credit or free allowance left.",

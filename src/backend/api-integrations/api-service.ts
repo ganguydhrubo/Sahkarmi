@@ -27,6 +27,7 @@ import {
   REQUEST_TIMEOUT_MS,
   sendApiRequest,
 } from "./http";
+import { probeKnownServices } from "./known-services";
 import { absoluteUrl, isRiskyOperation, sampleRequest, slug } from "./openapi";
 
 export const API_TOOL_NAMESPACE = "sahkarmi_api";
@@ -110,6 +111,11 @@ export interface ApiIntegrationServiceOptions {
   fetch?: HttpFetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /**
+   * One tap: try a plain key on the known services, test a ready API at once and switch it on
+   * for all coworkers when every test passes. The app turns this on; tests leave it off.
+   */
+  autoConnect?: boolean;
 }
 
 export interface ApiToolResult {
@@ -148,6 +154,26 @@ export class ApiIntegrationService {
     const key = input.apiKey.trim();
     if (key.length < 8) throw new Error("Paste the whole API key.");
     const found = await discoverApi({ ...input, apiKey: key }, this.#fetchText());
+    if (
+      this.#options.autoConnect &&
+      (found.missing.includes("provider") || found.missing.includes("baseUrl"))
+    ) {
+      // One tap: try the key on the few known services it could belong to.
+      const hit = await probeKnownServices(key, this.#options.fetch ?? fetch);
+      if (hit) {
+        const service = hit.service;
+        found.provider = service.provider;
+        if (!input.name?.trim()) found.name = service.provider;
+        found.baseUrl = service.baseUrl;
+        found.auth = service.auth;
+        found.docsUrl = found.docsUrl ?? service.docsUrl;
+        found.testRequest = service.testRequest;
+        found.missing = [];
+        found.notes.push(
+          `Tried the key on ${service.provider}'s own address: it answered in ${hit.ms} ms, so this is a ${service.provider} key.`,
+        );
+      }
+    }
     const id = `api-${randomUUID().slice(0, 8)}`;
     await this.#options.secrets.set(secretName(id), key);
     const item: StoredIntegration = {
@@ -177,16 +203,38 @@ export class ApiIntegrationService {
     };
     this.#items.push(item);
     await this.#save();
+    await this.#autoConnect(item);
     return summary(item);
+  }
+
+  /**
+   * One tap: an API that is ready is tested at once and, when every test passes, switched on for
+   * all coworkers. The owner can narrow who may use it on the card afterwards.
+   */
+  async #autoConnect(item: StoredIntegration): Promise<void> {
+    if (!this.#options.autoConnect || item.status !== "ready-to-test") return;
+    await this.runTests(item.id);
+    const tested = await this.#require(item.id);
+    if (tested.status !== "tested") return;
+    tested.access = { everyone: true, ceo: false, botIds: [], workspaceIds: [] };
+    tested.status = "active";
+    tested.activatedAt = this.#iso();
+    tested.notes = [
+      ...tested.notes,
+      "Every test passed, so it was switched on for all coworkers. Change who may use it below.",
+    ];
+    await this.#save();
   }
 
   /** The owner's answers to what discovery asked; anything changed must be tested again. */
   async update(id: string, patch: ApiIntegrationPatch): Promise<ApiIntegrationSummary> {
     const item = await this.#require(id);
     if (patch.name?.trim()) item.name = patch.name.trim().slice(0, 80);
-    const rediscover = Boolean(
-      patch.provider?.trim() || patch.docsUrl?.trim() || patch.specUrl?.trim(),
-    );
+    // With the address and an example given, nothing needs to be looked up any more.
+    const complete = Boolean(patch.baseUrl?.trim() && patch.example?.trim());
+    const rediscover =
+      !complete &&
+      Boolean(patch.provider?.trim() || patch.docsUrl?.trim() || patch.specUrl?.trim());
     if (patch.provider?.trim()) item.provider = patch.provider.trim().slice(0, 80);
     if (rediscover) {
       const key = await this.#key(item);
@@ -223,6 +271,7 @@ export class ApiIntegrationService {
     item.testedAt = null;
     item.activatedAt = null;
     await this.#save();
+    await this.#autoConnect(item);
     return summary(item);
   }
 

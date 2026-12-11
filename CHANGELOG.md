@@ -5,6 +5,43 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Your own AI on a small plan**: a job that is bigger than the plan allows in a minute
+  (Groq's free tier, "Request too large … tokens per minute") now fails in seconds with one plain
+  line in all 17 languages, "This AI plan is too small for a coworker's job", and an "Open AI
+  settings" button, instead of looping. The engine's own private notes ("Objective / Work State /
+  Next Move") never appear in the chat any more, also not from older saved chats.
+- **Test key** warns when the plan allows fewer than 25,000 tokens a minute, so the key is not
+  called "working" when no job can run on it.
+- **Groq** connections use Groq's own package, so jobs on its thinking models no longer fail with
+  "reasoning_content is unsupported".
+- **Model picker** in the message box opens at full size again; "Refresh AI models" sits inside it.
+- The Tab suggestion in the message box stays on one line and is cut with "…" when it is long.
+- The rail's update box is one normal "Updates" place with a count; it opens Settings › Updates.
+- Dates, numbers and voice follow the computer's region; no dark flash at start; the About page's
+  animations stop after one or two runs; Help says "Open Automate, then Routines".
+
+### Added
+
+- **Anonymous usage data (counts only)** now also tells the maker, once a day, how deep a copy is in
+  use (bands and yes/no only: how many coworkers, schedules, routines, files; phone linked; an
+  own key), how a task was started and what kind of coworker did it, which notifications were
+  clicked, when an update was found or failed, when a coworker, schedule, routine, workflow or
+  server was added or removed, and a first come-back after three quiet days. As before: fixed
+  words and numbers only, nothing you typed, named or opened, and the one switch in Settings ›
+  About turns all of it off.
+- **Where did you find Sahkarmi?** The website's "Open Sahkarmi" link (`sahkarmi://open`) can carry
+  short campaign tags into the app once; the app reads only those tags and never starts a task
+  from a link. **Share Sahkarmi** on Home and in Settings › About copies a personal link with a
+  random code, so the maker can count how many people one person brings.
+- **A small file from the website** (`sahkarmi.site/app/notes.json`) can ask up to three short
+  questions with choices and a Skip, show one line on Home, and switch on a "Sahkarmi Pro" page
+  in Settings with a vote on extras, fair price bands and a waiting list. Only the choice number
+  or an id leaves the app; the waiting-list email goes to a private list and never into usage
+  data. The file is read at start and once a day; if it is missing or wrong, nothing is shown.
+- The Windows uninstaller opens a one-tap "why are you leaving" page.
+
 ### Internal
 
 - The chat header's "To:" coworker picker is gone. Nothing could open it any more; @mentions

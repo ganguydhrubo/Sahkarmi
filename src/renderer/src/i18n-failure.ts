@@ -19,6 +19,8 @@ export const failureEn = {
     "The chosen model is no longer available. Next step: pick another model for this coworker.",
   failWhyChatTooLong:
     "This chat has become too long for the AI. Next step: start a new chat with this coworker.",
+  failWhyPlanTooSmall:
+    "This AI plan is too small for a coworker's job: it allows fewer words a minute than one job needs. Next step: pick another model or a bigger plan under Settings → AI and models.",
   failWhyToolServer:
     'A tool server could not start. Next step: fix it with "Test server" in Settings → MCP Servers.',
   failWhyAiError:
@@ -36,6 +38,7 @@ export const FAIL_WHY_KEYS = {
   "ai-silent": "failWhyAiSilent",
   "model-gone": "failWhyModelGone",
   "chat-too-long": "failWhyChatTooLong",
+  "plan-too-small": "failWhyPlanTooSmall",
   "tool-server": "failWhyToolServer",
   "ai-error": "failWhyAiError",
 } as const satisfies Record<TurnErrorReason, keyof typeof failureEn>;

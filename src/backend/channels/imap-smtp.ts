@@ -8,6 +8,22 @@ import type {
   OutgoingMail,
 } from "./email-channel";
 
+/** How often the inbox is looked at even without an IDLE notice. */
+const POLL_MS = 60_000;
+
+/** What one fetched message carries (the fields asked for in fetchNew). */
+interface FetchedMessage {
+  uid: number;
+  envelope?: {
+    messageId?: string;
+    inReplyTo?: string;
+    subject?: string;
+    from?: Array<{ name?: string; address?: string }>;
+  };
+  headers?: Buffer;
+  bodyStructure?: unknown;
+}
+
 /**
  * The real mail connection: imapflow (MIT) waits on the inbox with IMAP IDLE, nodemailer
  * (MIT-0) sends. Both talk only to the owner's own mail server, over TLS, with the owner's own
@@ -70,6 +86,7 @@ class ImapSmtp implements MailTransport {
   readonly #settings: MailServerSettings;
   #client: ImapFlow | null = null;
   #closed = false;
+  #poll: NodeJS.Timeout | null = null;
 
   constructor(settings: MailServerSettings) {
     this.#settings = settings;
@@ -103,6 +120,9 @@ class ImapSmtp implements MailTransport {
     const fetchNew = () => {
       busy = busy
         .then(async () => {
+          // The whole list first, then the bodies: imapflow runs one command at a time, so a
+          // download inside the fetch loop waits for the loop that waits for it, for ever.
+          const fresh: FetchedMessage[] = [];
           for await (const message of client.fetch(
             `${last + 1}:*`,
             {
@@ -113,35 +133,29 @@ class ImapSmtp implements MailTransport {
             },
             { uid: true },
           )) {
-            if (message.uid <= last) continue;
+            if (message.uid > last) fresh.push(message as FetchedMessage);
+          }
+          for (const message of fresh) {
             last = message.uid;
             await input.onMail(await this.#toMail(client, message));
           }
         })
-        .catch(() => undefined);
+        .catch((error) =>
+          input.onError?.(error instanceof Error ? error : new Error(String(error))),
+        );
       return busy;
     };
     // New mail while IDLE (imapflow idles by itself between commands).
     client.on("exists", () => void fetchNew());
+    // Some servers (and some networks) never send the IDLE notice: look once a minute as well.
+    this.#poll = setInterval(() => void fetchNew(), POLL_MS);
+    this.#poll.unref?.();
     // Mail that came while Sahkarmi was closed or offline.
     await fetchNew();
     return { uidValidity, lastUid: last };
   }
 
-  async #toMail(
-    client: ImapFlow,
-    message: {
-      uid: number;
-      envelope?: {
-        messageId?: string;
-        inReplyTo?: string;
-        subject?: string;
-        from?: Array<{ name?: string; address?: string }>;
-      };
-      headers?: Buffer;
-      bodyStructure?: unknown;
-    },
-  ): Promise<IncomingMail> {
+  async #toMail(client: ImapFlow, message: FetchedMessage): Promise<IncomingMail> {
     const from = message.envelope?.from?.[0]?.address ?? null;
     const base = {
       uid: message.uid,
@@ -192,6 +206,8 @@ class ImapSmtp implements MailTransport {
 
   async close(): Promise<void> {
     this.#closed = true;
+    if (this.#poll) clearInterval(this.#poll);
+    this.#poll = null;
     const client = this.#client;
     this.#client = null;
     await client?.logout().catch(() => client.close());

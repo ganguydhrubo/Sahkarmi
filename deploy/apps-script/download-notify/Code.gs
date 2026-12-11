@@ -17,6 +17,9 @@
  *   2. Project Settings → Script properties:
  *        MAIL_TO     recipient address (the owner)
  *        DAILY_LIMIT optional, instant mails per day before switching to the digest (default 60)
+ *        POSTHOG_KEY optional, the analytics project's key; without it no event is forwarded
+ *        WAITLIST_SHEET_ID optional, the id of the private Google Sheet that keeps the Pro
+ *                    waiting list (0.41+); without it the app's waitlist form gets an error
  *   3. Deploy → New deployment → Web app → Execute as: Me · Who has access: Anyone → copy the
  *      /exec URL.
  *   4. Run installDigestTrigger() once from the editor (it adds the daily 23:30 digest).
@@ -88,6 +91,9 @@ function doPost(e) {
     return out(recordSiteNote(props, data));
   }
   if (data && data.event === "usage_events" && data.v === 1) return out(recordUsageEvents(props, data));
+  if (data && data.event === "usage_bundle" && data.v === 1) return out(recordUsageBundle(props, data));
+  if (data && data.event === "waitlist" && data.v === 1) return out(recordWaitlist(props, data));
+  if (data && data.event === "goodbye" && data.v === 1) return out(recordGoodbye(props, data));
   if (data && data.event === "download_start" && data.v === 1) {
     return out(recordDownloadStart(props, data));
   }
@@ -304,6 +310,43 @@ function sendDailyDigest() {
         "GitHub's per-file download counts on the Releases page are the reference total.",
       name: "Sahkarmi Downloads",
     });
+  }
+  // The Pro waiting list: ONE mail a day with the people who joined in the last 24 hours, read
+  // from the Sheet itself (the emails are kept nowhere else). Never one mail per person.
+  try {
+    var sheetId = props.getProperty("WAITLIST_SHEET_ID");
+    var sheet = sheetId ? SpreadsheetApp.openById(sheetId).getSheets()[0] : null;
+    var last = sheet ? sheet.getLastRow() : 0;
+    if (last > 0) {
+      var first = Math.max(1, last - 499);
+      var since = Date.now() - 24 * 60 * 60 * 1000;
+      var fresh = sheet
+        .getRange(first, 1, last - first + 1, 3)
+        .getValues()
+        .filter(function (row) {
+          return new Date(row[0]).getTime() >= since;
+        });
+      if (fresh.length) {
+        MailApp.sendEmail({
+          to: recipient,
+          subject: "Sahkarmi Pro waiting list: " + fresh.length + " new today",
+          body:
+            fresh.length +
+            (fresh.length === 1 ? " person" : " people") +
+            " joined the Sahkarmi Pro waiting list in the last 24 hours:\n\n" +
+            fresh
+              .map(function (row) {
+                return row[1] + (row[2] ? " (" + row[2] + ")" : "");
+              })
+              .join("\n") +
+            "\n\nThe full list: https://docs.google.com/spreadsheets/d/" +
+            sheetId,
+          name: "Sahkarmi Pro",
+        });
+      }
+    }
+  } catch (waitlistError) {
+    // The list stays in the Sheet; only today's mail is missed.
   }
   // Drop keys older than today so the property store stays small.
   var keys = props.getKeys();
@@ -582,15 +625,30 @@ function sendDailyActiveReport() {
 // Only totals per day are kept ("dauUse:<day>"); every value is checked against a fixed list or made
 // a capped whole number, so no free text and no copy id is stored.
 
+// The lists below mirror the app's own contract (src/backend/usage-events.ts, USAGE_EVENT_RULES).
+// When the app gains an event or a word, add it here too, or the relay drops it.
 var USE_EVENTS = {
   app_opened: 1, app_updated: 1, setup_step: 1, provider_connected: 1, message_sent: 1,
   turn_completed: 1, token_usage: 1, feature_used: 1, tool_used: 1, limit_reached: 1,
   unclean_exit: 1, crash: 1, resources: 1,
+  // 0.41 and later.
+  task_rated: 1, auto_run: 1, thing_changed: 1, approval_decided: 1, update_step: 1,
+  install_source: 1, first_task_shown: 1, share_clicked: 1, link_clicked: 1, notification: 1,
+  came_back: 1, app_active: 1, app_closed: 1, question_answered: 1, question_skipped: 1,
+  pro_interest: 1, pro_vote: 1, pro_price: 1, pro_button: 1, note_seen: 1, note_clicked: 1,
+  waitlist_joined: 1,
 };
 var USE_STEPS = { language: 1, provider: 1, permissions: 1 };
 var USE_STEP_STATES = { shown: 1, finished: 1, skipped: 1, abandoned: 1 };
 var USE_PLANS = { free: 1, plan: 1, "own-key": 1 };
 var USE_FAILS = { failed: 1, interrupted: 1, cancelled: 1 };
+// One word for why a task did not finish (app 0.41+, src/shared/turn-failure.ts).
+var USE_TURN_REASONS = {
+  "stopped-by-you": 1, "stop-all": 1, "new-message": 1, watchdog: 1, "team-run": 1,
+  "interrupted-other": 1, "free-limit": 1, "usage-limit": 1, "sign-in": 1, network: 1,
+  "ai-silent": 1, "model-gone": 1, "chat-too-long": 1, "plan-too-small": 1, "tool-server": 1,
+  "ai-error": 1,
+};
 var USE_TOOLS = { command: 1, file: 1, browser: 1, web: 1, coworker: 1, approval: 1, tool: 1 };
 var USE_LIMITS = { usage: 1, credits: 1 };
 var USE_NEXT = { retried: 1, "switched-ai": 1, none: 1 };
@@ -600,17 +658,114 @@ var USE_REASONS = {
   "memory-eviction": 1, "not-closed-properly": 1, other: 1,
 };
 var USE_FEATURES = {
-  home: 1, coworker: 1, tasks: 1, orchestrator: 1, memory: 1, knowledge: 1, files: 1, approvals: 1,
-  schedules: 1, routines: 1, usage: 1, business: 1, marketplace: 1, activity: 1, settings: 1,
-  voice: 1, browser: 1, connectors: 1, workflows: 1, "file-making": 1,
+  home: 1, coworker: 1, tasks: 1, board: 1, orchestrator: 1, memory: 1, knowledge: 1, files: 1,
+  approvals: 1, schedules: 1, routines: 1, usage: 1, business: 1, marketplace: 1, activity: 1,
+  settings: 1, voice: 1, browser: 1, connectors: 1, workflows: 1, "file-making": 1, office: 1,
+  "meeting-notes": 1, share: 1,
 };
-var USE_ACTIONS = { opened: 1, started: 1, finished: 1, pdf: 1, excel: 1, word: 1, pptx: 1 };
+var USE_ACTIONS = {
+  opened: 1, started: 1, finished: 1, pdf: 1, excel: 1, word: 1, pptx: 1, "card-created": 1,
+  "card-moved": 1, reviewed: 1,
+};
 var USE_CHANNELS = { installer: 1, store: 1, scoop: 1, other: 1 };
+// The AI engines the app knows (src/shared/ipc.ts AGENT_PROVIDERS) plus the person's own AI.
+var USE_PROVIDERS = {
+  codex: 1, claude: 1, antigravity: 1, opencode: 1, cursor: 1, copilot: 1, kimi: 1, cline: 1,
+  qwen: 1, grok: 1, droid: 1, qoder: 1, goose: 1, vibe: 1, kiro: 1, openmodel: 1, "own-ai": 1,
+  other: 1,
+};
+var USE_CONNECT_PLACES = { setup: 1, settings: 1, limit: 1 };
+var USE_CONNECT_STATES = { added: 1, removed: 1, "made-default": 1 };
+// Own-AI companies from the app's preset list (src/shared/own-ai-presets.ts); typed ones are "custom".
+var USE_COMPANIES = {
+  openai: 1, anthropic: 1, gemini: 1, xai: 1, deepseek: 1, "qwen-intl": 1, "qwen-cn": 1,
+  "zhipu-cn": 1, zai: 1, kimi: 1, "kimi-cn": 1, siliconflow: 1, "siliconflow-cn": 1, doubao: 1,
+  minimax: 1, "minimax-cn": 1, openrouter: 1, groq: 1, mistral: 1, together: 1, custom: 1,
+};
+var USE_WORK_KINDS = {
+  accounts: 1, sales: 1, support: 1, content: 1, research: 1, coding: 1, office: 1, study: 1,
+  personal: 1, other: 1,
+};
+var USE_SOURCES = { user: 1, schedule: 1, routine: 1, workflow: 1, phone: 1, email: 1, team: 1 };
+var USE_MESSAGE_STARTS = { starter: 1, typed: 1, suggestion: 1, voice: 1, phone: 1 };
+var USE_MODES = { quick: 1, careful: 1, free: 1 };
+var USE_COWORKERS = { template: 1, custom: 1, ceo: 1 };
+var USE_AUTO_RUNS = { schedule: 1, routine: 1, brief: 1, "phone-message": 1, "email-in": 1 };
+var USE_THINGS = {
+  coworker: 1, schedule: 1, routine: 1, workflow: 1, skill: 1, "mcp-server": 1, connector: 1,
+  "knowledge-file": 1, "marketplace-item": 1, "phone-link": 1, "email-channel": 1,
+  "remote-access": 1,
+};
+var USE_THING_STATES = { added: 1, removed: 1, "switched-off": 1 };
+var USE_THING_FROM = { template: 1, custom: 1, offer: 1, paste: 1, marketplace: 1 };
+var USE_DECISIONS = { allow: 1, deny: 1, always: 1 };
+var USE_APPROVAL_TOOLS = {
+  payment: 1, message: 1, submission: 1, data: 1, command: 1, browser: 1, other: 1,
+};
+var USE_UPDATE_STEPS = { found: 1, downloaded: 1, "install-started": 1, failed: 1, "rolled-back": 1 };
+var USE_UPDATE_REASONS = {
+  network: 1, checksum: 1, "install-failed": 1, cancelled: 1, unsupported: 1, other: 1,
+};
+var USE_INSTALL_VIA = { link: 1, store: 1, installer: 1, unknown: 1 };
+var USE_SHARE_PLACES = { home: 1, settings: 1, about: 1 };
+var USE_LINKS = {
+  support: 1, sponsor: 1, star: 1, share: 1, help: 1, website: 1, discord: 1, telegram: 1,
+  github: 1, agency: 1, privacy: 1,
+};
+var USE_NOTIFICATION_KINDS = { "task-done": 1, approval: 1, schedule: 1, brief: 1, stuck: 1, update: 1 };
+var USE_NOTIFICATION_STATES = { shown: 1, clicked: 1 };
+var USE_CAME_BACK_BY = { self: 1, notification: 1, phone: 1, schedule: 1 };
+var USE_PRO_FROM = { settings: 1, limit: 1, feature: 1, note: 1 };
+var USE_SCREENS = { small: 1, medium: 1, large: 1 };
+// Bands, never exact counts, for anything about the person's own things.
+var USE_COUNT_BANDS = { "0": 1, "1": 1, "2-3": 1, "4-10": 1, "11-30": 1, "31-100": 1, "100+": 1 };
+var USE_DAY_BANDS = { "0": 1, "1": 1, "2-3": 1, "4-7": 1, "8-14": 1, "15-30": 1, "31-90": 1, "90+": 1 };
+var USE_MINUTE_BANDS = { "0": 1, "1-5": 1, "6-15": 1, "16-60": 1, "61-180": 1, "180+": 1 };
+// The website's questions, notes and Pro buttons are known only by their numbers.
+var USE_QUESTION_IDS = {};
+var USE_NOTE_IDS = {};
+var USE_PRO_BUTTON_IDS = {};
+for (var useN = 1; useN <= 30; useN += 1) {
+  USE_QUESTION_IDS["q" + useN] = 1;
+  USE_NOTE_IDS["n" + useN] = 1;
+  if (useN <= 9) USE_PRO_BUTTON_IDS["b" + useN] = 1;
+}
+// Every app_active field that is a band or a yes/no, with the list it must come from.
+var USE_ACTIVE_BANDS = {
+  days_since_install: USE_DAY_BANDS, active_minutes: USE_MINUTE_BANDS, sessions: USE_COUNT_BANDS,
+  coworkers: USE_COUNT_BANDS, custom_coworkers: USE_COUNT_BANDS, schedules_on: USE_COUNT_BANDS,
+  routines: USE_COUNT_BANDS, workflows: USE_COUNT_BANDS, custom_skills: USE_COUNT_BANDS,
+  learned_skills: USE_COUNT_BANDS, mcp_servers: USE_COUNT_BANDS, connectors: USE_COUNT_BANDS,
+  knowledge_files: USE_COUNT_BANDS, ais_connected: USE_COUNT_BANDS, screen: USE_SCREENS,
+  streak_days: USE_DAY_BANDS, tasks_yesterday: USE_COUNT_BANDS, auto_tasks_yesterday: USE_COUNT_BANDS,
+};
+var USE_ACTIVE_FLAGS = [
+  "phone_linked", "email_on", "brief_on", "remote_on", "paid_ai", "own_key", "starts_with_pc",
+];
+// Why someone uninstalled, from the website's goodbye page.
+var USE_GOODBYE_REASONS = {
+  "not-needed": 1, "too-slow": 1, confusing: 1, "no-ai": 1, privacy: 1, "other-app": 1, other: 1,
+};
+/** A link tag the website put in a download link: lower-case letters, digits and dashes, 40 at most. */
+var USE_SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
+/** An ISO week such as "2026-W50". */
+var USE_WEEK = /^20\d\d-W\d\d$/;
+
+/** The value when it is one word of the list (its own key, not something every object has), else "". */
+function useWord(list, value) {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(list, value) ? value : "";
+}
+
+/** True or false only; anything else (a string, a number, nothing) gives null. */
+function useBool(value) {
+  return value === true || value === false ? value : null;
+}
 
 /** A short id (provider or model): lower case letters, digits, dot, dash, colon, slash only. */
 function useId(value) {
   var id = clean(value, 40).toLowerCase();
-  if (!/^[a-z0-9][a-z0-9.\-:\/_]*$/.test(id)) return "";
+  // One run of letters and digits after another, each pair joined by one . - : / or _ at most.
+  if (!/^[a-z0-9]+([.\-:\/_][a-z0-9]+)*$/.test(id)) return "";
   // Anything that looks like a key (sk-..., a long unbroken run of letters and digits) is never kept.
   if (/^(sk|key|api)[-_]/.test(id) || /[a-z0-9]{24,}/.test(id)) return "custom";
   return id;
@@ -623,7 +778,67 @@ function useBand(ms) {
   return "over 5 min";
 }
 
-function recordUsageEvents(props, data) {
+// ---- Copies at work right now -----------------------------------------------------------------
+// Every batch of usage events marks its copy as seen in this minute. Only a short hash of the
+// install ID, the minute and the country are kept, in one script property, for 15 minutes.
+// A copy that is open but idle sends no batch, so it is not counted.
+var LIVE_KEEP_MINUTES = 15;
+var LIVE_MAX_COPIES = 180;
+
+/** Called inside the usage lock. A fault here must never lose the batch. */
+function markLive(props, install, country) {
+  try {
+    install = clean(install, 40).toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(install)) return;
+    var hash = Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, install),
+    ).slice(0, 10);
+    var minute = Math.floor(Date.now() / 60000);
+    var seen = JSON.parse(props.getProperty("liveSeen") || "{}");
+    seen[hash] = [minute, country || ""];
+    var keys = Object.keys(seen)
+      .filter(function (key) {
+        return minute - seen[key][0] < LIVE_KEEP_MINUTES;
+      })
+      .sort(function (a, b) {
+        return seen[b][0] - seen[a][0];
+      })
+      .slice(0, LIVE_MAX_COPIES);
+    var next = {};
+    keys.forEach(function (key) {
+      next[key] = seen[key];
+    });
+    var text = JSON.stringify(next);
+    if (text.length <= 8800) props.setProperty("liveSeen", text);
+  } catch (error) {
+    // The live count is extra; the day's totals matter more.
+  }
+}
+
+/** For the dashboard: copies that sent a batch in the last 5 and the last 15 minutes. */
+function liveNow(all) {
+  var out = { five: 0, fifteen: 0, countries: {}, at: new Date().toISOString() };
+  var minute = Math.floor(Date.now() / 60000);
+  var seen = {};
+  try {
+    seen = JSON.parse(all["liveSeen"] || "{}");
+  } catch (error) {
+    seen = {};
+  }
+  Object.keys(seen).forEach(function (key) {
+    var age = minute - seen[key][0];
+    if (age >= LIVE_KEEP_MINUTES || age < 0) return;
+    out.fifteen += 1;
+    if (age < 5) {
+      out.five += 1;
+      var land = seen[key][1] || "Not known";
+      out.countries[land] = (out.countries[land] || 0) + 1;
+    }
+  });
+  return out;
+}
+
+function recordUsageEvents(props, data, sink) {
   var events = Array.isArray(data.events) ? data.events.slice(0, 100) : [];
   if (!events.length) return { ok: true, kept: 0 };
   var version = clean(data.version, 20);
@@ -632,38 +847,67 @@ function recordUsageEvents(props, data) {
   var lock = LockService.getScriptLock();
   lock.waitLock(5000);
   var kept = 0;
+  // Each kept event, with only its checked values, for the analytics service (forwardUsage).
+  var forward = [];
+  var common = { version: version };
   try {
     var use = JSON.parse(props.getProperty("dauUse:" + day) || "{}");
     use.batches = (use.batches || 0) + 1;
     addCapped(use, "versions", version, 1);
-    addCapped(use, "os", data.os === "win32" || data.os === "darwin" || data.os === "linux" ? data.os : "other", 1);
-    if (USE_CHANNELS[data.channel]) addCapped(use, "channels", data.channel, 1);
-    if (HEALTH_LANGUAGES[data.language]) addCapped(use, "languages", data.language, 1);
-    if (HEALTH_RAM[data.ramBand]) addCapped(use, "ram", data.ramBand, 1);
+    common.os = data.os === "win32" || data.os === "darwin" || data.os === "linux" ? data.os : "other";
+    addCapped(use, "os", common.os, 1);
+    if (USE_CHANNELS[data.channel]) addCapped(use, "channels", (common.channel = data.channel), 1);
+    if (HEALTH_LANGUAGES[data.language]) addCapped(use, "languages", (common.language = data.language), 1);
+    if (HEALTH_RAM[data.ramBand]) addCapped(use, "ram", (common.ram = data.ramBand), 1);
     var country = countryFromTimeZone(clean(data.timeZone, 60));
-    if (country) addCapped(use, "countries", country, 1);
+    if (country) addCapped(use, "countries", (common.country = country), 1);
+    markLive(props, data.install, country);
 
     events.forEach(function (ev) {
-      if (!ev || typeof ev !== "object" || !USE_EVENTS[ev.name]) return;
+      if (!ev || typeof ev !== "object" || !useWord(USE_EVENTS, ev.name)) return;
       kept += 1;
       addCapped(use, "events", ev.name, 1);
-      var provider = useId(ev.provider) || "none";
+      // The engine is one word from the app's own list; a missing one is "none", anything else "other".
+      var provider = ev.provider === undefined || ev.provider === null ? "none" : useWord(USE_PROVIDERS, ev.provider) || "other";
+      var p = {};
+      // set: facts about the copy itself for the analytics service (its "person" record).
+      var item = { name: ev.name, at: ev.at, p: p, set: {} };
+      forward.push(item);
+      var word;
       switch (ev.name) {
         case "app_updated":
           var from = clean(ev.from, 20);
-          if (/^[0-9]+\.[0-9]+\.[0-9]+$/.test(from)) addCapped(use, "updates", from + " to " + version, 1);
+          if (/^[0-9]+\.[0-9]+\.[0-9]+$/.test(from)) addCapped(use, "updates", (p.from_version = from) + " to " + version, 1);
+          var to = clean(ev.to, 20);
+          if (/^[0-9]+\.[0-9]+\.[0-9]+$/.test(to)) p.to_version = to;
           break;
         case "setup_step":
-          if (USE_STEPS[ev.step] && USE_STEP_STATES[ev.state]) addCapped(use, "setup", ev.step + " " + ev.state, 1);
+          if (USE_STEPS[ev.step] && USE_STEP_STATES[ev.state]) {
+            addCapped(use, "setup", (p.step = ev.step) + " " + (p.state = ev.state), 1);
+          }
           break;
         case "provider_connected":
-          addCapped(use, "connected", provider + (USE_PLANS[ev.plan] ? " " + ev.plan : ""), 1);
+          addCapped(use, "connected", (p.provider = provider) + (USE_PLANS[ev.plan] ? " " + (p.plan = ev.plan) : ""), 1);
+          item.set.provider = provider;
+          if (p.plan) item.set.plan = p.plan;
+          // 0.41+: where it happened, what changed, and which company for the person's own AI.
+          if ((word = useWord(USE_CONNECT_PLACES, ev.place))) p.place = word;
+          if ((word = useWord(USE_CONNECT_STATES, ev.state))) p.state = word;
+          if (p.place && p.state) addCapped(use, "connectedWhere", p.place + " " + p.state, 1);
+          if ((word = useWord(USE_COMPANIES, ev.company))) {
+            p.company = item.set.company = word;
+            addCapped(use, "connectedCompanies", word, 1);
+          }
           break;
         case "message_sent":
-          use.messages = (use.messages || 0) + (healthCount(ev.count, 100) || 1);
+          use.messages = (use.messages || 0) + (p.count = healthCount(ev.count, 100) || 1);
           ["image", "document", "spreadsheet", "other"].forEach(function (kind) {
-            addCapped(use, "attachments", kind, healthCount(ev[kind], 100));
+            var files = healthCount(ev[kind], 100);
+            addCapped(use, "attachments", kind, files);
+            if (files) p["attached_" + kind] = files;
           });
+          // 0.41+: how the message began (a ready job, typing, the suggestion, the mic, the phone).
+          if ((word = useWord(USE_MESSAGE_STARTS, ev.start))) addCapped(use, "messageStarts", (p.start = word), 1);
           break;
         case "turn_completed":
           var good = ev.outcome === "success";
@@ -673,28 +917,68 @@ function recordUsageEvents(props, data) {
           var total = healthCount(ev.totalMs, 86400000);
           if (total) addCapped(use, "turnTimes", useBand(total), 1);
           use.turnTools = (use.turnTools || 0) + healthCount(ev.tools, 1000);
+          p.outcome = good ? "success" : "failed";
+          if (!good && USE_FAILS[ev.failureCode]) p.failure_code = ev.failureCode;
+          if (!good && USE_TURN_REASONS[ev.reason]) {
+            p.reason = ev.reason;
+            addCapped(use, "turnReasons", ev.reason, 1);
+          }
+          p.provider = provider;
+          if (total) {
+            p.duration_ms = total;
+            p.duration_band = useBand(total);
+          }
+          var firstOut = healthCount(ev.firstOutputMs, 86400000);
+          if (firstOut) p.first_output_ms = firstOut;
+          var turnModel = useId(ev.model);
+          if (turnModel) p.model = turnModel;
+          p.tools = healthCount(ev.tools, 1000);
+          // 0.41+: what kind of work, where the message came from, which coworker and mode.
+          if ((word = useWord(USE_WORK_KINDS, ev.kind))) addCapped(use, "turnKinds", (p.kind = word), 1);
+          if ((word = useWord(USE_SOURCES, ev.source))) addCapped(use, "turnSources", (p.source = word), 1);
+          if ((word = useWord(USE_COWORKERS, ev.coworker))) addCapped(use, "turnCoworkers", (p.coworker = word), 1);
+          if ((word = useWord(USE_MODES, ev.mode))) addCapped(use, "turnModes", (p.mode = word), 1);
+          var made = healthCount(ev.files_made, 1000);
+          if (made) use.filesMade = (use.filesMade || 0) + (p.files_made = made);
+          var asked = healthCount(ev.approvals, 1000);
+          if (asked) use.turnApprovals = (use.turnApprovals || 0) + (p.approvals = asked);
           break;
         case "token_usage":
           var model = useId(ev.model) || "none";
           addCapped(use, "tokensIn", provider, healthCount(ev.input, 2000000000));
           addCapped(use, "tokensOut", provider, healthCount(ev.output, 2000000000));
           addCapped(use, "models", model, 1);
+          p.provider = provider;
+          p.model = model;
+          p.input_tokens = healthCount(ev.input, 2000000000);
+          p.output_tokens = healthCount(ev.output, 2000000000);
+          var cached = healthCount(ev.cached, 2000000000);
+          if (cached) p.cached_tokens = cached;
           break;
         case "feature_used":
           if (USE_FEATURES[ev.feature]) {
             addCapped(use, "features", ev.feature + (USE_ACTIONS[ev.action] && ev.action !== "opened" ? " " + ev.action : ""), 1);
+            p.feature = ev.feature;
+            p.action = USE_ACTIONS[ev.action] ? ev.action : "opened";
           }
           break;
         case "tool_used":
-          if (USE_TOOLS[ev.tool]) addCapped(use, "tools", ev.tool + (ev.ok === false ? " failed" : " ok"), 1);
+          if (USE_TOOLS[ev.tool]) {
+            addCapped(use, "tools", (p.tool = ev.tool) + (ev.ok === false ? " failed" : " ok"), 1);
+            p.ok = ev.ok !== false;
+          }
           break;
         case "limit_reached":
-          if (USE_LIMITS[ev.limit]) addCapped(use, "limits", ev.limit + (USE_NEXT[ev.next] ? " " + ev.next : ""), 1);
+          if (USE_LIMITS[ev.limit]) {
+            addCapped(use, "limits", (p.limit = ev.limit) + (USE_NEXT[ev.next] ? " " + (p.next = ev.next) : ""), 1);
+          }
           break;
         case "unclean_exit":
         case "crash":
           if (USE_PROCESSES[ev.process]) {
-            addCapped(use, ev.name === "crash" ? "crashes" : "uncleanExits", ev.process + " " + (USE_REASONS[ev.reason] ? ev.reason : "other"), 1);
+            p.process = ev.process;
+            p.reason = USE_REASONS[ev.reason] ? ev.reason : "other";
+            addCapped(use, ev.name === "crash" ? "crashes" : "uncleanExits", p.process + " " + p.reason, 1);
           }
           break;
         case "resources":
@@ -706,12 +990,138 @@ function recordUsageEvents(props, data) {
           res.ramPeakMb = Math.max(res.ramPeakMb, healthCount(ev.ramPeakMb, 65536));
           res.startMs += healthCount(ev.startMs, 600000);
           use.resources = res;
+          p.cpu_avg = healthCount(ev.cpuAvg, 100);
+          p.cpu_peak = healthCount(ev.cpuPeak, 100);
+          p.ram_avg_mb = healthCount(ev.ramAvgMb, 65536);
+          p.ram_peak_mb = healthCount(ev.ramPeakMb, 65536);
+          p.start_ms = healthCount(ev.startMs, 600000);
           break;
+        // ---- 0.41 and later. Every value below is a word from a fixed list, a band or a small number.
+        case "task_rated":
+          var liked = useBool(ev.good);
+          if (liked === null) break;
+          p.good = liked;
+          addCapped(use, "ratings", liked ? "good" : "bad", 1);
+          if ((word = useWord(USE_WORK_KINDS, ev.kind))) addCapped(use, "ratedKinds", (p.kind = word) + (liked ? " good" : " bad"), 1);
+          break;
+        case "auto_run":
+          if ((word = useWord(USE_AUTO_RUNS, ev.what))) {
+            p.what = word;
+            p.ok = ev.ok !== false;
+            addCapped(use, "autoRuns", word + (p.ok ? " ok" : " failed"), 1);
+          }
+          break;
+        case "thing_changed":
+          if (useWord(USE_THINGS, ev.thing) && useWord(USE_THING_STATES, ev.state)) {
+            addCapped(use, "things", (p.thing = ev.thing) + " " + (p.state = ev.state), 1);
+            if ((word = useWord(USE_THING_FROM, ev.from))) p.from = word;
+          }
+          break;
+        case "approval_decided":
+          if (useWord(USE_DECISIONS, ev.decision) && useWord(USE_APPROVAL_TOOLS, ev.tool)) {
+            addCapped(use, "approvals", (p.decision = ev.decision) + " " + (p.tool = ev.tool), 1);
+          }
+          break;
+        case "update_step":
+          if ((word = useWord(USE_UPDATE_STEPS, ev.step))) {
+            p.step = word;
+            if ((word = useWord(USE_UPDATE_REASONS, ev.reason))) p.reason = word;
+            // The day keeps the step, and the reason only when something went wrong.
+            var wentWrong = p.step === "failed" || p.step === "rolled-back";
+            addCapped(use, "updateSteps", p.step + (wentWrong && p.reason ? " " + p.reason : ""), 1);
+          }
+          break;
+        case "install_source":
+          // How this copy was found. The tags are the website's own link tags, never typed text.
+          if ((word = useWord(USE_INSTALL_VIA, ev.via))) {
+            p.via = item.set.via = word;
+            addCapped(use, "installVia", word, 1);
+          }
+          ["src", "medium", "campaign", "ref"].forEach(function (tag) {
+            if (typeof ev[tag] === "string" && USE_SLUG.test(ev[tag])) p[tag] = item.set[tag] = ev[tag];
+          });
+          if (p.src) addCapped(use, "installSrc", p.src + (p.medium ? " " + p.medium : ""), 1);
+          break;
+        case "share_clicked":
+          if ((word = useWord(USE_SHARE_PLACES, ev.place))) addCapped(use, "shares", (p.place = word), 1);
+          break;
+        case "link_clicked":
+          if ((word = useWord(USE_LINKS, ev.which))) addCapped(use, "links", (p.which = word), 1);
+          break;
+        case "notification":
+          if (useWord(USE_NOTIFICATION_KINDS, ev.kind) && useWord(USE_NOTIFICATION_STATES, ev.state)) {
+            addCapped(use, "notifications", (p.kind = ev.kind) + " " + (p.state = ev.state), 1);
+          }
+          break;
+        case "came_back":
+          if (useWord(USE_DAY_BANDS, ev.after_days) && useWord(USE_CAME_BACK_BY, ev.by)) {
+            addCapped(use, "cameBack", (p.after_days = ev.after_days), 1);
+            addCapped(use, "cameBackBy", (p.by = ev.by), 1);
+          }
+          break;
+        case "app_active":
+          // Once a day per copy: how deep it is in use, all in bands and yes/no. Every checked
+          // value also goes on the copy's person record. The day's totals keep only a few of them.
+          Object.keys(USE_ACTIVE_BANDS).forEach(function (field) {
+            if ((word = useWord(USE_ACTIVE_BANDS[field], ev[field]))) p[field] = item.set[field] = word;
+          });
+          USE_ACTIVE_FLAGS.forEach(function (field) {
+            var flag = useBool(ev[field]);
+            if (flag !== null) p[field] = item.set[field] = flag;
+          });
+          if (typeof ev.install_week === "string" && USE_WEEK.test(ev.install_week)) {
+            p.install_week = item.set.install_week = ev.install_week;
+          }
+          if ((word = useWord(USE_MODES, ev.default_mode))) p.default_mode = item.set.default_mode = word;
+          use.activeCopies = (use.activeCopies || 0) + 1;
+          if (p.coworkers) addCapped(use, "activeCoworkers", p.coworkers, 1);
+          if (p.days_since_install) addCapped(use, "activeDays", p.days_since_install, 1);
+          if (p.phone_linked !== undefined) addCapped(use, "activePhone", p.phone_linked ? "yes" : "no", 1);
+          break;
+        case "app_closed":
+          if ((word = useWord(USE_MINUTE_BANDS, ev.minutes))) addCapped(use, "sessionMinutes", (p.minutes = word), 1);
+          break;
+        case "question_answered":
+          // The website's questions: the question number and the choice number only, never text.
+          if ((word = useWord(USE_QUESTION_IDS, ev.id)) && healthCount(ev.choice, 9)) {
+            p.id = word;
+            p.choice = healthCount(ev.choice, 9);
+            addCapped(use, "answers", word + " " + p.choice, 1);
+            // The first three questions are about the person; keep the answer on the person record.
+            if (word === "q1" || word === "q2" || word === "q3") item.set[word] = p.choice;
+          }
+          break;
+        case "question_skipped":
+          if ((word = useWord(USE_QUESTION_IDS, ev.id))) addCapped(use, "questionsSkipped", (p.id = word), 1);
+          break;
+        case "pro_interest":
+          if ((word = useWord(USE_PRO_FROM, ev.from))) addCapped(use, "proInterest", (p.from = word), 1);
+          break;
+        case "pro_vote":
+        case "pro_price":
+          if (healthCount(ev.choice, 9)) {
+            p.choice = healthCount(ev.choice, 9);
+            addCapped(use, ev.name === "pro_vote" ? "proVote" : "proPrice", String(p.choice), 1);
+          }
+          break;
+        case "pro_button":
+          if ((word = useWord(USE_PRO_BUTTON_IDS, ev.id))) addCapped(use, "proButtons", (p.id = word), 1);
+          break;
+        case "note_seen":
+        case "note_clicked":
+          if ((word = useWord(USE_NOTE_IDS, ev.id))) {
+            addCapped(use, "notes", (p.id = word) + (ev.name === "note_seen" ? " seen" : " clicked"), 1);
+          }
+          break;
+        // app_opened, first_task_shown and waitlist_joined carry no fields: the "events" tally is enough.
       }
     });
     var text = JSON.stringify(use);
     // A script property holds 9 KB: drop the longest lists first if a busy day grows past that.
-    ["models", "turnProviders", "connected", "countries"].forEach(function (field) {
+    [
+      "models", "turnProviders", "connected", "countries", "answers", "installSrc", "notes",
+      "connectedCompanies", "things", "features",
+    ].forEach(function (field) {
       if (text.length > 8800 && use[field]) {
         delete use[field];
         text = JSON.stringify(use);
@@ -721,7 +1131,176 @@ function recordUsageEvents(props, data) {
   } finally {
     lock.releaseLock();
   }
+  // In a bundle (recordUsageBundle) the events wait in sink and all go out in one call.
+  if (sink) sink.push({ install: data.install, common: common, forward: forward });
+  else forwardUsage(props, data.install, common, forward);
   return { ok: true, kept: kept };
+}
+
+/**
+ * Many app batches in one call, from the Cloudflare relay (deploy/cloudflare-relay), which collects
+ * the apps' batches and hands them over a few times an hour. Each batch is counted exactly as if the
+ * app had sent it here itself, and the kept events of all of them go to the analytics service in ONE
+ * call, so the relay's daily limit on outside calls no longer grows with the number of copies.
+ */
+var BUNDLE_MAX = 300;
+
+function recordUsageBundle(props, data) {
+  var batches = Array.isArray(data.batches) ? data.batches.slice(0, BUNDLE_MAX) : [];
+  var sink = [];
+  var done = 0;
+  var kept = 0;
+  batches.forEach(function (batch) {
+    if (!batch || typeof batch !== "object" || batch.event !== "usage_events" || batch.v !== 1) return;
+    try {
+      var result = recordUsageEvents(props, batch, sink);
+      done += 1;
+      kept += result.kept || 0;
+    } catch (error) {
+      // One bad batch never stops the others.
+    }
+  });
+  var groups = [];
+  sink.forEach(function (group) {
+    var hash = copyHash(group.install);
+    if (hash && group.forward.length) groups.push({ id: hash, common: group.common, forward: group.forward });
+  });
+  var code = postHogSendMany(props, groups);
+  return { ok: true, batches: done, kept: kept, sent: code };
+}
+
+/** The short hash that names a copy in the analytics service; null for anything but a real install ID. */
+function copyHash(install) {
+  var id = clean(install, 40).toLowerCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return null;
+  return Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, id),
+  ).slice(0, 12);
+}
+
+// The analytics service (PostHog, EU). It gets every kept event one by one, so questions about
+// people can be answered: who came back, who reached a first finished task. It is sent only what
+// recordUsageEvents already checked against its fixed lists: no free text, no chat, no file, no key.
+// The copy is named by the same short hash the daily count keeps, never by its ID. Nothing is sent
+// until the script property POSTHOG_KEY holds the project's key; a failure here never fails the batch.
+var POSTHOG_URL = "https://eu.i.posthog.com/batch/";
+
+function forwardUsage(props, install, common, forward) {
+  try {
+    if (!forward.length) return 0;
+    var hash = copyHash(install);
+    if (!hash) return 0;
+    return postHogSend(props, hash, common, forward);
+  } catch (error) {
+    return 0;
+  }
+}
+
+/**
+ * One batch call to the analytics service for the events of one copy (or of the website's
+ * goodbye page, which has no copy). Each item is {name, at, p, set}: p becomes the event's
+ * properties, set (when given) the facts kept on the person record ($set). Only values that
+ * recordUsageEvents already checked ever reach this point.
+ */
+function postHogSend(props, distinctId, common, forward) {
+  return postHogSendMany(props, [{ id: distinctId, common: common, forward: forward }]);
+}
+
+/** One call to the analytics service for the events of several copies: groups of {id, common, forward}. */
+function postHogSendMany(props, groups) {
+  try {
+    var key = props.getProperty("POSTHOG_KEY");
+    if (!key || !groups.length) return 0;
+    var now = new Date().toISOString();
+    var batch = [];
+    groups.forEach(function (group) {
+      group.forward.forEach(function (item) {
+        batch.push(postHogItem(group.id, group.common, item, now));
+      });
+    });
+    if (!batch.length) return 0;
+    var response = UrlFetchApp.fetch(POSTHOG_URL, {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({ api_key: key, batch: batch }),
+      muteHttpExceptions: true,
+    });
+    return response.getResponseCode();
+  } catch (error) {
+    return 0;
+  }
+}
+
+function postHogItem(distinctId, common, item, now) {
+  var properties = { $geoip_disable: true, $lib: "sahkarmi-relay", source: "desktop" };
+  Object.keys(common).forEach(function (name) {
+    properties[name === "version" ? "app_version" : name] = common[name];
+  });
+  Object.keys(item.p).forEach(function (name) {
+    properties[name] = item.p[name];
+  });
+  if (item.set && Object.keys(item.set).length) properties.$set = item.set;
+  // The app gives the minute an event happened; anything else falls back to now.
+  var at = typeof item.at === "string" && /^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]Z$/.test(item.at)
+    ? item.at.replace("Z", ":00Z")
+    : now;
+  return { event: item.name, distinct_id: distinctId, timestamp: at, properties: properties };
+}
+
+/** Run from the editor: sends one sample event to the analytics service and logs the answer code. */
+function postHogSelfTest() {
+  var code = forwardUsage(
+    PropertiesService.getScriptProperties(),
+    "00000000-0000-4000-8000-000000000000",
+    { version: "0.0.0", os: "win32", channel: "other" },
+    [{ name: "app_opened", at: "", p: { test: true } }],
+  );
+  Logger.log(code === 200 ? "Sent (200)." : code ? "The service answered " + code + "." : "Not sent: POSTHOG_KEY is not set, or the request failed.");
+}
+
+// ---- Waiting list (0.41 and later) ------------------------------------------------------------
+// The app's Pro waiting list: {"v":1,"event":"waitlist","email","language","version"}. The address
+// goes to one private Google Sheet (script property WAITLIST_SHEET_ID, first tab) and nowhere else:
+// never to the analytics service, never into a day's totals, never into a log.
+
+function recordWaitlist(props, data) {
+  var sheetId = props.getProperty("WAITLIST_SHEET_ID");
+  if (!sheetId) return { ok: false, error: "waitlist not set up" };
+  var email = typeof data.email === "string" ? data.email.trim() : "";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: "bad email" };
+  }
+  var language = useWord(HEALTH_LANGUAGES, data.language);
+  var version = clean(data.version, 20);
+  if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) version = "";
+  var sheet = SpreadsheetApp.openById(sheetId).getSheets()[0];
+  sheet.appendRow([new Date().toISOString(), email, language, version]);
+  return { ok: true };
+}
+
+// ---- Goodbye (website uninstall page) ----------------------------------------------------------
+// {"v":1,"event":"goodbye","reason":"..."}: one word for why someone uninstalled. Counted in the
+// day's totals and sent once to the analytics service under a shared anonymous id, because no copy
+// id exists any more at that point. Anything but a listed reason is dropped.
+
+function recordGoodbye(props, data) {
+  var reason = useWord(USE_GOODBYE_REASONS, data.reason);
+  if (!reason) return { ok: false, error: "unexpected payload" };
+  var day = dayKey(new Date());
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var use = JSON.parse(props.getProperty("dauUse:" + day) || "{}");
+    addCapped(use, "goodbye", reason, 1);
+    var text = JSON.stringify(use);
+    if (text.length <= 8800) props.setProperty("dauUse:" + day, text);
+  } finally {
+    lock.releaseLock();
+  }
+  postHogSend(props, "anonymous-goodbye", { source: "website" }, [
+    { name: "goodbye", at: "", p: { reason: reason } },
+  ]);
+  return { ok: true };
 }
 
 /** Run from the editor: feeds one sample batch through the handler and logs the stored day. */
@@ -976,6 +1555,7 @@ function statsFeed(props) {
     activeHistory: JSON.parse(all["dauHistory"] || "[]"),
     activeToday: JSON.parse(all["dauTally:" + today] || "{}"),
     clicksToday: Number(all["total:" + today] || 0),
+    liveNow: liveNow(all),
   };
   feed.activeToday.wau = countActive(all, today, 7);
   feed.activeToday.mau = countActive(all, today, 30);

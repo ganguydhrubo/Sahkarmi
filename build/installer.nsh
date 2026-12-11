@@ -12,6 +12,9 @@
       /SD IDNO IDNO sahkarmi_keep_data
     RMDir /r "$APPDATA\Sahkarmi"
     sahkarmi_keep_data:
+    ; One page with one-tap reasons, so the maker learns why people leave. Only an owner at the
+    ; screen sees it (a silent uninstall opens nothing); the page itself sets no cookies.
+    ExecShell "open" "https://sahkarmi.site/goodbye.html"
   ${endIf}
 !macroend
 

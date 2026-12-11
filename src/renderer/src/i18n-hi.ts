@@ -326,7 +326,7 @@ export const hi: Dictionary = {
   aboutFollow: "सहकर्मी को फ़ॉलो करें",
   aboutBody:
     "सहकर्मी आपके कंप्यूटर पर चलता है। सहकर्मी आपके लोकल Codex या Claude साइन-इन का उपयोग करते हैं; कोई Sahkarmi क्लाउड खाता नहीं है।",
-  attribution: "सहकर्मी — आपकी स्वायत्त AI टीम।",
+  attribution: "सहकर्मी: आपकी AI टीम।",
   stopAll: "सभी सहकर्मियों को रोकें",
   role: "भूमिका",
   messagePlaceholder: "{name} को संदेश",

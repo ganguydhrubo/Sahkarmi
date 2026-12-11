@@ -68,6 +68,18 @@ export function parseSendMessage(input: unknown): SendMessageInput {
   };
   if (input.steer === true) message.steer = true;
   if (input.understandFirst === true) message.understandFirst = true;
+  // For anonymous usage data only: fixed words, anything else is left out.
+  if (input.mode === "quick" || input.mode === "careful" || input.mode === "free") {
+    message.mode = input.mode;
+  }
+  if (
+    input.start === "starter" ||
+    input.start === "typed" ||
+    input.start === "suggestion" ||
+    input.start === "voice"
+  ) {
+    message.start = input.start;
+  }
   return message;
 }
 

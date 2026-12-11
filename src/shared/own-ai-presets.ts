@@ -135,7 +135,7 @@ export const OWN_AI_PRESETS: readonly OwnAiPreset[] = [
   },
   {
     id: "doubao",
-    label: "Doubao (Volcengine Ark)",
+    label: "Doubao (Volcengine Ark, China)",
     api: "openai",
     // https://docs.volcengine.com/docs/ark/base-url-and-authentication
     baseUrl: "https://ark.cn-beijing.volces.com/api/v3",
@@ -259,3 +259,49 @@ const KEY_SHAPES: ReadonlyArray<{ shape: RegExp; presets: readonly string[] }> =
     ],
   },
 ];
+
+/**
+ * Picks the model a coworker should start with when the owner pasted a key and pressed nothing
+ * else. Chat models only (no speech, pictures, embeddings or safety filters); each company's
+ * strongest general model first, then the biggest by its parameter count, then the rest.
+ */
+const NOT_A_CHAT_MODEL =
+  /whisper|tts|speech|audio|transcri|embed|rerank|moderation|guard|safety|vision-only|image|dall|sora|realtime|ocr|playai|orpheus|compound|allam/i;
+const WEAK = /preview|mini|nano|lite|small|tiny|instant|\b[1-9]b\b|\b1[0-5]b\b|0\.\d+b|flash-8b/i;
+const PREFERRED: Record<string, readonly RegExp[]> = {
+  groq: [/llama-3\.3-70b-versatile/, /gpt-oss-120b/, /kimi-k2/, /qwen3-32b/, /gpt-oss-20b/],
+  openai: [/^gpt-5(?!.*(mini|nano))/, /^gpt-4\.1(?!.*(mini|nano))/, /^gpt-4o(?!.*mini)/],
+  anthropic: [/opus-4/, /sonnet-4/, /sonnet/],
+  gemini: [/gemini-2\.5-pro/, /gemini-2\.5-flash(?!-lite)/, /gemini-.*pro/],
+  xai: [/grok-4(?!.*fast)/, /grok-3(?!.*mini)/],
+  deepseek: [/deepseek-chat/, /deepseek-reasoner/],
+  openrouter: [/anthropic\/claude.*sonnet/, /openai\/gpt-5/, /google\/gemini-2\.5-pro/],
+  kimi: [/kimi-k2/, /moonshot-v1-128k/],
+  minimax: [/MiniMax-M2/, /MiniMax-M1/],
+  zai: [/glm-4\.6/, /glm-4\.5(?!-air)/],
+  "zhipu-cn": [/glm-4\.6/, /glm-4\.5(?!-air)/],
+  "qwen-intl": [/qwen3-max/, /qwen-max/, /qwen-plus/],
+  "qwen-cn": [/qwen3-max/, /qwen-max/, /qwen-plus/],
+};
+
+function parameterBillions(name: string): number {
+  const match = /(\d+(?:\.\d+)?)\s*b\b/i.exec(name);
+  return match?.[1] ? Number(match[1]) : 0;
+}
+
+export function bestModel(models: readonly string[], presetId?: string): string | null {
+  const chat = models.filter((model) => model.trim() && !NOT_A_CHAT_MODEL.test(model));
+  if (chat.length === 0) return models[0] ?? null;
+  for (const rule of PREFERRED[presetId ?? ""] ?? []) {
+    const hit = chat.find((model) => rule.test(model));
+    if (hit) return hit;
+  }
+  const scored = chat
+    .map((model, index) => ({
+      model,
+      index,
+      score: parameterBillions(model) * 10 + (WEAK.test(model) ? -1000 : 0),
+    }))
+    .sort((a, b) => b.score - a.score || a.index - b.index);
+  return scored[0]?.model ?? null;
+}

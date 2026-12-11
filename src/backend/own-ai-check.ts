@@ -10,6 +10,22 @@ import { isRecord } from "./protocol";
 
 const MAX_MODELS = 50;
 
+/**
+ * A coworker's job sends about 25,000 tokens in one go (instructions, tools, the chat). A plan
+ * that allows fewer than this a minute (Groq's free tier: 6,000–12,000) refuses every job with
+ * "Request too large", so the key is right but useless here; "Test key" says so.
+ */
+export const SMALL_PLAN_TOKENS_PER_MINUTE = 25_000;
+
+/** The plan's tokens-a-minute limit from the answer's headers (OpenAI, Groq and others send it). */
+export function tokensPerMinuteOf(headers: Headers): number | null {
+  const raw =
+    headers.get("x-ratelimit-limit-tokens") ?? headers.get("x-ratelimit-limit-tokens-minute");
+  if (!raw) return null;
+  const value = Number(raw.replace(/[^\d.]/g, ""));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
 /** How each kind of API wants its key. */
 export function authHeaders(api: OwnAiApi, key: string | null): Record<string, string> {
   if (!key) return {};
@@ -162,5 +178,9 @@ export async function checkOwnAiKey(
   );
   if (!answered) return { result: "network", status: null, models };
   if (!answered.ok) return { ...(await refusal(answered)), models };
+  const tokensPerMinute = tokensPerMinuteOf(answered.headers);
+  if (tokensPerMinute !== null && tokensPerMinute < SMALL_PLAN_TOKENS_PER_MINUTE) {
+    return { result: "small-plan", status: answered.status, models, tokensPerMinute };
+  }
   return { result: "works", status: answered.status, models };
 }

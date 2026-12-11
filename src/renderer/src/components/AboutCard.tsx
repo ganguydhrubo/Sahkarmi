@@ -1,9 +1,9 @@
 import { createSignal, For, type JSX, Show } from "solid-js";
 import { FOUNDER } from "../founder";
 import { type MessageKey, t } from "../i18n";
-import { chooseUsageCount, usageCountChoice } from "../usage-count";
+import { chooseUsageCount, noteLink, usageCountChoice } from "../usage-count";
 import { LogoMark } from "./Logo";
-import { OpenSourceCredits } from "./OpenSourceCredits";
+import { ShareLine } from "./SiteNotesCard";
 
 const FOUNDER_LINKEDIN = "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay";
 const FOUNDER_TELEGRAM = "https://t.me/druboG";
@@ -133,7 +133,16 @@ const FOLLOW: LinkItem[] = [
   },
 ];
 
-function open(href: string) {
+const LINK_WORDS: Record<string, string> = {
+  site: "website",
+  discord: "discord",
+  telegram: "telegram",
+  github: "github",
+  privacy: "privacy",
+};
+
+function open(href: string, id?: string) {
+  if (id && LINK_WORDS[id]) noteLink(LINK_WORDS[id]);
   void window.sahkarmi.openUrl(href).catch(() => undefined);
 }
 
@@ -160,7 +169,7 @@ function UsageCountSwitch() {
           }}
         />
         <span>
-          <strong>{t("usageDataLabel")}</strong>
+          <span class="about-usage-label">{t("usageDataLabel")}</span>
           <span class="settings-meta">{t("usageDataHelp")}</span>
           <Show when={failed()}>
             <span class="settings-meta" role="alert">
@@ -243,7 +252,7 @@ export function AboutCard(props: { version: string | null }) {
               <button
                 type="button"
                 class={`about-btn about-chip about-chip-${item.id}`}
-                onClick={() => open(item.href)}
+                onClick={() => open(item.href, item.id)}
               >
                 <span class="about-chip-logo">{item.icon()}</span>
                 <span class="about-chip-text">
@@ -267,7 +276,7 @@ export function AboutCard(props: { version: string | null }) {
                 class={`about-btn about-social about-social-${item.id}`}
                 aria-label={label(item)}
                 title={item.href}
-                onClick={() => open(item.href)}
+                onClick={() => open(item.href, item.id)}
               >
                 <span class="about-chip-logo">{item.icon()}</span>
                 <span>{label(item)}</span>
@@ -318,7 +327,7 @@ export function AboutCard(props: { version: string | null }) {
           </span>
         </button>
         <UsageCountSwitch />
-        <OpenSourceCredits />
+        <ShareLine place="about" />
         <p class="settings-meta">{t("attribution")}</p>
       </div>
     </section>

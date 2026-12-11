@@ -8,6 +8,7 @@ import {
 import type { EmailStatus } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
+import { EmailGuide } from "./EmailGuide";
 
 /** While connecting or reconnecting, check now and then. */
 const STATUS_POLL_MS = 5_000;
@@ -196,11 +197,19 @@ export function EmailSettings(props: { bots: BotProfile[] }) {
             }
           >
             {(preset) => (
-              <p class="settings-meta">
-                {t("emailAppPasswordHow")} <code>{preset().appPasswordPage}</code>
+              <p class="settings-meta email-app-password-how">
+                {t("emailAppPasswordHow")}{" "}
+                <button
+                  type="button"
+                  class="link-button"
+                  onClick={() => void window.sahkarmi?.openUrl?.(preset().appPasswordPage)}
+                >
+                  {preset().appPasswordPage}
+                </button>
               </p>
             )}
           </Show>
+          <EmailGuide provider={provider()} />
           <label>
             {t("emailPassword")}
             <input

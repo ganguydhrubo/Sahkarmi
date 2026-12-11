@@ -52,10 +52,12 @@ import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
 import { isSystemNote, routineDesignNote, routineNote, systemNoteText } from "../message-display";
 import { language, nextSuggestion, sendKey } from "../preferences";
+import { proOfferOn, siteNotesApi } from "../site-notes-store";
 import { starterPrompts } from "../starter-prompts";
 import { teamPlanAsk, teamPlanReply } from "../team-run-text";
 import { showToast } from "../toast";
 import { noteToolTurn } from "../tool-trust";
+import { modeOfModel, noteUsageEvent } from "../usage-count";
 import { speakingId, speakText, stopSpeaking } from "../voice-store";
 import { ActivityIndicator } from "./ActivityIndicator";
 import { AgentAvatar } from "./AgentAvatar";
@@ -443,6 +445,23 @@ function MessageBody(props: {
               }}
             >
               {t(FIX_LABELS[props.message.fix ?? "ai-error"])}
+            </button>
+          </Show>
+          <Show
+            when={
+              proOfferOn() &&
+              ["free-limit", "usage-limit", "plan-too-small"].includes(props.message.fix ?? "")
+            }
+          >
+            <button
+              type="button"
+              class="message-resend message-fix"
+              onClick={() => {
+                void siteNotesApi()?.pro("interest", "limit");
+                window.dispatchEvent(new CustomEvent("sahkarmi:open-pro"));
+              }}
+            >
+              {t("proFromLimit")}
             </button>
           </Show>
           <Show when={canUndoLearned()}>
@@ -866,6 +885,7 @@ const FIX_LABELS: Record<NonNullable<BotMessage["fix"]>, MessageKey> = {
   "ai-silent": "sendAgain",
   "ai-error": "sendAgain",
   "chat-too-long": "fixNewChat",
+  "plan-too-small": "fixOpenAi",
   "tool-server": "fixOpenMcp",
 };
 const RESEND_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["network", "ai-silent", "ai-error"]);
@@ -1018,6 +1038,8 @@ export function Conversation(props: ConversationProps) {
   // The suggested next message: once the coworker has answered and the box is empty, a free AI
   // proposes what the owner may want to send next. One ask per answer; Tab takes it.
   const [suggestion, setSuggestion] = createSignal<{ forId: string; text: string } | null>(null);
+  /** How the message being written began (anonymous usage data: a word, never the text). */
+  const [startKind, setStartKind] = createSignal<"typed" | "suggestion" | "voice">("typed");
   let suggestedFor = "";
   let suggestTimer: ReturnType<typeof setTimeout> | undefined;
   let suggestToken = 0;
@@ -1909,6 +1931,9 @@ export function Conversation(props: ConversationProps) {
   });
 
   function setBrowserVisible(input: BrowserVisibilityInput) {
+    if (input.visible) {
+      noteUsageEvent({ name: "feature_used", fields: { feature: "browser", action: "started" } });
+    }
     void Promise.resolve(window.sahkarmi.browser.setVisible(input)).catch(() => undefined);
   }
 
@@ -2163,10 +2188,15 @@ export function Conversation(props: ConversationProps) {
         text,
         attachments.map((attachment) => attachment.id),
         override === undefined ? draft.replyToMessageId : null,
+        {
+          start: override === undefined ? startKind() : "suggestion",
+          mode: modeOfModel(settingsModel(), props.agentStatus, props.modelOptions) ?? undefined,
+        },
       );
     } catch (error) {
       setComposerError(errorText(error));
     }
+    setStartKind("typed");
     setSubmitting(false);
     if (sent) {
       jumpToLatest();
@@ -3160,6 +3190,7 @@ export function Conversation(props: ConversationProps) {
               onAcceptSuggestion={() => {
                 const text = shownSuggestion();
                 if (text) updateCurrentDraft({ text });
+                setStartKind("suggestion");
                 setSuggestion(null);
               }}
               onValueChange={(text) => updateCurrentDraft({ text })}
@@ -3269,6 +3300,11 @@ export function Conversation(props: ConversationProps) {
               onAttach={(attachments, transcript) => {
                 addAttachments(attachments);
                 if (transcript) {
+                  setStartKind("voice");
+                  noteUsageEvent({
+                    name: "feature_used",
+                    fields: { feature: "voice", action: "finished" },
+                  });
                   updateCurrentDraft({
                     text: currentDraft().text
                       ? `${currentDraft().text.trimEnd()}\n${transcript}`

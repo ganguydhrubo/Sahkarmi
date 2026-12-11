@@ -13,6 +13,7 @@ import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { LocalDictation } from "../local-dictation";
 import { language, speechLocale } from "../preferences";
+import { noteUsageEvent } from "../usage-count";
 import {
   formatDuration,
   INITIAL_VOICE_STATE,
@@ -276,6 +277,7 @@ export function VoiceRecorder(props: {
   let finishingRun = 0;
 
   async function start(asNote = false) {
+    noteUsageEvent({ name: "feature_used", fields: { feature: "voice", action: "started" } });
     releaseAudio();
     setDictationMode(null);
     setOpen(true);

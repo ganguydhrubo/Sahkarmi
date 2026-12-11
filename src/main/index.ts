@@ -107,17 +107,21 @@ import { parseCadence, ScheduleStore } from "../backend/schedule-store";
 import { SecretCodec, SecretStore } from "../backend/secret-store";
 import { SharedFiles } from "../backend/shared-files";
 import { answerSideQuestion, suggestNextMessage } from "../backend/side-question";
+import { SiteNotesService } from "../backend/site-notes";
 import { LearnedSkills, SkillLibrary } from "../backend/skill-library";
 import { StartupTimings } from "../backend/startup-timings";
 import { shareWithTailscale, tailscaleStatus, unshareTailscale } from "../backend/tailscale";
 import { ensureTeamMember } from "../backend/team-members";
 import { TelegramBridge } from "../backend/telegram-bridge";
+import { UsageDepth } from "../backend/usage-depth";
 import {
   attachmentKind,
   isLimitText,
+  USAGE_OWN_AI_COMPANIES,
   UsageEvents,
   usageModelName,
   usageProviderName,
+  workKindOf,
 } from "../backend/usage-events";
 import { type InstallChannel, UsagePing } from "../backend/usage-ping";
 import { UsageService } from "../backend/usage-service";
@@ -135,6 +139,7 @@ import {
   workflowFileName,
 } from "../backend/workflow-export";
 import { WorkflowGraphStore } from "../backend/workflow-graph-store";
+import { findAgentTemplate } from "../shared/agent-catalog";
 import { isBoardColumn } from "../shared/board";
 import {
   type AgentEvent,
@@ -174,6 +179,7 @@ import {
   type StartOrchestratorRunInput,
   type StorageCleanInput,
   type TargetPeriod,
+  type UpdatePhase,
   type UpdateStatus,
   type VoiceState,
   type WorkflowDoc,
@@ -251,6 +257,18 @@ import {
   supportsInstalledUpdates,
   UpdateService,
 } from "./update-service";
+import {
+  afterThing,
+  depthSource,
+  gatherDepth,
+  noteNotificationClick,
+  noteUsage,
+  openedBy,
+  PAGE_EVENT_NAMES,
+  setUsagePrefs,
+  setUsageRecorder,
+  thingChanged,
+} from "./usage-hooks";
 import { fitWindow } from "./window-fit";
 import {
   installBusyFile,
@@ -519,7 +537,14 @@ function registerExtensionsIpc(
   handleTrusted(IPC_CHANNELS.mcpList, () => mcp.list());
   handleTrusted(IPC_CHANNELS.mcpSave, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid MCP server.");
-    return mcp.save(input as unknown as McpServerInput);
+    const saved = mcp.save(input as unknown as McpServerInput);
+    if (!input.id) void afterThing(saved, "mcp-server", "added", "custom").catch(() => undefined);
+    return saved;
+  });
+  depthSource("mcpServers", () => mcp.list().filter((server) => server.enabled).length);
+  depthSource("connectors", async () => {
+    const checks = await mcp.connectorChecks();
+    return checks.filter((check) => (check as { installed?: boolean }).installed === true).length;
   });
   handleTrusted(IPC_CHANNELS.mcpImportJson, (input: unknown) =>
     mcp.importJson(
@@ -538,7 +563,11 @@ function registerExtensionsIpc(
     ),
   );
   handleTrusted(IPC_CHANNELS.mcpRemove, (input: unknown) =>
-    mcp.remove(requireString(isObject(input) ? input.id : null, "id")),
+    afterThing(
+      mcp.remove(requireString(isObject(input) ? input.id : null, "id")),
+      "mcp-server",
+      "removed",
+    ),
   );
   handleTrusted(IPC_CHANNELS.mcpRecheck, () => mcp.recheck());
   const analysisOf = (input: unknown) => {
@@ -639,6 +668,7 @@ function registerExtensionsIpc(
   handleTrusted(IPC_CHANNELS.mcpAddConnector, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid connector.");
     const values = isObject(input.values) ? input.values : {};
+    thingChanged("connector", "added", "marketplace");
     return mcp.addConnector(
       requireString(input.id, "id"),
       typeof input.name === "string" ? input.name : "",
@@ -671,6 +701,9 @@ function registerKnowledgeIpc(knowledge: KnowledgeApi, ready: Promise<unknown>):
   const handleTrusted = trustedAfter(ready);
   const kbId = (value: unknown) => requireString(value, "knowledgeBaseId");
   handleTrusted(IPC_CHANNELS.knowledgeList, () => knowledge.list());
+  depthSource("knowledgeFiles", () =>
+    knowledge.list().reduce((sum, base) => sum + base.sources.length, 0),
+  );
   handleTrusted(IPC_CHANNELS.knowledgeCreate, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid knowledge base.");
     return knowledge.create({
@@ -694,7 +727,14 @@ function registerKnowledgeIpc(knowledge: KnowledgeApi, ready: Promise<unknown>):
   handleTrusted(IPC_CHANNELS.knowledgeAddFiles, async (input: unknown) => {
     if (isObject(input) && Array.isArray(input.paths)) {
       const paths = input.paths.filter((path): path is string => typeof path === "string");
-      return paths.length ? knowledge.addFiles(kbId(input.kbId), paths) : knowledge.list();
+      return paths.length
+        ? afterThing(
+            knowledge.addFiles(kbId(input.kbId), paths),
+            "knowledge-file",
+            "added",
+            "custom",
+          )
+        : knowledge.list();
     }
     const id = input;
     const options: OpenDialogOptions = {
@@ -779,13 +819,22 @@ function registerKnowledgeIpc(knowledge: KnowledgeApi, ready: Promise<unknown>):
 
 function registerTelegramIpc(telegram: TelegramBridge): void {
   handleTrusted(IPC_CHANNELS.telegramStatus, () => telegram.status());
-  handleTrusted(IPC_CHANNELS.telegramSetToken, (input: unknown) =>
-    telegram.setToken(isObject(input) && typeof input.token === "string" ? input.token : ""),
-  );
+  handleTrusted(IPC_CHANNELS.telegramSetToken, (input: unknown) => {
+    const token = isObject(input) && typeof input.token === "string" ? input.token : "";
+    return afterThing(
+      telegram.setToken(token),
+      "phone-link",
+      token ? "added" : "removed",
+      "custom",
+    );
+  });
+  depthSource("phoneLinked", () => telegram.status().paired);
   handleTrusted(IPC_CHANNELS.telegramSetCoworker, (input: unknown) =>
     telegram.setCoworker(requireString(isObject(input) ? input.botId : null, "botId")),
   );
-  handleTrusted(IPC_CHANNELS.telegramUnpair, () => telegram.unpair());
+  handleTrusted(IPC_CHANNELS.telegramUnpair, () =>
+    afterThing(telegram.unpair(), "phone-link", "removed"),
+  );
   handleTrusted(IPC_CHANNELS.telegramSetAllowPasswords, (input: unknown) =>
     telegram.setAllowPasswords(isObject(input) && input.allow === true),
   );
@@ -815,9 +864,13 @@ function registerHostIpc(host: HostServer): void {
   handleTrusted(IPC_CHANNELS.hostStatus, (input: unknown) =>
     host.status({ refresh: isObject(input) && input.refresh === true }),
   );
-  handleTrusted(IPC_CHANNELS.hostSetEnabled, async (input: unknown) =>
-    refreshTray(await host.setEnabled(isObject(input) && input.enabled === true)),
-  );
+  handleTrusted(IPC_CHANNELS.hostSetEnabled, async (input: unknown) => {
+    const enabled = isObject(input) && input.enabled === true;
+    const status = await host.setEnabled(enabled);
+    thingChanged("remote-access", enabled ? "added" : "switched-off", "custom");
+    return refreshTray(status);
+  });
+  depthSource("remoteOn", async () => (await host.status()).enabled);
   handleTrusted(IPC_CHANNELS.hostSetStartWithWindows, (input: unknown) =>
     host.setStartWithWindows(isObject(input) && input.enabled === true),
   );
@@ -943,10 +996,15 @@ function registerIpcHandlers(
   });
   handleTrusted(IPC_CHANNELS.agentListBots, () => service.listBots());
   handleTrusted(IPC_CHANNELS.agentCreateBot, (workspaceId: unknown) =>
-    service.createBot(
-      workspaceId === undefined || workspaceId === null
-        ? undefined
-        : requireString(workspaceId, "workspaceId"),
+    afterThing(
+      service.createBot(
+        workspaceId === undefined || workspaceId === null
+          ? undefined
+          : requireString(workspaceId, "workspaceId"),
+      ),
+      "coworker",
+      "added",
+      "custom",
     ),
   );
   /** A deleted coworker leaves nothing behind that still names it. */
@@ -959,12 +1017,17 @@ function registerIpcHandlers(
     await browserProfiles?.forgetBot(id).catch(() => undefined);
   }
 
-  handleTrusted(IPC_CHANNELS.agentUpdateBot, (input: unknown) =>
-    service.updateBot(parseUpdateBot(input)),
-  );
+  handleTrusted(IPC_CHANNELS.agentUpdateBot, (input: unknown) => {
+    const update = parseUpdateBot(input);
+    // A coworker that just got a marketplace template was added from the Marketplace.
+    const before = service.listBots().find((bot) => bot.id === update.botId);
+    if (update.template && !before?.template) thingChanged("coworker", "added", "marketplace");
+    return service.updateBot(update);
+  });
   handleTrusted(IPC_CHANNELS.agentDeleteBot, async (botId: unknown) => {
     const id = requireString(botId, "botId");
     await service.deleteBot(id);
+    thingChanged("coworker", "removed");
     await removeBotRecords(id);
   });
   handleTrusted(IPC_CHANNELS.agentReadConversation, (botId: unknown, options: unknown) =>
@@ -981,12 +1044,18 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.agentSendMessage, async (input: unknown) => {
     const message = parseSendMessage(input);
     const receipt = await service.sendMessage(message);
-    noteOwnerMessage(message.botId, receipt.messageId);
+    noteOwnerMessage(message.botId, receipt.messageId, message.start);
     return receipt;
   });
-  handleTrusted(IPC_CHANNELS.agentSetMessageReaction, (input: unknown) =>
-    service.setMessageReaction(parseMessageReaction(input)),
-  );
+  handleTrusted(IPC_CHANNELS.agentSetMessageReaction, async (input: unknown) => {
+    const reaction = parseMessageReaction(input);
+    const result = await service.setMessageReaction(reaction);
+    if (reaction.emoji === "👍" || reaction.emoji === "👎") {
+      const bot = service.listBots().find((candidate) => candidate.id === reaction.botId);
+      noteUsage("task_rated", { good: reaction.emoji === "👍", kind: workKindOf(bot?.role) });
+    }
+    return result;
+  });
   handleTrusted(IPC_CHANNELS.agentHideMessage, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid message.");
     return service.hideMessage({
@@ -1196,13 +1265,48 @@ function registerIpcHandlers(
     void service
       .reloadOwnAi()
       .catch((error) => appLog.write("warn", "OpenCode restart for own AI failed", String(error)));
+    if (!text(input.id)) {
+      noteUsage("provider_connected", {
+        provider: "own-ai",
+        plan: text(input.key) ? "own-key" : "free",
+        place: "settings",
+        state: "added",
+        company: ownAiCompany(text(input.preset)),
+      });
+    }
     return list;
   });
   handleTrusted(IPC_CHANNELS.ownAiRemove, async (id: unknown) => {
+    const gone = requireOwnAi()
+      .list()
+      .find((connection) => connection.id === id);
     const list = await requireOwnAi().remove(requireString(id, "id"));
     void service.reloadOwnAi().catch(() => undefined);
+    noteUsage("provider_connected", {
+      provider: "own-ai",
+      plan: gone?.hasKey ? "own-key" : "free",
+      place: "settings",
+      state: "removed",
+      company: ownAiCompany(gone?.preset),
+    });
     return list;
   });
+  depthSource("coworkers", () => service.listBots().length);
+  depthSource(
+    "customCoworkers",
+    () =>
+      service
+        .listBots()
+        .filter((bot) => !bot.template && !STARTER_ROLES.has(bot.role.trim().toLowerCase())).length,
+  );
+  depthSource("ownKey", () => (ownAi?.list() ?? []).some((connection) => connection.hasKey));
+  depthSource(
+    "aisConnected",
+    () => connectedProviders(service).length + (ownAi?.list().length ?? 0),
+  );
+  depthSource("paidAi", () => connectedProviders(service).some((id) => id !== "opencode"));
+  depthSource("startsWithPc", () => app.getLoginItemSettings().openAtLogin);
+  depthSource("screenWidth", () => screen.getPrimaryDisplay().size.width);
   handleTrusted(IPC_CHANNELS.ownAiFindModels, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid address.");
     return findOwnAiModels(requireOwnAi(), input);
@@ -1389,11 +1493,20 @@ function registerIpcHandlers(
   );
 
   handleTrusted(IPC_CHANNELS.approvalsList, () => service.listApprovals());
-  handleTrusted(IPC_CHANNELS.approvalsDecide, (input: unknown) =>
+  handleTrusted(IPC_CHANNELS.approvalsDecide, async (input: unknown) => {
     // Only the trusted renderer reaches this channel, so the decision-maker is the owner at
     // this computer. Telegram supplies its own, verified, decidedBy.
-    service.decideApproval({ ...parseDecideApproval(input), decidedBy: "desktop" }),
-  );
+    const decision = parseDecideApproval(input);
+    const category = service
+      .listApprovals()
+      .find((approval) => approval.id === decision.approvalId)?.category;
+    const decided = await service.decideApproval({ ...decision, decidedBy: "desktop" });
+    noteUsage("approval_decided", {
+      decision: decision.decision === "approved" ? "allow" : "deny",
+      tool: category ?? "other",
+    });
+    return decided;
+  });
 
   handleTrusted(IPC_CHANNELS.permissionsGet, () => permissions.get());
   handleTrusted(IPC_CHANNELS.permissionsSetLevel, (input: unknown) => {
@@ -1466,12 +1579,14 @@ function registerIpcHandlers(
   const skills = new SkillLibrary(sharedFiles.root);
   handleTrusted(IPC_CHANNELS.marketplaceInstalledSkills, () => skills.installed());
   handleTrusted(IPC_CHANNELS.marketplaceInstallSkill, (skillId: unknown) =>
-    skills.install(requireString(skillId, "skillId")),
+    afterThing(skills.install(requireString(skillId, "skillId")), "skill", "added", "marketplace"),
   );
   handleTrusted(IPC_CHANNELS.marketplaceUninstallSkill, (skillId: unknown) =>
-    skills.uninstall(requireString(skillId, "skillId")),
+    afterThing(skills.uninstall(requireString(skillId, "skillId")), "skill", "removed"),
   );
+  depthSource("customSkills", async () => (await skills.installed()).length);
   const learnedSkills = new LearnedSkills(sharedFiles.root);
+  depthSource("learnedSkills", async () => (await learnedSkills.list()).length);
   handleTrusted(IPC_CHANNELS.marketplaceLearnedSkills, () => learnedSkills.list());
   handleTrusted(IPC_CHANNELS.marketplaceRemoveLearnedSkill, (skillId: unknown) =>
     learnedSkills.remove(requireString(skillId, "skillId")),
@@ -1571,13 +1686,24 @@ function registerIpcHandlers(
     if (!service.listBots().some((bot) => bot.id === parsed.botId)) {
       throw new Error("Unknown coworker.");
     }
-    return schedules.create(parsed);
+    return afterThing(
+      schedules.create(parsed),
+      "schedule",
+      "added",
+      isObject(input) && input.from === "offer" ? "offer" : "custom",
+    );
   });
+  depthSource("schedulesOn", () => schedules.list().filter((task) => task.enabled).length);
   handleTrusted(IPC_CHANNELS.schedulesSetEnabled, (input: unknown) => {
     if (!isObject(input) || typeof input.enabled !== "boolean") {
       throw new Error("Invalid schedule update.");
     }
-    return schedules.setEnabled(requireString(input.scheduleId, "scheduleId"), input.enabled);
+    const changed = schedules.setEnabled(
+      requireString(input.scheduleId, "scheduleId"),
+      input.enabled,
+    );
+    if (!input.enabled) void afterThing(changed, "schedule", "switched-off").catch(() => undefined);
+    return changed;
   });
   handleTrusted(IPC_CHANNELS.schedulesSetSendToPhone, (input: unknown) => {
     if (!isObject(input) || typeof input.on !== "boolean") {
@@ -1586,7 +1712,7 @@ function registerIpcHandlers(
     return schedules.setSendToPhone(requireString(input.scheduleId, "scheduleId"), input.on);
   });
   handleTrusted(IPC_CHANNELS.schedulesDelete, (scheduleId: unknown) =>
-    schedules.delete(requireString(scheduleId, "scheduleId")),
+    afterThing(schedules.delete(requireString(scheduleId, "scheduleId")), "schedule", "removed"),
   );
   handleTrusted(IPC_CHANNELS.schedulesRunNow, (scheduleId: unknown) =>
     schedules.runNow(requireString(scheduleId, "scheduleId")),
@@ -1676,7 +1802,7 @@ function registerIpcHandlers(
       };
     });
     const trigger = input.trigger ? await parseRoutineTrigger(input.trigger) : null;
-    return routines.save({
+    const saved = routines.save({
       id: typeof input.id === "string" && input.id ? input.id : undefined,
       name: typeof input.name === "string" ? input.name : "",
       steps,
@@ -1685,7 +1811,19 @@ function registerIpcHandlers(
       enabled: input.enabled === true,
       confirmFrequent: input.confirmFrequent === true,
     });
+    if (!(typeof input.id === "string" && input.id)) {
+      void afterThing(
+        saved,
+        "routine",
+        "added",
+        input.from === "template" || input.from === "offer" || input.from === "paste"
+          ? input.from
+          : "custom",
+      ).catch(() => undefined);
+    }
+    return saved;
   });
+  depthSource("routines", () => routines.state().routines.length);
   handleTrusted(IPC_CHANNELS.routinesPickFolder, async () => {
     const options: OpenDialogOptions = { properties: ["openDirectory"] };
     const result = mainWindow
@@ -1695,7 +1833,7 @@ function registerIpcHandlers(
     return result.canceled || !folder ? null : folder;
   });
   handleTrusted(IPC_CHANNELS.routinesDelete, (routineId: unknown) =>
-    routines.delete(requireString(routineId, "routineId")),
+    afterThing(routines.delete(requireString(routineId, "routineId")), "routine", "removed"),
   );
   handleTrusted(IPC_CHANNELS.routinesSetEnabled, (input: unknown) => {
     if (!isObject(input) || typeof input.enabled !== "boolean") {
@@ -2186,7 +2324,12 @@ async function setUpWorkflowGraphs(service: AgentService): Promise<void> {
       notify: ({ title, body }) => {
         if (Notification.isSupported()) {
           const notification = new Notification({ title, body });
-          notification.on("click", () => openMainWindow());
+          noteUsage("notification", { kind: "task-done", state: "shown" });
+          notification.on("click", () => {
+            noteNotificationClick();
+            noteUsage("notification", { kind: "task-done", state: "clicked" });
+            openMainWindow();
+          });
           notification.show();
         }
         void workflowNoteToTelegram?.(`${title}
@@ -2226,11 +2369,23 @@ ${body}`).catch(() => undefined);
       const id = requireString(workflowId, "workflowId");
       return routineWebhooks?.workflowInfo(id) ?? { url: null, listening: false };
     });
-    handleTrusted(IPC_CHANNELS.workflowGraphsSave, (input: unknown) =>
-      store.save(input as SaveWorkflowInput),
-    );
+    handleTrusted(IPC_CHANNELS.workflowGraphsSave, (input: unknown) => {
+      const saved = store.save(input as SaveWorkflowInput);
+      if (!(input as { id?: unknown } | null)?.id) {
+        void afterThing(saved, "workflow", "added", "custom").catch(() => undefined);
+      }
+      return saved;
+    });
     handleTrusted(IPC_CHANNELS.workflowGraphsDelete, (workflowId: unknown) =>
-      engine.deleteWorkflow(requireString(workflowId, "workflowId")),
+      afterThing(
+        engine.deleteWorkflow(requireString(workflowId, "workflowId")),
+        "workflow",
+        "removed",
+      ),
+    );
+    depthSource(
+      "workflows",
+      () => (store.state() as unknown as { workflows?: unknown[] }).workflows?.length ?? 0,
     );
     handleTrusted(IPC_CHANNELS.workflowGraphsRun, (workflowId: unknown) =>
       engine.runNow(requireString(workflowId, "workflowId")),
@@ -2271,7 +2426,13 @@ function forwardAgentEvent(event: AgentEvent): void {
 
 function showAgentNotification(content: AgentNotificationContent): void {
   const notification = new Notification({ title: content.title, body: content.body });
-  notification.on("click", () => openMainWindow(content.botId ?? null, content.approvalId));
+  const kind = content.approvalId ? "approval" : "task-done";
+  noteUsage("notification", { kind, state: "shown" });
+  notification.on("click", () => {
+    noteNotificationClick();
+    noteUsage("notification", { kind, state: "clicked" });
+    openMainWindow(content.botId ?? null, content.approvalId);
+  });
   notification.show();
 }
 
@@ -2599,9 +2760,16 @@ function registerProviderSetupHandlers(setup: ProviderSetup): void {
     return value;
   };
   handleTrusted(IPC_CHANNELS.providerSetupList, () => setup.list());
-  handleTrusted(IPC_CHANNELS.providerSetupConnect, (value: unknown) =>
-    setup.connect(provider(value)),
-  );
+  handleTrusted(IPC_CHANNELS.providerSetupConnect, (value: unknown) => {
+    const id = provider(value);
+    noteUsage("provider_connected", {
+      provider: usageProviderName(id),
+      plan: id === "opencode" ? "free" : "plan",
+      place: "settings",
+      state: "added",
+    });
+    return setup.connect(id);
+  });
   handleTrusted(IPC_CHANNELS.providerSetupCheck, (value: unknown) => setup.check(provider(value)));
   handleTrusted(IPC_CHANNELS.providerSetupDisconnect, async (value: unknown) => {
     const id = provider(value);
@@ -2609,6 +2777,12 @@ function registerProviderSetupHandlers(setup: ProviderSetup): void {
     if (state.phase === "idle" && isAiAccountProvider(id)) {
       await aiAccounts?.forgetActive(id).catch(() => undefined);
     }
+    noteUsage("provider_connected", {
+      provider: usageProviderName(id),
+      plan: id === "opencode" ? "free" : "plan",
+      place: "settings",
+      state: "removed",
+    });
     return state;
   });
   handleTrusted(IPC_CHANNELS.providerSetupSubmitCode, (input: unknown) => {
@@ -2617,6 +2791,12 @@ function registerProviderSetupHandlers(setup: ProviderSetup): void {
   });
   handleTrusted(IPC_CHANNELS.providerSetupSetApiKey, (input: unknown) => {
     if (!isObject(input) || typeof input.apiKey !== "string") throw new Error("Invalid API key.");
+    noteUsage("provider_connected", {
+      provider: usageProviderName(provider(input.provider)),
+      plan: "own-key",
+      place: "settings",
+      state: "added",
+    });
     return setup.setApiKey(provider(input.provider), input.apiKey);
   });
 }
@@ -2667,8 +2847,51 @@ async function restoreSavedApiKeys(): Promise<void> {
 }
 
 function forwardUpdateStatus(status: UpdateStatus): void {
+  noteUpdateStep(status);
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.send(IPC_CHANNELS.updateEvent, status);
+}
+
+/** One usage event per update step (found, downloaded, install started, failed); never the text. */
+function noteUpdateStep(status: UpdateStatus): void {
+  if (status.phase === lastUpdatePhase) return;
+  lastUpdatePhase = status.phase;
+  const step =
+    status.phase === "available"
+      ? "found"
+      : status.phase === "ready"
+        ? "downloaded"
+        : status.phase === "installing"
+          ? "install-started"
+          : status.phase === "error"
+            ? "failed"
+            : null;
+  if (!step) return;
+  const text = status.message ?? "";
+  const reason =
+    step !== "failed"
+      ? null
+      : /network|ENOTFOUND|ETIMEDOUT|ECONN|fetch|offline|internet/i.test(text)
+        ? "network"
+        : /checksum|sha512|signature|integrity/i.test(text)
+          ? "checksum"
+          : /install|exit code|not start/i.test(text)
+            ? "install-failed"
+            : "other";
+  noteUsage("update_step", { step, ...(reason ? { reason } : {}) });
+}
+
+function ownAiCompany(preset: string | undefined | null): string {
+  return preset && USAGE_OWN_AI_COMPANIES.includes(preset) && preset !== "custom"
+    ? preset
+    : "custom";
+}
+
+/** The AIs that are signed in and usable right now (fixed ids only). */
+function connectedProviders(service: AgentService): string[] {
+  return (service.getStatus().providers ?? [])
+    .filter((provider) => provider.state === "available")
+    .map((provider) => provider.id);
 }
 
 function forwardAiRuntimeStatus(status: AiRuntimeStatus): void {
@@ -2776,7 +2999,30 @@ if (!hasSingleInstanceLock) {
   app.quit();
 } else {
   // Starting Sahkarmi again brings this copy's window forward instead.
-  app.on("second-instance", () => openMainWindow());
+  app.on("second-instance", (_event, argv) => {
+    // The website's "Open Sahkarmi" link: only its short tags are read (usage-depth.ts).
+    for (const arg of Array.isArray(argv) ? argv : []) {
+      if (typeof arg !== "string" || !arg.startsWith("sahkarmi://")) continue;
+      const link = usageDepth?.installLink(arg);
+      appLog.write("info", "app link opened", { known: Boolean(link), ready: Boolean(usageDepth) });
+    }
+    openMainWindow();
+  });
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    usageDepth?.installLink(url);
+    openMainWindow();
+  });
+  // The sahkarmi:// link: the Store package declares it in its manifest; the installer build
+  // registers it here, once, for the installed copy only, so an unpacked test copy never takes
+  // the link over.
+  if (
+    app.isPackaged &&
+    !process.windowsStore &&
+    installedByInstaller(process.execPath, app.getName())
+  ) {
+    app.setAsDefaultProtocolClient("sahkarmi");
+  }
 
   void app
     .whenReady()
@@ -2990,6 +3236,7 @@ if (!hasSingleInstanceLock) {
       service.setComposioClient(composioClient);
       // Web APIs the owner connects in Marketplace → APIs: nothing runs until a coworker calls one.
       const apis = new ApiIntegrationService({
+        autoConnect: true,
         filePath: join(app.getPath("userData"), "api-integrations.json"),
         secrets: {
           get: (name) => secretStore?.get(name) ?? Promise.resolve(null),
@@ -3125,6 +3372,9 @@ if (!hasSingleInstanceLock) {
       let runEvents: RunEventStore | null = null;
       try {
         runEvents = new RunEventStore(join(app.getPath("userData"), "run-events.sqlite"));
+        const record = runEvents;
+        usageRunEvents = record;
+        depthSource("tasksByDay", () => record.dailyCounts(8));
         const recorder = runEvents;
         service.configureRunEvents((event) => {
           recorder.record(event);
@@ -3587,7 +3837,18 @@ if (!hasSingleInstanceLock) {
         inboxFolder: join(store.downloadsRoot, "Telegram"),
         agent: {
           listBots: () => service.listBots(),
-          sendMessage: (input) => service.sendMessage(input),
+          sendMessage: async (input) => {
+            const receipt = await service.sendMessage({ ...input, via: "phone" });
+            noteUsage("message_sent", {
+              count: 1,
+              image: 0,
+              document: 0,
+              spreadsheet: 0,
+              other: 0,
+              start: "phone",
+            });
+            return receipt;
+          },
           readConversation: (botId) => service.readConversation(botId),
           // /routines and /run from the phone: the same list and the same "Run now" as the app.
           listRoutines: () =>
@@ -3700,7 +3961,7 @@ if (!hasSingleInstanceLock) {
         agent: {
           listBots: () => service.listBots(),
           readConversation: (botId) => service.readConversation(botId),
-          sendMessage: (input) => service.sendMessage(input),
+          sendMessage: (input) => service.sendMessage({ ...input, via: "phone" }),
           // The same store, policy and audit trail as the desktop card and Telegram.
           listApprovals: () => service.listApprovals(),
           decideApproval: (input) => service.decideApproval(input),
@@ -4111,6 +4372,27 @@ let firstWindowReadyMs: number | null = null;
 
 /** Anonymous usage events (backend/usage-events.ts); null until ready and in copies that never count. */
 let usageEvents: UsageEvents | null = null;
+let usageDepth: UsageDepth | null = null;
+let siteNotes: SiteNotesService | null = null;
+/** The Performance record, for counts the usage picture and the website's questions need. */
+let usageRunEvents: RunEventStore | null = null;
+/** How the owner's message began, by message id, until the chat shows it. */
+const usageMessageStarts = new Map<string, string>();
+/** Bot messages whose handed-over files were already counted. */
+const usageSeenFiles = new Set<string>();
+/** The roles of the starter team: a coworker with one of them came from a template. */
+const STARTER_ROLES = new Set([
+  "orchestrator",
+  "accounts",
+  "sales",
+  "support",
+  "research",
+  "content",
+  "code",
+  "ops",
+  "security",
+]);
+let lastUpdatePhase: UpdatePhase | null = null;
 /** Owner messages waiting for their attachments' kinds (message id). */
 const usageSentMessages = new Set<string>();
 const usageSeenItems = new Set<string>();
@@ -4129,10 +4411,10 @@ const EXIT_REASONS = [
 ];
 const exitReason = (reason: string) => (EXIT_REASONS.includes(reason) ? reason : "other");
 
-function noteMessageSent(names: string[]): void {
+function noteMessageSent(names: string[], start?: string): void {
   const kinds = { image: 0, document: 0, spreadsheet: 0, other: 0 };
   for (const name of names) kinds[attachmentKind(name)] += 1;
-  usageEvents?.record("message_sent", { count: 1, ...kinds });
+  usageEvents?.record("message_sent", { count: 1, ...kinds, ...(start ? { start } : {}) });
 }
 
 function settleLimitWatch(next: "retried" | "switched-ai" | "none"): void {
@@ -4145,7 +4427,7 @@ function settleLimitWatch(next: "retried" | "switched-ai" | "none"): void {
 }
 
 /** The owner sent a message from the app window. Only the count and attachment kinds are kept. */
-function noteOwnerMessage(botId: string, messageId: string): void {
+function noteOwnerMessage(botId: string, messageId: string, start?: string): void {
   if (!usageEvents) return;
   try {
     if (usageLimitWatch?.botId === botId) {
@@ -4153,9 +4435,12 @@ function noteOwnerMessage(botId: string, messageId: string): void {
       settleLimitWatch(model === usageLimitWatch.model ? "retried" : "switched-ai");
     }
     usageSentMessages.add(messageId);
+    if (start) usageMessageStarts.set(messageId, start);
     // The chat usually shows the message at once; without it the message counts with no kinds.
     setTimeout(() => {
-      if (usageSentMessages.delete(messageId)) noteMessageSent([]);
+      const begun = usageMessageStarts.get(messageId);
+      usageMessageStarts.delete(messageId);
+      if (usageSentMessages.delete(messageId)) noteMessageSent([], begun);
     }, 20_000).unref();
   } catch {
     // Usage data never gets in the way of sending.
@@ -4183,17 +4468,49 @@ function noteTurnUsage(event: NewRunEvent): void {
   const provider = usageProviderName(event.provider);
   const model = usageModelName(event.provider, event.model, isKnownUsageModel);
   refreshUsageModels();
+  const bot = agentService?.listBots().find((candidate) => candidate.id === event.botId);
+  const template = bot?.template ? findAgentTemplate(bot.template.id) : undefined;
+  const isCeo = Boolean(
+    agentService?.listWorkspaces().workspaces.some((space) => space.ceoBotId === event.botId),
+  );
+  const source =
+    event.via ??
+    (
+      {
+        owner: "user",
+        schedule: "schedule",
+        routine: "routine",
+        "team-run": "team",
+        system: null,
+      } as Record<string, string | null>
+    )[event.origin] ??
+    null;
   usageEvents?.record("turn_completed", {
     outcome: event.outcome === "completed" ? "success" : "failed",
     failureCode: event.outcome === "completed" ? null : event.outcome,
     reason: event.outcome === "completed" ? null : (event.failReason ?? null),
     totalMs: event.durationMs,
-    // Not measured yet: the Performance record keeps no time-to-first-output.
-    firstOutputMs: null,
+    firstOutputMs: event.firstOutputMs ?? null,
     tools: event.toolCount,
     provider,
     model,
+    kind: workKindOf(bot?.role, template?.category),
+    source,
+    coworker: isCeo
+      ? "ceo"
+      : bot?.template || STARTER_ROLES.has((bot?.role ?? "").trim().toLowerCase())
+        ? "template"
+        : "custom",
+    mode: event.mode ?? null,
+    files_made: event.filesMade ?? 0,
+    approvals: event.approvals ?? 0,
   });
+  if (source === "schedule" || source === "routine" || source === "phone" || source === "email") {
+    usageEvents?.record("auto_run", {
+      what: source === "phone" ? "phone-message" : source === "email" ? "email-in" : source,
+      ok: event.outcome === "completed",
+    });
+  }
   if (event.inputTokens !== null || event.outputTokens !== null) {
     usageEvents?.record("token_usage", {
       provider,
@@ -4213,7 +4530,36 @@ function noteUsageFromAgentEvent(event: AgentEvent): void {
   try {
     const message = event.message;
     if (usageSentMessages.delete(message.id)) {
-      noteMessageSent((message.attachments ?? []).map((attachment) => attachment.name));
+      const begun = usageMessageStarts.get(message.id);
+      usageMessageStarts.delete(message.id);
+      noteMessageSent(
+        (message.attachments ?? []).map((attachment) => attachment.name),
+        begun,
+      );
+    }
+    // Files the coworker handed over, by kind only (never the name).
+    if (
+      message.author !== "user" &&
+      message.status === "completed" &&
+      message.attachments?.length &&
+      !usageSeenFiles.has(message.id)
+    ) {
+      usageSeenFiles.add(message.id);
+      if (usageSeenFiles.size > 2000) usageSeenFiles.clear();
+      for (const attachment of message.attachments) {
+        const ending = /\.([a-z0-9]{1,6})$/i.exec(attachment.name)?.[1]?.toLowerCase() ?? "";
+        const action =
+          ending === "pdf"
+            ? "pdf"
+            : ["xlsx", "xls", "csv", "xlsm"].includes(ending)
+              ? "excel"
+              : ["docx", "doc"].includes(ending)
+                ? "word"
+                : ["pptx", "ppt"].includes(ending)
+                  ? "pptx"
+                  : "finished";
+        events.record("feature_used", { feature: "file-making", action });
+      }
     }
     const done = Boolean(message.tool && message.tool.status !== "running");
     const failed = message.status === "failed" && message.author !== "user";
@@ -4258,13 +4604,47 @@ function startDailyUsageCount(): void {
     if (kind === "language") usageEvents?.setLanguage(value);
     if (kind === "screen")
       usageEvents?.record("feature_used", { feature: value, action: "opened" });
+    if (kind === "prefs") setUsagePrefs(value);
     if (kind === "event" && isObject(value) && typeof value.name === "string") {
-      if (["setup_step", "provider_connected", "feature_used"].includes(value.name)) {
-        usageEvents?.record(value.name, value.fields);
-      }
+      if (PAGE_EVENT_NAMES.has(value.name)) usageEvents?.record(value.name, value.fields);
     }
   });
   handleTrusted(IPC_CHANNELS.usageCountGet, () => usage?.choice() ?? null);
+  handleTrusted(IPC_CHANNELS.usageShareLink, () => usageDepth?.shareLink() ?? null);
+  const EMPTY_NOTES = { questions: [], pro: null, notes: [] };
+  handleTrusted(
+    IPC_CHANNELS.siteNotesGet,
+    (screen: unknown) => siteNotes?.view(typeof screen === "string" ? screen : null) ?? EMPTY_NOTES,
+  );
+  handleTrusted(IPC_CHANNELS.siteNotesAnswer, (input: unknown) => {
+    if (!isObject(input) || typeof input.choice !== "number") throw new Error("Invalid answer.");
+    return siteNotes?.answer(requireString(input.id, "id"), input.choice);
+  });
+  handleTrusted(IPC_CHANNELS.siteNotesSkip, (input: unknown) =>
+    siteNotes?.skip(requireString(isObject(input) ? input.id : null, "id")),
+  );
+  handleTrusted(IPC_CHANNELS.siteNotesNote, (input: unknown) => {
+    if (!isObject(input) || !["seen", "clicked", "hidden"].includes(String(input.state))) {
+      throw new Error("Invalid note state.");
+    }
+    return siteNotes?.note(
+      requireString(input.id, "id"),
+      input.state as "seen" | "clicked" | "hidden",
+    );
+  });
+  handleTrusted(IPC_CHANNELS.siteNotesPro, (input: unknown) => {
+    if (!isObject(input) || !["interest", "vote", "price", "button"].includes(String(input.kind))) {
+      throw new Error("Invalid Pro event.");
+    }
+    const value = input.value;
+    if (typeof value !== "string" && typeof value !== "number") throw new Error("Invalid value.");
+    siteNotes?.pro(input.kind as "interest" | "vote" | "price" | "button", value);
+  });
+  handleTrusted(
+    IPC_CHANNELS.siteNotesWaitlist,
+    (input: unknown) =>
+      siteNotes?.waitlist(isObject(input) ? input.email : null) ?? { ok: false, error: "off" },
+  );
   handleTrusted(IPC_CHANNELS.usageCountSet, async (value: unknown) => {
     if (typeof value !== "boolean") throw new Error("Choose on or off.");
     if (!usage) throw new Error("Usage data is not ready yet. Try again in a moment.");
@@ -4315,6 +4695,10 @@ function startDailyUsageCount(): void {
       channel,
     },
     url: testRelay,
+    // Once an hour (and once more on a normal close): about 10-15 relay calls a day per copy, so
+    // the relay's daily limits last for thousands of copies. A test copy that names its own relay
+    // may also name a shorter wait.
+    flushEveryMs: (testRelay && Number(process.env.SAHKARMI_USAGE_FLUSH_MS)) || 60 * 60_000,
   });
   const signalsReady = signals
     .initialize(app.getVersion())
@@ -4350,6 +4734,60 @@ function startDailyUsageCount(): void {
     .then(() => {
       usageEvents = events;
       refreshUsageModels();
+      setUsageRecorder((name, fields) => events.record(name, fields));
+      const depth = new UsageDepth(app.getPath("userData"), {
+        record: (name, fields) => events.record(name, fields),
+        channel,
+      });
+      void depth
+        .initialize(ping.firstDay())
+        .then(() => {
+          usageDepth = depth;
+          for (const arg of process.argv) {
+            if (arg.startsWith("sahkarmi://")) depth.installLink(arg);
+          }
+          if (mainWindow?.isFocused()) {
+            depth.noteOpened(openedBy());
+            depth.noteFocus(true);
+          }
+          app.on("browser-window-focus", (_event, window) => {
+            if (window !== mainWindow) return;
+            depth.noteOpened(openedBy());
+            depth.noteFocus(true);
+          });
+          app.on("browser-window-blur", (_event, window) => {
+            if (window === mainWindow) depth.noteFocus(false);
+          });
+          const picture = async () => {
+            if (!depth.pictureDue()) return;
+            depth.picture(await gatherDepth());
+          };
+          // The website's notes file: read soon after start and once a day after that.
+          const notes = new SiteNotesService(app.getPath("userData"), {
+            url: process.env.SAHKARMI_SITE_NOTES_URL?.trim() || undefined,
+            relayUrl: testRelay,
+            version: app.getVersion(),
+            language: () => events.language(),
+            finishedTasks: () => usageRunEvents?.finishedCount() ?? 0,
+            installDay: () => ping.firstDay(),
+            record: (name, fields) => events.record(name, fields),
+          });
+          void notes
+            .initialize()
+            .then(() => {
+              siteNotes = notes;
+              const read = () => {
+                if (notes.refreshDue()) void notes.refresh();
+              };
+              setTimeout(read, 20_000).unref();
+              setInterval(read, 60 * 60_000).unref();
+            })
+            .catch((error) => appLog.write("warn", "Website notes unavailable", String(error)));
+          setTimeout(() => void picture(), 2 * 60_000).unref();
+          setInterval(() => void picture(), 60 * 60_000).unref();
+          app.on("before-quit", () => void depth.close());
+        })
+        .catch((error) => appLog.write("warn", "Usage picture unavailable", String(error)));
       // The app's own processor and memory use, read every five minutes, sent once a day.
       setInterval(() => {
         try {

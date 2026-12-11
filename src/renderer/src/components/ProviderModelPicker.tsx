@@ -535,24 +535,25 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                   <p class="provider-model-empty">No matching models.</p>
                 </Show>
               </div>
+              {/* Newly released models: one click, here and in Ctrl+K (the app registers it). Inside the
+                  panel: as a third column of the popover it squeezed the list to nothing. */}
+              <Show when={refreshCommand()}>
+                {(command) => (
+                  <button
+                    type="button"
+                    class="provider-model-refresh"
+                    disabled={refreshing()}
+                    onClick={() => {
+                      setRefreshing(true);
+                      runCommand(command());
+                      setTimeout(() => setRefreshing(false), 1500);
+                    }}
+                  >
+                    {t("cmdRefreshModels")}
+                  </button>
+                )}
+              </Show>
             </div>
-            {/* Newly released models: one click, here and in Ctrl+K (the app registers it). */}
-            <Show when={refreshCommand()}>
-              {(command) => (
-                <button
-                  type="button"
-                  class="provider-model-refresh"
-                  disabled={refreshing()}
-                  onClick={() => {
-                    setRefreshing(true);
-                    runCommand(command());
-                    setTimeout(() => setRefreshing(false), 1500);
-                  }}
-                >
-                  {t("cmdRefreshModels")}
-                </button>
-              )}
-            </Show>
           </div>
         </Portal>
       </Show>

@@ -50,7 +50,7 @@ export const onboardingEn = {
   tipGotIt: "Got it",
   tipTurnOff: "Turn off tips",
   tipChatFollowUp:
-    "Not quite right? Just reply in your own words, like “make it shorter” or “write it in Hindi”. Your coworker keeps working on the same task.",
+    "Not quite right? Just reply in your own words, like “make it shorter” or “write it in another language”. Your coworker keeps working on the same task.",
   tipApproval:
     "Your coworker is asking before it acts. Approve lets it do only this one thing; Reject stops it. Nothing happens until you choose.",
   tipRoutinesStart:
@@ -206,5 +206,5 @@ export const onboardingEn = {
   screenActivity:
     "Actions your permission rules blocked, asked about or allowed. Secrets are removed.",
   screenSettings:
-    "Connect AI providers, add Skills and tools, give them to coworkers in Assignments, set the memory limit in Features, and change language, theme and permissions.",
+    "Connect AI providers, add Skills and tools, give them to coworkers in Assignments, set the memory limit in Features, and change language and permissions.",
 };

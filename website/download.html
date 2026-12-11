@@ -100,6 +100,11 @@
     .to-pc p { margin: 0; }
     .to-pc .row { display: flex; flex-wrap: wrap; gap: 10px; }
     .to-pc .btn { flex: 1 1 200px; justify-content: center; border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+    .thanks { margin-top: 18px; padding: 16px; border-radius: 18px; border: 1px solid var(--leaf); background: var(--bg); display: grid; gap: 10px; justify-items: start; }
+    .thanks[hidden] { display: none; }
+    .thanks p { margin: 0; }
+    .thanks .btn { justify-content: center; }
+    .thanks .thanks-note { font-size: 15px; color: var(--text-2); }
     .ways { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 18px 0 0; padding: 0; list-style: none; }
     .ways > li { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--bg-2); min-width: 0; }
     .ways > li.best { border-color: #0078d4; box-shadow: 0 0 0 1px #0078d4 inset; }
@@ -155,6 +160,11 @@
         <p><b>On your phone?</b> Sahkarmi installs on a Windows PC. Send this page to your PC:</p>
         <div class="row"><button type="button" class="btn" id="to-pc-share">Send the link to my PC</button><a class="btn btn-ghost" href="mailto:?subject=Sahkarmi%20for%20my%20PC&amp;body=Download%20Sahkarmi%20(free)%3A%20https%3A%2F%2Fsahkarmi.site%2Fdownload.html">Email it to myself</a></div>
         <p>Once it is installed, your phone can use it too (Settings, Phone &amp; Host). Meanwhile, <a href="/videos/">watch it at work</a>.</p>
+      </div>
+      <div class="thanks" id="thanks" hidden aria-live="polite">
+        <p><b data-i18n="thanksTitle">Thank you. Your download should start now.</b></p>
+        <a class="btn" id="open-app" href="sahkarmi://open" data-i18n="thanksOpen">Open Sahkarmi</a>
+        <p class="thanks-note" data-i18n="thanksNote">Already installed? This opens the app and tells it how you found us. Nothing else.</p>
       </div>
       <p class="hero-help"><a href="#mac">On a Mac? Get the Mac version</a><a href="https://t.me/druboG" target="_blank" rel="noopener noreferrer">Need help installing? Message us on Telegram</a><a href="#support">Support Sahkarmi</a></p>
     </section>
@@ -284,6 +294,45 @@
             else { await navigator.clipboard.writeText(url); event.currentTarget.textContent = "Link copied. Open it on your PC."; }
           } catch (_) { /* share sheet closed */ }
         });
+      }
+      // Thank-you step after a download click: an "Open Sahkarmi" link that hands the app the
+      // same campaign tags this page was opened with (utm_source, utm_medium, utm_campaign, ref),
+      // each cleaned to lower-case letters, digits and dashes, at most 40 characters. Empty tags
+      // are left out. Nothing is stored and nothing is sent from here; the app decides what to do.
+      const STRINGS = {
+        en: {
+          thanksTitle: "Thank you. Your download should start now.",
+          thanksOpen: "Open Sahkarmi",
+          thanksNote: "Already installed? This opens the app and tells it how you found us. Nothing else.",
+        },
+        hi: {
+          thanksTitle: "धन्यवाद। आपका डाउनलोड अब शुरू होना चाहिए।",
+          thanksOpen: "Sahkarmi खोलें",
+          thanksNote: "पहले से इंस्टॉल है? इससे ऐप खुलता है और उसे पता चलता है कि आपने हमें कैसे पाया। और कुछ नहीं।",
+        },
+      };
+      const thanks = document.getElementById("thanks");
+      const openApp = document.getElementById("open-app");
+      if (thanks && openApp) {
+        const clean = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
+        const params = new URLSearchParams(location.search);
+        const tags = [["utm_source", "src"], ["utm_medium", "medium"], ["utm_campaign", "campaign"], ["ref", "ref"]]
+          .map(([from, to]) => [to, clean(params.get(from))])
+          .filter(([, value]) => value);
+        openApp.href = "sahkarmi://open" + (tags.length ? "?" + tags.map(([k, v]) => k + "=" + v).join("&") : "");
+        let lang = params.get("lang");
+        if (!lang) { try { lang = localStorage.getItem("sahkarmi-lang"); } catch (_) { /* private mode */ } }
+        const dict = STRINGS[lang] || STRINGS.en;
+        for (const el of thanks.querySelectorAll("[data-i18n]")) {
+          const text = dict[el.getAttribute("data-i18n")];
+          if (text) el.textContent = text;
+        }
+        if (lang === "hi") thanks.setAttribute("lang", "hi");
+        document.addEventListener("click", (event) => {
+          const link = event.target instanceof Element && event.target.closest("a[data-download], a[data-platform-tile]");
+          if (!link || thanks.hidden === false) return;
+          thanks.hidden = false;
+        }, true);
       }
     })();
   </script>

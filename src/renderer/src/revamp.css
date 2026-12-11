@@ -2075,7 +2075,7 @@
 .about-world-globe {
   display: inline-block;
   font-size: 18px;
-  animation: about-world-spin 12s linear infinite;
+  animation: about-world-spin 12s linear 1;
 }
 
 .about-world-track {
@@ -2090,7 +2090,7 @@
   margin: 0;
   padding: 2px 0;
   list-style: none;
-  animation: about-world-scroll 60s linear infinite;
+  animation: about-world-scroll 60s linear 1;
 }
 
 .about-world-track:hover .about-world-row {
@@ -3361,10 +3361,18 @@
 
 /* The suggested next message in the empty message box, with the key that takes it. */
 .composer-suggestion {
-  display: inline-flex;
+  display: flex;
   max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 8px;
+}
+
+.composer-suggestion-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .composer-suggestion-key {
@@ -3559,10 +3567,6 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-
-  .simple-rail .rail-status-text {
-    font-size: 9.5px;
-  }
 }
 
 @container simple-rail (max-height: 560px) {
@@ -3575,52 +3579,24 @@
   }
 }
 
-/* The rail status pill (P1-8): one place for a Sahkarmi update, AI tool updates and new models. */
-.rail-status-pill {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  width: 100%;
-  border: 1px solid var(--card-line);
-  border-radius: 12px;
-  background: var(--surface-1);
-  padding: 6px 4px;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
-}
-
-.rail-status-pill:hover {
+/* The rail Updates button (P1-8): one place for a Sahkarmi update, AI tool updates and new models. */
+.rail-update-place {
   color: var(--text-primary);
 }
 
-.rail-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--indigo-accent);
-}
-
-.rail-status-text {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.rail-status-pill-app .rail-status-dot {
+.rail-update-place .rail-update-badge {
+  min-width: 18px;
   background: var(--primary);
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
 }
 
-.rail-status-pill-ready {
-  border-color: var(--primary);
+.rail-update-ready {
   background: var(--primary-soft);
   color: var(--primary-ink);
 }
 
-.rail-status-pill-error .rail-status-dot {
+.rail-update-error .rail-update-badge {
   background: var(--brand-sindoor);
 }
 
@@ -4229,4 +4205,110 @@ time,
   justify-content: flex-end;
   border-top: 1px solid var(--card-line);
   padding-top: 12px;
+}
+
+/* Website notes (questions, a line, the share link) and the Pro offer. */
+.site-note,
+.share-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.site-note-link,
+.share-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.site-question-text {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.site-question-choices,
+.pro-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.site-question-choice,
+.site-question-skip {
+  border: 1px solid rgb(var(--ink-rgb) / 0.16);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 4px 10px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.site-question-choice[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgb(var(--accent-rgb) / 0.12);
+}
+.site-question-skip {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+.pro-offer {
+  max-width: 620px;
+}
+.pro-offer h2 {
+  margin: 0 0 10px;
+}
+.pro-offer > p {
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+}
+.pro-offer h3 {
+  margin: 20px 0 8px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.pro-waitlist {
+  display: grid;
+  gap: 8px;
+  max-width: 460px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.1);
+  border-radius: 14px;
+  background: rgb(var(--ink-rgb) / 0.03);
+}
+.pro-waitlist label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.pro-waitlist input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.18);
+  border-radius: 10px;
+  font: inherit;
+}
+.pro-waitlist button[type="submit"] {
+  justify-self: start;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pro-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.pro-buttons:empty {
+  display: none;
 }

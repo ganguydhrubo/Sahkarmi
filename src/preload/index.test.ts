@@ -6,6 +6,8 @@ const electron = vi.hoisted(() => ({
   ipcRenderer: {
     invoke: vi.fn(async (..._args: unknown[]) => "answer" as unknown),
     on: vi.fn(),
+    once: vi.fn(),
+    send: vi.fn(),
     removeListener: vi.fn(),
   },
   webFrame: { setZoomFactor: vi.fn() },

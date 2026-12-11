@@ -97,6 +97,8 @@ export interface AcpAgentConfig {
 interface ActiveTurn {
   /** The model echoed its tool call as text; deltas are held back and the final text cleaned. */
   leakedToolCall?: boolean;
+  /** How much of the shown text (stripPrivateNotes(text)) has gone to the chat so far. */
+  shownLength?: number;
   /** A tool ran since the last text; the next text starts a new paragraph, not mid-sentence. */
   textBreakPending?: boolean;
   /** Fires when the agent has sent nothing at all for SILENT_TURN_MS (see #armSilenceWatch). */
@@ -1161,7 +1163,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         true,
       );
     }
-    const finalText = stripLeakedToolCalls(turn.text);
+    const finalText = cleanAgentText(turn.text);
     // A turn with nothing said leaves no empty bubble behind (the owner gets a note instead).
     if (finalText.trim()) {
       this.#emitItem(
@@ -1224,9 +1226,19 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           turn.leakedToolCall = true;
           return;
         }
+        // The engine's private notes (its chat summary) are held back; only the answer streams.
+        const shown = stripPrivateNotes(turn.text);
+        const shownBefore = turn.shownLength ?? 0;
+        if (shown.length <= shownBefore) return;
+        turn.shownLength = shown.length;
         this.emit("notification", {
           method: "item/agentMessage/delta",
-          params: { threadId: session.threadId, turnId: turn.id, itemId: turn.itemId, delta },
+          params: {
+            threadId: session.threadId,
+            turnId: turn.id,
+            itemId: turn.itemId,
+            delta: shown.slice(shownBefore),
+          },
         });
         return;
       }
@@ -1300,6 +1312,15 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const lines = await readFile(this.#transcriptPath(threadId), "utf8").catch(() => null);
     const turns =
       lines === null ? await this.#readLegacyTranscript(threadId) : parseTurnLines(lines);
+    // A chat saved before the notes filter existed may still hold the engine's private notes.
+    for (const turn of turns) {
+      if (!Array.isArray(turn.items)) continue;
+      for (const item of turn.items) {
+        if (isRecord(item) && item.type === "agentMessage" && typeof item.text === "string") {
+          item.text = cleanAgentText(item.text);
+        }
+      }
+    }
     return { thread: { id: threadId, turns } };
   }
 
@@ -1347,8 +1368,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           content: [{ type: "text", text: turn.userText }],
         },
         ...turn.tools.values(),
-        ...(turn.text
-          ? [{ id: turn.itemId, type: "agentMessage", text: stripLeakedToolCalls(turn.text) }]
+        ...(cleanAgentText(turn.text)
+          ? [{ id: turn.itemId, type: "agentMessage", text: cleanAgentText(turn.text) }]
           : []),
       ],
     };
@@ -1913,6 +1934,53 @@ export function stripLeakedToolCalls(text: string): string {
     .replace(/<\|[a-z_]+\|>/g, "")
     .replace(/[ \t]+\n/g, "\n")
     .trim();
+}
+
+/**
+ * OpenCode shortens a long chat with a summary written for itself, in a fixed Markdown shape
+ * ("## Objective … ## Work State … ## Next Move … ## Relevant Files"). Through ACP that summary
+ * streams like an answer, so it is cut out here: it is the engine's private notes, not a reply.
+ */
+const PRIVATE_NOTES_START = /(^|\n)[ \t]*#{1,3}[ \t]*Objective[ \t]*(?=\n|$)/;
+const PRIVATE_NOTES_HEADINGS = ["Work State", "Next Move", "Relevant Files"];
+const PRIVATE_NOTES_LAST = /\n[ \t]*#{1,3}[ \t]*Relevant Files[ \t]*\n/;
+
+/** Text that may still turn out to be the start of the notes is held back until it is clear. */
+function mayBecomePrivateNotes(text: string): boolean {
+  const head = text.trim();
+  return (
+    head.length < 16 &&
+    /^#{0,3}[ \t]*(?:O(?:b(?:j(?:e(?:c(?:t(?:i(?:ve?)?)?)?)?)?)?)?)?$/.test(head)
+  );
+}
+
+export function stripPrivateNotes(text: string): string {
+  if (!text) return text;
+  const start = PRIVATE_NOTES_START.exec(text);
+  if (!start) return mayBecomePrivateNotes(text) ? "" : text;
+  const from = start.index + start[1].length;
+  const before = text.slice(0, from);
+  const notes = text.slice(from);
+  // Not the engine's shape (an answer may have an "Objective" heading of its own): keep it.
+  const headings = PRIVATE_NOTES_HEADINGS.filter((heading) =>
+    new RegExp(`\\n[ \\t]*#{1,3}[ \\t]*${heading}\\b`).test(notes),
+  ).length;
+  const partial = notes.length < 4_000 && headings < PRIVATE_NOTES_HEADINGS.length;
+  if (!partial && headings < 2) return text;
+  const last = PRIVATE_NOTES_LAST.exec(notes);
+  if (!last) return before.trimEnd();
+  // The notes end with the "Relevant Files" bullets; the first paragraph after them that is not a
+  // bullet or heading is the answer again.
+  const rest = notes.slice(last.index + last[0].length);
+  const answer = /\n[ \t]*\n(?![ \t]*(?:[-*]|\d+\.|#))/.exec(rest);
+  if (!answer) return before.trimEnd();
+  const after = rest.slice(answer.index).trimStart();
+  return [before.trimEnd(), after].filter(Boolean).join("\n\n");
+}
+
+/** The agent's text as the chat shows it: no echoed tool calls, no private notes. */
+export function cleanAgentText(text: string): string {
+  return stripLeakedToolCalls(stripPrivateNotes(text));
 }
 
 /** Turns from a `.jsonl` transcript; a torn last line from a crash is skipped. */

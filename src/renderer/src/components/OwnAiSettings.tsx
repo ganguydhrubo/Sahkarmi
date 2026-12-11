@@ -6,7 +6,12 @@ import type {
   OwnAiKind,
   SaveOwnAiConnection,
 } from "../../../shared/ipc";
-import { OWN_AI_PRESETS, ownAiPreset, presetsForKey } from "../../../shared/own-ai-presets";
+import {
+  bestModel,
+  OWN_AI_PRESETS,
+  ownAiPreset,
+  presetsForKey,
+} from "../../../shared/own-ai-presets";
 import { type MessageKey, t } from "../i18n";
 
 const KIND_LABEL: Record<OwnAiKind, MessageKey> = {
@@ -23,6 +28,7 @@ const DEFAULT_URL: Record<OwnAiKind, string> = {
 
 const KEY_RESULT: Record<OwnAiKeyCheck["result"], MessageKey> = {
   works: "ownAiKeyWorks",
+  "small-plan": "ownAiKeySmallPlan",
   "key-ok": "ownAiKeyOk",
   "pick-model": "ownAiKeyPickModel",
   "wrong-key": "ownAiKeyWrong",
@@ -39,6 +45,7 @@ export function keyCheckText(check: OwnAiKeyCheck): string {
   const text = t(KEY_RESULT[check.result], {
     count: String(check.models.length),
     status: String(check.status ?? ""),
+    limit: String(check.tokensPerMinute ?? ""),
   });
   // The company's error number helps when asking for help; "other" already names it.
   const refused = check.status !== null && check.status >= 400 && check.result !== "other";
@@ -80,6 +87,9 @@ const TYPE_OWN = "__sahkarmi_type_own__";
 
 /** Settings > Your own AI: local models and OpenAI-compatible services with the owner's key. */
 export function OwnAiSettings() {
+  const [quickKey, setQuickKey] = createSignal("");
+  const [quickBusy, setQuickBusy] = createSignal(false);
+  const [quickNote, setQuickNote] = createSignal<string | null>(null);
   const api = () => window.sahkarmi.ownAi;
   const [list, setList] = createSignal<OwnAiConnection[]>([]);
   const [found, setFound] = createSignal<OwnAiFound[] | null>(null);
@@ -279,6 +289,69 @@ export function OwnAiSettings() {
     }
   }
 
+  /**
+   * One tap: a pasted key whose shape names one company is looked up, its best chat model is
+   * picked, the key is tried on that model and the connection is saved, with no other press.
+   * A key of unknown shape opens the usual form with the key already in it.
+   */
+  async function quickConnect() {
+    const ownAi = api();
+    const key = quickKey().trim();
+    if (!ownAi || key.length < 8) return;
+    const matches = presetsForKey(key);
+    const preset = matches.length === 1 ? matches[0] : undefined;
+    if (!preset) {
+      startNew("openai-compatible");
+      patch({ key });
+      keyTyped(key);
+      setQuickNote(t("ownAiQuickUnknown"));
+      return;
+    }
+    setQuickBusy(true);
+    setError(null);
+    setQuickNote(t("ownAiQuickWorking"));
+    try {
+      const models = await ownAi.findModels({
+        kind: "openai-compatible",
+        baseUrl: preset.baseUrl,
+        key,
+        preset: preset.id,
+      });
+      const model = bestModel(models, preset.id);
+      if (!model) throw new Error(t("ownAiQuickNoModel"));
+      const check = await ownAi.testKey({
+        kind: "openai-compatible",
+        baseUrl: preset.baseUrl,
+        preset: preset.id,
+        key,
+        model,
+      });
+      if (!["works", "key-ok", "small-plan", "pick-model"].includes(check.result)) {
+        setQuickNote(null);
+        setError(keyCheckText(check));
+        return;
+      }
+      setList(
+        await ownAi.save({
+          kind: "openai-compatible",
+          name: preset.label,
+          baseUrl: preset.baseUrl,
+          preset: preset.id,
+          key,
+          models: [model],
+        }),
+      );
+      setQuickKey("");
+      const plan = check.result === "small-plan" ? ` ${keyCheckText(check)}` : "";
+      setQuickNote(`${t("ownAiQuickDone", { name: preset.label, model })}${plan}`);
+    } catch (cause) {
+      setQuickNote(null);
+      setError(message(cause));
+    } finally {
+      setQuickBusy(false);
+    }
+  }
+
   async function save() {
     const ownAi = api();
     const current = draft();
@@ -357,6 +430,39 @@ export function OwnAiSettings() {
           when={draft()}
           fallback={
             <>
+              <form
+                class="own-ai-quick"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void quickConnect();
+                }}
+              >
+                <strong>{t("ownAiQuickTitle")}</strong>
+                <p class="settings-meta">{t("ownAiQuickWhy")}</p>
+                <div class="own-ai-quick-row">
+                  <input
+                    type="password"
+                    autocomplete="off"
+                    spellcheck={false}
+                    value={quickKey()}
+                    placeholder={t("ownAiQuickPlaceholder")}
+                    aria-label={t("ownAiQuickPlaceholder")}
+                    onInput={(event) => setQuickKey(event.currentTarget.value)}
+                  />
+                  <button
+                    type="submit"
+                    class="button-primary"
+                    disabled={quickBusy() || quickKey().trim().length < 8}
+                  >
+                    {quickBusy() ? t("ownAiQuickWorking") : t("ownAiQuickConnect")}
+                  </button>
+                </div>
+                <Show when={quickNote()}>
+                  <p class="settings-meta" role="status">
+                    {quickNote()}
+                  </p>
+                </Show>
+              </form>
               <div class="settings-buttons">
                 <button type="button" class="button-primary" onClick={() => startNew()}>
                   {t("ownAiAdd")}

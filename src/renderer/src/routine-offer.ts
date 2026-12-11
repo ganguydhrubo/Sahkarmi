@@ -53,6 +53,18 @@ export function noteRoutineOfferShown(botId: string, now = new Date()): void {
   storage()?.setItem(SHOWN_KEY, JSON.stringify(shown));
 }
 
+/** True while the owner has finished fewer than three jobs (read from the milestones count). */
+function earlyJobs(): boolean {
+  try {
+    const raw = storage()?.getItem("sahkarmi.milestones");
+    if (!raw) return false;
+    const jobs = (JSON.parse(raw) as { jobs?: unknown }).jobs;
+    return typeof jobs === "number" && jobs < 3;
+  } catch {
+    return false;
+  }
+}
+
 const same = (a: string, b: string) =>
   a.trim().replace(/\s+/g, " ").toLowerCase() === b.trim().replace(/\s+/g, " ").toLowerCase();
 
@@ -66,6 +78,8 @@ export function shouldOfferRoutine(input: {
   const now = input.now ?? new Date();
   const text = input.text.trim();
   if (routineOfferOff()) return false;
+  // Not on the first jobs ever: a new owner should see the result, not three cards under it.
+  if (earlyJobs()) return false;
   // A real job, not "ok" or "thanks", and not a pasted document.
   if (text.split(/\s+/).filter(Boolean).length < 4 || text.length > 600) return false;
   if (text.startsWith("[Scheduled task]")) return false;

@@ -35,6 +35,46 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "لا تُقرأ إلا الردود من عنوانك على رسائل Sahkarmi؛ ولا يُفتح أي بريد آخر. تحتاج الموافقات إلى الرمز المكوّن من 6 أرقام. لا يمكن الموافقة على المدفوعات والرسائل إلى الآخرين إلا من الكمبيوتر. تبقى كلمة مرور التطبيق مقفلة على هذا الكمبيوتر.",
     emailOutlookNote:
       "لم تعد Outlook وHotmail وMicrosoft 365 تقبل كلمات مرور التطبيقات لهذا. تحتاج إلى تسجيل دخول Microsoft غير متوفر في Sahkarmi بعد. استخدم Gmail أو Yahoo أو Zoho أو بريدًا آخر.",
+    emGuideShow: "أرني كيف أحصل على كلمة مرور التطبيق، خطوة بخطوة ({count} خطوات، نحو دقيقتين)",
+    emGuideWhy:
+      "كلمة مرور التطبيق كلمة مرور منفصلة من 16 حرفًا يصنعها مزود بريدك لـ Sahkarmi فقط. كلمة مرورك الحقيقية لا تُكتب هنا أبدًا، ويمكنك حذف كلمة مرور التطبيق في أي وقت.",
+    emGuideOpen: "افتح صفحة كلمات مرور التطبيقات في {name}",
+    emGuideGmail1Title: "افتح حساب Google ثم Security",
+    emGuideGmail1Text:
+      "اذهب إلى myaccount.google.com، اختر Security على اليسار وابحث عن “How you sign in to Google”.",
+    emGuideGmail2Title: "فعّل 2-Step Verification",
+    emGuideGmail2Text:
+      "إن كانت Off فاضغطها واتبع خطوات Google بهاتفك. كلمات مرور التطبيقات تظهر فقط بعد تفعيلها. مفعّلة أصلًا؟ تخطَّ.",
+    emGuideGmail3Title: "افتح App passwords وسمِّها Sahkarmi",
+    emGuideGmail3Text:
+      "اضغط الزر أعلاه (أو اكتب “App passwords” في مربع البحث أعلى صفحة حساب Google). اكتب الاسم Sahkarmi واضغط Create.",
+    emGuideGmail4Title: "انسخ الأحرف الـ16",
+    emGuideGmail4Text:
+      "تعرض Google كلمة المرور مرة واحدة، في أربع مجموعات من أربعة أحرف. انسخها الآن؛ المسافات لا تهم.",
+    emGuideGmail5Title: "الصقها في Sahkarmi واضغط Connect",
+    emGuideGmail5Text:
+      "عد إلى هنا، الصق الأحرف الـ16 في مربع App password أدناه واضغط Connect. يسجّل Sahkarmi الدخول ويرسل لك بريد ترحيب.",
+    emGuideYahoo1Title: "افتح Account security",
+    emGuideYahoo1Text:
+      "اذهب إلى login.yahoo.com، افتح Account info ثم Account security. فعّل التحقق بخطوتين إن كان متوقفًا.",
+    emGuideYahoo2Title: "أنشئ كلمة مرور تطبيق باسم Sahkarmi",
+    emGuideYahoo2Text:
+      "اضغط “Generate and manage app passwords”، اكتب Sahkarmi واضغط Generate password.",
+    emGuideYahoo3Title: "انسخ كلمة المرور",
+    emGuideYahoo3Text: "تعرضها Yahoo مرة واحدة. انسخها الآن.",
+    emGuideYahoo4Title: "الصقها في Sahkarmi واضغط Connect",
+    emGuideYahoo4Text: "الصقها في مربع App password أدناه واضغط Connect.",
+    emGuideOther1Title: "افتح إعدادات الأمان لدى مزود بريدك",
+    emGuideOther1Text:
+      "سجّل الدخول في موقع المزود، افتح صفحة الحساب أو الأمان وفعّل التحقق بخطوتين إن كان متوقفًا.",
+    emGuideOther2Title: "أنشئ كلمة مرور تطبيق باسم Sahkarmi",
+    emGuideOther2Text:
+      "ابحث عن “App passwords” (أحيانًا “Passwords for apps” أو “Third-party app access”). أنشئ واحدة لـ Sahkarmi وانسخها.",
+    emGuideOther3Title: "الصقها في Sahkarmi واضغط Connect",
+    emGuideOther3Text:
+      "الصقها في مربع App password أدناه واضغط Connect. إن لم يوفر مزودك كلمات مرور تطبيقات فلا يمكن استخدامه هنا بعد.",
+    emGuideDone:
+      "عالق؟ اضغط الزر أعلاه: يفتح الصفحة الصحيحة. كلمة مرور التطبيق لـ Sahkarmi فقط؛ كلمة مرور بريدك تبقى لك.",
   },
   de: {
     setPhone: "Telefon",
@@ -68,6 +108,47 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Gelesen werden nur Antworten von deiner eigenen Adresse auf Mails von Sahkarmi; andere Mails werden nie geöffnet. Freigaben brauchen den 6-stelligen Code aus der Mail. Zahlungen und Nachrichten an andere lassen sich nur am Computer freigeben. Das App-Passwort bleibt auf diesem Computer verschlossen.",
     emailOutlookNote:
       "Outlook, Hotmail und Microsoft 365 erlauben dafür keine App-Passwörter mehr. Sie brauchen eine Microsoft-Anmeldung, die Sahkarmi noch nicht hat. Nutze bitte Gmail, Yahoo, Zoho oder ein anderes Postfach.",
+    emGuideShow:
+      "Zeig mir Schritt für Schritt, wie ich das App-Passwort bekomme ({count} Schritte, etwa 2 Minuten)",
+    emGuideWhy:
+      "Ein App-Passwort ist ein eigenes 16-stelliges Passwort, das dein Mailanbieter nur für Sahkarmi erzeugt. Dein echtes Passwort wird hier nie eingegeben, und das App-Passwort kannst du jederzeit löschen.",
+    emGuideOpen: "App-Passwort-Seite von {name} öffnen",
+    emGuideGmail1Title: "Google-Konto öffnen, dann Security",
+    emGuideGmail1Text:
+      "Gehe zu myaccount.google.com, wähle links Security und finde „How you sign in to Google“.",
+    emGuideGmail2Title: "2-Step Verification einschalten",
+    emGuideGmail2Text:
+      "Steht dort Off, drücke darauf und folge Googles Schritten mit deinem Handy. App-Passwörter erscheinen erst, wenn das an ist. Schon an? Weiter.",
+    emGuideGmail3Title: "App passwords öffnen und Sahkarmi nennen",
+    emGuideGmail3Text:
+      "Drücke den Knopf oben (oder tippe „App passwords“ ins Suchfeld oben auf der Google-Konto-Seite). Gib den Namen Sahkarmi ein und drücke Create.",
+    emGuideGmail4Title: "Die 16 Zeichen kopieren",
+    emGuideGmail4Text:
+      "Google zeigt das Passwort einmal, in vier Vierergruppen. Kopiere es jetzt; die Leerzeichen sind egal.",
+    emGuideGmail5Title: "In Sahkarmi einfügen und Connect drücken",
+    emGuideGmail5Text:
+      "Komm hierher zurück, füge die 16 Zeichen unten ins Feld App password ein und drücke Connect. Sahkarmi meldet sich an und schickt dir eine Begrüßungsmail.",
+    emGuideYahoo1Title: "Account security öffnen",
+    emGuideYahoo1Text:
+      "Gehe zu login.yahoo.com, öffne Account info, dann Account security. Schalte die Zwei-Schritt-Bestätigung ein, falls sie aus ist.",
+    emGuideYahoo2Title: "Ein App-Passwort namens Sahkarmi erzeugen",
+    emGuideYahoo2Text:
+      "Drücke „Generate and manage app passwords“, tippe Sahkarmi und drücke Generate password.",
+    emGuideYahoo3Title: "Das Passwort kopieren",
+    emGuideYahoo3Text: "Yahoo zeigt es einmal. Kopiere es jetzt.",
+    emGuideYahoo4Title: "In Sahkarmi einfügen und Connect drücken",
+    emGuideYahoo4Text: "Füge es unten ins Feld App password ein und drücke Connect.",
+    emGuideOther1Title: "Die Sicherheitseinstellungen deines Mailanbieters öffnen",
+    emGuideOther1Text:
+      "Melde dich auf der Website des Anbieters an, öffne die Konto- oder Sicherheitsseite und schalte die Zwei-Schritt-Bestätigung ein, falls sie aus ist.",
+    emGuideOther2Title: "Ein App-Passwort namens Sahkarmi anlegen",
+    emGuideOther2Text:
+      "Suche „App passwords“ (manchmal „Passwords for apps“ oder „Third-party app access“). Lege eins für Sahkarmi an und kopiere es.",
+    emGuideOther3Title: "In Sahkarmi einfügen und Connect drücken",
+    emGuideOther3Text:
+      "Füge es unten ins Feld App password ein und drücke Connect. Hat dein Anbieter keine App-Passwörter, geht er hier noch nicht.",
+    emGuideDone:
+      "Hängst du fest? Drücke den Knopf oben: Er öffnet genau die richtige Seite. Das App-Passwort ist nur für Sahkarmi; dein Mail-Passwort bleibt deins.",
   },
   es: {
     setPhone: "Teléfono",
@@ -102,6 +183,47 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Solo se leen las respuestas desde tu propia dirección a correos de Sahkarmi; ningún otro correo se abre. Las aprobaciones necesitan el código de 6 cifras del correo. Los pagos y mensajes a otras personas solo se aprueban en el equipo. La contraseña de aplicación queda bloqueada en este equipo.",
     emailOutlookNote:
       "Outlook, Hotmail y Microsoft 365 ya no permiten contraseñas de aplicación para esto. Necesitan un inicio de sesión de Microsoft que Sahkarmi aún no tiene. Usa Gmail, Yahoo, Zoho u otro buzón.",
+    emGuideShow:
+      "Muéstrame cómo conseguir la contraseña de aplicación, paso a paso ({count} pasos, unos 2 minutos)",
+    emGuideWhy:
+      "Una contraseña de aplicación es una contraseña aparte de 16 letras que tu proveedor de correo crea solo para Sahkarmi. Tu contraseña real nunca se escribe aquí, y puedes borrar la de aplicación cuando quieras.",
+    emGuideOpen: "Abrir la página de contraseñas de aplicación de {name}",
+    emGuideGmail1Title: "Abre tu cuenta de Google y luego Security",
+    emGuideGmail1Text:
+      "Ve a myaccount.google.com, elige Security a la izquierda y busca “How you sign in to Google”.",
+    emGuideGmail2Title: "Activa 2-Step Verification",
+    emGuideGmail2Text:
+      "Si dice Off, púlsalo y sigue los pasos de Google con tu teléfono. Las contraseñas de aplicación solo aparecen con esto activado. ¿Ya está activado? Salta al siguiente.",
+    emGuideGmail3Title: "Abre App passwords y ponle el nombre Sahkarmi",
+    emGuideGmail3Text:
+      "Pulsa el botón de arriba (o escribe “App passwords” en el buscador de la parte superior de la cuenta de Google). Escribe el nombre Sahkarmi y pulsa Create.",
+    emGuideGmail4Title: "Copia las 16 letras",
+    emGuideGmail4Text:
+      "Google muestra la contraseña una sola vez, en cuatro grupos de cuatro letras. Cópiala ahora; los espacios no importan.",
+    emGuideGmail5Title: "Pégala en Sahkarmi y pulsa Connect",
+    emGuideGmail5Text:
+      "Vuelve aquí, pega las 16 letras en la casilla App password de abajo y pulsa Connect. Sahkarmi inicia sesión y te envía un correo de bienvenida.",
+    emGuideYahoo1Title: "Abre Account security",
+    emGuideYahoo1Text:
+      "Ve a login.yahoo.com, abre Account info y luego Account security. Activa la verificación en dos pasos si está apagada.",
+    emGuideYahoo2Title: "Genera una contraseña de aplicación llamada Sahkarmi",
+    emGuideYahoo2Text:
+      "Pulsa “Generate and manage app passwords”, escribe Sahkarmi y pulsa Generate password.",
+    emGuideYahoo3Title: "Copia la contraseña",
+    emGuideYahoo3Text: "Yahoo la muestra una sola vez. Cópiala ahora.",
+    emGuideYahoo4Title: "Pégala en Sahkarmi y pulsa Connect",
+    emGuideYahoo4Text: "Pégala en la casilla App password de abajo y pulsa Connect.",
+    emGuideOther1Title: "Abre los ajustes de seguridad de tu proveedor de correo",
+    emGuideOther1Text:
+      "Inicia sesión en la web del proveedor, abre la página de cuenta o seguridad y activa la verificación en dos pasos si está apagada.",
+    emGuideOther2Title: "Crea una contraseña de aplicación llamada Sahkarmi",
+    emGuideOther2Text:
+      "Busca “App passwords” (a veces “Passwords for apps” o “Third-party app access”). Crea una para Sahkarmi y cópiala.",
+    emGuideOther3Title: "Pégala en Sahkarmi y pulsa Connect",
+    emGuideOther3Text:
+      "Pégala en la casilla App password de abajo y pulsa Connect. Si tu proveedor no tiene contraseñas de aplicación, aún no se puede usar aquí.",
+    emGuideDone:
+      "¿Atascado? Pulsa el botón de arriba: abre la página exacta. La contraseña de aplicación es solo para Sahkarmi; la de tu correo sigue siendo tuya.",
   },
   fr: {
     setPhone: "Téléphone",
@@ -136,6 +258,47 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Seules les réponses de votre propre adresse aux e-mails de Sahkarmi sont lues ; aucun autre e-mail n'est ouvert. Les validations demandent le code à 6 chiffres de l'e-mail. Les paiements et messages à d'autres personnes ne se valident que sur l'ordinateur. Le mot de passe d'application reste verrouillé sur cet ordinateur.",
     emailOutlookNote:
       "Outlook, Hotmail et Microsoft 365 n'acceptent plus les mots de passe d'application pour cela. Il leur faut une connexion Microsoft que Sahkarmi n'a pas encore. Utilisez Gmail, Yahoo, Zoho ou une autre boîte.",
+    emGuideShow:
+      "Montrez-moi comment obtenir le mot de passe d’application, pas à pas ({count} étapes, environ 2 minutes)",
+    emGuideWhy:
+      "Un mot de passe d’application est un mot de passe séparé de 16 lettres que votre fournisseur de mail crée uniquement pour Sahkarmi. Votre vrai mot de passe n’est jamais saisi ici, et vous pouvez supprimer celui d’application à tout moment.",
+    emGuideOpen: "Ouvrir la page des mots de passe d’application de {name}",
+    emGuideGmail1Title: "Ouvrez votre compte Google, puis Security",
+    emGuideGmail1Text:
+      "Allez sur myaccount.google.com, choisissez Security à gauche et trouvez « How you sign in to Google ».",
+    emGuideGmail2Title: "Activez 2-Step Verification",
+    emGuideGmail2Text:
+      "Si c’est Off, appuyez dessus et suivez les étapes de Google avec votre téléphone. Les mots de passe d’application n’apparaissent qu’une fois ceci activé. Déjà activé ? Passez à la suite.",
+    emGuideGmail3Title: "Ouvrez App passwords et nommez-le Sahkarmi",
+    emGuideGmail3Text:
+      "Appuyez sur le bouton ci-dessus (ou tapez « App passwords » dans la recherche en haut de la page du compte Google). Tapez le nom Sahkarmi et appuyez sur Create.",
+    emGuideGmail4Title: "Copiez les 16 lettres",
+    emGuideGmail4Text:
+      "Google affiche le mot de passe une seule fois, en quatre groupes de quatre lettres. Copiez-le maintenant ; les espaces n’ont pas d’importance.",
+    emGuideGmail5Title: "Collez-le dans Sahkarmi et appuyez sur Connect",
+    emGuideGmail5Text:
+      "Revenez ici, collez les 16 lettres dans la case App password ci-dessous et appuyez sur Connect. Sahkarmi se connecte et vous envoie un mail de bienvenue.",
+    emGuideYahoo1Title: "Ouvrez Account security",
+    emGuideYahoo1Text:
+      "Allez sur login.yahoo.com, ouvrez Account info, puis Account security. Activez la validation en deux étapes si elle est désactivée.",
+    emGuideYahoo2Title: "Générez un mot de passe d’application nommé Sahkarmi",
+    emGuideYahoo2Text:
+      "Appuyez sur « Generate and manage app passwords », tapez Sahkarmi et appuyez sur Generate password.",
+    emGuideYahoo3Title: "Copiez le mot de passe",
+    emGuideYahoo3Text: "Yahoo ne l’affiche qu’une fois. Copiez-le maintenant.",
+    emGuideYahoo4Title: "Collez-le dans Sahkarmi et appuyez sur Connect",
+    emGuideYahoo4Text: "Collez-le dans la case App password ci-dessous et appuyez sur Connect.",
+    emGuideOther1Title: "Ouvrez les réglages de sécurité de votre fournisseur de mail",
+    emGuideOther1Text:
+      "Connectez-vous sur le site du fournisseur, ouvrez la page compte ou sécurité et activez la validation en deux étapes si elle est désactivée.",
+    emGuideOther2Title: "Créez un mot de passe d’application nommé Sahkarmi",
+    emGuideOther2Text:
+      "Cherchez « App passwords » (parfois « Passwords for apps » ou « Third-party app access »). Créez-en un pour Sahkarmi et copiez-le.",
+    emGuideOther3Title: "Collez-le dans Sahkarmi et appuyez sur Connect",
+    emGuideOther3Text:
+      "Collez-le dans la case App password ci-dessous et appuyez sur Connect. Si votre fournisseur n’a pas de mots de passe d’application, il ne peut pas encore être utilisé ici.",
+    emGuideDone:
+      "Bloqué ? Appuyez sur le bouton ci-dessus : il ouvre la bonne page. Le mot de passe d’application est réservé à Sahkarmi ; votre mot de passe mail reste le vôtre.",
   },
   he: {
     setPhone: "טלפון",
@@ -166,6 +329,46 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "נקראות רק תשובות מהכתובת שלכם למיילים של Sahkarmi; מיילים אחרים לעולם לא נפתחים. אישורים דורשים את הקוד בן 6 הספרות מהמייל. תשלומים והודעות לאחרים מאושרים רק במחשב. סיסמת האפליקציה נשארת נעולה במחשב הזה.",
     emailOutlookNote:
       "Outlook, Hotmail ו-Microsoft 365 כבר לא מאפשרים סיסמאות אפליקציה לזה. הם צריכים כניסת Microsoft שאין עדיין ב-Sahkarmi. השתמשו ב-Gmail, Yahoo, Zoho או תיבה אחרת.",
+    emGuideShow: "הראו לי איך להשיג את סיסמת האפליקציה, שלב אחר שלב ({count} שלבים, כ-2 דקות)",
+    emGuideWhy:
+      "סיסמת אפליקציה היא סיסמה נפרדת של 16 אותיות שספק המייל שלכם יוצר רק עבור Sahkarmi. הסיסמה האמיתית שלכם לעולם לא מוקלדת כאן, ואפשר למחוק את סיסמת האפליקציה בכל עת.",
+    emGuideOpen: "פתיחת דף סיסמאות האפליקציה של {name}",
+    emGuideGmail1Title: "פתחו את חשבון Google ואז Security",
+    emGuideGmail1Text:
+      "עברו אל myaccount.google.com, בחרו Security משמאל ומצאו “How you sign in to Google”.",
+    emGuideGmail2Title: "הפעילו 2-Step Verification",
+    emGuideGmail2Text:
+      "אם כתוב Off, לחצו ועקבו אחרי השלבים של Google עם הטלפון. סיסמאות אפליקציה מופיעות רק כשזה פעיל. כבר פעיל? דלגו הלאה.",
+    emGuideGmail3Title: "פתחו App passwords וקראו לה Sahkarmi",
+    emGuideGmail3Text:
+      "לחצו על הכפתור למעלה (או הקלידו “App passwords” בתיבת החיפוש בראש דף חשבון Google). הקלידו את השם Sahkarmi ולחצו Create.",
+    emGuideGmail4Title: "העתיקו את 16 האותיות",
+    emGuideGmail4Text:
+      "Google מציגה את הסיסמה פעם אחת, בארבע קבוצות של ארבע אותיות. העתיקו עכשיו; הרווחים לא משנים.",
+    emGuideGmail5Title: "הדביקו ב-Sahkarmi ולחצו Connect",
+    emGuideGmail5Text:
+      "חזרו לכאן, הדביקו את 16 האותיות בתיבה App password למטה ולחצו Connect. Sahkarmi מתחבר ושולח לכם מייל ברוכים הבאים.",
+    emGuideYahoo1Title: "פתחו Account security",
+    emGuideYahoo1Text:
+      "עברו אל login.yahoo.com, פתחו Account info ואז Account security. הפעילו אימות דו-שלבי אם הוא כבוי.",
+    emGuideYahoo2Title: "צרו סיסמת אפליקציה בשם Sahkarmi",
+    emGuideYahoo2Text:
+      "לחצו “Generate and manage app passwords”, הקלידו Sahkarmi ולחצו Generate password.",
+    emGuideYahoo3Title: "העתיקו את הסיסמה",
+    emGuideYahoo3Text: "Yahoo מציגה אותה פעם אחת. העתיקו עכשיו.",
+    emGuideYahoo4Title: "הדביקו ב-Sahkarmi ולחצו Connect",
+    emGuideYahoo4Text: "הדביקו בתיבה App password למטה ולחצו Connect.",
+    emGuideOther1Title: "פתחו את הגדרות האבטחה של ספק המייל",
+    emGuideOther1Text:
+      "היכנסו לאתר הספק, פתחו את דף החשבון או האבטחה והפעילו אימות דו-שלבי אם הוא כבוי.",
+    emGuideOther2Title: "צרו סיסמת אפליקציה בשם Sahkarmi",
+    emGuideOther2Text:
+      "חפשו “App passwords” (לפעמים “Passwords for apps” או “Third-party app access”). צרו אחת עבור Sahkarmi והעתיקו.",
+    emGuideOther3Title: "הדביקו ב-Sahkarmi ולחצו Connect",
+    emGuideOther3Text:
+      "הדביקו בתיבה App password למטה ולחצו Connect. אם לספק אין סיסמאות אפליקציה, עדיין אי אפשר להשתמש בו כאן.",
+    emGuideDone:
+      "נתקעתם? לחצו על הכפתור למעלה: הוא פותח בדיוק את הדף הנכון. סיסמת האפליקציה היא רק ל-Sahkarmi; סיסמת המייל נשארת שלכם.",
   },
   it: {
     setPhone: "Telefono",
@@ -200,6 +403,47 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Si leggono solo le risposte dal tuo indirizzo alle email di Sahkarmi; nessun'altra email viene aperta. Le approvazioni richiedono il codice a 6 cifre dell'email. Pagamenti e messaggi ad altre persone si approvano solo al computer. La password per app resta chiusa su questo computer.",
     emailOutlookNote:
       "Outlook, Hotmail e Microsoft 365 non accettano più password per app per questo. Serve un accesso Microsoft che Sahkarmi non ha ancora. Usa Gmail, Yahoo, Zoho o un'altra casella.",
+    emGuideShow:
+      "Mostrami come ottenere la password per le app, passo dopo passo ({count} passi, circa 2 minuti)",
+    emGuideWhy:
+      "Una password per le app è una password separata di 16 lettere che il tuo provider di posta crea solo per Sahkarmi. La tua password vera non viene mai scritta qui, e puoi cancellare quella per le app quando vuoi.",
+    emGuideOpen: "Apri la pagina delle password per le app di {name}",
+    emGuideGmail1Title: "Apri il tuo Account Google, poi Security",
+    emGuideGmail1Text:
+      "Vai su myaccount.google.com, scegli Security a sinistra e trova “How you sign in to Google”.",
+    emGuideGmail2Title: "Attiva 2-Step Verification",
+    emGuideGmail2Text:
+      "Se dice Off, premilo e segui i passi di Google con il telefono. Le password per le app compaiono solo con questo attivo. Già attivo? Vai avanti.",
+    emGuideGmail3Title: "Apri App passwords e chiamala Sahkarmi",
+    emGuideGmail3Text:
+      "Premi il pulsante qui sopra (o scrivi “App passwords” nella ricerca in alto nella pagina dell’Account Google). Scrivi il nome Sahkarmi e premi Create.",
+    emGuideGmail4Title: "Copia le 16 lettere",
+    emGuideGmail4Text:
+      "Google mostra la password una sola volta, in quattro gruppi di quattro lettere. Copiala adesso; gli spazi non contano.",
+    emGuideGmail5Title: "Incollala in Sahkarmi e premi Connect",
+    emGuideGmail5Text:
+      "Torna qui, incolla le 16 lettere nella casella App password qui sotto e premi Connect. Sahkarmi accede e ti manda una mail di benvenuto.",
+    emGuideYahoo1Title: "Apri Account security",
+    emGuideYahoo1Text:
+      "Vai su login.yahoo.com, apri Account info, poi Account security. Attiva la verifica in due passaggi se è spenta.",
+    emGuideYahoo2Title: "Genera una password per le app chiamata Sahkarmi",
+    emGuideYahoo2Text:
+      "Premi “Generate and manage app passwords”, scrivi Sahkarmi e premi Generate password.",
+    emGuideYahoo3Title: "Copia la password",
+    emGuideYahoo3Text: "Yahoo la mostra una sola volta. Copiala adesso.",
+    emGuideYahoo4Title: "Incollala in Sahkarmi e premi Connect",
+    emGuideYahoo4Text: "Incollala nella casella App password qui sotto e premi Connect.",
+    emGuideOther1Title: "Apri le impostazioni di sicurezza del tuo provider di posta",
+    emGuideOther1Text:
+      "Accedi al sito del provider, apri la pagina account o sicurezza e attiva la verifica in due passaggi se è spenta.",
+    emGuideOther2Title: "Crea una password per le app chiamata Sahkarmi",
+    emGuideOther2Text:
+      "Cerca “App passwords” (a volte “Passwords for apps” o “Third-party app access”). Creane una per Sahkarmi e copiala.",
+    emGuideOther3Title: "Incollala in Sahkarmi e premi Connect",
+    emGuideOther3Text:
+      "Incollala nella casella App password qui sotto e premi Connect. Se il tuo provider non ha password per le app, qui non si può ancora usare.",
+    emGuideDone:
+      "Bloccato? Premi il pulsante qui sopra: apre la pagina giusta. La password per le app è solo per Sahkarmi; quella della tua posta resta tua.",
   },
   ja: {
     setPhone: "スマホ",
@@ -233,6 +477,46 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "読むのは、あなた自身のアドレスから Sahkarmi のメールへの返信だけです。ほかのメールは開きません。承認にはメールの 6 桁のコードが必要です。支払いと他の人へのメッセージはパソコンでしか承認できません。アプリ パスワードはこのパソコンに鍵をかけて保存されます。",
     emailOutlookNote:
       "Outlook、Hotmail、Microsoft 365 はこの用途でアプリ パスワードを使えなくなりました。Sahkarmi にまだない Microsoft のサインインが必要です。Gmail、Yahoo、Zoho などのメールボックスをお使いください。",
+    emGuideShow: "アプリパスワードの取り方を手順で見る（{count}ステップ、約2分）",
+    emGuideWhy:
+      "アプリパスワードは、メール提供元がSahkarmiのためだけに作る16文字の別のパスワードです。本当のパスワードをここに入力することはなく、アプリパスワードはいつでも削除できます。",
+    emGuideOpen: "{name}のアプリパスワードのページを開く",
+    emGuideGmail1Title: "Googleアカウントを開き、Securityへ",
+    emGuideGmail1Text:
+      "myaccount.google.com を開き、左のSecurityを選んで“How you sign in to Google”を探します。",
+    emGuideGmail2Title: "2-Step Verificationをオンにする",
+    emGuideGmail2Text:
+      "Offなら押して、スマホでGoogleの手順を進めます。アプリパスワードはこれがオンのときだけ表示されます。すでにオンなら次へ。",
+    emGuideGmail3Title: "App passwordsを開き、名前をSahkarmiに",
+    emGuideGmail3Text:
+      "上のボタンを押します（またはGoogleアカウントページ上部の検索に“App passwords”と入力）。名前にSahkarmiと入れてCreateを押します。",
+    emGuideGmail4Title: "16文字をコピーする",
+    emGuideGmail4Text:
+      "Googleはパスワードを一度だけ、4文字×4組で表示します。今コピーしてください。スペースは不要です。",
+    emGuideGmail5Title: "Sahkarmiに貼り付けてConnectを押す",
+    emGuideGmail5Text:
+      "ここに戻り、下のApp password欄に16文字を貼り付けてConnectを押します。Sahkarmiがサインインし、ようこそメールを送ります。",
+    emGuideYahoo1Title: "Account securityを開く",
+    emGuideYahoo1Text:
+      "login.yahoo.com を開き、Account info、次にAccount securityへ。2段階認証がオフならオンにします。",
+    emGuideYahoo2Title: "Sahkarmiという名前でアプリパスワードを作る",
+    emGuideYahoo2Text:
+      "“Generate and manage app passwords”を押し、Sahkarmiと入力してGenerate passwordを押します。",
+    emGuideYahoo3Title: "パスワードをコピーする",
+    emGuideYahoo3Text: "Yahooは一度しか表示しません。今コピーしてください。",
+    emGuideYahoo4Title: "Sahkarmiに貼り付けてConnectを押す",
+    emGuideYahoo4Text: "下のApp password欄に貼り付けてConnectを押します。",
+    emGuideOther1Title: "メール提供元のセキュリティ設定を開く",
+    emGuideOther1Text:
+      "提供元のサイトにサインインし、アカウントまたはセキュリティのページを開いて、2段階認証がオフならオンにします。",
+    emGuideOther2Title: "Sahkarmiという名前でアプリパスワードを作る",
+    emGuideOther2Text:
+      "“App passwords”（“Passwords for apps”や“Third-party app access”のことも）を探します。Sahkarmi用に1つ作ってコピーします。",
+    emGuideOther3Title: "Sahkarmiに貼り付けてConnectを押す",
+    emGuideOther3Text:
+      "下のApp password欄に貼り付けてConnectを押します。提供元にアプリパスワードがない場合、ここではまだ使えません。",
+    emGuideDone:
+      "困ったら上のボタンを。正しいページが開きます。アプリパスワードはSahkarmi専用で、メールのパスワードはあなたのままです。",
   },
   ko: {
     setPhone: "휴대폰",
@@ -264,6 +548,46 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "내 주소에서 Sahkarmi 메일에 보낸 답장만 읽으며, 다른 메일은 절대 열지 않습니다. 승인에는 메일의 6자리 코드가 필요합니다. 결제와 다른 사람에게 보내는 메시지는 컴퓨터에서만 승인할 수 있습니다. 앱 비밀번호는 이 컴퓨터에 잠겨 있습니다.",
     emailOutlookNote:
       "Outlook, Hotmail, Microsoft 365는 이제 이 용도로 앱 비밀번호를 허용하지 않습니다. Sahkarmi에 아직 없는 Microsoft 로그인이 필요합니다. Gmail, Yahoo, Zoho 또는 다른 메일함을 사용하세요.",
+    emGuideShow: "앱 비밀번호 받는 법을 단계별로 보기 ({count}단계, 약 2분)",
+    emGuideWhy:
+      "앱 비밀번호는 메일 제공업체가 Sahkarmi만을 위해 만드는 16자리의 별도 비밀번호입니다. 진짜 비밀번호는 여기에 입력하지 않으며, 앱 비밀번호는 언제든 삭제할 수 있습니다.",
+    emGuideOpen: "{name} 앱 비밀번호 페이지 열기",
+    emGuideGmail1Title: "Google 계정을 열고 Security로",
+    emGuideGmail1Text:
+      "myaccount.google.com 으로 가서 왼쪽의 Security를 고르고 “How you sign in to Google”을 찾으세요.",
+    emGuideGmail2Title: "2-Step Verification 켜기",
+    emGuideGmail2Text:
+      "Off라면 눌러서 휴대폰으로 Google의 단계를 따르세요. 앱 비밀번호는 이것이 켜져 있어야 보입니다. 이미 켜져 있나요? 다음으로.",
+    emGuideGmail3Title: "App passwords를 열고 이름을 Sahkarmi로",
+    emGuideGmail3Text:
+      "위 버튼을 누르세요(또는 Google 계정 페이지 상단 검색창에 “App passwords” 입력). 이름에 Sahkarmi를 쓰고 Create를 누르세요.",
+    emGuideGmail4Title: "16자리 복사하기",
+    emGuideGmail4Text:
+      "Google은 비밀번호를 한 번만, 네 글자씩 네 묶음으로 보여줍니다. 지금 복사하세요. 띄어쓰기는 상관없습니다.",
+    emGuideGmail5Title: "Sahkarmi에 붙여넣고 Connect 누르기",
+    emGuideGmail5Text:
+      "여기로 돌아와 아래 App password 칸에 16자리를 붙여넣고 Connect를 누르세요. Sahkarmi가 로그인하고 환영 메일을 보냅니다.",
+    emGuideYahoo1Title: "Account security 열기",
+    emGuideYahoo1Text:
+      "login.yahoo.com 으로 가서 Account info, 그다음 Account security를 여세요. 2단계 인증이 꺼져 있으면 켜세요.",
+    emGuideYahoo2Title: "Sahkarmi라는 이름으로 앱 비밀번호 만들기",
+    emGuideYahoo2Text:
+      "“Generate and manage app passwords”를 누르고 Sahkarmi를 입력한 뒤 Generate password를 누르세요.",
+    emGuideYahoo3Title: "비밀번호 복사하기",
+    emGuideYahoo3Text: "Yahoo는 한 번만 보여줍니다. 지금 복사하세요.",
+    emGuideYahoo4Title: "Sahkarmi에 붙여넣고 Connect 누르기",
+    emGuideYahoo4Text: "아래 App password 칸에 붙여넣고 Connect를 누르세요.",
+    emGuideOther1Title: "메일 제공업체의 보안 설정 열기",
+    emGuideOther1Text:
+      "제공업체 사이트에 로그인해 계정 또는 보안 페이지를 열고, 2단계 인증이 꺼져 있으면 켜세요.",
+    emGuideOther2Title: "Sahkarmi라는 이름으로 앱 비밀번호 만들기",
+    emGuideOther2Text:
+      "“App passwords”(가끔 “Passwords for apps” 또는 “Third-party app access”)를 찾으세요. Sahkarmi용으로 하나 만들어 복사하세요.",
+    emGuideOther3Title: "Sahkarmi에 붙여넣고 Connect 누르기",
+    emGuideOther3Text:
+      "아래 App password 칸에 붙여넣고 Connect를 누르세요. 제공업체에 앱 비밀번호가 없으면 아직 여기서 쓸 수 없습니다.",
+    emGuideDone:
+      "막혔나요? 위 버튼을 누르세요. 정확한 페이지가 열립니다. 앱 비밀번호는 Sahkarmi 전용이며, 메일 비밀번호는 그대로 당신의 것입니다.",
   },
   nl: {
     setPhone: "Telefoon",
@@ -297,6 +621,47 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Alleen antwoorden van je eigen adres op mails van Sahkarmi worden gelezen; andere mail wordt nooit geopend. Goedkeuringen vragen de 6-cijferige code uit de mail. Betalingen en berichten aan anderen keur je alleen op de computer goed. Het app-wachtwoord blijft op deze computer op slot.",
     emailOutlookNote:
       "Outlook, Hotmail en Microsoft 365 staan hiervoor geen app-wachtwoorden meer toe. Ze hebben een Microsoft-aanmelding nodig die Sahkarmi nog niet heeft. Gebruik Gmail, Yahoo, Zoho of een andere mailbox.",
+    emGuideShow:
+      "Laat me stap voor stap zien hoe ik het app-wachtwoord krijg ({count} stappen, ongeveer 2 minuten)",
+    emGuideWhy:
+      "Een app-wachtwoord is een apart wachtwoord van 16 letters dat je mailprovider alleen voor Sahkarmi maakt. Je echte wachtwoord wordt hier nooit getypt, en het app-wachtwoord kun je altijd verwijderen.",
+    emGuideOpen: "Open de app-wachtwoordpagina van {name}",
+    emGuideGmail1Title: "Open je Google-account, dan Security",
+    emGuideGmail1Text:
+      "Ga naar myaccount.google.com, kies links Security en zoek “How you sign in to Google”.",
+    emGuideGmail2Title: "Zet 2-Step Verification aan",
+    emGuideGmail2Text:
+      "Staat er Off, druk erop en volg de stappen van Google met je telefoon. App-wachtwoorden verschijnen pas als dit aanstaat. Al aan? Ga door.",
+    emGuideGmail3Title: "Open App passwords en noem het Sahkarmi",
+    emGuideGmail3Text:
+      "Druk op de knop hierboven (of typ “App passwords” in het zoekvak bovenaan de Google-accountpagina). Typ de naam Sahkarmi en druk op Create.",
+    emGuideGmail4Title: "Kopieer de 16 letters",
+    emGuideGmail4Text:
+      "Google toont het wachtwoord één keer, in vier groepjes van vier letters. Kopieer het nu; de spaties maken niet uit.",
+    emGuideGmail5Title: "Plak het in Sahkarmi en druk op Connect",
+    emGuideGmail5Text:
+      "Kom hier terug, plak de 16 letters in het vak App password hieronder en druk op Connect. Sahkarmi logt in en stuurt je een welkomstmail.",
+    emGuideYahoo1Title: "Open Account security",
+    emGuideYahoo1Text:
+      "Ga naar login.yahoo.com, open Account info en dan Account security. Zet verificatie in twee stappen aan als die uitstaat.",
+    emGuideYahoo2Title: "Maak een app-wachtwoord met de naam Sahkarmi",
+    emGuideYahoo2Text:
+      "Druk op “Generate and manage app passwords”, typ Sahkarmi en druk op Generate password.",
+    emGuideYahoo3Title: "Kopieer het wachtwoord",
+    emGuideYahoo3Text: "Yahoo toont het één keer. Kopieer het nu.",
+    emGuideYahoo4Title: "Plak het in Sahkarmi en druk op Connect",
+    emGuideYahoo4Text: "Plak het in het vak App password hieronder en druk op Connect.",
+    emGuideOther1Title: "Open de beveiligingsinstellingen van je mailprovider",
+    emGuideOther1Text:
+      "Log in op de website van de provider, open de account- of beveiligingspagina en zet verificatie in twee stappen aan als die uitstaat.",
+    emGuideOther2Title: "Maak een app-wachtwoord met de naam Sahkarmi",
+    emGuideOther2Text:
+      "Zoek “App passwords” (soms “Passwords for apps” of “Third-party app access”). Maak er een voor Sahkarmi en kopieer het.",
+    emGuideOther3Title: "Plak het in Sahkarmi en druk op Connect",
+    emGuideOther3Text:
+      "Plak het in het vak App password hieronder en druk op Connect. Heeft je provider geen app-wachtwoorden, dan kan hij hier nog niet gebruikt worden.",
+    emGuideDone:
+      "Loop je vast? Druk op de knop hierboven: die opent precies de juiste pagina. Het app-wachtwoord is alleen voor Sahkarmi; je mailwachtwoord blijft van jou.",
   },
   pl: {
     setPhone: "Telefon",
@@ -330,6 +695,47 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Czytane są tylko odpowiedzi z Twojego adresu na maile Sahkarmi; inne maile nigdy nie są otwierane. Zgody wymagają 6-cyfrowego kodu z maila. Płatności i wiadomości do innych można zatwierdzić tylko na komputerze. Hasło aplikacji pozostaje zablokowane na tym komputerze.",
     emailOutlookNote:
       "Outlook, Hotmail i Microsoft 365 nie pozwalają już na hasła aplikacji w tym celu. Wymagają logowania Microsoft, którego Sahkarmi jeszcze nie ma. Użyj Gmaila, Yahoo, Zoho lub innej skrzynki.",
+    emGuideShow:
+      "Pokaż mi krok po kroku, jak zdobyć hasło do aplikacji ({count} kroków, około 2 minut)",
+    emGuideWhy:
+      "Hasło do aplikacji to osobne 16-literowe hasło, które twój dostawca poczty tworzy tylko dla Sahkarmi. Twojego prawdziwego hasła nigdy się tu nie wpisuje, a hasło do aplikacji możesz usunąć w każdej chwili.",
+    emGuideOpen: "Otwórz stronę haseł do aplikacji {name}",
+    emGuideGmail1Title: "Otwórz konto Google, potem Security",
+    emGuideGmail1Text:
+      "Wejdź na myaccount.google.com, wybierz Security po lewej i znajdź „How you sign in to Google”.",
+    emGuideGmail2Title: "Włącz 2-Step Verification",
+    emGuideGmail2Text:
+      "Jeśli jest Off, naciśnij i przejdź kroki Google z telefonem. Hasła do aplikacji pojawiają się dopiero, gdy to jest włączone. Już włączone? Idź dalej.",
+    emGuideGmail3Title: "Otwórz App passwords i nazwij je Sahkarmi",
+    emGuideGmail3Text:
+      "Naciśnij przycisk powyżej (albo wpisz „App passwords” w wyszukiwarce u góry strony konta Google). Wpisz nazwę Sahkarmi i naciśnij Create.",
+    emGuideGmail4Title: "Skopiuj 16 liter",
+    emGuideGmail4Text:
+      "Google pokazuje hasło raz, w czterech grupach po cztery litery. Skopiuj je teraz; spacje nie mają znaczenia.",
+    emGuideGmail5Title: "Wklej w Sahkarmi i naciśnij Connect",
+    emGuideGmail5Text:
+      "Wróć tutaj, wklej 16 liter w pole App password poniżej i naciśnij Connect. Sahkarmi zaloguje się i wyśle ci mail powitalny.",
+    emGuideYahoo1Title: "Otwórz Account security",
+    emGuideYahoo1Text:
+      "Wejdź na login.yahoo.com, otwórz Account info, potem Account security. Włącz weryfikację dwuetapową, jeśli jest wyłączona.",
+    emGuideYahoo2Title: "Wygeneruj hasło do aplikacji o nazwie Sahkarmi",
+    emGuideYahoo2Text:
+      "Naciśnij „Generate and manage app passwords”, wpisz Sahkarmi i naciśnij Generate password.",
+    emGuideYahoo3Title: "Skopiuj hasło",
+    emGuideYahoo3Text: "Yahoo pokazuje je raz. Skopiuj je teraz.",
+    emGuideYahoo4Title: "Wklej w Sahkarmi i naciśnij Connect",
+    emGuideYahoo4Text: "Wklej w pole App password poniżej i naciśnij Connect.",
+    emGuideOther1Title: "Otwórz ustawienia bezpieczeństwa swojego dostawcy poczty",
+    emGuideOther1Text:
+      "Zaloguj się na stronie dostawcy, otwórz stronę konta lub bezpieczeństwa i włącz weryfikację dwuetapową, jeśli jest wyłączona.",
+    emGuideOther2Title: "Utwórz hasło do aplikacji o nazwie Sahkarmi",
+    emGuideOther2Text:
+      "Poszukaj „App passwords” (czasem „Passwords for apps” albo „Third-party app access”). Utwórz jedno dla Sahkarmi i skopiuj.",
+    emGuideOther3Title: "Wklej w Sahkarmi i naciśnij Connect",
+    emGuideOther3Text:
+      "Wklej w pole App password poniżej i naciśnij Connect. Jeśli dostawca nie ma haseł do aplikacji, nie da się go jeszcze tu użyć.",
+    emGuideDone:
+      "Utknąłeś? Naciśnij przycisk powyżej: otwiera dokładnie tę stronę. Hasło do aplikacji jest tylko dla Sahkarmi; hasło do poczty zostaje twoje.",
   },
   pt: {
     setPhone: "Telefone",
@@ -363,6 +769,47 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Só são lidas respostas do seu próprio endereço a e-mails do Sahkarmi; nenhum outro e-mail é aberto. Aprovações pedem o código de 6 dígitos do e-mail. Pagamentos e mensagens a outras pessoas só podem ser aprovados no computador. A senha de app fica trancada neste computador.",
     emailOutlookNote:
       "Outlook, Hotmail e Microsoft 365 não aceitam mais senhas de app para isso. Eles exigem um login da Microsoft que o Sahkarmi ainda não tem. Use Gmail, Yahoo, Zoho ou outra caixa.",
+    emGuideShow:
+      "Mostre-me passo a passo como obter a palavra-passe de aplicação ({count} passos, cerca de 2 minutos)",
+    emGuideWhy:
+      "Uma palavra-passe de aplicação é uma palavra-passe à parte, de 16 letras, que o seu fornecedor de email cria só para o Sahkarmi. A sua palavra-passe verdadeira nunca é escrita aqui, e pode apagar a de aplicação quando quiser.",
+    emGuideOpen: "Abrir a página de palavras-passe de aplicação do {name}",
+    emGuideGmail1Title: "Abra a sua conta Google e depois Security",
+    emGuideGmail1Text:
+      "Vá a myaccount.google.com, escolha Security à esquerda e encontre “How you sign in to Google”.",
+    emGuideGmail2Title: "Ligue a 2-Step Verification",
+    emGuideGmail2Text:
+      "Se disser Off, carregue e siga os passos da Google com o telemóvel. As palavras-passe de aplicação só aparecem com isto ligado. Já está ligado? Avance.",
+    emGuideGmail3Title: "Abra App passwords e dê-lhe o nome Sahkarmi",
+    emGuideGmail3Text:
+      "Carregue no botão acima (ou escreva “App passwords” na pesquisa no topo da página da conta Google). Escreva o nome Sahkarmi e carregue em Create.",
+    emGuideGmail4Title: "Copie as 16 letras",
+    emGuideGmail4Text:
+      "A Google mostra a palavra-passe uma só vez, em quatro grupos de quatro letras. Copie-a agora; os espaços não importam.",
+    emGuideGmail5Title: "Cole no Sahkarmi e carregue em Connect",
+    emGuideGmail5Text:
+      "Volte aqui, cole as 16 letras na caixa App password abaixo e carregue em Connect. O Sahkarmi inicia sessão e envia-lhe um email de boas-vindas.",
+    emGuideYahoo1Title: "Abra Account security",
+    emGuideYahoo1Text:
+      "Vá a login.yahoo.com, abra Account info e depois Account security. Ligue a verificação em dois passos se estiver desligada.",
+    emGuideYahoo2Title: "Gere uma palavra-passe de aplicação chamada Sahkarmi",
+    emGuideYahoo2Text:
+      "Carregue em “Generate and manage app passwords”, escreva Sahkarmi e carregue em Generate password.",
+    emGuideYahoo3Title: "Copie a palavra-passe",
+    emGuideYahoo3Text: "O Yahoo mostra-a uma só vez. Copie-a agora.",
+    emGuideYahoo4Title: "Cole no Sahkarmi e carregue em Connect",
+    emGuideYahoo4Text: "Cole na caixa App password abaixo e carregue em Connect.",
+    emGuideOther1Title: "Abra as definições de segurança do seu fornecedor de email",
+    emGuideOther1Text:
+      "Inicie sessão no site do fornecedor, abra a página da conta ou de segurança e ligue a verificação em dois passos se estiver desligada.",
+    emGuideOther2Title: "Crie uma palavra-passe de aplicação chamada Sahkarmi",
+    emGuideOther2Text:
+      "Procure “App passwords” (às vezes “Passwords for apps” ou “Third-party app access”). Crie uma para o Sahkarmi e copie-a.",
+    emGuideOther3Title: "Cole no Sahkarmi e carregue em Connect",
+    emGuideOther3Text:
+      "Cole na caixa App password abaixo e carregue em Connect. Se o seu fornecedor não tiver palavras-passe de aplicação, ainda não pode ser usado aqui.",
+    emGuideDone:
+      "Preso? Carregue no botão acima: abre a página certa. A palavra-passe de aplicação é só para o Sahkarmi; a do seu email continua sua.",
   },
   ru: {
     setPhone: "Телефон",
@@ -396,6 +843,46 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Читаются только ответы с вашего адреса на письма Sahkarmi; другие письма никогда не открываются. Для подтверждения нужен 6-значный код из письма. Платежи и сообщения другим людям подтверждаются только на компьютере. Пароль приложения хранится под замком на этом компьютере.",
     emailOutlookNote:
       "Outlook, Hotmail и Microsoft 365 больше не принимают для этого пароли приложений. Им нужен вход Microsoft, которого в Sahkarmi пока нет. Используйте Gmail, Yahoo, Zoho, Яндекс, Mail.ru или другой ящик.",
+    emGuideShow: "Показать по шагам, как получить пароль приложения ({count} шагов, около 2 минут)",
+    emGuideWhy:
+      "Пароль приложения — это отдельный пароль из 16 букв, который ваш почтовый сервис создаёт только для Sahkarmi. Ваш настоящий пароль здесь никогда не вводится, а пароль приложения можно удалить в любой момент.",
+    emGuideOpen: "Открыть страницу паролей приложений {name}",
+    emGuideGmail1Title: "Откройте аккаунт Google, затем Security",
+    emGuideGmail1Text:
+      "Перейдите на myaccount.google.com, выберите слева Security и найдите “How you sign in to Google”.",
+    emGuideGmail2Title: "Включите 2-Step Verification",
+    emGuideGmail2Text:
+      "Если там Off, нажмите и пройдите шаги Google с телефоном. Пароли приложений появляются только после включения. Уже включено? Идите дальше.",
+    emGuideGmail3Title: "Откройте App passwords и назовите его Sahkarmi",
+    emGuideGmail3Text:
+      "Нажмите кнопку выше (или введите “App passwords” в поиске вверху страницы аккаунта Google). Введите имя Sahkarmi и нажмите Create.",
+    emGuideGmail4Title: "Скопируйте 16 букв",
+    emGuideGmail4Text:
+      "Google показывает пароль один раз, четырьмя группами по четыре буквы. Скопируйте сейчас; пробелы не важны.",
+    emGuideGmail5Title: "Вставьте в Sahkarmi и нажмите Connect",
+    emGuideGmail5Text:
+      "Вернитесь сюда, вставьте 16 букв в поле App password ниже и нажмите Connect. Sahkarmi войдёт и пришлёт вам приветственное письмо.",
+    emGuideYahoo1Title: "Откройте Account security",
+    emGuideYahoo1Text:
+      "Перейдите на login.yahoo.com, откройте Account info, затем Account security. Включите двухэтапную проверку, если она выключена.",
+    emGuideYahoo2Title: "Создайте пароль приложения с именем Sahkarmi",
+    emGuideYahoo2Text:
+      "Нажмите “Generate and manage app passwords”, введите Sahkarmi и нажмите Generate password.",
+    emGuideYahoo3Title: "Скопируйте пароль",
+    emGuideYahoo3Text: "Yahoo показывает его один раз. Скопируйте сейчас.",
+    emGuideYahoo4Title: "Вставьте в Sahkarmi и нажмите Connect",
+    emGuideYahoo4Text: "Вставьте в поле App password ниже и нажмите Connect.",
+    emGuideOther1Title: "Откройте настройки безопасности вашего почтового сервиса",
+    emGuideOther1Text:
+      "Войдите на сайте сервиса, откройте страницу аккаунта или безопасности и включите двухэтапную проверку, если она выключена.",
+    emGuideOther2Title: "Создайте пароль приложения с именем Sahkarmi",
+    emGuideOther2Text:
+      "Найдите “App passwords” (иногда “Passwords for apps” или “Third-party app access”). Создайте один для Sahkarmi и скопируйте.",
+    emGuideOther3Title: "Вставьте в Sahkarmi и нажмите Connect",
+    emGuideOther3Text:
+      "Вставьте в поле App password ниже и нажмите Connect. Если у сервиса нет паролей приложений, здесь его пока использовать нельзя.",
+    emGuideDone:
+      "Застряли? Нажмите кнопку выше: она открывает нужную страницу. Пароль приложения только для Sahkarmi; пароль от почты остаётся вашим.",
   },
   tr: {
     setPhone: "Telefon",
@@ -428,6 +915,47 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "Yalnızca kendi adresinizden Sahkarmi e-postalarına verilen yanıtlar okunur; diğer e-postalar asla açılmaz. Onaylar için e-postadaki 6 haneli kod gerekir. Ödemeler ve başkalarına mesajlar yalnızca bilgisayarda onaylanabilir. Uygulama şifresi bu bilgisayarda kilitli kalır.",
     emailOutlookNote:
       "Outlook, Hotmail ve Microsoft 365 artık bunun için uygulama şifresine izin vermiyor. Sahkarmi'de henüz olmayan bir Microsoft girişi gerekiyor. Gmail, Yahoo, Zoho veya başka bir posta kutusu kullanın.",
+    emGuideShow:
+      "Uygulama şifresini nasıl alacağımı adım adım göster ({count} adım, yaklaşık 2 dakika)",
+    emGuideWhy:
+      "Uygulama şifresi, e-posta sağlayıcınızın yalnızca Sahkarmi için oluşturduğu 16 harflik ayrı bir şifredir. Gerçek şifreniz buraya asla yazılmaz ve uygulama şifresini istediğiniz zaman silebilirsiniz.",
+    emGuideOpen: "{name} uygulama şifresi sayfasını aç",
+    emGuideGmail1Title: "Google Hesabınızı açın, sonra Security",
+    emGuideGmail1Text:
+      "myaccount.google.com adresine gidin, solda Security’yi seçin ve “How you sign in to Google” bölümünü bulun.",
+    emGuideGmail2Title: "2-Step Verification’ı açın",
+    emGuideGmail2Text:
+      "Off yazıyorsa basın ve telefonunuzla Google’ın adımlarını izleyin. Uygulama şifreleri yalnızca bu açıkken görünür. Zaten açık mı? Devam edin.",
+    emGuideGmail3Title: "App passwords’ü açın ve adını Sahkarmi koyun",
+    emGuideGmail3Text:
+      "Yukarıdaki düğmeye basın (ya da Google Hesabı sayfasının üstündeki aramaya “App passwords” yazın). Ad olarak Sahkarmi yazıp Create’e basın.",
+    emGuideGmail4Title: "16 harfi kopyalayın",
+    emGuideGmail4Text:
+      "Google şifreyi bir kez, dörder harflik dört grup halinde gösterir. Şimdi kopyalayın; boşluklar önemli değil.",
+    emGuideGmail5Title: "Sahkarmi’ye yapıştırın ve Connect’e basın",
+    emGuideGmail5Text:
+      "Buraya dönün, 16 harfi aşağıdaki App password kutusuna yapıştırın ve Connect’e basın. Sahkarmi oturum açar ve size bir hoş geldin e-postası gönderir.",
+    emGuideYahoo1Title: "Account security’yi açın",
+    emGuideYahoo1Text:
+      "login.yahoo.com adresine gidin, Account info’yu, sonra Account security’yi açın. İki adımlı doğrulama kapalıysa açın.",
+    emGuideYahoo2Title: "Sahkarmi adlı bir uygulama şifresi oluşturun",
+    emGuideYahoo2Text:
+      "“Generate and manage app passwords”a basın, Sahkarmi yazın ve Generate password’e basın.",
+    emGuideYahoo3Title: "Şifreyi kopyalayın",
+    emGuideYahoo3Text: "Yahoo bunu bir kez gösterir. Şimdi kopyalayın.",
+    emGuideYahoo4Title: "Sahkarmi’ye yapıştırın ve Connect’e basın",
+    emGuideYahoo4Text: "Aşağıdaki App password kutusuna yapıştırın ve Connect’e basın.",
+    emGuideOther1Title: "E-posta sağlayıcınızın güvenlik ayarlarını açın",
+    emGuideOther1Text:
+      "Sağlayıcının sitesinde oturum açın, hesap veya güvenlik sayfasını açın ve iki adımlı doğrulama kapalıysa açın.",
+    emGuideOther2Title: "Sahkarmi adlı bir uygulama şifresi oluşturun",
+    emGuideOther2Text:
+      "“App passwords”ü arayın (bazen “Passwords for apps” veya “Third-party app access”). Sahkarmi için bir tane oluşturup kopyalayın.",
+    emGuideOther3Title: "Sahkarmi’ye yapıştırın ve Connect’e basın",
+    emGuideOther3Text:
+      "Aşağıdaki App password kutusuna yapıştırın ve Connect’e basın. Sağlayıcınızda uygulama şifresi yoksa burada henüz kullanılamaz.",
+    emGuideDone:
+      "Takıldınız mı? Yukarıdaki düğmeye basın: tam doğru sayfayı açar. Uygulama şifresi yalnızca Sahkarmi içindir; e-posta şifreniz sizde kalır.",
   },
   zh: {
     setPhone: "手机",
@@ -458,5 +986,43 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
       "只读取从你自己的地址回复 Sahkarmi 邮件的内容;其他邮件从不打开。审批需要邮件里的 6 位验证码。付款和发给他人的消息只能在电脑上批准。应用专用密码锁在这台电脑上。",
     emailOutlookNote:
       "Outlook、Hotmail 和 Microsoft 365 已不再允许为此使用应用专用密码。它们需要 Sahkarmi 目前还没有的 Microsoft 登录。请使用 Gmail、Yahoo、Zoho 或其他邮箱。",
+    emGuideShow: "一步步教我获取应用专用密码（{count} 步，约 2 分钟）",
+    emGuideWhy:
+      "应用专用密码是邮箱服务商专为 Sahkarmi 生成的另一组 16 位密码。你的真实密码不会在这里输入，应用专用密码随时可以删除。",
+    emGuideOpen: "打开 {name} 的应用专用密码页面",
+    emGuideGmail1Title: "打开 Google 账号，再进入 Security",
+    emGuideGmail1Text:
+      "前往 myaccount.google.com，在左侧选择 Security，找到“How you sign in to Google”。",
+    emGuideGmail2Title: "开启 2-Step Verification",
+    emGuideGmail2Text:
+      "如果显示 Off，点一下并用手机完成 Google 的步骤。只有开启后才会出现应用专用密码。已经开启？跳过。",
+    emGuideGmail3Title: "打开 App passwords，命名为 Sahkarmi",
+    emGuideGmail3Text:
+      "点上面的按钮（或在 Google 账号页面顶部的搜索框输入“App passwords”）。输入名称 Sahkarmi，点 Create。",
+    emGuideGmail4Title: "复制这 16 个字符",
+    emGuideGmail4Text: "Google 只显示一次密码，分成四组、每组四个字符。现在就复制；空格无所谓。",
+    emGuideGmail5Title: "粘贴到 Sahkarmi，点 Connect",
+    emGuideGmail5Text:
+      "回到这里，把 16 个字符粘贴到下面的 App password 框，点 Connect。Sahkarmi 会登录并给你发一封欢迎邮件。",
+    emGuideYahoo1Title: "打开 Account security",
+    emGuideYahoo1Text:
+      "前往 login.yahoo.com，打开 Account info，再打开 Account security。若两步验证未开启，请开启。",
+    emGuideYahoo2Title: "生成名为 Sahkarmi 的应用专用密码",
+    emGuideYahoo2Text:
+      "点“Generate and manage app passwords”，输入 Sahkarmi，点 Generate password。",
+    emGuideYahoo3Title: "复制密码",
+    emGuideYahoo3Text: "Yahoo 只显示一次。现在就复制。",
+    emGuideYahoo4Title: "粘贴到 Sahkarmi，点 Connect",
+    emGuideYahoo4Text: "粘贴到下面的 App password 框，点 Connect。",
+    emGuideOther1Title: "打开邮箱服务商的安全设置",
+    emGuideOther1Text: "登录服务商网站，打开账号或安全页面，若两步验证未开启，请开启。",
+    emGuideOther2Title: "创建名为 Sahkarmi 的应用专用密码",
+    emGuideOther2Text:
+      "寻找“App passwords”（有时叫“Passwords for apps”或“Third-party app access”）。为 Sahkarmi 创建一个并复制。",
+    emGuideOther3Title: "粘贴到 Sahkarmi，点 Connect",
+    emGuideOther3Text:
+      "粘贴到下面的 App password 框，点 Connect。若服务商没有应用专用密码，目前还不能在这里使用。",
+    emGuideDone:
+      "卡住了？点上面的按钮，它会打开正确的页面。应用专用密码只给 Sahkarmi 用；你的邮箱密码仍然只属于你。",
   },
 };

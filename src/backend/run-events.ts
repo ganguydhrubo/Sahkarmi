@@ -121,6 +121,49 @@ export class RunEventStore {
       .run(MAX_RUN_EVENTS);
   }
 
+  /** How many turns finished well, ever (for "after N finished tasks" in the website's questions). */
+  finishedCount(): number {
+    if (this.#closed) return 0;
+    const row = this.#db
+      .prepare("SELECT COUNT(*) AS n FROM run_events WHERE outcome = 'completed'")
+      .get() as { n: number } | undefined;
+    return row?.n ?? 0;
+  }
+
+  /**
+   * Finished turns per local day for the last `days` days (today last): all of them, and those
+   * that ran by themselves (schedule, routine, team run, system), for the daily usage picture.
+   */
+  dailyCounts(days: number, now = new Date()): Array<{ day: string; done: number; auto: number }> {
+    const out: Array<{ day: string; done: number; auto: number }> = [];
+    if (this.#closed) return out;
+    const since = new Date(now);
+    since.setDate(since.getDate() - days);
+    const rows = this.#db
+      .prepare(
+        "SELECT origin, started_at FROM run_events WHERE outcome = 'completed' AND started_at >= ?",
+      )
+      .all(since.toISOString()) as unknown as Array<{ origin: string; started_at: string }>;
+    const pad = (value: number) => String(value).padStart(2, "0");
+    const dayOf = (date: Date) =>
+      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const byDay = new Map<string, { done: number; auto: number }>();
+    for (const row of rows) {
+      const day = dayOf(new Date(row.started_at));
+      const entry = byDay.get(day) ?? { done: 0, auto: 0 };
+      entry.done += 1;
+      if (row.origin !== "owner") entry.auto += 1;
+      byDay.set(day, entry);
+    }
+    for (let back = days - 1; back >= 0; back -= 1) {
+      const date = new Date(now);
+      date.setDate(date.getDate() - back);
+      const day = dayOf(date);
+      out.push({ day, ...(byDay.get(day) ?? { done: 0, auto: 0 }) });
+    }
+    return out;
+  }
+
   summary(recentLimit = 25): PerformanceSummary {
     if (this.#closed) {
       return { since: null, totalTurns: 0, byCoworker: [], byModel: [], recent: [] };

@@ -17,7 +17,7 @@ export const ownAiEn = {
   ownAiKind: "Kind",
   ownAiKindOllama: "Ollama",
   ownAiKindLmStudio: "LM Studio",
-  ownAiKindOther: "Other service (OpenAI-compatible)",
+  ownAiKindOther: "AI company (OpenAI, Claude, Gemini, DeepSeek…)",
   ownAiName: "Name (optional)",
   ownAiAddress: "Address",
   ownAiKey: "API key",
@@ -39,6 +39,17 @@ export const ownAiEn = {
   ownAiModelCount: "{count} models",
   ownAiPrivacy:
     "Keys are locked with Windows' own encryption and given only to OpenCode. A key is only ever sent to a service on this PC or one using https://.",
+  ownAiQuickTitle: "Paste a key. Sahkarmi does the rest.",
+  ownAiQuickWhy:
+    "Groq, OpenAI, Claude, Gemini, DeepSeek, OpenRouter and more: the key says which company it is. Sahkarmi finds the models, picks the strongest one, tests it and saves it.",
+  ownAiQuickPlaceholder: "Paste your API key",
+  ownAiQuickConnect: "Connect",
+  ownAiQuickWorking: "Finding the best model…",
+  ownAiQuickDone:
+    "Connected to {name}. Best model picked: {model}. Coworkers set to OpenCode can use it now.",
+  ownAiQuickUnknown:
+    "This key's shape does not name a company. Choose the company below, or type the address.",
+  ownAiQuickNoModel: "The company listed no model this key may use.",
 };
 
 export type OwnAiDictionary = Record<keyof typeof ownAiEn, string>;

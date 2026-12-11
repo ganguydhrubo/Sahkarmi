@@ -118,6 +118,51 @@ describe("Test key: the call", () => {
     expect(JSON.parse(String(calls[1]?.init?.body))).toMatchObject({ max_tokens: 1 });
   });
 
+  it("warns when the plan allows fewer tokens a minute than one coworker job needs", async () => {
+    const small = new Response(JSON.stringify({ choices: [] }), {
+      status: 200,
+      headers: { "x-ratelimit-limit-tokens": "12000", "x-ratelimit-limit-requests": "14400" },
+    });
+    const { fetcher } = service({
+      "/models": answer(200, { data: [{ id: "llama-3.3-70b-versatile" }] }),
+      "/chat/completions": small,
+    });
+    const check = await checkOwnAiKey(
+      {
+        api: "openai",
+        baseUrl: "https://api.groq.com/openai/v1",
+        key: KEY,
+        model: "llama-3.3-70b-versatile",
+      },
+      fetcher,
+    );
+    expect(check).toEqual({
+      result: "small-plan",
+      status: 200,
+      models: ["llama-3.3-70b-versatile"],
+      tokensPerMinute: 12000,
+    });
+    const big = new Response(JSON.stringify({ choices: [] }), {
+      status: 200,
+      headers: { "x-ratelimit-limit-tokens": "2000000" },
+    });
+    const paid = service({ "/chat/completions": big });
+    expect(
+      (
+        await checkOwnAiKey(
+          {
+            api: "openai",
+            baseUrl: "https://api.openai.com/v1",
+            key: KEY,
+            model: "gpt-4.1",
+            noModelList: true,
+          },
+          paid.fetcher,
+        )
+      ).result,
+    ).toBe("works");
+  });
+
   it("reports no credit from the tiny request, keeping the models it found", async () => {
     const { fetcher } = service({
       "/models": answer(200, { data: [{ id: "deepseek-chat" }] }),
