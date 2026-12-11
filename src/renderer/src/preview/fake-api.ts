@@ -7,6 +7,7 @@ import type {
   ConversationMessage,
   ConversationSnapshot,
 } from "../../../shared/ipc";
+import { createFakeBoard } from "./fake-board";
 import { createFakeBrowser } from "./fake-browser";
 import { SEED } from "./seed";
 import { SCREENS } from "./seed-screens";
@@ -147,6 +148,7 @@ const seeded: Loose = {
   ...SEED.api,
   ...SCREENS,
   browser: createFakeBrowser(emit),
+  board: createFakeBoard(emit),
   agent: {
     ...(SEED.api.agent as Loose),
     listBots: async () => clone(bots),
