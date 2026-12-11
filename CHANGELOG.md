@@ -5,7 +5,18 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-11
+
 ### Fixed
+
+- **Email replies are read on every Gmail box.** Replying to a Sahkarmi mail with a task, or with
+  "YES <code>" to approve, now reaches the coworker within about a minute; before, some boxes never
+  passed new mail on. The "email connected" mail explains in three short steps how to use it.
+- **Microphone and camera in meetings**: if the question was not answered in time, the meeting page
+  can ask again (before, it stayed blocked until the page was reloaded). A system notice in your
+  language now says when a page asks, so the question is not missed.
+- The small lines under an approval ("Allow once covers only this one action", "Enter allows once")
+  and under Quick / Careful / Free are larger and easy to read.
 
 - **Your own AI on a small plan**: a job that is bigger than the plan allows in a minute
   (Groq's free tier, "Request too large … tokens per minute") now fails in seconds with one plain
@@ -24,6 +35,9 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ### Added
 
+- **One-tap connect** for known API services and for your own AI, and a short email set-up guide
+  in 17 languages.
+- Usage counts are sent once an hour, in small batches, through relay.sahkarmi.site.
 - **Anonymous usage data (counts only)** now also tells the maker, once a day, how deep a copy is in
   use (bands and yes/no only: how many coworkers, schedules, routines, files; phone linked; an
   own key), how a task was started and what kind of coworker did it, which notifications were

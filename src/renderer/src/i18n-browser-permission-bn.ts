@@ -13,4 +13,6 @@ export const browserPermissionBn: BrowserPermissionDictionary = {
   bpAllowOnce: "এবার অনুমতি দিন",
   bpAllowAlways: "এই সাইটে সবসময় অনুমতি দিন",
   bpBlock: "আটকান",
+  bpNoticeTitle: "{site} আপনার {kinds} ব্যবহার করতে চাইছে",
+  bpNoticeBody: "Sahkarmi খুলে “এবার অনুমতি দিন” বা “আটকান” চাপুন। আপনার হ্যাঁ ছাড়া কিছু ব্যবহার হয় না।",
 };

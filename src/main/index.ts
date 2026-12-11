@@ -1226,6 +1226,19 @@ function registerIpcHandlers(
     }
     browserPermissions?.answer(requireString(input.id, "id"), decision);
   });
+  // A system notice whose words the renderer chose in the owner's language (for example a
+  // page in a coworker's browser asking for the microphone and camera). Click brings the window back.
+  handleTrusted(IPC_CHANNELS.systemNoticeShow, (input: unknown) => {
+    if (!isObject(input) || !Notification.isSupported()) return;
+    const text = (value: unknown, max: number) =>
+      typeof value === "string" ? value.trim().slice(0, max) : "";
+    const title = text(input.title, 120);
+    const body = text(input.body, 300);
+    if (!title) return;
+    const notice = new Notification({ title, body });
+    notice.on("click", () => openMainWindow());
+    notice.show();
+  });
   handleTrusted(IPC_CHANNELS.secureInputSubmit, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid secure input.");
     return service.submitSecureInput(

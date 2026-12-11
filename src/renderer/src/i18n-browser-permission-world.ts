@@ -17,6 +17,8 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "السماح هذه المرة",
     bpAllowAlways: "السماح دائمًا على هذا الموقع",
     bpBlock: "حظر",
+    bpNoticeTitle: "{site} يطلب استخدام {kinds}",
+    bpNoticeBody: "افتح Sahkarmi واضغط «السماح هذه المرة» أو «حظر». لا يُستخدم شيء حتى توافق.",
   },
   de: {
     bpLabel: "Eine Seite bittet um Erlaubnis",
@@ -30,6 +32,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Dieses Mal erlauben",
     bpAllowAlways: "Auf dieser Website immer erlauben",
     bpBlock: "Blockieren",
+    bpNoticeTitle: "{site} möchte {kinds} verwenden",
+    bpNoticeBody:
+      "Öffne Sahkarmi und drücke „Diesmal erlauben“ oder „Blockieren“. Nichts wird benutzt, bis du ja sagst.",
   },
   es: {
     bpLabel: "Una página pide permiso",
@@ -43,6 +48,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Permitir esta vez",
     bpAllowAlways: "Permitir siempre en este sitio",
     bpBlock: "Bloquear",
+    bpNoticeTitle: "{site} quiere usar tu {kinds}",
+    bpNoticeBody:
+      "Abre Sahkarmi y pulsa «Permitir esta vez» o «Bloquear». No se usa nada hasta que digas que sí.",
   },
   fr: {
     bpLabel: "Une page demande une autorisation",
@@ -57,6 +65,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Autoriser cette fois",
     bpAllowAlways: "Toujours autoriser sur ce site",
     bpBlock: "Bloquer",
+    bpNoticeTitle: "{site} demande à utiliser votre {kinds}",
+    bpNoticeBody:
+      "Ouvrez Sahkarmi et appuyez sur « Autoriser cette fois » ou « Bloquer ». Rien n’est utilisé avant votre oui.",
   },
   he: {
     bpLabel: "דף מבקש הרשאה",
@@ -70,6 +81,8 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "אפשר הפעם",
     bpAllowAlways: "אפשר תמיד באתר הזה",
     bpBlock: "חסום",
+    bpNoticeTitle: "{site} מבקש להשתמש ב{kinds} שלכם",
+    bpNoticeBody: "פתחו את Sahkarmi ולחצו „אפשר הפעם“ או „חסום“. שום דבר לא בשימוש עד שתאשרו.",
   },
   it: {
     bpLabel: "Una pagina chiede il permesso",
@@ -83,6 +96,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Consenti questa volta",
     bpAllowAlways: "Consenti sempre su questo sito",
     bpBlock: "Blocca",
+    bpNoticeTitle: "{site} chiede di usare {kinds}",
+    bpNoticeBody:
+      "Apri Sahkarmi e premi «Consenti questa volta» o «Blocca». Niente viene usato finché non dici sì.",
   },
   ja: {
     bpLabel: "ページが許可を求めています",
@@ -96,6 +112,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "今回だけ許可",
     bpAllowAlways: "このサイトでは常に許可",
     bpBlock: "ブロック",
+    bpNoticeTitle: "{site} が{kinds}の使用を求めています",
+    bpNoticeBody:
+      "Sahkarmiを開いて「今回は許可」か「ブロック」を押してください。許可するまで何も使われません。",
   },
   ko: {
     bpLabel: "페이지에서 권한을 요청합니다",
@@ -109,6 +128,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "이번만 허용",
     bpAllowAlways: "이 사이트에서 항상 허용",
     bpBlock: "차단",
+    bpNoticeTitle: "{site}이(가) {kinds} 사용을 요청합니다",
+    bpNoticeBody:
+      "Sahkarmi를 열고 “이번만 허용” 또는 “차단”을 누르세요. 허락 전에는 아무것도 사용되지 않습니다.",
   },
   nl: {
     bpLabel: "Een pagina vraagt om toestemming",
@@ -123,6 +145,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Deze keer toestaan",
     bpAllowAlways: "Altijd toestaan op deze site",
     bpBlock: "Blokkeren",
+    bpNoticeTitle: "{site} wil je {kinds} gebruiken",
+    bpNoticeBody:
+      "Open Sahkarmi en druk op “Deze keer toestaan” of “Blokkeren”. Niets wordt gebruikt tot je ja zegt.",
   },
   pl: {
     bpLabel: "Strona prosi o zgodę",
@@ -137,6 +162,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Zezwól tym razem",
     bpAllowAlways: "Zawsze zezwalaj na tej stronie",
     bpBlock: "Zablokuj",
+    bpNoticeTitle: "{site} prosi o dostęp do: {kinds}",
+    bpNoticeBody:
+      "Otwórz Sahkarmi i naciśnij „Zezwól tym razem” albo „Zablokuj”. Nic nie jest używane, dopóki nie zgodzisz się.",
   },
   pt: {
     bpLabel: "Uma página está pedindo permissão",
@@ -150,6 +178,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Permitir desta vez",
     bpAllowAlways: "Sempre permitir neste site",
     bpBlock: "Bloquear",
+    bpNoticeTitle: "{site} pede para usar {kinds}",
+    bpNoticeBody:
+      "Abra o Sahkarmi e carregue em «Permitir desta vez» ou «Bloquear». Nada é usado até dizer que sim.",
   },
   ru: {
     bpLabel: "Страница запрашивает разрешение",
@@ -163,6 +194,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Разрешить в этот раз",
     bpAllowAlways: "Всегда разрешать на этом сайте",
     bpBlock: "Блокировать",
+    bpNoticeTitle: "{site} просит доступ: {kinds}",
+    bpNoticeBody:
+      "Откройте Sahkarmi и нажмите «Разрешить на этот раз» или «Блокировать». Ничего не используется, пока вы не согласитесь.",
   },
   tr: {
     bpLabel: "Bir sayfa izin istiyor",
@@ -176,6 +210,9 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "Bu seferlik izin ver",
     bpAllowAlways: "Bu sitede her zaman izin ver",
     bpBlock: "Engelle",
+    bpNoticeTitle: "{site} şunu kullanmak istiyor: {kinds}",
+    bpNoticeBody:
+      "Sahkarmi’yi açın ve “Bu sefer izin ver” ya da “Engelle”ye basın. Evet demeden hiçbir şey kullanılmaz.",
   },
   zh: {
     bpLabel: "有页面请求权限",
@@ -189,5 +226,7 @@ export const browserPermissionWorld: Record<string, BrowserPermissionDictionary>
     bpAllowOnce: "本次允许",
     bpAllowAlways: "在此网站始终允许",
     bpBlock: "阻止",
+    bpNoticeTitle: "{site} 请求使用你的{kinds}",
+    bpNoticeBody: "打开 Sahkarmi，点“本次允许”或“阻止”。你同意前不会使用任何设备。",
   },
 };

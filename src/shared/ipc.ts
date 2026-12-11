@@ -276,6 +276,7 @@ export const IPC_CHANNELS = {
   telegramStatus: "telegram:status",
   emailStatus: "email:status",
   phoneSendBrief: "phone:send-brief",
+  systemNoticeShow: "system-notice:show",
   emailSave: "email:save",
   emailSetCoworker: "email:set-coworker",
   emailRemove: "email:remove",
@@ -2973,6 +2974,8 @@ export interface SahkarmiDesktopApi {
   apis: ApiIntegrationsDesktopApi;
   assignments: AssignmentsDesktopApi;
   telegram: TelegramDesktopApi;
+  /** A short system notice in the owner's words (the renderer holds the languages). */
+  systemNotice: { show: (input: { title: string; body: string }) => Promise<void> };
   email: EmailDesktopApi;
   /** Sahkarmi Host: use this PC from a phone. Absent in older builds and some tests. */
   host?: HostDesktopApi;

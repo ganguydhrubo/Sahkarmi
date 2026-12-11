@@ -29,6 +29,9 @@ concurrency:
 env:
   RELEASE_TAG: ${{ inputs.release_tag }}
   BUILD_REF: ${{ inputs.ref || inputs.release_tag || github.sha }}
+  # GitHub's Mac runners cannot reach the free built-in AI (since 0.37; it answers in seconds on a
+  # real PC). Its missing answer is reported in the tour but does not block a release.
+  TOUR_AI: optional
 
 jobs:
   checks:

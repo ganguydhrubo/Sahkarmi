@@ -11,6 +11,9 @@ export const browserPermissionEn = {
   bpAllowOnce: "Allow this time",
   bpAllowAlways: "Always allow on this site",
   bpBlock: "Block",
+  bpNoticeTitle: "{site} is asking to use your {kinds}",
+  bpNoticeBody:
+    "Open Sahkarmi and press Allow this time or Block. Nothing is used until you say yes.",
 };
 
 export type BrowserPermissionDictionary = Record<keyof typeof browserPermissionEn, string>;

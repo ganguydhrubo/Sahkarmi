@@ -13066,10 +13066,12 @@ fieldset.memory-filters {
 }
 
 .approval-keys {
-  margin: 8px 0 0;
-  font-size: var(--fs-2xs);
-  opacity: 0.6;
-  text-align: right;
+  margin: 4px 0 0;
+  padding-bottom: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  text-align: left;
 }
 
 /* ---------- Settings > Skills and MCP servers ---------- */

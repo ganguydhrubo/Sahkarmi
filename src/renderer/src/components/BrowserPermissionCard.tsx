@@ -3,14 +3,14 @@ import type { BrowserPermissionAsk, BrowserPermissionKind } from "../../../share
 import { type MessageKey, t } from "../i18n";
 import "./browser-permission.css";
 
-const KIND_TEXT: Record<BrowserPermissionKind, MessageKey> = {
+export const KIND_TEXT: Record<BrowserPermissionKind, MessageKey> = {
   microphone: "bpMicrophone",
   camera: "bpCamera",
   screen: "bpScreen",
   notifications: "bpNotifications",
 };
 
-function plainSite(site: string): string {
+export function plainSite(site: string): string {
   try {
     return new URL(site).host.replace(/^www\./, "");
   } catch {

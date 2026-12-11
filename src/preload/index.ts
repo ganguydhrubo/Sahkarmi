@@ -531,6 +531,9 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     setAllowPasswords: (allow: boolean) =>
       ipcRenderer.invoke(IPC_CHANNELS.telegramSetAllowPasswords, { allow }),
   },
+  systemNotice: {
+    show: (input) => ipcRenderer.invoke(IPC_CHANNELS.systemNoticeShow, input),
+  },
   email: {
     status: () => ipcRenderer.invoke(IPC_CHANNELS.emailStatus),
     save: (input) => ipcRenderer.invoke(IPC_CHANNELS.emailSave, input),

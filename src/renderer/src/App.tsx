@@ -57,7 +57,7 @@ import { looksBig, wantsOneCoworker } from "./big-job";
 import { createBotView } from "./bot-view";
 import { paletteRequest } from "./commands";
 import { ApprovalsView } from "./components/ApprovalsView";
-import { BrowserPermissionCards } from "./components/BrowserPermissionCard";
+import { BrowserPermissionCards, KIND_TEXT, plainSite } from "./components/BrowserPermissionCard";
 import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
 import { HomeView } from "./components/HomeView";
 import { HubTabs } from "./components/HubTabs";
@@ -289,6 +289,30 @@ const EMPTY_TAKEOVER: BrowserTakeoverState = { humanInControl: false, requests: 
 
 /** Chat notes that say a message waits for a turn slot; removed when the turn starts. */
 const WAIT_NOTE_PREFIX = "wait-";
+
+/** Asks already announced with a system notice; ids that left the list are forgotten. */
+const announcedPermissionAsks = new Set<string>();
+
+/**
+ * A page in a coworker's browser asked for the microphone, camera or screen. The card sits at the
+ * bottom left; an owner watching the meeting itself, or another app, missed it and the page then
+ * treated the device as blocked. A system notice in the owner's language says what is asked.
+ */
+function announcePermissionAsks(asks: BrowserPermissionAsk[]): void {
+  const live = new Set(asks.map((ask) => ask.id));
+  for (const id of announcedPermissionAsks) if (!live.has(id)) announcedPermissionAsks.delete(id);
+  for (const ask of asks) {
+    if (announcedPermissionAsks.has(ask.id)) continue;
+    announcedPermissionAsks.add(ask.id);
+    const kinds = ask.kinds.map((kind) => t(KIND_TEXT[kind]).toLowerCase()).join(", ");
+    void window.sahkarmi?.systemNotice
+      ?.show({
+        title: t("bpNoticeTitle", { site: plainSite(ask.site), kinds }),
+        body: t("bpNoticeBody"),
+      })
+      .catch(() => undefined);
+  }
+}
 
 export function App() {
   const [botList, setBotList] = createSignal<BotProfile[]>([]);
@@ -833,6 +857,7 @@ export function App() {
         setSecureInputs(event.requests);
         return;
       case "browser-permission-asks":
+        announcePermissionAsks(event.asks);
         setPermissionAsks(event.asks);
         return;
       case "workspaces-changed":
