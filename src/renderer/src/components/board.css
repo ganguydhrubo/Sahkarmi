@@ -470,10 +470,13 @@
 
 .board-card-title {
   display: -webkit-box;
+  width: 100%;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  padding-inline-end: 24px;
+  /* Room for the "..." button (26 px at 6 px from the card edge) plus a clear gap, so no line of
+     the title ever runs under it; longer titles end with "..." on the third line. */
+  padding-inline-end: 36px;
   color: var(--text-primary);
   font-size: var(--fs-sm);
   font-weight: 700;
