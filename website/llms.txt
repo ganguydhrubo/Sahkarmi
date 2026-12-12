@@ -69,6 +69,11 @@ Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small
 - [Microsoft Store page](https://apps.microsoft.com/detail/9PD6BP3NGVST): signed Windows app
 - [Videos](https://sahkarmi.site/videos/): the app at work
 - [All AI coworkers](https://sahkarmi.site/coworkers/): one page for each of the 175 ready-made Marketplace coworkers (what it covers, what it needs, its steps, outputs, checks, approvals and limits), grouped into 15 teams such as finance, sales, marketing, HR, e-commerce and software
+- [Pricing](https://sahkarmi.site/pricing.html): who uses Sahkarmi free, who needs a paid licence, what is included, and the optional costs that go to other companies
+- [AI for small business](https://sahkarmi.site/ai-for-small-business.html): the office jobs a small business can hand to AI coworkers, what it costs, where the data stays and honest limits
+- [AI agent with a built-in browser](https://sahkarmi.site/ai-agent-with-built-in-browser.html): the browser each coworker has, Take over, the password and OTP card, approvals and limits
+- [WhatsApp AI agent](https://sahkarmi.site/whatsapp-ai-agent.html): a coworker reads WhatsApp Web in its own browser, drafts replies from the owner's FAQ and asks before sending; what it is not
+- [Skills, MCP servers and apps](https://sahkarmi.site/skills-mcp-apps.html): connecting apps through Composio, adding MCP servers, installing skills from GitHub, in plain words
 - [Use cases](https://sahkarmi.site/use-cases.html): workflows by profession (finance, marketing, sales, research, development, writing, design, operations) with the ready-made coworkers for each
 - [AI agent for Windows](https://sahkarmi.site/ai-agent-for-windows.html): install options (Microsoft Store, installer, Scoop, winget status), requirements, what it does in Windows, first steps
 - [AI agent for Mac](https://sahkarmi.site/ai-agent-for-mac.html): Sahkarmi for Mac on Apple Silicon and Intel, DMG downloads, the Homebrew command, first-open steps, updates, what works on Mac
@@ -109,6 +114,8 @@ Checked on 5 December 2026 against each product's own pages. Licence note for th
 - [Run coworkers on your Claude plan](https://sahkarmi.site/guides/claude-plan-ai-coworkers.html): connecting Claude, what happens at the usage limit, how it differs from Claude Cowork
 - [Run coworkers on your ChatGPT plan with Codex](https://sahkarmi.site/guides/chatgpt-codex-ai-coworkers.html): reusing the Codex sign-in, limits, how it differs from ChatGPT Work and Dots
 - [Free built-in models](https://sahkarmi.site/guides/opencode-free-models-app.html): how the free OpenCode models work with no login or key, what they are good for and where they fall short
+- [Run coworkers on Gemini with Google Antigravity](https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html): connecting Google Antigravity, what happens at the usage limit, what Google decides
+- [What is an AI agent?](https://sahkarmi.site/guides/what-is-an-ai-agent.html): the difference between a chatbot and an agent with an office example, kinds of agents, honest limits
 - [Ollama and LM Studio](https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html): running coworkers on a local model, what stays on the computer, honest limits of small models
 
 ## Contact
