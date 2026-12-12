@@ -21,7 +21,7 @@ Key facts (the licence, price, platform, AI provider and privacy lines were chec
 - Apps and tools: 1,600+ apps through Composio's free plan (the owner's own key), MCP servers, skills from GitHub repositories, and APIs added with the owner's own key.
 - Status: development preview. Approvals before risky actions rely on coworkers following their instructions, not on a hard technical block. The GitHub .exe installer is not code-signed yet (SmartScreen warning); the Microsoft Store version is signed by Microsoft; every release publishes SHA-256 checksums, an SBOM and a GitHub build provenance attestation.
 - Technology: Electron and SolidJS, TypeScript. Providers are driven through the Codex App Server, the Claude Agent SDK, and the open Agent Client Protocol (OpenCode, Google Antigravity).
-- Licence: Big Time Public License 2.0.0 from version 0.39 (https://bigtimelicense.com/versions/2.0.0). The source code is public to read; this is a source-available licence, not an open-source one. Versions 0.38 and earlier stay under the Apache License 2.0. Some older pages of the website still say "open source" or "Apache 2.0"; for the current version this line is the correct one. Developed by the Sahkarmi Team. Not affiliated with OpenAI, Anthropic or Google.
+- Licence: Big Time Public License 2.0.0 from version 0.39 (https://bigtimelicense.com/versions/2.0.0). The source code is public to read; this is a source-available licence, not an open-source one. Versions 0.38 and earlier stay under the Apache License 2.0. Developed by the Sahkarmi Team. Not affiliated with OpenAI, Anthropic or Google.
 
 ## Mac
 
@@ -73,13 +73,13 @@ Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small
 - [AI agent for Windows](https://sahkarmi.site/ai-agent-for-windows.html): install options (Microsoft Store, installer, Scoop, winget status), requirements, what it does in Windows, first steps
 - [AI agent for Mac](https://sahkarmi.site/ai-agent-for-mac.html): Sahkarmi for Mac on Apple Silicon and Intel, DMG downloads, the Homebrew command, first-open steps, updates, what works on Mac
 - [Alternatives](https://sahkarmi.site/alternatives.html): comparison with ChatGPT agent, Claude computer use, Manus, Browser Use, UI-TARS Desktop, Bytebot and UFO, checked 5 November 2026
-- [Open-source AI agent](https://sahkarmi.site/open-source-ai-agent.html): what is open, the licence, how to verify a release, and how Sahkarmi compares with other kinds of AI agents
+- [Source-available AI agent](https://sahkarmi.site/open-source-ai-agent.html): what is public, the licence, how to verify a release, and how Sahkarmi compares with other kinds of AI agents
 - [Install guide](https://sahkarmi.site/install.html): Windows steps, checksum verification, provider setup, updates, troubleshooting, uninstall
 - [AI savings calculator](https://sahkarmi.site/savings.html): estimate hours saved, the value of that time, and whether a paid ChatGPT, Claude, Google AI or GitHub Copilot plan beats free tools; India prices checked 29/10/2026, runs in the browser
 - [Get started](https://sahkarmi.site/docs.html): first launch, connecting an AI provider, creating a coworker, giving it work, the built-in browser and approvals, Telegram chat, updates, where data lives
 - [Changelog](https://sahkarmi.site/changelog.html): release notes for every version, linked to each GitHub release
 - [Privacy policy](https://sahkarmi.site/privacy.html): what the app stores on the computer, what it sends and to whom, what the website collects, how to delete data
-- [Terms of use](https://sahkarmi.site/terms.html): Apache License 2.0 summary, no warranty, owner responsibility for AI coworkers, no affiliation with AI companies
+- [Terms of use](https://sahkarmi.site/terms.html): Big Time Public License 2.0.0 summary, no warranty, owner responsibility for AI coworkers, no affiliation with AI companies
 - [Download (GitHub Releases)](https://github.com/ganguydhrubo/sahakarmi/releases/latest): Windows installer, checksums, SBOM and provenance attestation
 - [itch.io page](https://sahkarmisite.itch.io/sahkarmi): the same Windows installer, also listed on itch.io
 - [Source code](https://github.com/ganguydhrubo/sahakarmi): GitHub repository, issues, contributing guide, security policy, privacy notes
