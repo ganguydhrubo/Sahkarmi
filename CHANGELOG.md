@@ -585,8 +585,7 @@ change nothing until they are needed, so an upgraded install works as 0.26.1 did
 ### Changed
 
 - When memory is short, idle Claude programs close after one minute instead of ten, and a chat
-  stops trying automatic compaction after two failures in a row (ideas from the upstream
-  project's latest releases, written fresh for Sahkarmi).
+  stops trying automatic compaction after two failures in a row.
 
 ## [0.25.1] - 2026-11-07
 
@@ -1709,7 +1708,6 @@ change nothing until they are needed, so an upgraded install works as 0.26.1 did
 - Persistent Coworker Memory Hub ("Smriti"): Coworkers can now save, search, and recall critical project decisions, architecture standards, and user preferences across threads.
 - Native Memory Inspector UI: Browse, filter, search, and manage coworker memories directly from the sidebar.
 - In-App "What's New in Sahkarmi" Dialog: Displays release highlights and new capabilities immediately after update.
-- Automated Upstream Radar Watcher: Tracks upstream advancements and logs feature targets for native Sahkarmi clean-room adaptation.
 
 ### Fixed
 
@@ -2030,7 +2028,7 @@ change nothing until they are needed, so an upgraded install works as 0.26.1 did
 
 - A plain-text log at `<app data>/logs/sahkarmi.log` (agent errors and provider status) for
   diagnosing problems on a user's machine. Settings → Export diagnostics still works.
-- Weekly "Upstream watch" workflow: opens a pull request when a newer OpenCode is published,
+- Weekly dependency watch workflow: opens a pull request when a newer OpenCode is published,
   and keeps a tracking issue with the latest Claude Agent SDK, Codex CLI, and Gemini CLI releases.
 
 ## [0.3.0] - 2026-10-19
@@ -2078,7 +2076,3 @@ change nothing until they are needed, so an upgraded install works as 0.26.1 did
 - Task queue strip with pause / resume / cancel, collapsible tool-call cards, voice input,
   run-on-schedule, and human browser take-over for login / 2FA / CAPTCHA.
 - Approvals: coworkers must ask before payments, sending messages to customers, or submitting forms.
-
-### Upstream
-
-- Initial project release. See NOTICE.
