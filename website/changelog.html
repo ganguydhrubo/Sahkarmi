@@ -79,9 +79,10 @@
 
   <main class="wrap">
     <h1>Sahkarmi changelog</h1>
-    <p class="lead">Every released version of the Sahkarmi desktop app, newest first. Version 0.40.0 is the latest. Each version links to its GitHub release, where the installer, checksums and build attestation are attached.</p>
-    <p>The same list is kept in <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG.md</a> in the repository. The project follows <a href="https://semver.org/" target="_blank" rel="noopener noreferrer">Semantic Versioning</a>. Some early versions were tagged but not published, so a few numbers are missing.</p>
+    <p class="lead">Every released version of the Sahkarmi desktop app, newest first. Version 0.41.0 is the latest. Each version links to its GitHub release, where the installer, checksums and build attestation are attached. Versions 0.36.0 and earlier link to the archived repository, where those releases are kept.</p>
+    <p>The same list is kept in <a href="https://github.com/ganguydhrubo/Sahkarmi/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG.md</a> in the repository. The project follows <a href="https://semver.org/" target="_blank" rel="noopener noreferrer">Semantic Versioning</a>. Some early versions were tagged but not published, so a few numbers are missing.</p>
     <ul class="toc">
+      <li><a href="#v0-41-0">0.41.0</a></li>
       <li><a href="#v0-40-0">0.40.0</a></li>
       <li><a href="#v0-39-0">0.39.0</a></li>
       <li><a href="#v0-38-0">0.38.0</a></li>
@@ -170,6 +171,30 @@
       <li><a href="#v0-2-0">0.2.0</a></li>
     </ul>
 
+    <h2 id="v0-41-0"><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/tag/v0.41.0" target="_blank" rel="noopener noreferrer">Version 0.41.0</a> <span class="date">11 December 2026</span></h2>
+    <h3>Added</h3>
+    <ul>
+      <li><strong>One-tap connect</strong> for known API services and for your own AI, and a short email set-up guide in 17 languages.</li>
+      <li>Usage counts are sent once an hour, in small batches, through relay.sahkarmi.site.</li>
+      <li><strong>Anonymous usage data (counts only)</strong> now also tells the maker, once a day, how deep a copy is in use (bands and yes/no only: how many coworkers, schedules, routines, files; phone linked; an own key), how a task was started and what kind of coworker did it, which notifications were clicked, when an update was found or failed, when a coworker, schedule, routine, workflow or server was added or removed, and a first come-back after three quiet days. As before: fixed words and numbers only, nothing you typed, named or opened, and the one switch in Settings › About turns all of it off.</li>
+      <li><strong>Where did you find Sahkarmi?</strong> The website's "Open Sahkarmi" link (<code>sahkarmi://open</code>) can carry short campaign tags into the app once; the app reads only those tags and never starts a task from a link. <strong>Share Sahkarmi</strong> on Home and in Settings › About copies a personal link with a random code, so the maker can count how many people one person brings.</li>
+      <li><strong>A small file from the website</strong> (<code>sahkarmi.site/app/notes.json</code>) can ask up to three short questions with choices and a Skip, show one line on Home, and switch on a "Sahkarmi Pro" page in Settings with a vote on extras, fair price bands and a waiting list. Only the choice number or an id leaves the app; the waiting-list email goes to a private list and never into usage data. The file is read at start and once a day; if it is missing or wrong, nothing is shown.</li>
+      <li>The Windows uninstaller opens a one-tap "why are you leaving" page.</li>
+    </ul>
+    <h3>Fixed</h3>
+    <ul>
+      <li><strong>Email replies are read on every Gmail box.</strong> Replying to a Sahkarmi mail with a task, or with "YES &lt;code&gt;" to approve, now reaches the coworker within about a minute; before, some boxes never passed new mail on. The "email connected" mail explains in three short steps how to use it.</li>
+      <li><strong>Microphone and camera in meetings</strong>: if the question was not answered in time, the meeting page can ask again (before, it stayed blocked until the page was reloaded). A system notice in your language now says when a page asks, so the question is not missed.</li>
+      <li>The small lines under an approval ("Allow once covers only this one action", "Enter allows once") and under Quick / Careful / Free are larger and easy to read.</li>
+      <li><strong>Your own AI on a small plan</strong>: a job that is bigger than the plan allows in a minute (Groq's free tier, "Request too large … tokens per minute") now fails in seconds with one plain line in all 17 languages, "This AI plan is too small for a coworker's job", and an "Open AI settings" button, instead of looping. The engine's own private notes ("Objective / Work State / Next Move") never appear in the chat any more, also not from older saved chats.</li>
+      <li><strong>Test key</strong> warns when the plan allows fewer than 25,000 tokens a minute, so the key is not called "working" when no job can run on it.</li>
+      <li><strong>Groq</strong> connections use Groq's own package, so jobs on its thinking models no longer fail with "reasoning_content is unsupported".</li>
+      <li><strong>Model picker</strong> in the message box opens at full size again; "Refresh AI models" sits inside it.</li>
+      <li>The Tab suggestion in the message box stays on one line and is cut with "…" when it is long.</li>
+      <li>The rail's update box is one normal "Updates" place with a count; it opens Settings › Updates.</li>
+      <li>Dates, numbers and voice follow the computer's region; no dark flash at start; the About page's animations stop after one or two runs; Help says "Open Automate, then Routines".</li>
+    </ul>
+
     <h2 id="v0-40-0"><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/tag/v0.40.0" target="_blank" rel="noopener noreferrer">Version 0.40.0</a> <span class="date">4 December 2026</span></h2>
     <h3>Added</h3>
     <ul>
@@ -233,7 +258,7 @@
       <li><strong>Mac</strong>: Sahkarmi now runs on Mac with macOS 12 or later, on Apple Silicon and Intel. Download the DMG file or install with Homebrew: <code>brew install --cask ganguydhrubo/sahkarmi/sahkarmi</code>. <a href="/install.html#mac">Mac install steps</a>.</li>
     </ul>
 
-    <h2 id="v0-36-0"><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/tag/v0.36.0" target="_blank" rel="noopener noreferrer">Version 0.36.0</a> <span class="date">27 November 2026</span></h2>
+    <h2 id="v0-36-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.36.0" target="_blank" rel="noopener noreferrer">Version 0.36.0</a> <span class="date">27 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li><strong>Jobs done from start to finish</strong>: Home opens with eight jobs that need a computer, not only a chat: find 20 new customers, compare prices online, clear the inbox, post on your pages, bills into Excel, watch competitors, fill an online form, tidy Downloads. Each asks before it sends, pays or posts.</li>
@@ -255,7 +280,7 @@
       <li>Telegram: an ordinary sentence is no longer typed into a sign-in page while a coworker waits for a code.</li>
     </ul>
 
-    <h2 id="v0-35-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.35.0" target="_blank" rel="noopener noreferrer">Version 0.35.0</a> <span class="date">27 November 2026</span></h2>
+    <h2 id="v0-35-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.35.0" target="_blank" rel="noopener noreferrer">Version 0.35.0</a> <span class="date">27 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li><strong>17 languages</strong>: a language wheel on first start. English, Hindi, Bengali, Arabic, Chinese, Dutch, French, German, Hebrew, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish and Turkish. Arabic and Hebrew read right to left.</li>
@@ -277,7 +302,7 @@
       <li>The More menu opens inside the window in Arabic and Hebrew.</li>
     </ul>
 
-    <h2 id="v0-34-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.34.0" target="_blank" rel="noopener noreferrer">Version 0.34.0</a> <span class="date">18 November 2026</span></h2>
+    <h2 id="v0-34-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.34.0" target="_blank" rel="noopener noreferrer">Version 0.34.0</a> <span class="date">18 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li><strong>Home</strong>: Sahkarmi opens on one box, "What do you want done today?", with a big Speak button and ready jobs for your line of work (shop, CA office, clinic, school, property, other) in English, Hindi and Bengali. The coworker's AI first says what it understood, asks only what it cannot guess, and passes the job to a better-suited coworker. A big job goes to a team by itself, with "Use one coworker instead".</li>
@@ -310,7 +335,7 @@
       <li>A voice note recorded on Home was dropped; it now goes with the job.</li>
       <li>"Add to this task now" keeps the same task on AIs that cannot take a message mid-task.</li>
     </ul>
-    <h2 id="v0-33-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.33.0" target="_blank" rel="noopener noreferrer">Version 0.33.0</a> <span class="date">12 November 2026</span></h2>
+    <h2 id="v0-33-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.33.0" target="_blank" rel="noopener noreferrer">Version 0.33.0</a> <span class="date">12 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li><strong>Phone &amp; Host</strong>: use Sahkarmi from your phone (iPhone or Android). Approve requests, chat with your coworkers and run routines from anywhere, free and private, through your own Tailscale. Three guided steps: a QR on screen opens the App Store or Google Play, one click links this PC, and pointing the phone camera at the pairing code pairs it. Only your own devices can open it; each phone can be removed at any time, and every action from a phone is listed.</li>
@@ -327,14 +352,14 @@
       <li>Dark mode: fixed hard-to-read text, badges and cards across the app.</li>
       <li>Plain language: routine and system notes, usage notes and modes now read as short sentences instead of raw text.</li>
     </ul>
-    <h2 id="v0-32-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.32.0" target="_blank" rel="noopener noreferrer">Version 0.32.0</a> <span class="date">12 November 2026</span></h2>
+    <h2 id="v0-32-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.32.0" target="_blank" rel="noopener noreferrer">Version 0.32.0</a> <span class="date">12 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Routines: <strong>Rerun from here</strong> on each step of the last run. That step and the ones after it run again; earlier steps are not redone, so their results and approvals are reused (nothing is asked or sent twice). The latest 5 runs of each routine keep what is needed for this.</li>
       <li>Routines: <strong>Describe it</strong>. Say in your own words what should happen, when, and who should do it; your orchestrator coworker drafts the steps and schedule. The draft opens in the editor and nothing is saved or run until you press Save.</li>
       <li>Routines: <strong>Ready-made</strong> workflows for small businesses: weekly GST check, payment reminders, daily lead follow-up, Monday sales report, competitor watch, social media week plan, review replies, supplier quotes, morning cash position and month-end checklist. Your own coworkers are matched by role, and anything that sends or posts asks you first.</li>
     </ul>
-    <h2 id="v0-31-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.31.0" target="_blank" rel="noopener noreferrer">Version 0.31.0</a> <span class="date">12 November 2026</span></h2>
+    <h2 id="v0-31-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.31.0" target="_blank" rel="noopener noreferrer">Version 0.31.0</a> <span class="date">12 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Workflows 2.0 (Routines): three new step types besides "Coworker does a task". - <strong>Yes/no check</strong>: a coworker answers a question about the result so far. Yes goes on; no stops the routine or skips to a later step. The result so far is passed on unchanged. - <strong>Ask me first</strong>: one approval card with the result so far, in the app and on Telegram if paired. No stops the routine; no answer within 24 hours stops it as failed. - <strong>Send the result</strong>: save the result as a new .md file in a folder (never overwrites a file), or send it to your Telegram.</li>
@@ -344,7 +369,7 @@
     <ul>
       <li>Routines saved before this version keep running exactly as before.</li>
     </ul>
-    <h2 id="v0-30-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.30.0" target="_blank" rel="noopener noreferrer">Version 0.30.0</a> <span class="date">10 November 2026</span></h2>
+    <h2 id="v0-30-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.30.0" target="_blank" rel="noopener noreferrer">Version 0.30.0</a> <span class="date">10 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Intelligence Core (Settings &gt; Intelligence). Sahkarmi now learns from finished work: which coworker is good at which kind of work, what is likely to fail or run late, and which errors keep coming back. Everything stays on your computer in one small file; no new paid service, nothing is sent anywhere, and no AI model is trained.</li>
@@ -359,7 +384,7 @@
     <ul>
       <li>With the first Intelligence switch on (the default), Sahkarmi only watches and advises. Team runs, chats and approvals behave exactly as before unless you turn on adaptive team runs.</li>
     </ul>
-    <h2 id="v0-29-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.29.0" target="_blank" rel="noopener noreferrer">Version 0.29.0</a> <span class="date">9 November 2026</span></h2>
+    <h2 id="v0-29-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.29.0" target="_blank" rel="noopener noreferrer">Version 0.29.0</a> <span class="date">9 November 2026</span></h2>
     <h3>Changed</h3>
     <ul>
       <li>A calmer, more even look across the whole app. Theme colours and every feature stay the same.</li>
@@ -384,7 +409,7 @@
       <li>Telegram: /coworkers shows a button for each coworker; one tap and your next message goes to them.</li>
       <li>Coworkers can ask for a login ID on the secure card, not only a password, OTP or PIN.</li>
     </ul>
-    <h2 id="v0-27-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.27.0" target="_blank" rel="noopener noreferrer">Version 0.27.0</a> <span class="date">9 November 2026</span></h2>
+    <h2 id="v0-27-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.27.0" target="_blank" rel="noopener noreferrer">Version 0.27.0</a> <span class="date">9 November 2026</span></h2>
     <p>Every new part is behind its own switch in Settings &gt; Features. The ones that are on by default change nothing until they are needed, so an upgraded install works as 0.26.1 did.</p>
     <h3>Added</h3>
     <ul>
@@ -407,13 +432,13 @@
       <li>A message sent again (Gemini moving to the next Google account, or a retry on a free model) showed twice in the open chat.</li>
       <li>A browser tab whose page closed itself, as sign-in pop-ups do, could not be shown or used by its coworker again.</li>
     </ul>
-    <h2 id="v0-26-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.26.1" target="_blank" rel="noopener noreferrer">Version 0.26.1</a> <span class="date">8 November 2026</span></h2>
+    <h2 id="v0-26-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.26.1" target="_blank" rel="noopener noreferrer">Version 0.26.1</a> <span class="date">8 November 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Built-in browser stopped working for every coworker (errors naming getTitle or getURL) after a page ended by itself, for example a video or upload page that closed its own window, or a page whose process was killed while memory was short. The tab kept pointing at the dead page, so every later browser call failed until Sahkarmi was restarted, and coworkers looped asking the owner to hand the browser back. A tab now lets go of a dead page at once and opens its address in a fresh page on its next use; a crashed page is reloaded the same way. Other tabs and coworkers are not affected.</li>
       <li>"… is using your desktop" was posted again and again in one chat, even after the coworker's last reply (every 3 minutes without a desktop step, and on each follow-up turn). A chat now gets the line once, and again only after 30 minutes without desktop use there.</li>
     </ul>
-    <h2 id="v0-26-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.26.0" target="_blank" rel="noopener noreferrer">Version 0.26.0</a> <span class="date">8 November 2026</span></h2>
+    <h2 id="v0-26-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.26.0" target="_blank" rel="noopener noreferrer">Version 0.26.0</a> <span class="date">8 November 2026</span></h2>
     <p>0.25.1 was never published, so its two fixes ship here too.</p>
     <h3>Added</h3>
     <ul>
@@ -441,7 +466,7 @@
       <li>Claude coworkers can now use the apps you connect in Marketplace &gt; Apps (Notion, Gmail, GitHub and the rest). Before, only Codex coworkers received them, so a Claude coworker said "no Notion tools reached this session" while the app showed Connected. Anything that sends, creates, changes or deletes still asks for your approval first.</li>
       <li>A message you type to a coworker no longer waits for free memory. Only routines, scheduled work and coworker-to-coworker messages wait when the PC is short of memory.</li>
     </ul>
-    <h2 id="v0-25-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.25.0" target="_blank" rel="noopener noreferrer">Version 0.25.0</a> <span class="date">6 November 2026</span></h2>
+    <h2 id="v0-25-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.25.0" target="_blank" rel="noopener noreferrer">Version 0.25.0</a> <span class="date">6 November 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Windows updates: "Restart to update" no longer loops. Sahkarmi now closes completely before a small helper installs the update as you (never through an administrator prompt), retries silently when antivirus still holds a file, and opens the new version by itself. If it still cannot install, the old version opens and says why. Before, one busy file made the installer stop on an error box that silent updates never showed, so it waited forever unseen and the next start asked for the same restart again. Closing Sahkarmi with an update ready installs it silently the same way.</li>
@@ -454,7 +479,7 @@
     <ul>
       <li>Many coworkers at once: up to 64 can work at the same time (Settings &gt; Engine). A new Claude coworker waits for free memory instead of filling an 8 GB PC, and when memory runs low only a few browser pages stay awake; the rest sleep and wake when a coworker needs them.</li>
     </ul>
-    <h2 id="v0-24-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.24.0" target="_blank" rel="noopener noreferrer">Version 0.24.0</a> <span class="date">6 November 2026</span></h2>
+    <h2 id="v0-24-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.24.0" target="_blank" rel="noopener noreferrer">Version 0.24.0</a> <span class="date">6 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Marketplace → APIs: paste an API key (and, if you like, a name or a docs link). Sahkarmi finds how the API works from its OpenAPI/Swagger description, its documentation page or the public APIs.guru directory, and asks only for what it could not find. Seven real tests run before you can turn it on (key, connection, endpoint, a real answer, readable data, permissions, errors and limits), and you choose which coworkers, workspaces or CEO may use it. Coworkers then answer questions like "tomorrow's weather in Kolkata" with live data. Keys are encrypted on this PC and never shown to coworkers; reading calls never ask, calls that change something ask you once.</li>
@@ -493,7 +518,7 @@
       <li>MCP servers installed after Sahkarmi started, old SSE addresses and Windows' Microsoft Store Python stub are handled correctly.</li>
       <li>A damaged settings file is set aside and reported instead of stopping the app.</li>
     </ul>
-    <h2 id="v0-23-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.23.0" target="_blank" rel="noopener noreferrer">Version 0.23.0</a> <span class="date">6 November 2026</span></h2>
+    <h2 id="v0-23-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.23.0" target="_blank" rel="noopener noreferrer">Version 0.23.0</a> <span class="date">6 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Messages you type while a coworker is working now join the task it is doing, as in Claude Code: the coworker reads them at its next step and adjusts, without the work being stopped and without the message waiting in line. This works for Codex and Claude coworkers with a text message; other models, attachments and messages behind others in the queue still wait their turn, and "Send now" still stops the task and starts the message.</li>
@@ -511,13 +536,13 @@
       <li>Errors in Settings &gt; MCP servers and Settings &gt; Skills no longer start with "Error invoking remote method ...".</li>
       <li>Searching the Marketplace's learned skills with no match said you had no learned skills; it now says there are no matches.</li>
     </ul>
-    <h2 id="v0-22-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.22.1" target="_blank" rel="noopener noreferrer">Version 0.22.1</a> <span class="date">5 November 2026</span></h2>
+    <h2 id="v0-22-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.22.1" target="_blank" rel="noopener noreferrer">Version 0.22.1</a> <span class="date">5 November 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>The Export menu in a coworker's chat opened behind the task strip ("queued / running / done") and was cut off completely while the browser was open, so it could not be used. The Export menu and the model menu next to it now open on top, under their button, in every layout.</li>
       <li>The page in the browser panel now always fits the panel. It used to take the panel's size from one step before (after resizing the window, changing the text size or enlarging the browser), so pages were cut off or left a gap; and a rounding error made it a pixel wider than the window, cutting off its right edge.</li>
     </ul>
-    <h2 id="v0-22-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.22.0" target="_blank" rel="noopener noreferrer">Version 0.22.0</a> <span class="date">5 November 2026</span></h2>
+    <h2 id="v0-22-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.22.0" target="_blank" rel="noopener noreferrer">Version 0.22.0</a> <span class="date">5 November 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>One approval per task. Saying yes to a post, message or form on a site now covers the next steps of that same task (Next, Share, a retry after the page redraws) for up to 2 hours, instead of a new card for every click. A new instruction asks again; deleting something, payments and account changes always ask. Two identical questions at the same moment now share one card. The main window also reloads by itself if its page crashes.</li>
@@ -553,7 +578,7 @@
     <ul>
       <li>New interface font: Inter for all Latin text (Mukta and Hind Siliguri still draw Hindi and Bengali); the rounded Baloo 2 headings are gone.</li>
     </ul>
-    <h2 id="v0-21-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.21.2" target="_blank" rel="noopener noreferrer">Version 0.21.2</a> <span class="date">3 November 2026</span></h2>
+    <h2 id="v0-21-2"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.21.2" target="_blank" rel="noopener noreferrer">Version 0.21.2</a> <span class="date">3 November 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>"Restart to update" no longer loops on Windows PCs where the installer cannot start without a permission prompt. Each Restart click is written down before the installer runs; if the same version is still running at the next start, the app says that the last update did not install and asks to choose Yes when Windows asks for permission (Sahkarmi is free software and not yet signed, so Windows calls it an unknown publisher). After two such attempts the update is handed to the browser as a normal download, which installs the way the first install did.</li>
@@ -561,7 +586,7 @@
       <li>An installer that cannot start at all (missing or blocked file) is reported at once instead of leaving the app on "Installing update…" with every coworker stopped; the app restarts itself so work can continue.</li>
       <li>A copy installed from the Microsoft Store says so on the Updates page instead of the generic "Updates are available in installed desktop builds."</li>
     </ul>
-    <h2 id="v0-21-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.21.1" target="_blank" rel="noopener noreferrer">Version 0.21.1</a> <span class="date">3 November 2026</span></h2>
+    <h2 id="v0-21-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.21.1" target="_blank" rel="noopener noreferrer">Version 0.21.1</a> <span class="date">3 November 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Spreadsheet passages no longer carry "| | | |" from empty cells: blank cells at either end of a row are dropped and a run of blanks in the middle collapses to one, so Excel and CSV rows read cleanly in search results and in what coworkers are given.</li>
@@ -573,7 +598,7 @@
       <li>Multi-Agent (team runs) screen uses the same paper, lines, buttons and saffron as the rest of the app, in light and dark, instead of its own grey styling.</li>
       <li>Page introductions share one width and spacing on every screen (Knowledge, Memory, Routines, Activity, Business, Shared files, Marketplace), and the Routines empty state sits in the same gutter as everything else.</li>
     </ul>
-    <h2 id="v0-21-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.21.0" target="_blank" rel="noopener noreferrer">Version 0.21.0</a> <span class="date">3 November 2026</span></h2>
+    <h2 id="v0-21-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.21.0" target="_blank" rel="noopener noreferrer">Version 0.21.0</a> <span class="date">3 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Smarter search (optional): the Knowledge page has a card to download one small embedding model (potion-base-8M by The Minish Lab, MIT, about 30 MB, from huggingface.co) once. With it installed, every passage gets a 256-byte vector and searches match by meaning too, so "holiday rules" finds the leave policy even when the words differ. The model is a lookup table that runs in plain JavaScript inside the app: no native code, no GPU, no cloud, and your documents never leave the computer. It loads on the first search (a quarter of a second) and is dropped from memory again after ten idle minutes. "Turn off and delete" removes the files and every vector.</li>
@@ -583,7 +608,7 @@
     <ul>
       <li>Searches with the model installed fuse the word ranking and the meaning ranking (reciprocal rank), keep the per-file cap, and only use the model for Latin-script queries (Hindi and Bengali script stay on the word index). Weak meaning matches are dropped, so unrelated messages still get no document excerpts.</li>
     </ul>
-    <h2 id="v0-20-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.20.0" target="_blank" rel="noopener noreferrer">Version 0.20.0</a> <span class="date">3 November 2026</span></h2>
+    <h2 id="v0-20-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.20.0" target="_blank" rel="noopener noreferrer">Version 0.20.0</a> <span class="date">3 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Knowledge Bases: a new "Knowledge" page where you make a base (for example "Price lists" or "Company policies") and add PDF, Word, PowerPoint, Excel, CSV, Markdown, text, JSON or HTML files, single files or whole folders, or drop them on the page. Everything is read and indexed on this computer, in a SQLite full-text index next to Sahkarmi's own data; nothing is uploaded.</li>
@@ -596,7 +621,7 @@
     <ul>
       <li>Nothing new is downloaded or bundled for this: the index uses the SQLite built into the app and the PDF reader it already had, so the installer size, start-up time and memory use stay as they were. Indexing runs one file at a time in the background and yields between files.</li>
     </ul>
-    <h2 id="v0-19-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.19.0" target="_blank" rel="noopener noreferrer">Version 0.19.0</a> <span class="date">3 November 2026</span></h2>
+    <h2 id="v0-19-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.19.0" target="_blank" rel="noopener noreferrer">Version 0.19.0</a> <span class="date">3 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Coworkers keep going on their own. When a coworker stops after an answer that is only a plan, or asks "shall I continue?" without a real question for you, Sahkarmi sends "Continue" for you (up to eight times for a plan, twice for a next step). Settings &gt; Features has the switch "Keep going without babysitting".</li>
@@ -613,7 +638,7 @@
       <li>A message sent while the provider needs a sign-in stays in the queue and starts by itself after you sign in, instead of failing.</li>
       <li>Browser steps return a one-line status instead of a whole page snapshot, so coworkers spend far fewer tokens on web tasks. A coworker asks for the page only when it needs it, and can take a screenshot of one element.</li>
     </ul>
-    <h2 id="v0-18-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.18.0" target="_blank" rel="noopener noreferrer">Version 0.18.0</a> <span class="date">3 November 2026</span></h2>
+    <h2 id="v0-18-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.18.0" target="_blank" rel="noopener noreferrer">Version 0.18.0</a> <span class="date">3 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Team runs now do real work. The Multi-Agent screen hands each task to one of your coworkers through its normal queue, so permissions and approvals apply exactly as if you had typed the task yourself. A run that needs your approval pauses by itself, costs nothing while it waits, and continues when you decide on the computer or in Telegram. Close the app in the middle and press Resume later: the run carries on from the last finished step. Each task shows its result on its card. Settings &gt; Features has a switch, "Team runs: durable engine"; off, the older in-app planner is used. The engine loads only when a team run starts, so the app opens as fast as before.</li>
@@ -631,7 +656,7 @@
       <li>Claude's model list and plan limits no longer inherit Claude Code's own session variables when Sahkarmi is started from inside Claude Code.</li>
       <li>Quitting never hangs: if a coworker process or a dialog holds the app, it closes after eight seconds anyway.</li>
     </ul>
-    <h2 id="v0-17-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.17.1" target="_blank" rel="noopener noreferrer">Version 0.17.1</a> <span class="date">2 November 2026</span></h2>
+    <h2 id="v0-17-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.17.1" target="_blank" rel="noopener noreferrer">Version 0.17.1</a> <span class="date">2 November 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>The list of steps in a chat no longer opens and closes by itself while a coworker works, so the chat stays still. It opens only when you click it; the running step's name shows on its header.</li>
@@ -642,7 +667,7 @@
       <li>A coworker's approval request that does not explain itself is sent back to the coworker to rewrite instead of reaching you.</li>
       <li>A connected-app approval from an older version must be asked for again before the action can run.</li>
     </ul>
-    <h2 id="v0-17-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.17.0" target="_blank" rel="noopener noreferrer">Version 0.17.0</a> <span class="date">1 November 2026</span></h2>
+    <h2 id="v0-17-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.17.0" target="_blank" rel="noopener noreferrer">Version 0.17.0</a> <span class="date">1 November 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Approve or reject from Telegram: a notification has Approve, Reject and Details buttons, plus <code>/pending</code>, <code>/approve</code>, <code>/reject</code>, <code>/details</code>, <code>/cancel</code>, <code>/status</code>, <code>/policy</code> and <code>/ceo</code> commands. The decision reaches Sahkarmi at once, and the Telegram message updates when a request is decided on the computer, runs out of time or is cancelled. Only the paired owner can decide. Chats paired before this version are recognised without pairing again.</li>
@@ -666,7 +691,7 @@
     <ul>
       <li>Help now explains the CEO, Telegram approvals, each coworker's browser, publishing accounts and deleting a workspace.</li>
     </ul>
-    <h2 id="v0-16-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.16.0" target="_blank" rel="noopener noreferrer">Version 0.16.0</a> <span class="date">28 October 2026</span></h2>
+    <h2 id="v0-16-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.16.0" target="_blank" rel="noopener noreferrer">Version 0.16.0</a> <span class="date">28 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Model usage showed far too many Claude tokens (more than 240 crore in a week) and a cost of over US$ 1,700. Claude Code reports a running total for each chat, and when a chat was reopened after a restart that total included everything from before, so the same work was counted again and again. Each chat is now counted once, across restarts. The old Claude counts were too high to keep, so they were removed and counting starts again from the update; a notice on the page says so for a week. ChatGPT (Codex) counts were correct and are kept.</li>
@@ -680,19 +705,19 @@
       <li>Model usage has a cleaner layout: one card per provider with short numbers that fit (3.68Cr; the exact count is in the tooltip), clear status pills, and providers that report nothing listed in one row instead of empty cards. The cost is labelled as what the work would cost at API prices, not a bill, when you are on a fixed-price plan.</li>
       <li>Team memory cards have a colour strip for each kind, a count on each filter, and the date each note was last updated.</li>
     </ul>
-    <h2 id="v0-15-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.15.0" target="_blank" rel="noopener noreferrer">Version 0.15.0</a> <span class="date">28 October 2026</span></h2>
+    <h2 id="v0-15-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.15.0" target="_blank" rel="noopener noreferrer">Version 0.15.0</a> <span class="date">28 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Getting started help that stays out of the way. A new install shows a small welcome card in the empty chat (Start a task, Explore features, Not now). It is not a popup: the message box keeps working, and once dismissed it does not come back. Anyone who already has chats never sees it.</li>
       <li>A Help button (?) above Settings in the left rail. It explains the screen you are on, has a short Getting started list (a step shows Done only when the app can confirm it), a three-step "Show me around" tour, and Reset guidance. It works offline and in English, Hindi and Bengali.</li>
     </ul>
-    <h2 id="v0-14-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.14.0" target="_blank" rel="noopener noreferrer">Version 0.14.0</a> <span class="date">28 October 2026</span></h2>
+    <h2 id="v0-14-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.14.0" target="_blank" rel="noopener noreferrer">Version 0.14.0</a> <span class="date">28 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Chats with Claude coworkers keep their order. Before, switching to another coworker and back could move older replies to the bottom of the chat. This happened after a long chat was summarised, after you pressed Stop, or after a background task finished.</li>
       <li>Claude Code's own notes (the "This session is being continued…" summary, "[Request interrupted by user]" and background-task notices) no longer show up as messages from you.</li>
     </ul>
-    <h2 id="v0-13-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.13.0" target="_blank" rel="noopener noreferrer">Version 0.13.0</a> <span class="date">27 October 2026</span></h2>
+    <h2 id="v0-13-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.13.0" target="_blank" rel="noopener noreferrer">Version 0.13.0</a> <span class="date">27 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Settings &gt; Skills: add skills the way Claude Code does. Paste a GitHub link (for example anthropics/skills) to see every skill (SKILL.md) in that open-source repo and install the ones you pick, or paste a SKILL.md yourself. Every coworker gets them, whichever AI it runs on (Claude, Codex, Gemini, Antigravity), and reads a skill before a task that matches it.</li>
@@ -705,14 +730,14 @@
     <ul>
       <li>The app no longer freezes while the AIs connect after it opens. AIs now connect side by side instead of one after another, so chat is ready in about a second instead of four or five, and opening a chat no longer waits for a slow AI to finish starting.</li>
     </ul>
-    <h2 id="v0-12-7"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.12.7" target="_blank" rel="noopener noreferrer">Version 0.12.7</a> <span class="date">27 October 2026</span></h2>
+    <h2 id="v0-12-7"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.12.7" target="_blank" rel="noopener noreferrer">Version 0.12.7</a> <span class="date">27 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Claude coworkers' messages are easier to follow, like Claude Code. What the coworker says between steps now shows as separate paragraphs, each next to the steps it ran, instead of one long paragraph with sentences joined together ("fields.Fields") under "Ran N steps".</li>
       <li>A coworker asking another coworker still gets the whole reply.</li>
       <li>The task strip above the chat no longer cuts off chips: "Send now" stays on one line, and a waiting message shows more of its text.</li>
     </ul>
-    <h2 id="v0-12-6"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.12.6" target="_blank" rel="noopener noreferrer">Version 0.12.6</a> <span class="date">27 October 2026</span></h2>
+    <h2 id="v0-12-6"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.12.6" target="_blank" rel="noopener noreferrer">Version 0.12.6</a> <span class="date">27 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Sahkarmi is much lighter. Saved browser tabs no longer all load when the app starts: only the tab on screen loads, the others when you open them or a coworker uses them. A tab nobody used for 30 minutes sleeps (its page is freed; the tab, its address and your sign-ins stay). A coworker opening a page it already has open reuses that tab instead of making a duplicate.</li>
@@ -729,29 +754,29 @@
       <li>Reading a very big page (Instagram, a large sheet) no longer goes over Claude's limit: every button and link is kept, and long page text is read in parts.</li>
       <li>Reading a page in a hidden tab is faster and no longer times out: the page runs at full speed while a coworker works in it, and slows down again afterwards to save battery.</li>
     </ul>
-    <h2 id="v0-12-4"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.12.4" target="_blank" rel="noopener noreferrer">Version 0.12.4</a> <span class="date">27 October 2026</span></h2>
+    <h2 id="v0-12-4"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.12.4" target="_blank" rel="noopener noreferrer">Version 0.12.4</a> <span class="date">27 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Sahkarmi no longer refuses to open with "Sahkarmi is finishing an update". In 0.12.3 any Sahkarmi installer that was still running blocked the start: a first-time user who ticked "Run Sahkarmi" at the end of setup, or an old installer stuck in the background, made the app close again and again. Now the app waits only for an installer of a newer version, waits at most 5 minutes, and never waits twice in a row.</li>
       <li>Development runs use their own Windows app ID, so the installed Sahkarmi always shows its own logo in the taskbar.</li>
     </ul>
-    <h2 id="v0-12-3"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.12.3" target="_blank" rel="noopener noreferrer">Version 0.12.3</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-12-3"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.12.3" target="_blank" rel="noopener noreferrer">Version 0.12.3</a> <span class="date">26 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>"Update now" for Claude Code and Codex works. It used to run <code>npm install -g</code>, which updated a copy Sahkarmi did not use (Claude's own installer puts its <code>claude.exe</code> first, so the version never changed) and failed with "a file of the tool is in use" while a coworker was running the tool. Now Sahkarmi downloads its own copy from npm into a new folder for each version, checks npm's checksum and the program's version, and switches to it when your coworkers are not busy. It always uses the newer copy: its own or yours. Your own installs are never changed. With automatic updates allowed, this happens by itself, like the OpenCode runtime.</li>
       <li>The built-in browser no longer reloads tabs in a loop. When a coworker kept working on a site (for example Google Search Console with many tabs open), the tab you were looking at reloaded after every one of its clicks, and broken links showed a 404 again and again. Now a tab is reloaded only after the coworker has been quiet for 5 seconds, at most once every 30 seconds, never when it shows an error page, and never when a coworker has typed in it and not saved.</li>
     </ul>
-    <h2 id="v0-12-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.12.2" target="_blank" rel="noopener noreferrer">Version 0.12.2</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-12-2">Version 0.12.2 <span class="date">26 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Updates no longer start again and again with "Retry". Opening Sahkarmi while an update was still installing blocked the installer, threw away the finished download, downloaded it again and kept failing because Windows was still using the file. Now a finished download is kept, a file that is in use is not retried every few seconds, and if an update is installing when you open Sahkarmi, it says so, closes, and opens by itself when the install is done.</li>
     </ul>
-    <h2 id="v0-12-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.12.1" target="_blank" rel="noopener noreferrer">Version 0.12.1</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-12-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.12.1" target="_blank" rel="noopener noreferrer">Version 0.12.1</a> <span class="date">26 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Codex coworkers whose chat started before an update now get the new tools by themselves. Codex cannot add tools to a running chat, so on the next message Sahkarmi starts a fresh chat for the coworker and gives it the latest part of the earlier conversation. You still see the whole chat; nothing to do by hand.</li>
     </ul>
-    <h2 id="v0-12-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.12.0" target="_blank" rel="noopener noreferrer">Version 0.12.0</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-12-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.12.0" target="_blank" rel="noopener noreferrer">Version 0.12.0</a> <span class="date">26 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Coworkers learn skills as they work. After a task that took several steps, a fix, or a correction from you, a coworker saves the playbook to Shared/Skills/Learned, and later runs improve it (the version goes up, with a note of what changed). Skills never hold passwords, OTPs, keys or card numbers. Marketplace &gt; Skills lists them under "Learned by your coworkers", where you can open or delete each one.</li>
@@ -762,7 +787,7 @@
     <ul>
       <li>When a coworker changes a site in one browser tab, your other tabs of the same site no longer show old data: the tab you are looking at reloads a moment after the coworker finishes, and hidden tabs reload when you open them. A tab you typed or clicked in is never reloaded over your work.</li>
     </ul>
-    <h2 id="v0-11-4"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.11.4" target="_blank" rel="noopener noreferrer">Version 0.11.4</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-11-4">Version 0.11.4 <span class="date">26 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>A live plan list above the message box shows the coworker's steps and ticks them off as it works (Codex, Claude and other agents; new coworkers get a plan tool of their own).</li>
@@ -783,24 +808,24 @@
       <li>A chat whose AI tool is not installed opens at once instead of waiting about 6 seconds.</li>
       <li>On a busy computer, a slow page's file picker no longer slips past and opens the Windows dialog: a coworker's click now watches for it a little longer (400 ms).</li>
     </ul>
-    <h2 id="v0-11-3"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.11.3" target="_blank" rel="noopener noreferrer">Version 0.11.3</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-11-3"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.11.3" target="_blank" rel="noopener noreferrer">Version 0.11.3</a> <span class="date">26 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Coworkers made before 0.11.2 can upload too. Their AI runtime kept the old tool list, so they did not know about upload and asked for Take over. Now, when a coworker clicks an Upload or Add photo button, Sahkarmi keeps the Windows file dialog closed and tells the coworker to use upload on the same button.</li>
       <li>A coworker's click no longer opens a Windows "Open" file dialog over the app.</li>
       <li>An AI tool update that failed no longer says "npm is not available" when npm is installed; it shows npm's real reason (for example, a file in use).</li>
     </ul>
-    <h2 id="v0-11-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.11.2" target="_blank" rel="noopener noreferrer">Version 0.11.2</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-11-2"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.11.2" target="_blank" rel="noopener noreferrer">Version 0.11.2</a> <span class="date">26 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Coworkers can now attach files from this computer to web pages themselves (a photo for a Facebook or LinkedIn post, a document for a form). The browser tool gained an upload action that fills the page's file picker without opening a system dialog, so an upload no longer needs Take over. It follows the file-reading permission; publishing still asks you first.</li>
     </ul>
-    <h2 id="v0-11-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.11.1" target="_blank" rel="noopener noreferrer">Version 0.11.1</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-11-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.11.1" target="_blank" rel="noopener noreferrer">Version 0.11.1</a> <span class="date">26 October 2026</span></h2>
     <h3>Changed</h3>
     <ul>
       <li>Settings &gt; About: the founder's "D" now glows, floats and shifts colour gently (still when Windows is set to reduce motion).</li>
     </ul>
-    <h2 id="v0-11-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.11.0" target="_blank" rel="noopener noreferrer">Version 0.11.0</a> <span class="date">26 October 2026</span></h2>
+    <h2 id="v0-11-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.11.0" target="_blank" rel="noopener noreferrer">Version 0.11.0</a> <span class="date">26 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Secure password and OTP card: when a site asks for a password, OTP or PIN, the coworker asks for it in a card in the chat. What you type goes straight into that page field (same site only) and is never shown to the coworker, saved or added to the chat. Take over and Decline are on the card too.</li>
@@ -821,7 +846,7 @@
       <li>The voice note preview shows its real length instead of 0:00.</li>
       <li>A page a coworker was working on in the background could appear on top of the app, outside the browser panel. Background pages now stay out of sight while coworkers use them.</li>
     </ul>
-    <h2 id="v0-10-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.10.0" target="_blank" rel="noopener noreferrer">Version 0.10.0</a> <span class="date">25 October 2026</span></h2>
+    <h2 id="v0-10-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.10.0" target="_blank" rel="noopener noreferrer">Version 0.10.0</a> <span class="date">25 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Settings &gt; Voice: speak instead of typing, on this PC. Download a model once and dictation works offline; your voice never leaves the computer. Models: all 22 scheduled Indian languages (AI4Bharat IndicConformer), Hinglish fast and best (Roman script with punctuation), English fast, and Whisper large-v3 turbo for about 100 languages with a language picker.</li>
@@ -829,7 +854,7 @@
       <li>The microphone in the message box and on Tasks now writes text live after each pause when a dictation model is installed. A voice note can now be turned into text only.</li>
       <li>Every download is pinned to a fixed version and checked by SHA-256 before use. Strings in English, Hindi and Bengali.</li>
     </ul>
-    <h2 id="v0-9-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.9.2" target="_blank" rel="noopener noreferrer">Version 0.9.2</a> <span class="date">25 October 2026</span></h2>
+    <h2 id="v0-9-2"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.9.2" target="_blank" rel="noopener noreferrer">Version 0.9.2</a> <span class="date">25 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Marketplace &gt; Apps lists all 1,660 Composio apps with their real logos before you add a key. The key card opens only when you press Connect or Add key.</li>
@@ -841,7 +866,7 @@
       <li>A refused key now says why in plain words: a user key (uak_) instead of the Project API key (ak_), a key Composio calls invalid, or a limited key. The technical "Error invoking remote method" prefix is gone.</li>
       <li>A Connect key (ck_) is named and explained without being sent. A key with read-only access now says it needs Full access when an app is connected, with a Replace key button.</li>
     </ul>
-    <h2 id="v0-9-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.9.1" target="_blank" rel="noopener noreferrer">Version 0.9.1</a> <span class="date">25 October 2026</span></h2>
+    <h2 id="v0-9-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.9.1" target="_blank" rel="noopener noreferrer">Version 0.9.1</a> <span class="date">25 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>GitHub Copilot, Cursor, Kimi Code and the other new agents connected but never answered ("The selected model default is no longer reported"). They answer now.</li>
@@ -849,7 +874,7 @@
       <li>GitHub Copilot signs in on its own: with your GitHub CLI sign-in when you have one, otherwise GitHub's page opens and Sahkarmi shows the code to enter there. No console to type in.</li>
       <li>A failed connect is now written to the app log, so it can be traced.</li>
     </ul>
-    <h2 id="v0-9-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.9.0" target="_blank" rel="noopener noreferrer">Version 0.9.0</a> <span class="date">25 October 2026</span></h2>
+    <h2 id="v0-9-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.9.0" target="_blank" rel="noopener noreferrer">Version 0.9.0</a> <span class="date">25 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Marketplace has a new Apps tab. It lists every app Composio offers (GitHub, Gmail, Google Calendar, Slack, Notion, Jira, Linear and many more) with Connect buttons, logos and a search box. Connected apps sit at the top under "Your apps". It runs on Composio's free Hobby plan: $0, no card, 1,00,000 tool calls a month. You paste your own Composio key once; it stays on this computer.</li>
@@ -873,7 +898,7 @@
       <li>A failed message that is resent automatically no longer shows twice for a moment after an automatic switch to the free model.</li>
       <li>Composio replies and errors are cleaned of tokens before they reach a chat.</li>
     </ul>
-    <h2 id="v0-8-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.8.1" target="_blank" rel="noopener noreferrer">Version 0.8.1</a> <span class="date">25 October 2026</span></h2>
+    <h2 id="v0-8-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.8.1" target="_blank" rel="noopener noreferrer">Version 0.8.1</a> <span class="date">25 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>An empty chat now suggests three first tasks for that coworker. One click puts the task in the message box.</li>
@@ -901,7 +926,7 @@
       <li>A coworker's text after a tool step starts on a new line instead of joining the previous sentence.</li>
       <li>The task counts stay on one line in narrow windows.</li>
     </ul>
-    <h2 id="v0-8-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.8.0" target="_blank" rel="noopener noreferrer">Version 0.8.0</a> <span class="date">25 October 2026</span></h2>
+    <h2 id="v0-8-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.8.0" target="_blank" rel="noopener noreferrer">Version 0.8.0</a> <span class="date">25 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Marketplace with 175 coworkers in 15 categories: finance, sales, marketing, writing, research, HR, operations, e-commerce, software and IT, design, websites, legal, education, personal productivity and industry specialists. Every coworker works through the same steps: understand, collect, plan, do the work, check it, deliver. Each one lists the inputs it needs, the checks it runs, what it asks approval for, when it is done and what it will not do.</li>
@@ -923,7 +948,7 @@
     <ul>
       <li>Status labels now follow the activity style you choose.</li>
     </ul>
-    <h2 id="v0-7-5"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.7.5" target="_blank" rel="noopener noreferrer">Version 0.7.5</a> <span class="date">25 October 2026</span></h2>
+    <h2 id="v0-7-5"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.7.5" target="_blank" rel="noopener noreferrer">Version 0.7.5</a> <span class="date">25 October 2026</span></h2>
     <h3>Changed</h3>
     <ul>
       <li>The coworker browser is Sahkarmi's own built-in browser again, inside the side panel. Nothing opens on the desktop and no Chrome window fills up with tabs. The Chrome engine from 0.7.4 stays available with SAHKARMI_BROWSER=chrome; when used, its window takes the panel's shape so the live view fills the panel.</li>
@@ -932,7 +957,7 @@
     <ul>
       <li>Google sign-in (Gmail, YouTube and every Google service) in the built-in browser. On Google's sign-in pages the browser now names its Electron engine honestly, so Google shows its normal password step instead of "This browser or app may not be secure". Click Take over, sign in in the panel, then Hand back.</li>
     </ul>
-    <h2 id="v0-7-4"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.7.4" target="_blank" rel="noopener noreferrer">Version 0.7.4</a> <span class="date">25 October 2026</span></h2>
+    <h2 id="v0-7-4"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.7.4" target="_blank" rel="noopener noreferrer">Version 0.7.4</a> <span class="date">25 October 2026</span></h2>
     <h3>Changed</h3>
     <ul>
       <li>Coworkers now browse in the real Google Chrome installed on the computer (Microsoft Edge when Chrome is not installed; the built-in browser only when neither is), in its own "Sahkarmi" profile that never touches your personal Chrome. Sites treat it as the ordinary browser it is, so pages, logins, pop-ups, downloads and file uploads behave exactly as in Chrome. The browser panel shows a live view of the coworker's tab; click it to bring the Chrome window forward.</li>
@@ -941,7 +966,7 @@
     <ul>
       <li>Google sign-in ("Couldn't sign you in · This browser or app may not be secure"). Google refuses every sign-in in a remote-controlled browser, so signing in now happens in a plain Chrome: when you click Take over, or the moment Google rejects a sign-in, the same Sahkarmi profile reopens as a completely normal Chrome window with nothing attached. Sign in to Google or any other site there (2FA, OTPs and payments too), then click Hand back or just close the window; the coworkers continue with every login you made.</li>
     </ul>
-    <h2 id="v0-7-3"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.7.3" target="_blank" rel="noopener noreferrer">Version 0.7.3</a> <span class="date">24 October 2026</span></h2>
+    <h2 id="v0-7-3"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.7.3" target="_blank" rel="noopener noreferrer">Version 0.7.3</a> <span class="date">24 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>The coworker browser can sign in to Google again. It used to pretend to be Firefox on accounts.google.com while everything else about it was Chromium, and Google answered "This browser or app may not be secure". It now presents one plain Chromium identity on every site, and sign-in popups ("Continue with Google", OAuth consent) open as a real popup window that shares the browser's session, so no login flow is blocked.</li>
@@ -954,7 +979,7 @@
       <li>Pictures a coworker makes show in the chat: files it writes during a turn (images, PDFs, Word, Excel, PowerPoint, CSV, Markdown, HTML) appear under its reply as attachments, with image previews, and markdown images in a reply render inline.</li>
       <li>Attached documents are readable by every model: Sahkarmi extracts the text of PDF, Word, Excel, PowerPoint and text attachments into the prompt (up to 60,000 characters each), and sends attached pictures as image input to agents that accept images (Google Antigravity, OpenCode vision models).</li>
     </ul>
-    <h2 id="v0-7-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.7.2" target="_blank" rel="noopener noreferrer">Version 0.7.2</a> <span class="date">24 October 2026</span></h2>
+    <h2 id="v0-7-2"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.7.2" target="_blank" rel="noopener noreferrer">Version 0.7.2</a> <span class="date">24 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>First message on a fresh install came back "Interrupted · Send again" and the coworker stayed "working" with its queue stuck: the CLI/model refresh (every window focus) restarts providers that are not signed in, and that restart marked every other provider's running turn as "Sahkarmi restarted". Only deliveries left over from a previous process are reconciled now, per provider.</li>
@@ -969,7 +994,7 @@
     <ul>
       <li>Windows-only release. The macOS and Linux builds are paused until the project has tested them on real hardware; the website and install guide say so. Installed 0.7.1 macOS and Linux builds keep working but will not find an update until those builds return.</li>
     </ul>
-    <h2 id="v0-7-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.7.1" target="_blank" rel="noopener noreferrer">Version 0.7.1</a> <span class="date">24 October 2026</span></h2>
+    <h2 id="v0-7-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.7.1" target="_blank" rel="noopener noreferrer">Version 0.7.1</a> <span class="date">24 October 2026</span></h2>
     <p>(0.7.0 was tagged but its Windows build did not publish; 0.7.1 is the same release.)</p>
     <h3>Added</h3>
     <ul>
@@ -986,19 +1011,19 @@
       <li>The app is usable as soon as the quick providers are up; Google's Antigravity agent keeps starting in the background instead of locking the composer for up to a minute.</li>
       <li>A message whose reply failed or was stopped now shows that status under the message.</li>
     </ul>
-    <h2 id="v0-6-3"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.6.3" target="_blank" rel="noopener noreferrer">Version 0.6.3</a> <span class="date">24 October 2026</span></h2>
+    <h2 id="v0-6-3"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.6.3" target="_blank" rel="noopener noreferrer">Version 0.6.3</a> <span class="date">24 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Settings → AI and models said "Sign-in needed" for a provider that had failed to start; it now says "Could not start" and shows the reason under the row.</li>
       <li>AI tool versions offered "Update now" (an <code>npm install -g</code>) for a tool Sahkarmi could not even detect, and showed "Downloading… 0%" for npm installs that report no progress. A tool that is not detected now says so, and only the bundled runtime can be installed from nothing.</li>
     </ul>
-    <h2 id="v0-6-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.6.2" target="_blank" rel="noopener noreferrer">Version 0.6.2</a> <span class="date">24 October 2026</span></h2>
+    <h2 id="v0-6-2"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.6.2" target="_blank" rel="noopener noreferrer">Version 0.6.2</a> <span class="date">24 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>"AI updates" ran <code>npm install -g</code> for Claude Code and Codex again and again (hundreds of times a day) on computers where Sahkarmi uses a copy of the CLI that npm does not own, which also broke the npm shims while it ran: Codex showed "could not be started" and Claude asked to sign in. Sahkarmi now never changes your own tools by itself; only the bundled OpenCode runtime updates on its own, once per app session. "Update now" still runs the install for you and then says which copy Sahkarmi actually uses.</li>
       <li>OpenCode (and Google's agent) showed "Not installed" on a busy or cold disk because <code>--version</code> of the 200 MB binary took longer than the 5-second limit. The limit is 25 s.</li>
     </ul>
-    <h2 id="v0-6-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.6.1" target="_blank" rel="noopener noreferrer">Version 0.6.1</a> <span class="date">24 October 2026</span></h2>
+    <h2 id="v0-6-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.6.1" target="_blank" rel="noopener noreferrer">Version 0.6.1</a> <span class="date">24 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Stopping a coworker no longer lets the stopped answer stream into the next turn (OpenCode keeps talking after a cancel; the next turn now waits until that stream has gone quiet), and a stopped turn with nothing said leaves no empty bubble.</li>
@@ -1008,7 +1033,7 @@
       <li>Sidebar previews show plain text instead of raw markdown marks.</li>
       <li>What's New shows this release's real changes (and nothing for versions without an entry).</li>
     </ul>
-    <h2 id="v0-6-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.6.0" target="_blank" rel="noopener noreferrer">Version 0.6.0</a> <span class="date">23 October 2026</span></h2>
+    <h2 id="v0-6-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.6.0" target="_blank" rel="noopener noreferrer">Version 0.6.0</a> <span class="date">23 October 2026</span></h2>
     <h3>Changed</h3>
     <ul>
       <li>Google Antigravity now connects the same way as Claude and Codex: Connect downloads Google's own Antigravity agent (agy_acp_server 1.4.2 from dl.google.com, SHA-256 pinned), asks it whether it is signed in, and if not runs its "Log in with Google" sign-in, which opens the Google page in the browser. No terminal window, no separate install. A Google AI Studio API key also works.</li>
@@ -1018,12 +1043,12 @@
     <ul>
       <li>The Gemini CLI provider. Google has moved individual use to Antigravity, and the Gemini CLI sign-in needed a terminal window. Coworkers saved on a Gemini model move to the bundled free model.</li>
     </ul>
-    <h2 id="v0-5-9"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.9" target="_blank" rel="noopener noreferrer">Version 0.5.9</a> <span class="date">23 October 2026</span></h2>
+    <h2 id="v0-5-9"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.9" target="_blank" rel="noopener noreferrer">Version 0.5.9</a> <span class="date">23 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Google Antigravity provider connect: seamless connection via locally installed Antigravity desktop app and Google account detection or browser sign-in without 404 download errors.</li>
     </ul>
-    <h2 id="v0-5-7"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.7" target="_blank" rel="noopener noreferrer">Version 0.5.7</a> <span class="date">23 October 2026</span></h2>
+    <h2 id="v0-5-7"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.7" target="_blank" rel="noopener noreferrer">Version 0.5.7</a> <span class="date">23 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Official Google Antigravity ACP provider integration with pinned SHA-256 runtime validation, Terms of Service gate, OAuth-personal Google sign-in and API key support, and trilingual Connect UI tiles in English, Hindi, and Bengali.</li>
@@ -1039,7 +1064,7 @@
       <li>Stabilized RichMarkdown streaming re-renders with block equality caching.</li>
       <li>Optimized ACP client leak regex windowing and O(1) stdout chunk line buffering.</li>
     </ul>
-    <h2 id="v0-5-6"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.6" target="_blank" rel="noopener noreferrer">Version 0.5.6</a> <span class="date">22 October 2026</span></h2>
+    <h2 id="v0-5-6"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.6" target="_blank" rel="noopener noreferrer">Version 0.5.6</a> <span class="date">22 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Eliminated 100% CPU freeze / "Not Responding" lockup caused by reactive IPC cascade between renderer and agent service on status changes.</li>
@@ -1048,7 +1073,7 @@
       <li>Fixed startup drain stampede in agent service to only schedule drains for coworkers with actual pending work.</li>
       <li>Fixed delivery start error handling to prevent double drain queue scheduling.</li>
     </ul>
-    <h2 id="v0-5-5"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.5" target="_blank" rel="noopener noreferrer">Version 0.5.5</a> <span class="date">22 October 2026</span></h2>
+    <h2 id="v0-5-5"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.5" target="_blank" rel="noopener noreferrer">Version 0.5.5</a> <span class="date">22 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Segregated &amp; Organized Workspace Sidebar: compact layout featuring top search, horizontal pinned/recent coworker avatar quick-switcher bar, and collapsible workspace sections with coworker counts.</li>
@@ -1061,7 +1086,7 @@
       <li>Fixed exchange recipient dropdown menu z-index stacking and backdrop dismiss so it never gets trapped behind message bubbles.</li>
       <li>Added backdrop dismiss to voice recorder modal.</li>
     </ul>
-    <h2 id="v0-5-4"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.4" target="_blank" rel="noopener noreferrer">Version 0.5.4</a> <span class="date">22 October 2026</span></h2>
+    <h2 id="v0-5-4"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.4" target="_blank" rel="noopener noreferrer">Version 0.5.4</a> <span class="date">22 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Persistent Coworker Memory Hub ("Smriti"): Coworkers can now save, search, and recall critical project decisions, architecture standards, and user preferences across threads.</li>
@@ -1074,7 +1099,7 @@
       <li>Eliminated redundant background status re-check polling that caused high CPU usage and sluggish button clicks.</li>
       <li>100% Sahkarmi-branded attribution across all git repositories, licenses, documentation, and metadata.</li>
     </ul>
-    <h2 id="v0-5-3"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.3" target="_blank" rel="noopener noreferrer">Version 0.5.3</a> <span class="date">22 October 2026</span></h2>
+    <h2 id="v0-5-3"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.3" target="_blank" rel="noopener noreferrer">Version 0.5.3</a> <span class="date">22 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Adaptive Multi-Agent Engine: Autonomous task graph DAG and specialist execution engine with single-agent fast path routing and real-time Multi-Agent UI visualizer.</li>
@@ -1090,7 +1115,7 @@
       <li>Accurately resolves installed AI runtime tool CLI versions (Codex CLI, Claude Code, Gemini CLI) and refreshes live UI status on update without stuck "Update now" buttons.</li>
       <li>Hardened Windows file-write persistence with retry backoff against transient EPERM locks.</li>
     </ul>
-    <h2 id="v0-5-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.2" target="_blank" rel="noopener noreferrer">Version 0.5.2</a> <span class="date">22 October 2026</span></h2>
+    <h2 id="v0-5-2"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.2" target="_blank" rel="noopener noreferrer">Version 0.5.2</a> <span class="date">22 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Real 3D animated cartoon coworker avatars inside the desktop application, replacing flat 2D silhouettes across sidebar, conversation title, message entries, and Settings.</li>
@@ -1103,7 +1128,7 @@
       <li>Resolved Node DEP0190 child process spawn security warnings by adopting verbatim argument passing on Windows.</li>
       <li>Hardened test and build teardown scripts against transient Windows file handle release locks.</li>
     </ul>
-    <h2 id="v0-5-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.1" target="_blank" rel="noopener noreferrer">Version 0.5.1</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-5-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.1" target="_blank" rel="noopener noreferrer">Version 0.5.1</a> <span class="date">21 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Expanded default coworker roster to 9 distinct Indian AI archetypes with custom taglines, roles, and personality archetypes: Mitra (Lead Orchestrator), Asha (Finance &amp; GST), Vikram (Sales Dynamo), Meera (Customer Support), Arjun (Research Scout), Kavya (Content &amp; Brand), Dev (Code Architect), Tara (Ops &amp; Routines), and Kabir (Security &amp; Vault).</li>
@@ -1115,14 +1140,14 @@
       <li>Sorted i18n import structure and cleaned translation dictionaries for all 12 supported Indian languages.</li>
       <li>Complete verification of TypeScript soundness and test suite.</li>
     </ul>
-    <h2 id="v0-5-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.5.0" target="_blank" rel="noopener noreferrer">Version 0.5.0</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-5-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.5.0" target="_blank" rel="noopener noreferrer">Version 0.5.0</a> <span class="date">21 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Support for all major Indian languages (except Urdu): Marathi (मराठी), Telugu (తెలుగు), Tamil (தமிழ்), Gujarati (ગુજરાતી), Kannada (ಕನ್ನಡ), Malayalam (മലയാളം), Punjabi (ਪੰਜਾਬੀ), Odia (ଓଡ଼ିଆ), Assamese (অসমীয়া), along with existing Hindi (हिन्दी), Bengali (বাংলা), and English.</li>
       <li>Voice input speech locales configured for all 11 Indian languages.</li>
       <li>Settings language selector expanded with native script button options.</li>
     </ul>
-    <h2 id="v0-4-9"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.9" target="_blank" rel="noopener noreferrer">Version 0.4.9</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-4-9"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.9" target="_blank" rel="noopener noreferrer">Version 0.4.9</a> <span class="date">21 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Modern collapsible tool-call execution drawers matching Claude, Codex, Grok, and Antigravity: consecutive operations are unified into a sleek, clean progress card rather than spilling across the chat.</li>
@@ -1133,7 +1158,7 @@
     <ul>
       <li>In-app Google Gemini API key management: paste free Google AI Studio keys directly in Settings without terminal windows or CLI prompts.</li>
     </ul>
-    <h2 id="v0-4-8"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.8" target="_blank" rel="noopener noreferrer">Version 0.4.8</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-4-8"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.8" target="_blank" rel="noopener noreferrer">Version 0.4.8</a> <span class="date">21 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Set explicit taskbar and window icon using NativeImage on Windows with NSIS shortcut binding.</li>
@@ -1146,7 +1171,7 @@
       <li>Add the <code>↳ Steer</code> button in TaskQueueStrip to steer or prioritize active turns with queued tasks immediately.</li>
       <li>Automatic background updates for all installed AI tools (OpenCode, Codex, Claude, Gemini) with zero user intervention.</li>
     </ul>
-    <h2 id="v0-4-7"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.7" target="_blank" rel="noopener noreferrer">Version 0.4.7</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-4-7"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.7" target="_blank" rel="noopener noreferrer">Version 0.4.7</a> <span class="date">21 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Sanitize client hints and headers during Google sign-in to eliminate embedded WebView security warnings.</li>
@@ -1156,7 +1181,7 @@
     <ul>
       <li>Auto-update the bundled OpenCode runtime and surface every AI tool update (PR #25).</li>
     </ul>
-    <h2 id="v0-4-6"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.6" target="_blank" rel="noopener noreferrer">Version 0.4.6</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-4-6"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.6" target="_blank" rel="noopener noreferrer">Version 0.4.6</a> <span class="date">21 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Keep the model picker inside the window, including from the chat header and composer. Add search and a scrolling model list; put free OpenCode models first and separate models requiring an account or credits.</li>
@@ -1168,17 +1193,17 @@
       <li>AI updates in the coworker panel: installed Claude, ChatGPT, Gemini and OpenCode versions, model counts, successful refresh times, new-model notices and a Refresh AI models button. Catalogs refresh automatically; separately installed AI tools retain their own updater.</li>
       <li>Check for Sahkarmi updates every 15 minutes and on focus/resume after sleep. Download automatically when App updates is set to automatic, then offer Restart.</li>
     </ul>
-    <h2 id="v0-4-5"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.5" target="_blank" rel="noopener noreferrer">Version 0.4.5</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-4-5"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.5" target="_blank" rel="noopener noreferrer">Version 0.4.5</a> <span class="date">21 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li><strong>Working animation</strong> around coworker avatars (team list, chat header, live status line), in an Indian style and driven only by real events: a turning rangoli dot ring while thinking, marigold and peacock sparks orbiting while a tool runs, a soft diya glow while waiting for you, a marigold petal burst when a task finishes, and a short red shake on failure. Respects "reduce motion".</li>
     </ul>
-    <h2 id="v0-4-4"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.4" target="_blank" rel="noopener noreferrer">Version 0.4.4</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-4-4"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.4" target="_blank" rel="noopener noreferrer">Version 0.4.4</a> <span class="date">21 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Preserve every existing coworker model during startup and automatic CLI/model refresh, including coworkers that have never run. A slow or unavailable provider no longer causes saved selections to fall back to another AI. Only a brand-new default team gets an automatic initial provider.</li>
     </ul>
-    <h2 id="v0-4-3"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.3" target="_blank" rel="noopener noreferrer">Version 0.4.3</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-4-3"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.3" target="_blank" rel="noopener noreferrer">Version 0.4.3</a> <span class="date">21 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Discover provider-reported models without waiting for an app release. Refresh at startup, every 15 minutes and on window focus, updating open model pickers without changing coworker selections.</li>
@@ -1190,13 +1215,13 @@
     <ul>
       <li>Availability depends on the connected account and CLI. This does not replace independently installed CLI binaries; bundled runtimes update through Sahkarmi app releases.</li>
     </ul>
-    <h2 id="v0-4-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.2" target="_blank" rel="noopener noreferrer">Version 0.4.2</a> <span class="date">21 October 2026</span></h2>
+    <h2 id="v0-4-2"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.2" target="_blank" rel="noopener noreferrer">Version 0.4.2</a> <span class="date">21 October 2026</span></h2>
     <ul>
       <li>Separate persistent icon navigation from the resizable coworker list; keep navigation usable when the list is collapsed. Keep real provider usage rings low in the rail and update controls at the foot of the coworker panel.</li>
       <li>Widen the default coworker panel, keep search visible, and show conversation previews.</li>
       <li>Arrange Routines around a readable workflow canvas with a separate right-hand inspector and a compact routine switcher. The inspector stacks below the canvas on narrow windows.</li>
     </ul>
-    <h2 id="v0-4-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.1" target="_blank" rel="noopener noreferrer">Version 0.4.1</a> <span class="date">20 October 2026</span></h2>
+    <h2 id="v0-4-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.1" target="_blank" rel="noopener noreferrer">Version 0.4.1</a> <span class="date">20 October 2026</span></h2>
     <h3>Taskbar logo</h3>
     <h4>Fixed</h4>
     <ul>
@@ -1274,7 +1299,7 @@
       <li>Clear theme selection with icons, a selected badge and contrasting borders. Stored appearance is applied before rendering using a CSP-compatible startup script; native appearance stays in sync.</li>
       <li>Agent shutdown waits for turn-completion writes before returning, protecting final replies and preventing test cleanup from racing persistence. Storage errors remain visible.</li>
     </ul>
-    <h2 id="v0-4-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.4.0" target="_blank" rel="noopener noreferrer">Version 0.4.0</a> <span class="date">20 October 2026</span></h2>
+    <h2 id="v0-4-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.4.0" target="_blank" rel="noopener noreferrer">Version 0.4.0</a> <span class="date">20 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li><strong>Permissions enforced by the app.</strong> Every tool call from Codex, Claude, Gemini, OpenCode and the built-in browser is checked against your rules (ask / allow / own folders only / block). Payments, messages, posting, orders, account changes and government forms can never run automatically. Paused actions appear in Approvals. Time- and use-limited pre-approvals.</li>
@@ -1294,7 +1319,7 @@
       <li>Provider auto-retries are shown as a retry ("Ek baar phir try ho raha hai…") instead of an error.</li>
       <li>Coworker status labels, tool cards, the task strip and error titles are shown in Hinglish.</li>
     </ul>
-    <h2 id="v0-3-3"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.3.3" target="_blank" rel="noopener noreferrer">Version 0.3.3</a> <span class="date">20 October 2026</span></h2>
+    <h2 id="v0-3-3"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.3.3" target="_blank" rel="noopener noreferrer">Version 0.3.3</a> <span class="date">20 October 2026</span></h2>
     <ul>
       <li>Automatically download desktop updates, retry interrupted transfers twice, and cancel downloads after 45 seconds without progress. Retries use the full installer.</li>
       <li>Show update progress and restart/retry actions in the coworker screen and Settings, with English, Hindi, and Bengali labels.</li>
@@ -1302,7 +1327,7 @@
       <li>Batch streaming chat changes once per animation frame while preserving message identity and loaded-history behavior.</li>
       <li>Disable hot reload in UI tests for Windows compatibility.</li>
     </ul>
-    <h2 id="v0-3-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.3.2" target="_blank" rel="noopener noreferrer">Version 0.3.2</a> <span class="date">20 October 2026</span></h2>
+    <h2 id="v0-3-2"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.3.2" target="_blank" rel="noopener noreferrer">Version 0.3.2</a> <span class="date">20 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>The provider chosen on the setup screen is now applied to the team: coworkers that have never run move to that provider's default model (for example "Free model (no login)" after choosing OpenCode), even when another AI such as Claude is also connected. Previously the team silently stayed on the first AI that happened to connect, which looked like the model was not saved.</li>
@@ -1319,7 +1344,7 @@
       <li>A plain-text log at <code>&lt;app data&gt;/logs/sahkarmi.log</code> (agent errors and provider status) for diagnosing problems on a user's machine. Settings → Export diagnostics still works.</li>
       <li>Weekly "Upstream watch" workflow: opens a pull request when a newer OpenCode is published, and keeps a tracking issue with the latest Claude Agent SDK, Codex CLI, and Gemini CLI releases.</li>
     </ul>
-    <h2 id="v0-3-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">Version 0.3.0</a> <span class="date">19 October 2026</span></h2>
+    <h2 id="v0-3-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">Version 0.3.0</a> <span class="date">19 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Free AI out of the box: OpenCode 1.19.3 (MIT) is bundled inside the installer. Coworkers run on its free models with no login, account or API key.</li>
@@ -1333,17 +1358,17 @@
       <li>Provider status rows no longer get overwritten when two connections overlap.</li>
       <li>Opening a coworker whose AI CLI is missing no longer shows an error.</li>
     </ul>
-    <h2 id="v0-2-2"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.2.2" target="_blank" rel="noopener noreferrer">Version 0.2.2</a> <span class="date">19 October 2026</span></h2>
+    <h2 id="v0-2-2">Version 0.2.2 <span class="date">19 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Releases always publish the Windows installer, even if the optional macOS or Linux builds fail.</li>
     </ul>
-    <h2 id="v0-2-1"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Version 0.2.1</a> <span class="date">19 October 2026</span></h2>
+    <h2 id="v0-2-1"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Version 0.2.1</a> <span class="date">19 October 2026</span></h2>
     <h3>Fixed</h3>
     <ul>
       <li>Release builds: macOS and Linux jobs no longer fail on timing-sensitive backend tests; first release with downloadable Windows, macOS and Linux installers.</li>
     </ul>
-    <h2 id="v0-2-0"><a href="https://github.com/ganguydhrubo/sahakarmi/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">Version 0.2.0</a> <span class="date">19 October 2026</span></h2>
+    <h2 id="v0-2-0"><a href="https://github.com/ganguydhrubo/Sahkarmi-old/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">Version 0.2.0</a> <span class="date">19 October 2026</span></h2>
     <h3>Added</h3>
     <ul>
       <li>Sahkarmi brand: logo, app icons, saffron/indigo palette (light + dark), bundled Mukta, Baloo 2 and Hind Siliguri fonts, English / हिन्दी / বাংলা interface.</li>
