@@ -136,7 +136,7 @@ export function agentTitle(agent: AgentTemplate) {
 export function agentDescription(agent: AgentTemplate) {
   const summary = sentence(agent.summary);
   const tails = [
-    " Free, open-source AI coworker for Windows.",
+    " Free AI coworker for Windows.",
     " Free AI coworker for Windows.",
     " Free on Windows.",
     "",
@@ -299,13 +299,13 @@ ${body}
     <h2 id="faq">Questions</h2>
 ${faqHtml}
 
-<div class="cta"><p>Sahkarmi is free and open source (Apache 2.0). No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" href="${STORE}" target="_blank" rel="noopener noreferrer">Get it free on the Microsoft Store</a><a class="btn btn-ghost" data-download href="${INSTALLER}">Or download the installer</a><a class="btn btn-ghost" href="${REPO}" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
+<div class="cta"><p>Sahkarmi is free for personal use and small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" href="${STORE}" target="_blank" rel="noopener noreferrer">Get it free on the Microsoft Store</a><a class="btn btn-ghost" data-download href="${INSTALLER}">Or download the installer</a><a class="btn btn-ghost" href="${REPO}" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
   </main>
 
   <footer>
     <div class="wrap">
-      <nav class="foot-nav" aria-label="Site pages"><a href="/coworkers/">All AI coworkers</a><a href="/computer-use.html">AI that uses your computer</a><a href="/use-cases.html">Use cases</a><a href="/ai-agent-for-windows.html">AI agent for Windows</a><a href="/alternatives.html">Alternatives</a><a href="/open-source-ai-agent.html">Open-source AI agent</a><a href="/install.html">Install guide</a><a href="/docs.html">Get started</a><a href="/changelog.html">Changelog</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of use</a><a data-download href="${INSTALLER}">Download</a></nav>
-      © 2026 Sahkarmi Team · Apache License 2.0 · <a href="/">sahkarmi.site</a> · <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a> · <a href="https://t.me/druboG" target="_blank" rel="noopener noreferrer">Telegram</a> · <a href="https://discord.com/invite/unk83wqPUD" target="_blank" rel="noopener noreferrer">Discord</a></div>
+      <nav class="foot-nav" aria-label="Site pages"><a href="/coworkers/">All AI coworkers</a><a href="/computer-use.html">AI that uses your computer</a><a href="/use-cases.html">Use cases</a><a href="/ai-agent-for-windows.html">AI agent for Windows</a><a href="/alternatives.html">Alternatives</a><a href="/open-source-ai-agent.html">Source-available AI agent</a><a href="/install.html">Install guide</a><a href="/docs.html">Get started</a><a href="/changelog.html">Changelog</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of use</a><a data-download href="${INSTALLER}">Download</a></nav>
+      © 2026 Sahkarmi Team · Source available, Big Time Public License 2.0.0 · <a href="/">sahkarmi.site</a> · <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a> · <a href="https://t.me/druboG" target="_blank" rel="noopener noreferrer">Telegram</a> · <a href="https://discord.com/invite/unk83wqPUD" target="_blank" rel="noopener noreferrer">Discord</a></div>
   </footer>
 </body>
 </html>
@@ -327,7 +327,7 @@ ${agents
 }
 
 const FREE_ANSWER =
-  "Yes. Sahkarmi and all its ready-made coworkers are free and open source (Apache 2.0), with no account or subscription. Coworkers run on the free built-in AI models, or on a Claude, ChatGPT or Gemini account you connect; paid plans are billed by those providers, not by Sahkarmi.";
+  "Yes. Sahkarmi and all its ready-made coworkers are free for personal use and small businesses, with no account or subscription. Coworkers run on the free built-in AI models, or on a Claude, ChatGPT or Gemini account you connect; paid plans are billed by those providers, not by Sahkarmi.";
 
 // ---------------------------------------------------------------- coworker page
 
@@ -446,7 +446,7 @@ ${sections.join("\n\n")}`;
   const faqs: Faq[] = [
     {
       q: `Is the ${name} free?`,
-      a: `Yes. The ${name} comes free with Sahkarmi, which is open source (Apache 2.0) and needs no account. It runs on the free built-in AI or on your own Claude, ChatGPT or Gemini plan.`,
+      a: `Yes. The ${name} comes free with Sahkarmi, which is free for personal use and small businesses and needs no account. It runs on the free built-in AI or on your own Claude, ChatGPT or Gemini plan.`,
     },
     {
       q: `What does the ${name} need from me?`,
@@ -602,7 +602,7 @@ ${sections}`;
   return page({
     path: HUB_PATH,
     title,
-    description: `${total} ready-made AI coworkers for finance, sales, marketing, HR, operations, e-commerce, software, design and more. Free and open source, on your own Windows PC.`,
+    description: `${total} ready-made AI coworkers for finance, sales, marketing, HR, operations, e-commerce, software, design and more. Free, on your own Windows PC.`,
     crumbs: [
       { name: "Sahkarmi", path: "/" },
       { name: "Coworkers", path: HUB_PATH },
