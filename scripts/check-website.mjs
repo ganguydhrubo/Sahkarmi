@@ -336,6 +336,13 @@ async function main() {
     "/guides/chatgpt-codex-ai-coworkers.html",
     "/guides/opencode-free-models-app.html",
     "/guides/ollama-lm-studio-ai-agent.html",
+    "/guides/gemini-plan-ai-coworkers.html",
+    "/guides/what-is-an-ai-agent.html",
+    "/pricing.html",
+    "/ai-for-small-business.html",
+    "/ai-agent-with-built-in-browser.html",
+    "/whatsapp-ai-agent.html",
+    "/skills-mcp-apps.html",
     // The generated coworker pages (scripts/build-coworker-pages.ts) and video pages
     // (scripts/build-video-library.ts), as listed in the sitemap.
     ...[
