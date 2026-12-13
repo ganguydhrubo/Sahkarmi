@@ -82,4 +82,4 @@ Mini Dex is Desko's main character: a small man with wavy black hair, a beard, a
 
 ## How do I download Desko?
 
-Go to the download section of the Desko page and pick your system. Windows gets a 64-bit EXE installer. The macOS build is a DMG that is not signed by Apple.
+Go to the download section of the Desko page and pick your system. On Windows you can get Desko from the Microsoft Store, or download the 64-bit EXE installer. The macOS build is a DMG that is not signed by Apple.
