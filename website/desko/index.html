@@ -34,7 +34,7 @@
   <link rel="preload" as="font" type="font/woff2" href="fonts/baloo2.woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <link rel="preload" as="image" href="img/01_idle.webp" type="image/webp">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Desko", "description": "Desko is a free AI desktop pet. It puts a small character, Mini Dex, at the bottom of your screen. You chat with it by typing or voice, it sets alarms and reminders, and with your permission it can open apps, click and type for you. It runs on Windows 10 and 11, and a macOS build is available.", "url": "https://sahkarmi.site/desko/", "image": "https://sahkarmi.site/desko/img/og/home.jpg", "screenshot": "https://sahkarmi.site/desko/img/og/home.jpg", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows 10, Windows 11", "downloadUrl": "https://sahkarmi.site/get/desko-download/releases/download/v1.0.0/Desko-Setup-1.0.0.exe", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Chat by typing or optional voice", "Alarms and reminders", "Computer use with permission", "Editable personality prompt", "Character packs"]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Desko", "description": "Desko is a free AI desktop pet. It puts a small character, Mini Dex, at the bottom of your screen. You chat with it by typing or voice, it sets alarms and reminders, and with your permission it can open apps, click and type for you. It runs on Windows 10 and 11, and a macOS build is available.", "url": "https://sahkarmi.site/desko/", "image": "https://sahkarmi.site/desko/img/og/home.jpg", "screenshot": "https://sahkarmi.site/desko/img/og/home.jpg", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows 10, Windows 11", "downloadUrl": "https://sahkarmi.site/get/desko-download/releases/download/v1.0.0/Desko-Setup-1.0.0.exe", "installUrl": "https://apps.microsoft.com/detail/9P7TDNR89SPM", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "featureList": ["Chat by typing or optional voice", "Alarms and reminders", "Computer use with permission", "Editable personality prompt", "Character packs"]}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Desko", "url": "https://sahkarmi.site/desko/", "inLanguage": "en"}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Sahkarmi", "item": "https://sahkarmi.site/"}, {"@type": "ListItem", "position": 2, "name": "Desko", "item": "https://sahkarmi.site/desko/"}]}</script>
 </head>
@@ -51,7 +51,8 @@
     <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10.500 19z" fill="currentColor" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></symbol>
     <symbol id="i-keys" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M13.500 10h.01M17 10h.01M8 14h8"/></g></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></g></symbol>
-    <symbol id="i-win" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v7H4zM13 4h5.5A1.5 1.5 0 0 1 20 5.5V11h-7zM4 13h7v7H5.5A1.5 1.5 0 0 1 4 18.5zM13 13h7v5.5a1.5 1.5 0 0 1-1.5 1.5H13z" fill="currentColor"/></symbol>
+    <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 3h8.55v8.55H3zM12.45 3H21v8.55h-8.55zM3 12.45h8.55V21H3zM12.45 12.45H21V21h-8.55z" fill="currentColor"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 5h10v10M19 5 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-laptop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="5" width="15" height="10.5" rx="2"/><path d="M2.5 19h19"/></g></symbol>
     <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4"/></g></symbol>
   </svg>
@@ -90,6 +91,9 @@
       <div class="hero-actions">
         <a class="btn btn-accent" data-link="download" href="#download">
           <span>Download</span><svg aria-hidden="true"><use href="#i-down"/></svg>
+        </a>
+        <a class="btn btn-ghost btn-store" data-windows-only href="https://apps.microsoft.com/detail/9P7TDNR89SPM" target="_blank" rel="noopener" aria-label="Get Desko from the Microsoft Store (opens in a new tab)">
+          <svg class="win-logo" aria-hidden="true"><use href="#i-win"/></svg><span>Microsoft Store</span>
         </a>
       </div>
       <a class="hero-more" href="#features">
@@ -207,6 +211,8 @@
           <p class="get-kind">x64 · EXE installer</p>
           <a class="get-button" data-link="downloadWindows" href="#download"><span class="get-os" aria-hidden="true"><svg><use href="#i-win"/></svg></span><span>Download for Windows</span><svg class="get-arrow" aria-hidden="true"><use href="#i-down"/></svg></a>
           <p class="get-meta"><span>Latest release</span><span>Windows 10 / 11 · 64-bit</span></p>
+          <p class="get-or" aria-hidden="true"><span>or</span></p>
+          <a class="store-button" href="https://apps.microsoft.com/detail/9P7TDNR89SPM" target="_blank" rel="noopener" aria-label="Get Desko from the Microsoft Store (opens in a new tab)"><span class="store-logo" aria-hidden="true"><svg><use href="#i-win"/></svg></span><span class="store-text"><small>Get it from</small>Microsoft Store</span><svg class="get-arrow" aria-hidden="true"><use href="#i-out"/></svg></a>
         </div>
         <div class="os-panel" role="tabpanel" id="os-panel-macos" aria-labelledby="os-macos" hidden>
           <p class="get-kind">DMG installer</p>
@@ -224,13 +230,14 @@
         <p class="label">About</p>
         <h2 id="glance-title">Desko at a glance</h2>
         <p class="lead">Desko is a free AI desktop pet. It puts a small character, Mini Dex, at the bottom of your screen. You chat with it by typing or voice, it sets alarms and reminders, and with your permission it can open apps, click and type for you. It runs on Windows 10 and 11, and a macOS build is available.</p>
-        <p class="updated">Last updated: <time datetime="2026-12-08">8 December 2026</time></p>
+        <p class="updated">Last updated: <time datetime="2026-12-13">13 December 2026</time></p>
       </div>
       <table class="facts">
         <caption class="visually-hidden">Desko at a glance</caption>
         <tbody>
             <tr><th scope="row">Price</th><td>Free.</td></tr>
             <tr><th scope="row">Systems</th><td>Windows 10 and Windows 11, 64-bit. A macOS build is available but is not signed by Apple.</td></tr>
+            <tr><th scope="row">Microsoft Store</th><td>Desko is on the Microsoft Store for Windows 10 and 11: <a href="https://apps.microsoft.com/detail/9P7TDNR89SPM" target="_blank" rel="noopener">get Desko from the Microsoft Store</a>.</td></tr>
             <tr><th scope="row">AI services</th><td>Sign in with ChatGPT, or use your own key for other AI services.</td></tr>
             <tr><th scope="row">Privacy</th><td>Your chats stay on your computer. Desko runs no servers of its own.</td></tr>
             <tr><th scope="row">Voice</th><td>Optional. Your speech is recognised on your own computer.</td></tr>

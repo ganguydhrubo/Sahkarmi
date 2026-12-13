@@ -48,6 +48,8 @@ async function typeInto(id, node, text, perSecond = 30) {
 }
 
 for (const link of $$('[data-link]')) if (LINKS[link.dataset.link]) link.href = LINKS[link.dataset.link];
+// The Microsoft Store button in the hero is of no use on a Mac.
+if (IS_MAC) for (const node of $$('[data-windows-only]')) node.hidden = true;
 
 initTheme();
 initTabs($('.os-tabs'), IS_MAC ? 1 : 0);

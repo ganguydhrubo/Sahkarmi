@@ -12,7 +12,7 @@ Names: "Desko" is the app. "Mini Dex" is the main character. "Dex" is the second
 - Computer use: With your permission it opens apps, clicks, types and switches windows. It asks before it acts.
 - Characters: Mini Dex, with 22 poses, and Dex. You can add character packs.
 
-Last updated: 8 December 2026.
+Last updated: 13 December 2026.
 
 ## Pages
 
@@ -20,6 +20,7 @@ Last updated: 8 December 2026.
 - [Desko questions and answers](https://sahkarmi.site/desko/faq/): 20 short answers about price, systems, ChatGPT, privacy, voice, reminders and computer use
 - [Desko guides](https://sahkarmi.site/desko/guides/): the list of how-to guides
 - [Desko privacy](https://sahkarmi.site/desko/privacy/): what the website and the app do with data
+- [Desko on the Microsoft Store](https://apps.microsoft.com/detail/9P7TDNR89SPM): the Windows app, installed from the Microsoft Store
 
 ## Guides
 

@@ -52,6 +52,7 @@ Aira is a free, open-source AI agent for Android phones (Apache License 2.0), by
 Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small character, Mini Dex, at the bottom of the screen; the owner chats with it by typing or voice, it sets alarms and reminders, and with permission it opens apps, clicks and types. It runs on Windows 10 and 11, and a macOS build is available (not signed by Apple). It is a separate app from Sahkarmi.
 
 - [Desko](https://sahkarmi.site/desko/): what Desko is, what Mini Dex can do, and the download
+- [Desko on the Microsoft Store](https://apps.microsoft.com/detail/9P7TDNR89SPM): the Windows app, installed from the Microsoft Store
 - [Desko questions and answers](https://sahkarmi.site/desko/faq/): short answers about price, systems, ChatGPT, privacy, voice, reminders and computer use
 - [Desko guides](https://sahkarmi.site/desko/guides/): how-to guides
 - [How to get an AI pet on your Windows desktop](https://sahkarmi.site/desko/guides/ai-pet-on-windows-desktop/)
