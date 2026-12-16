@@ -189,3 +189,50 @@ describe("HandsOnHost", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Hands-on switch and outlines", () => {
+  it("sends everything to the Standard host while Settings says Standard", async () => {
+    const { host, request } = standardHost();
+    const { connection, call } = helper(async () => ({
+      isError: false,
+      text: JSON.stringify({ status: "executed" }),
+    }));
+    let on = false;
+    const handsOn = new HandsOnHost({
+      binaryPath: "x",
+      standard: host,
+      enabled: () => on,
+      connect: async () => connection,
+    });
+    await handsOn.request({ op: "click", x: 1, y: 1 });
+    expect(request).toHaveBeenCalledWith({ op: "click", x: 1, y: 1 }, undefined);
+    expect(call).not.toHaveBeenCalled();
+    // "Show" without Hands-on rests the pointer there; nothing is clicked.
+    await handsOn.request({ op: "show", x: 5, y: 6, width: 20, height: 10 });
+    expect(request).toHaveBeenLastCalledWith({ op: "move", x: 5, y: 6 }, undefined);
+    on = true;
+    await handsOn.request({ op: "click", x: 0, y: 0 });
+    expect(call.mock.calls.map(([name]) => name)).toEqual(["desktop_observe", "desktop_act"]);
+  });
+
+  it("outlines the spot (after the guard) and clears the last outline first", async () => {
+    const { host, request } = standardHost();
+    const { connection, call } = helper(async () => ({ isError: false, text: "{}" }));
+    const handsOn = new HandsOnHost({
+      binaryPath: "x",
+      standard: host,
+      connect: async () => connection,
+    });
+    const reply = await handsOn.request({ op: "show", x: 100, y: 50, width: 40, height: 20 });
+    expect(request).toHaveBeenCalledWith({ op: "guard_point", x: 100, y: 50, doing: "show" });
+    expect(call.mock.calls.map(([name, args]) => [name, args])).toEqual([
+      ["overlay_annotate", { shapes: [] }],
+      [
+        "overlay_annotate",
+        { shapes: [{ box: { bounds: { x: 80, y: 40, width: 40, height: 20 } } }] },
+      ],
+    ]);
+    expect(reply).toMatchObject({ ok: true, shown: true });
+    expect(call.mock.calls.some(([name]) => name === "desktop_act")).toBe(false);
+  });
+});

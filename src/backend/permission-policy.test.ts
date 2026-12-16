@@ -311,6 +311,24 @@ describe.sequential("PermissionService", () => {
     await rm(root, { recursive: true, force: true });
   });
 
+  it("keeps Standard as the PC control engine until the owner picks Hands-on, and remembers it", async () => {
+    const service = new PermissionService(root);
+    await service.initialize();
+    expect(service.get().desktopEngine).toBe("standard");
+    expect(service.get().handsOnAvailable).toBe(false);
+    service.setHandsOnAvailable(true);
+    expect(service.get().handsOnAvailable).toBe(true);
+    await service.setDesktopEngine("handson");
+    await expect(
+      service.setDesktopEngine(
+        "other" as unknown as Parameters<typeof service.setDesktopEngine>[0],
+      ),
+    ).rejects.toThrow("Unknown desktop engine");
+    const reloaded = new PermissionService(root);
+    await reloaded.initialize();
+    expect(reloaded.get().desktopEngine).toBe("handson");
+  });
+
   it("persists levels, rejects unsafe levels and consumes limited grants", async () => {
     const service = new PermissionService(root);
     await service.initialize();

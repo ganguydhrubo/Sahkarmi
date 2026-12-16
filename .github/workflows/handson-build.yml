@@ -68,19 +68,35 @@ jobs:
         shell: bash
         run: test "$(git -C upstream rev-parse HEAD)" = "$UPSTREAM_COMMIT"
 
-      - name: Sahkarmi names in every text the helper can show or write
+      - name: Sahkarmi names in the package, its texts and its paths
         shell: bash
         run: |
-          # The source's own name comes from the secret (its last path part), never from this file.
+          # The source's own name and owner come from the secret, never from this file.
           name="${UPSTREAM_REPO#*/}"
+          owner="${UPSTREAM_REPO%%/*}"
           lower=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')
-          file=upstream/src/ui_copy.rs
-          perl -pi -e 's/"Ask [A-Za-z]+ to do something\.\.\."/"Ask Sahkarmi to do something..."/' "$file"
-          grep -q '"Ask Sahkarmi to do something..."' "$file"
-          find upstream/src -name '*.rs' -print0 |
-            NAME="$name" LOWER="$lower" xargs -0 perl -pi -e \
-              's/\Q$ENV{NAME}\E/Sahkarmi Hands-on/g; s/"name":"\Q$ENV{LOWER}\E"/"name":"sahkarmi-handson"/g'
-          if grep -rqF "$name" upstream/src; then echo "A source name is still in the texts."; exit 1; fi
+          upper=$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')
+          cd upstream
+          perl -pi -e 's/"Ask [A-Za-z]+ to do something\.\.\."/"Ask Sahkarmi to do something..."/' src/ui_copy.rs
+          grep -q '"Ask Sahkarmi to do something..."' src/ui_copy.rs
+          # The package (and so the binary, the crate and its log target) is sahkarmi-handson.
+          LOWER="$lower" perl -pi -e '
+            s/^name = "\Q$ENV{LOWER}\E"$/name = "sahkarmi-handson"/;
+            s/^description = .*/description = "Sahkarmi Hands-on desktop helper"/;
+            s/^repository = .*/repository = "https:\/\/github.com\/ganguydhrubo\/Sahkarmi"/;
+            s/^homepage = .*/homepage = "https:\/\/sahkarmi.site"/;' Cargo.toml
+          LOWER="$lower" perl -pi -e 's/^name = "\Q$ENV{LOWER}\E"$/name = "sahkarmi-handson"/' Cargo.lock
+          find src tests -name '*.rs' -print0 2>/dev/null |
+            NAME="$name" LOWER="$lower" UPPER="$upper" OWNER="$owner" xargs -0 perl -pi -e '
+              s/\b\Q$ENV{LOWER}\E::/sahkarmi_handson::/g;
+              s/starts_with\("\Q$ENV{LOWER}\E"\)/starts_with("sahkarmi_handson")/g;
+              s/\Q$ENV{OWNER}\E\.github\.io\/\Q$ENV{NAME}\E\/?/sahkarmi.site\//g;
+              s/github\.com\/\Q$ENV{OWNER}\E\/\Q$ENV{NAME}\E/github.com\/ganguydhrubo\/Sahkarmi/g;
+              s/\Q$ENV{NAME}\E/Sahkarmi Hands-on/g;
+              s/\Q$ENV{UPPER}\E/SAHKARMI_HANDSON/g;
+              s/\Q$ENV{LOWER}\E/sahkarmi-handson/g;
+              s/\Q$ENV{OWNER}\E/sahkarmi/g;'
+          if grep -rqiF -e "$name" -e "$owner" src tests Cargo.toml; then echo "A source name is still in the code."; exit 1; fi
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -95,12 +111,18 @@ jobs:
         continue-on-error: true
         run: cargo test --release --locked --target ${{ matrix.target }}
 
-      - name: Name the helper
+      - name: Name the helper, and check no source name is left inside it
         shell: bash
         run: |
           mkdir -p out
           built=$(sed -n 's/^name = "\(.*\)"/\1/p' upstream/Cargo.toml | head -1)
           cp "upstream/target/${{ matrix.target }}/release/${built}${{ matrix.ext }}" "out/${{ matrix.bin }}"
+          name="${UPSTREAM_REPO#*/}"
+          owner="${UPSTREAM_REPO%%/*}"
+          if LC_ALL=C grep -aqiF -e "$name" -e "$owner" "out/${{ matrix.bin }}"; then
+            echo "The helper program still contains a source name."
+            exit 1
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -125,9 +147,10 @@ jobs:
           printf '%s\n' \
             "Sahkarmi Hands-on is built from open-source code at commit $UPSTREAM_COMMIT," \
             "used under the MIT OR Apache-2.0 licence (see the licence files here)." \
-            "Changes made by Sahkarmi: texts the program shows or writes name Sahkarmi" \
-            "(the input hint reads \"Ask Sahkarmi to do something...\"), and the program is" \
-            "named ${{ matrix.bin }}. No change to how it works." > out/CHANGES-SAHKARMI.txt
+            "Changes made by Sahkarmi: the package, its texts, help, paths and settings names" \
+            "were renamed to Sahkarmi Hands-on / sahkarmi-handson (the input hint reads" \
+            "\"Ask Sahkarmi to do something...\"), and the program is named ${{ matrix.bin }}." \
+            "No change to how it works." > out/CHANGES-SAHKARMI.txt
           cd out
           if command -v sha256sum >/dev/null; then sum=$(sha256sum "${{ matrix.bin }}" | cut -d' ' -f1); else sum=$(shasum -a 256 "${{ matrix.bin }}" | cut -d' ' -f1); fi
           size=$(wc -c < "${{ matrix.bin }}" | tr -d ' ')

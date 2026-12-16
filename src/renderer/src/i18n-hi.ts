@@ -17,6 +17,7 @@ import { extrasHi } from "./i18n-extras-hi";
 import { failureHi } from "./i18n-failure-hi";
 import { finishHi } from "./i18n-finish-hi";
 import { habitHi } from "./i18n-habit-hi";
+import { handsOnHi } from "./i18n-handson-hi";
 import { headsUpHi } from "./i18n-heads-up-hi";
 import { helpNewHi } from "./i18n-help-new-hi";
 import { hostHi } from "./i18n-host-hi";
@@ -375,6 +376,7 @@ export const hi: Dictionary = {
   ...failureHi,
   ...habitHi,
   ...browserPermissionHi,
+  ...handsOnHi,
   ...boardHi,
   ...workflowHi,
   ...uxp2Hi,

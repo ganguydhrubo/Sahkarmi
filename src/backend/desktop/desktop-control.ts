@@ -144,6 +144,13 @@ export class DesktopControlService {
     try {
       return await this.#run(botId, call);
     } catch (error) {
+      // Hands-on holds a risky step for the owner's own Confirm on its bar: say where, once.
+      if (error instanceof Error && error.name === "HandsOnReviewError") {
+        this.#deps.notify(
+          botId,
+          `${this.#deps.botName(botId)} is waiting for you: press Confirm or Cancel on the Sahkarmi Hands-on bar on your screen.`,
+        );
+      }
       return text(error instanceof Error ? error.message : String(error), false);
     } finally {
       const end = this.#now();
@@ -230,6 +237,18 @@ export class DesktopControlService {
       const y = Number(element?.y) + Math.floor(Number(element?.height) / 2);
       if (!Number.isFinite(x) || !Number.isFinite(y))
         throw new Error("That control has no position on screen.");
+      if (call.tool === "show") {
+        const reply = await showOrPoint(host, {
+          ...call.request,
+          x,
+          y,
+          width: Number(element?.width) || 48,
+          height: Number(element?.height) || 48,
+        });
+        return text(
+          `${showNote(reply)} ${String(element?.type ?? "control")} "${String(element?.name ?? "")}"${windowNote(reply.window)}. Nothing was clicked.`,
+        );
+      }
       const reply = await host.request({ ...call.request, x, y });
       return text(
         `Clicked ${String(element?.type ?? "control")} "${String(element?.name ?? "")}" at (${x}, ${y})${windowNote(reply.window)}.`,
@@ -254,6 +273,11 @@ export class DesktopControlService {
             },
           ],
         };
+      }
+      case "show": {
+        const reply = await showOrPoint(host, call.request);
+        if (call.request.op === "clear_show") return text("The outline is cleared.");
+        return text(`${showNote(reply)} the spot${windowNote(reply.window)}. Nothing was clicked.`);
       }
       case "list_windows":
         return text(formatWindows(await host.request(call.request)));
@@ -295,6 +319,25 @@ export class DesktopControlService {
 }
 
 // ----------------------------------------------------------------------------- formatting
+
+/** A host without outlines (Standard on Windows, the Mac host) rests the pointer there instead. */
+async function showOrPoint(
+  host: DesktopHostLike,
+  request: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  try {
+    return await host.request(request);
+  } catch (error) {
+    if (!(error instanceof Error) || !/Unknown request/i.test(error.message)) throw error;
+    if (request.op === "clear_show") return { ok: true };
+    return host.request({ op: "move", x: request.x, y: request.y });
+  }
+}
+
+/** Hands-on draws an outline; Standard can only rest the pointer there. */
+function showNote(reply: Record<string, unknown>): string {
+  return reply.shown === true ? "Outlined for the owner:" : "Pointed the mouse at";
+}
 
 function windowNote(window: unknown): string {
   if (!window || typeof window !== "object") return "";

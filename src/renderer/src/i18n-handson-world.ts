@@ -1,0 +1,106 @@
+/**
+ * handsOnWorld: the 14 world languages for i18n-handson.ts, loaded only with a world language.
+ * Kept apart from the English, Hindi and Bengali text so the first screen does not ship it.
+ */
+import type { HandsOnDictionary } from "./i18n-handson";
+
+export const handsOnWorld: Record<string, HandsOnDictionary> = {
+  ar: {
+    hoEngineTitle: "طريقة التحكم في الكمبيوتر",
+    hoStandard: "قياسي",
+    hoHandsOn: "Sahkarmi Hands-on (تجريبي)",
+    hoHint:
+      "يضغط Hands-on ويسحب ويمرر مع شريط صغير على شاشتك. حرّك الفأرة لتستعيد التحكم، واضغط Esc مرتين للإيقاف. الكتابة والمفاتيح تبقى مع الطريقة القياسية.",
+  },
+  de: {
+    hoEngineTitle: "PC-Steuerung",
+    hoStandard: "Standard",
+    hoHandsOn: "Sahkarmi Hands-on (Beta)",
+    hoHint:
+      "Hands-on klickt, zieht und scrollt mit einer kleinen Leiste auf Ihrem Bildschirm. Bewegen Sie die Maus, um zu übernehmen; drücken Sie zweimal Esc, um zu stoppen. Tippen und Tasten bleiben bei Standard.",
+  },
+  es: {
+    hoEngineTitle: "Control del PC",
+    hoStandard: "Estándar",
+    hoHandsOn: "Sahkarmi Hands-on (beta)",
+    hoHint:
+      "Hands-on hace clic, arrastra y desplaza con una pequeña barra en tu pantalla. Mueve el ratón para tomar el control; pulsa Esc dos veces para detenerlo. Escribir y las teclas siguen con Estándar.",
+  },
+  fr: {
+    hoEngineTitle: "Contrôle du PC",
+    hoStandard: "Standard",
+    hoHandsOn: "Sahkarmi Hands-on (bêta)",
+    hoHint:
+      "Hands-on clique, glisse et fait défiler avec une petite barre sur votre écran. Bougez la souris pour reprendre la main ; appuyez deux fois sur Échap pour arrêter. La saisie et les touches restent en Standard.",
+  },
+  he: {
+    hoEngineTitle: "שליטה במחשב",
+    hoStandard: "רגיל",
+    hoHandsOn: "Sahkarmi Hands-on (בטא)",
+    hoHint:
+      "Hands-on לוחץ, גורר וגולל עם סרגל קטן על המסך. הזיזו את העכבר כדי לקחת שליטה; לחצו פעמיים על Esc כדי לעצור. הקלדה ומקשים נשארים במצב הרגיל.",
+  },
+  it: {
+    hoEngineTitle: "Controllo del PC",
+    hoStandard: "Standard",
+    hoHandsOn: "Sahkarmi Hands-on (beta)",
+    hoHint:
+      "Hands-on fa clic, trascina e scorre con una piccola barra sullo schermo. Muovi il mouse per riprendere il controllo; premi Esc due volte per fermarlo. Digitazione e tasti restano su Standard.",
+  },
+  ja: {
+    hoEngineTitle: "PC操作の方式",
+    hoStandard: "標準",
+    hoHandsOn: "Sahkarmi Hands-on（ベータ）",
+    hoHint:
+      "Hands-on は画面上の小さなバーとともにクリック、ドラッグ、スクロールを行います。マウスを動かすと操作を引き継げます。止めるには Esc を2回押します。文字入力とキー操作は標準のままです。",
+  },
+  ko: {
+    hoEngineTitle: "PC 제어 방식",
+    hoStandard: "기본",
+    hoHandsOn: "Sahkarmi Hands-on (베타)",
+    hoHint:
+      "Hands-on은 화면의 작은 막대와 함께 클릭, 드래그, 스크롤을 합니다. 마우스를 움직이면 제어를 가져옵니다. 멈추려면 Esc를 두 번 누르세요. 입력과 키는 기본 방식을 그대로 씁니다.",
+  },
+  nl: {
+    hoEngineTitle: "Pc-besturing",
+    hoStandard: "Standaard",
+    hoHandsOn: "Sahkarmi Hands-on (bèta)",
+    hoHint:
+      "Hands-on klikt, sleept en scrolt met een kleine balk op je scherm. Beweeg de muis om het over te nemen; druk twee keer op Esc om te stoppen. Typen en toetsen blijven bij Standaard.",
+  },
+  pl: {
+    hoEngineTitle: "Sterowanie komputerem",
+    hoStandard: "Standardowe",
+    hoHandsOn: "Sahkarmi Hands-on (beta)",
+    hoHint:
+      "Hands-on klika, przeciąga i przewija z małym paskiem na ekranie. Porusz myszą, aby przejąć kontrolę; naciśnij dwa razy Esc, aby zatrzymać. Pisanie i klawisze zostają przy trybie standardowym.",
+  },
+  pt: {
+    hoEngineTitle: "Controle do PC",
+    hoStandard: "Padrão",
+    hoHandsOn: "Sahkarmi Hands-on (beta)",
+    hoHint:
+      "O Hands-on clica, arrasta e rola com uma pequena barra na sua tela. Mova o mouse para assumir; pressione Esc duas vezes para parar. Digitação e teclas continuam no Padrão.",
+  },
+  ru: {
+    hoEngineTitle: "Управление компьютером",
+    hoStandard: "Стандартный",
+    hoHandsOn: "Sahkarmi Hands-on (бета)",
+    hoHint:
+      "Hands-on нажимает, перетаскивает и прокручивает с небольшой панелью на экране. Пошевелите мышью, чтобы взять управление; дважды нажмите Esc, чтобы остановить. Ввод текста и клавиши остаются в стандартном режиме.",
+  },
+  tr: {
+    hoEngineTitle: "Bilgisayar kontrolü",
+    hoStandard: "Standart",
+    hoHandsOn: "Sahkarmi Hands-on (beta)",
+    hoHint:
+      "Hands-on ekranınızda küçük bir çubukla tıklar, sürükler ve kaydırır. Kontrolü almak için fareyi oynatın; durdurmak için Esc'ye iki kez basın. Yazma ve tuşlar Standart'ta kalır.",
+  },
+  zh: {
+    hoEngineTitle: "电脑操控方式",
+    hoStandard: "标准",
+    hoHandsOn: "Sahkarmi Hands-on（测试版）",
+    hoHint:
+      "Hands-on 会在屏幕上显示一个小工具条，并进行点击、拖动和滚动。移动鼠标即可接管；按两次 Esc 停止。打字和按键仍使用标准方式。",
+  },
+};

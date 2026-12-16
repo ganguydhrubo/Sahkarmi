@@ -277,6 +277,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     audit: () => ipcRenderer.invoke(IPC_CHANNELS.permissionsAudit),
     clearAudit: () => ipcRenderer.invoke(IPC_CHANNELS.permissionsClearAudit),
     setAutoMode: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.permissionsSetAutoMode, enabled),
+    setDesktopEngine: (engine) =>
+      ipcRenderer.invoke(IPC_CHANNELS.permissionsSetDesktopEngine, engine),
     setAskLess: (enabled) => ipcRenderer.invoke(IPC_CHANNELS.permissionsSetAskLess, enabled),
   },
   usage: {

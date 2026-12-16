@@ -17,6 +17,7 @@ import { extrasBn } from "./i18n-extras-bn";
 import { failureBn } from "./i18n-failure-bn";
 import { finishBn } from "./i18n-finish-bn";
 import { habitBn } from "./i18n-habit-bn";
+import { handsOnBn } from "./i18n-handson-bn";
 import { headsUpBn } from "./i18n-heads-up-bn";
 import { helpNewBn } from "./i18n-help-new-bn";
 import { hostBn } from "./i18n-host-bn";
@@ -373,6 +374,7 @@ export const bn: Dictionary = {
   ...failureBn,
   ...habitBn,
   ...browserPermissionBn,
+  ...handsOnBn,
   ...boardBn,
   ...workflowBn,
   ...uxp2Bn,

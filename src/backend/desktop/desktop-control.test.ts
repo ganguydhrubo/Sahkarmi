@@ -435,3 +435,44 @@ describe("Stop and the desktop", () => {
     await service.dispose();
   });
 });
+
+describe("Show me where", () => {
+  it("outlines a named control without clicking, and points the mouse when outlines are not there", async () => {
+    const { service, requests } = setup({
+      level: "auto",
+      replies: {
+        find_element: {
+          element: { x: 10, y: 20, width: 40, height: 10, name: "Filter", type: "Button" },
+        },
+      },
+    });
+    const shown = await service.handleDynamicTool(
+      call("show", { element: "Filter", title: "Book1" }),
+      "codex",
+    );
+    expect(requests.at(-1)).toEqual({ op: "show", x: 30, y: 25, width: 40, height: 10 });
+    expect(JSON.stringify(shown.contentItems)).toContain("Nothing was clicked");
+    expect(requests.some((body) => body.op === "click")).toBe(false);
+
+    const { service: plain, requests: plainRequests } = setup({
+      level: "auto",
+      replies: { show: new Error("Unknown request: show") as unknown as Record<string, unknown> },
+    });
+    await plain.handleDynamicTool(call("show", { x: 5, y: 6 }), "codex");
+    expect(plainRequests.at(-1)).toEqual({ op: "move", x: 5, y: 6 });
+  });
+
+  it("tells the owner where to confirm when Hands-on holds a risky step", async () => {
+    const review = Object.assign(new Error("waiting"), { name: "HandsOnReviewError" });
+    const { service, notify } = setup({
+      level: "auto",
+      replies: { move: review as unknown as Record<string, unknown> },
+    });
+    const result = await service.handleDynamicTool(call("move", { x: 1, y: 1 }), "codex");
+    expect(result.success).toBe(false);
+    expect(notify).toHaveBeenLastCalledWith(
+      "asha",
+      expect.stringContaining("Sahkarmi Hands-on bar"),
+    );
+  });
+});

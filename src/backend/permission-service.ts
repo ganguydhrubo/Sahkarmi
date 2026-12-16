@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import {
   type AddPermissionGrantInput,
+  type DesktopEngine,
   PERMISSION_CATEGORIES,
   type PermissionAuditEntry,
   type PermissionCategory,
@@ -28,6 +29,7 @@ interface PolicyFileState {
   grants: PermissionGrant[];
   autoMode?: boolean;
   askLess?: boolean;
+  desktopEngine?: string;
 }
 
 interface AuditFileState {
@@ -81,6 +83,7 @@ export class PermissionService {
   };
   #audit: PermissionAuditEntry[] = [];
   #asker: PermissionAsker | null = null;
+  #handsOnAvailable = false;
   readonly #now: () => Date;
 
   constructor(userDataPath: string, now: () => Date = () => new Date()) {
@@ -106,6 +109,7 @@ export class PermissionService {
       grants: stored.grants.filter((grant) => PERMISSION_CATEGORIES.includes(grant.category)),
       autoMode: stored.autoMode === true,
       askLess: stored.askLess === true,
+      desktopEngine: stored.desktopEngine === "handson" ? "handson" : "standard",
     };
     this.#pruneGrants();
     const audit = await this.#auditFile.read(() => ({ version: 1, entries: [] }), isAuditFileState);
@@ -128,12 +132,27 @@ export class PermissionService {
       grants: this.#policy.grants.map((grant) => ({ ...grant })),
       autoMode: this.#policy.autoMode,
       askLess: this.#policy.askLess === true,
+      desktopEngine: this.#policy.desktopEngine ?? "standard",
+      handsOnAvailable: this.#handsOnAvailable,
     };
   }
 
   /** "Ask me less" on the Approvals screen: everyday steps on this computer stop asking. */
   async setAskLess(enabled: boolean): Promise<PermissionPolicyState> {
     this.#policy.askLess = enabled;
+    await this.#persistPolicy();
+    return this.get();
+  }
+
+  /** Main tells whether this copy carries the Hands-on helper (Settings offers the choice then). */
+  setHandsOnAvailable(available: boolean): void {
+    this.#handsOnAvailable = available;
+  }
+
+  /** Settings › Permissions: Standard or Sahkarmi Hands-on moves the mouse (Windows). */
+  async setDesktopEngine(engine: DesktopEngine): Promise<PermissionPolicyState> {
+    if (engine !== "standard" && engine !== "handson") throw new Error("Unknown desktop engine.");
+    this.#policy.desktopEngine = engine;
     await this.#persistPolicy();
     return this.get();
   }
@@ -347,6 +366,7 @@ export class PermissionService {
       grants: this.#policy.grants,
       autoMode: this.#policy.autoMode,
       askLess: this.#policy.askLess === true,
+      desktopEngine: this.#policy.desktopEngine ?? "standard",
     });
   }
 }

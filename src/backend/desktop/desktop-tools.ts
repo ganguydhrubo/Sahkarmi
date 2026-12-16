@@ -22,7 +22,7 @@ const COORDINATE_HELP =
  */
 /** Web work stays in Sahkarmi's own browser, which the owner watches live in the browser panel. */
 const WEB_IN_PANEL_LINE =
-  "For websites and any web task, use the sahkarmi_browser tools: the owner watches that browser live in Sahkarmi's browser panel. Do not open web addresses with launch_app or drive Chrome, Edge, Safari or another desktop browser, unless the owner asks for their own browser by name.";
+  'For websites and any web task, use the sahkarmi_browser tools: the owner watches that browser live in Sahkarmi\'s browser panel. Do not open web addresses with launch_app or drive Chrome, Edge, Safari or another desktop browser, unless the owner asks for their own browser by name. When the owner asks to be shown where something is ("show me", "where is"), use desktop_show and do not click; act only when they ask you to do it. If they change their mind mid-task, read the screen again before the next step.';
 
 export function desktopPromptLines(
   level: string,
@@ -112,6 +112,24 @@ export const DESKTOP_TOOL_DEFINITIONS = [
       ...WINDOW_PROPERTIES,
       button: { type: "string", enum: ["left", "right", "middle"] },
       double: { type: "boolean" },
+    },
+  ),
+  tool(
+    "show",
+    `Show the owner where something is without touching it: one quiet outline around a point or a named control. Use this when the owner asks "show me", "where is" or "point to"; it never clicks, types or changes anything, and the owner then decides. clear: true removes the outline. ${COORDINATE_HELP} Or pass element (a control's name from desktop_read_ui), optionally with controlType and a window.`,
+    {
+      x: { type: "integer" },
+      y: { type: "integer" },
+      coordinateSpace: SPACE_PROPERTY,
+      width: { type: "integer", minimum: 8, maximum: 4000 },
+      height: { type: "integer", minimum: 8, maximum: 4000 },
+      element: {
+        type: "string",
+        description: "Name of a control to outline, from desktop_read_ui.",
+      },
+      controlType: { type: "string", description: "E.g. Button, Edit, MenuItem, ListItem." },
+      ...WINDOW_PROPERTIES,
+      clear: { type: "boolean" },
     },
   ),
   tool(
@@ -210,6 +228,7 @@ export type DesktopToolName =
   | "list_windows"
   | "focus_window"
   | "click"
+  | "show"
   | "move"
   | "scroll"
   | "drag"
@@ -693,6 +712,38 @@ export function parseDesktopCall(
         tool,
         request: { op: "click", ...at, button, clicks },
         summary: `${verb} at (${at.x}, ${at.y})`,
+      };
+    }
+    case "show": {
+      if (optionalBool(args, "clear")) {
+        return { tool, request: { op: "clear_show" }, summary: "Clear the outline" };
+      }
+      const width = optionalInt(args, "width", 8, 4000) ?? 48;
+      const height = optionalInt(args, "height", 8, 4000) ?? 48;
+      const element = optionalString(args, "element", 300)?.trim();
+      if (element) {
+        const target = windowTarget(args);
+        const controlType = optionalString(args, "controlType", 60)?.trim();
+        return {
+          tool,
+          request: { op: "show" },
+          findElement: {
+            op: "find_element",
+            name: element,
+            ...(controlType ? { controlType } : {}),
+            ...target,
+          },
+          summary: `Show where "${element}" is in ${describeWindow(target)}`,
+        };
+      }
+      if (args.x === undefined || args.y === undefined) {
+        fail("Give x and y, or the element name to show.");
+      }
+      const at = point(args, "x", "y", transform);
+      return {
+        tool,
+        request: { op: "show", ...at, width, height },
+        summary: `Show the spot at (${at.x}, ${at.y})`,
       };
     }
     case "move": {

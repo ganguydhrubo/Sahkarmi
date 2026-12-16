@@ -1,5 +1,6 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import {
+  type DesktopEngine,
   type MacPermissionId,
   type MacPermissionsState,
   PERMISSION_CATEGORIES,
@@ -177,6 +178,30 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
 
             <Show when={document.documentElement.dataset.platform === "darwin"}>
               <MacDesktopPermissions />
+            </Show>
+
+            {/* Offered only where this copy carries the Hands-on helper (Windows beta). */}
+            <Show when={state().handsOnAvailable}>
+              <label class="desktop-engine-choice">
+                <span>
+                  <strong>{t("hoEngineTitle")}</strong>
+                  <small>{t("hoHint")}</small>
+                </span>
+                <select
+                  aria-label={t("hoEngineTitle")}
+                  value={state().desktopEngine ?? "standard"}
+                  onChange={(event) => {
+                    const engine = event.currentTarget.value as DesktopEngine;
+                    void runShown(
+                      (current) => ({ ...current, desktopEngine: engine }),
+                      () => window.sahkarmi.permissions.setDesktopEngine(engine),
+                    );
+                  }}
+                >
+                  <option value="standard">{t("hoStandard")}</option>
+                  <option value="handson">{t("hoHandsOn")}</option>
+                </select>
+              </label>
             </Show>
 
             <h3>{t("grantTitle")}</h3>

@@ -15,6 +15,7 @@ import { extrasEn } from "./i18n-extras";
 import { failureEn } from "./i18n-failure";
 import { finishEn } from "./i18n-finish";
 import { habitEn } from "./i18n-habit";
+import { handsOnEn } from "./i18n-handson";
 import { headsUpEn } from "./i18n-heads-up";
 import { helpNewEn } from "./i18n-help-new";
 import { hostEn } from "./i18n-host";
@@ -375,6 +376,7 @@ const en = {
   ...failureEn,
   ...habitEn,
   ...browserPermissionEn,
+  ...handsOnEn,
   ...boardEn,
   ...workflowEn,
   ...uxp2En,
@@ -437,6 +439,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-today-world"),
     import("./i18n-inspector-world"),
     import("./i18n-finish-world"),
+    import("./i18n-handson-world"),
   ]).then(
     ([
       main,
@@ -460,6 +463,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       today,
       inspector,
       finish,
+      handsOn,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -482,6 +486,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...today.todayWorld[code],
       ...inspector.inspectorWorld[code],
       ...finish.finishWorld[code],
+      ...handsOn.handsOnWorld[code],
     }),
   );
 }

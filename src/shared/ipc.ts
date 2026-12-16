@@ -173,6 +173,7 @@ export const IPC_CHANNELS = {
   permissionsAudit: "permissions:audit",
   permissionsClearAudit: "permissions:clear-audit",
   permissionsSetAutoMode: "permissions:set-auto-mode",
+  permissionsSetDesktopEngine: "permissions:set-desktop-engine",
   permissionsSetAskLess: "permissions:set-ask-less",
 
   providerSetupList: "provider-setup:list",
@@ -1313,7 +1314,13 @@ export interface PermissionPolicyState {
    * posting, money, account changes and government forms still ask. Narrower than auto mode.
    */
   askLess?: boolean;
+  /** Which engine moves the mouse when a coworker controls this PC (Windows). */
+  desktopEngine?: DesktopEngine;
+  /** True when this copy of Sahkarmi carries the Hands-on helper, so the choice is offered. */
+  handsOnAvailable?: boolean;
 }
+
+export type DesktopEngine = "standard" | "handson";
 
 export interface PermissionAuditEntry {
   id: string;
@@ -2531,6 +2538,7 @@ export interface PermissionsDesktopApi {
   audit: () => Promise<PermissionAuditEntry[]>;
   clearAudit: () => Promise<void>;
   setAutoMode: (enabled: boolean) => Promise<PermissionPolicyState>;
+  setDesktopEngine: (engine: DesktopEngine) => Promise<PermissionPolicyState>;
   /** Optional: older preloads do not have it. */
   setAskLess?: (enabled: boolean) => Promise<PermissionPolicyState>;
 }

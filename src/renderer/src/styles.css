@@ -9913,6 +9913,28 @@ ol.md-list {
   line-height: 1.45;
 }
 
+/* Settings › Permissions: Standard or Sahkarmi Hands-on moves the mouse (Windows beta). */
+.desktop-engine-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border, rgb(0 0 0 / 0.1));
+  border-radius: var(--radius-md);
+}
+.desktop-engine-choice span {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 4px;
+}
+.desktop-engine-choice small {
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
 /* Marketplace: ready-made coworkers and skills. */
 .marketplace-toolbar {
   display: flex;

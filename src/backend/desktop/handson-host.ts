@@ -33,6 +33,8 @@ export interface HandsOnHostOptions {
   binaryPath: string;
   /** The Standard host: guards every point and does everything Sahkarmi Hands-on does not. */
   standard: DesktopHostLike;
+  /** Settings › Permissions picks the engine; read on every step, so switching needs no restart. */
+  enabled?: () => boolean;
   /** Replaced in tests. */
   connect?: (binaryPath: string) => Promise<HandsOnConnection>;
   idleShutdownMs?: number;
@@ -102,11 +104,21 @@ export class HandsOnHost implements DesktopHostLike {
   }
 
   request(body: Record<string, unknown>, timeoutMs?: number): Promise<Record<string, unknown>> {
-    if (!routedToHandsOn(body)) return this.#options.standard.request(body, timeoutMs);
-    const run = this.#queue.then(
-      () => this.#step(body),
-      () => this.#step(body),
-    );
+    const on = this.#options.enabled?.() ?? true;
+    const op = String(body.op ?? "");
+    if (op === "show" || op === "clear_show") {
+      // Without Hands-on, "show" points the mouse there (no click) and there is nothing to clear.
+      if (!on) {
+        return op === "show"
+          ? this.#options.standard.request({ op: "move", x: body.x, y: body.y }, timeoutMs)
+          : Promise.resolve({ ok: true });
+      }
+    } else if (!on || !routedToHandsOn(body)) {
+      return this.#options.standard.request(body, timeoutMs);
+    }
+    const work = () =>
+      op === "show" ? this.#show(body) : op === "clear_show" ? this.#clearShow() : this.#step(body);
+    const run = this.#queue.then(work, work);
     this.#queue = run.catch(() => undefined);
     return run;
   }
@@ -184,13 +196,60 @@ export class HandsOnHost implements DesktopHostLike {
     if (status === "executed" || status === "verified") {
       return { ok: true, engine: "handson", ...pointsReply(op, body), window };
     }
-    if (status === "reviewing") {
-      throw new Error(
-        "Sahkarmi Hands-on is waiting for the owner to confirm this step on its bar on the screen. Wait for them; do not repeat it.",
-      );
-    }
+    if (status === "reviewing") throw new HandsOnReviewError();
     const reason = String(result.reason ?? acted.text ?? "").slice(0, 300);
     throw new Error(`Sahkarmi Hands-on did not do it: ${reason || "no reason given"}.`);
+  }
+
+  /**
+   * "Show me where": one quiet outline around the place, nothing clicked or typed. The point is
+   * guarded like a click; a new outline replaces the last one.
+   */
+  async #show(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const x = Number(body.x);
+    const y = Number(body.y);
+    const width = Math.max(8, Number(body.width) || 0);
+    const height = Math.max(8, Number(body.height) || 0);
+    const guard = await this.#options.standard.request({ op: "guard_point", x, y, doing: "show" });
+    const helper = await this.#connect();
+    this.#touch();
+    await helper
+      .call("overlay_annotate", { shapes: [] }, OBSERVE_TIMEOUT_MS)
+      .catch(() => undefined);
+    let drawn: { isError: boolean; text: string };
+    try {
+      drawn = await helper.call(
+        "overlay_annotate",
+        {
+          shapes: [
+            {
+              box: {
+                bounds: {
+                  x: Math.round(x - width / 2),
+                  y: Math.round(y - height / 2),
+                  width: Math.round(width),
+                  height: Math.round(height),
+                },
+              },
+            },
+          ],
+        },
+        OBSERVE_TIMEOUT_MS,
+      );
+    } catch (error) {
+      throw notDoneError(error) ?? new Error(`Could not draw the outline: ${String(error)}`);
+    }
+    if (drawn.isError) throw new Error(`Could not draw the outline: ${drawn.text.slice(0, 200)}`);
+    return { ok: true, engine: "handson", shown: true, x, y, window: guard.window };
+  }
+
+  async #clearShow(): Promise<Record<string, unknown>> {
+    if (!this.#connection) return { ok: true };
+    const helper = await this.#connect();
+    await helper
+      .call("overlay_annotate", { shapes: [] }, OBSERVE_TIMEOUT_MS)
+      .catch(() => undefined);
+    return { ok: true };
   }
 
   #connect(): Promise<HandsOnConnection> {
@@ -241,6 +300,16 @@ export class HandsOnHost implements DesktopHostLike {
 /** The helper's protocol errors that mean nothing was done: paused/stopped, or a refused request. */
 const PAUSED_CODE = -32001;
 const INVALID_CODE = -32602;
+
+/** The step waits for the owner's Confirm on the Hands-on bar; it must never be sent again. */
+export class HandsOnReviewError extends Error {
+  constructor() {
+    super(
+      "Sahkarmi Hands-on is waiting for the owner to confirm this step on its bar on the screen. Wait for them; do not repeat it.",
+    );
+    this.name = "HandsOnReviewError";
+  }
+}
 
 export function notDoneError(error: unknown): Error | null {
   const code = (error as { code?: unknown } | null)?.code;

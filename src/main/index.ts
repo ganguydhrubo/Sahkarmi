@@ -1557,6 +1557,10 @@ function registerIpcHandlers(
     if (typeof enabled !== "boolean") throw new Error("Invalid auto mode request.");
     return permissions.setAutoMode(enabled);
   });
+  handleTrusted(IPC_CHANNELS.permissionsSetDesktopEngine, (engine: unknown) => {
+    if (engine !== "standard" && engine !== "handson") throw new Error("Invalid engine.");
+    return permissions.setDesktopEngine(engine);
+  });
   handleTrusted(IPC_CHANNELS.permissionsSetAskLess, (enabled: unknown) => {
     if (typeof enabled !== "boolean") throw new Error("Invalid request.");
     return permissions.setAskLess(enabled);
@@ -2230,13 +2234,11 @@ function createWindow(): BrowserWindow {
 }
 
 /**
- * The pinned Sahkarmi Hands-on helper, when that desktop engine is asked for
- * (SAHKARMI_DESKTOP_ENGINE=handson, Windows beta): resources/bin in the app, build/handson in a
- * development run, or SAHKARMI_HANDSON_PATH. Null means the Standard engine.
+ * The pinned Sahkarmi Hands-on helper (Windows beta): resources/bin in the app, build/handson in a
+ * development run, or SAHKARMI_HANDSON_PATH. Null means only the Standard engine is offered.
  */
 function handsOnBinary(): string | null {
   if (process.platform !== "win32") return null;
-  if (process.env.SAHKARMI_DESKTOP_ENGINE?.trim().toLowerCase() !== "handson") return null;
   const candidates = [
     process.env.SAHKARMI_HANDSON_PATH?.trim() ?? "",
     app.isPackaged
@@ -3303,12 +3305,16 @@ if (!hasSingleInstanceLock) {
                 scriptDir: join(app.getPath("userData"), "desktop"),
                 protectedPids: [process.pid],
               });
-        // Sahkarmi Hands-on (beta) only when asked for and its pinned build is present; else Standard.
+        // Sahkarmi Hands-on (beta): offered when its pinned build is present; Settings › Permissions
+        // picks it per step (SAHKARMI_DESKTOP_ENGINE=handson forces it on), Standard otherwise.
         const handsOn = handsOnBinary();
+        permissions.setHandsOnAvailable(Boolean(handsOn) && desktopHost instanceof DesktopHost);
         if (handsOn && desktopHost instanceof DesktopHost) {
-          appLog.write("info", "desktop engine: Sahkarmi Hands-on", { binary: handsOn });
+          const forced = process.env.SAHKARMI_DESKTOP_ENGINE?.trim().toLowerCase() === "handson";
+          appLog.write("info", "desktop engine: Sahkarmi Hands-on available", { forced });
           desktopHost = new HandsOnHost({
             binaryPath: handsOn,
+            enabled: () => forced || permissions.get().desktopEngine === "handson",
             standard: desktopHost,
             log: (level, message, detail) => appLog.write(level, message, detail),
           });
