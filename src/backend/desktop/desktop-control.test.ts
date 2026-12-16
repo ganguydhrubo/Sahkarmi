@@ -411,3 +411,27 @@ describe("DesktopControlService send checks stay easy to use", () => {
     expect(authorize).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("Stop and the desktop", () => {
+  it("lets go of the desktop for the coworker driving it, and only for that one", async () => {
+    const { service } = setup({ level: "auto" });
+    const stop = vi.fn(async () => undefined);
+    const { host } = fakeHost();
+    const stoppable = new DesktopControlService({
+      host: { ...host, stop },
+      level: () => "auto",
+      authorize: async () => ({ allowed: true, reason: "" }),
+      notify: () => undefined,
+      botName: () => "Asha",
+    });
+    await stoppable.handleDynamicTool(call("move", { x: 1, y: 1 }), "codex");
+    await stoppable.stopFor("ravi");
+    expect(stop).not.toHaveBeenCalled();
+    await stoppable.stopFor("asha");
+    expect(stop).toHaveBeenCalledTimes(1);
+    // Nobody holds it any more: another coworker may use it at once.
+    const next = await stoppable.handleDynamicTool(call("move", { x: 2, y: 2 }, "ravi"), "codex");
+    expect(next.success).toBe(true);
+    await service.dispose();
+  });
+});

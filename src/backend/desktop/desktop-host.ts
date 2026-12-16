@@ -7,6 +7,8 @@ import { DESKTOP_HOST_SCRIPT } from "./desktop-host-script";
 /** What the desktop service needs from the host; tests pass a fake. */
 export interface DesktopHostLike {
   request(body: Record<string, unknown>, timeoutMs?: number): Promise<Record<string, unknown>>;
+  /** Stop pressed: release held keys and buttons and drop queued input (Sahkarmi Hands-on). */
+  stop?(): Promise<void>;
   dispose(): Promise<void>;
 }
 

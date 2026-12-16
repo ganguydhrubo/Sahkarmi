@@ -97,6 +97,13 @@ export class DesktopControlService {
     if (this.#holder?.botId === botId) this.#holder = null;
   }
 
+  /** Stop (this coworker's or Stop all): the desktop it is driving is let go at once. */
+  async stopFor(botId: string): Promise<void> {
+    if (this.#holder?.botId !== botId) return;
+    this.#holder = null;
+    await this.#deps.host.stop?.();
+  }
+
   async handleDynamicTool(
     params: DynamicToolCallParams,
     provider: string,

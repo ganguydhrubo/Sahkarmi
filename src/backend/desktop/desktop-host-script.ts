@@ -151,6 +151,13 @@ public static class SahkarmiDesktopHost {
       case "focus_window": reply["window"] = Describe(Focus(FindWindow(r, true))); reply["focused"] = true; return;
       case "screenshot": Screenshot(r, reply); return;
       case "cursor": { POINT p; GetCursorPos(out p); reply["x"] = p.X; reply["y"] = p.Y; return; }
+      case "guard_point": {
+        // Another engine (Sahkarmi Hands-on) sends the input: the same window check a click gets here.
+        var at = WindowAt(Int(r, "x"), Int(r, "y"));
+        Guard(at, Text(r, "doing", "click"));
+        if (at != IntPtr.Zero) reply["window"] = Describe(at);
+        return;
+      }
       case "move": { int x = Int(r, "x"), y = Int(r, "y"); MoveTo(x, y); reply["x"] = x; reply["y"] = y; return; }
       case "click": Click(r, reply); return;
       case "scroll": Scroll(r, reply); return;

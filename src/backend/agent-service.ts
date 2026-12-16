@@ -3357,6 +3357,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /** Stop must also release a tool call parked on an approval, or the turn never ends. */
   async #cancelPausedToolCalls(botId: string): Promise<void> {
+    await this.#desktop?.stopFor(botId).catch(() => undefined);
     const pending = (this.#approvals?.list() ?? []).filter(
       (approval) =>
         approval.botId === botId &&

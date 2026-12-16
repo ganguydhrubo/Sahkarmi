@@ -62,6 +62,7 @@ import { CustomSkills, parseSkillMarkdown } from "../backend/custom-skills";
 import { DesktopHost, type DesktopHostLike } from "../backend/desktop/desktop-host";
 import { DesktopMacHost, type MacDesktopPermission } from "../backend/desktop/desktop-mac-host";
 import { desktopControlSupported } from "../backend/desktop/desktop-tools";
+import { HandsOnHost } from "../backend/desktop/handson-host";
 import { DeviceService, devicesForCoworker, windowsDeviceReader } from "../backend/devices";
 import { EngineSettingsStore } from "../backend/engine-settings";
 import { FeatureRegistry } from "../backend/feature-registry";
@@ -2228,6 +2229,23 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
+/**
+ * The pinned Sahkarmi Hands-on helper, when that desktop engine is asked for
+ * (SAHKARMI_DESKTOP_ENGINE=handson, Windows beta): resources/bin in the app, build/handson in a
+ * development run, or SAHKARMI_HANDSON_PATH. Null means the Standard engine.
+ */
+function handsOnBinary(): string | null {
+  if (process.platform !== "win32") return null;
+  if (process.env.SAHKARMI_DESKTOP_ENGINE?.trim().toLowerCase() !== "handson") return null;
+  const candidates = [
+    process.env.SAHKARMI_HANDSON_PATH?.trim() ?? "",
+    app.isPackaged
+      ? join(process.resourcesPath, "bin", "sahkarmi-handson.exe")
+      : join(__dirname, "../../build/handson/win32-x64/sahkarmi-handson.exe"),
+  ].filter(Boolean);
+  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+}
+
 /** The Sahkarmi logo for the window and taskbar (.ico on Windows for crisp small sizes). */
 function windowIcon(): Electron.NativeImage | undefined {
   if (process.platform === "darwin") return undefined;
@@ -3285,6 +3303,16 @@ if (!hasSingleInstanceLock) {
                 scriptDir: join(app.getPath("userData"), "desktop"),
                 protectedPids: [process.pid],
               });
+        // Sahkarmi Hands-on (beta) only when asked for and its pinned build is present; else Standard.
+        const handsOn = handsOnBinary();
+        if (handsOn && desktopHost instanceof DesktopHost) {
+          appLog.write("info", "desktop engine: Sahkarmi Hands-on", { binary: handsOn });
+          desktopHost = new HandsOnHost({
+            binaryPath: handsOn,
+            standard: desktopHost,
+            log: (level, message, detail) => appLog.write(level, message, detail),
+          });
+        }
         service.setDesktopHost(desktopHost);
       }
       const mcpServers = new McpServerStore(app.getPath("userData"), undefined, secretCodec);

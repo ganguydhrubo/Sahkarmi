@@ -6,6 +6,7 @@ out/
 dist/
 dist-store/
 build/opencode/
+build/handson/
 
 # Test output
 coverage/
