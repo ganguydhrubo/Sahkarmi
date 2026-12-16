@@ -35,6 +35,8 @@ if (nodeProcess) {
 
 afterEach(() => {
   cleanup();
+  // The open screen kept for a crash reload (screen-restore.ts) must not carry into the next test.
+  globalThis.sessionStorage?.clear();
 });
 
 configure({ asyncUtilTimeout: 15_000 });

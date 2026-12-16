@@ -52,6 +52,7 @@ import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
 import { isSystemNote, routineDesignNote, routineNote, systemNoteText } from "../message-display";
 import { language, nextSuggestion, sendKey } from "../preferences";
+import { readOpenScreen, saveOpenScreen } from "../screen-restore";
 import { proOfferOn, siteNotesApi } from "../site-notes-store";
 import { starterPrompts } from "../starter-prompts";
 import { teamPlanAsk, teamPlanReply } from "../team-run-text";
@@ -180,7 +181,6 @@ function browserPanelDefault(): number {
   return Math.min(640, Math.max(BROWSER_PANEL_DEFAULT, Math.round(wide * 0.36)));
 }
 /** An expanded browser still leaves this much of the chat visible. */
-const EXPANDED_CHAT_MIN = 280;
 
 const BROWSER_ACTION_LABELS: Record<BrowserControlAction, string> = {
   open: "Opening a page…",
@@ -900,7 +900,11 @@ export function Conversation(props: ConversationProps) {
   const [settingsSaveError, setSettingsSaveError] = createSignal<string | null>(null);
   const [submitting, setSubmitting] = createSignal(false);
   const [dropActive, setDropActive] = createSignal(false);
-  const [rightPanels, setRightPanels] = createSignal<Record<string, RightPanelMode>>({});
+  // After a crash reload each coworker's right panel (the browser most of all) opens again.
+  const [rightPanels, setRightPanels] = createSignal<Record<string, RightPanelMode>>(
+    (readOpenScreen()?.panels ?? {}) as Record<string, RightPanelMode>,
+  );
+  createEffect(() => saveOpenScreen({ panels: rightPanels() }));
   const [settingsName, setSettingsName] = createSignal("");
   const [settingsTitle, setSettingsTitle] = createSignal("");
   const [settingsDescription, setSettingsDescription] = createSignal("");
@@ -1135,8 +1139,14 @@ export function Conversation(props: ConversationProps) {
   );
   const [browserCompact, setBrowserCompactSignal] = createSignal(readBrowserCompact());
   /** Width to go back to after "Expand browser"; null while not expanded. */
-  const [browserExpandedFrom, setBrowserExpandedFrom] = createSignal<number | null>(null);
-  const [browserSizing, setBrowserSizing] = createSignal(false);
+  const [browserFullscreen, setBrowserFullscreen] = createSignal(false);
+  createEffect(
+    on(
+      () => props.bot?.id,
+      () => setBrowserFullscreen(false),
+      { defer: true },
+    ),
+  );
   const [browserPreviews, setBrowserPreviews] = createSignal<Record<string, string>>({});
   const [voiceStartRequest, setVoiceStartRequest] = createSignal(0);
   const [browserPanelWidth, setBrowserPanelWidth] = createSignal(
@@ -1277,17 +1287,34 @@ export function Conversation(props: ConversationProps) {
       );
     return acting[0] ?? mine[mine.length - 1];
   });
+  // A control session ends 1.2 s after each browser step, while the coworker thinks about the
+  // next one. The strip above the page, the tab mark and the dots stay until the task ends, so
+  // nothing appears and disappears between steps and the page never jumps up and down.
+  const [heldBrowserControl, setHeldBrowserControl] = createSignal<BrowserControlSession>();
+  createEffect(() => {
+    const live = activeBrowserControl();
+    if (live) {
+      setHeldBrowserControl({ ...live, phase: "waiting" });
+      return;
+    }
+    const held = untrack(heldBrowserControl);
+    if (held && held.turnId !== props.activeTurnId) setHeldBrowserControl(undefined);
+  });
+  const shownBrowserControl = () => activeBrowserControl() ?? heldBrowserControl();
   const botForThread = (threadId: string | null | undefined) =>
     threadId ? props.bots.find((bot) => bot.threadId === threadId) : undefined;
-  const browserControlBot = () => botForThread(activeBrowserControl()?.threadId);
+  const browserControlBot = () => botForThread(shownBrowserControl()?.threadId);
   const browserControlForTab = (tab: BrowserTab): BrowserControlSession | undefined => {
     const sessions = props.browserControlState.sessions;
     const exact = sessions.find((session) => session.tabId === tab.id);
     if (exact) return exact;
-    if (activeBrowserTab()?.id !== tab.id) return undefined;
-    return sessions.find(
-      (session) => session.tabId === null && session.threadId === tab.ownerThreadId,
-    );
+    const shown = activeBrowserTab()?.id === tab.id;
+    const live = shown
+      ? sessions.find((session) => session.tabId === null && session.threadId === tab.ownerThreadId)
+      : undefined;
+    if (live) return live;
+    const held = heldBrowserControl();
+    return held && (held.tabId === tab.id || (held.tabId === null && shown)) ? held : undefined;
   };
   const browserControllerForTab = (tab: BrowserTab) =>
     botForThread(browserControlForTab(tab)?.threadId);
@@ -1725,6 +1752,10 @@ export function Conversation(props: ConversationProps) {
       setExpandedEmojiMessageId(null);
       setAvatarPickerOpen(false);
       if (menuWasOpen) return;
+      if (browserFullscreen()) {
+        setBrowserFullscreen(false);
+        return;
+      }
       const target = event.target;
       if (
         target instanceof Element &&
@@ -1918,8 +1949,12 @@ export function Conversation(props: ConversationProps) {
   createEffect(() => {
     const controlled = new Set<string>();
     for (const session of props.browserControlState.sessions) {
-      const bot = botForThread(session.threadId);
-      if (bot) controlled.add(bot.id);
+      // A team run, workflow or schedule works on its own thread: the tab still names the coworker.
+      const tabOwner = session.tabId
+        ? props.browserTabs.find((tab) => tab.id === session.tabId)?.ownerBotId
+        : null;
+      const botId = botForThread(session.threadId)?.id ?? tabOwner;
+      if (botId) controlled.add(botId);
     }
     if (controlled.size === 0) return;
     setRightPanels((current) => {
@@ -2318,26 +2353,9 @@ export function Conversation(props: ConversationProps) {
     );
   }
 
-  /** Expand fills the room the chat can spare; pressing it again restores the dragged width. */
-  function toggleBrowserExpanded() {
-    const from = browserExpandedFrom();
-    setBrowserSizing(true);
-    window.setTimeout(() => setBrowserSizing(false), 260);
-    if (from !== null) {
-      setBrowserExpandedFrom(null);
-      setBrowserPanelWidth(from);
-      return;
-    }
-    setBrowserExpandedFrom(browserPanelWidth());
-    setBrowserPanelWidth(
-      Math.min(
-        BROWSER_PANEL_MAX,
-        Math.max(
-          BROWSER_PANEL_MIN,
-          (conversationPanel?.clientWidth || window.innerWidth) - EXPANDED_CHAT_MIN,
-        ),
-      ),
-    );
+  /** Full screen covers the whole window (rail, team list and chat); pressing it again restores the side panel. */
+  function toggleBrowserFullscreen() {
+    setBrowserFullscreen((on) => !on);
   }
 
   function showBrowserPanel() {
@@ -2389,6 +2407,7 @@ export function Conversation(props: ConversationProps) {
   }
 
   function hideBrowserPanel() {
+    setBrowserFullscreen(false);
     setActiveRightPanel("none");
     setBrowserVisible({ visible: false });
   }
@@ -2472,7 +2491,7 @@ export function Conversation(props: ConversationProps) {
       classList={{
         "conversation-drop-active": dropActive(),
         "browser-panel-active": browserLive(),
-        "browser-panel-expanded": browserLive() && browserExpandedFrom() !== null,
+        "browser-panel-fullscreen": browserLive() && browserFullscreen(),
       }}
       style={`--settings-panel-width: ${settingsPanelWidth()}px; --browser-panel-width: ${browserPanelWidth()}px`}
       onCopy={copySelectionAsPlainText}
@@ -2551,11 +2570,11 @@ export function Conversation(props: ConversationProps) {
             class="header-panel-toggle computer-button browser-toggle"
             data-tour="browser"
             classList={{
-              "computer-button-agent-active": Boolean(activeBrowserControl()),
+              "computer-button-agent-active": Boolean(shownBrowserControl()),
               "browser-toggle-open": screenOpen(),
             }}
             aria-label={
-              activeBrowserControl()
+              shownBrowserControl()
                 ? `${browserControlBot()?.name ?? "Coworker"} is controlling the browser`
                 : screenOpen()
                   ? t("hideBrowser")
@@ -2566,7 +2585,7 @@ export function Conversation(props: ConversationProps) {
           >
             <ComputerIcon />
             <span class="browser-toggle-label">{t("browser")}</span>
-            <Show when={activeBrowserControl()}>
+            <Show when={shownBrowserControl()}>
               <span class="computer-control-dot" aria-hidden="true" />
             </Show>
           </button>
@@ -3449,7 +3468,7 @@ export function Conversation(props: ConversationProps) {
       <Show when={screenOpen() && browserCompact()}>
         <aside
           class="browser-compact"
-          classList={{ "browser-compact-controlled": Boolean(activeBrowserControl()) }}
+          classList={{ "browser-compact-controlled": Boolean(shownBrowserControl()) }}
           aria-label={t("browserPages")}
         >
           <header class="browser-compact-header">
@@ -3506,8 +3525,7 @@ export function Conversation(props: ConversationProps) {
           id="browser-side-panel"
           class="browser-panel"
           classList={{
-            "browser-panel-controlled": Boolean(activeBrowserControl()),
-            "browser-panel-sizing": browserSizing(),
+            "browser-panel-controlled": Boolean(shownBrowserControl()),
           }}
           aria-label="Browser"
         >
@@ -3521,10 +3539,7 @@ export function Conversation(props: ConversationProps) {
             min={BROWSER_PANEL_MIN}
             max={maxBrowserPanelWidth}
             onResize={setBrowserPanelWidth}
-            onResizeEnd={(value) => {
-              setBrowserExpandedFrom(null);
-              savePanelWidth(BROWSER_PANEL_STORAGE_KEY, value);
-            }}
+            onResizeEnd={(value) => savePanelWidth(BROWSER_PANEL_STORAGE_KEY, value)}
           />
           <InspectorTabs current="browser" onSelect={openInspector} />
           <header class="browser-panel-header">
@@ -3597,10 +3612,7 @@ export function Conversation(props: ConversationProps) {
                 aria-label={t("browserCompact")}
                 title={t("browserCompact")}
                 onClick={() => {
-                  setBrowserExpandedFrom((from) => {
-                    if (from !== null) setBrowserPanelWidth(from);
-                    return null;
-                  });
+                  setBrowserFullscreen(false);
                   setBrowserCompact(true);
                 }}
               >
@@ -3609,14 +3621,12 @@ export function Conversation(props: ConversationProps) {
               <button
                 type="button"
                 class="browser-panel-action"
-                aria-pressed={browserExpandedFrom() !== null}
-                aria-label={
-                  browserExpandedFrom() !== null ? t("browserRestore") : t("browserExpand")
-                }
-                title={browserExpandedFrom() !== null ? t("browserRestore") : t("browserExpand")}
-                onClick={toggleBrowserExpanded}
+                aria-pressed={browserFullscreen()}
+                aria-label={browserFullscreen() ? t("browserRestore") : t("browserExpand")}
+                title={browserFullscreen() ? t("browserRestore") : t("browserExpand")}
+                onClick={toggleBrowserFullscreen}
               >
-                <Show when={browserExpandedFrom() !== null} fallback={<ExpandIcon />}>
+                <Show when={browserFullscreen()} fallback={<ExpandIcon />}>
                   <CollapseIcon />
                 </Show>
               </button>
@@ -3722,7 +3732,7 @@ export function Conversation(props: ConversationProps) {
             when={
               !props.takeover.humanInControl &&
               takeoverRequests().length === 0 &&
-              activeBrowserControl()
+              shownBrowserControl()
             }
           >
             {(control) => (

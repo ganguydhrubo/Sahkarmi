@@ -20,6 +20,10 @@ const COORDINATE_HELP =
  * their own default ("I run in a sandbox, I cannot touch your apps") and refuse every request
  * to work in WhatsApp, Excel, Tally or any other app on the owner's PC.
  */
+/** Web work stays in Sahkarmi's own browser, which the owner watches live in the browser panel. */
+const WEB_IN_PANEL_LINE =
+  "For websites and any web task, use the sahkarmi_browser tools: the owner watches that browser live in Sahkarmi's browser panel. Do not open web addresses with launch_app or drive Chrome, Edge, Safari or another desktop browser, unless the owner asks for their own browser by name.";
+
 export function desktopPromptLines(
   level: string,
   platform: NodeJS.Platform = process.platform,
@@ -31,6 +35,7 @@ export function desktopPromptLines(
     ];
   }
   return [
+    WEB_IN_PANEL_LINE,
     `You can operate this Windows PC and ANY app open on it (WhatsApp Desktop, Excel, Tally, Word, File Explorer and so on) with the ${SAHKARMI_DESKTOP_NAMESPACE} tools (for Claude they are named mcp__${SAHKARMI_DESKTOP_NAMESPACE}__*): screenshot, list_windows, focus_window, read_ui, click, type, key, scroll, drag, launch_app. You are NOT limited to a sandbox: never tell the owner you cannot control their apps. Work like this: list_windows, focus_window, read_ui to find the exact control, then click or type, then screenshot to check.`,
     "Sahkarmi asks the owner once before you first control the PC. After that, still call sahkarmi.request_approval and STOP before you press Send or Enter on a message, make a payment, post anything, or delete anything in a desktop app, exactly as for the browser.",
   ];
@@ -43,6 +48,7 @@ function macPromptLines(level: string): string[] {
     ];
   }
   return [
+    WEB_IN_PANEL_LINE,
     `You can operate this Mac and ANY app open on it (WhatsApp, Excel, Numbers, Word, TextEdit, Finder, Safari and so on) with the ${SAHKARMI_DESKTOP_NAMESPACE} tools (for Claude they are named mcp__${SAHKARMI_DESKTOP_NAMESPACE}__*): screenshot, list_windows, focus_window, read_ui, click, type, key, scroll, drag, launch_app. You are NOT limited to a sandbox: never tell the owner you cannot control their apps. Work like this: list_windows, focus_window, read_ui to find the exact control, then click or type, then screenshot to check.`,
     'This is a Mac: shortcuts use cmd, not ctrl (cmd+s saves, cmd+c copies, cmd+v pastes, cmd+a selects all, cmd+q quits); alt is the option key. Open apps by their name in the Applications folder (launch_app "TextEdit"). read_ui reads the macOS accessibility tree. Positions are macOS screen points. If a step says a macOS permission is missing, tell the owner exactly which switch to turn on in System Settings > Privacy & Security, and stop.',
     "Sahkarmi asks the owner once before you first control the Mac. After that, still call sahkarmi.request_approval and STOP before you press Send or Return on a message, make a payment, post anything, or delete anything in a desktop app, exactly as for the browser.",

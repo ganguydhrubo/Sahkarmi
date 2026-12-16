@@ -108,6 +108,7 @@ import {
   shouldOfferRoutine,
   turnRoutineOfferOff,
 } from "./routine-offer";
+import { readOpenScreen, saveOpenScreen } from "./screen-restore";
 import { rememberSettingsSection } from "./settings-section";
 import { teamWork } from "./team-work";
 import { optimistic, showToast } from "./toast";
@@ -334,7 +335,9 @@ export function App() {
     window.addEventListener("sahkarmi:open-pro", openPro);
     onCleanup(() => window.removeEventListener("sahkarmi:open-pro", openPro));
   });
-  const [activeBotId, setActiveBotId] = createSignal("");
+  const openScreenAtStart = readOpenScreen();
+  const [activeBotId, setActiveBotId] = createSignal(openScreenAtStart?.botId ?? "");
+  createEffect(() => saveOpenScreen({ botId: activeBotId() }));
   /** Chat lines from the backend, per coworker. */
   const [liveMessages, setLiveMessages] = createSignal<Record<string, BotMessage[]>>({});
   /** When each running task began, for the receipt line. */
@@ -395,7 +398,12 @@ export function App() {
   // Home right away when the simple home was on last time (or on a first run), so no other
   // screen is drawn first; the feature list corrects a wrong guess below.
   const startedOnHome = simpleHomeAtStart();
-  const [view, setViewSignal] = createSignal<CenterView>(startedOnHome ? "home" : "coworker");
+  // After a crash the window page loads again: it stays on the screen the owner had open.
+  const reopened = openScreenAtStart?.view as CenterView | undefined;
+  const [view, setViewSignal] = createSignal<CenterView>(
+    reopened ?? (startedOnHome ? "home" : "coworker"),
+  );
+  createEffect(() => saveOpenScreen({ view: view() }));
   /** Opens a screen. A hub id (Simple rail) opens that hub on its last tab; tabs are remembered. */
   function setView(next: CenterView): void {
     const screen = isHub(next) ? hubEntry(next) : next;
@@ -421,7 +429,7 @@ export function App() {
   });
   // The feature list decides the landing screen; an owner who has already opened another
   // screen by then stays where they are.
-  let landed = false;
+  let landed = reopened !== undefined;
   createEffect(() => {
     if (landed || features().length === 0) return;
     landed = true;

@@ -313,6 +313,15 @@ describe("desktopPromptLines", () => {
     expect(text).toMatch(/request_approval and STOP before you press Send/);
   });
 
+  it("keeps web work in Sahkarmi's browser, which the owner watches", () => {
+    for (const platform of ["win32", "darwin"] as const) {
+      const text = desktopPromptLines("ask", platform).join("\n");
+      expect(text).toMatch(/websites and any web task, use the sahkarmi_browser tools/);
+      expect(text).toMatch(/Do not open web addresses with launch_app/);
+    }
+    expect(desktopPromptLines("deny").join("\n")).not.toContain("sahkarmi_browser");
+  });
+
   it("says where to turn it on when the owner switched it off", () => {
     const text = desktopPromptLines("deny").join("\n");
     expect(text).toMatch(/switched off/);

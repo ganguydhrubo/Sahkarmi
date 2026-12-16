@@ -3356,6 +3356,20 @@ describe("the first screen", () => {
     // The answer is remembered, so the next start opens on the chat directly.
     expect(window.localStorage.getItem("sahkarmi:simple-home")).toBe("0");
   });
+
+  it("stays on the chat the owner had open when the window page loads again after a crash", async () => {
+    window.localStorage.setItem("sahkarmi:simple-home", "1");
+    applyStoredPreferences();
+    vi.mocked(window.sahkarmi.features.list).mockResolvedValue([
+      feature("simple-home", true),
+      feature("auto-team", true),
+    ]);
+    window.sessionStorage.setItem("sahkarmi.open-screen", JSON.stringify({ view: "coworker" }));
+    mountApp();
+    await chiefOpen();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(screen.queryByRole("heading", { name: "What do you want done today?" })).toBeNull();
+  });
 });
 
 describe("one-message chat updates on screen", () => {

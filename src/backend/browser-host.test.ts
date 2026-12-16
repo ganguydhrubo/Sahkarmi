@@ -1151,6 +1151,32 @@ describe("the built-in browser", () => {
     });
   });
 
+  it("shows the tab a coworker works in, but never over another coworker's page", async () => {
+    const { browser } = make();
+    const first = await browser.open("https://one.test/", "thread-a", "bot-1");
+    const second = await browser.open("https://two.test/", "thread-a", "bot-1", "tab-2");
+    await browser.activate(first.id);
+    await browser.setVisible({
+      visible: true,
+      botId: "bot-1",
+      threadId: "thread-a",
+      bounds: { x: 0, y: 0, width: 300, height: 200 },
+    });
+    expect(browser.activeTabId).toBe(first.id);
+
+    await browser.snapshot(second.id);
+    expect(browser.activeTabId).toBe(second.id);
+    await browser.activate(first.id);
+    await browser.act(second.id, ANY_REVISION, { type: "scroll", deltaY: 50 });
+    expect(browser.activeTabId).toBe(second.id);
+
+    // The owner looks at bot-1: bot-2 working in its own tab does not take the panel.
+    const other = await browser.open("https://three.test/", "thread-b", "bot-2", "tab-3");
+    expect(browser.activeTabId).toBe(second.id);
+    await browser.snapshot(other.id);
+    expect(browser.activeTabId).toBe(second.id);
+  });
+
   it("a page the owner opens without a coworker uses the shared browser", async () => {
     const { browser } = make();
     await browser.open("https://owner.test/");

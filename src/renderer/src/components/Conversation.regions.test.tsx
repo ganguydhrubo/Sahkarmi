@@ -286,6 +286,23 @@ describe("Conversation header", () => {
     expect(bridge.browser.setVisible).toHaveBeenLastCalledWith({ visible: false });
   });
 
+  it("puts the browser over the whole window in full screen; Esc or the button restores it", () => {
+    mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
+    fireEvent.click(screen.getByRole("button", { name: t("showBrowser") }));
+    const main = screen.getByRole("main", { name: "Conversation" });
+    const full = screen.getByRole("button", { name: t("browserExpand") });
+    fireEvent.click(full);
+    expect(main).toHaveClass("browser-panel-fullscreen");
+    expect(full).toHaveAttribute("aria-pressed", "true");
+    // Esc leaves full screen and keeps the browser open.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(main).not.toHaveClass("browser-panel-fullscreen");
+    expect(screen.getByRole("complementary", { name: "Browser" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: t("browserExpand") }));
+    fireEvent.click(screen.getByRole("button", { name: t("browserRestore") }));
+    expect(main).not.toHaveClass("browser-panel-fullscreen");
+  });
+
   it("opens the browser by itself and names the coworker while it controls a page", () => {
     mount({
       browserTabs: [page("t1")],
@@ -311,6 +328,37 @@ describe("Conversation header", () => {
     const panel = screen.getByRole("complementary", { name: "Browser" });
     const tab = within(panel).getByRole("tab", { name: /Page t1, controlled by Asha Ledger/ });
     expect(tab.querySelector(".browser-tab-control-acting")).not.toBeNull();
+  });
+
+  it("keeps the strip above the page between two steps of a task, so the page never jumps", () => {
+    const session = {
+      id: "s1",
+      threadId: asha.threadId as string,
+      turnId: "turn-1",
+      callId: "call-1",
+      tabId: "t1",
+      action: "click" as const,
+      phase: "acting" as const,
+      startedAt: "2026-01-01T00:00:00.000Z",
+    };
+    const view = mount({
+      browserTabs: [page("t1")],
+      activeBrowserTabId: "t1",
+      activeTurnId: "turn-1",
+      browserControlState: { sessions: [session] },
+    });
+    const panel = screen.getByRole("complementary", { name: "Browser" });
+    const strip = () => panel.querySelector(".browser-control-strip");
+    expect(strip()).not.toBeNull();
+    // The step ended; the coworker is thinking about the next one.
+    view.setState("browserControlState", { sessions: [] });
+    expect(strip()).not.toBeNull();
+    expect(panel).toHaveClass("browser-panel-controlled");
+    expect(within(panel).getByRole("tab", { name: /controlled by Asha Ledger/ })).toBeTruthy();
+    // The task ended.
+    view.setState("activeTurnId", null);
+    expect(strip()).toBeNull();
+    expect(panel).not.toHaveClass("browser-panel-controlled");
   });
 });
 

@@ -1375,6 +1375,15 @@ export class BrowserHost implements CoworkerBrowser {
     return !shown?.ownerBotId || !ownerBotId || shown.ownerBotId === ownerBotId;
   }
 
+  /** The tab a coworker reads or acts in comes to the panel, so the owner watches the work live. */
+  #showWorkingTab(tab: InternalTab): void {
+    if (this.#activeTabId === tab.id || !this.#mayTakePanel(tab.ownerBotId)) return;
+    this.#activeTabId = tab.id;
+    this.#syncAttachedView();
+    this.#emitChanged();
+    void this.#persistState();
+  }
+
   /** The owner's Back, Forward or Reload; a sleeping page has no history to move through. */
   async navigate(tabId: string, action: BrowserNavigation): Promise<void> {
     const contents = livePage(this.#requireTab(tabId).view);
@@ -1486,7 +1495,10 @@ export class BrowserHost implements CoworkerBrowser {
 
   /** Reads the page; its refs replace any earlier ones of this tab. */
   async snapshot(tabId: string): Promise<BrowserSnapshot> {
-    return this.#enqueue(tabId, (tab) => this.#readSnapshot(tab, tab.revision + 1));
+    return this.#enqueue(tabId, (tab) => {
+      this.#showWorkingTab(tab);
+      return this.#readSnapshot(tab, tab.revision + 1);
+    });
   }
 
   act(tabId: string, revision: number, action: BrowserAction): Promise<BrowserSnapshot>;
@@ -1508,6 +1520,7 @@ export class BrowserHost implements CoworkerBrowser {
     options?: BrowserActOptions,
   ): Promise<BrowserSnapshot | BrowserActStatus> {
     return this.#enqueue(tabId, async (tab) => {
+      this.#showWorkingTab(tab);
       const askedRef = actionMemoryEnabled() ? rememberableRef(action) : null;
       const outdated = revision !== ANY_REVISION && revision !== tab.revision;
       if (outdated && !askedRef) throw new Error(STALE_REFS_MESSAGE);
@@ -1605,6 +1618,7 @@ export class BrowserHost implements CoworkerBrowser {
   /** A picture of the page, or of one element of the last snapshot, for the coworker. */
   async screenshot(tabId: string, ref?: string): Promise<string> {
     return this.#enqueue(tabId, async (tab) => {
+      this.#showWorkingTab(tab);
       const view = await this.#wakeLoaded(tab);
       const contents = view.webContents;
       const putBack = view.getVisible() ? null : this.#showOutOfSight(view);

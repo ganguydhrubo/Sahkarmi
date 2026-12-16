@@ -12665,20 +12665,17 @@ fieldset.memory-filters {
   color: var(--text-primary);
 }
 
-/* Expanded, the browser may go past the header allowance and leave a narrow chat column. */
-.conversation-panel.browser-panel-expanded {
-  padding-right: min(var(--browser-panel-width, 380px), calc(100% - 280px));
+/* Full screen, the browser covers the whole window: rail, team list and chat. */
+.conversation-panel.browser-panel-fullscreen > .browser-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: auto;
+  border-left: 0;
 }
 
-.conversation-panel.browser-panel-expanded > .browser-panel {
-  width: min(var(--browser-panel-width, 380px), calc(100% - 280px));
-}
-
-.browser-panel-sizing,
-.conversation-panel:has(> .browser-panel-sizing) {
-  transition:
-    width 220ms ease,
-    padding-right 220ms ease;
+.conversation-panel.browser-panel-fullscreen > .browser-panel > .right-panel-resizer {
+  display: none;
 }
 
 .browser-compact {
@@ -12898,11 +12895,6 @@ fieldset.memory-filters {
   .jump-to-latest,
   .browser-compact {
     animation: none;
-  }
-
-  .browser-panel-sizing,
-  .conversation-panel:has(> .browser-panel-sizing) {
-    transition: none;
   }
 }
 
