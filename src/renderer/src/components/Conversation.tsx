@@ -3606,6 +3606,26 @@ export function Conversation(props: ConversationProps) {
               </div>
             </div>
             <div class="browser-panel-actions">
+              {/* Full screen hides the chat: its approval card and Stop stay in reach here, in
+                  the fixed top row, so nothing above the page moves. */}
+              <Show when={browserFullscreen() && props.waitingForApproval}>
+                <button
+                  type="button"
+                  class="browser-panel-action browser-panel-approval"
+                  onClick={() => setBrowserFullscreen(false)}
+                >
+                  {t("toolKindApprovalOne")}
+                </button>
+              </Show>
+              <Show when={browserFullscreen() && props.activeTurnId}>
+                <button
+                  type="button"
+                  class="browser-panel-action browser-panel-stop"
+                  onClick={() => props.onStop()}
+                >
+                  {t("stop")}
+                </button>
+              </Show>
               <button
                 type="button"
                 class="browser-panel-action"
@@ -3728,56 +3748,75 @@ export function Conversation(props: ConversationProps) {
               </button>
             </Show>
           </div>
+          {/* One status row of one height above the page: the working strip, a takeover request
+              and "you're in control" take turns in it, so switching between them never moves
+              the page. */}
           <Show
             when={
-              !props.takeover.humanInControl &&
-              takeoverRequests().length === 0 &&
+              props.takeover.humanInControl ||
+              takeoverRequests().length > 0 ||
               shownBrowserControl()
             }
           >
-            {(control) => (
-              <div class="browser-control-strip" role="status">
-                <span class="browser-control-dot" aria-hidden="true" />
-                <strong>{browserControlBot()?.name ?? "Coworker"}</strong>
-                <span>{browserActionLabel(control().action)}</span>
-              </div>
-            )}
-          </Show>
-          <Show when={props.takeover.humanInControl || takeoverRequests().length > 0}>
-            <div
-              class="takeover-banner"
-              classList={{ "takeover-banner-active": props.takeover.humanInControl }}
-              role="status"
-            >
-              <For each={takeoverRequests()}>
-                {(request) => (
-                  <p>
-                    <strong>{request.bot?.name ?? request.botId}</strong> {t("takeoverRequested")}:{" "}
-                    {request.reason}
-                  </p>
+            <div class="browser-status-slot">
+              <Show
+                when={
+                  !props.takeover.humanInControl &&
+                  takeoverRequests().length === 0 &&
+                  shownBrowserControl()
+                }
+              >
+                {(control) => (
+                  <div class="browser-control-strip" role="status">
+                    <span class="browser-control-dot" aria-hidden="true" />
+                    <strong>{browserControlBot()?.name ?? "Coworker"}</strong>
+                    <span>{browserActionLabel(control().action)}</span>
+                  </div>
                 )}
-              </For>
-              <Show when={!props.takeover.humanInControl && takeoverRequests().length > 0}>
-                <div class="takeover-banner-actions">
-                  <button type="button" class="button-primary" onClick={props.onTakeOverBrowser}>
-                    {t("takeOver")}
-                  </button>
-                  <button type="button" onClick={() => props.onDeclineTakeover?.()}>
-                    {t("takeoverDecline")}
-                  </button>
-                </div>
               </Show>
-              <Show when={props.takeover.humanInControl}>
-                <p>{t("youAreInControl")}</p>
-                <input
-                  value={handBackNote()}
-                  placeholder={t("handBackNote")}
-                  aria-label={t("handBackNote")}
-                  onInput={(event) => setHandBackNote(event.currentTarget.value)}
-                />
-                <Show when={window.sahkarmi.browser.teachStart}>
-                  <TeachPanel />
-                </Show>
+              <Show when={props.takeover.humanInControl || takeoverRequests().length > 0}>
+                <div
+                  class="takeover-banner"
+                  classList={{ "takeover-banner-active": props.takeover.humanInControl }}
+                  role="status"
+                >
+                  <For each={takeoverRequests()}>
+                    {(request) => (
+                      <p
+                        title={`${request.bot?.name ?? request.botId} ${t("takeoverRequested")}: ${request.reason}`}
+                      >
+                        <strong>{request.bot?.name ?? request.botId}</strong>{" "}
+                        {t("takeoverRequested")}: {request.reason}
+                      </p>
+                    )}
+                  </For>
+                  <Show when={!props.takeover.humanInControl && takeoverRequests().length > 0}>
+                    <div class="takeover-banner-actions">
+                      <button
+                        type="button"
+                        class="button-primary"
+                        onClick={props.onTakeOverBrowser}
+                      >
+                        {t("takeOver")}
+                      </button>
+                      <button type="button" onClick={() => props.onDeclineTakeover?.()}>
+                        {t("takeoverDecline")}
+                      </button>
+                    </div>
+                  </Show>
+                  <Show when={props.takeover.humanInControl}>
+                    <p>{t("youAreInControl")}</p>
+                    <input
+                      value={handBackNote()}
+                      placeholder={t("handBackNote")}
+                      aria-label={t("handBackNote")}
+                      onInput={(event) => setHandBackNote(event.currentTarget.value)}
+                    />
+                    <Show when={window.sahkarmi.browser.teachStart}>
+                      <TeachPanel />
+                    </Show>
+                  </Show>
+                </div>
               </Show>
             </div>
           </Show>

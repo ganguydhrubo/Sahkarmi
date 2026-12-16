@@ -6534,6 +6534,48 @@ textarea {
   padding: 4px 8px;
 }
 
+/* The working strip and a takeover request share one row of one height above the page, so a
+   request arriving (or answered) never moves the page; the full reason is in the tooltip and
+   the coworker's chat. */
+.browser-status-slot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+}
+
+.browser-status-slot > .browser-control-strip,
+.browser-status-slot > .takeover-banner:not(.takeover-banner-active) {
+  box-sizing: border-box;
+  height: 44px;
+}
+
+.browser-status-slot > .takeover-banner:not(.takeover-banner-active) {
+  flex-direction: row;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.browser-status-slot > .takeover-banner:not(.takeover-banner-active) p {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-status-slot > .takeover-banner:not(.takeover-banner-active) p + p {
+  display: none;
+}
+
+.browser-status-slot .takeover-banner-actions {
+  flex: none;
+}
+
+.browser-status-slot .takeover-banner-actions button {
+  min-height: 30px;
+  padding: 4px 12px;
+}
+
 /* ---------- Centre views (Approvals, Shared files, Settings) ---------- */
 .center-view {
   display: flex;
@@ -12657,6 +12699,25 @@ fieldset.memory-filters {
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
+}
+
+/* Full screen only: text buttons for a waiting approval and Stop, the same height as the icons. */
+.browser-panel-action.browser-panel-approval,
+.browser-panel-action.browser-panel-stop {
+  width: auto;
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.browser-panel-action.browser-panel-approval {
+  background: var(--warning-soft);
+  color: var(--text-primary);
+}
+
+.browser-panel-action.browser-panel-stop {
+  color: var(--danger);
 }
 
 .browser-panel-action:hover,

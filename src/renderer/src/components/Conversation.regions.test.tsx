@@ -303,6 +303,22 @@ describe("Conversation header", () => {
     expect(main).not.toHaveClass("browser-panel-fullscreen");
   });
 
+  it("keeps Stop and a waiting approval in reach while the chat is hidden by full screen", () => {
+    const view = mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
+    fireEvent.click(screen.getByRole("button", { name: t("showBrowser") }));
+    const main = screen.getByRole("main", { name: "Conversation" });
+    fireEvent.click(screen.getByRole("button", { name: t("browserExpand") }));
+    const panel = screen.getByRole("complementary", { name: "Browser" });
+    expect(within(panel).queryByRole("button", { name: t("stop") })).toBeNull();
+    view.setState("activeTurnId", "turn-1");
+    view.setState("waitingForApproval", true);
+    fireEvent.click(within(panel).getByRole("button", { name: t("stop") }));
+    expect(view.onStop).toHaveBeenCalledTimes(1);
+    // The approval button leaves full screen so the card in the chat shows.
+    fireEvent.click(within(panel).getByRole("button", { name: t("toolKindApprovalOne") }));
+    expect(main).not.toHaveClass("browser-panel-fullscreen");
+  });
+
   it("opens the browser by itself and names the coworker while it controls a page", () => {
     mount({
       browserTabs: [page("t1")],
@@ -355,6 +371,25 @@ describe("Conversation header", () => {
     expect(strip()).not.toBeNull();
     expect(panel).toHaveClass("browser-panel-controlled");
     expect(within(panel).getByRole("tab", { name: /controlled by Asha Ledger/ })).toBeTruthy();
+    // A takeover request takes the same status row, so the page does not move.
+    const slot = panel.querySelector(".browser-status-slot");
+    view.setState("takeover", {
+      humanInControl: false,
+      requests: [
+        {
+          id: "r1",
+          botId: asha.id,
+          reason: "Please sign in",
+          createdAt: "2026-01-01T00:00:01.000Z",
+        },
+      ],
+    });
+    expect(panel.querySelector(".browser-status-slot")).toBe(slot);
+    expect(slot?.querySelector(".takeover-banner")).not.toBeNull();
+    expect(strip()).toBeNull();
+    view.setState("takeover", { humanInControl: false, requests: [] });
+    expect(panel.querySelector(".browser-status-slot")).toBe(slot);
+    expect(strip()).not.toBeNull();
     // The task ended.
     view.setState("activeTurnId", null);
     expect(strip()).toBeNull();
