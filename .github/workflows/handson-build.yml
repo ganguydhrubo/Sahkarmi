@@ -81,11 +81,11 @@ jobs:
           grep -q '"Ask Sahkarmi to do something..."' src/ui_copy.rs
           # The package (and so the binary, the crate and its log target) is sahkarmi-handson.
           LOWER="$lower" perl -pi -e '
-            s/^name = "\Q$ENV{LOWER}\E"$/name = "sahkarmi-handson"/;
+            s/^name = "\Q$ENV{LOWER}\E"/name = "sahkarmi-handson"/;
             s/^description = .*/description = "Sahkarmi Hands-on desktop helper"/;
             s/^repository = .*/repository = "https:\/\/github.com\/ganguydhrubo\/Sahkarmi"/;
             s/^homepage = .*/homepage = "https:\/\/sahkarmi.site"/;' Cargo.toml
-          LOWER="$lower" perl -pi -e 's/^name = "\Q$ENV{LOWER}\E"$/name = "sahkarmi-handson"/' Cargo.lock
+          LOWER="$lower" perl -pi -e 's/^name = "\Q$ENV{LOWER}\E"/name = "sahkarmi-handson"/' Cargo.lock
           find src tests -name '*.rs' -print0 2>/dev/null |
             NAME="$name" LOWER="$lower" UPPER="$upper" OWNER="$owner" xargs -0 perl -pi -e '
               s/\b\Q$ENV{LOWER}\E::/sahkarmi_handson::/g;

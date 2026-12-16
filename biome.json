@@ -9,6 +9,7 @@
       "!dist-store",
       "!coverage",
       "!website",
+      "!build/handson",
       "!src/renderer/src/base-utilities.css"
     ]
   },
