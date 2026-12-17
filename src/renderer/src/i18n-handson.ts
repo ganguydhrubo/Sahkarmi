@@ -31,6 +31,9 @@ export const handsOnEn = {
   lvDetect: "Detect automatically",
   lvReplyNone: "No spoken voice for {language} yet; replies stay as text.",
   lvReplyGet: "Download the spoken voice for {language} ({size})",
+  lvAuthorizing: "Waiting for your OK to use this PC — say “yes” or press Allow on the card.",
+  lvApprovedVoice: "Approved by voice",
+  lvDeclinedVoice: "Declined by voice",
 };
 
 export type HandsOnDictionary = Record<keyof typeof handsOnEn, string>;

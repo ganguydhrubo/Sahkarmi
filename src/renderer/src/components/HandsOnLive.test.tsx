@@ -58,7 +58,9 @@ describe("Hands-on Live panel", () => {
     } as unknown as typeof window.sahkarmi;
     render(() => (
       <HandsOnLive
+        botId="maya"
         botName="Maya"
+        onStopTask={() => undefined}
         busy={false}
         latestReply={null}
         onSend={async () => true}

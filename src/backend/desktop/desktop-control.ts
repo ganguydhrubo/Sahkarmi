@@ -42,6 +42,7 @@ const EXCLUSIVE_MS = 20_000;
  */
 const NOTICE_AGAIN_MS = 30 * 60_000;
 export const DESKTOP_APPROVAL_ACTION = "Use this PC's screen, mouse and keyboard in any app";
+export const LIVE_APPROVAL_ACTION = "Use this PC during Hands-on Live";
 const SCREENSHOT_TIMEOUT_MS = 30_000;
 /** After the owner allows one send, that coworker may send again without a card for this long. */
 const SEND_TRUST_MS = 15 * 60_000;
@@ -75,6 +76,8 @@ export class DesktopControlService {
   /** When each coworker's last send was allowed (ease of use: no card for every message). */
   readonly #sendTrustedAt = new Map<string, number>();
   #holder: { botId: string; at: number } | null = null;
+  /** Coworkers in a Hands-on Live session (their approval lasts until Live ends). */
+  readonly #liveBots = new Set<string>();
 
   constructor(deps: DesktopControlDeps) {
     this.#deps = deps;
@@ -94,6 +97,43 @@ export class DesktopControlService {
     this.#transforms.delete(botId);
     this.#typed.delete(botId);
     this.#sendTrustedAt.delete(botId);
+    if (this.#holder?.botId === botId) this.#holder = null;
+  }
+
+  /**
+   * Hands-on Live starts: one approval covers using this PC for the whole Live session, so the
+   * owner's spoken instructions run without a card for every routine step. Send, pay, post and
+   * delete still ask each time. "auto" needs no card; "deny" stays denied.
+   */
+  async beginLive(input: {
+    botId: string;
+    provider: string;
+    threadId: string;
+  }): Promise<{ allowed: boolean; reason: string }> {
+    const level = this.#deps.level();
+    if (level === "deny") {
+      return { allowed: false, reason: "Control this PC is turned off." };
+    }
+    if (level !== "auto" && this.#approved.get(input.botId) !== level) {
+      const verdict = await this.#deps.authorize({
+        ...input,
+        action: LIVE_APPROVAL_ACTION,
+        reason:
+          "Hands-on Live: you will talk and watch while the coworker sees the screen and works in your apps. Sending, paying, posting and deleting still ask you.",
+      });
+      if (!verdict.allowed) return verdict;
+      this.#approved.set(input.botId, level);
+    }
+    this.#liveBots.add(input.botId);
+    return { allowed: true, reason: "Hands-on Live may use this PC." };
+  }
+
+  /** Hands-on Live ended: the session's authority goes with it. */
+  endLive(botId: string): void {
+    if (!this.#liveBots.delete(botId)) return;
+    this.#approved.delete(botId);
+    this.#sendTrustedAt.delete(botId);
+    this.#typed.delete(botId);
     if (this.#holder?.botId === botId) this.#holder = null;
   }
 

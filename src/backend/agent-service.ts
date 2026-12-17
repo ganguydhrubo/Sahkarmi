@@ -876,6 +876,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return { customMcpServers: servers, ...(config ? { config } : {}) };
   }
 
+  /** Hands-on Live starts for a coworker: one approval to use this PC for the session. */
+  async beginHandsOnLive(botId: string): Promise<{ allowed: boolean; reason: string }> {
+    if (!this.#desktop)
+      return { allowed: false, reason: "This computer cannot be controlled here." };
+    const bot = await this.#store.getOrCreate(botId);
+    return this.#desktop.beginLive({
+      botId,
+      provider: providerForBot(bot),
+      threadId: bot.threadId ?? "",
+    });
+  }
+
+  /** Hands-on Live ended: the session's authority over this PC is taken back. */
+  endHandsOnLive(botId: string): void {
+    this.#desktop?.endLive(botId);
+  }
+
   /** Turns on the sahkarmi_desktop tools for every coworker, gated by "desktop_control". */
   setDesktopHost(host: DesktopHostLike): void {
     this.#desktop = new DesktopControlService({

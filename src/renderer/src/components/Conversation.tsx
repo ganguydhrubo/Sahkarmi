@@ -3054,7 +3054,9 @@ export function Conversation(props: ConversationProps) {
       <Show when={liveOpen() && props.bot}>
         {(bot) => (
           <HandsOnLive
+            botId={bot().id}
             botName={bot().name}
+            onStopTask={() => props.onStop()}
             busy={Boolean(props.activeTurnId)}
             latestReply={latestFinishedReply()}
             onSend={(text, attachmentIds) =>

@@ -36,6 +36,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "اكتشاف تلقائي",
     lvReplyNone: "لا يوجد صوت ناطق للغة {language} بعد؛ تبقى الردود نصًا.",
     lvReplyGet: "نزّل الصوت الناطق للغة {language} ({size})",
+    lvAuthorizing: "بانتظار موافقتك على استخدام هذا الكمبيوتر — قل «نعم» أو اضغط سماح على البطاقة.",
+    lvApprovedVoice: "تمت الموافقة بالصوت",
+    lvDeclinedVoice: "تم الرفض بالصوت",
   },
   de: {
     hoEngineTitle: "PC-Steuerung",
@@ -68,6 +71,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Automatisch erkennen",
     lvReplyNone: "Noch keine Sprechstimme für {language}; Antworten bleiben Text.",
     lvReplyGet: "Sprechstimme für {language} herunterladen ({size})",
+    lvAuthorizing:
+      "Warte auf Ihr OK, diesen PC zu nutzen — sagen Sie „Ja“ oder tippen Sie auf der Karte auf Erlauben.",
+    lvApprovedVoice: "Per Sprache erlaubt",
+    lvDeclinedVoice: "Per Sprache abgelehnt",
   },
   es: {
     hoEngineTitle: "Control del PC",
@@ -100,6 +107,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Detectar automáticamente",
     lvReplyNone: "Aún no hay voz hablada para {language}; las respuestas quedan como texto.",
     lvReplyGet: "Descargar la voz hablada para {language} ({size})",
+    lvAuthorizing:
+      "Esperando tu permiso para usar este PC — di «sí» o pulsa Permitir en la tarjeta.",
+    lvApprovedVoice: "Aprobado por voz",
+    lvDeclinedVoice: "Rechazado por voz",
   },
   fr: {
     hoEngineTitle: "Contrôle du PC",
@@ -132,6 +143,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Détecter automatiquement",
     lvReplyNone: "Pas encore de voix parlée pour {language} ; les réponses restent en texte.",
     lvReplyGet: "Télécharger la voix parlée pour {language} ({size})",
+    lvAuthorizing:
+      "En attente de votre accord pour utiliser ce PC — dites « oui » ou appuyez sur Autoriser sur la carte.",
+    lvApprovedVoice: "Approuvé à la voix",
+    lvDeclinedVoice: "Refusé à la voix",
   },
   he: {
     hoEngineTitle: "שליטה במחשב",
@@ -164,6 +179,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "זיהוי אוטומטי",
     lvReplyNone: "עדיין אין קול מדבר עבור {language}; התשובות יישארו טקסט.",
     lvReplyGet: "הורידו את הקול המדבר עבור {language} ({size})",
+    lvAuthorizing: "ממתין לאישור שלך להשתמש במחשב — אמרו „כן” או לחצו אישור בכרטיס.",
+    lvApprovedVoice: "אושר בקול",
+    lvDeclinedVoice: "נדחה בקול",
   },
   it: {
     hoEngineTitle: "Controllo del PC",
@@ -196,6 +214,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Rileva automaticamente",
     lvReplyNone: "Non c’è ancora una voce parlata per {language}; le risposte restano testo.",
     lvReplyGet: "Scarica la voce parlata per {language} ({size})",
+    lvAuthorizing:
+      "In attesa del tuo OK per usare questo PC — di’ «sì» o premi Consenti sulla scheda.",
+    lvApprovedVoice: "Approvato a voce",
+    lvDeclinedVoice: "Rifiutato a voce",
   },
   ja: {
     hoEngineTitle: "PC操作の方式",
@@ -228,6 +250,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "自動で判別",
     lvReplyNone: "{language} の読み上げ音声はまだありません。返事は文字のままです。",
     lvReplyGet: "{language} の読み上げ音声をダウンロード（{size}）",
+    lvAuthorizing:
+      "この PC を使う許可を待っています — 「はい」と言うか、カードの許可を押してください。",
+    lvApprovedVoice: "音声で許可しました",
+    lvDeclinedVoice: "音声で拒否しました",
   },
   ko: {
     hoEngineTitle: "PC 제어 방식",
@@ -260,6 +286,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "자동으로 감지",
     lvReplyNone: "{language} 음성은 아직 없습니다. 답변은 글로 표시됩니다.",
     lvReplyGet: "{language} 음성 내려받기({size})",
+    lvAuthorizing: "이 PC 사용 허락을 기다리는 중 — “네”라고 말하거나 카드에서 허용을 누르세요.",
+    lvApprovedVoice: "음성으로 승인됨",
+    lvDeclinedVoice: "음성으로 거절됨",
   },
   nl: {
     hoEngineTitle: "Pc-besturing",
@@ -292,6 +321,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Automatisch herkennen",
     lvReplyNone: "Nog geen spreekstem voor {language}; antwoorden blijven tekst.",
     lvReplyGet: "Spreekstem voor {language} downloaden ({size})",
+    lvAuthorizing:
+      "Wacht op je OK om deze pc te gebruiken — zeg „ja” of druk op Toestaan op de kaart.",
+    lvApprovedVoice: "Met stem goedgekeurd",
+    lvDeclinedVoice: "Met stem geweigerd",
   },
   pl: {
     hoEngineTitle: "Sterowanie komputerem",
@@ -324,6 +357,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Wykryj automatycznie",
     lvReplyNone: "Brak jeszcze głosu dla języka {language}; odpowiedzi zostaną tekstem.",
     lvReplyGet: "Pobierz głos dla języka {language} ({size})",
+    lvAuthorizing:
+      "Czekam na twoją zgodę na użycie tego komputera — powiedz „tak” albo naciśnij Zezwól na karcie.",
+    lvApprovedVoice: "Zatwierdzono głosem",
+    lvDeclinedVoice: "Odrzucono głosem",
   },
   pt: {
     hoEngineTitle: "Controle do PC",
@@ -356,6 +393,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Detectar automaticamente",
     lvReplyNone: "Ainda não há voz falada para {language}; as respostas ficam em texto.",
     lvReplyGet: "Baixar a voz falada para {language} ({size})",
+    lvAuthorizing:
+      "Aguardando sua autorização para usar este PC — diga “sim” ou toque em Permitir no cartão.",
+    lvApprovedVoice: "Aprovado por voz",
+    lvDeclinedVoice: "Recusado por voz",
   },
   ru: {
     hoEngineTitle: "Управление компьютером",
@@ -388,6 +429,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Определять автоматически",
     lvReplyNone: "Для языка {language} пока нет голоса; ответы останутся текстом.",
     lvReplyGet: "Скачать голос для языка {language} ({size})",
+    lvAuthorizing:
+      "Жду вашего разрешения использовать этот компьютер — скажите «да» или нажмите «Разрешить» на карточке.",
+    lvApprovedVoice: "Разрешено голосом",
+    lvDeclinedVoice: "Отклонено голосом",
   },
   tr: {
     hoEngineTitle: "Bilgisayar kontrolü",
@@ -420,6 +465,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "Otomatik algıla",
     lvReplyNone: "{language} için henüz sesli okuma yok; yanıtlar metin olarak kalır.",
     lvReplyGet: "{language} için sesli okumayı indir ({size})",
+    lvAuthorizing:
+      "Bu bilgisayarı kullanmak için onayınız bekleniyor — “evet” deyin ya da karttaki İzin ver'e basın.",
+    lvApprovedVoice: "Sesle onaylandı",
+    lvDeclinedVoice: "Sesle reddedildi",
   },
   zh: {
     hoEngineTitle: "电脑操控方式",
@@ -452,5 +501,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvDetect: "自动识别",
     lvReplyNone: "{language} 暂无朗读语音；回复将以文字显示。",
     lvReplyGet: "下载 {language} 朗读语音（{size}）",
+    lvAuthorizing: "正在等待你同意使用这台电脑 — 说“是”或在卡片上点允许。",
+    lvApprovedVoice: "已用语音批准",
+    lvDeclinedVoice: "已用语音拒绝",
   },
 };

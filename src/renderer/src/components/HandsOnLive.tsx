@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from
 import type { VoiceModelInfo } from "../../../shared/ipc";
 import "./handson-live.css";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
+import { liveIntent } from "../live-intent";
 import { pickLiveDictation, sizeLabel } from "../live-voice";
 import { LocalDictation } from "../local-dictation";
 import { language } from "../preferences";
@@ -41,10 +42,20 @@ function languageLabel(code: string): string {
  * and any voice playing.
  */
 
-type LivePhase = "off" | "preparing" | "listening" | "hearing" | "thinking" | "speaking";
+type LivePhase =
+  | "off"
+  | "preparing"
+  | "authorizing"
+  | "listening"
+  | "hearing"
+  | "thinking"
+  | "speaking";
 
 export interface HandsOnLiveProps {
+  botId: string;
   botName: string;
+  /** Stops the coworker's current task (spoken "stop", "cancel", "wait"…). */
+  onStopTask: () => void;
   /** The coworker is working on a task now. */
   busy: boolean;
   /** The coworker's latest finished reply, to read aloud. */
@@ -169,28 +180,78 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         { pauseMs: 900, partialEveryMs: 1_100 },
       );
       await dictation.start();
-      setPhase(props.busy ? "thinking" : "listening");
     } catch (error) {
       setProblem(t("lvMicProblem", { reason: cleanVoiceError(error) }));
       await stop();
+      return;
     }
+    // One OK for the whole session; the microphone already listens, so "yes" answers it.
+    setPhase("authorizing");
+    const authority = await window.sahkarmi.live
+      ?.authorize(props.botId)
+      .catch((error: unknown) => ({ allowed: false, reason: cleanVoiceError(error) }));
+    if (phase() === "off") return;
+    if (authority && !authority.allowed) {
+      setProblem(authority.reason);
+      await stop();
+      return;
+    }
+    setPhase(props.busy ? "thinking" : "listening");
   }
 
+  /** A spoken phrase: a command (stop, yes, no, end Live) or words for the coworker. */
   async function send(text: string) {
     const said = text.trim();
     if (!said) return;
     setPartial("");
+    const intent = liveIntent(said);
+    if (intent.kind === "end-live") {
+      setHeard(said);
+      await stop();
+      return;
+    }
+    if (intent.kind === "stop") {
+      setHeard(said);
+      stopSpeaking();
+      if (props.busy) props.onStopTask();
+      setPhase("listening");
+      return;
+    }
+    if (intent.kind === "yes" || intent.kind === "no") {
+      const decided = await decideByVoice(intent.kind === "yes");
+      if (decided) {
+        setHeard(`${said} — ${t(intent.kind === "yes" ? "lvApprovedVoice" : "lvDeclinedVoice")}`);
+        return;
+      }
+    }
     setHeard(said);
     const screen = await window.sahkarmi.live?.attachScreen().catch(() => null);
     const sent = await props.onSend(said, screen ? [screen.id] : []);
-    if (sent) setPhase("thinking");
+    if (sent && phase() !== "authorizing") setPhase("thinking");
+  }
+
+  /** "Yes"/"No" answers this coworker's newest waiting approval, if there is one. */
+  async function decideByVoice(approve: boolean): Promise<boolean> {
+    const approvals = await window.sahkarmi.approvals?.list().catch(() => []);
+    const waiting = (approvals ?? [])
+      .filter((approval) => approval.botId === props.botId && approval.status === "pending")
+      .sort((left, right) => (left.createdAt < right.createdAt ? 1 : -1))[0];
+    if (!waiting) return false;
+    await window.sahkarmi.approvals.decide({
+      approvalId: waiting.id,
+      decision: approve ? "approved" : "rejected",
+      note: approve ? null : "Declined by voice in Hands-on Live.",
+      decidedBy: "desktop:voice",
+    });
+    return true;
   }
 
   async function stop() {
     dictation?.cancel();
     dictation = null;
     stopSpeaking();
-    await window.sahkarmi.live?.stop().catch(() => undefined);
+    // Live ends: the session's authority over this PC goes with it.
+    await window.sahkarmi.live?.stop(props.botId).catch(() => undefined);
     setPhase("off");
     setPartial("");
     setLevel(0);
@@ -201,7 +262,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     on(
       () => [props.busy, props.latestReply?.id] as const,
       ([busy]) => {
-        if (phase() === "off" || phase() === "preparing") return;
+        if (phase() === "off" || phase() === "preparing" || phase() === "authorizing") return;
         if (busy) {
           if (phase() !== "hearing") setPhase("thinking");
           return;
@@ -229,6 +290,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     ({
       off: "",
       preparing: t("lvPreparing"),
+      authorizing: t("lvPreparing"),
       listening: t("lvListening"),
       hearing: t("lvHearing"),
       thinking: t("lvThinking"),
@@ -272,6 +334,11 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       </Show>
       <Show when={phase() !== "off"}>
         <p class="handson-live-screen">{t("lvScreen", { name: props.botName })}</p>
+      </Show>
+      <Show when={phase() === "authorizing"}>
+        <p class="handson-live-hint" role="status">
+          {t("lvAuthorizing")}
+        </p>
       </Show>
       <Show when={problem()}>
         {(text) => (

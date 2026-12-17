@@ -32,4 +32,8 @@ export const handsOnHi: HandsOnDictionary = {
   lvDetect: "अपने आप पहचानें",
   lvReplyNone: "{language} के लिए अभी कोई बोलने वाली आवाज़ नहीं है; जवाब लिखे हुए ही रहेंगे.",
   lvReplyGet: "{language} में बोलने वाली आवाज़ डाउनलोड करें ({size})",
+  lvAuthorizing:
+    "इस PC को इस्तेमाल करने के लिए आपकी अनुमति का इंतज़ार है — “हाँ” बोलें या कार्ड पर अनुमति दें दबाएँ.",
+  lvApprovedVoice: "आवाज़ से मंज़ूर किया",
+  lvDeclinedVoice: "आवाज़ से मना किया",
 };

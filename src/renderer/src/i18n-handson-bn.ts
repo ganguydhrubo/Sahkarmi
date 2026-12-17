@@ -32,4 +32,7 @@ export const handsOnBn: HandsOnDictionary = {
   lvDetect: "নিজে থেকে চিনে নিক",
   lvReplyNone: "{language}-এর জন্য এখনও কোনো বলার ভয়েস নেই; উত্তর লেখা আকারেই থাকবে।",
   lvReplyGet: "{language}-এ বলার ভয়েস ডাউনলোড করুন ({size})",
+  lvAuthorizing: "এই পিসি ব্যবহারের জন্য আপনার অনুমতির অপেক্ষা — “হ্যাঁ” বলুন বা কার্ডে অনুমতি দিন চাপুন।",
+  lvApprovedVoice: "কণ্ঠে অনুমতি দেওয়া হয়েছে",
+  lvDeclinedVoice: "কণ্ঠে না বলা হয়েছে",
 };

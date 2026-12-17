@@ -476,3 +476,43 @@ describe("Show me where", () => {
     );
   });
 });
+
+describe("Hands-on Live session authority", () => {
+  it("asks once for the session, runs routine steps without asking, still asks to send, and ends with Live", async () => {
+    const { service, authorize } = setup({ level: "ask" });
+    const begun = await service.beginLive({
+      botId: "asha",
+      provider: "codex",
+      threadId: "thread-asha",
+    });
+    expect(begun.allowed).toBe(true);
+    expect(authorize).toHaveBeenCalledTimes(1);
+    expect(authorize.mock.calls[0]?.[0].action).toBe("Use this PC during Hands-on Live");
+    await service.handleDynamicTool(call("move", { x: 1, y: 1 }), "codex");
+    await service.handleDynamicTool(call("scroll", { x: 1, y: 1, deltaY: 3 }), "codex");
+    expect(authorize).toHaveBeenCalledTimes(1);
+    // A risky step still asks, even inside Live.
+    await service.handleDynamicTool(call("click", { element: "Send", title: "Mail" }), "codex");
+    expect(authorize).toHaveBeenCalledTimes(2);
+    expect(authorize.mock.calls[1]?.[0].category).toBe("external_messages");
+    // Live ends: the next step needs the owner again.
+    service.endLive("asha");
+    expect(service.isApproved("asha")).toBe(false);
+    await service.handleDynamicTool(call("move", { x: 2, y: 2 }), "codex");
+    expect(authorize).toHaveBeenCalledTimes(3);
+  });
+
+  it("never starts while Control this PC is blocked, and stops at a declined card", async () => {
+    const blocked = setup({ level: "deny" });
+    expect(
+      (await blocked.service.beginLive({ botId: "asha", provider: "codex", threadId: "t" }))
+        .allowed,
+    ).toBe(false);
+    const declined = setup({ level: "ask", allow: false });
+    expect(
+      (await declined.service.beginLive({ botId: "asha", provider: "codex", threadId: "t" }))
+        .allowed,
+    ).toBe(false);
+    expect(declined.service.isApproved("asha")).toBe(false);
+  });
+});

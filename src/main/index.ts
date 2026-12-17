@@ -1523,7 +1523,12 @@ function registerIpcHandlers(
     const category = service
       .listApprovals()
       .find((approval) => approval.id === decision.approvalId)?.category;
-    const decided = await service.decideApproval({ ...decision, decidedBy: "desktop" });
+    // Still the owner at this computer; "desktop:voice" records that they said it in Live.
+    const viaVoice = isObject(input) && input.decidedBy === "desktop:voice";
+    const decided = await service.decideApproval({
+      ...decision,
+      decidedBy: viaVoice ? "desktop:voice" : "desktop",
+    });
     noteUsage("approval_decided", {
       decision: decision.decision === "approved" ? "allow" : "deny",
       tool: category ?? "other",
@@ -1598,10 +1603,15 @@ function registerIpcHandlers(
     appLog.write("info", "Hands-on Live on", { tier: profile.tier });
     return liveStatus();
   });
-  handleTrusted(IPC_CHANNELS.liveStop, () => {
+  handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
     screenWatch?.stop();
+    if (typeof botId === "string" && botId) service.endHandsOnLive(botId);
     return liveStatus();
   });
+  // One approval for the whole Live session (answered by voice or on the card).
+  handleTrusted(IPC_CHANNELS.liveAuthorize, (botId: unknown) =>
+    service.beginHandsOnLive(requireString(botId, "botId")),
+  );
   handleTrusted(IPC_CHANNELS.liveAttachScreen, async (force: unknown) => {
     const jpeg = screenWatch?.takeFrame(force === true);
     if (!jpeg) return null;

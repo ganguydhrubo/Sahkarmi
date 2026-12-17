@@ -178,6 +178,7 @@ export const IPC_CHANNELS = {
   liveStart: "live:start",
   liveStop: "live:stop",
   liveAttachScreen: "live:attach-screen",
+  liveAuthorize: "live:authorize",
   permissionsSetAskLess: "permissions:set-ask-less",
 
   providerSetupList: "provider-setup:list",
@@ -1343,8 +1344,13 @@ export interface LiveDesktopApi {
   status: () => Promise<LiveStatus>;
   /** Starts watching the screen (Live on). */
   start: () => Promise<LiveStatus>;
-  /** Stops watching and lets go of the last frame (Live off). */
-  stop: () => Promise<LiveStatus>;
+  /** Stops watching and lets go of the last frame (Live off); the coworker's Live authority ends. */
+  stop: (botId?: string) => Promise<LiveStatus>;
+  /**
+   * Asks once (card, or a spoken "yes") to use this PC for the whole Live session; routine steps
+   * then run without asking. Send, pay, post and delete still ask each time.
+   */
+  authorize: (botId: string) => Promise<{ allowed: boolean; reason: string }>;
   /**
    * The current screen as a draft attachment for the next message; null when it has not
    * changed since the last one sent (unless `force`), or when there is no frame yet.

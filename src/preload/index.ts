@@ -133,7 +133,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   live: {
     status: () => ipcRenderer.invoke(IPC_CHANNELS.liveStatus),
     start: () => ipcRenderer.invoke(IPC_CHANNELS.liveStart),
-    stop: () => ipcRenderer.invoke(IPC_CHANNELS.liveStop),
+    stop: (botId) => ipcRenderer.invoke(IPC_CHANNELS.liveStop, botId ?? ""),
+    authorize: (botId) => ipcRenderer.invoke(IPC_CHANNELS.liveAuthorize, botId),
     attachScreen: (force) => ipcRenderer.invoke(IPC_CHANNELS.liveAttachScreen, force === true),
   },
   devices: {

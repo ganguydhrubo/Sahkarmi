@@ -1,0 +1,217 @@
+/**
+ * What a short spoken phrase means in Hands-on Live, in any of the app's 17 languages. Only
+ * short phrases (a few words) count as commands, so "stop the music in Spotify" is an
+ * instruction for the coworker, not "stop". Everything else is said to the coworker as is.
+ */
+export type LiveIntent =
+  | { kind: "end-live" }
+  | { kind: "stop" }
+  | { kind: "yes" }
+  | { kind: "no" }
+  | { kind: "say"; text: string };
+
+const MAX_COMMAND_WORDS = 4;
+
+const END_LIVE = [
+  "stop live",
+  "end live",
+  "close live",
+  "live off",
+  "live band karo",
+  "लाइव बंद करो",
+  "লাইভ বন্ধ করো",
+  "লাইভ বন্ধ কর",
+];
+
+const STOP = [
+  // en
+  "stop",
+  "stop it",
+  "cancel",
+  "abort",
+  "pause",
+  "wait",
+  "hold on",
+  "stop that",
+  // hi
+  "रुको",
+  "रुकिए",
+  "बंद करो",
+  "रद्द करो",
+  "रुक जाओ",
+  "ruko",
+  "band karo",
+  "ruk jao",
+  // bn
+  "থামো",
+  "থামুন",
+  "বন্ধ করো",
+  "বাতিল",
+  "দাঁড়াও",
+  "thamo",
+  // world
+  "para",
+  "detente",
+  "cancela",
+  "espera", // es
+  "arrête",
+  "arrete",
+  "annule",
+  "attends", // fr
+  "stopp",
+  "halt",
+  "abbrechen",
+  "warte", // de
+  "pare",
+  "cancele", // pt
+  "ferma",
+  "fermati",
+  "annulla",
+  "aspetta", // it
+  "annuleer",
+  "wacht", // nl
+  "anuluj",
+  "czekaj", // pl
+  "стоп",
+  "отмена",
+  "хватит",
+  "подожди", // ru
+  "dur",
+  "iptal",
+  "bekle", // tr
+  "توقف",
+  "إلغاء",
+  "انتظر", // ar
+  "עצור",
+  "בטל",
+  "חכה", // he
+  "止めて",
+  "ストップ",
+  "キャンセル",
+  "待って", // ja
+  "멈춰",
+  "취소",
+  "잠깐", // ko
+  "停",
+  "停止",
+  "取消",
+  "等一下", // zh
+];
+
+const YES = [
+  "yes",
+  "yeah",
+  "yep",
+  "ok",
+  "okay",
+  "sure",
+  "approve",
+  "approved",
+  "go ahead",
+  "do it",
+  "confirm",
+  "allow",
+  "हाँ",
+  "हां",
+  "haan",
+  "han",
+  "ठीक है",
+  "कर दो",
+  "theek hai",
+  "হ্যাঁ",
+  "হ্যা",
+  "ঠিক আছে",
+  "করো",
+  "করে দাও",
+  "hya",
+  "sí",
+  "si",
+  "vale",
+  "confirma", // es / it
+  "oui",
+  "d'accord",
+  "confirme", // fr
+  "ja",
+  "bestätigen", // de / nl
+  "sim", // pt
+  "sì",
+  "conferma", // it
+  "bevestig", // nl
+  "tak",
+  "potwierdź", // pl
+  "да",
+  "подтверждаю", // ru
+  "evet",
+  "onayla", // tr
+  "نعم",
+  "موافق", // ar
+  "כן",
+  "מאשר", // he
+  "はい",
+  "承認", // ja
+  "네",
+  "예",
+  "승인", // ko
+  "是",
+  "好的",
+  "确认",
+  "同意", // zh
+];
+
+const NO = [
+  "no",
+  "nope",
+  "don't",
+  "dont",
+  "deny",
+  "decline",
+  "reject",
+  "do not",
+  "नहीं",
+  "nahi",
+  "nahin",
+  "मत करो",
+  "না",
+  "কোরো না",
+  "na",
+  "non", // fr
+  "nein", // de
+  "não",
+  "nao", // pt
+  "nee", // nl
+  "nie", // pl
+  "нет", // ru
+  "hayır",
+  "hayir", // tr
+  "لا", // ar
+  "לא", // he
+  "いいえ",
+  "だめ", // ja
+  "아니요",
+  "아니", // ko
+  "不",
+  "不要",
+  "拒绝", // zh
+];
+
+/** Lower case, no punctuation of any script, single spaces. */
+export function normalisePhrase(text: string): string {
+  return text
+    .toLocaleLowerCase()
+    .replace(/[.,!?;:"“”‘’()।॥。、，！？؟…]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function liveIntent(text: string): LiveIntent {
+  const phrase = normalisePhrase(text);
+  const words = phrase ? phrase.split(" ").length : 0;
+  if (words === 0) return { kind: "say", text: "" };
+  if (words <= MAX_COMMAND_WORDS) {
+    if (END_LIVE.includes(phrase)) return { kind: "end-live" };
+    if (STOP.includes(phrase)) return { kind: "stop" };
+    if (YES.includes(phrase)) return { kind: "yes" };
+    if (NO.includes(phrase)) return { kind: "no" };
+  }
+  return { kind: "say", text: text.trim() };
+}
