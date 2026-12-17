@@ -291,6 +291,10 @@ export const USAGE_EVENT_RULES = {
     tool: word(USAGE_APPROVAL_TOOLS),
   },
   update_step: { step: word(USAGE_UPDATE_STEPS), reason: word(USAGE_UPDATE_REASONS, true) },
+  /** Hands-on Live started (its one approval given), and how it was opened. */
+  handson_opened: { via: word(["chat", "shortcut"]), mode: word(["local", "own-key"]) },
+  /** The first action a Live session did on screen: an instant command or a coworker step. */
+  handson_first_action: { kind: word(["instant", "coworker"]) },
   /** How this copy was found: the website's link, the store, or nothing known. */
   install_source: {
     via: word(["link", "store", "installer", "unknown"]),

@@ -80,6 +80,8 @@ const EXAMPLES: Record<UsageEventName, Record<string, string | number | boolean 
   thing_changed: { thing: "schedule", state: "added", from: "offer" },
   approval_decided: { decision: "allow", tool: "payment" },
   update_step: { step: "failed", reason: "install-failed" },
+  handson_opened: { via: "shortcut", mode: "local" },
+  handson_first_action: { kind: "instant" },
   install_source: {
     via: "link",
     src: "youtube",

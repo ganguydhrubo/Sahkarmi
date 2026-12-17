@@ -123,7 +123,8 @@ jobs:
           run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow handson-build.yml --branch feature/handson             --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           if [ -z "$run" ]; then echo "No helper build yet; Hands-on steps will be skipped."; exit 0; fi
           gh run download "$run" --repo "$GITHUB_REPOSITORY" --name handson-x86_64-pc-windows-msvc --dir helper
-          echo "SAHKARMI_HANDSON_PATH=$PWD/helper/sahkarmi-handson.exe" >> "$GITHUB_ENV"
+          # A Windows path (bash on the runner would give /d/a/..., which Windows cannot open).
+          echo "SAHKARMI_HANDSON_PATH=$(pwd -W)/helper/sahkarmi-handson.exe" >> "$GITHUB_ENV"
 
       - name: Standard and Hands-on engines drive Notepad on this runner's desktop
         run: bun scripts/desktop-e2e.ts

@@ -22,6 +22,8 @@ const COMMANDS: ReadonlySet<LiveCommandType> = new Set([
 ]);
 
 export interface LiveControl {
+  /** How the Live session now starting was opened (the shortcut in the last 30 s, or the chat). */
+  openedVia(): "shortcut" | "chat";
   /** The main window closed, reloaded or crashed: Live is over. */
   mainWindowGone(): void;
   /** The main window came to the front or left it: the panel hides or shows. */
@@ -36,6 +38,7 @@ export async function setupLiveControl(options: {
   log: (level: "info" | "warn", message: string, detail?: unknown) => void;
 }): Promise<LiveControl> {
   let panel: BrowserWindow | null = null;
+  let shortcutStartAt = 0;
   const windows = () =>
     [options.mainWindow(), panel].filter(
       (window): window is BrowserWindow => window !== null && !window.isDestroyed(),
@@ -92,6 +95,7 @@ export async function setupLiveControl(options: {
     globalShortcut,
     onOpen: () => {
       if (hub.state.phase === "off") {
+        shortcutStartAt = Date.now();
         hub.command({ id: randomUUID(), type: "start" });
       } else {
         updatePanel();
@@ -133,6 +137,7 @@ export async function setupLiveControl(options: {
   });
 
   return {
+    openedVia: () => (Date.now() - shortcutStartAt < 30_000 ? "shortcut" : "chat"),
     mainWindowGone: () => hub.reset(),
     mainWindowFocusChanged: () => updatePanel(),
     dispose: () => {

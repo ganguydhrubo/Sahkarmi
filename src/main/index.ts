@@ -1831,6 +1831,12 @@ function registerIpcHandlers(
     liveSession = session;
     const verdict = await service.beginHandsOnLive(session.botId);
     if (!verdict.allowed && liveSession === session) liveSession = null;
+    if (verdict.allowed) {
+      noteUsage("handson_opened", {
+        via: liveControl?.openedVia() ?? "chat",
+        mode: realtime ? "own-key" : "local",
+      });
+    }
     return verdict;
   });
   // Instant commands run only for the approved Live session's own coworker.
@@ -1840,8 +1846,16 @@ function registerIpcHandlers(
     if (!command) return { done: false, reason: "Unknown command." };
     return service.runLiveInstant(liveSession.botId, command);
   });
+  let firstActionSession: string | null = null;
   handleTrusted(IPC_CHANNELS.liveTiming, (kind: unknown, ms: unknown) => {
     if (typeof kind === "string" && typeof ms === "number" && Number.isFinite(ms)) {
+      // The first action of each Live session, counted once (anonymous, no content).
+      if (liveSession && firstActionSession !== liveSession.id) {
+        firstActionSession = liveSession.id;
+        noteUsage("handson_first_action", {
+          kind: kind.startsWith("coworker") ? "coworker" : "instant",
+        });
+      }
       appLog.write("info", "Hands-on Live timing", { kind: kind.slice(0, 40), ms: Math.round(ms) });
     }
   });
