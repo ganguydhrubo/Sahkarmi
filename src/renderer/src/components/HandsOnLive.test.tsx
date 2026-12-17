@@ -253,3 +253,65 @@ describe("Hands-on Live: a handed-over task reports its own result", () => {
     expect(live.realtimeText.mock.calls[0]?.[0]).not.toContain("An earlier answer");
   });
 });
+
+describe("Hands-on Live: Stop while it is still starting", () => {
+  it("never turns back on: the waiting start opens nothing and asks for no approval", async () => {
+    let finishStart: () => void = () => undefined;
+    let command: (input: { id: string; type: string }) => void = () => undefined;
+    const live = {
+      start: vi.fn(
+        () =>
+          new Promise<object>((resolve) => {
+            finishStart = () => resolve({});
+          }),
+      ),
+      stop: vi.fn(async () => ({})),
+      authorize: vi.fn(async () => ({ allowed: true, reason: "" })),
+      realtimeOptions: vi.fn(async () => [
+        { connectionId: "own-1", provider: "gemini", name: "My Gemini" },
+      ]),
+      realtimeStart: vi.fn(async () => ({ inputRate: 16_000 })),
+      realtimeAudio: vi.fn(async () => undefined),
+      realtimeStop: vi.fn(async () => undefined),
+      onRealtimeEvent: vi.fn(() => () => undefined),
+      onCommand: vi.fn((listener: typeof command) => {
+        command = listener;
+        return () => undefined;
+      }),
+      report: vi.fn(async () => undefined),
+    };
+    window.sahkarmi = {
+      ...window.sahkarmi,
+      live,
+      voice: {
+        ...window.sahkarmi?.voice,
+        getState: vi.fn(async () => STATE),
+        onEvent: vi.fn(() => () => undefined),
+      },
+    } as unknown as typeof window.sahkarmi;
+    render(() => (
+      <HandsOnLive
+        botId="maya"
+        botName="Maya"
+        onStopTask={() => undefined}
+        busy={false}
+        latestReply={null}
+        onSend={vi.fn(async () => true)}
+        onClose={() => undefined}
+      />
+    ));
+    const picker = (await screen.findByLabelText("AI")) as HTMLSelectElement;
+    picker.value = "own-1";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    (await screen.findByRole("button", { name: "Start Live" })).click();
+    await waitFor(() => expect(live.start).toHaveBeenCalled());
+    // Stop arrives (shortcut, panel or chat) while the main process is still starting Live.
+    command({ id: "c1", type: "end" });
+    await waitFor(() => expect(live.stop).toHaveBeenCalledTimes(1));
+    finishStart();
+    await waitFor(() => expect(live.stop).toHaveBeenCalledTimes(2));
+    expect(live.realtimeStart).not.toHaveBeenCalled();
+    expect(live.authorize).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Start Live" })).toBeInTheDocument();
+  });
+});

@@ -1862,7 +1862,12 @@ function registerIpcHandlers(
     };
     liveSession = session;
     const verdict = await service.beginHandsOnLive(session.botId);
-    if (!verdict.allowed && liveSession === session) liveSession = null;
+    // Stopped (or replaced) while the approval waited: nothing is granted after Stop.
+    if (liveSession !== session) {
+      if (verdict.allowed) service.endHandsOnLive(session.botId);
+      return { ...verdict, allowed: false, reason: "Live was stopped." };
+    }
+    if (!verdict.allowed) liveSession = null;
     if (verdict.allowed) {
       // The coworker's AI stays warm for the whole Live session (no cold start per phrase).
       stopWarm?.();

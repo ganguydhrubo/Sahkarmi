@@ -208,9 +208,29 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     return `${shown} · ${sizeLabel(candidate.sizeBytes)}${candidate.installed ? " ✓" : ""}`;
   }
 
+  /**
+   * Each start gets a number; Stop moves it on. A start still waiting (on the voice model, the
+   * main process or the microphone) when Stop comes sees its number is old and undoes what it
+   * opened, so nothing turns back on after Stop.
+   */
+  let startRun = 0;
+  const stale = (run: number) => run !== startRun;
+  /** A start Stop overtook: close what it opened since, and tell the main process again. */
+  async function abandon() {
+    dictation?.cancel();
+    dictation = null;
+    realtimeAudio?.stop();
+    realtimeAudio = null;
+    stopRealtimeEvents?.();
+    stopRealtimeEvents = null;
+    clearInterval(speakingTimer);
+    await window.sahkarmi.live?.stop(props.botId).catch(() => undefined);
+  }
+
   async function start() {
+    const run = ++startRun;
     sessionId = crypto.randomUUID();
-    if (usingRealtime()) return startRealtime();
+    if (usingRealtime()) return startRealtime(run);
     const current = model();
     if (!current?.installed) return;
     setProblem(null);
@@ -219,7 +239,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       if (voiceState()?.settings.dictationModel !== current.id) {
         await updateVoiceSettings({ dictationModel: current.id });
       }
+      if (stale(run)) return;
       await window.sahkarmi.live?.start();
+      if (stale(run)) return abandon();
       dictation = new LocalDictation(
         {
           onSpeechStart: () => {
@@ -240,22 +262,26 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         { pauseMs: 900, partialEveryMs: 1_100 },
       );
       await dictation.start();
+      if (stale(run)) return abandon();
     } catch (error) {
+      if (stale(run)) return abandon();
       setProblem(lt("lvMicProblem", { reason: cleanVoiceError(error) }));
       await stop();
       return;
     }
-    await authorizeSession();
+    await authorizeSession(run);
   }
 
-  async function startRealtime() {
+  async function startRealtime(run: number) {
     setProblem(null);
     setModelSaid("");
     setPhase("preparing");
     try {
       await liveApi().start();
+      if (stale(run)) return abandon();
       stopRealtimeEvents = liveApi().onRealtimeEvent(onRealtime);
       const { inputRate } = await liveApi().realtimeStart(engine(), props.botName);
+      if (stale(run)) return abandon();
       realtimeAudio = new RealtimeAudio();
       await realtimeAudio.startMic(
         inputRate,
@@ -267,6 +293,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         },
         setLevel,
       );
+      if (stale(run)) return abandon();
       speakingTimer = setInterval(() => {
         if (realtimeAudio?.playing) {
           if (phase() === "listening" || phase() === "thinking") setPhase("speaking");
@@ -275,11 +302,12 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         }
       }, 250);
     } catch (error) {
+      if (stale(run)) return abandon();
       setProblem(lt("lvMicProblem", { reason: cleanVoiceError(error) }));
       await stop();
       return;
     }
-    await authorizeSession();
+    await authorizeSession(run);
   }
 
   function onRealtime(event: LiveRealtimeEvent) {
@@ -371,13 +399,13 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     }
   }
 
-  async function authorizeSession() {
+  async function authorizeSession(run: number) {
     // One OK for the whole session; the microphone already listens, so "yes" answers it.
     setPhase("authorizing");
     const authority = await window.sahkarmi.live
       ?.authorize(props.botId, sessionId)
       .catch((error: unknown) => ({ allowed: false, reason: cleanVoiceError(error) }));
-    if (phase() === "off") return;
+    if (stale(run) || phase() === "off") return;
     if (authority && !authority.allowed) {
       setProblem(authority.reason);
       await stop();
@@ -479,6 +507,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   }
 
   async function stop() {
+    // A start still on its way is now out of date (see startRun).
+    startRun += 1;
     dictation?.cancel();
     dictation = null;
     clearTimeout(ownerTimer);
