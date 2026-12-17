@@ -693,6 +693,21 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           </label>
         </div>
       </Show>
+      {/* Plain words on what it sees, and what a provider's key means. */}
+      <Show when={phase() === "off"}>
+        <p class="handson-live-hint">
+          {usingRealtime() ? lt("lvKeyLive") : lt("lvLocalLook")}
+          <Show
+            when={
+              realtimeChoices().find((option) => option.connectionId === engine())?.provider ===
+              "gemini"
+            }
+          >
+            {" "}
+            {lt("lvKeyGoogleFree")}
+          </Show>
+        </p>
+      </Show>
       <Show when={phase() === "off" && !usingRealtime()}>
         <div class="handson-live-row">
           <label class="handson-live-field">

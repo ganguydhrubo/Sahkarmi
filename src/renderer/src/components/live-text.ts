@@ -6,6 +6,9 @@ import { type LanguageCode, language } from "../preferences";
  * (lvLive, lvTitle) stay in the main dictionaries.
  */
 const EN = {
+  lvLocalLook: "It looks at your screen when you speak and while it works.",
+  lvKeyLive: "Live screen with your own key. Using it may cost money on your key.",
+  lvKeyGoogleFree: "On Google's free tier, Google may use what you send to improve its products.",
   hoShortcut: "Hands-on shortcut",
   hoShortcutHint: "Opens Hands-on from any app. {stop} stops it while Live is on.",
   hoShortcutChange: "Change",
@@ -60,6 +63,10 @@ export type LiveTextKey = keyof typeof EN;
 const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   en: EN,
   hi: {
+    lvLocalLook: "जब आप बोलते हैं और जब यह काम करता है, तब यह आपकी स्क्रीन देखता है।",
+    lvKeyLive: "आपकी अपनी key से लाइव स्क्रीन। इसका खर्च आपकी key पर आ सकता है।",
+    lvKeyGoogleFree:
+      "Google के मुफ़्त प्लान पर Google आपका भेजा डेटा अपने प्रोडक्ट सुधारने में इस्तेमाल कर सकता है।",
     hoShortcut: "Hands-on शॉर्टकट",
     hoShortcutHint: "किसी भी ऐप से Hands-on खोलता है। Live चालू हो तो {stop} से रोकें।",
     hoShortcutChange: "बदलें",
@@ -110,6 +117,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "आवाज़ से मना किया",
   },
   bn: {
+    lvLocalLook: "আপনি কথা বললে আর কাজ চলার সময় এটি আপনার স্ক্রিন দেখে।",
+    lvKeyLive: "আপনার নিজের key দিয়ে লাইভ স্ক্রিন। এর খরচ আপনার key-তে লাগতে পারে।",
+    lvKeyGoogleFree: "Google-এর ফ্রি প্ল্যানে Google আপনার পাঠানো তথ্য তাদের পণ্য উন্নত করতে ব্যবহার করতে পারে।",
     hoShortcut: "Hands-on শর্টকাট",
     hoShortcutHint: "যেকোনো অ্যাপ থেকে Hands-on খোলে। Live চালু থাকলে {stop} দিয়ে থামান।",
     hoShortcutChange: "বদলান",
@@ -159,6 +169,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "কণ্ঠে না বলা হয়েছে",
   },
   ar: {
+    lvLocalLook: "ينظر إلى شاشتك عندما تتحدث وأثناء عمله.",
+    lvKeyLive: "شاشة مباشرة بمفتاحك الخاص. قد يكلّف الاستخدام مالًا على مفتاحك.",
+    lvKeyGoogleFree: "في الخطة المجانية من Google، قد تستخدم Google ما ترسله لتحسين منتجاتها.",
     hoShortcut: "اختصار Hands-on",
     hoShortcutHint: "يفتح Hands-on من أي تطبيق. {stop} يوقفه أثناء البث المباشر.",
     hoShortcutChange: "تغيير",
@@ -208,6 +221,11 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "تم الرفض بالصوت",
   },
   de: {
+    lvLocalLook: "Es sieht auf deinen Bildschirm, wenn du sprichst und während es arbeitet.",
+    lvKeyLive:
+      "Live-Bildschirm mit deinem eigenen Schlüssel. Die Nutzung kann über deinen Schlüssel Geld kosten.",
+    lvKeyGoogleFree:
+      "Im kostenlosen Google-Tarif darf Google deine Daten zur Verbesserung seiner Produkte nutzen.",
     hoShortcut: "Hands-on-Tastenkürzel",
     hoShortcutHint: "Öffnet Hands-on aus jeder App. {stop} stoppt es, während Live läuft.",
     hoShortcutChange: "Ändern",
@@ -258,6 +276,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Per Sprache abgelehnt",
   },
   es: {
+    lvLocalLook: "Mira tu pantalla cuando hablas y mientras trabaja.",
+    lvKeyLive: "Pantalla en directo con tu propia clave. Su uso puede costar dinero en tu clave.",
+    lvKeyGoogleFree:
+      "En el plan gratuito de Google, Google puede usar lo que envías para mejorar sus productos.",
     hoShortcut: "Atajo de Hands-on",
     hoShortcutHint:
       "Abre Hands-on desde cualquier app. {stop} lo detiene mientras Live está activo.",
@@ -309,6 +331,11 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Rechazado por voz",
   },
   fr: {
+    lvLocalLook: "Il regarde votre écran quand vous parlez et pendant qu'il travaille.",
+    lvKeyLive:
+      "Écran en direct avec votre propre clé. L'utilisation peut coûter de l'argent sur votre clé.",
+    lvKeyGoogleFree:
+      "Avec l'offre gratuite de Google, Google peut utiliser ce que vous envoyez pour améliorer ses produits.",
     hoShortcut: "Raccourci Hands-on",
     hoShortcutHint:
       "Ouvre Hands-on depuis n'importe quelle app. {stop} l'arrête pendant le direct.",
@@ -360,6 +387,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Refusé à la voix",
   },
   he: {
+    lvLocalLook: "הוא מסתכל על המסך שלך כשאתה מדבר ובזמן שהוא עובד.",
+    lvKeyLive: "מסך חי עם המפתח שלך. השימוש עשוי לעלות כסף על המפתח שלך.",
+    lvKeyGoogleFree:
+      "בתוכנית החינמית של Google, Google עשויה להשתמש במה שאתה שולח כדי לשפר את המוצרים שלה.",
     hoShortcut: "קיצור Hands-on",
     hoShortcutHint: "פותח את Hands-on מכל אפליקציה. {stop} עוצר אותו בזמן Live.",
     hoShortcutChange: "שינוי",
@@ -409,6 +440,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "נדחה בקול",
   },
   it: {
+    lvLocalLook: "Guarda lo schermo quando parli e mentre lavora.",
+    lvKeyLive: "Schermo dal vivo con la tua chiave. L'uso può costare sulla tua chiave.",
+    lvKeyGoogleFree:
+      "Con il piano gratuito di Google, Google può usare ciò che invii per migliorare i suoi prodotti.",
     hoShortcut: "Scorciatoia Hands-on",
     hoShortcutHint: "Apre Hands-on da qualsiasi app. {stop} lo ferma mentre Live è attivo.",
     hoShortcutChange: "Cambia",
@@ -459,6 +494,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Rifiutato a voce",
   },
   ja: {
+    lvLocalLook: "話しているときと作業中に画面を見ます。",
+    lvKeyLive: "あなた自身のキーでライブ画面を使います。キーの利用料がかかる場合があります。",
+    lvKeyGoogleFree:
+      "Google の無料枠では、送信した内容が Google の製品改善に使われることがあります。",
     hoShortcut: "Hands-on のショートカット",
     hoShortcutHint: "どのアプリからでも Hands-on を開きます。Live 中は {stop} で止めます。",
     hoShortcutChange: "変更",
@@ -509,6 +548,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "音声で拒否しました",
   },
   ko: {
+    lvLocalLook: "말할 때와 작업하는 동안 화면을 봅니다.",
+    lvKeyLive: "내 키로 실시간 화면을 봅니다. 키 사용 요금이 나올 수 있습니다.",
+    lvKeyGoogleFree: "Google 무료 요금제에서는 보낸 내용이 Google 제품 개선에 쓰일 수 있습니다.",
     hoShortcut: "Hands-on 단축키",
     hoShortcutHint: "어떤 앱에서든 Hands-on을 엽니다. Live 중에는 {stop}로 멈춥니다.",
     hoShortcutChange: "변경",
@@ -558,6 +600,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "음성으로 거절됨",
   },
   nl: {
+    lvLocalLook: "Het kijkt naar je scherm als je praat en terwijl het werkt.",
+    lvKeyLive: "Live scherm met je eigen sleutel. Gebruik kan geld kosten via je sleutel.",
+    lvKeyGoogleFree:
+      "Bij de gratis versie van Google mag Google wat je stuurt gebruiken om zijn producten te verbeteren.",
     hoShortcut: "Hands-on-sneltoets",
     hoShortcutHint: "Opent Hands-on vanuit elke app. {stop} stopt het terwijl Live aan staat.",
     hoShortcutChange: "Wijzigen",
@@ -608,6 +654,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Met stem geweigerd",
   },
   pl: {
+    lvLocalLook: "Patrzy na ekran, gdy mówisz i gdy pracuje.",
+    lvKeyLive: "Ekran na żywo z twoim kluczem. Użycie może kosztować na twoim kluczu.",
+    lvKeyGoogleFree:
+      "W darmowym planie Google może używać wysyłanych danych do ulepszania swoich produktów.",
     hoShortcut: "Skrót Hands-on",
     hoShortcutHint: "Otwiera Hands-on z każdej aplikacji. {stop} zatrzymuje go podczas Live.",
     hoShortcutChange: "Zmień",
@@ -658,6 +708,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Odrzucono głosem",
   },
   pt: {
+    lvLocalLook: "Olha a sua tela quando você fala e enquanto trabalha.",
+    lvKeyLive: "Tela ao vivo com a sua própria chave. O uso pode custar dinheiro na sua chave.",
+    lvKeyGoogleFree:
+      "No plano gratuito do Google, o Google pode usar o que você envia para melhorar os produtos dele.",
     hoShortcut: "Atalho do Hands-on",
     hoShortcutHint: "Abre o Hands-on em qualquer app. {stop} para enquanto o Live está ativo.",
     hoShortcutChange: "Alterar",
@@ -708,6 +762,11 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Recusado por voz",
   },
   ru: {
+    lvLocalLook: "Смотрит на экран, когда вы говорите и пока работает.",
+    lvKeyLive:
+      "Экран в реальном времени с вашим ключом. Использование может стоить денег по вашему ключу.",
+    lvKeyGoogleFree:
+      "В бесплатном тарифе Google может использовать отправленные данные для улучшения своих продуктов.",
     hoShortcut: "Сочетание для Hands-on",
     hoShortcutHint:
       "Открывает Hands-on из любого приложения. {stop} останавливает его во время Live.",
@@ -759,6 +818,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Отклонено голосом",
   },
   tr: {
+    lvLocalLook: "Konuştuğunuzda ve çalışırken ekranınıza bakar.",
+    lvKeyLive: "Kendi anahtarınızla canlı ekran. Kullanım anahtarınızdan ücretlendirilebilir.",
+    lvKeyGoogleFree:
+      "Google'ın ücretsiz planında Google, gönderdiklerinizi ürünlerini geliştirmek için kullanabilir.",
     hoShortcut: "Hands-on kısayolu",
     hoShortcutHint: "Hands-on'u her uygulamadan açar. Live açıkken {stop} durdurur.",
     hoShortcutChange: "Değiştir",
@@ -809,6 +872,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Sesle reddedildi",
   },
   zh: {
+    lvLocalLook: "在你说话时和它工作时查看你的屏幕。",
+    lvKeyLive: "使用你自己的密钥的实时屏幕。使用可能会在你的密钥上产生费用。",
+    lvKeyGoogleFree: "在 Google 免费层级，Google 可能会使用你发送的内容来改进其产品。",
     hoShortcut: "Hands-on 快捷键",
     hoShortcutHint: "在任何应用中打开 Hands-on。Live 运行时按 {stop} 停止。",
     hoShortcutChange: "更改",

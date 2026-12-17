@@ -898,6 +898,34 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#desktop.runInstant(botId, providerForBot(bot), bot.threadId ?? "", command);
   }
 
+  /** A step the live model takes itself (type, keys, or stopping the coworker's task). */
+  async runLiveStep(
+    botId: string,
+    step: { tool: "type"; text: string } | { tool: "key"; keys: string } | { tool: "stop" },
+  ): Promise<{ done: boolean; reason: string }> {
+    if (step.tool === "stop") {
+      const turnId = this.#snapshots.get(botId)?.activeTurnId;
+      if (!turnId) return { done: true, reason: "Nothing is running." };
+      await this.interrupt(botId, turnId);
+      return { done: true, reason: "Stopped the coworker's task." };
+    }
+    if (!this.#desktop) return { done: false, reason: "This computer cannot be controlled here." };
+    const bot = await this.#store.getOrCreate(botId);
+    const args = step.tool === "type" ? { text: step.text } : { keys: step.keys };
+    return this.#desktop.runLiveStep(
+      botId,
+      providerForBot(bot),
+      bot.threadId ?? "",
+      step.tool,
+      args,
+    );
+  }
+
+  /** The window in front, for the live model's "look" (null when it is Sahkarmi or none). */
+  async liveFrontTitle(): Promise<string | null> {
+    return (await this.#desktop?.frontTitle().catch(() => null)) ?? null;
+  }
+
   /** Hands-on Live ended: the session's authority over this PC is taken back. */
   endHandsOnLive(botId: string): void {
     this.#desktop?.endLive(botId);

@@ -363,8 +363,20 @@ async function connectHandsOn(binaryPath: string): Promise<HandsOnConnection> {
     env,
     stderr: "pipe",
   });
+  // The helper's own words when it fails to start (the last 2 KB), so the reason is not lost.
+  let errorTail = "";
+  transport.stderr?.on("data", (chunk: Buffer | string) => {
+    errorTail = `${errorTail}${String(chunk)}`.slice(-2_000);
+  });
   const client = new Client({ name: "sahkarmi", version: "1" });
-  await client.connect(transport, { timeout: 15_000 });
+  try {
+    await client.connect(transport, { timeout: 15_000 });
+  } catch (error) {
+    const said = errorTail.trim().split(/\r?\n/).slice(-6).join(" | ");
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)}${said ? ` (helper said: ${said})` : ""}`,
+    );
+  }
   return {
     async call(name, args, timeoutMs) {
       const answer = await client.callTool({ name, arguments: args }, undefined, {

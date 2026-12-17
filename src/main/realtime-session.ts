@@ -19,6 +19,12 @@ export interface RealtimeEvents {
   onTranscript(role: "owner" | "model", text: string, final: boolean): void;
   /** The model hands a task to the coworker; the reply goes back to the model. */
   onTask(task: string): Promise<string>;
+  /**
+   * A small direct action (look, show, click, type, key, scroll, stop), run through the same
+   * desktop checks as any coworker step; the result says what happened and what the screen
+   * now reads. Absent: only do_task is offered.
+   */
+  onDesktop?(tool: RealtimeDesktopTool, args: Record<string, unknown>): Promise<string>;
 }
 
 /** The part of a WebSocket the session uses (tests pass a fake). */
@@ -52,6 +58,70 @@ export const REALTIME_INPUT_RATE: Record<RealtimeProvider, number> = {
   gemini: 16_000,
   openai: 24_000,
 };
+
+export type RealtimeDesktopTool =
+  | "look"
+  | "show"
+  | "click"
+  | "type"
+  | "press_keys"
+  | "scroll"
+  | "stop";
+
+interface ToolSpec {
+  name: string;
+  description: string;
+  properties: Record<string, { type: "string" | "integer"; description: string }>;
+  required: string[];
+}
+
+/** Small, quick actions the live model does itself; longer work goes to do_task. */
+const DESKTOP_TOOLS: (ToolSpec & { name: RealtimeDesktopTool })[] = [
+  {
+    name: "look",
+    description:
+      "Read what is on the screen now: the window in front and its text. Use it before acting and whenever you are unsure.",
+    properties: {},
+    required: [],
+  },
+  {
+    name: "show",
+    description:
+      "Point the owner to a control by its exact name without touching it (an outline on screen). Use for 'show me' or 'where is'.",
+    properties: { name: { type: "string", description: "The control's name as it appears." } },
+    required: ["name"],
+  },
+  {
+    name: "click",
+    description: "Click a control in the front window by its exact name.",
+    properties: { name: { type: "string", description: "The control's name as it appears." } },
+    required: ["name"],
+  },
+  {
+    name: "type",
+    description: "Type text into whatever has the keyboard focus.",
+    properties: { text: { type: "string", description: "The text to type." } },
+    required: ["text"],
+  },
+  {
+    name: "press_keys",
+    description: 'Press keys or a shortcut, for example "enter", "ctrl+s", "alt+tab".',
+    properties: { keys: { type: "string", description: "Keys separated by +." } },
+    required: ["keys"],
+  },
+  {
+    name: "scroll",
+    description: "Scroll the window in front up or down.",
+    properties: { direction: { type: "string", description: '"up" or "down".' } },
+    required: ["direction"],
+  },
+  {
+    name: "stop",
+    description: "Stop the coworker's running task at once (the owner said stop or cancel).",
+    properties: {},
+    required: [],
+  },
+];
 
 const DO_TASK_DESCRIPTION =
   "Hand a task to the coworker, who can see and use this computer and its browser. Use it for anything that needs clicking, typing, opening apps, files or websites. Describe the task in one or two clear sentences.";
@@ -131,17 +201,24 @@ export class RealtimeSession {
           outputAudioTranscription: {},
           tools: [
             {
-              functionDeclarations: [
-                {
-                  name: "do_task",
-                  description: DO_TASK_DESCRIPTION,
-                  parameters: {
-                    type: "OBJECT",
-                    properties: { task: { type: "STRING" } },
-                    required: ["task"],
-                  },
-                },
-              ],
+              functionDeclarations: this.#tools().map((tool) => ({
+                name: tool.name,
+                description: tool.description,
+                ...(Object.keys(tool.properties).length > 0
+                  ? {
+                      parameters: {
+                        type: "OBJECT",
+                        properties: Object.fromEntries(
+                          Object.entries(tool.properties).map(([key, value]) => [
+                            key,
+                            { type: value.type.toUpperCase(), description: value.description },
+                          ]),
+                        ),
+                        required: tool.required,
+                      },
+                    }
+                  : {}),
+              })),
             },
           ],
         },
@@ -164,20 +241,41 @@ export class RealtimeSession {
           },
           output: { format: { type: "audio/pcm", rate: 24_000 } },
         },
-        tools: [
-          {
-            type: "function",
-            name: "do_task",
-            description: DO_TASK_DESCRIPTION,
-            parameters: {
-              type: "object",
-              properties: { task: { type: "string" } },
-              required: ["task"],
-            },
-          },
-        ],
+        tools: this.#tools().map((tool) => ({
+          type: "function",
+          name: tool.name,
+          description: tool.description,
+          parameters: { type: "object", properties: tool.properties, required: tool.required },
+        })),
       },
     });
+  }
+
+  /** The tools offered: do_task, plus the small direct actions when the app can run them. */
+  #tools(): ToolSpec[] {
+    const doTask: ToolSpec = {
+      name: "do_task",
+      description: DO_TASK_DESCRIPTION,
+      properties: { task: { type: "string", description: "The task in one or two sentences." } },
+      required: ["task"],
+    };
+    return this.#options.events.onDesktop ? [doTask, ...DESKTOP_TOOLS] : [doTask];
+  }
+
+  /** One tool call, whichever provider made it. */
+  async #callTool(name: string | undefined, args: Record<string, unknown>): Promise<string> {
+    const events = this.#options.events;
+    try {
+      if (name === "do_task") {
+        const task = typeof args.task === "string" ? args.task.trim() : "";
+        return task ? await events.onTask(task) : "Say what the task is.";
+      }
+      const desktop = DESKTOP_TOOLS.find((tool) => tool.name === name);
+      if (desktop && events.onDesktop) return await events.onDesktop(desktop.name, args);
+      return "Unknown tool.";
+    } catch (error) {
+      return `Failed: ${error instanceof Error ? error.message : String(error)}`;
+    }
   }
 
   async #receive(raw: string): Promise<void> {
@@ -216,11 +314,12 @@ export class RealtimeSession {
     const calls = (message.toolCall as { functionCalls?: unknown[] } | undefined)?.functionCalls;
     if (Array.isArray(calls)) {
       const responses = [];
-      for (const call of calls as Array<{ id?: string; name?: string; args?: { task?: string } }>) {
-        const result =
-          call.name === "do_task" && call.args?.task
-            ? await events.onTask(call.args.task).catch((error) => `Failed: ${String(error)}`)
-            : "Unknown tool.";
+      for (const call of calls as Array<{
+        id?: string;
+        name?: string;
+        args?: Record<string, unknown>;
+      }>) {
+        const result = await this.#callTool(call.name, call.args ?? {});
         responses.push({ id: call.id, name: call.name, response: { result } });
       }
       this.#send({ toolResponse: { functionResponses: responses } });
@@ -258,16 +357,17 @@ export class RealtimeSession {
         events.onInterrupted();
         return;
       case "response.function_call_arguments.done": {
-        let task = "";
+        let args: Record<string, unknown> = {};
         try {
-          task = String(JSON.parse(String(message.arguments ?? "{}")).task ?? "");
+          const parsed = JSON.parse(String(message.arguments ?? "{}"));
+          if (parsed && typeof parsed === "object") args = parsed as Record<string, unknown>;
         } catch {
-          task = "";
+          args = {};
         }
-        const result =
-          message.name === "do_task" && task
-            ? await events.onTask(task).catch((error) => `Failed: ${String(error)}`)
-            : "Unknown tool.";
+        const result = await this.#callTool(
+          typeof message.name === "string" ? message.name : undefined,
+          args,
+        );
         this.#send({
           type: "conversation.item.create",
           item: { type: "function_call_output", call_id: message.call_id, output: result },
@@ -349,7 +449,8 @@ export function realtimeInstructions(coworker: string): string {
     `You are ${coworker}, the owner's coworker in Sahkarmi Hands-on Live. You hear the owner and see their screen as it changes.`,
     "Talk like a helpful colleague: short, natural, in the language the owner speaks.",
     "When you can see something useful on the screen, you may mention it briefly, but do not chatter.",
-    "For anything that needs doing on the computer or in the browser, call do_task with a clear description. Never claim a task is done until you are told its result.",
+    "For a quick step on screen (look, show, click a named control, type, press keys, scroll) use those tools directly; each answer tells you what the screen reads afterwards. For longer work on the computer or in the browser, call do_task with a clear description. Never claim a task is done until you are told its result.",
+    "Sending, paying, posting and deleting always ask the owner first; if a step is refused, say so plainly.",
     "If the owner says yes, no, stop or cancel about an approval or a running task, Sahkarmi handles it; just acknowledge in a few words.",
   ].join("\n");
 }

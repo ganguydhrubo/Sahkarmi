@@ -135,3 +135,84 @@ describe("Hands-on Live realtime (owner's own key)", () => {
     ]);
   });
 });
+
+describe("Realtime live model: small direct actions through Sahkarmi's desktop checks", () => {
+  it("offers look/show/click/type/keys/scroll/stop beside do_task and routes each call", async () => {
+    const socket = fakeSocket();
+    const on = {
+      ...events(),
+      onDesktop: vi.fn(async (tool: string) => `Done: ${tool}. Screen text: File Edit`),
+    };
+    const session = new RealtimeSession({
+      provider: "gemini",
+      apiKey: "k",
+      model: "gemini-3.8-live",
+      instructions: "",
+      events: on,
+      socket: () => socket,
+    });
+    session.start();
+    socket.onopen?.();
+    const declared = JSON.stringify(socket.sent[0]);
+    for (const tool of [
+      "do_task",
+      "look",
+      "show",
+      "click",
+      "type",
+      "press_keys",
+      "scroll",
+      "stop",
+    ]) {
+      expect(declared).toContain(`"name":"${tool}"`);
+    }
+    socket.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) });
+    socket.onmessage?.({
+      data: JSON.stringify({
+        toolCall: { functionCalls: [{ id: "a", name: "click", args: { name: "File" } }] },
+      }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(on.onDesktop).toHaveBeenCalledWith("click", { name: "File" });
+    expect(JSON.stringify(socket.sent.at(-1))).toContain("Done: click. Screen text: File Edit");
+  });
+
+  it("OpenAI gets the same tools and arguments; without a desktop handler only do_task is offered", async () => {
+    const socket = fakeSocket();
+    const on = { ...events(), onDesktop: vi.fn(async () => "ok") };
+    const session = new RealtimeSession({
+      provider: "openai",
+      apiKey: "sk",
+      model: "gpt-realtime-2.1",
+      instructions: "",
+      events: on,
+      socket: () => socket,
+    });
+    session.start();
+    socket.onopen?.();
+    socket.onmessage?.({ data: JSON.stringify({ type: "session.updated" }) });
+    socket.onmessage?.({
+      data: JSON.stringify({
+        type: "response.function_call_arguments.done",
+        call_id: "x",
+        name: "press_keys",
+        arguments: JSON.stringify({ keys: "ctrl+s" }),
+      }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(on.onDesktop).toHaveBeenCalledWith("press_keys", { keys: "ctrl+s" });
+    const plain = fakeSocket();
+    new RealtimeSession({
+      provider: "openai",
+      apiKey: "sk",
+      model: "m",
+      instructions: "",
+      events: events(),
+      socket: () => plain,
+    }).start();
+    plain.onopen?.();
+    const update = plain.sent[0] as { session: { tools: { name: string }[] } };
+    const tools = update.session.tools.map((tool) => tool.name);
+    expect(tools).toEqual(["do_task"]);
+  });
+});

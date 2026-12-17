@@ -226,7 +226,11 @@ import {
 } from "./maintenance-service";
 import { type PhoneChannels, setUpPhoneChannels } from "./phone-channels";
 import { detectRealtimeModel } from "./realtime-models";
-import { RealtimeSession, realtimeInstructions } from "./realtime-session";
+import {
+  type RealtimeDesktopTool,
+  RealtimeSession,
+  realtimeInstructions,
+} from "./realtime-session";
 import { cleanUpRuntimes, markRuntimeStarted } from "./runtime-cleanup";
 import { createScreenTextReader, type ScreenTextReader, screenTextNote } from "./screen-text";
 import { ScreenWatch } from "./screen-watch";
@@ -1662,6 +1666,68 @@ function registerIpcHandlers(
     realtime?.stop();
     realtime = null;
   };
+  /** What the screen reads now: the window in front and its text (read on this computer). */
+  const screenNow = async (): Promise<string> => {
+    const title = await service.liveFrontTitle();
+    await screenWatch?.look();
+    const frame = screenWatch?.takeFrame(true);
+    let lines: string[] = [];
+    if (frame) {
+      const path = join(app.getPath("userData"), "live", "look.jpg");
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, frame);
+      screenText ??= createScreenTextReader();
+      try {
+        lines = await screenText.read(path);
+      } finally {
+        await rm(path, { force: true }).catch(() => undefined);
+      }
+    }
+    const text = lines.join("\n").slice(0, 2_000);
+    return `Window in front: ${title ?? "(none)"}.\nScreen text:\n${text || "(none read)"}`;
+  };
+  const runRealtimeDesktop = async (
+    tool: RealtimeDesktopTool,
+    args: Record<string, unknown>,
+  ): Promise<string> => {
+    const session = liveSession;
+    if (!session) return "The owner has not approved this Live session yet.";
+    const botId = session.botId;
+    const value = (key: string) => (typeof args[key] === "string" ? String(args[key]).trim() : "");
+    let outcome: { done: boolean; reason: string };
+    switch (tool) {
+      case "look":
+        return screenNow();
+      case "stop":
+        return (await service.runLiveStep(botId, { tool: "stop" })).reason;
+      case "show":
+      case "click": {
+        const controlName = value("name");
+        if (!controlName) return "Say the control's name.";
+        outcome = await service.runLiveInstant(botId, { kind: tool, name: controlName });
+        if (!outcome.done && (outcome.reason === "none" || outcome.reason === "several")) {
+          return outcome.reason === "none"
+            ? `No control named "${controlName}" is in the front window. Look again, or use do_task.`
+            : `Several controls are named "${controlName}". Use do_task, or ask the owner which one.`;
+        }
+        break;
+      }
+      case "scroll":
+        outcome = await service.runLiveInstant(botId, {
+          kind: "scroll",
+          direction: value("direction") === "up" ? "up" : "down",
+        });
+        break;
+      case "type":
+        outcome = await service.runLiveStep(botId, { tool: "type", text: value("text") });
+        break;
+      case "press_keys":
+        outcome = await service.runLiveStep(botId, { tool: "key", keys: value("keys") });
+        break;
+    }
+    // The result carries a fresh look at the screen, not a picture on the video line.
+    return `${outcome.done ? "Done" : "Not done"}: ${outcome.reason}\n${await screenNow()}`;
+  };
   const realtimeOptions = (): LiveRealtimeOption[] =>
     (ownAi?.list() ?? []).flatMap((connection) =>
       (connection.preset === "gemini" || connection.preset === "openai") && connection.hasKey
@@ -1703,6 +1769,9 @@ function registerIpcHandlers(
           sendRealtime({ type: "task", task });
           return `${name} has started this task with Sahkarmi's tools and will report back. Tell the owner briefly; do not claim it is done until you are told the result.`;
         },
+        // Small steps the live model takes itself: bound to the approved Live session's
+        // coworker, through the same desktop checks as any coworker step.
+        onDesktop: (tool, args) => runRealtimeDesktop(tool, args),
       },
     });
     realtime = session;

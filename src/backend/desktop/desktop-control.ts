@@ -223,6 +223,44 @@ export class DesktopControlService {
     }
   }
 
+  /**
+   * One step the live model takes itself during Hands-on Live (type, press keys), only while
+   * this coworker's Live session is on, through the same checks as any coworker step.
+   */
+  async runLiveStep(
+    botId: string,
+    provider: string,
+    threadId: string,
+    tool: "type" | "key",
+    args: Record<string, unknown>,
+  ): Promise<{ done: boolean; reason: string }> {
+    if (!this.#liveBots.has(botId)) return { done: false, reason: "Live is not on." };
+    const reply = await this.handleDynamicTool(
+      {
+        threadId,
+        turnId: "live",
+        callId: `live-${tool}`,
+        namespace: null,
+        tool,
+        arguments: args,
+        botId,
+      },
+      provider,
+    );
+    return {
+      done: reply.success !== false,
+      reason: reply.contentItems.map((item) => ("text" in item ? item.text : "")).join(" "),
+    };
+  }
+
+  /** The title of the window in front, for the live model's "look". */
+  async frontTitle(): Promise<string | null> {
+    const listing = await this.#deps.host.request({ op: "list_windows", includeMinimized: false });
+    const windows = (listing.windows as Record<string, unknown>[] | undefined) ?? [];
+    const front = windows.find((window) => window.handle === listing.foreground);
+    return front && front.sahkarmi !== true ? String(front.title ?? "") : null;
+  }
+
   /** The window in front (never Sahkarmi's own), from the desktop host. */
   async #frontWindow(): Promise<{
     handle: string;
