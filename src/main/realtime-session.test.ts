@@ -35,6 +35,7 @@ describe("Hands-on Live realtime (owner's own key)", () => {
     const session = new RealtimeSession({
       provider: "gemini",
       apiKey: "k",
+      model: "gemini-3.8-live",
       instructions: "Be brief.",
       events: on,
       socket: (url) => Object.assign(socket, { url }),
@@ -43,6 +44,7 @@ describe("Hands-on Live realtime (owner's own key)", () => {
     expect(socket.url).toContain("BidiGenerateContent?key=k");
     socket.onopen?.();
     const setup = socket.sent[0]?.setup as Record<string, unknown>;
+    expect(setup.model).toBe("models/gemini-3.8-live");
     expect(JSON.stringify(setup.tools)).toContain("do_task");
     session.sendAudio("AAAA");
     expect(socket.sent).toHaveLength(1); // nothing before the session is live
@@ -93,15 +95,18 @@ describe("Hands-on Live realtime (owner's own key)", () => {
     const session = new RealtimeSession({
       provider: "openai",
       apiKey: "sk-test",
+      model: "gpt-realtime-2.1",
+      transcribeModel: "gpt-transcribe-2",
       instructions: "Be brief.",
       events: on,
       socket: (url, protocols) => Object.assign(socket, { url, protocols }),
     });
     session.start();
-    expect(socket.url).toContain("api.openai.com/v1/realtime?model=gpt-realtime");
+    expect(socket.url).toContain("api.openai.com/v1/realtime?model=gpt-realtime-2.1");
     expect(socket.protocols).toEqual(["realtime", "openai-insecure-api-key.sk-test"]);
     socket.onopen?.();
     expect(socket.sent[0]?.type).toBe("session.update");
+    expect(JSON.stringify(socket.sent[0])).toContain("gpt-transcribe-2");
     socket.onmessage?.({ data: JSON.stringify({ type: "session.updated" }) });
     await tick();
     expect(session.inputRate).toBe(24_000);

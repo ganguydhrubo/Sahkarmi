@@ -36,16 +36,14 @@ export type SocketFactory = (url: string, protocols?: string[]) => SocketLike;
 export interface RealtimeOptions {
   provider: RealtimeProvider;
   apiKey: string;
-  model?: string;
+  /** Found with the owner's key (realtime-models.ts); never a name written into the app. */
+  model: string;
+  /** OpenAI: the model that writes down what the owner says; none means no owner transcript. */
+  transcribeModel?: string;
   instructions: string;
   events: RealtimeEvents;
   socket?: SocketFactory;
 }
-
-export const REALTIME_DEFAULT_MODELS: Record<RealtimeProvider, string> = {
-  gemini: "gemini-live-2.5-flash-preview",
-  openai: "gpt-realtime",
-};
 
 /** Microphone sample rate each provider expects. */
 export const REALTIME_INPUT_RATE: Record<RealtimeProvider, number> = {
@@ -83,7 +81,7 @@ export class RealtimeSession {
 
   start(): void {
     const { provider, apiKey } = this.#options;
-    const model = this.#options.model ?? REALTIME_DEFAULT_MODELS[provider];
+    const model = this.#options.model;
     const factory = this.#options.socket ?? defaultSocket;
     this.#options.events.onState("connecting");
     const socket =
@@ -151,7 +149,9 @@ export class RealtimeSession {
           input: {
             format: { type: "audio/pcm", rate: 24_000 },
             turn_detection: { type: "server_vad" },
-            transcription: { model: "gpt-4o-mini-transcribe" },
+            ...(this.#options.transcribeModel
+              ? { transcription: { model: this.#options.transcribeModel } }
+              : {}),
           },
           output: { format: { type: "audio/pcm", rate: 24_000 } },
         },

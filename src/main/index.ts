@@ -220,6 +220,7 @@ import {
   readStorageUsage,
 } from "./maintenance-service";
 import { type PhoneChannels, setUpPhoneChannels } from "./phone-channels";
+import { detectRealtimeModel } from "./realtime-models";
 import { RealtimeSession, realtimeInstructions } from "./realtime-session";
 import { cleanUpRuntimes, markRuntimeStarted } from "./runtime-cleanup";
 import { createScreenTextReader, type ScreenTextReader, screenTextNote } from "./screen-text";
@@ -1654,10 +1655,13 @@ function registerIpcHandlers(
     const key = option && baseUrl ? requireOwnAi().keyFor(option.connectionId, baseUrl) : null;
     if (!option || !key) throw new Error("That saved key is not available any more.");
     stopRealtime();
+    // Ask the provider which live models this key can use today (models retire often).
+    const found = await detectRealtimeModel(option.provider, key);
     const name = typeof botName === "string" && botName.trim() ? botName.trim() : "Coworker";
     const session = new RealtimeSession({
       provider: option.provider,
       apiKey: key,
+      ...found,
       instructions: realtimeInstructions(name),
       events: {
         onState: (state, detail) => sendRealtime({ type: "state", state, detail }),
@@ -1680,7 +1684,10 @@ function registerIpcHandlers(
       const frame = screenWatch?.takeFrame();
       if (frame) session.sendFrame(frame.toString("base64"));
     }, every);
-    appLog.write("info", "Hands-on Live realtime", { provider: option.provider });
+    appLog.write("info", "Hands-on Live realtime", {
+      provider: option.provider,
+      model: found.model,
+    });
     return { inputRate: session.inputRate };
   });
   handleTrusted(IPC_CHANNELS.liveRealtimeAudio, (pcm16: unknown) => {
