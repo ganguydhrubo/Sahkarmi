@@ -159,6 +159,8 @@ import {
   isAgentProvider,
   isAiToolId,
   isReasoningEffort,
+  type LiveRealtimeEvent,
+  type LiveRealtimeOption,
   type LiveStatus,
   type McpProblem,
   type McpServerInput,
@@ -188,6 +190,7 @@ import {
   type WorkflowDoc,
 } from "../shared/ipc";
 import { MARKETPLACE_SKILLS } from "../shared/marketplace";
+import { ownAiPreset } from "../shared/own-ai-presets";
 import {
   accessIsEmpty,
   EVERYONE_ACCESS,
@@ -217,6 +220,7 @@ import {
   readStorageUsage,
 } from "./maintenance-service";
 import { type PhoneChannels, setUpPhoneChannels } from "./phone-channels";
+import { RealtimeSession, realtimeInstructions } from "./realtime-session";
 import { cleanUpRuntimes, markRuntimeStarted } from "./runtime-cleanup";
 import { createScreenTextReader, type ScreenTextReader, screenTextNote } from "./screen-text";
 import { ScreenWatch } from "./screen-watch";
@@ -1620,7 +1624,74 @@ function registerIpcHandlers(
     appLog.write("info", "Hands-on Live on", { tier: profile.tier });
     return liveStatus();
   });
+  // Live with a provider's own realtime model, on the owner's saved key ("Your own AI").
+  let realtime: RealtimeSession | null = null;
+  let realtimeFrames: NodeJS.Timeout | null = null;
+  const sendRealtime = (event: LiveRealtimeEvent) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC_CHANNELS.liveRealtimeEvent, event);
+    }
+  };
+  const stopRealtime = () => {
+    if (realtimeFrames) clearInterval(realtimeFrames);
+    realtimeFrames = null;
+    realtime?.stop();
+    realtime = null;
+  };
+  const realtimeOptions = (): LiveRealtimeOption[] =>
+    (ownAi?.list() ?? []).flatMap((connection) =>
+      (connection.preset === "gemini" || connection.preset === "openai") && connection.hasKey
+        ? [{ connectionId: connection.id, provider: connection.preset, name: connection.name }]
+        : [],
+    );
+  handleTrusted(IPC_CHANNELS.liveRealtimeOptions, () => realtimeOptions());
+  handleTrusted(IPC_CHANNELS.liveRealtimeStart, async (connectionId: unknown, botName: unknown) => {
+    const option = realtimeOptions().find(
+      (candidate) => candidate.connectionId === requireString(connectionId, "connectionId"),
+    );
+    const baseUrl = option ? ownAiPreset(option.provider)?.baseUrl : undefined;
+    // Only the provider's own address: a saved key never goes anywhere else.
+    const key = option && baseUrl ? requireOwnAi().keyFor(option.connectionId, baseUrl) : null;
+    if (!option || !key) throw new Error("That saved key is not available any more.");
+    stopRealtime();
+    const name = typeof botName === "string" && botName.trim() ? botName.trim() : "Coworker";
+    const session = new RealtimeSession({
+      provider: option.provider,
+      apiKey: key,
+      instructions: realtimeInstructions(name),
+      events: {
+        onState: (state, detail) => sendRealtime({ type: "state", state, detail }),
+        onAudio: (pcm16, rate) => sendRealtime({ type: "audio", pcm16, rate }),
+        onInterrupted: () => sendRealtime({ type: "interrupted" }),
+        onTranscript: (role, text, final) =>
+          sendRealtime({ type: "transcript", role, text, final }),
+        onTask: async (task) => {
+          sendRealtime({ type: "task", task });
+          return `${name} has started this task with Sahkarmi's tools and will report back. Tell the owner briefly; do not claim it is done until you are told the result.`;
+        },
+      },
+    });
+    realtime = session;
+    session.start();
+    // The screen as it changes: Gemini takes live video, OpenAI an image at most every 4 s.
+    const profile = await liveHardware();
+    const every = option.provider === "gemini" ? Math.max(1_000, profile.screenIntervalMs) : 4_000;
+    realtimeFrames = setInterval(() => {
+      const frame = screenWatch?.takeFrame();
+      if (frame) session.sendFrame(frame.toString("base64"));
+    }, every);
+    appLog.write("info", "Hands-on Live realtime", { provider: option.provider });
+    return { inputRate: session.inputRate };
+  });
+  handleTrusted(IPC_CHANNELS.liveRealtimeAudio, (pcm16: unknown) => {
+    if (typeof pcm16 === "string") realtime?.sendAudio(pcm16);
+  });
+  handleTrusted(IPC_CHANNELS.liveRealtimeText, (text: unknown) => {
+    if (typeof text === "string") realtime?.sendText(text.slice(0, 8_000));
+  });
+  handleTrusted(IPC_CHANNELS.liveRealtimeStop, () => stopRealtime());
   handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
+    stopRealtime();
     screenWatch?.stop();
     void screenText?.dispose();
     if (typeof botId === "string" && botId) service.endHandsOnLive(botId);

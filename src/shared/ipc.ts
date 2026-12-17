@@ -179,6 +179,12 @@ export const IPC_CHANNELS = {
   liveStop: "live:stop",
   liveAttachScreen: "live:attach-screen",
   liveAuthorize: "live:authorize",
+  liveRealtimeOptions: "live:realtime-options",
+  liveRealtimeStart: "live:realtime-start",
+  liveRealtimeAudio: "live:realtime-audio",
+  liveRealtimeText: "live:realtime-text",
+  liveRealtimeStop: "live:realtime-stop",
+  liveRealtimeEvent: "live:realtime-event",
   permissionsSetAskLess: "permissions:set-ask-less",
 
   providerSetupList: "provider-setup:list",
@@ -1356,7 +1362,31 @@ export interface LiveDesktopApi {
    * since the last one sent, or `force`) and the screen's words read on this computer.
    */
   attachScreen: (force?: boolean) => Promise<DraftAttachment[]>;
+  /** Saved "Your own AI" keys that can run Live with the provider's realtime model. */
+  realtimeOptions: () => Promise<LiveRealtimeOption[]>;
+  /** Starts the realtime session (the key stays in the main process). */
+  realtimeStart: (connectionId: string, botName: string) => Promise<{ inputRate: number }>;
+  /** One microphone chunk: 16-bit mono PCM, base64, at the session's input rate. */
+  realtimeAudio: (pcm16: string) => Promise<void>;
+  /** Tells the model something in words (for example the coworker's finished reply). */
+  realtimeText: (text: string) => Promise<void>;
+  realtimeStop: () => Promise<void>;
+  onRealtimeEvent: (listener: (event: LiveRealtimeEvent) => void) => () => void;
 }
+
+export interface LiveRealtimeOption {
+  connectionId: string;
+  provider: "gemini" | "openai";
+  /** The connection's own name, for the picker. */
+  name: string;
+}
+
+export type LiveRealtimeEvent =
+  | { type: "state"; state: "connecting" | "live" | "closed" | "error"; detail?: string }
+  | { type: "audio"; pcm16: string; rate: number }
+  | { type: "interrupted" }
+  | { type: "transcript"; role: "owner" | "model"; text: string; final: boolean }
+  | { type: "task"; task: string };
 
 export interface PermissionAuditEntry {
   id: string;

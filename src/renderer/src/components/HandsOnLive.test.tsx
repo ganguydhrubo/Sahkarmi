@@ -80,3 +80,89 @@ describe("Hands-on Live panel", () => {
     expect(screen.getByRole("button", { name: "Start Live" })).toBeInTheDocument();
   });
 });
+
+const audio = vi.hoisted(() => ({ played: [] as string[], interrupts: 0, chunks: [] as string[] }));
+vi.mock("../live-realtime-audio", () => ({
+  RealtimeAudio: class {
+    async startMic(_rate: number, onChunk: (pcm16: string) => void) {
+      onChunk("MIC");
+    }
+    play(pcm16: string) {
+      audio.played.push(pcm16);
+    }
+    get playing() {
+      return false;
+    }
+    interrupt() {
+      audio.interrupts += 1;
+    }
+    stop() {}
+  },
+}));
+
+describe("Hands-on Live with the owner's own realtime key", () => {
+  it("offers the saved key, streams the microphone, plays the model, obeys stop and hands tasks to the coworker", async () => {
+    let emit: (event: import("../../../shared/ipc").LiveRealtimeEvent) => void = () => undefined;
+    const live = {
+      start: vi.fn(async () => ({})),
+      stop: vi.fn(async () => ({})),
+      authorize: vi.fn(async () => ({ allowed: true, reason: "" })),
+      attachScreen: vi.fn(async () => [{ id: "frame-1" }]),
+      realtimeOptions: vi.fn(async () => [
+        { connectionId: "own-1", provider: "gemini", name: "My Gemini" },
+      ]),
+      realtimeStart: vi.fn(async () => ({ inputRate: 16_000 })),
+      realtimeAudio: vi.fn(async () => undefined),
+      realtimeText: vi.fn(async () => undefined),
+      realtimeStop: vi.fn(async () => undefined),
+      onRealtimeEvent: vi.fn((listener: typeof emit) => {
+        emit = listener;
+        return () => undefined;
+      }),
+    };
+    window.sahkarmi = {
+      ...window.sahkarmi,
+      live,
+      voice: {
+        ...window.sahkarmi?.voice,
+        getState: vi.fn(async () => STATE),
+        onEvent: vi.fn(() => () => undefined),
+      },
+    } as unknown as typeof window.sahkarmi;
+    const onSend = vi.fn(async () => true);
+    const onStopTask = vi.fn();
+    render(() => (
+      <HandsOnLive
+        botId="maya"
+        botName="Maya"
+        onStopTask={onStopTask}
+        busy={true}
+        latestReply={null}
+        onSend={onSend}
+        onClose={() => undefined}
+      />
+    ));
+    const picker = (await screen.findByLabelText("AI")) as HTMLSelectElement;
+    expect([...picker.options].map((option) => option.text)).toEqual([
+      "On this computer (free)",
+      "Gemini Live · My Gemini (your key)",
+    ]);
+    picker.value = "own-1";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    // A provider's model needs no local voice download: Start is offered at once.
+    (await screen.findByRole("button", { name: "Start Live" })).click();
+    await waitFor(() => expect(live.authorize).toHaveBeenCalledWith("maya"));
+    expect(live.realtimeStart).toHaveBeenCalledWith("own-1", "Maya");
+    expect(live.realtimeAudio).toHaveBeenCalledWith("MIC");
+    emit({ type: "audio", pcm16: "SPEECH", rate: 24_000 });
+    expect(audio.played).toEqual(["SPEECH"]);
+    emit({ type: "transcript", role: "model", text: "Excel is open.", final: false });
+    expect(await screen.findByText("Excel is open.")).toBeInTheDocument();
+    emit({ type: "transcript", role: "owner", text: "Stop", final: true });
+    await waitFor(() => expect(onStopTask).toHaveBeenCalled());
+    expect(audio.interrupts).toBeGreaterThan(0);
+    emit({ type: "task", task: "Sort the sheet by Q2" });
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith("Sort the sheet by Q2", ["frame-1"]));
+    expect(live.attachScreen).toHaveBeenCalledWith(true);
+  });
+});

@@ -5,6 +5,7 @@ import {
   type AttachmentImportEvent,
   type ImportAttachmentsInput,
   IPC_CHANNELS,
+  type LiveRealtimeEvent,
   type ProviderSetupState,
   type SahkarmiDesktopApi,
   type UpdateStatus,
@@ -136,6 +137,18 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     stop: (botId) => ipcRenderer.invoke(IPC_CHANNELS.liveStop, botId ?? ""),
     authorize: (botId) => ipcRenderer.invoke(IPC_CHANNELS.liveAuthorize, botId),
     attachScreen: (force) => ipcRenderer.invoke(IPC_CHANNELS.liveAttachScreen, force === true),
+    realtimeOptions: () => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeOptions),
+    realtimeStart: (connectionId, botName) =>
+      ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeStart, connectionId, botName),
+    realtimeAudio: (pcm16) => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeAudio, pcm16),
+    realtimeText: (text) => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeText, text),
+    realtimeStop: () => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeStop),
+    onRealtimeEvent: (listener) => {
+      const forward = (_event: Electron.IpcRendererEvent, payload: LiveRealtimeEvent) =>
+        listener(payload);
+      ipcRenderer.on(IPC_CHANNELS.liveRealtimeEvent, forward);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.liveRealtimeEvent, forward);
+    },
   },
   devices: {
     state: () => ipcRenderer.invoke(IPC_CHANNELS.devicesState),

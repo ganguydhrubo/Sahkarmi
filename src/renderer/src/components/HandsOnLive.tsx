@@ -1,8 +1,9 @@
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
-import type { VoiceModelInfo } from "../../../shared/ipc";
+import type { LiveRealtimeEvent, LiveRealtimeOption, VoiceModelInfo } from "../../../shared/ipc";
 import "./handson-live.css";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
 import { liveIntent } from "../live-intent";
+import { RealtimeAudio } from "../live-realtime-audio";
 import { pickLiveDictation, sizeLabel } from "../live-voice";
 import { LocalDictation } from "../local-dictation";
 import { language } from "../preferences";
@@ -74,6 +75,35 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const [speakReplies, setSpeakReplies] = createSignal(true);
   let dictation: LocalDictation | null = null;
   let spokenReplyId: string | null = null;
+
+  // The AI that runs Live: this computer (free), or a provider's realtime model on the owner's
+  // own saved key, which hears the owner and sees the screen live and talks back.
+  const [realtimeChoices, setRealtimeChoices] = createSignal<LiveRealtimeOption[]>([]);
+  const [engine, setEngine] = createSignal("local");
+  const [modelSaid, setModelSaid] = createSignal("");
+  let realtimeAudio: RealtimeAudio | null = null;
+  let stopRealtimeEvents: (() => void) | null = null;
+  let ownerWords = "";
+  let ownerTimer: ReturnType<typeof setTimeout> | undefined;
+  let speakingTimer: ReturnType<typeof setInterval> | undefined;
+  let modelTurnDone = true;
+  /** The model handed a task to the coworker; its finished reply goes back to the model. */
+  let awaitingTask = false;
+  void window.sahkarmi.live
+    ?.realtimeOptions?.()
+    .then(setRealtimeChoices)
+    .catch(() => undefined);
+  const usingRealtime = () => engine() !== "local";
+  const liveApi = () => {
+    const api = window.sahkarmi.live;
+    if (!api) throw new Error("Live is not available.");
+    return api;
+  };
+  const engineLabel = (option: LiveRealtimeOption) =>
+    t("lvEngineKey", {
+      provider: option.provider === "gemini" ? "Gemini Live" : "OpenAI Realtime",
+      name: option.name,
+    });
 
   // The owner's pick in the "Listen in" list; until then the chosen or best-fitting model.
   const [choice, setChoice] = createSignal<string | null>(null);
@@ -158,6 +188,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   }
 
   async function start() {
+    if (usingRealtime()) return startRealtime();
     const current = model();
     if (!current?.installed) return;
     setProblem(null);
@@ -187,6 +218,125 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       await stop();
       return;
     }
+    await authorizeSession();
+  }
+
+  async function startRealtime() {
+    setProblem(null);
+    setModelSaid("");
+    setPhase("preparing");
+    try {
+      await liveApi().start();
+      stopRealtimeEvents = liveApi().onRealtimeEvent(onRealtime);
+      const { inputRate } = await liveApi().realtimeStart(engine(), props.botName);
+      realtimeAudio = new RealtimeAudio();
+      await realtimeAudio.startMic(
+        inputRate,
+        (pcm16) =>
+          void liveApi()
+            .realtimeAudio(pcm16)
+            .catch(() => undefined),
+        setLevel,
+      );
+      speakingTimer = setInterval(() => {
+        if (realtimeAudio?.playing) {
+          if (phase() === "listening" || phase() === "thinking") setPhase("speaking");
+        } else if (phase() === "speaking") {
+          setPhase(props.busy ? "thinking" : "listening");
+        }
+      }, 250);
+    } catch (error) {
+      setProblem(t("lvMicProblem", { reason: cleanVoiceError(error) }));
+      await stop();
+      return;
+    }
+    await authorizeSession();
+  }
+
+  function onRealtime(event: LiveRealtimeEvent) {
+    if (phase() === "off") return;
+    switch (event.type) {
+      case "state":
+        if (event.state === "closed" || event.state === "error") {
+          setProblem(event.detail ? `${event.state}: ${event.detail}` : event.state);
+          void stop();
+        }
+        return;
+      case "audio":
+        if (speakReplies()) realtimeAudio?.play(event.pcm16, event.rate);
+        return;
+      case "interrupted":
+        realtimeAudio?.interrupt();
+        setPhase("hearing");
+        return;
+      case "transcript":
+        if (event.role === "owner") {
+          ownerHeard(event.text, event.final);
+          return;
+        }
+        if (event.text) {
+          if (ownerWords) settleOwnerWords();
+          setModelSaid((said) => (modelTurnDone ? event.text : said + event.text));
+          modelTurnDone = false;
+        } else if (event.final) {
+          modelTurnDone = true;
+        }
+        return;
+      case "task":
+        awaitingTask = true;
+        void (async () => {
+          const screen =
+            (await liveApi()
+              .attachScreen(true)
+              .catch(() => [])) ?? [];
+          await props.onSend(
+            event.task,
+            screen.map((attachment) => attachment.id),
+          );
+        })();
+        return;
+    }
+  }
+
+  /** The owner's words as the provider transcribes them; a short pause ends a phrase. */
+  function ownerHeard(text: string, final: boolean) {
+    ownerWords = final ? text : ownerWords + text;
+    setPartial(ownerWords.trim());
+    clearTimeout(ownerTimer);
+    if (final) settleOwnerWords();
+    else ownerTimer = setTimeout(settleOwnerWords, 700);
+  }
+
+  function settleOwnerWords() {
+    clearTimeout(ownerTimer);
+    const said = ownerWords.trim();
+    ownerWords = "";
+    setPartial("");
+    if (!said) return;
+    setHeard(said);
+    void ownerCommand(said);
+  }
+
+  /** Stop, yes, no and end Live work the same with a provider's model as on this computer. */
+  async function ownerCommand(said: string) {
+    const intent = liveIntent(said);
+    if (intent.kind === "end-live") {
+      await stop();
+      return;
+    }
+    if (intent.kind === "stop") {
+      realtimeAudio?.interrupt();
+      if (props.busy) props.onStopTask();
+      return;
+    }
+    if (intent.kind === "yes" || intent.kind === "no") {
+      if (await decideByVoice(intent.kind === "yes")) {
+        setHeard(`${said} — ${t(intent.kind === "yes" ? "lvApprovedVoice" : "lvDeclinedVoice")}`);
+      }
+    }
+  }
+
+  async function authorizeSession() {
     // One OK for the whole session; the microphone already listens, so "yes" answers it.
     setPhase("authorizing");
     const authority = await window.sahkarmi.live
@@ -254,6 +404,15 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   async function stop() {
     dictation?.cancel();
     dictation = null;
+    clearTimeout(ownerTimer);
+    clearInterval(speakingTimer);
+    realtimeAudio?.stop();
+    realtimeAudio = null;
+    stopRealtimeEvents?.();
+    stopRealtimeEvents = null;
+    awaitingTask = false;
+    ownerWords = "";
+    setModelSaid("");
     stopSpeaking();
     // Live ends: the session's authority over this PC goes with it.
     await window.sahkarmi.live?.stop(props.botId).catch(() => undefined);
@@ -273,6 +432,20 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           return;
         }
         const reply = props.latestReply;
+        if (usingRealtime()) {
+          // The coworker finished a task the model handed over: the model tells the owner.
+          if (awaitingTask && reply && reply.id !== spokenReplyId && reply.body.trim()) {
+            awaitingTask = false;
+            spokenReplyId = reply.id;
+            void window.sahkarmi.live
+              ?.realtimeText(
+                `${props.botName} finished the task. Their report:\n${reply.body.slice(0, 4_000)}\nTell the owner the result briefly.`,
+              )
+              .catch(() => undefined);
+          }
+          if (phase() === "thinking") setPhase("listening");
+          return;
+        }
         if (speakReplies() && reply && reply.id !== spokenReplyId && reply.body.trim()) {
           spokenReplyId = reply.id;
           setPhase("speaking");
@@ -287,7 +460,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     ),
   );
   createEffect(() => {
-    if (phase() === "speaking" && speakingId() === null) setPhase("listening");
+    if (!usingRealtime() && phase() === "speaking" && speakingId() === null) setPhase("listening");
   });
   onCleanup(() => void stop());
 
@@ -357,9 +530,30 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           {partial() || heard()}
         </p>
       </Show>
+      <Show when={usingRealtime() && modelSaid()}>
+        <p class="handson-live-said" aria-live="polite">
+          {modelSaid()}
+        </p>
+      </Show>
 
       {/* Language and voice: the same choice Chat voice typing and Settings › Voice use. */}
-      <Show when={phase() === "off"}>
+      <Show when={phase() === "off" && realtimeChoices().length > 0}>
+        <div class="handson-live-row">
+          <label class="handson-live-field">
+            <span>{t("lvEngine")}</span>
+            <select value={engine()} onChange={(event) => setEngine(event.currentTarget.value)}>
+              <option value="local">{t("lvEngineLocal")}</option>
+              <For each={realtimeChoices()}>
+                {(option) => <option value={option.connectionId}>{engineLabel(option)}</option>}
+              </For>
+            </select>
+          </label>
+        </div>
+        <Show when={usingRealtime()}>
+          <p class="handson-live-hint">{t("lvEngineHint")}</p>
+        </Show>
+      </Show>
+      <Show when={phase() === "off" && !usingRealtime()}>
         <div class="handson-live-row">
           <label class="handson-live-field">
             <span>{t("lvListenIn")}</span>
@@ -441,7 +635,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           }
         >
           <Show
-            when={ready()}
+            when={usingRealtime() || ready()}
             fallback={
               <Show when={model()}>
                 {(current) => (
