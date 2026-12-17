@@ -5040,3 +5040,27 @@ time,
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* One column on a short window: the team list keeps room for about three rows, the column
+   scrolls as one, and Support, Help and Settings stay pinned at its foot. */
+.app-frame-column-nav > .left-rail {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.app-frame-column-nav > .left-rail .team-list {
+  flex: 1 0 auto;
+  min-height: 168px;
+  overflow-y: visible;
+}
+
+.app-frame-column-nav > .left-rail .coworker-panel-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: #f9f7f2;
+}
+
+:root[data-theme="dark"] .app-frame-column-nav > .left-rail .coworker-panel-footer {
+  background: var(--card-bg);
+}
