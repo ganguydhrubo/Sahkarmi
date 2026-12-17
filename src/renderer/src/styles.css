@@ -17142,17 +17142,3 @@ button.orch-instance:hover {
 }
 
 /* Sahkarmi Hands-on Live: header button and the panel above the message box. */
-.handson-live-toggle {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-}
-.handson-live-toggle[aria-pressed="true"] {
-  background: rgb(var(--ink-rgb) / 0.08);
-}
-.handson-live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--danger, #d64545);
-}

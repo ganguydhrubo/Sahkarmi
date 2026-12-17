@@ -115,6 +115,16 @@ export function ComputerIcon() {
   );
 }
 
+/** Hands-on Live in the chat header: a microphone, drawn like the other header icons. */
+export function LiveMicIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-[14px] fill-none stroke-current">
+      <rect x="7" y="2.5" width="6" height="10" rx="3" {...LINE} />
+      <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" {...LINE} />
+    </svg>
+  );
+}
+
 export function BrowserControlIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 16 16" class="browser-tab-control-icon">

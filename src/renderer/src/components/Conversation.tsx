@@ -91,6 +91,7 @@ import {
   CopyIcon,
   FileIcon,
   LinkIcon,
+  LiveMicIcon,
   MoreIcon,
   PlusIcon,
   ReactionIcon,
@@ -2600,14 +2601,15 @@ export function Conversation(props: ConversationProps) {
           <Show when={liveSupported()}>
             <button
               type="button"
-              class="header-panel-toggle handson-live-toggle"
+              class="header-panel-toggle browser-toggle handson-live-toggle"
+              classList={{ "browser-toggle-open": liveOpen() }}
               aria-pressed={liveOpen()}
               aria-label={t("lvTitle")}
               title={t("lvTitle")}
               onClick={() => setLiveOpen((open) => !open)}
             >
-              <span class="handson-live-dot" aria-hidden="true" />
-              <span>{t("lvLive")}</span>
+              <LiveMicIcon />
+              <span class="browser-toggle-label">{t("lvLive")}</span>
             </button>
           </Show>
           <button
