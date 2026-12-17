@@ -204,7 +204,7 @@ describe("Hands-on Live: a handed-over task reports its own result", () => {
       ]),
       realtimeStart: vi.fn(async () => ({ inputRate: 24_000 })),
       realtimeAudio: vi.fn(async () => undefined),
-      realtimeText: vi.fn(async () => undefined),
+      realtimeText: vi.fn(async (_text: string) => undefined),
       realtimeStop: vi.fn(async () => undefined),
       onRealtimeEvent: vi.fn((listener: typeof emit) => {
         emit = listener;
