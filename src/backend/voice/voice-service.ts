@@ -9,6 +9,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import type { VoiceModelInfo, VoiceSettings, VoiceState } from "../../shared/ipc";
 import { renameWithRetry } from "../json-file";
+import type { OsVoice } from "./os-voice";
 import {
   downloadSize,
   MAC_ENGINE_FILES,
@@ -52,6 +53,8 @@ export interface VoiceServiceOptions {
   arch?: string;
   /** Runs one Mac engine program; tests replace it. */
   runProgram?: ProgramRunner;
+  /** The computer's own voices (Windows speech, macOS say); none when left out. */
+  osVoice?: OsVoice;
 }
 
 type EngineChoice = "windows" | "arm64" | "x64";
@@ -148,9 +151,13 @@ export class VoiceService extends EventEmitter {
   #engineInstalled = false;
   readonly #progress = new Map<string, Progress>();
   #engineInstall: Promise<void> | null = null;
+  /** The computer's own voices: instant, nothing to download; preferred when they fit. */
+  readonly #os: OsVoice | null;
+  #osLanguages: string[] = [];
 
   constructor(options: VoiceServiceOptions) {
     super();
+    this.#os = options.osVoice ?? null;
     this.#root = join(options.userDataPath, "voice");
     this.#fetch = options.fetchImpl ?? fetch;
     this.#engine = engineFor(options.platform ?? process.platform, options.arch ?? process.arch);
@@ -194,6 +201,12 @@ export class VoiceService extends EventEmitter {
     return join(this.#root, "models", id);
   }
 
+  /** Finds which languages the computer's own voices speak (started by the app, not by tests). */
+  async loadSystemVoices(): Promise<void> {
+    this.#osLanguages = (await this.#os?.languages().catch(() => [])) ?? [];
+    this.#emit();
+  }
+
   async initialize(): Promise<void> {
     await mkdir(join(this.#root, "models"), { recursive: true });
     try {
@@ -218,6 +231,7 @@ export class VoiceService extends EventEmitter {
       settings: { ...this.#settings, speakers: { ...this.#settings.speakers } },
       // No engine for this computer: offer no model, so nothing large is downloaded in vain.
       models: this.#engine ? VOICE_MODELS.map((model) => this.#info(model)) : [],
+      systemVoiceLanguages: [...this.#osLanguages],
     };
   }
 
@@ -525,6 +539,11 @@ export class VoiceService extends EventEmitter {
     const text = speakableText(raw);
     if (!text) return null;
     const language = spokenLanguage(text, languageHint);
+    // The computer's own voice first: it starts at once (a model voice can take seconds a line).
+    if (this.#os && this.#osLanguages.includes(language)) {
+      const wav = await this.#os.speak(text, language, this.#settings.speed).catch(() => null);
+      if (wav) return wav;
+    }
     const voice =
       VOICE_MODELS.find(
         (m) => m.type === "speech" && this.#installed.has(m.id) && m.languages.includes(language),

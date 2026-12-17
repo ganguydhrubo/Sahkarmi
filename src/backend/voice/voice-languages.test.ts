@@ -62,3 +62,34 @@ describe("the voice catalog", () => {
     expect(app.filter((code) => spoken.has(code))).toEqual(["en", "hi", "bn", "zh"]);
   });
 });
+
+describe("spoken replies with the computer's own voice", () => {
+  it("uses the system voice when it speaks the language, and says so in the voice state", async () => {
+    const { mkdtemp, rm } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { VoiceService } = await import("./voice-service");
+    const root = await mkdtemp(join(tmpdir(), "sahkarmi-osvoice-"));
+    const spoken: string[] = [];
+    const service = new VoiceService({
+      userDataPath: root,
+      platform: "linux",
+      osVoice: {
+        languages: async () => ["en", "de"],
+        speak: async (text, language) => {
+          spoken.push(`${language}:${text}`);
+          return new Uint8Array([82, 73, 70, 70]);
+        },
+        dispose: async () => undefined,
+      },
+    });
+    await service.initialize();
+    await service.loadSystemVoices();
+    expect(service.getState().systemVoiceLanguages).toEqual(["en", "de"]);
+    expect(await service.speak("Guten Morgen", "de")).toEqual(new Uint8Array([82, 73, 70, 70]));
+    expect(spoken).toEqual(["de:Guten Morgen"]);
+    // A language the system cannot speak (and no model here): nothing to play.
+    expect(await service.speak("Bonjour", "fr")).toBeNull();
+    await rm(root, { recursive: true, force: true });
+  });
+});

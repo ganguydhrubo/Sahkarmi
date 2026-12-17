@@ -3892,6 +3892,8 @@ export interface VoiceState {
   engineSizeBytes: number;
   settings: VoiceSettings;
   models: VoiceModelInfo[];
+  /** Languages the computer's own voices speak (instant, nothing to download). */
+  systemVoiceLanguages?: string[];
 }
 
 export interface VoiceDesktopApi {

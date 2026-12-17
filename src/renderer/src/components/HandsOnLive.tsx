@@ -104,6 +104,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     return Math.min(99, Math.round((current.receivedBytes / current.sizeBytes) * 100));
   };
   const downloadPercent = () => percentOf(model());
+  // The computer's own voice speaks this language: replies need nothing downloaded.
+  const systemSpeaks = () => voiceState()?.systemVoiceLanguages?.includes(voiceLanguage()) === true;
   // The spoken-reply voice for the voice language, if one exists.
   const replyVoice = createMemo(() => {
     const code = voiceLanguage();
@@ -386,7 +388,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             </label>
           </Show>
         </div>
-        <Show when={speakReplies()}>
+        <Show when={speakReplies() && !systemSpeaks()}>
           <Show
             when={replyVoice()}
             fallback={

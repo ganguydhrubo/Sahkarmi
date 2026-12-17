@@ -128,6 +128,7 @@ import { type InstallChannel, UsagePing } from "../backend/usage-ping";
 import { UsageService } from "../backend/usage-service";
 import { ramBand, UsageSignals } from "../backend/usage-signals";
 import { VerificationRepairEngine } from "../backend/verification-repair-engine";
+import { createOsVoice } from "../backend/voice/os-voice";
 import { VoiceService } from "../backend/voice/voice-service";
 import { notifyBoardTaskDone, WorkflowEngine } from "../backend/workflow-engine";
 import {
@@ -1613,7 +1614,12 @@ function registerIpcHandlers(
     service.beginHandsOnLive(requireString(botId, "botId")),
   );
   handleTrusted(IPC_CHANNELS.liveAttachScreen, async (force: unknown) => {
-    const jpeg = screenWatch?.takeFrame(force === true);
+    // Development tests only: a fixed picture instead of the real screen, so automated Live
+    // tests never send the tester's own screen to an AI. Ignored in the installed app.
+    const fixture = app.isPackaged ? "" : (process.env.SAHKARMI_LIVE_FIXTURE_FRAME ?? "").trim();
+    const jpeg = fixture
+      ? await readFile(fixture).catch(() => null)
+      : screenWatch?.takeFrame(force === true);
     if (!jpeg) return null;
     const [attachment] = await service.prepareImportedAttachments(
       [],
@@ -3808,13 +3814,18 @@ if (!hasSingleInstanceLock) {
       registerProviderSetupHandlers(providerSetup);
       registerGeminiAccountHandlers(geminiAccounts, providerSetup, service);
       registerAiAccountHandlers(providerSetup, service);
-      voiceService = new VoiceService({ userDataPath: app.getPath("userData") });
+      voiceService = new VoiceService({
+        userDataPath: app.getPath("userData"),
+        osVoice: createOsVoice(),
+      });
       const voice = voiceService;
       const voiceReady = windowShown.then(() =>
         voice.initialize().catch((error) => {
           appLog.write("error", "voice settings unreadable; using defaults", String(error));
         }),
       );
+      // The computer's own voices are listed a little later, off the start-up path.
+      void voiceReady.then(() => setTimeout(() => void voice.loadSystemVoices(), 8_000));
       voiceService.on("state", (state: VoiceState) => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send(IPC_CHANNELS.voiceEvent, state);
