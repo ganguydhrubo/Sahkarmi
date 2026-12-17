@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   type AddPermissionGrantInput,
   type DesktopEngine,
+  type HandsOnHelperState,
   PERMISSION_CATEGORIES,
   type PermissionAuditEntry,
   type PermissionCategory,
@@ -84,6 +85,7 @@ export class PermissionService {
   #audit: PermissionAuditEntry[] = [];
   #asker: PermissionAsker | null = null;
   #handsOnAvailable = false;
+  #handsOnHelper: HandsOnHelperState | undefined;
   readonly #now: () => Date;
 
   constructor(userDataPath: string, now: () => Date = () => new Date()) {
@@ -134,6 +136,7 @@ export class PermissionService {
       askLess: this.#policy.askLess === true,
       desktopEngine: this.#policy.desktopEngine ?? "standard",
       handsOnAvailable: this.#handsOnAvailable,
+      ...(this.#handsOnHelper ? { handsOnHelper: { ...this.#handsOnHelper } } : {}),
     };
   }
 
@@ -147,6 +150,12 @@ export class PermissionService {
   /** Main tells whether this copy carries the Hands-on helper (Settings offers the choice then). */
   setHandsOnAvailable(available: boolean): void {
     this.#handsOnAvailable = available;
+  }
+
+  /** Main reports the helper's download state; installed means the engine can be picked. */
+  setHandsOnHelper(helper: HandsOnHelperState): void {
+    this.#handsOnHelper = helper;
+    this.#handsOnAvailable = helper.installed;
   }
 
   /** Settings › Permissions: Standard or Sahkarmi Hands-on moves the mouse (Windows). */

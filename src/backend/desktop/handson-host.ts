@@ -29,8 +29,11 @@ export interface HandsOnConnection {
 }
 
 export interface HandsOnHostOptions {
-  /** Absolute path of the pinned Sahkarmi Hands-on binary. */
-  binaryPath: string;
+  /**
+   * Absolute path of the pinned Sahkarmi Hands-on binary, or a function giving it (null while it
+   * is not on this computer, for example before its on-demand download: Standard does the step).
+   */
+  binaryPath: string | (() => string | null);
   /** The Standard host: guards every point and does everything Sahkarmi Hands-on does not. */
   standard: DesktopHostLike;
   /** Settings › Permissions picks the engine; read on every step, so switching needs no restart. */
@@ -104,7 +107,7 @@ export class HandsOnHost implements DesktopHostLike {
   }
 
   request(body: Record<string, unknown>, timeoutMs?: number): Promise<Record<string, unknown>> {
-    const on = this.#options.enabled?.() ?? true;
+    const on = (this.#options.enabled?.() ?? true) && this.#binary() !== null;
     const op = String(body.op ?? "");
     if (op === "show" || op === "clear_show") {
       // Without Hands-on, "show" points the mouse there (no click) and there is nothing to clear.
@@ -252,15 +255,20 @@ export class HandsOnHost implements DesktopHostLike {
     return { ok: true };
   }
 
+  #binary(): string | null {
+    const path = this.#options.binaryPath;
+    return typeof path === "function" ? path() : path;
+  }
+
   #connect(): Promise<HandsOnConnection> {
-    this.#connection ??= (this.#options.connect ?? connectHandsOn)(this.#options.binaryPath).catch(
-      (error) => {
-        this.#connection = null;
-        throw new Error(
-          `Sahkarmi Hands-on did not start: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      },
-    );
+    const binary = this.#binary();
+    if (!binary) return Promise.reject(new Error("Sahkarmi Hands-on is not on this computer."));
+    this.#connection ??= (this.#options.connect ?? connectHandsOn)(binary).catch((error) => {
+      this.#connection = null;
+      throw new Error(
+        `Sahkarmi Hands-on did not start: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
     return this.#connection;
   }
 

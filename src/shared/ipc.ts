@@ -174,6 +174,8 @@ export const IPC_CHANNELS = {
   permissionsClearAudit: "permissions:clear-audit",
   permissionsSetAutoMode: "permissions:set-auto-mode",
   permissionsSetDesktopEngine: "permissions:set-desktop-engine",
+  permissionsHandsOnInstall: "permissions:handson-install",
+  permissionsHandsOnRemove: "permissions:handson-remove",
   liveStatus: "live:status",
   liveStart: "live:start",
   liveStop: "live:stop",
@@ -1328,8 +1330,22 @@ export interface PermissionPolicyState {
   askLess?: boolean;
   /** Which engine moves the mouse when a coworker controls this PC (Windows). */
   desktopEngine?: DesktopEngine;
-  /** True when this copy of Sahkarmi carries the Hands-on helper, so the choice is offered. */
+  /** True when the Hands-on helper is on this computer, so the choice is offered. */
   handsOnAvailable?: boolean;
+  /** The helper's on-demand download for this computer (Windows x64, Mac). */
+  handsOnHelper?: HandsOnHelperState;
+}
+
+export interface HandsOnHelperState {
+  supported: boolean;
+  installed: boolean;
+  /** Downloaded (Settings may remove it); a bundled or development copy is not. */
+  downloaded: boolean;
+  /** Size of the download offered for this computer; null when none is offered. */
+  sizeBytes: number | null;
+  phase: "idle" | "downloading" | "failed";
+  receivedBytes: number;
+  message: string | null;
 }
 
 export type DesktopEngine = "standard" | "handson";
@@ -2616,6 +2632,10 @@ export interface PermissionsDesktopApi {
   clearAudit: () => Promise<void>;
   setAutoMode: (enabled: boolean) => Promise<PermissionPolicyState>;
   setDesktopEngine: (engine: DesktopEngine) => Promise<PermissionPolicyState>;
+  /** Downloads the Hands-on helper for this computer (checked against its pinned build). */
+  installHandsOn: () => Promise<PermissionPolicyState>;
+  /** Removes the downloaded helper; Standard moves the mouse again. */
+  removeHandsOn: () => Promise<PermissionPolicyState>;
   /** Optional: older preloads do not have it. */
   setAskLess?: (enabled: boolean) => Promise<PermissionPolicyState>;
 }

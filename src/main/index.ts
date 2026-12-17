@@ -154,6 +154,7 @@ import {
   type DecideApprovalInput,
   type DesktopPlatform,
   type EngineSettings,
+  type HandsOnHelperState,
   IPC_CHANNELS,
   isAgentModel,
   isAgentProvider,
@@ -212,6 +213,7 @@ import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
 import { applyGpuGuard } from "./gpu-guard";
+import { HelperStore, helperFileName, helperPlatform, testManifest } from "./handson-helper";
 import { type HardwareProfile, measureHardware } from "./hardware-profile";
 import {
   cleanStorage,
@@ -1769,6 +1771,18 @@ function registerIpcHandlers(
     if (files.length === 0) return [];
     return service.prepareImportedAttachments([], files);
   });
+  handleTrusted(IPC_CHANNELS.permissionsHandsOnInstall, async () => {
+    const helper = await handsOnHelperStore();
+    await helper.install();
+    return permissions.get();
+  });
+  handleTrusted(IPC_CHANNELS.permissionsHandsOnRemove, async () => {
+    const helper = await handsOnHelperStore();
+    await helper.remove();
+    if (permissions.get().desktopEngine === "handson")
+      await permissions.setDesktopEngine("standard");
+    return permissions.get();
+  });
   handleTrusted(IPC_CHANNELS.permissionsSetDesktopEngine, (engine: unknown) => {
     if (engine !== "standard" && engine !== "handson") throw new Error("Invalid engine.");
     return permissions.setDesktopEngine(engine);
@@ -2446,18 +2460,34 @@ function createWindow(): BrowserWindow {
 }
 
 /**
- * The pinned Sahkarmi Hands-on helper (Windows beta): resources/bin in the app, build/handson in a
- * development run, or SAHKARMI_HANDSON_PATH. Null means only the Standard engine is offered.
+ * The Sahkarmi Hands-on helper: SAHKARMI_HANDSON_PATH or build/handson in a development run, else
+ * the on-demand download (handson-helper.ts). One store for the whole app; a changed download is
+ * dropped at start.
  */
-function handsOnBinary(): string | null {
-  if (process.platform !== "win32") return null;
-  const candidates = [
-    process.env.SAHKARMI_HANDSON_PATH?.trim() ?? "",
-    app.isPackaged
-      ? join(process.resourcesPath, "bin", "sahkarmi-handson.exe")
-      : join(__dirname, "../../build/handson/win32-x64/sahkarmi-handson.exe"),
-  ].filter(Boolean);
-  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+let helperStore: Promise<HelperStore> | null = null;
+/** Settings hears about download progress through the permission state. */
+let onHelperChange: ((status: HandsOnHelperState) => void) | null = null;
+function handsOnHelperStore(): Promise<HelperStore> {
+  helperStore ??= (async () => {
+    const key = helperPlatform(process.platform, process.arch);
+    const development =
+      !app.isPackaged && key
+        ? join(__dirname, "../../build/handson", key, helperFileName(process.platform))
+        : null;
+    const override = process.env.SAHKARMI_HANDSON_PATH?.trim();
+    const store = new HelperStore({
+      userDataPath: app.getPath("userData"),
+      bundledPath: override || development,
+      // Unpackaged test runs only: a local manifest exercises the download end to end.
+      downloads: app.isPackaged
+        ? undefined
+        : await testManifest(process.env.SAHKARMI_HANDSON_MANIFEST),
+      onChange: (status) => onHelperChange?.(status),
+    });
+    await store.verify();
+    return store;
+  })();
+  return helperStore;
 }
 
 /** The Sahkarmi logo for the window and taskbar (.ico on Windows for crisp small sizes). */
@@ -3517,15 +3547,20 @@ if (!hasSingleInstanceLock) {
                 scriptDir: join(app.getPath("userData"), "desktop"),
                 protectedPids: [process.pid],
               });
-        // Sahkarmi Hands-on (beta): offered when its pinned build is present; Settings › Permissions
-        // picks it per step (SAHKARMI_DESKTOP_ENGINE=handson forces it on), Standard otherwise.
-        const handsOn = handsOnBinary();
-        permissions.setHandsOnAvailable(Boolean(handsOn) && desktopHost instanceof DesktopHost);
-        if (handsOn && desktopHost instanceof DesktopHost) {
+        // Sahkarmi Hands-on (beta): its helper comes with a development build or is downloaded on
+        // demand (Settings › Permissions); the engine is picked there per step
+        // (SAHKARMI_DESKTOP_ENGINE=handson forces it on). Without the helper Standard does it all.
+        onHelperChange = (status) => permissions.setHandsOnHelper(status);
+        const helper = await handsOnHelperStore();
+        permissions.setHandsOnHelper(helper.status());
+        if (helper.status().supported) {
           const forced = process.env.SAHKARMI_DESKTOP_ENGINE?.trim().toLowerCase() === "handson";
-          appLog.write("info", "desktop engine: Sahkarmi Hands-on available", { forced });
+          appLog.write("info", "desktop engine: Sahkarmi Hands-on", {
+            installed: helper.status().installed,
+            forced,
+          });
           desktopHost = new HandsOnHost({
-            binaryPath: handsOn,
+            binaryPath: () => helper.path(),
             enabled: () => forced || permissions.get().desktopEngine === "handson",
             standard: desktopHost,
             log: (level, message, detail) => appLog.write(level, message, detail),

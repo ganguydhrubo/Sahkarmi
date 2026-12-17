@@ -1,6 +1,5 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, For, lazy, onMount, Show, Suspense } from "solid-js";
 import {
-  type DesktopEngine,
   type MacPermissionId,
   type MacPermissionsState,
   PERMISSION_CATEGORIES,
@@ -52,6 +51,9 @@ function levelsFor(category: PermissionCategory): PermissionLevel[] {
   if (category === "desktop_control") return ["ask", "auto", "deny"];
   return [...PERMISSION_LEVELS];
 }
+
+// The Hands-on row (download, engine, removal) loads only with Settings.
+const HandsOnEngineRow = lazy(() => import("./HandsOnEngineRow"));
 
 export function PermissionsSettings(props: { bots: BotProfile[] }) {
   const [policy, setPolicy] = createSignal<PermissionPolicyState | null>(null);
@@ -180,30 +182,14 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
               <MacDesktopPermissions />
             </Show>
 
-            {/* Offered only where this copy carries the Hands-on helper (Windows beta). */}
-            <Show when={state().handsOnAvailable}>
-              <label class="desktop-engine-choice">
-                <span>
-                  <strong>{t("hoEngineTitle")}</strong>
-                  <small>{t("hoHint")}</small>
-                </span>
-                <select
-                  aria-label={t("hoEngineTitle")}
-                  value={state().desktopEngine ?? "standard"}
-                  onChange={(event) => {
-                    const engine = event.currentTarget.value as DesktopEngine;
-                    void runShown(
-                      (current) => ({ ...current, desktopEngine: engine }),
-                      () => window.sahkarmi.permissions.setDesktopEngine(engine),
-                    );
-                  }}
-                >
-                  <option value="standard">{t("hoStandard")}</option>
-                  <option value="handson">{t("hoHandsOn")}</option>
-                </select>
-              </label>
-            </Show>
-
+            <Suspense>
+              <HandsOnEngineRow
+                state={state()}
+                setPolicy={setPolicy}
+                run={run}
+                runShown={runShown}
+              />
+            </Suspense>
             <h3>{t("grantTitle")}</h3>
             <p class="settings-meta">{t("grantIntro")}</p>
             <Show when={state().grants.length > 0}>
