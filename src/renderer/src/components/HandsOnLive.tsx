@@ -138,7 +138,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         : code === "hi-en"
           ? "Hinglish"
           : languageLabel(code ?? "");
-    return `${name} · ${sizeLabel(candidate.sizeBytes)}${candidate.installed ? " ✓" : ""}`;
+    // A language the system has no name for (Bodo…) keeps the catalog's own language name.
+    const shown = name === code ? candidate.name.replace(/\s*\(.*\)\s*$/, "") : name;
+    return `${shown} · ${sizeLabel(candidate.sizeBytes)}${candidate.installed ? " ✓" : ""}`;
   }
 
   async function start() {
