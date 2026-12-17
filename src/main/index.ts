@@ -1704,6 +1704,16 @@ function registerIpcHandlers(
     const text = lines.join("\n").slice(0, 2_000);
     return `Window in front: ${title ?? "(none)"}.\nScreen text:\n${text || "(none read)"}`;
   };
+  // A coworker's desktop step during Live comes back with the screen's words, only when they
+  // changed since that coworker was last told (nothing is sent when nothing changed).
+  const lastScreenTold = new Map<string, string>();
+  service.setLiveScreenReader(async (botId) => {
+    if (!liveSession || liveSession.botId !== botId) return null;
+    const now = await screenNow();
+    if (lastScreenTold.get(botId) === now) return null;
+    lastScreenTold.set(botId, now);
+    return `Screen now:\n${now}`;
+  });
   const runRealtimeDesktop = async (
     tool: RealtimeDesktopTool,
     args: Record<string, unknown>,
@@ -1829,6 +1839,9 @@ function registerIpcHandlers(
     );
   handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
     liveSession = null;
+    stopWarm?.();
+    stopWarm = null;
+    lastScreenTold.clear();
     stopRealtime();
     if (mainWindow && !mainWindow.isDestroyed())
       mainWindow.webContents.setBackgroundThrottling(true);
@@ -1840,6 +1853,7 @@ function registerIpcHandlers(
   // One approval for the whole Live session (answered by voice or on the card). The session is
   // what voice answers are bound to (voice-approval.ts).
   let liveSession: LiveVoiceSession | null = null;
+  let stopWarm: (() => void) | null = null;
   handleTrusted(IPC_CHANNELS.liveAuthorize, async (botId: unknown, sessionId: unknown) => {
     const session = {
       id: requireString(sessionId, "sessionId"),
@@ -1850,6 +1864,12 @@ function registerIpcHandlers(
     const verdict = await service.beginHandsOnLive(session.botId);
     if (!verdict.allowed && liveSession === session) liveSession = null;
     if (verdict.allowed) {
+      // The coworker's AI stays warm for the whole Live session (no cold start per phrase).
+      stopWarm?.();
+      // Development tests only: SAHKARMI_LIVE_NO_WARM=1 measures a cold start for comparison.
+      if (app.isPackaged || process.env.SAHKARMI_LIVE_NO_WARM !== "1") {
+        stopWarm = service.keepWarmForLive(session.botId);
+      }
       noteUsage("handson_opened", {
         via: liveControl?.openedVia() ?? "chat",
         mode: realtime ? "own-key" : "local",

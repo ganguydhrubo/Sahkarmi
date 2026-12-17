@@ -410,6 +410,11 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         setHeard(`${said} — ${lt(intent.kind === "yes" ? "lvApprovedVoice" : "lvDeclinedVoice")}`);
         return;
       }
+      // Nothing waits and the coworker asked nothing: a lone yes or no is not a task.
+      if (!props.busy && !props.latestReply?.body.trim().endsWith("?")) {
+        setHeard(`${said} — ${lt("lvNothingWaiting")}`);
+        return;
+      }
     }
     // An instant command runs at once, without an AI; with no single match it goes to the
     // coworker as words. One already run early from the words so far is not run twice.
@@ -431,6 +436,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     }
     setHeard(said);
     firstStepFrom = endedAt;
+    startedFrom = endedAt;
+    wordsFrom = endedAt;
     const screen = (await window.sahkarmi.live?.attachScreen().catch(() => [])) ?? [];
     const sent = await props.onSend(
       said,
@@ -559,9 +566,38 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   };
   // The coworker's first step after a spoken phrase: how long it took from the end of speech.
   createEffect(() => {
-    if (firstStepFrom && doingNow()) {
+    // Read the reactive values first, so each effect runs again when they change.
+    const doing = doingNow();
+    if (firstStepFrom && doing) {
       note("coworker-first-step", firstStepFrom);
       firstStepFrom = 0;
+    }
+  });
+  // How long from the end of speech until the task started, and until its first words.
+  let startedFrom = 0;
+  let wordsFrom = 0;
+  createEffect(() => {
+    const busy = props.busy;
+    if (startedFrom && busy) {
+      note("coworker-started", startedFrom);
+      startedFrom = 0;
+    }
+  });
+  createEffect(() => {
+    const turnId = props.turnId;
+    const messages = props.messages ?? [];
+    if (!wordsFrom || !turnId) return;
+    const said = messages.some(
+      (message) =>
+        message.turnId === turnId &&
+        !message.tool &&
+        "author" in message &&
+        (message as { author?: string; body?: string }).author === "bot" &&
+        Boolean((message as { body?: string }).body?.trim()),
+    );
+    if (said) {
+      note("coworker-first-words", wordsFrom);
+      wordsFrom = 0;
     }
   });
   // The main process owns Live's state: every change goes there, and the chat, the small panel

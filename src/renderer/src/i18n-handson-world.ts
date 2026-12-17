@@ -6,6 +6,8 @@ import type { HandsOnDictionary } from "./i18n-handson";
 
 export const handsOnWorld: Record<string, HandsOnDictionary> = {
   ar: {
+    engineInterruptedMore: "و{count} مهام أخرى توقفت",
+    engineDismissAll: "تجاهل الكل",
     alwaysAllow: "السماح دائمًا",
     alwaysAllowHint:
       "سمحت بهذا ثلاث مرات. هل تسمح لهذا الزميل دائمًا بهذا النوع من الخطوات؟ أزله متى شئت من الإعدادات › الأذونات.",
@@ -23,6 +25,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   de: {
+    engineInterruptedMore: "und {count} weitere unterbrochene Aufgabe(n)",
+    engineDismissAll: "Alle ausblenden",
     alwaysAllow: "Immer erlauben",
     alwaysAllowHint:
       "Du hast das dreimal erlaubt. Diesem Kollegen diese Art Schritt immer erlauben? Jederzeit in Einstellungen › Berechtigungen entfernbar.",
@@ -41,6 +45,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   es: {
+    engineInterruptedMore: "y {count} tarea(s) interrumpida(s) más",
+    engineDismissAll: "Descartar todo",
     alwaysAllow: "Permitir siempre",
     alwaysAllowHint:
       "Lo permitiste tres veces. ¿Permitir siempre este tipo de paso a este compañero? Quítalo cuando quieras en Ajustes › Permisos.",
@@ -58,6 +64,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   fr: {
+    engineInterruptedMore: "et {count} autre(s) tâche(s) interrompue(s)",
+    engineDismissAll: "Tout ignorer",
     alwaysAllow: "Toujours autoriser",
     alwaysAllowHint:
       "Vous l'avez autorisé trois fois. Toujours autoriser ce collègue pour ce type d'étape ? Retirez-le quand vous voulez dans Réglages › Autorisations.",
@@ -76,6 +84,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   he: {
+    engineInterruptedMore: "ועוד {count} משימות שנקטעו",
+    engineDismissAll: "להסתיר הכול",
     alwaysAllow: "לאפשר תמיד",
     alwaysAllowHint:
       "אישרת את זה שלוש פעמים. לאפשר תמיד לעמית הזה צעד מסוג זה? אפשר להסיר בכל עת בהגדרות › הרשאות.",
@@ -92,6 +102,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   it: {
+    engineInterruptedMore: "e altre {count} attività interrotte",
+    engineDismissAll: "Ignora tutto",
     alwaysAllow: "Consenti sempre",
     alwaysAllowHint:
       "L'hai consentito tre volte. Consentire sempre a questo collega questo tipo di passo? Rimuovilo quando vuoi in Impostazioni › Permessi.",
@@ -110,6 +122,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   ja: {
+    engineInterruptedMore: "ほかに中断した作業 {count} 件",
+    engineDismissAll: "すべて閉じる",
     alwaysAllow: "常に許可",
     alwaysAllowHint:
       "3回許可しました。この同僚にこの種の操作を常に許可しますか？ 設定 › 権限 でいつでも削除できます。",
@@ -127,6 +141,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   ko: {
+    engineInterruptedMore: "중단된 작업 {count}개 더",
+    engineDismissAll: "모두 닫기",
     alwaysAllow: "항상 허용",
     alwaysAllowHint:
       "세 번 허용하셨습니다. 이 동료에게 이런 단계를 항상 허용할까요? 설정 › 권한에서 언제든 지울 수 있습니다.",
@@ -143,6 +159,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   nl: {
+    engineInterruptedMore: "en nog {count} onderbroken ta(a)k(en)",
+    engineDismissAll: "Alles sluiten",
     alwaysAllow: "Altijd toestaan",
     alwaysAllowHint:
       "Je stond dit drie keer toe. Deze collega dit soort stap altijd toestaan? Verwijder het wanneer je wilt in Instellingen › Machtigingen.",
@@ -160,6 +178,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   pl: {
+    engineInterruptedMore: "i jeszcze {count} przerwane zadania",
+    engineDismissAll: "Odrzuć wszystkie",
     alwaysAllow: "Zawsze zezwalaj",
     alwaysAllowHint:
       "Zezwoliłeś na to trzy razy. Zawsze zezwalać temu współpracownikowi na taki krok? Usuń w dowolnej chwili w Ustawienia › Uprawnienia.",
@@ -178,6 +198,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   pt: {
+    engineInterruptedMore: "e mais {count} tarefa(s) interrompida(s)",
+    engineDismissAll: "Dispensar todas",
     alwaysAllow: "Sempre permitir",
     alwaysAllowHint:
       "Você permitiu isto três vezes. Sempre permitir este tipo de passo a este colega? Remova quando quiser em Ajustes › Permissões.",
@@ -196,6 +218,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   ru: {
+    engineInterruptedMore: "и ещё прерванных задач: {count}",
+    engineDismissAll: "Скрыть все",
     alwaysAllow: "Всегда разрешать",
     alwaysAllowHint:
       "Вы разрешили это три раза. Всегда разрешать этому коллеге такой шаг? Можно убрать в Настройки › Разрешения.",
@@ -214,6 +238,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   tr: {
+    engineInterruptedMore: "ve {count} yarıda kalan görev daha",
+    engineDismissAll: "Tümünü kapat",
     alwaysAllow: "Her zaman izin ver",
     alwaysAllowHint:
       "Buna üç kez izin verdiniz. Bu iş arkadaşına bu tür adımlar için her zaman izin verilsin mi? Ayarlar › İzinler'den istediğiniz zaman kaldırın.",
@@ -231,6 +257,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   zh: {
+    engineInterruptedMore: "还有 {count} 个中断的任务",
+    engineDismissAll: "全部忽略",
     alwaysAllow: "始终允许",
     alwaysAllowHint: "你已允许三次。是否始终允许这位同事做这类操作？可随时在 设置 › 权限 中移除。",
     welcomeTrySample: "用示例文件试试",

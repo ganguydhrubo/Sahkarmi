@@ -6,6 +6,7 @@ import { type LanguageCode, language } from "../preferences";
  * (lvLive, lvTitle) stay in the main dictionaries.
  */
 const EN = {
+  lvNothingWaiting: "nothing is waiting for an answer",
   lvLocalLook: "It looks at your screen when you speak and while it works.",
   lvKeyLive: "Live screen with your own key. Using it may cost money on your key.",
   lvKeyGoogleFree: "On Google's free tier, Google may use what you send to improve its products.",
@@ -63,6 +64,7 @@ export type LiveTextKey = keyof typeof EN;
 const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   en: EN,
   hi: {
+    lvNothingWaiting: "किसी जवाब का इंतज़ार नहीं है",
     lvLocalLook: "जब आप बोलते हैं और जब यह काम करता है, तब यह आपकी स्क्रीन देखता है।",
     lvKeyLive: "आपकी अपनी key से लाइव स्क्रीन। इसका खर्च आपकी key पर आ सकता है।",
     lvKeyGoogleFree:
@@ -117,6 +119,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "आवाज़ से मना किया",
   },
   bn: {
+    lvNothingWaiting: "কোনো উত্তরের অপেক্ষা নেই",
     lvLocalLook: "আপনি কথা বললে আর কাজ চলার সময় এটি আপনার স্ক্রিন দেখে।",
     lvKeyLive: "আপনার নিজের key দিয়ে লাইভ স্ক্রিন। এর খরচ আপনার key-তে লাগতে পারে।",
     lvKeyGoogleFree: "Google-এর ফ্রি প্ল্যানে Google আপনার পাঠানো তথ্য তাদের পণ্য উন্নত করতে ব্যবহার করতে পারে।",
@@ -169,6 +172,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "কণ্ঠে না বলা হয়েছে",
   },
   ar: {
+    lvNothingWaiting: "لا شيء ينتظر إجابة",
     lvLocalLook: "ينظر إلى شاشتك عندما تتحدث وأثناء عمله.",
     lvKeyLive: "شاشة مباشرة بمفتاحك الخاص. قد يكلّف الاستخدام مالًا على مفتاحك.",
     lvKeyGoogleFree: "في الخطة المجانية من Google، قد تستخدم Google ما ترسله لتحسين منتجاتها.",
@@ -221,6 +225,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "تم الرفض بالصوت",
   },
   de: {
+    lvNothingWaiting: "nichts wartet auf eine Antwort",
     lvLocalLook: "Es sieht auf deinen Bildschirm, wenn du sprichst und während es arbeitet.",
     lvKeyLive:
       "Live-Bildschirm mit deinem eigenen Schlüssel. Die Nutzung kann über deinen Schlüssel Geld kosten.",
@@ -276,6 +281,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Per Sprache abgelehnt",
   },
   es: {
+    lvNothingWaiting: "nada espera respuesta",
     lvLocalLook: "Mira tu pantalla cuando hablas y mientras trabaja.",
     lvKeyLive: "Pantalla en directo con tu propia clave. Su uso puede costar dinero en tu clave.",
     lvKeyGoogleFree:
@@ -331,6 +337,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Rechazado por voz",
   },
   fr: {
+    lvNothingWaiting: "rien n'attend de réponse",
     lvLocalLook: "Il regarde votre écran quand vous parlez et pendant qu'il travaille.",
     lvKeyLive:
       "Écran en direct avec votre propre clé. L'utilisation peut coûter de l'argent sur votre clé.",
@@ -387,6 +394,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Refusé à la voix",
   },
   he: {
+    lvNothingWaiting: "שום דבר לא מחכה לתשובה",
     lvLocalLook: "הוא מסתכל על המסך שלך כשאתה מדבר ובזמן שהוא עובד.",
     lvKeyLive: "מסך חי עם המפתח שלך. השימוש עשוי לעלות כסף על המפתח שלך.",
     lvKeyGoogleFree:
@@ -440,6 +448,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "נדחה בקול",
   },
   it: {
+    lvNothingWaiting: "niente attende una risposta",
     lvLocalLook: "Guarda lo schermo quando parli e mentre lavora.",
     lvKeyLive: "Schermo dal vivo con la tua chiave. L'uso può costare sulla tua chiave.",
     lvKeyGoogleFree:
@@ -494,6 +503,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Rifiutato a voce",
   },
   ja: {
+    lvNothingWaiting: "答えを待っているものはありません",
     lvLocalLook: "話しているときと作業中に画面を見ます。",
     lvKeyLive: "あなた自身のキーでライブ画面を使います。キーの利用料がかかる場合があります。",
     lvKeyGoogleFree:
@@ -548,6 +558,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "音声で拒否しました",
   },
   ko: {
+    lvNothingWaiting: "답을 기다리는 것이 없습니다",
     lvLocalLook: "말할 때와 작업하는 동안 화면을 봅니다.",
     lvKeyLive: "내 키로 실시간 화면을 봅니다. 키 사용 요금이 나올 수 있습니다.",
     lvKeyGoogleFree: "Google 무료 요금제에서는 보낸 내용이 Google 제품 개선에 쓰일 수 있습니다.",
@@ -600,6 +611,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "음성으로 거절됨",
   },
   nl: {
+    lvNothingWaiting: "er wacht niets op een antwoord",
     lvLocalLook: "Het kijkt naar je scherm als je praat en terwijl het werkt.",
     lvKeyLive: "Live scherm met je eigen sleutel. Gebruik kan geld kosten via je sleutel.",
     lvKeyGoogleFree:
@@ -654,6 +666,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Met stem geweigerd",
   },
   pl: {
+    lvNothingWaiting: "nic nie czeka na odpowiedź",
     lvLocalLook: "Patrzy na ekran, gdy mówisz i gdy pracuje.",
     lvKeyLive: "Ekran na żywo z twoim kluczem. Użycie może kosztować na twoim kluczu.",
     lvKeyGoogleFree:
@@ -708,6 +721,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Odrzucono głosem",
   },
   pt: {
+    lvNothingWaiting: "nada está esperando resposta",
     lvLocalLook: "Olha a sua tela quando você fala e enquanto trabalha.",
     lvKeyLive: "Tela ao vivo com a sua própria chave. O uso pode custar dinheiro na sua chave.",
     lvKeyGoogleFree:
@@ -762,6 +776,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Recusado por voz",
   },
   ru: {
+    lvNothingWaiting: "ничто не ждёт ответа",
     lvLocalLook: "Смотрит на экран, когда вы говорите и пока работает.",
     lvKeyLive:
       "Экран в реальном времени с вашим ключом. Использование может стоить денег по вашему ключу.",
@@ -818,6 +833,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Отклонено голосом",
   },
   tr: {
+    lvNothingWaiting: "yanıt bekleyen bir şey yok",
     lvLocalLook: "Konuştuğunuzda ve çalışırken ekranınıza bakar.",
     lvKeyLive: "Kendi anahtarınızla canlı ekran. Kullanım anahtarınızdan ücretlendirilebilir.",
     lvKeyGoogleFree:
@@ -872,6 +888,7 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvDeclinedVoice: "Sesle reddedildi",
   },
   zh: {
+    lvNothingWaiting: "没有等待回答的事",
     lvLocalLook: "在你说话时和它工作时查看你的屏幕。",
     lvKeyLive: "使用你自己的密钥的实时屏幕。使用可能会在你的密钥上产生费用。",
     lvKeyGoogleFree: "在 Google 免费层级，Google 可能会使用你发送的内容来改进其产品。",

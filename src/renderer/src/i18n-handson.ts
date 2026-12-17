@@ -14,6 +14,8 @@ export const handsOnEn = {
   alwaysAllow: "Always allow",
   alwaysAllowHint:
     "You allowed this three times. Always allow this coworker to do this kind of step? Remove it any time in Settings › Permissions.",
+  engineInterruptedMore: "and {count} more interrupted task(s)",
+  engineDismissAll: "Dismiss all",
   lvLive: "Live",
   lvTitle: "Sahkarmi Hands-on Live",
 };

@@ -21,7 +21,7 @@ describe("desktop tool definitions", () => {
     expect(desktopDynamicTools("linux")).toEqual([]);
     const [namespace] = desktopDynamicTools("win32") as Array<{ name: string; tools: unknown[] }>;
     expect(namespace?.name).toBe(SAHKARMI_DESKTOP_NAMESPACE);
-    expect(namespace?.tools).toHaveLength(13);
+    expect(namespace?.tools).toHaveLength(14);
   });
 
   it("has every tool the coworkers are promised", () => {
@@ -39,6 +39,7 @@ describe("desktop tool definitions", () => {
         "screenshot",
         "scroll",
         "show",
+        "steps",
         "type",
       ].sort(),
     );

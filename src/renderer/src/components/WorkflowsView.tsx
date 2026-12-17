@@ -193,16 +193,39 @@ function MiniPicture(props: { nodes: WorkflowNode[]; edges: WorkflowEdge[] }) {
         )}
       </For>
       <For each={layout().boxes}>
-        {(box) => (
-          <rect
-            x={box.x}
-            y={box.y}
-            width={box.w}
-            height={box.h}
-            rx={Math.min(6, box.h / 3)}
-            style={{ stroke: TONE_COLOR[BOX_KINDS[box.type].tone] }}
-          />
-        )}
+        {(box) => {
+          // Each step says what it is (Start, Coworker, Ask you…), tinted in its own colour,
+          // so a ready-made workflow reads at a glance. Short enough to fit; never wraps.
+          const tone = TONE_COLOR[BOX_KINDS[box.type].tone];
+          const size = Math.max(6, Math.min(9, box.h * 0.42));
+          const room = Math.max(1, Math.floor((box.w - 6) / (size * 0.56)));
+          const name = t(BOX_KINDS[box.type].name as MessageKey);
+          const label = name.length > room ? `${name.slice(0, Math.max(1, room - 1))}…` : name;
+          return (
+            <g>
+              <rect
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                rx={Math.min(6, box.h / 3)}
+                style={{ stroke: tone, fill: `color-mix(in srgb, ${tone} 12%, #fff)` }}
+              />
+              <text
+                x={box.x + box.w / 2}
+                y={box.y + box.h / 2}
+                text-anchor="middle"
+                dominant-baseline="central"
+                style={{
+                  "font-size": `${size}px`,
+                  fill: `color-mix(in srgb, ${tone} 70%, #1f2a44)`,
+                }}
+              >
+                {label}
+              </text>
+            </g>
+          );
+        }}
       </For>
     </svg>
   );

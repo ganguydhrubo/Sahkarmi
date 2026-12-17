@@ -2757,10 +2757,12 @@ textarea {
   transition-duration: 70ms;
 }
 
+/* Room is kept for the scrollbar, so message buttons (⋯, copy, reply) are never under it. */
 .conversation-scroll {
   flex: 1;
   min-height: 0;
-  padding: 8px 12px 0;
+  padding: 8px 16px 0 12px;
+  scrollbar-gutter: stable;
   overflow-anchor: none;
   overflow-x: hidden;
   overflow-y: auto;
@@ -9143,6 +9145,17 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 
 .grant-form label {
   flex: 1 1 150px;
+}
+
+/* Action and coworker names can be long: each gets a full row, so nothing is cut off. */
+.grant-form label:nth-of-type(1),
+.grant-form label:nth-of-type(2) {
+  flex-basis: 100%;
+}
+
+.grant-form select {
+  width: 100%;
+  min-width: 0;
 }
 
 .grant-form .grant-note {
@@ -17152,3 +17165,8 @@ button.orch-instance:hover {
 }
 
 /* Sahkarmi Hands-on Live: header button and the panel above the message box. */
+
+.interrupted-card-more {
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+}

@@ -593,3 +593,60 @@ describe("Hands-on Live instant commands", () => {
     expect(requests.slice(before).every((request) => request.op !== "click")).toBe(true);
   });
 });
+
+describe("Several safe steps in one call, and the screen after each step during Live", () => {
+  const front = {
+    windows: [{ handle: "0x10", title: "Untitled - Notepad", x: 0, y: 0, width: 800, height: 600 }],
+    foreground: "0x10",
+  };
+
+  it("runs a short list through the usual checks and stops at the wrong window or a stop", async () => {
+    const { service, requests } = setup({ level: "auto", replies: { list_windows: front } });
+    await service.beginLive({ botId: "asha", provider: "codex", threadId: "thread-asha" });
+    const ok = await service.handleDynamicTool(
+      call("steps", {
+        steps: [
+          { tool: "key", args: { keys: "ctrl+n" }, expectWindow: "notepad" },
+          { tool: "type", args: { text: "hello" }, expectWindow: "Notepad" },
+        ],
+      }),
+      "codex",
+    );
+    expect(ok.success).not.toBe(false);
+    expect(requests.filter((request) => request.op === "type")).toHaveLength(1);
+    // A step meant for another window stops the list before it runs.
+    const wrong = await service.handleDynamicTool(
+      call("steps", { steps: [{ tool: "type", args: { text: "x" }, expectWindow: "Excel" }] }),
+      "codex",
+    );
+    expect(wrong.success).toBe(false);
+    expect(JSON.stringify(wrong)).toContain('not \\"Excel\\"');
+    // Risky or unknown steps cannot ride in a list.
+    const refused = await service.handleDynamicTool(
+      call("steps", { steps: [{ tool: "close_window", args: {} }] }),
+      "codex",
+    );
+    expect(refused.success).toBe(false);
+  });
+
+  it("adds what the screen now reads after a step during Live, and nothing outside Live", async () => {
+    const screenAfter = vi.fn(async () => "Screen now: hello");
+    const { host } = fakeHost({ list_windows: front });
+    const service = new DesktopControlService({
+      host,
+      level: () => "auto",
+      authorize: async () => ({ allowed: true, reason: "" }),
+      notify: () => undefined,
+      botName: () => "Asha",
+      screenAfter,
+    });
+    const before = await service.handleDynamicTool(call("type", { text: "a" }), "codex");
+    expect(JSON.stringify(before)).not.toContain("Screen now");
+    await service.beginLive({ botId: "asha", provider: "codex", threadId: "thread-asha" });
+    const after = await service.handleDynamicTool(call("type", { text: "b" }), "codex");
+    expect(JSON.stringify(after)).toContain("Screen now: hello");
+    // Reading the screen is not a change: nothing added.
+    await service.handleDynamicTool(call("list_windows", {}), "codex");
+    expect(screenAfter).toHaveBeenCalledTimes(1);
+  });
+});

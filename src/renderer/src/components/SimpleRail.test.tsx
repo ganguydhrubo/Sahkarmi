@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeatureState } from "../../../shared/ipc";
 import { applyFeatures } from "../features";
 import { HUBS } from "../hubs";
+import { setMenuStyle } from "../place-order";
 import { AppNavigation } from "./Sidebar";
 
 const simple = { id: "simple-home", enabled: true } as FeatureState;
@@ -49,7 +50,21 @@ beforeEach(() => {
 afterEach(() => applyFeatures([]));
 
 describe("the Simple rail", () => {
+  it("keeps the simple menu to the main places, with the rest under All features", () => {
+    setMenuStyle("simple");
+    const { nav } = rail();
+    const names = within(nav)
+      .getAllByRole("button")
+      .map((button) => button.textContent?.trim());
+    expect(names).toEqual(
+      expect.arrayContaining(["Home", "Coworkers", "Work", "Automate", "All features"]),
+    );
+    expect(names).not.toContain("Library");
+    expect(names).not.toContain("Insights");
+  });
+
   it("names each place once, with no More list repeating the hubs", () => {
+    setMenuStyle("full");
     const { nav } = rail();
     const names = within(nav)
       .getAllByRole("button")

@@ -208,6 +208,39 @@ export const DESKTOP_TOOL_DEFINITIONS = [
       maxNodes: { type: "integer", minimum: 10, maximum: 1500 },
     },
   ),
+  tool(
+    "steps",
+    'Do up to 6 routine steps in one go (click, type, key, scroll, move, show, focus_window, launch_app), each checked like a single step. Give "expectWindow" (part of the title) when a step must happen in a certain window: the list stops if another window is in front, if a step fails, or if the owner stops or takes over. Never put sending, paying, posting or deleting here.',
+    {
+      steps: {
+        type: "array",
+        minItems: 1,
+        maxItems: 6,
+        items: {
+          type: "object",
+          properties: {
+            tool: {
+              type: "string",
+              enum: [
+                "click",
+                "type",
+                "key",
+                "scroll",
+                "move",
+                "show",
+                "focus_window",
+                "launch_app",
+              ],
+            },
+            args: { type: "object" },
+            expectWindow: { type: "string", maxLength: 200 },
+          },
+          required: ["tool"],
+        },
+      },
+    },
+    ["steps"],
+  ),
 ];
 
 /** The namespace as dynamic tools (Codex, ACP); empty where desktop control is not supported. */
@@ -236,7 +269,8 @@ export type DesktopToolName =
   | "key"
   | "launch_app"
   | "close_window"
-  | "read_ui";
+  | "read_ui"
+  | "steps";
 
 export const DESKTOP_TOOL_NAMES: readonly DesktopToolName[] = DESKTOP_TOOL_DEFINITIONS.map(
   (definition) => definition.name as DesktopToolName,

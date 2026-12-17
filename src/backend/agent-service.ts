@@ -627,6 +627,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #composioSecurity: ComposioSecurityGuard | null = null;
   /** Windows desktop control (sahkarmi_desktop tools); null until main hands over the host. */
   #desktop: DesktopControlService | null = null;
+  #liveScreen: ((botId: string) => Promise<string | null>) | null = null;
 
   constructor(
     store: BotStore,
@@ -926,6 +927,31 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return (await this.#desktop?.frontTitle().catch(() => null)) ?? null;
   }
 
+  /** During Live, what the screen reads after a step when it changed (main: screen-text). */
+  setLiveScreenReader(read: ((botId: string) => Promise<string | null>) | null): void {
+    this.#liveScreen = read;
+  }
+
+  /**
+   * Hands-on Live keeps this coworker's AI warm: its conversation is opened now and the
+   * provider is kept from idling out, so a spoken phrase never waits for a cold start.
+   * Returns the function that lets it go again (Live ended).
+   */
+  keepWarmForLive(botId: string): () => void {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    if (!bot) return () => undefined;
+    const provider = providerForBot(bot);
+    const warm = () => {
+      this.#touchProvider(provider);
+      const client = this.#clients.get(provider);
+      if (client) void this.#ensureThread(bot, client).catch(() => undefined);
+    };
+    warm();
+    const timer = setInterval(() => this.#touchProvider(provider), 60_000);
+    timer.unref?.();
+    return () => clearInterval(timer);
+  }
+
   /** Hands-on Live ended: the session's authority over this PC is taken back. */
   endHandsOnLive(botId: string): void {
     this.#desktop?.endLive(botId);
@@ -954,6 +980,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       notify: (botId, message) =>
         this.#emit({ type: "notice", botId, code: "desktop_control", message }),
       botName: (botId) => this.#store.list().find((bot) => bot.id === botId)?.name ?? "A coworker",
+      screenAfter: (botId) => this.#liveScreen?.(botId) ?? Promise.resolve(null),
     });
     this.#setStatus({ capabilities: { ...this.#status.capabilities, computerUse: "ready" } });
   }

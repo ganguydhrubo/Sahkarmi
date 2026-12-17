@@ -278,6 +278,15 @@ function BoardIcon() {
   );
 }
 
+/** All features: a grid of four, drawn like the other rail icons. */
+function AllFeaturesIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <path d="M4 4h4.5v4.5H4zM11.5 4H16v4.5h-4.5zM4 11.5h4.5V16H4zM11.5 11.5H16V16h-4.5z" />
+    </svg>
+  );
+}
+
 function TasksIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
@@ -1812,9 +1821,7 @@ function SimpleNavigation(props: NavigationProps) {
             aria-current={props.view === "features" ? "page" : undefined}
             onClick={() => go("features")}
           >
-            <span class="rail-all-features-icon" aria-hidden="true">
-              ▦
-            </span>
+            <AllFeaturesIcon />
             <span>{t("navAllFeatures")}</span>
           </button>
         </Show>

@@ -14,6 +14,8 @@ export const handsOnHi: HandsOnDictionary = {
   alwaysAllow: "हमेशा अनुमति दें",
   alwaysAllowHint:
     "आपने यह तीन बार मंज़ूर किया। क्या यह सहकर्मी ऐसा काम हमेशा कर सके? Settings › Permissions में कभी भी हटाएँ।",
+  engineInterruptedMore: "और {count} रुके हुए काम",
+  engineDismissAll: "सब हटाएँ",
   lvLive: "लाइव",
   lvTitle: "Sahkarmi Hands-on Live",
 };

@@ -31,7 +31,34 @@ export interface DesktopControlDeps {
   notify: (botId: string, message: string) => void;
   botName: (botId: string) => string;
   now?: () => number;
+  /**
+   * During Hands-on Live: the screen's words after a step, only when the screen changed since
+   * the last time this coworker was told (null otherwise).
+   */
+  screenAfter?: (botId: string) => Promise<string | null>;
 }
+
+/** Steps a "steps" list may hold: routine ones, each checked like a single step. */
+const LIST_STEPS = new Set([
+  "click",
+  "type",
+  "key",
+  "scroll",
+  "move",
+  "show",
+  "focus_window",
+  "launch_app",
+]);
+/** Steps after which the screen has probably changed. */
+const ACTION_STEPS = new Set([
+  "click",
+  "type",
+  "key",
+  "scroll",
+  "drag",
+  "launch_app",
+  "close_window",
+]);
 
 /** Another coworker waits this long after the last desktop step before it may take over. */
 const EXCLUSIVE_MS = 20_000;
@@ -78,6 +105,8 @@ export class DesktopControlService {
   #holder: { botId: string; at: number } | null = null;
   /** Coworkers in a Hands-on Live session (their approval lasts until Live ends). */
   readonly #liveBots = new Set<string>();
+  /** How often each coworker was stopped: a running list of steps ends at a change. */
+  readonly #stopped = new Map<string, number>();
 
   constructor(deps: DesktopControlDeps) {
     this.#deps = deps;
@@ -261,6 +290,56 @@ export class DesktopControlService {
     return front && front.sahkarmi !== true ? String(front.title ?? "") : null;
   }
 
+  /**
+   * Several routine steps in one call, each checked like a single step. Stops at the first
+   * failed step, when the expected window is not in front, or when the owner stops or takes over.
+   */
+  async #runSteps(
+    params: DynamicToolCallParams,
+    provider: string,
+    botId: string,
+  ): Promise<DynamicToolResult> {
+    const args = (params.arguments ?? {}) as { steps?: unknown };
+    const steps = Array.isArray(args.steps) ? args.steps.slice(0, 6) : [];
+    if (steps.length === 0) return text("Give one to six steps.", false);
+    const stopsAtStart = this.#stopped.get(botId) ?? 0;
+    const lines: string[] = [];
+    for (const [index, raw] of steps.entries()) {
+      const step = (raw ?? {}) as { tool?: unknown; args?: unknown; expectWindow?: unknown };
+      const label = `Step ${index + 1}`;
+      if ((this.#stopped.get(botId) ?? 0) !== stopsAtStart) {
+        lines.push(`${label}: not done, the owner stopped the list.`);
+        return text(lines.join("\n"), false);
+      }
+      const tool = typeof step.tool === "string" ? step.tool : "";
+      if (!LIST_STEPS.has(tool)) {
+        lines.push(`${label}: "${tool}" cannot be part of a list; do it on its own.`);
+        return text(lines.join("\n"), false);
+      }
+      if (typeof step.expectWindow === "string" && step.expectWindow.trim()) {
+        const front = await this.#frontWindow().catch(() => null);
+        const title = front ? await this.frontTitle().catch(() => null) : null;
+        if (
+          !title ||
+          !title.toLocaleLowerCase().includes(step.expectWindow.trim().toLocaleLowerCase())
+        ) {
+          lines.push(
+            `${label}: stopped, "${title ?? "no window"}" is in front, not "${step.expectWindow.trim()}".`,
+          );
+          return text(lines.join("\n"), false);
+        }
+      }
+      const reply = await this.handleDynamicTool(
+        { ...params, tool, arguments: step.args ?? {} },
+        provider,
+      );
+      const said = reply.contentItems.map((item) => ("text" in item ? item.text : "")).join(" ");
+      lines.push(`${label} (${tool}): ${said}`);
+      if (reply.success === false) return text(lines.join("\n"), false);
+    }
+    return text(lines.join("\n"));
+  }
+
   /** The window in front (never Sahkarmi's own), from the desktop host. */
   async #frontWindow(): Promise<{
     handle: string;
@@ -284,6 +363,7 @@ export class DesktopControlService {
 
   /** Stop (this coworker's or Stop all): the desktop it is driving is let go at once. */
   async stopFor(botId: string): Promise<void> {
+    this.#stopped.set(botId, (this.#stopped.get(botId) ?? 0) + 1);
     if (this.#holder?.botId !== botId) return;
     this.#holder = null;
     await this.#deps.host.stop?.();
@@ -296,6 +376,7 @@ export class DesktopControlService {
     const botId = params.botId;
     if (!botId)
       return text("This chat is not linked to a coworker, so it cannot use the desktop.", false);
+    if (params.tool === "steps") return this.#runSteps(params, provider, botId);
     let call: DesktopCall;
     try {
       call = parseDesktopCall(params.tool, params.arguments, this.#transforms.get(botId) ?? null);
@@ -327,7 +408,13 @@ export class DesktopControlService {
     this.#lastStep.set(chat, now);
 
     try {
-      return await this.#run(botId, call);
+      const result = await this.#run(botId, call);
+      // During Live, a step that changes the screen comes back with what the screen now reads.
+      if (ACTION_STEPS.has(call.tool) && this.#liveBots.has(botId) && this.#deps.screenAfter) {
+        const now = await this.#deps.screenAfter(botId).catch(() => null);
+        if (now) result.contentItems.push({ type: "inputText", text: now });
+      }
+      return result;
     } catch (error) {
       // Hands-on holds a risky step for the owner's own Confirm on its bar: say where, once.
       if (error instanceof Error && error.name === "HandsOnReviewError") {

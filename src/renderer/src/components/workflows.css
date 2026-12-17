@@ -125,6 +125,12 @@
   stroke-width: 1.4;
 }
 
+.wf-mini text {
+  font-family: inherit;
+  font-weight: 600;
+  pointer-events: none;
+}
+
 .wf-card-text {
   display: flex;
   flex-direction: column;
