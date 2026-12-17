@@ -203,6 +203,7 @@ import { AiRuntimeService } from "./ai-runtime-service";
 import { AppLog } from "./app-log";
 import { BackgroundTray, shouldHideToTray } from "./background-tray";
 import { measureAndNoteCaches, renameNotedCaches } from "./cache-trim";
+import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
 import { applyGpuGuard } from "./gpu-guard";
@@ -284,6 +285,11 @@ if (!app.isPackaged) {
   app.setPath("userData", devProfile || join(app.getPath("appData"), "Sahkarmi Dev"));
 }
 app.enableSandbox();
+// Before ready: the Chromium accessibility feature that crashed the window page stays off.
+applyChromiumSwitches(app);
+app.on("accessibility-support-changed", (_event, enabled) => {
+  appLog.write("info", "accessibility support", { enabled });
+});
 // Mac: an app opened from the Dock does not get the PATH of the owner's Terminal, so tools from
 // Homebrew, npm or uv would be "not found". The usual folders are added at once, the rest of the
 // Terminal PATH within a few seconds (before a coworker can start work).
