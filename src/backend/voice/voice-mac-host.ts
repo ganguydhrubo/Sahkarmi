@@ -105,6 +105,9 @@ export function speechArgs(
   ];
   if (setup.kind === "vits") {
     args.push(`--vits-model=${setup.model}`, `--vits-tokens=${setup.tokens}`);
+    if (setup.dataDir) args.push(`--vits-data-dir=${setup.dataDir}`);
+    if (setup.lexicon) args.push(`--vits-lexicon=${setup.lexicon}`);
+    if (setup.ruleFsts) args.push(`--tts-rule-fsts=${setup.ruleFsts}`);
   } else {
     args.push(
       `--kokoro-model=${setup.model}`,

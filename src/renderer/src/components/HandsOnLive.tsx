@@ -1,4 +1,5 @@
-import { createEffect, createMemo, createSignal, on, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import type { VoiceModelInfo } from "../../../shared/ipc";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
 import { pickLiveDictation, sizeLabel } from "../live-voice";
 import { LocalDictation } from "../local-dictation";
@@ -10,8 +11,18 @@ import {
   speakText,
   stopSpeaking,
   updateVoiceSettings,
+  voiceLanguage,
   voiceState,
 } from "../voice-store";
+
+/** A language's name in the app's own language (Deutsch, বাংলা…), from the browser's data. */
+function languageLabel(code: string): string {
+  try {
+    return new Intl.DisplayNames([language()], { type: "language" }).of(code) ?? code;
+  } catch {
+    return LANGUAGE_OPTIONS.find((option) => option.code === code)?.label ?? code;
+  }
+}
 
 /**
  * Sahkarmi Hands-on Live in a coworker's chat. The owner talks (or types) while the coworker sees
@@ -52,31 +63,75 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   let dictation: LocalDictation | null = null;
   let spokenReplyId: string | null = null;
 
+  // The owner's pick in the "Listen in" list; until then the chosen or best-fitting model.
+  const [choice, setChoice] = createSignal<string | null>(null);
+  const dictationModels = createMemo(
+    () => voiceState()?.models.filter((candidate) => candidate.type === "dictation") ?? [],
+  );
   const model = createMemo(() => {
     const state = voiceState();
-    return state
-      ? pickLiveDictation(state.models, state.settings.dictationModel, language())
-      : null;
+    if (!state) return null;
+    const picked = choice();
+    return (
+      (picked && state.models.find((candidate) => candidate.id === picked)) ||
+      pickLiveDictation(state.models, state.settings.dictationModel, language())
+    );
   });
   const ready = () => model()?.installed === true;
-  const languageName = () =>
-    LANGUAGE_OPTIONS.find((option) => option.code === language())?.label ?? language();
-  const downloadPercent = () => {
-    const current = model();
+  const languageName = (code = voiceLanguage()) => languageLabel(code);
+  const percentOf = (current: VoiceModelInfo | null | undefined) => {
     if (!current || current.phase !== "downloading" || !current.sizeBytes) return null;
     return Math.min(99, Math.round((current.receivedBytes / current.sizeBytes) * 100));
   };
+  const downloadPercent = () => percentOf(model());
+  // The spoken-reply voice for the voice language, if one exists.
+  const replyVoice = createMemo(() => {
+    const code = voiceLanguage();
+    return (
+      voiceState()?.models.find(
+        (candidate) => candidate.type === "speech" && candidate.languages.includes(code),
+      ) ?? null
+    );
+  });
 
-  async function download() {
-    const current = model();
-    if (!current) return;
+  async function download(id = model()?.id) {
+    if (!id) return;
     setProblem(null);
     try {
-      await window.sahkarmi.voice.install(current.id);
+      await window.sahkarmi.voice.install(id);
     } catch (error) {
       setProblem(cleanVoiceError(error));
     }
   }
+
+  /** Picking a model in the list makes it the voice everywhere once it is on this computer. */
+  async function pick(id: string) {
+    setChoice(id);
+    const picked = voiceState()?.models.find((candidate) => candidate.id === id);
+    if (picked?.installed) await updateVoiceSettings({ dictationModel: id }).catch(() => undefined);
+  }
+
+  // A picked model that finishes downloading becomes the voice everywhere (Chat, Live, Settings).
+  createEffect(() => {
+    const current = model();
+    if (current?.installed && choice() === current.id) {
+      if (voiceState()?.settings.dictationModel !== current.id) {
+        void updateVoiceSettings({ dictationModel: current.id }).catch(() => undefined);
+      }
+    }
+  });
+
+  /** A model's line in the list: its language in the app's language, its size, ✓ when here. */
+  const modelLabel = (candidate: VoiceModelInfo) => {
+    const [code] = candidate.languages;
+    const name =
+      code === "auto"
+        ? t("lvManyLanguages")
+        : code === "hi-en"
+          ? "Hinglish"
+          : languageLabel(code ?? "");
+    return `${name} · ${sizeLabel(candidate.sizeBytes)}${candidate.installed ? " ✓" : ""}`;
+  };
 
   async function start() {
     const current = model();
@@ -220,6 +275,68 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         </p>
       </Show>
 
+      {/* Language and voice: the same choice Chat voice typing and Settings › Voice use. */}
+      <Show when={phase() === "off"}>
+        <div class="handson-live-row">
+          <label class="handson-live-field">
+            <span>{t("lvListenIn")}</span>
+            <select
+              value={model()?.id ?? ""}
+              onChange={(event) => void pick(event.currentTarget.value)}
+            >
+              <For each={dictationModels()}>
+                {(candidate) => <option value={candidate.id}>{modelLabel(candidate)}</option>}
+              </For>
+            </select>
+          </label>
+          <Show when={model()?.languages.includes("auto")}>
+            <label class="handson-live-field">
+              <span>{t("lvSpeechLanguage")}</span>
+              <select
+                value={voiceState()?.settings.dictationLanguage ?? ""}
+                onChange={(event) =>
+                  void updateVoiceSettings({ dictationLanguage: event.currentTarget.value }).catch(
+                    () => undefined,
+                  )
+                }
+              >
+                <option value="">{t("lvDetect")}</option>
+                <For each={LANGUAGE_OPTIONS}>
+                  {(option) => <option value={option.code}>{option.label}</option>}
+                </For>
+              </select>
+            </label>
+          </Show>
+        </div>
+        <Show when={speakReplies()}>
+          <Show
+            when={replyVoice()}
+            fallback={
+              <p class="handson-live-hint">{t("lvReplyNone", { language: languageName() })}</p>
+            }
+          >
+            {(voice) => (
+              <Show when={!voice().installed}>
+                <span class="handson-live-need">
+                  <button
+                    type="button"
+                    disabled={percentOf(voice()) !== null}
+                    onClick={() => void download(voice().id)}
+                  >
+                    {percentOf(voice()) !== null
+                      ? t("lvDownloading", { percent: String(percentOf(voice())) })
+                      : t("lvReplyGet", {
+                          language: languageName(),
+                          size: sizeLabel(voice().sizeBytes),
+                        })}
+                  </button>
+                </span>
+              </Show>
+            )}
+          </Show>
+        </Show>
+      </Show>
+
       <div class="handson-live-row">
         <label class="handson-live-voice">
           <input
@@ -248,7 +365,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                   <span class="handson-live-need">
                     <span>
                       {t("lvNeedVoice", {
-                        language: languageName(),
+                        language: modelLabel(current()).split(" · ")[0] ?? "",
                         size: sizeLabel(current().sizeBytes),
                       })}
                     </span>

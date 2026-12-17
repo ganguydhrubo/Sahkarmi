@@ -26,4 +26,10 @@ export const handsOnBn: HandsOnDictionary = {
   lvDownloading: "ডাউনলোড হচ্ছে {percent}%",
   lvSpeakReplies: "উত্তর বলে শোনান",
   lvMicProblem: "Sahkarmi মাইক্রোফোন ব্যবহার করতে পারেনি: {reason}",
+  lvListenIn: "কোন ভাষায় শুনবে",
+  lvManyLanguages: "অনেক ভাষা",
+  lvSpeechLanguage: "ভাষা",
+  lvDetect: "নিজে থেকে চিনে নিক",
+  lvReplyNone: "{language}-এর জন্য এখনও কোনো বলার ভয়েস নেই; উত্তর লেখা আকারেই থাকবে।",
+  lvReplyGet: "{language}-এ বলার ভয়েস ডাউনলোড করুন ({size})",
 };

@@ -25,6 +25,12 @@ export const handsOnEn = {
   lvDownloading: "Downloading {percent}%",
   lvSpeakReplies: "Speak replies",
   lvMicProblem: "Sahkarmi could not use the microphone: {reason}",
+  lvListenIn: "Listen in",
+  lvManyLanguages: "Many languages",
+  lvSpeechLanguage: "Language",
+  lvDetect: "Detect automatically",
+  lvReplyNone: "No spoken voice for {language} yet; replies stay as text.",
+  lvReplyGet: "Download the spoken voice for {language} ({size})",
 };
 
 export type HandsOnDictionary = Record<keyof typeof handsOnEn, string>;

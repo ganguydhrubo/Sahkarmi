@@ -3897,7 +3897,8 @@ export interface VoiceDesktopApi {
   /** 16 kHz mono float samples in; text out. */
   transcribe: (samples: Float32Array) => Promise<{ text: string; modelId: string }>;
   /** Returns a WAV file, or null when no voice for the text is installed. */
-  speak: (text: string) => Promise<Uint8Array | null>;
+  /** `language` picks the voice for Latin-script text (German, Spanish…); other scripts are detected. */
+  speak: (text: string, language?: string) => Promise<Uint8Array | null>;
   onEvent: (listener: (state: VoiceState) => void) => () => void;
 }
 

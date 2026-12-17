@@ -26,4 +26,10 @@ export const handsOnHi: HandsOnDictionary = {
   lvDownloading: "डाउनलोड हो रहा है {percent}%",
   lvSpeakReplies: "जवाब बोलकर सुनाएँ",
   lvMicProblem: "Sahkarmi माइक्रोफ़ोन इस्तेमाल नहीं कर पाया: {reason}",
+  lvListenIn: "किस भाषा में सुनें",
+  lvManyLanguages: "कई भाषाएँ",
+  lvSpeechLanguage: "भाषा",
+  lvDetect: "अपने आप पहचानें",
+  lvReplyNone: "{language} के लिए अभी कोई बोलने वाली आवाज़ नहीं है; जवाब लिखे हुए ही रहेंगे.",
+  lvReplyGet: "{language} में बोलने वाली आवाज़ डाउनलोड करें ({size})",
 };

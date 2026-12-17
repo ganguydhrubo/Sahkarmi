@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import type { VoiceSettings, VoiceState } from "../../shared/ipc";
+import { language } from "./preferences";
 
 const [voiceState, setVoiceState] = createSignal<VoiceState | null>(null);
 const [speakingId, setSpeakingId] = createSignal<string | null>(null);
@@ -24,6 +25,20 @@ export function localDictationReady(): boolean {
   const state = voiceState();
   const id = state?.settings.dictationModel;
   return Boolean(id && state?.models.some((model) => model.id === id && model.installed));
+}
+
+/**
+ * The owner's voice language, the same everywhere (Chat, Hands-on Live, Settings): the language
+ * picked for the many-language model, else the chosen model's own language, else the app's.
+ */
+export function voiceLanguage(): string {
+  const state = voiceState();
+  const picked = state?.settings.dictationLanguage;
+  if (picked) return picked;
+  const model = state?.models.find((candidate) => candidate.id === state.settings.dictationModel);
+  const own = model?.languages.length === 1 ? model.languages[0] : undefined;
+  if (own && own !== "auto" && own !== "hi-en") return own;
+  return language();
 }
 
 export function cleanVoiceError(error: unknown): string {
@@ -63,7 +78,7 @@ export async function speakText(id: string, text: string): Promise<boolean> {
   const request = speakRequest;
   setSpeakingId(id);
   try {
-    const wav = await window.sahkarmi.voice.speak(text);
+    const wav = await window.sahkarmi.voice.speak(text, voiceLanguage());
     if (request !== speakRequest) return true;
     if (!wav) {
       setSpeakingId(null);

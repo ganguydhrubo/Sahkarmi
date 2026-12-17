@@ -628,7 +628,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     remove: (modelId) => ipcRenderer.invoke(IPC_CHANNELS.voiceRemove, modelId),
     setSettings: (settings) => ipcRenderer.invoke(IPC_CHANNELS.voiceSetSettings, settings),
     transcribe: (samples) => ipcRenderer.invoke(IPC_CHANNELS.voiceTranscribe, samples),
-    speak: (text) => ipcRenderer.invoke(IPC_CHANNELS.voiceSpeak, text),
+    speak: (text, language) => ipcRenderer.invoke(IPC_CHANNELS.voiceSpeak, text, language ?? ""),
     onEvent: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, state: VoiceState) => listener(state);
       ipcRenderer.on(IPC_CHANNELS.voiceEvent, handler);

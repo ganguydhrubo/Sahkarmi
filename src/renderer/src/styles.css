@@ -17271,3 +17271,20 @@ button.orch-instance:hover {
     transition: none;
   }
 }
+.handson-live-field {
+  display: inline-flex;
+  flex: 1 1 200px;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+.handson-live-field select {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--sahkarmi-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-primary);
+}

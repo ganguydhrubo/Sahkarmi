@@ -145,6 +145,14 @@ public static class SahkarmiVoiceHost {
         var vits = model.Vits;
         vits.Model = Text(settings, "model");
         vits.Tokens = Text(settings, "tokens");
+        // World voices read by phonemes and need their pronunciation data folder.
+        var dataDir = Text(settings, "dataDir");
+        if (!string.IsNullOrEmpty(dataDir)) vits.DataDir = dataDir;
+        // Dictionary voices (Chinese) read by a word list, with rules for numbers and dates.
+        var lexicon = Text(settings, "lexicon");
+        if (!string.IsNullOrEmpty(lexicon)) vits.Lexicon = lexicon;
+        var ruleFsts = Text(settings, "ruleFsts");
+        if (!string.IsNullOrEmpty(ruleFsts)) config.RuleFsts = ruleFsts;
         model.Vits = vits;
       } else if (kind == "kokoro") {
         var kokoro = model.Kokoro;

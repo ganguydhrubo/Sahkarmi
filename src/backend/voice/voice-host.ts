@@ -19,7 +19,18 @@ export type DictationSetup =
 
 /** How a read-aloud voice is loaded. Every path is a full path on this computer. */
 export type SpeechSetup =
-  | { kind: "vits"; model: string; tokens: string; threads: number }
+  | {
+      kind: "vits";
+      model: string;
+      tokens: string;
+      threads: number;
+      /** Pronunciation data for voices that read by phonemes (the world voices); absent otherwise. */
+      dataDir?: string;
+      /** Word list for voices that read by dictionary (Chinese). */
+      lexicon?: string;
+      /** Comma-separated rule files for numbers, dates and phone numbers (Chinese). */
+      ruleFsts?: string;
+    }
   | {
       kind: "kokoro";
       model: string;

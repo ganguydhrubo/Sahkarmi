@@ -69,8 +69,14 @@ interface Progress {
   abort?: AbortController;
 }
 
-/** Scripts we can read aloud with the Indian voices, by Unicode block. */
+/** The language each writing system points to, by Unicode block (Latin is decided apart). */
 const SCRIPT_LANGUAGES: [RegExp, string][] = [
+  [/[぀-ヿ]/, "ja"],
+  [/[가-힯]/, "ko"],
+  [/[一-鿿]/, "zh"],
+  [/[Ѐ-ӿ]/, "ru"],
+  [/[؀-ۿ]/, "ar"],
+  [/[֐-׿]/, "he"],
   [/[\u0980-\u09FF]/, "bn"],
   [/[\u0A00-\u0A7F]/, "pa"],
   [/[\u0A80-\u0AFF]/, "gu"],
@@ -82,8 +88,11 @@ const SCRIPT_LANGUAGES: [RegExp, string][] = [
   [/[\u0900-\u097F]/, "hi"],
 ];
 
-/** The language a reply is written in, judged by its script ("en" for Latin text). */
-export function spokenLanguage(text: string): string {
+/**
+ * The language a reply is written in, judged by its script. Latin text is the owner's chosen
+ * voice language when that is a Latin-script language (German, Spanish…), else English.
+ */
+export function spokenLanguage(text: string, hint = ""): string {
   let best = "en";
   let bestCount = 0;
   for (const [pattern, code] of SCRIPT_LANGUAGES) {
@@ -93,9 +102,14 @@ export function spokenLanguage(text: string): string {
       bestCount = count;
     }
   }
-  const latin = text.match(/[A-Za-z]/g)?.length ?? 0;
-  return bestCount > latin / 3 ? best : "en";
+  const latin = text.match(/[A-Za-zÀ-ÿĀ-ž]/g)?.length ?? 0;
+  if (bestCount > latin / 3) return best;
+  const code = hint.toLowerCase().split("-")[0] ?? "";
+  return LATIN_LANGUAGES.has(code) ? code : "en";
 }
+
+/** Languages written in Latin letters that have their own reply voice. */
+const LATIN_LANGUAGES = new Set(["en", "de", "es", "fr", "it", "nl", "pl", "pt", "tr"]);
 
 /** Turns a chat reply into something worth hearing: no code, links or markdown marks. */
 export function speakableText(markdown: string): string {
@@ -502,10 +516,10 @@ export class VoiceService extends EventEmitter {
   // ---------------------------------------------------------------- text-to-speech
 
   /** Reads text aloud with the installed voice that fits its script; null when none fits. */
-  async speak(raw: string): Promise<Uint8Array | null> {
+  async speak(raw: string, languageHint = ""): Promise<Uint8Array | null> {
     const text = speakableText(raw);
     if (!text) return null;
-    const language = spokenLanguage(text);
+    const language = spokenLanguage(text, languageHint);
     const voice =
       VOICE_MODELS.find(
         (m) => m.type === "speech" && this.#installed.has(m.id) && m.languages.includes(language),
@@ -516,9 +530,14 @@ export class VoiceService extends EventEmitter {
       voice.kind === "vits"
         ? {
             kind: "vits",
-            model: join(dir, "model.onnx"),
+            model: join(dir, voice.modelFile ?? "model.onnx"),
             tokens: join(dir, "tokens.txt"),
             threads: threads(),
+            ...(voice.dataDir ? { dataDir: join(dir, voice.dataDir) } : {}),
+            ...(voice.lexicon ? { lexicon: join(dir, voice.lexicon) } : {}),
+            ...(voice.ruleFsts
+              ? { ruleFsts: voice.ruleFsts.map((file) => join(dir, file)).join(",") }
+              : {}),
           }
         : {
             kind: "kokoro",
@@ -534,7 +553,7 @@ export class VoiceService extends EventEmitter {
       voice.speakers[0]?.id ??
       0;
     // Sentence-final marks make the Indian voices add a burst of noise at the end.
-    const spoken = voice.kind === "vits" ? text.replace(/[.?!।]+\s*$/u, "") : text;
+    const spoken = voice.id === "rasa-indic" ? text.replace(/[.?!।]+\s*$/u, "") : text;
     const host = await this.#readyHost();
     return host.speak(tts, spoken, speaker, this.#settings.speed);
   }
