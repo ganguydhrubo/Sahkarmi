@@ -645,7 +645,33 @@ function MessageActions(props: {
           <MoreIcon />
         </button>
         <Show when={props.moreOpen}>
-          <div class="message-more-menu" role="menu">
+          <div
+            class="message-more-menu"
+            role="menu"
+            ref={(menu) => {
+              // Opens upward; when the nearest clipping box would cut it off there and there is
+              // more room below, it opens downward instead.
+              requestAnimationFrame(() => {
+                const anchor = menu.parentElement;
+                if (!anchor) return;
+                let clip: HTMLElement | null = anchor.parentElement;
+                while (
+                  clip &&
+                  clip !== document.body &&
+                  getComputedStyle(clip).overflowY === "visible"
+                ) {
+                  clip = clip.parentElement;
+                }
+                const bounds = (clip ?? document.body).getBoundingClientRect();
+                const button = anchor.getBoundingClientRect();
+                const above = button.top - bounds.top;
+                const below = bounds.bottom - button.bottom;
+                if (above < menu.offsetHeight + 8 && below > above) {
+                  menu.classList.add("message-more-menu-below");
+                }
+              });
+            }}
+          >
             <button type="button" role="menuitem" onClick={() => props.onCopy()}>
               <Show when={props.copied} fallback={<CopyIcon />}>
                 <CheckIcon />
