@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
 import type { VoiceModelInfo } from "../../../shared/ipc";
+import "./handson-live.css";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
 import { pickLiveDictation, sizeLabel } from "../live-voice";
 import { LocalDictation } from "../local-dictation";

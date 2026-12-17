@@ -5,6 +5,7 @@ import {
   createSignal,
   For,
   type JSX,
+  lazy,
   Match,
   on,
   onCleanup,
@@ -125,8 +126,8 @@ import {
   SETTINGS_PANEL_STORAGE_KEY,
 } from "./conversation/model";
 import { ThinkingDisclosure } from "./conversation/thinking";
-import { HandsOnLive } from "./HandsOnLive";
 import { InterruptedTaskCard } from "./InterruptedTaskCard";
+
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./PanelResizer";
 import { PinnedMessages } from "./PinnedMessages";
 import { PlanCard } from "./PlanCard";
@@ -150,6 +151,11 @@ import { Tip } from "./Tip";
 import { ToolCallCard, type ToolCallSummary, ToolGroupCard } from "./ToolCallCard";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
+
+/** Hands-on Live loads on its own (not part of the first script) the first time it is opened. */
+const HandsOnLive = lazy(() =>
+  import("./HandsOnLive").then((module) => ({ default: module.HandsOnLive })),
+);
 
 /** After this long with no update from the provider, the chat says so. */
 const PROVIDER_SILENCE_MS = 60_000;
@@ -1141,7 +1147,8 @@ export function Conversation(props: ConversationProps) {
   const [browserCompact, setBrowserCompactSignal] = createSignal(readBrowserCompact());
   /** Width to go back to after "Expand browser"; null while not expanded. */
   const [browserFullscreen, setBrowserFullscreen] = createSignal(false);
-  // Sahkarmi Hands-on Live: local voice on Windows and Mac (where the voice engine runs).
+  // Sahkarmi Hands-on Live: local voice on Windows and Mac (where the voice engine runs). Its panel
+  // and styles load the first time Live is opened, so they cost nothing at start.
   const [liveOpen, setLiveOpen] = createSignal(false);
   const liveSupported = () => {
     const platform = document.documentElement.dataset.platform;
