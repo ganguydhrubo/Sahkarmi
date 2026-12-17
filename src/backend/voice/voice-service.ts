@@ -2,12 +2,13 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { createWriteStream } from "node:fs";
-import { chmod, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import type { VoiceModelInfo, VoiceSettings, VoiceState } from "../../shared/ipc";
+import { renameWithRetry } from "../json-file";
 import {
   downloadSize,
   MAC_ENGINE_FILES,
@@ -305,7 +306,7 @@ export class VoiceService extends EventEmitter {
         "utf8",
       );
       await rm(target, { recursive: true, force: true });
-      await rename(work, target);
+      await renameWithRetry(work, target, { attempts: 12, stepMs: 250 });
       this.#installed.add(model.id);
       this.#progress.delete(model.id);
       if (model.type === "dictation" && !this.#settings.dictationModel) {
@@ -399,7 +400,7 @@ export class VoiceService extends EventEmitter {
     }
     await writeFile(join(work, "ready.json"), JSON.stringify({ version: SHERPA_VERSION }), "utf8");
     await rm(this.#engineDir, { recursive: true, force: true });
-    await rename(work, this.#engineDir);
+    await renameWithRetry(work, this.#engineDir, { attempts: 12, stepMs: 250 });
     this.#engineInstalled = true;
   }
 
@@ -420,7 +421,11 @@ export class VoiceService extends EventEmitter {
     // Lift the archive's top folder so the model files sit directly in the model folder.
     const inner = join(work, archive.folder);
     if (await exists(inner)) {
-      for (const entry of await readdir(inner)) await rename(join(inner, entry), join(work, entry));
+      // Antivirus scans a just-unpacked folder (a voice's pronunciation data has ~400 files) and
+      // holds it for a few seconds; waiting a little instead of failing the download.
+      for (const entry of await readdir(inner)) {
+        await renameWithRetry(join(inner, entry), join(work, entry), { attempts: 12, stepMs: 250 });
+      }
       await rm(inner, { recursive: true, force: true });
     }
   }
@@ -533,7 +538,6 @@ export class VoiceService extends EventEmitter {
             model: join(dir, voice.modelFile ?? "model.onnx"),
             tokens: join(dir, "tokens.txt"),
             threads: threads(),
-            ...(voice.dataDir ? { dataDir: join(dir, voice.dataDir) } : {}),
             ...(voice.lexicon ? { lexicon: join(dir, voice.lexicon) } : {}),
             ...(voice.ruleFsts
               ? { ruleFsts: voice.ruleFsts.map((file) => join(dir, file)).join(",") }

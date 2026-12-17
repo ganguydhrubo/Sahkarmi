@@ -7,15 +7,24 @@ import { isRecord } from "./protocol";
  * Windows briefly holds a file that antivirus, search indexing or a sync client just opened; the
  * rename then fails with EPERM, EBUSY or EACCES. A short retry gets through; any other error is real.
  */
-export async function renameWithRetry(source: string, target: string): Promise<void> {
+export async function renameWithRetry(
+  source: string,
+  target: string,
+  /** A folder of hundreds of new files can stay locked for seconds; callers may wait longer. */
+  options: { attempts?: number; stepMs?: number } = {},
+): Promise<void> {
+  const attempts = options.attempts ?? 5;
+  const stepMs = options.stepMs ?? 50;
   for (let attempt = 0; ; attempt += 1) {
     try {
       await rename(source, target);
       return;
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      if (attempt >= 4 || (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES")) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
+      if (attempt >= attempts - 1 || (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES")) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, stepMs * (attempt + 1)));
     }
   }
 }

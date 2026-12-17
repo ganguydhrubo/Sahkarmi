@@ -36,7 +36,7 @@ describe("the voice catalog", () => {
     }
   });
 
-  it("has a spoken voice for 12 of the 17 app languages", () => {
+  it("speaks replies in English, Hindi, Bengali and Chinese of the 17 app languages", () => {
     const spoken = new Set(
       VOICE_MODELS.filter((model) => model.type === "speech").flatMap((model) => model.languages),
     );
@@ -59,20 +59,6 @@ describe("the voice catalog", () => {
       "tr",
       "zh",
     ];
-    const covered = app.filter((code) => spoken.has(code));
-    expect(covered).toEqual([
-      "en",
-      "hi",
-      "bn",
-      "de",
-      "es",
-      "fr",
-      "it",
-      "nl",
-      "pl",
-      "pt",
-      "ru",
-      "zh",
-    ]);
+    expect(app.filter((code) => spoken.has(code))).toEqual(["en", "hi", "bn", "zh"]);
   });
 });

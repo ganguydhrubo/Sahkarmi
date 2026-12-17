@@ -63,8 +63,6 @@ export interface SpeechModel extends ModelBase {
   speakers: VoiceSpeaker[];
   /** Model file inside the folder; "model.onnx" when left out. */
   modelFile?: string;
-  /** Pronunciation data folder inside the model folder (phoneme voices). */
-  dataDir?: string;
   /** Word list inside the folder (dictionary voices such as Chinese). */
   lexicon?: string;
   /** Rule files inside the folder for numbers and dates (dictionary voices). */
@@ -321,100 +319,10 @@ const indicModels: DictationModel[] = INDIC_LANGUAGES.map(([code, name, native, 
 }));
 
 /**
- * One-speaker world voices from the engine's own voice releases, int8 (about 20 MB each), each
- * picked for a public-domain (CC0) recording licence so nothing has to be credited on screen.
- * Arabic, Turkish, Japanese, Korean and Hebrew have no voice here yet: no voice with a clear
- * licence was available for them. [code, archive folder, model file, sha256, size]
+ * The one-speaker Chinese voice (int8, CC0) reads by a word list with number and date rules, which
+ * the engine handles itself. Voices that read by phonemes (most other world languages) need a
+ * separate pronunciation component since engine 2.0.0 and are not offered yet.
  */
-const WORLD_VOICES: [string, string, string, string, number][] = [
-  [
-    "de",
-    "vits-piper-de_DE-thorsten-medium-int8",
-    "de_DE-thorsten-medium.onnx",
-    "07e240b7b9c1fc9211d5a69512f8cbe11b3286c2ed79c15c076ac6ed427fdf13",
-    20_949_833,
-  ],
-  [
-    "es",
-    "vits-piper-es_ES-davefx-medium-int8",
-    "es_ES-davefx-medium.onnx",
-    "8bb8ac1cefb727caec9bd9c6c3185c673c8b42c53bd29bb25d5a7715dac37125",
-    21_171_632,
-  ],
-  [
-    "fr",
-    "vits-piper-fr_FR-gilles-low-int8",
-    "fr_FR-gilles-low.onnx",
-    "92d2bfd9b6b32b9787557c466b15620e453aecc10ec521762660e034941b3c43",
-    21_248_965,
-  ],
-  [
-    "it",
-    "vits-piper-it_IT-paola-medium-int8",
-    "it_IT-paola-medium.onnx",
-    "2b975ed305391c056944a4dde67ee754dd824099503a860295bb4c1d724662d8",
-    21_143_212,
-  ],
-  [
-    "nl",
-    "vits-piper-nl_NL-pim-medium-int8",
-    "nl_NL-pim-medium.onnx",
-    "10433635e34020dced7067b84880c2c7b91c1b9b861e9be8b1a832ead891880e",
-    21_127_183,
-  ],
-  [
-    "pl",
-    "vits-piper-pl_PL-gosia-medium-int8",
-    "pl_PL-gosia-medium.onnx",
-    "72acac4c4b031725c41a61b3af0314a3d30e1ec2cd83ee410ea5f9e6d2d9d4fb",
-    21_109_262,
-  ],
-  [
-    "pt",
-    "vits-piper-pt_BR-faber-medium-int8",
-    "pt_BR-faber-medium.onnx",
-    "dbc8b1d7d729fd417ea78a350ed35696c928770ac93513d3f507bd4e88eee3fd",
-    21_336_772,
-  ],
-  [
-    "ru",
-    "vits-piper-ru_RU-denis-medium-int8",
-    "ru_RU-denis-medium.onnx",
-    "d710e29eb7854c42461d16d65d3cef753cc559639ca75806edc75ba71f23af66",
-    21_058_905,
-  ],
-];
-
-const WORLD_VOICE_NAMES: Record<string, string> = {
-  de: "German",
-  es: "Spanish",
-  fr: "French",
-  it: "Italian",
-  nl: "Dutch",
-  pl: "Polish",
-  pt: "Portuguese",
-  ru: "Russian",
-};
-
-const worldVoices: SpeechModel[] = WORLD_VOICES.map(([code, folder, modelFile, sha256, size]) => ({
-  id: `voice-${code}`,
-  type: "speech",
-  kind: "vits",
-  name: `${WORLD_VOICE_NAMES[code]} voice`,
-  summary: `Reads replies aloud in ${WORLD_VOICE_NAMES[code]}.`,
-  licence: "CC0 voice; engine data GPL-3.0 (espeak-ng)",
-  languages: [code],
-  speakers: [{ id: 0, name: WORLD_VOICE_NAMES[code] ?? code, languages: [code] }],
-  modelFile,
-  dataDir: "espeak-ng-data",
-  archive: {
-    url: `${SHERPA_RELEASES}/tts-models/${folder}.tar.bz2`,
-    sha256,
-    size,
-    folder,
-  },
-}));
-
 const chineseVoice: SpeechModel = {
   id: "voice-zh",
   type: "speech",
@@ -610,7 +518,6 @@ export const VOICE_MODELS: VoiceModel[] = [
       folder: "kokoro-int8-multi-lang-v1_0",
     },
   },
-  ...worldVoices,
   chineseVoice,
 ];
 
