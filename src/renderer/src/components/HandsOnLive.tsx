@@ -65,8 +65,16 @@ export function HandsOnLive(props: HandsOnLiveProps) {
 
   // The owner's pick in the "Listen in" list; until then the chosen or best-fitting model.
   const [choice, setChoice] = createSignal<string | null>(null);
-  const dictationModels = createMemo(
-    () => voiceState()?.models.filter((candidate) => candidate.type === "dictation") ?? [],
+  // Downloaded first, then alphabetical in the app's language: no region comes first by design.
+  const dictationModels = createMemo(() =>
+    (voiceState()?.models.filter((candidate) => candidate.type === "dictation") ?? [])
+      .map((candidate) => ({ candidate, label: modelLabel(candidate) }))
+      .sort(
+        (left, right) =>
+          Number(right.candidate.installed) - Number(left.candidate.installed) ||
+          left.label.localeCompare(right.label, language()),
+      )
+      .map(({ candidate }) => candidate),
   );
   const model = createMemo(() => {
     const state = voiceState();
@@ -122,7 +130,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   });
 
   /** A model's line in the list: its language in the app's language, its size, ✓ when here. */
-  const modelLabel = (candidate: VoiceModelInfo) => {
+  function modelLabel(candidate: VoiceModelInfo): string {
     const [code] = candidate.languages;
     const name =
       code === "auto"
@@ -131,7 +139,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           ? "Hinglish"
           : languageLabel(code ?? "");
     return `${name} · ${sizeLabel(candidate.sizeBytes)}${candidate.installed ? " ✓" : ""}`;
-  };
+  }
 
   async function start() {
     const current = model();
