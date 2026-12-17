@@ -20,7 +20,8 @@ export interface Command {
   aliases?: string[];
   /** Offered by "/" in the message box. */
   chat?: boolean;
-  run: () => void;
+  /** May return a promise; chat:attach resolves to the number of files added. */
+  run: () => unknown;
 }
 
 export type CommandSource = () => Command[];

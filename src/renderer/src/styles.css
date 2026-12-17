@@ -13453,6 +13453,12 @@ fieldset.memory-filters {
   line-height: 20px;
 }
 
+.welcome-card-error {
+  margin: 8px 0 0;
+  color: #94231b;
+  font-weight: 600;
+}
+
 .welcome-card-actions {
   display: flex;
   flex-wrap: wrap;

@@ -1885,9 +1885,31 @@ describe("Sahkarmi desktop shell", () => {
       const next = await screen.findByText(
         "That is your first result. Now try it with your own file.",
       );
+      // A cancelled picker keeps the invitation where it was.
+      vi.mocked(window.sahkarmi.agent.chooseAttachments).mockResolvedValueOnce([]);
       await fireEvent.click(screen.getByRole("button", { name: "Choose a file" }));
-      await waitFor(() => expect(window.sahkarmi.agent.chooseAttachments).toHaveBeenCalled());
-      expect(next).not.toBeInTheDocument();
+      await waitFor(() => expect(window.sahkarmi.agent.chooseAttachments).toHaveBeenCalledTimes(1));
+      expect(next).toBeInTheDocument();
+      // A chosen file closes it.
+      vi.mocked(window.sahkarmi.agent.chooseAttachments).mockResolvedValueOnce([
+        { id: "own-1", name: "my-sales.csv", mimeType: "text/csv", size: 120 } as never,
+      ]);
+      await fireEvent.click(screen.getByRole("button", { name: "Choose a file" }));
+      await waitFor(() => expect(next).not.toBeInTheDocument());
+    });
+
+    it("sends nothing when the sample file cannot be prepared, and keeps the welcome to retry", async () => {
+      useBots(NEW_INSTALL);
+      mountApp();
+      const welcome = await screen.findByRole("region", { name: "Welcome to Sahkarmi" });
+      vi.mocked(window.sahkarmi.agent.importData).mockRejectedValueOnce(new Error("disk full"));
+      await fireEvent.click(
+        within(welcome).getByRole("button", { name: "Try it on a sample file" }),
+      );
+      await waitFor(() => expect(window.sahkarmi.agent.importData).toHaveBeenCalledTimes(1));
+      await screen.findAllByText("Could not open the sample file. Try again.");
+      expect(window.sahkarmi.agent.sendMessage).not.toHaveBeenCalled();
+      expect(screen.getByRole("region", { name: "Welcome to Sahkarmi" })).toBeInTheDocument();
     });
 
     it("waits for the AIs to finish starting instead of saying no provider is connected", async () => {

@@ -9,6 +9,10 @@ export function WelcomeCard(props: {
   onStart: () => void;
   /** First result: one tap runs a real job on a sample file that ships with the app. */
   onTrySample?: () => void;
+  /** The sample is being prepared or handed over: its button waits. */
+  sampleBusy?: boolean;
+  /** Why the sample did not start, shown beside its button so it can be tried again. */
+  sampleError?: string | null;
   onConnect: () => void;
   onExplore: () => void;
   onDismiss: () => void;
@@ -23,10 +27,23 @@ export function WelcomeCard(props: {
         <Show when={!props.agentReady}>
           <p>{t("welcomeNeedsProvider")}</p>
         </Show>
+        <Show when={props.sampleError}>
+          {(message) => (
+            <p class="welcome-card-error" role="alert">
+              {message()}
+            </p>
+          )}
+        </Show>
       </div>
       <div class="welcome-card-actions">
         <Show when={props.agentReady && props.onTrySample}>
-          <button type="button" class="button-primary" onClick={() => props.onTrySample?.()}>
+          <button
+            type="button"
+            class="button-primary"
+            disabled={props.sampleBusy}
+            aria-busy={props.sampleBusy ? "true" : undefined}
+            onClick={() => props.onTrySample?.()}
+          >
             {t("welcomeTrySample")}
           </button>
         </Show>

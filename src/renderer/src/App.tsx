@@ -920,6 +920,9 @@ export function App() {
       }
       case "turn-started":
         turnStarts.set(event.turnId, Date.now());
+        if (firstSample?.botId === event.botId && firstSample.turnId === null) {
+          firstSample.turnId = event.turnId;
+        }
         clearRetry(event.botId);
         clearWaitNotes(event.botId);
         clearRecentReply(event.botId);
@@ -935,7 +938,11 @@ export function App() {
         setActiveTurns((current) => ({ ...current, [botId]: null }));
         const startedAt = turnStarts.get(event.turnId);
         turnStarts.delete(event.turnId);
-        if (event.status !== "completed") return;
+        if (event.status !== "completed") {
+          if (firstSample?.botId === botId && firstSample.turnId === event.turnId)
+            firstSample = null;
+          return;
+        }
         if (!event.quiet && startedAt) addReceipt(botId, event.turnId, startedAt);
         if (!event.quiet) announceJobDone();
         const bot = botList().find((candidate) => candidate.id === botId);
@@ -946,8 +953,11 @@ export function App() {
         const ask = ownerAsks.get(botId);
         ownerAsks.delete(botId);
         // The sample job finished: its one next step is the owner's own file (no routine offer).
-        if (firstSampleBot === botId) {
-          firstSampleBot = null;
+        if (
+          firstSample?.botId === botId &&
+          (firstSample.turnId === null || firstSample.turnId === event.turnId)
+        ) {
+          firstSample = null;
           noteUsageEvent({
             name: "feature_used",
             fields: { feature: "first-result", action: "finished" },
@@ -2053,27 +2063,52 @@ export function App() {
   // First result: a real job on a sample file that ships with the app, then one next step
   // (the owner's own file). The sample loads only when it is used.
   const [firstNext, setFirstNext] = createSignal<string | null>(null);
-  let firstSampleBot: string | null = null;
+  /** The sample job in flight: its coworker, and its turn once the turn has started. */
+  let firstSample: { botId: string; turnId: string | null } | null = null;
+  const [sampleBusy, setSampleBusy] = createSignal(false);
+  /** Shown on the welcome card when the sample could not be prepared or sent. */
+  const [sampleError, setSampleError] = createSignal<string | null>(null);
+  /**
+   * Runs the sample job: exactly one sample file must be ready before anything is sent, a
+   * second press does nothing while it runs, and the welcome card stays until the job was
+   * really handed over (a failed file or send leaves it in place to try again).
+   */
   async function tryFirstSample() {
     const bot = activeBot();
-    if (!bot) return;
-    dismissWelcome();
-    const { default: csv } = await import("./assets/samples/sample-sales.csv?raw");
-    const drafts = await window.sahkarmi.agent
-      .importData([
-        { name: "sample-sales.csv", mimeType: "text/csv", bytes: new TextEncoder().encode(csv) },
-      ])
-      .catch(() => []);
-    firstSampleBot = bot.id;
-    noteUsageEvent({
-      name: "feature_used",
-      fields: { feature: "first-result", action: "started" },
-    });
-    await sendMessageToBot(
-      bot.id,
-      t("firstSamplePrompt"),
-      drafts.map((draft) => draft.id),
-    );
+    if (!bot || sampleBusy()) return;
+    setSampleBusy(true);
+    setSampleError(null);
+    try {
+      const { default: csv } = await import("./assets/samples/sample-sales.csv?raw");
+      const drafts = await window.sahkarmi.agent
+        .importData([
+          { name: "sample-sales.csv", mimeType: "text/csv", bytes: new TextEncoder().encode(csv) },
+        ])
+        .catch(() => []);
+      if (drafts.length !== 1) {
+        for (const draft of drafts) {
+          void Promise.resolve(window.sahkarmi.agent.discardDraftAttachment(draft.id)).catch(
+            () => undefined,
+          );
+        }
+        setSampleError(t("firstSampleFailed"));
+        return;
+      }
+      firstSample = { botId: bot.id, turnId: null };
+      const sent = await sendMessageToBot(bot.id, t("firstSamplePrompt"), [drafts[0].id]);
+      if (!sent) {
+        firstSample = null;
+        setSampleError(t("firstSampleFailed"));
+        return;
+      }
+      dismissWelcome();
+      noteUsageEvent({
+        name: "feature_used",
+        fields: { feature: "first-result", action: "started" },
+      });
+    } finally {
+      setSampleBusy(false);
+    }
   }
 
   const showWelcome = createMemo(() => {
@@ -2701,15 +2736,19 @@ export function App() {
                       >
                         <Suspense>
                           <FirstResultCard
-                            onChooseFile={() => {
+                            onChooseFile={async () => {
+                              const attach = allCommands().find(
+                                (command) => command.id === "chat:attach",
+                              );
+                              // The card stays until a file is really in the draft: a
+                              // cancelled picker keeps the invitation where it was.
+                              const added = await Promise.resolve(attach?.run());
+                              if (typeof added !== "number" || added <= 0) return;
                               setFirstNext(null);
                               noteUsageEvent({
                                 name: "feature_used",
                                 fields: { feature: "first-result", action: "next-step" },
                               });
-                              allCommands()
-                                .find((command) => command.id === "chat:attach")
-                                ?.run();
                             }}
                             onClose={() => setFirstNext(null)}
                           />
@@ -2783,6 +2822,8 @@ export function App() {
                         <WelcomeCard
                           agentReady={isAgentReady()}
                           onTrySample={() => void tryFirstSample()}
+                          sampleBusy={sampleBusy()}
+                          sampleError={sampleError()}
                           onStart={() => {
                             dismissWelcome();
                             focusComposer();

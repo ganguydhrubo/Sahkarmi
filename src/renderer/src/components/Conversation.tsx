@@ -990,7 +990,7 @@ export function Conversation(props: ConversationProps) {
         id: "chat:attach",
         labelKey: "attachFile",
         aliases: ["file", "upload", "paperclip", "photo"],
-        run: () => void chooseAttachments(),
+        run: () => chooseAttachments(),
       }),
       chat({
         id: "chat:schedule",
@@ -2220,8 +2220,8 @@ export function Conversation(props: ConversationProps) {
     return error instanceof Error ? error.message : String(error);
   }
 
-  function addAttachments(selected: DraftAttachment[], botId = props.bot?.id) {
-    if (!botId) return;
+  function addAttachments(selected: DraftAttachment[], botId = props.bot?.id): number {
+    if (!botId) return 0;
     const existing = drafts()[botId] ?? EMPTY_DRAFT;
     const room = Math.max(0, MAX_DRAFT_ATTACHMENTS - existing.attachments.length);
     const kept = selected.slice(0, room);
@@ -2237,16 +2237,19 @@ export function Conversation(props: ConversationProps) {
     });
     if (dropped.length > 0) setComposerError("You can attach at most 10 files.");
     setShowAttachments(false);
+    return kept.length;
   }
 
-  async function chooseAttachments() {
-    if (attachmentBusy()) return;
+  /** Opens the file picker; resolves to how many files went into the draft (0 if cancelled). */
+  async function chooseAttachments(): Promise<number> {
+    if (attachmentBusy()) return 0;
     setAttachmentBusy(true);
     setComposerError(null);
     try {
-      addAttachments(await window.sahkarmi.agent.chooseAttachments());
+      return addAttachments(await window.sahkarmi.agent.chooseAttachments());
     } catch (error) {
       setComposerError(errorText(error));
+      return 0;
     } finally {
       setAttachmentBusy(false);
     }

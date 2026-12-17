@@ -11,6 +11,7 @@ export const handsOnEn = {
   firstSamplePrompt: "Look at this sales sheet and tell me in three short lines what stands out.",
   firstNextTitle: "That is your first result. Now try it with your own file.",
   firstNextAttach: "Choose a file",
+  firstSampleFailed: "Could not open the sample file. Try again.",
   alwaysAllow: "Always allow",
   alwaysAllowHint:
     "You allowed this three times. Always allow this coworker to do this kind of step? Remove it any time in Settings › Permissions.",

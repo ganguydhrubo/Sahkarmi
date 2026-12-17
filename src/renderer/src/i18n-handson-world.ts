@@ -15,6 +15,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     firstSamplePrompt: "انظر إلى ورقة المبيعات هذه وأخبرني في ثلاثة أسطر قصيرة بما يلفت النظر.",
     firstNextTitle: "هذه أول نتيجة لك. جرّبه الآن على ملفك.",
     firstNextAttach: "اختر ملفًا",
+    firstSampleFailed: "تعذّر فتح الملف النموذجي. حاول مرة أخرى.",
     navAllFeatures: "كل الميزات",
     menuStyleLabel: "القائمة",
     menuStyleHint:
@@ -35,6 +36,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
       "Sieh dir diese Verkaufstabelle an und sag mir in drei kurzen Zeilen, was auffällt.",
     firstNextTitle: "Das ist dein erstes Ergebnis. Probier es jetzt mit deiner eigenen Datei.",
     firstNextAttach: "Datei wählen",
+    firstSampleFailed: "Die Beispieldatei ließ sich nicht öffnen. Versuche es noch einmal.",
     navAllFeatures: "Alle Funktionen",
     menuStyleLabel: "Menü",
     menuStyleHint:
@@ -54,6 +56,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     firstSamplePrompt: "Mira esta hoja de ventas y dime en tres líneas cortas qué destaca.",
     firstNextTitle: "Ese es tu primer resultado. Ahora pruébalo con tu propio archivo.",
     firstNextAttach: "Elegir un archivo",
+    firstSampleFailed: "No se pudo abrir el archivo de ejemplo. Inténtalo de nuevo.",
     navAllFeatures: "Todas las funciones",
     menuStyleLabel: "Menú",
     menuStyleHint:
@@ -74,6 +77,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
       "Regarde ce tableau des ventes et dis-moi en trois courtes lignes ce qui ressort.",
     firstNextTitle: "Voici votre premier résultat. Essayez maintenant avec votre fichier.",
     firstNextAttach: "Choisir un fichier",
+    firstSampleFailed: "Impossible d'ouvrir le fichier d'exemple. Réessayez.",
     navAllFeatures: "Toutes les fonctions",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -93,6 +97,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     firstSamplePrompt: "הסתכל על גיליון המכירות הזה ואמור לי בשלוש שורות קצרות מה בולט.",
     firstNextTitle: "זו התוצאה הראשונה שלך. עכשיו נסה עם קובץ משלך.",
     firstNextAttach: "בחר קובץ",
+    firstSampleFailed: "לא ניתן היה לפתוח את קובץ הדוגמה. נסה שוב.",
     navAllFeatures: "כל התכונות",
     menuStyleLabel: "תפריט",
     menuStyleHint: "פשוט: בית, עמיתים, עבודה, אוטומציה וכל התכונות. מלא: כל המקומות בתפריט.",
@@ -112,6 +117,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
       "Guarda questo foglio vendite e dimmi in tre righe brevi cosa salta all'occhio.",
     firstNextTitle: "Ecco il tuo primo risultato. Ora provalo con un tuo file.",
     firstNextAttach: "Scegli un file",
+    firstSampleFailed: "Impossibile aprire il file di esempio. Riprova.",
     navAllFeatures: "Tutte le funzioni",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -131,6 +137,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     firstSamplePrompt: "この売上表を見て、目立つ点を短く3行で教えてください。",
     firstNextTitle: "これが最初の結果です。次は自分のファイルで試しましょう。",
     firstNextAttach: "ファイルを選ぶ",
+    firstSampleFailed: "サンプルファイルを開けませんでした。もう一度お試しください。",
     navAllFeatures: "すべての機能",
     menuStyleLabel: "メニュー",
     menuStyleHint:
@@ -150,6 +157,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     firstSamplePrompt: "이 판매 시트를 보고 눈에 띄는 점을 짧게 세 줄로 알려 줘.",
     firstNextTitle: "첫 결과입니다. 이제 내 파일로 해 보세요.",
     firstNextAttach: "파일 선택",
+    firstSampleFailed: "샘플 파일을 열 수 없었습니다. 다시 시도하세요.",
     navAllFeatures: "모든 기능",
     menuStyleLabel: "메뉴",
     menuStyleHint: "간단: 홈, 동료, 일, 자동화, 모든 기능. 전체: 메뉴의 모든 곳.",
@@ -168,6 +176,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     firstSamplePrompt: "Bekijk dit verkoopoverzicht en vertel in drie korte regels wat opvalt.",
     firstNextTitle: "Dat is je eerste resultaat. Probeer het nu met je eigen bestand.",
     firstNextAttach: "Kies een bestand",
+    firstSampleFailed: "Het voorbeeldbestand kon niet worden geopend. Probeer het opnieuw.",
     navAllFeatures: "Alle functies",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -188,6 +197,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
       "Spójrz na ten arkusz sprzedaży i powiedz w trzech krótkich linijkach, co się wyróżnia.",
     firstNextTitle: "To twój pierwszy wynik. Teraz spróbuj z własnym plikiem.",
     firstNextAttach: "Wybierz plik",
+    firstSampleFailed: "Nie udało się otworzyć pliku przykładowego. Spróbuj ponownie.",
     navAllFeatures: "Wszystkie funkcje",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -208,6 +218,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
       "Veja esta planilha de vendas e me diga em três linhas curtas o que chama a atenção.",
     firstNextTitle: "Esse é seu primeiro resultado. Agora teste com seu próprio arquivo.",
     firstNextAttach: "Escolher um arquivo",
+    firstSampleFailed: "Não foi possível abrir o arquivo de exemplo. Tente novamente.",
     navAllFeatures: "Todos os recursos",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -228,6 +239,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
       "Посмотри эту таблицу продаж и скажи в трёх коротких строках, что выделяется.",
     firstNextTitle: "Это ваш первый результат. Теперь попробуйте со своим файлом.",
     firstNextAttach: "Выбрать файл",
+    firstSampleFailed: "Не удалось открыть файл-пример. Попробуйте ещё раз.",
     navAllFeatures: "Все функции",
     menuStyleLabel: "Меню",
     menuStyleHint:
@@ -247,6 +259,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     firstSamplePrompt: "Bu satış tablosuna bak ve öne çıkanları üç kısa satırda söyle.",
     firstNextTitle: "Bu ilk sonucunuz. Şimdi kendi dosyanızla deneyin.",
     firstNextAttach: "Dosya seçin",
+    firstSampleFailed: "Örnek dosya açılamadı. Tekrar deneyin.",
     navAllFeatures: "Tüm özellikler",
     menuStyleLabel: "Menü",
     menuStyleHint:
@@ -265,6 +278,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     firstSamplePrompt: "看看这份销售表，用三行简短的话告诉我有什么突出之处。",
     firstNextTitle: "这是你的第一个结果。现在用你自己的文件试试。",
     firstNextAttach: "选择文件",
+    firstSampleFailed: "无法打开示例文件。请再试一次。",
     navAllFeatures: "全部功能",
     menuStyleLabel: "菜单",
     menuStyleHint: "简洁：主页、同事、工作、自动化和全部功能。完整：菜单中的所有位置。",
