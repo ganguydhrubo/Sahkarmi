@@ -1,4 +1,5 @@
 import {
+  children,
   createMemo,
   createSignal,
   For,
@@ -493,6 +494,8 @@ export function Sidebar(props: SidebarProps) {
     intentTimer = setTimeout(() => props.onPrefetchBot?.(botId), 150);
   };
   onCleanup(dropIntent);
+  /** The menu drawn in this column (one left column); built once, read in three places. */
+  const columnNavigation = children(() => props.navigation);
   const [query, setQuery] = createSignal("");
   const [contextMenu, setContextMenu] = createSignal<BotContextMenu | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = createSignal<string | null>(null);
@@ -1141,8 +1144,8 @@ export function Sidebar(props: SidebarProps) {
         </Show>
       </div>
 
-      {props.navigation}
-      <Show when={props.navigation}>
+      {columnNavigation()}
+      <Show when={props.navigation !== undefined}>
         <p class="column-team-label">{t("team")}</p>
       </Show>
       <Show when={props.bots.length > 0}>
@@ -1184,7 +1187,7 @@ export function Sidebar(props: SidebarProps) {
         </div>
       </Show>
 
-      <Show when={topBots().length > 1 && !query().trim() && !props.navigation}>
+      <Show when={topBots().length > 1 && !query().trim() && props.navigation === undefined}>
         <div class="pinned-coworkers-strip" role="toolbar" aria-label="Pinned Coworkers">
           <For each={topBots()}>
             {(bot) => {

@@ -101,3 +101,21 @@ describe("shortcut tips (P2-6)", () => {
     vi.doUnmock("./toast");
   });
 });
+
+describe("menu order by use is the owner's choice (design ticket 09)", () => {
+  it("is off for a new profile and for one that never chose", async () => {
+    window.localStorage.clear();
+    vi.resetModules();
+    const fresh = await import("./place-order");
+    expect(fresh.railByUse()).toBe(false);
+  });
+
+  it("stays on for an owner who switched it on", async () => {
+    window.localStorage.setItem("sahkarmi:rail-by-use", "on");
+    vi.resetModules();
+    const chosen = await import("./place-order");
+    expect(chosen.railByUse()).toBe(true);
+    chosen.setRailByUse(false);
+    expect(window.localStorage.getItem("sahkarmi:rail-by-use")).toBe("off");
+  });
+});

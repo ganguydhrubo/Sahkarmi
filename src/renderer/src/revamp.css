@@ -4322,10 +4322,83 @@ time,
   display: none;
 }
 
+/* Paper design colours (the new UI). Light values are the design's; dark values keep text
+   readable for a dark OS theme ("system") and for the Dark choice in Settings. */
+:root {
+  --paper-home: #fffefa;
+  --paper-hero: #fff9ef;
+  --paper-rail: #f9f7f2;
+  --paper-bubble: #f9e9d8;
+  --paper-start-bg: #1e2a5a;
+  --paper-start-fg: #ffffff;
+  --paper-start-hover: #31457c;
+  --paper-needs-bg: #fff7ed;
+  --paper-needs-line: #efbf97;
+  --paper-mark: #b7531c;
+  --paper-active: #fbe5d0;
+  --paper-focus: #944111;
+  --paper-danger: #94231b;
+  --paper-icon-bg: #e9eef8;
+  --paper-on-bg: #e9f7ef;
+  --paper-on-fg: #176747;
+  --paper-off-bg: #eef0f5;
+  --paper-off-fg: #526078;
+  --paper-setup-bg: #fff1dc;
+  --paper-setup-fg: #8a410c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper-home: var(--bg-deep);
+    --paper-hero: #1a1d30;
+    --paper-rail: #14182a;
+    --paper-bubble: #3a2618;
+    --paper-start-bg: #f0904f;
+    --paper-start-fg: #14182a;
+    --paper-start-hover: #f5a76f;
+    --paper-needs-bg: #2c2016;
+    --paper-needs-line: #7a4a2a;
+    --paper-mark: #f0904f;
+    --paper-active: rgb(232 119 46 / 0.22);
+    --paper-focus: #f5a76f;
+    --paper-danger: #ff9a8f;
+    --paper-icon-bg: #252b47;
+    --paper-on-bg: rgb(46 160 110 / 0.2);
+    --paper-on-fg: #7fd8ad;
+    --paper-off-bg: #252b47;
+    --paper-off-fg: #b5bdd3;
+    --paper-setup-bg: rgb(232 119 46 / 0.2);
+    --paper-setup-fg: #f5a76f;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper-home: var(--bg-deep);
+  --paper-hero: #1a1d30;
+  --paper-rail: #14182a;
+  --paper-bubble: #3a2618;
+  --paper-start-bg: #f0904f;
+  --paper-start-fg: #14182a;
+  --paper-start-hover: #f5a76f;
+  --paper-needs-bg: #2c2016;
+  --paper-needs-line: #7a4a2a;
+  --paper-mark: #f0904f;
+  --paper-active: rgb(232 119 46 / 0.22);
+  --paper-focus: #f5a76f;
+  --paper-danger: #ff9a8f;
+  --paper-icon-bg: #252b47;
+  --paper-on-bg: rgb(46 160 110 / 0.2);
+  --paper-on-fg: #7fd8ad;
+  --paper-off-bg: #252b47;
+  --paper-off-fg: #b5bdd3;
+  --paper-setup-bg: rgb(232 119 46 / 0.2);
+  --paper-setup-fg: #f5a76f;
+}
+
 /* Sahkarmi paper workspace. Keep the app's native resizable rail, menus and webview bounds. */
 .app-frame .home-view {
   container: paper-home / inline-size;
-  background: #fffefa;
+  background: var(--paper-home);
   scrollbar-gutter: stable;
 }
 
@@ -4345,7 +4418,7 @@ time,
   --inset: clamp(16px, 4cqi, 58px);
   margin-inline: calc(-1 * var(--inset));
   padding: clamp(24px, 4cqi, 56px) var(--inset);
-  background: #fff9ef;
+  background: var(--paper-hero);
   display: grid;
   align-content: center;
   overflow-wrap: anywhere;
@@ -4401,13 +4474,13 @@ time,
 }
 
 .home-view .home-start:not(:disabled) {
-  background: var(--text-primary);
-  color: white;
+  background: var(--paper-start-bg);
+  color: var(--paper-start-fg);
   border-radius: 11px;
 }
 
 .home-view .home-start:not(:disabled):hover {
-  background: #31457c;
+  background: var(--paper-start-hover);
 }
 
 .paper-return {
@@ -4435,9 +4508,9 @@ time,
 }
 
 .paper-return .home-needs-you {
-  border-color: #efbf97;
-  border-inline-start: 4px solid #b7531c;
-  background: #fff7ed;
+  border-color: var(--paper-needs-line);
+  border-inline-start: 4px solid var(--paper-mark);
+  background: var(--paper-needs-bg);
   text-align: start;
 }
 
@@ -4473,7 +4546,7 @@ time,
 }
 
 .app-frame :is(.simple-rail, .left-rail) {
-  background: #f9f7f2;
+  background: var(--paper-rail);
   color: var(--text-primary);
 }
 
@@ -4499,7 +4572,7 @@ time,
 }
 
 .app-frame .message-entry-user .user-bubble {
-  background: #f9e9d8;
+  background: var(--paper-bubble);
   color: var(--text-primary);
 }
 
@@ -4527,7 +4600,7 @@ time,
 .app-frame
   :is(.simple-rail, .home-view, .features-view, .settings-content, .settings-nav, .board-columns)
   :focus-visible {
-  outline: 2px solid #944111;
+  outline: 2px solid var(--paper-focus);
   outline-offset: 2px;
 }
 
@@ -4786,7 +4859,7 @@ time,
   gap: 8px;
   justify-items: start;
   border: 1px solid var(--border);
-  border-inline-start: 4px solid #b7531c;
+  border-inline-start: 4px solid var(--paper-mark);
   border-radius: 16px;
   background: var(--surface-1);
   padding: 18px 20px;
@@ -4835,7 +4908,7 @@ time,
 
 .home-sample-error {
   margin: 0;
-  color: #94231b;
+  color: var(--paper-danger);
   font-weight: 600;
 }
 
@@ -4913,7 +4986,7 @@ time,
 }
 
 :is(.column-nav, .column-nav-footer) .simple-rail-place.rail-nav-active {
-  background: #fbe5d0;
+  background: var(--paper-active);
   box-shadow: none;
   color: var(--text-primary);
   font-weight: 650;
@@ -4948,9 +5021,12 @@ time,
 /* The Support menu opens upward over the column instead of beside a rail. */
 .column-nav-footer .rail-community-menu {
   top: auto;
+  right: auto;
   bottom: calc(100% + 6px);
-  left: 0;
-  width: min(300px, calc(100vw - 32px));
+  left: auto;
+  inset-inline: 0 auto;
+  width: min(300px, 100%);
+  max-height: min(70vh, 520px);
 }
 
 .column-nav-footer :is(.usage-rings, .rail-status-pill) {
@@ -5058,9 +5134,5 @@ time,
   position: sticky;
   bottom: 0;
   z-index: 2;
-  background: #f9f7f2;
-}
-
-:root[data-theme="dark"] .app-frame-column-nav > .left-rail .coworker-panel-footer {
-  background: var(--card-bg);
+  background: var(--paper-rail);
 }

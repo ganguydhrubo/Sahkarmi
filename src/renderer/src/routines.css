@@ -2,7 +2,7 @@
 .schedule-calendar {
   margin: 0 0 20px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg); /* as revamp.css had it before this sheet became lazy */
   background: var(--surface);
   overflow: hidden;
 }

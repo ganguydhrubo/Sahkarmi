@@ -269,7 +269,7 @@ export function ApprovalCard(props: {
               : "approvalOnceHint",
           )}
         </p>
-        <Show when={props.inline}>
+        <Show when={props.inline && !isHighRisk(props.approval)}>
           <p class="approval-keys">{t("approvalKeys")}</p>
         </Show>
         <Show when={error()}>

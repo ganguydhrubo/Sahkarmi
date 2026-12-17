@@ -46,6 +46,8 @@ export function RoutineOfferCard(props: {
     id?: string;
   } | null>(null);
   const [paused, setPaused] = createSignal(false);
+  const [pausing, setPausing] = createSignal(false);
+  const [pauseFailed, setPauseFailed] = createSignal(false);
   /** This computer's time zone: the time chosen here is in it. */
   const zone = (() => {
     try {
@@ -87,12 +89,17 @@ export function RoutineOfferCard(props: {
 
   async function pause() {
     const id = result()?.id;
-    if (!id || !props.onPause || paused()) return;
+    if (!id || !props.onPause || paused() || pausing()) return;
+    setPausing(true);
+    setPauseFailed(false);
     try {
       await props.onPause(id);
       setPaused(true);
     } catch {
-      // Still on: the owner can pause it in Schedules.
+      // Still on: say so, and Schedules is one tap away.
+      setPauseFailed(true);
+    } finally {
+      setPausing(false);
     }
   }
 
@@ -189,8 +196,13 @@ export function RoutineOfferCard(props: {
           {(next) => <p class="habit-card-hint">{t("offerNextRun", { when: next() })}</p>}
         </Show>
         <div class="habit-card-actions">
+          <Show when={pauseFailed()}>
+            <p class="habit-card-error" role="alert">
+              {t("offerFailed")}
+            </p>
+          </Show>
           <Show when={props.onPause && !paused()}>
-            <button type="button" onClick={() => void pause()}>
+            <button type="button" disabled={pausing()} onClick={() => void pause()}>
               {t("offerPause")}
             </button>
           </Show>

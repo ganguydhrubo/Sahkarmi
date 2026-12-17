@@ -229,8 +229,17 @@ describe("Home", () => {
     expect(onTrySample).toHaveBeenCalledWith("lead");
   });
 
-  it("hides the sample until an AI is connected, and when the owner already has chats", () => {
+  it("hides the sample until an AI is connected", () => {
     show({ onTrySample: vi.fn(), sampleReady: false });
+    expect(screen.queryByRole("button", { name: "Run sample" })).not.toBeInTheDocument();
+  });
+
+  it("hides the sample from an owner whose coworkers have already worked", () => {
+    show({
+      onTrySample: vi.fn(),
+      sampleReady: true,
+      bots: TEAM.map((item) => ({ ...item, threadId: "thread-1" })),
+    });
     expect(screen.queryByRole("button", { name: "Run sample" })).not.toBeInTheDocument();
   });
 

@@ -954,10 +954,7 @@ export function App() {
         const ask = ownerAsks.get(botId);
         ownerAsks.delete(botId);
         // The sample job finished: its one next step is the owner's own file (no routine offer).
-        if (
-          firstSample?.botId === botId &&
-          (firstSample.turnId === null || firstSample.turnId === event.turnId)
-        ) {
+        if (firstSample?.botId === botId && firstSample.turnId === event.turnId) {
           firstSample = null;
           noteUsageEvent({
             name: "feature_used",
@@ -2064,6 +2061,8 @@ export function App() {
   // First result: a real job on a sample file that ships with the app, then one next step
   // (the owner's own file). The sample loads only when it is used.
   const [firstNext, setFirstNext] = createSignal<string | null>(null);
+  /** Schedules made from a routine offer, by coworker and text, so a retry never doubles one. */
+  const offerSchedules = new Map<string, string>();
   /** The sample job in flight: its coworker, and its turn once the turn has started. */
   let firstSample: { botId: string; turnId: string | null } | null = null;
   const [sampleBusy, setSampleBusy] = createSignal(false);
@@ -2095,10 +2094,19 @@ export function App() {
         setSampleError(t("firstSampleFailed"));
         return;
       }
-      firstSample = { botId: bot.id, turnId: null };
+      const sample = { botId: bot.id, turnId: null as string | null };
+      firstSample = sample;
+      // A sample whose turn never starts (queued, then cancelled) lets go after 10 minutes, so
+      // a later ordinary job is never taken for it.
+      setTimeout(() => {
+        if (firstSample === sample && sample.turnId === null) firstSample = null;
+      }, 600_000);
       const sent = await sendMessageToBot(bot.id, t("firstSamplePrompt"), [drafts[0].id]);
       if (!sent) {
         firstSample = null;
+        void Promise.resolve(window.sahkarmi.agent.discardDraftAttachment(drafts[0].id)).catch(
+          () => undefined,
+        );
         setSampleError(t("firstSampleFailed"));
         return;
       }
@@ -2733,17 +2741,25 @@ export function App() {
                                 }
                                 phoneReady={phoneReady()}
                                 onSave={async (cadence, sendResultToPhone) => {
-                                  const created = await window.sahkarmi.schedules.create({
-                                    botId: offer.botId,
-                                    text: offer.text,
-                                    cadence,
-                                    ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
-                                  });
+                                  // A retry after an unconfirmed save checks the schedule it
+                                  // already made; it never makes a second one.
+                                  const key = `${offer.botId}\n${offer.text}`;
+                                  let createdId = offerSchedules.get(key);
+                                  if (!createdId) {
+                                    const created = await window.sahkarmi.schedules.create({
+                                      botId: offer.botId,
+                                      text: offer.text,
+                                      cadence,
+                                      ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
+                                    });
+                                    createdId = created.id;
+                                    offerSchedules.set(key, createdId);
+                                  }
                                   const list = await window.sahkarmi.schedules.list();
                                   setSchedules(list);
                                   // Done only when the saved schedule is really on and has a
                                   // next run; otherwise the card says to check Schedules.
-                                  const saved = list.find((item) => item.id === created.id);
+                                  const saved = list.find((item) => item.id === createdId);
                                   return saved?.enabled && saved.nextRunAt
                                     ? { id: saved.id, nextRunAt: saved.nextRunAt }
                                     : false;

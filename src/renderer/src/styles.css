@@ -13455,7 +13455,7 @@ fieldset.memory-filters {
 
 .welcome-card-error {
   margin: 8px 0 0;
-  color: #94231b;
+  color: var(--paper-danger, #94231b);
   font-weight: 600;
 }
 
