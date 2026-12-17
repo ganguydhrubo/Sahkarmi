@@ -7,6 +7,10 @@ export const handsOnBn: HandsOnDictionary = {
   menuStyleHint: "সহজ: হোম, সহকর্মী, কাজ, অটোমেট আর সব ফিচার। পুরো: মেনুতে সব জায়গা।",
   menuSimple: "সহজ",
   menuFull: "পুরো",
+  welcomeTrySample: "একটা নমুনা ফাইলে চেষ্টা করুন",
+  firstSamplePrompt: "এই বিক্রির শিটটা দেখে তিনটি ছোট লাইনে বলো কী চোখে পড়ছে।",
+  firstNextTitle: "এটাই আপনার প্রথম ফল। এবার নিজের ফাইল দিয়ে চেষ্টা করুন।",
+  firstNextAttach: "ফাইল বেছে নিন",
   lvLive: "লাইভ",
   lvTitle: "Sahkarmi Hands-on Live",
 };

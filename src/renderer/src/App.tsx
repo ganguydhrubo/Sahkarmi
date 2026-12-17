@@ -55,7 +55,7 @@ import { registerAppCommands } from "./app-commands";
 import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
 import { createBotView } from "./bot-view";
-import { paletteRequest } from "./commands";
+import { allCommands, paletteRequest } from "./commands";
 import { BrowserPermissionCards, KIND_TEXT, plainSite } from "./components/BrowserPermissionCard";
 import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
 import { HomeView } from "./components/HomeView";
@@ -130,6 +130,7 @@ import { loadVoiceState, speakText, voiceState } from "./voice-store";
 // Not on the first screen: approvals, schedules, shared files, and the first-run set-up (shown
 // once), so the first script keeps room under its budget.
 const FeaturesView = lazy(() => import("./components/FeaturesView"));
+const FirstResultCard = lazy(() => import("./components/FirstResultCard"));
 const ApprovalsView = lazy(() =>
   import("./components/ApprovalsView").then((module) => ({ default: module.ApprovalsView })),
 );
@@ -943,6 +944,12 @@ export function App() {
         readReplyAloud(botId);
         const ask = ownerAsks.get(botId);
         ownerAsks.delete(botId);
+        // The sample job finished: its one next step is the owner's own file (no routine offer).
+        if (firstSampleBot === botId) {
+          firstSampleBot = null;
+          setFirstNext(botId);
+          return;
+        }
         if (
           ask &&
           featureOn("schedules") &&
@@ -2038,6 +2045,28 @@ export function App() {
   createEffect(() =>
     settleWelcomeForExistingUser({ botsLoaded: botsLoaded(), hasHistory: hasHistory() }),
   );
+  // First result: a real job on a sample file that ships with the app, then one next step
+  // (the owner's own file). The sample loads only when it is used.
+  const [firstNext, setFirstNext] = createSignal<string | null>(null);
+  let firstSampleBot: string | null = null;
+  async function tryFirstSample() {
+    const bot = activeBot();
+    if (!bot) return;
+    dismissWelcome();
+    const { default: csv } = await import("./assets/samples/sample-sales.csv?raw");
+    const drafts = await window.sahkarmi.agent
+      .importData([
+        { name: "sample-sales.csv", mimeType: "text/csv", bytes: new TextEncoder().encode(csv) },
+      ])
+      .catch(() => []);
+    firstSampleBot = bot.id;
+    await sendMessageToBot(
+      bot.id,
+      t("firstSamplePrompt"),
+      drafts.map((draft) => draft.id),
+    );
+  }
+
   const showWelcome = createMemo(() => {
     const botId = activeBot()?.id;
     return (
@@ -2623,34 +2652,53 @@ export function App() {
                     }
                     dock={
                       <Show
-                        when={
-                          activeBot() && !activeTurns()[activeBot()?.id ?? ""]
-                            ? routineOffers()[activeBot()?.id ?? ""]
-                            : undefined
+                        when={firstNext() === activeBot()?.id ? firstNext() : undefined}
+                        fallback={
+                          <Show
+                            when={
+                              activeBot() && !activeTurns()[activeBot()?.id ?? ""]
+                                ? routineOffers()[activeBot()?.id ?? ""]
+                                : undefined
+                            }
+                            keyed
+                          >
+                            {(offer) => (
+                              <RoutineOfferCard
+                                botName={
+                                  botList().find((bot) => bot.id === offer.botId)?.name ?? ""
+                                }
+                                phoneReady={phoneReady()}
+                                onSave={async (cadence, sendResultToPhone) => {
+                                  await window.sahkarmi.schedules.create({
+                                    botId: offer.botId,
+                                    text: offer.text,
+                                    cadence,
+                                    ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
+                                  });
+                                  setSchedules(await window.sahkarmi.schedules.list());
+                                  return true;
+                                }}
+                                onNotNow={() => closeRoutineOffer(offer.botId)}
+                                onNever={() => {
+                                  turnRoutineOfferOff();
+                                  setRoutineOffers({});
+                                }}
+                              />
+                            )}
+                          </Show>
                         }
-                        keyed
                       >
-                        {(offer) => (
-                          <RoutineOfferCard
-                            botName={botList().find((bot) => bot.id === offer.botId)?.name ?? ""}
-                            phoneReady={phoneReady()}
-                            onSave={async (cadence, sendResultToPhone) => {
-                              await window.sahkarmi.schedules.create({
-                                botId: offer.botId,
-                                text: offer.text,
-                                cadence,
-                                ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
-                              });
-                              setSchedules(await window.sahkarmi.schedules.list());
-                              return true;
+                        <Suspense>
+                          <FirstResultCard
+                            onChooseFile={() => {
+                              setFirstNext(null);
+                              allCommands()
+                                .find((command) => command.id === "chat:attach")
+                                ?.run();
                             }}
-                            onNotNow={() => closeRoutineOffer(offer.botId)}
-                            onNever={() => {
-                              turnRoutineOfferOff();
-                              setRoutineOffers({});
-                            }}
+                            onClose={() => setFirstNext(null)}
                           />
-                        )}
+                        </Suspense>
                       </Show>
                     }
                     agentStatus={agentStatus()}
@@ -2719,6 +2767,7 @@ export function App() {
                       showWelcome() ? (
                         <WelcomeCard
                           agentReady={isAgentReady()}
+                          onTrySample={() => void tryFirstSample()}
                           onStart={() => {
                             dismissWelcome();
                             focusComposer();

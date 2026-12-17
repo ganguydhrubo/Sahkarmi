@@ -463,6 +463,9 @@ function agentBridge() {
     deleteBot: resolves(undefined),
     readConversation: vi.fn(async (botId: string) => chat(botId, 0, [], { threadId: null })),
     chooseAttachments: resolves([]),
+    importData: vi.fn(async (data: { name: string }[]) =>
+      data.map((file, index) => ({ id: `imported-${index}`, name: file.name, kind: "file" })),
+    ),
     onAttachmentImport: capture<(event: AttachmentImportEvent) => void>((listener) => {
       listeners.paste = listener;
     }),
@@ -1858,6 +1861,33 @@ describe("Sahkarmi desktop shell", () => {
       mountApp();
       await screen.findByRole("textbox", { name: "Message Chief" });
       expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
+    });
+
+    it("gives a first result on a sample file in one tap, then offers the owner's own file", async () => {
+      useBots(NEW_INSTALL);
+      mountApp();
+      const welcome = await screen.findByRole("region", { name: "Welcome to Sahkarmi" });
+      await fireEvent.click(
+        within(welcome).getByRole("button", { name: "Try it on a sample file" }),
+      );
+      await waitFor(() => expect(window.sahkarmi.agent.sendMessage).toHaveBeenCalled());
+      expect(vi.mocked(window.sahkarmi.agent.importData).mock.calls[0]?.[0][0]?.name).toBe(
+        "sample-sales.csv",
+      );
+      expect(vi.mocked(window.sahkarmi.agent.sendMessage)).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: "Look at this sales sheet and tell me in three short lines what stands out.",
+          attachmentDraftIds: ["imported-0"],
+        }),
+      );
+      chiefTurnStarted("turn-sample");
+      chiefTurnFinished("turn-sample");
+      const next = await screen.findByText(
+        "That is your first result. Now try it with your own file.",
+      );
+      await fireEvent.click(screen.getByRole("button", { name: "Choose a file" }));
+      await waitFor(() => expect(window.sahkarmi.agent.chooseAttachments).toHaveBeenCalled());
+      expect(next).not.toBeInTheDocument();
     });
 
     it("waits for the AIs to finish starting instead of saying no provider is connected", async () => {

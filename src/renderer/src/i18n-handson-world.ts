@@ -6,6 +6,10 @@ import type { HandsOnDictionary } from "./i18n-handson";
 
 export const handsOnWorld: Record<string, HandsOnDictionary> = {
   ar: {
+    welcomeTrySample: "جرّبه على ملف نموذجي",
+    firstSamplePrompt: "انظر إلى ورقة المبيعات هذه وأخبرني في ثلاثة أسطر قصيرة بما يلفت النظر.",
+    firstNextTitle: "هذه أول نتيجة لك. جرّبه الآن على ملفك.",
+    firstNextAttach: "اختر ملفًا",
     navAllFeatures: "كل الميزات",
     menuStyleLabel: "القائمة",
     menuStyleHint:
@@ -16,6 +20,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   de: {
+    welcomeTrySample: "Mit einer Beispieldatei ausprobieren",
+    firstSamplePrompt:
+      "Sieh dir diese Verkaufstabelle an und sag mir in drei kurzen Zeilen, was auffällt.",
+    firstNextTitle: "Das ist dein erstes Ergebnis. Probier es jetzt mit deiner eigenen Datei.",
+    firstNextAttach: "Datei wählen",
     navAllFeatures: "Alle Funktionen",
     menuStyleLabel: "Menü",
     menuStyleHint:
@@ -26,6 +35,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   es: {
+    welcomeTrySample: "Pruébalo con un archivo de ejemplo",
+    firstSamplePrompt: "Mira esta hoja de ventas y dime en tres líneas cortas qué destaca.",
+    firstNextTitle: "Ese es tu primer resultado. Ahora pruébalo con tu propio archivo.",
+    firstNextAttach: "Elegir un archivo",
     navAllFeatures: "Todas las funciones",
     menuStyleLabel: "Menú",
     menuStyleHint:
@@ -36,6 +49,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   fr: {
+    welcomeTrySample: "Essayer sur un fichier d'exemple",
+    firstSamplePrompt:
+      "Regarde ce tableau des ventes et dis-moi en trois courtes lignes ce qui ressort.",
+    firstNextTitle: "Voici votre premier résultat. Essayez maintenant avec votre fichier.",
+    firstNextAttach: "Choisir un fichier",
     navAllFeatures: "Toutes les fonctions",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -46,6 +64,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   he: {
+    welcomeTrySample: "נסה על קובץ לדוגמה",
+    firstSamplePrompt: "הסתכל על גיליון המכירות הזה ואמור לי בשלוש שורות קצרות מה בולט.",
+    firstNextTitle: "זו התוצאה הראשונה שלך. עכשיו נסה עם קובץ משלך.",
+    firstNextAttach: "בחר קובץ",
     navAllFeatures: "כל התכונות",
     menuStyleLabel: "תפריט",
     menuStyleHint: "פשוט: בית, עמיתים, עבודה, אוטומציה וכל התכונות. מלא: כל המקומות בתפריט.",
@@ -55,6 +77,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   it: {
+    welcomeTrySample: "Provalo su un file di esempio",
+    firstSamplePrompt:
+      "Guarda questo foglio vendite e dimmi in tre righe brevi cosa salta all'occhio.",
+    firstNextTitle: "Ecco il tuo primo risultato. Ora provalo con un tuo file.",
+    firstNextAttach: "Scegli un file",
     navAllFeatures: "Tutte le funzioni",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -65,6 +92,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   ja: {
+    welcomeTrySample: "サンプルファイルで試す",
+    firstSamplePrompt: "この売上表を見て、目立つ点を短く3行で教えてください。",
+    firstNextTitle: "これが最初の結果です。次は自分のファイルで試しましょう。",
+    firstNextAttach: "ファイルを選ぶ",
     navAllFeatures: "すべての機能",
     menuStyleLabel: "メニュー",
     menuStyleHint:
@@ -75,6 +106,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   ko: {
+    welcomeTrySample: "샘플 파일로 해 보기",
+    firstSamplePrompt: "이 판매 시트를 보고 눈에 띄는 점을 짧게 세 줄로 알려 줘.",
+    firstNextTitle: "첫 결과입니다. 이제 내 파일로 해 보세요.",
+    firstNextAttach: "파일 선택",
     navAllFeatures: "모든 기능",
     menuStyleLabel: "메뉴",
     menuStyleHint: "간단: 홈, 동료, 일, 자동화, 모든 기능. 전체: 메뉴의 모든 곳.",
@@ -84,6 +119,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   nl: {
+    welcomeTrySample: "Probeer het met een voorbeeldbestand",
+    firstSamplePrompt: "Bekijk dit verkoopoverzicht en vertel in drie korte regels wat opvalt.",
+    firstNextTitle: "Dat is je eerste resultaat. Probeer het nu met je eigen bestand.",
+    firstNextAttach: "Kies een bestand",
     navAllFeatures: "Alle functies",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -94,6 +133,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   pl: {
+    welcomeTrySample: "Wypróbuj na pliku przykładowym",
+    firstSamplePrompt:
+      "Spójrz na ten arkusz sprzedaży i powiedz w trzech krótkich linijkach, co się wyróżnia.",
+    firstNextTitle: "To twój pierwszy wynik. Teraz spróbuj z własnym plikiem.",
+    firstNextAttach: "Wybierz plik",
     navAllFeatures: "Wszystkie funkcje",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -104,6 +148,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   pt: {
+    welcomeTrySample: "Teste com um arquivo de exemplo",
+    firstSamplePrompt:
+      "Veja esta planilha de vendas e me diga em três linhas curtas o que chama a atenção.",
+    firstNextTitle: "Esse é seu primeiro resultado. Agora teste com seu próprio arquivo.",
+    firstNextAttach: "Escolher um arquivo",
     navAllFeatures: "Todos os recursos",
     menuStyleLabel: "Menu",
     menuStyleHint:
@@ -114,6 +163,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   ru: {
+    welcomeTrySample: "Попробовать на примере",
+    firstSamplePrompt:
+      "Посмотри эту таблицу продаж и скажи в трёх коротких строках, что выделяется.",
+    firstNextTitle: "Это ваш первый результат. Теперь попробуйте со своим файлом.",
+    firstNextAttach: "Выбрать файл",
     navAllFeatures: "Все функции",
     menuStyleLabel: "Меню",
     menuStyleHint:
@@ -124,6 +178,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   tr: {
+    welcomeTrySample: "Örnek bir dosyada deneyin",
+    firstSamplePrompt: "Bu satış tablosuna bak ve öne çıkanları üç kısa satırda söyle.",
+    firstNextTitle: "Bu ilk sonucunuz. Şimdi kendi dosyanızla deneyin.",
+    firstNextAttach: "Dosya seçin",
     navAllFeatures: "Tüm özellikler",
     menuStyleLabel: "Menü",
     menuStyleHint:
@@ -134,6 +192,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     lvTitle: "Sahkarmi Hands-on Live",
   },
   zh: {
+    welcomeTrySample: "用示例文件试试",
+    firstSamplePrompt: "看看这份销售表，用三行简短的话告诉我有什么突出之处。",
+    firstNextTitle: "这是你的第一个结果。现在用你自己的文件试试。",
+    firstNextAttach: "选择文件",
     navAllFeatures: "全部功能",
     menuStyleLabel: "菜单",
     menuStyleHint: "简洁：主页、同事、工作、自动化和全部功能。完整：菜单中的所有位置。",

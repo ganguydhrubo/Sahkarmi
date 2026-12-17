@@ -1,0 +1,23 @@
+import { t } from "../i18n";
+
+/**
+ * After the first result (the sample file job), the one next step: the owner's own file. Shown
+ * once, in the same dock as the routine offer, never next to it.
+ */
+export default function FirstResultCard(props: { onChooseFile: () => void; onClose: () => void }) {
+  return (
+    <section class="routine-offer first-result-card" aria-labelledby="first-result-title">
+      <p id="first-result-title">
+        <strong>{t("firstNextTitle")}</strong>
+      </p>
+      <div class="routine-offer-actions">
+        <button type="button" class="button-primary" onClick={() => props.onChooseFile()}>
+          {t("firstNextAttach")}
+        </button>
+        <button type="button" onClick={() => props.onClose()}>
+          {t("welcomeNotNow")}
+        </button>
+      </div>
+    </section>
+  );
+}

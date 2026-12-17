@@ -7,6 +7,8 @@ import { holdTips } from "../onboarding";
 export function WelcomeCard(props: {
   agentReady: boolean;
   onStart: () => void;
+  /** First result: one tap runs a real job on a sample file that ships with the app. */
+  onTrySample?: () => void;
   onConnect: () => void;
   onExplore: () => void;
   onDismiss: () => void;
@@ -23,9 +25,14 @@ export function WelcomeCard(props: {
         </Show>
       </div>
       <div class="welcome-card-actions">
+        <Show when={props.agentReady && props.onTrySample}>
+          <button type="button" class="button-primary" onClick={() => props.onTrySample?.()}>
+            {t("welcomeTrySample")}
+          </button>
+        </Show>
         <button
           type="button"
-          class="button-primary"
+          classList={{ "button-primary": !(props.agentReady && props.onTrySample) }}
           onClick={() => (props.agentReady ? props.onStart() : props.onConnect())}
         >
           {props.agentReady ? t("welcomeStart") : t("welcomeConnect")}
