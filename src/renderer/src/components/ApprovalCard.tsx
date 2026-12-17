@@ -88,7 +88,9 @@ export function ApprovalCard(props: {
   }
   let approveButton: HTMLButtonElement | undefined;
   onMount(() => {
-    if (!props.inline || !pending()) return;
+    // Money, messages, posting, forms and other high-risk steps never get a ready Enter:
+    // the owner reads the card and presses Allow once on purpose.
+    if (!props.inline || !pending() || isHighRisk(props.approval)) return;
     const active = document.activeElement;
     const typing =
       active instanceof HTMLElement &&
@@ -135,8 +137,12 @@ export function ApprovalCard(props: {
           event.preventDefault();
           event.stopPropagation();
           void decide("rejected");
-        } else if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
-          // Typing a note and pressing Enter approves with it.
+        } else if (
+          event.key === "Enter" &&
+          event.target instanceof HTMLInputElement &&
+          !isHighRisk(props.approval)
+        ) {
+          // Typing a note and pressing Enter approves with it (never for a high-risk step).
           event.preventDefault();
           void decide("approved");
         }

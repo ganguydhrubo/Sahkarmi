@@ -1,5 +1,5 @@
 import { fireEvent, render, within } from "@solidjs/testing-library";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ApprovalRequest } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { PeekApproval } from "../office/OfficePeek";
@@ -123,5 +123,44 @@ describe("Always allow on the card", () => {
     await fireEvent.click(always);
     await waitFor(() => expect(onDecide).toHaveBeenCalledWith("approval-7", "approved", ""));
     expect(allowAlways).toHaveBeenCalledWith("asha", "file_create");
+  });
+});
+
+describe("no consent by habit", () => {
+  function inline(approval: ApprovalRequest, onDecide = vi.fn(async () => undefined)) {
+    const view = render(() => (
+      <ul>
+        <ApprovalCard
+          approval={approval}
+          bot={bot}
+          onDecide={onDecide}
+          onOpenCoworker={() => undefined}
+          inline
+        />
+      </ul>
+    ));
+    return { view, onDecide };
+  }
+
+  it("never puts focus on Allow once for a message, payment or post, and Enter in the note does not allow", async () => {
+    const { view, onDecide } = inline(request);
+    const allow = view.getByRole("button", { name: "Allow once" });
+    expect(document.activeElement).not.toBe(allow);
+    const note = view.getByPlaceholderText("Add a note (optional)");
+    note.focus();
+    await fireEvent.input(note, { target: { value: "ok" } });
+    await fireEvent.keyDown(note, { key: "Enter" });
+    expect(onDecide).not.toHaveBeenCalled();
+  });
+
+  it("keeps the quick keys for an everyday step", async () => {
+    const everyday = {
+      ...request,
+      permissionCategory: "file_read",
+      riskLevel: "low" as const,
+      category: "other" as const,
+    } satisfies ApprovalRequest;
+    const { view } = inline(everyday);
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Allow once" }));
   });
 });
