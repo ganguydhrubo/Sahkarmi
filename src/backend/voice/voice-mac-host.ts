@@ -226,6 +226,9 @@ export class MacVoiceHost implements VoiceHost {
     return join(this.#tmpDir, `${name}-${Date.now()}-${this.#nextId++}.wav`);
   }
 
+  /** Each request's deadline, checked again just before a program starts (see #program). */
+  readonly #deadlines = new WeakMap<AbortSignal, { at: number; expire: () => void }>();
+
   #inTurn<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
     const controller = new AbortController();
     this.#active.add(controller);
@@ -233,10 +236,12 @@ export class MacVoiceHost implements VoiceHost {
       .catch(() => undefined)
       .then(async () => {
         let timedOut = false;
-        const timer = setTimeout(() => {
+        const expire = () => {
           timedOut = true;
           controller.abort();
-        }, this.#timeoutMs);
+        };
+        const timer = setTimeout(expire, this.#timeoutMs);
+        this.#deadlines.set(controller.signal, { at: Date.now() + this.#timeoutMs, expire });
         try {
           if (controller.signal.aborted) throw new Error("stopped");
           return await work(controller.signal);
@@ -256,6 +261,9 @@ export class MacVoiceHost implements VoiceHost {
   async #program(name: string, args: string[], signal: AbortSignal): Promise<ProgramResult> {
     // The request may have timed out or been stopped while its clip was still being written:
     // start nothing then. (A program given a signal that is already aborted may never hear it.)
+    // The deadline is compared here too: its timer may not have had its turn yet.
+    const deadline = this.#deadlines.get(signal);
+    if (deadline && Date.now() >= deadline.at) deadline.expire();
     signal.throwIfAborted();
     let result: ProgramResult;
     try {

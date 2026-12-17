@@ -51,9 +51,19 @@ try {
   step(`Notepad open: ${window.handle} "${window.title}" ${window.width}x${window.height}.`);
 
   await standard.request({ op: "focus_window", handle: window.handle });
+  // A runner may refuse to bring a window to the front for a background process; a click
+  // inside the text area does (the same thing the owner would do).
+  const textX = Math.round(window.x + window.width / 2);
+  const textY = Math.round(window.y + window.height / 2);
+  await standard.request({ op: "click", x: textX, y: textY });
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const front = (await standard.request({ op: "list_windows" })).foreground;
+  step(`In front after the click: ${front} (Notepad is ${window.handle}).`);
   await standard.request({ op: "type", text: marker });
-  await new Promise((resolve) => setTimeout(resolve, 400));
+  await new Promise((resolve) => setTimeout(resolve, 600));
   const ui = JSON.stringify(await standard.request({ op: "read_ui", handle: window.handle }));
+  if (!ui.includes(marker))
+    console.log(`Desktop E2E: Notepad's controls read: ${ui.slice(0, 1_500)}`);
   check(ui.includes(marker), "The typed text was not found in Notepad.");
   step("Standard engine typed into Notepad and read it back.");
 
