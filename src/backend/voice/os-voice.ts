@@ -62,7 +62,17 @@ class WindowsOsVoice implements OsVoice {
       const system = process.env.SystemRoot ?? "C:\\Windows";
       const child = spawn(
         join(system, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
-        ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "-"],
+        [
+          "-NoLogo",
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          // The script goes on the command line, so standard input carries only requests: fed
+          // through stdin, PowerShell could read an early request as part of the script.
+          "-EncodedCommand",
+          Buffer.from(WINDOWS_SCRIPT, "utf16le").toString("base64"),
+        ],
         { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] },
       ) as ChildProcessWithoutNullStreams;
       this.#child = child;
@@ -94,8 +104,6 @@ class WindowsOsVoice implements OsVoice {
         this.#pending.clear();
         if (!ready) reject(new Error("The system voice stopped."));
       });
-      // The script is fed on stdin so no file is written; the loop then reads requests.
-      child.stdin.write(`${WINDOWS_SCRIPT}\n`);
     }).catch((error) => {
       this.#ready = null;
       throw error;

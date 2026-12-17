@@ -1,4 +1,4 @@
-import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { type ChildProcessWithoutNullStreams, execFile, spawn } from "node:child_process";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
@@ -6,9 +6,10 @@ import { createInterface } from "node:readline";
  * Reads the words on a screen picture with the text recognition built into Windows
  * (Windows.Media.Ocr: no download, no cost, about 0.1 s a picture). Hands-on Live re-reads the
  * screen whenever it changes, even while the owner is silent, so every coworker — including
- * models that cannot look at images — knows what is on screen. One hidden PowerShell process,
- * started on first use and closed when Live stops. Other systems return no text (macOS reading
- * is not wired yet).
+ * models that cannot look at images — knows what is on screen. Windows: one hidden PowerShell
+ * process, started on first use and closed when Live stops. macOS: Apple's Vision text
+ * recognition through the system's JavaScript for Automation (osascript), also nothing to
+ * download. Other systems return no text.
  */
 export interface ScreenTextReader {
   read(imagePath: string): Promise<string[]>;
@@ -64,7 +65,17 @@ class WindowsScreenText implements ScreenTextReader {
       const system = process.env.SystemRoot ?? "C:\\Windows";
       const child = spawn(
         join(system, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
-        ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "-"],
+        [
+          "-NoLogo",
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          // The script goes on the command line, so standard input carries only requests: fed
+          // through stdin, PowerShell could read an early request as part of the script.
+          "-EncodedCommand",
+          Buffer.from(WINDOWS_SCRIPT, "utf16le").toString("base64"),
+        ],
         { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] },
       ) as ChildProcessWithoutNullStreams;
       this.#child = child;
@@ -96,7 +107,6 @@ class WindowsScreenText implements ScreenTextReader {
         this.#pending.clear();
         if (!started) resolve(false);
       });
-      child.stdin.write(`${WINDOWS_SCRIPT}\n`);
     });
     return this.#ready;
   }
@@ -127,6 +137,55 @@ class WindowsScreenText implements ScreenTextReader {
   }
 }
 
+/** macOS: Vision's VNRecognizeTextRequest, one osascript run per picture (about a second). */
+const MAC_SCRIPT = String.raw`
+ObjC.import('Foundation');
+ObjC.import('Vision');
+function run(argv) {
+  var url = $.NSURL.fileURLWithPath(argv[0]);
+  var handler = $.VNImageRequestHandler.alloc.initWithURLOptions(url, $({}));
+  var request = $.VNRecognizeTextRequest.alloc.init;
+  request.recognitionLevel = 0;
+  request.usesLanguageCorrection = true;
+  if (request.respondsToSelector('setAutomaticallyDetectsLanguage:')) request.automaticallyDetectsLanguage = true;
+  var error = $();
+  if (!handler.performRequestsError($([request]), error)) return JSON.stringify({ lines: [] });
+  var results = request.results;
+  var lines = [];
+  for (var i = 0; i < results.count; i++) {
+    var best = results.objectAtIndex(i).topCandidates(1);
+    if (best.count > 0) lines.push(ObjC.unwrap(best.objectAtIndex(0).string));
+  }
+  return JSON.stringify({ lines: lines });
+}
+`;
+
+class MacScreenText implements ScreenTextReader {
+  read(imagePath: string): Promise<string[]> {
+    return new Promise((resolve) => {
+      execFile(
+        "/usr/bin/osascript",
+        ["-l", "JavaScript", "-e", MAC_SCRIPT, imagePath],
+        { timeout: 15_000, maxBuffer: 4 * 1024 * 1024 },
+        (error, stdout) => {
+          if (error) {
+            resolve([]);
+            return;
+          }
+          try {
+            const parsed = JSON.parse(stdout.trim()) as { lines?: unknown[] };
+            resolve(Array.isArray(parsed.lines) ? parsed.lines.map(String) : []);
+          } catch {
+            resolve([]);
+          }
+        },
+      );
+    });
+  }
+
+  async dispose(): Promise<void> {}
+}
+
 class NoScreenText implements ScreenTextReader {
   async read(): Promise<string[]> {
     return [];
@@ -137,7 +196,9 @@ class NoScreenText implements ScreenTextReader {
 export function createScreenTextReader(
   platform: NodeJS.Platform = process.platform,
 ): ScreenTextReader {
-  return platform === "win32" ? new WindowsScreenText() : new NoScreenText();
+  if (platform === "win32") return new WindowsScreenText();
+  if (platform === "darwin") return new MacScreenText();
+  return new NoScreenText();
 }
 
 /** The text file sent with a Live phrase: what the screen said, read on this computer. */
