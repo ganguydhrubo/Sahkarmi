@@ -1,4 +1,14 @@
-import { createMemo, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  For,
+  type JSX,
+  Match,
+  onCleanup,
+  onMount,
+  Show,
+  Switch,
+} from "solid-js";
 import { Portal } from "solid-js/web";
 import type {
   AgentModelOption,
@@ -153,6 +163,12 @@ const RAIL_ITEMS: Array<{
 export { SidebarToggleIcon };
 
 interface SidebarProps {
+  /**
+   * The simple menu drawn inside this column (one left column, as in the design): the places
+   * under the workspace switcher, and Support, Help and Settings at the foot.
+   */
+  navigation?: JSX.Element;
+  footerNavigation?: JSX.Element;
   bots: BotProfile[];
   activeBotId: string;
   view: CenterView;
@@ -1125,6 +1141,10 @@ export function Sidebar(props: SidebarProps) {
         </Show>
       </div>
 
+      {props.navigation}
+      <Show when={props.navigation}>
+        <p class="column-team-label">{t("team")}</p>
+      </Show>
       <Show when={props.bots.length > 0}>
         <div class="sidebar-search-wrap">
           <label class="search-field">
@@ -1164,7 +1184,7 @@ export function Sidebar(props: SidebarProps) {
         </div>
       </Show>
 
-      <Show when={topBots().length > 1 && !query().trim()}>
+      <Show when={topBots().length > 1 && !query().trim() && !props.navigation}>
         <div class="pinned-coworkers-strip" role="toolbar" aria-label="Pinned Coworkers">
           <For each={topBots()}>
             {(bot) => {
@@ -1283,6 +1303,7 @@ export function Sidebar(props: SidebarProps) {
       </nav>
 
       <div class="coworker-panel-footer">
+        {props.footerNavigation}
         {/* In Simple mode the rail status pill carries this news (P1-8); Classic keeps it here. */}
         <Show when={!featureOn("simple-home") && props.agentStatus && props.onRefreshModels}>
           <ProviderUpdates
@@ -1617,6 +1638,12 @@ interface NavigationProps {
   onPrefetchView?: (view: CenterView) => void;
   /** The update and AI news pill (Simple rail only; Classic keeps its old update surfaces). */
   statusPill?: JSX.Element;
+  /**
+   * Where the simple menu is drawn: the slim icon rail (default, and whenever the team list is
+   * hidden), or split into one column with the team list: the places at its top ("places")
+   * and Support, Help and Settings at its foot ("footer"). Same buttons, same handlers.
+   */
+  layout?: "rail" | "places" | "footer";
 }
 
 function HomeIcon() {
@@ -1789,151 +1816,198 @@ function SimpleNavigation(props: NavigationProps) {
     }
   };
 
-  return (
-    <nav class="app-icon-rail simple-rail" aria-label="Sahkarmi">
+  const places = () => (
+    <div class="simple-rail-places">
+      <For
+        each={railOrder().filter(
+          (place) =>
+            place !== "approvals" ||
+            menuStyle() === "full" ||
+            pinnedPlaces().includes(place) ||
+            props.pendingApprovals > 0,
+        )}
+      >
+        {(place) => placeButton(place)}
+      </For>
+      <Show when={menuStyle() === "simple"}>
+        <button
+          type="button"
+          class="simple-rail-place rail-all-features"
+          classList={{ "rail-nav-active": props.view === "features" }}
+          title={t("navAllFeatures")}
+          aria-current={props.view === "features" ? "page" : undefined}
+          onClick={() => go("features")}
+        >
+          <AllFeaturesIcon />
+          <span>{t("navAllFeatures")}</span>
+        </button>
+      </Show>
+    </div>
+  );
+  const support = () => (
+    <div class="simple-rail-more" ref={communityRoot}>
       <button
         type="button"
-        class="app-rail-brand"
-        aria-label="Sahkarmi"
-        title={t("navHome")}
-        onClick={() => go("home")}
+        class="simple-rail-place rail-support-place"
+        classList={{ "rail-nav-active": communityOpen() }}
+        aria-expanded={communityOpen()}
+        aria-haspopup="menu"
+        onClick={() => setCommunityOpen((open) => !open)}
       >
-        <LogoMark size={36} motion="shine" />
+        <CommunityIcon />
+        <span>{t("railSupport")}</span>
       </button>
-      <div class="simple-rail-places">
-        <For
-          each={railOrder().filter(
-            (place) =>
-              place !== "approvals" ||
-              menuStyle() === "full" ||
-              pinnedPlaces().includes(place) ||
-              props.pendingApprovals > 0,
-          )}
-        >
-          {(place) => placeButton(place)}
-        </For>
-        <Show when={menuStyle() === "simple"}>
+      <div
+        class="simple-more-menu rail-community-menu"
+        classList={{ "simple-more-open": communityOpen() }}
+        role="menu"
+        aria-label={t("railSupportGroup")}
+      >
+        <div class="rail-support-card">
+          <small class="rail-support-from">{t("founderHeart", { name: FOUNDER.name })}</small>
+          <strong>{t("railSupportTitle")}</strong>
+          <p>{t("railSupportPitch")}</p>
           <button
             type="button"
-            class="simple-rail-place rail-all-features"
-            classList={{ "rail-nav-active": props.view === "features" }}
-            title={t("navAllFeatures")}
-            aria-current={props.view === "features" ? "page" : undefined}
-            onClick={() => go("features")}
-          >
-            <AllFeaturesIcon />
-            <span>{t("navAllFeatures")}</span>
-          </button>
-        </Show>
-      </div>
-      <div class="app-rail-bottom">
-        {props.statusPill}
-        <UsageRings onOpenUsage={() => go("usage")} />
-        <div class="simple-rail-more" ref={communityRoot}>
-          <button
-            type="button"
-            class="simple-rail-place rail-support-place"
-            classList={{ "rail-nav-active": communityOpen() }}
-            aria-expanded={communityOpen()}
-            aria-haspopup="menu"
-            onClick={() => setCommunityOpen((open) => !open)}
-          >
-            <CommunityIcon />
-            <span>{t("railSupport")}</span>
-          </button>
-          <div
-            class="simple-more-menu rail-community-menu"
-            classList={{ "simple-more-open": communityOpen() }}
-            role="menu"
-            aria-label={t("railSupportGroup")}
-          >
-            <div class="rail-support-card">
-              <small class="rail-support-from">{t("founderHeart", { name: FOUNDER.name })}</small>
-              <strong>{t("railSupportTitle")}</strong>
-              <p>{t("railSupportPitch")}</p>
-              <button
-                type="button"
-                class="rail-support-cta"
-                onClick={() => {
-                  setCommunityOpen(false);
-                  noteLink("sponsor");
-                  void window.sahkarmi.openUrl?.("https://github.com/sponsors/ganguydhrubo");
-                }}
-              >
-                <span aria-hidden="true">♥</span>
-                {t("railSupportCta")}
-              </button>
-            </div>
-            <For each={COMMUNITY_LINKS}>
-              {(link) => (
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="simple-more-item rail-community-item"
-                  onClick={() => {
-                    setCommunityOpen(false);
-                    noteLink(link.kind);
-                    void window.sahkarmi.openUrl?.(link.url);
-                  }}
-                >
-                  <SupportIcon kind={link.kind} />
-                  <span class="rail-community-text">
-                    <strong>{t(link.label)}</strong>
-                    <small>{t(link.hint)}</small>
-                  </span>
-                </button>
-              )}
-            </For>
-          </div>
-        </div>
-        <Show when={props.onOpenSearch}>
-          <button
-            type="button"
-            class="simple-rail-place"
-            data-search-button
-            title={t("cmdSearchButton")}
-            aria-label={t("cmdSearchButton")}
-            aria-haspopup="dialog"
-            onClick={(event) => {
-              if (event.detail > 0) noteMouseUse("search");
-              props.onOpenSearch?.();
+            class="rail-support-cta"
+            onClick={() => {
+              setCommunityOpen(false);
+              noteLink("sponsor");
+              void window.sahkarmi.openUrl?.("https://github.com/sponsors/ganguydhrubo");
             }}
           >
-            <RailSearchIcon />
-            <span>{t("marketSearch")}</span>
+            <span aria-hidden="true">♥</span>
+            {t("railSupportCta")}
           </button>
-        </Show>
-        <Show when={props.onToggleHelp}>
-          <button
-            type="button"
-            class="simple-rail-place"
-            classList={{ "rail-nav-active": props.helpOpen === true }}
-            title={t("helpButton")}
-            data-help-button
-            aria-expanded={props.helpOpen === true}
-            aria-haspopup="dialog"
-            onClick={() => props.onToggleHelp?.()}
-          >
-            <HelpIcon />
-            <span>{t("helpButton")}</span>
-          </button>
-        </Show>
+        </div>
+        <For each={COMMUNITY_LINKS}>
+          {(link) => (
+            <button
+              type="button"
+              role="menuitem"
+              class="simple-more-item rail-community-item"
+              onClick={() => {
+                setCommunityOpen(false);
+                noteLink(link.kind);
+                void window.sahkarmi.openUrl?.(link.url);
+              }}
+            >
+              <SupportIcon kind={link.kind} />
+              <span class="rail-community-text">
+                <strong>{t(link.label)}</strong>
+                <small>{t(link.hint)}</small>
+              </span>
+            </button>
+          )}
+        </For>
+      </div>
+    </div>
+  );
+  const helpAndSettings = () => (
+    <>
+      <Show when={props.onToggleHelp}>
         <button
           type="button"
           class="simple-rail-place"
-          classList={{ "rail-nav-active": props.view === "settings" }}
-          aria-current={props.view === "settings" ? "page" : undefined}
-          title={t("settings")}
-          onClick={(event) => {
-            if (event.detail > 0) noteMouseUse("settings");
-            go("settings");
-          }}
+          classList={{ "rail-nav-active": props.helpOpen === true }}
+          title={t("helpButton")}
+          data-help-button
+          aria-expanded={props.helpOpen === true}
+          aria-haspopup="dialog"
+          onClick={() => props.onToggleHelp?.()}
         >
-          <SettingsIcon />
-          <span>{t("settings")}</span>
+          <HelpIcon />
+          <span>{t("helpButton")}</span>
         </button>
-      </div>
-    </nav>
+      </Show>
+      <button
+        type="button"
+        class="simple-rail-place"
+        classList={{ "rail-nav-active": props.view === "settings" }}
+        aria-current={props.view === "settings" ? "page" : undefined}
+        title={t("settings")}
+        onClick={(event) => {
+          if (event.detail > 0) noteMouseUse("settings");
+          go("settings");
+        }}
+      >
+        <SettingsIcon />
+        <span>{t("settings")}</span>
+      </button>
+    </>
+  );
+
+  return (
+    <Switch
+      fallback={
+        <nav class="app-icon-rail simple-rail" aria-label="Sahkarmi">
+          <button
+            type="button"
+            class="app-rail-brand"
+            aria-label="Sahkarmi"
+            title={t("navHome")}
+            onClick={() => go("home")}
+          >
+            <LogoMark size={36} motion="shine" />
+          </button>
+          {places()}
+          <div class="app-rail-bottom">
+            {props.statusPill}
+            <UsageRings onOpenUsage={() => go("usage")} />
+            {support()}
+            <Show when={props.onOpenSearch}>
+              <button
+                type="button"
+                class="simple-rail-place"
+                data-search-button
+                title={t("cmdSearchButton")}
+                aria-label={t("cmdSearchButton")}
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  if (event.detail > 0) noteMouseUse("search");
+                  props.onOpenSearch?.();
+                }}
+              >
+                <RailSearchIcon />
+                <span>{t("marketSearch")}</span>
+              </button>
+            </Show>
+            {helpAndSettings()}
+          </div>
+        </nav>
+      }
+    >
+      <Match when={props.layout === "places"}>
+        <nav class="column-nav" aria-label="Sahkarmi">
+          <Show when={props.onOpenSearch}>
+            <button
+              type="button"
+              class="column-search"
+              data-search-button
+              aria-label={t("cmdSearchButton")}
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                if (event.detail > 0) noteMouseUse("search");
+                props.onOpenSearch?.();
+              }}
+            >
+              <RailSearchIcon />
+              <span>{t("marketSearch")}</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+          </Show>
+          {places()}
+        </nav>
+      </Match>
+      <Match when={props.layout === "footer"}>
+        <div class="column-nav-footer">
+          {props.statusPill}
+          <UsageRings onOpenUsage={() => go("usage")} />
+          {support()}
+          {helpAndSettings()}
+        </div>
+      </Match>
+    </Switch>
   );
 }
 

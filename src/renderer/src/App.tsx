@@ -2115,6 +2115,55 @@ export function App() {
     }
   }
 
+  /**
+   * The simple menu. With the team list open it joins that column (places on top, Support,
+   * Help and Settings at the foot), as in the design; with the list hidden it is the slim rail.
+   */
+  const columnNav = () => featureOn("simple-home") && !leftPanelCollapsed();
+  const navigation = (layout?: "rail" | "places" | "footer") => (
+    <AppNavigation
+      layout={layout}
+      view={view()}
+      pendingApprovals={pendingApprovals().length}
+      onSelectView={(next) => {
+        setView(next);
+      }}
+      onShowTeam={() => {
+        setSidebarCollapsed(false);
+        setView("coworker");
+      }}
+      helpOpen={helpOpen()}
+      onToggleHelp={() => {
+        if (helpOpen()) {
+          closeHelp();
+          return;
+        }
+        noteLink("help");
+        setHelpOpen(true);
+      }}
+      statusPill={
+        <RailStatusPill
+          update={updateStatus()}
+          newModels={
+            aiNews(agentStatus(), runtimeStatus() ?? undefined, providerRefreshes()).addedModels
+          }
+          toolUpdates={
+            aiNews(agentStatus(), runtimeStatus() ?? undefined, providerRefreshes()).toolUpdates
+          }
+          onOpen={() => {
+            rememberSettingsSection("updates");
+            setView("settings");
+          }}
+        />
+      }
+      onPrefetchView={prefetchView}
+      onOpenSearch={() => {
+        setPaletteChatOnly(false);
+        withTransition("palette", () => setSearchOpen(true));
+      }}
+    />
+  );
+
   const showWelcome = createMemo(() => {
     const botId = activeBot()?.id;
     return (
@@ -2269,6 +2318,7 @@ export function App() {
               "app-frame-sidebar-collapsed": leftPanelCollapsed(),
               "app-frame-simple": featureOn("simple-home"),
               "app-frame-hub": currentHub() !== null,
+              "app-frame-column-nav": columnNav(),
             }}
             style={{
               "--left-panel-width": `${leftPanelCollapsed() ? 0 : leftPanelWidth()}px`,
@@ -2290,50 +2340,11 @@ export function App() {
                 <UpdateControl status={updateStatus()} onAction={runUpdateAction} />
               </aside>
             </Show>
-            <AppNavigation
-              view={view()}
-              pendingApprovals={pendingApprovals().length}
-              onSelectView={(next) => {
-                setView(next);
-              }}
-              onShowTeam={() => {
-                setSidebarCollapsed(false);
-                setView("coworker");
-              }}
-              helpOpen={helpOpen()}
-              onToggleHelp={() => {
-                if (helpOpen()) {
-                  closeHelp();
-                  return;
-                }
-                noteLink("help");
-                setHelpOpen(true);
-              }}
-              statusPill={
-                <RailStatusPill
-                  update={updateStatus()}
-                  newModels={
-                    aiNews(agentStatus(), runtimeStatus() ?? undefined, providerRefreshes())
-                      .addedModels
-                  }
-                  toolUpdates={
-                    aiNews(agentStatus(), runtimeStatus() ?? undefined, providerRefreshes())
-                      .toolUpdates
-                  }
-                  onOpen={() => {
-                    rememberSettingsSection("updates");
-                    setView("settings");
-                  }}
-                />
-              }
-              onPrefetchView={prefetchView}
-              onOpenSearch={() => {
-                setPaletteChatOnly(false);
-                withTransition("palette", () => setSearchOpen(true));
-              }}
-            />
+            <Show when={!columnNav()}>{navigation()}</Show>
             <Show when={!leftPanelCollapsed()}>
               <Sidebar
+                navigation={columnNav() ? navigation("places") : undefined}
+                footerNavigation={columnNav() ? navigation("footer") : undefined}
                 bots={workspaceBots()}
                 planLines={botView.planLines}
                 work={botView.work}

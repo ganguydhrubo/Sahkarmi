@@ -1283,6 +1283,21 @@ describe("Sahkarmi desktop shell", () => {
       await screen.findByRole("heading", { name: "What do you want done today?" });
     }
 
+    it("draws the menu inside the team column, and the slim rail when the list is hidden", async () => {
+      await simpleApp();
+      const column = document.getElementById("bot-sidebar") as HTMLElement;
+      expect(within(column).getByRole("button", { name: "Home" })).toBeInTheDocument();
+      expect(within(column).getByRole("button", { name: "Settings" })).toBeInTheDocument();
+      expect(document.querySelector(".app-icon-rail")).toBeNull();
+      // Each place once on screen.
+      expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
+      await fireEvent.click(screen.getByRole("button", { name: "Hide sidebar" }));
+      await waitFor(() => expect(document.querySelector(".app-icon-rail")).not.toBeNull());
+      const rail = document.querySelector(".app-icon-rail") as HTMLElement;
+      expect(within(rail).getByRole("button", { name: "Home" })).toBeInTheDocument();
+      expect(document.getElementById("bot-sidebar")).toBeNull();
+    });
+
     it("replaces the update bars: Update ready opens Settings › Updates, which restarts", async () => {
       mockUpdate("ready");
       await simpleApp();
