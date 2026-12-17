@@ -31,6 +31,15 @@ export const HELPER_PINS: Partial<Record<HelperPlatform, { sha256: string; size:
     sha256: "603ccf774bbe8724c4f97a48e5201dcd608fcac7d1ba6d83e066be703c386544",
     size: 13_516_800,
   },
+  // Mac builds from the same source commit (verified copies kept by the owner).
+  "darwin-arm64": {
+    sha256: "068939f427baf95bf01a47eb8e65e5692c61e2343db3d0b622355130b91b855c",
+    size: 14538704,
+  },
+  "darwin-x64": {
+    sha256: "03d1cb86daf6de7342945c79ebfa49ad1a62891a6709273c53a87f9ec1bc8a86",
+    size: 15049504,
+  },
 };
 
 export interface HelperStatus {

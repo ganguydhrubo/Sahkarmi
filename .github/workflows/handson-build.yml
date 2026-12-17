@@ -4,7 +4,9 @@ name: Hands-on helper build
 # secrets HANDSON_SOURCE_REPO and HANDSON_SOURCE_COMMIT) on free GitHub-hosted runners. One
 # user-facing text is changed (the bar's input hint names Sahkarmi), recorded in
 # CHANGES-SAHKARMI.txt next to the source's licence files, which must ship with the binary.
-# Artifacts only: no release, no deploy, no update feed, nothing written to main.
+# Nothing is uploaded (no artifact, release, deploy or update feed) and nothing is written to main:
+# the owner keeps verified copies on their own computer. The Windows build is tested at once on
+# this runner's desktop (scripts/desktop-e2e.ts). Also called by handson-checks.yml.
 on:
   push:
     branches: ["feature/**"]
@@ -12,6 +14,7 @@ on:
       - ".github/workflows/handson-build.yml"
       - "scripts/handson-smoke.mjs"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -160,8 +163,25 @@ jobs:
           echo "### Hands-on ${{ matrix.target }}" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$sum\` · $size bytes" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      # Windows: the fresh helper drives Notepad on this runner's desktop, with the Standard engine
+      # guarding every point. Nothing leaves the runner.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: matrix.runner == 'windows-latest'
         with:
-          name: handson-${{ matrix.target }}
-          path: out/
-          retention-days: 30
+          bun-version: 1.3.11
+
+      - name: Install dependencies (Windows)
+        if: matrix.runner == 'windows-latest'
+        shell: bash
+        run: |
+          for try in 1 2 3 4; do
+            if bun install --frozen-lockfile; then exit 0; fi
+            echo "Install attempt $try of 4 failed."
+            if [ "$try" -lt 4 ]; then sleep 60; fi
+          done
+          exit 1
+
+      - name: Standard and Hands-on engines drive Notepad on this runner's desktop
+        if: matrix.runner == 'windows-latest'
+        shell: bash
+        run: SAHKARMI_HANDSON_PATH="$(pwd -W)/out/${{ matrix.bin }}" bun scripts/desktop-e2e.ts
