@@ -12,6 +12,10 @@ export const handsOnHi: HandsOnDictionary = {
   firstNextTitle: "यह आपका पहला नतीजा है। अब अपनी फ़ाइल से आज़माएँ।",
   firstNextAttach: "फ़ाइल चुनें",
   firstSampleFailed: "नमूना फ़ाइल नहीं खुली। फिर से कोशिश करें।",
+  homeSampleTitle: "एक नमूने पर पहला काम आज़माएँ",
+  homeSampleLine: "तीन महीने की चाय और कॉफ़ी की बिक्री। {name} इसे पढ़कर बताएगा कि क्या ख़ास है।",
+  homeSampleRun: "नमूना चलाएँ",
+  homeSampleRunning: "नमूना खुल रहा है…",
   alwaysAllow: "हमेशा अनुमति दें",
   alwaysAllowHint:
     "आपने यह तीन बार मंज़ूर किया। क्या यह सहकर्मी ऐसा काम हमेशा कर सके? Settings › Permissions में कभी भी हटाएँ।",

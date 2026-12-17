@@ -154,6 +154,13 @@ export function HomeView(props: {
   onOpenBoard?: () => void;
   /** Heads-up: opens the place where the owner can act on a warning. */
   onOpenHeadsUp?: (kind: HeadsUpKind) => void;
+  /** First result: runs the job on the sample sales sheet with this coworker (App owns it). */
+  onTrySample?: (botId: string) => void;
+  /** An AI is connected, so the sample can run now. */
+  sampleReady?: boolean;
+  sampleBusy?: boolean;
+  /** Why the sample did not start; it can be tried again. */
+  sampleError?: string | null;
 }) {
   const [rosterOpen, setRosterOpen] = createSignal(false);
   const [text, setText] = createSignal("");
@@ -440,6 +447,39 @@ export function HomeView(props: {
           <h1 id="home-title">{t("homeTitle")}</h1>
           <p>{t("homeSubtitle")}</p>
         </header>
+
+        <Show when={guiding() && props.onTrySample && props.sampleReady && fallbackBot()}>
+          {(bot) => (
+            <section class="home-sample" aria-labelledby="home-sample-title">
+              <p class="home-sample-file">
+                <span class="home-sample-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 4h16v16H4ZM4 10h16M4 15h16M10 4v16" />
+                  </svg>
+                </span>
+                <span>sample-sales.csv</span>
+              </p>
+              <h2 id="home-sample-title">{t("homeSampleTitle")}</h2>
+              <p class="home-sample-line">{t("homeSampleLine", { name: bot().name })}</p>
+              <Show when={props.sampleError}>
+                {(message) => (
+                  <p class="home-sample-error" role="alert">
+                    {message()}
+                  </p>
+                )}
+              </Show>
+              <button
+                type="button"
+                class="button-primary home-sample-run"
+                disabled={props.sampleBusy}
+                aria-busy={props.sampleBusy ? "true" : undefined}
+                onClick={() => props.onTrySample?.(bot().id)}
+              >
+                {props.sampleBusy ? t("homeSampleRunning") : t("homeSampleRun")}
+              </button>
+            </section>
+          )}
+        </Show>
 
         <Show when={guiding()}>
           <section class="home-guide" aria-label={t("guideTitle")}>

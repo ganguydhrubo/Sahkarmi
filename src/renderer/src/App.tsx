@@ -123,6 +123,7 @@ type SendExtra = {
   mode?: "quick" | "careful" | "free";
 };
 
+import { markFirstJobDone } from "./trades";
 import { withTransition } from "./view-transition";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
 
@@ -2073,8 +2074,8 @@ export function App() {
    * second press does nothing while it runs, and the welcome card stays until the job was
    * really handed over (a failed file or send leaves it in place to try again).
    */
-  async function tryFirstSample() {
-    const bot = activeBot();
+  async function tryFirstSample(botId?: string) {
+    const bot = botId ? botList().find((candidate) => candidate.id === botId) : activeBot();
     if (!bot || sampleBusy()) return;
     setSampleBusy(true);
     setSampleError(null);
@@ -2102,10 +2103,13 @@ export function App() {
         return;
       }
       dismissWelcome();
+      markFirstJobDone();
       noteUsageEvent({
         name: "feature_used",
         fields: { feature: "first-result", action: "started" },
       });
+      // From Home: the answer arrives in that coworker's chat.
+      if (botId) selectBot(bot.id);
     } finally {
       setSampleBusy(false);
     }
@@ -2437,6 +2441,10 @@ export function App() {
                       );
                     }}
                     onOpenCoworker={selectBot}
+                    sampleReady={isAgentReady()}
+                    sampleBusy={sampleBusy()}
+                    sampleError={sampleError()}
+                    onTrySample={(botId) => void tryFirstSample(botId)}
                     onStartTeam={startTeamRun}
                     onOpenTeamProject={(goal) => {
                       setTeamGoal(goal);

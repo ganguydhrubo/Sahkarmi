@@ -220,6 +220,31 @@ describe("Home", () => {
     expect(screen.queryByText("Your first job, in three steps")).not.toBeInTheDocument();
   });
 
+  it("offers the sample job to a new owner with the team lead, and shows why it did not start", async () => {
+    const onTrySample = vi.fn();
+    show({ onTrySample, sampleReady: true });
+    expect(screen.getByRole("heading", { name: "Try your first job on a sample" })).toBeVisible();
+    expect(screen.getByText(/Team Lead reads them/)).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Run sample" }));
+    expect(onTrySample).toHaveBeenCalledWith("lead");
+  });
+
+  it("hides the sample until an AI is connected, and when the owner already has chats", () => {
+    show({ onTrySample: vi.fn(), sampleReady: false });
+    expect(screen.queryByRole("button", { name: "Run sample" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the sample button busy while it starts, and shows a failure to retry", () => {
+    show({
+      onTrySample: vi.fn(),
+      sampleReady: true,
+      sampleBusy: true,
+      sampleError: "Could not open the sample file. Try again.",
+    });
+    expect(screen.getByRole("button", { name: "Opening sample…" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not open the sample file.");
+  });
+
   it("shows no guide to an owner whose coworkers have already worked", () => {
     show({ bots: TEAM.map((item) => ({ ...item, threadId: "thread-1" })) });
     expect(screen.queryByText("Your first job, in three steps")).not.toBeInTheDocument();

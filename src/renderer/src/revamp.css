@@ -4779,3 +4779,61 @@ time,
 .crew-avatar[data-crew="whatsapp"] {
   --parts: url("./assets/studio/whatsapp-parts.svg?no-inline");
 }
+
+/* Home: the free sample job, shown with the first-job guide on a new install. */
+.home-sample {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid #b7531c;
+  border-radius: 16px;
+  background: var(--surface-1);
+  padding: 18px 20px;
+}
+
+.home-sample h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+}
+
+.home-sample-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.home-sample-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #e6f4ec;
+  color: #176747;
+}
+
+.home-sample-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+.home-sample-line {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.home-sample-error {
+  margin: 0;
+  color: #94231b;
+  font-weight: 600;
+}
