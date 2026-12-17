@@ -150,7 +150,7 @@ describe("AgentAvatar: drawn mark", () => {
 });
 
 describe("AgentAvatar: crew robot", () => {
-  it("shows the bot's robot with idle and wave loops when live", () => {
+  it("marks the open chat's robot live: one still, the pose layer and data-live", () => {
     const member = crewMember("publisher");
     if (!member) throw new Error("publisher robot missing");
     const { container } = render(() => (
@@ -159,32 +159,33 @@ describe("AgentAvatar: crew robot", () => {
     const el = outer(container);
     expect(el).toHaveClass("bot-avatar", "crew-avatar");
     expect(el).toHaveAttribute("data-crew", "publisher");
+    expect(el).toHaveAttribute("data-live", "");
     expect(el).toHaveAttribute("aria-hidden", "true");
     expect(el.style.getPropertyValue("--crew-halo")).toBe(member.halo);
     expect(el.querySelector("svg")).toBeNull();
 
+    // No looping images: the gestures are CSS on the pose layer, one shot each.
     const imgs = Array.from(el.querySelectorAll("img"));
-    expect(imgs).toHaveLength(2);
-    const [idle, wave] = imgs;
-    expect(idle).toHaveClass("crew-avatar-idle");
-    expect(idle).toHaveAttribute("src", member.idle);
-    expect(wave).toHaveClass("crew-avatar-wave");
-    expect(wave).toHaveAttribute("src", member.wave);
-    expect(wave).toHaveAttribute("loading", "lazy");
-    for (const img of imgs) {
-      expect(img).toHaveAttribute("alt", "");
-      expect(img.getAttribute("draggable")).toBe("false");
-    }
-    expect(el.querySelector(".crew-avatar-still")).toBeNull();
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]).toHaveClass("crew-avatar-still");
+    expect(imgs[0]).toHaveAttribute("src", member.still);
+    expect(imgs[0]).toHaveAttribute("alt", "");
+    expect(imgs[0].getAttribute("draggable")).toBe("false");
+    expect(el.querySelector(".crew-pose")).not.toBeNull();
+    expect(el.querySelector(".crew-avatar-idle")).toBeNull();
+    expect(el.querySelector(".crew-avatar-wave")).toBeNull();
   });
 
-  it("shows only the still frame unless live, so lists decode no loops", () => {
+  it("shows the same still without data-live in lists, so nothing moves at idle", () => {
     const member = crewMember("publisher");
     if (!member) throw new Error("publisher robot missing");
     const { container } = render(() => <AgentAvatar bot={bot({ avatarModel: "publisher" })} />);
-    const imgs = Array.from(outer(container).querySelectorAll("img"));
+    const el = outer(container);
+    expect(el.hasAttribute("data-live")).toBe(false);
+    const imgs = Array.from(el.querySelectorAll("img"));
     expect(imgs).toHaveLength(1);
     expect(imgs[0]).toHaveClass("crew-avatar-still");
+    expect(imgs[0]).toHaveAttribute("src", member.still);
     expect(imgs[0].getAttribute("src")).toMatch(/-still.webp$/);
   });
 

@@ -15,21 +15,12 @@ interface AgentAvatarProps {
   class?: string;
   style?: Record<string, string>;
   /**
-   * Play the robot's idle and wave loops. Only the open chat's header and the avatar editor set
-   * it; lists show the still frame, so a long team list does not decode dozens of loops.
+   * The open chat's header: the robot shows its layered pose and nods or lifts an arm once
+   * when the coworker starts or finishes a job (revamp.css, `data-live`). Lists leave it off,
+   * so a long team list decodes one small still per robot and nothing moves at idle.
    */
   live?: boolean;
 }
-
-/** Read once at load: reduced-motion users get a still frame instead of looping images. */
-const REDUCED_MOTION: boolean = (() => {
-  try {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
-  } catch {
-    return false;
-  }
-})();
 
 function joinClasses(...names: (string | undefined)[]): string {
   return names.filter((name): name is string => Boolean(name)).join(" ");
@@ -50,24 +41,11 @@ function CrewFace(props: {
       class={joinClasses("bot-avatar crew-avatar", props.class)}
       style={style()}
       data-crew={props.member.id}
+      data-live={props.live ? "" : undefined}
       aria-hidden="true"
     >
       <span class="crew-pose" aria-hidden="true" />
-      <Show
-        when={props.live && !REDUCED_MOTION}
-        fallback={
-          <img class="crew-avatar-still" src={props.member.still} alt="" draggable={false} />
-        }
-      >
-        <img class="crew-avatar-idle" src={props.member.idle} alt="" draggable={false} />
-        <img
-          class="crew-avatar-wave"
-          src={props.member.wave}
-          alt=""
-          draggable={false}
-          loading="lazy"
-        />
-      </Show>
+      <img class="crew-avatar-still" src={props.member.still} alt="" draggable={false} />
     </span>
   );
 }

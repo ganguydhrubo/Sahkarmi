@@ -4524,7 +4524,9 @@ time,
   max-width: 100%;
 }
 
-.app-frame :is(.simple-rail, .home-view, .features-view, .settings-content, .settings-nav, .board-columns) :focus-visible {
+.app-frame
+  :is(.simple-rail, .home-view, .features-view, .settings-content, .settings-nav, .board-columns)
+  :focus-visible {
   outline: 2px solid #944111;
   outline-offset: 2px;
 }
@@ -4561,29 +4563,87 @@ time,
   transform-origin: 62% 80%;
 }
 
+/* One nod and one lift on hover, focus or when the open chat's coworker (data-live) starts or
+   finishes a job; the aura's state swaps the keyframe name, which restarts the one-shot. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(button:hover, button:focus-visible, .crew-avatar:hover, .crew-avatar:has(.crew-avatar-idle), .chathead, .onstage) .crew-pose::before {
+  :is(button:hover, button:focus-visible, .crew-avatar:hover, .crew-avatar[data-live])
+    .crew-pose::before {
     animation: crew-nod 780ms ease-out 1;
   }
 
-  :is(button:hover, button:focus-visible, .crew-avatar:hover, .crew-avatar:has(.crew-avatar-idle), .chathead, .onstage) .crew-pose::after {
+  :is(button:hover, button:focus-visible, .crew-avatar:hover, .crew-avatar[data-live])
+    .crew-pose::after {
     animation: crew-lift 900ms ease-in-out 1;
+  }
+
+  .avatar-aura[data-aura="working"] .crew-avatar[data-live] .crew-pose::after {
+    animation-name: crew-lift-work;
+  }
+
+  .avatar-aura[data-aura="done"] .crew-avatar[data-live] .crew-pose::before {
+    animation-name: crew-nod-done;
   }
 }
 
 @keyframes crew-nod {
-  0%, 100% { transform: none; }
-  24% { transform: translateY(3%) rotate(-9deg); }
-  52% { transform: translateY(-3%) rotate(6deg); }
-  74% { transform: rotate(-3deg); }
+  0%,
+  100% {
+    transform: none;
+  }
+  24% {
+    transform: translateY(3%) rotate(-9deg);
+  }
+  52% {
+    transform: translateY(-3%) rotate(6deg);
+  }
+  74% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes crew-nod-done {
+  0%,
+  100% {
+    transform: none;
+  }
+  24% {
+    transform: translateY(3%) rotate(-9deg);
+  }
+  52% {
+    transform: translateY(-3%) rotate(6deg);
+  }
+  74% {
+    transform: rotate(-3deg);
+  }
 }
 
 @keyframes crew-lift {
-  0%, 100% { transform: none; }
-  26%, 65% { transform: translate(4%, -9%) rotate(21deg); }
-  45% { transform: translate(3%, -5%) rotate(-5deg); }
+  0%,
+  100% {
+    transform: none;
+  }
+  26%,
+  65% {
+    transform: translate(4%, -9%) rotate(21deg);
+  }
+  45% {
+    transform: translate(3%, -5%) rotate(-5deg);
+  }
 }
 
+@keyframes crew-lift-work {
+  0%,
+  100% {
+    transform: none;
+  }
+  26%,
+  65% {
+    transform: translate(4%, -9%) rotate(21deg);
+  }
+  45% {
+    transform: translate(3%, -5%) rotate(-5deg);
+  }
+}
 
 /* The art has an alpha channel. Keep the five old model IDs, never mask their tools. */
 .bot-avatar.crew-avatar[data-crew] {
@@ -4615,24 +4675,18 @@ time,
   transform: none;
 }
 
-.bot-avatar.crew-avatar[data-crew] > .crew-avatar-wave,
 .bot-avatar.crew-avatar[data-crew] > .crew-pose {
   display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(button:hover, button:focus-visible, .bot-avatar:hover, .bot-avatar:has(.crew-avatar-idle)) .crew-pose {
-    display: block;
-  }
-
   :is(button:hover, button:focus-visible) .bot-avatar.crew-avatar[data-crew] > img,
-  .bot-avatar.crew-avatar[data-crew]:is(:hover, :has(.crew-avatar-idle)) > img {
+  .bot-avatar.crew-avatar[data-crew]:is(:hover, [data-live]) > img {
     opacity: 0;
   }
 
-  /* Increase specificity over the still state, including the chat header. */
   :is(button:hover, button:focus-visible) .bot-avatar.crew-avatar[data-crew] > .crew-pose,
-  .bot-avatar.crew-avatar[data-crew]:is(:hover, :has(.crew-avatar-idle)) > .crew-pose {
+  .bot-avatar.crew-avatar[data-crew]:is(:hover, [data-live]) > .crew-pose {
     display: block;
   }
 }
@@ -4684,18 +4738,27 @@ time,
   border-radius: 15px 15px 0 0;
 }
 
-.paper-portrait:has([data-crew="startup"]) { background: #e1f2ff; }
-.paper-portrait:has([data-crew="publisher"]) { background: #ffebef; }
-.paper-portrait:has([data-crew="outreach"]) { background: #edeaff; }
-.paper-portrait:has([data-crew="mailer"]) { background: #fff0db; }
-.paper-portrait:has([data-crew="whatsapp"]) { background: #e1f9f1; }
+.paper-portrait:has([data-crew="startup"]) {
+  background: #e1f2ff;
+}
+.paper-portrait:has([data-crew="publisher"]) {
+  background: #ffebef;
+}
+.paper-portrait:has([data-crew="outreach"]) {
+  background: #edeaff;
+}
+.paper-portrait:has([data-crew="mailer"]) {
+  background: #fff0db;
+}
+.paper-portrait:has([data-crew="whatsapp"]) {
+  background: #e1f9f1;
+}
 
 .paper-portrait .bot-avatar {
   width: 122px;
   height: 122px;
   max-width: 100%;
 }
-
 
 .crew-avatar[data-crew="startup"] {
   --parts: url("./assets/studio/startup-parts.svg?no-inline");

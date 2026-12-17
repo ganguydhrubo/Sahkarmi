@@ -17,6 +17,7 @@ import { EmptyState } from "./EmptyState";
 import { MorningBriefSettings } from "./MorningBriefSettings";
 import { localeTag, ScheduleList } from "./ScheduleControls";
 import { Tip } from "./Tip";
+import "../routines.css";
 
 /** Entries shown per day before collapsing into "+N more" (week and month views). */
 const MAX_PER_DAY = 3;

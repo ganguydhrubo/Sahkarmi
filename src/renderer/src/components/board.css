@@ -1192,7 +1192,8 @@
   border-radius: 16px;
 }
 
-.board-column:not(.board-column-over) .board-card:not(.board-card-selected, .board-card-dragging, :hover) {
+.board-column:not(.board-column-over)
+  .board-card:not(.board-card-selected, .board-card-dragging, :hover) {
   box-shadow: 0 2px 4px #22264107;
 }
 

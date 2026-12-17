@@ -1,10 +1,5 @@
 import { createMemo, createSignal, For, onMount, Show } from "solid-js";
-import {
-  FEATURE_SETTINGS,
-  GO_TO_VIEWS,
-  LIVE_ALIASES,
-  SECTION_ALIASES,
-} from "../app-commands";
+import { FEATURE_SETTINGS, GO_TO_VIEWS, LIVE_ALIASES, SECTION_ALIASES } from "../app-commands";
 import { featureOn } from "../features";
 import { t } from "../i18n";
 import { showOffice } from "../preferences";
@@ -24,7 +19,8 @@ const ICONS: Partial<Record<string, string>> = {
   automate: "M13 2 4 14h7l-1 8 10-13h-8Z",
   library: "M4 3v18M9 3v18M14 5l6 16",
   insights: "M3 3v18h19M8 16v-5m5 5V5m5 11V9",
-  coworker: "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 3.5a4 4 0 0 1 0 7.3m2 4a5 5 0 0 1 4 5V21",
+  coworker:
+    "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 3.5a4 4 0 0 1 0 7.3m2 4a5 5 0 0 1 4 5V21",
   tasks: "M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5",
   board: "M3 3h18v18H3ZM8 7v9m4-9v5m4-5v7",
   orchestrator: "M2 8 12 3 22 8 12 13ZM2 12l10 5 10-5M2 16l10 5 10-5",
@@ -34,7 +30,8 @@ const ICONS: Partial<Record<string, string>> = {
   memory: "M6 3h12l-2 3v5l3 4H5l3-4V6Zm6 12v7",
   knowledge: "M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8m-8 4h6",
   files: "M2 5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Zm0 4h20",
-  schedules: "M4 5h16q1 0 1 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 1-2Zm3-3v6m10-6v6M3 11h18m-13 4h.3m4 0h.3m4 0h.3",
+  schedules:
+    "M4 5h16q1 0 1 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 1-2Zm3-3v6m10-6v6M3 11h18m-13 4h.3m4 0h.3m4 0h.3",
   routines: "M3 5v6h6M3 11a9 9 0 1 1 2 7",
   workflows: "M3 3h7v7H3Zm11 11h7v7h-7zM7 10v5q0 2 2 2h5",
   usage: "M3 3h18v18H3Zm0 6h18M3 15h18M10 9v12",
@@ -173,6 +170,7 @@ export default function FeaturesView(props: {
               <li class="features-item" data-state={entry.state} data-feature={entry.id}>
                 <span class="features-icon" aria-hidden="true">
                   <svg
+                    aria-hidden="true"
                     viewBox="0 0 24 24"
                     width="19"
                     height="19"

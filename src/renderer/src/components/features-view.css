@@ -121,9 +121,13 @@
   }
 }
 
-/* Keep state, target and text in a single reading group even in narrow panes. */
+/* Keep state, target and text in a single reading group even in narrow panes. The view is a
+   grid item of the app frame: size containment would shrink it to its padding without an
+   explicit width, so it takes the whole column and caps itself at 1120px. */
 .features-view {
   container: directory / inline-size;
+  width: 100%;
+  min-width: 0;
   max-width: 1120px;
 }
 

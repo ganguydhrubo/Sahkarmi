@@ -34,6 +34,7 @@ import {
 } from "./ScheduleControls";
 import { Tip } from "./Tip";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
+import "../routines.css";
 
 const RUN_STATUS: Record<RoutineRun["status"], MessageKey> = {
   running: "routineStatusRunning",
