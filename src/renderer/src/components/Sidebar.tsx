@@ -22,7 +22,7 @@ import { HUBS, type HubId, hubOf, hubTabs } from "../hubs";
 import { type MessageKey, t } from "../i18n";
 import { JOB_DONE_EVENT, replayAnimation } from "../job-done";
 import { workingSince } from "../milestones";
-import { type RailPlace, railOrder } from "../place-order";
+import { menuStyle, pinnedPlaces, type RailPlace, railOrder } from "../place-order";
 import { showOffice } from "../preferences";
 import { noteMouseUse } from "../shortcut-tips";
 import type { TeamWork } from "../team-work";
@@ -69,6 +69,8 @@ export type CenterView =
   | "office"
   | "intelligence"
   | "settings"
+  // All features: every feature once, from the same list as Ctrl+K.
+  | "features"
   // Simple rail hubs: App opens the hub on its last tab (hubs.ts), so view() is never a hub.
   | HubId;
 
@@ -1790,7 +1792,32 @@ function SimpleNavigation(props: NavigationProps) {
         <LogoMark size={36} motion="shine" />
       </button>
       <div class="simple-rail-places">
-        <For each={railOrder()}>{(place) => placeButton(place)}</For>
+        <For
+          each={railOrder().filter(
+            (place) =>
+              place !== "approvals" ||
+              menuStyle() === "full" ||
+              pinnedPlaces().includes(place) ||
+              props.pendingApprovals > 0,
+          )}
+        >
+          {(place) => placeButton(place)}
+        </For>
+        <Show when={menuStyle() === "simple"}>
+          <button
+            type="button"
+            class="simple-rail-place rail-all-features"
+            classList={{ "rail-nav-active": props.view === "features" }}
+            title={t("navAllFeatures")}
+            aria-current={props.view === "features" ? "page" : undefined}
+            onClick={() => go("features")}
+          >
+            <span class="rail-all-features-icon" aria-hidden="true">
+              ▦
+            </span>
+            <span>{t("navAllFeatures")}</span>
+          </button>
+        </Show>
       </div>
       <div class="app-rail-bottom">
         {props.statusPill}

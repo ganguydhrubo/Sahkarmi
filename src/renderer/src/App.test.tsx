@@ -23,6 +23,7 @@ import { applyFeatures } from "./features";
 import { HUBS, hubTabs } from "./hubs";
 import { tEnglish } from "./i18n";
 import { ONBOARDING_KEY, reloadOnboardingForTests } from "./onboarding";
+import { setMenuStyle } from "./place-order";
 import { applyStoredPreferences, speechLocale } from "./preferences";
 import { rememberSettingsSection, SECTIONS } from "./settings-section";
 
@@ -2170,7 +2171,8 @@ describe("first run: choosing an AI", () => {
     );
 
     const review = "Providers & permissions";
-    expect(screen.getByRole("dialog", { name: review })).toBeInTheDocument();
+    // The set-up screen loads on demand (it is not on the first screen).
+    expect(await screen.findByRole("dialog", { name: review })).toBeInTheDocument();
     const group = screen.getByRole("radiogroup", { name: "Default provider" });
     expect(within(group).getByRole("radio", { name: /Codex.*Available/ })).toBeChecked();
     for (const email of ["alex@example.com", "claude@example.com"]) {
@@ -3420,6 +3422,9 @@ describe("Simple rail hubs", () => {
   const press = (key: string) => fireEvent.keyDown(document.body, { key, ctrlKey: true });
 
   it("opens each hub with a tab bar, and every tab shows its own screen", async () => {
+    // The full menu has every hub in the rail (the simple menu reaches the rest from All features).
+    setMenuStyle("full");
+    onTestFinished(() => setMenuStyle("simple"));
     await simpleApp();
     for (const hub of HUBS) {
       const tabs = hubTabs(hub.id);
@@ -3475,9 +3480,16 @@ describe("Simple rail hubs", () => {
 
   it("keeps the tour's places, without a More list", async () => {
     await simpleApp();
-    for (const target of ["approvals", "orchestrator"]) {
-      expect(document.querySelector(`[data-tour="${target}"]`)).not.toBeNull();
+    // The simple menu: four main places and All features; Approvals only while something
+    // waits (the tour skips a place that is not on screen).
+    expect(document.querySelector('[data-tour="orchestrator"]')).not.toBeNull();
+    expect(within(rail()).getByRole("button", { name: "All features" })).toBeInTheDocument();
+    for (const name of ["Home", "Coworkers", "Work", "Automate"]) {
+      expect(within(rail()).getByRole("button", { name })).toBeInTheDocument();
     }
+    setMenuStyle("full");
+    onTestFinished(() => setMenuStyle("simple"));
+    await waitFor(() => expect(document.querySelector('[data-tour="approvals"]')).not.toBeNull());
     // No More list: every place it repeated is a hub tab (owner, 10 Dec).
     expect(within(rail()).queryByRole("button", { name: "More" })).toBeNull();
   });

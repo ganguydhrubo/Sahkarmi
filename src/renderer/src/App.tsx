@@ -56,18 +56,14 @@ import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
 import { createBotView } from "./bot-view";
 import { paletteRequest } from "./commands";
-import { ApprovalsView } from "./components/ApprovalsView";
 import { BrowserPermissionCards, KIND_TEXT, plainSite } from "./components/BrowserPermissionCard";
 import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
 import { HomeView } from "./components/HomeView";
 import { HubTabs } from "./components/HubTabs";
-import { InitialSetup } from "./components/InitialSetup";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
 import { aiNews, ProviderUpdates } from "./components/ProviderUpdates";
 import { RailStatusPill } from "./components/RailStatusPill";
-import { SchedulesView } from "./components/SchedulesView";
-import { SharedFilesView } from "./components/SharedFilesView";
 import { AppNavigation, type CenterView, Sidebar } from "./components/Sidebar";
 import { SupportTicker } from "./components/SupportTicker";
 import { TeamRunStrip } from "./components/TeamRunStrip";
@@ -131,6 +127,21 @@ import { loadVoiceState, speakText, voiceState } from "./voice-store";
 
 // Views opened from the rail load on demand, keeping start-up lean. Home is the first screen
 // and ships in the first script; the chat (the largest view) loads once Home is on screen.
+// Not on the first screen: approvals, schedules, shared files, and the first-run set-up (shown
+// once), so the first script keeps room under its budget.
+const FeaturesView = lazy(() => import("./components/FeaturesView"));
+const ApprovalsView = lazy(() =>
+  import("./components/ApprovalsView").then((module) => ({ default: module.ApprovalsView })),
+);
+const InitialSetup = lazy(() =>
+  import("./components/InitialSetup").then((module) => ({ default: module.InitialSetup })),
+);
+const SchedulesView = lazy(() =>
+  import("./components/SchedulesView").then((module) => ({ default: module.SchedulesView })),
+);
+const SharedFilesView = lazy(() =>
+  import("./components/SharedFilesView").then((module) => ({ default: module.SharedFilesView })),
+);
 const GlobalSearch = lazy(() =>
   import("./components/GlobalSearch").then((module) => ({ default: module.GlobalSearch })),
 );
@@ -2115,6 +2126,10 @@ export function App() {
         void updateBot(botId, { notifications: !muted }).catch(() => undefined);
       },
       createCoworker: () => void createAgent(),
+      startLive: () =>
+        void window.sahkarmi.live
+          ?.command?.({ id: crypto.randomUUID(), type: "start" })
+          .catch(() => undefined),
       toggleSidebar: () => setSidebarCollapsed(!leftPanelCollapsed()),
       startTour,
       openHelp: () => {
@@ -2154,12 +2169,18 @@ export function App() {
         <Show
           when={setupState()?.completed}
           fallback={
-            <InitialSetup
-              state={setupState() ?? { completed: false, preferredProvider: null }}
-              agentStatus={agentStatus()}
-              platform={appInfo()?.platform ?? "darwin"}
-              onSave={saveSetup}
-            />
+            <Suspense
+              fallback={
+                <div class="initial-setup-screen" role="status" aria-label="Loading Sahkarmi" />
+              }
+            >
+              <InitialSetup
+                state={setupState() ?? { completed: false, preferredProvider: null }}
+                agentStatus={agentStatus()}
+                platform={appInfo()?.platform ?? "darwin"}
+                onSave={saveSetup}
+              />
+            </Suspense>
           }
         >
           <Show when={view() === "home"}>
@@ -2451,6 +2472,20 @@ export function App() {
                 </Match>
                 <Match when={view() === "knowledge"}>
                   <KnowledgeView workspaceId={workspaces().activeWorkspaceId} bots={botList()} />
+                </Match>
+                <Match when={view() === "features"}>
+                  <FeaturesView
+                    setView={(next) => setView(next)}
+                    openSettings={(section) => {
+                      rememberSettingsSection(section);
+                      setView("settings");
+                    }}
+                    startLive={() =>
+                      void window.sahkarmi.live
+                        ?.command?.({ id: crypto.randomUUID(), type: "start" })
+                        .catch(() => undefined)
+                    }
+                  />
                 </Match>
                 <Match when={view() === "approvals"}>
                   <ApprovalsView
@@ -2766,14 +2801,16 @@ export function App() {
               </Switch>
             </Suspense>
             <Show when={permissionsOpen()}>
-              <InitialSetup
-                reviewing
-                state={setupState() ?? { completed: true, preferredProvider: "opencode" }}
-                agentStatus={agentStatus()}
-                platform={appInfo()?.platform ?? "darwin"}
-                onSave={saveSetup}
-                onClose={() => setPermissionsOpen(false)}
-              />
+              <Suspense>
+                <InitialSetup
+                  reviewing
+                  state={setupState() ?? { completed: true, preferredProvider: "opencode" }}
+                  agentStatus={agentStatus()}
+                  platform={appInfo()?.platform ?? "darwin"}
+                  onSave={saveSetup}
+                  onClose={() => setPermissionsOpen(false)}
+                />
+              </Suspense>
             </Show>
             <Show when={helpOpen()}>
               <Suspense>

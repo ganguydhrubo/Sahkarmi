@@ -10,10 +10,13 @@ import type { BotProfile } from "../data";
 import { featureOn } from "../features";
 import { LANGUAGE_OPTIONS, type MessageKey, t } from "../i18n";
 import {
+  type MenuStyle,
+  menuStyle,
   pinnedPlaces,
   RAIL_PLACES,
   type RailPlace,
   railByUse,
+  setMenuStyle,
   setRailByUse,
   togglePinnedPlace,
 } from "../place-order";
@@ -198,6 +201,10 @@ const UI_SIZES: Array<{ value: UiSize; label: MessageKey }> = [
 const ON_OFF: Array<{ value: "on" | "off"; label: MessageKey }> = [
   { value: "on", label: "switchOn" },
   { value: "off", label: "switchOff" },
+];
+const MENU_STYLES: Array<{ value: MenuStyle; label: MessageKey }> = [
+  { value: "simple", label: "menuSimple" },
+  { value: "full", label: "menuFull" },
 ];
 const HOME_READERS: Array<{ value: HomeReader; label: MessageKey }> = [
   { value: "free", label: "homeReaderFree" },
@@ -491,6 +498,12 @@ export function SettingsView(props: SettingsViewProps) {
               </section>
               <section class="settings-card">
                 <h2>{t("railCard")}</h2>
+                {row(
+                  "menuStyleLabel",
+                  "menuStyleHint",
+                  segmented("menuStyleLabel", MENU_STYLES, menuStyle, setMenuStyle),
+                  true,
+                )}
                 {row(
                   "railByUseLabel",
                   "railByUseHint",

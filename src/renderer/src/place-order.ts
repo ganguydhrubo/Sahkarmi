@@ -140,7 +140,30 @@ export function togglePinnedPlace(place: RailPlace): void {
   write(PIN_KEY, JSON.stringify(next));
 }
 
-/** The rail order to draw now. */
+/** The four main places of the simple menu; the rest are in All features and Ctrl+K. */
+export const MAIN_PLACES: readonly RailPlace[] = ["home", "coworkers", "work", "automate"];
+const MENU_KEY = "sahkarmi:menu-style";
+export type MenuStyle = "simple" | "full";
+const [menuStyle, setMenuStyleSignal] = createSignal<MenuStyle>(
+  read(MENU_KEY) === "full" ? "full" : "simple",
+);
+
+export { menuStyle };
+
+export function setMenuStyle(style: MenuStyle): void {
+  setMenuStyleSignal(style);
+  write(MENU_KEY, style);
+}
+
+/**
+ * The rail order to draw now. The simple menu keeps the four main places, any place the owner
+ * pinned (in its spot) and Approvals; the rail shows Approvals only while something waits.
+ */
 export function railOrder(): RailPlace[] {
-  return railByUse() ? orderPlaces(useAtStart, pinnedPlaces()) : [...RAIL_PLACES];
+  const order = railByUse() ? orderPlaces(useAtStart, pinnedPlaces()) : [...RAIL_PLACES];
+  if (menuStyle() === "full") return order;
+  return order.filter(
+    (place) =>
+      MAIN_PLACES.includes(place) || pinnedPlaces().includes(place) || place === "approvals",
+  );
 }

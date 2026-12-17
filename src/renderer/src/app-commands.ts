@@ -24,6 +24,7 @@ export const GO_TO_VIEWS: Array<{
   chat?: boolean;
 }> = [
   { view: "home", label: "navHome", aliases: ["start", "new job"] },
+  { view: "features", label: "navAllFeatures", aliases: ["features", "everything", "all"] },
   { view: "work", label: "hubWork", aliases: ["work hub"] },
   { view: "automate", label: "hubAutomate", aliases: ["automate hub"] },
   { view: "library", label: "hubLibrary", aliases: ["library hub"] },
@@ -51,6 +52,18 @@ export const GO_TO_VIEWS: Array<{
   { view: "business", label: "navBusiness", feature: "business-targets", aliases: ["targets"] },
   { view: "marketplace", label: "navMarketplace", feature: "marketplace", aliases: ["store"] },
 ];
+
+/** Settings places that are features of their own, listed on the All features page too. */
+export const FEATURE_SETTINGS = [
+  "voice",
+  "telegram",
+  "ownai",
+  "permissions",
+  "mcp",
+  "vault",
+  "skills",
+  "devices",
+] as const;
 
 /** Extra words for settings places whose names do not say everything they hold. */
 const SECTION_ALIASES: Partial<Record<SettingsSection, string[]>> = {
@@ -80,6 +93,8 @@ export interface AppCommandDeps {
   startTour: () => void;
   openHelp: () => void;
   checkUpdates: () => void;
+  /** Hands-on Live with the last coworker (as the Hands-on shortcut does). */
+  startLive?: () => void;
   refreshModels: () => void;
 }
 
@@ -211,7 +226,18 @@ export function appCommands(deps: AppCommandDeps): Command[] {
     ),
   ];
 
-  return [...goTo, ...settings, ...coworkers, ...app];
+  const live: Command[] = deps.startLive
+    ? [
+        {
+          id: "live:start",
+          labelKey: "lvTitle",
+          breadcrumbKey: "cmdGroupGoTo",
+          aliases: ["hands-on", "live", "voice", "screen"],
+          run: () => deps.startLive?.(),
+        },
+      ]
+    : [];
+  return [...live, ...goTo, ...settings, ...coworkers, ...app];
 }
 
 /** Registers the app-wide commands; returns the function that removes them. */

@@ -1,6 +1,12 @@
 /** Settings › Permissions: which engine moves the mouse when a coworker controls this PC. */
 export const handsOnEn = {
   // Sahkarmi Hands-on Live: talk with a coworker while it sees your screen.
+  navAllFeatures: "All features",
+  menuStyleLabel: "Menu",
+  menuStyleHint:
+    "Simple: Home, Coworkers, Work, Automate, and All features. Full: every place in the menu.",
+  menuSimple: "Simple",
+  menuFull: "Full",
   lvLive: "Live",
   lvTitle: "Sahkarmi Hands-on Live",
 };

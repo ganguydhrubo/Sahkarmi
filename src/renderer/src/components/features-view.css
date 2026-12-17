@@ -1,0 +1,101 @@
+/* All features: one calm list, each row a feature with its state and one button. */
+.features-view {
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+}
+
+.features-head h1 {
+  margin: 0 0 4px;
+  font-size: var(--fs-xl);
+}
+
+.features-head p {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+}
+
+.features-search {
+  width: 100%;
+  max-width: 420px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.features-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features-item {
+  display: grid;
+  grid-template-columns: 32px 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+
+.features-icon {
+  font-size: 20px;
+  text-align: center;
+}
+
+.features-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.features-text small {
+  color: var(--text-secondary);
+}
+
+.features-state {
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.features-item[data-state="off"] .features-state {
+  color: var(--text-muted);
+}
+
+.features-item[data-state="setup"] .features-state {
+  color: var(--accent, #e8772e);
+}
+
+.features-open {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2, transparent);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.features-none {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 620px) {
+  .features-item {
+    grid-template-columns: 28px 1fr;
+  }
+
+  .features-state,
+  .features-open {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
