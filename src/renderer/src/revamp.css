@@ -5004,3 +5004,34 @@ time,
   width: 32px;
   height: 32px;
 }
+
+/* Settings follow the room they have, not the window: beside the one left column a 960px
+   window leaves about 540px, so the section list goes above the content there. */
+.app-frame > .settings-view {
+  container: settings / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+
+@container settings (max-width: 720px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-nav {
+    position: static;
+    flex-flow: row wrap;
+  }
+
+  .settings-nav-group {
+    flex-flow: row wrap;
+  }
+
+  .settings-nav-label {
+    width: 100%;
+  }
+
+  .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -45,9 +45,13 @@ describe("renderer index.html", () => {
   });
 
   it("sets the icon and title", () => {
+    // The refined two-form mark as SVG, with the PNG kept for anything that cannot draw SVG.
     const icon = parse().head.querySelector('link[rel="icon"]');
-    expect(icon?.getAttribute("type")).toBe("image/png");
-    expect(icon?.getAttribute("href")).toBe("/src/assets/favicon.png");
+    expect(icon?.getAttribute("type")).toBe("image/svg+xml");
+    expect(icon?.getAttribute("href")).toBe("/src/assets/logo.svg");
+    const fallback = parse().head.querySelector('link[rel="alternate icon"]');
+    expect(fallback?.getAttribute("type")).toBe("image/png");
+    expect(fallback?.getAttribute("href")).toBe("/src/assets/favicon.png");
     expect(parse().title).toBe("Sahkarmi (Coworkers)");
   });
 
