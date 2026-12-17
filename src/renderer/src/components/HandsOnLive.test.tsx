@@ -174,8 +174,82 @@ describe("Hands-on Live with the owner's own realtime key", () => {
       }),
     );
     expect(await screen.findByText("Several requests wait: tap one.")).toBeInTheDocument();
+    // Talked over: the cut-off turn ends; the owner's phrase settles back to working/listening and
+    // the model's next words start a fresh line instead of joining the cut-off one.
+    emit({ type: "interrupted" });
+    expect(await screen.findByText("Hearing you")).toBeInTheDocument();
+    emit({ type: "transcript", role: "owner", text: "Never mind", final: true });
+    expect(await screen.findByText("Working on it")).toBeInTheDocument();
+    emit({ type: "transcript", role: "model", text: "Sure.", final: false });
+    expect(await screen.findByText("Sure.")).toBeInTheDocument();
+    expect(screen.queryByText(/Excel is open\.Sure\./)).toBeNull();
     emit({ type: "task", task: "Sort the sheet by Q2" });
     await waitFor(() => expect(onSend).toHaveBeenCalledWith("Sort the sheet by Q2", ["frame-1"]));
     expect(live.attachScreen).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("Hands-on Live: a handed-over task reports its own result", () => {
+  it("never passes an older reply back to the model as the task's result", async () => {
+    const { createSignal } = await import("solid-js");
+    let emit: (event: import("../../../shared/ipc").LiveRealtimeEvent) => void = () => undefined;
+    const live = {
+      start: vi.fn(async () => ({})),
+      stop: vi.fn(async () => ({})),
+      authorize: vi.fn(async () => ({ allowed: true, reason: "" })),
+      decideByVoice: vi.fn(async () => ({ decided: false, reason: "none" })),
+      attachScreen: vi.fn(async () => []),
+      realtimeOptions: vi.fn(async () => [
+        { connectionId: "own-1", provider: "openai", name: "Mine" },
+      ]),
+      realtimeStart: vi.fn(async () => ({ inputRate: 24_000 })),
+      realtimeAudio: vi.fn(async () => undefined),
+      realtimeText: vi.fn(async () => undefined),
+      realtimeStop: vi.fn(async () => undefined),
+      onRealtimeEvent: vi.fn((listener: typeof emit) => {
+        emit = listener;
+        return () => undefined;
+      }),
+    };
+    window.sahkarmi = {
+      ...window.sahkarmi,
+      live,
+      voice: {
+        ...window.sahkarmi?.voice,
+        getState: vi.fn(async () => STATE),
+        onEvent: vi.fn(() => () => undefined),
+      },
+    } as unknown as typeof window.sahkarmi;
+    const [busy, setBusy] = createSignal(false);
+    const [reply, setReply] = createSignal<{ id: string; body: string } | null>({
+      id: "old",
+      body: "An earlier answer",
+    });
+    render(() => (
+      <HandsOnLive
+        botId="maya"
+        botName="Maya"
+        onStopTask={() => undefined}
+        busy={busy()}
+        latestReply={reply()}
+        onSend={async () => true}
+        onClose={() => undefined}
+      />
+    ));
+    const picker = (await screen.findByLabelText("AI")) as HTMLSelectElement;
+    picker.value = "own-1";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    (await screen.findByRole("button", { name: "Start Live" })).click();
+    await waitFor(() => expect(live.authorize).toHaveBeenCalled());
+    emit({ type: "task", task: "Reply with READY" });
+    // The coworker starts, then finishes; until its new reply lands, the old one is not reported.
+    setBusy(true);
+    setBusy(false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(live.realtimeText).not.toHaveBeenCalled();
+    setReply({ id: "new", body: "READY" });
+    await waitFor(() => expect(live.realtimeText).toHaveBeenCalledTimes(1));
+    expect(live.realtimeText.mock.calls[0]?.[0]).toContain("READY");
+    expect(live.realtimeText.mock.calls[0]?.[0]).not.toContain("An earlier answer");
   });
 });

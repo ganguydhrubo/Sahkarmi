@@ -43,6 +43,8 @@ export interface RealtimeOptions {
   instructions: string;
   events: RealtimeEvents;
   socket?: SocketFactory;
+  /** Development tests only: a local stand-in for the provider's address. */
+  endpoint?: string;
 }
 
 /** Microphone sample rate each provider expects. */
@@ -70,6 +72,12 @@ export class RealtimeSession {
   #live = false;
   /** OpenAI: frames are images in the conversation, so they are sent at most this often. */
   #lastFrameAt = 0;
+  /** What went to the provider, for Live's status (streaming health). */
+  #stats = { audioChunks: 0, audioDropped: 0, frames: 0 };
+
+  stats(): { audioChunks: number; audioDropped: number; frames: number } {
+    return { ...this.#stats };
+  }
 
   constructor(options: RealtimeOptions) {
     this.#options = options;
@@ -84,15 +92,16 @@ export class RealtimeSession {
     const model = this.#options.model;
     const factory = this.#options.socket ?? defaultSocket;
     this.#options.events.onState("connecting");
+    const endpoint = this.#options.endpoint;
     const socket =
       provider === "gemini"
         ? factory(
-            `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(apiKey)}`,
+            `${endpoint ?? "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"}?key=${encodeURIComponent(apiKey)}`,
           )
-        : factory(`wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`, [
-            "realtime",
-            `openai-insecure-api-key.${apiKey}`,
-          ]);
+        : factory(
+            `${endpoint ?? "wss://api.openai.com/v1/realtime"}?model=${encodeURIComponent(model)}`,
+            ["realtime", `openai-insecure-api-key.${apiKey}`],
+          );
     this.#socket = socket;
     socket.onopen = () => this.#setup(model);
     socket.onmessage = (event) => void this.#receive(textOf(event.data));
@@ -274,7 +283,11 @@ export class RealtimeSession {
 
   /** The owner's microphone: 16-bit mono PCM, base64, at `inputRate`. */
   sendAudio(pcm16: string): void {
-    if (!this.#live) return;
+    if (!this.#live) {
+      this.#stats.audioDropped += 1;
+      return;
+    }
+    this.#stats.audioChunks += 1;
     if (this.#options.provider === "gemini") {
       this.#send({
         realtimeInput: { audio: { mimeType: `audio/pcm;rate=${this.inputRate}`, data: pcm16 } },
@@ -292,10 +305,12 @@ export class RealtimeSession {
     if (!this.#live) return false;
     if (this.#options.provider === "gemini") {
       this.#send({ realtimeInput: { video: { mimeType: "image/jpeg", data: jpeg } } });
+      this.#stats.frames += 1;
       return true;
     }
     if (now - this.#lastFrameAt < 4_000) return false;
     this.#lastFrameAt = now;
+    this.#stats.frames += 1;
     this.#send({
       type: "conversation.item.create",
       item: {

@@ -459,7 +459,7 @@ export class ChromeBrowserHost implements CoworkerBrowser {
     return this.#publicTab(tab);
   }
 
-  async activate(tabId: string): Promise<void> {
+  async activate(tabId: string, _options?: { byOwner?: boolean }): Promise<void> {
     this.#requireTab(tabId);
     this.#activeTabId = tabId;
     this.#emitChanged();

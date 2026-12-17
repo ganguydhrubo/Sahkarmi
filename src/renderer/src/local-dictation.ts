@@ -1,3 +1,5 @@
+import { type MicCapture, startMicCapture } from "./mic-capture";
+
 export const DICTATION_SAMPLE_RATE = 16_000;
 
 export interface SegmenterOptions {
@@ -132,8 +134,7 @@ export interface LocalDictationOptions extends SegmenterOptions {
  * and every phrase is turned into text by the downloaded model, in order.
  */
 export class LocalDictation {
-  #context: AudioContext | null = null;
-  #processor: ScriptProcessorNode | null = null;
+  #capture: MicCapture | null = null;
   #ownStream: MediaStream | null = null;
   #segmenter: SpeechSegmenter;
   readonly #options: LocalDictationOptions;
@@ -160,20 +161,10 @@ export class LocalDictation {
     }
     const input = stream ?? this.#ownStream;
     if (!input) throw new Error("No microphone.");
-    // Chromium resamples the microphone to the context's rate.
-    const context = new AudioContext({ sampleRate: DICTATION_SAMPLE_RATE });
-    const source = context.createMediaStreamSource(input);
-    const processor = context.createScriptProcessor(4_096, 1, 1);
-    processor.onaudioprocess = (event) => {
-      if (this.#paused) return;
-      const samples = new Float32Array(event.inputBuffer.getChannelData(0));
-      this.#handle(samples);
-    };
-    source.connect(processor);
-    // A ScriptProcessor only runs while connected to the output; it writes silence.
-    processor.connect(context.destination);
-    this.#context = context;
-    this.#processor = processor;
+    // Captured on the audio thread in 0.128 s blocks, so no audio is lost (mic-capture.ts).
+    this.#capture = await startMicCapture(input, DICTATION_SAMPLE_RATE, 2_048, (samples) => {
+      if (!this.#paused) this.#handle(samples);
+    });
   }
 
   /** One block of 16 kHz microphone audio (public for tests). */
@@ -238,12 +229,9 @@ export class LocalDictation {
   }
 
   #release(): void {
-    if (this.#processor) this.#processor.onaudioprocess = null;
-    this.#processor?.disconnect();
-    void this.#context?.close().catch(() => undefined);
+    this.#capture?.stop();
+    this.#capture = null;
     for (const track of this.#ownStream?.getTracks() ?? []) track.stop();
-    this.#processor = null;
-    this.#context = null;
     this.#ownStream = null;
     this.#segmenter = new SpeechSegmenter(this.#options);
     this.#wasSpeaking = false;

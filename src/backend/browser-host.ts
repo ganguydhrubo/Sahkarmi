@@ -468,6 +468,8 @@ export class BrowserHost implements CoworkerBrowser {
   static STALE_REFRESH_MS = 5_000;
   /** A tab is reloaded by itself at most this often, however busy the coworker is. */
   static STALE_MIN_GAP_MS = 30_000;
+  /** After the owner picks a tab, a coworker working elsewhere does not take the panel this long. */
+  static OWNER_PICK_HOLD_MS = 30_000;
   /** A hidden tab nobody used for this long sleeps: its page is freed, the tab stays listed. */
   static IDLE_SLEEP_MS = 15 * 60_000;
   /** More pages than this are put to sleep, least recently used first. Each one is a process. */
@@ -516,6 +518,8 @@ export class BrowserHost implements CoworkerBrowser {
   #activeTabId: string | null = null;
   /** The owner has taken over: coworkers' new tabs open behind the tab the owner is using. */
   #ownerHolding = false;
+  /** The tab the owner last picked, and when: their choice beats "show the working tab" briefly. */
+  #ownerPick: { tabId: string; at: number } | null = null;
   /**
    * "Teach a task": while set, the owner's clicks and typing in their own pages are noted
    * as steps. Kept in memory only, never on disk; gone when the browser is handed back.
@@ -1378,6 +1382,14 @@ export class BrowserHost implements CoworkerBrowser {
   /** The tab a coworker reads or acts in comes to the panel, so the owner watches the work live. */
   #showWorkingTab(tab: InternalTab): void {
     if (this.#activeTabId === tab.id || !this.#mayTakePanel(tab.ownerBotId)) return;
+    const pick = this.#ownerPick;
+    if (
+      pick &&
+      pick.tabId === this.#activeTabId &&
+      Date.now() - pick.at < BrowserHost.OWNER_PICK_HOLD_MS
+    ) {
+      return;
+    }
     this.#activeTabId = tab.id;
     this.#syncAttachedView();
     this.#emitChanged();
@@ -1392,9 +1404,13 @@ export class BrowserHost implements CoworkerBrowser {
     this.#emitChanged();
   }
 
-  /** Puts a tab on the panel. */
-  async activate(tabId: string): Promise<void> {
+  /**
+   * Puts a tab on the panel. The owner's own pick (the default) is kept for a while even when a
+   * coworker works in another tab; Sahkarmi's own switches pass `byOwner: false`.
+   */
+  async activate(tabId: string, options: { byOwner?: boolean } = {}): Promise<void> {
     this.#requireTab(tabId);
+    this.#ownerPick = options.byOwner === false ? null : { tabId, at: Date.now() };
     this.#activeTabId = tabId;
     this.#syncAttachedView();
     this.#refreshShownTabIfStale();
@@ -2416,7 +2432,7 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   getControlState(): BrowserControlState;
   endControl(threadId: string, turnId: string): void;
   clearControls(): void;
-  activate(tabId: string): Promise<void>;
+  activate(tabId: string, options?: { byOwner?: boolean }): Promise<void>;
   /** The owner's Back, Forward and Reload buttons. */
   navigate?(tabId: string, action: BrowserNavigation): Promise<void>;
   /** "Teach a task": note the owner's steps during a takeover (built-in browser only). */

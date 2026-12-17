@@ -1353,6 +1353,8 @@ export type DesktopEngine = "standard" | "handson";
 /** Sahkarmi Hands-on Live: the screen watcher and what this computer can run. */
 export interface LiveStatus {
   screen: { on: boolean; changedAt: number | null; looks: number };
+  /** A provider's realtime session, when one runs: what has been streamed to it. */
+  realtime?: { audioChunks: number; audioDropped: number; frames: number };
   hardware: {
     tier: "light" | "standard" | "strong";
     cores: number;

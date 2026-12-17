@@ -1,3 +1,5 @@
+import { type MicCapture, startMicCapture } from "./mic-capture";
+
 /**
  * Audio for Hands-on Live with a provider's realtime model: the microphone as 16-bit mono PCM
  * chunks (base64) at the rate the provider wants, and the model's speech played back without
@@ -31,9 +33,8 @@ export function floatFromPcm16(base64: string): Float32Array<ArrayBuffer> {
 }
 
 export class RealtimeAudio {
-  #mic: AudioContext | null = null;
+  #mic: MicCapture | null = null;
   #stream: MediaStream | null = null;
-  #processor: ScriptProcessorNode | null = null;
   #speaker: AudioContext | null = null;
   #playAt = 0;
   readonly #playing = new Set<AudioBufferSourceNode>();
@@ -47,24 +48,15 @@ export class RealtimeAudio {
     this.#stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
     });
-    // Chromium resamples the microphone to the context's rate.
-    const context = new AudioContext({ sampleRate: rate });
-    const source = context.createMediaStreamSource(this.#stream);
-    const processor = context.createScriptProcessor(2_048, 1, 1);
-    processor.onaudioprocess = (event) => {
-      const samples = event.inputBuffer.getChannelData(0);
+    // 0.1 s blocks, captured on the audio thread so none is lost (mic-capture.ts).
+    this.#mic = await startMicCapture(this.#stream, rate, Math.round(rate / 10), (samples) => {
       if (onLevel) {
         let sum = 0;
         for (const sample of samples) sum += sample * sample;
         onLevel(Math.min(1, Math.sqrt(sum / Math.max(1, samples.length)) * 8));
       }
       onChunk(pcm16Base64(samples));
-    };
-    source.connect(processor);
-    // A ScriptProcessor only runs while connected to the output; it writes silence.
-    processor.connect(context.destination);
-    this.#mic = context;
-    this.#processor = processor;
+    });
   }
 
   /** Queues a piece of model speech right after the previous one. */
@@ -104,13 +96,10 @@ export class RealtimeAudio {
 
   stop(): void {
     this.interrupt();
-    if (this.#processor) this.#processor.onaudioprocess = null;
-    this.#processor?.disconnect();
-    this.#processor = null;
+    this.#mic?.stop();
+    this.#mic = null;
     for (const track of this.#stream?.getTracks() ?? []) track.stop();
     this.#stream = null;
-    void this.#mic?.close().catch(() => undefined);
-    this.#mic = null;
     void this.#speaker?.close().catch(() => undefined);
     this.#speaker = null;
   }

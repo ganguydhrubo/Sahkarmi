@@ -1164,11 +1164,21 @@ describe("the built-in browser", () => {
     });
     expect(browser.activeTabId).toBe(first.id);
 
+    // The owner just picked the first tab: their choice stays a while, so nothing jumps.
     await browser.snapshot(second.id);
-    expect(browser.activeTabId).toBe(second.id);
-    await browser.activate(first.id);
-    await browser.act(second.id, ANY_REVISION, { type: "scroll", deltaY: 50 });
-    expect(browser.activeTabId).toBe(second.id);
+    expect(browser.activeTabId).toBe(first.id);
+    const hold = BrowserHost.OWNER_PICK_HOLD_MS;
+    BrowserHost.OWNER_PICK_HOLD_MS = 0;
+    try {
+      // After that the coworker's working tab comes to the panel, so the owner watches it live.
+      await browser.snapshot(second.id);
+      expect(browser.activeTabId).toBe(second.id);
+      await browser.activate(first.id);
+      await browser.act(second.id, ANY_REVISION, { type: "scroll", deltaY: 50 });
+      expect(browser.activeTabId).toBe(second.id);
+    } finally {
+      BrowserHost.OWNER_PICK_HOLD_MS = hold;
+    }
 
     // The owner looks at bot-1: bot-2 working in its own tab does not take the panel.
     const other = await browser.open("https://three.test/", "thread-b", "bot-2", "tab-3");

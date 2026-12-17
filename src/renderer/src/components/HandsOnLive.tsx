@@ -93,6 +93,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   let modelTurnDone = true;
   /** The model handed a task to the coworker; its finished reply goes back to the model. */
   let awaitingTask = false;
+  /** The coworker's latest reply when the task was handed over: older replies are not its result. */
+  let replyBeforeTask: string | null = null;
   void window.sahkarmi.live
     ?.realtimeOptions?.()
     .then(setRealtimeChoices)
@@ -273,6 +275,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         return;
       case "interrupted":
         realtimeAudio?.interrupt();
+        // The cut-off turn is over: the model's next words start a new line.
+        modelTurnDone = true;
         setPhase("hearing");
         return;
       case "transcript":
@@ -290,6 +294,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         return;
       case "task":
         awaitingTask = true;
+        replyBeforeTask = props.latestReply?.id ?? null;
         void (async () => {
           const screen =
             (await liveApi()
@@ -319,6 +324,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     const said = ownerWords.trim();
     ownerWords = "";
     setPartial("");
+    // The owner finished a phrase: back to listening (or working) until the model answers.
+    if (phase() === "hearing") setPhase(props.busy ? "thinking" : "listening");
     if (!said) return;
     setHeard(said);
     void ownerCommand(said);
@@ -435,7 +442,13 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         const reply = props.latestReply;
         if (usingRealtime()) {
           // The coworker finished a task the model handed over: the model tells the owner.
-          if (awaitingTask && reply && reply.id !== spokenReplyId && reply.body.trim()) {
+          if (
+            awaitingTask &&
+            reply &&
+            reply.id !== replyBeforeTask &&
+            reply.id !== spokenReplyId &&
+            reply.body.trim()
+          ) {
             awaitingTask = false;
             spokenReplyId = reply.id;
             void window.sahkarmi.live

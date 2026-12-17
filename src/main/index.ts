@@ -1589,6 +1589,7 @@ function registerIpcHandlers(
     const profile = await liveHardware();
     return {
       screen: screenWatch?.status() ?? { on: false, changedAt: null, looks: 0 },
+      ...(realtime ? { realtime: realtime.stats() } : {}),
       hardware: {
         tier: profile.tier,
         cores: profile.cores,
@@ -1601,13 +1602,31 @@ function registerIpcHandlers(
   };
   handleTrusted(IPC_CHANNELS.liveStatus, () => liveStatus());
   handleTrusted(IPC_CHANNELS.liveStart, async () => {
+    // Live keeps listening while the owner works in other apps: a hidden Sahkarmi window is
+    // otherwise throttled, and its microphone ran at about two thirds of real time.
+    if (mainWindow && !mainWindow.isDestroyed())
+      mainWindow.webContents.setBackgroundThrottling(false);
     const profile = await liveHardware();
     screenText ??= createScreenTextReader();
     const reader = screenText;
     const framePath = join(app.getPath("userData"), "live", "frame.jpg");
+    // Development tests only: synthetic screens in turn instead of the tester's own screen.
+    const fixtures = app.isPackaged
+      ? []
+      : (process.env.SAHKARMI_LIVE_FIXTURE_FRAMES ?? "")
+          .split(";")
+          .map((path) => path.trim())
+          .filter(Boolean);
+    let nextFixture = 0;
     screenWatch ??= new ScreenWatch({
       intervalMs: profile.screenIntervalMs,
       frameWidth: profile.frameWidth,
+      ...(fixtures.length > 0
+        ? {
+            capture: async () =>
+              nativeImage.createFromPath(fixtures[nextFixture++ % fixtures.length] ?? ""),
+          }
+        : {}),
       // The words on screen are read on this computer after each change; the picture used for
       // reading is deleted at once.
       readText: async (jpeg) => {
@@ -1654,13 +1673,20 @@ function registerIpcHandlers(
     const key = option && baseUrl ? requireOwnAi().keyFor(option.connectionId, baseUrl) : null;
     if (!option || !key) throw new Error("That saved key is not available any more.");
     stopRealtime();
+    // Development tests only: a local stand-in provider (never in the installed app).
+    const testEndpoint = app.isPackaged
+      ? ""
+      : (process.env.SAHKARMI_REALTIME_TEST_URL ?? "").trim();
     // Ask the provider which live models this key can use today (models retire often).
-    const found = await detectRealtimeModel(option.provider, key);
+    const found = testEndpoint
+      ? { model: "test-live" }
+      : await detectRealtimeModel(option.provider, key);
     const name = typeof botName === "string" && botName.trim() ? botName.trim() : "Coworker";
     const session = new RealtimeSession({
       provider: option.provider,
       apiKey: key,
       ...found,
+      ...(testEndpoint ? { endpoint: testEndpoint } : {}),
       instructions: realtimeInstructions(name),
       events: {
         onState: (state, detail) => sendRealtime({ type: "state", state, detail }),
@@ -1699,6 +1725,8 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
     liveSession = null;
     stopRealtime();
+    if (mainWindow && !mainWindow.isDestroyed())
+      mainWindow.webContents.setBackgroundThrottling(true);
     screenWatch?.stop();
     void screenText?.dispose();
     if (typeof botId === "string" && botId) service.endHandsOnLive(botId);

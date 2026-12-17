@@ -2143,7 +2143,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ],
     };
     this.#emitTakeover();
-    void this.#browser.activate(request.tabId).catch(() => undefined);
+    void this.#browser.activate(request.tabId, { byOwner: false }).catch(() => undefined);
     return this.listSecureInputs();
   }
 
