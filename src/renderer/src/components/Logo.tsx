@@ -14,6 +14,7 @@ export function LogoMark(props: { size?: number; class?: string; motion?: "turn"
   const orange = `sk-orange-${id}`;
   const indigo = `sk-indigo-${id}`;
   const gloss = `sk-gloss-${id}`;
+  const overlap = `sk-overlap-${id}`;
   const sweep = `sk-sweep-${id}`;
   return (
     <svg
@@ -31,18 +32,23 @@ export function LogoMark(props: { size?: number; class?: string; motion?: "turn"
           <rect x="14" y="30" width="58" height="74" rx="29" />
           <rect x="48" y="16" width="58" height="74" rx="29" />
         </clipPath>
-        <linearGradient id={orange} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#FFA35C" />
-          <stop offset="0.55" stop-color="#E8772E" />
-          <stop offset="1" stop-color="#B9531B" />
+        <linearGradient id={orange} x1="0" y1="0" x2=".7" y2="1">
+          <stop offset="0" stop-color="#ffad50" />
+          <stop offset=".54" stop-color="#E8772E" />
+          <stop offset="1" stop-color="#d45719" />
         </linearGradient>
-        <linearGradient id={indigo} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#4A5490" />
-          <stop offset="0.6" stop-color="#1F2A5C" />
-          <stop offset="1" stop-color="#121a3d" />
+        <linearGradient id={indigo} x1="0" y1="0" x2=".7" y2="1">
+          <stop offset="0" stop-color="#455f9a" />
+          <stop offset=".54" stop-color="#1E2A5A" />
+          <stop offset="1" stop-color="#141f48" />
+        </linearGradient>
+        <linearGradient id={overlap} x1="0" y1="0" x2=".7" y2="1">
+          <stop offset="0" stop-color="#b75b28" />
+          <stop offset=".55" stop-color="#8E3F1E" />
+          <stop offset="1" stop-color="#6e3029" />
         </linearGradient>
         <linearGradient id={gloss} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity="0.55" />
+          <stop offset="0" stop-color="#fff" stop-opacity=".38" />
           <stop offset="1" stop-color="#fff" stop-opacity="0" />
         </linearGradient>
         <linearGradient id={sweep} x1="0" y1="0" x2="1" y2="0">
@@ -67,12 +73,12 @@ export function LogoMark(props: { size?: number; class?: string; motion?: "turn"
         width="58"
         height="74"
         rx="29"
-        fill="#8E3F1E"
+        fill={`url(#${overlap})`}
         clip-path={`url(#${left})`}
       />
       <g clip-path={`url(#${both})`}>
-        <ellipse cx="74" cy="30" rx="24" ry="11" fill={`url(#${gloss})`} />
-        <ellipse cx="36" cy="44" rx="17" ry="8" fill={`url(#${gloss})`} opacity="0.6" />
+        <ellipse cx="77" cy="30" rx="19" ry="9" opacity=".64" fill={`url(#${gloss})`} />
+        <ellipse cx="39" cy="44" rx="15" ry="7" fill={`url(#${gloss})`} opacity=".5" />
         <rect class="logo-sweep" x="-60" y="0" width="40" height="120" fill={`url(#${sweep})`} />
       </g>
     </svg>

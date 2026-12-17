@@ -1,5 +1,10 @@
 import { createMemo, createSignal, For, onMount, Show } from "solid-js";
-import { FEATURE_SETTINGS, GO_TO_VIEWS } from "../app-commands";
+import {
+  FEATURE_SETTINGS,
+  GO_TO_VIEWS,
+  LIVE_ALIASES,
+  SECTION_ALIASES,
+} from "../app-commands";
 import { featureOn } from "../features";
 import { t } from "../i18n";
 import { showOffice } from "../preferences";
@@ -14,43 +19,44 @@ import "./features-view.css";
  * as Ctrl+K (GO_TO_VIEWS for places, FEATURE_SETTINGS for settings), so the two cannot differ.
  */
 const ICONS: Partial<Record<string, string>> = {
-  home: "🏠",
-  work: "🧰",
-  automate: "⚙️",
-  library: "📚",
-  insights: "📈",
-  coworker: "👥",
-  tasks: "✅",
-  board: "🗂️",
-  orchestrator: "🧭",
-  approvals: "✋",
-  activity: "🕘",
-  office: "🏢",
-  memory: "🧠",
-  knowledge: "📄",
-  files: "📁",
-  schedules: "⏰",
-  routines: "🔁",
-  workflows: "🔀",
-  usage: "📊",
-  intelligence: "💡",
-  business: "🎯",
-  marketplace: "🛍️",
-  live: "🎙️",
-  voice: "🗣️",
-  telegram: "📱",
-  ownai: "🔑",
-  permissions: "🛡️",
-  mcp: "🔌",
-  vault: "🔐",
-  skills: "🧩",
-  devices: "💻",
+  home: "M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
+  work: "M4 6h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Zm4 0V4q0-1 1-1h6q1 0 1 1v2M2 10q10 6 20 0m-10 2v3",
+  automate: "M13 2 4 14h7l-1 8 10-13h-8Z",
+  library: "M4 3v18M9 3v18M14 5l6 16",
+  insights: "M3 3v18h19M8 16v-5m5 5V5m5 11V9",
+  coworker: "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 3.5a4 4 0 0 1 0 7.3m2 4a5 5 0 0 1 4 5V21",
+  tasks: "M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5",
+  board: "M3 3h18v18H3ZM8 7v9m4-9v5m4-5v7",
+  orchestrator: "M2 8 12 3 22 8 12 13ZM2 12l10 5 10-5M2 16l10 5 10-5",
+  approvals: "M12 2q4 3 9 4 0 13-9 16Q3 19 3 6q5-1 9-4Zm-4 10 3 3 5-6",
+  activity: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2",
+  office: "M4 21V3h11v18m0-12h6v12M2 21h20M8 7h3m-3 4h3m-3 4h3",
+  memory: "M6 3h12l-2 3v5l3 4H5l3-4V6Zm6 12v7",
+  knowledge: "M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8m-8 4h6",
+  files: "M2 5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2Zm0 4h20",
+  schedules: "M4 5h16q1 0 1 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 1-2Zm3-3v6m10-6v6M3 11h18m-13 4h.3m4 0h.3m4 0h.3",
+  routines: "M3 5v6h6M3 11a9 9 0 1 1 2 7",
+  workflows: "M3 3h7v7H3Zm11 11h7v7h-7zM7 10v5q0 2 2 2h5",
+  usage: "M3 3h18v18H3Zm0 6h18M3 15h18M10 9v12",
+  intelligence: "M2 12q10-16 20 0-10 16-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
+  business: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z",
+  marketplace: "M3 10 5 3h14l2 7q-2 6-6 1-3 5-6 0-4 5-6-1Zm2 4v7h14v-7m-9 7v-5h4v5",
+  live: "M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-10v6",
+  voice: "M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0ZM5 11v1a7 7 0 1 0 14 0v-1m-7 8v3",
+  telegram: "M2 11 22 2l-9 20-2-9Zm9 2L22 2",
+  ownai: "M10 3q1 9 9 10-8 1-9 9-1-8-9-9 8-1 9-10ZM19 2v6m-3-3h6",
+  permissions: "M5 10h14v11H5Zm3 0V6a4 4 0 0 1 8 0v4m-4 5v2",
+  mcp: "M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z",
+  vault: "M5 2h9l5 5v15H5ZM14 2v6h5",
+  skills: "M3 21l1-6L17 2l5 5L9 20Zm11-16 5 5",
+  devices: "M6 2h12v20H6Zm5 16h2",
 };
 
 type State = "on" | "off" | "setup";
 
 interface Entry {
   id: string;
+  aliases?: readonly string[] | undefined;
   icon: string;
   name: string;
   line: string;
@@ -96,7 +102,8 @@ export default function FeaturesView(props: {
       const off = entry.feature !== undefined && !featureOn(entry.feature);
       return {
         id: `go:${entry.view}`,
-        icon: ICONS[entry.view] ?? "•",
+        aliases: entry.aliases,
+        icon: ICONS[entry.view] ?? "M4 4h16v16H4Z",
         name: t(entry.label),
         line: ft(entry.view as FeatureLine),
         state: off ? "off" : "on",
@@ -109,7 +116,8 @@ export default function FeaturesView(props: {
       return [
         {
           id: `settings:${id}`,
-          icon: ICONS[id] ?? "•",
+          aliases: SECTION_ALIASES[id],
+          icon: ICONS[id] ?? "M4 4h16v16H4Z",
           name: t(section.label),
           line: t(section.description),
           state: needsSetup().has(id) ? "setup" : "on",
@@ -119,7 +127,8 @@ export default function FeaturesView(props: {
     });
     const live: Entry = {
       id: "live",
-      icon: ICONS.live ?? "•",
+      aliases: LIVE_ALIASES,
+      icon: ICONS.live ?? "M4 4h16v16H4Z",
       name: t("lvTitle"),
       line: ft("live"),
       state: "on",
@@ -132,7 +141,9 @@ export default function FeaturesView(props: {
     const words = query().trim().toLocaleLowerCase();
     if (!words) return entries();
     return entries().filter((entry) =>
-      `${entry.name} ${entry.line}`.toLocaleLowerCase().includes(words),
+      `${entry.name} ${entry.line} ${entry.aliases?.join(" ") ?? ""}`
+        .toLocaleLowerCase()
+        .includes(words),
     );
   });
 
@@ -161,7 +172,18 @@ export default function FeaturesView(props: {
             {(entry) => (
               <li class="features-item" data-state={entry.state} data-feature={entry.id}>
                 <span class="features-icon" aria-hidden="true">
-                  {entry.icon}
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="19"
+                    height="19"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                  >
+                    <path d={entry.icon} />
+                  </svg>
                 </span>
                 <span class="features-text">
                   <strong>{entry.name}</strong>

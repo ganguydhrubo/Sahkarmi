@@ -1173,3 +1173,34 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
+
+.board-toolbar {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.board-cards {
+  scrollbar-gutter: stable;
+}
+
+.board-column .board-column-title {
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+
+.board-columns .board-column {
+  border-radius: 16px;
+}
+
+.board-column:not(.board-column-over) .board-card:not(.board-card-selected, .board-card-dragging, :hover) {
+  box-shadow: 0 2px 4px #22264107;
+}
+
+.board-card .board-card-title {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.board-card .board-card-more:focus-visible {
+  outline-offset: 1px;
+}

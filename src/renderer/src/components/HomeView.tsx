@@ -155,6 +155,7 @@ export function HomeView(props: {
   /** Heads-up: opens the place where the owner can act on a warning. */
   onOpenHeadsUp?: (kind: HeadsUpKind) => void;
 }) {
+  const [rosterOpen, setRosterOpen] = createSignal(false);
   const [text, setText] = createSignal("");
   /** Voice notes (and any other files) recorded here; they go with the job when it starts. */
   const [files, setFiles] = createSignal<DraftAttachment[]>([]);
@@ -440,43 +441,6 @@ export function HomeView(props: {
           <p>{t("homeSubtitle")}</p>
         </header>
 
-        <TodayShelf onOpenActivity={() => (props.onOpenActivity ?? props.onOpenBoard)?.()}>
-          <Show when={props.pendingApprovals > 0}>
-            <button type="button" class="home-needs-you" onClick={props.onOpenApprovals}>
-              <span class="home-needs-dot" aria-hidden="true" />
-              {props.pendingApprovals === 1
-                ? t("homeApprovalOne")
-                : t("homeApprovals", { count: String(props.pendingApprovals) })}
-              <span class="home-needs-open">{t("homeApprovalsOpen")}</span>
-            </button>
-          </Show>
-          {props.brief}
-          <SiteNotesCard screen="home" />
-          <Show when={props.onOpenBoard}>
-            {(open) => <HomeBoardSummary onOpen={() => open()()} />}
-          </Show>
-          <Show when={pendingMilestone()}>
-            {(milestone) => (
-              <p class="milestone-line" role="status">
-                <span>{t(MILESTONE_TEXT[milestone()], { since: sinceText() })}</span>
-                <button
-                  type="button"
-                  class="heads-up-hide"
-                  aria-label={t("milestoneClose")}
-                  onClick={() => clearMilestone()}
-                >
-                  ×
-                </button>
-              </p>
-            )}
-          </Show>
-          <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
-          <Show when={props.whatsNewVersion}>
-            {(version) => <WhatsNewCard version={version()} />}
-          </Show>
-          <ShareLine place="home" />
-        </TodayShelf>
-
         <Show when={guiding()}>
           <section class="home-guide" aria-label={t("guideTitle")}>
             <strong>{t("guideTitle")}</strong>
@@ -742,30 +706,94 @@ export function HomeView(props: {
           </div>
         </Show>
 
-        <Show when={recent().length > 0}>
-          <section class="home-recent" aria-labelledby="home-recent-title">
-            <h2 id="home-recent-title">{t("homeRecentTitle")}</h2>
-            <ul>
-              <For each={recent()}>
-                {(bot) => (
-                  <li>
-                    <button
-                      type="button"
-                      class="home-recent-row"
-                      onClick={() => props.onOpenCoworker(bot.id)}
-                    >
-                      <AgentAvatar bot={bot} />
-                      <span class="home-recent-text">
-                        <strong>{bot.name}</strong>
-                        <small>{bot.preview}</small>
+        <div class="paper-return">
+          <Show when={recent().length > 0}>
+            <section class="home-recent" aria-labelledby="home-recent-title">
+              <h2 id="home-recent-title">{t("homeRecentTitle")}</h2>
+              <ul>
+                <For each={recent()}>
+                  {(bot) => (
+                    <li>
+                      <button
+                        type="button"
+                        class="home-recent-row"
+                        onClick={() => props.onOpenCoworker(bot.id)}
+                      >
+                        <AgentAvatar bot={bot} />
+                        <span class="home-recent-text">
+                          <strong>{bot.name}</strong>
+                          <small>{bot.preview}</small>
+                        </span>
+                        <span class="home-recent-open">{t("homeRecentOpen")}</span>
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </section>
+          </Show>
+          <TodayShelf onOpenActivity={() => (props.onOpenActivity ?? props.onOpenBoard)?.()}>
+            <Show when={props.pendingApprovals > 0}>
+              <button type="button" class="home-needs-you" onClick={props.onOpenApprovals}>
+                <span class="home-needs-dot" aria-hidden="true" />
+                {props.pendingApprovals === 1
+                  ? t("homeApprovalOne")
+                  : t("homeApprovals", { count: String(props.pendingApprovals) })}
+                <span class="home-needs-open">{t("homeApprovalsOpen")}</span>
+              </button>
+            </Show>
+            {props.brief}
+            <SiteNotesCard screen="home" />
+            <Show when={props.onOpenBoard}>
+              {(open) => <HomeBoardSummary onOpen={() => open()()} />}
+            </Show>
+            <Show when={pendingMilestone()}>
+              {(milestone) => (
+                <p class="milestone-line" role="status">
+                  <span>{t(MILESTONE_TEXT[milestone()], { since: sinceText() })}</span>
+                  <button
+                    type="button"
+                    class="heads-up-hide"
+                    aria-label={t("milestoneClose")}
+                    onClick={() => clearMilestone()}
+                  >
+                    ×
+                  </button>
+                </p>
+              )}
+            </Show>
+            <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
+            <Show when={props.whatsNewVersion}>
+              {(version) => <WhatsNewCard version={version()} />}
+            </Show>
+            <ShareLine place="home" />
+          </TodayShelf>
+        </div>
+
+        <Show when={props.bots.length > 0 && !guiding()}>
+          <details
+            class="paper-people"
+            onToggle={(event) => setRosterOpen(event.currentTarget.open)}
+          >
+            <summary>
+              {t("navCoworkers")} ({props.bots.length})
+            </summary>
+            <Show when={rosterOpen()}>
+              <div class="paper-people-grid">
+                <For each={props.bots}>
+                  {(bot) => (
+                    <button type="button" onClick={() => props.onOpenCoworker(bot.id)}>
+                      <span class="paper-portrait">
+                        <AgentAvatar bot={bot} />
                       </span>
-                      <span class="home-recent-open">{t("homeRecentOpen")}</span>
+                      <strong>{bot.name}</strong>
+                      <small>{bot.role}</small>
                     </button>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </section>
+                  )}
+                </For>
+              </div>
+            </Show>
+          </details>
         </Show>
 
         <Show when={recent().length > 0 && !guiding()}>

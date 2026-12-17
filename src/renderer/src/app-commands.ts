@@ -65,8 +65,10 @@ export const FEATURE_SETTINGS = [
   "devices",
 ] as const;
 
+export const LIVE_ALIASES = ["hands-on", "live", "voice", "screen"];
+
 /** Extra words for settings places whose names do not say everything they hold. */
-const SECTION_ALIASES: Partial<Record<SettingsSection, string[]>> = {
+export const SECTION_ALIASES: Partial<Record<SettingsSection, string[]>> = {
   general: ["look", "size", "keyboard", "send key"],
   voice: ["microphone", "speak", "dictation", "read aloud"],
   telegram: ["phone", "telegram", "email", "whatsapp", "host", "tailscale", "wifi", "pair"],
@@ -232,7 +234,7 @@ export function appCommands(deps: AppCommandDeps): Command[] {
           id: "live:start",
           labelKey: "lvTitle",
           breadcrumbKey: "cmdGroupGoTo",
-          aliases: ["hands-on", "live", "voice", "screen"],
+          aliases: LIVE_ALIASES,
           run: () => deps.startLive?.(),
         },
       ]

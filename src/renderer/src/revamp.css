@@ -4321,3 +4321,398 @@ time,
 .pro-buttons:empty {
   display: none;
 }
+
+/* Sahkarmi paper workspace. Keep the app's native resizable rail, menus and webview bounds. */
+.app-frame .home-view {
+  container: paper-home / inline-size;
+  background: #fffefa;
+  scrollbar-gutter: stable;
+}
+
+.home-view .home-column {
+  box-sizing: border-box;
+  width: min(100%, 1240px);
+  padding: 0 clamp(16px, 4cqi, 58px) 48px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 2cqi, 24px);
+}
+
+.home-column > * {
+  min-width: 0;
+}
+
+.home-view .home-header {
+  --inset: clamp(16px, 4cqi, 58px);
+  margin-inline: calc(-1 * var(--inset));
+  padding: clamp(24px, 4cqi, 56px) var(--inset);
+  background: #fff9ef;
+  display: grid;
+  align-content: center;
+  overflow-wrap: anywhere;
+}
+
+.home-view .home-header h1 {
+  color: var(--text-primary);
+  font-size: clamp(var(--fs-xl), 3.7cqi, var(--fs-5xl));
+  line-height: 1.28;
+}
+
+.home-view .home-header p {
+  font-size: var(--fs-md);
+}
+
+@container paper-home (min-width: 512px) {
+  .home-view .home-header {
+    padding-inline-end: 48%;
+    min-block-size: clamp(134px, 18cqi, 218px);
+    background-image: url("./team-flight.svg?no-inline");
+    background-position: right bottom;
+    background-size: 49% auto;
+    background-repeat: no-repeat;
+  }
+
+  .home-view:dir(rtl) .home-header {
+    background-position: left bottom;
+  }
+}
+
+.home-view .home-ask {
+  border: 1px solid var(--sahkarmi-line-strong);
+  border-radius: 19px;
+  background: var(--surface-1);
+  box-shadow: 0 6px 18px #32240609;
+  transition: none;
+}
+
+.home-view .home-ask:focus-within {
+  border-color: var(--primary-ink);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.home-view .home-ask-bar,
+.home-view .home-needs-you,
+.home-view .today-shelf-header,
+.home-view .home-starters-head {
+  flex-wrap: wrap;
+}
+
+.home-view .home-ask-bar {
+  gap: 8px;
+}
+
+.home-view .home-start:not(:disabled) {
+  background: var(--text-primary);
+  color: white;
+  border-radius: 11px;
+}
+
+.home-view .home-start:not(:disabled):hover {
+  background: #31457c;
+}
+
+.paper-return {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.paper-return:not(:has(.home-recent, .today-shelf:not([hidden]))) {
+  display: none;
+}
+
+.paper-return :is(.home-recent, .today-shelf, .today-shelf-body, .today-card, .home-recent-text) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.paper-return .today-shelf:not([hidden]) {
+  margin: 0;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  padding: 14px;
+  background: var(--surface-1);
+}
+
+.paper-return .home-needs-you {
+  border-color: #efbf97;
+  border-inline-start: 4px solid #b7531c;
+  background: #fff7ed;
+  text-align: start;
+}
+
+.paper-return .home-recent-row {
+  padding-inline: 8px;
+  border-radius: 10px;
+}
+
+.paper-return .home-recent-row:hover,
+.app-frame .simple-rail-place.rail-nav-active {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+}
+
+@container paper-home (max-width: 823px) {
+  .paper-return .today-shelf {
+    order: -1;
+  }
+}
+
+@container paper-home (min-width: 824px) {
+  .paper-return:has(.home-recent):has(.today-shelf:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(302px, 35%);
+    gap: clamp(18px, 3cqi, 36px);
+  }
+
+  /* Reading order follows the DOM. Recent on the left in LTR, with Today alongside. */
+  .paper-return .today-shelf-body > * {
+    max-width: 100%;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}
+
+.app-frame :is(.simple-rail, .left-rail) {
+  background: #f9f7f2;
+  color: var(--text-primary);
+}
+
+.app-frame .simple-rail-place {
+  border-radius: 11px;
+}
+
+.app-frame .rail-support-place .rail-nav-icon {
+  color: #a63e25;
+}
+
+.app-frame :is(.rail-community-menu, .settings-card) {
+  border-radius: 15px;
+}
+
+.support-ticker .support-ticker-window {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.app-frame .conversation-scroll {
+  scrollbar-gutter: stable;
+}
+
+.app-frame .message-entry-user .user-bubble {
+  background: #f9e9d8;
+  color: var(--text-primary);
+}
+
+.app-frame :is(.settings-content, .settings-nav) {
+  scrollbar-gutter: stable;
+  min-width: 0;
+}
+
+.app-frame .settings-row {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.app-frame :is(.settings-nav-text, .settings-row-text, .settings-row-control) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-frame .settings-row-control > :is(select, input, button) {
+  max-width: 100%;
+}
+
+.app-frame :is(.simple-rail, .home-view, .features-view, .settings-content, .settings-nav, .board-columns) :focus-visible {
+  outline: 2px solid #944111;
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .app-frame :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* Transparent, independent body, head and arm layers. No idle timeline. */
+.crew-pose,
+.crew-pose::before,
+.crew-pose::after {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background-image: var(--parts);
+  background-size: 300% 100%;
+  background-position: 0 center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.crew-pose::before,
+.crew-pose::after {
+  content: "";
+  background-position: 50% center;
+  transform-origin: 50% 64%;
+}
+
+.crew-pose::after {
+  background-position: 100% center;
+  transform-origin: 62% 80%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(button:hover, button:focus-visible, .crew-avatar:hover, .crew-avatar:has(.crew-avatar-idle), .chathead, .onstage) .crew-pose::before {
+    animation: crew-nod 780ms ease-out 1;
+  }
+
+  :is(button:hover, button:focus-visible, .crew-avatar:hover, .crew-avatar:has(.crew-avatar-idle), .chathead, .onstage) .crew-pose::after {
+    animation: crew-lift 900ms ease-in-out 1;
+  }
+}
+
+@keyframes crew-nod {
+  0%, 100% { transform: none; }
+  24% { transform: translateY(3%) rotate(-9deg); }
+  52% { transform: translateY(-3%) rotate(6deg); }
+  74% { transform: rotate(-3deg); }
+}
+
+@keyframes crew-lift {
+  0%, 100% { transform: none; }
+  26%, 65% { transform: translate(4%, -9%) rotate(21deg); }
+  45% { transform: translate(3%, -5%) rotate(-5deg); }
+}
+
+
+/* The art has an alpha channel. Keep the five old model IDs, never mask their tools. */
+.bot-avatar.crew-avatar[data-crew] {
+  position: relative;
+  display: inline-block;
+  overflow: visible;
+  border: none;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  isolation: isolate;
+}
+
+.bot-avatar.crew-avatar[data-crew]::before,
+.bot-avatar.crew-avatar[data-crew]::after {
+  content: none;
+}
+
+.bot-avatar.crew-avatar[data-crew] > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+  opacity: 1;
+  transition: none;
+  animation: none;
+  transform: none;
+}
+
+.bot-avatar.crew-avatar[data-crew] > .crew-avatar-wave,
+.bot-avatar.crew-avatar[data-crew] > .crew-pose {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(button:hover, button:focus-visible, .bot-avatar:hover, .bot-avatar:has(.crew-avatar-idle)) .crew-pose {
+    display: block;
+  }
+
+  :is(button:hover, button:focus-visible) .bot-avatar.crew-avatar[data-crew] > img,
+  .bot-avatar.crew-avatar[data-crew]:is(:hover, :has(.crew-avatar-idle)) > img {
+    opacity: 0;
+  }
+
+  /* Increase specificity over the still state, including the chat header. */
+  :is(button:hover, button:focus-visible) .bot-avatar.crew-avatar[data-crew] > .crew-pose,
+  .bot-avatar.crew-avatar[data-crew]:is(:hover, :has(.crew-avatar-idle)) > .crew-pose {
+    display: block;
+  }
+}
+
+.paper-people summary {
+  color: var(--text-primary);
+  cursor: pointer;
+  padding-block: 10px;
+  font-weight: 600;
+}
+
+.paper-people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 196px), 1fr));
+  gap: 14px;
+}
+
+.paper-people-grid > button {
+  display: grid;
+  align-content: start;
+  justify-items: stretch;
+  min-width: 0;
+  gap: 6px;
+  padding: 0 0 14px;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.paper-people-grid :is(strong, small) {
+  padding-inline: 14px;
+}
+
+.paper-people-grid small {
+  color: var(--text-secondary);
+}
+
+.paper-portrait {
+  display: grid;
+  place-items: center;
+  min-height: 134px;
+  margin-bottom: 6px;
+  background: var(--bg-deep);
+  border-radius: 15px 15px 0 0;
+}
+
+.paper-portrait:has([data-crew="startup"]) { background: #e1f2ff; }
+.paper-portrait:has([data-crew="publisher"]) { background: #ffebef; }
+.paper-portrait:has([data-crew="outreach"]) { background: #edeaff; }
+.paper-portrait:has([data-crew="mailer"]) { background: #fff0db; }
+.paper-portrait:has([data-crew="whatsapp"]) { background: #e1f9f1; }
+
+.paper-portrait .bot-avatar {
+  width: 122px;
+  height: 122px;
+  max-width: 100%;
+}
+
+
+.crew-avatar[data-crew="startup"] {
+  --parts: url("./assets/studio/startup-parts.svg?no-inline");
+}
+
+.crew-avatar[data-crew="publisher"] {
+  --parts: url("./assets/studio/publisher-parts.svg?no-inline");
+}
+
+.crew-avatar[data-crew="outreach"] {
+  --parts: url("./assets/studio/outreach-parts.svg?no-inline");
+}
+
+.crew-avatar[data-crew="mailer"] {
+  --parts: url("./assets/studio/mailer-parts.svg?no-inline");
+}
+
+.crew-avatar[data-crew="whatsapp"] {
+  --parts: url("./assets/studio/whatsapp-parts.svg?no-inline");
+}

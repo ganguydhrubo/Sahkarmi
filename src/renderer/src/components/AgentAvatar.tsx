@@ -52,6 +52,7 @@ function CrewFace(props: {
       data-crew={props.member.id}
       aria-hidden="true"
     >
+      <span class="crew-pose" aria-hidden="true" />
       <Show
         when={props.live && !REDUCED_MOTION}
         fallback={

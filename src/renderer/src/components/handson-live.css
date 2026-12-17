@@ -139,3 +139,27 @@
   background: var(--surface-1);
   color: var(--text-primary);
 }
+
+.handson-live .handson-live-stop {
+  min-height: 34px;
+  flex-shrink: 0;
+  font-weight: 650;
+  color: #94231b;
+  background: #ffebe7;
+  border: 1px solid #dfaca2;
+  border-radius: 10px;
+}
+
+.handson-live .handson-live-stop:focus-visible {
+  outline: 2px solid #94231b;
+  outline-offset: 2px;
+}
+
+.handson-live :is(.handson-live-need, .handson-live-row) {
+  flex-wrap: wrap;
+}
+
+.handson-live .handson-live-problem {
+  color: #94231b;
+  overflow-wrap: anywhere;
+}
