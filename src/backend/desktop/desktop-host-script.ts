@@ -759,6 +759,10 @@ public static class SahkarmiDesktopHost {
       if (element.TryGetCurrentPattern(ValuePattern.Pattern, out pattern)) {
         try { var value = ((ValuePattern)pattern).Current.Value; if (!string.IsNullOrEmpty(value)) node["value"] = Clip(value, 400); } catch { }
       }
+      // Editors such as Notepad and Word give their text through the text pattern, not a value.
+      if (!node.ContainsKey("value") && element.TryGetCurrentPattern(TextPattern.Pattern, out pattern)) {
+        try { var text = ((TextPattern)pattern).DocumentRange.GetText(400); if (!string.IsNullOrEmpty(text)) node["value"] = Clip(text, 400); } catch { }
+      }
       if (element.TryGetCurrentPattern(TogglePattern.Pattern, out pattern)) {
         try { node["toggle"] = ((TogglePattern)pattern).Current.ToggleState.ToString(); } catch { }
       }
