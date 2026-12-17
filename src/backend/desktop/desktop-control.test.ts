@@ -516,3 +516,80 @@ describe("Hands-on Live session authority", () => {
     expect(declined.service.isApproved("asha")).toBe(false);
   });
 });
+
+describe("Hands-on Live instant commands", () => {
+  const front = {
+    windows: [
+      { handle: "0x10", title: "Notepad", x: 0, y: 0, width: 800, height: 600 },
+      { handle: "0x20", title: "Sahkarmi", sahkarmi: true, x: 0, y: 0, width: 10, height: 10 },
+    ],
+    foreground: "0x10",
+  };
+  const tree = {
+    nodes: [
+      { name: "File", type: "MenuItem", x: 10, y: 10, width: 30, height: 20 },
+      { name: "Edit", type: "MenuItem", x: 50, y: 10, width: 30, height: 20 },
+      { name: "Edit", type: "Button", x: 90, y: 10, width: 30, height: 20 },
+      { name: "Save", type: "Button", disabled: true, x: 130, y: 10, width: 30, height: 20 },
+    ],
+  };
+
+  it("runs only inside a Live session, through the same steps a coworker uses", async () => {
+    const { service, requests } = setup({
+      level: "ask",
+      replies: { list_windows: front, read_ui: tree, find_element: { element: tree.nodes[0] } },
+    });
+    expect(
+      await service.runInstant("asha", "codex", "thread-asha", {
+        kind: "scroll",
+        direction: "down",
+      }),
+    ).toMatchObject({ done: false, reason: "Live is not on." });
+    expect(requests).toHaveLength(0);
+    await service.beginLive({ botId: "asha", provider: "codex", threadId: "thread-asha" });
+    expect(
+      (
+        await service.runInstant("asha", "codex", "thread-asha", {
+          kind: "scroll",
+          direction: "down",
+        })
+      ).done,
+    ).toBe(true);
+    expect(requests.at(-1)).toMatchObject({ op: "scroll", x: 400, y: 300, deltaY: 5 });
+    await service.runInstant("asha", "codex", "thread-asha", { kind: "tab", direction: "next" });
+    expect(requests.at(-1)).toMatchObject({ op: "key" });
+    await service.runInstant("asha", "codex", "thread-asha", { kind: "back" }, "win32");
+    // Alt (18) + Left (37): the browser's Back on Windows.
+    expect(requests.at(-1)).toMatchObject({ chords: [[{ vk: 18 }, { vk: 37 }]] });
+  });
+
+  it("shows or clicks only a control whose name matches exactly one enabled control", async () => {
+    const { service, requests } = setup({
+      level: "auto",
+      replies: { list_windows: front, read_ui: tree, find_element: { element: tree.nodes[0] } },
+    });
+    await service.beginLive({ botId: "asha", provider: "codex", threadId: "thread-asha" });
+    expect(
+      await service.runInstant("asha", "codex", "t", { kind: "show", name: "file" }),
+    ).toMatchObject({ done: true });
+    expect(
+      requests.some((request) => request.op === "find_element" && request.name === "File"),
+    ).toBe(true);
+    const before = requests.length;
+    // Two controls are named "Edit": nothing is guessed.
+    expect(await service.runInstant("asha", "codex", "t", { kind: "click", name: "Edit" })).toEqual(
+      {
+        done: false,
+        reason: "several",
+      },
+    );
+    // A disabled control does not count, and a missing one neither.
+    expect(await service.runInstant("asha", "codex", "t", { kind: "click", name: "Save" })).toEqual(
+      {
+        done: false,
+        reason: "none",
+      },
+    );
+    expect(requests.slice(before).every((request) => request.op !== "click")).toBe(true);
+  });
+});

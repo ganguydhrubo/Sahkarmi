@@ -112,7 +112,8 @@ export class SpeechSegmenter {
 }
 
 export interface LocalDictationCallbacks {
-  onText: (text: string) => void;
+  /** `endedAt` (performance.now) is when the speech ended, before the pause that closed it. */
+  onText: (text: string, endedAt: number) => void;
   onError: (message: string) => void;
   /** True while a phrase is being turned into text. */
   onBusy?: (busy: boolean) => void;
@@ -178,7 +179,10 @@ export class LocalDictation {
       for (const sample of samples) sum += sample * sample;
       this.#callbacks.onLevel(Math.min(1, Math.sqrt(sum / Math.max(1, samples.length)) * 8));
     }
-    for (const phrase of this.#segmenter.push(samples)) this.#transcribe(phrase);
+    for (const phrase of this.#segmenter.push(samples)) {
+      // The phrase is cut after a pause: the speech itself ended that long ago.
+      this.#transcribe(phrase, performance.now() - (this.#options.pauseMs ?? 700));
+    }
     const speaking = this.#segmenter.speaking;
     if (speaking && !this.#wasSpeaking) this.#callbacks.onSpeechStart?.();
     this.#wasSpeaking = speaking;
@@ -217,7 +221,7 @@ export class LocalDictation {
   /** Stops listening; resolves once the last phrase has become text. */
   async stop(): Promise<void> {
     const last = this.#segmenter.flush();
-    if (last) this.#transcribe(last);
+    if (last) this.#transcribe(last, performance.now());
     this.#release();
     await this.#queue;
   }
@@ -237,13 +241,13 @@ export class LocalDictation {
     this.#wasSpeaking = false;
   }
 
-  #transcribe(phrase: Float32Array): void {
+  #transcribe(phrase: Float32Array, endedAt: number): void {
     this.#pending += 1;
     this.#callbacks.onBusy?.(true);
     this.#queue = this.#queue.then(async () => {
       try {
         const result = await window.sahkarmi.voice.transcribe(phrase);
-        if (result.text) this.#callbacks.onText(result.text);
+        if (result.text) this.#callbacks.onText(result.text, endedAt);
       } catch (error) {
         this.#callbacks.onError(error instanceof Error ? error.message : String(error));
       } finally {

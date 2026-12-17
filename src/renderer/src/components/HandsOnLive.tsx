@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from
 import type { LiveRealtimeEvent, LiveRealtimeOption, VoiceModelInfo } from "../../../shared/ipc";
 import "./handson-live.css";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
+import { instantCommand } from "../live-instant";
 import { liveIntent } from "../live-intent";
 import { RealtimeAudio } from "../live-realtime-audio";
 import { pickLiveDictation, sizeLabel } from "../live-voice";
@@ -71,6 +72,9 @@ export interface HandsOnLiveProps {
   onClose: () => void;
 }
 
+/** Instant commands that are safe to run from half a phrase (each is undone just as easily). */
+const EARLY = new Set(["scroll", "show", "tab"]);
+
 export function HandsOnLive(props: HandsOnLiveProps) {
   loadVoiceState();
   const [phase, setPhase] = createSignal<LivePhase>("off");
@@ -83,6 +87,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   let spokenReplyId: string | null = null;
   // This Live session's name, and when the owner began the phrase being handled.
   let sessionId = "";
+  // An instant command already run from the words so far (start early), and when the last
+  // phrase for the coworker ended (to time its first step).
+  let earlyCommand = "";
+  let firstStepFrom = 0;
   // The microphone is muted from the panel or the chat: nothing is heard or sent.
   const [micPaused, setMicPaused] = createSignal(false);
   let speechStartedAt = 0;
@@ -216,12 +224,16 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         {
           onSpeechStart: () => {
             speechStartedAt = Date.now();
+            earlyCommand = "";
             // Talking over a reply stops it, like talking over a person.
             if (speakingId()) stopSpeaking();
             setPhase("hearing");
           },
-          onPartial: (text) => setPartial(text),
-          onText: (text) => void send(text),
+          onPartial: (text) => {
+            setPartial(text);
+            void runEarly(text);
+          },
+          onText: (text, endedAt) => void send(text, endedAt),
           onLevel: setLevel,
           onError: (message) => setProblem(message),
         },
@@ -375,7 +387,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   }
 
   /** A spoken phrase: a command (stop, yes, no, end Live) or words for the coworker. */
-  async function send(text: string) {
+  async function send(text: string, endedAt = performance.now()) {
     const said = text.trim();
     if (!said) return;
     setPartial("");
@@ -399,13 +411,54 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         return;
       }
     }
+    // An instant command runs at once, without an AI; with no single match it goes to the
+    // coworker as words. One already run early from the words so far is not run twice.
+    const instant = instantCommand(said);
+    if (instant && sessionId) {
+      const key = JSON.stringify(instant);
+      const done =
+        key === earlyCommand ||
+        (await window.sahkarmi.live
+          ?.instant?.(sessionId, instant)
+          .then((result) => result.done)
+          .catch(() => false));
+      if (done) {
+        setHeard(`${said} ✓`);
+        if (key !== earlyCommand) note(`instant-${instant.kind}`, endedAt);
+        earlyCommand = "";
+        return;
+      }
+    }
     setHeard(said);
+    firstStepFrom = endedAt;
     const screen = (await window.sahkarmi.live?.attachScreen().catch(() => [])) ?? [];
     const sent = await props.onSend(
       said,
       screen.map((attachment) => attachment.id),
     );
     if (sent && phase() !== "authorizing") setPhase("thinking");
+  }
+
+  /**
+   * Start early: an undoable instant command (scroll, show, switch tab) runs as soon as the words
+   * so far say it, before the pause that ends the phrase. Nothing that clicks, opens, types or
+   * navigates away runs early.
+   */
+  async function runEarly(words: string) {
+    const instant = instantCommand(words);
+    if (!instant || !EARLY.has(instant.kind) || !sessionId) return;
+    const key = JSON.stringify(instant);
+    if (earlyCommand === key) return;
+    earlyCommand = key;
+    const started = performance.now();
+    const result = await window.sahkarmi.live?.instant?.(sessionId, instant).catch(() => null);
+    if (result?.done) note(`early-${instant.kind}`, started);
+    else if (earlyCommand === key) earlyCommand = "";
+  }
+
+  /** Measured latency (end of speech, or of the words that triggered it, to the action). */
+  function note(kind: string, from: number) {
+    void window.sahkarmi.live?.timing?.(kind, performance.now() - from).catch(() => undefined);
   }
 
   /** "Yes"/"No" answers this coworker's newest waiting approval, if there is one. */
@@ -504,6 +557,13 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     }
     return "";
   };
+  // The coworker's first step after a spoken phrase: how long it took from the end of speech.
+  createEffect(() => {
+    if (firstStepFrom && doingNow()) {
+      note("coworker-first-step", firstStepFrom);
+      firstStepFrom = 0;
+    }
+  });
   // The main process owns Live's state: every change goes there, and the chat, the small panel
   // and anything else show it from there. Commands from any window come back here once.
   createEffect(() => {

@@ -183,6 +183,8 @@ export const IPC_CHANNELS = {
   liveAuthorize: "live:authorize",
   liveDecideByVoice: "live:decide-by-voice",
   liveHubReport: "live:hub-report",
+  liveInstant: "live:instant",
+  liveTiming: "live:timing",
   liveHubGet: "live:hub-get",
   liveHubCommand: "live:hub-command",
   liveHubState: "live:hub-state",
@@ -1420,6 +1422,16 @@ export interface LiveDesktopApi {
   command: (command: LiveCommand) => Promise<boolean>;
   /** Main window only: commands for the Live session it runs. */
   onCommand: (listener: (command: LiveCommand) => void) => () => void;
+  /**
+   * An instant command (scroll, tab, back, open, show or click by exact name) for this Live
+   * session's coworker, run without an AI through the same desktop checks as a coworker step.
+   */
+  instant: (
+    sessionId: string,
+    command: LiveInstantCommand,
+  ) => Promise<{ done: boolean; reason: string }>;
+  /** Measured latencies, for the log (end of speech to the first action). */
+  timing: (kind: string, ms: number) => Promise<void>;
   shortcut: () => Promise<HandsOnShortcutState>;
   setShortcut: (change: {
     accelerator?: string;
@@ -1454,6 +1466,14 @@ export interface LiveCommand {
   type: "start" | "stop" | "end" | "mute" | "unmute" | "open-chat";
   botId?: string;
 }
+
+export type LiveInstantCommand =
+  | { kind: "scroll"; direction: "down" | "up" }
+  | { kind: "tab"; direction: "next" | "previous" }
+  | { kind: "back" }
+  | { kind: "open"; target: string }
+  | { kind: "show"; name: string }
+  | { kind: "click"; name: string };
 
 export interface HandsOnShortcutState {
   accelerator: string;

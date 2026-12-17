@@ -888,6 +888,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
   }
 
+  /** A Hands-on Live instant command for this coworker (see DesktopControlService.runInstant). */
+  async runLiveInstant(
+    botId: string,
+    command: Parameters<DesktopControlService["runInstant"]>[3],
+  ): Promise<{ done: boolean; reason: string }> {
+    if (!this.#desktop) return { done: false, reason: "This computer cannot be controlled here." };
+    const bot = await this.#store.getOrCreate(botId);
+    return this.#desktop.runInstant(botId, providerForBot(bot), bot.threadId ?? "", command);
+  }
+
   /** Hands-on Live ended: the session's authority over this PC is taken back. */
   endHandsOnLive(botId: string): void {
     this.#desktop?.endLive(botId);

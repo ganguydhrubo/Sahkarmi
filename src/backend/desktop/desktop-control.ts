@@ -137,6 +137,113 @@ export class DesktopControlService {
     if (this.#holder?.botId === botId) this.#holder = null;
   }
 
+  /**
+   * Hands-on Live's instant commands (scroll, tabs, back, open an app, show or click a control by
+   * its exact name), run without asking an AI. Only for a coworker in a Live session. Lookups
+   * read the front window; every action goes through handleDynamicTool, so the same permission
+   * gate, Live authority, pause and one-coworker-at-a-time rules apply as for any coworker step.
+   * Show and click act only when exactly one control has that name; otherwise nothing happens
+   * and the phrase is left for the coworker.
+   */
+  async runInstant(
+    botId: string,
+    provider: string,
+    threadId: string,
+    command:
+      | { kind: "scroll"; direction: "down" | "up" }
+      | { kind: "tab"; direction: "next" | "previous" }
+      | { kind: "back" }
+      | { kind: "open"; target: string }
+      | { kind: "show" | "click"; name: string },
+    platform: NodeJS.Platform = process.platform,
+  ): Promise<{ done: boolean; reason: string }> {
+    if (!this.#liveBots.has(botId)) return { done: false, reason: "Live is not on." };
+    const tool = (name: string, args: Record<string, unknown>) =>
+      this.handleDynamicTool(
+        {
+          threadId,
+          turnId: "live",
+          callId: `live-${name}`,
+          namespace: null,
+          tool: name,
+          arguments: args,
+          botId,
+        },
+        provider,
+      );
+    const result = (reply: DynamicToolResult) => ({
+      done: reply.success !== false,
+      reason: reply.contentItems.map((item) => ("text" in item ? item.text : "")).join(" "),
+    });
+    const mac = platform === "darwin";
+    switch (command.kind) {
+      case "tab":
+        return result(
+          await tool("key", { keys: command.direction === "next" ? "ctrl+tab" : "ctrl+shift+tab" }),
+        );
+      case "back":
+        return result(await tool("key", { keys: mac ? "cmd+[" : "alt+left" }));
+      case "open":
+        return result(await tool("launch_app", { target: command.target }));
+      case "scroll": {
+        const front = await this.#frontWindow();
+        if (!front) return { done: false, reason: "No window is in front." };
+        return result(
+          await tool("scroll", {
+            x: Math.round(front.x + front.width / 2),
+            y: Math.round(front.y + front.height / 2),
+            deltaY: command.direction === "down" ? 5 : -5,
+          }),
+        );
+      }
+      case "show":
+      case "click": {
+        const front = await this.#frontWindow();
+        if (!front) return { done: false, reason: "No window is in front." };
+        const tree = await this.#deps.host.request({
+          op: "read_ui",
+          handle: front.handle,
+          maxDepth: 12,
+        });
+        const wanted = command.name.trim().toLocaleLowerCase();
+        const matches = ((tree.nodes as Record<string, unknown>[] | undefined) ?? []).filter(
+          (node) =>
+            String(node.name ?? "")
+              .trim()
+              .toLocaleLowerCase() === wanted &&
+            node.disabled !== true &&
+            node.offscreen !== true,
+        );
+        if (matches.length !== 1) {
+          return { done: false, reason: matches.length === 0 ? "none" : "several" };
+        }
+        const name = String(matches[0]?.name ?? command.name);
+        return result(await tool(command.kind, { element: name, handle: front.handle }));
+      }
+    }
+  }
+
+  /** The window in front (never Sahkarmi's own), from the desktop host. */
+  async #frontWindow(): Promise<{
+    handle: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null> {
+    const listing = await this.#deps.host.request({ op: "list_windows", includeMinimized: false });
+    const windows = (listing.windows as Record<string, unknown>[] | undefined) ?? [];
+    const front = windows.find((window) => window.handle === listing.foreground);
+    if (!front || front.sahkarmi === true) return null;
+    return {
+      handle: String(front.handle),
+      x: Number(front.x) || 0,
+      y: Number(front.y) || 0,
+      width: Number(front.width) || 0,
+      height: Number(front.height) || 0,
+    };
+  }
+
   /** Stop (this coworker's or Stop all): the desktop it is driving is let go at once. */
   async stopFor(botId: string): Promise<void> {
     if (this.#holder?.botId !== botId) return;

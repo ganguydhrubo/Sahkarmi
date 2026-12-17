@@ -160,6 +160,7 @@ import {
   isAgentProvider,
   isAiToolId,
   isReasoningEffort,
+  type LiveInstantCommand,
   type LiveRealtimeEvent,
   type LiveRealtimeOption,
   type LiveStatus,
@@ -212,6 +213,7 @@ import { measureAndNoteCaches, renameNotedCaches } from "./cache-trim";
 import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
+import { DryRunDesktopHost } from "./dry-run-desktop-host";
 import { applyGpuGuard } from "./gpu-guard";
 import { HelperStore, helperFileName, helperPlatform, testManifest } from "./handson-helper";
 import { type HardwareProfile, measureHardware } from "./hardware-profile";
@@ -1761,6 +1763,18 @@ function registerIpcHandlers(
     const verdict = await service.beginHandsOnLive(session.botId);
     if (!verdict.allowed && liveSession === session) liveSession = null;
     return verdict;
+  });
+  // Instant commands run only for the approved Live session's own coworker.
+  handleTrusted(IPC_CHANNELS.liveInstant, async (sessionId: unknown, input: unknown) => {
+    if (!liveSession || liveSession.id !== sessionId) return { done: false, reason: "no-session" };
+    const command = parseInstantCommand(input);
+    if (!command) return { done: false, reason: "Unknown command." };
+    return service.runLiveInstant(liveSession.botId, command);
+  });
+  handleTrusted(IPC_CHANNELS.liveTiming, (kind: unknown, ms: unknown) => {
+    if (typeof kind === "string" && typeof ms === "number" && Number.isFinite(ms)) {
+      appLog.write("info", "Hands-on Live timing", { kind: kind.slice(0, 40), ms: Math.round(ms) });
+    }
   });
   handleTrusted(IPC_CHANNELS.liveDecideByVoice, async (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid voice answer.");
@@ -3606,6 +3620,11 @@ if (!hasSingleInstanceLock) {
                 scriptDir: join(app.getPath("userData"), "desktop"),
                 protectedPids: [process.pid],
               });
+        // Development tests only: a desktop that moves nothing, to time Live on a real computer.
+        if (!app.isPackaged && process.env.SAHKARMI_DESKTOP_DRYRUN === "1") {
+          desktopHost = new DryRunDesktopHost();
+          appLog.write("warn", "desktop host: dry run (development test, nothing moves)");
+        }
         // Sahkarmi Hands-on (beta): its helper comes with a development build or is downloaded on
         // demand (Settings › Permissions); the engine is picked there per step
         // (SAHKARMI_DESKTOP_ENGINE=handson forces it on). Without the helper Standard does it all.
@@ -5473,4 +5492,34 @@ function previewThumbnail(dataUrl: string): string | null {
 
 function optionalText(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, 2_000) : undefined;
+}
+
+/** A Live instant command from the page, checked field by field. */
+function parseInstantCommand(input: unknown): LiveInstantCommand | null {
+  if (!isObject(input)) return null;
+  const text = (value: unknown) =>
+    typeof value === "string" && value.trim() && value.length <= 200 ? value.trim() : null;
+  switch (input.kind) {
+    case "scroll":
+      return input.direction === "down" || input.direction === "up"
+        ? { kind: "scroll", direction: input.direction }
+        : null;
+    case "tab":
+      return input.direction === "next" || input.direction === "previous"
+        ? { kind: "tab", direction: input.direction }
+        : null;
+    case "back":
+      return { kind: "back" };
+    case "open": {
+      const target = text(input.target);
+      return target ? { kind: "open", target } : null;
+    }
+    case "show":
+    case "click": {
+      const name = text(input.name);
+      return name ? { kind: input.kind, name } : null;
+    }
+    default:
+      return null;
+  }
 }
