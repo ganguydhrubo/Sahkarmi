@@ -75,6 +75,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const [speakReplies, setSpeakReplies] = createSignal(true);
   let dictation: LocalDictation | null = null;
   let spokenReplyId: string | null = null;
+  // This Live session's name, and when the owner began the phrase being handled.
+  let sessionId = "";
+  let speechStartedAt = 0;
 
   // The AI that runs Live: this computer (free), or a provider's realtime model on the owner's
   // own saved key, which hears the owner and sees the screen live and talks back.
@@ -188,6 +191,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   }
 
   async function start() {
+    sessionId = crypto.randomUUID();
     if (usingRealtime()) return startRealtime();
     const current = model();
     if (!current?.installed) return;
@@ -201,6 +205,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       dictation = new LocalDictation(
         {
           onSpeechStart: () => {
+            speechStartedAt = Date.now();
             // Talking over a reply stops it, like talking over a person.
             if (speakingId()) stopSpeaking();
             setPhase("hearing");
@@ -300,6 +305,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
 
   /** The owner's words as the provider transcribes them; a short pause ends a phrase. */
   function ownerHeard(text: string, final: boolean) {
+    if (!ownerWords) speechStartedAt = Date.now();
     ownerWords = final ? text : ownerWords + text;
     setPartial(ownerWords.trim());
     clearTimeout(ownerTimer);
@@ -340,7 +346,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     // One OK for the whole session; the microphone already listens, so "yes" answers it.
     setPhase("authorizing");
     const authority = await window.sahkarmi.live
-      ?.authorize(props.botId)
+      ?.authorize(props.botId, sessionId)
       .catch((error: unknown) => ({ allowed: false, reason: cleanVoiceError(error) }));
     if (phase() === "off") return;
     if (authority && !authority.allowed) {
@@ -387,18 +393,12 @@ export function HandsOnLive(props: HandsOnLiveProps) {
 
   /** "Yes"/"No" answers this coworker's newest waiting approval, if there is one. */
   async function decideByVoice(approve: boolean): Promise<boolean> {
-    const approvals = await window.sahkarmi.approvals?.list().catch(() => []);
-    const waiting = (approvals ?? [])
-      .filter((approval) => approval.botId === props.botId && approval.status === "pending")
-      .sort((left, right) => (left.createdAt < right.createdAt ? 1 : -1))[0];
-    if (!waiting) return false;
-    await window.sahkarmi.approvals.decide({
-      approvalId: waiting.id,
-      decision: approve ? "approved" : "rejected",
-      note: approve ? null : "Declined by voice in Hands-on Live.",
-      decidedBy: "desktop:voice",
-    });
-    return true;
+    // Bound to this session and to the moment the owner began speaking (see voice-approval.ts).
+    const result = await window.sahkarmi.live
+      ?.decideByVoice({ sessionId, approve, heardAt: speechStartedAt || Date.now() })
+      .catch(() => null);
+    if (result?.reason === "several") setProblem(t("lvSeveral"));
+    return result?.decided === true;
   }
 
   async function stop() {

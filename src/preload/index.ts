@@ -135,7 +135,9 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     status: () => ipcRenderer.invoke(IPC_CHANNELS.liveStatus),
     start: () => ipcRenderer.invoke(IPC_CHANNELS.liveStart),
     stop: (botId) => ipcRenderer.invoke(IPC_CHANNELS.liveStop, botId ?? ""),
-    authorize: (botId) => ipcRenderer.invoke(IPC_CHANNELS.liveAuthorize, botId),
+    authorize: (botId, sessionId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.liveAuthorize, botId, sessionId),
+    decideByVoice: (input) => ipcRenderer.invoke(IPC_CHANNELS.liveDecideByVoice, input),
     attachScreen: (force) => ipcRenderer.invoke(IPC_CHANNELS.liveAttachScreen, force === true),
     realtimeOptions: () => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeOptions),
     realtimeStart: (connectionId, botName) =>

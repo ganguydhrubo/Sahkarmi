@@ -32,6 +32,7 @@ export const handsOnBn: HandsOnDictionary = {
   lvEngine: "AI",
   lvEngineLocal: "এই কম্পিউটারেই (বিনামূল্যে)",
   lvEngineKey: "{provider} · {name} (আপনার key)",
+  lvSeveral: "কয়েকটি অনুরোধ অপেক্ষায়: একটিতে ট্যাপ করুন।",
   lvDetect: "নিজে থেকে চিনে নিক",
   lvReplyNone: "{language}-এর জন্য এখনও কোনো বলার ভয়েস নেই; উত্তর লেখা আকারেই থাকবে।",
   lvReplyGet: "{language}-এ বলার ভয়েস ডাউনলোড করুন ({size})",

@@ -179,6 +179,7 @@ export const IPC_CHANNELS = {
   liveStop: "live:stop",
   liveAttachScreen: "live:attach-screen",
   liveAuthorize: "live:authorize",
+  liveDecideByVoice: "live:decide-by-voice",
   liveRealtimeOptions: "live:realtime-options",
   liveRealtimeStart: "live:realtime-start",
   liveRealtimeAudio: "live:realtime-audio",
@@ -1356,7 +1357,17 @@ export interface LiveDesktopApi {
    * Asks once (card, or a spoken "yes") to use this PC for the whole Live session; routine steps
    * then run without asking. Send, pay, post and delete still ask each time.
    */
-  authorize: (botId: string) => Promise<{ allowed: boolean; reason: string }>;
+  /** `sessionId` names this Live session; spoken answers must carry it (decideByVoice). */
+  authorize: (botId: string, sessionId: string) => Promise<{ allowed: boolean; reason: string }>;
+  /**
+   * A spoken "yes"/"no": answers the one request this Live session's coworker raised during the
+   * session and already showed when the owner began speaking; nothing when there are several.
+   */
+  decideByVoice: (input: {
+    sessionId: string;
+    approve: boolean;
+    heardAt: number;
+  }) => Promise<{ decided: boolean; reason?: "no-session" | "none" | "several" }>;
   /**
    * The current screen for the next message, as draft attachments: the picture (when it changed
    * since the last one sent, or `force`) and the screen's words read on this computer.

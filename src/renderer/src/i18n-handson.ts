@@ -31,6 +31,7 @@ export const handsOnEn = {
   lvEngine: "AI",
   lvEngineLocal: "On this computer (free)",
   lvEngineKey: "{provider} · {name} (your key)",
+  lvSeveral: "Several requests wait: tap one.",
   lvDetect: "Detect automatically",
   lvReplyNone: "No spoken voice for {language} yet; replies stay as text.",
   lvReplyGet: "Download the spoken voice for {language} ({size})",

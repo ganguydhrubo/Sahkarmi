@@ -281,6 +281,7 @@ import {
   setUsageRecorder,
   thingChanged,
 } from "./usage-hooks";
+import { type LiveVoiceSession, pickVoiceApproval } from "./voice-approval";
 import { fitWindow } from "./window-fit";
 import {
   installBusyFile,
@@ -1530,12 +1531,8 @@ function registerIpcHandlers(
     const category = service
       .listApprovals()
       .find((approval) => approval.id === decision.approvalId)?.category;
-    // Still the owner at this computer; "desktop:voice" records that they said it in Live.
-    const viaVoice = isObject(input) && input.decidedBy === "desktop:voice";
-    const decided = await service.decideApproval({
-      ...decision,
-      decidedBy: viaVoice ? "desktop:voice" : "desktop",
-    });
+    // Voice answers go through live:decide-by-voice, bound to the exact request.
+    const decided = await service.decideApproval({ ...decision, decidedBy: "desktop" });
     noteUsage("approval_decided", {
       decision: decision.decision === "approved" ? "allow" : "deny",
       tool: category ?? "other",
@@ -1698,16 +1695,51 @@ function registerIpcHandlers(
   });
   handleTrusted(IPC_CHANNELS.liveRealtimeStop, () => stopRealtime());
   handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
+    liveSession = null;
     stopRealtime();
     screenWatch?.stop();
     void screenText?.dispose();
     if (typeof botId === "string" && botId) service.endHandsOnLive(botId);
     return liveStatus();
   });
-  // One approval for the whole Live session (answered by voice or on the card).
-  handleTrusted(IPC_CHANNELS.liveAuthorize, (botId: unknown) =>
-    service.beginHandsOnLive(requireString(botId, "botId")),
-  );
+  // One approval for the whole Live session (answered by voice or on the card). The session is
+  // what voice answers are bound to (voice-approval.ts).
+  let liveSession: LiveVoiceSession | null = null;
+  handleTrusted(IPC_CHANNELS.liveAuthorize, async (botId: unknown, sessionId: unknown) => {
+    const session = {
+      id: requireString(sessionId, "sessionId"),
+      botId: requireString(botId, "botId"),
+      startedAt: Date.now(),
+    };
+    liveSession = session;
+    const verdict = await service.beginHandsOnLive(session.botId);
+    if (!verdict.allowed && liveSession === session) liveSession = null;
+    return verdict;
+  });
+  handleTrusted(IPC_CHANNELS.liveDecideByVoice, async (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid voice answer.");
+    const heardAt = typeof input.heardAt === "number" ? input.heardAt : Date.now();
+    const pick = pickVoiceApproval(
+      service.listApprovals(),
+      liveSession,
+      requireString(input.sessionId, "sessionId"),
+      // Never later than now: a voice answer cannot reach forward in time.
+      Math.min(heardAt, Date.now()),
+    );
+    if (!("approval" in pick)) return { decided: false, reason: pick.reason };
+    const approve = input.approve === true;
+    await service.decideApproval({
+      approvalId: pick.approval.id,
+      decision: approve ? "approved" : "rejected",
+      note: approve ? null : "Declined by voice in Hands-on Live.",
+      decidedBy: "desktop:voice",
+    });
+    noteUsage("approval_decided", {
+      decision: approve ? "allow" : "deny",
+      tool: pick.approval.category ?? "other",
+    });
+    return { decided: true };
+  });
   handleTrusted(IPC_CHANNELS.liveAttachScreen, async (force: unknown) => {
     // Development tests only: a fixed picture instead of the real screen, so automated Live
     // tests never send the tester's own screen to an AI. Ignored in the installed app.

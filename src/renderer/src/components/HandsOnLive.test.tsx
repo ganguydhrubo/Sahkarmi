@@ -107,6 +107,7 @@ describe("Hands-on Live with the owner's own realtime key", () => {
       start: vi.fn(async () => ({})),
       stop: vi.fn(async () => ({})),
       authorize: vi.fn(async () => ({ allowed: true, reason: "" })),
+      decideByVoice: vi.fn(async () => ({ decided: false, reason: "several" })),
       attachScreen: vi.fn(async () => [{ id: "frame-1" }]),
       realtimeOptions: vi.fn(async () => [
         { connectionId: "own-1", provider: "gemini", name: "My Gemini" },
@@ -151,7 +152,8 @@ describe("Hands-on Live with the owner's own realtime key", () => {
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     // A provider's model needs no local voice download: Start is offered at once.
     (await screen.findByRole("button", { name: "Start Live" })).click();
-    await waitFor(() => expect(live.authorize).toHaveBeenCalledWith("maya"));
+    await waitFor(() => expect(live.authorize).toHaveBeenCalledWith("maya", expect.any(String)));
+    const sessionId = (live.authorize.mock.calls[0] as unknown as [string, string])[1];
     expect(live.realtimeStart).toHaveBeenCalledWith("own-1", "Maya");
     expect(live.realtimeAudio).toHaveBeenCalledWith("MIC");
     emit({ type: "audio", pcm16: "SPEECH", rate: 24_000 });
@@ -161,6 +163,17 @@ describe("Hands-on Live with the owner's own realtime key", () => {
     emit({ type: "transcript", role: "owner", text: "Stop", final: true });
     await waitFor(() => expect(onStopTask).toHaveBeenCalled());
     expect(audio.interrupts).toBeGreaterThan(0);
+    // A spoken "yes" carries this session's name and when it was said; with several requests
+    // waiting it decides nothing and asks the owner to tap.
+    emit({ type: "transcript", role: "owner", text: "Yes", final: true });
+    await waitFor(() =>
+      expect(live.decideByVoice).toHaveBeenCalledWith({
+        sessionId,
+        approve: true,
+        heardAt: expect.any(Number),
+      }),
+    );
+    expect(await screen.findByText("Several requests wait: tap one.")).toBeInTheDocument();
     emit({ type: "task", task: "Sort the sheet by Q2" });
     await waitFor(() => expect(onSend).toHaveBeenCalledWith("Sort the sheet by Q2", ["frame-1"]));
     expect(live.attachScreen).toHaveBeenCalledWith(true);
