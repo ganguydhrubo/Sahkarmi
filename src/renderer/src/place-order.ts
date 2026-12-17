@@ -120,7 +120,11 @@ function readPinned(): RailPlace[] {
   }
 }
 
-const [railByUse, setRailByUseSignal] = createSignal(read(BY_USE_KEY) !== "off");
+/**
+ * Off unless the owner switched it on: a place never moves by itself (design ticket 09).
+ * An explicit "on" from before keeps working.
+ */
+const [railByUse, setRailByUseSignal] = createSignal(read(BY_USE_KEY) === "on");
 const [pinnedPlaces, setPinnedSignal] = createSignal<RailPlace[]>(readPinned());
 /** The use counted up to this app start: the order does not shift while the app is open. */
 const useAtStart = readPlaceUse();

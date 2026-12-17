@@ -20,8 +20,18 @@ export function RoutineOfferCard(props: {
   botName: string;
   /** A phone is connected, so the result can go there. */
   phoneReady: boolean;
-  /** Saves the schedule (switched on); returns its first run time when known. */
-  onSave: (cadence: ScheduleCadence, sendResultToPhone: boolean) => Promise<boolean | string>;
+  /**
+   * Saves the schedule switched on and reads it back: the saved schedule's id and its next run,
+   * or false when it could not be confirmed (nothing is shown as done before that).
+   */
+  onSave: (
+    cadence: ScheduleCadence,
+    sendResultToPhone: boolean,
+  ) => Promise<{ id: string; nextRunAt: string } | false>;
+  /** Switches the saved schedule off (it stays in Schedules). */
+  onPause?: (scheduleId: string) => Promise<void>;
+  /** Opens Schedules (where the saved schedule, or a failed one, can be checked). */
+  onOpenSchedules?: () => void;
   onNotNow: () => void;
   onNever: () => void;
 }) {
@@ -29,35 +39,60 @@ export function RoutineOfferCard(props: {
   const [time, setTime] = createSignal(offerDefaultTime());
   const [phone, setPhone] = createSignal(props.phoneReady);
   const [saving, setSaving] = createSignal(false);
-  const [result, setResult] = createSignal<{ ok: boolean; when: string; next?: string } | null>(
-    null,
-  );
+  const [result, setResult] = createSignal<{
+    ok: boolean;
+    when: string;
+    next?: string;
+    id?: string;
+  } | null>(null);
+  const [paused, setPaused] = createSignal(false);
+  /** This computer's time zone: the time chosen here is in it. */
+  const zone = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      return "";
+    }
+  })();
 
   async function save() {
-    if (saving()) return;
+    if (saving() || result()?.ok) return;
     setSaving(true);
     const cadence = offerCadence(repeat(), time());
     try {
       const saved = await props.onSave(cadence, props.phoneReady && phone());
+      if (!saved) {
+        setResult({ ok: false, when: "" });
+        return;
+      }
       setResult({
-        ok: saved !== false,
+        ok: true,
+        id: saved.id,
         when: describeCadence(cadence),
-        ...(typeof saved === "string"
-          ? {
-              next: new Date(saved).toLocaleString(undefined, {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-                hour: "numeric",
-                minute: "2-digit",
-              }),
-            }
-          : {}),
+        next: new Intl.DateTimeFormat(localeTag(), {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
+        }).format(new Date(saved.nextRunAt)),
       });
     } catch {
       setResult({ ok: false, when: "" });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function pause() {
+    const id = result()?.id;
+    if (!id || !props.onPause || paused()) return;
+    try {
+      await props.onPause(id);
+      setPaused(true);
+    } catch {
+      // Still on: the owner can pause it in Schedules.
     }
   }
 
@@ -100,6 +135,9 @@ export function RoutineOfferCard(props: {
                 />
               </label>
             </div>
+            <Show when={zone}>
+              <p class="habit-card-hint">{t("offerZone", { zone })}</p>
+            </Show>
             <Show
               when={props.phoneReady}
               fallback={<p class="habit-card-hint">{t("offerPhoneHint")}</p>}
@@ -117,6 +155,11 @@ export function RoutineOfferCard(props: {
               <p class="habit-card-error" role="alert">
                 {t("offerFailed")}
               </p>
+              <Show when={props.onOpenSchedules}>
+                <button type="button" class="link-button" onClick={() => props.onOpenSchedules?.()}>
+                  {t("offerOpenSchedules")}
+                </button>
+              </Show>
             </Show>
             <div class="habit-card-actions">
               <button
@@ -138,13 +181,25 @@ export function RoutineOfferCard(props: {
         }
       >
         <p class="habit-card-done" role="status">
-          {t("offerDone", { name: props.botName, when: result()?.when ?? "" })}
+          {paused()
+            ? t("offerPaused")
+            : t("offerDone", { name: props.botName, when: result()?.when ?? "" })}
         </p>
-        <Show when={result()?.next}>
+        <Show when={!paused() && result()?.next}>
           {(next) => <p class="habit-card-hint">{t("offerNextRun", { when: next() })}</p>}
         </Show>
         <div class="habit-card-actions">
-          <button type="button" onClick={() => props.onNotNow()}>
+          <Show when={props.onPause && !paused()}>
+            <button type="button" onClick={() => void pause()}>
+              {t("offerPause")}
+            </button>
+          </Show>
+          <Show when={props.onOpenSchedules}>
+            <button type="button" onClick={() => props.onOpenSchedules?.()}>
+              {t("offerOpenSchedules")}
+            </button>
+          </Show>
+          <button type="button" class="habit-card-quiet" onClick={() => props.onNotNow()}>
             {t("briefDismiss")}
           </button>
         </div>

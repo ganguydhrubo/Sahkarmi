@@ -2728,10 +2728,20 @@ export function App() {
                                     cadence,
                                     ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
                                   });
-                                  setSchedules(await window.sahkarmi.schedules.list());
-                                  // Switched on at once; the card shows when it first runs.
-                                  return created.nextRunAt ?? true;
+                                  const list = await window.sahkarmi.schedules.list();
+                                  setSchedules(list);
+                                  // Done only when the saved schedule is really on and has a
+                                  // next run; otherwise the card says to check Schedules.
+                                  const saved = list.find((item) => item.id === created.id);
+                                  return saved?.enabled && saved.nextRunAt
+                                    ? { id: saved.id, nextRunAt: saved.nextRunAt }
+                                    : false;
                                 }}
+                                onPause={async (scheduleId) => {
+                                  await window.sahkarmi.schedules.setEnabled(scheduleId, false);
+                                  setSchedules(await window.sahkarmi.schedules.list());
+                                }}
+                                onOpenSchedules={() => setView("schedules")}
                                 onNotNow={() => closeRoutineOffer(offer.botId)}
                                 onNever={() => {
                                   turnRoutineOfferOff();

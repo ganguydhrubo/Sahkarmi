@@ -64,7 +64,10 @@ describe("routine offer rules", () => {
 
 describe("routine offer card", () => {
   it("saves the chosen repeat and time, with the result to the phone", async () => {
-    const onSave = vi.fn(async () => true);
+    const onSave = vi.fn(async () => ({
+      id: "s1",
+      nextRunAt: new Date(2026, 11, 18, 9, 0).toISOString(),
+    }));
     render(() => (
       <RoutineOfferCard
         botName="Emma"
@@ -85,7 +88,7 @@ describe("routine offer card", () => {
 
   it("one tap makes a switched-on daily schedule and shows when it first runs", async () => {
     const first = new Date(2026, 11, 18, 9, 0).toISOString();
-    const onSave = vi.fn(async () => first);
+    const onSave = vi.fn(async () => ({ id: "s1", nextRunAt: first }));
     render(() => (
       <RoutineOfferCard
         botName="Emma"
@@ -104,7 +107,10 @@ describe("routine offer card", () => {
   });
 
   it("without a phone it says how to connect one, and never asks to send there", async () => {
-    const onSave = vi.fn(async () => true);
+    const onSave = vi.fn(async () => ({
+      id: "s1",
+      nextRunAt: new Date(2026, 11, 18, 9, 0).toISOString(),
+    }));
     render(() => (
       <RoutineOfferCard
         botName="Emma"
@@ -134,6 +140,49 @@ describe("routine offer card", () => {
     ));
     fireEvent.click(screen.getByRole("button", { name: "Repeat it" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save it");
+  });
+
+  it("never says done for a schedule that is not really on, and points to Schedules", async () => {
+    const onOpenSchedules = vi.fn();
+    render(() => (
+      <RoutineOfferCard
+        botName="Emma"
+        phoneReady={false}
+        onSave={async () => false}
+        onOpenSchedules={onOpenSchedules}
+        onNotNow={() => undefined}
+        onNever={() => undefined}
+      />
+    ));
+    fireEvent.click(screen.getByRole("button", { name: "Repeat it" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save it");
+    expect(screen.queryByText(/^Done\./)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open in Schedules" }));
+    expect(onOpenSchedules).toHaveBeenCalled();
+  });
+
+  it("says the time zone before saving, saves once, and can pause what it saved", async () => {
+    const onSave = vi.fn(async () => ({ id: "s9", nextRunAt: "2026-12-18T03:30:00.000Z" }));
+    const onPause = vi.fn(async () => undefined);
+    render(() => (
+      <RoutineOfferCard
+        botName="Emma"
+        phoneReady={false}
+        onSave={onSave}
+        onPause={onPause}
+        onNotNow={() => undefined}
+        onNever={() => undefined}
+      />
+    ));
+    expect(screen.getByText(/time zone/)).toBeInTheDocument();
+    const repeat = screen.getByRole("button", { name: "Repeat it" });
+    fireEvent.click(repeat);
+    fireEvent.click(repeat);
+    await screen.findByText(/^First run: /);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await waitFor(() => expect(onPause).toHaveBeenCalledWith("s9"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Paused.");
   });
 });
 
