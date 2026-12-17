@@ -174,6 +174,10 @@ export const IPC_CHANNELS = {
   permissionsClearAudit: "permissions:clear-audit",
   permissionsSetAutoMode: "permissions:set-auto-mode",
   permissionsSetDesktopEngine: "permissions:set-desktop-engine",
+  liveStatus: "live:status",
+  liveStart: "live:start",
+  liveStop: "live:stop",
+  liveAttachScreen: "live:attach-screen",
   permissionsSetAskLess: "permissions:set-ask-less",
 
   providerSetupList: "provider-setup:list",
@@ -1321,6 +1325,32 @@ export interface PermissionPolicyState {
 }
 
 export type DesktopEngine = "standard" | "handson";
+
+/** Sahkarmi Hands-on Live: the screen watcher and what this computer can run. */
+export interface LiveStatus {
+  screen: { on: boolean; changedAt: number | null; looks: number };
+  hardware: {
+    tier: "light" | "standard" | "strong";
+    cores: number;
+    totalGb: number;
+    freeGb: number;
+    dedicatedGpu: boolean;
+    screenIntervalMs: number;
+  };
+}
+
+export interface LiveDesktopApi {
+  status: () => Promise<LiveStatus>;
+  /** Starts watching the screen (Live on). */
+  start: () => Promise<LiveStatus>;
+  /** Stops watching and lets go of the last frame (Live off). */
+  stop: () => Promise<LiveStatus>;
+  /**
+   * The current screen as a draft attachment for the next message; null when it has not
+   * changed since the last one sent (unless `force`), or when there is no frame yet.
+   */
+  attachScreen: (force?: boolean) => Promise<DraftAttachment | null>;
+}
 
 export interface PermissionAuditEntry {
   id: string;
@@ -2948,6 +2978,8 @@ export interface SahkarmiDesktopApi {
   vault?: VaultDesktopApi;
   /** Local models and your own API keys, run through the bundled OpenCode. */
   ownAi?: OwnAiDesktopApi;
+  /** Sahkarmi Hands-on Live: screen watcher and hardware profile. */
+  live?: LiveDesktopApi;
   browserProfiles?: BrowserProfilesDesktopApi;
   devices?: DevicesDesktopApi;
   agent: AgentDesktopApi;

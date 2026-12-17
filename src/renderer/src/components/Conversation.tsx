@@ -125,6 +125,7 @@ import {
   SETTINGS_PANEL_STORAGE_KEY,
 } from "./conversation/model";
 import { ThinkingDisclosure } from "./conversation/thinking";
+import { HandsOnLive } from "./HandsOnLive";
 import { InterruptedTaskCard } from "./InterruptedTaskCard";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./PanelResizer";
 import { PinnedMessages } from "./PinnedMessages";
@@ -1140,6 +1141,30 @@ export function Conversation(props: ConversationProps) {
   const [browserCompact, setBrowserCompactSignal] = createSignal(readBrowserCompact());
   /** Width to go back to after "Expand browser"; null while not expanded. */
   const [browserFullscreen, setBrowserFullscreen] = createSignal(false);
+  // Sahkarmi Hands-on Live: local voice on Windows and Mac (where the voice engine runs).
+  const [liveOpen, setLiveOpen] = createSignal(false);
+  const liveSupported = () => {
+    const platform = document.documentElement.dataset.platform;
+    return Boolean(window.sahkarmi.live) && (platform === "win32" || platform === "darwin");
+  };
+  const latestFinishedReply = createMemo(() => {
+    if (props.activeTurnId) return null;
+    for (let index = props.messages.length - 1; index >= 0; index -= 1) {
+      const message = props.messages[index];
+      if (!message || message.author === "you") return null;
+      if (message.author === "bot" && !message.streaming && !message.tool && message.body.trim()) {
+        return { id: message.id, body: message.body };
+      }
+    }
+    return null;
+  });
+  createEffect(
+    on(
+      () => props.bot?.id,
+      () => setLiveOpen(false),
+      { defer: true },
+    ),
+  );
   createEffect(
     on(
       () => props.bot?.id,
@@ -2565,6 +2590,19 @@ export function Conversation(props: ConversationProps) {
               />
             )}
           </Show>
+          <Show when={liveSupported()}>
+            <button
+              type="button"
+              class="header-panel-toggle handson-live-toggle"
+              aria-pressed={liveOpen()}
+              aria-label={t("lvTitle")}
+              title={t("lvTitle")}
+              onClick={() => setLiveOpen((open) => !open)}
+            >
+              <span class="handson-live-dot" aria-hidden="true" />
+              <span>{t("lvLive")}</span>
+            </button>
+          </Show>
           <button
             type="button"
             class="header-panel-toggle computer-button browser-toggle"
@@ -3004,6 +3042,19 @@ export function Conversation(props: ConversationProps) {
         </Show>
       </div>
 
+      <Show when={liveOpen() && props.bot}>
+        {(bot) => (
+          <HandsOnLive
+            botName={bot().name}
+            busy={Boolean(props.activeTurnId)}
+            latestReply={latestFinishedReply()}
+            onSend={(text, attachmentIds) =>
+              props.onSendMessage(text, attachmentIds, null, { start: "voice" })
+            }
+            onClose={() => setLiveOpen(false)}
+          />
+        )}
+      </Show>
       <div class="composer-wrap">
         {/* A decision waiting for the owner stays docked above the message box: the chat keeps
             growing above it while the coworker works, so the buttons never move under the pointer. */}

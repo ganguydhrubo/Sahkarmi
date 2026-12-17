@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DICTATION_SAMPLE_RATE, SpeechSegmenter } from "./local-dictation";
 
 const CHUNK = 4_096;
@@ -66,5 +66,44 @@ describe("SpeechSegmenter", () => {
     const segmenter = new SpeechSegmenter();
     feed(segmenter, audio(1_200, true));
     expect(segmenter.flush()?.length).toBeGreaterThan(16_000);
+  });
+});
+
+describe("LocalDictation for Hands-on Live", () => {
+  it("says when the owner starts speaking, shows text while they speak and sends the phrase after the pause", async () => {
+    const { LocalDictation } = await import("./local-dictation");
+    const calls: number[] = [];
+    const transcribe = vi.fn(async (samples: Float32Array) => {
+      calls.push(samples.length);
+      return { text: `heard ${calls.length}`, modelId: "m" };
+    });
+    vi.stubGlobal("window", { ...window, sahkarmi: { voice: { transcribe } } });
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const started = vi.fn();
+    const partials: string[] = [];
+    const texts: string[] = [];
+    const dictation = new LocalDictation(
+      {
+        onSpeechStart: started,
+        onPartial: (text) => partials.push(text),
+        onText: (text) => texts.push(text),
+        onError: () => undefined,
+      },
+      { pauseMs: 700, partialEveryMs: 1_000 },
+    );
+    for (const chunk of audio(2_400, true)) {
+      now += (chunk.length / DICTATION_SAMPLE_RATE) * 1_000;
+      dictation.handle(chunk);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(partials.length).toBeGreaterThan(0);
+    for (const chunk of audio(1_000, false)) dictation.handle(chunk);
+    await dictation.stop();
+    expect(texts.length).toBe(1);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 });

@@ -64,6 +64,23 @@ export class SpeechSegmenter {
     return phrases;
   }
 
+  /** True while a phrase is being spoken (its pause has not come yet). */
+  get speaking(): boolean {
+    return this.#inPhrase;
+  }
+
+  /** The phrase so far, without ending it (for text that appears while the owner speaks). */
+  current(): Float32Array | null {
+    if (!this.#inPhrase) return null;
+    const audio = new Float32Array(this.#length);
+    let offset = 0;
+    for (const chunk of this.#chunks) {
+      audio.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return audio;
+  }
+
   /** Ends the recording; returns the last phrase if one was being spoken. */
   flush(): Float32Array | null {
     return this.#inPhrase ? this.#take() : null;
@@ -97,6 +114,17 @@ export interface LocalDictationCallbacks {
   onError: (message: string) => void;
   /** True while a phrase is being turned into text. */
   onBusy?: (busy: boolean) => void;
+  /** The owner just started speaking (Live: a spoken reply stops at once). */
+  onSpeechStart?: () => void;
+  /** Text of the phrase so far, while the owner is still speaking (Live). */
+  onPartial?: (text: string) => void;
+  /** Microphone loudness 0–1, about ten times a second. */
+  onLevel?: (level: number) => void;
+}
+
+export interface LocalDictationOptions extends SegmenterOptions {
+  /** How often the phrase so far is turned into text while the owner speaks; 0 = never. */
+  partialEveryMs?: number;
 }
 
 /**
@@ -107,14 +135,20 @@ export class LocalDictation {
   #context: AudioContext | null = null;
   #processor: ScriptProcessorNode | null = null;
   #ownStream: MediaStream | null = null;
-  #segmenter = new SpeechSegmenter();
+  #segmenter: SpeechSegmenter;
+  readonly #options: LocalDictationOptions;
   #queue: Promise<void> = Promise.resolve();
   #pending = 0;
   #paused = false;
   #callbacks: LocalDictationCallbacks;
+  #wasSpeaking = false;
+  #lastPartialAt = 0;
+  #partialBusy = false;
 
-  constructor(callbacks: LocalDictationCallbacks) {
+  constructor(callbacks: LocalDictationCallbacks, options: LocalDictationOptions = {}) {
     this.#callbacks = callbacks;
+    this.#options = options;
+    this.#segmenter = new SpeechSegmenter(options);
   }
 
   /** Uses the given microphone stream, or asks for one. */
@@ -133,13 +167,52 @@ export class LocalDictation {
     processor.onaudioprocess = (event) => {
       if (this.#paused) return;
       const samples = new Float32Array(event.inputBuffer.getChannelData(0));
-      for (const phrase of this.#segmenter.push(samples)) this.#transcribe(phrase);
+      this.#handle(samples);
     };
     source.connect(processor);
     // A ScriptProcessor only runs while connected to the output; it writes silence.
     processor.connect(context.destination);
     this.#context = context;
     this.#processor = processor;
+  }
+
+  /** One block of 16 kHz microphone audio (public for tests). */
+  handle(samples: Float32Array): void {
+    this.#handle(samples);
+  }
+
+  #handle(samples: Float32Array): void {
+    if (this.#callbacks.onLevel) {
+      let sum = 0;
+      for (const sample of samples) sum += sample * sample;
+      this.#callbacks.onLevel(Math.min(1, Math.sqrt(sum / Math.max(1, samples.length)) * 8));
+    }
+    for (const phrase of this.#segmenter.push(samples)) this.#transcribe(phrase);
+    const speaking = this.#segmenter.speaking;
+    if (speaking && !this.#wasSpeaking) this.#callbacks.onSpeechStart?.();
+    this.#wasSpeaking = speaking;
+    this.#partial();
+  }
+
+  /** While the owner speaks, the phrase so far becomes text now and then; never two at once. */
+  #partial(): void {
+    const every = this.#options.partialEveryMs ?? 0;
+    if (!every || !this.#callbacks.onPartial || this.#partialBusy) return;
+    const now = performance.now();
+    if (now - this.#lastPartialAt < every) return;
+    const audio = this.#segmenter.current();
+    if (!audio || audio.length < DICTATION_SAMPLE_RATE / 2) return;
+    this.#lastPartialAt = now;
+    this.#partialBusy = true;
+    void window.sahkarmi.voice
+      .transcribe(audio)
+      .then((result) => {
+        if (result.text && this.#segmenter.speaking) this.#callbacks.onPartial?.(result.text);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        this.#partialBusy = false;
+      });
   }
 
   pause(): void {
@@ -172,7 +245,8 @@ export class LocalDictation {
     this.#processor = null;
     this.#context = null;
     this.#ownStream = null;
-    this.#segmenter = new SpeechSegmenter();
+    this.#segmenter = new SpeechSegmenter(this.#options);
+    this.#wasSpeaking = false;
   }
 
   #transcribe(phrase: Float32Array): void {

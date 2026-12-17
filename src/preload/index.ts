@@ -130,6 +130,12 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     detect: () => ipcRenderer.invoke(IPC_CHANNELS.ownAiDetect),
     testKey: (input) => ipcRenderer.invoke(IPC_CHANNELS.ownAiTestKey, input),
   },
+  live: {
+    status: () => ipcRenderer.invoke(IPC_CHANNELS.liveStatus),
+    start: () => ipcRenderer.invoke(IPC_CHANNELS.liveStart),
+    stop: () => ipcRenderer.invoke(IPC_CHANNELS.liveStop),
+    attachScreen: (force) => ipcRenderer.invoke(IPC_CHANNELS.liveAttachScreen, force === true),
+  },
   devices: {
     state: () => ipcRenderer.invoke(IPC_CHANNELS.devicesState),
     refresh: () => ipcRenderer.invoke(IPC_CHANNELS.devicesRefresh),

@@ -158,6 +158,7 @@ import {
   isAgentProvider,
   isAiToolId,
   isReasoningEffort,
+  type LiveStatus,
   type McpProblem,
   type McpServerInput,
   type OpenSharedFileInput,
@@ -207,6 +208,7 @@ import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
 import { applyGpuGuard } from "./gpu-guard";
+import { type HardwareProfile, measureHardware } from "./hardware-profile";
 import {
   cleanStorage,
   exportDiagnostics,
@@ -215,6 +217,7 @@ import {
 } from "./maintenance-service";
 import { type PhoneChannels, setUpPhoneChannels } from "./phone-channels";
 import { cleanUpRuntimes, markRuntimeStarted } from "./runtime-cleanup";
+import { ScreenWatch } from "./screen-watch";
 import { readSetupState, writeSetupState } from "./setup-store";
 import {
   APP_SCHEME,
@@ -1562,6 +1565,51 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.permissionsSetAutoMode, (enabled: unknown) => {
     if (typeof enabled !== "boolean") throw new Error("Invalid auto mode request.");
     return permissions.setAutoMode(enabled);
+  });
+  // Sahkarmi Hands-on Live: nothing runs until the owner turns Live on, and all of it stops after.
+  let hardware: Promise<HardwareProfile> | null = null;
+  let screenWatch: ScreenWatch | null = null;
+  const liveHardware = () => {
+    hardware ??= measureHardware(() => app.getGPUInfo("basic"));
+    return hardware;
+  };
+  const liveStatus = async (): Promise<LiveStatus> => {
+    const profile = await liveHardware();
+    return {
+      screen: screenWatch?.status() ?? { on: false, changedAt: null, looks: 0 },
+      hardware: {
+        tier: profile.tier,
+        cores: profile.cores,
+        totalGb: profile.totalGb,
+        freeGb: profile.freeGb,
+        dedicatedGpu: profile.dedicatedGpu,
+        screenIntervalMs: profile.screenIntervalMs,
+      },
+    };
+  };
+  handleTrusted(IPC_CHANNELS.liveStatus, () => liveStatus());
+  handleTrusted(IPC_CHANNELS.liveStart, async () => {
+    const profile = await liveHardware();
+    screenWatch ??= new ScreenWatch({
+      intervalMs: profile.screenIntervalMs,
+      frameWidth: profile.frameWidth,
+    });
+    screenWatch.start();
+    appLog.write("info", "Hands-on Live on", { tier: profile.tier });
+    return liveStatus();
+  });
+  handleTrusted(IPC_CHANNELS.liveStop, () => {
+    screenWatch?.stop();
+    return liveStatus();
+  });
+  handleTrusted(IPC_CHANNELS.liveAttachScreen, async (force: unknown) => {
+    const jpeg = screenWatch?.takeFrame(force === true);
+    if (!jpeg) return null;
+    const [attachment] = await service.prepareImportedAttachments(
+      [],
+      [{ name: `screen-${Date.now()}.jpg`, mimeType: "image/jpeg", bytes: new Uint8Array(jpeg) }],
+    );
+    return attachment ?? null;
   });
   handleTrusted(IPC_CHANNELS.permissionsSetDesktopEngine, (engine: unknown) => {
     if (engine !== "standard" && engine !== "handson") throw new Error("Invalid engine.");
