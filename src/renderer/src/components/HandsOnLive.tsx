@@ -17,6 +17,7 @@ import {
   voiceLanguage,
   voiceState,
 } from "../voice-store";
+import { lt } from "./live-text";
 
 /** A language's name in the app's own language (Deutsch, বাংলা…), from the browser's data. */
 function languageLabel(code: string): string {
@@ -103,7 +104,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     return api;
   };
   const engineLabel = (option: LiveRealtimeOption) =>
-    t("lvEngineKey", {
+    lt("lvEngineKey", {
       provider: option.provider === "gemini" ? "Gemini Live" : "OpenAI Realtime",
       name: option.name,
     });
@@ -181,7 +182,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     const [code] = candidate.languages;
     const name =
       code === "auto"
-        ? t("lvManyLanguages")
+        ? lt("lvManyLanguages")
         : code === "hi-en"
           ? "Hinglish"
           : languageLabel(code ?? "");
@@ -219,7 +220,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       );
       await dictation.start();
     } catch (error) {
-      setProblem(t("lvMicProblem", { reason: cleanVoiceError(error) }));
+      setProblem(lt("lvMicProblem", { reason: cleanVoiceError(error) }));
       await stop();
       return;
     }
@@ -251,7 +252,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         }
       }, 250);
     } catch (error) {
-      setProblem(t("lvMicProblem", { reason: cleanVoiceError(error) }));
+      setProblem(lt("lvMicProblem", { reason: cleanVoiceError(error) }));
       await stop();
       return;
     }
@@ -337,7 +338,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     }
     if (intent.kind === "yes" || intent.kind === "no") {
       if (await decideByVoice(intent.kind === "yes")) {
-        setHeard(`${said} — ${t(intent.kind === "yes" ? "lvApprovedVoice" : "lvDeclinedVoice")}`);
+        setHeard(`${said} — ${lt(intent.kind === "yes" ? "lvApprovedVoice" : "lvDeclinedVoice")}`);
       }
     }
   }
@@ -378,7 +379,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     if (intent.kind === "yes" || intent.kind === "no") {
       const decided = await decideByVoice(intent.kind === "yes");
       if (decided) {
-        setHeard(`${said} — ${t(intent.kind === "yes" ? "lvApprovedVoice" : "lvDeclinedVoice")}`);
+        setHeard(`${said} — ${lt(intent.kind === "yes" ? "lvApprovedVoice" : "lvDeclinedVoice")}`);
         return;
       }
     }
@@ -397,7 +398,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     const result = await window.sahkarmi.live
       ?.decideByVoice({ sessionId, approve, heardAt: speechStartedAt || Date.now() })
       .catch(() => null);
-    if (result?.reason === "several") setProblem(t("lvSeveral"));
+    if (result?.reason === "several") setProblem(lt("lvSeveral"));
     return result?.decided === true;
   }
 
@@ -467,12 +468,12 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const phaseText = () =>
     ({
       off: "",
-      preparing: t("lvPreparing"),
-      authorizing: t("lvPreparing"),
-      listening: t("lvListening"),
-      hearing: t("lvHearing"),
-      thinking: t("lvThinking"),
-      speaking: t("lvSpeaking"),
+      preparing: lt("lvPreparing"),
+      authorizing: lt("lvPreparing"),
+      listening: lt("lvListening"),
+      hearing: lt("lvHearing"),
+      thinking: lt("lvThinking"),
+      speaking: lt("lvSpeaking"),
     })[phase()];
 
   return (
@@ -496,8 +497,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         <button
           type="button"
           class="handson-live-close"
-          aria-label={t("lvClose")}
-          title={t("lvClose")}
+          aria-label={lt("lvClose")}
+          title={lt("lvClose")}
           onClick={() => {
             void stop();
             props.onClose();
@@ -508,14 +509,14 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       </header>
 
       <Show when={phase() === "off"}>
-        <p class="handson-live-hint">{t("lvHint", { name: props.botName })}</p>
+        <p class="handson-live-hint">{lt("lvHint", { name: props.botName })}</p>
       </Show>
       <Show when={phase() !== "off"}>
-        <p class="handson-live-screen">{t("lvScreen", { name: props.botName })}</p>
+        <p class="handson-live-screen">{lt("lvScreen", { name: props.botName })}</p>
       </Show>
       <Show when={phase() === "authorizing"}>
         <p class="handson-live-hint" role="status">
-          {t("lvAuthorizing")}
+          {lt("lvAuthorizing")}
         </p>
       </Show>
       <Show when={problem()}>
@@ -540,9 +541,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       <Show when={phase() === "off" && realtimeChoices().length > 0}>
         <div class="handson-live-row">
           <label class="handson-live-field">
-            <span>{t("lvEngine")}</span>
+            <span>{lt("lvEngine")}</span>
             <select value={engine()} onChange={(event) => setEngine(event.currentTarget.value)}>
-              <option value="local">{t("lvEngineLocal")}</option>
+              <option value="local">{lt("lvEngineLocal")}</option>
               <For each={realtimeChoices()}>
                 {(option) => <option value={option.connectionId}>{engineLabel(option)}</option>}
               </For>
@@ -553,7 +554,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       <Show when={phase() === "off" && !usingRealtime()}>
         <div class="handson-live-row">
           <label class="handson-live-field">
-            <span>{t("lvListenIn")}</span>
+            <span>{lt("lvListenIn")}</span>
             <select
               value={model()?.id ?? ""}
               onChange={(event) => void pick(event.currentTarget.value)}
@@ -565,7 +566,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           </label>
           <Show when={model()?.languages.includes("auto")}>
             <label class="handson-live-field">
-              <span>{t("lvSpeechLanguage")}</span>
+              <span>{lt("lvSpeechLanguage")}</span>
               <select
                 value={voiceState()?.settings.dictationLanguage ?? ""}
                 onChange={(event) =>
@@ -574,7 +575,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                   )
                 }
               >
-                <option value="">{t("lvDetect")}</option>
+                <option value="">{lt("lvDetect")}</option>
                 <For each={LANGUAGE_OPTIONS}>
                   {(option) => <option value={option.code}>{option.label}</option>}
                 </For>
@@ -586,7 +587,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           <Show
             when={replyVoice()}
             fallback={
-              <p class="handson-live-hint">{t("lvReplyNone", { language: languageName() })}</p>
+              <p class="handson-live-hint">{lt("lvReplyNone", { language: languageName() })}</p>
             }
           >
             {(voice) => (
@@ -598,8 +599,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                     onClick={() => void download(voice().id)}
                   >
                     {percentOf(voice()) !== null
-                      ? t("lvDownloading", { percent: String(percentOf(voice())) })
-                      : t("lvReplyGet", {
+                      ? lt("lvDownloading", { percent: String(percentOf(voice())) })
+                      : lt("lvReplyGet", {
                           language: languageName(),
                           size: sizeLabel(voice().sizeBytes),
                         })}
@@ -621,13 +622,13 @@ export function HandsOnLive(props: HandsOnLiveProps) {
               if (!event.currentTarget.checked) stopSpeaking();
             }}
           />
-          {t("lvSpeakReplies")}
+          {lt("lvSpeakReplies")}
         </label>
         <Show
           when={phase() === "off"}
           fallback={
             <button type="button" class="handson-live-stop" onClick={() => void stop()}>
-              {t("lvStop")}
+              {lt("lvStop")}
             </button>
           }
         >
@@ -638,7 +639,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                 {(current) => (
                   <span class="handson-live-need">
                     <span>
-                      {t("lvNeedVoice", {
+                      {lt("lvNeedVoice", {
                         language: modelLabel(current()).split(" · ")[0] ?? "",
                         size: sizeLabel(current().sizeBytes),
                       })}
@@ -650,8 +651,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                       onClick={() => void download()}
                     >
                       {downloadPercent() !== null
-                        ? t("lvDownloading", { percent: String(downloadPercent()) })
-                        : t("lvDownload")}
+                        ? lt("lvDownloading", { percent: String(downloadPercent()) })
+                        : lt("lvDownload")}
                     </button>
                   </span>
                 )}
@@ -659,7 +660,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             }
           >
             <button type="button" class="button-primary" onClick={() => void start()}>
-              {t("lvStart")}
+              {lt("lvStart")}
             </button>
           </Show>
         </Show>

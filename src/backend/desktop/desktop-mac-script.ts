@@ -98,6 +98,12 @@ function handle(r, reply) {
     }
     case 'move': needAccessibility(); checkPoint(r.x, r.y, 'move the mouse over'); mouse(5, r.x, r.y, 0); reply.x = r.x; reply.y = r.y; return;
     case 'click': click(r, reply); return;
+    case 'guard_point': {
+      // Another engine (Sahkarmi Hands-on) sends the input: the same window check a click gets here.
+      var guarded = checkPoint(r.x, r.y, r.doing || 'click');
+      if (guarded) reply.window = describe(guarded);
+      return;
+    }
     case 'scroll': scroll(r, reply); return;
     case 'drag': drag(r, reply); return;
     case 'type': typeText(r, reply); return;
