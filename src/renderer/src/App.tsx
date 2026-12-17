@@ -112,6 +112,7 @@ import {
   modeOfModel,
   noteLink,
   noteSignal,
+  noteUsageEvent,
   noteUsagePrefs,
   usageSignalsChoice,
 } from "./usage-count";
@@ -947,6 +948,10 @@ export function App() {
         // The sample job finished: its one next step is the owner's own file (no routine offer).
         if (firstSampleBot === botId) {
           firstSampleBot = null;
+          noteUsageEvent({
+            name: "feature_used",
+            fields: { feature: "first-result", action: "finished" },
+          });
           setFirstNext(botId);
           return;
         }
@@ -2060,6 +2065,10 @@ export function App() {
       ])
       .catch(() => []);
     firstSampleBot = bot.id;
+    noteUsageEvent({
+      name: "feature_used",
+      fields: { feature: "first-result", action: "started" },
+    });
     await sendMessageToBot(
       bot.id,
       t("firstSamplePrompt"),
@@ -2694,6 +2703,10 @@ export function App() {
                           <FirstResultCard
                             onChooseFile={() => {
                               setFirstNext(null);
+                              noteUsageEvent({
+                                name: "feature_used",
+                                fields: { feature: "first-result", action: "next-step" },
+                              });
                               allCommands()
                                 .find((command) => command.id === "chat:attach")
                                 ?.run();

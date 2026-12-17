@@ -30,6 +30,7 @@ export const SIGNAL_SCREENS = [
   "activity",
   "office",
   "settings",
+  "features",
 ] as const;
 export const SIGNAL_CRASHES = ["window", "gpu", "helper", "update"] as const;
 export const SIGNAL_LANGUAGES = [

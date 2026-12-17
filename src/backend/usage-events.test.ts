@@ -12,7 +12,9 @@ import {
   isoWeek,
   minuteBand,
   sanitizeUsageEvent,
+  USAGE_ACTIONS,
   USAGE_EVENT_RULES,
+  USAGE_FEATURES,
   type UsageEventName,
   UsageEvents,
   usageModelName,
@@ -594,5 +596,14 @@ describe("usage events: one send takes everything that waits", () => {
     await events.flush();
     expect(fetch).not.toHaveBeenCalled();
     expect(events.pending()).toBe(2);
+  });
+});
+
+describe("Counts for the new places", () => {
+  it("accepts All features and the first result's fixed words, and nothing else", () => {
+    expect(USAGE_FEATURES).toContain("features");
+    expect(USAGE_FEATURES).toContain("first-result");
+    expect(USAGE_ACTIONS).toContain("next-step");
+    expect(USAGE_FEATURES).not.toContain("sample-sales.csv");
   });
 });

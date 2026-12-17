@@ -48,6 +48,8 @@ export const USAGE_FEATURES: readonly string[] = [
   "file-making",
   "meeting-notes",
   "share",
+  /** The first result on the sample file: tried, finished, and its next step taken. */
+  "first-result",
 ];
 
 /**
@@ -212,6 +214,7 @@ export const USAGE_ACTIONS: readonly string[] = [
   "card-created",
   "card-moved",
   "reviewed",
+  "next-step",
 ];
 export const USAGE_TOOL_KINDS: readonly string[] = [
   "command",
