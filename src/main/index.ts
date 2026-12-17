@@ -2506,6 +2506,11 @@ function handsOnHelperStore(): Promise<HelperStore> {
     const store = new HelperStore({
       userDataPath: app.getPath("userData"),
       bundledPath: override || development,
+      // A private build carries the helper in resources/bin; it runs only when it matches its pin.
+      packagedPath:
+        app.isPackaged && key
+          ? join(process.resourcesPath, "bin", helperFileName(process.platform))
+          : null,
       // Unpackaged test runs only: a local manifest exercises the download end to end.
       downloads: app.isPackaged
         ? undefined

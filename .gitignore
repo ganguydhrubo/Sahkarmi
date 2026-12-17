@@ -33,3 +33,4 @@ test-results/
 
 # Local perf notes (ux work)
 ux-numbers.md
+dist-private/

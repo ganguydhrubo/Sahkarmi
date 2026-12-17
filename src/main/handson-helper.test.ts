@@ -123,4 +123,35 @@ describe("Hands-on helper on demand", () => {
     expect(store.path()).toBe(bundled);
     expect(store.status()).toMatchObject({ installed: true, downloaded: false });
   });
+
+  it("uses a copy inside the installed app only when it matches its pinned size and SHA-256", async () => {
+    const root = await tempDir();
+    const packaged = join(root, "resources-bin.exe");
+    await writeFile(packaged, BYTES);
+    const pins = { "win32-x64": { sha256: SHA, size: BYTES.length } } as const;
+    const good = new HelperStore({
+      userDataPath: root,
+      platform: "win32",
+      arch: "x64",
+      packagedPath: packaged,
+      pins,
+    });
+    expect(good.path()).toBeNull(); // not trusted before its check
+    await good.verify();
+    expect(good.path()).toBe(packaged);
+    expect(good.status()).toMatchObject({ installed: true, downloaded: false, message: null });
+    // A changed copy is refused, and the app says so plainly; the standard engine stays.
+    await writeFile(packaged, "changed");
+    const bad = new HelperStore({
+      userDataPath: root,
+      platform: "win32",
+      arch: "x64",
+      packagedPath: packaged,
+      pins,
+    });
+    await bad.verify();
+    expect(bad.path()).toBeNull();
+    expect(bad.status()).toMatchObject({ installed: false });
+    expect(bad.status().message).toMatch(/did not pass its check/);
+  });
 });

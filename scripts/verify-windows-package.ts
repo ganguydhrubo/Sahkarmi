@@ -40,6 +40,9 @@ function describeExit(exit: ExitInfo): string {
 }
 
 async function readVersion(): Promise<string> {
+  // A private build (scripts/package-private.ts) carries its own version, not package.json's.
+  const given = args.find((arg) => arg.startsWith("--version="))?.slice("--version=".length);
+  if (given) return given;
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as { version?: unknown };
   if (typeof manifest.version !== "string") throw new Error("package.json version is missing.");
   return manifest.version;

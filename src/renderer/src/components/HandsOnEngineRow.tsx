@@ -39,7 +39,7 @@ export default function HandsOnEngineRow(props: {
         when={
           !props.state.handsOnAvailable &&
           props.state.handsOnHelper?.supported &&
-          props.state.handsOnHelper?.sizeBytes
+          (props.state.handsOnHelper?.sizeBytes || props.state.handsOnHelper?.message)
         }
       >
         <div class="desktop-engine-choice">
@@ -47,28 +47,30 @@ export default function HandsOnEngineRow(props: {
             <strong>{t("hoHandsOn")}</strong>
             <small>{props.state.handsOnHelper?.message ?? t("hoHint")}</small>
           </span>
-          <button
-            type="button"
-            disabled={props.state.handsOnHelper?.phase === "downloading"}
-            onClick={() => void getHandsOn()}
-          >
-            {props.state.handsOnHelper?.phase === "downloading"
-              ? t("hoGetting", {
-                  percent: String(
-                    Math.min(
-                      99,
-                      Math.round(
-                        ((props.state.handsOnHelper?.receivedBytes ?? 0) /
-                          (props.state.handsOnHelper?.sizeBytes ?? 1)) *
-                          100,
+          <Show when={props.state.handsOnHelper?.sizeBytes}>
+            <button
+              type="button"
+              disabled={props.state.handsOnHelper?.phase === "downloading"}
+              onClick={() => void getHandsOn()}
+            >
+              {props.state.handsOnHelper?.phase === "downloading"
+                ? t("hoGetting", {
+                    percent: String(
+                      Math.min(
+                        99,
+                        Math.round(
+                          ((props.state.handsOnHelper?.receivedBytes ?? 0) /
+                            (props.state.handsOnHelper?.sizeBytes ?? 1)) *
+                            100,
+                        ),
                       ),
                     ),
-                  ),
-                })
-              : t("hoGet", {
-                  size: sizeLabel(props.state.handsOnHelper?.sizeBytes ?? 0),
-                })}
-          </button>
+                  })
+                : t("hoGet", {
+                    size: sizeLabel(props.state.handsOnHelper?.sizeBytes ?? 0),
+                  })}
+            </button>
+          </Show>
         </div>
       </Show>
       <Show when={props.state.handsOnAvailable}>

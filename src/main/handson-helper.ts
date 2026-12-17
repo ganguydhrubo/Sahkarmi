@@ -22,6 +22,17 @@ export type HelperPlatform = "win32-x64" | "darwin-arm64" | "darwin-x64";
 
 export const HELPER_DOWNLOADS: Partial<Record<HelperPlatform, HelperDownload>> = {};
 
+/**
+ * The builds Sahkarmi trusts, by size and SHA-256 (from the helper build's record). A copy
+ * shipped inside an installed app (a private build) runs only when it matches.
+ */
+export const HELPER_PINS: Partial<Record<HelperPlatform, { sha256: string; size: number }>> = {
+  "win32-x64": {
+    sha256: "603ccf774bbe8724c4f97a48e5201dcd608fcac7d1ba6d83e066be703c386544",
+    size: 13_516_800,
+  },
+};
+
 export interface HelperStatus {
   /** This computer can run Hands-on at all. */
   supported: boolean;
@@ -64,8 +75,11 @@ export interface HelperStoreOptions {
   userDataPath: string;
   platform?: NodeJS.Platform;
   arch?: string;
-  /** A copy shipped with the app or built for development, used before any download. */
+  /** A copy built for development (or named by SAHKARMI_HANDSON_PATH), used before any other. */
   bundledPath?: string | null;
+  /** A copy inside the installed app (private build): used only when it matches its pin. */
+  packagedPath?: string | null;
+  pins?: Partial<Record<HelperPlatform, { sha256: string; size: number }>>;
   downloads?: Partial<Record<HelperPlatform, HelperDownload>>;
   fetch?: FetchLike;
   onChange?: (status: HelperStatus) => void;
@@ -79,6 +93,8 @@ export class HelperStore {
   #received = 0;
   #message: string | null = null;
   #install: Promise<void> | null = null;
+  /** The installed app's own copy passed its check at start (see verify). */
+  #packagedOk = false;
 
   constructor(options: HelperStoreOptions) {
     this.#options = options;
@@ -106,12 +122,13 @@ export class HelperStore {
     if (!this.#key) return null;
     const bundled = this.#options.bundledPath;
     if (bundled && existsSync(bundled)) return bundled;
+    if (this.#packagedOk && this.#options.packagedPath) return this.#options.packagedPath;
     return this.#downloadedPath();
   }
 
   status(): HelperStatus {
     const bundled = this.#options.bundledPath;
-    const hasBundled = Boolean(bundled && existsSync(bundled));
+    const hasBundled = Boolean(bundled && existsSync(bundled)) || this.#packagedOk;
     const downloaded = this.#downloadedPath() !== null;
     return {
       supported: this.#key !== null,
@@ -202,6 +219,31 @@ export class HelperStore {
 
   /** The downloaded copy still matches its record (checked at start; a changed file is dropped). */
   async verify(): Promise<boolean> {
+    await this.#verifyPackaged();
+    return this.#verifyDownloaded();
+  }
+
+  /** The installed app's copy: its size and SHA-256 must match the pin, or it is not used. */
+  async #verifyPackaged(): Promise<void> {
+    const file = this.#options.packagedPath;
+    this.#packagedOk = false;
+    if (!file || !this.#key || !existsSync(file)) return;
+    const pin = (this.#options.pins ?? HELPER_PINS)[this.#key];
+    try {
+      const bytes = await readFile(file);
+      const sha = createHash("sha256").update(bytes).digest("hex");
+      if (pin && bytes.length === pin.size && sha === pin.sha256.toLowerCase()) {
+        this.#packagedOk = true;
+        return;
+      }
+    } catch {
+      // Unreadable: treated like a mismatch.
+    }
+    this.#message =
+      "The Hands-on helper in this copy of Sahkarmi did not pass its check, so the standard engine moves the mouse.";
+  }
+
+  async #verifyDownloaded(): Promise<boolean> {
     const file = this.#downloadedPath();
     if (!file) return false;
     try {
