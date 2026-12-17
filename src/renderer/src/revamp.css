@@ -5014,13 +5014,17 @@ time,
 }
 
 @container settings (max-width: 720px) {
-  .settings-layout {
+  /* Same specificity as motion.css's wide-window rule, which loads later. */
+  .settings-view > .settings-layout.settings-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .settings-nav {
+  /* The list takes the room it needs (up to about half the page) and scrolls past that. */
+  .settings-view > .settings-layout > .settings-nav.settings-nav {
     position: static;
     flex-flow: row wrap;
+    max-height: 45vh;
   }
 
   .settings-nav-group {
