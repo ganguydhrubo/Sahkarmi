@@ -18,7 +18,11 @@ export interface ScreenWatchOptions {
   intervalMs: number;
   /** The frame's width sent to the coworker; height follows the screen's shape. */
   frameWidth: number;
+  /** Reads the words on screen after each real change (see screen-text.ts). */
+  readText?: (jpeg: Buffer) => Promise<string[]>;
   capture?: (width: number, height: number) => Promise<Electron.NativeImage | null>;
+  /** The main display's size; Electron's when left out (tests pass one). */
+  displaySize?: () => { width: number; height: number };
   now?: () => number;
 }
 
@@ -73,6 +77,11 @@ export class ScreenWatch {
   #sentSignature: Uint8Array | null = null;
   #changedAt: number | null = null;
   #looks = 0;
+  /** The screen's words as last read, and when; refreshed after changes, even in silence. */
+  #text: { lines: string[]; at: number } | null = null;
+  #sentTextAt = 0;
+  #reading = false;
+  #lastReadAt = Number.NEGATIVE_INFINITY;
 
   constructor(options: ScreenWatchOptions) {
     this.#options = options;
@@ -99,6 +108,8 @@ export class ScreenWatch {
     this.#sentSignature = null;
     this.#changedAt = null;
     this.#looks = 0;
+    this.#text = null;
+    this.#sentTextAt = 0;
     return this.status();
   }
 
@@ -107,7 +118,7 @@ export class ScreenWatch {
     if (this.#busy) return;
     this.#busy = true;
     try {
-      const { width, height } = screen.getPrimaryDisplay().size;
+      const { width, height } = this.#options.displaySize?.() ?? screen.getPrimaryDisplay().size;
       const frameWidth = Math.min(this.#options.frameWidth, width);
       const frameHeight = Math.max(1, Math.round((height / width) * frameWidth));
       const capture = this.#options.capture ?? captureMainDisplay;
@@ -121,11 +132,40 @@ export class ScreenWatch {
       }
       this.#signature = signature;
       this.#frame = image;
+      this.#maybeReadText(image);
     } catch {
       // A failed look (screen locked, permission missing) just waits for the next one.
     } finally {
       this.#busy = false;
     }
+  }
+
+  /** Re-reads the screen's words after a change: never two at once, at most every 2.5 s. */
+  #maybeReadText(image: Electron.NativeImage): void {
+    const read = this.#options.readText;
+    if (!read || this.#reading || !this.#timer) return;
+    const changed = this.#changedAt ?? 0;
+    if (this.#text && this.#text.at >= changed) return;
+    if (this.#now() - this.#lastReadAt < 2_500) return;
+    this.#reading = true;
+    this.#lastReadAt = this.#now();
+    const startedAt = this.#now();
+    void read(image.toJPEG(85))
+      .then((lines) => {
+        if (this.#timer) this.#text = { lines, at: startedAt };
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        this.#reading = false;
+      });
+  }
+
+  /** The screen's words read since the last ones sent; null when unchanged or not read yet. */
+  takeText(): { lines: string[]; at: number } | null {
+    if (!this.#text || this.#text.lines.length === 0 || this.#text.at <= this.#sentTextAt)
+      return null;
+    this.#sentTextAt = this.#text.at;
+    return this.#text;
   }
 
   /**

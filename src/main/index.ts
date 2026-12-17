@@ -1,6 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, stat, statfs, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { homedir, release as osRelease, totalmem } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import {
@@ -218,6 +218,7 @@ import {
 } from "./maintenance-service";
 import { type PhoneChannels, setUpPhoneChannels } from "./phone-channels";
 import { cleanUpRuntimes, markRuntimeStarted } from "./runtime-cleanup";
+import { createScreenTextReader, type ScreenTextReader, screenTextNote } from "./screen-text";
 import { ScreenWatch } from "./screen-watch";
 import { readSetupState, writeSetupState } from "./setup-store";
 import {
@@ -1575,6 +1576,7 @@ function registerIpcHandlers(
   // Sahkarmi Hands-on Live: nothing runs until the owner turns Live on, and all of it stops after.
   let hardware: Promise<HardwareProfile> | null = null;
   let screenWatch: ScreenWatch | null = null;
+  let screenText: ScreenTextReader | null = null;
   const liveHardware = () => {
     hardware ??= measureHardware(() => app.getGPUInfo("basic"));
     return hardware;
@@ -1596,9 +1598,23 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.liveStatus, () => liveStatus());
   handleTrusted(IPC_CHANNELS.liveStart, async () => {
     const profile = await liveHardware();
+    screenText ??= createScreenTextReader();
+    const reader = screenText;
+    const framePath = join(app.getPath("userData"), "live", "frame.jpg");
     screenWatch ??= new ScreenWatch({
       intervalMs: profile.screenIntervalMs,
       frameWidth: profile.frameWidth,
+      // The words on screen are read on this computer after each change; the picture used for
+      // reading is deleted at once.
+      readText: async (jpeg) => {
+        await mkdir(dirname(framePath), { recursive: true });
+        await writeFile(framePath, jpeg);
+        try {
+          return await reader.read(framePath);
+        } finally {
+          await rm(framePath, { force: true }).catch(() => undefined);
+        }
+      },
     });
     screenWatch.start();
     appLog.write("info", "Hands-on Live on", { tier: profile.tier });
@@ -1606,6 +1622,7 @@ function registerIpcHandlers(
   });
   handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
     screenWatch?.stop();
+    void screenText?.dispose();
     if (typeof botId === "string" && botId) service.endHandsOnLive(botId);
     return liveStatus();
   });
@@ -1620,12 +1637,27 @@ function registerIpcHandlers(
     const jpeg = fixture
       ? await readFile(fixture).catch(() => null)
       : screenWatch?.takeFrame(force === true);
-    if (!jpeg) return null;
-    const [attachment] = await service.prepareImportedAttachments(
-      [],
-      [{ name: `screen-${Date.now()}.jpg`, mimeType: "image/jpeg", bytes: new Uint8Array(jpeg) }],
-    );
-    return attachment ?? null;
+    const text = fixture
+      ? { lines: await (screenText ?? createScreenTextReader()).read(fixture), at: Date.now() }
+      : screenWatch?.takeText();
+    const files: { name: string; mimeType: string; bytes: Uint8Array }[] = [];
+    if (jpeg) {
+      files.push({
+        name: `screen-${Date.now()}.jpg`,
+        mimeType: "image/jpeg",
+        bytes: new Uint8Array(jpeg),
+      });
+    }
+    // The screen's words as text too, so models that cannot look at pictures still know them.
+    if (text && text.lines.length > 0) {
+      files.push({
+        name: `screen-text-${Date.now()}.txt`,
+        mimeType: "text/plain",
+        bytes: new TextEncoder().encode(screenTextNote(text.lines, new Date(text.at))),
+      });
+    }
+    if (files.length === 0) return [];
+    return service.prepareImportedAttachments([], files);
   });
   handleTrusted(IPC_CHANNELS.permissionsSetDesktopEngine, (engine: unknown) => {
     if (engine !== "standard" && engine !== "handson") throw new Error("Invalid engine.");

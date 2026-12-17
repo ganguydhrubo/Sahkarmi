@@ -1352,10 +1352,10 @@ export interface LiveDesktopApi {
    */
   authorize: (botId: string) => Promise<{ allowed: boolean; reason: string }>;
   /**
-   * The current screen as a draft attachment for the next message; null when it has not
-   * changed since the last one sent (unless `force`), or when there is no frame yet.
+   * The current screen for the next message, as draft attachments: the picture (when it changed
+   * since the last one sent, or `force`) and the screen's words read on this computer.
    */
-  attachScreen: (force?: boolean) => Promise<DraftAttachment | null>;
+  attachScreen: (force?: boolean) => Promise<DraftAttachment[]>;
 }
 
 export interface PermissionAuditEntry {

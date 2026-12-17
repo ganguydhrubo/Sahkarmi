@@ -227,8 +227,11 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       }
     }
     setHeard(said);
-    const screen = await window.sahkarmi.live?.attachScreen().catch(() => null);
-    const sent = await props.onSend(said, screen ? [screen.id] : []);
+    const screen = (await window.sahkarmi.live?.attachScreen().catch(() => [])) ?? [];
+    const sent = await props.onSend(
+      said,
+      screen.map((attachment) => attachment.id),
+    );
     if (sent && phase() !== "authorizing") setPhase("thinking");
   }
 

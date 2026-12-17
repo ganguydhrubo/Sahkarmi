@@ -35,3 +35,44 @@ describe("Hardware profile", () => {
     expect(light.frameWidth).toBeLessThan(strong.frameWidth);
   });
 });
+
+describe("Live screen words", () => {
+  it("reads the screen after a change even in silence, sends only new words, and forgets them on stop", async () => {
+    const { ScreenWatch } = await import("./screen-watch");
+    const { screenTextNote } = await import("./screen-text");
+    let shade = 0;
+    const image = () =>
+      ({
+        resize: () => ({ toBitmap: () => Buffer.alloc(32 * 18 * 4, shade) }),
+        toJPEG: () => Buffer.from([shade]),
+        isEmpty: () => false,
+      }) as unknown as Electron.NativeImage;
+    const reads: number[] = [];
+    let now = 1_000;
+    const watch = new ScreenWatch({
+      intervalMs: 60_000,
+      frameWidth: 1280,
+      now: () => now,
+      capture: async () => image(),
+      displaySize: () => ({ width: 1920, height: 1080 }),
+      readText: async (jpeg) => {
+        reads.push(jpeg[0] ?? -1);
+        return [`Window ${jpeg[0]}`];
+      },
+    });
+    (watch as unknown as { start(): void }).start();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(watch.takeText()?.lines).toEqual(["Window 0"]);
+    expect(watch.takeText()).toBeNull();
+    // The screen changes while the owner says nothing: it is read again after the quiet gap.
+    shade = 200;
+    now += 5_000;
+    await watch.look();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(watch.takeText()?.lines).toEqual(["Window 200"]);
+    expect(reads).toEqual([0, 200]);
+    watch.stop();
+    expect(watch.takeText()).toBeNull();
+    expect(screenTextNote(["A", "B"], new Date(2026, 0, 1, 9, 5, 7))).toContain("at 09:05:07");
+  });
+});
