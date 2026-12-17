@@ -215,6 +215,7 @@ import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
 import { applyGpuGuard } from "./gpu-guard";
 import { HelperStore, helperFileName, helperPlatform, testManifest } from "./handson-helper";
 import { type HardwareProfile, measureHardware } from "./hardware-profile";
+import { type LiveControl, setupLiveControl } from "./live-control";
 import {
   cleanStorage,
   exportDiagnostics,
@@ -416,6 +417,8 @@ let allPaused = false;
 /** Window focus refreshes models, updates and AI tools at most this often. */
 const FOCUS_REFRESH_MS = 10 * 60_000;
 let mainWindow: BrowserWindow | null = null;
+/** Hands-on from any app (Live hub, panel, shortcut); see live-control.ts. */
+let liveControl: LiveControl | null = null;
 // One look only (owner's call, 4 Dec 2026): the app is light even when Windows is dark, from
 // the first frame, so nothing in it follows the dark colour scheme.
 nativeTheme.themeSource = "light";
@@ -1722,6 +1725,19 @@ function registerIpcHandlers(
     if (typeof text === "string") realtime?.sendText(text.slice(0, 8_000));
   });
   handleTrusted(IPC_CHANNELS.liveRealtimeStop, () => stopRealtime());
+  void setupLiveControl({
+    userDataPath: app.getPath("userData"),
+    appUrl: process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`,
+    mainWindow: () => mainWindow,
+    log: (level, message, detail) => appLog.write(level, message, detail),
+  })
+    .then((control) => {
+      liveControl = control;
+      app.once("will-quit", () => control.dispose());
+    })
+    .catch((error) =>
+      appLog.write("warn", "Hands-on shortcut and panel unavailable", String(error)),
+    );
   handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
     liveSession = null;
     stopRealtime();
@@ -2440,6 +2456,15 @@ function createWindow(): BrowserWindow {
   });
   window.on("closed", () => {
     if (mainWindow === window) mainWindow = null;
+    liveControl?.mainWindowGone();
+  });
+  // The small Hands-on panel shows while Live runs and this window is not in front.
+  for (const event of ["focus", "blur", "minimize", "restore", "show", "hide"] as const) {
+    window.on(event as "focus", () => liveControl?.mainWindowFocusChanged());
+  }
+  // A reload ends the Live session the page ran; the hub shows it as over, never stuck.
+  window.webContents.on("did-start-navigation", (details) => {
+    if (details.isMainFrame && !details.isSameDocument) liveControl?.mainWindowGone();
   });
 
   // The app window may use the microphone (voice notes, after the owner presses record) and the
@@ -2470,6 +2495,7 @@ function createWindow(): BrowserWindow {
   const reloads: number[] = [];
   window.webContents.on("render-process-gone", (_event, details) => {
     appLog.write("error", "window page stopped", details);
+    liveControl?.mainWindowGone();
     if (details.reason !== "clean-exit" && details.reason !== "killed") {
       usageSignals?.note("crash", "window");
       usageEvents?.record("crash", { process: "window", reason: exitReason(details.reason) });

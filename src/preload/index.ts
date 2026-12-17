@@ -5,6 +5,8 @@ import {
   type AttachmentImportEvent,
   type ImportAttachmentsInput,
   IPC_CHANNELS,
+  type LiveCommand,
+  type LiveHubState,
   type LiveRealtimeEvent,
   type ProviderSetupState,
   type SahkarmiDesktopApi,
@@ -145,6 +147,23 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     realtimeAudio: (pcm16) => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeAudio, pcm16),
     realtimeText: (text) => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeText, text),
     realtimeStop: () => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeStop),
+    report: (sessionId, change) =>
+      ipcRenderer.invoke(IPC_CHANNELS.liveHubReport, sessionId, change),
+    hubState: () => ipcRenderer.invoke(IPC_CHANNELS.liveHubGet),
+    onHubState: (listener) => {
+      const forward = (_event: Electron.IpcRendererEvent, state: LiveHubState) => listener(state);
+      ipcRenderer.on(IPC_CHANNELS.liveHubState, forward);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.liveHubState, forward);
+    },
+    command: (command) => ipcRenderer.invoke(IPC_CHANNELS.liveHubCommand, command),
+    onCommand: (listener) => {
+      const forward = (_event: Electron.IpcRendererEvent, command: LiveCommand) =>
+        listener(command);
+      ipcRenderer.on(IPC_CHANNELS.liveCommandRun, forward);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.liveCommandRun, forward);
+    },
+    shortcut: () => ipcRenderer.invoke(IPC_CHANNELS.handsOnShortcutGet),
+    setShortcut: (change) => ipcRenderer.invoke(IPC_CHANNELS.handsOnShortcutSet, change),
     onRealtimeEvent: (listener) => {
       const forward = (_event: Electron.IpcRendererEvent, payload: LiveRealtimeEvent) =>
         listener(payload);

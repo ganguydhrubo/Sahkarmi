@@ -899,7 +899,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       host,
       level: () => this.#permissions?.get().levels.desktop_control ?? "ask",
       autoMode: () => this.#permissions?.get().autoMode === true,
-      authorize: ({ provider, threadId, action, reason, category }) =>
+      authorize: ({ botId, provider, threadId, action, reason, category }) =>
         this.#authorize(
           provider,
           threadId,
@@ -909,7 +909,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             action,
             reason,
           },
-          { command: category === "shell" },
+          // The step names its coworker: a thread not yet seen in this run (Live started right
+          // after the app opened) must not lose it, or the approval is refused unasked.
+          { command: category === "shell", botId },
         ),
       notify: (botId, message) =>
         this.#emit({ type: "notice", botId, code: "desktop_control", message }),
@@ -4227,9 +4229,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     provider: string,
     threadId: string | null,
     request: Omit<PermissionRequest, "botId" | "provider">,
-    options: { command?: boolean } = {},
+    options: { command?: boolean; botId?: string } = {},
   ): Promise<{ allowed: boolean; reason: string }> {
-    const botId = threadId ? (this.#threadToBot.get(threadId) ?? null) : null;
+    const botId =
+      (threadId ? (this.#threadToBot.get(threadId) ?? null) : null) ?? options.botId ?? null;
     const colleague = botId ? this.#colleagueFolderIn(botId, request.paths, request.action) : null;
     if (colleague) {
       return {

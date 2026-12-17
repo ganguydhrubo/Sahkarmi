@@ -1257,6 +1257,17 @@ export function App() {
     setView("settings");
   }
 
+  // Hands-on from any app: the shortcut starts Live with the last coworker (or the open one).
+  const [liveStart, setLiveStart] = createSignal<{ botId: string; nonce: number } | null>(null);
+  onCleanup(
+    window.sahkarmi.live?.onCommand?.((command) => {
+      const botId = command.botId || activeBotId() || botList()[0]?.id;
+      if (!botId || (command.type !== "start" && command.type !== "open-chat")) return;
+      selectBot(botId);
+      if (command.type === "start") setLiveStart({ botId, nonce: Date.now() });
+    }) ?? (() => undefined),
+  );
+
   function selectBot(botId: string) {
     const bot = botList().find((candidate) => candidate.id === botId);
     if (bot && bot.workspaceId !== workspaces().activeWorkspaceId) {
@@ -2571,6 +2582,7 @@ export function App() {
                 </Match>
                 <Match when={view() === "coworker"}>
                   <Conversation
+                    liveStart={liveStart()}
                     topStrip={
                       <TeamRunStrip workers={teamRunWorkers()} onOpenCoworker={selectBot} />
                     }

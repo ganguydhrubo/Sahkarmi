@@ -1181,6 +1181,15 @@ export function Conversation(props: ConversationProps) {
     const platform = document.documentElement.dataset.platform;
     return Boolean(window.sahkarmi.live) && (platform === "win32" || platform === "darwin");
   };
+  // The Hands-on shortcut asked to start Live in this chat.
+  createEffect(
+    on(
+      () => props.liveStart,
+      (start) => {
+        if (start && props.bot && start.botId === props.bot.id) setLiveOpen(true);
+      },
+    ),
+  );
   const latestFinishedReply = createMemo(() => {
     if (props.activeTurnId) return null;
     for (let index = props.messages.length - 1; index >= 0; index -= 1) {
@@ -3084,6 +3093,9 @@ export function Conversation(props: ConversationProps) {
             botName={bot().name}
             onStopTask={() => props.onStop()}
             busy={Boolean(props.activeTurnId)}
+            messages={props.messages}
+            turnId={props.activeTurnId}
+            autostart={props.liveStart?.botId === bot().id ? props.liveStart.nonce : 0}
             latestReply={latestFinishedReply()}
             onSend={(text, attachmentIds) =>
               props.onSendMessage(text, attachmentIds, null, { start: "voice" })

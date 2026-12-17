@@ -1,0 +1,103 @@
+/* The small Hands-on panel window: the whole window is the panel, and it can be dragged. */
+html:has(.handson-panel),
+body:has(.handson-panel) {
+  overflow: hidden;
+  background: var(--surface-1);
+}
+
+.handson-panel {
+  display: grid;
+  gap: 4px;
+  height: 100vh;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  -webkit-app-region: drag;
+  box-sizing: border-box;
+}
+
+.handson-panel button {
+  -webkit-app-region: no-drag;
+}
+
+.handson-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.handson-panel-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.handson-panel-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.handson-panel[data-phase="listening"] .handson-panel-dot,
+.handson-panel[data-phase="hearing"] .handson-panel-dot {
+  background: var(--success, #2e9e5b);
+}
+
+.handson-panel[data-phase="thinking"] .handson-panel-dot,
+.handson-panel[data-phase="speaking"] .handson-panel-dot {
+  background: var(--accent, #e8772e);
+}
+
+.handson-panel-phase {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.handson-panel-end {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.handson-panel-line {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.handson-panel-doing {
+  color: var(--text-secondary);
+}
+
+.handson-panel-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.handson-panel-actions button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2, transparent);
+  color: var(--text-primary);
+  font-size: var(--fs-xs);
+}
+
+.handson-panel-actions .handson-panel-stop {
+  border-color: var(--danger, #d64545);
+  color: var(--danger, #d64545);
+}

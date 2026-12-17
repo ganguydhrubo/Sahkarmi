@@ -27,6 +27,8 @@ type PanelRequest = { botId: string; nonce: number } | null;
 
 /** Everything App passes to the chat screen. */
 export interface ConversationProps {
+  /** The Hands-on shortcut asked to start Live with this coworker (a new nonce each time). */
+  liveStart?: { botId: string; nonce: number } | null;
   agentStatus: AgentStatus;
   bot: BotProfile | undefined;
   bots: BotProfile[];

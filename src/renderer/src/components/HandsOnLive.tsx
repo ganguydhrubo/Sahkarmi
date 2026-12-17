@@ -62,6 +62,11 @@ export interface HandsOnLiveProps {
   busy: boolean;
   /** The coworker's latest finished reply, to read aloud. */
   latestReply: { id: string; body: string } | null;
+  /** The chat's messages and running turn: what the coworker is doing now, for the panel. */
+  messages?: readonly { turnId?: string; tool?: { name: string } }[];
+  turnId?: string | null;
+  /** Set (a new number each time) when the Hands-on shortcut asks Live to start here. */
+  autostart?: number;
   onSend: (text: string, attachmentIds: string[]) => Promise<boolean>;
   onClose: () => void;
 }
@@ -78,6 +83,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   let spokenReplyId: string | null = null;
   // This Live session's name, and when the owner began the phrase being handled.
   let sessionId = "";
+  // The microphone is muted from the panel or the chat: nothing is heard or sent.
+  const [micPaused, setMicPaused] = createSignal(false);
   let speechStartedAt = 0;
 
   // The AI that runs Live: this computer (free), or a provider's realtime model on the owner's
@@ -240,10 +247,12 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       realtimeAudio = new RealtimeAudio();
       await realtimeAudio.startMic(
         inputRate,
-        (pcm16) =>
-          void liveApi()
-            .realtimeAudio(pcm16)
-            .catch(() => undefined),
+        (pcm16) => {
+          if (!micPaused())
+            void liveApi()
+              .realtimeAudio(pcm16)
+              .catch(() => undefined);
+        },
         setLevel,
       );
       speakingTimer = setInterval(() => {
@@ -422,6 +431,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     ownerWords = "";
     setModelSaid("");
     stopSpeaking();
+    if (sessionId) {
+      void window.sahkarmi.live?.report?.(sessionId, { phase: "off" })?.catch(() => undefined);
+    }
+    setMicPaused(false);
     // Live ends: the session's authority over this PC goes with it.
     await window.sahkarmi.live?.stop(props.botId).catch(() => undefined);
     setPhase("off");
@@ -476,6 +489,62 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   createEffect(() => {
     if (!usingRealtime() && phase() === "speaking" && speakingId() === null) setPhase("listening");
   });
+  // What the coworker is doing now, in a few words: its latest step in the running turn.
+  const doingNow = () => {
+    const messages = props.messages ?? [];
+    if (!props.turnId) return "";
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index];
+      if (!message || message.turnId !== props.turnId || !message.tool) continue;
+      const name = message.tool.name
+        .replace(/^mcp__[^_]+__/, "")
+        .replace(/[_-]+/g, " ")
+        .trim();
+      return name.charAt(0).toUpperCase() + name.slice(1);
+    }
+    return "";
+  };
+  // The main process owns Live's state: every change goes there, and the chat, the small panel
+  // and anything else show it from there. Commands from any window come back here once.
+  createEffect(() => {
+    const current = phase();
+    const change = {
+      phase: current,
+      botId: props.botId,
+      botName: props.botName,
+      heard: partial() || heard(),
+      doing: current === "speaking" ? modelSaid().slice(0, 120) : doingNow(),
+      micPaused: micPaused(),
+      problem: problem(),
+    };
+    if (sessionId) void window.sahkarmi.live?.report?.(sessionId, change)?.catch(() => undefined);
+  });
+  const stopCommands = window.sahkarmi.live?.onCommand?.((command) => {
+    if (command.type === "start") return;
+    if (phase() === "off") return;
+    if (command.type === "end") void stop();
+    else if (command.type === "stop") {
+      stopSpeaking();
+      realtimeAudio?.interrupt();
+      if (props.busy) props.onStopTask();
+    } else if (command.type === "mute") {
+      setMicPaused(true);
+      dictation?.pause();
+    } else if (command.type === "unmute") {
+      setMicPaused(false);
+      dictation?.resume();
+    }
+  });
+  onCleanup(() => stopCommands?.());
+  // The Hands-on shortcut started Live in this chat.
+  createEffect(
+    on(
+      () => props.autostart,
+      (nonce) => {
+        if (nonce && phase() === "off") void start();
+      },
+    ),
+  );
   onCleanup(() => void stop());
 
   const phaseText = () =>
@@ -640,9 +709,23 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         <Show
           when={phase() === "off"}
           fallback={
-            <button type="button" class="handson-live-stop" onClick={() => void stop()}>
-              {lt("lvStop")}
-            </button>
+            <>
+              {/* The same command the small panel sends: one path, one state everywhere. */}
+              <button
+                type="button"
+                aria-pressed={micPaused()}
+                onClick={() =>
+                  void window.sahkarmi.live
+                    ?.command?.({ id: crypto.randomUUID(), type: micPaused() ? "unmute" : "mute" })
+                    .catch(() => undefined)
+                }
+              >
+                {micPaused() ? lt("lvUnmute") : lt("lvMute")}
+              </button>
+              <button type="button" class="handson-live-stop" onClick={() => void stop()}>
+                {lt("lvStop")}
+              </button>
+            </>
           }
         >
           <Show

@@ -182,6 +182,13 @@ export const IPC_CHANNELS = {
   liveAttachScreen: "live:attach-screen",
   liveAuthorize: "live:authorize",
   liveDecideByVoice: "live:decide-by-voice",
+  liveHubReport: "live:hub-report",
+  liveHubGet: "live:hub-get",
+  liveHubCommand: "live:hub-command",
+  liveHubState: "live:hub-state",
+  liveCommandRun: "live:command-run",
+  handsOnShortcutGet: "handson:shortcut-get",
+  handsOnShortcutSet: "handson:shortcut-set",
   liveRealtimeOptions: "live:realtime-options",
   liveRealtimeStart: "live:realtime-start",
   liveRealtimeAudio: "live:realtime-audio",
@@ -1401,6 +1408,59 @@ export interface LiveDesktopApi {
   realtimeText: (text: string) => Promise<void>;
   realtimeStop: () => Promise<void>;
   onRealtimeEvent: (listener: (event: LiveRealtimeEvent) => void) => () => void;
+  /** The Live session reports a change to the main process, which owns Live's state. */
+  report: (
+    sessionId: string,
+    change: Partial<Omit<LiveHubState, "seq" | "sessionId">>,
+  ) => Promise<boolean>;
+  /** The whole state, for a window that opens or reloads. */
+  hubState: () => Promise<LiveHubState>;
+  onHubState: (listener: (state: LiveHubState) => void) => () => void;
+  /** A command from any window (chat, panel, shortcut); one id runs once. */
+  command: (command: LiveCommand) => Promise<boolean>;
+  /** Main window only: commands for the Live session it runs. */
+  onCommand: (listener: (command: LiveCommand) => void) => () => void;
+  shortcut: () => Promise<HandsOnShortcutState>;
+  setShortcut: (change: {
+    accelerator?: string;
+    enabled?: boolean;
+  }) => Promise<HandsOnShortcutState>;
+}
+
+export type LiveHubPhase =
+  | "off"
+  | "preparing"
+  | "authorizing"
+  | "listening"
+  | "hearing"
+  | "thinking"
+  | "speaking"
+  | "error";
+
+export interface LiveHubState {
+  seq: number;
+  sessionId: string | null;
+  botId: string | null;
+  botName: string | null;
+  phase: LiveHubPhase;
+  heard: string;
+  doing: string;
+  micPaused: boolean;
+  problem: string | null;
+}
+
+export interface LiveCommand {
+  id: string;
+  type: "start" | "stop" | "end" | "mute" | "unmute" | "open-chat";
+  botId?: string;
+}
+
+export interface HandsOnShortcutState {
+  accelerator: string;
+  enabled: boolean;
+  registered: boolean;
+  problem: string | null;
+  stopAccelerator: string;
 }
 
 export interface LiveRealtimeOption {

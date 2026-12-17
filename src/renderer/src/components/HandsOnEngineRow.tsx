@@ -1,7 +1,11 @@
-import { Show } from "solid-js";
-import type { DesktopEngine, PermissionPolicyState } from "../../../shared/ipc";
-import { t } from "../i18n";
+import { createSignal, onMount, Show } from "solid-js";
+import type {
+  DesktopEngine,
+  HandsOnShortcutState,
+  PermissionPolicyState,
+} from "../../../shared/ipc";
 import { sizeLabel } from "../live-voice";
+import { lt } from "./live-text";
 
 type Policy = PermissionPolicyState;
 
@@ -16,6 +20,29 @@ export default function HandsOnEngineRow(props: {
   run: (action: () => Promise<Policy>) => Promise<void>;
   runShown: (change: (current: Policy) => Policy, action: () => Promise<Policy>) => Promise<void>;
 }) {
+  // The shortcut that opens Hands-on from any app (main process: handson-shortcut.ts).
+  const [shortcut, setShortcut] = createSignal<HandsOnShortcutState | null>(null);
+  const [recording, setRecording] = createSignal(false);
+  onMount(() => {
+    void window.sahkarmi.live
+      ?.shortcut?.()
+      .then(setShortcut)
+      .catch(() => undefined);
+  });
+  async function saveShortcut(change: { accelerator?: string; enabled?: boolean }) {
+    try {
+      const saved = await window.sahkarmi.live?.setShortcut?.(change);
+      if (saved) setShortcut(saved);
+    } catch (error) {
+      const current = shortcut();
+      if (current)
+        setShortcut({
+          ...current,
+          problem: error instanceof Error ? error.message : String(error),
+        });
+    }
+  }
+
   /** Downloads the Hands-on helper; the row shows progress until it is in place. */
   async function getHandsOn() {
     const poll = setInterval(() => {
@@ -44,8 +71,8 @@ export default function HandsOnEngineRow(props: {
       >
         <div class="desktop-engine-choice">
           <span>
-            <strong>{t("hoHandsOn")}</strong>
-            <small>{props.state.handsOnHelper?.message ?? t("hoHint")}</small>
+            <strong>{lt("hoHandsOn")}</strong>
+            <small>{props.state.handsOnHelper?.message ?? lt("hoHint")}</small>
           </span>
           <Show when={props.state.handsOnHelper?.sizeBytes}>
             <button
@@ -54,7 +81,7 @@ export default function HandsOnEngineRow(props: {
               onClick={() => void getHandsOn()}
             >
               {props.state.handsOnHelper?.phase === "downloading"
-                ? t("hoGetting", {
+                ? lt("hoGetting", {
                     percent: String(
                       Math.min(
                         99,
@@ -66,7 +93,7 @@ export default function HandsOnEngineRow(props: {
                       ),
                     ),
                   })
-                : t("hoGet", {
+                : lt("hoGet", {
                     size: sizeLabel(props.state.handsOnHelper?.sizeBytes ?? 0),
                   })}
             </button>
@@ -76,11 +103,11 @@ export default function HandsOnEngineRow(props: {
       <Show when={props.state.handsOnAvailable}>
         <label class="desktop-engine-choice">
           <span>
-            <strong>{t("hoEngineTitle")}</strong>
-            <small>{t("hoHint")}</small>
+            <strong>{lt("hoEngineTitle")}</strong>
+            <small>{lt("hoHint")}</small>
           </span>
           <select
-            aria-label={t("hoEngineTitle")}
+            aria-label={lt("hoEngineTitle")}
             value={props.state.desktopEngine ?? "standard"}
             onChange={(event) => {
               const engine = event.currentTarget.value as DesktopEngine;
@@ -90,8 +117,8 @@ export default function HandsOnEngineRow(props: {
               );
             }}
           >
-            <option value="standard">{t("hoStandard")}</option>
-            <option value="handson">{t("hoHandsOn")}</option>
+            <option value="standard">{lt("hoStandard")}</option>
+            <option value="handson">{lt("hoHandsOn")}</option>
           </select>
         </label>
         <Show when={props.state.handsOnHelper?.downloaded}>
@@ -100,10 +127,83 @@ export default function HandsOnEngineRow(props: {
             class="button-quiet"
             onClick={() => props.run(() => window.sahkarmi.permissions.removeHandsOn())}
           >
-            {t("hoRemove")}
+            {lt("hoRemove")}
           </button>
         </Show>
       </Show>
+      <Show when={shortcut()}>
+        {(current) => (
+          <div class="desktop-engine-choice">
+            <span>
+              <strong>{lt("hoShortcut")}</strong>
+              <small>
+                {current().problem ??
+                  lt("hoShortcutHint", { stop: keysLabel(current().stopAccelerator) })}
+              </small>
+            </span>
+            <label>
+              <input
+                type="checkbox"
+                checked={current().enabled}
+                onChange={(event) => void saveShortcut({ enabled: event.currentTarget.checked })}
+              />{" "}
+              {lt("hoShortcutOn")}
+            </label>
+            <button
+              type="button"
+              aria-label={`${lt("hoShortcut")}: ${keysLabel(current().accelerator)}. ${lt("hoShortcutChange")}`}
+              onClick={() => setRecording(true)}
+              onKeyDown={(event) => {
+                if (!recording()) return;
+                event.preventDefault();
+                if (event.key === "Escape") {
+                  setRecording(false);
+                  return;
+                }
+                const accelerator = acceleratorOf(event);
+                if (accelerator) {
+                  setRecording(false);
+                  void saveShortcut({ accelerator, enabled: true });
+                }
+              }}
+              onBlur={() => setRecording(false)}
+            >
+              {recording() ? lt("hoShortcutPress") : keysLabel(current().accelerator)}
+            </button>
+          </div>
+        )}
+      </Show>
     </>
   );
+}
+
+/** Electron's name for the pressed keys (one key with at least one modifier), or null. */
+function acceleratorOf(event: KeyboardEvent): string | null {
+  if (["Control", "Alt", "Shift", "Meta"].includes(event.key)) return null;
+  const parts = [
+    event.ctrlKey ? "Control" : "",
+    event.altKey ? "Alt" : "",
+    event.shiftKey ? "Shift" : "",
+    event.metaKey ? "Command" : "",
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  const key = event.code.startsWith("Key")
+    ? event.code.slice(3)
+    : event.code.startsWith("Digit")
+      ? event.code.slice(5)
+      : event.key === " "
+        ? "Space"
+        : event.key.length === 1
+          ? event.key.toUpperCase()
+          : event.key;
+  return [...parts, key].join("+");
+}
+
+/** Keys as people read them: Ctrl+Alt+Space, ⌘+⌥+Space. */
+function keysLabel(accelerator: string): string {
+  const mac = document.documentElement.dataset.platform === "darwin";
+  return accelerator
+    .replace("Control", "Ctrl")
+    .replace("Command", mac ? "⌘" : "Cmd")
+    .replace("Alt", mac ? "⌥" : "Alt");
 }

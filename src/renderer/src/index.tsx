@@ -23,6 +23,14 @@ if (!mountPoint) {
 applyStoredPreferences();
 
 // Wait for the chosen language so the first paint is already translated; render even if it fails.
+// The small Hands-on panel window loads only its own view (see handson-panel-window.ts).
+const panelView = location.hash === "#handson-panel";
 void loadLanguage(language()).finally(() => {
+  if (panelView) {
+    void import("./components/HandsOnPanel").then(({ default: HandsOnPanel }) =>
+      render(() => <HandsOnPanel />, mountPoint),
+    );
+    return;
+  }
   render(() => <App />, mountPoint);
 });
