@@ -20,3 +20,36 @@ describe("morning brief on the phone", () => {
     expect(mb.briefPhoneDue(on, new Date("2026-12-12T21:00:00"))).toBe(false);
   });
 });
+
+describe("morning brief: what to do today", () => {
+  it("lists up to three things, each leading to its place", async () => {
+    const { morningBriefToday, morningBriefLines } = await import("./morning-brief");
+    const now = new Date(2026, 11, 18, 8, 0);
+    const brief = {
+      ran: ["Sales report"],
+      failed: ["Invoice reminder"],
+      waiting: 2,
+      next: { title: "Stock check", at: new Date(2026, 11, 18, 17, 0).toISOString() },
+    };
+    const today = morningBriefToday(brief, () => "5:00 PM", now);
+    expect(today.map((line) => line.open)).toEqual(["approvals", "schedules", "schedules"]);
+    expect(today[0]?.text).toContain("2");
+    expect(today[1]?.text).toContain("Invoice reminder");
+    expect(today[2]?.text).toContain("Stock check");
+    // Every line of the brief opens a place.
+    expect(morningBriefLines(brief, () => "5:00 PM").every((line) => line.open)).toBe(true);
+    // Nothing waiting, nothing failed, next run tomorrow: nothing to do today.
+    expect(
+      morningBriefToday(
+        {
+          ran: [],
+          failed: [],
+          waiting: 0,
+          next: { title: "x", at: new Date(2026, 11, 19, 9).toISOString() },
+        },
+        () => "",
+        now,
+      ),
+    ).toEqual([]);
+  });
+});

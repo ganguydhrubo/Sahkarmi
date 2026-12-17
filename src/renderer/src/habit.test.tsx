@@ -83,6 +83,26 @@ describe("routine offer card", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Done. Emma will repeat this");
   });
 
+  it("one tap makes a switched-on daily schedule and shows when it first runs", async () => {
+    const first = new Date(2026, 11, 18, 9, 0).toISOString();
+    const onSave = vi.fn(async () => first);
+    render(() => (
+      <RoutineOfferCard
+        botName="Emma"
+        phoneReady={false}
+        onSave={onSave}
+        onNotNow={() => undefined}
+        onNever={() => undefined}
+      />
+    ));
+    // Every day is chosen already: one tap saves it.
+    fireEvent.click(screen.getByRole("button", { name: "Repeat it" }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ kind: "daily" }), false),
+    );
+    expect(await screen.findByText(/^First run: /)).toBeInTheDocument();
+  });
+
   it("without a phone it says how to connect one, and never asks to send there", async () => {
     const onSave = vi.fn(async () => true);
     render(() => (

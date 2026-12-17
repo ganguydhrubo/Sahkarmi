@@ -329,6 +329,43 @@ describe.sequential("PermissionService", () => {
     expect(reloaded.get().desktopEngine).toBe("handson");
   });
 
+  it("offers Always allow after three allows, never for risky kinds, per coworker, and remembers it", async () => {
+    const service = new PermissionService(root);
+    await service.initialize();
+    expect(service.alwaysOffered("maya", "file_create")).toBe(false);
+    await service.noteAllowed("maya", "file_create");
+    await service.noteAllowed("maya", "file_create");
+    expect(service.alwaysOffered("maya", "file_create")).toBe(false);
+    expect(await service.noteAllowed("maya", "file_create")).toBe(3);
+    expect(service.alwaysOffered("maya", "file_create")).toBe(true);
+    // Another coworker has its own count.
+    expect(service.alwaysOffered("ravi", "file_create")).toBe(false);
+    // Money, messages, posting, deleting, installing and commands always ask.
+    for (const risky of [
+      "payments",
+      "external_messages",
+      "publication",
+      "file_delete",
+      "app_updates",
+      "shell",
+    ] as const) {
+      for (let i = 0; i < 4; i += 1) await service.noteAllowed("maya", risky);
+      expect(service.alwaysOffered("maya", risky)).toBe(false);
+      await expect(service.allowAlways("maya", risky)).rejects.toThrow("always asks");
+    }
+    const state = await service.allowAlways("maya", "file_create");
+    const grant = state.grants.find((entry) => entry.always);
+    expect(grant).toMatchObject({ botId: "maya", category: "file_create", usesLeft: null });
+    expect(Date.parse(grant?.expiresAt ?? "") - Date.now()).toBeGreaterThan(10 * 365 * 86_400_000);
+    // Saved once: not offered again; the counts and the grant survive a restart.
+    expect(service.alwaysOffered("maya", "file_create")).toBe(false);
+    const reloaded = new PermissionService(root);
+    await reloaded.initialize();
+    expect(reloaded.get().grants.some((entry) => entry.always)).toBe(true);
+    await reloaded.revokeGrant(grant?.id ?? "");
+    expect(reloaded.alwaysOffered("maya", "file_create")).toBe(true);
+  });
+
   it("persists levels, rejects unsafe levels and consumes limited grants", async () => {
     const service = new PermissionService(root);
     await service.initialize();

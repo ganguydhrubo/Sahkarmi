@@ -11,6 +11,9 @@ export const handsOnBn: HandsOnDictionary = {
   firstSamplePrompt: "এই বিক্রির শিটটা দেখে তিনটি ছোট লাইনে বলো কী চোখে পড়ছে।",
   firstNextTitle: "এটাই আপনার প্রথম ফল। এবার নিজের ফাইল দিয়ে চেষ্টা করুন।",
   firstNextAttach: "ফাইল বেছে নিন",
+  alwaysAllow: "সবসময় অনুমতি দিন",
+  alwaysAllowHint:
+    "আপনি এটা তিনবার অনুমতি দিয়েছেন। এই সহকর্মী কি এমন কাজ সবসময় করতে পারবে? Settings › Permissions-এ যখন খুশি সরান।",
   lvLive: "লাইভ",
   lvTitle: "Sahkarmi Hands-on Live",
 };

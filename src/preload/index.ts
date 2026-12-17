@@ -317,6 +317,10 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     setLevel: (category, level) =>
       ipcRenderer.invoke(IPC_CHANNELS.permissionsSetLevel, { category, level }),
     addGrant: (input) => ipcRenderer.invoke(IPC_CHANNELS.permissionsAddGrant, input),
+    alwaysOffered: (botId, category) =>
+      ipcRenderer.invoke(IPC_CHANNELS.permissionsAlwaysOffered, botId, category),
+    allowAlways: (botId, category) =>
+      ipcRenderer.invoke(IPC_CHANNELS.permissionsAllowAlways, botId, category),
     revokeGrant: (grantId) => ipcRenderer.invoke(IPC_CHANNELS.permissionsRevokeGrant, grantId),
     audit: () => ipcRenderer.invoke(IPC_CHANNELS.permissionsAudit),
     clearAudit: () => ipcRenderer.invoke(IPC_CHANNELS.permissionsClearAudit),

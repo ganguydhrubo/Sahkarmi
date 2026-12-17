@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
 import { createStore } from "solid-js/store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -547,6 +547,22 @@ describe("Message list", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: t("fixOpenAi") }));
     expect(onFixFailure).toHaveBeenCalledWith("free-limit");
+  });
+
+  it("every failure reason shows its plain line and exactly one fix button", async () => {
+    const { TURN_ERROR_REASONS } = await import("../../../shared/turn-failure");
+    for (const reason of TURN_ERROR_REASONS) {
+      mount({
+        onFixFailure: vi.fn(),
+        messages: [
+          note("m1", "you", "Do it"),
+          note("m2", "bot", `Plain reason for ${reason}.`, { status: "Error", fix: reason }),
+        ],
+      });
+      expect(screen.getByText(`Plain reason for ${reason}.`)).toBeInTheDocument();
+      expect(document.querySelectorAll(".message-fix")).toHaveLength(1);
+      cleanup();
+    }
   });
 
   it("turns web links into safe links with a site icon that open through the app", async () => {

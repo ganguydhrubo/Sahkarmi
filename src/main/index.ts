@@ -1544,6 +1544,10 @@ function registerIpcHandlers(
       .find((approval) => approval.id === decision.approvalId)?.category;
     // Voice answers go through live:decide-by-voice, bound to the exact request.
     const decided = await service.decideApproval({ ...decision, decidedBy: "desktop" });
+    // Counted for "Always allow" (offered after three; never for risky kinds of step).
+    if (decision.decision === "approved" && decided.permissionCategory) {
+      await permissions.noteAllowed(decided.botId, decided.permissionCategory).catch(() => 0);
+    }
     noteUsage("approval_decided", {
       decision: decision.decision === "approved" ? "allow" : "deny",
       tool: category ?? "other",
@@ -1560,6 +1564,20 @@ function registerIpcHandlers(
       throw new Error("Invalid permission update.");
     }
     return permissions.setLevel(category, level);
+  });
+  handleTrusted(IPC_CHANNELS.permissionsAlwaysOffered, (botId: unknown, category: unknown) =>
+    typeof botId === "string" && PERMISSION_CATEGORIES.includes(category as PermissionCategory)
+      ? permissions.alwaysOffered(botId, category as PermissionCategory)
+      : false,
+  );
+  handleTrusted(IPC_CHANNELS.permissionsAllowAlways, (botId: unknown, category: unknown) => {
+    if (
+      typeof botId !== "string" ||
+      !PERMISSION_CATEGORIES.includes(category as PermissionCategory)
+    ) {
+      throw new Error("Invalid request.");
+    }
+    return permissions.allowAlways(botId, category as PermissionCategory);
   });
   handleTrusted(IPC_CHANNELS.permissionsAddGrant, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid pre-authorisation.");

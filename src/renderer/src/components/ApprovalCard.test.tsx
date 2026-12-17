@@ -94,3 +94,34 @@ describe("one ApprovalCard in every place", () => {
     });
   }
 });
+
+describe("Always allow on the card", () => {
+  it("offers Always allow after three allows and saves it before allowing this request", async () => {
+    const { vi, waitFor } = await import("vitest").then(async (v) => ({
+      vi: v.vi,
+      waitFor: (await import("@solidjs/testing-library")).waitFor,
+    }));
+    const allowAlways = vi.fn(async () => ({}));
+    window.sahkarmi = {
+      ...window.sahkarmi,
+      permissions: {
+        ...window.sahkarmi?.permissions,
+        alwaysOffered: vi.fn(async () => true),
+        allowAlways,
+      },
+    } as unknown as typeof window.sahkarmi;
+    const onDecide = vi.fn(async () => undefined);
+    const view = render(() => (
+      <ApprovalCard
+        approval={{ ...request, permissionCategory: "file_create", riskLevel: "low" }}
+        bot={bot}
+        onDecide={onDecide}
+        onOpenCoworker={() => undefined}
+      />
+    ));
+    const always = await view.findByRole("button", { name: "Always allow" });
+    await fireEvent.click(always);
+    await waitFor(() => expect(onDecide).toHaveBeenCalledWith("approval-7", "approved", ""));
+    expect(allowAlways).toHaveBeenCalledWith("asha", "file_create");
+  });
+});

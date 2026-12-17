@@ -169,6 +169,8 @@ export const IPC_CHANNELS = {
   permissionsGet: "permissions:get",
   permissionsSetLevel: "permissions:set-level",
   permissionsAddGrant: "permissions:add-grant",
+  permissionsAlwaysOffered: "permissions:always-offered",
+  permissionsAllowAlways: "permissions:allow-always",
   permissionsRevokeGrant: "permissions:revoke-grant",
   permissionsAudit: "permissions:audit",
   permissionsClearAudit: "permissions:clear-audit",
@@ -1223,6 +1225,8 @@ export interface PermissionGrant {
   usesLeft: number | null;
   note: string;
   createdAt: string;
+  /** "Always allow" (after three allows): no end; removed only by the owner. */
+  always?: boolean;
 }
 
 /** Progress of a one-click "Connect" for an AI provider. */
@@ -2714,6 +2718,10 @@ export interface PermissionsDesktopApi {
   clearAudit: () => Promise<void>;
   setAutoMode: (enabled: boolean) => Promise<PermissionPolicyState>;
   setDesktopEngine: (engine: DesktopEngine) => Promise<PermissionPolicyState>;
+  /** After three "Allow" answers for this coworker and kind of step (never risky kinds). */
+  alwaysOffered: (botId: string, category: PermissionCategory) => Promise<boolean>;
+  /** "Always allow": no end, this coworker only; Settings lists it with Remove. */
+  allowAlways: (botId: string, category: PermissionCategory) => Promise<PermissionPolicyState>;
   /** Downloads the Hands-on helper for this computer (checked against its pinned build). */
   installHandsOn: () => Promise<PermissionPolicyState>;
   /** Removes the downloaded helper; Standard moves the mouse again. */

@@ -10,6 +10,7 @@ import {
   type PermissionGrant,
   type PermissionLevel,
   type PermissionPolicyState,
+  SENSITIVE_PERMISSION_CATEGORIES,
 } from "../shared/ipc";
 import { JsonFile } from "./json-file";
 import {
@@ -28,6 +29,8 @@ interface PolicyFileState {
   version: 1;
   levels: Record<string, string>;
   grants: PermissionGrant[];
+  /** "Allow" answers per coworker and kind of step ("botId|category"), for "Always allow". */
+  allowCounts?: Record<string, number>;
   autoMode?: boolean;
   askLess?: boolean;
   desktopEngine?: string;
@@ -43,6 +46,28 @@ const MAX_AUDIT_ENTRIES = 1_000;
 const MAX_AUTO_AUDIT_ENTRIES = 1_000;
 const AUTO_AUDIT_FLUSH_MS = 5_000;
 const MAX_GRANT_HOURS = 24 * 7;
+/** "Always allow" is offered after this many "Allow" answers. */
+const ALWAYS_AFTER = 3;
+/** An "always" grant has no real end; Settings shows it with its Remove button. */
+const ALWAYS_YEARS = 20;
+/** Never "always": money, messages, posting, deleting, accounts, forms, installing, commands. */
+export const NEVER_ALWAYS: readonly PermissionCategory[] = [
+  ...SENSITIVE_PERMISSION_CATEGORIES,
+  "file_delete",
+  "app_updates",
+  "shell",
+];
+
+function sanitizeCounts(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object") return {};
+  const out: Record<string, number> = {};
+  for (const [key, count] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof count === "number" && Number.isFinite(count) && key.includes("|")) {
+      out[key] = Math.max(0, Math.min(1_000, Math.floor(count)));
+    }
+  }
+  return out;
+}
 
 /**
  * Asks the owner and resolves with their decision. Implemented by AgentService through the
@@ -85,6 +110,8 @@ export class PermissionService {
   #audit: PermissionAuditEntry[] = [];
   #asker: PermissionAsker | null = null;
   #handsOnAvailable = false;
+  /** "Allow" answers per "botId|category", for the "Always allow" offer. */
+  #allowCounts: Record<string, number> = {};
   #handsOnHelper: HandsOnHelperState | undefined;
   readonly #now: () => Date;
 
@@ -113,6 +140,7 @@ export class PermissionService {
       askLess: stored.askLess === true,
       desktopEngine: stored.desktopEngine === "handson" ? "handson" : "standard",
     };
+    this.#allowCounts = sanitizeCounts(stored.allowCounts);
     this.#pruneGrants();
     const audit = await this.#auditFile.read(() => ({ version: 1, entries: [] }), isAuditFileState);
     this.#audit = audit.entries.slice(0, MAX_AUDIT_ENTRIES);
@@ -206,6 +234,49 @@ export class PermissionService {
       usesLeft: maxUses,
       note: redact(input.note ?? "", 200),
       createdAt: now.toISOString(),
+    });
+    await this.#persistPolicy();
+    return this.get();
+  }
+
+  /**
+   * The owner said "Allow" to a step of this kind for this coworker. Counted for "Always allow",
+   * which is offered after three, and never for money, messages, posting, deleting, accounts,
+   * forms, installing or commands.
+   */
+  async noteAllowed(botId: string, category: PermissionCategory): Promise<number> {
+    if (!botId || NEVER_ALWAYS.includes(category)) return 0;
+    const key = `${botId}|${category}`;
+    const counts = this.#allowCounts;
+    counts[key] = Math.min(1_000, (counts[key] ?? 0) + 1);
+    await this.#persistPolicy();
+    return counts[key];
+  }
+
+  /** "Always allow" is offered: three allows, an allowed kind, and not already always allowed. */
+  alwaysOffered(botId: string, category: PermissionCategory): boolean {
+    if (!botId || NEVER_ALWAYS.includes(category)) return false;
+    if ((this.#allowCounts[`${botId}|${category}`] ?? 0) < ALWAYS_AFTER) return false;
+    return !this.#policy.grants.some(
+      (grant) => grant.botId === botId && grant.category === category && grant.always === true,
+    );
+  }
+
+  /** The owner chose "Always allow": a grant without an end, for this coworker only. */
+  async allowAlways(botId: string, category: PermissionCategory): Promise<PermissionPolicyState> {
+    if (!this.alwaysOffered(botId, category)) {
+      throw new Error("This step always asks you.");
+    }
+    const now = this.#now();
+    this.#policy.grants.unshift({
+      id: randomUUID(),
+      category,
+      botId,
+      expiresAt: new Date(now.getTime() + ALWAYS_YEARS * 365 * 86_400_000).toISOString(),
+      usesLeft: null,
+      note: "Always allowed",
+      createdAt: now.toISOString(),
+      always: true,
     });
     await this.#persistPolicy();
     return this.get();
@@ -376,6 +447,7 @@ export class PermissionService {
       autoMode: this.#policy.autoMode,
       askLess: this.#policy.askLess === true,
       desktopEngine: this.#policy.desktopEngine ?? "standard",
+      allowCounts: { ...this.#allowCounts },
     });
   }
 }

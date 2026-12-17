@@ -74,6 +74,43 @@ export interface BriefLine {
   text: string;
   detail?: string;
   tone?: "failed" | "waiting";
+  /** Where the line leads on Home: the place that shows it. */
+  open?: BriefPlace;
+}
+
+export type BriefPlace = "activity" | "schedules" | "approvals";
+
+/** Up to three things for the owner to do today, each one tap away. */
+export function morningBriefToday(
+  brief: MorningBrief,
+  time: (iso: string) => string,
+  now = new Date(),
+): BriefLine[] {
+  const today: BriefLine[] = [];
+  if (brief.waiting > 0) {
+    today.push({
+      mark: "•",
+      text: t("briefTodoAnswer", { count: String(brief.waiting) }),
+      open: "approvals",
+    });
+  }
+  const failed = brief.failed[0];
+  if (failed) {
+    today.push({
+      mark: "!",
+      text: t("briefTodoFix", { name: names([failed]) }),
+      open: "schedules",
+    });
+  }
+  const next = brief.next;
+  if (next && new Date(next.at).toDateString() === now.toDateString()) {
+    today.push({
+      mark: "→",
+      text: t("briefTodoNext", { title: names([next.title]), time: time(next.at) }),
+      open: "schedules",
+    });
+  }
+  return today.slice(0, 3);
 }
 
 function names(list: string[]): string {
@@ -93,6 +130,7 @@ export function morningBriefLines(brief: MorningBrief, time: (iso: string) => st
       mark: "✓",
       text: t("briefRan", { count: String(brief.ran.length) }),
       detail: names(brief.ran),
+      open: "activity",
     });
   if (brief.failed.length > 0)
     lines.push({
@@ -100,17 +138,20 @@ export function morningBriefLines(brief: MorningBrief, time: (iso: string) => st
       text: t("briefFailed", { count: String(brief.failed.length) }),
       detail: names(brief.failed),
       tone: "failed",
+      open: "schedules",
     });
   if (brief.waiting > 0)
     lines.push({
       mark: "•",
       text: t("briefWaiting", { count: String(brief.waiting) }),
       tone: "waiting",
+      open: "approvals",
     });
   if (brief.next)
     lines.push({
       mark: "→",
       text: t("briefNext", { title: names([brief.next.title]), time: time(brief.next.at) }),
+      open: "schedules",
     });
   return lines;
 }

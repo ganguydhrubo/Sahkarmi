@@ -64,6 +64,28 @@ export function ApprovalCard(props: {
   inline?: boolean;
 }) {
   const [note, setNote] = createSignal("");
+  // After three "Allow" answers for this coworker and kind of step, "Always allow" is offered
+  // (never for money, messages, posting, deleting, accounts, forms, installing or commands).
+  const [alwaysOffered, setAlwaysOffered] = createSignal(false);
+  onMount(() => {
+    const category = props.approval.permissionCategory;
+    if (!category || props.approval.status !== "pending") return;
+    void window.sahkarmi?.permissions
+      ?.alwaysOffered?.(props.approval.botId, category)
+      .then(setAlwaysOffered)
+      .catch(() => undefined);
+  });
+  async function allowAlways() {
+    const category = props.approval.permissionCategory;
+    if (!category) return;
+    try {
+      await window.sahkarmi.permissions.allowAlways(props.approval.botId, category);
+    } catch {
+      setAlwaysOffered(false);
+      return;
+    }
+    await decide("approved");
+  }
   let approveButton: HTMLButtonElement | undefined;
   onMount(() => {
     if (!props.inline || !pending()) return;
@@ -219,7 +241,21 @@ export function ApprovalCard(props: {
           >
             {t("approveOnce")}
           </button>
+          <Show when={alwaysOffered()}>
+            <button
+              type="button"
+              class="approval-always"
+              disabled={busy()}
+              title={t("alwaysAllowHint")}
+              onClick={() => void allowAlways()}
+            >
+              {t("alwaysAllow")}
+            </button>
+          </Show>
         </div>
+        <Show when={alwaysOffered()}>
+          <p class="approval-once-hint">{t("alwaysAllowHint")}</p>
+        </Show>
         <p class="approval-once-hint">
           {t(
             props.approval.permissionCategory === "desktop_control"

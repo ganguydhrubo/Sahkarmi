@@ -157,3 +157,28 @@
 .morning-brief-waiting {
   font-weight: 600;
 }
+
+/* Each brief line opens the place that shows it. */
+.morning-brief-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.morning-brief-line:hover,
+.morning-brief-line:focus-visible {
+  text-decoration: underline;
+}
+
+.morning-brief-today {
+  margin: 8px 0 2px;
+  font-weight: 600;
+}

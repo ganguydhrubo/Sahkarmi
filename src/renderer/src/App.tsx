@@ -2426,6 +2426,7 @@ export function App() {
                             brief={brief()}
                             onOpenApprovals={() => setView("approvals")}
                             onOpenSchedules={() => setView("schedules")}
+                            onOpen={(place) => setView(place)}
                             onDismiss={() => {
                               dismissMorningBrief();
                               setBriefHidden(true);
@@ -2669,14 +2670,15 @@ export function App() {
                                 }
                                 phoneReady={phoneReady()}
                                 onSave={async (cadence, sendResultToPhone) => {
-                                  await window.sahkarmi.schedules.create({
+                                  const created = await window.sahkarmi.schedules.create({
                                     botId: offer.botId,
                                     text: offer.text,
                                     cadence,
                                     ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
                                   });
                                   setSchedules(await window.sahkarmi.schedules.list());
-                                  return true;
+                                  // Switched on at once; the card shows when it first runs.
+                                  return created.nextRunAt ?? true;
                                 }}
                                 onNotNow={() => closeRoutineOffer(offer.botId)}
                                 onNever={() => {
