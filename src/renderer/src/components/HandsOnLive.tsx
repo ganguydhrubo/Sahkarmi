@@ -549,9 +549,6 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             </select>
           </label>
         </div>
-        <Show when={usingRealtime()}>
-          <p class="handson-live-hint">{t("lvEngineHint")}</p>
-        </Show>
       </Show>
       <Show when={phase() === "off" && !usingRealtime()}>
         <div class="handson-live-row">
