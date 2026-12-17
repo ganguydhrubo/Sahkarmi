@@ -1787,7 +1787,7 @@ function SimpleNavigation(props: NavigationProps) {
         title={t("navHome")}
         onClick={() => go("home")}
       >
-        <LogoMark size={48} motion="turn" />
+        <LogoMark size={36} motion="shine" />
       </button>
       <div class="simple-rail-places">
         <For each={railOrder()}>{(place) => placeButton(place)}</For>

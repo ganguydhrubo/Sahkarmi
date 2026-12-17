@@ -1835,9 +1835,10 @@
   overflow: visible;
 }
 
+/* "backwards", not "both": a 3D transform left on after the sway makes Chromium draw the mark
+   as a soft, blurry layer. The sway ends flat, so letting go of it changes nothing visible. */
 .logo-turn {
-  animation: logo-turn 2.8s ease-in-out both;
-  transform-style: preserve-3d;
+  animation: logo-turn 2.8s ease-in-out backwards;
 }
 
 /* A second name for the same kind of sway, so hovering starts it again. */
@@ -3292,9 +3293,9 @@
   }
 }
 
-/* The brand mark in the rail: a little bigger, with a deeper shadow so it reads as a solid thing. */
+/* The brand mark in the rail: still and crisp, with a light shadow so it reads as a solid thing. */
 .simple-rail .app-rail-brand .logo-mark {
-  filter: drop-shadow(0 5px 7px rgb(31 42 92 / 30%));
+  filter: drop-shadow(0 2px 3px rgb(31 42 92 / 22%));
 }
 
 /* Power jobs on Home: the work only Sahkarmi does, each with a tag saying where it works. */
