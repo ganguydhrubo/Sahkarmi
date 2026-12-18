@@ -97,10 +97,17 @@ describe("the per-coworker store (P1-11)", () => {
       onSelectView: vi.fn(),
     } as unknown as Parameters<typeof Sidebar>[0];
     render(() => <Sidebar {...props} />);
+    const rowOf = (name: string) =>
+      [...document.querySelectorAll(".team-row")].find((row) =>
+        (row.getAttribute("aria-label") ?? "").startsWith(`${name},`),
+      );
+    const [ashaRow, taraRow] = [rowOf("Asha"), rowOf("Tara")];
     const before = { ...counts };
     setSource({ ...empty(), statuses: { asha: "idle", ravi: "working", tara: "idle" } });
     expect((counts.ravi ?? 0) - (before.ravi ?? 0)).toBeGreaterThan(0);
-    expect(counts.asha ?? 0).toBe(before.asha ?? 0);
-    expect(counts.tara ?? 0).toBe(before.tara ?? 0);
+    // The list order and the "team at work" count read every status by design (owner, 18 Dec:
+    // who needs you first); the other rows are still never rebuilt.
+    expect(rowOf("Asha")).toBe(ashaRow);
+    expect(rowOf("Tara")).toBe(taraRow);
   });
 });
