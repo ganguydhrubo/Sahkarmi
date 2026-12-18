@@ -63,6 +63,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "يحتاج نظرة",
     cwOpenChat: "افتح المحادثة",
     cwSettings: "إعدادات {name}",
+    previewSlideDrawn: "رسم مبسّط: النص والأشكال والصور في أماكنها. الفتح يعرض العرض كاملًا.",
     plusAddFile: "إضافة ملف",
     plusSchedule: "جدولة",
     plusChooseAi: "اختيار الذكاء الاصطناعي",
@@ -183,6 +184,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Braucht einen Blick",
     cwOpenChat: "Chat öffnen",
     cwSettings: "Einstellungen für {name}",
+    previewSlideDrawn:
+      "Einfache Darstellung: Text, Formen und Bilder an ihrem Platz. Öffnen zeigt alles.",
     plusAddFile: "Datei hinzufügen",
     plusSchedule: "Planen",
     plusChooseAi: "KI wählen",
@@ -303,6 +306,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Necesita revisión",
     cwOpenChat: "Abrir chat",
     cwSettings: "Ajustes de {name}",
+    previewSlideDrawn:
+      "Dibujo simple: texto, formas e imágenes en su sitio. Abrir muestra la presentación completa.",
     plusAddFile: "Añadir un archivo",
     plusSchedule: "Programar",
     plusChooseAi: "Elegir IA",
@@ -423,6 +428,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "À vérifier",
     cwOpenChat: "Ouvrir la discussion",
     cwSettings: "Réglages de {name}",
+    previewSlideDrawn:
+      "Rendu simple : texte, formes et images à leur place. Ouvrir montre la présentation complète.",
     plusAddFile: "Ajouter un fichier",
     plusSchedule: "Planifier",
     plusChooseAi: "Choisir l'IA",
@@ -540,6 +547,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "דורש בדיקה",
     cwOpenChat: "פתח צ'אט",
     cwSettings: "הגדרות של {name}",
+    previewSlideDrawn: "תצוגה פשוטה: טקסט, צורות ותמונות במקומם. פתיחה מציגה את המצגת המלאה.",
     plusAddFile: "הוספת קובץ",
     plusSchedule: "תזמון",
     plusChooseAi: "בחירת AI",
@@ -659,6 +667,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Da controllare",
     cwOpenChat: "Apri chat",
     cwSettings: "Impostazioni di {name}",
+    previewSlideDrawn:
+      "Disegno semplice: testo, forme e immagini al loro posto. Apri mostra la presentazione completa.",
     plusAddFile: "Aggiungi un file",
     plusSchedule: "Pianifica",
     plusChooseAi: "Scegli l'IA",
@@ -777,6 +787,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "確認が必要",
     cwOpenChat: "チャットを開く",
     cwSettings: "{name} の設定",
+    previewSlideDrawn:
+      "簡易表示：文字・図形・画像を元の位置に表示します。開くとすべて表示されます。",
     plusAddFile: "ファイルを追加",
     plusSchedule: "予定を設定",
     plusChooseAi: "AI を選ぶ",
@@ -895,6 +907,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "확인 필요",
     cwOpenChat: "채팅 열기",
     cwSettings: "{name} 설정",
+    previewSlideDrawn: "간단한 그림: 글, 도형, 그림을 제자리에 보여 줍니다. 열면 전체가 보입니다.",
     plusAddFile: "파일 추가",
     plusSchedule: "예약",
     plusChooseAi: "AI 선택",
@@ -1013,6 +1026,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Even kijken",
     cwOpenChat: "Chat openen",
     cwSettings: "Instellingen voor {name}",
+    previewSlideDrawn:
+      "Eenvoudige weergave: tekst, vormen en afbeeldingen op hun plek. Openen toont alles.",
     plusAddFile: "Bestand toevoegen",
     plusSchedule: "Plannen",
     plusChooseAi: "AI kiezen",
@@ -1133,6 +1148,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Wymaga uwagi",
     cwOpenChat: "Otwórz czat",
     cwSettings: "Ustawienia: {name}",
+    previewSlideDrawn:
+      "Prosty rysunek: tekst, kształty i obrazy na swoich miejscach. Otwórz, aby zobaczyć całość.",
     plusAddFile: "Dodaj plik",
     plusSchedule: "Zaplanuj",
     plusChooseAi: "Wybierz AI",
@@ -1252,6 +1269,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Precisa de atenção",
     cwOpenChat: "Abrir chat",
     cwSettings: "Configurações de {name}",
+    previewSlideDrawn:
+      "Desenho simples: texto, formas e imagens nos seus lugares. Abrir mostra a apresentação completa.",
     plusAddFile: "Adicionar um arquivo",
     plusSchedule: "Agendar",
     plusChooseAi: "Escolher IA",
@@ -1372,6 +1391,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Нужно проверить",
     cwOpenChat: "Открыть чат",
     cwSettings: "Настройки: {name}",
+    previewSlideDrawn:
+      "Упрощённый вид: текст, фигуры и картинки на своих местах. Откройте, чтобы увидеть всё.",
     plusAddFile: "Добавить файл",
     plusSchedule: "Запланировать",
     plusChooseAi: "Выбрать ИИ",
@@ -1490,6 +1511,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Bakılmalı",
     cwOpenChat: "Sohbeti aç",
     cwSettings: "{name} ayarları",
+    previewSlideDrawn:
+      "Basit çizim: metin, şekiller ve resimler yerlerinde. Açınca sunumun tamamı görünür.",
     plusAddFile: "Dosya ekle",
     plusSchedule: "Zamanla",
     plusChooseAi: "Yapay zekâ seç",
@@ -1606,6 +1629,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "需要查看",
     cwOpenChat: "打开聊天",
     cwSettings: "{name} 的设置",
+    previewSlideDrawn: "简单绘制：文字、形状和图片按原位置显示。打开可查看完整演示文稿。",
     plusAddFile: "添加文件",
     plusSchedule: "定时",
     plusChooseAi: "选择 AI",

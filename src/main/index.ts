@@ -2658,6 +2658,31 @@ function createWindow(): BrowserWindow {
       window.webContents.send(IPC_CHANNELS.previewLinkAsked, event.url.slice(0, 2048));
     }
   });
+  // A previewed page that moves its own frame to a web address is stopped by this window's
+  // page policy (frame-src) before any request is made: the frame shows an empty error page.
+  // The owner is still asked whether to open that address in the Browser.
+  window.webContents.on("did-fail-provisional-load", (_event, code, _text, url, isMainFrame) => {
+    if (isMainFrame || code !== -30 || !/^https?:\/\//i.test(url)) return;
+    window.webContents.send(IPC_CHANNELS.previewLinkAsked, url.slice(0, 2048));
+  });
+  // The same rule at the network: will-frame-navigate is not raised when a sandboxed frame (its
+  // own process) moves itself, so a previewed page could load a web page in its frame (found in
+  // testing, 18 Dec). Every frame request from this window to a web or file address is cancelled
+  // here. Only this window's session; the Browser's own sessions are separate and untouched.
+  window.webContents.session.webRequest.onBeforeRequest(
+    { urls: ["http://*/*", "https://*/*", "file:///*"] },
+    (details, answer) => {
+      const fromThisWindow = details.webContentsId === window.webContents.id;
+      if (details.resourceType !== "subFrame" || !fromThisWindow) {
+        answer({});
+        return;
+      }
+      if (/^https?:\/\//i.test(details.url)) {
+        window.webContents.send(IPC_CHANNELS.previewLinkAsked, details.url.slice(0, 2048));
+      }
+      answer({ cancel: true });
+    },
+  );
   // A crashed or killed window page used to leave a blank window until the app was restarted.
   // It loads again (coworkers keep running in the main process); a page that keeps dying is
   // left alone after a few tries in a short time, so it cannot loop.

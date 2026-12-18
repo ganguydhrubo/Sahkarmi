@@ -58,6 +58,7 @@ export const handsOnHi: HandsOnDictionary = {
   cwProblem: "देखना होगा",
   cwOpenChat: "चैट खोलें",
   cwSettings: "{name} की सेटिंग्स",
+  previewSlideDrawn: "सरल चित्र: लेख, आकार और तस्वीरें अपनी जगह पर। खोलने पर पूरा डेक दिखेगा।",
   plusAddFile: "फ़ाइल जोड़ें",
   plusSchedule: "समय तय करें",
   plusChooseAi: "AI चुनें",

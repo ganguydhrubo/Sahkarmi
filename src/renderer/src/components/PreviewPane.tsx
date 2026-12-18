@@ -463,20 +463,85 @@ export default function PreviewPane(props: {
                       <Match when={shown().kind === "slides" && shown()}>
                         {(deck) => (
                           <div class="preview-slides">
-                            <p class="preview-note">{t("previewSlideText")}</p>
-                            <For
-                              each={(deck() as Extract<PreviewDocument, { kind: "slides" }>).slides}
-                            >
-                              {(slide, index) => (
-                                <section class="preview-slide">
-                                  <small>
-                                    {t("previewSlideNumber", { number: String(index() + 1) })}
-                                  </small>
-                                  <strong>{slide.title || " "}</strong>
-                                  <For each={slide.lines}>{(line) => <p>{line}</p>}</For>
-                                </section>
-                              )}
-                            </For>
+                            {(() => {
+                              const slides = deck() as Extract<PreviewDocument, { kind: "slides" }>;
+                              const drawn = slides.slides.some((slide) => slide.boxes?.length);
+                              const widthPt = slides.widthPt ?? 960;
+                              return (
+                                <>
+                                  <p class="preview-note">
+                                    {t(drawn ? "previewSlideDrawn" : "previewSlideText")}
+                                  </p>
+                                  <For each={slides.slides}>
+                                    {(slide, index) => (
+                                      <Show
+                                        when={slide.boxes?.length}
+                                        fallback={
+                                          <section class="preview-slide">
+                                            <small>
+                                              {t("previewSlideNumber", {
+                                                number: String(index() + 1),
+                                              })}
+                                            </small>
+                                            <strong>{slide.title || " "}</strong>
+                                            <For each={slide.lines}>{(line) => <p>{line}</p>}</For>
+                                          </section>
+                                        }
+                                      >
+                                        <figure class="preview-slide-drawn">
+                                          <div
+                                            class="preview-slide-card"
+                                            role="img"
+                                            aria-label={[slide.title, ...slide.lines].join(". ")}
+                                            style={{
+                                              "aspect-ratio": String(slides.ratio ?? 16 / 9),
+                                              background: slide.background ?? "#ffffff",
+                                            }}
+                                          >
+                                            <For each={slide.boxes}>
+                                              {(box) => (
+                                                <div
+                                                  class="preview-slide-box"
+                                                  classList={{ "preview-slide-title": box.title }}
+                                                  style={{
+                                                    left: `${box.x * 100}%`,
+                                                    top: `${box.y * 100}%`,
+                                                    width: `${box.w * 100}%`,
+                                                    height: `${box.h * 100}%`,
+                                                    background: box.fill,
+                                                    color: box.color,
+                                                    "text-align": box.align,
+                                                    "font-weight":
+                                                      box.bold || box.title ? 700 : undefined,
+                                                    "font-size": `${((box.size ?? (box.title ? 36 : 18)) / widthPt) * 100}cqw`,
+                                                  }}
+                                                >
+                                                  <Show
+                                                    when={box.image}
+                                                    fallback={
+                                                      <For each={box.text}>
+                                                        {(line) => <p>{line}</p>}
+                                                      </For>
+                                                    }
+                                                  >
+                                                    <img src={box.image} alt="" />
+                                                  </Show>
+                                                </div>
+                                              )}
+                                            </For>
+                                          </div>
+                                          <figcaption>
+                                            {t("previewSlideNumber", {
+                                              number: String(index() + 1),
+                                            })}
+                                          </figcaption>
+                                        </figure>
+                                      </Show>
+                                    )}
+                                  </For>
+                                </>
+                              );
+                            })()}
                           </div>
                         )}
                       </Match>

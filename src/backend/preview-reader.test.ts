@@ -162,14 +162,51 @@ describe("Preview pane reader", () => {
         '<p:sld><p:sp><p:nvSpPr><p:nvPr><p:ph type="ctrTitle"/></p:nvPr></p:nvSpPr><a:p><a:r><a:t>Welcome</a:t></a:r></a:p></p:sp></p:sld>',
     });
     const result = await readPreview(await file("deck.pptx", deck), { url: "u" });
-    expect(result).toEqual({
-      kind: "slides",
-      truncated: false,
-      slides: [
-        { title: "Welcome", lines: [] },
-        { title: "Plan", lines: ["Step one"] },
-      ],
+    if (result.kind !== "slides") throw new Error("slides");
+    expect(result.slides.map(({ title, lines }) => ({ title, lines }))).toEqual([
+      { title: "Welcome", lines: [] },
+      { title: "Plan", lines: ["Step one"] },
+    ]);
+    // Placeholders without their own place take the usual layout place.
+    expect(result.slides[0]?.boxes?.[0]).toMatchObject({ title: true, text: ["Welcome"], y: 0.24 });
+    expect(result.ratio).toBeCloseTo(16 / 9, 2);
+  });
+
+  it("draws a slide: its background, shapes, text size and colour, and pictures at their places", async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const deck = zip({
+      "ppt/presentation.xml":
+        '<p:presentation><p:sldSz cx="9144000" cy="6858000"/></p:presentation>',
+      "ppt/slides/slide1.xml":
+        '<p:sld><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFEEDD"/></a:solidFill></p:bgPr></p:bg><p:spTree>' +
+        '<p:sp><p:spPr><a:xfrm><a:off x="914400" y="685800"/><a:ext cx="4572000" cy="1371600"/></a:xfrm><a:solidFill><a:srgbClr val="1E2A5A"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln></p:spPr>' +
+        '<p:txBody><a:p><a:pPr algn="ctr"/><a:r><a:rPr sz="2800" b="1"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:rPr><a:t>Q1</a:t></a:r></a:p></p:txBody></p:sp>' +
+        '<p:pic><p:blipFill><a:blip r:embed="rId2"/></p:blipFill><p:spPr><a:xfrm><a:off x="4572000" y="3429000"/><a:ext cx="4572000" cy="3429000"/></a:xfrm></p:spPr></p:pic>' +
+        "</p:spTree></p:cSld></p:sld>",
+      "ppt/slides/_rels/slide1.xml.rels":
+        '<Relationships><Relationship Id="rId2" Target="../media/image1.png"/><Relationship Id="rId3" Target="https://evil.example/x.png" TargetMode="External"/></Relationships>',
+      "ppt/media/image1.png": png,
     });
+    const result = await readPreview(await file("deck.pptx", deck), { url: "u" });
+    if (result.kind !== "slides") throw new Error("slides");
+    const [slide] = result.slides;
+    expect(result.ratio).toBeCloseTo(4 / 3, 2);
+    expect(result.widthPt).toBe(720);
+    expect(slide?.background).toBe("#ffeedd");
+    expect(slide?.boxes?.[0]).toEqual({
+      x: 0.1,
+      y: 0.1,
+      w: 0.5,
+      h: 0.2,
+      text: ["Q1"],
+      size: 28,
+      bold: true,
+      align: "center",
+      color: "#ffffff",
+      fill: "#1e2a5a",
+    });
+    expect(slide?.boxes?.[1]).toMatchObject({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 });
+    expect(slide?.boxes?.[1]?.image?.startsWith("data:image/png;base64,")).toBe(true);
   });
 
   it("reads Markdown and text, and offers Open for anything else", async () => {

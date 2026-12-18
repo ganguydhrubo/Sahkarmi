@@ -59,6 +59,8 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  previewSlideDrawn:
+    "Simple drawing: text, shapes and pictures at their places. Open shows the full deck.",
   plusAddFile: "Add a file",
   plusSchedule: "Schedule",
   plusChooseAi: "Choose AI",

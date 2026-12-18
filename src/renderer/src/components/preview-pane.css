@@ -301,3 +301,69 @@
 .preview-list-item small {
   color: var(--text-secondary);
 }
+
+/* The name and type line always end before the buttons (the grid track may not grow with a long
+   line); only a table scrolls sideways, never the pane (owner, 18 Dec). */
+.preview-head-copy {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.preview-head > :not(.preview-head-copy) {
+  flex: none;
+}
+
+.preview-body {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.preview-panel,
+.preview-pane {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.preview-table-wrap {
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+/* PowerPoint drawn simply: each slide a card in the deck's own proportions, its text, shapes and
+   pictures at their places; text sizes scale with the card. */
+.preview-slide-drawn {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 14px;
+}
+
+.preview-slide-card {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgb(30 42 90 / 0.08);
+  color: #1f2937;
+}
+
+.preview-slide-box {
+  position: absolute;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+.preview-slide-box p {
+  margin: 0 0 0.35em;
+}
+
+.preview-slide-box img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.preview-slide-drawn figcaption {
+  color: var(--text-muted);
+  font-size: var(--fs-xs, 12px);
+}

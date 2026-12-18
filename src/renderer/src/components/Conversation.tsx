@@ -312,6 +312,9 @@ function SendArrowIcon() {
 import { PlusMenu } from "./conversation/PlusMenu";
 import { foldRetries, RESENDABLE_STATUSES } from "./conversation/retries";
 
+/** Names the app gives a Hands-on screen capture; they show as a Screen snapshot instead. */
+const SCREEN_CAPTURE_NAME = /^screen(-text)?-\d{10,}\.(jpe?g|png|txt)$/i;
+
 function carriesFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes("Files");
 }
@@ -1392,7 +1395,13 @@ export function Conversation(props: ConversationProps) {
     for (let index = props.messages.length - 1; index >= 0; index -= 1) {
       for (const file of props.messages[index]?.attachments ?? []) {
         // Screen captures have their own Screen snapshot; they do not crowd the Preview list.
-        if (seen.has(file.id) || file.origin || previewKindOf(file.name) === "other") continue;
+        if (
+          seen.has(file.id) ||
+          file.origin ||
+          SCREEN_CAPTURE_NAME.test(file.name) ||
+          previewKindOf(file.name) === "other"
+        )
+          continue;
         seen.add(file.id);
         files.push(file);
       }
@@ -1417,6 +1426,14 @@ export function Conversation(props: ConversationProps) {
     if (!botId) return;
     setAskedLink(null);
     setPreviewFiles((current) => ({ ...current, [botId]: file.id }));
+    // A preview is the content: the shared pane width is raised to a useful one (480 px, or 45%
+    // of the window when there is room), never below the chat's 420 px. Never lowered.
+    const room = (conversationPanel?.clientWidth || window.innerWidth) - 420;
+    const wanted = Math.min(room, Math.max(480, Math.round(window.innerWidth * 0.45)));
+    if (browserPanelWidth() < wanted) {
+      setBrowserPanelWidth(wanted);
+      savePanelWidth(BROWSER_PANEL_STORAGE_KEY, wanted);
+    }
     setActiveRightPanel("preview");
   }
   const browserTabs = createMemo((): BrowserTab[] => {

@@ -12,7 +12,14 @@ export type PreviewDocument =
   | { kind: "markdown"; text: string; truncated: boolean }
   | { kind: "table"; sheets: PreviewSheet[] }
   | { kind: "document"; blocks: PreviewBlock[]; truncated: boolean }
-  | { kind: "slides"; slides: PreviewSlide[]; truncated: boolean }
+  | {
+      kind: "slides";
+      slides: PreviewSlide[];
+      truncated: boolean;
+      /** The slide's width in points and width / height, for drawing it to scale. */
+      widthPt?: number;
+      ratio?: number;
+    }
   | { kind: "other" };
 
 export interface PreviewSheet {
@@ -32,6 +39,27 @@ export type PreviewBlock =
 export interface PreviewSlide {
   title: string;
   lines: string[];
+  /** A plain colour ("#rrggbb") for the slide's background, when it sets one. */
+  background?: string;
+  /** What is drawn on the slide, at its place (fractions of the slide's width and height). */
+  boxes?: PreviewSlideBox[];
+}
+
+export interface PreviewSlideBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  title?: boolean;
+  text?: string[];
+  /** Text size in points. */
+  size?: number;
+  bold?: boolean;
+  align?: "start" | "center" | "end";
+  color?: string;
+  fill?: string;
+  /** A picture as a data: address. */
+  image?: string;
 }
 
 /** The kinds the pane can show (everything else offers Open and Show in folder). */

@@ -5,6 +5,7 @@ import {
   type PreviewDocument,
   type PreviewSheet,
   type PreviewSlide,
+  type PreviewSlideBox,
   previewKindOf,
 } from "../shared/preview";
 import { decodeXml, readZip, stripTags } from "./attachment-text";
@@ -21,6 +22,8 @@ const MAX_COLUMNS = 60;
 const MAX_BLOCKS = 4_000;
 const MAX_SLIDES = 300;
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+/** All pictures of one deck together, so a big deck stays light to send and draw. */
+const MAX_DECK_IMAGE_BYTES = 16 * 1024 * 1024;
 
 export async function readPreview(
   path: string,
@@ -310,21 +313,130 @@ export function pptxSlides(buffer: Buffer): PreviewDocument {
   const names = [...entries.keys()]
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
     .sort((a, b) => Number(a.match(/\d+/)?.[0]) - Number(b.match(/\d+/)?.[0]));
+  const size = (entries.get("ppt/presentation.xml")?.toString("utf8") ?? "").match(
+    /<p:sldSz\b[^>]*cx="(\d+)"[^>]*cy="(\d+)"/,
+  );
+  const slideW = Number(size?.[1] ?? 12_192_000);
+  const slideH = Number(size?.[2] ?? 6_858_000);
+  let imageBudget = MAX_DECK_IMAGE_BYTES;
   const slides: PreviewSlide[] = [];
   for (const name of names.slice(0, MAX_SLIDES)) {
     const xml = entries.get(name)?.toString("utf8") ?? "";
+    const relsName = name.replace(/^ppt\/slides\/(slide\d+\.xml)$/, "ppt/slides/_rels/$1.rels");
+    const media = new Map<string, string>();
+    for (const rel of (entries.get(relsName)?.toString("utf8") ?? "").matchAll(
+      /<Relationship\b([^>]*)\/?>/g,
+    )) {
+      const id = rel[1]?.match(/\bId="([^"]+)"/)?.[1];
+      const target = rel[1]?.match(/\bTarget="([^"]+)"/)?.[1];
+      if (!id || !target || /TargetMode="External"/.test(rel[1] ?? "")) continue;
+      media.set(id, slidePath(target));
+    }
     let title = "";
     const lines: string[] = [];
-    for (const shape of xml.matchAll(/<p:sp\b[^>]*>([\s\S]*?)<\/p:sp>/g)) {
-      const inner = shape[1] ?? "";
-      const isTitle = /<p:ph\b[^>]*type="(?:title|ctrTitle)"/.test(inner);
+    const boxes: PreviewSlideBox[] = [];
+    for (const shape of xml.matchAll(/<p:(sp|pic)\b[^>]*>([\s\S]*?)<\/p:\1>/g)) {
+      const kind = shape[1];
+      const inner = shape[2] ?? "";
+      const placeholder = inner.match(/<p:ph\b([^>]*)\/?>/)?.[1];
+      const isTitle = placeholder !== undefined && /type="(?:title|ctrTitle)"/.test(placeholder);
+      const place = boxPlace(inner, slideW, slideH, placeholder, isTitle);
+      if (kind === "pic") {
+        const id = inner.match(/<a:blip\b[^>]*r:embed="([^"]+)"/)?.[1];
+        const target = id ? media.get(id) : undefined;
+        const bytes = target ? entries.get(target) : undefined;
+        const type = target ? imageType(target) : null;
+        if (place && bytes && type && bytes.length <= imageBudget) {
+          imageBudget -= bytes.length;
+          boxes.push({ ...place, image: `data:${type};base64,${bytes.toString("base64")}` });
+        }
+        continue;
+      }
       const paragraphs = [...inner.matchAll(/<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g)]
         .map((paragraph) => decodeXml(stripTags(paragraph[1] ?? "")).trim())
         .filter(Boolean);
       if (isTitle && !title) title = paragraphs.join(" ");
       else lines.push(...paragraphs);
+      const spPr = inner.match(/<p:spPr\b[^>]*>([\s\S]*?)<\/p:spPr>/)?.[1] ?? "";
+      // The shape's own fill (not its outline's).
+      const fill = colour(
+        spPr
+          .replace(/<a:ln\b[\s\S]*?<\/a:ln>/g, "")
+          .match(/<a:solidFill>([\s\S]*?)<\/a:solidFill>/)?.[1],
+      );
+      const run = inner.match(/<a:rPr\b([^>]*)>([\s\S]*?)<\/a:rPr>|<a:rPr\b([^>]*)\/>/);
+      const runAttrs = run?.[1] ?? run?.[3] ?? "";
+      const sz = Number(runAttrs.match(/\bsz="(\d+)"/)?.[1] ?? 0);
+      const align = inner.match(/<a:pPr\b[^>]*algn="(l|ctr|r)"/)?.[1];
+      if (!place || (!paragraphs.length && !fill)) continue;
+      boxes.push({
+        ...place,
+        ...(isTitle ? { title: true } : {}),
+        ...(paragraphs.length ? { text: paragraphs.slice(0, 40) } : {}),
+        ...(sz ? { size: sz / 100 } : {}),
+        ...(/\bb="1"/.test(runAttrs) ? { bold: true } : {}),
+        ...(align ? { align: align === "ctr" ? "center" : align === "r" ? "end" : "start" } : {}),
+        ...(colour(run?.[2]?.match(/<a:solidFill>([\s\S]*?)<\/a:solidFill>/)?.[1])
+          ? { color: colour(run?.[2]?.match(/<a:solidFill>([\s\S]*?)<\/a:solidFill>/)?.[1]) }
+          : {}),
+        ...(fill ? { fill } : {}),
+      });
     }
-    slides.push({ title, lines });
+    const background = colour(
+      xml.match(/<p:bg>[\s\S]*?<a:solidFill>([\s\S]*?)<\/a:solidFill>[\s\S]*?<\/p:bg>/)?.[1],
+    );
+    slides.push({ title, lines, ...(background ? { background } : {}), boxes });
   }
-  return { kind: "slides", slides, truncated: names.length > MAX_SLIDES };
+  return {
+    kind: "slides",
+    slides,
+    truncated: names.length > MAX_SLIDES,
+    widthPt: slideW / 12_700,
+    ratio: slideW / slideH,
+  };
+}
+
+/** "../media/image1.png" from a slide is "ppt/media/image1.png" in the file. */
+function slidePath(target: string): string {
+  const parts = ["ppt", "slides"];
+  for (const part of target.replace(/^\//, "").split("/")) {
+    if (part === "..") parts.pop();
+    else if (part && part !== ".") parts.push(part);
+  }
+  return target.startsWith("/") ? target.slice(1) : parts.join("/");
+}
+
+/**
+ * Where a shape sits, as fractions of the slide. A title or body placeholder without its own
+ * place takes the usual layout place (the layout itself is not read).
+ */
+function boxPlace(
+  inner: string,
+  slideW: number,
+  slideH: number,
+  placeholder: string | undefined,
+  isTitle: boolean,
+): Pick<PreviewSlideBox, "x" | "y" | "w" | "h"> | null {
+  const off = inner.match(/<a:off\b[^>]*x="(-?\d+)"[^>]*y="(-?\d+)"/);
+  const ext = inner.match(/<a:ext\b[^>]*cx="(\d+)"[^>]*cy="(\d+)"/);
+  if (off && ext) {
+    const clamp = (value: number) => Math.min(1, Math.max(0, value));
+    return {
+      x: clamp(Number(off[1]) / slideW),
+      y: clamp(Number(off[2]) / slideH),
+      w: clamp(Number(ext[1]) / slideW),
+      h: clamp(Number(ext[2]) / slideH),
+    };
+  }
+  if (placeholder === undefined) return null;
+  if (/type="ctrTitle"/.test(placeholder)) return { x: 0.08, y: 0.24, w: 0.84, h: 0.22 };
+  if (isTitle) return { x: 0.06, y: 0.06, w: 0.88, h: 0.18 };
+  if (/type="subTitle"/.test(placeholder)) return { x: 0.12, y: 0.42, w: 0.76, h: 0.3 };
+  return { x: 0.06, y: 0.27, w: 0.88, h: 0.66 };
+}
+
+/** Only a plain RGB colour is drawn; theme colours fall back to the page's own. */
+function colour(fill: string | undefined): string | undefined {
+  const hex = fill?.match(/<a:srgbClr\b[^>]*val="([0-9A-Fa-f]{6})"/)?.[1];
+  return hex ? `#${hex.toLowerCase()}` : undefined;
 }
