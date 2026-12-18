@@ -559,3 +559,265 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+/* Team project, rebuilt (owner, 18 Dec: "disgusting"): the page shell, one composer box like
+   Home, one short note line, and an empty state that shows what a project looks like. */
+.orch-view {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  padding: 24px 32px 40px;
+}
+
+.orch-header {
+  margin-bottom: 18px;
+}
+
+.orch-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.orch-header-copy h1 {
+  margin: 0 0 4px;
+  font-size: var(--fs-2xl, 26px);
+}
+
+.orch-header-copy p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.orch-performance-toggle {
+  flex: none;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 7px 12px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.orch-performance-toggle:hover {
+  background: rgb(var(--ink-rgb) / 0.04);
+}
+
+.orch-composer {
+  display: grid;
+  gap: 8px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.12);
+  border-radius: 18px;
+  background: var(--surface-1);
+  box-shadow:
+    0 1px 2px rgb(30 42 90 / 0.06),
+    0 6px 18px rgb(30 42 90 / 0.08);
+  padding: 14px 14px 10px;
+}
+
+.orch-composer .orch-objective {
+  width: 100%;
+  min-height: 72px;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-lg, 17px);
+  outline: none;
+}
+
+.orch-composer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.orch-composer-spacer {
+  flex: 1 1 auto;
+}
+
+.orch-modes {
+  display: inline-flex;
+  gap: 2px;
+  border-radius: 10px;
+  background: rgb(var(--ink-rgb) / 0.06);
+  padding: 2px;
+}
+
+.orch-modes .orch-mode {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  padding: 5px 10px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.orch-modes .orch-mode.orch-mode-active {
+  background: var(--surface-1);
+  box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 0.12);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.orch-check-toggle {
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 999px;
+  background: none;
+  padding: 5px 10px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.orch-check-toggle.orch-check-on {
+  border-color: rgb(var(--primary-rgb) / 0.4);
+  background: rgb(var(--primary-rgb) / 0.06);
+  color: var(--text-primary);
+}
+
+.orch-composer .orch-check {
+  display: grid;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.orch-composer .orch-launch {
+  border-radius: 12px;
+  padding: 8px 18px;
+}
+
+.orch-note-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 8px 4px 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.orch-why {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--paper-mark-strong, #b85a1c);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.orch-why-detail {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 6px;
+}
+
+.orch-empty.orch-empty-show {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  text-align: start;
+}
+
+.orch-sample,
+.orch-ready {
+  border: 1px solid rgb(var(--ink-rgb) / 0.1);
+  border-radius: 16px;
+  background: var(--surface-1);
+  padding: 16px;
+}
+
+.orch-sample-plan {
+  display: grid;
+  gap: 8px;
+}
+
+.orch-sample-lead {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.orch-sample-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  background: rgb(var(--ink-rgb) / 0.03);
+  padding: 8px 10px;
+}
+
+.orch-sample-step .bot-avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.orch-sample-step span:nth-child(2) {
+  flex: 1;
+}
+
+.orch-sample-done {
+  color: var(--success, #16a34a);
+  font-weight: 700;
+}
+
+.orch-ready-goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid rgb(var(--ink-rgb) / 0.08);
+  padding: 10px 0;
+}
+
+.orch-ready-goal:first-of-type {
+  border-top: 0;
+}
+
+.orch-ready-goal span {
+  flex: 1;
+}
+
+.orch-use {
+  flex: none;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 6px 12px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.orch-empty-line {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.orch-empty.orch-empty-show {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
+}
+
+/* One page shell for every Work tab: the same 24 px edges as Workflows, Board and Tasks. */
+.orch-view {
+  max-width: none;
+  margin-inline: 0;
+  padding: 20px 24px 40px;
+}

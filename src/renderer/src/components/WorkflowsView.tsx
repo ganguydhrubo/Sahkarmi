@@ -49,7 +49,6 @@ import {
   workflowFromText,
   workflowToText,
 } from "../workflow/WorkflowExtras";
-import { EmptyAction } from "./EmptyState";
 import { localeTag } from "./ScheduleControls";
 import { WorkSwitch } from "./WorkSwitch";
 import "./workflows.css";
@@ -181,7 +180,12 @@ function whenText(iso: string): string {
 }
 
 /** A small drawing of a workflow for the gallery cards. */
-function MiniPicture(props: { nodes: WorkflowNode[]; edges: WorkflowEdge[] }) {
+function MiniPicture(props: {
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  /** A coworker box shows its coworker's name when it fits (owner, 18 Dec: boxes were blank). */
+  bots?: BotProfile[];
+}) {
   const layout = () => miniLayout(props.nodes, props.edges, 260, 96);
   return (
     <svg class="wf-mini" viewBox="0 0 260 96" aria-hidden="true">
@@ -199,8 +203,12 @@ function MiniPicture(props: { nodes: WorkflowNode[]; edges: WorkflowEdge[] }) {
           const tone = TONE_COLOR[BOX_KINDS[box.type].tone];
           const size = Math.max(6, Math.min(9, box.h * 0.42));
           const room = Math.max(1, Math.floor((box.w - 6) / (size * 0.56)));
-          const name = t(BOX_KINDS[box.type].name as MessageKey);
-          const label = name.length > room ? `${name.slice(0, Math.max(1, room - 1))}…` : name;
+          const botId = props.nodes.find((node) => node.id === box.id)?.botId;
+          const who = botId ? props.bots?.find((bot) => bot.id === botId)?.name : undefined;
+          const name = who ?? t(BOX_KINDS[box.type].name as MessageKey);
+          // A label shows only when it fits whole; a cut word ("Coworke…") reads worse than a
+          // plain coloured shape (owner, 18 Dec).
+          const label = name.length > room ? "" : name;
           return (
             <g>
               <rect
@@ -574,7 +582,13 @@ export function WorkflowsView(props: WorkflowsViewProps) {
 
   function useTemplate(template: (typeof WORKFLOW_TEMPLATES)[number]) {
     const made = workflowFromTemplate(template, props.bots, (key) => t(key as MessageKey));
-    open({ name: t(template.nameKey as MessageKey), ...made, enabled: false }, true);
+    // A ready-made flow opens already arranged: left to right, no loops (owner, 18 Dec).
+    const placed = arrangeWorkflow(made.nodes, made.edges);
+    const nodes = made.nodes.map((node) => {
+      const at = placed[node.id];
+      return at ? { ...node, x: at.x, y: at.y } : node;
+    });
+    open({ name: t(template.nameKey as MessageKey), ...made, nodes, enabled: false }, true);
   }
 
   const selectedNode = () => {
@@ -605,18 +619,21 @@ export function WorkflowsView(props: WorkflowsViewProps) {
         fallback={
           <div class="wf-gallery">
             <section aria-labelledby="wf-yours">
+              {/* The title row: the list's name at the left, Paste (quiet) and New at the right. */}
               <div class="wf-gallery-head">
                 <h2 id="wf-yours">{t("wfListLabel")}</h2>
-                <button
-                  type="button"
-                  class="button-primary wf-new"
-                  onClick={() => open(blankDraft(), true)}
-                >
-                  + {t("wfNew")}
-                </button>
-                <button type="button" class="wf-paste" onClick={() => void pasteWorkflow()}>
-                  {t("wfPaste")}
-                </button>
+                <span class="wf-gallery-actions">
+                  <button type="button" class="wf-paste" onClick={() => void pasteWorkflow()}>
+                    {t("wfPaste")}
+                  </button>
+                  <button
+                    type="button"
+                    class="button-primary wf-new"
+                    onClick={() => open(blankDraft(), true)}
+                  >
+                    + {t("wfNew")}
+                  </button>
+                </span>
               </div>
               <Show when={message()?.kind === "error"}>
                 <p class="wf-message wf-message-error" role="alert">
@@ -627,13 +644,8 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                 when={state().workflows.length > 0}
                 fallback={
                   <Show when={loaded()}>
-                    <EmptyAction
-                      text={t("wfEmpty")}
-                      label={t("emptyActReadyMade")}
-                      onAction={() =>
-                        document.getElementById("wf-ready")?.scrollIntoView({ behavior: "smooth" })
-                      }
-                    />
+                    {/* The ready-made ones are right below: one quiet line, no button. */}
+                    <p class="wf-empty-line">{t("wfEmpty")}</p>
                   </Show>
                 }
               >
@@ -649,7 +661,11 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                             class="wf-card"
                             onClick={() => open(toDraft(graph))}
                           >
-                            <MiniPicture nodes={graph.nodes} edges={graph.edges} />
+                            <MiniPicture
+                              nodes={graph.nodes}
+                              edges={graph.edges}
+                              bots={props.bots}
+                            />
                             <span class="wf-card-text">
                               <strong>{graph.name}</strong>
                               <small>
@@ -688,7 +704,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                     );
                     return (
                       <li class="wf-template">
-                        <MiniPicture nodes={made.nodes} edges={made.edges} />
+                        <MiniPicture nodes={made.nodes} edges={made.edges} bots={props.bots} />
                         <span class="wf-card-text">
                           <strong>{t(template.nameKey as MessageKey)}</strong>
                           <small>{t(template.descriptionKey as MessageKey)}</small>
@@ -940,13 +956,21 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                   >
                     {(node) => (
                       <>
-                        <button
-                          type="button"
-                          class="link-button wf-panel-back"
-                          onClick={() => setSelectedBox(null)}
-                        >
-                          ← {t("wfWorkflowSettings")}
-                        </button>
+                        {/* The pane header pattern: a back icon and the title. */}
+                        <header class="wf-panel-head">
+                          <button
+                            type="button"
+                            class="wf-panel-back"
+                            aria-label={t("wfWorkflowSettings")}
+                            title={t("wfWorkflowSettings")}
+                            onClick={() => setSelectedBox(null)}
+                          >
+                            <svg viewBox="0 0 16 16" aria-hidden="true">
+                              <path d="M10 3.5L5.5 8l4.5 4.5" />
+                            </svg>
+                          </button>
+                          <strong>{t(BOX_KINDS[node().type].name as MessageKey)}</strong>
+                        </header>
                         <BoxFields
                           node={node()}
                           bots={props.bots}

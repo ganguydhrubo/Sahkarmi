@@ -578,9 +578,11 @@ function Flow(props: WorkflowCanvasProps & { addRequest?: number; fitRequest?: n
 
   // Show the whole workflow, but never so small that the cards cannot be read: a long one
   // starts readable at its left end (Start) and the rest is a scroll away.
-  const READABLE = 0.72;
+  // Never under 1x at the start, so card text reads at 12 px or more (owner, 18 Dec).
+  const READABLE = 1;
   const fitNicely = async () => {
-    await flow.fitView({ padding: 0.15, maxZoom: 1 });
+    // A small flow fills the view (owner, 18 Dec: tiny drawing in a huge canvas): up to 1.35x.
+    await flow.fitView({ padding: 0.15, maxZoom: 1.35 });
     if (flow.getViewport().zoom >= READABLE || !host || nodes.length === 0) return;
     const bounds = flow.getNodesBounds(nodes);
     void flow.setViewport({
@@ -782,7 +784,7 @@ function Flow(props: WorkflowCanvasProps & { addRequest?: number; fitRequest?: n
           edges={edgeStore}
           nodeTypes={{ wf: BoxCard }}
           edgeTypes={{ wf: Arrow }}
-          fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
+          fitViewOptions={{ padding: 0.2, maxZoom: 1.35 }}
           initialViewport={firstView(props.graph.nodes)}
           minZoom={0.25}
           maxZoom={1.75}
@@ -884,17 +886,20 @@ function Flow(props: WorkflowCanvasProps & { addRequest?: number; fitRequest?: n
         >
           <Background variant="dots" gap={20} size={1.4} patternColor="var(--wfc-dot)" />
           <Controls position="bottom-left" showLock={false} />
-          <MiniMap
-            position="bottom-right"
-            width={168}
-            height={108}
-            pannable
-            zoomable
-            nodeBorderRadius={6}
-            nodeColor={(node: FlowNode) => TONE_COLOR[BOX_KINDS[node.data.box.type].tone]}
-            maskColor="rgba(246, 242, 234, 0.72)"
-            ariaLabel={t("wfMinimap")}
-          />
+          {/* The overview map only for a flow too big to see at once. */}
+          <Show when={nodes.length > 6}>
+            <MiniMap
+              position="bottom-right"
+              width={168}
+              height={108}
+              pannable
+              zoomable
+              nodeBorderRadius={6}
+              nodeColor={(node: FlowNode) => TONE_COLOR[BOX_KINDS[node.data.box.type].tone]}
+              maskColor="rgba(246, 242, 234, 0.72)"
+              ariaLabel={t("wfMinimap")}
+            />
+          </Show>
         </SolidFlow>
         <Show when={hint()}>
           <p class="wfc-hint" role="status">

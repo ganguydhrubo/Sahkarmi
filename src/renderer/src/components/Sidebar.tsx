@@ -1035,6 +1035,7 @@ export function Sidebar(props: SidebarProps) {
     const unreadCount = () => props.unread[bot.id] ?? 0;
     const name = () => displayName(bot, props.bots);
     return (
+      // biome-ignore lint/a11y/noStaticElementInteractions: a drop target for dragged files only; the chat's paperclip is the keyboard way
       <div
         class="team-row-wrap"
         // A file held over a row for a moment opens that coworker's chat, so dropping it there

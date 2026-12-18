@@ -689,3 +689,47 @@
   transform: translateX(-50%);
   animation: wfc-pop 140ms ease-out;
 }
+
+/* Zoom controls: the shared icon buttons, readable glyphs (owner, 18 Dec). */
+.solid-flow__controls {
+  gap: 4px;
+  border: 0;
+  box-shadow: none;
+}
+
+.solid-flow__controls-button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.12);
+  border-radius: 9px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.solid-flow__controls-button svg {
+  width: 14px;
+  height: 14px;
+  max-width: 14px;
+  max-height: 14px;
+  fill: currentColor;
+}
+
+/* Card text never under 12 px at the starting zoom (owner, 18 Dec: about 9 px before). */
+.wfc-title small,
+.wfc-avatar,
+.wfc-flag,
+.wfc-port-label {
+  font-size: 12px;
+}
+
+.solid-flow__controls-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.solid-flow__controls-button svg {
+  flex: none;
+  min-width: 14px;
+  min-height: 14px;
+}

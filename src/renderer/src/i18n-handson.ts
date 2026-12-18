@@ -59,6 +59,23 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  orchGoalPlaceholder:
+    "Describe the goal, e.g. Plan our spring sale: the offer, 3 posters, a message for customers and a new price list",
+  orchLimitShort: "Several coworkers work at once, so this uses more of your AI limit.",
+  orchWhy: "Why?",
+  orchCheckWork: "Check the work",
+  orchSampleTitle: "What a team project looks like",
+  orchSamplePlan: "Plan · 3 parts",
+  orchSampleStep1: "Write the offer",
+  orchSampleStep2: "Design 3 posters",
+  orchSampleStep3: "Update the price list",
+  orchReadyGoals: "Ready goals",
+  orchGoal1:
+    "Prepare the month-end close: reconcile purchases, list mismatches and draft supplier notes",
+  orchGoal2:
+    "Launch a new product: a short description, a launch post and an email to past customers",
+  orchGoal3: "Answer this week's open customer questions and list what needs my decision",
+  orchUseThis: "Use this",
   colSearch: "Search",
   usageMoreAis: "{count} more",
   railFree: "Free",

@@ -850,3 +850,191 @@
   font-family: var(--font-ui);
   font-size: var(--fs-xs, 12px);
 }
+
+/* Workflows list (owner, 18 Dec): one title row with the actions at its right; the page never
+   wider than its area. */
+.workflows-view .wf-gallery {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workflows-view .wf-gallery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.workflows-view .wf-gallery-head h2 {
+  margin: 0;
+}
+
+.wf-gallery-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workflows-view .wf-gallery-head .wf-new,
+.workflows-view .wf-gallery-head .wf-paste {
+  position: static;
+  margin: 0;
+  transform: none;
+}
+
+.workflows-view .wf-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  min-width: 0;
+}
+
+.workflows-view .wf-template,
+.workflows-view .wf-card {
+  min-width: 0;
+}
+
+/* Workflow editor (owner, 18 Dec): ONE toolbar. Name and saved state at the left; every other
+   control the same 34 px icon-style button with a tooltip; Run the one primary. */
+.wf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.wf-toolbar .wf-back {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgb(var(--ink-rgb) / 0.12);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 0;
+  font-size: 16px;
+}
+
+.wf-toolbar .wf-back > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wf-toolbar .wf-name {
+  height: 34px;
+  min-width: 160px;
+  max-width: 320px;
+  flex: 0 1 280px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  padding: 0 10px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.wf-toolbar .wf-name:hover,
+.wf-toolbar .wf-name:focus {
+  border-color: rgb(var(--ink-rgb) / 0.14);
+  background: var(--surface-1);
+}
+
+.wf-toolbar .wf-tool-group {
+  display: inline-flex;
+  gap: 2px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.wf-toolbar :is(.wf-icon-button, .wf-add-button, button:not(.wf-run):not(.wf-back)) {
+  display: inline-flex;
+  height: 34px;
+  min-width: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.12);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 0 10px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  box-shadow: none;
+}
+
+.wf-toolbar .wf-icon-button {
+  padding: 0;
+}
+
+.wf-toolbar .wf-icon-button svg {
+  flex: none;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wf-toolbar .wf-run {
+  height: 34px;
+  border-radius: 10px;
+}
+
+/* The side panel's head: back icon and the box's name. */
+.wf-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 8px;
+}
+
+.wf-panel-head strong {
+  font-size: var(--fs-md);
+}
+
+.wf-panel-back {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.wf-panel-back:hover {
+  background: rgb(var(--ink-rgb) / 0.06);
+}
+
+.wf-panel-back svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* One left edge: the title row uses the same 24 px edge as the list below it. */
+.app-frame .workflows-view > .center-view-header {
+  margin-inline: 0;
+  padding-inline: 24px;
+}
+
+.wf-empty-line {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}

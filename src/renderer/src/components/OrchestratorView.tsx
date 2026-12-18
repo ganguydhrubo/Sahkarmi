@@ -268,6 +268,9 @@ export function OrchestratorView(props: {
     return props.bots.find((b) => b.id === botId);
   };
 
+  const [checkOn, setCheckOn] = createSignal(false);
+  const [whyOpen, setWhyOpen] = createSignal(false);
+  let goalBox: HTMLTextAreaElement | undefined;
   const modes: Array<{ id: "auto" | TaskExecutionStrategy; label: string }> = [
     { id: "multi-agent", label: t("orchestratorMultiAgent") },
     { id: "single-agent", label: t("orchestratorFastPath") },
@@ -276,34 +279,40 @@ export function OrchestratorView(props: {
 
   return (
     <div class="orch-view">
+      {/* The page shell every screen uses: title row with its quiet actions, then content. */}
       <header class="orch-header">
         <div class="orch-header-row">
-          <h1>{t("orchestratorTitle")}</h1>
+          <div class="orch-header-copy">
+            <h1>{t("orchestratorTitle")}</h1>
+            <p>{t("orchestratorSubtitle")}</p>
+          </div>
+          <button
+            type="button"
+            class="orch-performance-toggle"
+            aria-expanded={showPerformance()}
+            onClick={() => setShowPerformance((value) => !value)}
+          >
+            {showPerformance() ? t("performanceHide") : t("performanceShow")}
+          </button>
         </div>
-        <p>{t("orchestratorSubtitle")}</p>
-        <button
-          type="button"
-          class="orch-performance-toggle"
-          aria-expanded={showPerformance()}
-          onClick={() => setShowPerformance((value) => !value)}
-        >
-          {showPerformance() ? t("performanceHide") : t("performanceShow")}
-        </button>
       </header>
       <Show when={showPerformance()}>
         <PerformanceView />
       </Show>
 
-      <form class="orch-form" onSubmit={handleStartRun}>
+      {/* One box, like Home (owner, 18 Dec): the goal, then its choices in the box's bottom row
+          and Start as its one primary button. */}
+      <form class="orch-form orch-composer" onSubmit={handleStartRun}>
         <textarea
           class="orch-objective"
+          ref={(element) => (goalBox = element)}
           value={objective()}
           onInput={(e) => setObjective(e.currentTarget.value)}
-          placeholder={t("orchestratorObjectivePlaceholder")}
+          placeholder={t("orchGoalPlaceholder")}
+          aria-label={t("orchestratorTitle")}
           rows={3}
         />
-        <details class="orch-advanced">
-          <summary>{t("orchAdvanced")}</summary>
+        <Show when={checkOn()}>
           <label class="orch-check">
             <span>{t("engineCheckLabel")}</span>
             <input
@@ -315,58 +324,18 @@ export function OrchestratorView(props: {
             />
             <small class="settings-meta">{t("engineCheckHint")}</small>
           </label>
-        </details>
-        <Show when={props.agentStatus && chosenModel()}>
-          {(model) => (
-            <div class="orch-team-model">
-              <ProviderModelPicker
-                variant="field"
-                label={t("teamModelLabel")}
-                ariaLabel={t("teamModelLabel")}
-                value={model()}
-                modelOptions={modelChoices()}
-                agentStatus={props.agentStatus as AgentStatus}
-                onChange={(next) => {
-                  setTeamModel(next);
-                  remember(TEAM_MODEL_KEY, next);
-                }}
-              />
-              <Show when={effortChoices().length > 1}>
-                <label class="composer-effort" title={t("teamEffortHint")}>
-                  <span class="composer-effort-label">{t("teamEffortLabel")}</span>
-                  <select
-                    value={chosenEffort() ?? ""}
-                    aria-label={t("teamEffortLabel")}
-                    onChange={(event) => {
-                      const next = event.currentTarget.value as AgentReasoningEffort;
-                      setTeamEffort(next);
-                      remember(TEAM_EFFORT_KEY, next);
-                    }}
-                  >
-                    <For each={effortChoices()}>
-                      {(effort) => <option value={effort}>{effortLabel(effort)}</option>}
-                    </For>
-                  </select>
-                </label>
-              </Show>
-              <small class="settings-meta">{t("teamModelHint")}</small>
-              <TeamLimitNote
-                provider={providerForModel(model())}
-                agentStatus={props.agentStatus as AgentStatus}
-              />
-            </div>
-          )}
         </Show>
-        <div class="orch-form-row">
-          <div class="orch-modes">
-            <span>{t("orchModeLabel")}:</span>
+        <div class="orch-composer-row">
+          <div class="orch-modes" role="radiogroup" aria-label={t("orchModeLabel")}>
             <For each={modes}>
               {(mode) => (
+                // biome-ignore lint/a11y/useSemanticElements: a segmented switch of buttons
                 <button
                   type="button"
+                  role="radio"
                   class="orch-mode"
                   classList={{ "orch-mode-active": strategyMode() === mode.id }}
-                  aria-pressed={strategyMode() === mode.id}
+                  aria-checked={strategyMode() === mode.id}
                   onClick={() => setStrategyMode(mode.id)}
                 >
                   {mode.label}
@@ -374,6 +343,51 @@ export function OrchestratorView(props: {
               )}
             </For>
           </div>
+          <Show when={props.agentStatus && chosenModel()}>
+            {(model) => (
+              <>
+                <ProviderModelPicker
+                  label={t("teamModelLabel")}
+                  ariaLabel={t("teamModelLabel")}
+                  value={model()}
+                  modelOptions={modelChoices()}
+                  agentStatus={props.agentStatus as AgentStatus}
+                  onChange={(next) => {
+                    setTeamModel(next);
+                    remember(TEAM_MODEL_KEY, next);
+                  }}
+                />
+                <Show when={effortChoices().length > 1}>
+                  <label class="composer-effort" title={t("teamEffortHint")}>
+                    <span class="composer-effort-label">{t("teamEffortLabel")}</span>
+                    <select
+                      value={chosenEffort() ?? ""}
+                      aria-label={t("teamEffortLabel")}
+                      onChange={(event) => {
+                        const next = event.currentTarget.value as AgentReasoningEffort;
+                        setTeamEffort(next);
+                        remember(TEAM_EFFORT_KEY, next);
+                      }}
+                    >
+                      <For each={effortChoices()}>
+                        {(effort) => <option value={effort}>{effortLabel(effort)}</option>}
+                      </For>
+                    </select>
+                  </label>
+                </Show>
+              </>
+            )}
+          </Show>
+          <button
+            type="button"
+            class="orch-check-toggle"
+            classList={{ "orch-check-on": checkOn() }}
+            aria-pressed={checkOn()}
+            onClick={() => setCheckOn((on) => !on)}
+          >
+            {t("orchCheckWork")}
+          </button>
+          <span class="orch-composer-spacer" />
           <button
             type="submit"
             class="button-primary orch-launch"
@@ -390,12 +404,75 @@ export function OrchestratorView(props: {
           )}
         </Show>
       </form>
+      {/* The two long notes as one short line; Why? opens the detail. */}
+      <Show when={props.agentStatus && chosenModel()}>
+        {(model) => (
+          <div class="orch-note-line">
+            <span>{t("orchLimitShort")}</span>
+            <button
+              type="button"
+              class="orch-why"
+              aria-expanded={whyOpen()}
+              onClick={() => setWhyOpen((open) => !open)}
+            >
+              {t("orchWhy")}
+            </button>
+            <Show when={whyOpen()}>
+              <div class="orch-why-detail">
+                <small class="settings-meta">{t("teamModelHint")}</small>
+                <TeamLimitNote
+                  provider={providerForModel(model())}
+                  agentStatus={props.agentStatus as AgentStatus}
+                />
+              </div>
+            </Show>
+          </div>
+        )}
+      </Show>
 
       <Show
         when={runs().length > 0}
         fallback={
-          <div class="orch-empty">
-            <p>{t("orchestratorNoRuns")}</p>
+          <div class="orch-empty orch-empty-show">
+            <section class="orch-sample" aria-label={t("orchSampleTitle")}>
+              <h3 class="orch-section-title">{t("orchSampleTitle")}</h3>
+              <div class="orch-sample-plan">
+                <span class="orch-sample-lead">{t("orchSamplePlan")}</span>
+                <For each={["orchSampleStep1", "orchSampleStep2", "orchSampleStep3"] as const}>
+                  {(step, index) => (
+                    <div class="orch-sample-step">
+                      <Show when={props.bots[index() + 1] ?? props.bots[0]}>
+                        {(bot) => <AgentAvatar bot={bot()} />}
+                      </Show>
+                      <span>{t(step)}</span>
+                      <span class="orch-sample-done" aria-hidden="true">
+                        ✓
+                      </span>
+                    </div>
+                  )}
+                </For>
+              </div>
+            </section>
+            <section class="orch-ready" aria-label={t("orchReadyGoals")}>
+              <h3 class="orch-section-title">{t("orchReadyGoals")}</h3>
+              <For each={["orchGoal1", "orchGoal2", "orchGoal3"] as const}>
+                {(goal) => (
+                  <div class="orch-ready-goal">
+                    <span>{t(goal)}</span>
+                    <button
+                      type="button"
+                      class="orch-use"
+                      onClick={() => {
+                        setObjective(t(goal));
+                        goalBox?.focus();
+                      }}
+                    >
+                      {t("orchUseThis")}
+                    </button>
+                  </div>
+                )}
+              </For>
+            </section>
           </div>
         }
       >
