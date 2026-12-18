@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  */
 const ROOT = join(__dirname, "..", "src", "renderer", "src");
 
-export function selectorsIn(css: string): Set<string> {
+function selectorsIn(css: string): Set<string> {
   const out = new Set<string>();
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const match of text.matchAll(/([^{}@;]+)\{/g)) {
