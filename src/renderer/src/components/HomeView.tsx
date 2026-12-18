@@ -9,8 +9,15 @@ import {
   onCleanup,
   onMount,
   Show,
+  Suspense,
 } from "solid-js";
-import type { DraftAttachment, HomeUnderstanding } from "../../../shared/ipc";
+import type {
+  ApprovalRequest,
+  DraftAttachment,
+  HomeUnderstanding,
+  QueueSnapshot,
+  ScheduledTask,
+} from "../../../shared/ipc";
 import { looksBig } from "../big-job";
 import type { BotProfile } from "../data";
 import { featureOn } from "../features";
@@ -120,6 +127,9 @@ function storedJobsChoice(): boolean | null {
   }
 }
 
+/** Recent work reads the Board's cards; it loads with Home on its own, off the first script. */
+const HomeRecentWork = lazy(() => import("./HomeRecentWork"));
+
 /** The release notes load on their own (they are not part of the first script). */
 const WhatsNewCard = lazy(() =>
   import("./WhatsNewDialog").then((module) => ({ default: module.WhatsNewCard })),
@@ -161,8 +171,15 @@ export function HomeView(props: {
   sampleBusy?: boolean;
   /** Why the sample did not start; it can be tried again. */
   sampleError?: string | null;
+  /** For Recent work (the Board's cards) and Needs you. */
+  queues?: Record<string, QueueSnapshot | undefined>;
+  approvals?: ApprovalRequest[];
+  /** Saved schedules: Up next shows the next runs that are switched on. */
+  schedules?: ScheduledTask[];
+  onOpenSchedules?: () => void;
+  /** The AI a coworker uses, as a short name ("Free AI"); shown beside Auto-assign. */
+  modelLabel?: (botId: string) => string | null;
 }) {
-  const [rosterOpen, setRosterOpen] = createSignal(false);
   const [text, setText] = createSignal("");
   /** Voice notes (and any other files) recorded here; they go with the job when it starts. */
   const [files, setFiles] = createSignal<DraftAttachment[]>([]);
@@ -182,6 +199,59 @@ export function HomeView(props: {
   const guiding = () =>
     !firstDone() && props.bots.length > 0 && !props.bots.some((bot) => bot.threadId);
   const guideStep = () => (text().trim() ? 3 : 1);
+  /** An owner whose coworkers have worked: Home welcomes them back with what happened. */
+  const returning = () => !guiding() && props.bots.some((bot) => Boolean(bot.threadId));
+  const todayText = () =>
+    new Intl.DateTimeFormat(language(), {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }).format(new Date());
+  const [finished, setFinished] = createSignal(0);
+  onMount(() => {
+    void window.sahkarmi?.board
+      ?.summary?.()
+      .then((summary) => setFinished(summary.finishedYesterday))
+      .catch(() => undefined);
+  });
+  const summaryLine = () =>
+    finished() > 0 || props.pendingApprovals > 0
+      ? t("homeSummary", { done: String(finished()), waiting: String(props.pendingApprovals) })
+      : t("homeSummaryCalm");
+  /** The first request waiting for the owner (Needs you). */
+  const waitingRequest = () =>
+    (props.approvals ?? []).find((approval) => approval.status === "pending") ?? null;
+  /** The next three runs that are switched on, soonest first. */
+  const upNext = createMemo(() =>
+    (props.schedules ?? [])
+      .filter((item) => item.enabled && item.nextRunAt)
+      .sort((a, b) => (a.nextRunAt ?? "").localeCompare(b.nextRunAt ?? ""))
+      .slice(0, 3)
+      .map((item) => ({
+        id: item.id,
+        at: item.nextRunAt ?? "",
+        time: new Intl.DateTimeFormat(language(), { hour: "numeric", minute: "2-digit" }).format(
+          new Date(item.nextRunAt ?? ""),
+        ),
+        text: item.text.split("\n")[0].slice(0, 80),
+        botId: item.botId,
+      })),
+  );
+  /** Files from the paperclip go with the job, like a voice note. */
+  const [attaching, setAttaching] = createSignal(false);
+  async function attach() {
+    if (attaching()) return;
+    setAttaching(true);
+    try {
+      const picked = await window.sahkarmi.agent.chooseAttachments();
+      if (picked.length > 0) setFiles((current) => [...current, ...picked]);
+      box?.focus();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setAttaching(false);
+    }
+  }
   /** The owner said "use one coworker" for the big job in the box. */
   const [oneOnly, setOneOnly] = createSignal(false);
   /**
@@ -368,7 +438,7 @@ export function HomeView(props: {
    * Ready jobs stay open for a new owner. Once there is work to carry on, Home shows that first
    * and keeps the ready jobs one click away, unless the owner chose otherwise.
    */
-  const jobsOpen = () => guiding() || (jobsChoice() ?? recent().length === 0);
+  const jobsOpen = () => jobsChoice() ?? false;
   function toggleJobs() {
     const next = !jobsOpen();
     setJobsChoice(next);
@@ -440,64 +510,62 @@ export function HomeView(props: {
     }
   }
 
+  /** "Needs you": what waits for the owner, with one way to it (both visits). */
+  const needsYou = () => (
+    <Show when={props.pendingApprovals > 0}>
+      <section class="home-needs" aria-labelledby="home-needs-title">
+        <header>
+          <h2 id="home-needs-title">{t("homeNeedsYou")}</h2>
+          <span class="home-needs-count">{props.pendingApprovals}</span>
+        </header>
+        <Show
+          when={waitingRequest()}
+          fallback={
+            <p class="home-needs-item">
+              {props.pendingApprovals === 1
+                ? t("homeApprovalOne")
+                : t("homeApprovals", { count: String(props.pendingApprovals) })}
+            </p>
+          }
+        >
+          {(request) => (
+            <>
+              <Show when={props.bots.find((bot) => bot.id === request().botId)}>
+                {(owner) => (
+                  <p class="home-needs-who">
+                    <AgentAvatar bot={owner()} />
+                    <span>
+                      <strong>{owner().name}</strong>
+                      <small>{owner().role}</small>
+                    </span>
+                  </p>
+                )}
+              </Show>
+              <p class="home-needs-item">{request().title}</p>
+            </>
+          )}
+        </Show>
+        <button type="button" class="home-needs-review" onClick={() => props.onOpenApprovals()}>
+          {t("homeReviewRequest")}
+          <span aria-hidden="true">→</span>
+        </button>
+      </section>
+    </Show>
+  );
+
   return (
     <section class="home-view" aria-labelledby="home-title">
       <div class="home-column">
         <header class="home-header">
-          <h1 id="home-title">{t("homeTitle")}</h1>
-          <p>{t("homeSubtitle")}</p>
+          <p class="home-date">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5h16q1 0 1 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 1-2Zm3-3v6m10-6v6M3 11h18" />
+            </svg>
+            {todayText()}
+          </p>
+          <h1 id="home-title">{returning() ? t("homeWelcomeBack") : t("homeTitle")}</h1>
+          <p>{returning() ? summaryLine() : t("homeSubtitle")}</p>
         </header>
-
-        <Show when={guiding() && props.onTrySample && props.sampleReady && fallbackBot()}>
-          {(bot) => (
-            <section class="home-sample" aria-labelledby="home-sample-title">
-              <p class="home-sample-file">
-                <span class="home-sample-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 4h16v16H4ZM4 10h16M4 15h16M10 4v16" />
-                  </svg>
-                </span>
-                <span>sample-sales.csv</span>
-              </p>
-              <h2 id="home-sample-title">{t("homeSampleTitle")}</h2>
-              <p class="home-sample-line">{t("homeSampleLine", { name: bot().name })}</p>
-              <Show when={props.sampleError}>
-                {(message) => (
-                  <p class="home-sample-error" role="alert">
-                    {message()}
-                  </p>
-                )}
-              </Show>
-              <button
-                type="button"
-                class="button-primary home-sample-run"
-                disabled={props.sampleBusy}
-                aria-busy={props.sampleBusy ? "true" : undefined}
-                onClick={() => props.onTrySample?.(bot().id)}
-              >
-                {props.sampleBusy ? t("homeSampleRunning") : t("homeSampleRun")}
-              </button>
-            </section>
-          )}
-        </Show>
-
-        <Show when={guiding()}>
-          <section class="home-guide" aria-label={t("guideTitle")}>
-            <strong>{t("guideTitle")}</strong>
-            <ol>
-              <li classList={{ "home-guide-done": guideStep() > 1 }}>{t("guideStep1")}</li>
-              <li classList={{ "home-guide-now": guideStep() === 3 }}>{t("guideStep2")}</li>
-              <li classList={{ "home-guide-now": guideStep() === 3 }}>{t("guideStep3")}</li>
-            </ol>
-            <Show when={guideStep() === 1 && jobs()[0]}>
-              {(job) => (
-                <button type="button" class="home-guide-try" onClick={() => pick(job())}>
-                  {t("guideTry", { job: job().title })}
-                </button>
-              )}
-            </Show>
-          </section>
-        </Show>
 
         <form
           class="home-ask"
@@ -512,9 +580,9 @@ export function HomeView(props: {
           <textarea
             id="home-ask-box"
             ref={box}
-            rows={3}
+            rows={2}
             value={text()}
-            placeholder={t("homePlaceholder")}
+            placeholder={t("homeAsk")}
             onInput={(event) => {
               if (!event.currentTarget.value.trim()) setOneOnly(false);
               setText(event.currentTarget.value);
@@ -553,6 +621,18 @@ export function HomeView(props: {
             </ul>
           </Show>
           <div class="home-ask-bar">
+            <button
+              type="button"
+              class="home-tool"
+              aria-label={t("homeAttach")}
+              title={t("homeAttach")}
+              disabled={attaching()}
+              onClick={() => void attach()}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.3-2.3l8-8" />
+              </svg>
+            </button>
             <div class="home-mic">
               <button
                 type="button"
@@ -570,7 +650,7 @@ export function HomeView(props: {
                     stroke-linejoin="round"
                   />
                 </svg>
-                <span>{t("homeMic")}</span>
+                <span class="sr-only">{t("homeMic")}</span>
               </button>
               <VoiceRecorder
                 startRequest={micRequest()}
@@ -592,6 +672,43 @@ export function HomeView(props: {
                 onError={setError}
               />
             </div>
+            <span class="home-ask-divider" aria-hidden="true" />
+            <Show when={props.bots.length > 0}>
+              <label class="home-assign">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3q.6 4 3 6t6 3q-4 .6-6 3t-3 6q-.6-4-3-6t-6-3q4-.6 6-3t3-6Z" />
+                </svg>
+                <span class="sr-only">{t("homeWhoDoes")}</span>
+                <select
+                  value={chosen() ?? ""}
+                  onChange={(event) => setChosen(event.currentTarget.value || null)}
+                >
+                  <option value="">{t("homeAutoAssign")}</option>
+                  <For each={props.bots}>
+                    {(option) => (
+                      <option value={option.id}>
+                        {option.name}
+                        {option.role ? ` · ${option.role}` : ""}
+                      </option>
+                    )}
+                  </For>
+                </select>
+              </label>
+            </Show>
+            <Show when={target() && props.modelLabel?.(target()?.id ?? "")}>
+              {(label) => <span class="home-ai-chip">{label()}</span>}
+            </Show>
+            <button
+              type="button"
+              class="home-tool"
+              aria-label={t("homeAsTeam")}
+              title={t("homeAsTeam")}
+              onClick={() => props.onOpenTeamProject(text().trim())}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 8 12 3 22 8 12 13ZM2 12l10 5 10-5M2 16l10 5 10-5" />
+              </svg>
+            </button>
             <span class="home-ask-spacer" />
             <button
               type="submit"
@@ -664,24 +781,6 @@ export function HomeView(props: {
                   <span> {why()}</span>
                 </Show>
               </p>
-              <Show when={props.bots.length > 1}>
-                <label class="home-who-change">
-                  <span class="sr-only">{t("homeChange")}</span>
-                  <select
-                    value={bot().id}
-                    onChange={(event) => setChosen(event.currentTarget.value)}
-                  >
-                    <For each={props.bots}>
-                      {(option) => (
-                        <option value={option.id}>
-                          {option.name}
-                          {option.role ? ` · ${option.role}` : ""}
-                        </option>
-                      )}
-                    </For>
-                  </select>
-                </label>
-              </Show>
             </div>
           )}
         </Show>
@@ -746,97 +845,190 @@ export function HomeView(props: {
           </div>
         </Show>
 
-        <div class="paper-return">
-          <Show when={recent().length > 0}>
-            <section class="home-recent" aria-labelledby="home-recent-title">
-              <h2 id="home-recent-title">{t("homeRecentTitle")}</h2>
-              <ul>
-                <For each={recent()}>
-                  {(bot) => (
-                    <li>
-                      <button
-                        type="button"
-                        class="home-recent-row"
-                        onClick={() => props.onOpenCoworker(bot.id)}
-                      >
-                        <AgentAvatar bot={bot} />
-                        <span class="home-recent-text">
-                          <strong>{bot.name}</strong>
-                          <small>{bot.preview}</small>
-                        </span>
-                        <span class="home-recent-open">{t("homeRecentOpen")}</span>
-                      </button>
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </section>
-          </Show>
-          <TodayShelf onOpenActivity={() => (props.onOpenActivity ?? props.onOpenBoard)?.()}>
-            <Show when={props.pendingApprovals > 0}>
-              <button type="button" class="home-needs-you" onClick={props.onOpenApprovals}>
-                <span class="home-needs-dot" aria-hidden="true" />
-                {props.pendingApprovals === 1
-                  ? t("homeApprovalOne")
-                  : t("homeApprovals", { count: String(props.pendingApprovals) })}
-                <span class="home-needs-open">{t("homeApprovalsOpen")}</span>
-              </button>
-            </Show>
-            {props.brief}
-            <SiteNotesCard screen="home" />
-            <Show when={props.onOpenBoard}>
-              {(open) => <HomeBoardSummary onOpen={() => open()()} />}
-            </Show>
-            <Show when={pendingMilestone()}>
-              {(milestone) => (
-                <p class="milestone-line" role="status">
-                  <span>{t(MILESTONE_TEXT[milestone()], { since: sinceText() })}</span>
-                  <button
-                    type="button"
-                    class="heads-up-hide"
-                    aria-label={t("milestoneClose")}
-                    onClick={() => clearMilestone()}
-                  >
-                    ×
-                  </button>
-                </p>
-              )}
-            </Show>
-            <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
-            <Show when={props.whatsNewVersion}>
-              {(version) => <WhatsNewCard version={version()} />}
-            </Show>
-            <ShareLine place="home" />
-          </TodayShelf>
-        </div>
-
-        <Show when={props.bots.length > 0 && !guiding()}>
-          <details
-            class="paper-people"
-            onToggle={(event) => setRosterOpen(event.currentTarget.open)}
-          >
-            <summary>
-              {t("navCoworkers")} ({props.bots.length})
-            </summary>
-            <Show when={rosterOpen()}>
-              <div class="paper-people-grid">
-                <For each={props.bots}>
-                  {(bot) => (
-                    <button type="button" onClick={() => props.onOpenCoworker(bot.id)}>
-                      <span class="paper-portrait">
-                        <AgentAvatar bot={bot} />
+        <Show when={guiding()}>
+          <div class="home-split">
+            <div class="home-split-main">
+              <Show when={guiding() && props.onTrySample && props.sampleReady && fallbackBot()}>
+                {(bot) => (
+                  <section class="home-sample" aria-labelledby="home-sample-title">
+                    <p class="home-sample-file">
+                      <span class="home-sample-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M4 4h16v16H4ZM4 10h16M4 15h16M10 4v16" />
+                        </svg>
                       </span>
-                      <strong>{bot.name}</strong>
-                      <small>{bot.role}</small>
+                      <span>sample-sales.csv</span>
+                    </p>
+                    <h2 id="home-sample-title">{t("homeSampleTitle")}</h2>
+                    <p class="home-sample-line">{t("homeSampleLine", { name: bot().name })}</p>
+                    <Show when={props.sampleError}>
+                      {(message) => (
+                        <p class="home-sample-error" role="alert">
+                          {message()}
+                        </p>
+                      )}
+                    </Show>
+                    <button
+                      type="button"
+                      class="button-primary home-sample-run"
+                      disabled={props.sampleBusy}
+                      aria-busy={props.sampleBusy ? "true" : undefined}
+                      onClick={() => props.onTrySample?.(bot().id)}
+                    >
+                      {props.sampleBusy ? t("homeSampleRunning") : t("homeSampleRun")}
                     </button>
-                  )}
-                </For>
-              </div>
-            </Show>
-          </details>
+                  </section>
+                )}
+              </Show>
+              <Show when={!(props.onTrySample && props.sampleReady)}>
+                <section class="home-guide" aria-label={t("guideTitle")}>
+                  <strong>{t("guideTitle")}</strong>
+                  <ol>
+                    <li classList={{ "home-guide-done": guideStep() > 1 }}>{t("guideStep1")}</li>
+                    <li classList={{ "home-guide-now": guideStep() === 3 }}>{t("guideStep2")}</li>
+                    <li classList={{ "home-guide-now": guideStep() === 3 }}>{t("guideStep3")}</li>
+                  </ol>
+                  <Show when={guideStep() === 1 && jobs()[0]}>
+                    {(job) => (
+                      <button type="button" class="home-guide-try" onClick={() => pick(job())}>
+                        {t("guideTry", { job: job().title })}
+                      </button>
+                    )}
+                  </Show>
+                </section>
+              </Show>
+            </div>
+            <div class="home-side">
+              {needsYou()}
+              <section class="home-meet" aria-labelledby="home-meet-title">
+                <h2 id="home-meet-title">{t("homeMeetTeam")}</h2>
+                <ul>
+                  <For each={props.bots.slice(0, 3)}>
+                    {(bot) => (
+                      <li>
+                        <button type="button" onClick={() => props.onOpenCoworker(bot.id)}>
+                          <AgentAvatar bot={bot} />
+                          <span>
+                            <strong>{bot.name}</strong>
+                            <small>{bot.role}</small>
+                          </span>
+                          <span class="home-meet-chevron" aria-hidden="true">
+                            ›
+                          </span>
+                        </button>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </section>
+            </div>
+          </div>
         </Show>
 
-        <Show when={recent().length > 0 && !guiding()}>
+        <Show when={!guiding()}>
+          <div class="paper-return home-split">
+            <div class="home-split-main">
+              <Suspense>
+                <HomeRecentWork
+                  bots={props.bots}
+                  queues={props.queues ?? {}}
+                  approvals={props.approvals ?? []}
+                  onOpenCoworker={props.onOpenCoworker}
+                  onOpenBoard={props.onOpenBoard}
+                />
+              </Suspense>
+              <Show when={recent().length > 0}>
+                <section class="home-recent" aria-labelledby="home-recent-title">
+                  <h2 id="home-recent-title">{t("homeRecentTitle")}</h2>
+                  <ul>
+                    <For each={recent()}>
+                      {(bot) => (
+                        <li>
+                          <button
+                            type="button"
+                            class="home-recent-row"
+                            onClick={() => props.onOpenCoworker(bot.id)}
+                          >
+                            <AgentAvatar bot={bot} />
+                            <span class="home-recent-text">
+                              <strong>{bot.name}</strong>
+                              <small>{bot.preview}</small>
+                            </span>
+                            <span class="home-recent-open">{t("homeRecentOpen")}</span>
+                          </button>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </section>
+              </Show>
+            </div>
+            <aside class="home-side">
+              {needsYou()}
+              <Show when={upNext().length > 0}>
+                <section class="home-next" aria-labelledby="home-next-title">
+                  <header>
+                    <h2 id="home-next-title">{t("homeUpNext")}</h2>
+                    <Show when={props.onOpenSchedules}>
+                      <button
+                        type="button"
+                        class="home-next-open"
+                        aria-label={t("homeOpenSchedules")}
+                        title={t("homeOpenSchedules")}
+                        onClick={() => props.onOpenSchedules?.()}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M4 5h16q1 0 1 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 1-2Zm3-3v6m10-6v6M3 11h18" />
+                        </svg>
+                      </button>
+                    </Show>
+                  </header>
+                  <ul>
+                    <For each={upNext()}>
+                      {(item) => (
+                        <li>
+                          <time datetime={item.at}>{item.time}</time>
+                          <span class="home-next-text">{item.text}</span>
+                          <Show when={props.bots.find((bot) => bot.id === item.botId)}>
+                            {(owner) => <AgentAvatar bot={owner()} />}
+                          </Show>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </section>
+              </Show>
+              <TodayShelf onOpenActivity={() => (props.onOpenActivity ?? props.onOpenBoard)?.()}>
+                {props.brief}
+                <SiteNotesCard screen="home" />
+                <Show when={props.onOpenBoard}>
+                  {(open) => <HomeBoardSummary onOpen={() => open()()} />}
+                </Show>
+                <Show when={pendingMilestone()}>
+                  {(milestone) => (
+                    <p class="milestone-line" role="status">
+                      <span>{t(MILESTONE_TEXT[milestone()], { since: sinceText() })}</span>
+                      <button
+                        type="button"
+                        class="heads-up-hide"
+                        aria-label={t("milestoneClose")}
+                        onClick={() => clearMilestone()}
+                      >
+                        ×
+                      </button>
+                    </p>
+                  )}
+                </Show>
+                <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
+                <Show when={props.whatsNewVersion}>
+                  {(version) => <WhatsNewCard version={version()} />}
+                </Show>
+                <ShareLine place="home" />
+              </TodayShelf>
+            </aside>
+          </div>
+        </Show>
+        <Show when={props.bots.length > 0}>
           <button
             type="button"
             class="link-button home-jobs-toggle"

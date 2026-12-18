@@ -331,35 +331,6 @@
   line-height: 1.5;
 }
 
-.home-needs-you {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--card-line);
-  border-radius: 12px;
-  background: var(--attention-soft);
-  padding: 12px 16px;
-  color: var(--text-primary);
-  font-size: var(--fs-md);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.home-needs-dot {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--warning-fill);
-}
-
-.home-needs-open {
-  margin-left: auto;
-  color: var(--link-ink);
-  white-space: nowrap;
-}
-
 .home-ask {
   display: grid;
   border: 1.5px solid var(--sahkarmi-line-strong);
@@ -481,18 +452,6 @@
   width: 28px;
   height: 28px;
   flex: none;
-}
-
-.home-who-change select {
-  min-height: 40px;
-  max-width: 220px;
-  border: 1px solid var(--card-line);
-  border-radius: 10px;
-  background: var(--card-bg);
-  padding: 6px 10px;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--fs-sm);
 }
 
 .home-big {
@@ -4463,7 +4422,6 @@ time,
 }
 
 .home-view .home-ask-bar,
-.home-view .home-needs-you,
 .home-view .today-shelf-header,
 .home-view .home-starters-head {
   flex-wrap: wrap;
@@ -4483,17 +4441,6 @@ time,
   background: var(--paper-start-hover);
 }
 
-.paper-return {
-  display: grid;
-  align-items: start;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-.paper-return:not(:has(.home-recent, .today-shelf:not([hidden]))) {
-  display: none;
-}
-
 .paper-return :is(.home-recent, .today-shelf, .today-shelf-body, .today-card, .home-recent-text) {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -4507,13 +4454,6 @@ time,
   background: var(--surface-1);
 }
 
-.paper-return .home-needs-you {
-  border-color: var(--paper-needs-line);
-  border-inline-start: 4px solid var(--paper-mark);
-  background: var(--paper-needs-bg);
-  text-align: start;
-}
-
 .paper-return .home-recent-row {
   padding-inline: 8px;
   border-radius: 10px;
@@ -4525,24 +4465,10 @@ time,
   background: var(--primary-soft);
 }
 
-@container paper-home (max-width: 823px) {
-  .paper-return .today-shelf {
-    order: -1;
-  }
-}
-
-@container paper-home (min-width: 824px) {
-  .paper-return:has(.home-recent):has(.today-shelf:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr) minmax(302px, 35%);
-    gap: clamp(18px, 3cqi, 36px);
-  }
-
-  /* Reading order follows the DOM. Recent on the left in LTR, with Today alongside. */
-  .paper-return .today-shelf-body > * {
-    max-width: 100%;
-    flex-wrap: wrap;
-    white-space: normal;
-  }
+.paper-return .today-shelf-body > * {
+  max-width: 100%;
+  flex-wrap: wrap;
+  white-space: normal;
 }
 
 .app-frame :is(.simple-rail, .left-rail) {
@@ -4560,11 +4486,6 @@ time,
 
 .app-frame :is(.rail-community-menu, .settings-card) {
   border-radius: 15px;
-}
-
-.support-ticker .support-ticker-window {
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .app-frame .conversation-scroll {
@@ -4762,75 +4683,6 @@ time,
   .bot-avatar.crew-avatar[data-crew]:is(:hover, [data-live]) > .crew-pose {
     display: block;
   }
-}
-
-.paper-people summary {
-  color: var(--text-primary);
-  cursor: pointer;
-  padding-block: 10px;
-  font-weight: 600;
-}
-
-.paper-people-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 196px), 1fr));
-  gap: 14px;
-}
-
-.paper-people-grid > button {
-  display: grid;
-  align-content: start;
-  justify-items: stretch;
-  min-width: 0;
-  gap: 6px;
-  padding: 0 0 14px;
-  color: var(--text-primary);
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-
-.paper-people-grid :is(strong, small) {
-  padding-inline: 14px;
-}
-
-.paper-people-grid small {
-  color: var(--text-secondary);
-}
-
-.paper-portrait {
-  display: grid;
-  place-items: center;
-  min-height: 134px;
-  margin-bottom: 6px;
-  background: var(--bg-deep);
-  border-radius: 15px 15px 0 0;
-}
-
-.paper-portrait:has([data-crew="startup"]) {
-  background: #e1f2ff;
-}
-.paper-portrait:has([data-crew="publisher"]) {
-  background: #ffebef;
-}
-.paper-portrait:has([data-crew="outreach"]) {
-  background: #edeaff;
-}
-.paper-portrait:has([data-crew="mailer"]) {
-  background: #fff0db;
-}
-.paper-portrait:has([data-crew="whatsapp"]) {
-  background: #e1f9f1;
-}
-
-.paper-portrait .bot-avatar {
-  width: 122px;
-  height: 122px;
-  max-width: 100%;
 }
 
 .crew-avatar[data-crew="startup"] {
@@ -5160,6 +5012,8 @@ time,
 
 .app-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
   border-bottom: 1px solid var(--border);
   background: var(--paper-home);
 }
@@ -5277,4 +5131,381 @@ time,
   border: 2px solid var(--paper-home);
   border-radius: 50%;
   background: var(--paper-mark);
+}
+
+/* ---------------------------------------------------------------------------------------- */
+/* Home as in the design: date and welcome, one-box composer, then work and what needs you.  */
+/* ---------------------------------------------------------------------------------------- */
+.home-view .home-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--paper-mark);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.home-view .home-date svg,
+.home-tool svg,
+.home-assign svg,
+.home-next-open svg,
+.home-work-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-view .home-ask textarea {
+  min-height: 56px;
+  border: 0;
+  background: transparent;
+  resize: none;
+}
+
+.home-view .home-ask-bar {
+  align-items: center;
+}
+
+.home-tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.home-tool:hover:not(:disabled) {
+  background: var(--paper-active);
+}
+
+.home-view .home-mic-button {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+}
+
+.home-ask-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+}
+
+.home-assign {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--paper-mark);
+}
+
+.home-assign select {
+  max-width: 220px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.home-ai-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--paper-on-bg);
+  color: var(--paper-on-fg);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.home-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@container paper-home (min-width: 824px) {
+  .home-view .home-split.home-split {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 34%);
+    gap: clamp(20px, 3cqi, 40px);
+  }
+}
+
+.home-split-main {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* The chat list is the fallback while the Board has no cards. */
+.home-split-main:has(.home-work-list) .home-recent {
+  display: none;
+}
+
+.home-meet h2,
+.home-work-head h2,
+.home-needs h2,
+.home-next h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.home-meet ul,
+.home-work-list,
+.home-next ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-meet ul {
+  margin-top: 12px;
+}
+
+.home-meet button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  padding: 12px 4px;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.home-meet button > span:not(.home-meet-chevron, .bot-avatar) {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.home-meet small,
+.home-work-text small,
+.home-needs small {
+  color: var(--text-secondary);
+}
+
+.home-meet-chevron,
+.home-work-chevron {
+  color: var(--text-secondary);
+  font-size: 1.3em;
+}
+
+.home-meet .bot-avatar,
+.home-needs .bot-avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.home-work-board,
+.home-needs-review {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-side {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.home-needs {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--paper-needs-line);
+  border-inline-start: 4px solid var(--paper-mark);
+  border-radius: 16px;
+  background: var(--paper-needs-bg);
+  padding: 18px;
+}
+
+.home-needs header,
+.home-next header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-needs-count {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--paper-active);
+  color: var(--paper-mark);
+  font-weight: 700;
+}
+
+.home-needs-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.home-needs-who > span:not(.bot-avatar) {
+  display: grid;
+}
+
+.home-needs-item {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 10px 12px;
+  color: var(--text-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.home-needs-review {
+  justify-content: space-between;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper-start-bg);
+  padding: 12px 16px;
+  color: var(--paper-start-fg);
+  font-weight: 600;
+}
+
+.home-next-open {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.home-next li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+
+.home-next time {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-next-text {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-next .bot-avatar {
+  width: 28px;
+  height: 28px;
+}
+
+/* The one-line approvals pointer inside Today is replaced by Needs you. */
+
+/* Home's support line, quiet as in the design, over the main column only. */
+.support-ticker {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  height: 36px;
+  flex: 0 0 36px;
+  border-bottom: 1px solid var(--border);
+  background: var(--paper-hero);
+  padding-inline: clamp(16px, 3vw, 40px);
+  font-size: 13px;
+}
+
+.support-ticker-run {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.support-ticker-item:nth-child(1),
+.support-ticker-item:nth-child(1) .support-ticker-mark {
+  color: var(--paper-mark);
+  font-weight: 600;
+}
+
+.support-ticker-item:nth-child(3) {
+  order: -1;
+  margin-inline-end: auto;
+  color: var(--text-secondary);
+}
+
+.support-ticker-agency {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.support-ticker-agency strong {
+  font-weight: 600;
+}
+
+.support-ticker-window {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1280px) {
+  .support-ticker-agency {
+    display: none;
+  }
+}
+
+/* The design's title has no line under it; the mic is a plain icon like the paperclip. */
+.home-view .home-header h1::after {
+  content: none;
+}
+
+.home-view .home-ask .home-mic-button {
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+}
+
+.home-assign select {
+  field-sizing: content;
 }

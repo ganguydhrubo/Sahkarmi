@@ -54,7 +54,6 @@
 
   .home-header,
   .home-ask,
-  .home-needs-you,
   .home-recent,
   .home-jobs-toggle,
   .home-starters {
@@ -538,87 +537,6 @@
   }
 }
 
-/* Support strip: a little taller, the reason first, then one clear button to support, then the
-   star as a quiet link. The heart beats once in a long while; nothing slides or flashes. */
-.support-ticker {
-  height: 34px;
-  flex: 0 0 34px;
-  font-size: 13px;
-}
-
-.support-ticker-run {
-  align-items: center;
-}
-
-.support-ticker-item:nth-child(3) {
-  order: -1;
-  margin-inline: 14px;
-  color: var(--text-primary);
-}
-
-.support-ticker-item:nth-child(1) {
-  margin-inline: 6px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #f59e0b, #f0476a);
-  box-shadow: 0 1px 6px rgb(240 71 106 / 0.28);
-  padding: 4px 14px;
-  color: #fff;
-}
-
-.support-ticker-item:nth-child(1) .support-ticker-mark {
-  display: inline-block;
-  color: #fff;
-}
-
-.support-ticker-item:nth-child(1):hover,
-.support-ticker-item:nth-child(1):focus-visible {
-  color: #fff;
-  text-decoration: none;
-  filter: brightness(1.06);
-}
-
-.support-ticker-item:nth-child(2) {
-  margin-inline: 14px;
-}
-
-.support-ticker-close {
-  height: 34px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .support-ticker-item:nth-child(1) {
-    transition:
-      transform 160ms var(--motion-out),
-      box-shadow 160ms var(--motion-out);
-  }
-
-  .support-ticker-item:nth-child(1):hover {
-    box-shadow: 0 3px 12px rgb(240 71 106 / 0.38);
-    transform: translateY(-1px);
-  }
-
-  .support-ticker-item:nth-child(1) .support-ticker-mark {
-    /* A few beats after start, then still: nothing loops while the app sits idle. */
-    animation: support-beat 14s ease-in-out 4s 3;
-  }
-}
-
-@keyframes support-beat {
-  0%,
-  6%,
-  100% {
-    transform: scale(1);
-  }
-
-  2% {
-    transform: scale(1.35);
-  }
-
-  4% {
-    transform: scale(1.15);
-  }
-}
-
 /* In the chat the Details opener is the card's last, quiet line. */
 .approval-dock .approval-toggle {
   margin: 4px 0 0;
@@ -633,42 +551,6 @@
 .settings-panel .extension-list {
   max-height: none;
   overflow-y: visible;
-}
-
-/* Right end of the strip: one small, quiet line for made-to-order agents. */
-.support-ticker-agency {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  margin-inline: 8px 4px;
-  border: 1px solid rgb(var(--ink-rgb) / 0.12);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.55);
-  padding: 3px 12px;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.support-ticker-agency strong {
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
-.support-ticker-agency:hover,
-.support-ticker-agency:focus-visible {
-  border-color: rgb(var(--primary-rgb) / 0.5);
-  color: var(--text-primary);
-}
-
-/* A narrow window keeps the support links; the extra line steps aside. */
-@media (max-width: 1100px) {
-  .support-ticker-agency {
-    display: none;
-  }
 }
 
 /* Settings: the list on the left and the page on the right each scroll by themselves, under the

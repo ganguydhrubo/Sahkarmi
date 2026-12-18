@@ -2318,9 +2318,6 @@ export function App() {
             </Suspense>
           }
         >
-          <Show when={view() === "home"}>
-            <SupportTicker />
-          </Show>
           <div
             class="app-frame"
             classList={{
@@ -2421,6 +2418,9 @@ export function App() {
               />
             </Show>
             <div class="app-top">
+              <Show when={view() === "home"}>
+                <SupportTicker />
+              </Show>
               <TopBar
                 view={view()}
                 botName={view() === "coworker" ? activeBot()?.name : undefined}
@@ -2474,6 +2474,21 @@ export function App() {
                       );
                     }}
                     onOpenCoworker={selectBot}
+                    queues={queues()}
+                    approvals={approvals()}
+                    schedules={schedules()}
+                    onOpenSchedules={() => setView("schedules")}
+                    modelLabel={(botId) => {
+                      const model = botList().find((bot) => bot.id === botId)?.model;
+                      const mode = modeOfModel(model, agentStatus(), modelOptions());
+                      return mode === "free"
+                        ? t("aiFree")
+                        : mode === "quick"
+                          ? t("aiQuick")
+                          : mode === "careful"
+                            ? t("aiCareful")
+                            : null;
+                    }}
                     sampleReady={isAgentReady()}
                     sampleBusy={sampleBusy()}
                     sampleError={sampleError()}

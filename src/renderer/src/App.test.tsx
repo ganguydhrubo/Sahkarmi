@@ -27,6 +27,9 @@ import { setMenuStyle } from "./place-order";
 import { applyStoredPreferences, speechLocale } from "./preferences";
 import { rememberSettingsSection, SECTIONS } from "./settings-section";
 
+/** Home's title: the first-job title, or Welcome back for an owner whose coworkers worked. */
+const HOME_TITLE = /^(What do you want done today\?|Welcome back)$/;
+
 // Records how many stored messages each chat conversion reads, so a one-message update can prove
 // it did not rebuild the whole chat.
 const conversions = vi.hoisted(() => ({ sizes: [] as number[] }));
@@ -1280,7 +1283,7 @@ describe("Sahkarmi desktop shell", () => {
         feature("auto-team", true),
       ]);
       mountApp();
-      await screen.findByRole("heading", { name: "What do you want done today?" });
+      await screen.findByRole("heading", { name: HOME_TITLE });
     }
 
     it("draws the menu inside the team column, and the slim rail when the list is hidden", async () => {
@@ -3408,9 +3411,7 @@ describe("the first screen", () => {
     ]);
     conversationMounts.count = 0;
     mountApp();
-    expect(
-      await screen.findByRole("heading", { name: "What do you want done today?" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: HOME_TITLE })).toBeInTheDocument();
     // Give the feature list and any lazy chunk time to land: still no chat.
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(conversationMounts.count).toBe(0);
@@ -3437,7 +3438,7 @@ describe("the first screen", () => {
     mountApp();
     await chiefOpen();
     await new Promise((resolve) => setTimeout(resolve, 80));
-    expect(screen.queryByRole("heading", { name: "What do you want done today?" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: HOME_TITLE })).toBeNull();
   });
 });
 
@@ -3483,7 +3484,7 @@ describe("Simple rail hubs", () => {
       feature("auto-team", true),
     ]);
     mountApp();
-    await screen.findByRole("heading", { name: "What do you want done today?" });
+    await screen.findByRole("heading", { name: HOME_TITLE });
   }
   const rail = () => screen.getByRole("navigation", { name: "Sahkarmi" });
   const press = (key: string) => fireEvent.keyDown(document.body, { key, ctrlKey: true });

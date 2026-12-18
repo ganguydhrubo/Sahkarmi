@@ -115,6 +115,8 @@ describe("Home", () => {
     expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
     expect(screen.queryByText("Sahkarmi suggests Team Lead.")).toBeNull();
 
+    // Ready jobs are one click away, as in the design.
+    await fireEvent.click(screen.getByRole("button", { name: "Show ready jobs" }));
     await fireEvent.click(screen.getByRole("button", { name: "Payment reminders" }));
     const box = screen.getByRole("textbox") as HTMLTextAreaElement;
     expect(box.value).toContain("payment reminders");
@@ -262,7 +264,9 @@ describe("Home", () => {
   it("says when approvals are waiting", () => {
     const onOpenApprovals = vi.fn();
     show({ pendingApprovals: 2, onOpenApprovals });
-    fireEvent.click(screen.getByRole("button", { name: /2 approvals are waiting for you/ }));
+    expect(screen.getByRole("heading", { name: "Needs you" })).toBeInTheDocument();
+    expect(screen.getByText(/2 approvals are waiting for you/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Review request/ }));
     expect(onOpenApprovals).toHaveBeenCalled();
   });
 
