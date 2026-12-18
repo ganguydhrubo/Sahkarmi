@@ -3727,23 +3727,34 @@ button.today-card {
   padding: 0;
 }
 
-/* Inspector tabs never cut a name: each tab is an icon; the active tab also shows its name
-   (all names stay for screen readers and tooltips). The Files list wraps. */
+/* The side pane's tabs: five equal slots that never move. Each shows its icon and name when
+   the pane is wide enough, the icon alone when it is not (decided by the pane's width, never
+   by which tab is chosen); names stay for screen readers and tooltips. The Files list wraps. */
+.inspector-tabs {
+  container: pane-tabs / inline-size;
+}
+
 .inspector-tabs button {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 34px;
-  overflow: visible;
-  padding: 0 9px;
-  text-overflow: clip;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 6px;
 }
 
-.inspector-tabs button.segmented-active {
-  flex: 1 1 auto;
-  min-width: max-content;
+.inspector-tab-label {
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+@container pane-tabs (max-width: 560px) {
+  .inspector-tab-label {
+    display: none;
+  }
 }
 
 .inspector-tab-icon {
@@ -5719,4 +5730,56 @@ time,
 
 .rail-support-foot {
   margin: 8px 4px 0;
+}
+
+/* A side tab kept alive while another tab is on: hidden, not unmounted. */
+.pane-kept {
+  display: none !important;
+}
+
+/* Side pane, Files tab: the folder path on one line (middle shortened) with Copy. */
+.files-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.files-path code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-path-copy {
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  padding: 2px 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.files-compact .center-view-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Side pane, Coworker tab: the design's plain inputs, never grey filled boxes. */
+.agent-settings-panel .agent-settings-field :is(input, textarea, select) {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.agent-settings-panel .agent-settings-field :is(input, textarea):focus {
+  border-color: var(--paper-mark, #e8772e);
+  outline: 2px solid color-mix(in srgb, var(--paper-mark, #e8772e) 25%, transparent);
+  outline-offset: 0;
 }

@@ -77,6 +77,55 @@ export const SPOKEN_CHOICES: Array<{
   })),
 ];
 
+/** Bars in the in-box waveform. */
+const WAVE_BARS = 64;
+
+/** The language menu's order: world languages first, India's after; the last used on top. */
+const SPOKEN_ORDER = [
+  "en",
+  "es",
+  "fr",
+  "de",
+  "ar",
+  "pt",
+  "ru",
+  "ja",
+  "zh",
+  "ko",
+  "it",
+  "tr",
+  "nl",
+  "pl",
+  "he",
+  "hi",
+  "bn",
+  "hi-en",
+];
+
+export function spokenMenuOrder(current: string): typeof SPOKEN_CHOICES {
+  const ordered = SPOKEN_ORDER.map((code) =>
+    SPOKEN_CHOICES.find((choice) => choice.code === code),
+  ).filter((choice): choice is (typeof SPOKEN_CHOICES)[number] => Boolean(choice));
+  const rest = SPOKEN_CHOICES.filter((choice) => !SPOKEN_ORDER.includes(choice.code));
+  const all = [...ordered, ...rest];
+  const top = all.find((choice) => choice.code === current);
+  return top ? [top, ...all.filter((choice) => choice !== top)] : all;
+}
+
+/** One small "English ▾" label; every spoken language and mode is in its list. */
+function LanguageMenu(props: { spoken: string; onPick: (code: string) => void }) {
+  return (
+    <label class="voice-lang" title={t("voiceSpeakIn")}>
+      <span class="sr-only">{t("voiceSpeakIn")}</span>
+      <select value={props.spoken} onChange={(event) => props.onPick(event.currentTarget.value)}>
+        <For each={spokenMenuOrder(props.spoken)}>
+          {(choice) => <option value={choice.code}>{choice.label}</option>}
+        </For>
+      </select>
+    </label>
+  );
+}
+
 /** With the app in English: India speaks Hinglish to it, the rest of the world English. */
 export function defaultSpokenForEnglish(systemLocale: string | undefined): "hi-en" | "en" {
   return /-IN$/i.test(systemLocale ?? "") ? "hi-en" : "en";
@@ -144,6 +193,21 @@ export function VoiceRecorder(props: {
   let recognition: SpeechRecognitionLike | null = null;
   let local: LocalDictation | null = null;
   const [writing, setWriting] = createSignal(false);
+  /** Done was pressed: the last words are being written. */
+  const [closing, setClosing] = createSignal(false);
+  /** The last few seconds of loudness, drawn as the waveform inside the message box. */
+  const [levels, setLevels] = createSignal<number[]>(Array.from({ length: WAVE_BARS }, () => 0));
+  let root: HTMLDivElement | undefined;
+  let peak = 0;
+  let lastBucket = -1;
+  /** Back to the message box after the recorder closes, so the owner can edit and send. */
+  const backToMessageBox = () =>
+    queueMicrotask(() =>
+      root
+        ?.closest(".composer, form")
+        ?.querySelector<HTMLElement>("[contenteditable='true'], textarea")
+        ?.focus(),
+    );
   const [dictationMode, setDictationMode] = createSignal<"local" | "online" | null>(null);
   /**
    * dictate: like ChatGPT, the words go into the message box and no audio is kept ·
@@ -245,7 +309,18 @@ export function VoiceRecorder(props: {
   const dispatch = (event: VoiceEvent) => setState((current) => voiceReducer(current, event));
 
   const controller = new VoiceRecorderController({
-    onTick: (elapsedMs, level) => dispatch({ type: "tick", elapsedMs, level }),
+    onTick: (elapsedMs, level) => {
+      dispatch({ type: "tick", elapsedMs, level });
+      // One bar per 100 ms (the loudest moment in it), so the wave shows the last few seconds.
+      const bucket = Math.floor(elapsedMs / 100);
+      peak = Math.max(peak, level);
+      if (bucket !== lastBucket) {
+        lastBucket = bucket;
+        const bar = peak;
+        peak = 0;
+        setLevels((bars) => [...bars.slice(1), bar]);
+      }
+    },
     // Dictating: the time limit finishes like Done, so the words still reach the message box.
     onLimit: () => void (mode() === "dictate" && local ? finishDictation() : stop()),
   });
@@ -391,12 +466,14 @@ export function VoiceRecorder(props: {
     finishingRun += 1;
     const run = finishingRun;
     setWriting(true);
+    setClosing(true);
     controller.pause();
     try {
       await finishing?.stop();
     } finally {
       controller.dispose();
       setWriting(false);
+      setClosing(false);
     }
     // Cancelled while the last words were being written: say nothing.
     if (run !== finishingRun || !open()) return;
@@ -406,6 +483,7 @@ export function VoiceRecorder(props: {
     dispatch({ type: "reset" });
     if (text) props.onAttach([], text);
     else props.onError(t("voiceNothingHeard"));
+    backToMessageBox();
   }
 
   function cancel() {
@@ -420,6 +498,8 @@ export function VoiceRecorder(props: {
     releaseAudio();
     dispatch({ type: "cancel" });
     setOpen(false);
+    setLevels((bars) => bars.map(() => 0));
+    backToMessageBox();
   }
 
   /** Dictation done: put only the words in the message box and drop the audio. */
@@ -467,7 +547,7 @@ export function VoiceRecorder(props: {
   const active = () => phase() === "recording" || phase() === "paused";
 
   return (
-    <div class="voice-recorder">
+    <div class="voice-recorder" ref={root}>
       <button
         type="button"
         class="composer-icon-button voice-input-button"
@@ -487,247 +567,346 @@ export function VoiceRecorder(props: {
         </Show>
       </button>
       <Show when={open()}>
-        <button
-          type="button"
-          class="voice-backdrop"
-          aria-label="Cancel recording"
-          onClick={cancel}
-        />
-        <div
-          class="voice-panel"
-          ref={keepVoicePanelInView}
-          classList={{ "voice-panel-dictate": mode() === "dictate" }}
-          role="dialog"
-          aria-label={t("voiceRecord")}
-        >
-          <Show when={window.sahkarmi?.voice && voiceState()}>
-            <fieldset class="voice-spoken" aria-label={t("voiceSpeakIn")}>
-              <span class="voice-spoken-label">{t("voiceSpeakIn")}</span>
-              <For each={SPOKEN_CHOICES.filter((choice) => !choice.more)}>
-                {(choice) => (
-                  <button
-                    type="button"
-                    class="voice-spoken-choice"
-                    classList={{ "voice-spoken-active": spoken() === choice.code }}
-                    aria-pressed={spoken() === choice.code}
-                    title={t("voiceSpeakHint")}
-                    onClick={() => void chooseSpoken(choice.code)}
-                  >
-                    {choice.label}
-                  </button>
-                )}
-              </For>
-              <label class="voice-spoken-more">
-                <span class="sr-only">{t("voiceMoreLanguages")}</span>
-                <select
-                  classList={{
-                    "voice-spoken-active": SPOKEN_CHOICES.some(
-                      (choice) => choice.more && choice.code === spoken(),
-                    ),
-                  }}
-                  value={
-                    SPOKEN_CHOICES.some((choice) => choice.more && choice.code === spoken())
-                      ? spoken()
-                      : ""
+        <Show when={mode() !== "dictate"}>
+          <button
+            type="button"
+            class="voice-backdrop"
+            aria-label="Cancel recording"
+            onClick={cancel}
+          />
+        </Show>
+        <Show when={mode() === "dictate"}>
+          {/* Recording inside the message box (owner, 18 Dec): the box becomes the recorder,
+              same height, nothing in the chat covered. Esc cancels, Enter finishes. */}
+          <div
+            class="voice-inbox"
+            role="toolbar"
+            aria-label={t("voiceRecord")}
+            tabIndex={-1}
+            ref={(element) => requestAnimationFrame(() => element.focus())}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                cancel();
+              } else if (event.key === "Enter" && active()) {
+                event.preventDefault();
+                void finishDictation();
+              }
+            }}
+          >
+            <button
+              type="button"
+              class="voice-inbox-icon own-look"
+              aria-label={t("cancel")}
+              title={`${t("cancel")} (Esc)`}
+              onClick={cancel}
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20">
+                <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" />
+              </svg>
+            </button>
+            <div class="voice-inbox-middle">
+              <div
+                class="voice-wave"
+                classList={{ "voice-wave-paused": phase() === "paused" }}
+                aria-hidden="true"
+              >
+                <For each={levels()}>
+                  {(level) => (
+                    <span
+                      style={{
+                        transform: `scaleY(${Math.max(0.08, Math.min(1, level * 1.4))})`,
+                      }}
+                    />
+                  )}
+                </For>
+              </div>
+              <span class="voice-inbox-status" role="status" aria-live="polite">
+                <Show
+                  when={!state().error}
+                  fallback={
+                    <>
+                      <span class="voice-inbox-error">{state().error}</span>{" "}
+                      <button
+                        type="button"
+                        class="voice-inbox-link own-look"
+                        onClick={() => void start()}
+                      >
+                        {t("updateRetry")}
+                      </button>
+                    </>
                   }
-                  onChange={(event) => {
-                    const code = event.currentTarget.value;
-                    if (code) void chooseSpoken(code);
-                  }}
                 >
-                  <option value="">{t("voiceMoreLanguages")}</option>
-                  <For each={SPOKEN_CHOICES.filter((choice) => choice.more)}>
-                    {(choice) => <option value={choice.code}>{choice.label}</option>}
-                  </For>
-                </select>
-              </label>
-            </fieldset>
-          </Show>
-          <Show when={mode() === "setup"}>
-            {(() => {
-              const busy = () =>
-                offered()?.phase === "downloading" || offered()?.phase === "installing";
-              const percent = () => {
-                const model = offered();
-                return model?.sizeBytes
-                  ? Math.min(100, Math.round((model.receivedBytes / model.sizeBytes) * 100))
-                  : 0;
-              };
-              return (
-                <div class="voice-setup">
-                  <h3>{t("voiceSetupTitle")}</h3>
-                  <p>{t("voiceSetupBody")}</p>
-                  <Show
-                    when={busy()}
-                    fallback={
-                      <>
-                        <Show when={offered()?.phase === "failed"}>
-                          <p class="voice-error" role="alert">
-                            {offered()?.message ?? t("voiceSetupFailed")}
-                          </p>
-                        </Show>
-                        <button
-                          type="button"
-                          class="button-primary"
-                          onClick={() => void download()}
-                        >
-                          {t("voiceSetupDownload", {
-                            size: `${Math.max(1, Math.round(offerBytes() / 1_000_000))} MB`,
-                          })}
-                        </button>
-                      </>
-                    }
-                  >
-                    <div
-                      class="voice-progress"
-                      role="progressbar"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={percent()}
-                    >
-                      <span style={{ width: `${percent()}%` }} />
-                    </div>
-                    <p class="settings-meta" role="status">
-                      {offered()?.phase === "installing"
-                        ? t("voiceSetupInstalling")
-                        : t("voiceSetupProgress", { percent: String(percent()) })}
-                    </p>
-                  </Show>
-                  <p class="settings-meta">
-                    {t("voiceSetupModel", { name: offered()?.name ?? "" })}
-                  </p>
-                  <div class="voice-actions">
-                    <button type="button" class="button-danger-quiet" onClick={cancel}>
-                      {t("cancel")}
-                    </button>
-                    <button type="button" onClick={() => void start(true)}>
-                      {t("voiceSetupNote")}
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
-          </Show>
-          <Show when={mode() !== "setup"}>
-            <div class="voice-panel-head">
-              <span class={`voice-phase voice-phase-${phase()}`} role="status" aria-live="polite">
-                {t(PHASE_KEYS[phase()])}
-              </span>
-              <span class="voice-timer">
-                {formatDuration(state().durationMs ?? state().elapsedMs)} /{" "}
-                {formatDuration(MAX_RECORDING_MS)}
+                  {closing()
+                    ? t("voiceLocalWriting")
+                    : state().transcript.trim()
+                      ? `…${state().transcript.trim().slice(-90)}`
+                      : dictationMode() === "online" && active()
+                        ? t("voiceDictationDisclosure")
+                        : t(PHASE_KEYS[phase()])}
+                </Show>
               </span>
             </div>
-            <Show when={active()}>
-              <div class="voice-level" aria-hidden="true">
-                <span style={{ transform: `scaleX(${Math.max(0.04, state().level)})` }} />
-              </div>
+            <Show when={window.sahkarmi?.voice && voiceState()}>
+              <LanguageMenu spoken={spoken()} onPick={(code) => void chooseSpoken(code)} />
             </Show>
-            <Show when={state().error}>
-              <p class="voice-error" role="alert">
-                {state().error}
-              </p>
-            </Show>
-            <Show when={phase() === "preview" || phase() === "sending"}>
-              <audio
-                class="voice-audio"
-                controls
-                src={audioUrl() ?? undefined}
-                onLoadedMetadata={(event) => revealRecordedDuration(event.currentTarget)}
-              >
-                <track kind="captions" />
-              </audio>
-              <label class="voice-transcript">
-                <span>
-                  {state().transcriptSource === "live-dictation"
-                    ? t("voiceTextDictated")
-                    : t("voiceTextTyped")}
-                </span>
-                <textarea
-                  rows={3}
-                  value={state().transcript}
-                  placeholder={t("voiceTextPlaceholder")}
-                  onInput={(event) =>
-                    dispatch({ type: "edit-transcript", text: event.currentTarget.value })
-                  }
-                />
-              </label>
-              <p class="voice-honest">{t("voiceHonest")}</p>
-            </Show>
-            <Show when={active() && dictationMode() === "online"}>
-              <p class="voice-honest">{t("voiceDictationDisclosure")}</p>
-            </Show>
-            <Show when={dictationMode() === "local" && (active() || writing())}>
-              <p class="voice-honest">
-                {writing() ? t("voiceLocalWriting") : t("voiceLocalDisclosure")}
-              </p>
-            </Show>
-            <Show when={active() && dictationMode() === "local" && state().transcript}>
-              <p class="voice-live-text" aria-live="polite">
-                {state().transcript}
-              </p>
-            </Show>
-            <div class="voice-actions">
-              <button type="button" class="button-danger-quiet" onClick={cancel}>
-                {phase() === "preview" ? t("voiceDiscard") : t("cancel")}
-              </button>
-              <Show when={phase() === "recording"}>
+            <span
+              class="voice-inbox-time"
+              title={dictationMode() === "local" ? t("voiceLocalDisclosure") : undefined}
+            >
+              {formatDuration(state().durationMs ?? state().elapsedMs)}
+              <Show when={MAX_RECORDING_MS - state().elapsedMs <= 30_000}>
+                {` / ${formatDuration(MAX_RECORDING_MS)}`}
+              </Show>
+            </span>
+            <Show
+              when={phase() === "paused"}
+              fallback={
                 <button
                   type="button"
+                  class="voice-inbox-icon own-look"
+                  aria-label={t("pause")}
+                  title={t("pause")}
+                  disabled={phase() !== "recording"}
                   onClick={() => {
                     controller.pause();
                     local?.pause();
                     dispatch({ type: "pause" });
                   }}
                 >
-                  {t("pause")}
+                  <svg aria-hidden="true" viewBox="0 0 20 20">
+                    <path d="M7.5 5v10M12.5 5v10" />
+                  </svg>
                 </button>
+              }
+            >
+              <button
+                type="button"
+                class="voice-inbox-icon own-look"
+                aria-label={t("resume")}
+                title={t("resume")}
+                onClick={() => {
+                  controller.resume();
+                  local?.resume();
+                  dispatch({ type: "resume" });
+                }}
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20">
+                  <path d="M7 5l8 5-8 5z" />
+                </svg>
+              </button>
+            </Show>
+            <button
+              type="button"
+              class="voice-inbox-done own-look"
+              aria-label={t("voiceDone")}
+              title={`${t("voiceDone")} (Enter)`}
+              disabled={!active() || (writing() && !local)}
+              onClick={() => void finishDictation()}
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20">
+                <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+              </svg>
+            </button>
+          </div>
+        </Show>
+        <Show when={mode() !== "dictate"}>
+          <div
+            class="voice-panel"
+            ref={keepVoicePanelInView}
+            classList={{ "voice-panel-dictate": mode() === "dictate" }}
+            role="dialog"
+            aria-label={t("voiceRecord")}
+          >
+            <Show when={window.sahkarmi?.voice && voiceState()}>
+              <LanguageMenu spoken={spoken()} onPick={(code) => void chooseSpoken(code)} />
+            </Show>
+            <Show when={mode() === "setup"}>
+              {(() => {
+                const busy = () =>
+                  offered()?.phase === "downloading" || offered()?.phase === "installing";
+                const percent = () => {
+                  const model = offered();
+                  return model?.sizeBytes
+                    ? Math.min(100, Math.round((model.receivedBytes / model.sizeBytes) * 100))
+                    : 0;
+                };
+                return (
+                  <div class="voice-setup">
+                    <h3>{t("voiceSetupTitle")}</h3>
+                    <p>{t("voiceSetupBody")}</p>
+                    <Show
+                      when={busy()}
+                      fallback={
+                        <>
+                          <Show when={offered()?.phase === "failed"}>
+                            <p class="voice-error" role="alert">
+                              {offered()?.message ?? t("voiceSetupFailed")}
+                            </p>
+                          </Show>
+                          <button
+                            type="button"
+                            class="button-primary"
+                            onClick={() => void download()}
+                          >
+                            {t("voiceSetupDownload", {
+                              size: `${Math.max(1, Math.round(offerBytes() / 1_000_000))} MB`,
+                            })}
+                          </button>
+                        </>
+                      }
+                    >
+                      <div
+                        class="voice-progress"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={percent()}
+                      >
+                        <span style={{ width: `${percent()}%` }} />
+                      </div>
+                      <p class="settings-meta" role="status">
+                        {offered()?.phase === "installing"
+                          ? t("voiceSetupInstalling")
+                          : t("voiceSetupProgress", { percent: String(percent()) })}
+                      </p>
+                    </Show>
+                    <p class="settings-meta">
+                      {t("voiceSetupModel", { name: offered()?.name ?? "" })}
+                    </p>
+                    <div class="voice-actions">
+                      <button type="button" class="button-danger-quiet" onClick={cancel}>
+                        {t("cancel")}
+                      </button>
+                      <button type="button" onClick={() => void start(true)}>
+                        {t("voiceSetupNote")}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </Show>
+            <Show when={mode() !== "setup"}>
+              <div class="voice-panel-head">
+                <span class={`voice-phase voice-phase-${phase()}`} role="status" aria-live="polite">
+                  {t(PHASE_KEYS[phase()])}
+                </span>
+                <span class="voice-timer">
+                  {formatDuration(state().durationMs ?? state().elapsedMs)} /{" "}
+                  {formatDuration(MAX_RECORDING_MS)}
+                </span>
+              </div>
+              <Show when={active()}>
+                <div class="voice-level" aria-hidden="true">
+                  <span style={{ transform: `scaleX(${Math.max(0.04, state().level)})` }} />
+                </div>
               </Show>
-              <Show when={phase() === "paused"}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    controller.resume();
-                    local?.resume();
-                    dispatch({ type: "resume" });
-                  }}
+              <Show when={state().error}>
+                <p class="voice-error" role="alert">
+                  {state().error}
+                </p>
+              </Show>
+              <Show when={phase() === "preview" || phase() === "sending"}>
+                <audio
+                  class="voice-audio"
+                  controls
+                  src={audioUrl() ?? undefined}
+                  onLoadedMetadata={(event) => revealRecordedDuration(event.currentTarget)}
                 >
-                  {t("resume")}
-                </button>
+                  <track kind="captions" />
+                </audio>
+                <label class="voice-transcript">
+                  <span>
+                    {state().transcriptSource === "live-dictation"
+                      ? t("voiceTextDictated")
+                      : t("voiceTextTyped")}
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={state().transcript}
+                    placeholder={t("voiceTextPlaceholder")}
+                    onInput={(event) =>
+                      dispatch({ type: "edit-transcript", text: event.currentTarget.value })
+                    }
+                  />
+                </label>
+                <p class="voice-honest">{t("voiceHonest")}</p>
               </Show>
-              <Show when={active() && mode() === "dictate"}>
-                <button
-                  type="button"
-                  class="button-primary"
-                  disabled={writing() && !local}
-                  onClick={() => void finishDictation()}
-                >
-                  {writing() && !local ? t("voiceLocalWriting") : `✓ ${t("voiceDone")}`}
-                </button>
+              <Show when={active() && dictationMode() === "online"}>
+                <p class="voice-honest">{t("voiceDictationDisclosure")}</p>
               </Show>
-              <Show when={active() && mode() === "note"}>
-                <button type="button" class="button-primary" onClick={() => void stop()}>
-                  {t("voiceStop")}
-                </button>
+              <Show when={dictationMode() === "local" && (active() || writing())}>
+                <p class="voice-honest">
+                  {writing() ? t("voiceLocalWriting") : t("voiceLocalDisclosure")}
+                </p>
               </Show>
-              <Show when={phase() === "preview" && state().transcript.trim()}>
-                <button type="button" onClick={useTextOnly}>
-                  {t("voiceUseTextOnly")}
-                </button>
+              <Show when={active() && dictationMode() === "local" && state().transcript}>
+                <p class="voice-live-text" aria-live="polite">
+                  {state().transcript}
+                </p>
               </Show>
-              <Show when={phase() === "preview"}>
-                <button type="button" class="button-primary" onClick={() => void attach()}>
-                  {t("voiceAttach")}
+              <div class="voice-actions">
+                <button type="button" class="button-danger-quiet" onClick={cancel}>
+                  {phase() === "preview" ? t("voiceDiscard") : t("cancel")}
                 </button>
-              </Show>
-              <Show when={phase() === "error"}>
-                <button type="button" onClick={() => void start()}>
-                  {t("updateRetry")}
-                </button>
-              </Show>
-            </div>
-          </Show>
-        </div>
+                <Show when={phase() === "recording"}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      controller.pause();
+                      local?.pause();
+                      dispatch({ type: "pause" });
+                    }}
+                  >
+                    {t("pause")}
+                  </button>
+                </Show>
+                <Show when={phase() === "paused"}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      controller.resume();
+                      local?.resume();
+                      dispatch({ type: "resume" });
+                    }}
+                  >
+                    {t("resume")}
+                  </button>
+                </Show>
+                <Show when={active() && mode() === "dictate"}>
+                  <button
+                    type="button"
+                    class="button-primary"
+                    disabled={writing() && !local}
+                    onClick={() => void finishDictation()}
+                  >
+                    {writing() && !local ? t("voiceLocalWriting") : `✓ ${t("voiceDone")}`}
+                  </button>
+                </Show>
+                <Show when={active() && mode() === "note"}>
+                  <button type="button" class="button-primary" onClick={() => void stop()}>
+                    {t("voiceStop")}
+                  </button>
+                </Show>
+                <Show when={phase() === "preview" && state().transcript.trim()}>
+                  <button type="button" onClick={useTextOnly}>
+                    {t("voiceUseTextOnly")}
+                  </button>
+                </Show>
+                <Show when={phase() === "preview"}>
+                  <button type="button" class="button-primary" onClick={() => void attach()}>
+                    {t("voiceAttach")}
+                  </button>
+                </Show>
+                <Show when={phase() === "error"}>
+                  <button type="button" onClick={() => void start()}>
+                    {t("updateRetry")}
+                  </button>
+                </Show>
+              </div>
+            </Show>
+          </div>
+        </Show>
       </Show>
     </div>
   );

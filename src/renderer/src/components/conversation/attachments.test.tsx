@@ -44,6 +44,18 @@ describe("Screen snapshot (owner's case: picture and screen text were two rows)"
     expect(files).toEqual([own]);
   });
 
+  it("groups an older capture (no tag) by the number its two files share, and nothing else", () => {
+    const old = [
+      file("i", "screen-1797533397620.jpg", "image"),
+      file("t", "screen-text-1797533397620.txt", "text"),
+      file("x", "screen-1797533399999.jpg", "image"), // no words file: stays a file
+    ];
+    const { snapshots, files } = groupAttachments(old);
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0].files.map((f) => f.id)).toEqual(["i", "t"]);
+    expect(files.map((f) => f.id)).toEqual(["x"]);
+  });
+
   it("keeps two captures as two snapshots", () => {
     expect(groupAttachments([...capture("c1"), ...capture("c2")]).snapshots).toHaveLength(2);
   });

@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import { type MessageKey, t } from "../../i18n";
 import type { RightPanelMode } from "./model";
 
@@ -48,9 +48,7 @@ export function InspectorTabs(props: {
             <svg class="inspector-tab-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d={ICONS[tab.id]} />
             </svg>
-            <Show when={props.current === tab.id}>
-              <span class="inspector-tab-label">{t(tab.label)}</span>
-            </Show>
+            <span class="inspector-tab-label">{t(tab.label)}</span>
           </button>
         )}
       </For>

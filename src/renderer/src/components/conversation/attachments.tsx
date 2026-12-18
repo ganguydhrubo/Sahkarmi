@@ -42,12 +42,31 @@ export function groupAttachments(attachments: readonly AttachmentSummary[]): {
     { captureId: string; capturedAt: string; files: AttachmentSummary[] }
   >();
   const files: AttachmentSummary[] = [];
+  // Older Hands-on captures carry no tag: a picture and its words made together are named
+  // screen-<n>.jpg and screen-text-<n>.txt with the same number. Only such a pair, both in the
+  // same message, is grouped; both files stay inside the snapshot (nothing is hidden).
+  const pairOf = (name: string) => name.match(/^screen(-text)?-(\d{10,})\.(jpe?g|png|txt)$/i);
+  const numbers = new Map<string, number>();
   for (const attachment of attachments) {
-    const origin = attachment.origin;
+    const match = attachment.origin ? null : pairOf(attachment.name);
+    if (match) numbers.set(match[2] as string, (numbers.get(match[2] as string) ?? 0) + 1);
+  }
+  for (let attachment of attachments) {
+    const legacy = attachment.origin ? null : pairOf(attachment.name);
+    const origin =
+      attachment.origin ??
+      (legacy && numbers.get(legacy[2] as string) === 2
+        ? {
+            kind: legacy[1] ? ("screen-text" as const) : ("screen-image" as const),
+            captureId: `legacy-${legacy[2]}`,
+            capturedAt: new Date(Number(legacy[2])).toISOString(),
+          }
+        : undefined);
     if (!origin) {
       files.push(attachment);
       continue;
     }
+    if (!attachment.origin) attachment = { ...attachment, origin };
     const group = snapshots.get(origin.captureId) ?? {
       captureId: origin.captureId,
       capturedAt: origin.capturedAt,

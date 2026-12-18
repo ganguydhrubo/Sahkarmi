@@ -7,12 +7,6 @@
   gap: 8px;
 }
 
-/* The Preview tab is wider than the other tabs; the chat gives way by the same width, so
-   nothing sits under the pane. Never narrower than its header needs. */
-.conversation-panel:has(> .preview-panel) {
-  --settings-panel-width: clamp(380px, 30vw, 620px) !important;
-}
-
 .preview-head {
   display: flex;
   align-items: center;

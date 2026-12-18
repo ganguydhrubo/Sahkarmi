@@ -2593,21 +2593,26 @@ describe("layout and the coworker list", () => {
     expect(window.localStorage.getItem("sahkarmi:coworker-panel-width")).toBe("268");
 
     await openSettingsPanel();
+    // One width for every side tab (owner, 18 Dec): the Coworker tab resizes the shared width.
     const right = screen.getByRole("separator", { name: "Resize right panel" });
-    const width = () => right.getAttribute("aria-valuenow");
+    const width = () => Number(right.getAttribute("aria-valuenow"));
+    const start = width();
     await fireEvent.keyDown(right, { key: "ArrowLeft" });
-    expect(width()).toBe("308");
+    expect(width()).toBe(start + 12);
     expect(screen.getByRole("main", { name: "Conversation" })).toHaveStyle(
-      "--settings-panel-width: 308px",
+      `--settings-panel-width: ${start + 12}px`,
     );
-    expect(window.localStorage.getItem("sahkarmi:settings-panel-width")).toBe("308");
+    expect(screen.getByRole("main", { name: "Conversation" })).toHaveStyle(
+      `--browser-panel-width: ${start + 12}px`,
+    );
+    expect(window.localStorage.getItem("sahkarmi:browser-panel-width")).toBe(String(start + 12));
 
     await fireEvent.dblClick(right);
-    expect(width()).toBe("296");
+    expect(width()).toBe(start);
     await fireEvent.keyDown(right, { key: "Home" });
-    expect(width()).toBe("180");
+    expect(width()).toBe(220);
     await fireEvent.keyDown(right, { key: "End" });
-    expect(width()).toBe(String(Math.min(1600, window.innerWidth - 96)));
+    expect(width()).toBe(Math.min(1600, window.innerWidth - 96));
   });
 
   it("hides the coworker list entirely and brings it back at the same width", async () => {

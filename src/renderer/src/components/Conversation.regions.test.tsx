@@ -213,13 +213,14 @@ afterEach(() => {
 });
 
 describe("Conversation frame", () => {
-  it("is the main landmark and carries both side panel widths as CSS variables", () => {
+  it("is the main landmark and gives every side tab the same pane width (owner, 18 Dec)", () => {
     mount();
     const main = screen.getByRole("main", { name: "Conversation" });
     expect(main).toHaveClass("conversation-panel");
     const style = main.getAttribute("style") ?? "";
-    expect(style).toContain("--settings-panel-width: 296px");
-    expect(style).toMatch(/--browser-panel-width: \d+px/);
+    const browser = style.match(/--browser-panel-width: (\d+)px/)?.[1];
+    expect(browser).toBeTruthy();
+    expect(style).toContain(`--settings-panel-width: ${browser}px`);
   });
 
   it("shows the drop overlay while files are dragged over it and hides it on drop", () => {

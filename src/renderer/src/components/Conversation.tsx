@@ -117,10 +117,8 @@ import {
   ONBOARDING_CHOICES,
   type RightPanelMode,
   reasoningLabel,
-  SETTINGS_PANEL_DEFAULT,
   SETTINGS_PANEL_MAX,
   SETTINGS_PANEL_MIN,
-  SETTINGS_PANEL_STORAGE_KEY,
 } from "./conversation/model";
 import { ThinkingDisclosure } from "./conversation/thinking";
 import { InterruptedTaskCard } from "./InterruptedTaskCard";
@@ -1192,14 +1190,7 @@ export function Conversation(props: ConversationProps) {
       setComposerError(error instanceof Error ? error.message : String(error));
     }
   }
-  const [settingsPanelWidth, setSettingsPanelWidth] = createSignal(
-    readPanelWidth(
-      SETTINGS_PANEL_STORAGE_KEY,
-      SETTINGS_PANEL_DEFAULT,
-      SETTINGS_PANEL_MIN,
-      SETTINGS_PANEL_MAX,
-    ),
-  );
+  // The side pane has one width for all its tabs: the Browser's (browserPanelWidth).
   const [browserCompact, setBrowserCompactSignal] = createSignal(readBrowserCompact());
   /** Width to go back to after "Expand browser"; null while not expanded. */
   const [browserFullscreen, setBrowserFullscreen] = createSignal(false);
@@ -1358,6 +1349,24 @@ export function Conversation(props: ConversationProps) {
   const filesOpen = () => activeRightPanel() === "files";
   const scheduleOpen = () => activeRightPanel() === "schedule";
   const previewOpen = () => activeRightPanel() === "preview";
+  // Once a tab has been opened for this coworker it stays mounted (hidden while another tab is
+  // on), so switching back is instant; changing coworker starts fresh.
+  const [previewKept, setPreviewKept] = createSignal(false);
+  const [inspectorKept, setInspectorKept] = createSignal(false);
+  createEffect(() => {
+    if (previewOpen()) setPreviewKept(true);
+    if (filesOpen() || scheduleOpen()) setInspectorKept(true);
+  });
+  createEffect(
+    on(
+      () => props.bot?.id,
+      () => {
+        setPreviewKept(previewOpen());
+        setInspectorKept(filesOpen() || scheduleOpen());
+      },
+      { defer: true },
+    ),
+  );
   /** The file each coworker's Preview tab shows, kept on this computer across restarts. */
   const [previewFiles, setPreviewFiles] = createSignal<Record<string, string>>(readPreviewFiles());
   createEffect(() => writePreviewFiles(previewFiles()));
@@ -2651,7 +2660,7 @@ export function Conversation(props: ConversationProps) {
         "browser-panel-active": browserLive(),
         "browser-panel-fullscreen": browserLive() && browserFullscreen(),
       }}
-      style={`--settings-panel-width: ${settingsPanelWidth()}px; --browser-panel-width: ${browserPanelWidth()}px`}
+      style={`--settings-panel-width: ${browserPanelWidth()}px; --browser-panel-width: ${browserPanelWidth()}px`}
       onCopy={copySelectionAsPlainText}
       onDragEnter={(event) => {
         if (carriesFiles(event)) setDropActive(true);
@@ -4017,12 +4026,16 @@ export function Conversation(props: ConversationProps) {
         </aside>
       </Show>
 
-      <Show when={previewOpen() && props.bot}>
+      {/* Kept alive once opened (hidden, not unmounted): switching tabs is instant and the
+          file stays as it was. */}
+      <Show when={previewKept() && props.bot}>
         {(bot) => (
           <aside
-            id="inspector-side-panel"
-            class="agent-settings-panel inspector-panel preview-panel"
+            id={previewOpen() ? "inspector-side-panel" : undefined}
+            class="inspector-panel preview-panel"
+            classList={{ "agent-settings-panel": previewOpen(), "pane-kept": !previewOpen() }}
             aria-label={t("inspectorTabsLabel")}
+            aria-hidden={!previewOpen()}
           >
             <InspectorTabs current="preview" onSelect={openInspector} />
             <div class="inspector-body">
@@ -4049,12 +4062,17 @@ export function Conversation(props: ConversationProps) {
         )}
       </Show>
 
-      <Show when={(filesOpen() || scheduleOpen()) && props.bot}>
+      <Show when={inspectorKept() && props.bot}>
         {(bot) => (
           <aside
-            id="inspector-side-panel"
-            class="agent-settings-panel inspector-panel"
+            id={filesOpen() || scheduleOpen() ? "inspector-side-panel" : undefined}
+            class="inspector-panel"
+            classList={{
+              "agent-settings-panel": filesOpen() || scheduleOpen(),
+              "pane-kept": !(filesOpen() || scheduleOpen()),
+            }}
             aria-label={t("inspectorTabsLabel")}
+            aria-hidden={!(filesOpen() || scheduleOpen())}
           >
             <InspectorTabs current={filesOpen() ? "files" : "schedule"} onSelect={openInspector} />
             <Show when={filesOpen()}>
@@ -4101,9 +4119,9 @@ export function Conversation(props: ConversationProps) {
             label="Resize right panel"
             controls="settings-side-panel"
             direction="right"
-            value={settingsPanelWidth()}
-            defaultValue={SETTINGS_PANEL_DEFAULT}
-            min={SETTINGS_PANEL_MIN}
+            value={browserPanelWidth()}
+            defaultValue={browserPanelDefault()}
+            min={BROWSER_PANEL_MIN}
             max={() =>
               Math.min(
                 SETTINGS_PANEL_MAX,
@@ -4113,8 +4131,8 @@ export function Conversation(props: ConversationProps) {
                 ),
               )
             }
-            onResize={setSettingsPanelWidth}
-            onResizeEnd={(value) => savePanelWidth(SETTINGS_PANEL_STORAGE_KEY, value)}
+            onResize={setBrowserPanelWidth}
+            onResizeEnd={(value) => savePanelWidth(BROWSER_PANEL_STORAGE_KEY, value)}
           />
           <InspectorTabs current="settings" onSelect={openInspector} />
           <header class="agent-settings-header">

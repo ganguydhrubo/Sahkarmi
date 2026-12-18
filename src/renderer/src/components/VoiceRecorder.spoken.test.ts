@@ -21,3 +21,15 @@ describe("voice typing languages", () => {
     expect(defaultSpokenForEnglish(undefined)).toBe("en");
   });
 });
+
+describe("the language menu inside the recorder (owner, 18 Dec)", () => {
+  it("puts the last used first, leads with world languages and keeps every choice", async () => {
+    const { spokenMenuOrder, SPOKEN_CHOICES } = await import("./VoiceRecorder");
+    const fresh = spokenMenuOrder("en").map((choice) => choice.code);
+    expect(fresh[0]).toBe("en");
+    expect(fresh.slice(0, 3)).not.toContain("hi-en");
+    expect(new Set(fresh)).toEqual(new Set(SPOKEN_CHOICES.map((choice) => choice.code)));
+    expect(spokenMenuOrder("hi-en")[0]?.code).toBe("hi-en");
+    expect(spokenMenuOrder("bn").map((choice) => choice.code)).toHaveLength(SPOKEN_CHOICES.length);
+  });
+});

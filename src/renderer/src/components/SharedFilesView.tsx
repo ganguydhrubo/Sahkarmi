@@ -3,6 +3,13 @@ import type { SharedFileEntry } from "../../../shared/ipc";
 import { t } from "../i18n";
 import { EmptyAction } from "./EmptyState";
 
+/** A long folder path keeps its drive and its last folders: "C:\Users\…\Sahkarmi\Shared". */
+function middlePath(path: string, max = 42): string {
+  if (path.length <= max) return path;
+  const tail = Math.floor(max * 0.6);
+  return `${path.slice(0, max - tail - 1)}…${path.slice(-tail)}`;
+}
+
 /** Library › Shared files; `compact` is the same list inside the chat Inspector's Files tab. */
 export function SharedFilesView(props: { compact?: boolean } = {}) {
   const [directory, setDirectory] = createSignal("");
@@ -53,11 +60,31 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
       </header>
       <div class="center-view-body">
         <p class="center-view-intro">
-          {t("sharedFilesIntro")} <code>{listing()?.root}</code>
+          {t("sharedFilesIntro")}{" "}
+          <Show when={props.compact} fallback={<code>{listing()?.root}</code>}>
+            {/* One line, the middle shortened; the whole path on hover and in Copy. */}
+            <span class="files-path" title={listing()?.root ?? ""}>
+              <code>{middlePath(listing()?.root ?? "")}</code>
+              <button
+                type="button"
+                class="files-path-copy own-look"
+                aria-label={t("routineWebhookCopy")}
+                title={t("routineWebhookCopy")}
+                onClick={() => void navigator.clipboard?.writeText(listing()?.root ?? "")}
+              >
+                ⧉
+              </button>
+            </span>
+          </Show>
         </p>
         <nav class="files-breadcrumbs" aria-label="Folder">
-          <button type="button" onClick={() => setDirectory("")}>
-            {t("sharedFiles")}
+          <button
+            type="button"
+            aria-label={t("sharedFiles")}
+            title={t("sharedFiles")}
+            onClick={() => setDirectory("")}
+          >
+            {props.compact ? "⌂" : t("sharedFiles")}
           </button>
           <For each={crumbs()}>
             {(crumb) => (
