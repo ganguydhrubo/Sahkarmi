@@ -6180,3 +6180,183 @@ time,
   outline-offset: -3px;
   background: rgb(var(--primary-rgb) / 0.06);
 }
+
+/* A team job in the list: the lead and its members share a thin tinted bar at the row's start. */
+.team-row-wrap:is(.team-row-for, .team-row-lead)::before {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  inset-inline-start: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: rgb(var(--primary-rgb) / 0.35);
+  content: "";
+}
+
+.team-row-wrap.team-row-lead::before {
+  background: var(--brand-indigo, #2b2f6b);
+}
+
+.rail-team-run-wrap {
+  position: relative;
+}
+
+.rail-team-run-wrap .rail-team-run {
+  width: calc(100% - 20px);
+  padding-inline-end: 84px;
+}
+
+.rail-stop-all {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 18px;
+  z-index: 1;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 8px;
+  background: var(--surface-1);
+  padding: 3px 8px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-xs, 12px);
+  cursor: pointer;
+}
+
+.rail-stop-all.rail-stop-all-ask {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.rail-action-stop svg rect {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Collapsed column: the team as a column of faces with the same states, scrolling on its own. */
+.rail-faces {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  overflow-y: auto;
+  padding: 6px 0;
+  scrollbar-width: none;
+}
+
+.rail-face-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+
+.rail-face-button:hover,
+.rail-face-button.rail-face-on {
+  background: rgb(var(--ink-rgb) / 0.07);
+}
+
+.rail-face-button .bot-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.simple-rail .usage-ring-label {
+  display: none;
+}
+
+.rail-team-run-wrap .rail-team-run {
+  padding-inline-end: 10px;
+}
+
+.rail-team-run-wrap .rail-team-run strong {
+  padding-inline-end: 64px;
+}
+
+/* The team-run block is one compact line: title and counts, Stop all as an icon at its end. */
+.rail-team-run-wrap .rail-team-run {
+  flex-wrap: nowrap;
+  min-height: 36px;
+  padding: 6px 44px 6px 10px;
+}
+
+[dir="rtl"] .rail-team-run-wrap .rail-team-run {
+  padding: 6px 10px 6px 44px;
+}
+
+.rail-team-run-wrap .rail-team-run strong {
+  flex: none;
+  padding-inline-end: 0;
+}
+
+.rail-team-run-wrap .rail-team-run span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline-start: 0;
+}
+
+.rail-stop-all {
+  top: 50%;
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  transform: translateY(-50%);
+}
+
+.rail-stop-all svg {
+  width: 14px;
+  height: 14px;
+}
+
+.rail-stop-all svg rect {
+  fill: currentColor;
+}
+
+.rail-team-run-wrap .rail-team-run strong {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-team-run-wrap .rail-team-run .rail-team-counts {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.rail-team-run-wrap .rail-team-run .rail-team-counts::before {
+  content: none;
+}
+
+.rail-count {
+  min-width: 18px;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 700;
+  text-align: center;
+}
+
+.rail-count-work {
+  background: rgb(var(--primary-rgb) / 0.12);
+  color: var(--brand-indigo, #2b2f6b);
+}
+
+.rail-count-need {
+  background: rgb(245 158 11 / 0.2);
+  color: var(--paper-mark-strong, #b85a1c);
+}
+
+.rail-team-run-wrap .rail-team-run strong {
+  font-size: var(--fs-sm);
+}

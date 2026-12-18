@@ -9,6 +9,8 @@ export interface TeamWork {
   kind: WorkKind;
   /** "Writing the file for Mitra" - from the real activity, never made up. */
   line: string;
+  /** The coworker who gave this job, when one did (the team rail ties them together). */
+  from?: string;
 }
 
 /**
@@ -58,7 +60,12 @@ export function teamWork(input: {
     const giver = running?.sender.kind === "bot" ? names.get(running.sender.botId) : undefined;
     const line =
       doing && giver ? input.forTemplate.replace("{doing}", doing).replace("{name}", giver) : doing;
-    work[botId] = { kind: workKind(activity.phase, activity.category) ?? "thinking", line };
+    const from = running?.sender.kind === "bot" ? running.sender.botId : undefined;
+    work[botId] = {
+      kind: workKind(activity.phase, activity.category) ?? "thinking",
+      line,
+      ...(from ? { from } : {}),
+    };
   }
   return work;
 }

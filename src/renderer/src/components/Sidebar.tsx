@@ -186,6 +186,8 @@ interface SidebarProps {
   onSelectBot: (botId: string) => void;
   /** A row held under the pointer or focused for 150 ms: read its chat ahead (P1-10). */
   onPrefetchBot?: (botId: string) => void;
+  /** Stops a coworker's running turn (row Stop, team block Stop all). */
+  onStopBot?: (botId: string) => void;
   onCreateBot: () => void;
   onEditBot: (botId: string) => void;
   onDeleteBot: (botId: string) => Promise<void>;
@@ -579,6 +581,32 @@ export function Sidebar(props: SidebarProps) {
     intentTimer = setTimeout(() => props.onPrefetchBot?.(botId), 150);
   };
   onCleanup(dropIntent);
+
+  /** Coworkers pinned to the top of the list (kept on this computer). */
+  const PINNED_KEY = "sahkarmi:pinned-coworkers";
+  const readPinned = (): string[] => {
+    try {
+      const value = JSON.parse(window.localStorage.getItem(PINNED_KEY) ?? "[]");
+      return Array.isArray(value) ? value.filter((id) => typeof id === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  const [pinned, setPinned] = createSignal<string[]>(readPinned());
+  const togglePinned = (botId: string) => {
+    const next = pinned().includes(botId)
+      ? pinned().filter((id) => id !== botId)
+      : [...pinned(), botId];
+    setPinned(next);
+    try {
+      window.localStorage.setItem(PINNED_KEY, JSON.stringify(next));
+    } catch {
+      // The order still holds until Sahkarmi closes.
+    }
+  };
+
+  /** Stop all asks once more before it stops every working coworker. */
+  const [stopAllAsk, setStopAllAsk] = createSignal(false);
 
   /** The row a file is being held over, and the moment it opens that chat. */
   const [fileOver, setFileOver] = createSignal<string | null>(null);
@@ -994,8 +1022,14 @@ export function Sidebar(props: SidebarProps) {
   };
   const railOrder = (bots: BotProfile[]) =>
     bots
-      .map((bot, index) => ({ bot, index }))
-      .sort((a, b) => railRank(a.bot) - railRank(b.bot) || a.index - b.index)
+      .map((bot, index) => ({ bot, index, pin: pinned().indexOf(bot.id) }))
+      .sort(
+        (a, b) =>
+          // Pinned coworkers stay on top, in the order they were pinned.
+          (a.pin < 0 ? 1e6 : a.pin) - (b.pin < 0 ? 1e6 : b.pin) ||
+          railRank(a.bot) - railRank(b.bot) ||
+          a.index - b.index,
+      )
       .map((entry) => entry.bot);
 
   /** One coworker in the team list; `depth` is how deep its folder sits (0 = top level). */
@@ -1057,6 +1091,9 @@ export function Sidebar(props: SidebarProps) {
           setFileOver(null);
         }}
         classList={{
+          // A team job: the lead and the coworkers it gave parts to share a quiet tint.
+          "team-row-for": Boolean(busy() && props.work?.[bot.id]?.from),
+          "team-row-lead": Object.values(props.work ?? {}).some((job) => job.from === bot.id),
           "team-row-file-over": fileOver() === bot.id,
           "team-row-wrap-active": selected(),
           [`team-row-state-${status()}`]: true,
@@ -1166,6 +1203,22 @@ export function Sidebar(props: SidebarProps) {
         </button>
         {/* Always in place (only their opacity changes), so nothing moves on hover. */}
         <span class="rail-actions">
+          <Show when={busy() && props.onStopBot}>
+            <button
+              type="button"
+              class="rail-action rail-action-stop own-look"
+              aria-label={t("railStop", { name: name() })}
+              title={t("railStop", { name: name() })}
+              onClick={(event) => {
+                event.stopPropagation();
+                props.onStopBot?.(bot.id);
+              }}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="6" y="6" width="8" height="8" rx="1.5" />
+              </svg>
+            </button>
+          </Show>
           <button
             type="button"
             class="rail-action own-look"
@@ -1566,25 +1619,71 @@ export function Sidebar(props: SidebarProps) {
         )}
       </Show>
       <Show when={oneColumn() && railBusy().show}>
-        <button
-          type="button"
-          class="rail-team-run own-look"
-          onClick={() => props.onSelectView("board")}
-          title={t("railTeamAtWork")}
-        >
-          <span class="rail-team-run-pulse" aria-hidden="true" />
-          <strong>{t("railTeamAtWork")}</strong>
-          <span>
-            {[
-              railBusy().working
-                ? t("railWorkingCount", { count: String(railBusy().working) })
-                : "",
-              railBusy().waiting ? t("railNeedsCount", { count: String(railBusy().waiting) }) : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </button>
+        <div class="rail-team-run-wrap">
+          <Show when={props.onStopBot}>
+            <button
+              type="button"
+              class="rail-stop-all own-look"
+              classList={{ "rail-stop-all-ask": stopAllAsk() }}
+              aria-label={stopAllAsk() ? t("railStopAllSure") : t("railStopAll")}
+              title={stopAllAsk() ? t("railStopAllSure") : t("railStopAll")}
+              onClick={() => {
+                if (!stopAllAsk()) {
+                  setStopAllAsk(true);
+                  setTimeout(() => setStopAllAsk(false), 4000);
+                  return;
+                }
+                setStopAllAsk(false);
+                for (const bot of props.bots)
+                  if (props.statuses[bot.id] === "working") props.onStopBot?.(bot.id);
+              }}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="6" y="6" width="8" height="8" rx="1.5" />
+              </svg>
+            </button>
+          </Show>
+          <button
+            type="button"
+            class="rail-team-run own-look"
+            onClick={() => props.onSelectView("board")}
+            title={t("railTeamAtWork")}
+          >
+            <span class="rail-team-run-pulse" aria-hidden="true" />
+            <strong>{t("railTeamAtWork")}</strong>
+            {/* Numbers, not words, so the line never cuts in any language; words in the tips. */}
+            <span class="rail-team-counts">
+              <Show when={railBusy().working}>
+                <span
+                  class="rail-count rail-count-work"
+                  title={t("railWorkingCount", { count: String(railBusy().working) })}
+                >
+                  {railBusy().working}
+                </span>
+              </Show>
+              <Show when={railBusy().waiting}>
+                <span
+                  class="rail-count rail-count-need"
+                  title={t("railNeedsCount", { count: String(railBusy().waiting) })}
+                >
+                  {railBusy().waiting}
+                </span>
+              </Show>
+              <span class="sr-only">
+                {[
+                  railBusy().working
+                    ? t("railWorkingCount", { count: String(railBusy().working) })
+                    : "",
+                  railBusy().waiting
+                    ? t("railNeedsCount", { count: String(railBusy().waiting) })
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            </span>
+          </button>
+        </div>
       </Show>
       <nav aria-label={t("team")} class="bot-list team-list">
         <Show
@@ -1783,6 +1882,17 @@ export function Sidebar(props: SidebarProps) {
                       >
                         <EditIcon />
                         <span>{t("editCoworker")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => closeThen((botId) => togglePinned(botId))}
+                      >
+                        <span>
+                          {pinned().includes(contextMenu()?.botId ?? "")
+                            ? t("railUnpin")
+                            : t("railPin")}
+                        </span>
                       </button>
                       <Show when={props.onMarkUnread}>
                         <button
@@ -2088,6 +2198,8 @@ interface NavigationProps {
    * and Support, Help and Settings at its foot ("footer"). Same buttons, same handlers.
    */
   layout?: "rail" | "places" | "footer";
+  /** The team as faces, shown in the slim rail when the team column is hidden. */
+  faces?: JSX.Element;
 }
 
 function HomeIcon() {
@@ -2443,6 +2555,8 @@ function SimpleNavigation(props: NavigationProps) {
             <LogoMark size={36} motion="shine" />
           </button>
           {places()}
+          {/* The collapsed column keeps the team as a rail of faces with the same states. */}
+          {props.faces}
           <div class="app-rail-bottom">
             {props.statusPill}
             <UsageRings onOpenUsage={() => go("usage")} />
@@ -2613,4 +2727,63 @@ export function pinnedLabel(bot: BotProfile, pinned: BotProfile[]): string {
   if (!clash) return first;
   const parts = words(bot.name);
   return parts[parts.length - 1] ?? first;
+}
+
+/**
+ * The team as a column of faces for the slim rail (the column hidden): who needs the owner first,
+ * then who is working; each face shows the same state marks as the team list, its line in the
+ * tooltip, and opens that chat.
+ */
+export function RailFaces(props: {
+  bots: BotProfile[];
+  statuses: Record<string, CoworkerStatus>;
+  work?: Record<string, TeamWork>;
+  activeBotId: string;
+  view: CenterView;
+  activeWorkspaceId: string;
+  onSelectBot: (botId: string) => void;
+}) {
+  const rank = (bot: BotProfile) => {
+    const status = props.statuses[bot.id] ?? "idle";
+    return status === "waiting" ? 0 : status === "error" ? 1 : status === "working" ? 2 : 3;
+  };
+  const team = () =>
+    props.bots
+      .filter((bot) => (bot.workspaceId ?? props.activeWorkspaceId) === props.activeWorkspaceId)
+      .map((bot, index) => ({ bot, index }))
+      .sort((a, b) => rank(a.bot) - rank(b.bot) || a.index - b.index)
+      .map((entry) => entry.bot);
+  return (
+    <div class="rail-faces" role="list" aria-label={t("team")}>
+      <For each={team()}>
+        {(bot) => {
+          const status = () => props.statuses[bot.id] ?? "idle";
+          const line = () =>
+            (status() === "working" ? props.work?.[bot.id]?.line : "") ||
+            (status() === "waiting" ? t("railNeedsYou") : "") ||
+            (status() === "error" ? t("railCouldnt") : "") ||
+            bot.role ||
+            t("railFree");
+          return (
+            <button
+              type="button"
+              role="listitem"
+              class="rail-face-button"
+              classList={{
+                "rail-face-on": props.view === "coworker" && props.activeBotId === bot.id,
+              }}
+              title={`${displayName(bot, props.bots)} · ${line()}`}
+              aria-label={`${displayName(bot, props.bots)}, ${line()}`}
+              onClick={() => props.onSelectBot(bot.id)}
+            >
+              <span class="bot-row-avatar" classList={{ [`rail-face-${status()}`]: true }}>
+                <AgentAvatar bot={bot} />
+                <span class="rail-face-mark" aria-hidden="true" />
+              </span>
+            </button>
+          );
+        }}
+      </For>
+    </div>
+  );
 }

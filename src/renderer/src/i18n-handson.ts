@@ -59,6 +59,11 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  railPin: "Pin to top",
+  railUnpin: "Unpin",
+  railStop: "Stop {name}",
+  railStopAll: "Stop all",
+  railStopAllSure: "Stop all? Press again",
   orchGoalPlaceholder:
     "Describe the goal, e.g. Plan our spring sale: the offer, 3 posters, a message for customers and a new price list",
   orchLimitShort: "Several coworkers work at once, so this uses more of your AI limit.",

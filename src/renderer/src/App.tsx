@@ -64,7 +64,7 @@ import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/Panel
 import type { ProviderRefresh } from "./components/ProviderUpdates";
 import { aiNews, ProviderUpdates } from "./components/ProviderUpdates";
 import { RailStatusPill } from "./components/RailStatusPill";
-import { AppNavigation, type CenterView, Sidebar } from "./components/Sidebar";
+import { AppNavigation, type CenterView, RailFaces, Sidebar } from "./components/Sidebar";
 import { SupportTicker } from "./components/SupportTicker";
 import { TeamRunStrip } from "./components/TeamRunStrip";
 import { Toast } from "./components/Toast";
@@ -1882,6 +1882,15 @@ export function App() {
       .catch((error) => appendUiError(bot.id, error, vocab().ERROR_TITLES.resume));
   }
 
+  /** Stops one coworker's running turn (the team rail's Stop and Stop all). */
+  function stopBotTurn(botId: string) {
+    const turnId = activeTurns()[botId];
+    if (!turnId) return;
+    void window.sahkarmi.agent
+      .interrupt({ botId, turnId })
+      .catch((error) => appendUiError(botId, error, vocab().ERROR_TITLES.stop));
+  }
+
   function stopActiveTurn() {
     const bot = activeBot();
     const turnId = bot ? activeTurns()[bot.id] : null;
@@ -2152,6 +2161,17 @@ export function App() {
   const columnNav = () => featureOn("simple-home") && !leftPanelCollapsed();
   const navigation = (layout?: "rail" | "places" | "footer") => (
     <AppNavigation
+      faces={
+        <RailFaces
+          bots={botList()}
+          statuses={coworkerStatuses()}
+          work={work()}
+          activeBotId={activeBot()?.id ?? ""}
+          view={view()}
+          activeWorkspaceId={workspaces().activeWorkspaceId}
+          onSelectBot={selectBot}
+        />
+      }
       layout={layout}
       view={view()}
       pendingApprovals={pendingApprovals().length}
@@ -2396,6 +2416,7 @@ export function App() {
                 pendingApprovals={pendingApprovals().length}
                 onSelectBot={selectBot}
                 onPrefetchBot={warmChat}
+                onStopBot={stopBotTurn}
                 onCreateBot={() => void createAgent()}
                 onEditBot={editBot}
                 onMarkUnread={markUnread}

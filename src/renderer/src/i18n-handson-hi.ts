@@ -58,6 +58,11 @@ export const handsOnHi: HandsOnDictionary = {
   cwProblem: "देखना होगा",
   cwOpenChat: "चैट खोलें",
   cwSettings: "{name} की सेटिंग्स",
+  railPin: "ऊपर पिन करें",
+  railUnpin: "पिन हटाएँ",
+  railStop: "{name} को रोकें",
+  railStopAll: "सब रोकें",
+  railStopAllSure: "सब रोकें? फिर दबाएँ",
   orchGoalPlaceholder:
     "लक्ष्य लिखें, जैसे: वसंत सेल की योजना: ऑफ़र, 3 पोस्टर, ग्राहकों के लिए संदेश और नई कीमत सूची",
   orchLimitShort: "कई सहकर्मी एक साथ काम करते हैं, इसलिए AI सीमा ज़्यादा लगती है।",

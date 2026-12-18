@@ -58,6 +58,11 @@ export const handsOnBn: HandsOnDictionary = {
   cwProblem: "দেখা দরকার",
   cwOpenChat: "চ্যাট খুলুন",
   cwSettings: "{name}-এর সেটিংস",
+  railPin: "উপরে পিন করুন",
+  railUnpin: "পিন সরান",
+  railStop: "{name}-কে থামান",
+  railStopAll: "সব থামান",
+  railStopAllSure: "সব থামাবেন? আবার চাপুন",
   orchGoalPlaceholder:
     "লক্ষ্য লিখুন, যেমন: বসন্তের সেল সাজান: অফার, ৩টি পোস্টার, গ্রাহকদের জন্য বার্তা আর নতুন দামের তালিকা",
   orchLimitShort: "একসাথে কয়েকজন কাজ করে, তাই AI-এর সীমা বেশি খরচ হয়।",

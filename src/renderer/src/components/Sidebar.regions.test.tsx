@@ -299,7 +299,7 @@ describe("coworker actions menu", () => {
     mount();
     fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(items).toEqual(["Edit coworker", "Delete coworker"]);
+    expect(items).toEqual(["Edit coworker", "Pin to top", "Delete coworker"]);
   });
 
   it("marks a chat unread", () => {
@@ -481,5 +481,37 @@ describe("delete confirmation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     openDelete(/Ravi Ledger/);
     expect(document.querySelector(".bot-delete-error")).toBeNull();
+  });
+});
+
+describe("the living team rail (owner, 18 Dec)", () => {
+  const order = () =>
+    [...document.querySelectorAll(".team-row")].map(
+      (row) => (row.getAttribute("aria-label") ?? "").split(",")[0],
+    );
+
+  it("puts who needs the owner first, then who is working, then everyone as before", () => {
+    mount({ statuses: { "c-tara": "waiting", "c-mina": "working" } });
+    expect(order()).toEqual(["Tara Scout", "Mina Draft", "Ravi Ledger"]);
+  });
+
+  it("keeps a pinned coworker on top, and the pin outlives a restart", () => {
+    window.localStorage.clear();
+    mount();
+    fireEvent.contextMenu(row(/Tara Scout/), { clientX: 10, clientY: 10 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Pin to top" }));
+    expect(order()[0]).toBe("Tara Scout");
+    expect(JSON.parse(window.localStorage.getItem("sahkarmi:pinned-coworkers") ?? "[]")).toEqual([
+      "c-tara",
+    ]);
+  });
+
+  it("offers Stop on a working coworker's row and stops only that one", () => {
+    const onStopBot = vi.fn();
+    mount({ statuses: { "c-mina": "working" }, onStopBot });
+    expect(screen.queryByRole("button", { name: "Stop Ravi Ledger" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop Mina Draft" }));
+    expect(onStopBot).toHaveBeenCalledWith("c-mina");
+    expect(onStopBot).toHaveBeenCalledTimes(1);
   });
 });
