@@ -1,0 +1,18 @@
+/* In the one-column layout Help reads as a page, as in the design: it fills the main area
+   beside the left column and under the top bar (loaded with Help only). */
+.app-frame-column-nav .help-panel {
+  inset: 57px 0 0 var(--left-panel-width, 320px);
+  width: auto;
+  max-height: none;
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--paper-home, var(--surface));
+  box-shadow: none;
+  padding: 28px max(24px, calc((100% - 1040px) / 2)) 40px;
+}
+
+.app-frame-column-nav .help-panel-header h2 {
+  font-size: var(--fs-3xl, 28px);
+  font-weight: 700;
+}

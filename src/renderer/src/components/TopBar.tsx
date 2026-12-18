@@ -14,6 +14,7 @@ const PLACE_ICON: Record<string, string> = {
   insights: "M3 3v18h19M8 16v-5m5 5V5m5 11V9",
   approvals: "M12 2q4 3 9 4 0 13-9 16Q3 19 3 6q5-1 9-4Zm-4 10 3 3 5-6",
   features: "M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01",
   settings:
     "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.3 7.3 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.3 7.3 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3Z",
 };
@@ -53,6 +54,8 @@ export function TopBar(props: {
   view: CenterView;
   /** The open chat's coworker, shown after "Coworkers". */
   botName?: string;
+  /** Help is open over the screen: the bar says Help. */
+  helpOpen?: boolean;
   /** Requests waiting for the owner: the bell's dot and what it opens. */
   waiting: number;
   onOpenPlace: (view: CenterView) => void;
@@ -60,6 +63,7 @@ export function TopBar(props: {
 }) {
   const hub = () => hubOf(props.view);
   const crumbs = (): Array<{ label: string; view?: CenterView }> => {
+    if (props.helpOpen) return [{ label: t("helpButton") }];
     const inHub = hub();
     if (inHub) {
       const entry = HUBS.find((item) => item.id === inHub);
@@ -74,7 +78,7 @@ export function TopBar(props: {
     if (props.view === "coworker" && props.botName) return [first, { label: props.botName }];
     return key ? [first] : [];
   };
-  const iconKey = () => hub() ?? props.view;
+  const iconKey = () => (props.helpOpen ? "help" : (hub() ?? props.view));
   return (
     <header class="app-top-bar window-drag">
       <nav class="app-top-crumbs no-drag" aria-label={t("topWhere")}>

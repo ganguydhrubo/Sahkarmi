@@ -2433,6 +2433,7 @@ export function App() {
               </Show>
               <TopBar
                 view={view()}
+                helpOpen={helpOpen()}
                 botName={view() === "coworker" && !coworkerCards() ? activeBot()?.name : undefined}
                 waiting={pendingApprovals().length}
                 onOpenPlace={(next) => setView(next)}

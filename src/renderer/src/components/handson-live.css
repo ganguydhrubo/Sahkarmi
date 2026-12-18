@@ -163,3 +163,22 @@
   color: #94231b;
   overflow-wrap: anywhere;
 }
+
+/* While Live is on, its card floats at the bottom right over the screen, as in the design:
+   an orange top edge, and the chat stays readable behind it. */
+.handson-live.handson-live-active {
+  position: fixed;
+  z-index: 80;
+  inset: auto 24px 24px auto;
+  width: min(440px, calc(100vw - 48px));
+  margin: 0;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--paper-mark, #e8772e);
+  border-radius: 16px;
+  background: var(--surface-1);
+  box-shadow: 0 18px 48px rgb(20 24 40 / 0.18);
+}
+
+:dir(rtl) .handson-live.handson-live-active {
+  inset: auto auto 24px 24px;
+}

@@ -10,6 +10,7 @@ import {
   setTipsOff,
 } from "../onboarding";
 import type { CenterView } from "./Sidebar";
+import "./help-page.css";
 
 /** Help for each real screen (a hub is never a screen: it opens one of its tabs). */
 const SCREEN_HELP: Record<Exclude<CenterView, HubId>, { title: MessageKey; body: MessageKey }> = {
