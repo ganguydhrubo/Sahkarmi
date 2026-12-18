@@ -2754,7 +2754,7 @@ export function RailFaces(props: {
       .sort((a, b) => rank(a.bot) - rank(b.bot) || a.index - b.index)
       .map((entry) => entry.bot);
   return (
-    <div class="rail-faces" role="list" aria-label={t("team")}>
+    <nav class="rail-faces" aria-label={t("team")}>
       <For each={team()}>
         {(bot) => {
           const status = () => props.statuses[bot.id] ?? "idle";
@@ -2767,7 +2767,6 @@ export function RailFaces(props: {
           return (
             <button
               type="button"
-              role="listitem"
               class="rail-face-button"
               classList={{
                 "rail-face-on": props.view === "coworker" && props.activeBotId === bot.id,
@@ -2784,6 +2783,6 @@ export function RailFaces(props: {
           );
         }}
       </For>
-    </div>
+    </nav>
   );
 }
