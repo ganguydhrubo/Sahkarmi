@@ -4207,6 +4207,22 @@ textarea {
   cursor: default;
 }
 
+/* The picture pop-up's caption buttons (restored: they shared a rule with the old file-card
+   actions that were removed on 18 Dec). */
+.media-caption button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.media-caption button:hover {
+  background: rgb(var(--ink-rgb) / 0.08);
+  color: var(--text-primary);
+}
+
 .media-document {
   width: min(860px, calc(100vw - 78px));
   height: calc(100vh - 140px);

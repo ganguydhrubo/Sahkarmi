@@ -1,0 +1,4704 @@
+#approvals-panel
+#root
+#root:has(> .support-ticker)
+#root:has(> .support-ticker) > .app-frame
+*
+*::after
+*::before
+.-right-12
+.-top-12
+.\!visible
+.about-avatar-letter
+.about-card
+.about-card .about-avatar
+.about-card .about-avatar-badge
+.about-card .about-avatar-badge svg
+.about-card .about-avatar-face
+.about-card .about-avatar-face::after
+.about-card .about-avatar-ring
+.about-card .about-avatar:focus-visible
+.about-card .about-avatar:hover
+.about-card .about-chip
+.about-card .about-chip-email
+.about-card .about-chip-linkedin
+.about-card .about-chip-logo
+.about-card .about-chip-logo svg
+.about-card .about-chip-telegram
+.about-card .about-chip-text
+.about-card .about-chip-text span
+.about-card .about-chip-text strong
+.about-card .about-chip::after
+.about-card .about-chip:focus-visible
+.about-card .about-chip:hover
+.about-card .about-chip:hover .about-chip-logo
+.about-card .about-chip:hover::after
+.about-card .about-founder
+.about-card .about-founder .about-avatar
+.about-card .about-founder .about-story
+.about-card .about-founder-text
+.about-card .about-quote
+.about-card .about-quote::before
+.about-card .about-social
+.about-card .about-social .about-chip-logo
+.about-card .about-social-facebook
+.about-card .about-social-instagram
+.about-card .about-social-instagram .about-chip-logo
+.about-card .about-social-linkedin
+.about-card .about-social-site
+.about-card .about-social::after
+.about-card .about-social:focus-visible
+.about-card .about-social:hover
+.about-card .about-social:hover .about-chip-logo
+.about-card .about-social:hover::after
+.about-contact
+.about-eyebrow
+.about-follow
+.about-founder
+.about-founder-text
+.about-fullname
+.about-glow
+.about-heading
+.about-hero
+.about-hero-sub
+.about-hero-text
+.about-hero-text strong
+.about-name
+.about-quote
+.about-rise
+.about-story
+.about-tagline
+.about-usage
+.about-usage > span
+.about-usage > span .settings-meta
+.about-usage input
+.about-usage-label
+.about-version
+.about-world
+.about-world-globe
+.about-world-head
+.about-world-head strong
+.about-world-row
+.about-world-row li
+.about-world-row li[aria-hidden="true"]
+.about-world-tag
+.about-world-track
+.about-world-track:hover .about-world-row
+.absolute
+.activity-decision
+.activity-decision-allowed
+.activity-decision-approved
+.activity-decision-denied
+.activity-decision-rejected
+.activity-decision-timed-out
+.activity-detail
+.activity-elapsed
+.activity-filters
+.activity-filters .activity-check
+.activity-filters label
+.activity-list
+.activity-mark
+.activity-outcome-icon
+.activity-phase-cancelled .activity-mark
+.activity-phase-completed .activity-mark
+.activity-phase-failed .activity-mark
+.activity-primary
+.activity-primary-wrap
+.activity-row
+.activity-row .bot-avatar
+.activity-row-copy
+.activity-row-copy small
+.activity-row-copy strong
+.activity-secondary
+.activity-secondary-row
+.activity-spinner
+.activity-spinner i
+.activity-spinner i:nth-child(1)
+.activity-spinner i:nth-child(2)
+.activity-spinner i:nth-child(3)
+.activity-view
+.agent-activity-active .activity-primary
+.agent-activity-avatar
+.agent-activity-avatar-wrap
+.agent-activity-card
+.agent-activity-entry
+.agent-activity-entry-visible
+.agent-activity-row
+.agent-instructions-actions
+.agent-instructions-bar
+.agent-instructions-bar code
+.agent-instructions-body
+.agent-instructions-conflict
+.agent-instructions-editor
+.agent-instructions-empty
+.agent-instructions-folder
+.agent-settings-avatar
+.agent-settings-avatar .bot-avatar
+.agent-settings-avatar:hover
+.agent-settings-content
+.agent-settings-danger
+.agent-settings-danger p
+.agent-settings-danger-actions
+.agent-settings-danger-confirm
+.agent-settings-field
+.agent-settings-field > span
+.agent-settings-field input
+.agent-settings-field input::placeholder
+.agent-settings-field input:focus
+.agent-settings-field input:focus-visible
+.agent-settings-field select
+.agent-settings-field select option
+.agent-settings-field select:focus
+.agent-settings-field select:focus-visible
+.agent-settings-field textarea
+.agent-settings-field textarea::placeholder
+.agent-settings-field textarea:focus
+.agent-settings-field textarea:focus-visible
+.agent-settings-header
+.agent-settings-header h2
+.agent-settings-instructions
+.agent-settings-model
+.agent-settings-model .agent-settings-model-controls
+.agent-settings-model .agent-settings-model-description
+.agent-settings-model .agent-settings-model-option
+.agent-settings-model .agent-settings-model-row
+.agent-settings-model .agent-settings-model-row > span
+.agent-settings-model .agent-settings-model-row select
+.agent-settings-model .agent-settings-model-row:focus-within
+.agent-settings-model .agent-settings-thinking-row
+.agent-settings-model .provider-model-popover
+.agent-settings-model .provider-model-trigger-field
+.agent-settings-model-controls
+.agent-settings-model-description
+.agent-settings-model-option
+.agent-settings-model-row
+.agent-settings-model-row > span
+.agent-settings-model-row select
+.agent-settings-model-row select option
+.agent-settings-model-row:focus-within
+.agent-settings-nav-button
+.agent-settings-nav-button:hover
+.agent-settings-notifications
+.agent-settings-notifications > div
+.agent-settings-notifications div > span
+.agent-settings-notifications span
+.agent-settings-notifications strong
+.agent-settings-panel
+.agent-settings-panel .agent-settings-field :is(input
+.agent-settings-panel .agent-settings-model
+.agent-settings-panel .agent-settings-model :is(.model-picker
+.agent-settings-runtime
+.agent-settings-save-error
+.agent-settings-section-heading
+.agent-settings-section-heading span
+.agent-settings-section-heading strong
+.agent-settings-thinking-row
+.agent-setup-card
+.agent-setup-card button
+.agent-setup-card button:hover
+.agent-setup-card div
+.agent-setup-card p
+.agent-setup-card strong
+.ai-account-badge
+.ai-account-list
+.ai-account-name
+.ai-account-name small
+.ai-account-row
+.ai-account-row + .ai-account-row
+.ai-account-row .link-button
+.ai-accounts
+.ai-accounts .ai-account-row .ai-account-remove
+.ai-accounts .ai-account-row .link-button
+.ai-accounts .settings-meta
+.ai-accounts > .ai-account-add
+.ai-accounts > .link-button
+.ai-outcome
+.ai-outcome-choice
+.ai-outcome-choice.ai-outcome-on
+.ai-outcome-choice.ai-outcome-on .ai-outcome-facts
+.ai-outcome-choice:disabled
+.ai-outcome-choice:hover:not(:disabled)
+.ai-outcome-current
+.ai-outcome-current:hover
+.ai-outcome-facts
+.ai-outcome-menu
+.ai-outcome-menu > .ai-outcome
+.apis-access
+.apis-access label
+.apis-access legend
+.apis-access-group
+.apis-activity
+.apis-activity td
+.apis-activity th
+.apis-activity-failed td
+.apis-add-card
+.apis-card
+.apis-card-head
+.apis-controls
+.apis-details summary
+.apis-facts
+.apis-facts dd
+.apis-facts dt
+.apis-fields
+.apis-fields label
+.apis-known
+.apis-known-chip
+.apis-known-chip small
+.apis-known-chip:hover
+.apis-list
+.apis-method
+.apis-missing
+.apis-more summary
+.apis-notes
+.apis-notes li::before
+.apis-ops
+.apis-ops li
+.apis-ops small
+.apis-ready p
+.apis-row
+.apis-row .marketplace-action
+.apis-status-active
+.apis-status-disabled
+.apis-status-failed
+.apis-status-needs-info
+.apis-status-ready-to-test
+.apis-status-tested
+.apis-test
+.apis-test-failed .apis-test-icon
+.apis-test-icon
+.apis-test-list
+.apis-test-outcome
+.apis-test-passed .apis-test-icon
+.apis-test-text
+.apis-test-text small
+.app-frame
+.app-frame .center-view
+.app-frame .center-view > .center-view-header
+.app-frame .center-view > .center-view-header h1
+.app-frame .conversation-scroll
+.app-frame .home-view
+.app-frame .message-entry-user .user-bubble
+.app-frame .rail-support-place .rail-nav-icon
+.app-frame .settings-row
+.app-frame .settings-row-control > :is(select
+.app-frame .simple-rail-place
+.app-frame .simple-rail-place.rail-nav-active
+.app-frame .workflows-view > .center-view-header
+.app-frame :focus-visible
+.app-frame :is( .tasks-view
+.app-frame :is(.activity-view
+.app-frame :is(.rail-community-menu
+.app-frame :is(.settings-content
+.app-frame :is(.settings-nav-text
+.app-frame :is(.simple-rail
+.app-frame :is(.tasks-view
+.app-frame > *
+.app-frame > .center-view
+.app-frame > .conversation-panel
+.app-frame > .coworkers-view
+.app-frame > .features-view
+.app-frame > .home-view
+.app-frame > .left-panel-resizer
+.app-frame > .left-rail
+.app-frame > .settings-view
+.app-frame-column-nav .column-nav-footer
+.app-frame-column-nav .column-nav-footer .rail-badge
+.app-frame-column-nav .column-nav-footer .simple-rail-place
+.app-frame-column-nav .column-nav-footer .simple-rail-place > span:not(.rail-badge)
+.app-frame-column-nav .column-nav-footer > .usage-rings
+.app-frame-column-nav .column-nav-footer > :first-child:not(.simple-rail-place
+.app-frame-column-nav .help-panel
+.app-frame-column-nav .help-panel-header h2
+.app-frame-column-nav .left-rail .column-nav
+.app-frame-column-nav .left-rail .column-nav > .column-search
+.app-frame-column-nav .left-rail .column-nav > .column-search > :not(svg)
+.app-frame-column-nav .left-rail .rail-brand-name small
+.app-frame-column-nav .left-rail .simple-rail-places
+.app-frame-column-nav .left-rail .simple-rail-places .rail-badge
+.app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place
+.app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place > span:not(.rail-badge)
+.app-frame-column-nav .left-rail .team-row
+.app-frame-column-nav .left-rail .team-row .avatar-aura-art
+.app-frame-column-nav .left-rail .team-row .bot-avatar
+.app-frame-column-nav .left-rail .team-row .bot-row-copy
+.app-frame-column-nav .left-rail .team-row .bot-row-copy strong
+.app-frame-column-nav .left-rail .team-row .bot-row-heading
+.app-frame-column-nav .left-rail .team-row .bot-row-time
+.app-frame-column-nav .left-rail .team-row .bot-row-title-wrap
+.app-frame-column-nav .left-rail .team-row .bot-row-title-wrap strong
+.app-frame-column-nav .left-rail .team-row .team-row-ceo
+.app-frame-column-nav .left-rail .team-row .team-row-unread
+.app-frame-column-nav .left-rail .team-row :is(.team-row-job
+.app-frame-column-nav .left-rail .team-row-wrap
+.app-frame-column-nav .left-rail .team-row:has(.team-row-unread) .rail-line
+.app-frame-column-nav .simple-rail-place.rail-support-place .rail-nav-icon
+.app-frame-column-nav > .left-rail
+.app-frame-column-nav > .left-rail .coworker-panel-footer
+.app-frame-column-nav > .left-rail .team-list
+.app-frame-hub .center-view-header .work-switch
+.app-frame-sidebar-collapsed
+.app-frame-sidebar-collapsed .conversation-header
+.app-frame.app-frame
+.app-frame.app-frame > *
+.app-frame.app-frame > .app-top
+.app-frame.app-frame > :is(.center-view
+.app-frame.app-frame-hub
+.app-frame.app-frame-hub > .center-view
+.app-frame.app-frame-hub > .home-view
+.app-frame.app-frame-hub > .orch-view
+.app-frame.app-frame-hub > :not(.hub-tabs)
+.app-frame.app-frame-simple
+.app-frame.app-frame-simple.app-frame-column-nav
+.app-frame.app-frame-simple.app-frame-sidebar-collapsed
+.app-icon-rail
+.app-icon-rail .usage-ring-popover
+.app-icon-rail .usage-rings
+.app-rail-bottom
+.app-rail-brand
+.app-rail-button
+.app-rail-button .rail-badge
+.app-rail-button .rail-nav-icon
+.app-rail-divider
+.app-rail-links
+.app-top
+.app-top-actions
+.app-top-bar
+.app-top-crumb
+.app-top-crumb:hover
+.app-top-crumbs
+.app-top-crumbs li
+.app-top-crumbs ol
+.app-top-dot
+.app-top-handson
+.app-top-handson svg
+.app-top-handson:hover
+.app-top-icon
+.app-top-icon:hover
+.app-top-place
+.app-top-sep
+.approval-actions
+.approval-amount
+.approval-card
+.approval-card .approval-actions
+.approval-card .approval-details p
+.approval-card .approval-details strong
+.approval-card .approval-no
+.approval-card .approval-no:hover:not(:disabled)
+.approval-card .approval-yes
+.approval-card h3
+.approval-card-approved
+.approval-card-head
+.approval-card-head time
+.approval-card-pending.approval-risk-high
+.approval-card-pending.approval-risk-high .approval-yes
+.approval-card-rejected
+.approval-category
+.approval-category-payment
+.approval-coworker
+.approval-coworker span
+.approval-coworker strong
+.approval-details
+.approval-details p
+.approval-details strong
+.approval-dock
+.approval-dock .approval-card
+.approval-dock .approval-card > h3
+.approval-dock .approval-card-head
+.approval-dock .approval-card-head time
+.approval-dock .approval-toggle
+.approval-dock .feature-tip
+.approval-dock .inline-approvals
+.approval-dock:empty
+.approval-error
+.approval-history .approval-card
+.approval-history .approval-card > .approval-outcome
+.approval-history .approval-card > :nth-child(n)
+.approval-history .approval-card > h3:nth-child(n)
+.approval-keys
+.approval-kind
+.approval-list
+.approval-note input
+.approval-once-hint
+.approval-outcome
+.approval-outcome-approved
+.approval-outcome-pill
+.approval-outcome-rejected
+.approval-provenance
+.approval-provenance > span
+.approval-routed
+.approval-technical
+.approval-technical pre
+.approval-technical summary
+.approval-toggle
+.approval-toggle:hover
+.approvals-tab-count
+.approvals-tabs
+.approvals-tabs button
+.approvals-tabs button.approvals-tab-on
+.approvals-tabs button:hover
+.approvals-view
+.approvals-view .center-view-body > .approval-list
+.approvals-view .center-view-body > .ask-level
+.approvals-view .center-view-body > .empty-state-line
+.apps-card p
+.apps-card-foot
+.apps-card-foot small
+.apps-guide-safety
+.apps-guide-success
+.apps-guide-time
+.apps-guide-trouble
+.apps-guide-trouble summary
+.apps-guide-trouble ul
+.apps-key-card
+.apps-key-card h2
+.apps-key-card p
+.apps-key-form
+.apps-key-form input
+.apps-key-step-logos
+.apps-key-step-logos img
+.apps-key-steps
+.apps-key-steps li
+.apps-key-steps li::before
+.apps-key-title
+.apps-key-title img
+.apps-logo
+.apps-mark
+.apps-note
+.apps-notice
+.apps-panel
+.apps-plan
+.apps-plan-dot
+.ask-level
+.ask-level .ask-level-choice
+.ask-level .ask-level-choice small
+.ask-level .ask-level-choice.ask-level-on
+.ask-level-choices
+.ask-level-note
+.assign-inline
+.assign-inline .assign-access
+.assignments
+.assignments-badge
+.assignments-badge[data-ok="true"]
+.assignments-badges
+.assignments-group
+.assignments-group h3
+.assignments-head
+.assignments-list
+.assignments-note
+.assignments-row
+.attachment-copy
+.attachment-copy small
+.attachment-copy strong
+.attachment-drop-overlay
+.attachment-file-menu
+.attachment-more
+.attachment-more-anchor
+.attachment-more:hover
+.attachment-more[aria-expanded="true"]
+.attachment-preview-button
+.attachment-preview-button:disabled
+.attachment-thumb
+.attachment-thumb img
+.aura-diya
+.aura-dot
+.aura-dot-0
+.aura-dot-1
+.aura-dot-2
+.aura-failed-ring
+.aura-orbit
+.aura-petal
+.aura-petal:nth-child(even)
+.aura-petals
+.aura-rangoli
+.aura-spark-marigold
+.aura-spark-peacock
+.auto-mode-toggle
+.auto-mode-toggle input
+.auto-mode-toggle small
+.auto-mode-toggle span
+.auto-mode-toggle.auto-mode-on
+.avatar-aura
+.avatar-aura > .bot-avatar
+.avatar-aura-art
+.avatar-aura-done > .bot-avatar
+.avatar-aura-failed
+.avatar-aura-medium .avatar-aura-art
+.avatar-aura-working .aura-rangoli
+.avatar-aura[data-aura="done"] .crew-avatar[data-live] .crew-pose::before
+.avatar-aura[data-aura="working"] .crew-avatar[data-live] .crew-pose::after
+.avatar-choice-selected
+.avatar-crew-choice
+.avatar-crew-choice .crew-avatar
+.avatar-crew-choice:hover
+.avatar-crew-grid
+.avatar-crew-grid legend
+.avatar-editor
+.backup-add
+.backup-card
+.backup-empty
+.backup-list
+.backup-row
+.backup-row + .backup-row
+.backup-row-actions
+.backup-row-off
+.backup-row-text
+.backup-row-text small
+.backup-row-text strong
+.backup-saved
+.backup-step
+.backup-suggestion
+.backup-toast
+.backup-toast button
+.bg-\[\#181B26\]
+.bg-\[\#1F2333\]
+.bg-amber-500
+.bg-amber-500\/15
+.bg-amber-500\/20
+.bg-black\/60
+.block
+.blur
+.blur-3xl
+.board
+.board button:focus-visible
+.board-body
+.board-card
+.board-card .board-card-more:focus-visible
+.board-card .board-card-title
+.board-card-code
+.board-card-dragging
+.board-card-kind
+.board-card-kind svg
+.board-card-more
+.board-card-more svg
+.board-card-more:hover
+.board-card-more[aria-expanded="true"]
+.board-card-moved
+.board-card-name
+.board-card-open
+.board-card-running .board-progress::after
+.board-card-selected
+.board-card-time
+.board-card-title
+.board-card-top
+.board-card-who
+.board-card-who .bot-avatar
+.board-card:hover
+.board-card[draggable="true"] .board-card-open
+.board-cards
+.board-check
+.board-check input
+.board-check small
+.board-chip
+.board-chip .board-dot
+.board-chip-blocked
+.board-chip-fix
+.board-chip-pass
+.board-chip-reason
+.board-chip-toggle
+.board-chip-toggle:hover
+.board-chip-toggle[aria-pressed="true"]
+.board-chip-you
+.board-column
+.board-column .board-column-title
+.board-column-doing
+.board-column-done
+.board-column-drop
+.board-column-empty
+.board-column-mark
+.board-column-needs-ok
+.board-column-over
+.board-column-review
+.board-column-title
+.board-column-title .board-count
+.board-column-todo
+.board-column:not(.board-column-over) .board-card:not(.board-card-selected
+.board-columns
+.board-columns .board-column
+.board-columns) :focus-visible
+.board-columns-one
+.board-count
+.board-dialog
+.board-dialog button:focus-visible
+.board-dialog h2
+.board-dialog-actions
+.board-dialog-backdrop
+.board-dot
+.board-field
+.board-field :disabled
+.board-field select
+.board-field select:focus-visible
+.board-field textarea
+.board-field textarea:focus-visible
+.board-file
+.board-file span
+.board-file svg
+.board-file-note
+.board-file-note small
+.board-file:hover
+.board-files
+.board-filter
+.board-filter select
+.board-filter select:focus-visible
+.board-filter-empty
+.board-link
+.board-menu
+.board-menu button
+.board-menu button:focus-visible
+.board-menu button:hover
+.board-menu-title
+.board-mini
+.board-mini .board-card-open
+.board-mini .board-card-time
+.board-mini .board-card-title
+.board-mini .board-column
+.board-mini .board-column-empty
+.board-mini .board-column-title
+.board-mini .board-columns
+.board-mini .board-person
+.board-notice
+.board-notice span
+.board-panel
+.board-panel-callout
+.board-panel-callout p
+.board-panel-close
+.board-panel-close svg
+.board-panel-close:hover
+.board-panel-code
+.board-panel-error
+.board-panel-foot
+.board-panel-head
+.board-panel-list
+.board-panel-scroll
+.board-panel-scroll h3
+.board-panel-small
+.board-panel-stage
+.board-panel-text
+.board-panel-title
+.board-panel-who
+.board-panel-who .bot-avatar
+.board-panel-who small
+.board-panel-who strong
+.board-panel-who:hover
+.board-person
+.board-person .bot-avatar
+.board-person-drop
+.board-person-on
+.board-person-over
+.board-person:hover
+.board-primary
+.board-primary:disabled
+.board-primary:hover:not(:disabled)
+.board-progress
+.board-progress::after
+.board-quiet
+.board-quiet:hover
+.board-switch
+.board-switch input
+.board-switch input:checked + .board-switch-track
+.board-switch input:checked + .board-switch-track::after
+.board-switch input:focus-visible + .board-switch-track
+.board-switch-track
+.board-switch-track::after
+.board-tagline
+.board-team
+.board-toolbar
+.board-toolbar-gap
+.board-updates
+.board-updates li
+.board-updates p
+.board-updates small
+.board-verdict
+.board-verdict p
+.board-verdict small
+.board-verdict span
+.board-verdict-fix
+.board-verdict-fix strong
+.board-verdict-pass
+.board-verdict-pass strong
+.board-view
+.board-view .board-column
+.board-view .board-column-done
+.board-view .board-column-needs-ok
+.board-view .board-filter > span
+.board-view-body
+.board-welcome
+.board-welcome button:focus-visible
+.board-welcome h2
+.board-welcome p
+.board-welcome-art
+.board-welcome-art span
+.board-welcome-art span:nth-child(1)
+.board-welcome-art span:nth-child(2)
+.board-welcome-art span:nth-child(3)
+.board-welcome-line
+.border
+.border-\[\#2B3044\]
+.border-\[\#2D3142\]
+.border-amber-500\/30
+.border-b
+.border-t
+.bot-avatar
+.bot-avatar)
+.bot-avatar-color-black
+.bot-avatar-color-blue
+.bot-avatar-color-brown
+.bot-avatar-color-cyan
+.bot-avatar-color-gray
+.bot-avatar-color-green
+.bot-avatar-color-magenta
+.bot-avatar-color-orange
+.bot-avatar-color-red
+.bot-avatar-color-violet
+.bot-avatar-color-yellow
+.bot-avatar.crew-avatar[data-crew]
+.bot-avatar.crew-avatar[data-crew] > .crew-pose
+.bot-avatar.crew-avatar[data-crew] > img
+.bot-avatar.crew-avatar[data-crew]::after
+.bot-avatar.crew-avatar[data-crew]::before
+.bot-avatar.crew-avatar[data-crew]:is(:hover
+.bot-bubble
+.bot-bubble .message-expand
+.bot-bubble:has(.choice-card)
+.bot-context-danger-icon
+.bot-context-icon
+.bot-context-menu
+.bot-context-menu .bot-context-danger
+.bot-context-menu .bot-context-danger:focus-visible
+.bot-context-menu .bot-context-danger:hover
+.bot-context-menu button
+.bot-context-menu button:focus-visible
+.bot-context-menu button:hover
+.bot-context-separator
+.bot-delete-actions
+.bot-delete-actions .bot-delete-confirm
+.bot-delete-actions .bot-delete-confirm:hover
+.bot-delete-actions button
+.bot-delete-actions button:disabled
+.bot-delete-actions button:hover
+.bot-delete-backdrop
+.bot-delete-dialog
+.bot-delete-dialog .bot-delete-error
+.bot-delete-dialog > p
+.bot-delete-dialog h2
+.bot-list
+.bot-row
+.bot-row + .bot-row
+.bot-row .bot-avatar
+.bot-row-active
+.bot-row-avatar
+.bot-row-copy
+.bot-row-heading
+.bot-row-heading .bot-row-title-wrap
+.bot-row-heading .team-row-ceo
+.bot-row-heading span
+.bot-row-heading strong
+.bot-row-menu-open
+.bot-row-time
+.bot-row-title-wrap
+.bot-row-title-wrap strong
+.bot-row:active
+.bot-row:hover
+.bp-actions
+.bp-actions button.bp-block
+.bp-actions button:not(.button-primary)
+.bp-actions button:not(.button-primary):hover
+.bp-card
+.bp-colour
+.bp-colour-active
+.bp-colours
+.bp-colours legend
+.bp-dot
+.bp-kinds
+.bp-kinds li
+.bp-note
+.bp-stack
+.bp-title
+.branch-banner
+.browser-address-bar
+.browser-address-bar input
+.browser-address-bar input:focus
+.browser-address-bar input:focus-visible
+.browser-address-lock
+.browser-address-secure input
+.browser-compact
+.browser-compact-action
+.browser-compact-action:focus-visible
+.browser-compact-action:hover
+.browser-compact-controlled
+.browser-compact-header
+.browser-compact-heading
+.browser-compact:has(.browser-start-menu)
+.browser-control-dot
+.browser-control-strip
+.browser-control-strip span:last-child
+.browser-control-strip strong
+.browser-new-tab
+.browser-new-tab:active
+.browser-new-tab:hover
+.browser-page-card
+.browser-page-card-active
+.browser-page-card-active .browser-page-close
+.browser-page-card-controlled .browser-page-frame
+.browser-page-card:hover .browser-page-close
+.browser-page-close
+.browser-page-close:focus-visible
+.browser-page-empty
+.browser-page-frame
+.browser-page-frame img
+.browser-page-open
+.browser-page-open:focus-visible .browser-page-frame
+.browser-page-open:hover .browser-page-frame
+.browser-page-title
+.browser-pages
+.browser-panel
+.browser-panel-action
+.browser-panel-action.browser-panel-approval
+.browser-panel-action.browser-panel-stop
+.browser-panel-action:hover
+.browser-panel-action[aria-pressed="true"]
+.browser-panel-actions
+.browser-panel-controlled
+.browser-panel-header
+.browser-start-icon
+.browser-start-item
+.browser-start-item:focus-visible
+.browser-start-item:hover
+.browser-start-menu
+.browser-status-slot
+.browser-status-slot .takeover-banner-actions
+.browser-status-slot .takeover-banner-actions button
+.browser-status-slot > .browser-control-strip
+.browser-status-slot > .takeover-banner:not(.takeover-banner-active)
+.browser-status-slot > .takeover-banner:not(.takeover-banner-active) p
+.browser-status-slot > .takeover-banner:not(.takeover-banner-active) p + p
+.browser-surface
+.browser-surface > .browser-start-menu
+.browser-tab
+.browser-tab-active
+.browser-tab-close
+.browser-tab-close svg
+.browser-tab-close:active
+.browser-tab-close:hover
+.browser-tab-control
+.browser-tab-control-acting
+.browser-tab-control-acting::after
+.browser-tab-control-icon
+.browser-tab-controlled
+.browser-tab-controlled .browser-tab
+.browser-tab-controlled .browser-tab-active
+.browser-tab-strip
+.browser-tab-strip::-webkit-scrollbar
+.browser-tab-title
+.browser-tab-wrap
+.browser-tab:hover
+.browser-tabs
+.browser-toggle
+.browser-toggle-label
+.browser-toggle-open
+.browser-toolbar
+.browser-toolbar .browser-toolbar-button
+.browser-toolbar .browser-toolbar-button .browser-toolbar-icon
+.browser-toolbar .browser-toolbar-button svg
+.browser-toolbar .browser-toolbar-button:disabled
+.browser-toolbar .browser-toolbar-button:hover:not(:disabled)
+.browser-toolbar-button
+.browser-toolbar-button:active:not(:disabled)
+.browser-toolbar-button:disabled
+.browser-toolbar-button:hover:not(:disabled)
+.browser-toolbar-icon
+.browser-toolbar-loading svg
+.business-view
+.business-view)
+.button-danger-quiet
+.button-primary
+.button-primary:disabled
+.button-primary:hover:not(:disabled)
+.cadence-fields
+.cadence-fields input
+.cadence-fields label
+.cadence-fields select
+.cadence-kind
+.cadence-kind-active
+.cadence-kinds
+.cadence-picker
+.calendar-day ul
+.calendar-day-label
+.calendar-day-outside
+.calendar-day-today
+.calendar-dot
+.calendar-dot-done
+.calendar-dot-failed
+.calendar-dot-ran
+.calendar-dot-running
+.calendar-entry
+.calendar-entry-done
+.calendar-entry-failed
+.calendar-entry-ran
+.calendar-entry-running
+.calendar-entry-state
+.calendar-entry-time
+.calendar-entry-title
+.calendar-grid
+.calendar-grid > .calendar-day
+.calendar-grid > .calendar-week-cell
+.calendar-grid > .calendar-week-cell.calendar-day-picked
+.calendar-grid > .calendar-week-cell.calendar-day-today
+.calendar-grid > .calendar-week-cell:hover
+.calendar-modes
+.calendar-modes .calendar-mode-active
+.calendar-modes button
+.calendar-modes button[aria-pressed="true"] ):not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not(.md-copy):not( [role="tab"] ):not(.marketplace-filter)
+.calendar-month
+.calendar-month > .calendar-day
+.calendar-more
+.calendar-nav
+.calendar-nav button
+.calendar-title
+.calendar-toolbar
+.calendar-week
+.calendar-week-dots
+.calendar-week-name
+.calendar-week-number
+.center-view
+.center-view .link-button
+.center-view .segmented button
+.center-view .segmented button.segmented-active
+.center-view .segmented button:hover:not(.segmented-active)
+.center-view .settings-card
+.center-view .settings-nav .settings-nav-group button
+.center-view .settings-nav .settings-nav-group button.settings-nav-active
+.center-view .settings-nav .settings-nav-group button:hover
+.center-view .settings-nav button
+.center-view .settings-nav button.settings-nav-active
+.center-view .settings-nav button:hover
+.center-view .settings-nav button:hover:not(.settings-nav-active)
+.center-view .suggestion-actions .suggestion-paid
+.center-view .wf-back
+.center-view .wf-back span
+.center-view .wf-back:hover
+.center-view .wf-card
+.center-view .wf-card:hover
+.center-view .wf-delete
+.center-view .wf-icon-button
+.center-view .wf-icon-button:disabled
+.center-view .wf-icon-button:hover:not(:disabled)
+.center-view .wf-icon-button[aria-pressed="true"]
+.center-view .wf-run
+.center-view .wf-run-banner button
+.center-view .wf-run-row
+.center-view .wf-run-row[aria-pressed="true"]
+.center-view .wf-stop
+.center-view .wf-undo-toast button
+.center-view :is( .segmented button.segmented-active
+.center-view > .center-view-body > .settings-meta
+.center-view button:disabled
+.center-view button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not( .md-copy ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not( .rail-pin-chip ):not(.segmented button):not(.theme-option):not(.own-look)
+.center-view button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not( .md-copy ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not( .rail-pin-chip ):not(.segmented button):not(.theme-option):not(.own-look):not(:disabled):active
+.center-view button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-switch):not( .md-copy ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not( .rail-pin-chip ):not(.segmented button):not(.theme-option):not(.own-look):not(:disabled):hover
+.center-view input:focus-visible
+.center-view input:not([type="checkbox"]):not([type="file"])
+.center-view input:not([type="checkbox"]):not([type="file"]):not([type="radio"]):hover
+.center-view input:not([type="checkbox"]):not([type="file"]):not([type="radio"]):not([type="range"])
+.center-view select
+.center-view select:focus-visible
+.center-view select:hover
+.center-view textarea
+.center-view textarea:focus-visible
+.center-view textarea:hover
+.center-view-actions
+.center-view-actions button
+.center-view-actions button:not(.button-primary)
+.center-view-badge
+.center-view-badge-alert
+.center-view-badge:empty
+.center-view-badge[data-count="0"]
+.center-view-body
+.center-view-body)
+.center-view-empty
+.center-view-error
+.center-view-header
+.center-view-header h1
+.center-view-intro
+.center-view-intro + .center-view-empty
+.center-view-intro code
+.center-view-subheading
+.center-view:not([aria-busy="true"])
+.ceo-explain
+.ceo-explain p
+.ceo-explain strong
+.ceo-explain ul
+.ceo-nudge
+.ceo-nudge p
+.ceo-nudge strong
+.ceo-nudge-action
+.ceo-nudge:has(> .ceo-nudge-action)
+.ceo-nudge:has(> .ceo-nudge-action) > .ceo-nudge-action
+.ceo-nudge:has(> .ceo-nudge-action) > p
+.ceo-nudge:has(> .ceo-nudge-action) > strong
+.chip-button
+.chip-button-on
+.chip-button-on:hover
+.chip-button:hover
+.choice-card
+.choice-card-heading
+.choice-card-heading span
+.choice-card-heading strong
+.choice-input
+.choice-input::placeholder
+.choice-key
+.choice-option
+.choice-option-selected
+.choice-option:hover
+.choice-option:last-child
+.choice-options
+.citation-pill
+.citation-pill:hover
+.column-nav
+.column-nav .simple-rail-places
+.column-nav-footer
+.column-nav-footer .rail-community-menu
+.column-nav-footer .simple-rail-more
+.column-nav-footer .simple-rail-place.rail-support-place .rail-nav-icon
+.column-nav-footer :is(.usage-rings
+.column-nav-footer) .simple-rail-place
+.column-nav-footer) .simple-rail-place .rail-badge
+.column-nav-footer) .simple-rail-place .rail-nav-icon
+.column-nav-footer) .simple-rail-place.rail-nav-active
+.column-search
+.column-search .rail-nav-icon
+.column-search kbd
+.column-team-add
+.column-team-add svg
+.column-team-add:hover
+.column-team-count
+.column-team-head
+.column-team-head .column-team-label
+.column-team-label
+.column-team-new
+.column-team-new svg
+.column-team-new:hover
+.composer
+.composer button:disabled
+.composer-attachment
+.composer-attachment > button
+.composer-attachment > button:hover
+.composer-attachment > span:nth-child(2)
+.composer-attachment small
+.composer-attachment strong
+.composer-connect-link
+.composer-editor-placeholder
+.composer-editor-root
+.composer-editor-surface
+.composer-editor-surface:focus-visible
+.composer-editor-surface[aria-disabled="true"]
+.composer-effort
+.composer-effort select
+.composer-effort select:disabled
+.composer-effort select:focus-visible
+.composer-effort:hover:has(select:not(:disabled))
+.composer-error
+.composer-glyph
+.composer-icon-button
+.composer-icon-button svg
+.composer-icon-button:disabled
+.composer-icon-button:hover:not(:disabled)
+.composer-icon-button:not(.voice-input-button))
+.composer-input-label
+.composer-mention-avatar
+.composer-mention-avatar::after
+.composer-mention-avatar::before
+.composer-mention-shape-cloud
+.composer-mention-shape-hex
+.composer-mention-shape-pebble
+.composer-mention-shape-squircle
+.composer-mention-shape-tablet
+.composer-mention-shape-teardrop
+.composer-mention-shape-wedge
+.composer-mention-token
+.composer-more .composer-glyph
+.composer-more[aria-expanded="true"]
+.composer-more[aria-expanded="true"] .composer-glyph
+.composer-notice
+.composer-notice-stuck
+.composer-notice-waiting
+.composer-reply-preview
+.composer-reply-preview > button
+.composer-reply-preview > button:hover
+.composer-reply-preview > div
+.composer-reply-preview p
+.composer-reply-preview span
+.composer-scheduling
+.composer-suggestion
+.composer-suggestion-key
+.composer-suggestion-text
+.composer-toolbar
+.composer-toolbar .composer-effort
+.composer-toolbar .schedule-toggle
+.composer-toolbar :is(.provider-model-picker
+.composer-toolbar > .send-button
+.composer-toolbar-spacer
+.composer-wrap
+.composer-wrap .feature-tip
+.composer-wrap > *
+.composer-wrap > .approval-dock
+.composer-wrap > .composer
+.composer-wrap > .feature-tip
+.composer-wrap > .feature-tip .feature-tip-actions
+.composer-wrap > .feature-tip .feature-tip-actions button
+.composer-wrap > .feature-tip .feature-tip-icon
+.composer-wrap > .feature-tip p
+.composer-wrap > .feature-tip:is(:hover
+.composer-wrap > .jump-to-latest
+.composer-wrap:has(.voice-inbox) > .feature-tip
+.composer:focus-within
+.composer:has(.composer-editor-surface[aria-disabled="true"])
+.composer:has(.voice-inbox)
+.composer:has(.voice-inbox):focus-within
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"])
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-input-label
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar > .voice-recorder
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar > :is(.composer-more
+.computer-button-agent-active
+.computer-button[aria-expanded="true"]
+.computer-control-dot
+.container
+.conversation-header
+.conversation-header .conversation-title
+.conversation-header .conversation-title .bot-avatar
+.conversation-header-actions
+.conversation-header-actions .browser-toggle
+.conversation-header-actions .browser-toggle-label
+.conversation-header-actions .handson-live-toggle:not([aria-pressed="true"])
+.conversation-header-actions .workflow-export-header
+.conversation-header-actions .workflow-export-header > span
+.conversation-header-actions .workflow-export-header svg
+.conversation-panel
+.conversation-panel .composer-wrap
+.conversation-panel .conversation-scroll
+.conversation-panel .starter-prompt
+.conversation-panel .starter-prompt:hover
+.conversation-panel > .agent-settings-panel
+.conversation-panel > .browser-panel
+.conversation-panel > .task-strip
+.conversation-panel.browser-panel-active
+.conversation-panel.browser-panel-active .conversation-header
+.conversation-panel.browser-panel-fullscreen > .browser-panel
+.conversation-panel.browser-panel-fullscreen > .browser-panel > .right-panel-resizer
+.conversation-panel:has(.agent-settings-panel)
+.conversation-panel:has(.agent-settings-panel) .composer-wrap
+.conversation-panel:has(.agent-settings-panel) .conversation-header
+.conversation-panel:has(.agent-settings-panel) .conversation-scroll
+.conversation-panel:has(.browser-panel)
+.conversation-panel:has(.browser-panel) .composer-wrap
+.conversation-panel:has(.browser-panel) .conversation-header
+.conversation-panel:has(.browser-panel) .conversation-scroll
+.conversation-panel:has(> .browser-compact)
+.conversation-panel:has(> .browser-panel)
+.conversation-panel:has(> .browser-panel) .conversation-header
+.conversation-panel:has(> .browser-panel) .conversation-header-actions
+.conversation-scroll
+.conversation-scroll .conversation-day
+.conversation-scroll .message-copy
+.conversation-scroll .message-entry
+.conversation-scroll .message-entry-bot .bot-bubble
+.conversation-scroll .message-entry-bot .bot-bubble:has(.choice-card)
+.conversation-scroll .message-entry-user .user-bubble
+.conversation-scroll .message-entry-user .user-bubble .md-list li::marker
+.conversation-scroll .message-entry-user .user-bubble .message-copy
+.conversation-scroll .message-entry-user .user-bubble .message-link
+.conversation-scroll .message-entry-user .user-bubble .message-resend
+.conversation-scroll .message-entry-user .user-bubble .message-status
+.conversation-scroll .tool-group-breakdown
+.conversation-scroll .tool-group-card
+.conversation-scroll .tool-group-header
+.conversation-scroll .tool-group-header:hover
+.conversation-scroll .tool-group-headline
+.conversation-scroll .tool-group-icon
+.conversation-scroll .tool-group-info
+.conversation-scroll > *
+.conversation-scroll > .pinned-bar
+.conversation-scroll > div:has(> .tool-group-card)
+.conversation-scroll::-webkit-scrollbar-thumb
+.conversation-scroll:hover::-webkit-scrollbar-thumb
+.conversation-title
+.conversation-title .bot-avatar
+.conversation-title h1
+.conversation-title-avatar
+.conversation-title-copy
+.conversation-title-copy > :not(h1)
+.conversation-title-copy h1
+.conversation-title-copy span
+.conversation-title-status
+.conversation-title:hover
+.conversation-title[aria-label="View agent settings"]:hover
+.coworker-card
+.coworker-card-actions
+.coworker-card-add
+.coworker-card-add > span
+.coworker-card-band
+.coworker-card-band .bot-avatar
+.coworker-card-body
+.coworker-card-gear
+.coworker-card-gear svg
+.coworker-card-gear:hover
+.coworker-card-name
+.coworker-card-name strong
+.coworker-card-open
+.coworker-card-open:hover
+.coworker-card-role
+.coworker-card-skill
+.coworker-card-skill-text
+.coworker-card-skill:hover
+.coworker-card-status
+.coworker-card-status::before
+.coworker-card-status[data-status="error"]::before
+.coworker-card-status[data-status="waiting"]::before
+.coworker-card-status[data-status="working"]::before
+.coworker-panel-footer
+.coworker-panel-footer .rail-tagline
+.coworker-peek
+.coworkers-count
+.coworkers-count + .coworkers-count
+.coworkers-count-busy
+.coworkers-grid
+.coworkers-head
+.coworkers-head h1
+.coworkers-new
+.coworkers-search
+.coworkers-tools
+.crew-avatar:hover
+.crew-avatar[data-crew="mailer"]
+.crew-avatar[data-crew="outreach"]
+.crew-avatar[data-crew="publisher"]
+.crew-avatar[data-crew="startup"]
+.crew-avatar[data-crew="whatsapp"]
+.crew-avatar[data-live]) .crew-pose::after
+.crew-avatar[data-live]) .crew-pose::before
+.crew-pose
+.crew-pose::after
+.crew-pose::before
+.crew-tint
+.crew-tint-1
+.crew-tint-2
+.crew-tint-3
+.cursor-pointer
+.data-label
+.data-label-estimated
+.data-label-owner
+.data-label-stale
+.data-label-unavailable
+.data-label-verified
+.desktop-engine-choice
+.desktop-engine-choice small
+.desktop-engine-choice span
+.em-code
+.em-guide-open
+.em-guide-why
+.em-menu
+.em-menu-on
+.em-screen
+.em-screen-bar
+.em-screen-body
+.em-text
+.email-server-row
+.empty-action
+.empty-action .center-view-empty
+.empty-search
+.empty-state
+.empty-state .center-view-empty
+.empty-state-action
+.empty-state-lead
+.empty-state-line
+.empty-state-line strong
+.empty-state-line svg
+.empty-state-sample
+.empty-state-title
+.empty-state-title strong
+.engine-setting
+.engine-setting > span
+.engine-setting small
+.engine-setting-toggle
+.engine-setting-toggle > input[type="checkbox"]
+.engine-setting-toggle > small
+.engine-setting-toggle > span
+.engine-settings
+.exchange-agent-attachments
+.exchange-agent-avatar
+.exchange-agent-backdrop
+.exchange-agent-menu
+.exchange-agent-menu-item
+.exchange-agent-menu-item .exchange-agent-avatar
+.exchange-agent-menu-item:hover
+.exchange-agent-picker
+.exchange-agent-trigger
+.exchange-agent-trigger-incoming
+.exchange-agent-trigger-incoming .exchange-agent-avatar
+.exchange-agent-trigger-outgoing
+.exchange-agent-trigger:active
+.exchange-agent-trigger:focus-visible
+.exchange-agent-trigger:hover
+.exchange-agent-trigger[aria-expanded="true"]
+.exchange-avatar-stack
+.exchange-avatar-stack .exchange-agent-avatar + .exchange-agent-avatar
+.exchange-message-entry
+.exchange-message-entry-animated
+.exchange-preview-text
+.exchange-preview-toggle
+.exchange-preview-toggle:focus-visible
+.exchange-preview-toggle:hover
+.exchange-system-label
+.exchange-system-row
+.exchange-system-row time
+.extension-badge
+.extension-badge-warn
+.extension-field
+.extension-field > span
+.extension-field input
+.extension-field textarea
+.extension-form
+.extension-item
+.extension-item-text
+.extension-item-text .extension-source
+.extension-item-text .extension-warning
+.extension-item-text small
+.extension-item-text strong
+.extension-list
+.extension-pick
+.extension-pick input
+.extension-preview
+.extension-review
+.extension-row
+.extension-row button
+.extension-row input
+.extension-settings
+.extension-settings .feature-switch
+.extension-settings .feature-switch[aria-checked="true"]
+.feature-availability
+.feature-availability-available
+.feature-availability-coming-later
+.feature-availability-needs-setup
+.feature-availability-unavailable
+.feature-list
+.feature-row
+.feature-row .voice-model-error
+.feature-row p
+.feature-row small
+.feature-row strong
+.feature-switch
+.feature-switch span
+.feature-switch:focus-visible
+.feature-switch[aria-checked="true"]
+.feature-switch[aria-checked="true"] span
+.feature-tip
+.feature-tip .feature-tip-actions button
+.feature-tip .feature-tip-actions button:hover
+.feature-tip p
+.feature-tip-actions
+.feature-tip-actions button
+.feature-tip-actions button:focus-visible
+.feature-tip-actions button:hover
+.feature-tip-icon
+.feature-tip-off
+.feature-tip-ok
+.features-head h1
+.features-head p
+.features-icon
+.features-item
+.features-item .features-icon
+.features-item .features-open
+.features-item .features-state
+.features-item[data-state="off"] .features-state
+.features-item[data-state="setup"] .features-state
+.features-list
+.features-none
+.features-open
+.features-search
+.features-settings
+.features-state
+.features-state)
+.features-text
+.features-text small
+.features-text strong
+.features-view
+.features-view .features-item
+.features-view .features-item[data-state="off"] .features-state
+.features-view .features-item[data-state="on"] .features-state
+.features-view .features-item[data-state="setup"] :is(.features-icon
+.features-view .features-state
+.features-view :is(.features-text
+.file-icon
+.file-type-badge
+.files-actions
+.files-actions button
+.files-breadcrumbs
+.files-breadcrumbs .files-refresh
+.files-breadcrumbs button
+.files-compact
+.files-compact .center-view-actions
+.files-compact .center-view-actions button:not(.button-primary)
+.files-compact .center-view-body
+.files-compact .center-view-header
+.files-compact .center-view-header h1
+.files-compact .center-view-intro code
+.files-compact .files-actions
+.files-compact .files-date
+.files-compact .files-name
+.files-compact .files-name *
+.files-compact .files-name button
+.files-compact .files-size
+.files-compact .files-table
+.files-compact :is(.files-size
+.files-date)
+.files-icon
+.files-icon-directory
+.files-name button
+.files-path
+.files-path code
+.files-path-copy
+.files-table
+.files-table .files-actions button
+.files-table .files-actions button:focus-visible
+.files-table td
+.files-table tr:hover .files-actions button
+.fill-current
+.fill-none
+.filter
+.fixed
+.flex
+.flex-1
+.flex-col
+.flex-shrink-0
+.folder-chevron
+.folder-collapsed .folder-chevron
+.folder-drop-target
+.folder-editor
+.folder-editor input
+.folder-editor label
+.folder-editor-actions
+.folder-editor-backdrop
+.folder-editor-error
+.folder-header
+.folder-header:focus-visible
+.folder-header:focus-within .folder-menu-button
+.folder-header:hover
+.folder-header:hover .folder-menu-button
+.folder-menu-button
+.folder-menu-button:focus-visible
+.folder-name
+.folder-section + .folder-section
+.folder-toggle
+.folder-toggle:focus-visible
+.font-bold
+.font-medium
+.font-semibold
+.gap-2
+.gap-2\.5
+.gap-3
+.gemini-account-list
+.gemini-account-name
+.gemini-account-name small
+.gemini-account-row
+.gemini-account-row .link-button
+.gemini-accounts
+.gemini-accounts .settings-meta
+.gemini-accounts > .link-button
+.global-search
+.global-search-backdrop
+.global-search-command
+.global-search-command kbd
+.global-search-command strong
+.global-search-crumb
+.global-search-empty
+.global-search-excerpt
+.global-search-footer
+.global-search-heading
+.global-search-input
+.global-search-meta
+.global-search-results
+.global-search-row
+.global-search-row-active
+.grant-form
+.grant-form .grant-note
+.grant-form label
+.grant-form label:nth-of-type(1)
+.grant-form label:nth-of-type(2)
+.grant-form select
+.grant-list
+.grant-list li
+.grid
+.grow
+.h-36
+.habit-card
+.habit-card-actions
+.habit-card-actions .habit-card-primary
+.habit-card-actions .habit-card-primary:disabled
+.habit-card-actions .habit-card-quiet
+.habit-card-actions button
+.habit-card-done
+.habit-card-error
+.habit-card-hint
+.habit-card-title
+.handson-card
+.handson-card-actions
+.handson-card-button
+.handson-card-close
+.handson-card-end
+.handson-card-foot
+.handson-card-gear
+.handson-card-gear svg
+.handson-card-gear-wrap
+.handson-card-head
+.handson-card-head .bot-avatar
+.handson-card-keys
+.handson-card-line
+.handson-card-link
+.handson-card-link:disabled
+.handson-card-menu
+.handson-card-name
+.handson-card-pill
+.handson-card-pill[data-state="authorizing"]
+.handson-card-pill[data-state="off"]
+.handson-card-pill[data-state="preparing"]
+.handson-card-primary
+.handson-card-primary:disabled
+.handson-card-problem
+.handson-card-quiet
+.handson-card-said
+.handson-card-spacer
+.handson-card-wave
+.handson-live
+.handson-live .handson-live-problem
+.handson-live .handson-live-stop
+.handson-live .handson-live-stop:focus-visible
+.handson-live :is(.handson-live-need
+.handson-live-active
+.handson-live-close
+.handson-live-field
+.handson-live-field select
+.handson-live-head
+.handson-live-head strong
+.handson-live-heard
+.handson-live-hint
+.handson-live-meter
+.handson-live-need
+.handson-live-need span
+.handson-live-problem
+.handson-live-row
+.handson-live-row)
+.handson-live-said
+.handson-live-screen
+.handson-live-state
+.handson-live-state[data-state="hearing"]
+.handson-live-state[data-state="listening"]
+.handson-live-state[data-state="speaking"]
+.handson-live-stop
+.handson-live-voice
+.handson-live:has(.handson-card)
+.handson-panel
+.handson-panel button
+.handson-panel-actions
+.handson-panel-actions .handson-panel-stop
+.handson-panel-actions button
+.handson-panel-doing
+.handson-panel-dot
+.handson-panel-end
+.handson-panel-head
+.handson-panel-head strong
+.handson-panel-line
+.handson-panel-phase
+.handson-panel[data-phase="hearing"] .handson-panel-dot
+.handson-panel[data-phase="listening"] .handson-panel-dot
+.handson-panel[data-phase="speaking"] .handson-panel-dot
+.handson-panel[data-phase="thinking"] .handson-panel-dot
+.header-model-button
+.header-model-button span
+.header-model-pending
+.header-panel-toggle
+.header-panel-toggle:active
+.header-panel-toggle:focus-visible
+.header-panel-toggle:hover
+.heads-up
+.heads-up-actions
+.heads-up-card
+.heads-up-critical
+.heads-up-critical .heads-up-dot
+.heads-up-do
+.heads-up-do:hover
+.heads-up-dot
+.heads-up-hide
+.heads-up-hide:hover
+.heads-up-text
+.heads-up-text em
+.heads-up-text span
+.heads-up-tonight
+.health-card
+.health-fix
+.health-list
+.health-pill
+.health-pill-limited
+.health-pill-near
+.health-pill-not-set-up
+.health-pill-problem
+.health-pill-ready
+.health-pill-signed-out
+.health-row
+.health-row + .health-row
+.health-row-name
+.health-row-name strong
+.health-row-text
+.health-row-text small
+.help-checklist
+.help-checklist-action
+.help-checklist-action:hover
+.help-checklist-copy
+.help-checklist-copy span
+.help-checklist-copy strong
+.help-checklist-item
+.help-checklist-item[data-status="done"] .help-checklist-mark
+.help-checklist-item[data-status="done"] .help-checklist-status
+.help-checklist-mark
+.help-checklist-status
+.help-panel
+.help-panel h2
+.help-panel h3
+.help-panel-close
+.help-panel-close:hover
+.help-panel-confirm
+.help-panel-confirm button
+.help-panel-confirm button:hover
+.help-panel-confirm legend
+.help-panel-footer
+.help-panel-header
+.help-panel-link
+.help-panel-link:hover
+.help-panel-quiet
+.help-panel-screen-card
+.help-panel-screen-card p
+.help-panel-screen-card strong
+.help-panel-section
+.help-panel-section-head
+.help-search input
+.help-search input:focus-visible
+.help-tips-toggle
+.help-tips-toggle input
+.help-tips-toggle small
+.help-tips-toggle span
+.help-tips-toggle strong
+.help-topic
+.help-topic p
+.help-topic summary
+.help-topic summary::-webkit-details-marker
+.help-topic summary::after
+.help-topic summary:focus-visible
+.help-topic summary:hover
+.help-topic-group
+.help-topic-group h4
+.help-topic[open] summary::after
+.hidden
+.home-ai-chip
+.home-ask
+.home-ask textarea
+.home-ask textarea::placeholder
+.home-ask-bar
+.home-ask-divider
+.home-ask-spacer
+.home-ask:focus-within
+.home-assign
+.home-assign select
+.home-assign svg
+.home-big
+.home-big button
+.home-big p
+.home-big strong
+.home-board-summary
+.home-board-summary svg
+.home-board-summary-open
+.home-board-summary:focus-visible
+.home-board-summary:hover
+.home-brain
+.home-brain li
+.home-brain li.home-brain-on
+.home-brain-reading li
+.home-brain-reading li::before
+.home-brain-reading li:nth-child(2)::before
+.home-brain-reading li:nth-child(3)::before
+.home-brain-reading li:nth-child(4)::before
+.home-column
+.home-column > *
+.home-file
+.home-file-name
+.home-file-remove
+.home-file-remove:hover
+.home-files
+.home-guide
+.home-guide ol
+.home-guide strong
+.home-guide-done
+.home-guide-now
+.home-guide-try
+.home-header
+.home-header h1
+.home-header h1::after
+.home-header p
+.home-jobs-toggle
+.home-meet .bot-avatar
+.home-meet button
+.home-meet button > span:not(.home-meet-chevron
+.home-meet h2
+.home-meet small
+.home-meet ul
+.home-meet-chevron
+.home-mic
+.home-mic .voice-backdrop
+.home-mic .voice-input-button
+.home-mic .voice-panel
+.home-mic .voice-recorder
+.home-mic-button
+.home-mic-button svg
+.home-mic-button:hover
+.home-needs
+.home-needs .bot-avatar
+.home-needs h2
+.home-needs header
+.home-needs small
+.home-needs-count
+.home-needs-item
+.home-needs-review
+.home-needs-who
+.home-needs-who > span:not(.bot-avatar)
+.home-next .bot-avatar
+.home-next h2
+.home-next header
+.home-next li
+.home-next time
+.home-next ul
+.home-next-open
+.home-next-open svg
+.home-next-text
+.home-power
+.home-power-browser
+.home-power-files
+.home-power-hint
+.home-power-pc
+.home-power-text
+.home-power-where
+.home-questions
+.home-questions .chip-button
+.home-recent
+.home-recent h2
+.home-recent li
+.home-recent li + li
+.home-recent ul
+.home-recent-open
+.home-recent-row
+.home-recent-row .bot-avatar
+.home-recent-row:hover
+.home-recent-row:hover .home-recent-open
+.home-recent-text
+.home-recent-text small
+.home-recent-text strong
+.home-recent-text)
+.home-sample
+.home-sample h2
+.home-sample-error
+.home-sample-file
+.home-sample-icon
+.home-sample-icon svg
+.home-sample-line
+.home-side
+.home-split
+.home-split-main
+.home-split-main:has(.home-work-list) .home-recent
+.home-start
+.home-starter
+.home-starter-accounts
+.home-starter-content
+.home-starter-grid
+.home-starter-grid li
+.home-starter-mark
+.home-starter-on
+.home-starter-sales
+.home-starter-support
+.home-starter.home-power-tile
+.home-starter:hover
+.home-starters
+.home-starters h2
+.home-starters-head
+.home-tool
+.home-tool svg
+.home-tool:hover:not(:disabled)
+.home-trades
+.home-understood
+.home-understood p
+.home-understood strong
+.home-understood-reading
+.home-view
+.home-view .home-ask
+.home-view .home-ask .home-mic-button
+.home-view .home-ask textarea
+.home-view .home-ask-bar
+.home-view .home-ask:focus-within
+.home-view .home-column
+.home-view .home-date
+.home-view .home-date svg
+.home-view .home-header
+.home-view .home-header h1
+.home-view .home-header h1::after
+.home-view .home-header p
+.home-view .home-mic-button
+.home-view .home-split.home-split
+.home-view .home-start:not(:disabled)
+.home-view .home-start:not(:disabled):hover
+.home-view .home-starters-head
+.home-view .today-shelf-header
+.home-view:dir(rtl) .home-header
+.home-who
+.home-who .bot-avatar
+.home-who p
+.home-who strong
+.home-work-board
+.home-work-chevron
+.home-work-done
+.home-work-empty
+.home-work-failed
+.home-work-head
+.home-work-head h2
+.home-work-icon
+.home-work-icon svg
+.home-work-list
+.home-work-needs
+.home-work-pill
+.home-work-pill-doing
+.home-work-pill-done
+.home-work-pill-failed
+.home-work-pill-needs
+.home-work-pill-review
+.home-work-review
+.home-work-row
+.home-work-row:hover
+.home-work-tabs
+.home-work-tabs .home-work-tab-on
+.home-work-tabs button
+.home-work-text
+.home-work-text .bot-avatar
+.home-work-text small
+.home-work-text strong
+.host-settings
+.host-settings .button-primary
+.host-settings .button-primary:disabled
+.host-settings .host-actions
+.host-settings .host-activity
+.host-settings .host-activity li
+.host-settings .host-activity strong
+.host-settings .host-activity time
+.host-settings .host-activity-approved
+.host-settings .host-activity-dot
+.host-settings .host-activity-message
+.host-settings .host-activity-paired
+.host-settings .host-activity-rejected
+.host-settings .host-activity-removed
+.host-settings .host-activity-routine
+.host-settings .host-activity-unpaired
+.host-settings .host-address
+.host-settings .host-address code
+.host-settings .host-address-form
+.host-settings .host-address-form input
+.host-settings .host-advanced summary
+.host-settings .host-advanced[open]
+.host-settings .host-big-button
+.host-settings .host-check
+.host-settings .host-check input
+.host-settings .host-check small
+.host-settings .host-check span
+.host-settings .host-check strong
+.host-settings .host-code
+.host-settings .host-device-copy
+.host-settings .host-device-copy small
+.host-settings .host-device-copy strong
+.host-settings .host-device-icon
+.host-settings .host-devices
+.host-settings .host-devices li
+.host-settings .host-error
+.host-settings .host-expires
+.host-settings .host-hero
+.host-settings .host-hero-art
+.host-settings .host-hero-art svg
+.host-settings .host-hero-copy h3
+.host-settings .host-hero-copy p
+.host-settings .host-hero-line
+.host-settings .host-hero-line-on
+.host-settings .host-hero-line-on::before
+.host-settings .host-hero-phone
+.host-settings .host-hint
+.host-settings .host-install
+.host-settings .host-install-icon
+.host-settings .host-install-qr
+.host-settings .host-install-qr svg
+.host-settings .host-install-tile
+.host-settings .host-install-tile small
+.host-settings .host-note
+.host-settings .host-note-strong
+.host-settings .host-off-hint
+.host-settings .host-pair-url
+.host-settings .host-pairing
+.host-settings .host-pairing-copy
+.host-settings .host-pairing-lead
+.host-settings .host-qr
+.host-settings .host-qr svg
+.host-settings .host-safety
+.host-settings .host-section
+.host-settings .host-section h4
+.host-settings .host-state
+.host-settings .host-state-on
+.host-settings .host-state-on::before
+.host-settings .host-state::before
+.host-settings .host-step
+.host-settings .host-step-active .host-step-mark
+.host-settings .host-step-body
+.host-settings .host-step-body h4
+.host-settings .host-step-done .host-step-mark
+.host-settings .host-step-done-label
+.host-settings .host-step-done:not(:last-child)::before
+.host-settings .host-step-mark
+.host-settings .host-step-summary
+.host-settings .host-step:not(:last-child)::before
+.host-settings .host-steps
+.host-settings .host-steps-title
+.host-settings .host-success
+.host-settings .host-switch
+.host-settings .host-switch span
+.host-settings .host-switch-on
+.host-settings .host-switch-on span
+.host-settings .host-switch-row
+.host-settings .host-switch-row > div
+.host-settings .host-switch-row strong
+.host-settings .host-switch:disabled
+.host-settings .host-switch:focus-visible
+.host-settings .host-tip
+.host-settings .host-type-code summary
+.host-settings .host-type-code[open]
+.hover\:bg-amber-400:hover
+.hover\:border-amber-500\/40:hover
+.hover\:text-white:hover
+.hub-tab-icon
+.hub-tabs
+.hub-tabs .work-switch
+.hub-tabs .work-switch button
+.hub-tabs .work-switch button[aria-current="page"]
+.icon-step
+.icon-step:disabled
+.icon-step:hover:not(:disabled)
+.initial-setup
+.initial-setup .initial-setup-save
+.initial-setup .initial-setup-save:disabled
+.initial-setup h1
+.initial-setup-actions
+.initial-setup-error
+.initial-setup-eyebrow
+.initial-setup-header
+.initial-setup-intro
+.initial-setup-save
+.initial-setup-save:active:not(:disabled)
+.initial-setup-save:disabled
+.initial-setup-save:hover:not(:disabled)
+.initial-setup-screen
+.initial-setup-secondary
+.initial-setup-secondary:hover
+.inline
+.inline-approvals
+.inline-approvals .approval-coworker
+.inset-0
+.inspector-body
+.inspector-folder
+.inspector-new-schedule
+.inspector-panel .inspector-folder
+.inspector-tab-icon
+.inspector-tab-label
+.inspector-tabs
+.inspector-tabs button
+.inspector-tabs button.segmented-active
+.integration-card
+.integration-card dd
+.integration-card dl
+.integration-card dt
+.integration-card h3
+.integration-list
+.integration-support
+.integration-support-browser-assisted
+.integration-support-manual-import
+.integration-support-not-supported
+.integration-support-supported
+.intel-actions button[aria-pressed="true"]
+.intel-advice
+.intel-ask
+.intel-ask input
+.intel-grade-failed
+.intel-grade-partial
+.intel-grade-running
+.intel-grade-verified
+.intel-head
+.intel-head .intel-refresh
+.intel-head h2
+.intel-link
+.intel-list
+.intel-list code
+.intel-mode-adaptive
+.intel-mode-observe
+.intel-outcome-head
+.intel-outcomes > li
+.intel-outcomes > li.intel-excluded
+.intel-reasons
+.intel-source-estimate
+.intel-source-history
+.intel-source-model
+.intel-summary
+.intel-table
+.intel-table td
+.intel-table tr.intel-chosen td
+.intel-table tr.intel-chosen th
+.intel-tag
+.intel-trust-owner
+.intel-trust-untrusted
+.intel-trust-verified
+.intel-warn
+.intelligence-settings
+.intelligence-settings .settings-card
+.intelligence-settings h3
+.intelligence-view
+.interrupted-card
+.interrupted-card-actions
+.interrupted-card-more
+.interrupted-card-quote
+.interrupted-card-text
+.items-center
+.items-start
+.jump-to-latest
+.jump-to-latest-unseen::after
+.jump-to-latest:hover
+.justify-between
+.justify-center
+.justify-end
+.knowledge-access
+.knowledge-access-group
+.knowledge-access-group legend
+.knowledge-actions
+.knowledge-bots
+.knowledge-create
+.knowledge-create input
+.knowledge-detail
+.knowledge-detail h2
+.knowledge-detail h3
+.knowledge-detail-head
+.knowledge-drop-active
+.knowledge-folders
+.knowledge-folders li
+.knowledge-folders li > span:first-child
+.knowledge-hit
+.knowledge-hit p
+.knowledge-hit-head
+.knowledge-hits
+.knowledge-layout
+.knowledge-list
+.knowledge-list-active
+.knowledge-list-item
+.knowledge-list-item:hover
+.knowledge-list-meta
+.knowledge-list-name
+.knowledge-progress
+.knowledge-quiet
+.knowledge-semantic
+.knowledge-semantic > .knowledge-actions
+.knowledge-semantic > .knowledge-actions button
+.knowledge-semantic-progress
+.knowledge-semantic-text
+.knowledge-semantic-text h3
+.knowledge-semantic-text p
+.knowledge-source-error
+.knowledge-source-open
+.knowledge-source-open:hover
+.knowledge-status
+.knowledge-status-failed
+.knowledge-status-indexing
+.knowledge-status-missing
+.knowledge-status-pending
+.knowledge-status-ready
+.knowledge-table
+.knowledge-table tbody tr:last-child td
+.knowledge-table td
+.knowledge-table td.knowledge-source-name
+.knowledge-table th
+.knowledge-table-wrap
+.knowledge-toggle
+.language-wheel
+.language-wheel-arrow
+.language-wheel-arrow:disabled
+.language-wheel-arrows
+.language-wheel-brand
+.language-wheel-card
+.language-wheel-continue
+.language-wheel-english
+.language-wheel-item
+.language-wheel-label
+.language-wheel-name
+.language-wheel-on
+.language-wheel-row
+.language-wheel-tag
+.language-wheel-title
+.language-wheel::before
+.language-wheel:focus-visible
+.leading-relaxed
+.leading-tight
+.left-rail
+.left-rail .sidebar-search-wrap
+.left-rail .team-list
+.left-rail .team-row
+.left-rail .team-row .bot-row-copy strong
+.left-rail .team-row-role
+.left-rail)
+.link-button
+.load-earlier
+.load-earlier-button
+.load-earlier-button:focus-visible
+.load-earlier-button:hover
+.logo-mark
+.logo-shine .logo-sweep
+.logo-shine:hover .logo-sweep
+.logo-sweep
+.logo-turn
+.logo-turn .logo-sweep
+.logo-turn:hover
+.logo-turn:hover .logo-sweep
+.mac-permission-action
+.mac-permission-action:disabled
+.mac-permission-action:hover:not(:disabled)
+.mac-permission-allowed
+.mac-permission-copy
+.mac-permission-copy small
+.mac-permission-copy strong
+.mac-permission-list
+.mac-permission-row
+.mac-permission-row + .mac-permission-row
+.mac-permissions
+.mac-permissions-heading
+.mac-permissions-heading h2
+.mac-permissions-heading p
+.manifest-errors
+.manifest-file
+.manifest-import
+.manifest-preview
+.manifest-preview ul
+.marketplace-action
+.marketplace-action-done
+.marketplace-action-primary
+.marketplace-action-quiet
+.marketplace-action.marketplace-action-primary
+.marketplace-action.marketplace-action-primary:hover
+.marketplace-action:disabled
+.marketplace-actions
+.marketplace-avatar
+.marketplace-badge
+.marketplace-badge-connected
+.marketplace-badge-setup
+.marketplace-card
+.marketplace-card p
+.marketplace-card-head
+.marketplace-card-title
+.marketplace-card-title h3
+.marketplace-card-title small
+.marketplace-card:hover
+.marketplace-confirm
+.marketplace-count
+.marketplace-detail
+.marketplace-detail > p
+.marketplace-detail h2
+.marketplace-detail-actions
+.marketplace-detail-backdrop
+.marketplace-facts
+.marketplace-facts dd
+.marketplace-facts dt
+.marketplace-facts ol
+.marketplace-filter
+.marketplace-filter-count
+.marketplace-filter:hover
+.marketplace-filter[aria-pressed="true"]
+.marketplace-filters
+.marketplace-grid
+.marketplace-link
+.marketplace-more
+.marketplace-muted
+.marketplace-search
+.marketplace-section
+.marketplace-section-head
+.marketplace-section-head h2
+.marketplace-skill-bolt
+.marketplace-skill-chart
+.marketplace-skill-chat
+.marketplace-skill-check
+.marketplace-skill-icon
+.marketplace-skill-icon svg
+.marketplace-skill-plan
+.marketplace-tab-active
+.marketplace-tabs
+.marketplace-tabs .marketplace-tab-active
+.marketplace-tabs button
+.marketplace-tags
+.marketplace-tags li
+.marketplace-toolbar
+.max-h-\[90vh\]
+.max-w-lg
+.mcp-card
+.mcp-card code
+.mcp-card h4
+.mcp-card pre
+.mcp-connector-field
+.mcp-connector-title
+.mcp-connectors > summary
+.mcp-coworkers
+.mcp-plan-facts
+.mcp-plan-facts dd
+.mcp-plan-facts dt
+.mcp-server-item
+.mcp-server-item > .extension-item-text
+.mcp-server-item > button
+.mcp-shared
+.mcp-stderr
+.mcp-steps
+.mcp-steps li code
+.mcp-steps li[data-state="done"]
+.mcp-steps li[data-state="failed"]
+.mcp-tool-list
+.md-block-bar
+.md-checkbox
+.md-code
+.md-code code
+.md-code pre
+.md-copy
+.md-copy:hover
+.md-diagram
+.md-diagram svg
+.md-diagram-loading
+.md-heading
+.md-heading-1
+.md-heading-2
+.md-heading-3
+.md-heading-4
+.md-list
+.md-list .md-list
+.md-list li
+.md-list li::marker
+.md-math
+.md-paragraph
+.md-quote
+.md-rule
+.md-table
+.md-table table
+.md-table tbody tr:last-child td
+.md-table td
+.md-table th
+.md-table-scroll
+.md-task
+.md-task-done > .md-checkbox
+.md-task-done > .md-item-text
+.media-backdrop
+.media-caption
+.media-caption > span
+.media-caption button
+.media-caption button:hover
+.media-close
+.media-close:hover
+.media-dismiss
+.media-document
+.media-image
+.media-modal
+.media-text
+.memory-alert
+.memory-card
+.memory-card .memory-more
+.memory-card .memory-more:hover
+.memory-card-architecture
+.memory-card-decision
+.memory-card-foot
+.memory-card-head
+.memory-card-head h2
+.memory-card-preference
+.memory-card::before
+.memory-card:hover
+.memory-content
+.memory-content-folded
+.memory-delete
+.memory-dialog
+.memory-dialog-actions
+.memory-field
+.memory-field input
+.memory-field select
+.memory-field textarea
+.memory-filters
+.memory-grid
+.memory-groups li
+.memory-groups ul
+.memory-header-actions
+.memory-kind
+.memory-limit
+.memory-limit h4
+.memory-line
+.memory-meter
+.memory-meter i
+.memory-meter span
+.memory-presets
+.memory-presets button
+.memory-presets button[aria-pressed="true"]
+.memory-search
+.memory-status[data-level="over"] .memory-meter span
+.memory-status[data-level="warn"] .memory-meter span
+.memory-suggest
+.memory-suggest span
+.memory-tags
+.memory-tags span
+.memory-updated
+.memory-view
+.mention-picker
+.mention-picker-option
+.mention-picker-option .bot-avatar
+.mention-picker-option > span:last-child
+.mention-picker-option strong
+.mention-picker-option-active
+.mention-picker-option:hover
+.message-action-button
+.message-action-button svg
+.message-action-button svg circle:not(:first-child)
+.message-action-button svg:has(circle:nth-child(3)) circle
+.message-action-button:focus-visible
+.message-action-button:hover
+.message-action-button[aria-expanded="true"]
+.message-action-popover-anchor
+.message-actions
+.message-actions-open
+.message-agent-tag
+.message-agent-tag .bot-avatar
+.message-agent-tag:hover
+.message-attachment
+.message-attachment img
+.message-attachment small
+.message-attachment span
+.message-attachment strong
+.message-attachment:is(:hover
+.message-attachments
+.message-attempts
+.message-collapsed
+.message-copy
+.message-entry
+.message-entry + .message-entry
+.message-entry .bot-bubble
+.message-entry .md-code
+.message-entry .md-near
+.message-entry .message-copy
+.message-entry .message-shell
+.message-entry .message-shell > .message-actions
+.message-entry .user-bubble
+.message-entry-animated
+.message-entry-bot
+.message-entry-bot .message-reaction-pill
+.message-entry-highlight .bot-bubble
+.message-entry-highlight .user-bubble
+.message-entry-routine .message-expand
+.message-entry-system
+.message-entry-system .message-shell
+.message-entry-system .user-bubble .message-copy
+.message-entry-user
+.message-entry-user .message-actions
+.message-entry-user .message-more-menu
+.message-entry-user .message-reaction-pill
+.message-entry-user .message-shell
+.message-entry-user .reaction-picker
+.message-entry:focus-within .message-actions
+.message-entry:hover .message-actions
+.message-expand
+.message-inline-code
+.message-inline-image
+.message-link
+.message-link-fallback
+.message-link-icon
+.message-link-icon img
+.message-link:focus-visible
+.message-link:hover
+.message-more-menu
+.message-more-menu button
+.message-more-menu button:focus-visible
+.message-more-menu button:hover
+.message-more-menu svg
+.message-more-menu.message-more-menu-below
+.message-reaction-pill
+.message-reaction-pill:hover
+.message-reply-context
+.message-reply-context p
+.message-reply-context span
+.message-resend
+.message-rich
+.message-routine-tag
+.message-routine-tag > span:first-child
+.message-routine-tag strong
+.message-shell
+.message-status
+.milestone-line
+.min-w-0
+.model-suggestions
+.model-suggestions ul
+.morning-brief-failed .morning-brief-mark
+.morning-brief-line
+.morning-brief-line:focus-visible
+.morning-brief-line:hover
+.morning-brief-lines
+.morning-brief-lines li
+.morning-brief-lines small
+.morning-brief-mark
+.morning-brief-today
+.morning-brief-waiting
+.mt-1
+.new-coworker-button
+.new-coworker-button:hover
+.new-coworker-plus
+.no-drag
+.office-calm .office-peek
+.office-canvas
+.office-canvas-pointing
+.office-chip
+.office-chip-done
+.office-chip-waiting
+.office-chip-working
+.office-crash
+.office-crash p
+.office-crash strong
+.office-empty
+.office-first-light .office-frame::after
+.office-frame
+.office-intro
+.office-legend
+.office-list
+.office-name
+.office-peek
+.office-peek-approval
+.office-peek-close
+.office-peek-close:hover
+.office-peek-form
+.office-peek-head
+.office-peek-input
+.office-peek-name
+.office-peek-open
+.office-peek-result
+.office-peek-result-failed
+.office-peek-role
+.office-peek-send
+.office-peek-send:disabled
+.office-peek-state
+.office-preview
+.office-preview .office-crash
+.office-preview-canvas
+.office-retry
+.office-retry:focus-visible
+.office-room
+.office-room[data-scale="3"] .office-name
+.office-room[data-scale="4"] .office-name
+.office-stage
+.office-tip
+.office-tip strong
+.office-tip-role
+.office-tip-state
+.office-view
+.onboarding-message
+.onboarding-model-picker
+.onboarding-model-picker .provider-model-popover
+.onboarding-specialty-step
+.open-source-credits summary
+.open-source-credits summary .about-heading
+.open-source-notice
+.orch-advanced summary
+.orch-advanced[open] summary
+.orch-check
+.orch-check-toggle
+.orch-check-toggle.orch-check-on
+.orch-composer
+.orch-composer .orch-check
+.orch-composer .orch-launch
+.orch-composer .orch-objective
+.orch-composer-row
+.orch-composer-spacer
+.orch-controls
+.orch-controls .orch-cancel
+.orch-controls .orch-resume
+.orch-controls button
+.orch-detail
+.orch-detail h2
+.orch-detail-meta
+.orch-detail-time
+.orch-detail-title
+.orch-detail-top
+.orch-empty
+.orch-empty p
+.orch-empty-line
+.orch-empty.orch-empty-show
+.orch-evidence
+.orch-evidence span
+.orch-evidence span[data-passed="false"]
+.orch-evidence span[data-verdict="unverified"]
+.orch-form
+.orch-form-row
+.orch-header
+.orch-header h1
+.orch-header p
+.orch-header-copy h1
+.orch-header-copy p
+.orch-header-row
+.orch-instance
+.orch-instance-name
+.orch-instance-role
+.orch-instances
+.orch-launch:disabled
+.orch-layout
+.orch-log
+.orch-mode
+.orch-mode.orch-mode-active
+.orch-mode:hover
+.orch-modes
+.orch-modes .orch-mode
+.orch-modes .orch-mode.orch-mode-active
+.orch-msg
+.orch-msg-time
+.orch-msg-type
+.orch-note-line
+.orch-objective
+.orch-objective::placeholder
+.orch-objective:focus
+.orch-performance-toggle
+.orch-performance-toggle:hover
+.orch-planning
+.orch-ready
+.orch-ready-goal
+.orch-ready-goal span
+.orch-ready-goal:first-of-type
+.orch-report
+.orch-report-body
+.orch-report-head
+.orch-run
+.orch-run-head
+.orch-run-objective
+.orch-run.orch-run-active
+.orch-runs
+.orch-sample
+.orch-sample-done
+.orch-sample-lead
+.orch-sample-plan
+.orch-sample-step
+.orch-sample-step .bot-avatar
+.orch-sample-step span:nth-child(2)
+.orch-section-title
+.orch-start-error
+.orch-status
+.orch-status-strategy
+.orch-status[data-status="completed"]
+.orch-status[data-status="failed"]
+.orch-status[data-status="multi"]
+.orch-status[data-status="repairing"]
+.orch-status[data-status="running"]
+.orch-strategy
+.orch-strategy-single
+.orch-task
+.orch-task .orch-task-error
+.orch-task p
+.orch-task-bot
+.orch-task-head
+.orch-task-result
+.orch-task-result p
+.orch-task-result summary
+.orch-task-title
+.orch-task[data-status="completed"]
+.orch-task[data-status="failed"]
+.orch-task[data-status="repairing"]
+.orch-task[data-status="running"]
+.orch-tasks
+.orch-team-model
+.orch-team-model .settings-meta
+.orch-use
+.orch-verdict
+.orch-verdict[data-verdict="unverified"]
+.orch-view
+.orch-view)
+.orch-wait
+.orch-wait-row
+.orch-why
+.orch-why-detail
+.outline
+.overflow-hidden
+.overflow-y-auto
+.own-ai-guess
+.own-ai-guess button[aria-pressed="true"]
+.own-ai-model-tags
+.own-ai-model-tags button
+.own-ai-model-tags code
+.own-ai-model-tags li
+.own-ai-model-typed
+.own-ai-model-typed input
+.own-ai-models
+.own-ai-models legend
+.own-ai-models select
+.own-ai-quick
+.own-ai-quick-row
+.own-ai-quick-row input
+.p-1
+.p-1\.5
+.p-3
+.p-4
+.p-6
+.pane-kept
+.panel-edge
+.panel-resizer
+.panel-resizer-active::after
+.panel-resizer::after
+.panel-resizer:focus-visible
+.panel-resizer:focus-visible::after
+.panel-resizer:hover::after
+.paper-return .home-recent-row
+.paper-return .home-recent-row:hover
+.paper-return .today-shelf-body > *
+.paper-return .today-shelf:not([hidden])
+.paper-return :is(.home-recent
+.pb-4
+.performance-head
+.performance-recent
+.performance-recent li
+.performance-recent li[data-outcome="failed"]
+.performance-table
+.performance-table td
+.performance-table th
+.performance-view
+.permission-sensitive
+.permission-table
+.permission-table select
+.permission-table td
+.permission-table th
+.permission-table thead th
+.permissions-settings
+.phone-commands code
+.phone-commands li
+.phone-commands li:nth-child(odd)
+.phone-commands ul
+.pinned-bar
+.pinned-chip
+.pinned-chip:hover
+.pinned-chip[aria-expanded="true"]
+.pinned-chips
+.pinned-coworker-avatar-wrap
+.pinned-coworker-avatar-wrap.pinned-active
+.pinned-coworker-item
+.pinned-coworker-item:hover .pinned-coworker-avatar-wrap
+.pinned-coworker-item:hover .pinned-coworker-name
+.pinned-coworker-name
+.pinned-coworkers-strip
+.pinned-label
+.pinned-open
+.pinned-open p
+.pinned-open-actions
+.pinned-open-actions .link-button
+.plan-card
+.plan-card-chevron
+.plan-card-chevron-open
+.plan-card-current
+.plan-card-header
+.plan-card-header strong
+.plan-card-progress
+.plan-card-steps
+.plan-step
+.plan-step-completed
+.plan-step-completed .plan-step-mark
+.plan-step-in_progress
+.plan-step-in_progress .plan-step-mark
+.plan-step-in_progress .plan-step-mark i
+.plan-step-mark
+.plan-step-mark svg
+.plus-anchor
+.plus-menu
+.pointer-events-none
+.pr-1
+.preview-action
+.preview-body
+.preview-doc-image
+.preview-document
+.preview-document p
+.preview-frame
+.preview-frame-loading
+.preview-frame-wrap
+.preview-head
+.preview-head > :not(.preview-head-copy)
+.preview-head-copy
+.preview-head-copy small
+.preview-heading
+.preview-heading-2
+.preview-heading-3
+.preview-icon
+.preview-icon:hover
+.preview-image
+.preview-image img
+.preview-item::before
+.preview-link
+.preview-list ul
+.preview-list-item
+.preview-list-item small
+.preview-menu-item
+.preview-menu-item:hover
+.preview-more
+.preview-more-menu
+.preview-note
+.preview-other
+.preview-other-actions
+.preview-pane
+.preview-panel
+.preview-sheet
+.preview-sheet[aria-selected="true"]
+.preview-sheets
+.preview-slide
+.preview-slide p
+.preview-slide small
+.preview-slide-box
+.preview-slide-box img
+.preview-slide-box p
+.preview-slide-card
+.preview-slide-drawn
+.preview-slide-drawn figcaption
+.preview-slides
+.preview-table
+.preview-table td
+.preview-table th
+.preview-table thead th
+.preview-table-wrap
+.preview-text
+.preview-title
+.preview-title-select
+.preview-zoom
+.pro-buttons
+.pro-buttons:empty
+.pro-choices
+.pro-offer
+.pro-offer > p
+.pro-offer h2
+.pro-offer h3
+.pro-waitlist
+.pro-waitlist button[type="submit"]
+.pro-waitlist input
+.pro-waitlist label
+.prompt-card
+.prompt-question
+.prompt-question .choice-option
+.prompt-question .choice-option small
+.prompt-question > strong
+.prompt-submit
+.provider-badge
+.provider-badge-free
+.provider-connect-button
+.provider-connect-code
+.provider-connect-code input
+.provider-connect-progress
+.provider-connect-progress p
+.provider-connect-progress progress
+.provider-group h3
+.provider-groups
+.provider-key-toggle
+.provider-list
+.provider-logo
+.provider-logo svg
+.provider-logo-initial
+.provider-logo-tile
+.provider-model-account-toggle
+.provider-model-brand
+.provider-model-check
+.provider-model-chevron
+.provider-model-empty
+.provider-model-heading
+.provider-model-heading span
+.provider-model-heading strong
+.provider-model-list
+.provider-model-mark
+.provider-model-mark-claude
+.provider-model-mark-codex
+.provider-model-mark-large
+.provider-model-option
+.provider-model-option-name
+.provider-model-option-name > span
+.provider-model-option-name small
+.provider-model-option-selected
+.provider-model-option:disabled
+.provider-model-option:focus-visible
+.provider-model-option:hover:not(:disabled)
+.provider-model-panel
+.provider-model-picker
+.provider-model-picker-field
+.provider-model-popover
+.provider-model-rail
+.provider-model-rail-button
+.provider-model-rail-button-selected
+.provider-model-rail-button-unavailable
+.provider-model-rail-button-unavailable.provider-model-rail-button-selected
+.provider-model-rail-button-unavailable:hover
+.provider-model-rail-button:focus-visible
+.provider-model-rail-button:hover
+.provider-model-refresh
+.provider-model-refresh:disabled
+.provider-model-search
+.provider-model-trigger
+.provider-model-trigger-field
+.provider-model-trigger-field .provider-model-field-label
+.provider-model-trigger-field .provider-model-trigger-value
+.provider-model-trigger-field:hover:not(:disabled)
+.provider-model-trigger-field[aria-expanded="true"]
+.provider-model-trigger-name
+.provider-model-trigger-value
+.provider-model-trigger:active:not(:disabled)
+.provider-model-trigger:disabled
+.provider-model-trigger:focus-visible
+.provider-model-trigger:hover:not(:disabled)
+.provider-model-trigger[aria-expanded="true"]
+.provider-model-trigger[aria-expanded="true"] .provider-model-chevron
+.provider-model-unlisted
+.provider-permissions-link
+.provider-permissions-link button.link-button
+.provider-permissions-link button.link-button:hover
+.provider-picker
+.provider-picker-email
+.provider-picker-embedded
+.provider-picker-embedded .provider-picker-list
+.provider-picker-embedded .provider-picker-option
+.provider-picker-embedded .provider-picker-option + .provider-picker-option
+.provider-picker-hint
+.provider-picker-identity
+.provider-picker-label
+.provider-picker-list
+.provider-picker-name
+.provider-picker-option
+.provider-picker-option + .provider-picker-option
+.provider-picker-option .provider-logo-tile
+.provider-picker-option input
+.provider-picker-option-selectable-unavailable
+.provider-picker-option-selectable-unavailable:hover
+.provider-picker-option-selected
+.provider-picker-option-unavailable
+.provider-picker-option:focus-within
+.provider-picker-option:hover:not(.provider-picker-option-unavailable)
+.provider-picker-standalone
+.provider-picker-status
+.provider-picker-status i
+.provider-picker-status-available i
+.provider-picker-status-error i
+.provider-picker-status-not-installed i
+.provider-picker-status-outdated i
+.provider-picker-status-sign-in-required i
+.provider-row
+.provider-row + .provider-row
+.provider-row .provider-connect-code
+.provider-row .provider-connect-progress
+.provider-row .provider-connect-progress progress
+.provider-row .provider-connect-reason
+.provider-row .provider-key-toggle
+.provider-row .provider-row-actions .link-button
+.provider-row .provider-row-actions .provider-disconnect
+.provider-row button.link-button
+.provider-row button.link-button:hover
+.provider-row-actions
+.provider-row-actions .link-button
+.provider-row-actions .link-button:hover
+.provider-row-main
+.provider-row-name
+.provider-row-name strong
+.provider-row-text
+.provider-row-text small
+.provider-row:hover
+.provider-spinner
+.provider-status-dot
+.provider-status-on
+.provider-update-badge
+.provider-update-row
+.provider-update-row small
+.provider-updates
+.provider-updates button
+.provider-updates p
+.provider-updates summary
+.provider-updates[open]
+.pt-3
+.px-1\.5
+.px-5
+.py-0\.5
+.py-2
+.py-4
+.quick-replies
+.quick-reply
+.quick-reply:hover
+.rail-action
+.rail-action svg
+.rail-action:hover
+.rail-actions
+.rail-badge
+.rail-brand
+.rail-brand-name
+.rail-brand-name small
+.rail-brand-name strong
+.rail-community-arrow
+.rail-community-item
+.rail-community-menu
+.rail-community-text
+.rail-community-text small
+.rail-community-text strong
+.rail-face-error .rail-face-mark
+.rail-face-mark
+.rail-face-waiting .rail-face-mark
+.rail-face-working .rail-face-mark
+.rail-line
+.rail-line-fail
+.rail-line-need
+.rail-line-part
+.rail-line-part:last-child
+.rail-line-part:not(:last-child)
+.rail-line-sep
+.rail-line-work
+.rail-link-glyph
+.rail-link-glyph svg
+.rail-nav-active
+.rail-nav-icon
+.rail-nav-item
+.rail-nav-item.rail-nav-active
+.rail-nav-item:hover
+.rail-peek
+.rail-peek-head
+.rail-peek-head .bot-avatar
+.rail-peek-head > span:nth-child(2)
+.rail-peek-head small
+.rail-peek-last
+.rail-peek-live
+.rail-peek-state
+.rail-peek-waiting
+.rail-peek-working
+.rail-pin-chips
+.rail-status-pill)
+.rail-support-cta
+.rail-support-cta:focus-visible
+.rail-support-cta:hover
+.rail-support-foot
+.rail-support-head
+.rail-support-head > span:last-child
+.rail-support-head small
+.rail-support-heart
+.rail-support-heart svg
+.rail-tagline
+.rail-team-run
+.rail-team-run span:last-child
+.rail-team-run strong
+.rail-team-run-pulse
+.rail-topbar
+.rail-update-error .rail-update-badge
+.rail-update-place
+.rail-update-place .rail-update-badge
+.rail-update-ready
+.reaction-more-button svg
+.reaction-picker
+.reaction-picker-more
+.reaction-picker-row
+.reaction-picker-row .reaction-more-button
+.reaction-picker-row button
+.reaction-picker-row button:focus-visible
+.reaction-picker-row button:hover
+.reaction-picker-row button[aria-checked="true"]
+.relative
+.resize
+.rich-markdown
+.rich-markdown > :first-child
+.right-panel-resizer
+.ring
+.rounded
+.rounded-2xl
+.rounded-full
+.rounded-lg
+.rounded-xl
+.routine-actions
+.routine-avatars
+.routine-avatars > * + *
+.routine-canvas
+.routine-canvas .routine-diagram
+.routine-canvas .routine-node
+.routine-canvas .routine-node + .routine-node::after
+.routine-canvas .routine-node + .routine-node::before
+.routine-canvas-title
+.routine-describe
+.routine-describe h2
+.routine-describe textarea
+.routine-details
+.routine-details-head
+.routine-details-head h2
+.routine-diagram
+.routine-diagram > :nth-child(2)
+.routine-diagram > :nth-child(3)
+.routine-diagram > :nth-child(4)
+.routine-diagram > :nth-child(n + 5)
+.routine-diagram > :nth-child(n)
+.routine-editor
+.routine-field
+.routine-field legend
+.routine-folder-path
+.routine-folder-trigger
+.routine-folder-trigger > button
+.routine-history
+.routine-history li
+.routine-inspector
+.routine-inspector .routine-actions
+.routine-inspector .routine-details-head
+.routine-inspector .routine-details-head h2
+.routine-inspector .routine-history
+.routine-inspector > h3
+.routine-kind-icon
+.routine-list
+.routine-list-item
+.routine-list-item[aria-current="true"]
+.routine-list-text
+.routine-list-text small
+.routine-node
+.routine-node + .routine-node::before
+.routine-node-done
+.routine-node-failed
+.routine-node-head
+.routine-node-head > span:nth-child(2)
+.routine-node-picked
+.routine-node-result
+.routine-node-reused
+.routine-node-running
+.routine-node-text
+.routine-node-trigger
+.routine-node-waiting
+.routine-offer
+.routine-offer-choice
+.routine-offer-choice[aria-pressed="true"]
+.routine-offer-choices
+.routine-offer-phone
+.routine-offer-row
+.routine-offer-time
+.routine-offer-time input
+.routine-output-choice
+.routine-output-choice .routine-folder-trigger
+.routine-output-choice > legend
+.routine-rerun
+.routine-run-done
+.routine-run-failed
+.routine-run-pill
+.routine-run-running
+.routine-state-pill
+.routine-state-pill.routine-state-paused
+.routine-step-done
+.routine-step-editor
+.routine-step-editor li
+.routine-step-failed
+.routine-step-fields
+.routine-step-fields .routine-output-choice > label
+.routine-step-fields label
+.routine-step-number
+.routine-step-panel
+.routine-step-panel header
+.routine-step-panel label
+.routine-step-panel-actions
+.routine-step-running
+.routine-step-status
+.routine-step-tools
+.routine-step-waiting
+.routine-switcher
+.routine-switcher select
+.routine-template-card
+.routine-template-card > button
+.routine-template-card p
+.routine-template-grid
+.routine-templates
+.routine-templates h2
+.routine-trigger-icon
+.routine-version-list
+.routine-version-list li
+.routine-version-list li button
+.routine-version-name
+.routine-versions
+.routine-versions-toggle
+.routine-warning
+.routine-webhook
+.routine-webhook h3
+.routine-webhook-example
+.routine-webhook-url
+.routines-layout
+.routines-view
+.routines-view .center-view-empty
+.routines-view .center-view-intro
+.routines-view .routine-describe
+.routines-view .routine-describe h2
+.routines-view .routine-details
+.routines-view .routine-editor
+.routines-view .routine-templates
+.routines-view .routine-templates h2
+.routines-view .routines-layout
+.routines-view > .center-view-body
+.routines-view > .feature-tip
+.routines-view > .settings-meta[role="status"]
+.run-note
+.run-note-failed
+.runtime-row)
+.schedule-actions
+.schedule-actions .schedule-delete
+.schedule-actions button
+.schedule-calendar
+.schedule-copy
+.schedule-copy span
+.schedule-copy strong
+.schedule-disabled
+.schedule-empty
+.schedule-list li
+.schedule-list ul
+.schedule-panel
+.schedule-toggle
+.schedule-toggle)
+.schedule-toggle-on .schedule-toggle-track
+.schedule-toggle-on .schedule-toggle-track span
+.schedule-toggle-track
+.schedule-toggle-track span
+.schedule-toggle:hover
+.schedules-aside
+.schedules-aside .morning-brief-settings .center-view-subheading
+.schedules-aside > .morning-brief-settings
+.schedules-card-icon
+.schedules-card-icon svg
+.schedules-card-link
+.schedules-day h2
+.schedules-day li
+.schedules-day li .bot-avatar
+.schedules-day ul
+.schedules-day-copy
+.schedules-day-copy small
+.schedules-day-copy strong
+.schedules-day-edit
+.schedules-day-edit svg
+.schedules-day-edit:hover
+.schedules-day-off .schedules-day-copy strong
+.schedules-day-time
+.schedules-group
+.schedules-routines-card
+.schedules-routines-card h2
+.schedules-routines-card p
+.schedules-split
+.schedules-subheading
+.schedules-switch
+.schedules-switch input
+.schedules-switch input:checked + .schedules-switch-track
+.schedules-switch input:checked + .schedules-switch-track::after
+.schedules-switch input:focus-visible + .schedules-switch-track
+.schedules-switch-track
+.schedules-switch-track::after
+.schedules-view .calendar-modes
+.schedules-view .calendar-modes .calendar-mode-active
+.schedules-view .calendar-modes button
+.schedules-view .calendar-nav button
+.schedules-view .calendar-toolbar
+.schedules-view .calendar-week
+.schedules-view .center-view-intro
+.schedules-view .schedule-calendar
+.screen-snapshot
+.screen-snapshot > .message-attachment
+.screen-snapshot > summary
+.screen-snapshot > summary img
+.screen-snapshot > summary small
+.screen-snapshot > summary span
+.screen-snapshot > summary::-webkit-details-marker
+.screen-snapshot > summary::after
+.screen-snapshot[open] > summary::after
+.scroll-fade-bottom:not(.scroll-fade-top)
+.scroll-fade-top.scroll-fade-bottom
+.scroll-fade-top:not(.scroll-fade-bottom)
+.scroll-line
+.scroll-line-moving .scroll-line-text
+.scroll-line-text
+.search-field
+.search-field input
+.search-field input::placeholder
+.search-field:focus-within
+.secure-input-card
+.secure-input-close
+.secure-input-close svg
+.secure-input-close:hover
+.secure-input-error
+.secure-input-field
+.secure-input-field input
+.secure-input-field:focus-within
+.secure-input-foot
+.secure-input-head
+.secure-input-heading
+.secure-input-heading b
+.secure-input-heading span
+.secure-input-heading strong
+.secure-input-lock
+.secure-input-note
+.secure-input-preview
+.secure-input-preview img
+.secure-input-preview-bar
+.secure-input-preview-empty
+.secure-input-preview-origin
+.secure-input-reveal
+.secure-input-reveal:hover
+.secure-input-share
+.secure-input-share p
+.secure-input-share-actions
+.secure-input-takeover
+.secure-input-takeover:hover
+.secure-input-vault
+.secure-input-vault > span
+.segmented
+.segmented-wrap
+.send-button
+.send-button-busy
+.send-button-busy .send-button-label
+.send-button-icon
+.send-button-label
+.send-button-ready
+.send-button-ready .send-button-label
+.send-button-ready:hover:not(:disabled)
+.send-button-spinner
+.send-button:active:not(:disabled)
+.send-button:disabled
+.send-button:focus-visible
+.send-button:hover:not(:disabled)
+.settings-about-brand
+.settings-about-brand div
+.settings-about-brand span
+.settings-about-brand strong
+.settings-back-icon
+.settings-buttons
+.settings-card
+.settings-card .backup-empty .button-primary
+.settings-card .extension-link
+.settings-card .link-button
+.settings-card .rail-pin-chip
+.settings-card .rail-pin-chip[aria-pressed="true"]
+.settings-card .segmented button
+.settings-card .segmented button.segmented-active
+.settings-card .settings-buttons
+.settings-card .settings-meta
+.settings-card .settings-row-text .settings-meta
+.settings-card .settings-row-text h3
+.settings-card .telegram-pair-copy
+.settings-card > h2 + .settings-row
+.settings-card > p
+.settings-card button
+.settings-card button.link-button
+.settings-card button:not(.link-button)
+.settings-card h2
+.settings-card h3
+.settings-card p
+.settings-card)
+.settings-card):nth-child( n + 6 )
+.settings-card):nth-child(1)
+.settings-card):nth-child(2)
+.settings-card):nth-child(3)
+.settings-card):nth-child(4)
+.settings-card):nth-child(5)
+.settings-content
+.settings-content .settings-card
+.settings-content .settings-panel > section.settings-card
+.settings-content .settings-panel > section.settings-card + section.settings-card
+.settings-content .settings-panel > section.settings-card > h2
+.settings-content .settings-panel > section.settings-card:first-of-type
+.settings-content .settings-panel > section.settings-card:last-of-type
+.settings-content .settings-panel > section.settings-card:only-of-type
+.settings-grid
+.settings-layout
+.settings-nav
+.settings-nav .settings-nav-group
+.settings-nav .settings-nav-icon
+.settings-nav .settings-nav-icon svg
+.settings-nav [role="tab"]
+.settings-nav button.settings-nav-active .settings-nav-icon
+.settings-nav)
+.settings-nav-group
+.settings-nav-icon
+.settings-nav-icon svg
+.settings-nav-label
+.settings-nav-text
+.settings-panel
+.settings-panel .extension-list
+.settings-panel-header
+.settings-panel-header h2
+.settings-panel-header p
+.settings-panel-icon
+.settings-panel-icon svg
+.settings-panel-title h2
+.settings-panel-title p
+.settings-panel:not([hidden])
+.settings-row
+.settings-row-control
+.settings-row-control)
+.settings-row-stacked
+.settings-row-text
+.settings-search
+.settings-search input
+.settings-search-none
+.settings-show-all
+.settings-show-all:hover
+.settings-switch
+.settings-switch span
+.settings-switch-on
+.settings-switch-on span
+.settings-taglines
+.settings-taglines [lang="bn"]
+.settings-view > .settings-layout
+.settings-view > .settings-layout > .settings-content
+.settings-view > .settings-layout > .settings-nav
+.settings-view > .settings-layout > .settings-nav > .settings-search
+.settings-view > .settings-layout > .settings-nav.settings-nav
+.settings-view > .settings-layout > .settings-nav::-webkit-scrollbar
+.settings-view > .settings-layout > .settings-nav::-webkit-scrollbar-button
+.settings-view > .settings-layout > .settings-nav::-webkit-scrollbar-thumb
+.settings-view > .settings-layout > .settings-nav:hover::-webkit-scrollbar-thumb
+.settings-view > .settings-layout.settings-layout
+.shadow
+.shadow-2xl
+.shadow-amber-500\/20
+.shadow-lg
+.share-button
+.share-line
+.show-earlier
+.show-earlier:focus-visible
+.show-earlier:hover
+.side-question
+.side-question-answer
+.side-question-answer p
+.side-question-asked
+.side-question-close
+.side-question-close:focus-visible
+.side-question-close:hover
+.side-question-form
+.side-question-form .button-primary
+.side-question-form input
+.side-question-note
+.side-question-open
+.side-question-open:focus-visible
+.side-question-open:hover
+.side-question-panel
+.side-question-text
+.side-question-waiting
+.sidebar
+.sidebar-folder-error
+.sidebar-icon-button
+.sidebar-icon-button:active
+.sidebar-icon-button:focus-visible
+.sidebar-icon-button:hover
+.sidebar-list-tab
+.sidebar-list-tab-count
+.sidebar-list-tab[aria-selected="true"]
+.sidebar-list-tabs
+.sidebar-restore-button
+.sidebar-search-wrap
+.sidebar-toggle-icon
+.sidebar-topbar
+.sidebar-update-action
+.sidebar-update-bar
+.sidebar-update-error
+.sidebar-update-label small
+.sidebar-update-progress
+.simple-more-item
+.simple-more-item:hover
+.simple-more-menu
+.simple-more-menu.simple-more-open
+.simple-rail
+.simple-rail .app-rail-bottom
+.simple-rail .app-rail-bottom .usage-rings
+.simple-rail .app-rail-brand
+.simple-rail .app-rail-brand .logo-mark
+.simple-rail .simple-rail-more
+.simple-rail .simple-rail-place
+.simple-rail .simple-rail-place > span:not(.rail-badge)
+.simple-rail .simple-rail-place.rail-support-place
+.simple-rail-more
+.simple-rail-more)
+.simple-rail-place
+.simple-rail-place .rail-badge
+.simple-rail-place .rail-nav-icon
+.simple-rail-place > span:not(.rail-badge)
+.simple-rail-place.rail-nav-active
+.simple-rail-place.rail-support-place
+.simple-rail-place.rail-support-place .rail-nav-icon
+.simple-rail-place.rail-support-place:focus-visible .rail-nav-icon
+.simple-rail-place.rail-support-place:hover .rail-nav-icon
+.simple-rail-place:hover
+.simple-rail-places
+.site-note
+.site-note-link
+.site-question-choice
+.site-question-choice[aria-pressed="true"]
+.site-question-choices
+.site-question-skip
+.site-question-text
+.size-4
+.size-\[14px\]
+.size-\[16px\]
+.size-\[18px\]
+.sk-check
+.sk-detail
+.sk-icon
+.sk-icon svg
+.sk-item
+.sk-item-danger
+.sk-item:disabled
+.sk-item:focus
+.sk-item:focus-visible
+.sk-item:hover:not(:disabled)
+.sk-label
+.sk-note
+.sk-section
+.sk-sep
+.sk-surface
+.sk-switch
+.sk-switch button
+.sk-switch button.sk-switch-on
+.sk-switch button:focus
+.sk-switch button:focus-visible
+.sk-text
+.skill-mcp-json
+.skill-mcp-recs
+.skill-pack
+.skill-pack-list
+.skill-pack-skills
+.skill-pack-skills li
+.skill-packs
+.solid-flow__controls
+.solid-flow__controls-button
+.solid-flow__controls-button svg
+.solid-flow__node:hover .wfc-card
+.sr-only
+.start-choice
+.start-choice-on
+.start-choice:hover
+.start-choices
+.start-choices-trade
+.start-hint
+.start-language-change
+.start-language-chosen
+.start-question
+.start-question h2
+.start-question legend
+.start-question-ai
+.starter-prompts
+.starter-prompts-list
+.starter-prompts-title
+.status-dot
+.status-dot-error
+.status-dot-waiting
+.status-dot-working
+.status-dot-working::after
+.sticky
+.storage-attachments
+.storage-attachments input
+.storage-list
+.storage-row
+.storage-row > div:first-child
+.storage-size
+.stroke-current
+.suggestion-actions
+.suggestion-paid small
+.suggestion-row
+.support-ticker
+.support-ticker-agency
+.support-ticker-agency strong
+.support-ticker-close
+.support-ticker-close:focus-visible
+.support-ticker-close:hover
+.support-ticker-item
+.support-ticker-item:focus-visible
+.support-ticker-item:hover
+.support-ticker-item:nth-child(1)
+.support-ticker-item:nth-child(1) .support-ticker-mark
+.support-ticker-item:nth-child(3)
+.support-ticker-mark
+.support-ticker-run
+.support-ticker-track
+.support-ticker-window
+.tab-1
+.tab-2
+.tab-3
+.table
+.takeover-banner
+.takeover-banner input
+.takeover-banner p
+.takeover-banner-actions
+.takeover-banner-actions button:not(.button-primary)
+.takeover-banner-active
+.takeover-button
+.takeover-button-active
+.takeover-button-requested
+.takeover-button-requested::after
+.target-card
+.target-card h3
+.target-card-head
+.target-form
+.target-form > label
+.target-form label
+.target-form-row
+.target-list
+.target-meter span
+.target-numbers
+.task-box
+.task-box textarea
+.task-box)
+.task-box-actions
+.task-box-coworker select
+.task-box-row
+.task-chip
+.task-chip .task-chip-move
+.task-chip .task-chip-move:disabled
+.task-chip .task-chip-steer
+.task-chip .task-chip-steer:hover
+.task-chip button
+.task-chip-done
+.task-chip-dot
+.task-chip-failed
+.task-chip-failed .task-chip-dot
+.task-chip-queued
+.task-chip-queued .task-chip-dot
+.task-chip-queued .task-chip-title
+.task-chip-running
+.task-chip-running .task-chip-dot
+.task-chip-running .task-chip-dot::after
+.task-chip-steer svg
+.task-chip-title
+.task-chip-title small
+.task-chips
+.task-count
+.task-count b
+.task-count-queued::before
+.task-count-running::before
+.task-count::before
+.task-edit
+.task-edit-buttons
+.task-edit-label
+.task-edit-text
+.task-history-toggle
+.task-history-toggle small
+.task-history-toggle::after
+.task-history-toggle[aria-expanded="true"]::after
+.task-list
+.task-paused-pill
+.task-row
+.task-row-copy
+.task-row-copy small
+.task-row-copy strong
+.task-row:hover
+.task-status
+.task-status-failed
+.task-status-running
+.task-status-starting
+.task-strip
+.task-strip-button
+.task-strip-button-primary
+.task-strip-button:disabled
+.task-strip-counts
+.task-strip-hint
+.task-strip-spacer
+.task-strip.task-strip-idle
+.task-wait-reason
+.tasks-recent-heading
+.teach-actions
+.teach-error
+.teach-hint
+.teach-live
+.teach-live i
+.teach-panel
+.teach-panel .button-primary
+.teach-panel button
+.teach-panel button:disabled
+.teach-review
+.teach-review input
+.teach-review p
+.teach-review textarea
+.teach-saved
+.teach-start
+.team-estimate
+.team-estimate strong
+.team-list
+.team-options
+.team-options h2
+.team-options header
+.team-options ul
+.team-options-action
+.team-options-backdrop
+.team-options-close
+.team-options-row
+.team-options-row + .team-options-row
+.team-options-row small
+.team-options-row span
+.team-row
+.team-row .bot-row-avatar
+.team-row .bot-row-avatar .work-badge
+.team-row .bot-row-copy
+.team-row .bot-row-copy strong
+.team-row-ceo
+.team-row-file-over > .team-row
+.team-row-job
+.team-row-live
+.team-row-plan
+.team-row-role
+.team-row-status
+.team-row-unread
+.team-row-unread-badge
+.team-row-wrap:is(:hover
+.team-row.bot-row-active
+.team-row:hover
+.team-row:hover .scroll-line-moving .scroll-line-text
+.team-run-avatar
+.team-run-avatar .bot-avatar
+.team-run-avatar .work-badge
+.team-run-copy
+.team-run-copy small
+.team-run-copy strong
+.team-run-strip
+.team-run-title
+.team-run-worker
+.team-run-worker:focus-visible
+.team-run-worker:hover
+.telegram-pair
+.telegram-pair-code
+.telegram-pair-label
+.telegram-pair-row
+.telegram-token
+.text-2xl
+.text-\[10px\]
+.text-amber-300
+.text-amber-400
+.text-black
+.text-gray-100
+.text-gray-300
+.text-gray-400
+.text-lg
+.text-sm
+.text-white
+.text-xl
+.text-xs
+.tg-bubble
+.tg-bubble-me
+.tg-bubble-them
+.tg-guide
+.tg-guide summary
+.tg-guide-steps
+.tg-phone
+.tg-phone-bar
+.tg-phone-button
+.tg-phone-chat
+.tg-phone-field
+.tg-phone-form
+.tg-phone-start
+.tg-step
+.tg-step-text h3
+.tg-step-text p
+.tg-token
+.tg-typing
+.thinking-chevron
+.thinking-chevron svg
+.thinking-details
+.thinking-details p
+.thinking-details p + p
+.thinking-disclosure
+.thinking-disclosure summary
+.thinking-disclosure summary small
+.thinking-disclosure summary::-webkit-details-marker
+.thinking-disclosure summary:focus-visible
+.thinking-disclosure summary:hover
+.thinking-disclosure[open] .thinking-chevron
+.thinking-disclosure[open] summary
+.thinking-entry
+.thinking-entry-animated
+.thinking-live-dots
+.thinking-live-dots i
+.thinking-live-dots i:nth-child(2)
+.thinking-live-dots i:nth-child(3)
+.thinking-mark
+.thinking-mark svg
+.time-marker
+.today-card
+.today-card-action
+.today-card-dot
+.today-shelf
+.today-shelf-body
+.today-shelf-body > *
+.today-shelf-body[hidden]
+.today-shelf-header
+.today-shelf-header h2
+.today-shelf-toggle
+.today-shelf[hidden]
+.today-whats-new
+.today-whats-new > strong
+.today-whats-new ul
+.tool-card
+.tool-card details
+.tool-card details:hover
+.tool-card summary
+.tool-card summary strong
+.tool-card summary::-webkit-details-marker
+.tool-card-body
+.tool-card-body pre
+.tool-card-icon
+.tool-card-icon svg
+.tool-card-icon-approval
+.tool-card-icon-approval svg
+.tool-card-icon-browser
+.tool-card-icon-browser svg
+.tool-card-icon-web
+.tool-card-icon-web svg
+.tool-card-label
+.tool-card-preview
+.tool-card-spinner
+.tool-card-status
+.tool-card-status-completed
+.tool-card-status-failed
+.tool-card-status-running
+.tool-group-badge
+.tool-group-badge-done
+.tool-group-badge-failed
+.tool-group-badge-running
+.tool-group-badge.tool-group-badge-quiet
+.tool-group-breakdown
+.tool-group-card
+.tool-group-card:hover
+.tool-group-chevron
+.tool-group-chevron svg
+.tool-group-chevron-open
+.tool-group-drawer
+.tool-group-header
+.tool-group-header:hover
+.tool-group-headline
+.tool-group-icon
+.tool-group-icon svg
+.tool-group-info
+.tool-group-running
+.tool-group-status-wrap
+.tool-group-step
+.tool-group-timeline
+.tool-step-details
+.tool-step-details pre
+.tool-step-icon
+.tool-step-icon svg
+.tool-step-row
+.tool-step-row:hover
+.tool-step-status
+.tool-step-status-completed
+.tool-step-status-failed
+.tool-step-status-running
+.tool-step-subtitle
+.tool-step-title
+.tour-card
+.tour-card .tour-card-progress
+.tour-card h2
+.tour-card p
+.tour-card-actions
+.tour-card-actions .tour-card-skip
+.tour-card-actions button:not(.button-primary)
+.tour-card-actions button:not(.button-primary):hover
+.tour-card-spacer
+.tour-ring
+.tracking-wider
+.transform
+.transition-all
+.transition-colors
+.turn-receipt
+.underline
+.undo-toast
+.undo-toast button
+.undo-toast.undo-toast-error
+.upcoming-runs
+.upcoming-runs h2
+.upcoming-runs li
+.upcoming-runs ul
+.upcoming-title
+.upcoming-title small
+.update-control
+.update-control button
+.update-control button:disabled
+.update-control progress
+.update-notice
+.uppercase
+.usage-alert
+.usage-alert-critical
+.usage-alert-icon
+.usage-alert-info
+.usage-alert-warning
+.usage-alerts
+.usage-ask-actions
+.usage-bar
+.usage-bar-empty
+.usage-bar-today
+.usage-bar:hover
+.usage-block
+.usage-card
+.usage-card h2
+.usage-card h3
+.usage-card-foot
+.usage-card-foot:empty
+.usage-card-head
+.usage-card-title
+.usage-chart
+.usage-chart-axis
+.usage-chart-max
+.usage-connection
+.usage-connection-available
+.usage-connection-available::before
+.usage-connection-error
+.usage-connection-outdated
+.usage-connection-sign-in-required
+.usage-context .usage-meter span
+.usage-cost
+.usage-footer
+.usage-footer .settings-meta
+.usage-meter
+.usage-meter span
+.usage-meter-thin
+.usage-own-ai
+.usage-own-ai-row
+.usage-own-ai-row strong
+.usage-panel
+.usage-panel .center-view-subheading
+.usage-panel-head
+.usage-plan
+.usage-providers
+.usage-quiet
+.usage-quiet-heading
+.usage-quiet-item
+.usage-quiet-item .usage-connection
+.usage-quiet-list
+.usage-ring
+.usage-ring svg
+.usage-ring-high .usage-ring-value
+.usage-ring-label
+.usage-ring-label b
+.usage-ring-label small
+.usage-ring-label-high
+.usage-ring-label-mid
+.usage-ring-limit
+.usage-ring-limit b
+.usage-ring-limit meter
+.usage-ring-limit small
+.usage-ring-limit span
+.usage-ring-mid .usage-ring-value
+.usage-ring-more
+.usage-ring-popover
+.usage-ring-provider + .usage-ring-provider
+.usage-ring-provider strong
+.usage-ring-track
+.usage-ring-value
+.usage-ring-wrap
+.usage-rings
+.usage-section
+.usage-share
+.usage-share-track
+.usage-share-track span
+.usage-share-value
+.usage-source
+.usage-stat
+.usage-stat dd
+.usage-stat dt
+.usage-stats
+.usage-status
+.usage-status-limited
+.usage-status-ok
+.usage-status-unknown
+.usage-status-warning
+.usage-table
+.usage-table tbody tr:hover td
+.usage-table tbody tr:last-child td
+.usage-table td
+.usage-table th
+.usage-table thead th
+.usage-table-name
+.usage-table-number
+.usage-table-provider
+.usage-table-when
+.usage-table-wrap
+.usage-unavailable
+.usage-view ) :is(.center-view-intro
+.usage-view ) > :is(.center-view-header
+.usage-view .data-label
+.usage-view)
+.usage-window
+.usage-window small
+.usage-window-head
+.usage-window-label
+.usage-window-limited .usage-meter span
+.usage-window-value
+.usage-window-warning .usage-meter span
+.usage-windows
+.user-bubble
+.user-bubble .md-list li::marker
+.user-bubble .message-agent-tag
+.user-bubble .message-agent-tag:hover
+.user-bubble .message-copy
+.user-bubble .message-link
+.user-bubble .message-link:focus-visible
+.user-bubble .message-link:hover
+.user-bubble .message-reply-context
+.user-bubble .message-resend
+.user-bubble .message-resend:focus-visible
+.user-bubble .message-resend:hover
+.user-bubble .message-status
+.user-bubble .screen-snapshot
+.user-bubble .screen-snapshot > summary
+.user-bubble .screen-snapshot > summary img
+.user-bubble .screen-snapshot > summary small
+.user-bubble .screen-snapshot > summary span
+.vault-form
+.vault-form label
+.vault-form label.own-ai-check
+.vault-form textarea
+.vault-import
+.vault-import input
+.vault-import.disabled
+.vault-import:focus-within
+.vault-import:hover
+.vault-item
+.vault-item-locked
+.vault-item-text
+.vault-item-text small
+.vault-list
+.visible
+.voice-actions
+.voice-actions button:not(.button-primary):not(.button-danger-quiet)
+.voice-audio
+.voice-backdrop
+.voice-button
+.voice-button-active
+.voice-button-active:hover
+.voice-button:hover
+.voice-error
+.voice-field
+.voice-field select
+.voice-group-title
+.voice-honest
+.voice-inbox
+.voice-inbox .voice-lang select
+.voice-inbox .voice-wave
+.voice-inbox .voice-wave span
+.voice-inbox > .voice-inbox-done
+.voice-inbox > .voice-inbox-middle
+.voice-inbox > .voice-inbox-time
+.voice-inbox > .voice-lang
+.voice-inbox > :first-child
+.voice-inbox > :nth-last-child(2)
+.voice-inbox svg
+.voice-inbox-done
+.voice-inbox-done:disabled
+.voice-inbox-error
+.voice-inbox-icon
+.voice-inbox-icon svg path[d^="M7 5l8"]
+.voice-inbox-icon:disabled
+.voice-inbox-icon:hover:not(:disabled)
+.voice-inbox-link
+.voice-inbox-middle
+.voice-inbox-status
+.voice-inbox-time
+.voice-inbox:focus
+.voice-inbox:focus-visible
+.voice-input-listening
+.voice-input-pulse
+.voice-lang select
+.voice-level
+.voice-level span
+.voice-live-text
+.voice-model-actions
+.voice-model-row
+.voice-model-text
+.voice-panel
+.voice-panel .voice-lang
+.voice-panel-dictate .voice-live-text
+.voice-panel-head
+.voice-phase
+.voice-phase-recording
+.voice-progress
+.voice-progress span
+.voice-recorder
+.voice-recorder:has(.voice-inbox)
+.voice-settings
+.voice-settings .feature-switch
+.voice-settings .feature-switch[aria-checked="true"]
+.voice-settings h3
+.voice-setup
+.voice-setup .voice-progress
+.voice-setup .voice-progress > span
+.voice-setup > .button-primary
+.voice-setup h3
+.voice-setup p
+.voice-speakers
+.voice-timer
+.voice-transcript
+.voice-transcript textarea
+.voice-wave
+.voice-wave span
+.voice-wave-paused span
+.w-36
+.w-full
+.welcome-card
+.welcome-card h2
+.welcome-card p
+.welcome-card-actions
+.welcome-card-actions .welcome-card-dismiss
+.welcome-card-actions button:not(.button-primary)
+.welcome-card-actions button:not(.button-primary):hover
+.welcome-card-error
+.welcome-founder
+.wf-add-button
+.wf-box-run
+.wf-cadence
+.wf-cadence input
+.wf-cadence input:focus
+.wf-cadence select
+.wf-cadence select:focus
+.wf-card-text
+.wf-card-text small
+.wf-card-text strong
+.wf-cards
+.wf-copy-line
+.wf-copy-line input
+.wf-danger
+.wf-danger p
+.wf-danger-actions
+.wf-editor
+.wf-empty-line
+.wf-fields
+.wf-fields .wf-segment label
+.wf-fields input:focus
+.wf-fields input:not([type])
+.wf-fields input[type="number"]
+.wf-fields input[type="text"]
+.wf-fields label
+.wf-fields label.wf-check
+.wf-fields select
+.wf-fields select:focus
+.wf-fields textarea
+.wf-fields textarea:focus
+.wf-fields-legend
+.wf-first-hint
+.wf-first-hint p
+.wf-gallery
+.wf-gallery h2
+.wf-gallery-actions
+.wf-gallery-head
+.wf-gallery-head h2
+.wf-icon-button svg
+.wf-io
+.wf-io summary
+.wf-main
+.wf-message
+.wf-message-error
+.wf-mini
+.wf-mini path
+.wf-mini rect
+.wf-mini text
+.wf-more
+.wf-more summary
+.wf-muted
+.wf-name
+.wf-name:focus
+.wf-name:hover
+.wf-panel
+.wf-panel-back
+.wf-panel-back svg
+.wf-panel-back:hover
+.wf-panel-head
+.wf-panel-head strong
+.wf-panel-heading
+.wf-problems
+.wf-problems li
+.wf-problems-box
+.wf-ready
+.wf-reply
+.wf-result-text
+.wf-run svg
+.wf-run svg path
+.wf-run-banner
+.wf-run-dot
+.wf-run-row small
+.wf-run-word.wf-run-done
+.wf-run-word.wf-run-failed
+.wf-run-word.wf-run-interrupted
+.wf-run-word.wf-run-running
+.wf-runs
+.wf-runs-tools
+.wf-save-dirty::before
+.wf-save-state
+.wf-segment
+.wf-segment input
+.wf-segment label
+.wf-segment label.wf-segment-on
+.wf-segment label:has(input:focus-visible)
+.wf-sheet
+.wf-sheet-card
+.wf-sheet-card dd
+.wf-sheet-card dl
+.wf-sheet-card h2
+.wf-sheet-card kbd
+.wf-stage
+.wf-start-fields
+.wf-start-fields label.wf-check
+.wf-start-pick
+.wf-status-done
+.wf-status-failed
+.wf-status-line
+.wf-status-running
+.wf-status-waiting
+.wf-stop svg
+.wf-stop svg rect
+.wf-template
+.wf-template button
+.wf-template:hover
+.wf-test-row
+.wf-test-row button
+.wf-token
+.wf-token-list
+.wf-token:hover
+.wf-tokens
+.wf-tool-group
+.wf-toolbar
+.wf-toolbar .wf-back
+.wf-toolbar .wf-back > span
+.wf-toolbar .wf-icon-button
+.wf-toolbar .wf-icon-button svg
+.wf-toolbar .wf-name
+.wf-toolbar .wf-name:focus
+.wf-toolbar .wf-name:hover
+.wf-toolbar .wf-run
+.wf-toolbar .wf-tool-group
+.wf-toolbar :is(.wf-icon-button
+.wf-toolbar-gap
+.wf-undo-toast
+.wf-version-row
+.wf-wait
+.wf-wait input
+.wfc-add-menu
+.wfc-add-menu li button
+.wfc-add-menu li button.wfc-add-active
+.wfc-add-menu li small
+.wfc-add-menu li strong
+.wfc-add-menu ul
+.wfc-add-none
+.wfc-add-search
+.wfc-add-search:focus
+.wfc-approve
+.wfc-approve .wfc-no:hover
+.wfc-approve .wfc-yes
+.wfc-approve button
+.wfc-arrow-delete
+.wfc-arrow-tag
+.wfc-avatar
+.wfc-body
+.wfc-card
+.wfc-card.wfc-note
+.wfc-card.wfc-note .wfc-body
+.wfc-card.wfc-note::before
+.wfc-card.wfc-off
+.wfc-card.wfc-problem
+.wfc-card.wfc-selected
+.wfc-card.wfc-skipped
+.wfc-card::before
+.wfc-chip
+.wfc-flag
+.wfc-head
+.wfc-hint
+.wfc-host
+.wfc-host .solid-flow
+.wfc-host .solid-flow__controls
+.wfc-host .solid-flow__controls-button
+.wfc-host .solid-flow__controls-button svg
+.wfc-host .solid-flow__edge-path.wfc-arrow
+.wfc-host .solid-flow__edge-path.wfc-arrow-done
+.wfc-host .solid-flow__edge-path.wfc-arrow-flowing
+.wfc-host .solid-flow__edge-path.wfc-arrow-no
+.wfc-host .solid-flow__edge-path.wfc-arrow-selected
+.wfc-host .solid-flow__edge-path.wfc-arrow-skipped
+.wfc-host .solid-flow__edge-path.wfc-arrow-yes
+.wfc-host .solid-flow__handle-left.wfc-port.connectingto
+.wfc-host .solid-flow__handle-left.wfc-port:hover
+.wfc-host .solid-flow__handle.wfc-port
+.wfc-host .solid-flow__handle.wfc-port-no
+.wfc-host .solid-flow__handle.wfc-port-yes
+.wfc-host .solid-flow__handle.wfc-port.connectingfrom
+.wfc-host .solid-flow__handle.wfc-port.connectingto
+.wfc-host .solid-flow__handle.wfc-port:hover
+.wfc-host .solid-flow__minimap
+.wfc-host .solid-flow__node
+.wfc-host .solid-flow__node:focus-visible
+.wfc-host .solid-flow__node:focus-visible .wfc-card
+.wfc-icon
+.wfc-off-tag
+.wfc-pin-tag
+.wfc-placeholder
+.wfc-port-label
+.wfc-port-no .wfc-port-label
+.wfc-port-yes .wfc-port-label
+.wfc-result
+.wfc-result:disabled
+.wfc-result:hover:not(:disabled)
+.wfc-ring
+.wfc-ring svg
+.wfc-ring-done
+.wfc-ring-failed
+.wfc-ring-running
+.wfc-ring-waiting
+.wfc-start .wfc-icon path
+.wfc-status-failed
+.wfc-status-running
+.wfc-status-waiting
+.wfc-title
+.wfc-title small
+.wfc-title strong
+.wfc-toolbar
+.wfc-toolbar .wfc-danger:hover
+.wfc-toolbar button
+.wfc-toolbar button:hover
+.wfc-toolbar svg
+.whats-new-backdrop
+.whats-new-badge
+.whats-new-body
+.whats-new-body .whats-new-note
+.whats-new-close
+.whats-new-close:hover
+.whats-new-dialog
+.whats-new-foot
+.whats-new-head
+.whats-new-head > div
+.whats-new-head h3
+.whats-new-icon
+.whats-new-item
+.whats-new-item h4
+.whats-new-item p
+.whats-new-item-head
+.whats-new-mark
+.whats-new-version
+.why-line
+.window-drag
+.work-badge
+.work-badge)
+.work-badge-browsing .work-badge-glyph
+.work-badge-coding .work-badge-glyph
+.work-badge-glyph
+.work-badge-handing .work-badge-glyph
+.work-badge-reading .work-badge-glyph
+.work-badge-thinking .work-badge-glyph
+.work-badge-waiting .work-badge-glyph
+.work-badge-writing .work-badge-glyph
+.work-switch
+.work-switch button
+.work-switch button[aria-current="page"]
+.workflow-export
+.workflow-export > button
+.workflow-export-popover
+.workflow-import
+.workflow-import-steps
+.workflows-view
+.workflows-view .wf-card
+.workflows-view .wf-cards
+.workflows-view .wf-gallery
+.workflows-view .wf-gallery-head
+.workflows-view .wf-gallery-head .wf-new
+.workflows-view .wf-gallery-head .wf-paste
+.workflows-view .wf-gallery-head h2
+.workflows-view .wf-template
+.workspace-button
+.workspace-button:hover
+.workspace-chevron
+.workspace-copy
+.workspace-copy small
+.workspace-copy strong
+.workspace-editor
+.workspace-editor input
+.workspace-error
+.workspace-group-count
+.workspace-group-header
+.workspace-group-header-end
+.workspace-group-header:hover .folder-menu-button
+.workspace-group-section
+.workspace-group-solo > .workspace-group-header
+.workspace-initial
+.workspace-menu
+.workspace-menu-item
+.workspace-menu-item .workspace-initial
+.workspace-menu-item:hover
+.workspace-menu-item[aria-checked="true"]
+.workspace-switcher
+.workspace-team-backdrop
+.workspace-team-categories
+.workspace-team-categories label
+.workspace-team-confirm
+.workspace-team-dialog
+.workspace-team-dialog .ceo-suggest
+.workspace-team-dialog h2
+.workspace-team-dialog h3
+.workspace-team-field
+.workspace-team-footer
+.workspace-team-grants
+.workspace-team-grants li
+.workspace-team-hint
+.z-50
+:-moz-focusring:where(:not(iframe))
+:-moz-ui-invalid
+::-webkit-calendar-picker-indicator
+::-webkit-date-and-time-value
+::-webkit-datetime-edit
+::-webkit-datetime-edit-day-field
+::-webkit-datetime-edit-fields-wrapper
+::-webkit-datetime-edit-hour-field
+::-webkit-datetime-edit-meridiem-field
+::-webkit-datetime-edit-millisecond-field
+::-webkit-datetime-edit-minute-field
+::-webkit-datetime-edit-month-field
+::-webkit-datetime-edit-second-field
+::-webkit-datetime-edit-year-field
+::-webkit-inner-spin-button
+::-webkit-outer-spin-button
+::-webkit-scrollbar
+::-webkit-scrollbar-thumb
+::-webkit-scrollbar-track
+::-webkit-search-decoration
+::backdrop
+::file-selector-button
+::placeholder
+::selection
+::view-transition-group(*)
+::view-transition-new(root)
+::view-transition-old(root)
+:after
+:before
+:dir(rtl) .schedules-switch input:checked + .schedules-switch-track::after
+:focus-visible
+:focus-within) .attachment-more
+:focus-within) .bot-row-time
+:focus-within) > .rail-actions
+:focus-within) p
+:host
+:hover > .logo-shine .logo-sweep
+:hover > .logo-turn
+:hover > .logo-turn .logo-sweep
+:hover)
+:is(.column-nav
+:is(.home-recent li
+:is(button:hover
+:lang(bn)
+:root
+:root .message-entry-routine .bot-bubble
+:root .message-entry-routine .user-bubble
+:root .message-entry-routine .user-bubble .message-copy
+:root .message-entry-routine .user-bubble .message-resend
+:root .message-entry-routine .user-bubble .message-resend:hover
+:root .message-entry-routine .user-bubble .message-status
+:root .message-entry-system .user-bubble
+:root:not([data-theme="light"])
+:root:not([data-theme="light"]) .bot-avatar-color-black
+:root:not([data-theme="light"]) .center-view .segmented button.segmented-active
+:root:not([data-theme="light"]) .logo-mark__indigo
+:root:not([data-theme="light"]) .user-bubble
+:root:not([data-theme="light"]) :is(.column-nav
+:root[data-platform="darwin"] .app-icon-rail
+:root[data-platform="darwin"] .rail-topbar
+:root[data-platform="darwin"] .support-ticker
+:root[data-theme="dark"]
+:root[data-theme="dark"] .bot-avatar-color-black
+:root[data-theme="dark"] .center-view .segmented button.segmented-active
+:root[data-theme="dark"] .home-power-browser
+:root[data-theme="dark"] .home-power-files
+:root[data-theme="dark"] .home-power-pc
+:root[data-theme="dark"] .logo-mark__indigo
+:root[data-theme="dark"] .simple-rail-place.rail-support-place
+:root[data-theme="dark"] .user-bubble
+:root[data-theme="dark"] :is(.column-nav
+:root[data-theme="light"]
+:where(.space-y-3 > :not(:last-child))
+:where(button
+:where(select:is([multiple]
+[data-live]) > .crew-pose
+[data-live]) > img
+[dir="rtl"] .about-card .about-chip-text span
+[dir="rtl"] .about-card .about-quote
+[dir="rtl"] .about-card .about-quote::before
+[dir="rtl"] .board-person
+[dir="rtl"] .board-progress::after
+[dir="rtl"] .bp-stack
+[dir="rtl"] .composer-wrap > .jump-to-latest
+[dir="rtl"] .conversation-panel > .agent-settings-panel
+[dir="rtl"] .conversation-panel > .browser-panel
+[dir="rtl"] .conversation-panel > .task-strip
+[dir="rtl"] .conversation-panel.browser-panel-active
+[dir="rtl"] .conversation-panel:has(> .browser-panel)
+[dir="rtl"] .home-header h1::after
+[dir="rtl"] .home-recent-row:hover
+[dir="rtl"] .simple-more-menu
+[hidden]:where(:not([hidden="until-found"]))
+[role="switch"])
+[role="switch"]):active:not(:disabled)
+[role="tab"]
+[role="tabpanel"]:not([hidden])
+[size])) optgroup
+[size])) optgroup option
+[type="reset"]
+[type="submit"])
+a
+abbr:where([title])
+audio
+b
+body
+body:has(.handson-panel)
+button
+button)
+button.button-primary[disabled]
+button.cadence-kind[aria-pressed="true"]
+button.orch-instance
+button.orch-instance:hover
+button.today-card
+button:focus-visible
+button:focus-visible) .bot-avatar.crew-avatar[data-crew] > .crew-pose
+button:focus-visible) .bot-avatar.crew-avatar[data-crew] > img
+button:hover .rail-nav-icon
+button:hover > .rail-nav-icon
+button:not(.wf-run):not(.wf-back))
+canvas
+code
+container (max-width: 1099.98px)
+container (max-width: 1100px)
+container (max-width: 380px)
+container (max-width: 760px)
+container (max-width: 820px)
+container chathead (max-width: 700px)
+container directory (max-width: 515px) or (min-width: 926px)
+container directory (min-width: 926px)
+container pane-tabs (max-width: 560px)
+container paper-home (min-width: 512px)
+container paper-home (min-width: 824px)
+container routines (max-width: 760px)
+container settings (max-width: 720px)
+container simple-rail (max-height: 560px)
+container simple-rail (max-height: 700px)
+container simple-rail (max-height: 880px)
+embed
+fieldset.cadence-kinds
+fieldset.memory-filters
+fieldset.segmented
+h1
+h2
+h3
+h4
+h5
+h6
+hr
+html
+html.panel-resizing
+html:has(.handson-panel)
+html[data-vt="palette"]::view-transition-new(cmd-palette)
+html[data-vt="screen"]::view-transition-new(main-screen)
+html[data-vt="screen"]::view-transition-old(main-screen)
+html[data-vt="toast"]::view-transition-new(undo-toast)
+iframe
+img
+input
+input:focus-visible
+input:where([type="button"]
+kbd
+keyframes about-face-breathe
+keyframes about-letter-float
+keyframes about-rise
+keyframes about-spin
+keyframes about-world-scroll
+keyframes about-world-spin
+keyframes account-popover-in
+keyframes account-update-spin
+keyframes activity-fade
+keyframes activity-shimmer
+keyframes activity-spin
+keyframes agent-activity-dot
+keyframes agentBlink
+keyframes agentFloat
+keyframes aura-diya
+keyframes aura-fade
+keyframes aura-petal
+keyframes aura-pop
+keyframes aura-shake
+keyframes aura-spin
+keyframes aura-twinkle
+keyframes avatar-editor-in
+keyframes board-card-in
+keyframes board-panel-in
+keyframes board-working
+keyframes bot-backdrop-in
+keyframes bot-context-in
+keyframes bot-dialog-in
+keyframes browser-control-pulse
+keyframes browser-reload-spin
+keyframes browser-tab-control-glow
+keyframes browser-tab-control-glow-layer
+keyframes crew-lift
+keyframes crew-lift-work
+keyframes crew-nod
+keyframes crew-nod-done
+keyframes fade-in
+keyframes feature-tip-in
+keyframes heads-up-in
+keyframes home-brain-step
+keyframes host-flow
+keyframes jump-to-latest-in
+keyframes logo-sweep
+keyframes logo-sweep-again
+keyframes logo-turn
+keyframes logo-turn-again
+keyframes mention-picker-in
+keyframes message-actions-popover-in
+keyframes message-in
+keyframes modal-in
+keyframes motion-draw
+keyframes motion-ready
+keyframes motion-rise
+keyframes office-first-light
+keyframes office-peek-in
+keyframes plan-step-pulse
+keyframes provider-model-popover-in
+keyframes provider-model-popover-in-up
+keyframes provider-spin
+keyframes rail-heart-beat
+keyframes rail-heart-beat-again
+keyframes rail-peek-in
+keyframes rail-turn
+keyframes scroll-line-slide
+keyframes scroll-line-slide-again
+keyframes send-spin
+keyframes settings-panel-in
+keyframes sidebar-reply-in
+keyframes sidebar-thinking-dot
+keyframes sk-in
+keyframes status-pulse
+keyframes surface-pop
+keyframes surface-rise
+keyframes teach-live-dot
+keyframes tool-spin
+keyframes view-arrive
+keyframes voice-inbox-in
+keyframes voice-pulse
+keyframes vt-fade-out
+keyframes vt-rise
+keyframes wf-blink
+keyframes wfc-flow
+keyframes wfc-pop
+keyframes wfc-spin
+keyframes work-badge-in
+keyframes work-blink
+keyframes work-flip
+keyframes work-pulse
+keyframes work-spin
+keyframes work-twinkle
+keyframes work-write
+layer base
+layer properties
+layer theme
+layer utilities
+media (forced-colors: active)
+media (hover: hover)
+media (hover: hover) and (pointer: fine)
+media (hover: none)
+media (max-height: 740px)
+media (max-height: 780px)
+media (max-height: 820px)
+media (max-width: 1080px)
+media (max-width: 1100px)
+media (max-width: 1180px)
+media (max-width: 1280px)
+media (max-width: 620px)
+media (max-width: 640px)
+media (max-width: 720px)
+media (max-width: 760px)
+media (max-width: 820px)
+media (max-width: 860px)
+media (max-width: 960px)
+media (min-width: 40rem)
+media (min-width: 48rem)
+media (min-width: 64rem)
+media (min-width: 80rem)
+media (min-width: 861px)
+media (min-width: 96rem)
+media (prefers-color-scheme: dark)
+media (prefers-reduced-motion: no-preference)
+media (prefers-reduced-motion: reduce)
+menu
+object
+ol
+ol.md-list
+optgroup
+p
+pre
+progress
+property --tw-backdrop-blur
+property --tw-backdrop-brightness
+property --tw-backdrop-contrast
+property --tw-backdrop-grayscale
+property --tw-backdrop-hue-rotate
+property --tw-backdrop-invert
+property --tw-backdrop-opacity
+property --tw-backdrop-saturate
+property --tw-backdrop-sepia
+property --tw-blur
+property --tw-border-style
+property --tw-brightness
+property --tw-contrast
+property --tw-drop-shadow
+property --tw-drop-shadow-alpha
+property --tw-drop-shadow-color
+property --tw-drop-shadow-size
+property --tw-font-weight
+property --tw-grayscale
+property --tw-hue-rotate
+property --tw-inset-ring-color
+property --tw-inset-ring-shadow
+property --tw-inset-shadow
+property --tw-inset-shadow-alpha
+property --tw-inset-shadow-color
+property --tw-invert
+property --tw-leading
+property --tw-opacity
+property --tw-outline-style
+property --tw-ring-color
+property --tw-ring-inset
+property --tw-ring-offset-color
+property --tw-ring-offset-shadow
+property --tw-ring-offset-width
+property --tw-ring-shadow
+property --tw-rotate-x
+property --tw-rotate-y
+property --tw-rotate-z
+property --tw-saturate
+property --tw-sepia
+property --tw-shadow
+property --tw-shadow-alpha
+property --tw-shadow-color
+property --tw-skew-x
+property --tw-skew-y
+property --tw-space-y-reverse
+property --tw-tracking
+red
+red))
+samp
+select
+select)
+small
+strong
+sub
+summary
+sup
+supports (((-webkit-hyphens: none)) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color: rgb(from red r g b))))
+supports (color: color-mix(in lab
+supports (not ((-webkit-appearance: -apple-pay-button))) or (contain-intrinsic-size: 1px)
+svg
+svg[viewBox="0 0 20 20"] [stroke="currentColor"]
+svg[viewBox="0 0 20 20"][stroke="currentColor"]
+svg[viewBox="0 0 24 24"] [stroke="currentColor"]
+svg[viewBox="0 0 24 24"][stroke="currentColor"]
+table
+td
+textarea
+textarea):focus
+textarea:focus-visible
+th
+time
+ul
+video
