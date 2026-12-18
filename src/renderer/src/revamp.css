@@ -5509,3 +5509,48 @@ time,
 .home-assign select {
   field-sizing: content;
 }
+
+/* Every screen's title as in the design: large and bold on the paper, no band under it. */
+.app-frame .center-view {
+  background: var(--paper-home);
+}
+
+.app-frame .center-view > .center-view-header {
+  height: auto;
+  min-height: 64px;
+  border-bottom: 0;
+  padding: 24px clamp(16px, 3vw, 40px) 4px;
+}
+
+.app-frame .center-view > .center-view-header h1 {
+  font-size: var(--fs-3xl, 28px);
+  font-weight: 700;
+}
+
+/* A hub's tabs: left-aligned and underlined, under the top bar. */
+.app-top .hub-tabs {
+  justify-content: flex-start;
+  background: none;
+  padding: 0 clamp(16px, 3vw, 40px);
+}
+
+.app-top .hub-tabs .work-switch {
+  gap: 24px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+}
+
+.app-top .hub-tabs .work-switch button {
+  min-height: 40px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0 2px;
+}
+
+.app-top .hub-tabs .work-switch button[aria-current="page"] {
+  border-bottom-color: var(--paper-mark);
+  background: none;
+  color: var(--text-primary);
+}

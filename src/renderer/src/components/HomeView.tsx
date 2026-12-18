@@ -545,7 +545,7 @@ export function HomeView(props: {
             </>
           )}
         </Show>
-        <button type="button" class="home-needs-review" onClick={() => props.onOpenApprovals()}>
+        <button type="button" class="home-needs-review" onClick={props.onOpenApprovals}>
           {t("homeReviewRequest")}
           <span aria-hidden="true">→</span>
         </button>
@@ -681,7 +681,7 @@ export function HomeView(props: {
                 <span class="sr-only">{t("homeWhoDoes")}</span>
                 <select
                   value={chosen() ?? ""}
-                  onChange={(event) => setChosen(event.currentTarget.value || null)}
+                  onChange={(event) => setChosen(event.currentTarget.value)}
                 >
                   <option value="">{t("homeAutoAssign")}</option>
                   <For each={props.bots}>

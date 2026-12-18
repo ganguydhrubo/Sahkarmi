@@ -32,13 +32,41 @@ export interface SectionItem {
   alsoFinds?: MessageKey[];
 }
 
-/** Settings sections, grouped the way people look for them: their own setup, the team, the app. */
+/**
+ * Settings sections in the design's five groups: what you use every day, your AI and team,
+ * safety, connections to the outside, and the app itself. Ids, aliases and deep links are as
+ * before; only the grouping and headings changed.
+ */
 export const SECTION_GROUPS: Array<{ label: MessageKey; items: SectionItem[] }> = [
   {
-    label: "setGroupPersonal",
+    label: "setGroupEveryday",
     items: [
       { id: "general", label: "setGeneral", description: "setDescGeneral" },
       { id: "voice", label: "setVoice", description: "setDescVoice" },
+      { id: "features", label: "setFeatures", description: "setDescFeatures" },
+    ],
+  },
+  {
+    label: "setGroupAiTeam",
+    items: [
+      { id: "ai", label: "setAi", description: "setDescAi" },
+      { id: "ownai", label: "setOwnAi", description: "setDescOwnAi" },
+      { id: "assignments", label: "assignmentsTitle", description: "setDescAssignments" },
+      { id: "intelligence", label: "setIntelligence", description: "setDescIntelligence" },
+      { id: "skills", label: "setSkills", description: "setDescSkills" },
+    ],
+  },
+  {
+    label: "setGroupSafety",
+    items: [
+      { id: "permissions", label: "setPermissions", description: "setDescPermissions" },
+      { id: "vault", label: "setVault", description: "setDescVault" },
+      { id: "data", label: "dataPrivacy", description: "setDescData" },
+    ],
+  },
+  {
+    label: "setGroupConnections",
+    items: [
       // Phone holds Telegram, Email and Same Wi-Fi (the Host); "host" opens its third tab.
       {
         id: "telegram",
@@ -46,35 +74,16 @@ export const SECTION_GROUPS: Array<{ label: MessageKey; items: SectionItem[] }> 
         description: "setDescPhone",
         alsoFinds: ["setHost", "setDescHost"],
       },
-    ],
-  },
-  {
-    label: "setGroupAi",
-    items: [
-      { id: "ai", label: "setAi", description: "setDescAi" },
-      { id: "ownai", label: "setOwnAi", description: "setDescOwnAi" },
-      { id: "permissions", label: "setPermissions", description: "setDescPermissions" },
-      { id: "assignments", label: "assignmentsTitle", description: "setDescAssignments" },
-      { id: "intelligence", label: "setIntelligence", description: "setDescIntelligence" },
-    ],
-  },
-  {
-    label: "setGroupTools",
-    items: [
       { id: "mychrome", label: "setMyChrome", description: "setDescMyChrome" },
-      { id: "vault", label: "setVault", description: "setDescVault" },
       { id: "profiles", label: "setBrowserProfiles", description: "setDescBrowserProfiles" },
-      { id: "skills", label: "setSkills", description: "setDescSkills" },
       { id: "mcp", label: "setMcp", description: "setDescMcp" },
+      { id: "devices", label: "setDevices", description: "setDescDevices" },
     ],
   },
   {
     label: "setGroupApp",
     items: [
-      { id: "features", label: "setFeatures", description: "setDescFeatures" },
-      { id: "devices", label: "setDevices", description: "setDescDevices" },
       { id: "updates", label: "updates", description: "setDescUpdates" },
-      { id: "data", label: "dataPrivacy", description: "setDescData" },
       { id: "storage", label: "setStorage", description: "setDescStorage" },
       // Shown only while the website's notes file has the Pro offer on (SettingsView filters it).
       { id: "pro", label: "proRow", description: "proFromLimit" },

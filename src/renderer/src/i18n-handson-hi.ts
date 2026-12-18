@@ -58,4 +58,8 @@ export const handsOnHi: HandsOnDictionary = {
   cwProblem: "देखना होगा",
   cwOpenChat: "चैट खोलें",
   cwSettings: "{name} की सेटिंग्स",
+  setGroupEveryday: "रोज़ का",
+  setGroupAiTeam: "एआई और टीम",
+  setGroupSafety: "सुरक्षा",
+  setGroupConnections: "कनेक्शन",
 };

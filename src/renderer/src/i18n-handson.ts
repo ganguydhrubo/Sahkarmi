@@ -59,6 +59,10 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  setGroupEveryday: "Everyday",
+  setGroupAiTeam: "AI & team",
+  setGroupSafety: "Safety",
+  setGroupConnections: "Connections",
 };
 
 export type HandsOnDictionary = Record<keyof typeof handsOnEn, string>;
