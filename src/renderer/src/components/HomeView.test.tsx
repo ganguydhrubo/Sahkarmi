@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { looksBig, wantsOneCoworker } from "../big-job";
 import type { BotProfile } from "../data";
 import { applyFeatures } from "../features";
+import { t } from "../i18n";
 import { setHomeReader, setTrade } from "../preferences";
 import { TRADES } from "../trade-names";
 import { noteStarterUsed, starterJobs, starterUseCounts } from "../trades";
@@ -366,5 +367,29 @@ describe("Home", () => {
     expect(window.localStorage.getItem("sahkarmi:home-jobs")).toBe("open");
     await fireEvent.click(screen.getByRole("button", { name: "Hide ready jobs" }));
     expect(screen.queryByRole("button", { name: "Payment reminders" })).toBeNull();
+  });
+});
+
+describe("release news and notices are never lost (owner, 18 Dec)", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("shows What's new at the top of Home's side column, also during the first-job guide", async () => {
+    // TEAM has no thread yet, so the first-job guide is showing.
+    render(() => (
+      <HomeView
+        bots={TEAM}
+        ceoBotId={null}
+        pendingApprovals={0}
+        onSend={() => undefined}
+        onOpenCoworker={() => undefined}
+        onOpenTeamProject={() => undefined}
+        onOpenApprovals={() => undefined}
+        whatsNewVersion="0.41.0"
+        onOpenHeadsUp={() => undefined}
+      />
+    ));
+    expect(
+      await screen.findByLabelText(t("todayWhatsNew", { version: "0.41.0" })),
+    ).toBeInTheDocument();
   });
 });

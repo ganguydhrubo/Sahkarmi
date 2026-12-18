@@ -1,5 +1,6 @@
 // Sample data and a stand-in for the desktop bridge, used ONLY by the website preview.
 // Every call is answered here in the browser: no AI runs, no file is read, nothing is saved.
+
 import type {
   AgentEvent,
   ApprovalRequest,
@@ -9,6 +10,7 @@ import type {
 } from "../../../shared/ipc";
 import { createFakeBoard } from "./fake-board";
 import { createFakeBrowser } from "./fake-browser";
+import { previewStates } from "./fake-states";
 import { SEED } from "./seed";
 import { SCREENS } from "./seed-screens";
 
@@ -330,8 +332,10 @@ function wrap(target: Loose, path: string): unknown {
 }
 
 export function installPreviewApi(): void {
+  // States asked for in the address (an update, AI tool updates, AI limits) replace the seed.
+  const states = previewStates(new URLSearchParams(location.search));
   Object.defineProperty(window, "sahkarmi", {
     configurable: true,
-    value: wrap(seeded, ""),
+    value: wrap({ ...seeded, ...states }, ""),
   });
 }

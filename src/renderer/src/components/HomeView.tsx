@@ -925,6 +925,16 @@ export function HomeView(props: {
           </div>
         </Show>
 
+        {/* During the first-job guide the heads-up notices and release news stay reachable
+            (they were hidden with the rest of Home's side column). */}
+        <Show when={guiding() && (props.onOpenHeadsUp || props.whatsNewVersion)}>
+          <aside class="home-side home-side-guide">
+            <Show when={props.whatsNewVersion}>
+              {(version) => <WhatsNewCard version={version()} />}
+            </Show>
+            <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
+          </aside>
+        </Show>
         <Show when={!guiding()}>
           <div class="paper-return home-split">
             <div class="home-split-main">
@@ -964,6 +974,10 @@ export function HomeView(props: {
               </Show>
             </div>
             <aside class="home-side">
+              {/* Release news first, so it is seen without scrolling (owner, 18 Dec). */}
+              <Show when={props.whatsNewVersion}>
+                {(version) => <WhatsNewCard version={version()} />}
+              </Show>
               {needsYou()}
               <Show when={upNext().length > 0}>
                 <section class="home-next" aria-labelledby="home-next-title">
@@ -1020,9 +1034,6 @@ export function HomeView(props: {
                   )}
                 </Show>
                 <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
-                <Show when={props.whatsNewVersion}>
-                  {(version) => <WhatsNewCard version={version()} />}
-                </Show>
                 <ShareLine place="home" />
               </TodayShelf>
             </aside>

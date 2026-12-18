@@ -48,8 +48,8 @@ export function RailStatusPill(props: {
             "rail-update-ready": props.update.phase === "ready",
             "rail-update-error": props.update.phase === "error",
           }}
-          title={t("pillOpenUpdates", { status: label() })}
-          aria-label={t("pillOpenUpdates", { status: label() })}
+          title={t("pillOpenUpdates", { status: label().replace(/[.।。!]+$/u, "") })}
+          aria-label={t("pillOpenUpdates", { status: label().replace(/[.।。!]+$/u, "") })}
           onClick={() => props.onOpen()}
         >
           <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">

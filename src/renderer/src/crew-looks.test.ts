@@ -1,42 +1,56 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { assignTeamLooks, teamLook } from "./crew-looks";
 
-describe("team looks (owner: Maya, Emma and Omar all showed the same face)", () => {
-  it("spreads the five characters across a team, keeping chosen ones", () => {
-    const team = [
-      { id: "maya", avatarModel: "startup" as const, workspaceId: "w" },
-      { id: "emma", avatarModel: null, workspaceId: "w" },
-      { id: "omar", workspaceId: "w" },
-      { id: "sofia", avatarModel: "outreach" as const, workspaceId: "w" },
-      { id: "kenji", workspaceId: "w" },
-    ];
+beforeEach(() => window.localStorage.clear());
+
+describe("team looks (owner: faces must not change)", () => {
+  const team = [
+    { id: "maya", avatarModel: "startup" as const, workspaceId: "w" },
+    { id: "emma", avatarModel: null, workspaceId: "w" },
+    { id: "omar", workspaceId: "w" },
+    { id: "sofia", avatarModel: "outreach" as const, workspaceId: "w" },
+    { id: "kenji", workspaceId: "w" },
+  ];
+
+  it("gives a first team five different faces, keeping saved ones", () => {
     const looks = assignTeamLooks(team);
-    const shown = team.map((bot) => looks.get(bot.id));
+    expect(new Set(team.map((bot) => looks.get(bot.id))).size).toBe(5);
     expect(looks.get("maya")).toBe("startup");
     expect(looks.get("sofia")).toBe("outreach");
-    expect(new Set(shown).size).toBe(5);
     expect(teamLook("emma")).toBe(looks.get("emma"));
-    // Stable: the same answer on the next start.
-    expect(assignTeamLooks(team).get("omar")).toBe(looks.get("omar"));
   });
 
-  it("shows a different character when two coworkers saved the same one", () => {
+  it("never changes anyone's face when coworkers are added, removed or reordered", () => {
+    const first = assignTeamLooks(team);
+    const faces = () => Object.fromEntries(team.map((bot) => [bot.id, first.get(bot.id)]));
+    const before = faces();
+    const reordered = assignTeamLooks([...team].reverse());
+    const removed = assignTeamLooks(team.filter((bot) => bot.id !== "emma"));
+    const added = assignTeamLooks([{ id: "zed", workspaceId: "w" }, ...team]);
+    for (const looks of [reordered, removed, added]) {
+      for (const [id, face] of Object.entries(before)) {
+        if (looks.has(id)) expect(looks.get(id), id).toBe(face);
+      }
+    }
+  });
+
+  it("gives a newcomer a face its neighbours do not have", () => {
+    assignTeamLooks(team);
     const looks = assignTeamLooks([
-      { id: "maya", avatarModel: "startup" as const, workspaceId: "w" },
-      { id: "omar", avatarModel: "startup" as const, workspaceId: "w" },
+      ...team.slice(0, 2),
+      { id: "new", workspaceId: "w" },
+      ...team.slice(2),
     ]);
-    expect(looks.get("maya")).toBe("startup");
-    expect(looks.get("omar")).not.toBe("startup");
+    expect(looks.get("new")).not.toBe(looks.get("emma"));
+    expect(looks.get("new")).not.toBe(looks.get("omar"));
   });
 
-  it("never gives neighbours in a big team the same face", () => {
-    const team = Array.from({ length: 9 }, (_, i) => ({
-      id: `b${i}`,
-      avatarModel: i === 0 || i === 2 ? ("outreach" as const) : null,
-      workspaceId: "w",
-    }));
-    const looks = team.map((bot) => assignTeamLooks(team).get(bot.id));
-    expect(new Set(looks.slice(0, 5)).size).toBe(5);
-    for (let i = 1; i < looks.length; i += 1) expect(looks[i]).not.toBe(looks[i - 1]);
+  it("shows a second coworker with the same saved character another one", () => {
+    const looks = assignTeamLooks([
+      { id: "a", avatarModel: "startup" as const, workspaceId: "w" },
+      { id: "b", avatarModel: "startup" as const, workspaceId: "w" },
+    ]);
+    expect(looks.get("a")).toBe("startup");
+    expect(looks.get("b")).not.toBe("startup");
   });
 });
