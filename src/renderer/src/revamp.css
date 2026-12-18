@@ -6392,3 +6392,79 @@ time,
   background-position: left 10px center;
   padding: 0 12px 0 30px;
 }
+
+/* Collapsed column (owner, 18 Dec): icons only with tooltips, so the team faces and the foot
+   both fit at 900 and 700 px; Support a quiet icon like the others; badges at an icon's corner;
+   the faces fade at their edges instead of a cut face. */
+.simple-rail .simple-rail-place {
+  min-height: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+}
+
+.simple-rail .simple-rail-place > span:not(.rail-badge) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.simple-rail .rail-badge {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 6px;
+}
+
+.simple-rail .rail-support-place,
+.simple-rail .rail-support-place:hover {
+  background: none;
+  box-shadow: none;
+  color: var(--paper-mark-strong, #b85a1c);
+}
+
+.simple-rail .rail-support-place .rail-nav-icon {
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+.simple-rail .app-rail-bottom {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+}
+
+.simple-rail .rail-faces {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 8px,
+    #000 calc(100% - 14px),
+    transparent 100%
+  );
+}
+
+/* The collapsed rail: places and foot keep their size; only the faces give way and scroll. */
+.simple-rail .simple-rail-places,
+.simple-rail .app-rail-bottom {
+  flex: none;
+}
+
+.simple-rail .rail-faces {
+  flex: 1 1 0;
+}
+
+/* Support: the same line heart as in the open column, not a white heart on a red tile. */
+.simple-rail .simple-rail-place.rail-support-place .rail-nav-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: none;
+  padding: 3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
