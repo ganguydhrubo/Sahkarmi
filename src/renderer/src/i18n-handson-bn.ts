@@ -50,4 +50,12 @@ export const handsOnBn: HandsOnDictionary = {
   homeOpenSchedules: "সময়সূচি খুলুন",
   homeMeetTeam: "আপনার দলের সঙ্গে পরিচয়",
   homeFirstJob: "প্রথম কাজটি করে দেখুন",
+  cwFind: "নাম বা দক্ষতা খুঁজুন",
+  cwCount: "{count} জন সহকর্মী",
+  cwBusyCount: "{count}টি চলছে",
+  cwAvailable: "ফাঁকা আছে",
+  cwWorking: "কাজ চলছে",
+  cwProblem: "দেখা দরকার",
+  cwOpenChat: "চ্যাট খুলুন",
+  cwSettings: "{name}-এর সেটিংস",
 };

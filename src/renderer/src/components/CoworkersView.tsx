@@ -1,0 +1,139 @@
+import { createMemo, createSignal, For, Show } from "solid-js";
+import type { CoworkerStatus } from "../../../shared/ipc";
+import { crewMember } from "../crew";
+import type { BotProfile } from "../data";
+import { t } from "../i18n";
+import { starterPrompts } from "../starter-prompts";
+import { AgentAvatar } from "./AgentAvatar";
+import "./coworkers-view.css";
+
+/**
+ * The Coworkers page (the design's card grid): each coworker with portrait, role and status,
+ * one ready skill that fills the chat's box (never sends), Open chat and settings. The team
+ * list in the left column still opens a chat in one click.
+ */
+export default function CoworkersView(props: {
+  bots: BotProfile[];
+  statuses: Record<string, CoworkerStatus | undefined>;
+  onOpenChat: (botId: string) => void;
+  /** Opens the chat with this text in its box, for the owner to change and send. */
+  onSkill: (botId: string, text: string) => void;
+  onSettings: (botId: string) => void;
+  onNew: () => void;
+}) {
+  const [query, setQuery] = createSignal("");
+  const shown = createMemo(() => {
+    const words = query().trim().toLocaleLowerCase();
+    if (!words) return props.bots;
+    return props.bots.filter((bot) =>
+      `${bot.name} ${bot.role} ${bot.description ?? ""}`.toLocaleLowerCase().includes(words),
+    );
+  });
+  const busy = () => props.bots.filter((bot) => props.statuses[bot.id] === "working").length;
+  const tint = (bot: BotProfile) => crewMember(bot.avatarModel)?.halo ?? "var(--paper-mark)";
+  const statusText = (bot: BotProfile) => {
+    const status = props.statuses[bot.id] ?? "idle";
+    return status === "working"
+      ? t("cwWorking")
+      : status === "waiting"
+        ? t("homeNeedsYou")
+        : status === "error"
+          ? t("cwProblem")
+          : t("cwAvailable");
+  };
+  return (
+    <section class="center-view coworkers-view" aria-labelledby="coworkers-title">
+      <header class="coworkers-head">
+        <h1 id="coworkers-title">{t("navCoworkers")}</h1>
+        <button type="button" class="button-primary coworkers-new" onClick={() => props.onNew()}>
+          <span aria-hidden="true">+</span>
+          {t("newCoworker")}
+        </button>
+      </header>
+      <div class="coworkers-tools">
+        <input
+          type="search"
+          class="coworkers-search"
+          placeholder={t("cwFind")}
+          aria-label={t("cwFind")}
+          value={query()}
+          onInput={(event) => setQuery(event.currentTarget.value)}
+        />
+        <span class="coworkers-count">{t("cwCount", { count: String(props.bots.length) })}</span>
+        <Show when={busy() > 0}>
+          <span class="coworkers-count coworkers-count-busy">
+            {t("cwBusyCount", { count: String(busy()) })}
+          </span>
+        </Show>
+      </div>
+      <ul class="coworkers-grid">
+        <For each={shown()}>
+          {(bot) => {
+            const skill = () => starterPrompts(bot)[0];
+            return (
+              <li class="coworker-card" style={{ "--card-tint": tint(bot) }}>
+                <div class="coworker-card-band">
+                  <AgentAvatar bot={bot} />
+                </div>
+                <div class="coworker-card-body">
+                  <p class="coworker-card-name">
+                    <strong>{bot.name}</strong>
+                    <span
+                      class="coworker-card-status"
+                      data-status={props.statuses[bot.id] ?? "idle"}
+                    >
+                      {statusText(bot)}
+                    </span>
+                  </p>
+                  <Show when={bot.role}>
+                    <p class="coworker-card-role">{bot.role}</p>
+                  </Show>
+                  <Show when={skill()}>
+                    {(text) => (
+                      <button
+                        type="button"
+                        class="coworker-card-skill"
+                        title={text()}
+                        onClick={() => props.onSkill(bot.id, text())}
+                      >
+                        <span aria-hidden="true">✦</span>
+                        <span class="coworker-card-skill-text">{text()}</span>
+                      </button>
+                    )}
+                  </Show>
+                  <div class="coworker-card-actions">
+                    <button
+                      type="button"
+                      class="coworker-card-open"
+                      onClick={() => props.onOpenChat(bot.id)}
+                    >
+                      {t("cwOpenChat")}
+                      <span aria-hidden="true">→</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="coworker-card-gear"
+                      aria-label={t("cwSettings", { name: bot.name })}
+                      title={t("cwSettings", { name: bot.name })}
+                      onClick={() => props.onSettings(bot.id)}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.3 7.3 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.3 7.3 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3Z" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          }}
+        </For>
+        <li>
+          <button type="button" class="coworker-card-add" onClick={() => props.onNew()}>
+            <span aria-hidden="true">+</span>
+            {t("newCoworker")}
+          </button>
+        </li>
+      </ul>
+    </section>
+  );
+}

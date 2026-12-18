@@ -51,6 +51,14 @@ export const handsOnEn = {
   homeOpenSchedules: "Open schedules",
   homeMeetTeam: "Meet your team",
   homeFirstJob: "Try your first job",
+  cwFind: "Find a name or skill",
+  cwCount: "{count} coworkers",
+  cwBusyCount: "{count} in progress",
+  cwAvailable: "Available",
+  cwWorking: "In progress",
+  cwProblem: "Needs a look",
+  cwOpenChat: "Open chat",
+  cwSettings: "Settings for {name}",
 };
 
 export type HandsOnDictionary = Record<keyof typeof handsOnEn, string>;

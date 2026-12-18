@@ -27,6 +27,8 @@ type PanelRequest = { botId: string; nonce: number } | null;
 
 /** Everything App passes to the chat screen. */
 export interface ConversationProps {
+  /** Text to put in this coworker's box (the Coworkers page's skill); the owner sends it. */
+  draftRequest?: { botId: string; text: string; nonce: number } | null;
   /** The Hands-on shortcut asked to start Live with this coworker (a new nonce each time). */
   liveStart?: { botId: string; nonce: number } | null;
   agentStatus: AgentStatus;

@@ -1982,6 +1982,20 @@ export function Conversation(props: ConversationProps) {
     });
   });
 
+  let handledDraftNonce = 0;
+  createEffect(() => {
+    const request = props.draftRequest;
+    const botId = props.bot?.id;
+    if (!request || !botId || request.botId !== botId || request.nonce === handledDraftNonce) {
+      return;
+    }
+    handledDraftNonce = request.nonce;
+    untrack(() => updateCurrentDraft({ text: request.text }));
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(".composer-editor-surface")?.focus(),
+    );
+  });
+
   createEffect(() => {
     const request = props.settingsRequest;
     const botId = props.bot?.id;

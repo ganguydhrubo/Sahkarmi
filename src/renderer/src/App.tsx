@@ -133,6 +133,7 @@ import { loadVoiceState, speakText, voiceState } from "./voice-store";
 // Not on the first screen: approvals, schedules, shared files, and the first-run set-up (shown
 // once), so the first script keeps room under its budget.
 const FeaturesView = lazy(() => import("./components/FeaturesView"));
+const CoworkersView = lazy(() => import("./components/CoworkersView"));
 const FirstResultCard = lazy(() => import("./components/FirstResultCard"));
 const ApprovalsView = lazy(() =>
   import("./components/ApprovalsView").then((module) => ({ default: module.ApprovalsView })),
@@ -1300,7 +1301,15 @@ export function App() {
     }) ?? (() => undefined),
   );
 
+  /** The Coworkers place shows the card page; opening a coworker shows its chat. */
+  const [coworkerCards, setCoworkerCards] = createSignal(false);
+  const [draftRequest, setDraftRequest] = createSignal<{
+    botId: string;
+    text: string;
+    nonce: number;
+  } | null>(null);
   function selectBot(botId: string) {
+    setCoworkerCards(false);
     const bot = botList().find((candidate) => candidate.id === botId);
     if (bot && bot.workspaceId !== workspaces().activeWorkspaceId) {
       void selectWorkspace(bot.workspaceId).catch(() => undefined);
@@ -2139,6 +2148,7 @@ export function App() {
       }}
       onShowTeam={() => {
         setSidebarCollapsed(false);
+        setCoworkerCards(true);
         setView("coworker");
       }}
       helpOpen={helpOpen()}
@@ -2423,7 +2433,7 @@ export function App() {
               </Show>
               <TopBar
                 view={view()}
-                botName={view() === "coworker" ? activeBot()?.name : undefined}
+                botName={view() === "coworker" && !coworkerCards() ? activeBot()?.name : undefined}
                 waiting={pendingApprovals().length}
                 onOpenPlace={(next) => setView(next)}
                 onHandsOn={() =>
@@ -2746,236 +2756,256 @@ export function App() {
                   />
                 </Match>
                 <Match when={view() === "coworker"}>
-                  <Conversation
-                    liveStart={liveStart()}
-                    topStrip={
-                      <TeamRunStrip workers={teamRunWorkers()} onOpenCoworker={selectBot} />
-                    }
-                    dock={
-                      <Show
-                        when={firstNext() === activeBot()?.id ? firstNext() : undefined}
-                        fallback={
-                          <Show
-                            when={
-                              activeBot() && !activeTurns()[activeBot()?.id ?? ""]
-                                ? routineOffers()[activeBot()?.id ?? ""]
-                                : undefined
-                            }
-                            keyed
-                          >
-                            {(offer) => (
-                              <RoutineOfferCard
-                                botName={
-                                  botList().find((bot) => bot.id === offer.botId)?.name ?? ""
-                                }
-                                phoneReady={phoneReady()}
-                                onSave={async (cadence, sendResultToPhone) => {
-                                  // A retry after an unconfirmed save checks the schedule it
-                                  // already made; it never makes a second one.
-                                  const key = `${offer.botId}\n${offer.text}`;
-                                  let createdId = offerSchedules.get(key);
-                                  if (!createdId) {
-                                    const created = await window.sahkarmi.schedules.create({
-                                      botId: offer.botId,
-                                      text: offer.text,
-                                      cadence,
-                                      ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
-                                    });
-                                    createdId = created.id;
-                                    offerSchedules.set(key, createdId);
-                                  }
-                                  const list = await window.sahkarmi.schedules.list();
-                                  setSchedules(list);
-                                  // Done only when the saved schedule is really on and has a
-                                  // next run; otherwise the card says to check Schedules.
-                                  const saved = list.find((item) => item.id === createdId);
-                                  return saved?.enabled && saved.nextRunAt
-                                    ? { id: saved.id, nextRunAt: saved.nextRunAt }
-                                    : false;
-                                }}
-                                onPause={async (scheduleId) => {
-                                  await window.sahkarmi.schedules.setEnabled(scheduleId, false);
-                                  setSchedules(await window.sahkarmi.schedules.list());
-                                }}
-                                onOpenSchedules={() => setView("schedules")}
-                                onNotNow={() => closeRoutineOffer(offer.botId)}
-                                onNever={() => {
-                                  turnRoutineOfferOff();
-                                  setRoutineOffers({});
-                                }}
-                              />
-                            )}
-                          </Show>
-                        }
-                      >
-                        <Suspense>
-                          <FirstResultCard
-                            onChooseFile={async () => {
-                              const attach = allCommands().find(
-                                (command) => command.id === "chat:attach",
-                              );
-                              // The card stays until a file is really in the draft: a
-                              // cancelled picker keeps the invitation where it was.
-                              const added = await Promise.resolve(attach?.run());
-                              if (typeof added !== "number" || added <= 0) return;
-                              setFirstNext(null);
-                              noteUsageEvent({
-                                name: "feature_used",
-                                fields: { feature: "first-result", action: "next-step" },
-                              });
-                            }}
-                            onClose={() => setFirstNext(null)}
-                          />
-                        </Suspense>
-                      </Show>
-                    }
-                    agentStatus={agentStatus()}
-                    bot={activeBot()}
-                    bots={botList()}
-                    status={coworkerStatuses()[activeBot()?.id ?? ""] ?? "idle"}
-                    modelOptions={modelOptions()}
-                    messages={activeMessages()}
-                    loaded={conversationLoaded()[activeBot()?.id ?? ""] === true}
-                    earlierCount={earlierCounts()[activeBot()?.id ?? ""] ?? 0}
-                    onLoadEarlier={() => {
-                      const botId = activeBot()?.id;
-                      if (botId) void loadEarlier(botId);
-                    }}
-                    queue={activeQueue()}
-                    schedules={schedules().filter((task) => task.botId === activeBot()?.id)}
-                    takeover={takeover()}
-                    secureInputs={secureInputs().filter(
-                      (request) => request.botId === activeBot()?.id,
-                    )}
-                    onSubmitSecureInput={async (id, value) => {
-                      setSecureInputs(
-                        await window.sahkarmi.browser.submitSecureInput({ id, value }),
-                      );
-                    }}
-                    onFillSecureInputFromVault={
-                      window.sahkarmi.browser.fillSecureInputFromVault
-                        ? async (id, loginId) => {
-                            const fill = window.sahkarmi.browser.fillSecureInputFromVault;
-                            if (fill) setSecureInputs(await fill({ id, loginId }));
-                          }
-                        : undefined
-                    }
-                    onTakeOverSecureInput={(id) => {
-                      void window.sahkarmi.browser
-                        .takeOverSecureInput(id)
-                        .then(setSecureInputs)
-                        .catch(() => undefined);
-                    }}
-                    onDismissSecureInput={(id) => {
-                      void window.sahkarmi.browser
-                        .dismissSecureInput(id)
-                        .then(setSecureInputs)
-                        .catch(() => undefined);
-                    }}
-                    browserTabs={browserTabs()}
-                    activeBrowserTabId={activeBrowserTabId()}
-                    browserControlState={browserControlState()}
-                    leftSidebarCollapsed={leftPanelCollapsed()}
-                    prompt={prompts()[activeBot()?.id ?? ""]}
-                    activityRetry={retries()[activeBot()?.id ?? ""] ?? null}
-                    turnOutcome={turnOutcomes()[activeBot()?.id ?? ""] ?? null}
-                    waitingForApproval={pendingApprovals().some(
-                      (approval) =>
-                        approval.botId === activeBot()?.id && approval.kind === "permission",
-                    )}
-                    pendingApprovals={pendingApprovals().filter(
-                      (approval) => approval.botId === activeBot()?.id,
-                    )}
-                    onDecideApproval={decideApproval}
-                    activeTurnId={activeTurns()[activeBot()?.id ?? ""] ?? null}
-                    plan={plans()[activeBot()?.id ?? ""] ?? null}
-                    settingsRequest={settingsRequest()}
-                    onboardingRequest={onboardingRequest()}
-                    welcome={
-                      showWelcome() ? (
-                        <WelcomeCard
-                          agentReady={isAgentReady()}
-                          onTrySample={() => void tryFirstSample()}
-                          sampleBusy={sampleBusy()}
-                          sampleError={sampleError()}
-                          onStart={() => {
-                            dismissWelcome();
-                            focusComposer();
+                  <Show
+                    when={!coworkerCards()}
+                    fallback={
+                      <Suspense fallback={<section class="center-view" aria-busy="true" />}>
+                        <CoworkersView
+                          bots={workspaceBots()}
+                          statuses={coworkerStatuses()}
+                          onOpenChat={selectBot}
+                          onSkill={(botId, text) => {
+                            selectBot(botId);
+                            setDraftRequest({ botId, text, nonce: Date.now() });
                           }}
-                          onConnect={() => {
-                            dismissWelcome();
-                            openAiSettings();
-                          }}
-                          onExplore={() => {
-                            dismissWelcome();
-                            setHelpOpen(true);
-                          }}
-                          onDismiss={() => dismissWelcome()}
+                          onSettings={editBot}
+                          onNew={() => void createAgent()}
                         />
-                      ) : undefined
+                      </Suspense>
                     }
-                    onSelectAgent={selectBot}
-                    onUpdateBot={updateBot}
-                    onUndoLearned={(messageId) => {
-                      const botId = activeBot()?.id;
-                      if (botId) void undoLearned(botId, messageId);
-                    }}
-                    onFixFailure={(reason) => {
-                      const botId = activeBot()?.id;
-                      if (reason === "chat-too-long") {
-                        if (!botId) return;
-                        void window.sahkarmi.agent
-                          .clearConversation?.(botId)
-                          .then(() => clearReplyIndicators(botId))
+                  >
+                    <Conversation
+                      draftRequest={draftRequest()}
+                      liveStart={liveStart()}
+                      topStrip={
+                        <TeamRunStrip workers={teamRunWorkers()} onOpenCoworker={selectBot} />
+                      }
+                      dock={
+                        <Show
+                          when={firstNext() === activeBot()?.id ? firstNext() : undefined}
+                          fallback={
+                            <Show
+                              when={
+                                activeBot() && !activeTurns()[activeBot()?.id ?? ""]
+                                  ? routineOffers()[activeBot()?.id ?? ""]
+                                  : undefined
+                              }
+                              keyed
+                            >
+                              {(offer) => (
+                                <RoutineOfferCard
+                                  botName={
+                                    botList().find((bot) => bot.id === offer.botId)?.name ?? ""
+                                  }
+                                  phoneReady={phoneReady()}
+                                  onSave={async (cadence, sendResultToPhone) => {
+                                    // A retry after an unconfirmed save checks the schedule it
+                                    // already made; it never makes a second one.
+                                    const key = `${offer.botId}\n${offer.text}`;
+                                    let createdId = offerSchedules.get(key);
+                                    if (!createdId) {
+                                      const created = await window.sahkarmi.schedules.create({
+                                        botId: offer.botId,
+                                        text: offer.text,
+                                        cadence,
+                                        ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
+                                      });
+                                      createdId = created.id;
+                                      offerSchedules.set(key, createdId);
+                                    }
+                                    const list = await window.sahkarmi.schedules.list();
+                                    setSchedules(list);
+                                    // Done only when the saved schedule is really on and has a
+                                    // next run; otherwise the card says to check Schedules.
+                                    const saved = list.find((item) => item.id === createdId);
+                                    return saved?.enabled && saved.nextRunAt
+                                      ? { id: saved.id, nextRunAt: saved.nextRunAt }
+                                      : false;
+                                  }}
+                                  onPause={async (scheduleId) => {
+                                    await window.sahkarmi.schedules.setEnabled(scheduleId, false);
+                                    setSchedules(await window.sahkarmi.schedules.list());
+                                  }}
+                                  onOpenSchedules={() => setView("schedules")}
+                                  onNotNow={() => closeRoutineOffer(offer.botId)}
+                                  onNever={() => {
+                                    turnRoutineOfferOff();
+                                    setRoutineOffers({});
+                                  }}
+                                />
+                              )}
+                            </Show>
+                          }
+                        >
+                          <Suspense>
+                            <FirstResultCard
+                              onChooseFile={async () => {
+                                const attach = allCommands().find(
+                                  (command) => command.id === "chat:attach",
+                                );
+                                // The card stays until a file is really in the draft: a
+                                // cancelled picker keeps the invitation where it was.
+                                const added = await Promise.resolve(attach?.run());
+                                if (typeof added !== "number" || added <= 0) return;
+                                setFirstNext(null);
+                                noteUsageEvent({
+                                  name: "feature_used",
+                                  fields: { feature: "first-result", action: "next-step" },
+                                });
+                              }}
+                              onClose={() => setFirstNext(null)}
+                            />
+                          </Suspense>
+                        </Show>
+                      }
+                      agentStatus={agentStatus()}
+                      bot={activeBot()}
+                      bots={botList()}
+                      status={coworkerStatuses()[activeBot()?.id ?? ""] ?? "idle"}
+                      modelOptions={modelOptions()}
+                      messages={activeMessages()}
+                      loaded={conversationLoaded()[activeBot()?.id ?? ""] === true}
+                      earlierCount={earlierCounts()[activeBot()?.id ?? ""] ?? 0}
+                      onLoadEarlier={() => {
+                        const botId = activeBot()?.id;
+                        if (botId) void loadEarlier(botId);
+                      }}
+                      queue={activeQueue()}
+                      schedules={schedules().filter((task) => task.botId === activeBot()?.id)}
+                      takeover={takeover()}
+                      secureInputs={secureInputs().filter(
+                        (request) => request.botId === activeBot()?.id,
+                      )}
+                      onSubmitSecureInput={async (id, value) => {
+                        setSecureInputs(
+                          await window.sahkarmi.browser.submitSecureInput({ id, value }),
+                        );
+                      }}
+                      onFillSecureInputFromVault={
+                        window.sahkarmi.browser.fillSecureInputFromVault
+                          ? async (id, loginId) => {
+                              const fill = window.sahkarmi.browser.fillSecureInputFromVault;
+                              if (fill) setSecureInputs(await fill({ id, loginId }));
+                            }
+                          : undefined
+                      }
+                      onTakeOverSecureInput={(id) => {
+                        void window.sahkarmi.browser
+                          .takeOverSecureInput(id)
+                          .then(setSecureInputs)
                           .catch(() => undefined);
-                        return;
+                      }}
+                      onDismissSecureInput={(id) => {
+                        void window.sahkarmi.browser
+                          .dismissSecureInput(id)
+                          .then(setSecureInputs)
+                          .catch(() => undefined);
+                      }}
+                      browserTabs={browserTabs()}
+                      activeBrowserTabId={activeBrowserTabId()}
+                      browserControlState={browserControlState()}
+                      leftSidebarCollapsed={leftPanelCollapsed()}
+                      prompt={prompts()[activeBot()?.id ?? ""]}
+                      activityRetry={retries()[activeBot()?.id ?? ""] ?? null}
+                      turnOutcome={turnOutcomes()[activeBot()?.id ?? ""] ?? null}
+                      waitingForApproval={pendingApprovals().some(
+                        (approval) =>
+                          approval.botId === activeBot()?.id && approval.kind === "permission",
+                      )}
+                      pendingApprovals={pendingApprovals().filter(
+                        (approval) => approval.botId === activeBot()?.id,
+                      )}
+                      onDecideApproval={decideApproval}
+                      activeTurnId={activeTurns()[activeBot()?.id ?? ""] ?? null}
+                      plan={plans()[activeBot()?.id ?? ""] ?? null}
+                      settingsRequest={settingsRequest()}
+                      onboardingRequest={onboardingRequest()}
+                      welcome={
+                        showWelcome() ? (
+                          <WelcomeCard
+                            agentReady={isAgentReady()}
+                            onTrySample={() => void tryFirstSample()}
+                            sampleBusy={sampleBusy()}
+                            sampleError={sampleError()}
+                            onStart={() => {
+                              dismissWelcome();
+                              focusComposer();
+                            }}
+                            onConnect={() => {
+                              dismissWelcome();
+                              openAiSettings();
+                            }}
+                            onExplore={() => {
+                              dismissWelcome();
+                              setHelpOpen(true);
+                            }}
+                            onDismiss={() => dismissWelcome()}
+                          />
+                        ) : undefined
                       }
-                      if (reason === "tool-server") {
-                        rememberSettingsSection("mcp");
-                        setView("settings");
-                        return;
+                      onSelectAgent={selectBot}
+                      onUpdateBot={updateBot}
+                      onUndoLearned={(messageId) => {
+                        const botId = activeBot()?.id;
+                        if (botId) void undoLearned(botId, messageId);
+                      }}
+                      onFixFailure={(reason) => {
+                        const botId = activeBot()?.id;
+                        if (reason === "chat-too-long") {
+                          if (!botId) return;
+                          void window.sahkarmi.agent
+                            .clearConversation?.(botId)
+                            .then(() => clearReplyIndicators(botId))
+                            .catch(() => undefined);
+                          return;
+                        }
+                        if (reason === "tool-server") {
+                          rememberSettingsSection("mcp");
+                          setView("settings");
+                          return;
+                        }
+                        openAiSettings();
+                      }}
+                      onSendMessage={sendMessage}
+                      onScheduleMessage={scheduleMessage}
+                      onToggleSchedule={toggleScheduleShown}
+                      onDeleteSchedule={(task) =>
+                        scheduleAction(() => window.sahkarmi.schedules.delete(task.id))
                       }
-                      openAiSettings();
-                    }}
-                    onSendMessage={sendMessage}
-                    onScheduleMessage={scheduleMessage}
-                    onToggleSchedule={toggleScheduleShown}
-                    onDeleteSchedule={(task) =>
-                      scheduleAction(() => window.sahkarmi.schedules.delete(task.id))
-                    }
-                    onRunSchedule={(task) =>
-                      scheduleAction(() => window.sahkarmi.schedules.runNow(task.id))
-                    }
-                    onCompleteOnboarding={completeOnboarding}
-                    onAnswerPrompt={answerPrompt}
-                    onCancelQueuedMessage={cancelQueuedMessage}
-                    onSendQueuedNow={sendQueuedNow}
-                    onEditQueuedMessage={editQueuedMessage}
-                    onMoveQueuedMessage={moveQueuedMessage}
-                    onPauseQueue={() => setQueuePaused(true)}
-                    onResumeQueue={resumeQueue}
-                    onActivateBrowserTab={activateBrowserTab}
-                    onCloseBrowserTab={closeBrowserTab}
-                    onTakeOverBrowser={async () => {
-                      setTakeover(await window.sahkarmi.browser.takeOver());
-                    }}
-                    onHandBackBrowser={async (note) => {
-                      setTakeover(await window.sahkarmi.browser.handBack(note));
-                    }}
-                    onDeclineTakeover={async () => {
-                      setTakeover(await window.sahkarmi.browser.declineTakeover(null));
-                    }}
-                    onToggleLeftSidebar={() => setSidebarCollapsed(false)}
-                    onOpenAiSettings={openAiSettings}
-                    onOpenView={(next) => {
-                      setView(next);
-                    }}
-                    onOpenAgentSetup={() => window.sahkarmi.openExternal("agent-setup")}
-                    onStop={stopActiveTurn}
-                    onDeleteBot={(botId) => {
-                      void deleteBot(botId);
-                    }}
-                  />
+                      onRunSchedule={(task) =>
+                        scheduleAction(() => window.sahkarmi.schedules.runNow(task.id))
+                      }
+                      onCompleteOnboarding={completeOnboarding}
+                      onAnswerPrompt={answerPrompt}
+                      onCancelQueuedMessage={cancelQueuedMessage}
+                      onSendQueuedNow={sendQueuedNow}
+                      onEditQueuedMessage={editQueuedMessage}
+                      onMoveQueuedMessage={moveQueuedMessage}
+                      onPauseQueue={() => setQueuePaused(true)}
+                      onResumeQueue={resumeQueue}
+                      onActivateBrowserTab={activateBrowserTab}
+                      onCloseBrowserTab={closeBrowserTab}
+                      onTakeOverBrowser={async () => {
+                        setTakeover(await window.sahkarmi.browser.takeOver());
+                      }}
+                      onHandBackBrowser={async (note) => {
+                        setTakeover(await window.sahkarmi.browser.handBack(note));
+                      }}
+                      onDeclineTakeover={async () => {
+                        setTakeover(await window.sahkarmi.browser.declineTakeover(null));
+                      }}
+                      onToggleLeftSidebar={() => setSidebarCollapsed(false)}
+                      onOpenAiSettings={openAiSettings}
+                      onOpenView={(next) => {
+                        setView(next);
+                      }}
+                      onOpenAgentSetup={() => window.sahkarmi.openExternal("agent-setup")}
+                      onStop={stopActiveTurn}
+                      onDeleteBot={(botId) => {
+                        void deleteBot(botId);
+                      }}
+                    />
+                  </Show>
                 </Match>
               </Switch>
             </Suspense>

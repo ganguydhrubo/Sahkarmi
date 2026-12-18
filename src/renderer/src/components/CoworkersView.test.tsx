@@ -1,0 +1,71 @@
+import { fireEvent, render, screen, within } from "@solidjs/testing-library";
+import { describe, expect, it, vi } from "vitest";
+import type { BotProfile } from "../data";
+import CoworkersView from "./CoworkersView";
+
+function bot(id: string, name: string, role: string): BotProfile {
+  return {
+    id,
+    workspaceId: "ws-1",
+    name,
+    role,
+    description: "",
+    notifications: true,
+    model: "opencode-free",
+    reasoningEffort: "medium",
+    threadId: null,
+    accent: "neutral",
+    avatarShape: "blob",
+    avatarColor: "orange",
+    time: "",
+    preview: "",
+  } as BotProfile;
+}
+
+const TEAM = [bot("mira", "Mira", "Data analyst"), bot("tara", "Tara", "Content writer")];
+
+describe("Coworkers page", () => {
+  function show() {
+    const calls = {
+      onOpenChat: vi.fn(),
+      onSkill: vi.fn(),
+      onSettings: vi.fn(),
+      onNew: vi.fn(),
+    };
+    render(() => <CoworkersView bots={TEAM} statuses={{ tara: "working" }} {...calls} />);
+    return calls;
+  }
+
+  it("shows every coworker with role and status, and the counts", () => {
+    show();
+    expect(screen.getByRole("heading", { name: "Coworkers" })).toBeInTheDocument();
+    expect(screen.getByText("Data analyst")).toBeInTheDocument();
+    expect(screen.getByText("2 coworkers")).toBeInTheDocument();
+    expect(screen.getByText("1 in progress")).toBeInTheDocument();
+    const tara = screen.getByText("Tara").closest("li") as HTMLElement;
+    expect(within(tara).getByText("In progress")).toBeInTheDocument();
+  });
+
+  it("opens the chat, fills the box from a skill without sending, opens settings and adds one", () => {
+    const calls = show();
+    const mira = screen.getByText("Mira").closest("li") as HTMLElement;
+    fireEvent.click(within(mira).getByRole("button", { name: /Open chat/ }));
+    expect(calls.onOpenChat).toHaveBeenCalledWith("mira");
+    const skill = within(mira).getAllByRole("button")[0];
+    fireEvent.click(skill);
+    expect(calls.onSkill).toHaveBeenCalledWith("mira", expect.any(String));
+    fireEvent.click(within(mira).getByRole("button", { name: "Settings for Mira" }));
+    expect(calls.onSettings).toHaveBeenCalledWith("mira");
+    fireEvent.click(screen.getAllByRole("button", { name: /New coworker/ })[0]);
+    expect(calls.onNew).toHaveBeenCalled();
+  });
+
+  it("finds by name or skill", async () => {
+    show();
+    await fireEvent.input(screen.getByRole("searchbox", { name: "Find a name or skill" }), {
+      target: { value: "content" },
+    });
+    expect(screen.queryByText("Mira")).toBeNull();
+    expect(screen.getByText("Tara")).toBeInTheDocument();
+  });
+});
