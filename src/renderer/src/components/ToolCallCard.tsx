@@ -229,6 +229,13 @@ export function ToolCallCard(props: { tool: ToolCallSummary; botId?: string }) {
 export function ToolGroupCard(props: { tools: ToolCallSummary[]; botId?: string }) {
   const isAnyRunning = () => props.tools.some((t) => t.status === "running");
   const isAnyFailed = () => props.tools.some((t) => t.status === "failed");
+  // The run ended on a failed step: "Failed". Steps that failed while the work went on are only
+  // counted quietly, so the line agrees with the task's own result (owner, 18 Dec).
+  const endedFailed = () => {
+    const finished = props.tools.filter((tool) => tool.status !== "running");
+    return finished.length > 0 && finished[finished.length - 1]?.status === "failed";
+  };
+  const failedCount = () => props.tools.filter((tool) => tool.status === "failed").length;
   const isAllDone = () => props.tools.every((t) => t.status === "completed");
 
   // Opens only when the owner opens it: flipping open with each running step moved the whole chat.
@@ -252,13 +259,16 @@ export function ToolGroupCard(props: { tools: ToolCallSummary[]; botId?: string 
       approval: ["toolKindApprovalOne", "toolKindApprovalMany"],
       tool: ["toolKindToolOne", "toolKindToolMany"],
     };
-    const counts = new Map<[MessageKey, MessageKey], number>();
+    // Counted by label, so kinds that read the same ("web action") are one entry, not two.
+    const counts = new Map<MessageKey, { pair: [MessageKey, MessageKey]; count: number }>();
     for (const tool of props.tools) {
-      const pair = labels[tool.kind] ?? labels.tool;
-      counts.set(pair, (counts.get(pair) ?? 0) + 1);
+      const pair = labels[tool.kind] ?? (labels.tool as [MessageKey, MessageKey]);
+      const entry = counts.get(pair[0]) ?? { pair, count: 0 };
+      entry.count += 1;
+      counts.set(pair[0], entry);
     }
-    return [...counts]
-      .map(([[one, many], count]) => t(count === 1 ? one : many, { count: String(count) }))
+    return [...counts.values()]
+      .map(({ pair: [one, many], count }) => t(count === 1 ? one : many, { count: String(count) }))
       .join(", ");
   };
 
@@ -335,7 +345,8 @@ export function ToolGroupCard(props: { tools: ToolCallSummary[]; botId?: string 
             class="tool-group-badge"
             classList={{
               "tool-group-badge-running": isAnyRunning(),
-              "tool-group-badge-failed": isAnyFailed() && !isAnyRunning(),
+              "tool-group-badge-failed": endedFailed() && !isAnyRunning(),
+              "tool-group-badge-quiet": isAnyFailed() && !endedFailed() && !isAnyRunning(),
               "tool-group-badge-done": isAllDone(),
             }}
           >
@@ -343,7 +354,10 @@ export function ToolGroupCard(props: { tools: ToolCallSummary[]; botId?: string 
               <i class="tool-card-spinner" aria-hidden="true" />
               {vocab().LABELS.toolRunning}
             </Show>
-            <Show when={isAnyFailed() && !isAnyRunning()}>{vocab().LABELS.toolFailed}</Show>
+            <Show when={endedFailed() && !isAnyRunning()}>{vocab().LABELS.toolFailed}</Show>
+            <Show when={isAnyFailed() && !endedFailed() && !isAnyRunning()}>
+              {t("toolSomeFailed", { count: String(failedCount()) })}
+            </Show>
             <Show when={isAllDone()}>{vocab().LABELS.toolDone}</Show>
           </span>
           <span

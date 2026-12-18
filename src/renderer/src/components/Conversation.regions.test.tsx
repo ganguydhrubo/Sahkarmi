@@ -880,9 +880,8 @@ describe("Composer", () => {
       file("d2", "photo.jpg", { kind: "image", previewKind: "image", previewUrl: "x://p" }),
     ]);
     mount();
+    // The paperclip attaches straight away (owner, 18 Dec: one way to attach, no wide panel).
     fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
-    expect(screen.getByText("You can also drop files or paste an image")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
     expect(await screen.findByText("invoice.pdf")).toBeInTheDocument();
     expect(document.querySelector(".composer-attachment .file-type-badge")).toHaveTextContent(
       "PDF",
@@ -896,12 +895,35 @@ describe("Composer", () => {
     expect(bridge.agent.discardDraftAttachment).toHaveBeenCalledWith("d1");
   });
 
+  it("opens a small + menu with the design's choices; Esc closes it and focus goes back", async () => {
+    bridge.agent.chooseAttachments.mockResolvedValueOnce([file("d1", "invoice.pdf")]);
+    mount();
+    const plus = screen.getByRole("button", { name: t("composerMore") });
+    fireEvent.click(plus);
+    const menu = screen.getByRole("menu");
+    const names = within(menu)
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent?.trim());
+    expect(names).toEqual([
+      t("plusAddFile"),
+      t("plusSchedule"),
+      t("plusChooseAi"),
+      t("navOrchestrator"),
+    ]);
+    expect(within(menu).getByText(t("plusHint"))).toBeInTheDocument();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(plus);
+    fireEvent.click(plus);
+    fireEvent.click(screen.getByRole("menuitem", { name: t("plusAddFile") }));
+    expect(await screen.findByText("invoice.pdf")).toBeInTheDocument();
+  });
+
   it("keeps at most ten files and discards the rest", async () => {
     const many = Array.from({ length: 11 }, (_, index) => file(`d${index}`, `f${index}.bin`));
     bridge.agent.chooseAttachments.mockResolvedValueOnce(many);
     mount();
     fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
-    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("You can attach at most 10 files.");
     expect(document.querySelectorAll(".composer-attachment")).toHaveLength(10);
     expect(bridge.agent.discardDraftAttachment).toHaveBeenCalledWith("d10");
@@ -911,7 +933,6 @@ describe("Composer", () => {
     bridge.agent.chooseAttachments.mockResolvedValueOnce([file("d1", "scan.pdf")]);
     const view = mount();
     fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
-    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
     await screen.findByText("scan.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await waitFor(() =>
@@ -924,7 +945,6 @@ describe("Composer", () => {
     bridge.agent.chooseAttachments.mockResolvedValueOnce([file("d1", "scan.pdf")]);
     const view = mount({ onSendMessage: vi.fn(async () => false) });
     fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
-    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
     await screen.findByText("scan.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await waitFor(() => expect(view.onSendMessage).toHaveBeenCalled());
@@ -936,7 +956,6 @@ describe("Composer", () => {
     const view = mount({ messages: [note("m9", "bot", "Need the scan")] });
     fireEvent.click(screen.getByRole("button", { name: "Reply to Agent message" }));
     fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
-    fireEvent.click(screen.getByRole("button", { name: "Attach files" }));
     await screen.findByText("scan.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await waitFor(() =>

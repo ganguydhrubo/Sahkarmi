@@ -1419,3 +1419,190 @@
   outline: none;
   box-shadow: none;
 }
+
+/* "3 attempts" under a request that was sent again after failing: one quiet line. */
+.message-attempts {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs, 12px);
+  opacity: 0.75;
+}
+
+.tool-group-badge.tool-group-badge-quiet {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* The + menu (design D114): small, anchored to +, opening upward; the token card style. */
+.plus-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.plus-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  inset-inline-start: -6px;
+  z-index: 40;
+  display: flex;
+  width: 264px;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--border, rgb(30 42 90 / 0.12));
+  border-radius: 14px;
+  background: var(--surface-1);
+  box-shadow: 0 12px 32px rgb(30 42 90 / 0.14);
+  padding: 6px;
+  animation: plus-menu-in 120ms ease-out;
+}
+
+@keyframes plus-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.plus-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  padding: 6px 10px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-md);
+  text-align: start;
+  cursor: pointer;
+}
+
+.plus-menu-item:is(:hover, :focus-visible):not(:disabled) {
+  background: rgb(var(--ink-rgb) / 0.06);
+  outline: none;
+}
+
+.plus-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.plus-menu-item svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plus-menu-item span {
+  flex: 1 1 auto;
+}
+
+.plus-menu-check {
+  flex: none !important;
+  color: var(--text-muted);
+}
+
+.plus-menu-hint {
+  margin: 4px 10px 4px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs, 12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plus-menu {
+    animation: none;
+  }
+}
+
+/* One hairline between the chat and the side pane: the thread's scrollbar thumb shows only while
+   the owner is over the thread, so it never reads as a second line beside the pane's border. */
+.conversation-scroll::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+
+.conversation-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--ink-rgb) / 0.18);
+}
+
+/* Coworker tab: Runtime is a normal card, not a grey block that reads as disabled. */
+.agent-settings-panel .agent-settings-model {
+  border: 1px solid var(--border, rgb(30 42 90 / 0.12));
+  background: var(--surface-1);
+}
+
+.agent-settings-panel
+  .agent-settings-model
+  :is(.model-picker, .agent-settings-runtime, .runtime-row) {
+  background: transparent;
+}
+
+/* Files tab: "Add files" is the one primary action; the folder actions are quiet links. */
+.inspector-panel .inspector-folder,
+.files-compact .center-view-actions button:not(.button-primary) {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 2px 0;
+  color: var(--paper-mark-strong, #b85a1c);
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.files-compact .center-view-header {
+  flex-wrap: nowrap;
+}
+
+.files-compact .center-view-actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.plus-menu-item:focus-visible {
+  box-shadow: none;
+}
+
+.plus-menu-item:focus-visible:not(:hover) {
+  background: rgb(var(--ink-rgb) / 0.06);
+}
+
+/* The owner's files in a bubble are chips as wide as their name, wrapping as a row. */
+.user-bubble .message-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.user-bubble .message-attachment {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Coworker tab, instructions row: the file and its folder on one line (folder shortened), the
+   links on the next when the pane is narrow. */
+.agent-instructions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.agent-instructions-folder {
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

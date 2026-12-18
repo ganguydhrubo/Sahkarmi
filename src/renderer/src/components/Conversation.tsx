@@ -44,7 +44,7 @@ import { parseQuickReplies } from "../../../shared/quick-replies";
 import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
 import { deriveActivity, isActivePhase } from "../activity";
 import { copySelectionAsPlainText, copyText } from "../clipboard";
-import { type Command, openPalette, registerCommands } from "../commands";
+import { allCommands, type Command, openPalette, registerCommands, runCommand } from "../commands";
 import { CREW, stableCrewMember } from "../crew";
 import type { BotMessage, BotProfile } from "../data";
 import { featureOn } from "../features";
@@ -87,7 +87,6 @@ import {
   CloseIcon,
   ComputerIcon,
   CopyIcon,
-  FileIcon,
   LinkIcon,
   LiveMicIcon,
   MoreIcon,
@@ -310,7 +309,8 @@ function SendArrowIcon() {
   );
 }
 
-const RESENDABLE_STATUSES = new Set(["Failed", "Interrupted", "Cancelled"]);
+import { PlusMenu } from "./conversation/PlusMenu";
+import { foldRetries, RESENDABLE_STATUSES } from "./conversation/retries";
 
 function carriesFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes("Files");
@@ -319,6 +319,8 @@ function carriesFiles(event: DragEvent): boolean {
 /** The words, quoted reply, status and files of one chat message. */
 function MessageBody(props: {
   message: BotMessage;
+  /** The owner sent this request this many times after failures (earlier tries are folded). */
+  attempts?: number;
   referencedMessage?: BotMessage;
   bots: BotProfile[];
   onSelectAgent: (botId: string) => void;
@@ -444,6 +446,9 @@ function MessageBody(props: {
             )}
           </For>
         </fieldset>
+      </Show>
+      <Show when={(props.attempts ?? 1) > 1}>
+        <p class="message-attempts">{t("msgAttempts", { count: String(props.attempts) })}</p>
       </Show>
       <Show when={props.message.status}>
         <div class="message-status">
@@ -955,7 +960,9 @@ export function Conversation(props: ConversationProps) {
   const titleAura = statusAura(() => props.status);
   const agentReady = () => props.agentStatus.phase === "ready";
   const [drafts, setDrafts] = createSignal<Record<string, ComposerDraft>>({});
-  const [showAttachments, setShowAttachments] = createSignal(false);
+  /** The + menu by the message box (design D114): a few less common actions. */
+  const [plusOpen, setPlusOpen] = createSignal(false);
+  let plusButton: HTMLButtonElement | undefined;
   const [attachmentBusy, setAttachmentBusy] = createSignal(false);
   const [composerError, setComposerError] = createSignal<string | null>(null);
   const [settingsSaveError, setSettingsSaveError] = createSignal<string | null>(null);
@@ -1297,6 +1304,8 @@ export function Conversation(props: ConversationProps) {
   const shownMessages = createMemo(() =>
     hiddenCount() === 0 ? props.messages : props.messages.slice(hiddenCount()),
   );
+  // A request sent again after it failed shows once, with how many attempts it took.
+  const retries = createMemo(() => foldRetries(shownMessages()));
   // Which rows start a run of tool calls, found once per list change instead of once per row.
   const toolRuns = createMemo(() => toolRunStarts(shownMessages()));
   function showEarlier(toIndex?: number) {
@@ -2332,7 +2341,7 @@ export function Conversation(props: ConversationProps) {
       return { ...current, [botId]: { ...draft, attachments: [...draft.attachments, ...kept] } };
     });
     if (dropped.length > 0) setComposerError("You can attach at most 10 files.");
-    setShowAttachments(false);
+    setPlusOpen(false);
     return kept.length;
   }
 
@@ -2963,186 +2972,191 @@ export function Conversation(props: ConversationProps) {
                 equals: sameTools,
               });
               return (
-                <Switch
-                  fallback={
-                    <article
-                      data-message-id={message.id}
-                      class="message-entry"
-                      classList={{
-                        "message-entry-animated": animate,
-                        "message-entry-user": message.author === "you",
-                        "message-entry-bot": message.author === "bot",
-                        "message-entry-system": isSystemNote(message),
-                        "message-entry-routine": Boolean(
-                          routineNote(message) || routineDesignNote(message),
-                        ),
-                      }}
-                    >
-                      <div class="message-shell">
-                        <div
-                          classList={{
-                            "user-bubble": message.author === "you",
-                            "bot-bubble": message.author !== "you",
-                            "bot-bubble-streaming":
-                              message.author !== "you" && Boolean(message.streaming),
-                          }}
-                        >
-                          <MessageBody
+                <Show when={!retries().hidden.has(message.id)}>
+                  <Switch
+                    fallback={
+                      <article
+                        data-message-id={message.id}
+                        class="message-entry"
+                        classList={{
+                          "message-entry-animated": animate,
+                          "message-entry-user": message.author === "you",
+                          "message-entry-bot": message.author === "bot",
+                          "message-entry-system": isSystemNote(message),
+                          "message-entry-routine": Boolean(
+                            routineNote(message) || routineDesignNote(message),
+                          ),
+                        }}
+                      >
+                        <div class="message-shell">
+                          <div
+                            classList={{
+                              "user-bubble": message.author === "you",
+                              "bot-bubble": message.author !== "you",
+                              "bot-bubble-streaming":
+                                message.author !== "you" && Boolean(message.streaming),
+                            }}
+                          >
+                            <MessageBody
+                              message={message}
+                              attempts={retries().attempts.get(message.id)}
+                              referencedMessage={
+                                message.replyToMessageId
+                                  ? messagesById().get(message.replyToMessageId)
+                                  : undefined
+                              }
+                              bots={props.bots}
+                              onSelectAgent={(botId) => props.onSelectAgent(botId)}
+                              onOpenLink={(url) => void openMessageLink(url)}
+                              onPreview={(attachment) => void previewAttachment(attachment)}
+                              onOpenPreview={openPreviewPane}
+                              onOpenSite={(url) => {
+                                setBrowserAddress(url);
+                                void openBrowserAddress(false);
+                              }}
+                              onAttachmentAction={(attachment, action) =>
+                                void attachmentAction(attachment, action)
+                              }
+                              onResend={(body) => void submitMessage(body)}
+                              onUndoLearned={props.onUndoLearned}
+                              onFix={(reason) => {
+                                if (RESEND_FIXES.has(reason)) {
+                                  const last = props.messages.findLast(
+                                    (item) => item.author === "you" && item.body.trim(),
+                                  );
+                                  if (last) void submitMessage(last.body);
+                                  return;
+                                }
+                                props.onFixFailure?.(reason);
+                              }}
+                              onQuickReply={
+                                message.author === "bot" && props.messages.at(-1)?.id === message.id
+                                  ? (choice) => void submitMessage(choice)
+                                  : undefined
+                              }
+                            />
+                          </div>
+                          <MessageActions
                             message={message}
-                            referencedMessage={
-                              message.replyToMessageId
-                                ? messagesById().get(message.replyToMessageId)
+                            pickerOpen={openReactionMessageId() === message.id}
+                            moreOpen={openMoreMessageId() === message.id}
+                            expandedEmoji={expandedEmojiMessageId() === message.id}
+                            copied={copiedMessageId() === message.id}
+                            onTogglePicker={() => {
+                              setOpenReactionMessageId((open) =>
+                                open === message.id ? null : message.id,
+                              );
+                              setOpenMoreMessageId(null);
+                              setExpandedEmojiMessageId(null);
+                            }}
+                            onToggleMore={() => {
+                              setOpenMoreMessageId((open) =>
+                                open === message.id ? null : message.id,
+                              );
+                              setOpenReactionMessageId(null);
+                              setExpandedEmojiMessageId(null);
+                            }}
+                            onExpandEmoji={() =>
+                              setExpandedEmojiMessageId((open) =>
+                                open === message.id ? null : message.id,
+                              )
+                            }
+                            onReact={(emoji) => void reactToMessage(message, emoji)}
+                            onReply={() => replyToMessage(message)}
+                            onCopy={() => void copyMessage(message)}
+                            onCopyPlain={() => void copyMessage(message, true)}
+                            speaking={speakingId() === message.id}
+                            onReadAloud={() => void readAloud(message)}
+                            onBranch={
+                              !message.kind || message.kind === "text"
+                                ? () => void branchFrom(message)
                                 : undefined
                             }
-                            bots={props.bots}
-                            onSelectAgent={(botId) => props.onSelectAgent(botId)}
-                            onOpenLink={(url) => void openMessageLink(url)}
-                            onPreview={(attachment) => void previewAttachment(attachment)}
-                            onOpenPreview={openPreviewPane}
-                            onOpenSite={(url) => {
-                              setBrowserAddress(url);
-                              void openBrowserAddress(false);
-                            }}
-                            onAttachmentAction={(attachment, action) =>
-                              void attachmentAction(attachment, action)
-                            }
-                            onResend={(body) => void submitMessage(body)}
-                            onUndoLearned={props.onUndoLearned}
-                            onFix={(reason) => {
-                              if (RESEND_FIXES.has(reason)) {
-                                const last = props.messages.findLast(
-                                  (item) => item.author === "you" && item.body.trim(),
-                                );
-                                if (last) void submitMessage(last.body);
-                                return;
-                              }
-                              props.onFixFailure?.(reason);
-                            }}
-                            onQuickReply={
-                              message.author === "bot" && props.messages.at(-1)?.id === message.id
-                                ? (choice) => void submitMessage(choice)
+                            branchDisabled={agentActivity() === "Working"}
+                            pinned={pins().some((pin) => pin.messageId === message.id)}
+                            onTogglePin={() => void togglePin(message.id, message.body)}
+                            onRemove={
+                              window.sahkarmi.agent.hideMessage
+                                ? () => void removeMessage(message.id)
                                 : undefined
                             }
                           />
                         </div>
-                        <MessageActions
-                          message={message}
-                          pickerOpen={openReactionMessageId() === message.id}
-                          moreOpen={openMoreMessageId() === message.id}
-                          expandedEmoji={expandedEmojiMessageId() === message.id}
-                          copied={copiedMessageId() === message.id}
-                          onTogglePicker={() => {
-                            setOpenReactionMessageId((open) =>
-                              open === message.id ? null : message.id,
-                            );
-                            setOpenMoreMessageId(null);
-                            setExpandedEmojiMessageId(null);
-                          }}
-                          onToggleMore={() => {
-                            setOpenMoreMessageId((open) =>
-                              open === message.id ? null : message.id,
-                            );
-                            setOpenReactionMessageId(null);
-                            setExpandedEmojiMessageId(null);
-                          }}
-                          onExpandEmoji={() =>
-                            setExpandedEmojiMessageId((open) =>
-                              open === message.id ? null : message.id,
-                            )
-                          }
-                          onReact={(emoji) => void reactToMessage(message, emoji)}
-                          onReply={() => replyToMessage(message)}
-                          onCopy={() => void copyMessage(message)}
-                          onCopyPlain={() => void copyMessage(message, true)}
-                          speaking={speakingId() === message.id}
-                          onReadAloud={() => void readAloud(message)}
-                          onBranch={
-                            !message.kind || message.kind === "text"
-                              ? () => void branchFrom(message)
-                              : undefined
-                          }
-                          branchDisabled={agentActivity() === "Working"}
-                          pinned={pins().some((pin) => pin.messageId === message.id)}
-                          onTogglePin={() => void togglePin(message.id, message.body)}
-                          onRemove={
-                            window.sahkarmi.agent.hideMessage
-                              ? () => void removeMessage(message.id)
-                              : undefined
-                          }
-                        />
-                      </div>
-                      <Show when={message.reaction}>
-                        {(emoji) => (
-                          <button
-                            type="button"
-                            class="message-reaction-pill"
-                            aria-label={`Remove reaction ${emoji()}`}
-                            onClick={() => void reactToMessage(message, null)}
-                          >
-                            {emoji()}
-                          </button>
-                        )}
-                      </Show>
-                    </article>
-                  }
-                >
-                  <Match when={message.receipt}>
-                    <p class="turn-receipt" data-message-id={message.id}>
-                      {message.body}
-                    </p>
-                  </Match>
-                  <Match when={message.kind === "tool" && message.tool}>
-                    <Show when={toolRun()}>
-                      {(tools) => (
-                        <div classList={{ "thinking-entry-animated": animate }}>
-                          <Show
-                            when={tools().length === 1 && tools()[0]}
-                            fallback={<ToolGroupCard tools={tools()} botId={props.bot?.id} />}
-                          >
-                            {(tool) => <ToolCallCard tool={tool()} botId={props.bot?.id} />}
-                          </Show>
-                        </div>
-                      )}
-                    </Show>
-                  </Match>
-                  <Match when={message.exchange}>
-                    {(exchange) => (
-                      <article
-                        class="exchange-message-entry"
-                        classList={{ "exchange-message-entry-animated": animate }}
-                      >
-                        <ExchangeSystemRow
-                          message={message}
-                          bots={props.bots}
-                          onSelectAgent={(botId) => props.onSelectAgent(botId)}
-                        />
-                        <Show
-                          when={exchange().direction !== "outgoing" && message.attachments?.length}
-                        >
-                          <div class="exchange-agent-attachments">
-                            <AttachmentCards
-                              attachments={message.attachments ?? []}
-                              onPreview={(attachment) => void previewAttachment(attachment)}
-                              onOpenPreview={openPreviewPane}
-                              offer
-                              onAction={(attachment, action) =>
-                                void attachmentAction(attachment, action)
-                              }
-                            />
-                          </div>
+                        <Show when={message.reaction}>
+                          {(emoji) => (
+                            <button
+                              type="button"
+                              class="message-reaction-pill"
+                              aria-label={`Remove reaction ${emoji()}`}
+                              onClick={() => void reactToMessage(message, null)}
+                            >
+                              {emoji()}
+                            </button>
+                          )}
                         </Show>
                       </article>
-                    )}
-                  </Match>
-                  <Match when={message.kind === "thinking"}>
-                    <div classList={{ "thinking-entry-animated": animate }}>
-                      <ThinkingDisclosure
-                        items={message.items ?? []}
-                        streaming={Boolean(message.streaming)}
-                      />
-                    </div>
-                  </Match>
-                </Switch>
+                    }
+                  >
+                    <Match when={message.receipt}>
+                      <p class="turn-receipt" data-message-id={message.id}>
+                        {message.body}
+                      </p>
+                    </Match>
+                    <Match when={message.kind === "tool" && message.tool}>
+                      <Show when={toolRun()}>
+                        {(tools) => (
+                          <div classList={{ "thinking-entry-animated": animate }}>
+                            <Show
+                              when={tools().length === 1 && tools()[0]}
+                              fallback={<ToolGroupCard tools={tools()} botId={props.bot?.id} />}
+                            >
+                              {(tool) => <ToolCallCard tool={tool()} botId={props.bot?.id} />}
+                            </Show>
+                          </div>
+                        )}
+                      </Show>
+                    </Match>
+                    <Match when={message.exchange}>
+                      {(exchange) => (
+                        <article
+                          class="exchange-message-entry"
+                          classList={{ "exchange-message-entry-animated": animate }}
+                        >
+                          <ExchangeSystemRow
+                            message={message}
+                            bots={props.bots}
+                            onSelectAgent={(botId) => props.onSelectAgent(botId)}
+                          />
+                          <Show
+                            when={
+                              exchange().direction !== "outgoing" && message.attachments?.length
+                            }
+                          >
+                            <div class="exchange-agent-attachments">
+                              <AttachmentCards
+                                attachments={message.attachments ?? []}
+                                onPreview={(attachment) => void previewAttachment(attachment)}
+                                onOpenPreview={openPreviewPane}
+                                offer
+                                onAction={(attachment, action) =>
+                                  void attachmentAction(attachment, action)
+                                }
+                              />
+                            </div>
+                          </Show>
+                        </article>
+                      )}
+                    </Match>
+                    <Match when={message.kind === "thinking"}>
+                      <div classList={{ "thinking-entry-animated": animate }}>
+                        <ThinkingDisclosure
+                          items={message.items ?? []}
+                          streaming={Boolean(message.streaming)}
+                        />
+                      </div>
+                    </Match>
+                  </Switch>
+                </Show>
               );
             }}
           </For>
@@ -3259,28 +3273,6 @@ export function Conversation(props: ConversationProps) {
               />
             </svg>
           </button>
-        </Show>
-        <Show when={showAttachments()}>
-          <button
-            type="button"
-            class="attachment-menu-backdrop"
-            aria-label="Close attachment menu"
-            onClick={() => setShowAttachments(false)}
-          />
-          <div class="attachment-menu">
-            <button
-              type="button"
-              disabled={attachmentBusy()}
-              onClick={() => {
-                setShowAttachments(false);
-                void chooseAttachments();
-              }}
-            >
-              <FileIcon />
-              {attachmentBusy() ? "Importing…" : "Attach files"}
-            </button>
-            <span class="attachment-menu-hint">You can also drop files or paste an image</span>
-          </div>
         </Show>
         <For each={currentDraft().attachments}>
           {(attachment) => (
@@ -3415,24 +3407,74 @@ export function Conversation(props: ConversationProps) {
           </div>
           <div class="composer-toolbar">
             <Show when={props.bot && !scheduleMode()}>
-              <button
-                type="button"
-                class="composer-icon-button composer-more"
-                aria-expanded={extrasOpen()}
-                aria-label={t(extrasOpen() ? "composerLess" : "composerMore")}
-                title={t(extrasOpen() ? "composerLess" : "composerMore")}
-                onClick={toggleExtras}
-              >
-                <svg aria-hidden="true" viewBox="0 0 20 20" class="composer-glyph">
-                  <path
-                    d="M10 4.5v11M4.5 10h11"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
+              <span class="plus-anchor">
+                <button
+                  type="button"
+                  class="composer-icon-button composer-more"
+                  aria-haspopup="menu"
+                  aria-expanded={plusOpen()}
+                  aria-label={t("composerMore")}
+                  title={t("composerMore")}
+                  ref={plusButton}
+                  onClick={() => setPlusOpen((open) => !open)}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 20 20" class="composer-glyph">
+                    <path
+                      d="M10 4.5v11M4.5 10h11"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </button>
+                <Show when={plusOpen()}>
+                  <PlusMenu
+                    onClose={() => {
+                      setPlusOpen(false);
+                      plusButton?.focus();
+                    }}
+                    items={[
+                      {
+                        label: t("plusAddFile"),
+                        icon: "file",
+                        disabled: attachmentBusy() || !agentReady() || onboardingModelRequired(),
+                        run: () => void chooseAttachments(),
+                      },
+                      ...(document.querySelector(".side-question-open")
+                        ? [
+                            {
+                              label: t("sideAskOpen"),
+                              icon: "side" as const,
+                              run: () =>
+                                document
+                                  .querySelector<HTMLButtonElement>(".side-question-open")
+                                  ?.click(),
+                            },
+                          ]
+                        : []),
+                      { label: t("plusSchedule"), icon: "clock", run: () => setScheduleMode(true) },
+                      {
+                        label: t("plusChooseAi"),
+                        icon: "ai",
+                        pressed: extrasOpen(),
+                        run: toggleExtras,
+                      },
+                      {
+                        label: t("navOrchestrator"),
+                        icon: "team",
+                        run: () => {
+                          const go = allCommands().find(
+                            (command) => command.id === "go:orchestrator",
+                          );
+                          if (go) runCommand(go);
+                        },
+                      },
+                    ]}
+                    hint={t("plusHint")}
                   />
-                </svg>
-              </button>
+                </Show>
+              </span>
             </Show>
             <button
               type="button"
@@ -3440,7 +3482,7 @@ export function Conversation(props: ConversationProps) {
               aria-label={t("attachFile")}
               title={t("attachFile")}
               disabled={attachmentBusy() || !agentReady() || onboardingModelRequired()}
-              onClick={() => setShowAttachments((open) => !open)}
+              onClick={() => void chooseAttachments()}
             >
               <PaperclipIcon />
             </button>

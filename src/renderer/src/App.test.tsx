@@ -836,17 +836,20 @@ describe("Sahkarmi desktop shell", () => {
     );
   });
 
-  it("tucks the model, effort and schedule controls behind one button and remembers it", async () => {
+  it("tucks the model, effort and schedule controls behind Choose AI in the + menu and remembers it", async () => {
     mountApp();
     await chiefOpen();
     expect(screen.getByRole("switch", { name: "Run on schedule" })).toBeInTheDocument();
-    await fireEvent.click(screen.getByRole("button", { name: "Fewer options" }));
+    // The + menu (design D114): Choose AI is shown as on while the row is open.
+    await fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    await fireEvent.click(screen.getByRole("menuitem", { name: /Choose AI/ }));
     expect(screen.queryByRole("switch", { name: "Run on schedule" })).toBeNull();
     expect(window.localStorage.getItem("sahkarmi:composer-more")).toBe("closed");
     // The message box itself never goes away.
     expect(screen.getByRole("button", { name: "Attach file" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send message" })).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    await fireEvent.click(screen.getByRole("menuitem", { name: /Choose AI/ }));
     expect(screen.getByRole("switch", { name: "Run on schedule" })).toBeInTheDocument();
   });
 
@@ -2927,7 +2930,6 @@ describe("the composer and the queue", () => {
     await chiefOpen();
     await pickStarterModel();
     await tap("Attach file");
-    await tap("Attach files");
     await screen.findByText("brief.pdf");
     await tap("Send message");
 
