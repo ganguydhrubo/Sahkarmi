@@ -1230,7 +1230,6 @@
   white-space: nowrap;
 }
 
-
 /* Work steps as in the reference: one quiet line ("Ran 17 steps · 14 app actions…") that opens on
    click, never a wide card; it fits the column and shortens its detail instead of clipping. */
 .conversation-scroll .tool-group-card {
