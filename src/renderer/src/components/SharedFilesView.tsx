@@ -130,6 +130,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
                     <td class="files-name">
                       <button
                         type="button"
+                        title={entry.name}
                         onClick={() =>
                           entry.kind === "directory" ? setDirectory(entry.path) : act(entry, "open")
                         }

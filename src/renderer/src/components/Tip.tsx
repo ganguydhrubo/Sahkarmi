@@ -45,7 +45,7 @@ export function Tip(props: {
         <span class="feature-tip-icon" aria-hidden="true">
           💡
         </span>
-        <p>{t(props.text, props.params)}</p>
+        <p title={t(props.text, props.params)}>{t(props.text, props.params)}</p>
         <div class="feature-tip-actions">
           <button type="button" class="feature-tip-ok" onClick={close}>
             {t("tipGotIt")}

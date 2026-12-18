@@ -5783,3 +5783,58 @@ time,
   outline: 2px solid color-mix(in srgb, var(--paper-mark, #e8772e) 25%, transparent);
   outline-offset: 0;
 }
+
+/* Files tab in a narrow pane: actions wrap under the heading, names shorten (never break mid-word),
+   nothing scrolls sideways. */
+.files-compact {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.files-compact .center-view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.files-compact .files-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.files-compact .files-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+}
+
+.files-compact .files-name * {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.files-compact .files-size,
+.files-compact .files-date {
+  display: none;
+}
+
+.files-compact .files-actions {
+  width: auto;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.files-compact .files-name button {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-compact .files-actions {
+  width: 8.5em;
+}

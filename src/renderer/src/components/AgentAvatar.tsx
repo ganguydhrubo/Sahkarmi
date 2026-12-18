@@ -60,8 +60,9 @@ function CrewFace(props: {
  */
 export function AgentAvatar(props: AgentAvatarProps) {
   const member = () =>
-    crewMember(props.model !== undefined ? props.model : props.bot?.avatarModel) ??
+    (props.model !== undefined ? crewMember(props.model) : undefined) ??
     crewMember(teamLook(props.bot?.id)) ??
+    crewMember(props.bot?.avatarModel) ??
     stableCrewMember(props.bot?.id ?? props.seed);
   return <CrewFace member={member()} class={props.class} style={props.style} live={props.live} />;
 }

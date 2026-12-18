@@ -716,11 +716,11 @@
 }
 
 .conversation-panel:has(.agent-settings-panel) {
-  --side: min(var(--settings-panel-width, 296px), calc(100% - 360px));
+  --side: min(var(--settings-panel-width, 296px), calc(100% - var(--chat-min)));
 }
 
 .conversation-panel:has(.browser-panel) {
-  --side: min(var(--browser-panel-width, 420px), calc(100% - 360px));
+  --side: min(var(--browser-panel-width, 420px), calc(100% - var(--chat-min)));
 }
 
 .conversation-panel > .task-strip {
@@ -1097,7 +1097,7 @@
 [dir="rtl"] .conversation-panel.browser-panel-active,
 [dir="rtl"] .conversation-panel:has(> .browser-panel) {
   padding-right: 0;
-  padding-left: min(var(--browser-panel-width, 380px), calc(100% - 360px));
+  padding-left: min(var(--browser-panel-width, 380px), calc(100% - var(--chat-min)));
 }
 
 .voice-inbox > .voice-lang {
@@ -1135,11 +1135,287 @@
 /* Every side tab follows the Browser's own limit (the chat keeps at least 360 px), so a narrow
    window gives all five tabs the same width. */
 .conversation-panel > .agent-settings-panel {
-  width: min(var(--settings-panel-width, 296px), calc(100% - 360px));
+  width: min(var(--settings-panel-width, 296px), calc(100% - var(--chat-min)));
 }
 
 .conversation-panel:has(.agent-settings-panel) .conversation-header,
 .conversation-panel:has(.agent-settings-panel) .conversation-scroll,
 .conversation-panel:has(.agent-settings-panel) .composer-wrap {
-  width: calc(100% - min(var(--settings-panel-width, 296px), calc(100% - 360px)));
+  width: calc(100% - min(var(--settings-panel-width, 296px), calc(100% - var(--chat-min))));
+}
+
+/* ONE reading column (owner, 18 Dec, cut off on both sides): the thread and the message box
+   have the same symmetric 24 px gutter (the thread's scrollbar takes room on both edges), and
+   every block is min(760px, 100%) centred in it, so all share one left edge at every width. */
+.conversation-panel .conversation-scroll {
+  padding-inline: 24px;
+  scrollbar-gutter: stable both-edges;
+}
+
+.conversation-panel .composer-wrap {
+  padding-inline: calc(24px + var(--scrollbar-gutter, 0px));
+}
+
+.conversation-scroll .message-entry,
+.conversation-scroll .conversation-day,
+.composer-wrap > .composer,
+.composer-wrap > .feature-tip,
+.composer-wrap > .approval-dock {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.conversation-panel > .task-strip {
+  box-sizing: border-box;
+  width: min(760px, calc(100% - var(--side) - 48px - 2 * var(--scrollbar-gutter, 0px)));
+  margin-inline: calc(
+      (
+        100% -
+        var(--side) -
+        min(760px, calc(100% - var(--side) - 48px - 2 * var(--scrollbar-gutter, 0px)))
+      ) /
+      2
+    )
+    auto;
+}
+
+[dir="rtl"] .conversation-panel > .task-strip {
+  margin-inline: calc(
+      (
+        100% -
+        var(--side) -
+        min(760px, calc(100% - var(--side) - 48px - 2 * var(--scrollbar-gutter, 0px)))
+      ) /
+      2
+    )
+    auto;
+}
+
+.message-entry .message-shell,
+.message-entry .bot-bubble,
+.message-entry .user-bubble,
+.message-entry .message-copy {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.message-entry .message-copy,
+.message-entry .user-bubble {
+  overflow-wrap: anywhere;
+}
+
+.message-entry .user-bubble {
+  max-width: min(560px, 88%);
+}
+
+/* The owner's files inside a bubble: a compact chip; the name keeps room, the actions are small
+   and show their words on hover or focus only. */
+.user-bubble .message-attachment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.user-bubble .message-attachment > :not(button):not(.message-attachment-actions) {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.user-bubble .message-attachment strong,
+.user-bubble .message-attachment .attachment-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-bubble .message-attachment button:not(:first-of-type) {
+  display: none;
+}
+
+.user-bubble .message-attachment:is(:hover, :focus-within) button {
+  display: inline-flex;
+}
+
+/* A screen snapshot's line wraps instead of being cut. */
+.user-bubble .screen-snapshot > summary span {
+  flex-wrap: wrap;
+  white-space: normal;
+  column-gap: 8px;
+}
+
+/* The chat head's role line stays on one line. */
+.conversation-title-copy {
+  min-width: 0;
+}
+
+.conversation-title-copy > :not(h1) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Step summary cards fit the column. */
+.message-entry :is(.activity-summary, .tool-summary, .run-summary) {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Work steps as in the reference: one quiet line ("Ran 17 steps · 14 app actions…") that opens on
+   click, never a wide card; it fits the column and shortens its detail instead of clipping. */
+.conversation-scroll .tool-group-card {
+  max-width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+}
+
+.conversation-scroll .tool-group-header {
+  min-width: 0;
+  gap: 8px;
+  padding: 4px 6px;
+  background: none;
+}
+
+.conversation-scroll .tool-group-header:hover {
+  background: rgb(var(--ink-rgb) / 0.04);
+}
+
+.conversation-scroll .tool-group-info {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: 8px;
+  text-align: start;
+}
+
+.conversation-scroll .tool-group-headline {
+  flex: none;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.conversation-scroll .tool-group-breakdown {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-scroll .tool-group-icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* The thread's scrollbar is 8 px and reserved on both edges; the message box and task line
+   leave the same room, so they line up with the replies exactly. */
+.conversation-panel {
+  --scrollbar-gutter: 8px;
+}
+
+/* The chat never gets narrower than 420 px: the side pane stops growing first (owner, 18 Dec).
+   Only the pane's largest width changes; the Browser's own behaviour is untouched. */
+.conversation-panel {
+  --chat-min: 420px;
+}
+
+.conversation-panel > .browser-panel {
+  width: min(var(--browser-panel-width, 380px), calc(100% - var(--chat-min)));
+}
+
+.conversation-panel.browser-panel-active,
+.conversation-panel:has(> .browser-panel) {
+  padding-right: min(var(--browser-panel-width, 380px), calc(100% - var(--chat-min)));
+}
+
+[dir="rtl"] .conversation-panel.browser-panel-active,
+[dir="rtl"] .conversation-panel:has(> .browser-panel) {
+  padding-right: 0;
+  padding-left: min(var(--browser-panel-width, 380px), calc(100% - var(--chat-min)));
+}
+
+/* A tip beside the message box is one small line attached to it (owner, 18 Dec): the words on
+   one line (the whole tip on hover or focus), Got it and Turn off tips small at its end. Hidden
+   while recording. */
+.composer-wrap > .feature-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  font-size: var(--fs-sm);
+}
+
+.composer-wrap > .feature-tip p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-wrap > .feature-tip:is(:hover, :focus-within) p {
+  white-space: normal;
+}
+
+.composer-wrap > .feature-tip .feature-tip-icon {
+  font-size: 12px;
+}
+
+.composer-wrap > .feature-tip .feature-tip-actions {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin: 0;
+}
+
+.composer-wrap > .feature-tip .feature-tip-actions button {
+  padding: 0;
+  font-size: var(--fs-sm);
+}
+
+.composer-wrap:has(.voice-inbox) > .feature-tip {
+  display: none;
+}
+
+/* The recorder keeps the message box's own rounded shape. */
+.voice-inbox {
+  border-radius: inherit;
+}
+
+/* The step line's wrapper sits in the same reading column as the messages. */
+.conversation-scroll > div:has(> .tool-group-card) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.conversation-scroll .tool-group-card {
+  margin-inline: 0;
+  width: fit-content;
+}
+
+/* The recorder: the box's own 16 px corners, and no focus ring of its own (the box shows it). */
+.voice-inbox {
+  border-radius: 16px;
+}
+
+.voice-inbox:focus,
+.voice-inbox:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
