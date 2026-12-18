@@ -10,6 +10,28 @@ export const ATTACHMENT_SCHEME = "sahkarmi-attachment";
 const APP_HOST = "app";
 /** Attachment host for files under the coworker folders, addressed by their encoded path. */
 const LOCAL_HOST = "local";
+/** The Preview pane's web pages: `preview/<attachment id>/<file or sibling path>`. */
+const PREVIEW_HOST = "preview";
+
+/**
+ * Every previewed page gets this policy whatever it asks for: it runs in its own opaque
+ * origin (sandbox), its scripts stay inside, it reaches no network, posts no forms, opens no
+ * frames or windows, and loads only its own files (owner, 18 Dec).
+ */
+export const PREVIEW_POLICY = [
+  "sandbox allow-scripts",
+  "default-src 'none'",
+  "script-src 'unsafe-inline' sahkarmi-attachment:",
+  "style-src 'unsafe-inline' sahkarmi-attachment:",
+  "img-src sahkarmi-attachment: data: blob:",
+  "media-src sahkarmi-attachment: data: blob:",
+  "font-src sahkarmi-attachment: data:",
+  "connect-src 'none'",
+  "form-action 'none'",
+  "frame-src 'none'",
+  "worker-src 'none'",
+  "base-uri 'none'",
+].join("; ");
 
 const RENDERER_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -78,6 +100,7 @@ export async function serveAttachment(
 ): Promise<Response> {
   try {
     const url = new URL(request.url);
+    if (url.hostname === PREVIEW_HOST) return await servePreview(url, mailbox, folders);
     const id = url.pathname.split("/").filter(Boolean).at(-1);
     if (!id) return notFound();
     const inline = { "Content-Disposition": "inline" };
@@ -92,4 +115,42 @@ export async function serveAttachment(
   } catch {
     return notFound();
   }
+}
+
+/**
+ * A previewed page and the files beside it: `preview/<id>/<name>` is the attachment itself;
+ * any other path is a file in the same folder, never above it (no traversal).
+ */
+async function servePreview(
+  url: URL,
+  mailbox: AttachmentSources,
+  folders: CoworkerFolders,
+): Promise<Response> {
+  const [rawId, ...rest] = url.pathname.split("/").filter(Boolean);
+  if (!rawId || rest.length === 0) return notFound();
+  const id = decodeURIComponent(rawId);
+  let entry: string | null = null;
+  if (id.startsWith("local:")) {
+    const path = localAttachmentPath(id);
+    entry = path && isUnderRoots(path, [folders.botsRoot, folders.sharedRoot]) ? path : null;
+  } else {
+    entry = (await mailbox.resolveAttachment(id))?.path ?? null;
+  }
+  if (!entry) return notFound();
+  const folder = resolve(entry, "..");
+  const wanted = rest.map((part) => decodeURIComponent(part)).join("/");
+  const file = wanted === basenameOf(entry) ? entry : resolve(join(folder, wanted));
+  const inside = relative(folder, file);
+  if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return notFound();
+  return await fileResponse(file, {
+    "Content-Type": mimeTypeFor(file),
+    "Content-Security-Policy": PREVIEW_POLICY,
+    "Content-Disposition": "inline",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-site",
+  });
+}
+
+function basenameOf(path: string): string {
+  return path.split(/[\\/]/).at(-1) ?? path;
 }

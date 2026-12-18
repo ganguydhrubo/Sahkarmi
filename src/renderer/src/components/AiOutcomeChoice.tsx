@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import {
   type AgentModelId,
   type AgentModelOption,
@@ -107,33 +107,69 @@ export function AiOutcomeChoice(props: {
     ),
   );
   onMount(refreshFacts);
+  // One small menu, as in the design ("Free ▾"): the three choices open under it.
+  const [open, setOpen] = createSignal(false);
+  let root: HTMLDivElement | undefined;
+  const closeOutside = (event: PointerEvent) => {
+    if (open() && root && !root.contains(event.target as Node)) setOpen(false);
+  };
+  onMount(() => document.addEventListener("pointerdown", closeOutside));
+  onCleanup(() => document.removeEventListener("pointerdown", closeOutside));
+  const current = () => CHOICES.find((choice) => models()[choice.id] === props.value);
   return (
-    <fieldset class="ai-outcome" aria-label={t("aiChoiceLabel")}>
-      <For each={CHOICES}>
-        {(choice) => {
-          const model = () => models()[choice.id];
-          const on = () => model() !== null && model() === props.value;
-          return (
-            <button
-              type="button"
-              class="ai-outcome-choice"
-              classList={{ "ai-outcome-on": on() }}
-              aria-pressed={on()}
-              disabled={props.disabled || model() === null}
-              title={model() === null ? t("aiChoiceNeedsPaid") : t(choice.hint)}
-              onClick={() => {
-                const next = model();
-                if (next && next !== props.value) props.onChange(next);
-              }}
-            >
-              {t(choice.label)}
-              <Show when={choiceFacts(model(), facts().performance, facts().usage)}>
-                {(line) => <small class="ai-outcome-facts">{line()}</small>}
-              </Show>
-            </button>
-          );
-        }}
-      </For>
-    </fieldset>
+    // biome-ignore lint/a11y/noStaticElementInteractions: Escape closes the menu from any of its buttons
+    <div
+      class="ai-outcome-menu"
+      ref={root}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open()) {
+          event.stopPropagation();
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        class="ai-outcome-current own-look"
+        aria-haspopup="true"
+        aria-expanded={open()}
+        aria-label={`${t("aiChoiceLabel")}: ${current() ? t(current()?.label ?? "aiFree") : ""}`}
+        disabled={props.disabled}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {current() ? t(current()?.label ?? "aiFree") : t("aiChoiceLabel")}
+        <span aria-hidden="true">▾</span>
+      </button>
+      <Show when={open()}>
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: a click on a choice closes the menu; each choice is a button */}
+        <fieldset class="ai-outcome" aria-label={t("aiChoiceLabel")} onClick={() => setOpen(false)}>
+          <For each={CHOICES}>
+            {(choice) => {
+              const model = () => models()[choice.id];
+              const on = () => model() !== null && model() === props.value;
+              return (
+                <button
+                  type="button"
+                  class="ai-outcome-choice"
+                  classList={{ "ai-outcome-on": on() }}
+                  aria-pressed={on()}
+                  disabled={props.disabled || model() === null}
+                  title={model() === null ? t("aiChoiceNeedsPaid") : t(choice.hint)}
+                  onClick={() => {
+                    const next = model();
+                    if (next && next !== props.value) props.onChange(next);
+                  }}
+                >
+                  {t(choice.label)}
+                  <Show when={choiceFacts(model(), facts().performance, facts().usage)}>
+                    {(line) => <small class="ai-outcome-facts">{line()}</small>}
+                  </Show>
+                </button>
+              );
+            }}
+          </For>
+        </fieldset>
+      </Show>
+    </div>
   );
 }

@@ -932,7 +932,8 @@ describe("Sahkarmi desktop shell", () => {
     expect(
       await screen.findByText('click "Pay now" on https://pay.example.in'),
     ).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "Payments" })).toBeInTheDocument();
+    // Activity rows (not a table any more): the kind of action is in the row's second line.
+    expect(document.querySelector(".activity-row-copy small")?.textContent).toContain("Payments");
     expect(screen.getByText("Rejected")).toBeInTheDocument();
   });
 
@@ -2586,9 +2587,10 @@ describe("layout and the coworker list", () => {
 
     const left = screen.getByRole("separator", { name: "Resize left sidebar" });
     await fireEvent.keyDown(left, { key: "ArrowRight" });
-    expect(left.getAttribute("aria-valuenow")).toBe("332");
-    expect(left.closest(".app-frame")).toHaveStyle("--left-panel-width: 332px");
-    expect(window.localStorage.getItem("sahkarmi:coworker-panel-width")).toBe("332");
+    // The design's column: 256 px by default (was 320), one 12 px step wider.
+    expect(left.getAttribute("aria-valuenow")).toBe("268");
+    expect(left.closest(".app-frame")).toHaveStyle("--left-panel-width: 268px");
+    expect(window.localStorage.getItem("sahkarmi:coworker-panel-width")).toBe("268");
 
     await openSettingsPanel();
     const right = screen.getByRole("separator", { name: "Resize right panel" });
@@ -2635,7 +2637,7 @@ describe("layout and the coworker list", () => {
     await fireEvent.click(show);
 
     expect(list()).not.toBeNull();
-    expect(resizer()?.getAttribute("aria-valuenow")).toBe("320");
+    expect(resizer()?.getAttribute("aria-valuenow")).toBe("256");
     expect(frame).not.toHaveClass("app-frame-sidebar-collapsed");
     expect(window.localStorage.getItem("sahkarmi:left-panel-collapsed")).toBe("false");
     expect(screen.getByRole("button", { name: "Hide sidebar" }).getAttribute("aria-expanded")).toBe(

@@ -16,6 +16,8 @@ import {
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
+import { AgentAvatar } from "./AgentAvatar";
+import "./activity-view.css";
 import { EmptyAction } from "./EmptyState";
 import { permissionCategoryLabel } from "./PermissionsSettings";
 
@@ -161,37 +163,38 @@ export function ActivityView(props: { bots: BotProfile[] }) {
             </Show>
           }
         >
-          <table class="usage-table activity-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("activityWhen")}</th>
-                <th scope="col">{t("usageCoworker")}</th>
-                <th scope="col">{t("activityCategory")}</th>
-                <th scope="col">{t("activityAction")}</th>
-                <th scope="col">{t("activityDecision")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={rows()}>
-                {(entry) => (
-                  <tr>
-                    <td>{when().format(new Date(entry.at))}</td>
-                    <td>{(entry.botId && names().get(entry.botId)) || "—"}</td>
-                    <td>{permissionCategoryLabel(entry.category)}</td>
-                    <td class="activity-action" title={entry.reason}>
-                      <code>{entry.action}</code>
-                      <small>{entry.provider}</small>
-                    </td>
-                    <td>
-                      <span class={`activity-decision activity-decision-${entry.decision}`}>
-                        {t(DECISION_LABELS[entry.decision])}
-                      </span>
-                    </td>
-                  </tr>
-                )}
-              </For>
-            </tbody>
-          </table>
+          {/* The design's rows: what the coworker did in plain words, who and when, the kind of
+              action, and the decision. The AI runtime is in the row's tooltip, not on screen. */}
+          <ul class="activity-list" aria-label={t("activityAction")}>
+            <For each={rows()}>
+              {(entry) => {
+                const bot = () => props.bots.find((candidate) => candidate.id === entry.botId);
+                return (
+                  <li
+                    class="activity-row"
+                    title={[entry.reason, entry.provider].filter(Boolean).join(" · ")}
+                  >
+                    <AgentAvatar bot={bot()} seed={entry.botId ?? "app"} />
+                    <span class="activity-row-copy">
+                      <strong>{entry.action}</strong>
+                      <small>
+                        {[
+                          (entry.botId && names().get(entry.botId)) || "",
+                          when().format(new Date(entry.at)),
+                          permissionCategoryLabel(entry.category),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                    <span class={`activity-decision activity-decision-${entry.decision}`}>
+                      {t(DECISION_LABELS[entry.decision])}
+                    </span>
+                  </li>
+                );
+              }}
+            </For>
+          </ul>
           <Show when={rows().length < visible().length}>
             <button
               type="button"

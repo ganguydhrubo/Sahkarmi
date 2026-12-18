@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { homedir, release as osRelease, totalmem } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import {
   app,
   BrowserWindow,
@@ -97,6 +97,7 @@ import { findOwnAiModels, testOwnAiKey } from "../backend/own-ai-test-key";
 import { classifyCommand } from "../backend/permission-policy";
 import { PermissionService } from "../backend/permission-service";
 import { PinStore } from "../backend/pin-store";
+import { readPreview } from "../backend/preview-reader";
 import { ProviderSetup } from "../backend/provider-setup";
 import { ResourceAssignmentStore } from "../backend/resource-assignments";
 import { designRoutine } from "../backend/routine-designer";
@@ -1122,6 +1123,16 @@ function registerIpcHandlers(
     }
     return (await mailbox.resolveAttachment(attachmentId))?.path ?? null;
   };
+  // The Preview pane reads only chat files (by attachment id); no path ever comes from a page.
+  handleTrusted(IPC_CHANNELS.agentPreviewDocument, async (attachmentId: unknown) => {
+    const id = requireString(attachmentId, "attachmentId");
+    const path = await attachmentOnDisk(id);
+    if (!path) throw new Error("Attachment was not found.");
+    return readPreview(path, {
+      name: basename(path),
+      url: `sahkarmi-attachment://preview/${encodeURIComponent(id)}/${encodeURIComponent(basename(path))}`,
+    });
+  });
   handleTrusted(IPC_CHANNELS.agentOpenAttachment, async (input: unknown) => {
     const { attachmentId, action } = parseOpenAttachment(input);
     const path = await attachmentOnDisk(attachmentId);
@@ -2636,6 +2647,17 @@ function createWindow(): BrowserWindow {
   window.webContents.on("will-navigate", (event, url) => {
     if (!isTrustedRendererUrl(url)) event.preventDefault();
   });
+  // Frames inside the main window are only ever the app's own attachment views (the Preview
+  // pane, the PDF pop-up). A frame may never navigate or load anything else: no web page, no
+  // data: page. A web link pressed in a previewed page is stopped and the owner is asked.
+  const frameAllowed = (url: string) => url.startsWith("sahkarmi-attachment:");
+  window.webContents.on("will-frame-navigate", (event) => {
+    if (event.isMainFrame || frameAllowed(event.url)) return;
+    event.preventDefault();
+    if (/^https?:\/\//i.test(event.url)) {
+      window.webContents.send(IPC_CHANNELS.previewLinkAsked, event.url.slice(0, 2048));
+    }
+  });
   // A crashed or killed window page used to leave a blank window until the app was restarted.
   // It loads again (coworkers keep running in the main process); a page that keeps dying is
   // left alone after a few tries in a short time, so it cannot loop.
@@ -3517,6 +3539,9 @@ if (!hasSingleInstanceLock) {
       configureContentSecurityPolicy();
       // The page is served over the app scheme, so its handler must exist before the page loads.
       configureApplicationProtocol();
+      // Before the window: a page whose loader starts before a scheme is registered cannot use
+      // it until a reload (chat pictures stayed blank). Early requests wait for the stores.
+      configureAttachmentProtocol();
       mainWindow = createWindow();
       timings.mark("window");
       // The page loads and paints now, while the stores below initialise. Its first requests
@@ -3592,7 +3617,7 @@ if (!hasSingleInstanceLock) {
       mailboxStore = new MailboxStore(app.getPath("userData"), store.sharedRoot);
       await mailboxStore.initialize();
       timings.mark("keys, coworkers, chats");
-      configureAttachmentProtocol(mailboxStore, store);
+      attachmentSources.resolve({ mailbox: mailboxStore, store });
       // My Chrome (off by default): a failure here must never stop the app from starting.
       let myChrome: MyChromeBridge | null = null;
       try {
@@ -5608,10 +5633,20 @@ function configureApplicationProtocol(): void {
   );
 }
 
-function configureAttachmentProtocol(mailbox: MailboxStore, store: BotStore): void {
-  session.defaultSession.protocol.handle(ATTACHMENT_SCHEME, (request) =>
-    serveAttachment(request, mailbox, store),
-  );
+/** The chat store and coworker folders, once they are open (see configureAttachmentProtocol). */
+const attachmentSources = (() => {
+  let resolve: (value: { mailbox: MailboxStore; store: BotStore }) => void = () => undefined;
+  const ready = new Promise<{ mailbox: MailboxStore; store: BotStore }>((done) => {
+    resolve = done;
+  });
+  return { ready, resolve: (value: { mailbox: MailboxStore; store: BotStore }) => resolve(value) };
+})();
+
+function configureAttachmentProtocol(): void {
+  session.defaultSession.protocol.handle(ATTACHMENT_SCHEME, async (request) => {
+    const { mailbox, store } = await attachmentSources.ready;
+    return serveAttachment(request, mailbox, store);
+  });
 }
 
 /** Page pictures for the browser page cards: small JPEGs, so several pages stay cheap to show. */

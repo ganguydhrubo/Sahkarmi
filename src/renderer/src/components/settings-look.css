@@ -1,0 +1,98 @@
+/* Settings as in the design (loaded with Settings only): plain line icons in the list, one
+   selection cue; each section opens with a tinted icon, its title and one line; its cards
+   read as one card with quiet sub-headings and label-left, control-right rows. */
+.settings-nav .settings-nav-group {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.settings-nav .settings-nav-icon {
+  background: none;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+
+.settings-nav .settings-nav-icon svg {
+  fill: none;
+  stroke: currentColor;
+}
+
+.settings-nav button.settings-nav-active .settings-nav-icon {
+  color: var(--paper-mark, #c2410c);
+}
+
+.settings-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.settings-panel-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tile, #e8772e) 14%, var(--surface-1));
+  color: var(--tile, #e8772e);
+}
+
+.settings-panel-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.settings-panel-title h2 {
+  margin: 0;
+  font-size: var(--fs-xl, 20px);
+}
+
+.settings-panel-title p {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+}
+
+.settings-content .settings-panel > section.settings-card {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-block-width: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--surface-1);
+  padding: 16px 22px;
+}
+
+.settings-content .settings-panel > section.settings-card + section.settings-card {
+  border-top: 1px solid var(--border);
+}
+
+.settings-content .settings-panel > section.settings-card:first-of-type {
+  border-top-width: 1px;
+  border-radius: 16px 16px 0 0;
+}
+
+.settings-content .settings-panel > section.settings-card:last-of-type {
+  border-bottom-width: 1px;
+  border-radius: 0 0 16px 16px;
+}
+
+.settings-content .settings-panel > section.settings-card:only-of-type {
+  border-radius: 16px;
+}
+
+.settings-content .settings-panel > section.settings-card > h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-md, 16px);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}

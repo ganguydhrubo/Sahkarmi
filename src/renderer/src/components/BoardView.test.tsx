@@ -214,10 +214,14 @@ describe("Board", () => {
     expect(within(column(/^In progress/)).getByText("Plan the week")).toBeInTheDocument();
     expect(within(column(/^Done/)).getByText("Call the customer")).toBeInTheDocument();
     const needsOk = column(/^Needs your OK/);
-    expect(within(needsOk).getByText("Send reminders")).toBeInTheDocument();
+    expect(within(column(/^To do/)).getByText("Send reminders")).toBeInTheDocument();
     expect(within(needsOk).getByText("Send the offer email")).toBeInTheDocument();
     expect(within(needsOk).getByText("Waiting for your OK")).toBeInTheDocument();
-    expect(within(needsOk).getByText("Could not finish. Please look.")).toBeInTheDocument();
+    // Failed work is kept apart from approvals (owner, 18 Dec).
+    expect(within(needsOk).queryByText("Could not finish. Please look.")).toBeNull();
+    expect(
+      within(column(/^To do/)).getByText("Could not finish. Please look."),
+    ).toBeInTheDocument();
     // An empty column says what it is for.
     expect(within(column(/^Review/)).getByText("Nothing is being checked.")).toBeInTheDocument();
     // Card: coworker name and how long it has run.
@@ -245,10 +249,9 @@ describe("Board", () => {
     expect(columnCount()).toBe(5);
     expect(screen.getByText("Plan the week")).toBeInTheDocument();
 
-    // A coworker's face in the team strip is a filter too.
-    fireEvent.click(screen.getByRole("button", { name: /^Vikram$/ }));
-    expect(screen.queryByText("Plan the week")).not.toBeInTheDocument();
-    expect(screen.getByText("Call the customer")).toBeInTheDocument();
+    // The coworker row is folded away (the Everyone menu filters): it shows only while a card
+    // is dragged, as drop targets for giving the card to someone else.
+    expect(screen.queryByRole("button", { name: /^Vikram$/ })).toBeNull();
   });
 
   it("moves a card with the keyboard: the Move to menu, and Alt+Arrow", async () => {
@@ -342,9 +345,8 @@ describe("Board", () => {
   it("gives a card to another coworker by dropping it on their face, or from the menu", async () => {
     const { api } = show();
     await waitFor(() => expect(screen.getByText("File the GST return")).toBeInTheDocument());
-    const face = screen.getByRole("button", { name: /^Vikram$/ });
-
     fireEvent.dragStart(cardItem("File the GST return"));
+    const face = screen.getByRole("button", { name: /^Vikram$/ });
     fireEvent.dragOver(face);
     expect(face).toHaveClass("board-person-over");
     fireEvent.drop(face);

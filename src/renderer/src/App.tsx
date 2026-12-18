@@ -124,6 +124,7 @@ type SendExtra = {
 };
 
 import { TopBar } from "./components/TopBar";
+import { assignTeamLooks } from "./crew-looks";
 import { displayName } from "./display-name";
 import { markFirstJobDone } from "./trades";
 import { withTransition } from "./view-transition";
@@ -263,8 +264,8 @@ type PromptEvent = Extract<AgentEvent, { type: "prompt" }>;
 
 const LEFT_PANEL_WIDTH_KEY = "sahkarmi:coworker-panel-width";
 const LEFT_PANEL_COLLAPSED_KEY = "sahkarmi:left-panel-collapsed";
-const LEFT_PANEL_DEFAULT = 320;
-const LEFT_PANEL_MIN = 220;
+const LEFT_PANEL_DEFAULT = 256;
+const LEFT_PANEL_MIN = 208;
 const LEFT_PANEL_MAX = 480;
 
 /** Ready-made answers to "what should this coworker focus on?". */
@@ -461,6 +462,8 @@ export function App() {
     text: string;
     nonce: number;
   } | null>(null);
+  // Coworkers without their own character show a different one of the five each.
+  createEffect(() => assignTeamLooks(botList()));
   /** Every path into a chat (new coworker, tour, Help's "start a task"...) leaves the cards. */
   function showChat() {
     setCoworkerCards(false);

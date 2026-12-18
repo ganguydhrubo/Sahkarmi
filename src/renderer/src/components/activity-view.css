@@ -1,0 +1,41 @@
+/* Insights › Activity as design rows (loaded with the page only). */
+.activity-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 4px;
+}
+
+.activity-row .bot-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.activity-row-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.activity-row-copy strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-row-copy small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

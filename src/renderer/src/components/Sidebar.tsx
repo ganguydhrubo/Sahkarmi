@@ -45,7 +45,7 @@ import { LogoMark } from "./Logo";
 import { type ProviderRefresh, ProviderUpdates } from "./ProviderUpdates";
 import { ScrollLine } from "./ScrollLine";
 import { StatusDot, statusLabel } from "./StatusDot";
-import { SupportIcon } from "./SupportIcons";
+
 import { menuPosition, reasonText, searchCoworkers } from "./sidebar/coworker-list";
 import { DeleteCoworkerDialog } from "./sidebar/DeleteCoworkerDialog";
 import {
@@ -483,7 +483,7 @@ function ChevronDownIcon() {
 }
 
 /** The team search and filters show in the one column once the team is this big. */
-const TEAM_SEARCH_FROM = 6;
+const TEAM_SEARCH_FROM = 12;
 
 /**
  * Team options (the design's quick team sheet): find a coworker, show unread chats, choose the
@@ -1849,6 +1849,27 @@ function CommunityIcon() {
   );
 }
 
+/** Plain line icons for the Support links (the design's quiet sheet). */
+const LINK_GLYPHS: Record<string, string> = {
+  support: "M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4c0 5.2-7 9.6-7 9.6Z",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z",
+  discord: "M4 5h16v11H9l-5 4Z",
+  telegram: "M21 4 3 11l6 2 2 6 3-4 5 4Z",
+  website:
+    "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9S14.5 18.5 12 21c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3Z",
+  agency: "M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6Z",
+};
+
+function LinkGlyph(props: { kind: string }) {
+  return (
+    <span class="rail-link-glyph" aria-hidden="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={LINK_GLYPHS[props.kind] ?? LINK_GLYPHS.website} />
+      </svg>
+    </span>
+  );
+}
+
 /** The Community menu: ways to get help, follow and support Sahkarmi. */
 const COMMUNITY_LINKS = [
   {
@@ -2049,23 +2070,37 @@ function SimpleNavigation(props: NavigationProps) {
         role="menu"
         aria-label={t("railSupportGroup")}
       >
-        <div class="rail-support-card">
-          <small class="rail-support-from">{t("founderHeart", { name: FOUNDER.name })}</small>
-          <strong>{t("railSupportTitle")}</strong>
-          <p>{t("railSupportPitch")}</p>
-          <button
-            type="button"
-            class="rail-support-cta"
-            onClick={() => {
-              setCommunityOpen(false);
-              noteLink("sponsor");
-              void window.sahkarmi.openUrl?.("https://github.com/sponsors/ganguydhrubo");
-            }}
-          >
-            <span aria-hidden="true">♥</span>
-            {t("railSupportCta")}
-          </button>
+        {/* The design's quiet Support sheet: free for everyone, six plain links, no pressure. */}
+        <div class="rail-support-head">
+          <span class="rail-support-heart" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4c0 5.2-7 9.6-7 9.6Z" />
+            </svg>
+          </span>
+          <span>
+            <strong>{t("supFreeTitle")}</strong>
+            <small>{t("supFreeLine")}</small>
+          </span>
         </div>
+        <button
+          type="button"
+          role="menuitem"
+          class="simple-more-item rail-community-item rail-support-cta"
+          onClick={() => {
+            setCommunityOpen(false);
+            noteLink("sponsor");
+            void window.sahkarmi.openUrl?.("https://github.com/sponsors/ganguydhrubo");
+          }}
+        >
+          <LinkGlyph kind="support" />
+          <span class="rail-community-text">
+            <strong>{t("railSupportCta")}</strong>
+            <small>github.com/sponsors</small>
+          </span>
+          <span class="rail-community-arrow" aria-hidden="true">
+            ↗
+          </span>
+        </button>
         <For each={COMMUNITY_LINKS}>
           {(link) => (
             <button
@@ -2078,14 +2113,18 @@ function SimpleNavigation(props: NavigationProps) {
                 void window.sahkarmi.openUrl?.(link.url);
               }}
             >
-              <SupportIcon kind={link.kind} />
+              <LinkGlyph kind={link.kind} />
               <span class="rail-community-text">
                 <strong>{t(link.label)}</strong>
-                <small>{t(link.hint)}</small>
+                <small>{new URL(link.url).host}</small>
+              </span>
+              <span class="rail-community-arrow" aria-hidden="true">
+                ↗
               </span>
             </button>
           )}
         </For>
+        <p class="rail-support-foot">{t("supFooter")}</p>
       </div>
     </div>
   );

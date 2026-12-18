@@ -312,6 +312,8 @@ describe("Hands-on Live: Stop while it is still starting", () => {
     await waitFor(() => expect(live.stop).toHaveBeenCalledTimes(2));
     expect(live.realtimeStart).not.toHaveBeenCalled();
     expect(live.authorize).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Start Live" })).toBeInTheDocument();
+    // The design's ended card: what was released, and Restart.
+    expect(screen.getByText("Session ended")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restart" })).toBeInTheDocument();
   });
 });

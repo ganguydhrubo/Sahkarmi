@@ -27,8 +27,8 @@ describe("ActivityView", () => {
       permissions: { audit: async () => entries, clearAudit: async () => undefined },
     };
     const { container } = render(() => <ActivityView bots={[]} />);
-    await waitFor(() => expect(container.querySelectorAll("tbody tr")).toHaveLength(150));
+    await waitFor(() => expect(container.querySelectorAll(".activity-row")).toHaveLength(150));
     fireEvent.click(screen.getByRole("button", { name: /Show more \(850 left\)/ }));
-    expect(container.querySelectorAll("tbody tr")).toHaveLength(300);
+    expect(container.querySelectorAll(".activity-row")).toHaveLength(300);
   });
 });

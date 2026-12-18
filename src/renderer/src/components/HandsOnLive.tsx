@@ -1,6 +1,16 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
 import type { LiveRealtimeEvent, LiveRealtimeOption, VoiceModelInfo } from "../../../shared/ipc";
 import "./handson-live.css";
+import type { BotProfile } from "../data";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
 import { instantCommand } from "../live-instant";
 import { liveIntent } from "../live-intent";
@@ -18,6 +28,7 @@ import {
   voiceLanguage,
   voiceState,
 } from "../voice-store";
+import { AgentAvatar } from "./AgentAvatar";
 import { lt } from "./live-text";
 
 /** A language's name in the app's own language (Deutsch, বাংলা…), from the browser's data. */
@@ -70,6 +81,8 @@ export interface HandsOnLiveProps {
   autostart?: number;
   onSend: (text: string, attachmentIds: string[]) => Promise<boolean>;
   onClose: () => void;
+  /** The coworker, for the card's portrait. */
+  bot?: BotProfile;
 }
 
 /** Instant commands that are safe to run from half a phrase (each is undone just as easily). */
@@ -673,6 +686,201 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   );
   onCleanup(() => void stop());
 
+  // A session that was on and has ended shows "Session ended" until Restart or Close.
+  const [ended, setEnded] = createSignal(false);
+  let wasOn = false;
+  createEffect(() => {
+    const on = phase() !== "off";
+    if (on) setEnded(false);
+    else if (wasOn) setEnded(true);
+    wasOn = on;
+  });
+  const [gearOpen, setGearOpen] = createSignal(false);
+  const [stopKeys, setStopKeys] = createSignal<string | null>(null);
+  onMount(() => {
+    void window.sahkarmi.live
+      ?.shortcut?.()
+      .then((state) =>
+        setStopKeys(state.enabled && state.registered ? state.stopAccelerator : null),
+      )
+      .catch(() => undefined);
+  });
+  const keysText = (accelerator: string) => {
+    const mac = document.documentElement.dataset.platform === "darwin";
+    return accelerator
+      .replace("Control", "Ctrl")
+      .replace("Command", mac ? "\u2318" : "Cmd")
+      .replace("Alt", mac ? "\u2325" : "Alt");
+  };
+  const statePill = () =>
+    micPaused() && phase() !== "off" ? lt("lvMuted") : phaseText() || lt("lvStopped");
+  const sendLiveCommand = (type: "mute" | "unmute") =>
+    void window.sahkarmi.live?.command?.({ id: crypto.randomUUID(), type }).catch(() => undefined);
+  const focusChat = () => document.querySelector<HTMLElement>(".composer-editor-surface")?.focus();
+
+  /**
+   * Live is on (the design's floating card): portrait, name and one state pill with End Live;
+   * one tinted line for what was heard or what it waits for; the snapshot line; Show me, Mute
+   * and Open chat; Stop task with its key and the gear (Speak replies). While an approval waits,
+   * the approval card in the chat is the one place that asks: this card only points to it.
+   */
+  const ActiveCard = () => (
+    <div class="handson-card">
+      <header class="handson-card-head">
+        <AgentAvatar bot={props.bot} />
+        <strong class="handson-card-name">{props.botName}</strong>
+        <span class="handson-card-pill" role="status" data-state={phase()}>
+          <span
+            class="handson-live-meter"
+            style={{ "--live-level": String(level()) }}
+            aria-hidden="true"
+          />
+          {statePill()}
+        </span>
+        <button type="button" class="handson-card-end own-look" onClick={() => void stop()}>
+          {lt("lvEnd")}
+        </button>
+      </header>
+      <Show
+        when={phase() === "authorizing"}
+        fallback={
+          <Show
+            when={problem()}
+            fallback={
+              <Show when={partial() || heard() || (usingRealtime() && modelSaid())}>
+                <p class="handson-card-line" aria-live="polite">
+                  <span class="handson-card-wave" aria-hidden="true" />
+                  {partial() || heard() ? `\u201c${partial() || heard()}\u201d` : modelSaid()}
+                </p>
+              </Show>
+            }
+          >
+            {(text) => (
+              <p class="handson-card-line handson-card-problem" role="alert">
+                {text()}
+              </p>
+            )}
+          </Show>
+        }
+      >
+        <p class="handson-card-line" role="status">
+          <span class="handson-card-wave" aria-hidden="true" />
+          {lt("lvWaitingOk")}
+        </p>
+      </Show>
+      <Show when={usingRealtime() && modelSaid() && (partial() || heard())}>
+        <p class="handson-card-said" aria-live="polite">
+          {modelSaid()}
+        </p>
+      </Show>
+      <p class="handson-card-quiet">
+        {lt("lvScreen", { name: props.botName })}. {lt("lvSnapshots")}
+      </p>
+      <div class="handson-card-actions">
+        <button
+          type="button"
+          class="handson-card-primary own-look"
+          disabled={phase() === "authorizing"}
+          onClick={() => props.onSend(lt("lvShowMeAsk"), [])}
+        >
+          {lt("lvShowMe")}
+        </button>
+        <button
+          type="button"
+          class="handson-card-button own-look"
+          aria-pressed={micPaused()}
+          onClick={() => sendLiveCommand(micPaused() ? "unmute" : "mute")}
+        >
+          {micPaused() ? lt("lvUnmute") : lt("lvMute")}
+        </button>
+        <button type="button" class="handson-card-link own-look" onClick={focusChat}>
+          {lt("lvOpenChat")}
+        </button>
+      </div>
+      <footer class="handson-card-foot">
+        <button
+          type="button"
+          class="handson-card-link own-look"
+          disabled={!props.busy}
+          onClick={() => props.onStopTask()}
+        >
+          {lt("lvStopTask")}
+        </button>
+        <Show when={stopKeys()}>
+          {(keys) => <kbd class="handson-card-keys">{keysText(keys())}</kbd>}
+        </Show>
+        <span class="handson-card-spacer" />
+        <div class="handson-card-gear-wrap">
+          <button
+            type="button"
+            class="handson-card-gear own-look"
+            aria-label={lt("lvSettings")}
+            title={lt("lvSettings")}
+            aria-expanded={gearOpen()}
+            onClick={() => setGearOpen((open) => !open)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-2.2-1.3L14.4 3h-4l-.4 2.4a7.3 7.3 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 2.2 1.3l.4 2.4h4l.4-2.4a7.3 7.3 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3Z" />
+            </svg>
+          </button>
+          <Show when={gearOpen()}>
+            <div class="handson-card-menu">
+              <label class="handson-live-voice">
+                <input
+                  type="checkbox"
+                  checked={speakReplies()}
+                  onChange={(event) => {
+                    setSpeakReplies(event.currentTarget.checked);
+                    if (!event.currentTarget.checked) stopSpeaking();
+                  }}
+                />
+                {lt("lvSpeakReplies")}
+              </label>
+            </div>
+          </Show>
+        </div>
+      </footer>
+    </div>
+  );
+
+  /** Live has ended: what was released, and Restart. */
+  const EndedCard = () => (
+    <div class="handson-card">
+      <header class="handson-card-head">
+        <AgentAvatar bot={props.bot} />
+        <strong class="handson-card-name">{props.botName}</strong>
+        <span class="handson-card-pill" data-state="off">
+          {lt("lvStopped")}
+        </span>
+        <button
+          type="button"
+          class="handson-card-close own-look"
+          aria-label={lt("lvClose")}
+          title={lt("lvClose")}
+          onClick={() => {
+            setEnded(false);
+            props.onClose();
+          }}
+        >
+          ×
+        </button>
+      </header>
+      <p class="handson-card-line">
+        <span class="handson-card-wave" aria-hidden="true" />
+        {lt("lvEnded")}
+      </p>
+      <p class="handson-card-quiet">{lt("lvEndedLine")}</p>
+      <div class="handson-card-actions">
+        <button type="button" class="handson-card-primary own-look" onClick={() => void start()}>
+          {lt("lvRestart")}
+        </button>
+        <button type="button" class="handson-card-link own-look" onClick={focusChat}>
+          {lt("lvOpenChat")}
+        </button>
+      </div>
+    </div>
+  );
+
   const phaseText = () =>
     ({
       off: "",
@@ -690,59 +898,49 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       classList={{ "handson-live-active": phase() !== "off" }}
       aria-label={t("lvTitle")}
     >
-      <header class="handson-live-head">
-        <strong>{t("lvTitle")}</strong>
-        <Show when={phase() !== "off"}>
-          <span class="handson-live-state" role="status" data-state={phase()}>
-            <span
-              class="handson-live-meter"
-              style={{ "--live-level": String(level()) }}
-              aria-hidden="true"
-            />
-            {phaseText()}
-          </span>
-        </Show>
-        <button
-          type="button"
-          class="handson-live-close"
-          aria-label={lt("lvClose")}
-          title={lt("lvClose")}
-          onClick={() => {
-            void stop();
-            props.onClose();
-          }}
-        >
-          ×
-        </button>
-      </header>
+      <Show when={phase() !== "off"}>
+        <ActiveCard />
+      </Show>
+      <Show when={phase() === "off" && ended()}>
+        <EndedCard />
+      </Show>
+      <Show when={phase() === "off" && !ended()}>
+        <header class="handson-live-head">
+          <strong>{t("lvTitle")}</strong>
+          <Show when={phase() !== "off"}>
+            <span class="handson-live-state" role="status" data-state={phase()}>
+              <span
+                class="handson-live-meter"
+                style={{ "--live-level": String(level()) }}
+                aria-hidden="true"
+              />
+              {phaseText()}
+            </span>
+          </Show>
+          <button
+            type="button"
+            class="handson-live-close"
+            aria-label={lt("lvClose")}
+            title={lt("lvClose")}
+            onClick={() => {
+              void stop();
+              props.onClose();
+            }}
+          >
+            ×
+          </button>
+        </header>
+      </Show>
 
       <Show when={phase() === "off"}>
         <p class="handson-live-hint">{lt("lvHint", { name: props.botName })}</p>
       </Show>
-      <Show when={phase() !== "off"}>
-        <p class="handson-live-screen">{lt("lvScreen", { name: props.botName })}</p>
-      </Show>
-      <Show when={phase() === "authorizing"}>
-        <p class="handson-live-hint" role="status">
-          {lt("lvAuthorizing")}
-        </p>
-      </Show>
-      <Show when={problem()}>
+      <Show when={phase() === "off" && !ended() && problem()}>
         {(text) => (
           <p class="handson-live-problem" role="alert">
             {text()}
           </p>
         )}
-      </Show>
-      <Show when={partial() || heard()}>
-        <p class="handson-live-heard" aria-live="polite">
-          {partial() || heard()}
-        </p>
-      </Show>
-      <Show when={usingRealtime() && modelSaid()}>
-        <p class="handson-live-said" aria-live="polite">
-          {modelSaid()}
-        </p>
       </Show>
 
       {/* Language and voice: the same choice Chat voice typing and Settings › Voice use. */}
@@ -835,73 +1033,78 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         </Show>
       </Show>
 
-      <div class="handson-live-row">
-        <label class="handson-live-voice">
-          <input
-            type="checkbox"
-            checked={speakReplies()}
-            onChange={(event) => {
-              setSpeakReplies(event.currentTarget.checked);
-              if (!event.currentTarget.checked) stopSpeaking();
-            }}
-          />
-          {lt("lvSpeakReplies")}
-        </label>
-        <Show
-          when={phase() === "off"}
-          fallback={
-            <>
-              {/* The same command the small panel sends: one path, one state everywhere. */}
-              <button
-                type="button"
-                aria-pressed={micPaused()}
-                onClick={() =>
-                  void window.sahkarmi.live
-                    ?.command?.({ id: crypto.randomUUID(), type: micPaused() ? "unmute" : "mute" })
-                    .catch(() => undefined)
-                }
-              >
-                {micPaused() ? lt("lvUnmute") : lt("lvMute")}
-              </button>
-              <button type="button" class="handson-live-stop" onClick={() => void stop()}>
-                {lt("lvStop")}
-              </button>
-            </>
-          }
-        >
+      <Show when={phase() === "off" && !ended()}>
+        <div class="handson-live-row">
+          <label class="handson-live-voice">
+            <input
+              type="checkbox"
+              checked={speakReplies()}
+              onChange={(event) => {
+                setSpeakReplies(event.currentTarget.checked);
+                if (!event.currentTarget.checked) stopSpeaking();
+              }}
+            />
+            {lt("lvSpeakReplies")}
+          </label>
           <Show
-            when={usingRealtime() || ready()}
+            when={phase() === "off"}
             fallback={
-              <Show when={model()}>
-                {(current) => (
-                  <span class="handson-live-need">
-                    <span>
-                      {lt("lvNeedVoice", {
-                        language: modelLabel(current()).split(" · ")[0] ?? "",
-                        size: sizeLabel(current().sizeBytes),
-                      })}
-                    </span>
-                    <button
-                      type="button"
-                      class="button-primary"
-                      disabled={downloadPercent() !== null}
-                      onClick={() => void download()}
-                    >
-                      {downloadPercent() !== null
-                        ? lt("lvDownloading", { percent: String(downloadPercent()) })
-                        : lt("lvDownload")}
-                    </button>
-                  </span>
-                )}
-              </Show>
+              <>
+                {/* The same command the small panel sends: one path, one state everywhere. */}
+                <button
+                  type="button"
+                  aria-pressed={micPaused()}
+                  onClick={() =>
+                    void window.sahkarmi.live
+                      ?.command?.({
+                        id: crypto.randomUUID(),
+                        type: micPaused() ? "unmute" : "mute",
+                      })
+                      .catch(() => undefined)
+                  }
+                >
+                  {micPaused() ? lt("lvUnmute") : lt("lvMute")}
+                </button>
+                <button type="button" class="handson-live-stop" onClick={() => void stop()}>
+                  {lt("lvStop")}
+                </button>
+              </>
             }
           >
-            <button type="button" class="button-primary" onClick={() => void start()}>
-              {lt("lvStart")}
-            </button>
+            <Show
+              when={usingRealtime() || ready()}
+              fallback={
+                <Show when={model()}>
+                  {(current) => (
+                    <span class="handson-live-need">
+                      <span>
+                        {lt("lvNeedVoice", {
+                          language: modelLabel(current()).split(" · ")[0] ?? "",
+                          size: sizeLabel(current().sizeBytes),
+                        })}
+                      </span>
+                      <button
+                        type="button"
+                        class="button-primary"
+                        disabled={downloadPercent() !== null}
+                        onClick={() => void download()}
+                      >
+                        {downloadPercent() !== null
+                          ? lt("lvDownloading", { percent: String(downloadPercent()) })
+                          : lt("lvDownload")}
+                      </button>
+                    </span>
+                  )}
+                </Show>
+              }
+            >
+              <button type="button" class="button-primary" onClick={() => void start()}>
+                {lt("lvStart")}
+              </button>
+            </Show>
           </Show>
-        </Show>
-      </div>
+        </div>
+      </Show>
     </section>
   );
 }

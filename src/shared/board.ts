@@ -195,9 +195,11 @@ export function columnForDelivery(
       return waitingApproval ? "needs-ok" : "doing";
     case "completed":
       return "done";
+    // Failed work is not an approval (owner, 18 Dec): it goes back to To do, marked
+    // "could not finish", and "Needs your OK" holds only real approvals.
     case "failed":
     case "interrupted":
-      return "needs-ok";
+      return "todo";
     case "cancelled":
       return null;
     default:
@@ -221,7 +223,7 @@ export function columnForTask(
     case "completed":
       return "done";
     case "failed":
-      return "needs-ok";
+      return "todo";
     default:
       return "todo";
   }
@@ -318,6 +320,9 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
       if (delivery.status === "queued") column = "todo";
       else if (approval) column = "needs-ok";
     }
+    const failedHere =
+      !approval && (record.waitReason === "failed" || record.waitReason === "stopped");
+    if (column === "needs-ok" && failedHere) column = "todo";
     if (approval && column === "needs-ok") usedApprovals.add(approval.id);
     const turns: BoardCard["turns"] = [];
     for (const id of record.deliveryIds) {
@@ -338,10 +343,10 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
       finishedAt: record.finishedAt,
       running: delivery?.status === "running" || delivery?.status === "starting",
       blockedBy: [],
-      waiting: column === "needs-ok",
+      waiting: column === "needs-ok" || (failedHere && column === "todo"),
       waitReason: waitingForApproval
         ? "approval"
-        : column === "needs-ok"
+        : column === "needs-ok" || (failedHere && column === "todo")
           ? record.waitReason
           : null,
       approvalId: waitingForApproval ? (approval?.id ?? null) : null,
@@ -401,7 +406,7 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
                 .map((id) => titles.get(id) ?? id)
                 .filter(Boolean)
             : [],
-        waiting: derived === "needs-ok",
+        waiting: derived === "needs-ok" || task.status === "failed",
         waitReason: waitingApproval ? "approval" : task.status === "failed" ? "failed" : null,
         approvalId: waitingApproval ? (run.waitingOn?.approvalId ?? null) : null,
         acceptanceCriteria: task.acceptanceCriteria ?? [],
@@ -441,7 +446,8 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
       : undefined;
     const derived = columnForDelivery(delivery.status, Boolean(approval));
     if (!derived) continue;
-    const finished = derived === "done" || (derived === "needs-ok" && !approval);
+    const broke = delivery.status === "failed" || delivery.status === "interrupted";
+    const finished = derived === "done" || (broke && !approval);
     if (finished && !recent(delivery.createdAt, now)) continue;
     if (approval) usedApprovals.add(approval.id);
     const key = `delivery:${delivery.id}`;
@@ -460,7 +466,7 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
       finishedAt: delivery.status === "completed" ? delivery.createdAt : null,
       running,
       blockedBy: [],
-      waiting: derived === "needs-ok",
+      waiting: derived === "needs-ok" || broke,
       waitReason: approval
         ? "approval"
         : delivery.status === "failed"
@@ -533,7 +539,7 @@ export function summarizeBoard(cards: BoardCard[], now: number): BoardSummary {
   let finishedYesterday = 0;
   let waiting = 0;
   for (const card of cards) {
-    if (card.column === "needs-ok") waiting += 1;
+    if (card.waiting) waiting += 1;
     if (card.column !== "done") continue;
     const at = Date.parse(card.finishedAt ?? "");
     if (Number.isFinite(at) && at >= start.getTime() && at < end) finishedYesterday += 1;

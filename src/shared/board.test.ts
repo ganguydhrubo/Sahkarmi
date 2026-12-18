@@ -156,8 +156,9 @@ describe("status to column", () => {
     expect(columnForDelivery("running")).toBe("doing");
     expect(columnForDelivery("running", true)).toBe("needs-ok");
     expect(columnForDelivery("completed")).toBe("done");
-    expect(columnForDelivery("failed")).toBe("needs-ok");
-    expect(columnForDelivery("interrupted")).toBe("needs-ok");
+    // Failed work is not an approval: back to To do, marked "could not finish".
+    expect(columnForDelivery("failed")).toBe("todo");
+    expect(columnForDelivery("interrupted")).toBe("todo");
     expect(columnForDelivery("cancelled")).toBeNull();
   });
 
@@ -167,7 +168,7 @@ describe("status to column", () => {
     expect(columnForTask("running")).toBe("doing");
     expect(columnForTask("repairing")).toBe("doing");
     expect(columnForTask("completed")).toBe("done");
-    expect(columnForTask("failed")).toBe("needs-ok");
+    expect(columnForTask("failed")).toBe("todo");
     expect(columnForTask("running", true)).toBe("needs-ok");
   });
 });
@@ -187,7 +188,7 @@ describe("the Board over 0.38 data (no Board notes on disk yet)", () => {
     expect(column("q")).toBe("todo");
     expect(column("r")).toBe("doing");
     expect(column("c")).toBe("done");
-    expect(column("f")).toBe("needs-ok");
+    expect(column("f")).toBe("todo");
     expect(column("x")).toBeUndefined();
     expect(cards.find((card) => card.key === "delivery:r")?.running).toBe(true);
     expect(cards.find((card) => card.key === "delivery:f")?.waitReason).toBe("failed");
@@ -257,7 +258,8 @@ describe("the Board over 0.38 data (no Board notes on disk yet)", () => {
     expect(card("b")?.blockedBy).toEqual(["Step a"]);
     expect(card("c")?.column).toBe("done");
     expect(card("c")?.review).toMatchObject({ verdict: "pass", reason: "Looks right" });
-    expect(card("d")?.column).toBe("needs-ok");
+    expect(card("d")?.column).toBe("todo");
+    expect(card("d")?.waitReason).toBe("failed");
     expect(card("e")).toBeUndefined();
     expect(card("a")?.canReassign).toBe(false);
   });

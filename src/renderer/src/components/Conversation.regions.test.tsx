@@ -1189,14 +1189,14 @@ describe("Inspector (right-hand panel)", () => {
   const openSettings = () =>
     fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
 
-  it("puts Browser, Coworker, Files and Schedule tabs over the coworker settings", () => {
+  it("puts Browser, Coworker, Files, Schedule and Preview tabs over the coworker settings", () => {
     mount();
     openSettings();
     expect(
       within(tabs())
         .getAllByRole("tab")
-        .map((item) => item.textContent),
-    ).toEqual(["Browser", "Coworker", "Files", "Schedule"]);
+        .map((item) => item.getAttribute("aria-label")),
+    ).toEqual(["Browser", "Coworker", "Files", "Schedule", "Preview"]);
     expect(tab("Coworker")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("complementary", { name: "Agent settings" })).toBeInTheDocument();
   });

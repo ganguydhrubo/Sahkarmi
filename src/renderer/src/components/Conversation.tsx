@@ -11,6 +11,7 @@ import {
   onCleanup,
   onMount,
   Show,
+  Suspense,
   Switch,
   untrack,
 } from "solid-js";
@@ -38,6 +39,7 @@ import {
   PROVIDER_LABELS,
   providerForModel,
 } from "../../../shared/ipc";
+import { localSiteAddress, previewKindOf } from "../../../shared/preview";
 import { parseQuickReplies } from "../../../shared/quick-replies";
 import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
 import { deriveActivity, isActivePhase } from "../activity";
@@ -148,6 +150,23 @@ import { VoiceRecorder } from "./VoiceRecorder";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
 
 /** Hands-on Live loads on its own (not part of the first script) the first time it is opened. */
+const PreviewPane = lazy(() => import("./PreviewPane"));
+const PREVIEW_FILES_KEY = "sahkarmi:preview-files";
+function readPreviewFiles(): Record<string, string> {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PREVIEW_FILES_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+function writePreviewFiles(value: Record<string, string>): void {
+  try {
+    window.localStorage.setItem(PREVIEW_FILES_KEY, JSON.stringify(value));
+  } catch {
+    // Remembered until the app closes.
+  }
+}
 const HandsOnLive = lazy(() =>
   import("./HandsOnLive").then((module) => ({ default: module.HandsOnLive })),
 );
@@ -308,6 +327,10 @@ function MessageBody(props: {
   onOpenLink: (url: string) => void;
   onPreview: (attachment: AttachmentSummary) => void;
   onAttachmentAction: (attachment: AttachmentSummary, action: AttachmentAction) => void;
+  /** The Preview pane beside the chat. */
+  onOpenPreview?: (attachment: AttachmentSummary) => void;
+  /** A local site a coworker started, opened in the Browser tab. */
+  onOpenSite?: (url: string) => void;
   onResend?: (body: string) => void;
   onUndoLearned?: (messageId: string) => void;
   onFix?: (reason: NonNullable<BotMessage["fix"]>) => void;
@@ -478,11 +501,22 @@ function MessageBody(props: {
           </Show>
         </div>
       </Show>
+      <Show when={!mine() && !props.message.streaming && localSiteAddress(props.message.body)}>
+        {(url) => (
+          <button type="button" class="preview-offer" onClick={() => props.onOpenSite?.(url())}>
+            <span aria-hidden="true">◧</span>
+            {t("previewOpen")}
+            <small>{url()}</small>
+          </button>
+        )}
+      </Show>
       <Show when={props.message.attachments?.length}>
         <AttachmentCards
           attachments={props.message.attachments ?? []}
           onPreview={props.onPreview}
           onAction={props.onAttachmentAction}
+          onOpenPreview={props.onOpenPreview}
+          offer={!mine()}
         />
       </Show>
     </>
@@ -1323,6 +1357,50 @@ export function Conversation(props: ConversationProps) {
   const settingsOpen = () => activeRightPanel() === "settings";
   const filesOpen = () => activeRightPanel() === "files";
   const scheduleOpen = () => activeRightPanel() === "schedule";
+  const previewOpen = () => activeRightPanel() === "preview";
+  /** The file each coworker's Preview tab shows, kept on this computer across restarts. */
+  const [previewFiles, setPreviewFiles] = createSignal<Record<string, string>>(readPreviewFiles());
+  createEffect(() => writePreviewFiles(previewFiles()));
+  const [askedLink, setAskedLink] = createSignal<string | null>(null);
+  onCleanup(
+    window.sahkarmi.agent.onPreviewLink?.((url) => {
+      if (previewOpen()) setAskedLink(url);
+    }) ?? (() => undefined),
+  );
+  /** Viewable files of this chat, newest first. */
+  const chatFiles = createMemo(() => {
+    const seen = new Set<string>();
+    const files: AttachmentSummary[] = [];
+    for (let index = props.messages.length - 1; index >= 0; index -= 1) {
+      for (const file of props.messages[index]?.attachments ?? []) {
+        // Screen captures have their own Screen snapshot; they do not crowd the Preview list.
+        if (seen.has(file.id) || file.origin || previewKindOf(file.name) === "other") continue;
+        seen.add(file.id);
+        files.push(file);
+      }
+    }
+    return files;
+  });
+  const previewFile = () => {
+    const botId = props.bot?.id;
+    const id = botId ? previewFiles()[botId] : undefined;
+    return id ? (chatFiles().find((file) => file.id === id) ?? null) : null;
+  };
+  /** A newer file with the same name: the coworker changed it ("Updated"). */
+  const newerPreview = () => {
+    const current = previewFile();
+    if (!current) return null;
+    const newest = chatFiles().find((file) => file.name === current.name);
+    return newest && newest.id !== current.id ? newest : null;
+  };
+  /** Opens on a click only; the owner's typing is never interrupted. */
+  function openPreviewPane(file: AttachmentSummary) {
+    const botId = props.bot?.id;
+    if (!botId) return;
+    setAskedLink(null);
+    setPreviewFiles((current) => ({ ...current, [botId]: file.id }));
+    setActiveRightPanel("preview");
+  }
   const browserTabs = createMemo((): BrowserTab[] => {
     const bot = props.bot;
     if (!bot) return [];
@@ -2911,6 +2989,11 @@ export function Conversation(props: ConversationProps) {
                             onSelectAgent={(botId) => props.onSelectAgent(botId)}
                             onOpenLink={(url) => void openMessageLink(url)}
                             onPreview={(attachment) => void previewAttachment(attachment)}
+                            onOpenPreview={openPreviewPane}
+                            onOpenSite={(url) => {
+                              setBrowserAddress(url);
+                              void openBrowserAddress(false);
+                            }}
                             onAttachmentAction={(attachment, action) =>
                               void attachmentAction(attachment, action)
                             }
@@ -3031,6 +3114,8 @@ export function Conversation(props: ConversationProps) {
                             <AttachmentCards
                               attachments={message.attachments ?? []}
                               onPreview={(attachment) => void previewAttachment(attachment)}
+                              onOpenPreview={openPreviewPane}
+                              offer
                               onAction={(attachment, action) =>
                                 void attachmentAction(attachment, action)
                               }
@@ -3083,25 +3168,27 @@ export function Conversation(props: ConversationProps) {
         </Show>
       </div>
 
-      <Show when={liveOpen() && props.bot}>
-        {(bot) => (
-          <HandsOnLive
-            botId={bot().id}
-            botName={bot().name}
-            onStopTask={() => props.onStop()}
-            busy={Boolean(props.activeTurnId)}
-            messages={props.messages}
-            turnId={props.activeTurnId}
-            autostart={props.liveStart?.botId === bot().id ? props.liveStart.nonce : 0}
-            latestReply={latestFinishedReply()}
-            onSend={(text, attachmentIds) =>
-              props.onSendMessage(text, attachmentIds, null, { start: "voice" })
-            }
-            onClose={() => setLiveOpen(false)}
-          />
-        )}
-      </Show>
       <div class="composer-wrap">
+        {/* Hands-on Live sits in the reading column, just above the message box. */}
+        <Show when={liveOpen() && props.bot}>
+          {(bot) => (
+            <HandsOnLive
+              bot={bot()}
+              botId={bot().id}
+              botName={bot().name}
+              onStopTask={() => props.onStop()}
+              busy={Boolean(props.activeTurnId)}
+              messages={props.messages}
+              turnId={props.activeTurnId}
+              autostart={props.liveStart?.botId === bot().id ? props.liveStart.nonce : 0}
+              latestReply={latestFinishedReply()}
+              onSend={(text, attachmentIds) =>
+                props.onSendMessage(text, attachmentIds, null, { start: "voice" })
+              }
+              onClose={() => setLiveOpen(false)}
+            />
+          )}
+        </Show>
         {/* A decision waiting for the owner stays docked above the message box: the chat keeps
             growing above it while the coworker works, so the buttons never move under the pointer. */}
         <div class="approval-dock">
@@ -3144,7 +3231,7 @@ export function Conversation(props: ConversationProps) {
         <Show when={awayFromLatest()}>
           <button
             type="button"
-            class="jump-to-latest"
+            class="jump-to-latest own-look"
             classList={{ "jump-to-latest-unseen": unseenWhileAway() }}
             aria-label={t("jumpToLatest")}
             title={t("jumpToLatest")}
@@ -3928,6 +4015,38 @@ export function Conversation(props: ConversationProps) {
             </Show>
           </div>
         </aside>
+      </Show>
+
+      <Show when={previewOpen() && props.bot}>
+        {(bot) => (
+          <aside
+            id="inspector-side-panel"
+            class="agent-settings-panel inspector-panel preview-panel"
+            aria-label={t("inspectorTabsLabel")}
+          >
+            <InspectorTabs current="preview" onSelect={openInspector} />
+            <div class="inspector-body">
+              <Suspense fallback={<p class="settings-meta">{t("previewLoading")}</p>}>
+                <PreviewPane
+                  file={previewFile()}
+                  files={chatFiles()}
+                  newer={newerPreview()}
+                  coworker={bot().name}
+                  askedLink={askedLink()}
+                  onSelect={openPreviewPane}
+                  onAction={(file, action) => void attachmentAction(file, action)}
+                  onOpenLink={(url) => {
+                    setAskedLink(null);
+                    setBrowserAddress(url);
+                    void openBrowserAddress(false);
+                  }}
+                  onDismissLink={() => setAskedLink(null)}
+                  onClose={() => setActiveRightPanel("none")}
+                />
+              </Suspense>
+            </div>
+          </aside>
+        )}
       </Show>
 
       <Show when={(filesOpen() || scheduleOpen()) && props.bot}>

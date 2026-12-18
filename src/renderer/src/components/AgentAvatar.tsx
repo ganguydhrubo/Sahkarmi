@@ -1,6 +1,7 @@
 import type { JSX } from "solid-js";
 import type { CrewAvatar } from "../../../shared/ipc";
 import { type CrewMember, crewMember, stableCrewMember } from "../crew";
+import { teamLook } from "../crew-looks";
 import type { BotProfile } from "../data";
 
 type AvatarSource = Pick<BotProfile, "avatarModel"> & Partial<Pick<BotProfile, "id">>;
@@ -60,6 +61,7 @@ function CrewFace(props: {
 export function AgentAvatar(props: AgentAvatarProps) {
   const member = () =>
     crewMember(props.model !== undefined ? props.model : props.bot?.avatarModel) ??
+    crewMember(teamLook(props.bot?.id)) ??
     stableCrewMember(props.bot?.id ?? props.seed);
   return <CrewFace member={member()} class={props.class} style={props.style} live={props.live} />;
 }

@@ -282,15 +282,14 @@
   min-height: 32px;
 }
 
-/* ---------- An empty page says what it is for ---------- */
+/* ---------- An empty page says what it is for: calm, one title size, no decoration ---------- */
 .empty-state {
-  position: relative;
   display: grid;
   justify-items: center;
-  gap: 10px;
-  max-width: 560px;
-  margin: 8vh auto 0;
-  padding: 44px 24px 36px;
+  gap: 6px;
+  max-width: 520px;
+  margin: 6vh auto 0;
+  padding: 24px;
   text-align: center;
 }
 
@@ -298,89 +297,31 @@
   display: grid;
   gap: 2px;
   margin: 0;
-  font-size: var(--fs-5xl, 30px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: var(--fs-lg, 18px);
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .empty-state-lead {
-  color: var(--text-muted);
-  font-weight: 600;
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
 .empty-state-title strong {
-  position: relative;
-  width: fit-content;
-  margin: 0 auto;
   color: var(--text-primary);
-}
-
-.empty-state-title strong::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -6px 0;
-  height: 3px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #f59e0b, #f0476a 60%, transparent);
-  transform-origin: left center;
 }
 
 .empty-state .center-view-empty {
   max-width: 44ch;
-  margin: 10px 0 0;
+  margin: 4px 0 0;
 }
 
 .empty-state-action {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
-/* Faint sample rows behind the words: decoration only. */
 .empty-state-sample {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  display: grid;
-  align-content: center;
-  gap: 14px;
-  opacity: 0.5;
-  mask-image: radial-gradient(closest-side, transparent 35%, #000 100%);
-  pointer-events: none;
-}
-
-.empty-state-sample span {
-  height: 54px;
-  border: 1px solid rgb(var(--ink-rgb) / 0.08);
-  border-radius: 16px;
-  background: linear-gradient(90deg, rgb(var(--ink-rgb) / 0.05), rgb(var(--ink-rgb) / 0.02));
-}
-
-.empty-state-sample span:nth-child(2) {
-  margin-inline: 28px -28px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .empty-state-title,
-  .empty-state .center-view-empty,
-  .empty-state-action {
-    animation: motion-rise 380ms var(--motion-out) backwards;
-  }
-
-  .empty-state .center-view-empty {
-    animation-delay: 80ms;
-  }
-
-  .empty-state-action {
-    animation-delay: 140ms;
-  }
-
-  .empty-state-sample {
-    animation: fade-in 600ms ease-out 120ms backwards;
-  }
-
-  .empty-state-title strong::after {
-    animation: motion-draw 520ms var(--motion-out) 320ms backwards;
-  }
+  display: none;
 }
 
 /* ---------- A routine's picture builds from the trigger down ---------- */
@@ -704,4 +645,167 @@
 
 .task-strip.task-strip-idle {
   padding-block: 6px;
+}
+
+/* The AI choice as one small menu ("Free ▾"). */
+.ai-outcome-menu {
+  position: relative;
+}
+
+.ai-outcome-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  padding: 6px 8px;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-outcome-current:hover {
+  background: var(--paper-active, var(--surface-2));
+}
+
+.ai-outcome-menu > .ai-outcome {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 6px);
+  inset-inline-start: 0;
+  display: grid;
+  min-width: 220px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-pop);
+  padding: 6px;
+}
+
+/* The chat head as in the design: three quiet icons. Export is an icon (its name stays for
+   screen readers); the head's own Live button steps back because Hands-on is in the top bar. */
+.conversation-header-actions .workflow-export-header > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.conversation-header-actions .workflow-export-header {
+  border: 0;
+  background: none;
+}
+
+.conversation-header-actions .workflow-export-header svg {
+  width: 20px;
+  height: 20px;
+}
+
+.conversation-header-actions .handson-live-toggle:not([aria-pressed="true"]) {
+  display: none;
+}
+
+/* One reading column (owner, 18 Dec): the task line, the approval card and its tip sit in the
+   same centred 760 px column as the messages and the message box, also beside a side pane. */
+.conversation-panel {
+  --side: 0px;
+}
+
+.conversation-panel:has(.agent-settings-panel) {
+  --side: var(--settings-panel-width, 296px);
+}
+
+.conversation-panel:has(.browser-panel) {
+  --side: var(--browser-panel-width, 420px);
+}
+
+.conversation-panel > .task-strip {
+  width: min(760px, calc(100% - var(--side) - 48px));
+  margin-block: 4px 0;
+  margin-inline: max(24px, calc((100% - var(--side) - 760px) / 2)) auto;
+}
+
+.composer-wrap > .approval-dock {
+  width: min(760px, 100%);
+  margin-inline: auto;
+}
+
+.approval-dock .feature-tip,
+.composer-wrap .feature-tip {
+  max-width: none;
+  margin: 0 0 6px;
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  font-size: var(--fs-sm);
+}
+
+.approval-dock .approval-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgb(20 24 40 / 0.06);
+}
+
+.composer-wrap > .jump-to-latest {
+  width: 34px;
+  min-width: 0;
+  padding: 0;
+}
+
+/* A narrow chat (a side pane open, or a small window): the head's buttons show their icon only
+   (their names stay for screen readers and tooltips), and nothing in the head is cut. */
+.conversation-panel {
+  container: chat / inline-size;
+}
+
+@container chat (max-width: 980px) {
+  .conversation-header-actions .browser-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .conversation-header-actions .browser-toggle {
+    min-width: 34px;
+    padding-inline: 8px;
+  }
+}
+
+.conversation-header-actions {
+  flex: none;
+  min-width: 0;
+}
+
+.conversation-header .conversation-title {
+  min-width: 0;
+}
+
+/* The approval card in the chat, calm as in the design: one title size, the meta on one
+   wrapping line, the time small. */
+.approval-dock .approval-card > h3 {
+  margin: 0 0 8px;
+  font-size: var(--fs-lg, 18px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.approval-dock .approval-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.approval-dock .approval-card-head time {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
 }

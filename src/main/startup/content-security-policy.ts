@@ -1,4 +1,5 @@
 import type { Session } from "electron";
+import { PREVIEW_POLICY } from "./app-schemes";
 
 /**
  * The page rules for every response the app session receives. `devServer` adds the local
@@ -31,7 +32,10 @@ export function applyContentSecurityPolicy(target: Session, devServer: boolean):
     for (const [name, value] of Object.entries(details.responseHeaders ?? {})) {
       if (name.toLowerCase() !== "content-security-policy") headers[name] = value;
     }
-    headers["Content-Security-Policy"] = [policy];
+    // A previewed page (Preview pane) gets its own, stricter sandbox policy: it may run its
+    // own scripts inside its opaque origin, and nothing else. The app's policy is unchanged.
+    const preview = (details.url ?? "").startsWith("sahkarmi-attachment://preview/");
+    headers["Content-Security-Policy"] = [preview ? PREVIEW_POLICY : policy];
     callback({ responseHeaders: headers });
   });
 }

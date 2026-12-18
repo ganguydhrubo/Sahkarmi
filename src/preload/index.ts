@@ -223,6 +223,15 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     discardDraftAttachment: (attachmentId) =>
       ipcRenderer.invoke(IPC_CHANNELS.agentDiscardDraftAttachment, attachmentId),
     openAttachment: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentOpenAttachment, input),
+    previewDocument: (attachmentId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.agentPreviewDocument, attachmentId),
+    onPreviewLink: (listener) => {
+      const handler = (_event: unknown, url: unknown) => {
+        if (typeof url === "string") listener(url);
+      };
+      ipcRenderer.on(IPC_CHANNELS.previewLinkAsked, handler);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.previewLinkAsked, handler);
+    },
     sendMessage: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentSendMessage, input),
     setMessageReaction: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentSetMessageReaction, input),
     listQueue: (botId) => ipcRenderer.invoke(IPC_CHANNELS.agentListQueue, botId),

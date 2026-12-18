@@ -133,7 +133,7 @@ export interface MediaPreview {
   error: string | null;
 }
 
-export type RightPanelMode = "none" | "browser" | "settings" | "files" | "schedule";
+export type RightPanelMode = "none" | "browser" | "settings" | "files" | "schedule" | "preview";
 
 export const EMPTY_DRAFT: ComposerDraft = { text: "", attachments: [], replyToMessageId: null };
 

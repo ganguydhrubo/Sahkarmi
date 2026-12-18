@@ -64,6 +64,8 @@ export const IPC_CHANNELS = {
   agentImportAttachments: "agent:import-attachments",
   agentDiscardDraftAttachment: "agent:discard-draft-attachment",
   agentOpenAttachment: "agent:open-attachment",
+  agentPreviewDocument: "agent:preview-document",
+  previewLinkAsked: "preview:link-asked",
   agentReadInstructions: "agent:read-instructions",
   agentSaveInstructions: "agent:save-instructions",
   agentRevealInstructions: "agent:reveal-instructions",
@@ -2634,6 +2636,10 @@ export interface AgentDesktopApi {
   onAttachmentImport: (listener: (event: AttachmentImportEvent) => void) => () => void;
   discardDraftAttachment: (attachmentId: string) => Promise<void>;
   openAttachment: (input: OpenAttachmentInput) => Promise<void>;
+  /** The Preview pane: a chat file read into a plain shape (see shared/preview.ts). */
+  previewDocument: (attachmentId: string) => Promise<import("./preview").PreviewDocument>;
+  /** A link pressed inside a previewed page: the app never follows it by itself. */
+  onPreviewLink?: (listener: (url: string) => void) => () => void;
   readInstructions: (botId: string) => Promise<CoworkerInstructionsView>;
   saveInstructions: (input: SaveInstructionsInput) => Promise<CoworkerInstructionsView>;
   revealInstructions: (botId: string) => Promise<void>;

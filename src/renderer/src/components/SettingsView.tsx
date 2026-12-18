@@ -89,6 +89,7 @@ import { Tip } from "./Tip";
 import { UpdateControl } from "./UpdateControl";
 import { VaultSettings } from "./VaultSettings";
 import { VoiceSettings } from "./VoiceSettings";
+import "./settings-look.css";
 
 /** A small coloured picture for each settings place, so the list reads at a glance. */
 const SECTION_ICONS: Partial<Record<SettingsSection, { tone: string; path: string }>> = {
@@ -303,8 +304,23 @@ export function SettingsView(props: SettingsViewProps) {
           <Show when={item}>
             {(entry) => (
               <header class="settings-panel-header">
-                <h2>{t(entry().label)}</h2>
-                <p>{t(entry().description)}</p>
+                <Show when={SECTION_ICONS[id]}>
+                  {(icon) => (
+                    <span
+                      class="settings-panel-icon"
+                      style={{ "--tile": icon().tone }}
+                      aria-hidden="true"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d={icon().path} />
+                      </svg>
+                    </span>
+                  )}
+                </Show>
+                <div class="settings-panel-title">
+                  <h2>{t(entry().label)}</h2>
+                  <p>{t(entry().description)}</p>
+                </div>
               </header>
             )}
           </Show>

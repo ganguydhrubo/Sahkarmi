@@ -8755,19 +8755,6 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   align-items: center;
 }
 
-.activity-action code {
-  display: block;
-  max-width: 420px;
-  overflow: hidden;
-  font-size: var(--fs-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.activity-action small {
-  color: var(--text-muted);
-}
-
 .activity-decision {
   border-radius: 999px;
   padding: 1px 8px;

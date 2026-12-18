@@ -129,3 +129,9 @@
   margin: 16px 0 0;
   color: var(--text-secondary);
 }
+
+.home-work-failed,
+.home-work-pill-failed {
+  background: color-mix(in srgb, var(--danger, #b3261e) 10%, var(--surface-1));
+  color: var(--danger, #b3261e);
+}

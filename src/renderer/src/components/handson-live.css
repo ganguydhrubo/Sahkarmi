@@ -164,21 +164,226 @@
   overflow-wrap: anywhere;
 }
 
-/* While Live is on, its card floats at the bottom right over the screen, as in the design:
-   an orange top edge, and the chat stays readable behind it. */
-.handson-live.handson-live-active {
-  position: fixed;
-  z-index: 80;
-  inset: auto 24px 24px auto;
-  width: min(440px, calc(100vw - 48px));
-  margin: 0;
+/* The design's Live card. It sits in the chat column, just above the message box, so it never
+   covers the approval card, a button or text the owner needs (owner, 18 Dec). */
+.handson-live:has(.handson-card) {
+  width: min(100%, 760px);
+  margin: 0 auto 8px;
   border: 1px solid var(--border);
-  border-top: 4px solid var(--paper-mark, #e8772e);
+
   border-radius: 16px;
   background: var(--surface-1);
-  box-shadow: 0 18px 48px rgb(20 24 40 / 0.18);
+  box-shadow: 0 8px 24px rgb(20 24 40 / 0.08);
+  padding: 14px 18px;
 }
 
-:dir(rtl) .handson-live.handson-live-active {
-  inset: auto auto 24px 24px;
+.handson-card {
+  display: grid;
+  gap: 10px;
+}
+
+.handson-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.handson-card-head .bot-avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.handson-card-name {
+  flex: 0 1 auto;
+  min-width: 3em;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.handson-card-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #2e7d55 14%, var(--surface-1));
+  padding: 2px 10px;
+  color: #22603f;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.handson-card-pill[data-state="off"],
+.handson-card-pill[data-state="preparing"],
+.handson-card-pill[data-state="authorizing"] {
+  background: var(--paper-icon-bg, var(--surface-2));
+  color: var(--text-secondary);
+}
+
+.handson-card-end,
+.handson-card-close {
+  flex: none;
+  margin-inline-start: auto;
+  border: 1px solid color-mix(in srgb, var(--danger, #c0392b) 45%, transparent);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 6px 14px;
+  color: var(--danger, #b3261e);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.handson-card-close {
+  border-color: var(--border);
+  color: var(--text-secondary);
+  padding: 2px 10px;
+  font-size: 20px;
+}
+
+.handson-card-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--paper-mark, #e8772e) 10%, var(--surface-1));
+  padding: 10px 14px;
+  color: var(--text-primary);
+}
+
+.handson-card-problem {
+  background: color-mix(in srgb, var(--danger, #c0392b) 9%, var(--surface-1));
+}
+
+.handson-card-wave {
+  width: 16px;
+  height: 14px;
+  flex: none;
+  background: linear-gradient(
+    90deg,
+    var(--paper-mark, #e8772e) 0 2px,
+    transparent 2px 5px,
+    var(--paper-mark, #e8772e) 5px 7px,
+    transparent 7px 10px,
+    var(--paper-mark, #e8772e) 10px 12px,
+    transparent 12px
+  );
+  mask: linear-gradient(transparent 20%, #000 20% 80%, transparent 80%);
+}
+
+.handson-card-quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.handson-card-actions,
+.handson-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.handson-card-foot {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.handson-card-primary,
+.handson-card-button,
+.handson-card-link,
+.handson-card-gear {
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.handson-card-primary {
+  border: 0;
+  background: var(--paper-start-bg, #1e2a5a);
+  padding: 8px 16px;
+  color: var(--paper-start-fg, #fff);
+}
+
+.handson-card-button {
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  padding: 7px 14px;
+  color: var(--text-primary);
+}
+
+.handson-card-link {
+  border: 0;
+  background: none;
+  padding: 7px 6px;
+  color: var(--text-primary);
+}
+
+.handson-card-link:disabled,
+.handson-card-primary:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.handson-card-keys {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-xs);
+}
+
+.handson-card-spacer {
+  flex: 1;
+}
+
+.handson-card-gear-wrap {
+  position: relative;
+}
+
+.handson-card-gear {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+}
+
+.handson-card-gear svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+.handson-card-menu {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  inset-inline-end: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-pop);
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+
+.handson-card-said {
+  margin: 0;
+  padding-inline: 14px;
+  color: var(--text-secondary);
 }

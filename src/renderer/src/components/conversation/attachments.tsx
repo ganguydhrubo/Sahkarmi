@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import type { AttachmentSummary } from "../../../../shared/ipc";
+import { previewKindOf } from "../../../../shared/preview";
 import { t } from "../../i18n";
 import "./attachments.css";
 
@@ -76,6 +77,7 @@ function AttachmentCard(props: {
   attachment: AttachmentSummary;
   onPreview: (attachment: AttachmentSummary) => void;
   onAction: (attachment: AttachmentSummary, action: AttachmentAction) => void;
+  onOpenPreview?: (attachment: AttachmentSummary) => void;
 }) {
   const attachment = () => props.attachment;
   return (
@@ -99,6 +101,11 @@ function AttachmentCard(props: {
         </span>
       </button>
       <div class="attachment-actions">
+        <Show when={props.onOpenPreview && previewKindOf(attachment().name) !== "other"}>
+          <button type="button" onClick={() => props.onOpenPreview?.(attachment())}>
+            {t("previewTab")}
+          </button>
+        </Show>
         <button type="button" onClick={() => props.onAction(attachment(), "open")}>
           {t("attachmentOpen")}
         </button>
@@ -118,10 +125,28 @@ export function AttachmentCards(props: {
   attachments: AttachmentSummary[];
   onPreview: (attachment: AttachmentSummary) => void;
   onAction: (attachment: AttachmentSummary, action: AttachmentAction) => void;
+  /** The Preview pane; with `offer`, the newest viewable file gets one quiet line. */
+  onOpenPreview?: (attachment: AttachmentSummary) => void;
+  offer?: boolean;
 }) {
   const grouped = () => groupAttachments(props.attachments);
+  const offered = () =>
+    props.offer && props.onOpenPreview
+      ? [...grouped().files]
+          .reverse()
+          .find((file) => !["other", "image"].includes(previewKindOf(file.name)))
+      : undefined;
   return (
     <div class="message-attachments">
+      <Show when={offered()}>
+        {(file) => (
+          <button type="button" class="preview-offer" onClick={() => props.onOpenPreview?.(file())}>
+            <span aria-hidden="true">◧</span>
+            {t("previewOpen")}
+            <small>{file().name}</small>
+          </button>
+        )}
+      </Show>
       <For each={grouped().snapshots}>
         {(snapshot) => {
           const picture = () => snapshot.files.find((file) => file.previewKind === "image");
@@ -147,6 +172,7 @@ export function AttachmentCards(props: {
                     attachment={attachment}
                     onPreview={props.onPreview}
                     onAction={props.onAction}
+                    onOpenPreview={props.onOpenPreview}
                   />
                 )}
               </For>
@@ -160,6 +186,7 @@ export function AttachmentCards(props: {
             attachment={attachment}
             onPreview={props.onPreview}
             onAction={props.onAction}
+            onOpenPreview={props.onOpenPreview}
           />
         )}
       </For>

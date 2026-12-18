@@ -286,49 +286,53 @@ export function BoardSurface(props: BoardSurfaceProps) {
         </p>
       </Show>
 
-      <ul class="board-team" aria-label={t("boardTeamLabel")}>
-        <For each={props.bots}>
-          {(candidate) => {
-            const target = () => `bot:${candidate.id}`;
-            const canDrop = () => {
-              const card = draggedCard();
-              return Boolean(card?.canReassign && card.botId !== candidate.id);
-            };
-            return (
-              <li>
-                <button
-                  type="button"
-                  class="board-person"
-                  classList={{
-                    "board-person-on": coworker() === candidate.id,
-                    "board-person-drop": canDrop(),
-                    "board-person-over": over() === target() && canDrop(),
-                  }}
-                  aria-pressed={coworker() === candidate.id}
-                  title={t("boardPersonHint", { name: candidate.name })}
-                  onClick={() =>
-                    setCoworker((current) => (current === candidate.id ? "all" : candidate.id))
-                  }
-                  onDragOver={(event) => {
-                    if (!canDrop()) return;
-                    event.preventDefault();
-                    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-                    setOver(target());
-                  }}
-                  onDragLeave={() => over() === target() && setOver(null)}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    dropOnBot(candidate.id);
-                  }}
-                >
-                  <AgentAvatar bot={candidate} />
-                  <span>{candidate.name}</span>
-                </button>
-              </li>
-            );
-          }}
-        </For>
-      </ul>
+      {/* The coworker row is a drop target for giving a card to someone else: it shows while
+          a card is dragged. Filtering by coworker is the Everyone menu (owner's design). */}
+      <Show when={props.mini || dragging() !== null}>
+        <ul class="board-team" aria-label={t("boardTeamLabel")}>
+          <For each={props.bots}>
+            {(candidate) => {
+              const target = () => `bot:${candidate.id}`;
+              const canDrop = () => {
+                const card = draggedCard();
+                return Boolean(card?.canReassign && card.botId !== candidate.id);
+              };
+              return (
+                <li>
+                  <button
+                    type="button"
+                    class="board-person"
+                    classList={{
+                      "board-person-on": coworker() === candidate.id,
+                      "board-person-drop": canDrop(),
+                      "board-person-over": over() === target() && canDrop(),
+                    }}
+                    aria-pressed={coworker() === candidate.id}
+                    title={t("boardPersonHint", { name: candidate.name })}
+                    onClick={() =>
+                      setCoworker((current) => (current === candidate.id ? "all" : candidate.id))
+                    }
+                    onDragOver={(event) => {
+                      if (!canDrop()) return;
+                      event.preventDefault();
+                      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+                      setOver(target());
+                    }}
+                    onDragLeave={() => over() === target() && setOver(null)}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      dropOnBot(candidate.id);
+                    }}
+                  >
+                    <AgentAvatar bot={candidate} />
+                    <span>{candidate.name}</span>
+                  </button>
+                </li>
+              );
+            }}
+          </For>
+        </ul>
+      </Show>
 
       <div class="board-body">
         <div class="board-columns" classList={{ "board-columns-one": columns().length === 1 }}>

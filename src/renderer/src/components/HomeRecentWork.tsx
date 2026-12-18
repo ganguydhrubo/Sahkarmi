@@ -29,7 +29,11 @@ const KIND_ICON: Record<string, string> = {
   review: "M2 12q10-14 20 0-10 14-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
   needs: "M12 2q4 3 9 4 0 13-9 16Q3 19 3 6q5-1 9-4Zm0 7v4m0 3h.01",
   todo: "M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5",
+  failed: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 8v5M12 16h.01",
 };
+
+/** Failed or stopped work has its own state; it never wears the approval pill (owner, 18 Dec). */
+const FAILED_STATUS = { key: "homeCouldntFinish" as MessageKey, tone: "failed" };
 
 /**
  * Home's "Recent work" (the design's return visit): the same cards as the Board, newest first,
@@ -129,7 +133,10 @@ export default function HomeRecentWork(props: {
         <ul class="home-work-list">
           <For each={shown()}>
             {(card) => {
-              const status = () => STATUS[card.column];
+              const status = () =>
+                card.waitReason === "failed" || card.waitReason === "stopped"
+                  ? FAILED_STATUS
+                  : STATUS[card.column];
               return (
                 <li>
                   <button
