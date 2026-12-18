@@ -1270,3 +1270,85 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A card's ⋯ is a quiet icon, not a boxed button (it fades in; nothing moves). */
+.board-card-more {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 0.55;
+}
+
+.board-card:is(:hover, :focus-within) .board-card-more,
+.board-card-more[aria-expanded="true"] {
+  opacity: 1;
+}
+
+/* Board, look gate (owner, 18 Dec). Cards fill their column (the list no longer keeps an empty
+   scrollbar lane); the ticket ID is small and grey so the title gets the width; a review chip is
+   one line; columns are a light neutral, the colour stays in each header's dot. */
+.board-cards {
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+}
+
+.board-card-top {
+  gap: 8px;
+}
+
+.board-card-code {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.board-card-title {
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+
+.board-chip {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.board-chip-reason {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
+}
+
+/* Each stage keeps its design colour, but light, so the columns read as calm lanes. */
+.board-view .board-column {
+  background: color-mix(in srgb, var(--board-tone) 4%, var(--paper-home, var(--calm-bg)));
+}
+
+.board-view .board-column-needs-ok {
+  background: color-mix(in srgb, var(--paper-mark, #e8772e) 6%, var(--paper-home, var(--calm-bg)));
+}
+
+.board-view .board-column-done {
+  background: color-mix(in srgb, var(--success-fill) 5%, var(--paper-home, var(--calm-bg)));
+}
+
+/* The filters are the shared select. */
+.board-filter select {
+  appearance: none;
+  border-radius: 10px;
+  background:
+    var(--surface-1)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 12px;
+  padding-inline-end: 30px;
+}
+
+[dir="rtl"] .board-filter select {
+  background-position: left 10px center;
+}

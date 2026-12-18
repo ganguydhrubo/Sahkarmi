@@ -477,7 +477,7 @@ export function BoardSurface(props: BoardSurfaceProps) {
                           <Show when={card.canMove || card.canReassign}>
                             <button
                               type="button"
-                              class="board-card-more"
+                              class="board-card-more own-look"
                               aria-haspopup="menu"
                               aria-expanded={menuFor() === card.key}
                               aria-label={t("boardMoveCard", { title: card.title })}

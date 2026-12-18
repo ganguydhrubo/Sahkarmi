@@ -5,8 +5,8 @@ import { type MessageKey, t } from "../i18n";
 import { friendlyTaskText } from "../message-display";
 import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
-import { EmptyAction, focusField } from "./EmptyState";
 import { VoiceInputButton } from "./VoiceInputButton";
+import "./tasks.css";
 
 const STATUS_LABELS: Record<QueueDeliveryStatus, MessageKey> = {
   queued: "taskQueued",
@@ -145,13 +145,7 @@ export function TasksView(props: {
         <h2 class="tasks-recent-heading">{t("tasksRecent")}</h2>
         <Show
           when={recent().length > 0}
-          fallback={
-            <EmptyAction
-              text={t("tasksEmpty")}
-              label={t("emptyActWriteTask")}
-              onAction={() => focusField(".tasks-view textarea, .center-view textarea")}
-            />
-          }
+          fallback={<p class="tasks-empty-line">{t("tasksEmpty")}</p>}
         >
           <ul class="task-list">
             <For each={recent()}>
