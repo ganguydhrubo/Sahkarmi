@@ -1,7 +1,8 @@
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import type { AttachmentSummary } from "../../../../shared/ipc";
 import { previewKindOf } from "../../../../shared/preview";
 import { t } from "../../i18n";
+import { MenuItem, MenuSurface } from "../ui/Menu";
 import "./attachments.css";
 
 export type AttachmentAction = "open" | "reveal";
@@ -91,7 +92,20 @@ function snapshotTime(iso: string): string {
     : new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(at);
 }
 
-/** One file card: preview, name and size, then Open and Show in folder. */
+/** A long name keeps its start and its ending (the type): "Quarterly sa…les.xlsx". */
+export function middleName(name: string, max = 30): string {
+  if (name.length <= max) return name;
+  const keep = max - 1;
+  const tail = Math.min(12, Math.floor(keep / 2));
+  return `${name.slice(0, keep - tail)}…${name.slice(-tail)}`;
+}
+
+/**
+ * One file card (owner, 18 Dec: cards resized and jumped while the pointer passed over them).
+ * Its size never depends on hover: the whole card opens the file (in the Preview tab when it can
+ * be shown there, else with its own app), and one ⋯ button that always keeps its place opens
+ * the shared menu with Preview, Open and Show in folder.
+ */
 function AttachmentCard(props: {
   attachment: AttachmentSummary;
   onPreview: (attachment: AttachmentSummary) => void;
@@ -99,14 +113,23 @@ function AttachmentCard(props: {
   onOpenPreview?: (attachment: AttachmentSummary) => void;
 }) {
   const attachment = () => props.attachment;
+  const [menu, setMenu] = createSignal(false);
+  let more: HTMLButtonElement | undefined;
+  const canPreview = () =>
+    Boolean(props.onOpenPreview) && previewKindOf(attachment().name) !== "other";
+  const openMain = () => {
+    if (canPreview()) props.onOpenPreview?.(attachment());
+    else if (attachment().previewKind !== "none") props.onPreview(attachment());
+    else props.onAction(attachment(), "open");
+  };
   return (
     <div class="message-attachment">
       <button
         type="button"
         class="attachment-preview-button"
         aria-label={t("attachmentPreview", { name: attachment().name })}
-        disabled={attachment().previewKind === "none"}
-        onClick={() => props.onPreview(attachment())}
+        title={attachment().name}
+        onClick={openMain}
       >
         <Show
           when={attachment().previewKind === "image"}
@@ -114,24 +137,60 @@ function AttachmentCard(props: {
         >
           <img src={attachment().previewUrl ?? ""} alt="" />
         </Show>
-        <span>
-          <strong>{attachment().name}</strong>
+        <span class="attachment-copy">
+          <strong>{middleName(attachment().name)}</strong>
           <small>{formatFileSize(attachment().size)}</small>
         </span>
       </button>
-      <div class="attachment-actions">
-        <Show when={props.onOpenPreview && previewKindOf(attachment().name) !== "other"}>
-          <button type="button" onClick={() => props.onOpenPreview?.(attachment())}>
-            {t("previewTab")}
-          </button>
+      <span class="attachment-more-anchor">
+        <button
+          type="button"
+          class="attachment-more own-look"
+          ref={more}
+          aria-haspopup="menu"
+          aria-expanded={menu()}
+          aria-label={t("previewMore")}
+          title={t("previewMore")}
+          onClick={() => setMenu((open) => !open)}
+        >
+          ⋯
+        </button>
+        <Show when={menu()}>
+          <MenuSurface
+            class="attachment-file-menu"
+            label={attachment().name}
+            keep={() => more}
+            onClose={() => {
+              setMenu(false);
+              more?.focus();
+            }}
+          >
+            <Show when={canPreview()}>
+              <MenuItem
+                label={t("previewTab")}
+                onSelect={() => {
+                  setMenu(false);
+                  props.onOpenPreview?.(attachment());
+                }}
+              />
+            </Show>
+            <MenuItem
+              label={t("attachmentOpen")}
+              onSelect={() => {
+                setMenu(false);
+                props.onAction(attachment(), "open");
+              }}
+            />
+            <MenuItem
+              label={revealLabel()}
+              onSelect={() => {
+                setMenu(false);
+                props.onAction(attachment(), "reveal");
+              }}
+            />
+          </MenuSurface>
         </Show>
-        <button type="button" onClick={() => props.onAction(attachment(), "open")}>
-          {t("attachmentOpen")}
-        </button>
-        <button type="button" onClick={() => props.onAction(attachment(), "reveal")}>
-          {revealLabel()}
-        </button>
-      </div>
+      </span>
     </div>
   );
 }

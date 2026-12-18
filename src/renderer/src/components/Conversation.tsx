@@ -3447,6 +3447,7 @@ export function Conversation(props: ConversationProps) {
                 </button>
                 <Show when={plusOpen()}>
                   <PlusMenu
+                    keep={() => plusButton}
                     onClose={() => {
                       setPlusOpen(false);
                       plusButton?.focus();

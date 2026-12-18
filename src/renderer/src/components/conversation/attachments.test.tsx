@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
 import type { AttachmentSummary } from "../../../../shared/ipc";
+import { t } from "../../i18n";
 import { AttachmentCards, groupAttachments } from "./attachments";
 
 function file(
@@ -72,7 +73,37 @@ describe("Screen snapshot (owner's case: picture and screen text were two rows)"
     details.open = true;
     await fireEvent.click(screen.getByRole("button", { name: /screen-text-1\.txt/ }));
     expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ id: "c1-t" }));
-    await fireEvent.click(screen.getAllByRole("button", { name: "Open" })[0]);
+    await fireEvent.click(screen.getAllByRole("button", { name: t("previewMore") })[0]);
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Open" }));
     expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ id: "c1-i" }), "open");
+  });
+
+  it("opens a file with one click; without a Preview tab a picture opens in the quick look", async () => {
+    const onPreview = vi.fn();
+    const onAction = vi.fn();
+    const onOpenPreview = vi.fn();
+    const pdf = {
+      ...capture("z")[0],
+      id: "p1",
+      name: "a-very-long-quarterly-sales-report-2026.pdf",
+      origin: undefined,
+      previewKind: "pdf" as const,
+    };
+    const { unmount } = render(() => (
+      <AttachmentCards
+        attachments={[pdf]}
+        onPreview={onPreview}
+        onAction={onAction}
+        onOpenPreview={onOpenPreview}
+      />
+    ));
+    // A long name keeps its start and its type.
+    expect(screen.getByText(/…/).textContent?.endsWith("2026.pdf")).toBe(true);
+    await fireEvent.click(screen.getByRole("button", { name: /Preview a-very-long/ }));
+    expect(onOpenPreview).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }));
+    unmount();
+    render(() => <AttachmentCards attachments={[pdf]} onPreview={onPreview} onAction={onAction} />);
+    await fireEvent.click(screen.getByRole("button", { name: /Preview a-very-long/ }));
+    expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }));
   });
 });

@@ -3268,10 +3268,13 @@ describe("how a chat is drawn", () => {
         { threadId: null },
       ),
     );
-    await tap("Preview brief.pdf", "wait");
-    const previewDialog = screen.getByRole("dialog", { name: "brief.pdf" });
-    // This test's app runs on a Mac, so the reveal button names Finder.
-    await fireEvent.click(within(previewDialog).getByRole("button", { name: "Show in Finder" }));
+    await screen.findByRole("button", { name: "Preview brief.pdf" });
+    const card = screen
+      .getByRole("button", { name: "Preview brief.pdf" })
+      .closest(".message-attachment") as HTMLElement;
+    await fireEvent.click(within(card).getByRole("button", { name: "More actions" }));
+    // This test's app runs on a Mac, so the reveal row names Finder.
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Show in Finder" }));
     expect(vi.mocked(window.sahkarmi.agent.openAttachment)).toHaveBeenCalledWith({
       attachmentId: "file-1",
       action: "reveal",

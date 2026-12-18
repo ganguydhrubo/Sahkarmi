@@ -49,3 +49,101 @@
 .screen-snapshot > .message-attachment {
   margin: 0 8px 8px;
 }
+
+/* File cards (owner, 18 Dec): a fixed grid of equal cards, two per row when there is room and
+   one when narrow; a card's size never depends on its name or on hover. The ⋯ button always
+   keeps its place and only fades in. */
+.message-attachments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.message-attachment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 52px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--ink-rgb) / 0.08);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 0 4px 0 8px;
+  color: var(--text-primary);
+}
+
+.attachment-preview-button {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.attachment-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.attachment-copy strong {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-copy small {
+  color: var(--text-muted);
+  font-size: var(--fs-xs, 12px);
+}
+
+.attachment-more-anchor {
+  position: relative;
+  display: inline-grid;
+}
+
+.attachment-more {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.message-attachment:is(:hover, :focus-within) .attachment-more,
+.attachment-more[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.attachment-more:hover {
+  background: rgb(var(--ink-rgb) / 0.06);
+}
+
+.attachment-file-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+}
+
+@media (hover: none) {
+  .attachment-more {
+    opacity: 1;
+  }
+}

@@ -335,6 +335,7 @@ export function pptxSlides(buffer: Buffer): PreviewDocument {
     let title = "";
     const lines: string[] = [];
     const boxes: PreviewSlideBox[] = [];
+    const unplaced: string[] = [];
     for (const shape of xml.matchAll(/<p:(sp|pic)\b[^>]*>([\s\S]*?)<\/p:\1>/g)) {
       const kind = shape[1];
       const inner = shape[2] ?? "";
@@ -368,7 +369,12 @@ export function pptxSlides(buffer: Buffer): PreviewDocument {
       const runAttrs = run?.[1] ?? run?.[3] ?? "";
       const sz = Number(runAttrs.match(/\bsz="(\d+)"/)?.[1] ?? 0);
       const align = inner.match(/<a:pPr\b[^>]*algn="(l|ctr|r)"/)?.[1];
-      if (!place || (!paragraphs.length && !fill)) continue;
+      if (!place) {
+        // Text with no place of its own (and no layout place): gathered into one body box.
+        if (paragraphs.length && !isTitle) unplaced.push(...paragraphs);
+        continue;
+      }
+      if (!paragraphs.length && !fill) continue;
       boxes.push({
         ...place,
         ...(isTitle ? { title: true } : {}),
@@ -381,6 +387,10 @@ export function pptxSlides(buffer: Buffer): PreviewDocument {
           : {}),
         ...(fill ? { fill } : {}),
       });
+    }
+    if (unplaced.length) {
+      const top = boxes.some((box) => box.title) ? 0.3 : 0.08;
+      boxes.push({ x: 0.08, y: top, w: 0.84, h: 0.92 - top, text: unplaced.slice(0, 40) });
     }
     const background = colour(
       xml.match(/<p:bg>[\s\S]*?<a:solidFill>([\s\S]*?)<\/a:solidFill>[\s\S]*?<\/p:bg>/)?.[1],

@@ -3,11 +3,34 @@ import { Portal } from "solid-js/web";
 import type { WorkflowExportSource, WorkflowFormat } from "../../../shared/ipc";
 import { anchorBelow } from "../anchored-popover";
 import { type MessageKey, t } from "../i18n";
+import { LineIcon, MenuItem, MenuLabel, MenuNote, MenuSurface, MenuSwitch } from "./ui/Menu";
 
-const FORMATS: Array<{ format: WorkflowFormat; label: MessageKey }> = [
-  { format: "md", label: "exportMd" },
-  { format: "txt", label: "exportTxt" },
-  { format: "json", label: "exportJson" },
+const FORMATS: Array<{
+  format: WorkflowFormat;
+  label: MessageKey;
+  extension: string;
+  detail?: MessageKey;
+  icon: string;
+}> = [
+  {
+    format: "md",
+    label: "exportReport",
+    extension: ".md",
+    icon: "M6 3h5l4 4v10H6zM11 3v4h4M8 11h5M8 14h4",
+  },
+  {
+    format: "txt",
+    label: "exportPlain",
+    extension: ".txt",
+    icon: "M6 3h5l4 4v10H6zM11 3v4h4M8 11h5",
+  },
+  {
+    format: "json",
+    label: "exportRoutine",
+    extension: ".json",
+    detail: "exportRoutineLine",
+    icon: "M7 5c-1.5 0-2 .8-2 2v1.5c0 .8-.5 1.5-1.5 1.5c1 0 1.5.7 1.5 1.5V13c0 1.2.5 2 2 2M13 5c1.5 0 2 .8 2 2v1.5c0 .8.5 1.5 1.5 1.5c-1 0-1.5.7-1.5 1.5V13c0 1.2-.5 2-2 2",
+  },
 ];
 
 /**
@@ -24,21 +47,14 @@ export function WorkflowExportMenu(props: {
   const [message, setMessage] = createSignal<string | null>(null);
   const [placement, setPlacement] = createSignal<Record<string, string>>({});
   let root: HTMLDivElement | undefined;
-  let popover: HTMLDivElement | undefined;
 
   onMount(() => {
-    const close = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (open() && !root?.contains(target) && !popover?.contains(target)) setOpen(false);
-    };
     const reposition = () => {
       if (open()) setPlacement(anchorBelow(root));
     };
-    document.addEventListener("mousedown", close);
     window.addEventListener("resize", reposition);
     window.addEventListener("scroll", reposition, true);
     onCleanup(() => {
-      document.removeEventListener("mousedown", close);
       window.removeEventListener("resize", reposition);
       window.removeEventListener("scroll", reposition, true);
     });
@@ -65,7 +81,7 @@ export function WorkflowExportMenu(props: {
         type="button"
         class={props.class ?? "workflow-export-button"}
         aria-expanded={open()}
-        aria-haspopup="dialog"
+        aria-haspopup="menu"
         onClick={() => {
           setMessage(null);
           setPlacement(anchorBelow(root));
@@ -89,51 +105,42 @@ export function WorkflowExportMenu(props: {
       </button>
       <Show when={open()}>
         <Portal>
-          <div
-            ref={popover}
+          {/* The shared menu (owner, 18 Dec): a small switch for what to export, three ordinary
+              rows, one grey line. Esc or a press outside closes it. */}
+          <MenuSurface
             class="workflow-export-popover no-drag"
             style={placement()}
-            role="dialog"
-            aria-label={t("exportButton")}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setOpen(false);
-            }}
+            label={t("exportButton")}
+            keep={() => root}
+            onClose={() => setOpen(false)}
           >
             <Show when={props.options.length > 1}>
-              <div class="segmented">
-                <For each={props.options}>
-                  {(option, index) => (
-                    <button
-                      type="button"
-                      aria-pressed={choice() === index()}
-                      classList={{ "segmented-active": choice() === index() }}
-                      onClick={() => setChoice(index())}
-                    >
-                      {t(option.label)}
-                    </button>
-                  )}
-                </For>
-              </div>
+              <MenuSwitch
+                label={t("exportButton")}
+                value={choice()}
+                options={props.options.map((option, index) => ({
+                  value: index,
+                  label: t(option.label),
+                }))}
+                onChange={setChoice}
+              />
             </Show>
-            <span class="workflow-export-label">{t("exportAs")}</span>
+            <MenuLabel>{t("exportAs")}</MenuLabel>
             <For each={FORMATS}>
               {(item) => (
-                <button
-                  type="button"
-                  class="workflow-export-format"
+                <MenuItem
+                  label={t(item.label)}
+                  detail={item.detail ? t(item.detail) : item.extension}
+                  icon={<LineIcon d={item.icon} />}
                   disabled={busy()}
-                  onClick={() => void save(item.format)}
-                >
-                  {t(item.label)}
-                </button>
+                  onSelect={() => void save(item.format)}
+                />
               )}
             </For>
-            <Show when={message()} fallback={<small>{t("exportHint")}</small>}>
-              <small class="workflow-export-message" role="status">
-                {message()}
-              </small>
+            <Show when={message()} fallback={<MenuNote>{t("exportSecretsHidden")}</MenuNote>}>
+              <MenuNote role="status">{message()}</MenuNote>
             </Show>
-          </div>
+          </MenuSurface>
         </Portal>
       </Show>
     </div>

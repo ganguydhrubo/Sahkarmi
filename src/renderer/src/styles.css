@@ -3769,51 +3769,6 @@ textarea {
   line-height: 18px;
 }
 
-.attachment-menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 49;
-}
-
-.attachment-menu {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 12px;
-  z-index: 50;
-  display: grid;
-  gap: 4px;
-  width: 220px;
-  padding: 8px;
-  border: 1px solid var(--sahkarmi-line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  box-shadow: 0 16px 34px rgb(var(--shade-rgb) / 0.4);
-}
-
-.attachment-menu button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--fs-xs);
-  text-align: left;
-}
-
-.attachment-menu button:hover {
-  background: rgb(var(--ink-rgb) / 0.08);
-  color: var(--sahkarmi-white);
-}
-
-.attachment-menu button svg {
-  width: 15px;
-  height: 15px;
-  color: rgb(var(--ink-rgb) / 0.58);
-}
-
 .composer-attachment {
   display: flex;
   align-items: center;
@@ -4111,13 +4066,6 @@ textarea {
   pointer-events: none;
 }
 
-.attachment-menu-hint {
-  padding: 4px 8px 8px;
-  color: var(--text-muted);
-  font-size: var(--fs-2xs);
-  line-height: 14px;
-}
-
 .composer-error {
   max-width: 560px;
   margin: 0 auto 8px;
@@ -4257,28 +4205,6 @@ textarea {
 
 .attachment-preview-button:disabled {
   cursor: default;
-}
-
-.attachment-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.attachment-actions button,
-.media-caption button {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--fs-2xs);
-}
-
-.attachment-actions button:hover,
-.media-caption button:hover {
-  background: rgb(var(--ink-rgb) / 0.08);
-  color: var(--text-primary);
 }
 
 .media-document {
@@ -13108,74 +13034,13 @@ fieldset.memory-filters {
   white-space: nowrap;
 }
 
+/* The export menu is the shared surface (surfaces.css); only its place is set here. */
 .workflow-export-popover {
   position: fixed;
   /* Above the header and task strip, below dialogs (z-index 99 and up). */
   z-index: 90;
-  display: flex;
   width: min(260px, calc(100vw - 24px));
   overflow-y: auto;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  border: 1px solid var(--sahkarmi-line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.14);
-  color: var(--text-primary);
-  padding: 12px;
-  text-align: left;
-}
-
-.workflow-export-popover .segmented {
-  align-self: flex-start;
-  margin-bottom: 4px;
-}
-
-.workflow-export-popover .segmented button {
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-  padding: 4px 12px;
-}
-
-.workflow-export-popover .segmented button.segmented-active {
-  background: var(--brand-indigo);
-  color: #fbf7f0;
-}
-
-.workflow-export-label {
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-
-.workflow-export-popover .workflow-export-format {
-  border: 1px solid var(--sahkarmi-line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-primary);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  padding: 8px 12px;
-  text-align: left;
-}
-
-.workflow-export-popover .workflow-export-format:hover:not(:disabled) {
-  background: var(--sahkarmi-hover);
-}
-
-.workflow-export-popover small {
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.workflow-export-popover .workflow-export-message {
-  color: var(--text-primary);
 }
 
 .workflow-import {
@@ -14472,23 +14337,6 @@ fieldset.memory-filters {
   color: var(--text-dim);
 }
 
-.usage-ask {
-  display: grid;
-  gap: 8px;
-  margin: 0 12px 8px;
-  padding: 12px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  font-size: var(--fs-sm);
-}
-
-.usage-ask p {
-  margin: 0;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
 .usage-ask-actions {
   display: flex;
   flex-wrap: wrap;
@@ -15657,44 +15505,6 @@ button.orch-instance:hover {
   overflow-wrap: anywhere;
 }
 
-/* Voice typing: say which language you will speak, so the right on-PC model writes it. */
-.voice-spoken {
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.voice-spoken-label {
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  margin-right: 2px;
-}
-
-.voice-spoken-choice {
-  padding: 3px 10px;
-  border: 1px solid var(--sahkarmi-line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: var(--fs-xs);
-  cursor: pointer;
-}
-
-.voice-spoken-choice:hover {
-  border-color: var(--accent);
-}
-
-.voice-spoken-active {
-  border-color: var(--accent);
-  background: var(--primary-soft);
-  font-weight: 600;
-}
-
 .orch-wait-row {
   display: flex;
   flex-wrap: wrap;
@@ -16124,7 +15934,6 @@ button.orch-instance:hover {
 @media (prefers-reduced-motion: no-preference) {
   .workspace-menu,
   .simple-more-menu,
-  .attachment-menu,
   .exchange-agent-menu,
   .usage-ring-popover,
   .browser-start-menu,

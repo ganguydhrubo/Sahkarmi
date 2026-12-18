@@ -810,22 +810,21 @@ describe("Attachments on messages", () => {
     size: 512,
   });
   const sheet = file("a2", "ledger.xlsx", { size: 3 * 1024 * 1024 });
-  const notes = file("a3", "notes.txt", {
-    previewKind: "text",
-    previewUrl: "sahkarmi-attachment://a3",
-  });
 
-  it("lists each file with its size and type, and opens or reveals it", async () => {
+  it("lists each file with its size and type, and opens or reveals it from the card's menu", async () => {
     mount({ messages: [note("m1", "bot", "Files", { attachments: [image, sheet] })] });
     expect(screen.getByRole("button", { name: "Preview receipt.png" })).toHaveTextContent("512 B");
     const sheetButton = screen.getByRole("button", { name: "Preview ledger.xlsx" });
-    expect(sheetButton).toBeDisabled();
     expect(sheetButton).toHaveTextContent("XLSX");
     expect(sheetButton).toHaveTextContent("3.0 MB");
     const card = sheetButton.closest(".message-attachment") as HTMLElement;
-    fireEvent.click(within(card).getByRole("button", { name: "Open" }));
+    // No text actions that appear on hover and push the card wider (owner, 18 Dec): one ⋯.
+    expect(within(card).queryByRole("button", { name: "Open" })).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: t("previewMore") }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Open" }));
+    fireEvent.click(within(card).getByRole("button", { name: t("previewMore") }));
     // Windows and Linux say "Show in folder"; Finder is the Mac's name for it.
-    fireEvent.click(within(card).getByRole("button", { name: "Show in folder" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show in folder" }));
     await waitFor(() =>
       expect(bridge.agent.openAttachment).toHaveBeenCalledWith({
         attachmentId: "a2",
@@ -836,40 +835,15 @@ describe("Attachments on messages", () => {
       attachmentId: "a2",
       action: "open",
     });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("previews an image in a dialog that Escape closes", () => {
+  it("opens a file in the Preview tab beside the chat with one click on its card", () => {
     mount({ messages: [note("m1", "bot", "Pic", { attachments: [image] })] });
     fireEvent.click(screen.getByRole("button", { name: "Preview receipt.png" }));
-    const dialog = screen.getByRole("dialog", { name: "receipt.png" });
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(within(dialog).getByRole("img", { name: "receipt.png" })).toHaveAttribute(
-      "src",
-      "sahkarmi-attachment://a1",
-    );
-    fireEvent.click(within(dialog).getByRole("button", { name: "Show in folder" }));
-    expect(bridge.agent.openAttachment).toHaveBeenCalledWith({
-      attachmentId: "a1",
-      action: "reveal",
-    });
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("loads a text preview, and shows the error when it cannot", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: true, text: async () => "line one" })
-      .mockResolvedValueOnce({ ok: false, text: async () => "" });
-    vi.stubGlobal("fetch", fetchMock);
-    mount({ messages: [note("m1", "bot", "Txt", { attachments: [notes] })] });
-    fireEvent.click(screen.getByRole("button", { name: "Preview notes.txt" }));
-    const dialog = screen.getByRole("dialog", { name: "notes.txt" });
-    expect(await within(dialog).findByText("line one")).toHaveClass("media-text");
-    expect(fetchMock).toHaveBeenCalledWith("sahkarmi-attachment://a3");
-    fireEvent.click(within(dialog).getAllByRole("button", { name: "Close media preview" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Preview notes.txt" }));
-    expect(await screen.findByText("Preview is unavailable.")).toBeInTheDocument();
+    expect(document.querySelector(".preview-panel")).not.toBeNull();
+    // Not a pop-up over the chat.
+    expect(screen.queryByRole("dialog", { name: "receipt.png" })).toBeNull();
   });
 });
 

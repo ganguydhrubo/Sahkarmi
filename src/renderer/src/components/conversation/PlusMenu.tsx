@@ -1,4 +1,5 @@
-import { For, onCleanup, onMount, Show } from "solid-js";
+import { For } from "solid-js";
+import { LineIcon, MenuItem, MenuNote, MenuSurface } from "../ui/Menu";
 
 export type PlusMenuItem = {
   label: string;
@@ -18,72 +19,32 @@ const ICONS: Record<PlusMenuItem["icon"], string> = {
 };
 
 /**
- * The + menu by the message box (design D114 "More options"): a small menu anchored to the +
- * button, opening upward. Esc or a click outside closes it and focus goes back to +; arrow keys
- * move between items.
+ * The + menu by the message box (design D114 "More options"), built on the shared surface:
+ * anchored to +, opening upward; Esc or a press outside closes it and focus goes back to +.
  */
-export function PlusMenu(props: { items: PlusMenuItem[]; hint: string; onClose: () => void }) {
-  let menu: HTMLDivElement | undefined;
-  const buttons = () => [
-    ...(menu?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []),
-  ];
-  onMount(() => {
-    buttons()[0]?.focus();
-    const outside = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && menu?.contains(target)) return;
-      if ((target as Element | null)?.closest?.(".plus-anchor")) return;
-      props.onClose();
-    };
-    document.addEventListener("pointerdown", outside, true);
-    onCleanup(() => document.removeEventListener("pointerdown", outside, true));
-  });
+export function PlusMenu(props: {
+  items: PlusMenuItem[];
+  hint: string;
+  onClose: () => void;
+  keep?: () => Element | null | undefined;
+}) {
   return (
-    <div
-      class="plus-menu"
-      role="menu"
-      ref={menu}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          props.onClose();
-          return;
-        }
-        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-        event.preventDefault();
-        const list = buttons();
-        const at = list.indexOf(document.activeElement as HTMLButtonElement);
-        const next = event.key === "ArrowDown" ? at + 1 : at - 1;
-        list[(next + list.length) % list.length]?.focus();
-      }}
-    >
+    <MenuSurface class="plus-menu" onClose={props.onClose} keep={props.keep}>
       <For each={props.items}>
         {(item) => (
-          <button
-            type="button"
-            role="menuitem"
-            class="plus-menu-item own-look"
-            classList={{ "plus-menu-item-on": Boolean(item.pressed) }}
+          <MenuItem
+            label={item.label}
+            icon={<LineIcon d={ICONS[item.icon]} />}
+            checked={item.pressed}
             disabled={item.disabled}
-            onClick={() => {
+            onSelect={() => {
               props.onClose();
               item.run();
             }}
-          >
-            <svg aria-hidden="true" viewBox="0 0 20 20">
-              <path d={ICONS[item.icon]} />
-            </svg>
-            <span>{item.label}</span>
-            <Show when={item.pressed}>
-              <span class="plus-menu-check" aria-hidden="true">
-                ✓
-              </span>
-            </Show>
-          </button>
+          />
         )}
       </For>
-      <p class="plus-menu-hint">{props.hint}</p>
-    </div>
+      <MenuNote>{props.hint}</MenuNote>
+    </MenuSurface>
   );
 }

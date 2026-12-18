@@ -750,10 +750,22 @@
   box-shadow: 0 6px 20px rgb(20 24 40 / 0.06);
 }
 
+/* Scroll to latest: small, just above the message box, in the gutter to the right of the
+   reading column, so it never covers words (owner, 18 Dec). */
 .composer-wrap > .jump-to-latest {
-  width: 34px;
+  right: calc(max(32px, (100% - 760px) / 2) - 31px);
+  bottom: calc(100% + 4px);
+  left: auto;
+  width: 30px;
+  height: 30px;
   min-width: 0;
   padding: 0;
+  transform: none;
+}
+
+[dir="rtl"] .composer-wrap > .jump-to-latest {
+  right: auto;
+  left: calc(max(32px, (100% - 760px) / 2) - 31px);
 }
 
 /* A narrow chat (a side pane open, or a small window): the head's buttons show their icon only
@@ -827,17 +839,6 @@
 
 .message-entry .message-shell > .message-actions {
   order: 1;
-}
-
-.user-bubble .message-attachments {
-  gap: 4px;
-  margin-top: 6px;
-}
-
-.user-bubble .message-attachment {
-  border: 0;
-  background: rgb(255 255 255 / 0.55);
-  padding: 4px 8px;
 }
 
 .user-bubble .screen-snapshot {
@@ -1211,36 +1212,6 @@
   max-width: min(560px, 88%);
 }
 
-/* The owner's files inside a bubble: a compact chip; the name keeps room, the actions are small
-   and show their words on hover or focus only. */
-.user-bubble .message-attachment {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.user-bubble .message-attachment > :not(button):not(.message-attachment-actions) {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.user-bubble .message-attachment strong,
-.user-bubble .message-attachment .attachment-name {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.user-bubble .message-attachment button:not(:first-of-type) {
-  display: none;
-}
-
-.user-bubble .message-attachment:is(:hover, :focus-within) button {
-  display: inline-flex;
-}
-
 /* A screen snapshot's line wraps instead of being cut. */
 .user-bubble .screen-snapshot > summary span {
   flex-wrap: wrap;
@@ -1259,11 +1230,6 @@
   white-space: nowrap;
 }
 
-/* Step summary cards fit the column. */
-.message-entry :is(.activity-summary, .tool-summary, .run-summary) {
-  max-width: 100%;
-  min-width: 0;
-}
 
 /* Work steps as in the reference: one quiet line ("Ran 17 steps · 14 app actions…") that opens on
    click, never a wide card; it fits the column and shortens its detail instead of clipping. */
@@ -1434,7 +1400,7 @@
   font-weight: 500;
 }
 
-/* The + menu (design D114): small, anchored to +, opening upward; the token card style. */
+/* The + menu (design D114): the shared surface, anchored to +, opening upward. */
 .plus-anchor {
   position: relative;
   display: inline-flex;
@@ -1444,83 +1410,7 @@
   position: absolute;
   bottom: calc(100% + 10px);
   inset-inline-start: -6px;
-  z-index: 40;
-  display: flex;
   width: 264px;
-  flex-direction: column;
-  gap: 2px;
-  border: 1px solid var(--border, rgb(30 42 90 / 0.12));
-  border-radius: 14px;
-  background: var(--surface-1);
-  box-shadow: 0 12px 32px rgb(30 42 90 / 0.14);
-  padding: 6px;
-  animation: plus-menu-in 120ms ease-out;
-}
-
-@keyframes plus-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-.plus-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 36px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  padding: 6px 10px;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--fs-md);
-  text-align: start;
-  cursor: pointer;
-}
-
-.plus-menu-item:is(:hover, :focus-visible):not(:disabled) {
-  background: rgb(var(--ink-rgb) / 0.06);
-  outline: none;
-}
-
-.plus-menu-item:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.plus-menu-item svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  fill: none;
-  stroke: var(--text-secondary);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.plus-menu-item span {
-  flex: 1 1 auto;
-}
-
-.plus-menu-check {
-  flex: none !important;
-  color: var(--text-muted);
-}
-
-.plus-menu-hint {
-  margin: 4px 10px 4px;
-  color: var(--text-muted);
-  font-size: var(--fs-xs, 12px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .plus-menu {
-    animation: none;
-  }
 }
 
 /* One hairline between the chat and the side pane: the thread's scrollbar thumb shows only while
@@ -1567,26 +1457,6 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: 12px;
-}
-
-.plus-menu-item:focus-visible {
-  box-shadow: none;
-}
-
-.plus-menu-item:focus-visible:not(:hover) {
-  background: rgb(var(--ink-rgb) / 0.06);
-}
-
-/* The owner's files in a bubble are chips as wide as their name, wrapping as a row. */
-.user-bubble .message-attachments {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.user-bubble .message-attachment {
-  width: fit-content;
-  max-width: 100%;
 }
 
 /* Coworker tab, instructions row: the file and its folder on one line (folder shortened), the

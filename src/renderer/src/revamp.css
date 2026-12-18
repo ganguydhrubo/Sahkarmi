@@ -2295,25 +2295,6 @@
   }
 }
 
-/* Voice: "More languages" beside the quick chips (world languages on the on-PC Whisper model). */
-.voice-spoken-more select {
-  max-width: 150px;
-  padding: 3px 8px;
-  border: 1px solid rgb(var(--ink-rgb) / 0.16);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--fs-xs, 12px);
-  cursor: pointer;
-}
-
-.voice-spoken-more select.voice-spoken-active {
-  border-color: var(--primary);
-  background: rgb(var(--primary-rgb) / 0.12);
-  font-weight: 600;
-}
-
 /* Coworker "alive" badge: what kind of work it is doing, on its avatar in the activity line. */
 .agent-activity-avatar-wrap {
   position: relative;

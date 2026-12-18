@@ -170,6 +170,8 @@ describe("Preview pane reader", () => {
     // Placeholders without their own place take the usual layout place.
     expect(result.slides[0]?.boxes?.[0]).toMatchObject({ title: true, text: ["Welcome"], y: 0.24 });
     expect(result.ratio).toBeCloseTo(16 / 9, 2);
+    // Text without a place of its own is still drawn (gathered under the title).
+    expect(result.slides[1]?.boxes?.map((box) => box.text)).toEqual([["Plan"], ["Step one"]]);
   });
 
   it("draws a slide: its background, shapes, text size and colour, and pictures at their places", async () => {
