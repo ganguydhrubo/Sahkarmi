@@ -5990,8 +5990,29 @@ time,
 @media (max-height: 780px) {
   .app-frame-column-nav .left-rail .simple-rail-places {
     display: flex;
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
     padding-inline: 8px;
+  }
+
+  /* The search button joins the places' row as an icon (Ctrl+K still opens it). */
+  .app-frame-column-nav .left-rail .column-nav {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .app-frame-column-nav .left-rail .column-nav > .column-search {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    margin-inline-start: 8px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .app-frame-column-nav .left-rail .column-nav > .column-search > :not(svg) {
+    display: none;
   }
 
   .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place {
