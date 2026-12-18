@@ -6,6 +6,7 @@ import {
   type ResourceStatus,
 } from "../../../shared/ipc";
 import { t } from "../i18n";
+import "./memory.css";
 
 function gb(mb: number): string {
   const value = mb / 1024;

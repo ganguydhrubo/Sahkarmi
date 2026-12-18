@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 import type { CrewAvatar } from "../../../shared/ipc";
 import { type CrewMember, crewMember, stableCrewMember } from "../crew";
-import { teamLook } from "../crew-looks";
+import { teamLook, teamTint } from "../crew-looks";
 import type { BotProfile } from "../data";
 
 type AvatarSource = Pick<BotProfile, "avatarModel"> & Partial<Pick<BotProfile, "id">>;
@@ -64,5 +64,14 @@ export function AgentAvatar(props: AgentAvatarProps) {
     crewMember(teamLook(props.bot?.id)) ??
     crewMember(props.bot?.avatarModel) ??
     stableCrewMember(props.bot?.id ?? props.seed);
-  return <CrewFace member={member()} class={props.class} style={props.style} live={props.live} />;
+  // The same face twice in a team gets a tinted ring, so the two are told apart.
+  const tint = () => (props.model === undefined ? teamTint(props.bot?.id) : 0);
+  return (
+    <CrewFace
+      member={member()}
+      class={`${props.class ?? ""}${tint() ? ` crew-tint crew-tint-${tint()}` : ""}`}
+      style={props.style}
+      live={props.live}
+    />
+  );
 }

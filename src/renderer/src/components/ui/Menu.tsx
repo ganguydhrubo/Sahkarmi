@@ -1,4 +1,5 @@
 import { type JSX, onCleanup, onMount, Show, splitProps } from "solid-js";
+import "../../surfaces.css";
 
 /**
  * The one floating surface of the app (owner, 18 Dec: "he must not find the next ugly pop-up").

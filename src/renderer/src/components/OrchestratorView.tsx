@@ -18,6 +18,7 @@ import { TeamLimitNote } from "./AiBackupHealth";
 import { PerformanceView } from "./PerformanceView";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
+import "./orch.css";
 
 const TEAM_MODEL_KEY = "sahkarmi.team.model";
 const TEAM_EFFORT_KEY = "sahkarmi.team.effort";

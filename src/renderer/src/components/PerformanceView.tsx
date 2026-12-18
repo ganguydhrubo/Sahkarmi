@@ -1,6 +1,7 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { PerformanceRow, PerformanceSummary } from "../../../shared/ipc";
 import { t } from "../i18n";
+import "./orch.css";
 
 function duration(ms: number): string {
   if (ms < 60_000) return `${Math.max(1, Math.round(ms / 1000))} s`;

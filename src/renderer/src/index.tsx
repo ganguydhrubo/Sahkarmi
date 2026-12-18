@@ -9,7 +9,6 @@ import "@fontsource/hind-siliguri/600.css";
 import "./styles.css";
 import "./revamp.css";
 import "./motion.css";
-import "./surfaces.css";
 import { render } from "solid-js/web";
 import { App } from "./App";
 import { loadLanguage } from "./i18n";

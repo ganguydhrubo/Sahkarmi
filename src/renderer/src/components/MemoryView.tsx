@@ -3,6 +3,7 @@ import type { AgentMemory } from "../../../shared/ipc";
 import { t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
+import "./memory.css";
 
 type MemoryKind = "fact" | "decision" | "preference" | "architecture";
 

@@ -4,6 +4,7 @@ import { type MessageKey, t } from "../i18n";
 import { chooseUsageCount, noteLink, usageCountChoice } from "../usage-count";
 import { LogoMark } from "./Logo";
 import { ShareLine } from "./SiteNotesCard";
+import "./about.css";
 
 const FOUNDER_LINKEDIN = "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay";
 const FOUNDER_TELEGRAM = "https://t.me/druboG";

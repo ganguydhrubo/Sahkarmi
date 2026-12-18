@@ -66,7 +66,16 @@ function mount(overrides: Partial<SidebarArgs> = {}) {
   return { ...handlers, ...overrides, result };
 }
 
-const row = (name: RegExp) => screen.getByRole("button", { name });
+/** A coworker's row (not its Message / ⋯ buttons, which also carry the name). */
+const row = (name: RegExp) => {
+  const rows = screen
+    .getAllByRole("button", { name })
+    .filter((b) => b.classList.contains("team-row"));
+  if (rows.length !== 1) throw new Error(`expected one row for ${name}, found ${rows.length}`);
+  return rows[0] as HTMLElement;
+};
+const rowOrNull = (name: RegExp) =>
+  screen.queryAllByRole("button", { name }).find((b) => b.classList.contains("team-row")) ?? null;
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 
 beforeAll(() => {
@@ -129,13 +138,13 @@ describe("search field", () => {
     mount();
     const box = screen.getByRole("searchbox", { name: "Search team" });
     fireEvent.input(box, { target: { value: "  LAUNCH " } });
-    expect(screen.getByRole("button", { name: /Mina Draft/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Ravi Ledger/ })).toBeNull();
+    expect(row(/Mina Draft/)).toBeInTheDocument();
+    expect(rowOrNull(/Ravi Ledger/)).toBeNull();
     fireEvent.input(box, { target: { value: "researcher" } });
-    expect(screen.getByRole("button", { name: /Tara Scout/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Mina Draft/ })).toBeNull();
+    expect(row(/Tara Scout/)).toBeInTheDocument();
+    expect(rowOrNull(/Mina Draft/)).toBeNull();
     fireEvent.input(box, { target: { value: "ravi" } });
-    expect(screen.getByRole("button", { name: /Ravi Ledger/ })).toBeInTheDocument();
+    expect(row(/Ravi Ledger/)).toBeInTheDocument();
   });
 
   it("says No matches when nothing fits, and shows everyone again when cleared", () => {
@@ -144,8 +153,8 @@ describe("search field", () => {
     fireEvent.input(box, { target: { value: "zzz-nobody" } });
     expect(screen.getByText("No matches")).toBeInTheDocument();
     fireEvent.input(box, { target: { value: "" } });
-    expect(screen.getByRole("button", { name: /Ravi Ledger/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Tara Scout/ })).toBeInTheDocument();
+    expect(row(/Ravi Ledger/)).toBeInTheDocument();
+    expect(row(/Tara Scout/)).toBeInTheDocument();
   });
 });
 

@@ -12,6 +12,7 @@ import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
 import { Tip } from "./Tip";
+import "./memory.css";
 
 const STATUS_LABELS: Record<KnowledgeSourceStatus, MessageKey> = {
   pending: "knowledgeStatusPending",

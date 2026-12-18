@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { allOpenSourceCredits, type OpenSourceCredit } from "../../../shared/open-source-credits";
 import { t } from "../i18n";
+import "./about.css";
 
 /**
  * Settings > About > Open-source credits: rendered straight from shared/open-source-credits.ts,

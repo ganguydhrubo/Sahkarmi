@@ -1965,90 +1965,6 @@
     transform: scale(0.97);
   }
 }
-
-/* About: world strip - "Your AI team" in every app language, scrolling slowly. */
-.about-hero-sub {
-  font-size: 0.6em;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.about-world {
-  display: grid;
-  gap: 10px;
-  margin-bottom: 12px;
-  padding: 14px 0 12px;
-  border: 1px solid var(--border-subtle, rgb(31 42 92 / 10%));
-  border-radius: 16px;
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(232 119 46 / 12%), transparent 55%),
-    radial-gradient(120% 140% at 100% 100%, rgb(74 84 144 / 14%), transparent 55%),
-    var(--surface, #fff);
-  overflow: hidden;
-}
-
-.about-world-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 0 16px;
-}
-
-.about-world-head strong {
-  font-size: 15px;
-  color: var(--text-primary);
-}
-
-.about-world-globe {
-  display: inline-block;
-  font-size: 18px;
-  animation: about-world-spin 12s linear 1;
-}
-
-.about-world-track {
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-
-.about-world-row {
-  display: flex;
-  gap: 10px;
-  width: max-content;
-  margin: 0;
-  padding: 2px 0;
-  list-style: none;
-  animation: about-world-scroll 60s linear 1;
-}
-
-.about-world-track:hover .about-world-row {
-  animation-play-state: paused;
-}
-
-.about-world-row li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--surface-raised, rgb(255 255 255 / 85%));
-  box-shadow: 0 1px 3px rgb(31 42 92 / 10%);
-  color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.about-world-tag {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: rgb(31 42 92 / 8%);
-  color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
 @keyframes about-world-scroll {
   to {
     transform: translateX(-50%);
@@ -3792,48 +3708,6 @@ button.today-card {
   border-color: var(--brand-sindoor);
 }
 
-/* About › founder card (owner, 10 Dec: "make it beautiful"). One warm card: the portrait, the
-   name, the line he builds by as a pull quote, then the story set apart and quieter. Contact
-   details wrap instead of being cut. */
-.about-card .about-founder {
-  align-items: flex-start;
-  gap: 24px;
-  padding: 24px 28px;
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(var(--primary-rgb) / 0.1), transparent 55%),
-    var(--surface-1);
-  box-shadow: 0 18px 40px -32px rgb(40 30 20 / 45%);
-}
-
-.about-card .about-founder .about-avatar {
-  margin-top: 6px;
-}
-
-.about-card .about-founder-text {
-  gap: 2px;
-}
-
-.about-card .about-quote {
-  position: relative;
-  margin: 14px 0 0;
-  border-left: 0;
-  font-family: var(--font-heading);
-  font-size: var(--fs-lg);
-  font-style: normal;
-  line-height: 1.45;
-  padding-left: 30px;
-}
-
-.about-card .about-quote::before {
-  position: absolute;
-  top: -10px;
-  left: 0;
-  color: rgb(var(--primary-rgb) / 0.75);
-  content: "\201C";
-  font-size: 44px;
-  line-height: 1;
-}
-
 [dir="rtl"] .about-card .about-quote {
   padding-right: 30px;
   padding-left: 0;
@@ -3843,19 +3717,6 @@ button.today-card {
   right: 0;
   left: auto;
   content: "\201D";
-}
-
-.about-card .about-founder .about-story {
-  margin: 14px 0 0;
-  border-top: 1px dashed var(--card-line);
-  line-height: 1.6;
-  padding-top: 12px;
-}
-
-.about-card .about-chip-text span {
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
 }
 
 /* The shared-account question on a sign-in card (new-1). */
@@ -4866,34 +4727,6 @@ time,
   padding: 4px;
 }
 
-/* One column: compact team rows (name and role), as in the design. A coworker at work still
-   shows its live line; an idle one drops the last-message preview and time. */
-.app-frame-column-nav .left-rail .team-row {
-  min-height: 46px;
-  padding: 7px 12px;
-  gap: 10px;
-}
-
-.app-frame-column-nav .left-rail .team-row .bot-row-copy strong {
-  font-size: var(--fs-md);
-}
-
-.app-frame-column-nav
-  .left-rail
-  .team-row
-  :is(.bot-row-time, .team-row-role:not(.team-row-live, .team-row-plan)) {
-  display: none;
-}
-
-.app-frame-column-nav .left-rail .team-row-job {
-  font-size: var(--fs-xs);
-}
-
-.app-frame-column-nav .left-rail .team-row .bot-avatar {
-  width: 32px;
-  height: 32px;
-}
-
 /* Settings follow the room they have, not the window: beside the one left column a 960px
    window leaves about 540px, so the section list goes above the content there. */
 .app-frame > .settings-view {
@@ -5522,31 +5355,6 @@ time,
   height: 18px;
 }
 
-.app-frame-column-nav .left-rail .team-row {
-  position: relative;
-  padding-inline-end: 34px;
-}
-
-.app-frame-column-nav .left-rail .team-row .bot-row-avatar {
-  position: static;
-}
-
-.app-frame-column-nav .left-rail .team-row .team-row-status {
-  top: 50%;
-  right: auto;
-  bottom: auto;
-  inset-inline-end: 16px;
-  transform: translateY(-50%);
-}
-
-.app-frame-column-nav .left-rail .team-row .team-row-job {
-  display: none;
-}
-
-.app-frame-column-nav .left-rail .team-row .team-row-unread {
-  margin-inline-end: 4px;
-}
-
 .hub-tab-icon {
   width: 17px;
   height: 17px;
@@ -5818,4 +5626,414 @@ time,
 
 .files-compact .files-actions {
   width: 8.5em;
+}
+
+/* The living team rail (owner, 18 Dec: "this small space must be super interactive").
+   Every row is two lines of the same height: name (role chip, time, unread) and one live line
+   from real state; the state shows on the face; Message and ⋯ sit in reserved space. */
+.app-frame-column-nav .left-rail .team-row-wrap {
+  position: relative;
+}
+
+.app-frame-column-nav .left-rail .team-row {
+  height: 54px;
+  min-height: 54px;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+}
+
+.app-frame-column-nav .left-rail .team-row .bot-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.app-frame-column-nav
+  .left-rail
+  .team-row
+  :is(.team-row-job, .team-row-role, .team-row-status, .work-badge) {
+  display: none;
+}
+
+.app-frame-column-nav .left-rail .team-row .bot-row-copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.app-frame-column-nav .left-rail .team-row .bot-row-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.app-frame-column-nav .left-rail .team-row .bot-row-copy strong {
+  font-size: var(--fs-md);
+}
+
+.app-frame-column-nav .left-rail .team-row .bot-row-title-wrap {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.app-frame-column-nav .left-rail .team-row .bot-row-title-wrap strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-frame-column-nav .left-rail .team-row .team-row-ceo {
+  flex: none;
+}
+
+/* The time and the row's actions share one slot: the actions take its place on hover. */
+.app-frame-column-nav .left-rail .team-row .bot-row-time {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  font-size: var(--fs-2xs, 11px);
+  transition: opacity 120ms ease;
+}
+
+.team-row-wrap:is(:hover, :focus-within) .bot-row-time {
+  opacity: 0;
+}
+
+.app-frame-column-nav .left-rail .team-row .avatar-aura-art {
+  display: none;
+}
+
+.rail-line {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-xs, 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-line-work {
+  color: var(--brand-indigo, #2b2f6b);
+}
+
+.rail-line-need {
+  color: var(--paper-mark-strong, #b85a1c);
+  font-weight: 600;
+}
+
+.rail-line-fail {
+  color: var(--danger);
+}
+
+.app-frame-column-nav .left-rail .team-row .team-row-unread {
+  position: absolute;
+  bottom: 8px;
+  inset-inline-end: 10px;
+}
+
+.app-frame-column-nav .left-rail .team-row:has(.team-row-unread) .rail-line {
+  padding-inline-end: 22px;
+}
+
+/* The state on the face: a turning ring while working, a saffron mark when it needs the owner,
+   a red mark when it could not finish; nothing when free. Transform only. */
+.bot-row-avatar {
+  position: relative;
+}
+
+.rail-face-mark {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.rail-face-working .rail-face-mark {
+  border-color: rgb(var(--primary-rgb) / 0.15);
+  border-top-color: var(--brand-indigo, #2b2f6b);
+  animation: rail-turn 1.6s linear infinite;
+}
+
+.rail-face-waiting .rail-face-mark,
+.rail-face-error .rail-face-mark {
+  inset: auto -2px -2px auto;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--surface-1);
+  background: var(--paper-mark, #e8772e);
+}
+
+.rail-face-error .rail-face-mark {
+  background: var(--danger);
+}
+
+@keyframes rail-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-face-working .rail-face-mark {
+    animation: none;
+    border-color: var(--brand-indigo, #2b2f6b);
+  }
+}
+
+.rail-actions {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.team-row-wrap:is(:hover, :focus-within) > .rail-actions {
+  opacity: 1;
+}
+
+.rail-action {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.rail-action:hover {
+  background: rgb(var(--ink-rgb) / 0.07);
+  color: var(--text-primary);
+}
+
+.rail-action svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+@media (hover: none) {
+  .rail-actions {
+    opacity: 1;
+  }
+}
+
+/* No half row at the fold: the list fades at its top and bottom edges. */
+.app-frame-column-nav > .left-rail .team-list {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 10px,
+    #000 calc(100% - 18px),
+    transparent 100%
+  );
+}
+
+/* A team at work: one slim block above the list. */
+.rail-team-run {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 6px;
+  border: 1px solid rgb(var(--primary-rgb) / 0.16);
+  border-radius: 12px;
+  background: rgb(var(--primary-rgb) / 0.05);
+  padding: 8px 10px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.rail-team-run span:last-child {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-team-run-pulse {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--success, #16a34a);
+}
+
+/* The column's foot is one compact row: the AI usage ring, then Updates, Support, Help and
+   Settings as icon buttons (names in tooltips and for screen readers). */
+.app-frame-column-nav .column-nav-footer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 10px 8px;
+}
+
+.app-frame-column-nav .column-nav-footer > .usage-rings,
+.app-frame-column-nav .column-nav-footer > :first-child:not(.simple-rail-place, .simple-rail-more) {
+  margin-inline-end: auto;
+}
+
+.app-frame-column-nav .column-nav-footer .simple-rail-place {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  place-items: center;
+  padding: 0;
+}
+
+.app-frame-column-nav .column-nav-footer .simple-rail-place > span:not(.rail-badge) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app-frame-column-nav .column-nav-footer .rail-badge {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+}
+
+/* Places are compact rows, so the team gets the room. */
+.app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place {
+  min-height: 36px;
+  height: 36px;
+}
+
+.usage-ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.usage-ring-label {
+  display: grid;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.2;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.usage-ring-label b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.usage-ring-label-mid,
+.usage-ring-label-high {
+  color: var(--paper-mark-strong, #b85a1c);
+}
+
+.usage-ring-label small {
+  color: var(--text-muted);
+  font-size: var(--fs-2xs, 11px);
+}
+
+/* A short window: the places become one row of icons (names in tooltips), so the team list
+   keeps its room. */
+@media (max-height: 780px) {
+  .app-frame-column-nav .left-rail .simple-rail-places {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: 8px;
+  }
+
+  .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place {
+    display: grid;
+    width: 36px;
+    place-items: center;
+    padding: 0;
+  }
+
+  .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place > span:not(.rail-badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app-frame-column-nav .left-rail .simple-rail-places .rail-badge {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+  }
+}
+
+/* The same character twice in a team: a tinted ring tells them apart. */
+.crew-tint {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--crew-tint);
+}
+
+.crew-tint-1 {
+  --crew-tint: rgb(16 163 127 / 0.55);
+}
+
+.crew-tint-2 {
+  --crew-tint: rgb(217 119 6 / 0.55);
+}
+
+.crew-tint-3 {
+  --crew-tint: rgb(124 58 237 / 0.5);
+}
+
+/* Needs you / couldn't finish: the badge at the face's top-right. */
+.rail-face-waiting .rail-face-mark,
+.rail-face-error .rail-face-mark {
+  inset: -2px -2px auto auto;
+}
+
+.column-team-count {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.column-team-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 10px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  padding: 7px 10px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.column-team-new:hover {
+  background: rgb(var(--ink-rgb) / 0.05);
+  color: var(--text-primary);
+}
+
+.column-team-new svg {
+  width: 16px;
+  height: 16px;
 }

@@ -34,6 +34,7 @@ const NON_COMPOSITED = [
 const INFINITE_ALLOW_LIST = [
   /^status-breathe$/,
   /^status-pulse$/, // the "working" ring, while a coworker works
+  /^rail-turn$/, // the team rail's working ring, only while a coworker really works
   /^voice-pulse$/, // while the mic records
   /^[\w-]*spin[\w-]*$/, // loading spinners, while loading
   /^(sidebar-thinking-dot|agent-activity-dot|plan-step-pulse|activity-shimmer)$/, // while working

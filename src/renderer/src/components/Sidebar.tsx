@@ -925,7 +925,11 @@ export function Sidebar(props: SidebarProps) {
         )}
       </For>
       <Show when={parentId === null}>
-        <For each={group.bots.filter((bot) => !bot.folderId || !folderIds().has(bot.folderId))}>
+        <For
+          each={railOrder(
+            group.bots.filter((bot) => !bot.folderId || !folderIds().has(bot.folderId)),
+          )}
+        >
           {(bot) => botRow(bot, depth)}
         </For>
       </Show>
@@ -935,6 +939,20 @@ export function Sidebar(props: SidebarProps) {
   /** The coworker whose "Clear this chat" was pressed once and waits for the second press. */
   const [clearAskId, setClearAskId] = createSignal<string | null>(null);
 
+  /**
+   * The team list's order (owner, 18 Dec): who needs the owner first, then who is working, then
+   * everyone else in their usual order. Only real states move a row.
+   */
+  const railRank = (bot: BotProfile) => {
+    const status = props.statuses[bot.id] ?? "idle";
+    return status === "waiting" ? 0 : status === "error" ? 1 : status === "working" ? 2 : 3;
+  };
+  const railOrder = (bots: BotProfile[]) =>
+    bots
+      .map((bot, index) => ({ bot, index }))
+      .sort((a, b) => railRank(a.bot) - railRank(b.bot) || a.index - b.index)
+      .map((entry) => entry.bot);
+
   /** One coworker in the team list; `depth` is how deep its folder sits (0 = top level). */
   const botRow = (bot: BotProfile, depth: number): JSX.Element => {
     const status = (): CoworkerStatus => props.statuses[bot.id] ?? "idle";
@@ -943,85 +961,165 @@ export function Sidebar(props: SidebarProps) {
     const selected = () => props.view === "coworker" && props.activeBotId === bot.id;
     const liveLine = () => (busy() ? (props.work?.[bot.id]?.line ?? "") : "");
     const planLine = () => props.planLines?.[bot.id] ?? "";
+    // 0.41's live line, kept: what it is doing (and for whom), then its plan step.
     const summary = () => liveLine() || planLine() || bot.preview || bot.role || "—";
+    /**
+     * Line 2 of the row, always present so every row has the same height: real state only.
+     * Working: what it is doing and its step; needs you / couldn't finish: that, then what;
+     * otherwise its role, or Free.
+     */
+    const railLine = (): { text: string; tone: "work" | "need" | "fail" | "rest" } => {
+      const now = status();
+      if (now === "working") {
+        const text = [liveLine(), planLine()].filter(Boolean).join(" · ");
+        return { text: text || statusLabel(now), tone: "work" };
+      }
+      if (now === "waiting")
+        return {
+          text: [t("railNeedsYou"), planLine() || bot.preview].filter(Boolean).join(" · "),
+          tone: "need",
+        };
+      if (now === "error")
+        return {
+          text: [t("railCouldnt"), planLine() || bot.preview].filter(Boolean).join(" · "),
+          tone: "fail",
+        };
+      return { text: bot.role || t("railFree"), tone: "rest" };
+    };
     const unreadCount = () => props.unread[bot.id] ?? 0;
+    const name = () => displayName(bot, props.bots);
     return (
-      <button
-        type="button"
-        class="bot-row team-row"
+      <div
+        class="team-row-wrap"
         classList={{
-          "bot-row-active": selected(),
-          "bot-row-menu-open": contextMenu()?.botId === bot.id,
+          "team-row-wrap-active": selected(),
+          [`team-row-state-${status()}`]: true,
         }}
-        style={depth > 0 ? { "padding-left": `${8 + depth * 14}px` } : undefined}
-        draggable={Boolean(props.onSetBotFolder)}
-        aria-pressed={selected()}
-        aria-label={`${displayName(bot, props.bots)}, ${bot.role || t("newCoworker")}, ${statusLabel(status())}`}
-        onClick={() => props.onSelectBot(bot.id)}
-        onPointerEnter={() => intendBot(bot.id)}
-        onPointerLeave={dropIntent}
-        onFocus={() => intendBot(bot.id)}
-        onBlur={dropIntent}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          openContextMenu(bot.id, event.clientX, event.clientY);
-        }}
-        onKeyDown={(event) => {
-          const menuKey = event.key === "ContextMenu" || (event.shiftKey && event.key === "F10");
-          if (!menuKey) return;
-          event.preventDefault();
-          const box = event.currentTarget.getBoundingClientRect();
-          openContextMenu(bot.id, box.left + 28, box.top + 32);
-        }}
-        onDragStart={(event) => {
-          setDragBotId(bot.id);
-          event.dataTransfer?.setData("text/plain", bot.id);
-        }}
-        onDragEnd={clearDrag}
       >
-        <span class="bot-row-avatar">
-          <AvatarAura state={aura()}>
-            <AgentAvatar bot={bot} />
-          </AvatarAura>
-          <StatusDot status={status()} class="team-row-status" />
-          <WorkBadge kind={busy() ? (props.work?.[bot.id]?.kind ?? null) : null} />
-        </span>
-        <span class="bot-row-copy">
-          <span class="bot-row-heading">
-            <span class="bot-row-title-wrap">
-              <strong>{displayName(bot, props.bots)}</strong>
-              <Show when={isCeo(bot.id)}>
-                <span class="team-row-ceo" title={t("workspaceCeoHint")}>
-                  {t("ceoTag")}
-                </span>
+        <button
+          type="button"
+          class="bot-row team-row"
+          classList={{
+            "bot-row-active": selected(),
+            "bot-row-menu-open": contextMenu()?.botId === bot.id,
+          }}
+          style={depth > 0 ? { "padding-left": `${8 + depth * 14}px` } : undefined}
+          draggable={Boolean(props.onSetBotFolder)}
+          aria-pressed={selected()}
+          aria-label={`${name()}, ${bot.role || t("newCoworker")}, ${statusLabel(status())}`}
+          title={`${name()} · ${railLine().text}`}
+          onClick={() => props.onSelectBot(bot.id)}
+          onPointerEnter={() => intendBot(bot.id)}
+          onPointerLeave={dropIntent}
+          onFocus={() => intendBot(bot.id)}
+          onBlur={dropIntent}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            openContextMenu(bot.id, event.clientX, event.clientY);
+          }}
+          onKeyDown={(event) => {
+            const menuKey = event.key === "ContextMenu" || (event.shiftKey && event.key === "F10");
+            if (!menuKey) return;
+            event.preventDefault();
+            const box = event.currentTarget.getBoundingClientRect();
+            openContextMenu(bot.id, box.left + 28, box.top + 32);
+          }}
+          onDragStart={(event) => {
+            setDragBotId(bot.id);
+            event.dataTransfer?.setData("text/plain", bot.id);
+          }}
+          onDragEnd={clearDrag}
+        >
+          <span class="bot-row-avatar" classList={{ [`rail-face-${status()}`]: true }}>
+            <AvatarAura state={aura()}>
+              <AgentAvatar bot={bot} />
+            </AvatarAura>
+            <StatusDot status={status()} class="team-row-status" />
+            <WorkBadge kind={busy() ? (props.work?.[bot.id]?.kind ?? null) : null} />
+            <span class="rail-face-mark" aria-hidden="true" />
+          </span>
+          <span class="bot-row-copy">
+            <span class="bot-row-heading">
+              <span class="bot-row-title-wrap">
+                <strong>{name()}</strong>
+                <Show when={isCeo(bot.id)}>
+                  <span class="team-row-ceo" title={t("workspaceCeoHint")}>
+                    {t("ceoTag")}
+                  </span>
+                </Show>
+              </span>
+              <Show when={bot.time && bot.time !== "now"}>
+                <time class="bot-row-time">{bot.time}</time>
               </Show>
             </span>
-            <Show when={bot.time && bot.time !== "now"}>
-              <time class="bot-row-time">{bot.time}</time>
+            <Show when={bot.role}>
+              <span class="team-row-job" title={bot.role}>
+                {bot.role}
+              </span>
             </Show>
+            <ScrollLine
+              text={summary()}
+              class="team-row-role"
+              classList={{
+                "team-row-plan": Boolean(planLine() || liveLine()),
+                "team-row-live": busy(),
+              }}
+            />
+            <span class={`rail-line rail-line-${railLine().tone}`}>{railLine().text}</span>
           </span>
-          <Show when={bot.role}>
-            <span class="team-row-job" title={bot.role}>
-              {bot.role}
+          <Show when={unreadCount() > 0}>
+            <span class="team-row-unread" aria-hidden="true">
+              {unreadCount()}
             </span>
           </Show>
-          <ScrollLine
-            text={summary()}
-            class="team-row-role"
-            classList={{
-              "team-row-plan": Boolean(planLine() || liveLine()),
-              "team-row-live": busy(),
+        </button>
+        {/* Always in place (only their opacity changes), so nothing moves on hover. */}
+        <span class="rail-actions">
+          <button
+            type="button"
+            class="rail-action own-look"
+            aria-label={t("railMessage", { name: name() })}
+            title={t("railMessage", { name: name() })}
+            onClick={() => props.onSelectBot(bot.id)}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M4 5.5h12v8H9l-4 3v-3H4z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="rail-action own-look"
+            aria-label={t("railMore", { name: name() })}
+            title={t("railMore", { name: name() })}
+            onClick={(event) => {
+              event.stopPropagation();
+              const box = event.currentTarget.getBoundingClientRect();
+              openContextMenu(bot.id, box.left, box.bottom + 4);
             }}
-          />
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            ⋯
+          </button>
         </span>
-        <Show when={unreadCount() > 0}>
-          <span class="team-row-unread" aria-hidden="true">
-            {unreadCount()}
-          </span>
-        </Show>
-      </button>
+      </div>
     );
   };
+
+  /** How many coworkers the open workspace has (shown as "MY TEAM · 9"). */
+  const teamCount = () =>
+    props.bots.filter(
+      (bot) =>
+        (bot.workspaceId ?? props.workspaces.activeWorkspaceId) ===
+        props.workspaces.activeWorkspaceId,
+    ).length;
+
+  /** Coworkers working or waiting right now: a team at work shows as one small block. */
+  const railBusy = createMemo(() => {
+    const team = props.bots;
+    const working = team.filter((bot) => props.statuses[bot.id] === "working").length;
+    const waiting = team.filter((bot) => props.statuses[bot.id] === "waiting").length;
+    return { working, waiting, show: working >= 2 };
+  });
 
   /** Shuts every floating piece of the sidebar: menus and the workspace name editor. */
   const closeFloating = () => {
@@ -1246,7 +1344,10 @@ export function Sidebar(props: SidebarProps) {
       {columnNavigation()}
       <Show when={props.navigation !== undefined}>
         <div class="column-team-head">
-          <p class="column-team-label">{t("colMyTeam")}</p>
+          <p class="column-team-label">
+            {t("colMyTeam")}
+            <span class="column-team-count"> · {teamCount()}</span>
+          </p>
           <button
             type="button"
             class="column-team-add"
@@ -1373,6 +1474,27 @@ export function Sidebar(props: SidebarProps) {
           </div>
         )}
       </Show>
+      <Show when={oneColumn() && railBusy().show}>
+        <button
+          type="button"
+          class="rail-team-run own-look"
+          onClick={() => props.onSelectView("board")}
+          title={t("railTeamAtWork")}
+        >
+          <span class="rail-team-run-pulse" aria-hidden="true" />
+          <strong>{t("railTeamAtWork")}</strong>
+          <span>
+            {[
+              railBusy().working
+                ? t("railWorkingCount", { count: String(railBusy().working) })
+                : "",
+              railBusy().waiting ? t("railNeedsCount", { count: String(railBusy().waiting) }) : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </button>
+      </Show>
       <nav aria-label={t("team")} class="bot-list team-list">
         <Show
           when={workspaceGroups().length > 0}
@@ -1446,6 +1568,13 @@ export function Sidebar(props: SidebarProps) {
           {t("newCoworker")}
         </button>
       </nav>
+      {/* New coworker stays in sight below the list, never after the last row. */}
+      <Show when={oneColumn()}>
+        <button type="button" class="column-team-new own-look" onClick={() => props.onCreateBot()}>
+          <PlusIcon />
+          <span>{t("newCoworker")}</span>
+        </button>
+      </Show>
 
       <div class="coworker-panel-footer">
         {props.footerNavigation}
@@ -2057,6 +2186,7 @@ function SimpleNavigation(props: NavigationProps) {
         type="button"
         class="simple-rail-place rail-support-place"
         classList={{ "rail-nav-active": communityOpen() }}
+        title={t("railSupport")}
         aria-expanded={communityOpen()}
         aria-haspopup="menu"
         onClick={() => setCommunityOpen((open) => !open)}

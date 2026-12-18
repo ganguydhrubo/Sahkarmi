@@ -4,6 +4,7 @@ import {
   PROVIDER_LABELS,
   type ProviderUsageSummary,
 } from "../../../shared/ipc";
+import { t } from "../i18n";
 import { ProviderLogo } from "./ProviderLogo";
 
 const NAMES: Partial<Record<AgentProviderId, string>> = {
@@ -115,10 +116,20 @@ export function UsageRings(props: { onOpenUsage: () => void }) {
                   />
                 </svg>
                 <ProviderLogo provider={first().provider} size={15} />
+              </button>
+              {/* Which AI is used how much, in words (owner, 18 Dec): "ChatGPT 86 %". */}
+              <button
+                type="button"
+                class={`usage-ring-label usage-ring-label-${top().level} own-look`}
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={props.onOpenUsage}
+                onMouseEnter={() => setOpen(true)}
+                onMouseLeave={() => setOpen(false)}
+              >
+                <b>{nameOf(first())}</b> {Math.round(top().highest)} %
                 <Show when={others() > 0}>
-                  <span class="usage-ring-more" aria-hidden="true">
-                    +{others()}
-                  </span>
+                  <small>{t("usageMoreAis", { count: String(others()) })}</small>
                 </Show>
               </button>
               <Show when={open()}>

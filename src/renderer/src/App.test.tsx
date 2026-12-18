@@ -707,8 +707,13 @@ function settingsPanel(): HTMLElement {
   return screen.getByRole("complementary", { name: "Agent settings" });
 }
 
+/** A coworker's row in the team list (not its Chat / ⋯ buttons, which also carry the name). */
 function rowFor(name: RegExp): HTMLElement {
-  return screen.getByRole("button", { name });
+  const rows = screen
+    .getAllByRole("button", { name })
+    .filter((button) => button.classList.contains("team-row"));
+  if (rows.length !== 1) throw new Error(`expected one row for ${name}, found ${rows.length}`);
+  return rows[0] as HTMLElement;
 }
 
 beforeEach(() => {
@@ -776,9 +781,12 @@ describe("Sahkarmi desktop shell", () => {
     });
     mountApp();
     await chiefOpen();
-    // One ring for every connected AI: the one closest to its limit leads, "+1" for the other.
+    // One ring for every connected AI: the one closest to its limit leads, named in words with
+    // its percent, and "1 more" for the other (owner, 18 Dec: which AI is used how much).
     const ring = await screen.findByRole("button", { name: "ChatGPT 91%, Claude 77%" });
-    expect(ring).toHaveTextContent("+1");
+    const words = ring.parentElement?.querySelector(".usage-ring-label");
+    expect(words).toHaveTextContent("ChatGPT 91 %");
+    expect(words).toHaveTextContent("1 more");
     expect(screen.queryByRole("button", { name: /Antigravity/ })).not.toBeInTheDocument();
     await fireEvent.focus(ring);
     // Pointing at it lists each AI with its own limits.

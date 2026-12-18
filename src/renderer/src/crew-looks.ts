@@ -9,6 +9,16 @@ import { CREW, crewMember } from "./crew";
  */
 const [looks, setLooks] = createSignal<ReadonlyMap<string, CrewAvatar>>(new Map());
 
+const [tints, setTints] = createSignal<ReadonlyMap<string, number>>(new Map());
+
+/**
+ * 0 for the first coworker in a team with its character; 1, 2, ... for later ones with the same
+ * character, so two of the same face are told apart by a tinted ring (owner, 18 Dec).
+ */
+export function teamTint(botId: string | undefined): number {
+  return botId ? (tints().get(botId) ?? 0) : 0;
+}
+
 export function teamLook(botId: string | undefined): CrewAvatar | undefined {
   return botId ? looks().get(botId) : undefined;
 }
@@ -87,6 +97,18 @@ export function assignTeamLooks(
     });
   }
   if (changed) writeKept(kept);
+  const tintOf = new Map<string, number>();
+  for (const team of byTeam.values()) {
+    const seen = new Map<CrewAvatar, number>();
+    for (const bot of team) {
+      const look = result.get(bot.id);
+      if (!look) continue;
+      const n = seen.get(look) ?? 0;
+      seen.set(look, n + 1);
+      if (n > 0) tintOf.set(bot.id, Math.min(3, n));
+    }
+  }
+  setTints(tintOf);
   setLooks(result);
   return result;
 }

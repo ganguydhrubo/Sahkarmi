@@ -1,0 +1,138 @@
+/* about-* rules, loaded with the screens that use them (kept out of start-up CSS). */
+/* About: world strip - "Your AI team" in every app language, scrolling slowly. */
+.about-hero-sub {
+  font-size: 0.6em;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.about-world {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 14px 0 12px;
+  border: 1px solid var(--border-subtle, rgb(31 42 92 / 10%));
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(232 119 46 / 12%), transparent 55%),
+    radial-gradient(120% 140% at 100% 100%, rgb(74 84 144 / 14%), transparent 55%),
+    var(--surface, #fff);
+  overflow: hidden;
+}
+
+.about-world-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.about-world-head strong {
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.about-world-globe {
+  display: inline-block;
+  font-size: 18px;
+  animation: about-world-spin 12s linear 1;
+}
+
+.about-world-track {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.about-world-row {
+  display: flex;
+  gap: 10px;
+  width: max-content;
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+  animation: about-world-scroll 60s linear 1;
+}
+
+.about-world-track:hover .about-world-row {
+  animation-play-state: paused;
+}
+
+.about-world-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-raised, rgb(255 255 255 / 85%));
+  box-shadow: 0 1px 3px rgb(31 42 92 / 10%);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.about-world-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgb(31 42 92 / 8%);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* About › founder card (owner, 10 Dec: "make it beautiful"). One warm card: the portrait, the
+   name, the line he builds by as a pull quote, then the story set apart and quieter. Contact
+   details wrap instead of being cut. */
+.about-card .about-founder {
+  align-items: flex-start;
+  gap: 24px;
+  padding: 24px 28px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(var(--primary-rgb) / 0.1), transparent 55%),
+    var(--surface-1);
+  box-shadow: 0 18px 40px -32px rgb(40 30 20 / 45%);
+}
+
+.about-card .about-founder .about-avatar {
+  margin-top: 6px;
+}
+
+.about-card .about-founder-text {
+  gap: 2px;
+}
+
+.about-card .about-quote {
+  position: relative;
+  margin: 14px 0 0;
+  border-left: 0;
+  font-family: var(--font-heading);
+  font-size: var(--fs-lg);
+  font-style: normal;
+  line-height: 1.45;
+  padding-left: 30px;
+}
+
+.about-card .about-quote::before {
+  position: absolute;
+  top: -10px;
+  left: 0;
+  color: rgb(var(--primary-rgb) / 0.75);
+  content: "\201C";
+  font-size: 44px;
+  line-height: 1;
+}
+
+.about-card .about-founder .about-story {
+  margin: 14px 0 0;
+  border-top: 1px dashed var(--card-line);
+  line-height: 1.6;
+  padding-top: 12px;
+}
+
+.about-card .about-chip-text span {
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
