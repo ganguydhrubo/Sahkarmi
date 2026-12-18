@@ -23,4 +23,8 @@ export const handsOnBn: HandsOnDictionary = {
   engineDismissAll: "সব সরান",
   lvLive: "লাইভ",
   lvTitle: "Sahkarmi Hands-on Live",
+  topWhere: "আপনি কোথায় আছেন",
+  topHandsOn: "হাতে-কলমে",
+  topNotices: "বিজ্ঞপ্তি",
+  topNoticesWaiting: "বিজ্ঞপ্তি: {count}টি আপনার অপেক্ষায়",
 };

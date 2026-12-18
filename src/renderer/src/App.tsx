@@ -123,6 +123,7 @@ type SendExtra = {
   mode?: "quick" | "careful" | "free";
 };
 
+import { TopBar } from "./components/TopBar";
 import { markFirstJobDone } from "./trades";
 import { withTransition } from "./view-transition";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
@@ -2419,16 +2420,29 @@ export function App() {
                 onResizeEnd={(value) => savePanelWidth(LEFT_PANEL_WIDTH_KEY, value)}
               />
             </Show>
-            <Show when={currentHub()}>
-              {(hub) => (
-                <HubTabs
-                  hub={hub()}
-                  current={view()}
-                  onSelect={setView}
-                  onPrefetch={prefetchView}
-                />
-              )}
-            </Show>
+            <div class="app-top">
+              <TopBar
+                view={view()}
+                botName={view() === "coworker" ? activeBot()?.name : undefined}
+                waiting={pendingApprovals().length}
+                onOpenPlace={(next) => setView(next)}
+                onHandsOn={() =>
+                  void window.sahkarmi.live
+                    ?.command?.({ id: crypto.randomUUID(), type: "start" })
+                    .catch(() => undefined)
+                }
+              />
+              <Show when={currentHub()}>
+                {(hub) => (
+                  <HubTabs
+                    hub={hub()}
+                    current={view()}
+                    onSelect={setView}
+                    onPrefetch={prefetchView}
+                  />
+                )}
+              </Show>
+            </div>
             <Suspense fallback={<section class="center-view" aria-busy="true" />}>
               <Switch>
                 <Match when={view() === "home"}>

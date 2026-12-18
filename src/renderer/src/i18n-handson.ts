@@ -24,6 +24,10 @@ export const handsOnEn = {
   engineDismissAll: "Dismiss all",
   lvLive: "Live",
   lvTitle: "Sahkarmi Hands-on Live",
+  topWhere: "Where you are",
+  topHandsOn: "Hands-on",
+  topNotices: "Notifications",
+  topNoticesWaiting: "Notifications: {count} waiting for you",
 };
 
 export type HandsOnDictionary = Record<keyof typeof handsOnEn, string>;

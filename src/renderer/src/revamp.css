@@ -5136,3 +5136,145 @@ time,
   z-index: 2;
   background: var(--paper-rail);
 }
+
+/* The design's top area: a bar over every screen (where you are, Hands-on, notifications,
+   insights) with a hub's tabs under it. The screen itself takes the second row. */
+.app-frame.app-frame {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.app-frame.app-frame > * {
+  grid-row: 1 / -1;
+}
+
+.app-frame.app-frame > .app-top {
+  grid-column: 4;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.app-frame.app-frame
+  > :is(.center-view, .home-view, .conversation-panel, .features-view, .orch-view) {
+  grid-row: 2;
+}
+
+.app-top {
+  display: grid;
+  border-bottom: 1px solid var(--border);
+  background: var(--paper-home);
+}
+
+.app-top .hub-tabs {
+  padding-bottom: 10px;
+}
+
+.app-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px clamp(16px, 3vw, 40px);
+}
+
+.app-top-crumbs {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.app-top-crumbs ol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.app-top-crumbs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-top-place,
+.app-top-sep {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.app-top-crumb {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-top-crumb:hover {
+  text-decoration: underline;
+}
+
+.app-top-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-top-handson {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--paper-needs-line);
+  border-radius: 10px;
+  background: var(--paper-needs-bg);
+  padding: 7px 14px;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-top-handson svg {
+  color: var(--paper-mark);
+}
+
+.app-top-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.app-top-icon:hover,
+.app-top-handson:hover {
+  background: var(--paper-active);
+}
+
+.app-top-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--paper-home);
+  border-radius: 50%;
+  background: var(--paper-mark);
+}
