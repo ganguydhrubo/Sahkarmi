@@ -6070,3 +6070,85 @@ time,
   width: 16px;
   height: 16px;
 }
+
+/* The peek card beside the column (the shared surface look). */
+.rail-peek {
+  position: fixed;
+  z-index: 70;
+  display: grid;
+  width: 290px;
+  gap: 8px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.12);
+  border-radius: 14px;
+  background: var(--surface-1);
+  box-shadow: 0 12px 32px rgb(var(--shade-rgb, 30 42 90) / 0.14);
+  padding: 12px;
+  pointer-events: none;
+  animation: rail-peek-in 120ms ease-out;
+}
+
+@keyframes rail-peek-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.rail-peek-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rail-peek-head .bot-avatar {
+  width: 36px;
+  height: 36px;
+}
+
+.rail-peek-head > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.rail-peek-head small {
+  color: var(--text-muted);
+}
+
+.rail-peek-state {
+  flex: none;
+  border-radius: 999px;
+  background: rgb(var(--ink-rgb) / 0.06);
+  padding: 2px 8px;
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 600;
+}
+
+.rail-peek-working {
+  background: rgb(var(--primary-rgb) / 0.1);
+}
+
+.rail-peek-waiting {
+  background: rgb(245 158 11 / 0.16);
+}
+
+.rail-peek-live {
+  margin: 0;
+  color: var(--brand-indigo, #2b2f6b);
+  font-size: var(--fs-sm);
+}
+
+.rail-peek-last {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-peek {
+    animation: none;
+  }
+}

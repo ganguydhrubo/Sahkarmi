@@ -579,6 +579,44 @@ export function Sidebar(props: SidebarProps) {
     intentTimer = setTimeout(() => props.onPrefetchBot?.(botId), 150);
   };
   onCleanup(dropIntent);
+
+  /** The peek card beside the column: which coworker, and where (owner, 18 Dec). */
+  const [peek, setPeek] = createSignal<{ botId: string; top: number; left: number } | null>(null);
+  let peekTimer: ReturnType<typeof setTimeout> | undefined;
+  const peekLater = (botId: string, row: HTMLElement) => {
+    if (peekTimer) clearTimeout(peekTimer);
+    if (dragBotId() || !oneColumn()) return;
+    peekTimer = setTimeout(() => {
+      const box = row.getBoundingClientRect();
+      const rtl = document.documentElement.dir === "rtl";
+      setPeek({
+        botId,
+        top: Math.min(box.top, window.innerHeight - 220),
+        left: rtl ? box.left - 300 : box.right + 8,
+      });
+    }, 650);
+  };
+  const peekOff = () => {
+    if (peekTimer) clearTimeout(peekTimer);
+    peekTimer = undefined;
+    setPeek(null);
+  };
+  onCleanup(peekOff);
+
+  // Ctrl+1 to Ctrl+9 open the first nine coworkers in the order the list shows them.
+  onMount(() => {
+    const jump = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (!/^[1-9]$/.test(event.key)) return;
+      const rows = document.querySelectorAll<HTMLButtonElement>(".left-rail .team-list .team-row");
+      const row = rows[Number(event.key) - 1];
+      if (!row) return;
+      event.preventDefault();
+      row.click();
+    };
+    window.addEventListener("keydown", jump);
+    onCleanup(() => window.removeEventListener("keydown", jump));
+  });
   /** The menu drawn in this column (one left column); built once, read in three places. */
   const columnNavigation = children(() => props.navigation);
   const [query, setQuery] = createSignal("");
@@ -1010,8 +1048,14 @@ export function Sidebar(props: SidebarProps) {
           aria-label={`${name()}, ${bot.role || t("newCoworker")}, ${statusLabel(status())}`}
           title={`${name()} · ${railLine().text}`}
           onClick={() => props.onSelectBot(bot.id)}
-          onPointerEnter={() => intendBot(bot.id)}
-          onPointerLeave={dropIntent}
+          onPointerEnter={(event) => {
+            intendBot(bot.id);
+            peekLater(bot.id, event.currentTarget);
+          }}
+          onPointerLeave={() => {
+            dropIntent();
+            peekOff();
+          }}
           onFocus={() => intendBot(bot.id)}
           onBlur={dropIntent}
           onContextMenu={(event) => {
@@ -1588,6 +1632,52 @@ export function Sidebar(props: SidebarProps) {
           {t("newCoworker")}
         </button>
       </nav>
+      <Show when={peek()}>
+        {(open) => {
+          const bot = () => props.bots.find((candidate) => candidate.id === open().botId);
+          return (
+            <Show when={bot()}>
+              {(shown) => {
+                const status = () => props.statuses[shown().id] ?? "idle";
+                const live = () =>
+                  (status() === "working" ? props.work?.[shown().id]?.line : "") ||
+                  props.planLines?.[shown().id] ||
+                  "";
+                return (
+                  <Portal>
+                    <div
+                      class="rail-peek"
+                      role="tooltip"
+                      style={{ top: `${open().top}px`, left: `${open().left}px` }}
+                    >
+                      <div class="rail-peek-head">
+                        <AgentAvatar bot={shown()} />
+                        <span>
+                          <strong>{displayName(shown(), props.bots)}</strong>
+                          <small>{shown().role || t("railFree")}</small>
+                        </span>
+                        <span class={`rail-peek-state rail-peek-${status()}`}>
+                          {statusLabel(status())}
+                        </span>
+                      </div>
+                      <Show when={live()}>
+                        <p class="rail-peek-live" dir="auto">
+                          {live()}
+                        </p>
+                      </Show>
+                      <Show when={shown().preview}>
+                        <p class="rail-peek-last" dir="auto">
+                          {shown().preview}
+                        </p>
+                      </Show>
+                    </div>
+                  </Portal>
+                );
+              }}
+            </Show>
+          );
+        }}
+      </Show>
       {/* New coworker stays in sight below the list, never after the last row. */}
       <Show when={oneColumn()}>
         <button type="button" class="column-team-new own-look" onClick={() => props.onCreateBot()}>
