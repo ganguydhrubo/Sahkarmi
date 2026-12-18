@@ -14,8 +14,8 @@ export const RAIL_PLACES = [
   "home",
   "coworkers",
   "work",
-  "approvals",
   "automate",
+  "approvals",
   "library",
   "insights",
 ] as const;

@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { Routine, RoutineRun, ScheduledTask } from "../../../shared/ipc";
 import {
+  addDays,
   type CalendarEntry,
   type CalendarMode,
   calendarDays,
@@ -8,6 +9,7 @@ import {
   calendarRange,
   sameDay,
   shiftAnchor,
+  startOfDay,
   upcomingRuns,
 } from "../calendar";
 import type { BotProfile } from "../data";
@@ -48,12 +50,15 @@ export function SchedulesView(props: {
   onRunNow: (task: ScheduledTask) => void;
   onTogglePhone?: (task: ScheduledTask) => void;
   onOpenCoworker: (botId: string) => void;
+  /** Opens Automate › Routines. */
+  onOpenRoutines?: () => void;
 }) {
   const groups = () =>
     props.bots
       .map((bot) => ({ bot, tasks: props.schedules.filter((task) => task.botId === bot.id) }))
       .filter((group) => group.tasks.length > 0);
   const now = () => props.now ?? new Date();
+  const [selected, setSelected] = createSignal(startOfDay(props.now ?? new Date()));
   const upcoming = createMemo(() => upcomingRuns(props.schedules, props.routines ?? [], now()));
   const botFor = (botId: string | null) => props.bots.find((bot) => bot.id === botId);
   const time = (date: Date) =>
@@ -83,7 +88,42 @@ export function SchedulesView(props: {
           runs={props.runs ?? []}
           bots={props.bots}
           now={now()}
+          selected={selected()}
+          onSelect={setSelected}
         />
+        <div class="schedules-split">
+          <ScheduleDay
+            day={selected()}
+            schedules={props.schedules}
+            routines={props.routines ?? []}
+            runs={props.runs ?? []}
+            bots={props.bots}
+            now={now()}
+            onToggle={props.onToggle}
+            onOpenCoworker={props.onOpenCoworker}
+          />
+          <aside class="schedules-aside">
+            <MorningBriefSettings />
+            <Show when={props.onOpenRoutines}>
+              <section class="schedules-routines-card">
+                <span class="schedules-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 4h6v6H4zM14 14h6v6h-6zM7 10v4a3 3 0 0 0 3 3h4" />
+                  </svg>
+                </span>
+                <h2>{t("navRoutines")}</h2>
+                <p>{t("schedRoutinesBody")}</p>
+                <button
+                  type="button"
+                  class="schedules-card-link own-look"
+                  onClick={() => props.onOpenRoutines?.()}
+                >
+                  {t("open")} <span aria-hidden="true">→</span>
+                </button>
+              </section>
+            </Show>
+          </aside>
+        </div>
         <section class="upcoming-runs" aria-labelledby="upcoming-heading">
           <h2 id="upcoming-heading">{t("upcomingRuns")}</h2>
           <Show
@@ -144,8 +184,123 @@ export function SchedulesView(props: {
             )}
           </For>
         </Show>
-        <MorningBriefSettings />
       </div>
+    </section>
+  );
+}
+
+/**
+ * The chosen day's runs, as in the design: time, coworker, what and when next, a switch to
+ * pause or resume a scheduled task, and a pencil that opens the coworker where it is changed.
+ * Paused tasks are listed after the day's runs so they can be switched back on.
+ */
+function ScheduleDay(props: {
+  day: Date;
+  schedules: ScheduledTask[];
+  routines: Routine[];
+  runs: RoutineRun[];
+  bots: BotProfile[];
+  now: Date;
+  onToggle: (task: ScheduledTask) => void;
+  onOpenCoworker: (botId: string) => void;
+}) {
+  const entries = createMemo(() =>
+    calendarEntries(
+      props.schedules,
+      props.routines,
+      props.runs,
+      props.day,
+      addDays(props.day, 1),
+      props.now,
+    ).sort((a, b) => a.at.getTime() - b.at.getTime()),
+  );
+  const paused = () => props.schedules.filter((task) => !task.enabled);
+  const taskOf = (entry: CalendarEntry) =>
+    entry.kind === "task"
+      ? props.schedules.find((task) => entry.key.split(":")[1] === task.id)
+      : undefined;
+  const bot = (botId: string | null) => props.bots.find((candidate) => candidate.id === botId);
+  const time = (date: Date) =>
+    new Intl.DateTimeFormat(localeTag(), { timeStyle: "short" }).format(date);
+  const dateText = () =>
+    new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "short" }).format(props.day);
+  const next = (task: ScheduledTask) =>
+    task.nextRunAt
+      ? new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short" }).format(
+          new Date(task.nextRunAt),
+        )
+      : "—";
+  const row = (entry: CalendarEntry | null, task: ScheduledTask | undefined) => {
+    const who = () => bot(entry?.botId ?? task?.botId ?? null);
+    const title = () => entry?.title ?? task?.text ?? "";
+    const done = () => (entry && entry.state !== "upcoming" ? entry.state : null);
+    return (
+      <li classList={{ "schedules-day-off": task ? !task.enabled : false }}>
+        <span class="schedules-day-time">{entry ? time(entry.at) : "—"}</span>
+        <AgentAvatar bot={who()} />
+        <span class="schedules-day-copy">
+          <strong>{title()}</strong>
+          <small>
+            {who()?.name ?? ""}
+            <Show when={task}>
+              {(found) => (
+                <>
+                  {" · "}
+                  {found().enabled ? `${t("nextRun")}: ${next(found())}` : t("paused")}
+                </>
+              )}
+            </Show>
+            <Show when={!task && entry?.kind === "routine"}> · {t("calendarRoutine")}</Show>
+            <Show when={done()}>
+              {(state) => <> · {t(STATE_LABELS[state() as keyof typeof STATE_LABELS])}</>}
+            </Show>
+          </small>
+        </span>
+        <Show when={task}>
+          {(found) => (
+            <label class="schedules-switch">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-checked={found().enabled}
+                checked={found().enabled}
+                aria-label={t("schedSwitch", { title: found().text })}
+                onChange={() => props.onToggle(found())}
+              />
+              <span class="schedules-switch-track" aria-hidden="true" />
+            </label>
+          )}
+        </Show>
+        <Show when={who()}>
+          {(owner) => (
+            <button
+              type="button"
+              class="schedules-day-edit own-look"
+              aria-label={t("schedChange", { name: owner().name })}
+              title={t("schedChange", { name: owner().name })}
+              onClick={() => props.onOpenCoworker(owner().id)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
+              </svg>
+            </button>
+          )}
+        </Show>
+      </li>
+    );
+  };
+  return (
+    <section class="schedules-day" aria-labelledby="schedules-day-title">
+      <h2 id="schedules-day-title">{t("schedDayTitle", { date: dateText() })}</h2>
+      <Show
+        when={entries().length > 0 || paused().length > 0}
+        fallback={<p class="center-view-empty">{t("upcomingEmpty")}</p>}
+      >
+        <ul>
+          <For each={entries()}>{(entry) => row(entry, taskOf(entry))}</For>
+          <For each={paused()}>{(task) => row(null, task)}</For>
+        </ul>
+      </Show>
     </section>
   );
 }
@@ -156,6 +311,9 @@ function ScheduleCalendar(props: {
   runs: RoutineRun[];
   bots: BotProfile[];
   now: Date;
+  /** The day whose runs are listed under the calendar; a tap on a week day picks it. */
+  selected?: Date;
+  onSelect?: (day: Date) => void;
 }) {
   const [mode, setMode] = createSignal<CalendarMode>("week");
   const [anchor, setAnchor] = createSignal(new Date(props.now));
@@ -232,46 +390,76 @@ function ScheduleCalendar(props: {
             const items = () => entriesOn(day);
             const shown = () => (mode() === "day" ? items() : items().slice(0, MAX_PER_DAY));
             const hidden = () => items().length - shown().length;
+            const weekday = () =>
+              new Intl.DateTimeFormat(localeTag(), { weekday: "short" }).format(day);
+            const picked = () => (props.selected ? sameDay(day, props.selected) : false);
+            const fullDate = () =>
+              new Intl.DateTimeFormat(localeTag(), { dateStyle: "full" }).format(day);
             return (
-              <div
-                class="calendar-day"
-                classList={{
-                  "calendar-day-today": sameDay(day, props.now),
-                  "calendar-day-outside": outsideMonth(day),
-                }}
-              >
-                <div class="calendar-day-label">{dayLabel(day)}</div>
-                <ul>
-                  <For each={shown()}>
-                    {(entry) => (
-                      <li
-                        class={`calendar-entry calendar-entry-${entry.state}`}
-                        title={entry.title}
-                      >
-                        <span class="calendar-entry-time">{time(entry.at)}</span>
-                        <span class="calendar-entry-title">{entry.title}</span>
-                        <Show when={entry.state !== "upcoming"}>
-                          <span class="calendar-entry-state">
-                            {t(STATE_LABELS[entry.state as keyof typeof STATE_LABELS])}
-                          </span>
-                        </Show>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-                <Show when={hidden() > 0}>
+              <Show
+                when={mode() !== "week" || !props.onSelect}
+                fallback={
                   <button
                     type="button"
-                    class="calendar-more"
-                    onClick={() => {
-                      setAnchor(day);
-                      setMode("day");
+                    class="calendar-day calendar-week-cell own-look"
+                    classList={{
+                      "calendar-day-today": sameDay(day, props.now),
+                      "calendar-day-picked": picked(),
                     }}
+                    aria-pressed={picked()}
+                    aria-label={`${fullDate()}: ${items().length}`}
+                    onClick={() => props.onSelect?.(startOfDay(day))}
                   >
-                    {t("calendarMore", { count: String(hidden()) })}
+                    <span class="calendar-week-name">{weekday()}</span>
+                    <span class="calendar-week-number">{day.getDate()}</span>
+                    <span class="calendar-week-dots" aria-hidden="true">
+                      <For each={items().slice(0, MAX_PER_DAY)}>
+                        {(entry) => <span class={`calendar-dot calendar-dot-${entry.state}`} />}
+                      </For>
+                    </span>
                   </button>
-                </Show>
-              </div>
+                }
+              >
+                <div
+                  class="calendar-day"
+                  classList={{
+                    "calendar-day-today": sameDay(day, props.now),
+                    "calendar-day-outside": outsideMonth(day),
+                  }}
+                >
+                  <div class="calendar-day-label">{dayLabel(day)}</div>
+                  <ul>
+                    <For each={shown()}>
+                      {(entry) => (
+                        <li
+                          class={`calendar-entry calendar-entry-${entry.state}`}
+                          title={entry.title}
+                        >
+                          <span class="calendar-entry-time">{time(entry.at)}</span>
+                          <span class="calendar-entry-title">{entry.title}</span>
+                          <Show when={entry.state !== "upcoming"}>
+                            <span class="calendar-entry-state">
+                              {t(STATE_LABELS[entry.state as keyof typeof STATE_LABELS])}
+                            </span>
+                          </Show>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                  <Show when={hidden() > 0}>
+                    <button
+                      type="button"
+                      class="calendar-more"
+                      onClick={() => {
+                        setAnchor(day);
+                        setMode("day");
+                      }}
+                    >
+                      {t("calendarMore", { count: String(hidden()) })}
+                    </button>
+                  </Show>
+                </div>
+              </Show>
             );
           }}
         </For>

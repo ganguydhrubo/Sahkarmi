@@ -2655,6 +2655,7 @@ export function App() {
                 </Match>
                 <Match when={view() === "schedules"}>
                   <SchedulesView
+                    onOpenRoutines={() => setView("routines")}
                     schedules={schedules()}
                     routines={routines().routines}
                     runs={routines().runs}

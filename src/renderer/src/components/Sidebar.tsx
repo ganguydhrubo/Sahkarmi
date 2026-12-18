@@ -481,6 +481,9 @@ function ChevronDownIcon() {
   );
 }
 
+/** The team search and filters show in the one column once the team is this big. */
+const TEAM_SEARCH_FROM = 6;
+
 export function Sidebar(props: SidebarProps) {
   // P1-10: 150 ms on a row means "about to open": App reads that chat ahead.
   let intentTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1146,9 +1149,26 @@ export function Sidebar(props: SidebarProps) {
 
       {columnNavigation()}
       <Show when={props.navigation !== undefined}>
-        <p class="column-team-label">{t("team")}</p>
+        <div class="column-team-head">
+          <p class="column-team-label">{t("colMyTeam")}</p>
+          <button
+            type="button"
+            class="column-team-add"
+            aria-label={t("newCoworker")}
+            title={t("newCoworker")}
+            onClick={() => props.onCreateBot()}
+          >
+            <PlusIcon />
+          </button>
+        </div>
       </Show>
-      <Show when={props.bots.length > 0}>
+      {/* A small team needs no search; it appears once the list is long. */}
+      <Show
+        when={
+          props.bots.length > TEAM_SEARCH_FROM ||
+          (props.navigation === undefined && props.bots.length > 0)
+        }
+      >
         <div class="sidebar-search-wrap">
           <label class="search-field">
             <span class="sr-only">{t("searchTeam")}</span>
@@ -1823,8 +1843,10 @@ function SimpleNavigation(props: NavigationProps) {
     <div class="simple-rail-places">
       <For
         each={railOrder().filter(
+          // The design lists Approvals as a place at all times (it shows how many wait).
           (place) =>
             place !== "approvals" ||
+            props.layout === "places" ||
             menuStyle() === "full" ||
             pinnedPlaces().includes(place) ||
             props.pendingApprovals > 0,

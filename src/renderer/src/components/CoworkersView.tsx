@@ -92,7 +92,7 @@ export default function CoworkersView(props: {
                     {(text) => (
                       <button
                         type="button"
-                        class="coworker-card-skill"
+                        class="coworker-card-skill own-look"
                         title={text()}
                         onClick={() => props.onSkill(bot.id, text())}
                       >
@@ -104,7 +104,7 @@ export default function CoworkersView(props: {
                   <div class="coworker-card-actions">
                     <button
                       type="button"
-                      class="coworker-card-open"
+                      class="coworker-card-open own-look"
                       onClick={() => props.onOpenChat(bot.id)}
                     >
                       {t("cwOpenChat")}
@@ -112,7 +112,7 @@ export default function CoworkersView(props: {
                     </button>
                     <button
                       type="button"
-                      class="coworker-card-gear"
+                      class="coworker-card-gear own-look"
                       aria-label={t("cwSettings", { name: bot.name })}
                       title={t("cwSettings", { name: bot.name })}
                       onClick={() => props.onSettings(bot.id)}
@@ -128,7 +128,7 @@ export default function CoworkersView(props: {
           }}
         </For>
         <li>
-          <button type="button" class="coworker-card-add" onClick={() => props.onNew()}>
+          <button type="button" class="coworker-card-add own-look" onClick={() => props.onNew()}>
             <span aria-hidden="true">+</span>
             {t("newCoworker")}
           </button>

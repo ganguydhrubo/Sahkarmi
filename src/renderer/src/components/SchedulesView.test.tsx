@@ -61,29 +61,59 @@ describe("schedule calendar", () => {
     expect(past.map((entry) => entry.state)).toEqual(["failed"]);
   });
 
-  it("shows the week with run status and collapses busy days into +N more", async () => {
+  it("shows the week as days with a dot per run, lists the chosen day and switches a task", async () => {
     const busy = ["09:00", "10:00", "11:00", "12:00", "13:00"].map((time, index) =>
       task(`t${index}`, time),
     );
+    const paused = task("p", "15:00", { enabled: false, text: "Paused one" });
+    const onToggle = vi.fn();
+    const onOpenCoworker = vi.fn();
+    const onOpenRoutines = vi.fn();
     render(() => (
       <SchedulesView
-        schedules={busy}
+        schedules={[...busy, paused]}
         routines={[ROUTINE]}
         runs={[FAILED_RUN]}
-        bots={[]}
+        bots={[
+          {
+            id: "chief",
+            name: "Maya",
+            role: "Orchestrator",
+          } as never,
+        ]}
         now={NOW}
-        onToggle={vi.fn()}
+        onToggle={onToggle}
         onDelete={vi.fn()}
         onRunNow={vi.fn()}
-        onOpenCoworker={vi.fn()}
+        onOpenCoworker={onOpenCoworker}
+        onOpenRoutines={onOpenRoutines}
       />
     ));
     expect(screen.getByRole("heading", { name: "Upcoming runs" })).toBeInTheDocument();
-    expect(document.querySelector(".calendar-entry-failed")).toHaveTextContent("Failed");
     const today = document.querySelector(".calendar-day-today") as HTMLElement;
-    // 5 tasks + the routine on Wednesday: 3 shown, 3 hidden.
-    const more = within(today).getByRole("button", { name: "+3 more" });
-    await fireEvent.click(more);
+    expect(today).toHaveAttribute("aria-pressed", "true");
+    // 5 tasks + the routine on Wednesday: 3 dots in the strip, all 6 in the day list.
+    expect(today.querySelectorAll(".calendar-dot")).toHaveLength(3);
+    const day = document.querySelector(".schedules-day") as HTMLElement;
+    expect(within(day).getByRole("heading")).toHaveTextContent("Schedules");
+    // 6 runs today, then the paused task so it can be switched back on.
+    expect(day.querySelectorAll("li")).toHaveLength(7);
+    expect(within(day).getByText("Paused one")).toBeInTheDocument();
+    await fireEvent.click(within(day).getByRole("switch", { name: "Run Paused one on schedule" }));
+    expect(onToggle).toHaveBeenCalledWith(paused);
+    await fireEvent.click(
+      within(day).getAllByRole("button", { name: "Change Maya's schedule" })[0],
+    );
+    expect(onOpenCoworker).toHaveBeenCalledWith("chief");
+    await fireEvent.click(screen.getByRole("button", { name: /^Open/ }));
+    expect(onOpenRoutines).toHaveBeenCalled();
+    // Tuesday holds the real failed run.
+    const tuesday = today.previousElementSibling as HTMLElement;
+    await fireEvent.click(tuesday);
+    expect(within(day).getByText(/Failed/)).toBeInTheDocument();
+    // Day view still lists every run of the day.
+    await fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Day" }));
     expect(screen.getByRole("button", { name: "Day" })).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelectorAll(".calendar-day-today .calendar-entry")).toHaveLength(6);
   });

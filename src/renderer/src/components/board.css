@@ -1205,3 +1205,68 @@
 .board-card .board-card-more:focus-visible {
   outline-offset: 1px;
 }
+
+/* The design's look: each stage column tinted in its own colour; a card opens with a small
+   picture of its kind and its short code. */
+.board-view .board-column {
+  background: color-mix(in srgb, var(--board-tone) 9%, var(--paper-home, var(--calm-bg)));
+}
+
+.board-view .board-column-needs-ok {
+  background: color-mix(in srgb, var(--paper-mark, #e8772e) 13%, var(--paper-home, var(--calm-bg)));
+}
+
+.board-view .board-column-done {
+  background: color-mix(in srgb, var(--success-fill) 11%, var(--paper-home, var(--calm-bg)));
+}
+
+.board-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding-inline-end: 28px;
+}
+
+.board-card-kind {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--board-tone) 14%, var(--card-bg));
+  color: var(--board-tone);
+}
+
+.board-card-kind svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.board-card-code,
+.board-panel-code {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.board-panel-code {
+  margin-inline: 8px auto;
+}
+
+/* The filters read as plain selects, as in the design; their names stay for screen readers. */
+.board-view .board-filter > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

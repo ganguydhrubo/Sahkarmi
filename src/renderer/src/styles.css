@@ -8143,7 +8143,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   .md-copy
 ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
   .rail-pin-chip
-):not(.segmented button):not(.theme-option) {
+):not(.segmented button):not(.theme-option):not(.own-look) {
   border: 1px solid var(--sahkarmi-line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-1);

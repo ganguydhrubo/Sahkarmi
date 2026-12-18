@@ -6,6 +6,27 @@ import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 import "./board.css";
 
+/**
+ * A short, stable code for a card (as in the design's "SK-120"), worked out from its key so it
+ * stays the same on every screen and every start. Shown on the card and in its side panel.
+ */
+export function boardCode(key: string): string {
+  let hash = 2166136261;
+  for (let index = 0; index < key.length; index += 1) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `SK-${((hash >>> 0) % 1_679_616).toString(36).toUpperCase().padStart(4, "0")}`;
+}
+
+/** The small picture at the top of a card: what kind of work it is. */
+const KIND_ICON: Record<BoardCard["kind"], string> = {
+  card: "M5 4h14v16H5zM9 9h6M9 13h6M9 17h3",
+  delivery: "M4 6h16v12H4zM4 7l8 6 8-6",
+  task: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  approval: "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4",
+};
+
 export const COLUMN_LABELS: Record<BoardColumnId, MessageKey> = {
   todo: "boardColTodo",
   doing: "boardColDoing",
@@ -378,6 +399,20 @@ export function BoardSurface(props: BoardSurfaceProps) {
                             onClick={() => props.onOpenCard?.(card)}
                             onKeyDown={(event) => onCardKey(event, card)}
                           >
+                            <Show when={!props.mini}>
+                              <span class="board-card-top">
+                                <span
+                                  class="board-card-kind"
+                                  data-kind={card.kind}
+                                  aria-hidden="true"
+                                >
+                                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d={KIND_ICON[card.kind]} />
+                                  </svg>
+                                </span>
+                                <span class="board-card-code">{boardCode(card.key)}</span>
+                              </span>
+                            </Show>
                             <strong class="board-card-title">{card.title}</strong>
                             <span class="board-card-who">
                               <AgentAvatar bot={bot(card.botId)} />

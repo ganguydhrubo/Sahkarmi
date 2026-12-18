@@ -32,7 +32,7 @@ import { friendlyTaskText } from "../message-display";
 import { PeekApproval, PeekMessage } from "../office/OfficePeek";
 import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
-import { BoardSurface, COLUMN_LABELS, formatSpan, WAIT_LABELS } from "./BoardSurface";
+import { BoardSurface, boardCode, COLUMN_LABELS, formatSpan, WAIT_LABELS } from "./BoardSurface";
 import { WorkSwitch } from "./WorkSwitch";
 
 const PROBLEMS: Record<BoardProblem, MessageKey> = {
@@ -376,6 +376,7 @@ function BoardCardPanel(props: {
           <span class="board-column-mark" aria-hidden="true" />
           {t(COLUMN_LABELS[props.card.column])}
         </span>
+        <span class="board-panel-code">{boardCode(props.card.key)}</span>
         <button
           type="button"
           class="board-panel-close"

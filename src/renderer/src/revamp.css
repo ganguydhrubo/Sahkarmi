@@ -3418,16 +3418,36 @@
    frame spans both rows; the screen sits in the second. */
 .hub-tabs {
   display: flex;
-  justify-content: center;
   min-width: 0;
-  background: var(--bg-deep);
-  padding: 10px 16px 6px;
+  padding: 0 clamp(16px, 3vw, 40px);
 }
 
+/* Left-aligned, underlined tabs with an icon each, as in the design. */
 .hub-tabs .work-switch {
+  gap: 24px;
   max-width: 100%;
   overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
   scrollbar-width: none;
+}
+
+.hub-tabs .work-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0 2px;
+}
+
+.hub-tabs .work-switch button[aria-current="page"] {
+  border-bottom-color: var(--paper-mark);
+  background: none;
+  color: var(--text-primary);
 }
 
 .app-frame.app-frame-hub {
@@ -3436,11 +3456,6 @@
 
 .app-frame.app-frame-hub > :not(.hub-tabs) {
   grid-row: 1 / -1;
-}
-
-.app-frame.app-frame-hub > .hub-tabs {
-  grid-column: 4;
-  grid-row: 1;
 }
 
 .app-frame.app-frame-hub > .center-view,
@@ -5018,10 +5033,6 @@ time,
   background: var(--paper-home);
 }
 
-.app-top .hub-tabs {
-  padding-bottom: 10px;
-}
-
 .app-top-bar {
   display: flex;
   align-items: center;
@@ -5527,30 +5538,76 @@ time,
   font-weight: 700;
 }
 
-/* A hub's tabs: left-aligned and underlined, under the top bar. */
-.app-top .hub-tabs {
-  justify-content: flex-start;
-  background: none;
-  padding: 0 clamp(16px, 3vw, 40px);
+/* One column, as in the design: "MY TEAM" with a + for a new coworker, then names only with
+   each coworker's status dot at the end of its row. */
+.column-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 0 2px;
+  border-top: 1px solid var(--border);
+  padding: 8px 16px 0 0;
 }
 
-.app-top .hub-tabs .work-switch {
-  gap: 24px;
+.column-team-head .column-team-label {
+  margin: 0;
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.column-team-add {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   border: 0;
-  border-radius: 0;
+  border-radius: 8px;
   background: none;
-  padding: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 
-.app-top .hub-tabs .work-switch button {
-  min-height: 40px;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  padding: 0 2px;
-}
-
-.app-top .hub-tabs .work-switch button[aria-current="page"] {
-  border-bottom-color: var(--paper-mark);
-  background: none;
+.column-team-add:hover {
+  background: var(--paper-active);
   color: var(--text-primary);
+}
+
+.column-team-add svg {
+  width: 18px;
+  height: 18px;
+}
+
+.app-frame-column-nav .left-rail .team-row {
+  position: relative;
+  padding-inline-end: 34px;
+}
+
+.app-frame-column-nav .left-rail .team-row .bot-row-avatar {
+  position: static;
+}
+
+.app-frame-column-nav .left-rail .team-row .team-row-status {
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  inset-inline-end: 16px;
+  transform: translateY(-50%);
+}
+
+.app-frame-column-nav .left-rail .team-row .team-row-job {
+  display: none;
+}
+
+.app-frame-column-nav .left-rail .team-row .team-row-unread {
+  margin-inline-end: 4px;
+}
+
+.hub-tab-icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
 }

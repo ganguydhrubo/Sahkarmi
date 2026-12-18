@@ -1,33 +1,36 @@
+/* Underlined tabs on a line, as in the design (the same look as a hub's tabs). */
 .approvals-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 16px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--bg-deep);
-  width: fit-content;
+  gap: 4px 24px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
 }
 
 .approvals-tabs button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+  min-height: 40px;
+  margin-bottom: -1px;
+  padding: 0 2px;
   border: 0;
-  border-radius: 9px;
-  background: transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
   color: var(--text-secondary);
   font: inherit;
-  font-size: var(--fs-sm);
+  font-weight: 600;
   cursor: pointer;
 }
 
-.approvals-tabs button.approvals-tab-on {
-  background: #fff;
+.approvals-tabs button:hover {
   color: var(--text-primary);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 8%);
+}
+
+.approvals-tabs button.approvals-tab-on {
+  border-bottom-color: var(--paper-mark, var(--accent));
+  color: var(--text-primary);
 }
 
 .approvals-tab-count {

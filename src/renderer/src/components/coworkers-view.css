@@ -246,12 +246,6 @@
   background: var(--paper-active);
 }
 
-/* The page's own buttons are flat, as in the design (over the app's bordered buttons). */
-.coworkers-view :is(.coworker-card-open, .coworker-card-gear, .coworker-card-skill) {
-  border: 0;
-  box-shadow: none;
-}
-
 .coworker-card-name strong {
   overflow: hidden;
   text-overflow: ellipsis;
