@@ -59,6 +59,7 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  railAgencyHint: "dhruboai.agency",
   schedDayTitle: "{date} · Schedules",
   schedChange: "Change {name}'s schedule",
   schedSwitch: "Run {title} on schedule",

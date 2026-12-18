@@ -4885,15 +4885,17 @@ time,
   position: relative;
 }
 
-/* The Support menu opens upward over the column instead of beside a rail. */
+/* In the one column, Support opens as a centred card over a dimmed app, as in the design. */
 .column-nav-footer .rail-community-menu {
-  top: auto;
-  right: auto;
-  bottom: calc(100% + 6px);
-  left: auto;
-  inset-inline: 0 auto;
-  width: min(300px, 100%);
-  max-height: min(70vh, 520px);
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(86vh, 680px);
+  padding: 16px;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    var(--shadow-pop),
+    0 0 0 100vmax rgb(20 24 40 / 0.32);
 }
 
 .column-nav-footer :is(.usage-rings, .rail-status-pill) {

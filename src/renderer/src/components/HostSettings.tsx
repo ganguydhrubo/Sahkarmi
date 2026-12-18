@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
 import type { HostActivity, HostDesktopApi, HostStatus } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
+import "./host-settings.css";
 
 /** While a code is on screen, look for the phone every two seconds. */
 const PAIRING_POLL_MS = 2_000;

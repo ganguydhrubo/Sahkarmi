@@ -248,40 +248,38 @@
   }
 }
 
-/* ---------- The message box is one line until you ask for more ----------
-   With the + closed: + and attach on the left, your words in the middle, the quick choice, mic and
-   send on the right. Open the + and the full row of controls comes back under the words. */
+/* ---------- The message box, as in the design ----------
+   Your words on top; under them +, attach, mic, the quick choice and Send at the far end. Open
+   the + and the full row of controls is shown instead. */
 .composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) {
-  flex-flow: row wrap;
-  align-items: flex-end;
-  gap: 6px 8px;
-  padding: 8px 8px 8px 10px;
+  flex-flow: column;
+  gap: 6px;
+  padding: 12px 12px 10px 16px;
 }
 
 .composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar {
-  display: contents;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar > * {
-  order: 3;
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"])
+  > .composer-toolbar
+  > .voice-recorder {
+  order: -1;
+  margin-inline-end: 6px;
+  border-inline-end: 1px solid var(--border);
+  padding-inline-end: 6px;
 }
 
 .composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"])
   > .composer-toolbar
   > :is(.composer-more, .composer-icon-button:not(.voice-input-button)) {
-  order: 1;
+  order: -2;
 }
 
 .composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-input-label {
-  order: 2;
-  flex: 1 1 220px;
   min-height: 32px;
-  padding-bottom: 4px;
-}
-
-.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"])
-  .composer-toolbar-spacer {
-  display: none;
 }
 
 /* ---------- An empty page says what it is for ---------- */
@@ -661,4 +659,17 @@
   to {
     opacity: 0;
   }
+}
+
+/* The chat's head as in the design: a bigger portrait, and the queue as a rounded bar. */
+.conversation-header .conversation-title .bot-avatar {
+  width: 44px;
+  height: 44px;
+}
+
+.conversation-panel > .task-strip {
+  margin: 4px 24px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-1);
 }

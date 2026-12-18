@@ -58,6 +58,7 @@ export const handsOnBn: HandsOnDictionary = {
   cwProblem: "দেখা দরকার",
   cwOpenChat: "চ্যাট খুলুন",
   cwSettings: "{name}-এর সেটিংস",
+  railAgencyHint: "dhruboai.agency",
   schedDayTitle: "{date} · শিডিউল",
   schedChange: "{name}-এর শিডিউল বদলান",
   schedSwitch: "{title} শিডিউলে চালান",

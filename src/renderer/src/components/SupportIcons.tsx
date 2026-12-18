@@ -5,7 +5,7 @@ import { createUniqueId } from "solid-js";
  * colours (rose, gold, brand navy), each with a white glyph that has a soft shadow. A sparkle
  * shows on hover (see revamp.css).
  */
-type Kind = "support" | "star" | "discord" | "telegram" | "website";
+type Kind = "support" | "star" | "discord" | "telegram" | "website" | "agency";
 
 const TILE: Record<Kind, { from: string; mid: string; to: string; glow: string }> = {
   support: { from: "#FF9AA8", mid: "#F0476A", to: "#B3123A", glow: "#B3123A" },
@@ -13,6 +13,7 @@ const TILE: Record<Kind, { from: string; mid: string; to: string; glow: string }
   discord: { from: "#98A2FF", mid: "#5865F2", to: "#3540B8", glow: "#3540B8" },
   telegram: { from: "#7FD4FF", mid: "#2AABEE", to: "#1479B8", glow: "#1479B8" },
   website: { from: "#6C7FE0", mid: "#3346A6", to: "#1A2350", glow: "#1A2350" },
+  agency: { from: "#7EE0C3", mid: "#1FA37A", to: "#0B6B4F", glow: "#0B6B4F" },
 };
 
 /** Brand marks drawn on a 24 x 24 grid; they are scaled into the tile. */
@@ -23,10 +24,12 @@ const BRAND: Partial<Record<Kind, string>> = {
     "M21.94 4.6 18.7 19.86c-.24 1.07-.88 1.34-1.78.83l-4.93-3.63-2.38 2.29c-.26.26-.48.48-.99.48l.35-5.02 9.14-8.26c.4-.35-.09-.55-.62-.2L6.2 13.46l-4.86-1.52c-1.06-.33-1.08-1.06.22-1.57L20.58 3.05c.88-.33 1.65.2 1.36 1.55z",
 };
 
-const GLYPH: Record<"support" | "star" | "website", string> = {
+const GLYPH: Record<"support" | "star" | "website" | "agency", string> = {
   support:
     "M20 29.2 C11.6 23.6 10 19 11.5 15.6 C13.2 11.9 17.7 11.8 20 15.2 C22.3 11.8 26.8 11.9 28.5 15.6 C30 19 28.4 23.6 20 29.2 Z",
   star: "M20 9.8 L23 16.1 L29.9 17 L24.9 21.8 L26.1 28.6 L20 25.3 L13.9 28.6 L15.1 21.8 L10.1 17 L17 16.1 Z",
+  // A sparkle: a custom AI agent made for your work.
+  agency: "M20 9 L22.4 17.6 L31 20 L22.4 22.4 L20 31 L17.6 22.4 L9 20 L17.6 17.6 Z",
   website:
     "M20 10 a10 10 0 1 0 0 20 a10 10 0 1 0 0 -20 Z M20 12.2 c1.5 1.7 2.5 4.4 2.6 6.7 h-5.2 c0.1 -2.3 1.1 -5 2.6 -6.7 Z M15.2 18.9 h-2.9 a7.9 7.9 0 0 1 4.3 -6 c-0.8 1.7 -1.3 3.9 -1.4 6 Z M24.8 18.9 c-0.1 -2.1 -0.6 -4.3 -1.4 -6 a7.9 7.9 0 0 1 4.3 6 Z M12.3 21.1 h2.9 c0.1 2.1 0.6 4.3 1.4 6 a7.9 7.9 0 0 1 -4.3 -6 Z M17.4 21.1 h5.2 c-0.1 2.3 -1.1 5 -2.6 6.7 c-1.5 -1.7 -2.5 -4.4 -2.6 -6.7 Z M24.8 21.1 h2.9 a7.9 7.9 0 0 1 -4.3 6 c0.8 -1.7 1.3 -3.9 1.4 -6 Z",
 };
@@ -98,7 +101,7 @@ export function SupportIcon(props: { kind: Kind }) {
         ) : (
           <path
             class={props.kind === "support" ? "support-heart" : undefined}
-            d={GLYPH[props.kind as "support" | "star" | "website"]}
+            d={GLYPH[props.kind as "support" | "star" | "website" | "agency"]}
             fill="#fff"
             fill-rule="evenodd"
             filter={`url(#${id}-glyph)`}

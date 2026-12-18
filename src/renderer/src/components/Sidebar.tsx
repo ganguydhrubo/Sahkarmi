@@ -1720,6 +1720,12 @@ const COMMUNITY_LINKS = [
     hint: "railWebsiteHint" as const,
     url: "https://sahkarmi.site",
   },
+  {
+    kind: "agency" as const,
+    label: "tickerCustom" as const,
+    hint: "railAgencyHint" as const,
+    url: FOUNDER.site,
+  },
 ];
 
 const HUB_ICONS: Record<HubId, () => JSX.Element> = {
