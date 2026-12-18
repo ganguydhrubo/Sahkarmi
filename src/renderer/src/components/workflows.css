@@ -1038,3 +1038,110 @@
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
+
+/* The editor shares the page's 24 px edge. */
+.workflows-view .wf-editor {
+  padding: 12px 24px 16px;
+}
+
+/* The box panel uses the shared controls (owner, 18 Dec: native selects, raw checkboxes and an
+   underlined link looked unprofessional). */
+.wf-panel select,
+.wf-panel input[type="time"],
+.wf-panel input[type="text"],
+.wf-panel input[type="number"] {
+  height: 36px;
+  box-sizing: border-box;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 10px;
+  background-color: var(--surface-1);
+  padding: 0 12px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.wf-panel select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 12px;
+  padding-inline-end: 30px;
+}
+
+[dir="rtl"] .wf-panel select {
+  background-position: left 10px center;
+}
+
+/* Checkboxes become the shared switch. */
+.wf-panel input[type="checkbox"] {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: rgb(var(--ink-rgb) / 0.18);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.wf-panel input[type="checkbox"]::after {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  content: "";
+  transition: transform 120ms ease;
+}
+
+.wf-panel input[type="checkbox"]:checked {
+  background: var(--brand-indigo, #2b2f6b);
+}
+
+.wf-panel input[type="checkbox"]:checked::after {
+  transform: translateX(14px);
+}
+
+[dir="rtl"] .wf-panel input[type="checkbox"]:checked::after {
+  transform: translateX(-14px);
+}
+
+.wf-panel input[type="checkbox"]:focus-visible {
+  outline: 2px solid rgb(var(--primary-rgb) / 0.45);
+  outline-offset: 2px;
+}
+
+.wf-panel label:has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wf-quiet-button {
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 7px 12px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.wf-quiet-button:hover {
+  background: rgb(var(--ink-rgb) / 0.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-panel input[type="checkbox"],
+  .wf-panel input[type="checkbox"]::after {
+    transition: none;
+  }
+}

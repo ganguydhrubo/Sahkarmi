@@ -19,7 +19,8 @@
   overflow: hidden;
   border: 1px solid var(--wfc-line);
   border-radius: 18px;
-  background: linear-gradient(180deg, #fbf8f2 0%, #f6f1e7 100%);
+  /* Flat and calm (owner, 18 Dec: no gradient band). */
+  background: #faf7f1;
   font-family: var(--font-ui);
 }
 
@@ -732,4 +733,16 @@
   flex: none;
   min-width: 14px;
   min-height: 14px;
+}
+
+/* Card text 13.5 px, so it still reads at 12 px at the 0.9x start zoom. */
+.wfc-body {
+  font-size: 13.5px;
+}
+
+.wfc-title small,
+.wfc-avatar,
+.wfc-flag,
+.wfc-port-label {
+  font-size: 13px;
 }

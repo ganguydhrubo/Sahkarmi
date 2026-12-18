@@ -250,7 +250,7 @@ export const WORKFLOW_MAX_WAIT_MINUTES = 7 * 24 * 60;
 
 export const WF_NODE_W = 240;
 export const WF_NODE_H = 104;
-export const WF_GAP_X = 96;
+export const WF_GAP_X = 64;
 export const WF_GAP_Y = 32;
 
 export const WORKFLOW_TITLE_LIMIT = 60;

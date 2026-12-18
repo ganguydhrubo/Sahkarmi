@@ -1188,7 +1188,7 @@ function WorkflowSettings(props: {
       />
 
       <section class="wf-share">
-        <button type="button" class="link-button" onClick={props.onCopy}>
+        <button type="button" class="wf-quiet-button" onClick={props.onCopy}>
           {t("wfCopyAsText")}
         </button>
       </section>

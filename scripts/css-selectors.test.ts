@@ -34,7 +34,8 @@ function cssFiles(dir: string): string[] {
 
 function currentSelectors(): Set<string> {
   const all = new Set<string>();
-  for (const file of cssFiles(ROOT)) for (const s of selectorsIn(readFileSync(file, "utf8"))) all.add(s);
+  for (const file of cssFiles(ROOT))
+    for (const s of selectorsIn(readFileSync(file, "utf8"))) all.add(s);
   return all;
 }
 
@@ -49,11 +50,16 @@ describe("no CSS is lost by accident", () => {
     const now = currentSelectors();
     if (process.env.UPDATE_CSS_BASELINE === "1") {
       const { writeFileSync } = await import("node:fs");
-      writeFileSync(join(__dirname, "css-selectors.baseline.txt"), `${[...now].sort().join("\n")}\n`);
+      writeFileSync(
+        join(__dirname, "css-selectors.baseline.txt"),
+        `${[...now].sort().join("\n")}\n`,
+      );
       return;
     }
     const allowed = new Set(lines("css-selectors.allowed-removals.txt"));
-    const missing = lines("css-selectors.baseline.txt").filter((s) => !now.has(s) && !allowed.has(s));
+    const missing = lines("css-selectors.baseline.txt").filter(
+      (s) => !now.has(s) && !allowed.has(s),
+    );
     expect(missing).toEqual([]);
   });
 });

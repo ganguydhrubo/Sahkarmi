@@ -578,13 +578,25 @@ function Flow(props: WorkflowCanvasProps & { addRequest?: number; fitRequest?: n
 
   // Show the whole workflow, but never so small that the cards cannot be read: a long one
   // starts readable at its left end (Start) and the rest is a scroll away.
-  // Never under 1x at the start, so card text reads at 12 px or more (owner, 18 Dec).
-  const READABLE = 1;
+  // Never under 0.9x at the start; with 13.5 px card text that reads at 12 px or more (owner, 18 Dec).
+  const READABLE = 0.9;
   const fitNicely = async () => {
     // A small flow fills the view (owner, 18 Dec: tiny drawing in a huge canvas): up to 1.35x.
     await flow.fitView({ padding: 0.15, maxZoom: 1.35 });
     if (flow.getViewport().zoom >= READABLE || !host || nodes.length === 0) return;
     const bounds = flow.getNodesBounds(nodes);
+    // It fits at 1x with a small margin: centre it whole (owner, 18 Dec: the End box was cut).
+    if (
+      bounds.width * READABLE + 16 <= host.clientWidth &&
+      bounds.height * READABLE + 16 <= host.clientHeight
+    ) {
+      void flow.setViewport({
+        x: (host.clientWidth - bounds.width * READABLE) / 2 - bounds.x * READABLE,
+        y: (host.clientHeight - bounds.height * READABLE) / 2 - bounds.y * READABLE,
+        zoom: READABLE,
+      });
+      return;
+    }
     void flow.setViewport({
       x: 48 - bounds.x * READABLE,
       y: host.clientHeight / 2 - (bounds.y + bounds.height / 2) * READABLE,
