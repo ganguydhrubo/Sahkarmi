@@ -10,6 +10,7 @@ import {
   type BotAvatarShape,
   type BotSummary,
   type BranchOrigin,
+  CREW_AVATARS,
   type CreateFolderInput,
   type CrewAvatar,
   type DeleteWorkspaceInput,
@@ -466,6 +467,15 @@ export class BotStore {
     const workspace = this.#requireWorkspace(workspaceId);
     const wasEmpty = !this.#state.bots.some((bot) => bot.workspaceId === workspaceId);
     const bot = this.#createRecord(`bot-${randomUUID()}`, "New coworker", "", "", workspaceId);
+    // A new coworker gets one of the five characters, the one its team uses least, so two
+    // new coworkers never look the same (0.41.0 reads this field too).
+    const used = new Map<CrewAvatar, number>(CREW_AVATARS.map((id) => [id, 0]));
+    for (const other of this.#state.bots) {
+      if (other.workspaceId === workspaceId && other.avatarModel) {
+        used.set(other.avatarModel, (used.get(other.avatarModel) ?? 0) + 1);
+      }
+    }
+    bot.avatarModel = [...used.entries()].sort((a, b) => a[1] - b[1])[0]?.[0] ?? "startup";
     this.#state.bots.unshift(bot);
     if (wasEmpty && workspace.ceoBotId == null) workspace.ceoBotId = bot.id;
     await mkdir(bot.workspacePath, { recursive: true, mode: DIR_MODE });

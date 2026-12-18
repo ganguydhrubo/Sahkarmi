@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import type { Routine, RoutineRun, ScheduledTask } from "../../../shared/ipc";
 import {
   addDays,
@@ -214,11 +214,15 @@ function ScheduleDay(props: {
       props.now,
     ).sort((a, b) => a.at.getTime() - b.at.getTime()),
   );
-  const paused = () => props.schedules.filter((task) => !task.enabled);
   const taskOf = (entry: CalendarEntry) =>
     entry.kind === "task"
       ? props.schedules.find((task) => entry.key.split(":")[1] === task.id)
       : undefined;
+  // A paused task already shown for this day (it ran that day) is not listed twice.
+  const paused = () => {
+    const shown = new Set(entries().map((entry) => taskOf(entry)?.id));
+    return props.schedules.filter((task) => !task.enabled && !shown.has(task.id));
+  };
   const bot = (botId: string | null) => props.bots.find((candidate) => candidate.id === botId);
   const time = (date: Date) =>
     new Intl.DateTimeFormat(localeTag(), { timeStyle: "short" }).format(date);
@@ -318,6 +322,16 @@ function ScheduleCalendar(props: {
   const [mode, setMode] = createSignal<CalendarMode>("week");
   const [anchor, setAnchor] = createSignal(new Date(props.now));
   const days = createMemo(() => calendarDays(mode(), anchor()));
+  // The listed day follows the week on screen: today when it is in view, else the first day.
+  createEffect(
+    on(days, (shown) => {
+      const picked = props.selected;
+      if (!props.onSelect || !picked || shown.some((day) => sameDay(day, picked))) return;
+      const today = shown.find((day) => sameDay(day, props.now));
+      const first = today ?? shown[0];
+      if (first) props.onSelect(startOfDay(first));
+    }),
+  );
   const entries = createMemo(() => {
     const { start, end } = calendarRange(mode(), anchor());
     return calendarEntries(props.schedules, props.routines, props.runs, start, end, props.now);

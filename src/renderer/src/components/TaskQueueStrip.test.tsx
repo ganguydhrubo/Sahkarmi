@@ -102,3 +102,57 @@ describe("TaskQueueStrip waiting messages", () => {
     expect(screen.getByTestId("task-wait-reason").textContent).toContain("Waiting to start");
   });
 });
+
+describe("TaskQueueStrip finished work (owner's case: two failures were shown as '2 done')", () => {
+  const strip = (snapshot: QueueSnapshot) =>
+    render(() => (
+      <TaskQueueStrip
+        queue={snapshot}
+        activeTurnId={null}
+        onPause={noop}
+        onResume={noop}
+        onCancel={noop}
+        onStop={noop}
+      />
+    ));
+
+  it("counts two failures as zero done and keeps them in one quiet history", async () => {
+    strip(
+      queue([
+        waiting("a", "What app is open on my screen right now?", 0, { status: "failed" }),
+        waiting("b", "What app is open on my screen right now?", 0, { status: "failed" }),
+      ]),
+    );
+    const history = screen.getByRole("button", { name: /Task history/ });
+    expect(history.textContent).toContain("2 failed");
+    expect(history.textContent).not.toMatch(/done/);
+    expect(history).toHaveAttribute("aria-expanded", "false");
+    // Idle: no zero counts, no Pause.
+    expect(screen.queryByText(/queued/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    await fireEvent.click(history);
+    expect(document.querySelectorAll(".task-history .task-chip-failed")).toHaveLength(2);
+  });
+
+  it("keeps done, failed and stopped apart", () => {
+    strip(
+      queue([
+        waiting("a", "One", 0, { status: "completed" }),
+        waiting("b", "Two", 0, { status: "failed" }),
+        waiting("c", "Three", 0, { status: "cancelled" }),
+        waiting("d", "Four", 0, { status: "interrupted" }),
+      ]),
+    );
+    expect(screen.getByRole("button", { name: /Task history/ }).textContent).toContain(
+      "1 done · 1 failed · 2 stopped",
+    );
+  });
+
+  it("shows nothing when no task has ever run, but keeps Resume while paused", () => {
+    const { unmount } = strip(queue([]));
+    expect(document.querySelector(".task-strip")).toBeNull();
+    unmount();
+    strip({ botId: "chief", paused: true, deliveries: [] });
+    expect(screen.getByRole("button", { name: "Resume" })).toBeInTheDocument();
+  });
+});

@@ -1,4 +1,5 @@
 import { execFile, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { homedir, release as osRelease, totalmem } from "node:os";
@@ -150,6 +151,7 @@ import {
   type ApiAuthKind,
   type AppInfo,
   type ApprovalCategory,
+  type AttachmentDataInput,
   type CreateScheduleInput,
   type DecideApprovalInput,
   type DesktopPlatform,
@@ -1936,20 +1938,25 @@ function registerIpcHandlers(
     const text = fixture
       ? { lines: await (screenText ?? createScreenTextReader()).read(fixture), at: Date.now() }
       : screenWatch?.takeText();
-    const files: { name: string; mimeType: string; bytes: Uint8Array }[] = [];
+    // One capture: the picture and its words share an id, so the chat shows one snapshot.
+    const capture = { captureId: randomUUID(), capturedAt: new Date().toISOString() };
+    const stamp = Date.now();
+    const files: AttachmentDataInput[] = [];
     if (jpeg) {
       files.push({
-        name: `screen-${Date.now()}.jpg`,
+        name: `screen-${stamp}.jpg`,
         mimeType: "image/jpeg",
         bytes: new Uint8Array(jpeg),
+        origin: { kind: "screen-image", ...capture },
       });
     }
     // The screen's words as text too, so models that cannot look at pictures still know them.
     if (text && text.lines.length > 0) {
       files.push({
-        name: `screen-text-${Date.now()}.txt`,
+        name: `screen-text-${stamp}.txt`,
         mimeType: "text/plain",
         bytes: new TextEncoder().encode(screenTextNote(text.lines, new Date(text.at))),
+        origin: { kind: "screen-text", ...capture },
       });
     }
     if (files.length === 0) return [];

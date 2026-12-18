@@ -18,8 +18,6 @@ import type {
   AgentModelId,
   AgentReasoningEffort,
   AttachmentSummary,
-  BotAvatarColor,
-  BotAvatarShape,
   BrowserControlAction,
   BrowserControlSession,
   BrowserOpenInput,
@@ -45,9 +43,8 @@ import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
 import { deriveActivity, isActivePhase } from "../activity";
 import { copySelectionAsPlainText, copyText } from "../clipboard";
 import { type Command, openPalette, registerCommands } from "../commands";
-import { CREW } from "../crew";
+import { CREW, stableCrewMember } from "../crew";
 import type { BotMessage, BotProfile } from "../data";
-import { AVATAR_COLORS, AVATAR_SHAPES } from "../data";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
@@ -69,7 +66,6 @@ import { AvatarAura, statusAura } from "./AvatarAura";
 import { BrowserPageList, type BrowserStartAction, BrowserStartMenu } from "./BrowserPages";
 import { ComposerEditor, expandComposerMentions } from "./ComposerEditor";
 import { ChoiceCard, PromptCard } from "./ConversationPrompts";
-import { CrewStage } from "./CrewStage";
 import {
   type AttachmentAction,
   AttachmentCards,
@@ -105,8 +101,6 @@ import {
   taggedMessageParts,
 } from "./conversation/message-parts";
 import {
-  AVATAR_COLOR_LABELS,
-  AVATAR_SHAPE_LABELS,
   BROWSER_PANEL_DEFAULT,
   BROWSER_PANEL_MAX,
   BROWSER_PANEL_MIN,
@@ -536,6 +530,7 @@ export function addressToUrl(value: string): string {
   return `https://www.google.com/search?q=${encodeURIComponent(text)}`;
 }
 
+import { displayName, roleLine } from "../display-name";
 import { REVEAL_MESSAGE_EVENT } from "../reveal-message";
 
 export { REVEAL_MESSAGE_EVENT };
@@ -951,9 +946,9 @@ export function Conversation(props: ConversationProps) {
     {},
   );
   const [avatarPickerOpen, setAvatarPickerOpen] = createSignal(false);
-  const [avatarShape, setAvatarShape] = createSignal<BotAvatarShape>("blob");
-  const [avatarColor, setAvatarColor] = createSignal<BotAvatarColor>("orange");
   const [avatarModel, setAvatarModel] = createSignal<CrewAvatar | null>(null);
+  /** The character the coworker shows now (a stable one when none was chosen). */
+  const shownCrew = () => avatarModel() ?? stableCrewMember(props.bot?.id).id;
   const [browserAddress, setBrowserAddress] = createSignal("https://www.google.com");
   const [scheduleMode, setScheduleMode] = createSignal(false);
   /**
@@ -1953,8 +1948,6 @@ export function Conversation(props: ConversationProps) {
         setSettingsNotifications(bot.notifications);
         setSettingsModel(pending?.model ?? bot.model);
         setSettingsReasoning(pending?.reasoningEffort ?? bot.reasoningEffort);
-        setAvatarShape(bot.avatarShape);
-        setAvatarColor(bot.avatarColor);
         setAvatarModel(bot.avatarModel ?? null);
         setAvatarPickerOpen(false);
       }),
@@ -1991,6 +1984,8 @@ export function Conversation(props: ConversationProps) {
     }
     handledDraftNonce = request.nonce;
     untrack(() => updateCurrentDraft({ text: request.text }));
+    // Used once: a later visit to this chat must not bring the text back.
+    queueMicrotask(() => props.onDraftRequestUsed?.());
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>(".composer-editor-surface")?.focus(),
     );
@@ -2626,8 +2621,10 @@ export function Conversation(props: ConversationProps) {
                 <StatusDot status={props.status} class="conversation-title-status" />
               </span>
               <span class="conversation-title-copy">
-                <h1>{bot().name}</h1>
-                <span>{`${bot().role || t("newCoworker")} · ${statusLabel(props.status)}`}</span>
+                <h1>{displayName(bot(), props.bots)}</h1>
+                <span>
+                  {[roleLine(bot()), statusLabel(props.status)].filter(Boolean).join(" · ")}
+                </span>
               </span>
             </button>
           )}
@@ -2798,23 +2795,6 @@ export function Conversation(props: ConversationProps) {
             }
           >
             {props.welcome}
-          </Show>
-          <Show
-            when={
-              props.bot &&
-              props.loaded &&
-              props.messages.length === 0 &&
-              !onboardingActive() &&
-              !props.activeTurnId
-            }
-          >
-            <CrewStage
-              current={avatarModel()}
-              onPick={(id) => {
-                setAvatarModel(id);
-                void saveBotPatch({ avatarModel: id });
-              }}
-            />
           </Show>
           <Show
             when={
@@ -4045,13 +4025,7 @@ export function Conversation(props: ConversationProps) {
               aria-expanded={avatarPickerOpen()}
               onClick={() => setAvatarPickerOpen((open) => !open)}
             >
-              <AgentAvatar
-                shape={avatarShape()}
-                color={avatarColor()}
-                model={avatarModel()}
-                bot={props.bot}
-                live
-              />
+              <AgentAvatar model={avatarModel()} bot={props.bot} live />
             </button>
             <Show when={avatarPickerOpen()}>
               <section class="avatar-editor" aria-label="Avatar editor">
@@ -4062,9 +4036,9 @@ export function Conversation(props: ConversationProps) {
                       <button
                         type="button"
                         class="avatar-crew-choice"
-                        classList={{ "avatar-choice-selected": avatarModel() === member.id }}
+                        classList={{ "avatar-choice-selected": shownCrew() === member.id }}
                         aria-label={t("crewPickRobot", { name: member.name })}
-                        aria-pressed={avatarModel() === member.id}
+                        aria-pressed={shownCrew() === member.id}
                         title={member.name}
                         onClick={() => {
                           setAvatarModel(member.id);
@@ -4072,64 +4046,6 @@ export function Conversation(props: ConversationProps) {
                         }}
                       >
                         <AgentAvatar model={member.id} />
-                      </button>
-                    )}
-                  </For>
-                  <button
-                    type="button"
-                    class="avatar-crew-choice avatar-crew-none"
-                    classList={{ "avatar-choice-selected": avatarModel() === null }}
-                    aria-pressed={avatarModel() === null}
-                    onClick={() => {
-                      setAvatarModel(null);
-                      void saveBotPatch({ avatarModel: null });
-                    }}
-                  >
-                    {t("crewPickShape")}
-                  </button>
-                </fieldset>
-                <div class="avatar-editor-divider" />
-                <fieldset class="avatar-shape-grid" aria-label="Character shape">
-                  <For each={AVATAR_SHAPES}>
-                    {(shape) => (
-                      <button
-                        type="button"
-                        class="avatar-shape-choice"
-                        classList={{ "avatar-choice-selected": avatarShape() === shape }}
-                        aria-pressed={avatarShape() === shape}
-                        aria-label={`${AVATAR_SHAPE_LABELS[shape]} character shape`}
-                        onClick={() => {
-                          setAvatarShape(shape);
-                          setAvatarModel(null);
-                          void saveBotPatch({ avatarShape: shape, avatarModel: null });
-                        }}
-                      >
-                        <AgentAvatar
-                          shape={shape}
-                          color={avatarColor()}
-                          model={null}
-                          bot={props.bot}
-                        />
-                      </button>
-                    )}
-                  </For>
-                </fieldset>
-                <div class="avatar-editor-divider" />
-                <fieldset class="avatar-color-grid" aria-label="Character color">
-                  <For each={AVATAR_COLORS}>
-                    {(color) => (
-                      <button
-                        type="button"
-                        class="avatar-color-choice"
-                        classList={{ "avatar-choice-selected": avatarColor() === color }}
-                        aria-pressed={avatarColor() === color}
-                        aria-label={`${AVATAR_COLOR_LABELS[color]} character color`}
-                        onClick={() => {
-                          setAvatarColor(color);
-                          void saveBotPatch({ avatarColor: color });
-                        }}
-                      >
-                        <span class={`avatar-color-swatch avatar-color-swatch-${color}`} />
                       </button>
                     )}
                   </For>

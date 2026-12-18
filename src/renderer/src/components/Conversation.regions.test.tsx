@@ -1114,29 +1114,26 @@ describe("Settings panel", () => {
     expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { notifications: false });
   });
 
-  it("changes the avatar shape and colour", () => {
+  it("offers only the five new characters; the old shape and colour editor is hidden", () => {
     const view = mount();
     const panel = openSettings();
     const edit = within(panel).getByRole("button", { name: "Edit agent avatar" });
     fireEvent.click(edit);
     expect(edit).toHaveAttribute("aria-expanded", "true");
     const editor = within(panel).getByRole("region", { name: "Avatar editor" });
-    const shapes = within(editor).getByRole("group", { name: "Character shape" });
-    expect(within(shapes).getByRole("button", { name: "blob character shape" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    fireEvent.click(within(shapes).getByRole("button", { name: "hex character shape" }));
-    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, {
-      avatarShape: "hex",
-      avatarModel: null,
-    });
-    const colours = within(editor).getByRole("group", { name: "Character color" });
-    fireEvent.click(within(colours).getByRole("button", { name: "Blue character color" }));
-    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { avatarColor: "blue" });
-    expect(
-      within(colours).getByRole("button", { name: "Blue character color" }).querySelector("span"),
-    ).toHaveClass("avatar-color-swatch", "avatar-color-swatch-blue");
+    expect(within(editor).queryByRole("group", { name: "Character shape" })).toBeNull();
+    expect(within(editor).queryByRole("group", { name: "Character color" })).toBeNull();
+    const robots = within(editor)
+      .getAllByRole("button", { pressed: false })
+      .filter((button) => button.classList.contains("avatar-crew-choice"))
+      .concat(
+        within(editor)
+          .queryAllByRole("button", { pressed: true })
+          .filter((button) => button.classList.contains("avatar-crew-choice")),
+      );
+    expect(robots).toHaveLength(5);
+    fireEvent.click(robots[1]);
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { avatarModel: expect.any(String) });
   });
 
   it("offers the model's reasoning levels with readable names", () => {

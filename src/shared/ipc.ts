@@ -2050,6 +2050,17 @@ export type ConversationMessageAuthor = "user" | "assistant" | "agent" | "system
 export type AttachmentKind = "image" | "file";
 export type AttachmentPreviewKind = "image" | "pdf" | "text" | "none";
 
+/**
+ * Where an attachment came from, set only by the app itself (never from a file name and never
+ * by the page): a Hands-on screen capture makes a picture and its words as two files that
+ * share one captureId, so the chat can show them as one "Screen snapshot".
+ */
+export interface AttachmentOrigin {
+  kind: "screen-image" | "screen-text";
+  captureId: string;
+  capturedAt: string;
+}
+
 export interface AttachmentSummary {
   id: string;
   name: string;
@@ -2058,6 +2069,8 @@ export interface AttachmentSummary {
   mimeType: string;
   previewKind: AttachmentPreviewKind;
   previewUrl: string | null;
+  /** Left out for every file the owner or a coworker chose. */
+  origin?: AttachmentOrigin;
 }
 
 export type DraftAttachment = AttachmentSummary;
@@ -2066,6 +2079,8 @@ export interface AttachmentDataInput {
   name: string;
   mimeType: string;
   bytes: Uint8Array;
+  /** Main process only (Hands-on screen capture); the renderer's import drops it. */
+  origin?: AttachmentOrigin;
 }
 
 export interface ImportAttachmentsInput {

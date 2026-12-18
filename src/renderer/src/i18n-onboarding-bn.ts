@@ -5,14 +5,6 @@ export const onboardingBn: typeof onboardingEn = {
   helpTeamTitle: "আপনার টিম",
   crewPickerLabel: "3D রোবট",
   crewPickRobot: "{name} রোবট ব্যবহার করুন",
-  crewPickShape: "আঁকা আকার",
-  crewStageTitle: "টিমের সঙ্গে আলাপ করুন",
-  crewStageHint:
-    "কোনও রোবটে ট্যাপ করুন, সেটি এই সহকর্মীর মুখ হবে। এটি ভাসে, চোখ পিটপিট করে আর কাজের সময় আনন্দে লাফায়।",
-  crewStageHide: "টিম লুকান",
-  crewStageShow: "3D টিম দেখান",
-  crewStageWalk: "উড়ুন",
-  crewStageStop: "থামুন",
   usageCountLabel: "Sahkarmi-র দৈনিক ব্যবহারকারী সংখ্যায় এই PC গুনুন",
   usageCountHelp:
     "দিনে একবার Sahkarmi এই কপির জন্য তৈরি একটি র‍্যান্ডম নম্বর, অ্যাপ ভার্সন, কীভাবে ইনস্টল হয়েছে আর আপনার টাইম জোন পাঠায়। আপনার নাম, চ্যাট, ফাইল বা অ্যাকাউন্ট কখনও নয়। যখন খুশি বন্ধ করুন।",
@@ -20,7 +12,6 @@ export const onboardingBn: typeof onboardingEn = {
   usageAskTitle: "Sahkarmi-র ব্যবহারকারী গুনতে সাহায্য করবেন?",
   usageAskYes: "হ্যাঁ, আমাকে গুনুন",
   usageAskNo: "না, ধন্যবাদ",
-  crewStageChosen: "{name} এখন এই সহকর্মীর মুখ।",
   helpTipCeo:
     "সিইও: উপরে বাঁয়ে ওয়ার্কস্পেস মেনু খুলে টিম ও সিইও বেছে একজন সহকর্মী ঠিক করুন। তাকে কাজ দিন; সে কাজ ভাগ করে, ফলাফল জড়ো করে আপনাকে জানায়। অনুমোদনের সিদ্ধান্ত সে শুধু আপনার বাছা ধরনের কাজেই নেয়, ২৪ ঘণ্টার জন্য।",
   helpTipTelegram:

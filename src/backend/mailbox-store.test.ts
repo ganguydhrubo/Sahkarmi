@@ -406,6 +406,42 @@ describe("MailboxStore attachments", () => {
     });
   });
 
+  it("keeps a Hands-on capture's origin from draft to sent message, and drops a bad one", async () => {
+    const origin = {
+      kind: "screen-image" as const,
+      captureId: "cap-1",
+      capturedAt: "2026-12-18T10:00:00.000Z",
+    };
+    const [picture, plain, bad] = await store.prepareImportedAttachments(
+      [],
+      [
+        { name: "screen-1.jpg", mimeType: "image/jpeg", bytes: new Uint8Array([1]), origin },
+        { name: "screen-2.jpg", mimeType: "image/jpeg", bytes: new Uint8Array([2]) },
+        {
+          name: "x.jpg",
+          mimeType: "image/jpeg",
+          bytes: new Uint8Array([3]),
+          origin: { kind: "made-up", captureId: "", capturedAt: 1 } as never,
+        },
+      ],
+    );
+    expect(picture.origin).toEqual(origin);
+    expect(plain.origin).toBeUndefined();
+    expect(bad.origin).toBeUndefined();
+    const sent = await store.enqueue({
+      sender: { kind: "user" },
+      recipientBotIds: ["chief"],
+      text: "What app is open?",
+      draftIds: [picture.id, plain.id],
+    });
+    const context = store.getDelivery(sent.deliveries[0].id);
+    expect(context?.managedAttachments.map((item) => item.origin)).toEqual([origin, undefined]);
+    expect(context?.delivery.attachments.map((item) => item.origin)).toEqual([origin, undefined]);
+    // Saved state still reads back (and older builds ignore the extra field).
+    const saved = (await readState()).messages.at(-1);
+    expect(saved.attachments[0].origin).toEqual(origin);
+  });
+
   it("limits the count and file kind, and leaves nothing behind on failure", async () => {
     const files = await Promise.all(
       Array.from({ length: 11 }, async (_, index) => {

@@ -34,8 +34,29 @@ function canEdit(delivery: QueueDelivery): boolean {
   return delivery.sender.kind === "user" && delivery.origin !== "system";
 }
 
-const DONE_STATUSES = new Set(["completed", "failed", "interrupted", "cancelled"]);
-const VISIBLE_DONE = 3;
+/**
+ * How a finished task ended. Only "completed" counts as done: a failed, cancelled or
+ * interrupted task is never reported as done (two failures are zero successes).
+ */
+export type FinishedState = "done" | "failed" | "stopped";
+const FINISHED: Record<string, FinishedState> = {
+  completed: "done",
+  failed: "failed",
+  cancelled: "stopped",
+  interrupted: "stopped",
+};
+export function finishedState(status: string): FinishedState | null {
+  return FINISHED[status] ?? null;
+}
+/** Counts per finished state, for the quiet history line. */
+export function finishedCounts(deliveries: readonly { status: string }[]) {
+  const counts = { done: 0, failed: 0, stopped: 0 };
+  for (const delivery of deliveries) {
+    const state = finishedState(delivery.status);
+    if (state) counts[state] += 1;
+  }
+  return counts;
+}
 
 /** Queued / running / done tasks for the selected coworker, pinned above the thread. */
 export function TaskQueueStrip(props: TaskQueueStripProps) {
@@ -73,75 +94,90 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
       (delivery) => delivery.status === "starting" || delivery.status === "running",
     ),
   );
-  const done = createMemo(() =>
+  const finished = createMemo(() =>
     deliveries()
-      .filter((delivery) => DONE_STATUSES.has(delivery.status))
+      .filter((delivery) => finishedState(delivery.status) !== null)
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
   );
-  const visibleDone = () => (expanded() ? done() : done().slice(0, VISIBLE_DONE));
+  const counts = createMemo(() => finishedCounts(finished()));
   const paused = () => Boolean(props.queue?.paused);
-  const isEmpty = () => deliveries().length === 0;
+  const active = () => queued().length + running().length > 0;
+  // Nothing has run here and nothing waits: no strip at all (no "0 queued, 0 done" noise).
+  const hidden = () => !active() && !paused() && finished().length === 0;
+  /** "2 done · 1 failed": only the counts that are not zero. */
+  const historyText = () =>
+    [
+      counts().done ? t("taskDoneCount", { count: String(counts().done) }) : "",
+      counts().failed ? t("taskFailedCount", { count: String(counts().failed) }) : "",
+      counts().stopped ? t("taskStoppedCount", { count: String(counts().stopped) }) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   return (
-    <section
-      class="task-strip"
-      aria-label={t("taskQueue")}
-      classList={{ "task-strip-empty": isEmpty() }}
-    >
-      <div class="task-strip-counts">
-        <span class="task-count task-count-queued">
-          <b>{queued().length}</b> {vocab().LABELS.queueQueued}
-        </span>
-        <span class="task-count task-count-running">
-          <b>{running().length}</b> {vocab().LABELS.queueRunning}
-        </span>
-        <span class="task-count task-count-done">
-          <b>{done().length}</b> {vocab().LABELS.queueDone}
-        </span>
-        <Show when={paused()}>
-          <span class="task-paused-pill">{vocab().LABELS.queuePaused}</span>
-        </Show>
-        <span class="task-strip-spacer" />
-        <Show
-          when={paused()}
-          fallback={
+    <Show when={!hidden()}>
+      <section
+        class="task-strip"
+        aria-label={t("taskQueue")}
+        classList={{ "task-strip-idle": !active() }}
+      >
+        <div class="task-strip-counts">
+          <Show when={running().length > 0}>
+            <span class="task-count task-count-running">
+              <b>{running().length}</b> {vocab().LABELS.queueRunning}
+            </span>
+          </Show>
+          <Show when={queued().length > 0}>
+            <span class="task-count task-count-queued">
+              <b>{queued().length}</b> {vocab().LABELS.queueQueued}
+            </span>
+          </Show>
+          <Show when={paused()}>
+            <span class="task-paused-pill">{vocab().LABELS.queuePaused}</span>
+          </Show>
+          <Show when={finished().length > 0}>
             <button
               type="button"
-              class="task-strip-button"
-              disabled={isEmpty()}
-              title={t("queuePauseHint")}
-              onClick={props.onPause}
+              class="task-history-toggle own-look"
+              aria-expanded={expanded()}
+              onClick={() => setExpanded((value) => !value)}
             >
-              {t("pause")}
+              <span>{t("taskHistory")}</span>
+              <small>{historyText()}</small>
             </button>
-          }
-        >
-          <button
-            type="button"
-            class="task-strip-button task-strip-button-primary"
-            onClick={props.onResume}
+          </Show>
+          <span class="task-strip-spacer" />
+          <Show
+            when={paused()}
+            fallback={
+              <Show when={active()}>
+                <button
+                  type="button"
+                  class="task-strip-button"
+                  title={t("queuePauseHint")}
+                  onClick={props.onPause}
+                >
+                  {t("pause")}
+                </button>
+              </Show>
+            }
           >
-            {t("resume")}
-          </button>
+            <button
+              type="button"
+              class="task-strip-button task-strip-button-primary"
+              onClick={props.onResume}
+            >
+              {t("resume")}
+            </button>
+          </Show>
+        </div>
+        <Show when={waitReason(queued().length, running().length, paused())}>
+          {(reason) => (
+            <p class="task-strip-hint task-wait-reason" data-testid="task-wait-reason">
+              {t(reason())}
+            </p>
+          )}
         </Show>
-        <Show when={done().length > VISIBLE_DONE || queued().length + running().length > 1}>
-          <button
-            type="button"
-            class="task-strip-button"
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded() ? t("showLess") : t("showAll")}
-          </button>
-        </Show>
-      </div>
-      <Show when={waitReason(queued().length, running().length, paused())}>
-        {(reason) => (
-          <p class="task-strip-hint task-wait-reason" data-testid="task-wait-reason">
-            {t(reason())}
-          </p>
-        )}
-      </Show>
-      <Show when={!isEmpty()} fallback={<p class="task-strip-hint">{t("queueEmpty")}</p>}>
         <Show when={editing()}>
           <form
             class="task-edit"
@@ -182,7 +218,7 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
             </div>
           </form>
         </Show>
-        <ol class="task-chips" classList={{ "task-chips-expanded": expanded() }}>
+        <ol class="task-chips">
           <For each={running()}>
             {(delivery) => (
               <TaskChip delivery={delivery} state="running">
@@ -269,23 +305,24 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
               </TaskChip>
             )}
           </For>
-          <For each={visibleDone()}>
-            {(delivery) => (
-              <TaskChip
-                delivery={delivery}
-                state={delivery.status === "completed" ? "done" : "failed"}
-              />
-            )}
-          </For>
         </ol>
-      </Show>
-    </section>
+        <Show when={expanded() && finished().length > 0}>
+          <ol class="task-chips task-history" aria-label={t("taskHistory")}>
+            <For each={finished()}>
+              {(delivery) => (
+                <TaskChip delivery={delivery} state={finishedState(delivery.status) ?? "failed"} />
+              )}
+            </For>
+          </ol>
+        </Show>
+      </section>
+    </Show>
   );
 }
 
 function TaskChip(props: {
   delivery: QueueDelivery;
-  state: "queued" | "running" | "done" | "failed";
+  state: "queued" | "running" | FinishedState;
   children?: unknown;
 }) {
   return (

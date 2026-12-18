@@ -16,6 +16,7 @@ import type {
   AgentExchangeSummary,
   AttachmentDataInput,
   AttachmentKind,
+  AttachmentOrigin,
   AttachmentPreviewKind,
   AttachmentSummary,
   ConversationMessage,
@@ -364,6 +365,7 @@ export class MailboxStore {
           mimeType: meta.mimeType,
           previewKind: meta.previewKind,
           previewUrl: attachmentPreviewUrl(id),
+          ...(isAttachmentOrigin(item.origin) ? { origin: item.origin } : {}),
           path: target,
           sha256: createHash("sha256").update(bytes).digest("hex"),
           createdAt: new Date().toISOString(),
@@ -424,6 +426,12 @@ export class MailboxStore {
 
     const messageId = randomUUID();
     const attachments = await this.#commitAttachments(messageId, files);
+    // A draft's origin (a Hands-on screen capture) stays with the sent file; files follow the
+    // drafts' order, then any source paths.
+    usedDrafts.forEach((draft, index) => {
+      const attachment = attachments[index];
+      if (attachment && draft.origin) attachment.origin = draft.origin;
+    });
     const createdAt = new Date().toISOString();
     const message: StoredMessage = {
       id: messageId,
@@ -1422,7 +1430,19 @@ function attachmentSummary(attachment: StoredAttachment): AttachmentSummary {
     previewKind: meta.previewKind,
     // Served exactly as stored, including old links and files that never had one.
     previewUrl: attachment.previewUrl,
+    ...(isAttachmentOrigin(attachment.origin) ? { origin: attachment.origin } : {}),
   };
+}
+
+function isAttachmentOrigin(value: unknown): value is AttachmentOrigin {
+  return (
+    isRecord(value) &&
+    (value.kind === "screen-image" || value.kind === "screen-text") &&
+    typeof value.captureId === "string" &&
+    value.captureId.length > 0 &&
+    value.captureId.length <= 64 &&
+    typeof value.capturedAt === "string"
+  );
 }
 
 function toBytes(value: unknown): Uint8Array {
@@ -1475,6 +1495,7 @@ function isStoredAttachment(value: unknown): value is StoredAttachment {
       value.previewKind === "text" ||
       value.previewKind === "none") &&
     (value.previewUrl === undefined || isString(value.previewUrl)) &&
+    (value.origin === undefined || isAttachmentOrigin(value.origin)) &&
     isString(value.path) &&
     isString(value.sha256)
   );

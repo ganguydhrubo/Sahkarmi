@@ -302,6 +302,19 @@ describe("BotStore reading saved state", () => {
 });
 
 describe("BotStore coworkers", () => {
+  it("gives each new coworker one of the five characters, the one its team uses least", async () => {
+    const { userData, home } = await sandbox();
+    const store = await opened(userData, home);
+    const team = await store.createWorkspace("Shop");
+    const id = team.workspaces.find((workspace) => workspace.name === "Shop")?.id ?? "";
+    const made = [];
+    for (let index = 0; index < 5; index += 1) made.push(await store.createBot(id));
+    const looks = made.map((bot) => bot.avatarModel);
+    expect(new Set(looks).size).toBe(5);
+    // Names stay as saved; only the look is set.
+    expect(made.every((bot) => bot.name === "New coworker")).toBe(true);
+  });
+
   it("adds a new coworker at the top of the active workspace with a fresh folder", async () => {
     const { userData, home } = await sandbox();
     const store = await opened(userData, home);

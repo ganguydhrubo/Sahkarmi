@@ -3,14 +3,6 @@ export const onboardingEn = {
   helpTeamTitle: "Your team",
   crewPickerLabel: "3D robot",
   crewPickRobot: "Use the {name} robot",
-  crewPickShape: "Drawn shape",
-  crewStageTitle: "Meet the crew",
-  crewStageHint:
-    "Tap a robot to make it this coworker's face. It floats, blinks and bounces with joy while it works.",
-  crewStageHide: "Hide the crew",
-  crewStageShow: "Show the 3D crew",
-  crewStageWalk: "Fly",
-  crewStageStop: "Stand still",
   usageCountLabel: "Count this PC in Sahkarmi's daily user number",
   usageCountHelp:
     "Once a day Sahkarmi sends a random number made for this copy, the app version, how it was installed and your time zone. Never your name, chats, files or accounts. Turn it off any time.",
@@ -18,7 +10,6 @@ export const onboardingEn = {
   usageAskTitle: "Help us count Sahkarmi users?",
   usageAskYes: "Yes, count me",
   usageAskNo: "No thanks",
-  crewStageChosen: "{name} is now this coworker's face.",
   helpTipCeo:
     "CEO: open the workspace menu at the top left, choose Team and CEO, and pick a coworker. Give it a task; it hands out the work, collects the results and reports to you. It decides approvals only for the kinds you tick, for 24 hours.",
   helpTipTelegram:

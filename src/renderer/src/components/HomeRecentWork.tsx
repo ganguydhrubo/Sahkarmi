@@ -47,15 +47,15 @@ export default function HomeRecentWork(props: {
   const [runs, setRuns] = createSignal<OrchestratorRun[]>([]);
   const [tab, setTab] = createSignal<Tab>("all");
   onMount(() => {
-    void window.sahkarmi.board
+    void window.sahkarmi?.board
       ?.get()
       .then(setState)
       .catch(() => undefined);
-    void window.sahkarmi.orchestrator
+    void window.sahkarmi?.orchestrator
       ?.getRuns()
       .then((list) => setRuns(list ?? []))
       .catch(() => undefined);
-    const stop = window.sahkarmi.agent?.onEvent?.((event: AgentEvent) => {
+    const stop = window.sahkarmi?.agent?.onEvent?.((event: AgentEvent) => {
       if (event.type === "board-changed") setState(event.state);
     });
     onCleanup(() => {

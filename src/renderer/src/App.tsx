@@ -124,6 +124,7 @@ type SendExtra = {
 };
 
 import { TopBar } from "./components/TopBar";
+import { displayName } from "./display-name";
 import { markFirstJobDone } from "./trades";
 import { withTransition } from "./view-transition";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
@@ -453,9 +454,21 @@ export function App() {
     const wanted: CenterView = featureOn("simple-home") ? "home" : "coworker";
     if (wanted !== guessed && untrack(view) === guessed) setView(wanted);
   });
+  /** The Coworkers place shows the card page; opening a coworker shows its chat. */
+  const [coworkerCards, setCoworkerCards] = createSignal(false);
+  const [draftRequest, setDraftRequest] = createSignal<{
+    botId: string;
+    text: string;
+    nonce: number;
+  } | null>(null);
+  /** Every path into a chat (new coworker, tour, Help's "start a task"...) leaves the cards. */
+  function showChat() {
+    setCoworkerCards(false);
+    setView("coworker");
+  }
   // "Show office" switched off while the Office is open: back to the coworker's chat.
   createEffect(() => {
-    if (!showOffice() && view() === "office") setView("coworker");
+    if (!showOffice() && view() === "office") showChat();
   });
   /** A goal typed on Home and handed to Team projects. */
   const [teamGoal, setTeamGoal] = createSignal("");
@@ -1245,7 +1258,7 @@ export function App() {
       batch(() => {
         setLiveMessages((current) => ({ ...current, [profile.id]: [] }));
         setConversationLoaded((current) => ({ ...current, [profile.id]: true }));
-        setView("coworker");
+        showChat();
         setActiveBotId(profile.id);
         setOnboardingRequest({ botId: profile.id, nonce: Date.now() });
       });
@@ -1301,13 +1314,6 @@ export function App() {
     }) ?? (() => undefined),
   );
 
-  /** The Coworkers place shows the card page; opening a coworker shows its chat. */
-  const [coworkerCards, setCoworkerCards] = createSignal(false);
-  const [draftRequest, setDraftRequest] = createSignal<{
-    botId: string;
-    text: string;
-    nonce: number;
-  } | null>(null);
   function selectBot(botId: string) {
     setCoworkerCards(false);
     const bot = botList().find((candidate) => candidate.id === botId);
@@ -1726,7 +1732,7 @@ export function App() {
 
   async function createWorkspace(name: string) {
     setWorkspaces(await window.sahkarmi.team.createWorkspace(name));
-    setView("coworker");
+    showChat();
   }
 
   async function deleteWorkspace(input: DeleteWorkspaceInput) {
@@ -2208,6 +2214,17 @@ export function App() {
     );
   }
 
+  // Help covers the main area; a new place or coworker closes it so the click is seen.
+  createEffect(
+    on(
+      () => [view(), activeBotId(), coworkerCards()] as const,
+      () => {
+        if (helpOpen()) closeHelp(false);
+      },
+      { defer: true },
+    ),
+  );
+
   function closeHelp(returnFocus = true) {
     setHelpOpen(false);
     if (returnFocus) document.querySelector<HTMLElement>("[data-help-button]")?.focus();
@@ -2216,7 +2233,7 @@ export function App() {
   function startTour() {
     closeHelp(false);
     dismissWelcome();
-    setView("coworker");
+    showChat();
     // After the chat screen has rendered, so its controls can be found.
     requestAnimationFrame(() => setTourOpen(true));
   }
@@ -2434,9 +2451,16 @@ export function App() {
               <TopBar
                 view={view()}
                 helpOpen={helpOpen()}
-                botName={view() === "coworker" && !coworkerCards() ? activeBot()?.name : undefined}
+                botName={
+                  view() === "coworker" && !coworkerCards() && activeBot()
+                    ? displayName(activeBot() as BotProfile, workspaceBots())
+                    : undefined
+                }
                 waiting={pendingApprovals().length}
-                onOpenPlace={(next) => setView(next)}
+                onOpenPlace={(next) => {
+                  if (next === "coworker") setCoworkerCards(true);
+                  setView(next);
+                }}
                 onHandsOn={() =>
                   void window.sahkarmi.live
                     ?.command?.({ id: crypto.randomUUID(), type: "start" })
@@ -2778,6 +2802,7 @@ export function App() {
                   >
                     <Conversation
                       draftRequest={draftRequest()}
+                      onDraftRequestUsed={() => setDraftRequest(null)}
                       liveStart={liveStart()}
                       topStrip={
                         <TeamRunStrip workers={teamRunWorkers()} onOpenCoworker={selectBot} />
@@ -3042,7 +3067,7 @@ export function App() {
                   }}
                   onStartTask={() => {
                     closeHelp(false);
-                    setView("coworker");
+                    showChat();
                     focusComposer();
                   }}
                   onOpenSkills={() => {

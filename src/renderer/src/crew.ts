@@ -51,3 +51,14 @@ export const CREW: readonly CrewMember[] = [
 export function crewMember(id: CrewAvatar | null | undefined): CrewMember | undefined {
   return id ? CREW.find((member) => member.id === id) : undefined;
 }
+
+/**
+ * The character shown for a coworker that has no crew robot chosen (an old drawn shape, or no
+ * look at all): one of the five, picked from the coworker's id so it never changes between
+ * launches. Display only: the saved look stays on disk, so an older version still shows it.
+ */
+export function stableCrewMember(key: string | undefined): CrewMember {
+  let hash = 0;
+  for (const char of key ?? "") hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return CREW[hash % CREW.length] as CrewMember;
+}

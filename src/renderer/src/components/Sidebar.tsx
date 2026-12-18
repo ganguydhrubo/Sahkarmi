@@ -27,6 +27,7 @@ import type {
 } from "../../../shared/ipc";
 import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { displayName } from "../display-name";
 import { featureOn } from "../features";
 import { FOUNDER } from "../founder";
 import { HUBS, type HubId, hubOf, hubTabs } from "../hubs";
@@ -484,6 +485,87 @@ function ChevronDownIcon() {
 /** The team search and filters show in the one column once the team is this big. */
 const TEAM_SEARCH_FROM = 6;
 
+/**
+ * Team options (the design's quick team sheet): find a coworker, show unread chats, choose the
+ * team's CEO and manage folders. In the one column these replace the always-on search row,
+ * filter buttons and CEO box; each opens the same control the team list always had.
+ */
+function TeamOptionsDialog(props: {
+  noCeo: boolean;
+  unreadOn: boolean;
+  canFolders: boolean;
+  onClose: () => void;
+  onFind: () => void;
+  onUnread: () => void;
+  onChooseCeo: () => void;
+  onFolders: () => void;
+}) {
+  let closeButton: HTMLButtonElement | undefined;
+  onMount(() => closeButton?.focus());
+  const row = (title: MessageKey, line: MessageKey, action: string, run: () => void) => (
+    <li class="team-options-row">
+      <span>
+        <strong>{t(title)}</strong>
+        <small>{t(line)}</small>
+      </span>
+      <button type="button" class="team-options-action" onClick={run}>
+        {action}
+      </button>
+    </li>
+  );
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: backdrop closes; Escape is handled on the dialog
+    <div
+      class="team-options-backdrop"
+      onClick={(event) => event.target === event.currentTarget && props.onClose()}
+    >
+      <div
+        class="team-options"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="team-options-title"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            props.onClose();
+          }
+        }}
+      >
+        <header>
+          <h2 id="team-options-title">{t("teamOptions")}</h2>
+          <button
+            type="button"
+            ref={closeButton}
+            class="team-options-close"
+            aria-label={t("close")}
+            onClick={props.onClose}
+          >
+            ×
+          </button>
+        </header>
+        <ul>
+          {row("teamOptFind", "teamOptFindLine", t("teamOptSearch"), props.onFind)}
+          {row(
+            "teamOptUnread",
+            "teamOptUnreadLine",
+            props.unreadOn ? t("listTabAll") : t("teamOptShowUnread"),
+            props.onUnread,
+          )}
+          {row(
+            "teamOptLead",
+            props.noCeo ? "ceoNoneTitle" : "teamOptLeadLine",
+            t("ceoChoose"),
+            props.onChooseCeo,
+          )}
+          <Show when={props.canFolders}>
+            {row("teamOptFolders", "teamOptFoldersLine", t("teamOptManage"), props.onFolders)}
+          </Show>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 export function Sidebar(props: SidebarProps) {
   // P1-10: 150 ms on a row means "about to open": App reads that chat ahead.
   let intentTimer: ReturnType<typeof setTimeout> | undefined;
@@ -538,6 +620,20 @@ export function Sidebar(props: SidebarProps) {
   );
   // All / Unread tabs above the list: Unread keeps only coworkers with new replies.
   const [listFilter, setListFilter] = createSignal<"all" | "unread">("all");
+  /** One column: Team options (find, unread, CEO, folders), and the search shown on demand. */
+  const [teamOptionsOpen, setTeamOptionsOpen] = createSignal(false);
+  const [searchOnDemand, setSearchOnDemand] = createSignal(false);
+  const oneColumn = () => props.navigation !== undefined;
+  // The search row shows for a big team, when asked for, or while a filter is on (so it can
+  // always be cleared): never a filter the owner cannot see.
+  const showTeamSearch = () =>
+    props.bots.length > 0 &&
+    (!oneColumn() ||
+      props.bots.length > TEAM_SEARCH_FROM ||
+      searchOnDemand() ||
+      query().trim() !== "" ||
+      listFilter() === "unread");
+  let teamSearchInput: HTMLInputElement | undefined;
   const unreadBots = createMemo(() => props.bots.filter((bot) => (props.unread[bot.id] ?? 0) > 0));
   const filteredBots = createMemo(() =>
     searchCoworkers(listFilter() === "unread" ? unreadBots() : props.bots, query()),
@@ -860,7 +956,7 @@ export function Sidebar(props: SidebarProps) {
         style={depth > 0 ? { "padding-left": `${8 + depth * 14}px` } : undefined}
         draggable={Boolean(props.onSetBotFolder)}
         aria-pressed={selected()}
-        aria-label={`${bot.name}, ${bot.role || t("newCoworker")}, ${statusLabel(status())}`}
+        aria-label={`${displayName(bot, props.bots)}, ${bot.role || t("newCoworker")}, ${statusLabel(status())}`}
         onClick={() => props.onSelectBot(bot.id)}
         onPointerEnter={() => intendBot(bot.id)}
         onPointerLeave={dropIntent}
@@ -893,7 +989,7 @@ export function Sidebar(props: SidebarProps) {
         <span class="bot-row-copy">
           <span class="bot-row-heading">
             <span class="bot-row-title-wrap">
-              <strong>{bot.name}</strong>
+              <strong>{displayName(bot, props.bots)}</strong>
               <Show when={isCeo(bot.id)}>
                 <span class="team-row-ceo" title={t("workspaceCeoHint")}>
                   {t("ceoTag")}
@@ -1154,6 +1250,20 @@ export function Sidebar(props: SidebarProps) {
           <button
             type="button"
             class="column-team-add"
+            aria-label={t("teamOptions")}
+            title={t("teamOptions")}
+            aria-haspopup="dialog"
+            onClick={() => setTeamOptionsOpen(true)}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="4.5" cy="10" r="1.5" />
+              <circle cx="10" cy="10" r="1.5" />
+              <circle cx="15.5" cy="10" r="1.5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="column-team-add"
             aria-label={t("newCoworker")}
             title={t("newCoworker")}
             onClick={() => props.onCreateBot()}
@@ -1162,23 +1272,26 @@ export function Sidebar(props: SidebarProps) {
           </button>
         </div>
       </Show>
-      {/* A small team needs no search; it appears once the list is long. */}
-      <Show
-        when={
-          props.bots.length > TEAM_SEARCH_FROM ||
-          (props.navigation === undefined && props.bots.length > 0)
-        }
-      >
+      {/* A small team needs no search; it appears once the list is long, or from Team options. */}
+      <Show when={showTeamSearch()}>
         <div class="sidebar-search-wrap">
           <label class="search-field">
             <span class="sr-only">{t("searchTeam")}</span>
             <SearchIcon />
             <input
+              ref={(element) => (teamSearchInput = element)}
               type="search"
               value={query()}
               placeholder={t("searchTeam")}
               aria-label={t("searchTeam")}
               onInput={(event) => setQuery(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && oneColumn()) {
+                  setQuery("");
+                  setListFilter("all");
+                  setSearchOnDemand(false);
+                }
+              }}
             />
           </label>
           <div class="sidebar-list-tabs" role="tablist" aria-label={t("listTabsLabel")}>
@@ -1239,7 +1352,7 @@ export function Sidebar(props: SidebarProps) {
         </div>
       </Show>
 
-      <Show when={ceoNudge()}>
+      <Show when={!oneColumn() && ceoNudge()}>
         {(nudge) => (
           <div
             class="ceo-nudge"
@@ -1269,7 +1382,16 @@ export function Sidebar(props: SidebarProps) {
         >
           <For each={workspaceGroups()}>
             {(group) => (
-              <div class="workspace-group-section">
+              <div
+                class="workspace-group-section"
+                classList={{
+                  // One column, one workspace, no folders: "MY TEAM" already names the list.
+                  "workspace-group-solo":
+                    oneColumn() &&
+                    workspaceGroups().length === 1 &&
+                    childFolders(group.id, null).length === 0,
+                }}
+              >
                 <div
                   class="workspace-group-header"
                   classList={{
@@ -1632,6 +1754,39 @@ export function Sidebar(props: SidebarProps) {
             onConfirm={() => void confirmDelete()}
           />
         )}
+      </Show>
+      <Show when={teamOptionsOpen()}>
+        <TeamOptionsDialog
+          noCeo={ceoNudge() !== null}
+          unreadOn={listFilter() === "unread"}
+          canFolders={Boolean(props.onCreateFolder)}
+          onClose={() => setTeamOptionsOpen(false)}
+          onFind={() => {
+            setTeamOptionsOpen(false);
+            setSearchOnDemand(true);
+            requestAnimationFrame(() => teamSearchInput?.focus());
+          }}
+          onUnread={() => {
+            setTeamOptionsOpen(false);
+            setListFilter((current) => (current === "unread" ? "all" : "unread"));
+          }}
+          onChooseCeo={() => {
+            setTeamOptionsOpen(false);
+            setTeamDialogOpen(true);
+          }}
+          onFolders={() => {
+            setTeamOptionsOpen(false);
+            const group = workspaceGroups()[0];
+            setFolderName("");
+            setFolderError(null);
+            setFolderEditor({
+              mode: "create",
+              workspaceId: group?.id ?? activeWorkspace()?.id ?? "default",
+              parentId: null,
+            });
+            requestAnimationFrame(() => folderInput?.focus());
+          }}
+        />
       </Show>
       <Show when={teamDialogOpen()}>
         <WorkspaceTeamDialog

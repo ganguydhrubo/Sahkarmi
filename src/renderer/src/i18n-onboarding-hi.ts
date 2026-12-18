@@ -5,14 +5,6 @@ export const onboardingHi: typeof onboardingEn = {
   helpTeamTitle: "आपकी टीम",
   crewPickerLabel: "3D रोबोट",
   crewPickRobot: "{name} रोबोट लगाएँ",
-  crewPickShape: "बनी हुई आकृति",
-  crewStageTitle: "मिलिए टीम से",
-  crewStageHint:
-    "किसी रोबोट पर टैप करें, वह इस सहकर्मी का चेहरा बन जाएगा। यह तैरता है, पलक झपकाता है और काम करते समय खुशी से उछलता है।",
-  crewStageHide: "टीम छिपाएँ",
-  crewStageShow: "3D टीम दिखाएँ",
-  crewStageWalk: "उड़ें",
-  crewStageStop: "रुकें",
   usageCountLabel: "Sahkarmi के रोज़ाना यूज़र नंबर में इस PC को गिनें",
   usageCountHelp:
     "दिन में एक बार Sahkarmi इस कॉपी के लिए बना एक रैंडम नंबर, ऐप वर्ज़न, इंस्टॉल करने का तरीका और आपका टाइम ज़ोन भेजता है. आपका नाम, चैट, फ़ाइलें या अकाउंट कभी नहीं. जब चाहें बंद करें.",
@@ -20,7 +12,6 @@ export const onboardingHi: typeof onboardingEn = {
   usageAskTitle: "Sahkarmi के यूज़र गिनने में मदद करेंगे?",
   usageAskYes: "हाँ, मुझे गिनें",
   usageAskNo: "नहीं, धन्यवाद",
-  crewStageChosen: "{name} अब इस सहकर्मी का चेहरा है।",
   helpTipCeo:
     "सीईओ: ऊपर बाईं ओर वर्कस्पेस मेनू खोलें, टीम और सीईओ चुनें और एक सहकर्मी चुनें। उसे काम दें; वह काम बाँटता है, नतीजे जमा करता है और आपको बताता है। मंज़ूरी का फैसला वह सिर्फ़ उन्हीं तरह के कामों में करता है जो आप चुनें, 24 घंटे के लिए।",
   helpTipTelegram:

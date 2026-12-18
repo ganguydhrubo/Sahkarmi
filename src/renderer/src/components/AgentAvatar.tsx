@@ -1,17 +1,19 @@
-import { type JSX, Show } from "solid-js";
-import type { BotAvatarColor, BotAvatarShape, CrewAvatar } from "../../../shared/ipc";
-import { type CrewMember, crewMember } from "../crew";
+import type { JSX } from "solid-js";
+import type { CrewAvatar } from "../../../shared/ipc";
+import { type CrewMember, crewMember, stableCrewMember } from "../crew";
 import type { BotProfile } from "../data";
-import { AgentMark } from "./AgentMark";
 
-type AvatarSource = Pick<BotProfile, "avatarShape" | "avatarColor" | "accent" | "avatarModel">;
+type AvatarSource = Pick<BotProfile, "avatarModel"> & Partial<Pick<BotProfile, "id">>;
 
 interface AgentAvatarProps {
   bot?: AvatarSource;
-  shape?: BotAvatarShape;
-  color?: BotAvatarColor;
-  /** A crew robot; `null` forces the drawn mark, `undefined` defers to the bot. */
+  /**
+   * A crew robot; `undefined` defers to the bot. `null` (no robot chosen) and old drawn
+   * shapes now show a stable one of the five characters (owner, 18 Dec).
+   */
   model?: CrewAvatar | null;
+  /** Picks the character when there is no coworker (for example a sample row). */
+  seed?: string;
   class?: string;
   style?: Record<string, string>;
   /**
@@ -50,34 +52,14 @@ function CrewFace(props: {
   );
 }
 
-/** A coworker's face: a crew robot when one is chosen, otherwise the drawn mark. */
+/**
+ * A coworker's face: always one of the five characters. A coworker saved with an old drawn
+ * shape (or no character) shows a stable one chosen from its id; the saved value stays on disk
+ * unread, so going back to 0.41.0 still works (owner, 18 Dec).
+ */
 export function AgentAvatar(props: AgentAvatarProps) {
-  const shape = (): BotAvatarShape => props.shape ?? props.bot?.avatarShape ?? "blob";
-  const color = (): BotAvatarColor => props.color ?? props.bot?.avatarColor ?? "orange";
-  const member = () => crewMember(props.model !== undefined ? props.model : props.bot?.avatarModel);
-
-  return (
-    <Show
-      when={member()}
-      fallback={
-        <span
-          class={joinClasses(
-            "bot-avatar",
-            `bot-avatar-${props.bot?.accent ?? "neutral"}`,
-            `bot-avatar-shape-${shape()}`,
-            `bot-avatar-color-${color()}`,
-            props.class,
-          )}
-          style={props.style}
-          aria-hidden="true"
-        >
-          <AgentMark shape={shape()} color={color()} />
-        </span>
-      }
-    >
-      {(robot) => (
-        <CrewFace member={robot()} class={props.class} style={props.style} live={props.live} />
-      )}
-    </Show>
-  );
+  const member = () =>
+    crewMember(props.model !== undefined ? props.model : props.bot?.avatarModel) ??
+    stableCrewMember(props.bot?.id ?? props.seed);
+  return <CrewFace member={member()} class={props.class} style={props.style} live={props.live} />;
 }

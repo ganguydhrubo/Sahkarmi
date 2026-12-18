@@ -567,11 +567,7 @@ export function OrchestratorView(props: {
                               class="orch-instance"
                               onClick={() => props.onOpenCoworker?.(instance.botId)}
                             >
-                              <Show when={bot}>
-                                {(b) => (
-                                  <AgentAvatar shape={b().avatarShape} color={b().avatarColor} />
-                                )}
-                              </Show>
+                              <Show when={bot}>{(b) => <AgentAvatar bot={b()} />}</Show>
                               <div>
                                 <div class="orch-instance-name">
                                   {bot?.name ?? instance.botName}

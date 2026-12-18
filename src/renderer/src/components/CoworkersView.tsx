@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import { starterPrompts } from "../starter-prompts";
 import { AgentAvatar } from "./AgentAvatar";
 import "./coworkers-view.css";
+import { displayName, roleLine } from "../display-name";
 
 /**
  * The Coworkers page (the design's card grid): each coworker with portrait, role and status,
@@ -77,7 +78,7 @@ export default function CoworkersView(props: {
                 </div>
                 <div class="coworker-card-body">
                   <p class="coworker-card-name">
-                    <strong>{bot.name}</strong>
+                    <strong>{displayName(bot, props.bots)}</strong>
                     <span
                       class="coworker-card-status"
                       data-status={props.statuses[bot.id] ?? "idle"}
@@ -85,8 +86,8 @@ export default function CoworkersView(props: {
                       {statusText(bot)}
                     </span>
                   </p>
-                  <Show when={bot.role}>
-                    <p class="coworker-card-role">{bot.role}</p>
+                  <Show when={roleLine(bot)}>
+                    <p class="coworker-card-role">{roleLine(bot)}</p>
                   </Show>
                   <Show when={skill()}>
                     {(text) => (

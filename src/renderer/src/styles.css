@@ -1152,12 +1152,6 @@ textarea {
   overflow: visible;
 }
 
-.agent-mark {
-  width: 36.2px;
-  height: 36.2px;
-  overflow: visible;
-}
-
 @keyframes agentBlink {
   0%,
   93%,
@@ -1178,72 +1172,13 @@ textarea {
     transform: translateY(-1.5px);
   }
 }
-
-.agent-mark-3d {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
-  transition: transform 0.25s ease;
-}
-
-.bot-avatar:hover .agent-mark-3d {
-  transform: scale(1.08) translateY(-1px);
-}
-
-.agent-mark__eyes {
-  transform-origin: 50px 49px;
-}
 /* Blinking every avatar at once kept the whole window repainting (SVG transforms are not
    composited), even when nothing happened. Only the avatar being pointed at, or one whose
    coworker is working, blinks now. */
-.bot-avatar:hover .agent-mark__eyes,
-.avatar-aura-working .agent-mark__eyes {
-  animation: agentBlink 4.4s infinite ease-in-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  .bot-avatar:hover .agent-mark__eyes,
-  .avatar-aura-working .agent-mark__eyes {
-    animation: none;
-  }
-}
-
-.bot-avatar-teal {
-  color: var(--sahkarmi-teal);
-}
-
-.bot-avatar-orange {
-  color: var(--sahkarmi-orange);
-}
-
-.bot-avatar-purple {
-  color: var(--sahkarmi-purple);
-}
-
-.bot-avatar-blue {
-  color: var(--sahkarmi-blue);
-}
-
-.bot-avatar-violet {
-  color: var(--sahkarmi-violet);
-}
-
-.bot-avatar-coral {
-  color: var(--sahkarmi-coral);
-}
-
-.bot-avatar-neutral {
-  color: var(--fg-strong);
-}
 
 .bot-row .bot-avatar {
   width: 32px;
   height: 32px;
-}
-
-.bot-row .agent-mark {
-  width: 36.2px;
-  height: 36.2px;
 }
 
 .bot-avatar-color-black {
@@ -1313,132 +1248,15 @@ textarea {
   }
 }
 
-.avatar-editor-divider {
-  height: 1px;
-  background: rgb(var(--ink-rgb) / 0.075);
-}
-
-.avatar-shape-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  min-width: 0;
-  margin: 0;
-  padding: 12px 12px 12px;
-  border: 0;
-}
-
-.avatar-shape-choice,
-.avatar-color-choice {
-  display: grid;
-  place-items: center;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: rgb(var(--ink-rgb) / 0.72);
-}
-
-.avatar-shape-choice {
-  width: 100%;
-  height: 42px;
-}
-
-.avatar-shape-choice:hover,
-.avatar-color-choice:hover {
-  background: rgb(var(--ink-rgb) / 0.065);
-}
-
 .avatar-choice-selected {
   border-color: rgb(var(--ink-rgb) / 0.56);
   background: rgb(var(--ink-rgb) / 0.075);
   box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.08);
 }
 
-.avatar-shape-choice .bot-avatar {
-  width: 29px;
-  height: 29px;
-}
-
-.avatar-shape-choice .agent-mark {
-  width: 32px;
-  height: 32px;
-}
-
-.avatar-color-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
-  min-width: 0;
-  margin: 0;
-  padding: 12px 12px 12px;
-  border: 0;
-}
-
-.avatar-color-choice {
-  width: 100%;
-  height: 34px;
-}
-
-.avatar-color-swatch {
-  display: block;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.14);
-}
-
-.avatar-color-swatch-black {
-  background: var(--fg-strong);
-}
-
-.avatar-color-swatch-brown {
-  background: #8b654d;
-}
-
-.avatar-color-swatch-red {
-  background: var(--danger);
-}
-
-.avatar-color-swatch-orange {
-  background: var(--primary);
-}
-
-.avatar-color-swatch-yellow {
-  background: var(--warning);
-}
-
-.avatar-color-swatch-green {
-  background: var(--success);
-}
-
-.avatar-color-swatch-cyan {
-  background: var(--success);
-}
-
-.avatar-color-swatch-blue {
-  background: var(--primary);
-}
-
-.avatar-color-swatch-violet {
-  background: var(--indigo-accent);
-}
-
-.avatar-color-swatch-magenta {
-  background: #d33b9b;
-}
-
-.avatar-color-swatch-gray {
-  background: var(--text-muted);
-}
-
 .conversation-title .bot-avatar {
   width: 18px;
   height: 18px;
-}
-
-.conversation-title .agent-mark {
-  width: 20.3px;
-  height: 20.3px;
 }
 
 .bot-row-copy {
@@ -1878,11 +1696,6 @@ textarea {
 }
 
 .agent-settings-avatar .bot-avatar {
-  width: 62px;
-  height: 62px;
-}
-
-.agent-settings-avatar .agent-mark {
   width: 62px;
   height: 62px;
 }
@@ -3152,11 +2965,6 @@ textarea {
   height: 32px;
 }
 
-.agent-activity-avatar .agent-mark {
-  width: 32px;
-  height: 32px;
-}
-
 .exchange-system-row {
   position: relative;
   display: flex;
@@ -3254,28 +3062,13 @@ textarea {
   margin-left: -8px;
 }
 
-.exchange-agent-avatar .agent-mark {
-  width: 16px;
-  height: 16px;
-}
-
 .exchange-agent-trigger-incoming .exchange-agent-avatar {
-  width: 16px;
-  height: 16px;
-}
-
-.exchange-agent-trigger-incoming .exchange-agent-avatar .agent-mark {
   width: 16px;
   height: 16px;
 }
 
 .exchange-agent-menu-item .exchange-agent-avatar {
   flex-basis: 18px;
-  width: 18px;
-  height: 18px;
-}
-
-.exchange-agent-menu-item .exchange-agent-avatar .agent-mark {
   width: 18px;
   height: 18px;
 }
@@ -3494,11 +3287,6 @@ textarea {
 .message-agent-tag .bot-avatar {
   width: 16px;
   height: 16px;
-}
-
-.message-agent-tag .agent-mark {
-  width: 18px;
-  height: 18px;
 }
 
 .message-status {
@@ -3962,11 +3750,6 @@ textarea {
 .mention-picker-option .bot-avatar {
   width: 23px;
   height: 23px;
-}
-
-.mention-picker-option .agent-mark {
-  width: 26px;
-  height: 26px;
 }
 
 .mention-picker-option strong {
@@ -5442,9 +5225,6 @@ textarea {
 .task-count-running::before {
   background: var(--success-fill);
 }
-.task-count-done::before {
-  background: #8a90a8;
-}
 
 .task-paused-pill {
   border-radius: 999px;
@@ -5494,10 +5274,6 @@ textarea {
   overflow: hidden;
   padding: 0;
   list-style: none;
-}
-
-.task-chips-expanded {
-  max-height: none;
 }
 
 .task-chip {
@@ -14680,111 +14456,7 @@ fieldset.memory-filters {
   height: 36px;
 }
 
-.avatar-crew-none {
-  grid-column: 1 / -1;
-  height: 30px;
-  font-size: var(--fs-xs);
-}
-
 /* "Meet the crew" stage in an empty chat */
-.crew-stage-card {
-  display: grid;
-  gap: 12px;
-  max-width: 640px;
-  margin: 8px 0 4px;
-}
-
-.crew-stage-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.crew-stage-actions {
-  display: flex;
-  gap: 16px;
-}
-
-.crew-stage-canvas {
-  position: relative;
-  aspect-ratio: 16 / 6;
-  min-height: 170px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 20%, #f6efe3 0%, #eadfcb 70%, #ddcfb6 100%);
-}
-
-.crew-stage-canvas canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
-
-.crew-stage-still {
-  position: absolute;
-  inset: 8% 6%;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: end;
-}
-
-.crew-stage-still img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.crew-stage-live .crew-stage-still {
-  display: none;
-}
-
-.crew-stage-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.crew-stage-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid rgb(var(--ink-rgb) / 0.14);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  padding: 4px 12px;
-  cursor: pointer;
-}
-
-.crew-stage-chip i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--crew-halo);
-  box-shadow: 0 0 8px var(--crew-halo);
-}
-
-.crew-stage-chip:hover,
-.crew-stage-chip-selected {
-  border-color: var(--crew-halo);
-}
-
-.crew-stage-hint {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-}
-
-.crew-stage-show {
-  justify-self: start;
-  margin: 4px 0;
-  font-size: var(--fs-sm);
-}
 
 .about-usage {
   display: flex;
@@ -14876,7 +14548,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   .md-copy
 ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
   .rail-pin-chip
-):not(.segmented button):not(.theme-option) {
+):not(.segmented button):not(.theme-option):not(.own-look) {
   min-height: 32px;
   font-weight: 500;
   transition:
@@ -14890,7 +14562,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
     .md-copy
   ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
     .rail-pin-chip
-  ):not(.segmented button):not(.theme-option):not(:disabled):hover {
+  ):not(.segmented button):not(.theme-option):not(.own-look):not(:disabled):hover {
   border-color: rgb(var(--ink-rgb) / 0.26);
   background: var(--surface-2);
 }
@@ -14900,7 +14572,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
     .md-copy
   ):not([role="tab"]):not(.marketplace-filter):not(.link-button):not(.about-btn):not(
     .rail-pin-chip
-  ):not(.segmented button):not(.theme-option):not(:disabled):active {
+  ):not(.segmented button):not(.theme-option):not(.own-look):not(:disabled):active {
   background: var(--surface-3);
 }
 

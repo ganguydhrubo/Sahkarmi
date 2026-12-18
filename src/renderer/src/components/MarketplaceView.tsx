@@ -256,12 +256,7 @@ export function MarketplaceView(props: {
     return (
       <li class="marketplace-card">
         <div class="marketplace-card-head">
-          <AgentAvatar
-            bot={undefined}
-            shape={agent.avatarShape}
-            color={agent.avatarColor}
-            class="marketplace-avatar"
-          />
+          <AgentAvatar seed={agent.id} model={null} class="marketplace-avatar" />
           <div class="marketplace-card-title">
             <h3>{agent.name}</h3>
             <small>{categoryLabel(agent.category)}</small>
@@ -647,12 +642,7 @@ export function MarketplaceView(props: {
               }}
             >
               <header class="marketplace-card-head">
-                <AgentAvatar
-                  bot={undefined}
-                  shape={agent().avatarShape}
-                  color={agent().avatarColor}
-                  class="marketplace-avatar"
-                />
+                <AgentAvatar seed={agent().id} model={null} class="marketplace-avatar" />
                 <div class="marketplace-card-title">
                   <h2 id="marketplace-detail-title">{agent().name}</h2>
                   <small>

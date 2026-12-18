@@ -39,10 +39,11 @@ describe("AgentAvatar with reduced motion", () => {
     expect(el.querySelector(".crew-avatar-wave")).toBeNull();
   });
 
-  it("still draws the mark for a coworker without a robot", () => {
-    const { container } = render(() => <AgentAvatar shape="hex" color="cyan" />);
+  it("shows a still character, never a drawn shape, for a coworker without a robot", () => {
+    const { container } = render(() => <AgentAvatar seed="no-robot" model={null} />);
     const el = container.firstElementChild as HTMLElement;
-    expect(el).toHaveClass("bot-avatar-shape-hex", "bot-avatar-color-cyan");
-    expect(el.querySelector("svg.agent-mark")).not.toBeNull();
+    expect(el).toHaveClass("crew-avatar");
+    expect(el.querySelector("svg.agent-mark")).toBeNull();
+    expect(el.querySelectorAll("img")).toHaveLength(1);
   });
 });
