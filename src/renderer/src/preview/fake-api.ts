@@ -333,9 +333,17 @@ function wrap(target: Loose, path: string): unknown {
 
 export function installPreviewApi(): void {
   // States asked for in the address (an update, AI tool updates, AI limits) replace the seed.
-  const states = previewStates(new URLSearchParams(location.search));
+  const { agentPatch, plans, ...states } = previewStates(new URLSearchParams(location.search));
+  const agent: Loose = { ...(seeded.agent as Loose), ...((agentPatch as Loose) ?? {}) };
+  if (plans) {
+    const read = agent.readConversation as (botId: string) => Promise<Loose>;
+    agent.readConversation = async (botId: string) => ({
+      ...(await read(botId)),
+      plan: (plans as Loose)[botId] ?? null,
+    });
+  }
   Object.defineProperty(window, "sahkarmi", {
     configurable: true,
-    value: wrap({ ...seeded, ...states }, ""),
+    value: wrap({ ...seeded, ...states, agent }, ""),
   });
 }

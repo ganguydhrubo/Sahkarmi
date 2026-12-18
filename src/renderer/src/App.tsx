@@ -369,7 +369,10 @@ export function App() {
   const planLines = createMemo(() => {
     const lines: Record<string, string | null> = {};
     for (const [botId, plan] of Object.entries(plans())) {
-      lines[botId] = planStatusLine(plan, t("planStepLine"));
+      lines[botId] = planStatusLine(
+        plan,
+        t("planStepLine", { step: "{step}", total: "{total}", text: "{text}" }),
+      );
     }
     return lines;
   });
@@ -2040,7 +2043,7 @@ export function App() {
       activeTurns: activeTurns(),
       messages: liveMessages(),
       planLines: planLines(),
-      forTemplate: t("teamWorkFor"),
+      forTemplate: t("teamWorkFor", { doing: "{doing}", name: "{name}" }),
       now: Date.now(),
     }),
   );

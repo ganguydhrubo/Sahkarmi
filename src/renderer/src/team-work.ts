@@ -43,14 +43,18 @@ export function teamWork(input: {
       now: input.now,
       sending: false,
     });
-    const doing =
-      input.planLines[botId] ||
-      primaryLine(activity)
-        .replace(/[\s.…]+$/u, "")
-        .trim();
     const running = queue?.deliveries.find(
       (delivery) => delivery.status === "running" || delivery.status === "starting",
     );
+    // What the work is (owner, 18 Dec: "Working on your request" says nothing): the plan step,
+    // else the task's own first words, else what it is doing right now.
+    const task = (running?.text ?? "").replace(/\s+/g, " ").trim();
+    const doing =
+      input.planLines[botId] ||
+      (task ? (task.length > 60 ? `${task.slice(0, 59)}…` : task) : "") ||
+      primaryLine(activity)
+        .replace(/[\s.…]+$/u, "")
+        .trim();
     const giver = running?.sender.kind === "bot" ? names.get(running.sender.botId) : undefined;
     const line =
       doing && giver ? input.forTemplate.replace("{doing}", doing).replace("{name}", giver) : doing;

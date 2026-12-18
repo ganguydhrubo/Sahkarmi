@@ -968,23 +968,24 @@ export function Sidebar(props: SidebarProps) {
      * Working: what it is doing and its step; needs you / couldn't finish: that, then what;
      * otherwise its role, or Free.
      */
-    const railLine = (): { text: string; tone: "work" | "need" | "fail" | "rest" } => {
+    const railLine = (): {
+      parts: string[];
+      text: string;
+      tone: "work" | "need" | "fail" | "rest";
+    } => {
       const now = status();
+      const line = (parts: string[], tone: "work" | "need" | "fail" | "rest") => {
+        const kept = parts.filter(Boolean);
+        return { parts: kept, text: kept.join(" · "), tone };
+      };
       if (now === "working") {
-        const text = [liveLine(), planLine()].filter(Boolean).join(" · ");
-        return { text: text || statusLabel(now), tone: "work" };
+        // The work line already carries the plan step when there is one.
+        const parts = [liveLine() || planLine()].filter(Boolean);
+        return line(parts.length ? parts : [statusLabel(now)], "work");
       }
-      if (now === "waiting")
-        return {
-          text: [t("railNeedsYou"), planLine() || bot.preview].filter(Boolean).join(" · "),
-          tone: "need",
-        };
-      if (now === "error")
-        return {
-          text: [t("railCouldnt"), planLine() || bot.preview].filter(Boolean).join(" · "),
-          tone: "fail",
-        };
-      return { text: bot.role || t("railFree"), tone: "rest" };
+      if (now === "waiting") return line([t("railNeedsYou"), planLine() || bot.preview], "need");
+      if (now === "error") return line([t("railCouldnt"), planLine() || bot.preview], "fail");
+      return line([bot.role || t("railFree")], "rest");
     };
     const unreadCount = () => props.unread[bot.id] ?? 0;
     const name = () => displayName(bot, props.bots);
@@ -1049,7 +1050,9 @@ export function Sidebar(props: SidebarProps) {
                 </Show>
               </span>
               <Show when={bot.time && bot.time !== "now"}>
-                <time class="bot-row-time">{bot.time}</time>
+                <time class="bot-row-time">
+                  <bdi>{bot.time}</bdi>
+                </time>
               </Show>
             </span>
             <Show when={bot.role}>
@@ -1065,7 +1068,24 @@ export function Sidebar(props: SidebarProps) {
                 "team-row-live": busy(),
               }}
             />
-            <span class={`rail-line rail-line-${railLine().tone}`}>{railLine().text}</span>
+            <span class={`rail-line rail-line-${railLine().tone}`}>
+              {/* Each part in its own direction and shortened at its own end, so a task in
+                  another script keeps its first words (Arabic screen, owner 18 Dec). */}
+              <For each={railLine().parts}>
+                {(part, index) => (
+                  <>
+                    <Show when={index() > 0}>
+                      <span class="rail-line-sep" aria-hidden="true">
+                        ·
+                      </span>
+                    </Show>
+                    <span class="rail-line-part" dir="auto">
+                      {part}
+                    </span>
+                  </>
+                )}
+              </For>
+            </span>
           </span>
           <Show when={unreadCount() > 0}>
             <span class="team-row-unread" aria-hidden="true">
@@ -2324,7 +2344,7 @@ function SimpleNavigation(props: NavigationProps) {
                 }}
               >
                 <RailSearchIcon />
-                <span>{t("marketSearch")}</span>
+                <span>{t("colSearch")}</span>
               </button>
             </Show>
             {helpAndSettings()}
@@ -2347,7 +2367,7 @@ function SimpleNavigation(props: NavigationProps) {
               }}
             >
               <RailSearchIcon />
-              <span>{t("marketSearch")}</span>
+              <span>{t("colSearch")}</span>
               <kbd>Ctrl K</kbd>
             </button>
           </Show>

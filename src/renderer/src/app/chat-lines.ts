@@ -1,14 +1,29 @@
 import type { ConversationMessage, KnowledgeCitation } from "../../../shared/ipc";
 import type { BotMessage } from "../data";
+import { language } from "../preferences";
 
-const clockFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+/** Hour and minute in the app's language (Arabic gets its own order), one formatter per language. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+function clockFormat(): Intl.DateTimeFormat {
+  const code = language();
+  let format = clocks.get(code);
+  if (!format) {
+    try {
+      format = new Intl.DateTimeFormat(code, { hour: "2-digit", minute: "2-digit" });
+    } catch {
+      format = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+    }
+    clocks.set(code, format);
+  }
+  return format;
+}
 
 /** Hour and minute in the user's locale; anything that is not a date reads "now". */
 export function formatTime(value: string | null | undefined): string {
   if (!value) return "now";
   const moment = new Date(value);
   if (Number.isNaN(moment.getTime())) return "now";
-  return clockFormat.format(moment);
+  return clockFormat().format(moment);
 }
 
 /** A copy of a per-coworker record with one coworker's entry left out. */

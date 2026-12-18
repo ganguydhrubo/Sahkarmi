@@ -59,6 +59,7 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  colSearch: "Search",
   usageMoreAis: "{count} more",
   railFree: "Free",
   railNeedsYou: "Needs you",

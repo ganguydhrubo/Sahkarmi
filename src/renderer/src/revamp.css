@@ -5324,7 +5324,8 @@ time,
   justify-content: space-between;
   margin: 6px 0 2px;
   border-top: 1px solid var(--border);
-  padding: 8px 16px 0 0;
+  padding: 8px 10px 0 0;
+  padding-inline: 0 10px;
 }
 
 .column-team-head .column-team-label {
@@ -5707,11 +5708,32 @@ time,
 }
 
 .rail-line {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
   overflow: hidden;
   color: var(--text-secondary);
   font-size: var(--fs-xs, 12px);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.rail-line-part {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rail-line-part:not(:last-child) {
+  flex: 0 1 auto;
+  max-width: 55%;
+}
+
+.rail-line-part:last-child {
+  flex: 1 1 0;
+}
+
+.rail-line-sep {
+  flex: none;
 }
 
 .rail-line-work {
@@ -5857,8 +5879,19 @@ time,
   cursor: pointer;
 }
 
+.rail-team-run {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.rail-team-run strong {
+  flex: 1 1 auto;
+}
+
 .rail-team-run span:last-child {
+  flex: 1 0 100%;
   overflow: hidden;
+  padding-inline-start: 16px;
   color: var(--text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;

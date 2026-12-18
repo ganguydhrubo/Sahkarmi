@@ -124,5 +124,85 @@ export function previewStates(params: URLSearchParams): Loose {
       clear: async () => overview,
     };
   }
+  // A team job: the lead and three coworkers it gave parts to, each with a real-shaped plan.
+  if (params.get("rail") === "team") {
+    const at = new Date().toISOString();
+    const plan = (turnId: string, done: number, steps: string[]) => ({
+      turnId,
+      explanation: null,
+      steps: steps.map((text, index) => ({
+        text,
+        status: index < done ? "completed" : index === done ? "in_progress" : "pending",
+      })),
+    });
+    const running: Record<string, { from: string | null; plan: unknown }> = {
+      "mitra-lead": {
+        from: null,
+        plan: plan("t-lead", 2, [
+          "Split the month-end job",
+          "Give each part out",
+          "Check every result",
+          "Send the summary",
+        ]),
+      },
+      "asha-accounts": {
+        from: "mitra-lead",
+        plan: plan("t-asha", 2, [
+          "Open the purchase register",
+          "Match it with GSTR-2B",
+          "Reconciling GSTR-2B",
+          "List mismatches",
+          "Draft supplier notes",
+          "Check totals",
+          "Report",
+        ]),
+      },
+      "vikram-sales": {
+        from: "mitra-lead",
+        plan: plan("t-vik", 1, [
+          "Read the open quotations",
+          "Drafting the follow-up emails",
+          "Ask before sending",
+          "Log replies",
+        ]),
+      },
+      "kavya-content": {
+        from: "mitra-lead",
+        plan: plan("t-kav", 0, [
+          "Writing the festival post",
+          "Pick a picture",
+          "Ask before posting",
+        ]),
+      },
+    };
+    states.agentPatch = {
+      listQueue: async (botId: string) => {
+        const job = running[botId];
+        return {
+          botId,
+          paused: false,
+          deliveries: job
+            ? [
+                {
+                  id: `d-${botId}`,
+                  messageId: `m-${botId}`,
+                  recipientBotId: botId,
+                  sender: job.from ? { kind: "bot", botId: job.from } : { kind: "user" },
+                  text: "Month-end close",
+                  attachments: [],
+                  replyToMessageId: null,
+                  status: "running",
+                  position: null,
+                  turnId: null,
+                  error: null,
+                  createdAt: at,
+                },
+              ]
+            : [],
+        };
+      },
+    };
+    states.plans = Object.fromEntries(Object.entries(running).map(([id, job]) => [id, job.plan]));
+  }
   return states;
 }

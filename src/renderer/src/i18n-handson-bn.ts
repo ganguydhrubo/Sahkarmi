@@ -58,6 +58,7 @@ export const handsOnBn: HandsOnDictionary = {
   cwProblem: "দেখা দরকার",
   cwOpenChat: "চ্যাট খুলুন",
   cwSettings: "{name}-এর সেটিংস",
+  colSearch: "খুঁজুন",
   usageMoreAis: "আরও {count}টি",
   railFree: "ফাঁকা",
   railNeedsYou: "আপনাকে দরকার",
