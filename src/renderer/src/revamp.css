@@ -6468,3 +6468,85 @@ time,
   stroke: currentColor;
   stroke-width: 1.7;
 }
+
+/* Page tips are one compact line (the chat's tip pattern), never a big tinted box. */
+:where(.app-frame .center-view .feature-tip) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  max-width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(245 158 11 / 0.08);
+  padding: 6px 10px;
+  font-size: var(--fs-sm);
+}
+
+:where(.app-frame .center-view .feature-tip) p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+:where(.app-frame .center-view .feature-tip) .feature-tip-actions {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+
+:where(.app-frame .center-view .feature-tip) .feature-tip-actions button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--paper-mark-strong, #b85a1c);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+/* A labelled checkbox is the shared switch (a screen's own style still wins). */
+:where(.app-frame label > input[type="checkbox"]:not(.own-look)) {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  flex: none;
+  margin: 0 8px 0 0;
+  border-radius: 999px;
+  appearance: none;
+  background: rgb(var(--ink-rgb) / 0.18);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+:where(.app-frame label > input[type="checkbox"]:not(.own-look))::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  content: "";
+}
+
+:where(.app-frame label > input[type="checkbox"]:not(.own-look)):checked {
+  background: var(--brand-indigo, #2b2f6b);
+}
+
+:where(.app-frame label > input[type="checkbox"]:not(.own-look)):checked::after {
+  transform: translateX(14px);
+}
+
+:where(.app-frame label > input[type="checkbox"]:not(.own-look)):focus-visible {
+  outline: 2px solid rgb(var(--primary-rgb) / 0.45);
+  outline-offset: 2px;
+}
+
+:where([dir="rtl"] .app-frame label > input[type="checkbox"]:not(.own-look)) {
+  margin: 0 0 0 8px;
+}
+
+.schedules-day-time {
+  white-space: nowrap;
+}
