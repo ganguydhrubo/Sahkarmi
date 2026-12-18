@@ -580,6 +580,13 @@ export function Sidebar(props: SidebarProps) {
   };
   onCleanup(dropIntent);
 
+  /** The row a file is being held over, and the moment it opens that chat. */
+  const [fileOver, setFileOver] = createSignal<string | null>(null);
+  let fileTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => {
+    if (fileTimer) clearTimeout(fileTimer);
+  });
+
   /** The peek card beside the column: which coworker, and where (owner, 18 Dec). */
   const [peek, setPeek] = createSignal<{ botId: string; top: number; left: number } | null>(null);
   let peekTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1030,7 +1037,26 @@ export function Sidebar(props: SidebarProps) {
     return (
       <div
         class="team-row-wrap"
+        // A file held over a row for a moment opens that coworker's chat, so dropping it there
+        // attaches it to that chat (nothing is sent until the owner sends).
+        onDragEnter={(event) => {
+          if (!Array.from(event.dataTransfer?.types ?? []).includes("Files")) return;
+          setFileOver(bot.id);
+          if (fileTimer) clearTimeout(fileTimer);
+          fileTimer = setTimeout(() => props.onSelectBot(bot.id), 450);
+        }}
+        onDragLeave={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          if (fileTimer) clearTimeout(fileTimer);
+          setFileOver(null);
+        }}
+        onDrop={() => {
+          if (fileTimer) clearTimeout(fileTimer);
+          if (fileOver() === bot.id && !selected()) props.onSelectBot(bot.id);
+          setFileOver(null);
+        }}
         classList={{
+          "team-row-file-over": fileOver() === bot.id,
           "team-row-wrap-active": selected(),
           [`team-row-state-${status()}`]: true,
         }}

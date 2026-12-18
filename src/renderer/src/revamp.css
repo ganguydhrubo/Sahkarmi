@@ -6173,3 +6173,10 @@ time,
     animation: none;
   }
 }
+
+/* A file held over a row: the row lights up as the place it will go. */
+.team-row-file-over > .team-row {
+  outline: 2px dashed rgb(var(--primary-rgb) / 0.45);
+  outline-offset: -3px;
+  background: rgb(var(--primary-rgb) / 0.06);
+}
