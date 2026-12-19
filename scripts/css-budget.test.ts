@@ -43,6 +43,7 @@ const INFINITE_ALLOW_LIST = [
   /^agentBlink$/, // hovered avatar, or one whose coworker works
   /^browser-(control-pulse|tab-control-glow(-layer)?)$/, // while the AI drives the browser
   /^home-brain-step$/, // while the person types a job on Home
+  /^orch-alive$/, // Team project: the lead's dot, only while it plans a project
   /^host-flow$/, // Phone Host settings, while the host is on
   /^about-(spin|letter-float|face-breathe|world-scroll)$/, // the About page, while it is open
   /^office-/,
