@@ -76,6 +76,20 @@ export function countPaneTab(tab: (typeof PANE_TABS)[number]): void {
   send("pane", tab);
 }
 
+/**
+ * The side pane's mode as Conversation keeps it (RightPanelMode): "settings" is the Coworker tab.
+ * "none" (closed) counts nothing.
+ */
+export function countPaneMode(mode: string): void {
+  const tab = mode === "settings" ? "coworker" : mode;
+  if (tab !== "none") send("pane", tab);
+}
+
+/** The risk word for a command table risk level (0 look, 1 reversible, 2 hard to undo, 3 critical). */
+export function voiceRiskOf(level: number): (typeof VOICE_RISKS)[number] | null {
+  return (["look", "reversible", "hard-undo", "critical"] as const)[level] ?? null;
+}
+
 /** A voice app-command: its id from the command table, its risk level and what happened. */
 export function countVoiceCommand(
   commandId: string,

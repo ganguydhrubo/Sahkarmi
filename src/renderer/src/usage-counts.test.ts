@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   countMoment,
+  countPaneMode,
   countPreview,
   countScreenTime,
   countViewChange,
@@ -52,6 +53,19 @@ describe("window usage counts", () => {
     expect(sent()).toEqual([
       "count:voice.open-board.look.done",
       "count:moment.new-year-2027.clicked",
+    ]);
+  });
+
+  it("pane modes map to the five tabs; a closed pane counts nothing", () => {
+    for (const mode of ["browser", "settings", "files", "schedule", "preview", "none", "x"]) {
+      countPaneMode(mode);
+    }
+    expect(sent()).toEqual([
+      "count:pane.browser",
+      "count:pane.coworker",
+      "count:pane.files",
+      "count:pane.schedule",
+      "count:pane.preview",
     ]);
   });
 
