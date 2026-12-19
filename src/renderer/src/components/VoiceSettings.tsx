@@ -180,7 +180,16 @@ export function VoiceSettings() {
             <button
               type="button"
               class="button-primary"
-              onClick={() => run(() => window.sahkarmi.voice.install(props.model.id))}
+              onClick={() =>
+                run(async () => {
+                  // A large model asks for a second press; the line says how big it is.
+                  const ask = await (await import("../voice-download")).installVoiceModel(
+                    props.model.id,
+                    props.model.sizeBytes,
+                  );
+                  if (ask) setError(ask);
+                })
+              }
             >
               {props.model.phase === "failed" ? t("voiceTryAgain") : t("voiceDownload")}
             </button>

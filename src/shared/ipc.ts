@@ -202,6 +202,7 @@ export const IPC_CHANNELS = {
   liveRealtimeStop: "live:realtime-stop",
   liveRealtimeEvent: "live:realtime-event",
   liveAppReply: "live:app-reply",
+  liveAskCommand: "live:ask-command",
   permissionsSetAskLess: "permissions:set-ask-less",
 
   providerSetupList: "provider-setup:list",
@@ -1150,6 +1151,11 @@ export interface ApprovalRequest {
   routedToBotId?: string | null;
   /** Only the owner can decide this (binding an account, for one). Never routed or delegated. */
   ownerOnly?: boolean;
+  /**
+   * A spoken yes does not count (critical steps asked from Hands-on): the owner answers on the
+   * phone or with the Allow button. A recording or a web page can say "yes, allow".
+   */
+  noVoice?: boolean;
   /** Set on a request to bind this account; approving it binds it. */
   bindsAccount?: PublishingAccount;
   /** When Telegram accepted the notification for this request. */
@@ -1401,7 +1407,10 @@ export interface LiveDesktopApi {
     sessionId: string;
     approve: boolean;
     heardAt: number;
-  }) => Promise<{ decided: boolean; reason?: "no-session" | "none" | "several" }>;
+  }) => Promise<{
+    decided: boolean;
+    reason?: "no-session" | "none" | "several" | "phone-or-button";
+  }>;
   /**
    * The current screen for the next message, as draft attachments: the picture (when it changed
    * since the last one sent, or `force`) and the screen's words read on this computer.
@@ -1418,6 +1427,16 @@ export interface LiveDesktopApi {
   realtimeStop: () => Promise<void>;
   /** The window's answer to an app-command request of the live model. */
   appReply?: (requestId: string, text: string) => Promise<void>;
+  /**
+   * A spoken app command that needs the owner's OK (Part C, levels 2 and 3): the normal approval
+   * card, answered by voice (level 2 only), phone or Allow. Resolves when it is decided.
+   */
+  askCommand?: (input: {
+    sessionId: string;
+    title: string;
+    details: string;
+    critical: boolean;
+  }) => Promise<{ approved: boolean; reason?: string }>;
   onRealtimeEvent: (listener: (event: LiveRealtimeEvent) => void) => () => void;
   /** The Live session reports a change to the main process, which owns Live's state. */
   report: (

@@ -453,7 +453,13 @@ export function VoiceRecorder(props: {
     if (!model) return;
     try {
       if (model.installed) await window.sahkarmi.voice.setSettings({ dictationModel: model.id });
-      else await window.sahkarmi.voice.install(model.id);
+      else {
+        const ask = await (await import("../voice-download")).installVoiceModel(
+          model.id,
+          model.sizeBytes,
+        );
+        if (ask) props.onError(ask);
+      }
     } catch (error) {
       props.onError(cleanVoiceError(error));
     }

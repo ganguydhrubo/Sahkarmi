@@ -1859,6 +1859,23 @@ function registerIpcHandlers(
       });
       sendRealtime({ type: "app", requestId, tool, args });
     });
+  // A spoken command that needs the owner's OK: the normal card for this Live session's
+  // coworker; nothing runs until it is allowed (2 minutes at most).
+  handleTrusted(IPC_CHANNELS.liveAskCommand, async (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid command request.");
+    const session = liveSession;
+    if (!session || session.id !== requireString(input.sessionId, "sessionId")) {
+      return { approved: false, reason: "no-session" };
+    }
+    const approved = await service.requestCommandApproval({
+      botId: session.botId,
+      title: requireString(input.title, "title"),
+      details: typeof input.details === "string" ? input.details : "",
+      critical: input.critical === true,
+      timeoutMs: 120_000,
+    });
+    return { approved };
+  });
   handleTrusted(IPC_CHANNELS.liveAppReply, (requestId: unknown, text: unknown) => {
     const answer = appReplies.get(requireString(requestId, "requestId"));
     appReplies.delete(String(requestId));

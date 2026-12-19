@@ -89,6 +89,20 @@ function voiceOnly(deps: AppCommandDeps): Command[] {
       });
     }
   }
+  if (deps.deleteBot) {
+    const remove = deps.deleteBot;
+    for (const bot of deps.bots()) {
+      // Never run directly: a command above level 1 waits for the owner's own OK.
+      list.push({
+        id: `bot:delete:${bot.id}`,
+        labelKey: "cmdDeleteCoworker",
+        labelValues: { name: bot.name },
+        breadcrumbKey: "cmdGroupCoworker",
+        aliases: ["delete", "remove", bot.name],
+        run: () => remove(bot.id),
+      });
+    }
+  }
   if (deps.sendToBot) {
     const send = deps.sendToBot;
     for (const bot of deps.bots()) {

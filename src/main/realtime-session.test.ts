@@ -216,3 +216,50 @@ describe("Realtime live model: small direct actions through Sahkarmi's desktop c
     expect(tools).toEqual(["do_task"]);
   });
 });
+
+describe("Realtime live model: Sahkarmi's own commands (Part C)", () => {
+  it("offers find_commands, run_command and describe_app_state only with an app handler, and routes them", async () => {
+    const socket = fakeSocket();
+    const on = { ...events(), onApp: vi.fn(async (tool: string) => `answer for ${tool}`) };
+    const session = new RealtimeSession({
+      provider: "gemini",
+      apiKey: "k",
+      model: "gemini-3.8-live",
+      instructions: "",
+      events: on,
+      socket: () => socket,
+    });
+    session.start();
+    socket.onopen?.();
+    const declared = JSON.stringify(socket.sent[0]);
+    for (const tool of ["find_commands", "run_command", "describe_app_state"]) {
+      expect(declared).toContain(`"name":"${tool}"`);
+    }
+    // No tool can decide an approval, change permissions or switch a locked feature.
+    for (const tool of ["approve", "decide_approval", "set_permission", "set_feature"]) {
+      expect(declared).not.toContain(`"name":"${tool}"`);
+    }
+    socket.onmessage?.({ data: JSON.stringify({ setupComplete: {} }) });
+    socket.onmessage?.({
+      data: JSON.stringify({
+        toolCall: {
+          functionCalls: [{ id: "a", name: "run_command", args: { id: "go:board" } }],
+        },
+      }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(on.onApp).toHaveBeenCalledWith("run_command", { id: "go:board" });
+    // Without an app handler (Live off), none of the three is offered.
+    const plain = fakeSocket();
+    new RealtimeSession({
+      provider: "gemini",
+      apiKey: "k",
+      model: "m",
+      instructions: "",
+      events: events(),
+      socket: () => plain,
+    }).start();
+    plain.onopen?.();
+    expect(JSON.stringify(plain.sent[0])).not.toContain("run_command");
+  });
+});

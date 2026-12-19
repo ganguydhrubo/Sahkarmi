@@ -109,6 +109,8 @@ export interface AppCommandDeps {
   runRoutine?: (routineId: string) => Promise<void>;
   setFeature?: (featureId: string, enabled: boolean) => Promise<void>;
   sendToBot?: (botId: string, text: string) => Promise<boolean>;
+  /** Spoken only, after the owner's OK on the approval card. */
+  deleteBot?: (botId: string) => Promise<void>;
 }
 
 /** Features no command may switch: the safety core (approvals, permissions, the task queue). */

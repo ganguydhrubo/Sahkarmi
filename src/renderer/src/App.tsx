@@ -66,7 +66,6 @@ import { aiNews, ProviderUpdates } from "./components/ProviderUpdates";
 import { RailStatusPill } from "./components/RailStatusPill";
 import { AppNavigation, type CenterView, RailFaces, Sidebar } from "./components/Sidebar";
 import { SupportTicker } from "./components/SupportTicker";
-import { TeamRunStrip } from "./components/TeamRunStrip";
 import { Toast } from "./components/Toast";
 import { UpdateControl } from "./components/UpdateControl";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
@@ -240,6 +239,10 @@ const HelpPanel = lazy(() =>
 );
 const GuidedTour = lazy(() =>
   import("./components/GuidedTour").then((module) => ({ default: module.GuidedTour })),
+);
+// Shown only while a team works together, so it loads only then.
+const TeamRunStrip = lazy(() =>
+  import("./components/TeamRunStrip").then((module) => ({ default: module.TeamRunStrip })),
 );
 // The first-visit card: shown once, so it loads only when it shows.
 const WelcomeCard = lazy(() =>
@@ -2344,6 +2347,7 @@ export function App() {
       setFeature: async (featureId, enabled) =>
         applyFeatures(await window.sahkarmi.features.setEnabled(featureId, enabled)),
       sendToBot: (botId, text) => sendMessageToBot(botId, text, []),
+      deleteBot,
       selectBot,
       editBot,
       markUnread,

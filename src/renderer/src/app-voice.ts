@@ -32,11 +32,30 @@ const REVERSIBLE = [
   /^chat:(attach|schedule|teach|export)$/,
 ];
 
+/** Critical (level 3): a spoken yes never counts, only the phone or the Allow button. */
+const CRITICAL = [
+  /^app:check-updates/,
+  /^chat:export$/,
+  /:send/,
+  /:pay/,
+  /:post/,
+  /sign-?in/,
+  /sign-?out/,
+];
+
 export function riskOf(id: string): CommandRisk {
+  if (CRITICAL.some((pattern) => pattern.test(id))) return 3;
   if (LOOK.some((pattern) => pattern.test(id))) return 0;
   if (REVERSIBLE.some((pattern) => pattern.test(id))) return 1;
   return 2;
 }
+
+/**
+ * The owner's OK for a level 2 or 3 command: the normal approval card (voice yes for level 2,
+ * phone or Allow for both). Given by Hands-on, bound to its Live session; without it, nothing
+ * above level 1 can run from here.
+ */
+export type AskOwner = (title: string, critical: boolean) => Promise<boolean>;
 
 export interface FoundCommand {
   id: string;
@@ -72,21 +91,43 @@ export interface AppCommandOutcome {
 export async function runAppCommand(
   id: string,
   args: Record<string, string> = {},
+  askOwner?: AskOwner,
+  /** Called when a command that waited for the owner's OK has run (or was not allowed). */
+  afterAsk?: (outcome: AppCommandOutcome) => void,
 ): Promise<AppCommandOutcome> {
   const command = allCommands().find((item) => item.id === id);
   if (!command) return { done: false, line: `No command "${id}". Use find_commands first.` };
   const risk = riskOf(id);
-  if (risk >= 2) {
-    return {
-      done: false,
-      line: "This needs the owner's own OK: ask them to do it with the button or from their phone.",
-    };
-  }
   const missing = (command.args ?? []).filter((arg) => !args[arg.name]?.trim());
   if (missing.length) {
     return {
       done: false,
       line: `Ask the owner for: ${missing.map((arg) => arg.description).join(" ")}`,
+    };
+  }
+  if (risk >= 2) {
+    if (!askOwner) {
+      return {
+        done: false,
+        line: "This needs the owner's own OK: ask them to do it with the button or from their phone.",
+      };
+    }
+    // The card shows now; the exact command (this id, these words) runs only if it is allowed.
+    const title = commandLabel(command);
+    void askOwner(title, risk === 3).then(async (allowed) => {
+      if (!allowed) {
+        afterAsk?.({ done: false, line: `Not allowed: ${title}` });
+        return;
+      }
+      await (command.runWith ? command.runWith(args) : command.run());
+      afterAsk?.({ done: true, line: title });
+    });
+    return {
+      done: false,
+      line:
+        risk === 3
+          ? `Asked the owner on the approval card: ${title}. It needs their phone or the Allow button; a spoken yes does not count. It runs only when they allow it.`
+          : `Asked the owner on the approval card: ${title}. They can say yes, use their phone, or press Allow. It runs only when they allow it.`,
     };
   }
   await (command.runWith ? command.runWith(args) : command.run());

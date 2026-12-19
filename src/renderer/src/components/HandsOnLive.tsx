@@ -97,6 +97,21 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const [appLine, setAppLine] = createSignal<{ text: string; undo?: () => unknown } | null>(null);
   let appLineTimer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(appLineTimer));
+  /** The owner's OK for a spoken command above level 1: the normal card, bound to this session. */
+  const askOwner = async (title: string, critical: boolean): Promise<boolean> => {
+    const answer = await liveApi()
+      .askCommand?.({ sessionId, title, details: `Asked by voice in Hands-on: ${title}`, critical })
+      .catch(() => null);
+    return answer?.approved === true;
+  };
+  function showAppLine(outcome: { done: boolean; line: string; undo?: () => unknown }) {
+    clearTimeout(appLineTimer);
+    setAppLine({ text: outcome.line, undo: outcome.undo });
+    appLineTimer = setTimeout(
+      () => setAppLine((line) => (line ? { text: line.text } : null)),
+      8_000,
+    );
+  }
   /** One app command of the live model: found, run or described here, answered to main. */
   async function answerApp(event: Extract<LiveRealtimeEvent, { type: "app" }>) {
     const { describeAppState, findAppCommands, runAppCommand } = await import("../app-voice");
@@ -120,7 +135,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         } catch {
           // No words given: a command that needs some says so.
         }
-        const outcome = await runAppCommand(id, args);
+        const outcome = await runAppCommand(id, args, askOwner, showAppLine);
         if (outcome.done) {
           clearTimeout(appLineTimer);
           setAppLine({ text: outcome.line, undo: outcome.undo });
@@ -229,7 +244,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     if (!id) return;
     setProblem(null);
     try {
-      await window.sahkarmi.voice.install(id);
+      const size = voiceState()?.models.find((candidate) => candidate.id === id)?.sizeBytes ?? 0;
+      const ask = await (await import("../voice-download")).installVoiceModel(id, size);
+      if (ask) setProblem(ask);
     } catch (error) {
       setProblem(cleanVoiceError(error));
     }
@@ -572,6 +589,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       ?.decideByVoice({ sessionId, approve, heardAt: speechStartedAt || Date.now() })
       .catch(() => null);
     if (result?.reason === "several") setProblem(lt("lvSeveral"));
+    // A critical card takes no spoken yes: the owner answers on the phone or with Allow.
+    if (result?.reason === "phone-or-button") setProblem(t("lvConfirmPhoneOrButton"));
     return result?.decided === true;
   }
 
