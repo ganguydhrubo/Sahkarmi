@@ -1,0 +1,54 @@
+[
+  {
+    "name": "first-run.png",
+    "source": "02-first-run-choose-ai.png",
+    "alt": "Sahkarmi first run screen for choosing an AI model",
+    "width": 2732,
+    "height": 1536,
+    "pages": [
+      "/ai-agent-for-windows.html"
+    ]
+  },
+  {
+    "name": "conversation.png",
+    "source": "08-chat-working.png",
+    "alt": "Sahkarmi coworker working on a task in a chat",
+    "width": 2732,
+    "height": 1536,
+    "pages": [
+      "/ai-for-small-business.html",
+      "/use-cases.html"
+    ]
+  },
+  {
+    "name": "approvals.png",
+    "source": "23-approvals-waiting.png",
+    "alt": "Sahkarmi approvals inbox with a task waiting for review",
+    "width": 2732,
+    "height": 1536,
+    "pages": [
+      "/computer-use.html"
+    ]
+  },
+  {
+    "name": "browser.png",
+    "source": "37-browser-pane.png",
+    "alt": "Sahkarmi browser pane used by an AI coworker",
+    "width": 2732,
+    "height": 1536,
+    "pages": [
+      "/ai-agent-with-built-in-browser.html",
+      "/computer-use.html"
+    ]
+  },
+  {
+    "name": "models.png",
+    "source": "45-settings-ai-models.png",
+    "alt": "Sahkarmi settings for choosing AI models",
+    "width": 2732,
+    "height": 1536,
+    "pages": [
+      "/guides/gemini-plan-ai-coworkers.html"
+    ]
+  }
+]
