@@ -139,9 +139,9 @@
 
     <h2 id="verify">Check a download</h2>
     <p>Compare the installer's SHA-256 with the one on the release page and on the <a href="/#download">download section</a>. In PowerShell:</p>
-    <pre><code>Get-FileHash .\Sahkarmi-<span data-release-version>0.22.0</span>-x64.exe -Algorithm SHA256</code></pre>
-    <p>The current installer's SHA-256 is <code data-release-sha256="win">f26bcb4502308f2803b6c83e00f23e1b77dcfb7e449b87b0064b6fe8faa9999b</code>. With the GitHub CLI you can also check the provenance attestation:</p>
-    <pre><code>gh attestation verify .\Sahkarmi-<span data-release-version>0.22.0</span>-x64.exe --repo ganguydhrubo/sahakarmi</code></pre>
+    <pre><code>Get-FileHash .\Sahkarmi-<span data-release-version>0.41.0</span>-x64.exe -Algorithm SHA256</code></pre>
+    <p>The current installer's SHA-256 is <code data-release-sha256="win">ce5279f7a6b90d977bae2bceb4c9c3a95e7d46a0f577b925dff7e1123e45c651</code>. With the GitHub CLI you can also check the provenance attestation:</p>
+    <pre><code>gh attestation verify .\Sahkarmi-<span data-release-version>0.41.0</span>-x64.exe --repo ganguydhrubo/sahakarmi</code></pre>
     <p>The installer is not code-signed yet, so Windows SmartScreen warns on first run. The <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer">Microsoft Store version</a> is signed by Microsoft and installs without the warning. More in the <a href="/install.html#verify">install guide</a>.</p>
 
     <h2 id="kinds">How it differs from other kinds of AI agents</h2>
@@ -172,12 +172,12 @@
     <details><summary>Can I build it myself?</summary><p>Yes. The repository's README has the build steps (Bun and Node.js). The released installers are built from the same source in public GitHub Actions runs.</p></details>
     <details><summary>Does it work on macOS or Linux?</summary><p>macOS: yes, from version 0.37.0, on macOS 12 or later (Apple Silicon and Intel), including control of Mac desktop apps. Linux: not yet; the Linux build is paused until it can be tested on real hardware.</p></details>
 
-<div class="cta"><p>Sahkarmi is free for personal use and small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" data-download href="https://github.com/ganguydhrubo/sahakarmi/releases/download/v0.22.0/Sahkarmi-0.22.0-x64.exe">Download free for Windows</a><a class="btn btn-ghost" href="https://github.com/ganguydhrubo/sahakarmi" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
+<div class="cta"><p>Sahkarmi is free for personal use and small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">Download free for Windows</a><a class="btn btn-ghost" href="https://github.com/ganguydhrubo/sahakarmi" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
   </main>
 
   <footer>
     <div class="wrap">
-      <nav class="foot-nav" aria-label="Site pages"><a href="/videos/">Videos</a><a href="/coworkers/">All AI coworkers</a><a href="/computer-use.html">AI that uses your computer</a><a href="/use-cases.html">Use cases</a><a href="/ai-agent-for-windows.html">AI agent for Windows</a><a href="/alternatives.html">Alternatives</a><a href="/open-source-ai-agent.html">Source-available AI agent</a><a href="/install.html">Install guide</a><a href="/docs.html">Get started</a><a href="/changelog.html">Changelog</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of use</a><a data-download href="https://github.com/ganguydhrubo/sahakarmi/releases/download/v0.22.0/Sahkarmi-0.22.0-x64.exe">Download</a></nav>
+      <nav class="foot-nav" aria-label="Site pages"><a href="/videos/">Videos</a><a href="/coworkers/">All AI coworkers</a><a href="/computer-use.html">AI that uses your computer</a><a href="/use-cases.html">Use cases</a><a href="/ai-agent-for-windows.html">AI agent for Windows</a><a href="/alternatives.html">Alternatives</a><a href="/open-source-ai-agent.html">Source-available AI agent</a><a href="/install.html">Install guide</a><a href="/docs.html">Get started</a><a href="/changelog.html">Changelog</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of use</a><a data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">Download</a></nav>
       © 2026 Sahkarmi Team · Source available, Big Time Public License 2.0.0 · <a href="/">sahkarmi.site</a> · <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a> · <a href="https://t.me/druboG" target="_blank" rel="noopener noreferrer">Telegram</a> · <a href="https://discord.com/invite/unk83wqPUD" target="_blank" rel="noopener noreferrer">Discord</a></div>
   </footer>
 </body>

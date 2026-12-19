@@ -38,6 +38,7 @@ const write = (url, transform) => {
 };
 for (const [url, answer] of pages) {
   write(url, (html) => {
+    if (url.startsWith('/coworkers/')) html = html.replace('<meta name="robots" content="noindex, follow"', '<meta name="robots" content="index, follow"');
     if (html.includes('class="search-answer"')) return html;
     if (!/<\/h1>/i.test(html)) throw new Error(`No H1: ${url}`);
     return html.replace(/<\/h1>/i, `</h1>\n    <p class="search-answer">${answer}</p>`);
