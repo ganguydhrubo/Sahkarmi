@@ -2745,9 +2745,26 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         !this.#dormantClients.has(provider),
     );
     for (const provider of offered) this.#probedProviders.add(provider);
-    const fresh = unchecked.filter((provider) =>
+    let fresh = unchecked.filter((provider) =>
       [null, "not-started"].includes(this.#providerState(provider)),
     );
+    // The free AI ships inside the app: knowing its program is there is enough to say Ready.
+    // Its server (about 600 MB) starts when a coworker first uses it, not to fill a card in
+    // first run (a new person's first minute idled at 1.2 GB with it, 0.7 GB without).
+    if (fresh.includes("opencode")) {
+      try {
+        const cli = await resolveOpenCodeCli();
+        this.#setStatus({
+          providers: this.#mergeProviders(
+            [{ id: "opencode", state: "available", version: cli.version, message: null }],
+            ["opencode"],
+          ),
+        });
+        fresh = fresh.filter((provider) => provider !== "opencode");
+      } catch {
+        // Not found: the normal check below reports why.
+      }
+    }
     if (!fresh.length) return;
     await this.#connect("starting", fresh);
   }
