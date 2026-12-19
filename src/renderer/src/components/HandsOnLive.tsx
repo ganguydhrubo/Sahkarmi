@@ -298,6 +298,42 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     );
   });
 
+  /** No voice model on this computer yet: the first Call asks what the person will speak. */
+  const firstVoice = () =>
+    !voiceState()?.models.some(
+      (candidate) => candidate.type === "dictation" && candidate.installed,
+    );
+  /** Up to four plain choices: the app language's own model, English, Hindi + English, many. */
+  const speakChoices = createMemo(() => {
+    const all = voiceState()?.models.filter((candidate) => candidate.type === "dictation") ?? [];
+    const code = language().toLowerCase().split("-")[0] ?? "";
+    const own =
+      code === "en" ? undefined : all.find((candidate) => candidate.languages.includes(code));
+    const picks = [
+      own,
+      all.find((candidate) => candidate.id === "english-fast"),
+      all.find((candidate) => candidate.id === "hinglish-swift"),
+      all.find((candidate) => candidate.languages.includes("auto")),
+    ];
+    return picks.filter(
+      (candidate, index): candidate is VoiceModelInfo =>
+        Boolean(candidate) && picks.findIndex((other) => other?.id === candidate?.id) === index,
+    );
+  });
+  /** The model on this computer cannot hear the app's language: say so and offer the right one. */
+  const betterVoice = createMemo(() => {
+    const current = model();
+    const state = voiceState();
+    if (!current?.installed || !state) return null;
+    const code = language().toLowerCase().split("-")[0] ?? "";
+    const hears = (candidate: VoiceModelInfo) =>
+      candidate.languages.some(
+        (heard) => heard === "auto" || heard === code || (heard === "hi-en" && code === "hi"),
+      );
+    if (hears(current)) return null;
+    return pickLiveDictation(state.models, null, language());
+  });
+
   async function download(id = model()?.id) {
     if (!id) return;
     setProblem(null);
@@ -1311,7 +1347,42 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           </Show>
         </p>
       </Show>
-      <Show when={phase() === "off" && !usingRealtime()}>
+      <Show when={phase() === "off" && !usingRealtime() && firstVoice() && speakChoices().length}>
+        <fieldset class="handson-live-speak">
+          <legend>{lt("lvWhatSpeak")}</legend>
+          <For each={speakChoices()}>
+            {(candidate) => (
+              <label>
+                <input
+                  type="radio"
+                  name="call-speak"
+                  checked={model()?.id === candidate.id}
+                  onChange={() => void pick(candidate.id)}
+                />
+                <span>{modelLabel(candidate)}</span>
+                <span class="handson-live-size">{sizeLabel(candidate.sizeBytes)}</span>
+              </label>
+            )}
+          </For>
+        </fieldset>
+      </Show>
+      <Show when={phase() === "off" && !usingRealtime() && betterVoice()}>
+        {(better) => (
+          <p class="handson-live-warn" role="status">
+            {lt("lvWrongLanguage", {
+              heard: heardLanguage(),
+              app: languageLabel(language().split("-")[0] ?? ""),
+            })}{" "}
+            <button type="button" class="link-button" onClick={() => void pick(better().id)}>
+              {lt("lvUseVoice", {
+                name: modelLabel(better()),
+                size: sizeLabel(better().sizeBytes),
+              })}
+            </button>
+          </p>
+        )}
+      </Show>
+      <Show when={phase() === "off" && !usingRealtime() && !firstVoice()}>
         <div class="handson-live-row">
           <label class="handson-live-field">
             <span>{lt("lvListenIn")}</span>

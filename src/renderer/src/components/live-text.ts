@@ -7,6 +7,9 @@ import { type LanguageCode, language } from "../preferences";
  */
 const EN = {
   lvNothingWaiting: "nothing is waiting for an answer",
+  lvWhatSpeak: "What will you speak?",
+  lvWrongLanguage: "This voice hears {heard} only, and the app is in {app}.",
+  lvUseVoice: "Use {name} ({size})",
   lvVoiceSecure: "Type it here. Voice is not used for this field.",
   lvListeningIn: "Listening in {language}",
   lvChange: "Change",
@@ -93,6 +96,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   en: EN,
   hi: {
     lvNothingWaiting: "किसी जवाब का इंतज़ार नहीं है",
+    lvWhatSpeak: "आप कौन-सी भाषा बोलेंगे?",
+    lvWrongLanguage: "यह आवाज़ केवल {heard} सुनती है, और ऐप {app} में है।",
+    lvUseVoice: "{name} इस्तेमाल करें ({size})",
     lvVoiceSecure: "इसे यहाँ टाइप करें। इस फ़ील्ड के लिए आवाज़ का इस्तेमाल नहीं होता।",
     lvListeningIn: "{language} में सुन रहा है",
     lvChange: "बदलें",
@@ -176,6 +182,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   bn: {
     lvNothingWaiting: "কোনো উত্তরের অপেক্ষা নেই",
+    lvWhatSpeak: "আপনি কোন ভাষায় বলবেন?",
+    lvWrongLanguage: "এই ভয়েস শুধু {heard} শোনে, আর অ্যাপ {app}-এ আছে।",
+    lvUseVoice: "{name} ব্যবহার করুন ({size})",
     lvVoiceSecure: "এখানে টাইপ করুন। এই ঘরের জন্য ভয়েস ব্যবহার হয় না।",
     lvListeningIn: "{language}-এ শুনছে",
     lvChange: "বদলান",
@@ -257,6 +266,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   ar: {
     lvNothingWaiting: "لا شيء ينتظر إجابة",
+    lvWhatSpeak: "بأي لغة ستتحدث؟",
+    lvWrongLanguage: "هذا الصوت يسمع {heard} فقط، والتطبيق بـ{app}.",
+    lvUseVoice: "استخدم {name} ({size})",
     lvVoiceSecure: "اكتبه هنا. لا يُستخدم الصوت لهذا الحقل.",
     lvListeningIn: "يستمع بـ{language}",
     lvChange: "تغيير",
@@ -338,6 +350,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   de: {
     lvNothingWaiting: "nichts wartet auf eine Antwort",
+    lvWhatSpeak: "Was wirst du sprechen?",
+    lvWrongLanguage: "Diese Stimme hört nur {heard}, die App ist auf {app}.",
+    lvUseVoice: "{name} verwenden ({size})",
     lvVoiceSecure: "Tippe es hier ein. Für dieses Feld wird keine Sprache verwendet.",
     lvListeningIn: "Hört auf {language}",
     lvChange: "Ändern",
@@ -423,6 +438,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   es: {
     lvNothingWaiting: "nada espera respuesta",
+    lvWhatSpeak: "¿Qué idioma hablarás?",
+    lvWrongLanguage: "Esta voz solo entiende {heard} y la app está en {app}.",
+    lvUseVoice: "Usar {name} ({size})",
     lvVoiceSecure: "Escríbelo aquí. La voz no se usa para este campo.",
     lvListeningIn: "Escuchando en {language}",
     lvChange: "Cambiar",
@@ -507,6 +525,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   fr: {
     lvNothingWaiting: "rien n'attend de réponse",
+    lvWhatSpeak: "Quelle langue allez-vous parler ?",
+    lvWrongLanguage: "Cette voix n’entend que {heard}, et l’app est en {app}.",
+    lvUseVoice: "Utiliser {name} ({size})",
     lvVoiceSecure: "Tapez-le ici. La voix n’est pas utilisée pour ce champ.",
     lvListeningIn: "Écoute en {language}",
     lvChange: "Changer",
@@ -591,6 +612,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   he: {
     lvNothingWaiting: "שום דבר לא מחכה לתשובה",
+    lvWhatSpeak: "באיזו שפה תדברו?",
+    lvWrongLanguage: "הקול הזה שומע רק {heard}, והאפליקציה ב{app}.",
+    lvUseVoice: "להשתמש ב{name} ({size})",
     lvVoiceSecure: "הקלידו כאן. הקול לא משמש לשדה הזה.",
     lvListeningIn: "מאזין ב{language}",
     lvChange: "שינוי",
@@ -673,6 +697,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   it: {
     lvNothingWaiting: "niente attende una risposta",
+    lvWhatSpeak: "Che lingua parlerai?",
+    lvWrongLanguage: "Questa voce sente solo {heard} e l’app è in {app}.",
+    lvUseVoice: "Usa {name} ({size})",
     lvVoiceSecure: "Scrivilo qui. La voce non viene usata per questo campo.",
     lvListeningIn: "Ascolta in {language}",
     lvChange: "Cambia",
@@ -756,6 +783,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   ja: {
     lvNothingWaiting: "答えを待っているものはありません",
+    lvWhatSpeak: "何語で話しますか?",
+    lvWrongLanguage: "この音声は{heard}しか聞き取れません。アプリは{app}です。",
+    lvUseVoice: "{name}を使う({size})",
     lvVoiceSecure: "ここに入力してください。この欄では音声は使いません。",
     lvListeningIn: "{language}で聞いています",
     lvChange: "変更",
@@ -839,6 +869,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   ko: {
     lvNothingWaiting: "답을 기다리는 것이 없습니다",
+    lvWhatSpeak: "어떤 언어로 말할까요?",
+    lvWrongLanguage: "이 음성은 {heard}만 알아듣고, 앱은 {app}입니다.",
+    lvUseVoice: "{name} 사용 ({size})",
     lvVoiceSecure: "여기에 입력하세요. 이 칸에는 음성을 쓰지 않습니다.",
     lvListeningIn: "{language}(으)로 듣는 중",
     lvChange: "변경",
@@ -920,6 +953,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   nl: {
     lvNothingWaiting: "er wacht niets op een antwoord",
+    lvWhatSpeak: "Welke taal ga je spreken?",
+    lvWrongLanguage: "Deze stem hoort alleen {heard}, en de app is in het {app}.",
+    lvUseVoice: "{name} gebruiken ({size})",
     lvVoiceSecure: "Typ het hier. Voor dit veld wordt geen spraak gebruikt.",
     lvListeningIn: "Luistert in het {language}",
     lvChange: "Wijzigen",
@@ -1003,6 +1039,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   pl: {
     lvNothingWaiting: "nic nie czeka na odpowiedź",
+    lvWhatSpeak: "W jakim języku będziesz mówić?",
+    lvWrongLanguage: "Ten głos rozumie tylko: {heard}, a aplikacja jest w języku: {app}.",
+    lvUseVoice: "Użyj: {name} ({size})",
     lvVoiceSecure: "Wpisz to tutaj. Głos nie jest używany w tym polu.",
     lvListeningIn: "Słucha w języku: {language}",
     lvChange: "Zmień",
@@ -1086,6 +1125,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   pt: {
     lvNothingWaiting: "nada está esperando resposta",
+    lvWhatSpeak: "Que idioma você vai falar?",
+    lvWrongLanguage: "Esta voz só entende {heard}, e o app está em {app}.",
+    lvUseVoice: "Usar {name} ({size})",
     lvVoiceSecure: "Digite aqui. A voz não é usada neste campo.",
     lvListeningIn: "Ouvindo em {language}",
     lvChange: "Alterar",
@@ -1169,6 +1211,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   ru: {
     lvNothingWaiting: "ничто не ждёт ответа",
+    lvWhatSpeak: "На каком языке вы будете говорить?",
+    lvWrongLanguage: "Этот голос понимает только {heard}, а приложение на языке: {app}.",
+    lvUseVoice: "Использовать: {name} ({size})",
     lvVoiceSecure: "Введите здесь. Для этого поля голос не используется.",
     lvListeningIn: "Слушает на языке: {language}",
     lvChange: "Изменить",
@@ -1254,6 +1299,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   tr: {
     lvNothingWaiting: "yanıt bekleyen bir şey yok",
+    lvWhatSpeak: "Hangi dili konuşacaksınız?",
+    lvWrongLanguage: "Bu ses yalnızca {heard} anlıyor; uygulama {app}.",
+    lvUseVoice: "{name} kullan ({size})",
     lvVoiceSecure: "Buraya yazın. Bu alan için ses kullanılmaz.",
     lvListeningIn: "{language} dinliyor",
     lvChange: "Değiştir",
@@ -1337,6 +1385,9 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
   },
   zh: {
     lvNothingWaiting: "没有等待回答的事",
+    lvWhatSpeak: "你会说哪种语言?",
+    lvWrongLanguage: "这个语音只能听懂{heard},而应用是{app}。",
+    lvUseVoice: "使用{name}({size})",
     lvVoiceSecure: "请在这里输入。此栏不使用语音。",
     lvListeningIn: "正在用{language}收听",
     lvChange: "更改",

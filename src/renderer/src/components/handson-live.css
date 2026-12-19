@@ -449,3 +449,37 @@
   margin: 0;
   font-size: var(--fs-sm);
 }
+
+/* First Call: what will the person speak (one short list, with each download's size). */
+.handson-live-speak {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.handson-live-speak legend {
+  margin-block-end: 4px;
+  font-weight: 600;
+}
+
+.handson-live-speak label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.handson-live-size {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.handson-live-warn {
+  margin: 0;
+  border-radius: 8px;
+  background: rgb(var(--warning-rgb, 217 119 6) / 0.1);
+  padding: 8px 10px;
+  font-size: var(--fs-sm);
+}
