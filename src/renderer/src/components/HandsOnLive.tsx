@@ -274,6 +274,13 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   });
   const ready = () => model()?.installed === true;
   const languageName = (code = voiceLanguage()) => languageLabel(code);
+  /** What the Call's model hears: its one language, or the chosen language for a many-language model. */
+  const heardLanguage = () => {
+    const languages = model()?.languages ?? [];
+    const only = languages.length === 1 ? languages[0] : undefined;
+    if (only === "hi-en") return `${languageLabel("hi")} + ${languageLabel("en")}`;
+    return languageLabel(only && only !== "auto" ? only : voiceLanguage());
+  };
   const percentOf = (current: VoiceModelInfo | null | undefined) => {
     if (!current || current.phase !== "downloading" || !current.sizeBytes) return null;
     return Math.min(99, Math.round((current.receivedBytes / current.sizeBytes) * 100));
@@ -1013,7 +1020,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       {/* Which language the call listens in, with one click to change it. */}
       <Show when={!usingRealtime() && phase() !== "off" && !props.secureWaiting}>
         <p class="handson-card-quiet handson-card-listening">
-          {lt("lvListeningIn", { language: languageName() })}{" "}
+          {lt("lvListeningIn", { language: heardLanguage() })}{" "}
           <button type="button" class="link-button" onClick={() => setGearOpen(true)}>
             {lt("lvChange")}
           </button>
