@@ -4440,6 +4440,28 @@ export function Conversation(props: ConversationProps) {
                 </p>
               )}
             </Show>
+            <div class="agent-settings-notifications">
+              <div>
+                <strong>{t("bpNotifications")}</strong>
+                <span>{t("spNotifyHint")}</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                class="settings-switch"
+                classList={{ "settings-switch-on": settingsNotifications() }}
+                aria-label={t("bpNotifications")}
+                aria-checked={settingsNotifications()}
+                onClick={() => {
+                  const notifications = !settingsNotifications();
+                  setSettingsNotifications(notifications);
+                  void saveBotPatch({ notifications });
+                }}
+              >
+                <span />
+              </button>
+            </div>
+            {/* A-07: the destructive part comes last. */}
             <Show when={props.onDeleteBot && props.bot}>
               {(bot) => (
                 <section class="agent-settings-danger">
@@ -4472,27 +4494,6 @@ export function Conversation(props: ConversationProps) {
                 </section>
               )}
             </Show>
-            <div class="agent-settings-notifications">
-              <div>
-                <strong>{t("bpNotifications")}</strong>
-                <span>{t("spNotifyHint")}</span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                class="settings-switch"
-                classList={{ "settings-switch-on": settingsNotifications() }}
-                aria-label={t("bpNotifications")}
-                aria-checked={settingsNotifications()}
-                onClick={() => {
-                  const notifications = !settingsNotifications();
-                  setSettingsNotifications(notifications);
-                  void saveBotPatch({ notifications });
-                }}
-              >
-                <span />
-              </button>
-            </div>
           </div>
         </aside>
       </Show>
