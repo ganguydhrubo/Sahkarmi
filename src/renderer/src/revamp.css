@@ -6967,9 +6967,14 @@ html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::af
   transform: translateX(-14px);
 }
 
-/* The light way (4 GB): decorative motion stops; status motion stays. */
+/* The light way (4 GB): decorative motion stops and rests in a finished still (a working
+   coworker's rail ring is a clean full ring, as with the system's reduce-motion). */
+[data-light] .rail-face-working .rail-face-mark {
+  border-color: var(--brand-indigo, #2b2f6b);
+}
+
 [data-light]
-:is(.rail-face-mark, .aura-dot, .aura-diya, .aura-rangoli, .work-badge, .work-badge-glyph),
+  :is(.rail-face-mark, .aura-dot, .aura-diya, .aura-rangoli, .work-badge, .work-badge-glyph),
 [data-light] .home-brain-reading li::before {
   animation: none !important;
 }
