@@ -394,7 +394,8 @@
   position: absolute;
   bottom: 18px;
   left: 50%;
-  z-index: 10;
+  /* Above the details panel, which floats over the canvas in a narrow window (z-index 25). */
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -843,6 +844,28 @@
 }
 
 .wf-sheet-card kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-deep);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs, 12px);
+}
+
+/* The ? sheet inside the shared dialog. */
+.wf-sheet-keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.wf-sheet-keys dd {
+  margin: 0;
+}
+
+.wf-sheet-keys kbd {
   padding: 1px 6px;
   border: 1px solid var(--border-subtle);
   border-radius: 6px;

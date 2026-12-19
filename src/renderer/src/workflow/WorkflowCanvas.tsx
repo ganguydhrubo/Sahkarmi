@@ -24,6 +24,7 @@ import {
   createMemo,
   createSignal,
   For,
+  type JSX,
   on,
   onCleanup,
   onMount,
@@ -31,6 +32,7 @@ import {
   useContext,
 } from "solid-js";
 import { produce, type SetStoreFunction } from "solid-js/store";
+import { Portal } from "solid-js/web";
 import type { ApprovalRequest } from "../../../shared/ipc";
 import {
   isBranching,
@@ -41,6 +43,7 @@ import {
   type WorkflowStart,
 } from "../../../shared/workflow-graph";
 import { AgentAvatar } from "../components/AgentAvatar";
+import { useDismiss } from "../components/ui/floating";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import {
@@ -223,7 +226,7 @@ function BoxCard(props: NodeProps<BoxData, "wf">) {
     if (box().type === "coworker") return bot()?.name ?? t("wfChoose");
     if (box().type === "if") {
       const decider = bot()?.name ?? t("wfTeamLead");
-      return `${t(kind().name as MessageKey)} · ${decider}`;
+      return `${t(kind().name as MessageKey)} Â· ${decider}`;
     }
     return t(kind().name as MessageKey);
   };
@@ -420,7 +423,7 @@ function Arrow(props: EdgeProps<{ label?: WorkflowBranch }, "wf">) {
               title={t("wfDeleteArrow")}
               onClick={removeArrow}
             >
-              ×
+              Ã—
             </button>
           </Show>
         </div>
@@ -461,77 +464,85 @@ function AddMenu(props: {
         .includes(words);
     });
   });
-  const place = () => {
-    const box = props.host?.getBoundingClientRect();
-    const left = props.at.clientX - (box?.left ?? 0);
-    const top = props.at.clientY - (box?.top ?? 0);
-    const maxLeft = (box?.width ?? 800) - 300;
-    const maxTop = (box?.height ?? 600) - 360;
-    return {
-      left: `${Math.max(8, Math.min(left, maxLeft))}px`,
-      top: `${Math.max(8, Math.min(top, maxTop))}px`,
-    };
-  };
+  // Drawn at the end of the page so the details panel never covers it; it stays in the window.
+  const place = (): JSX.CSSProperties => ({
+    position: "fixed",
+    "z-index": "300",
+    left: `${Math.max(8, Math.min(props.at.clientX, window.innerWidth - 308))}px`,
+    top: `${Math.max(8, Math.min(props.at.clientY, window.innerHeight - 368))}px`,
+  });
+  let menuBox: HTMLDivElement | undefined;
+  const opener = document.activeElement;
+  useDismiss({
+    surface: () => menuBox,
+    // Its own button stays its own; a press anywhere else (canvas, details panel) closes it.
+    keep: () => (opener instanceof HTMLButtonElement ? opener : null),
+    returnTo: () => opener,
+    onClose: () => props.onClose(),
+  });
   onMount(() => input?.focus());
   return (
-    <div
-      class="wfc-add-menu nodrag nopan nowheel"
-      style={place()}
-      role="dialog"
-      aria-label={t("wfAddLabel")}
-    >
-      <input
-        ref={input}
-        class="wfc-add-search"
-        placeholder={t("wfAddSearch")}
-        aria-label={t("wfAddSearch")}
-        value={query()}
-        onInput={(event) => {
-          setQuery(event.currentTarget.value);
-          setActive(0);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") props.onClose();
-          else if (event.key === "ArrowDown") {
-            event.preventDefault();
-            setActive((index) => Math.min(index + 1, choices().length - 1));
-          } else if (event.key === "ArrowUp") {
-            event.preventDefault();
-            setActive((index) => Math.max(index - 1, 0));
-          } else if (event.key === "Enter") {
-            const pick = choices()[active()];
-            if (pick) props.onPick(pick);
-          }
-        }}
-      />
-      <ul aria-label={t("wfAddLabel")}>
-        <For each={choices()} fallback={<li class="wfc-add-none">{t("wfNoMatch")}</li>}>
-          {(type, index) => {
-            const kind = BOX_KINDS[type];
-            return (
-              <li>
-                <button
-                  type="button"
-                  classList={{ "wfc-add-active": index() === active() }}
-                  aria-current={index() === active() ? "true" : undefined}
-                  style={{ "--wfc-tone": TONE_COLOR[kind.tone] }}
-                  onMouseEnter={() => setActive(index())}
-                  onClick={() => props.onPick(type)}
-                >
-                  <span class="wfc-chip" aria-hidden="true">
-                    <BoxIcon type={type} />
-                  </span>
-                  <span>
-                    <strong>{t(kind.name as MessageKey)}</strong>
-                    <small>{t(kind.hint as MessageKey)}</small>
-                  </span>
-                </button>
-              </li>
-            );
+    <Portal>
+      <div
+        ref={menuBox}
+        class="wfc-add-menu nodrag nopan nowheel"
+        style={place()}
+        role="dialog"
+        aria-label={t("wfAddLabel")}
+      >
+        <input
+          ref={input}
+          class="wfc-add-search"
+          placeholder={t("wfAddSearch")}
+          aria-label={t("wfAddSearch")}
+          value={query()}
+          onInput={(event) => {
+            setQuery(event.currentTarget.value);
+            setActive(0);
           }}
-        </For>
-      </ul>
-    </div>
+          onKeyDown={(event) => {
+            if (event.key === "Escape") props.onClose();
+            else if (event.key === "ArrowDown") {
+              event.preventDefault();
+              setActive((index) => Math.min(index + 1, choices().length - 1));
+            } else if (event.key === "ArrowUp") {
+              event.preventDefault();
+              setActive((index) => Math.max(index - 1, 0));
+            } else if (event.key === "Enter") {
+              const pick = choices()[active()];
+              if (pick) props.onPick(pick);
+            }
+          }}
+        />
+        <ul aria-label={t("wfAddLabel")}>
+          <For each={choices()} fallback={<li class="wfc-add-none">{t("wfNoMatch")}</li>}>
+            {(type, index) => {
+              const kind = BOX_KINDS[type];
+              return (
+                <li>
+                  <button
+                    type="button"
+                    classList={{ "wfc-add-active": index() === active() }}
+                    aria-current={index() === active() ? "true" : undefined}
+                    style={{ "--wfc-tone": TONE_COLOR[kind.tone] }}
+                    onMouseEnter={() => setActive(index())}
+                    onClick={() => props.onPick(type)}
+                  >
+                    <span class="wfc-chip" aria-hidden="true">
+                      <BoxIcon type={type} />
+                    </span>
+                    <span>
+                      <strong>{t(kind.name as MessageKey)}</strong>
+                      <small>{t(kind.hint as MessageKey)}</small>
+                    </span>
+                  </button>
+                </li>
+              );
+            }}
+          </For>
+        </ul>
+      </div>
+    </Portal>
   );
 }
 

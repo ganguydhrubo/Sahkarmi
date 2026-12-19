@@ -1,5 +1,7 @@
 import { type JSX, onCleanup, onMount, Show, splitProps } from "solid-js";
+import { Portal } from "solid-js/web";
 import "../../surfaces.css";
+import { placeBeside, refocusOpener } from "./floating";
 
 /**
  * The one floating surface of the app (owner, 18 Dec: "he must not find the next ugly pop-up").
@@ -22,6 +24,8 @@ export function MenuSurface(
     focusFirst?: boolean;
     children: JSX.Element;
     ref?: (element: HTMLDivElement) => void;
+    /** Drawn at the end of the page, fixed beside this element, so no scrolling box cuts it. */
+    anchor?: () => Element | null | undefined;
   } & Omit<JSX.HTMLAttributes<HTMLDivElement>, "style" | "ref" | "role">,
 ) {
   const [own, rest] = splitProps(props, [
@@ -34,6 +38,7 @@ export function MenuSurface(
     "focusFirst",
     "children",
     "ref",
+    "anchor",
   ]);
   let surface: HTMLDivElement | undefined;
   const rows = () => [
@@ -42,16 +47,25 @@ export function MenuSurface(
     ) ?? []),
   ];
   onMount(() => {
+    const anchor = own.anchor?.();
+    if (surface && anchor) placeBeside(surface, anchor);
     if (own.focusFirst !== false) rows()[0]?.focus({ preventScroll: true });
     const outside = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (!target || surface?.contains(target) || own.keep?.()?.contains(target)) return;
       own.onClose();
     };
+    const scroll = (event: Event) => {
+      if (!surface?.contains(event.target as Node)) own.onClose();
+    };
     document.addEventListener("pointerdown", outside, true);
-    onCleanup(() => document.removeEventListener("pointerdown", outside, true));
+    if (own.anchor) document.addEventListener("scroll", scroll, true);
+    onCleanup(() => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("scroll", scroll, true);
+    });
   });
-  return (
+  const view = () => (
     // biome-ignore lint/a11y/noStaticElementInteractions: the role comes from props (menu, dialog or listbox)
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role comes from props, so it carries a label
     <div
@@ -69,6 +83,7 @@ export function MenuSurface(
           event.preventDefault();
           event.stopPropagation();
           own.onClose();
+          refocusOpener(own.keep);
           return;
         }
         if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -83,6 +98,7 @@ export function MenuSurface(
       {own.children}
     </div>
   );
+  return own.anchor ? <Portal>{view()}</Portal> : view();
 }
 
 /** One row: an icon, a label and an optional short second line. */

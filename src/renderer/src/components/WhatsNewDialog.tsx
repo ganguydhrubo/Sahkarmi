@@ -1,6 +1,7 @@
 import { createSignal, onMount, Show } from "solid-js";
 import { FOUNDER } from "../founder";
 import { t } from "../i18n";
+import { Dialog } from "./ui/Dialog";
 
 export interface WhatsNewFeature {
   title: string;
@@ -582,53 +583,37 @@ export function WhatsNewDialog(props: {
 
   return (
     <Show when={open()}>
-      <div class="whats-new-backdrop">
-        <div
-          class="whats-new-dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="whats-new-title"
-        >
-          <header class="whats-new-head">
-            <span class="whats-new-mark" aria-hidden="true">
-              🎉
+      <Dialog
+        class="whats-new-dialog"
+        backdropClass="whats-new-backdrop"
+        icon={<span class="whats-new-mark">🎉</span>}
+        title={t("whatsNewTitle")}
+        subtitle={`v${props.version} · Latest Update`}
+        onClose={dismiss}
+        foot={
+          <button type="button" class="dlg-main" onClick={dismiss}>
+            {t("whatsNewDismiss")}
+          </button>
+        }
+      >
+        <p class="whats-new-note">
+          {t("founderWhatsNew")} <em>— {FOUNDER.name}</em>
+        </p>
+        {(RELEASE_FEATURES[props.version] ?? []).map((item) => (
+          <div class="whats-new-item">
+            <span class="whats-new-icon" aria-hidden="true">
+              {item.icon}
             </span>
             <div>
-              <h3 id="whats-new-title">{t("whatsNewTitle")}</h3>
-              <span class="whats-new-version">v{props.version} · Latest Update</span>
-            </div>
-            <button type="button" class="whats-new-close" onClick={dismiss} aria-label="Close">
-              ✕
-            </button>
-          </header>
-
-          <div class="whats-new-body">
-            <p class="whats-new-note">
-              {t("founderWhatsNew")} <em>— {FOUNDER.name}</em>
-            </p>
-            {(RELEASE_FEATURES[props.version] ?? []).map((item) => (
-              <div class="whats-new-item">
-                <span class="whats-new-icon" aria-hidden="true">
-                  {item.icon}
-                </span>
-                <div>
-                  <div class="whats-new-item-head">
-                    <h4>{item.title}</h4>
-                    <span class="whats-new-badge">{item.badge}</span>
-                  </div>
-                  <p>{item.desc}</p>
-                </div>
+              <div class="whats-new-item-head">
+                <h4>{item.title}</h4>
+                <span class="whats-new-badge">{item.badge}</span>
               </div>
-            ))}
+              <p>{item.desc}</p>
+            </div>
           </div>
-
-          <footer class="whats-new-foot">
-            <button type="button" class="button-primary" onClick={dismiss}>
-              {t("whatsNewDismiss")}
-            </button>
-          </footer>
-        </div>
-      </div>
+        ))}
+      </Dialog>
     </Show>
   );
 }

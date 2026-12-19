@@ -24,6 +24,7 @@ import { AppsPanel } from "./AppsPanel";
 import { AssignButton } from "./AssignAccess";
 import { EmptyAction } from "./EmptyState";
 import { Tip } from "./Tip";
+import { Dialog } from "./ui/Dialog";
 import "./marketplace.css";
 
 type Tab = "agents" | "apps" | "apis" | "skills";
@@ -630,100 +631,25 @@ export function MarketplaceView(props: {
 
       <Show when={detail()}>
         {(agent) => (
-          // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: clicking the dimmed backdrop closes the dialog; Escape and the Close button do the same from the keyboard
-          <div class="marketplace-detail-backdrop" onClick={() => setDetailId(null)}>
-            <div
-              class="marketplace-detail"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="marketplace-detail-title"
-              onClick={(event) => event.stopPropagation()}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setDetailId(null);
-              }}
-            >
-              <header class="marketplace-card-head">
-                <AgentAvatar seed={agent().id} model={null} class="marketplace-avatar" />
-                <div class="marketplace-card-title">
-                  <h2 id="marketplace-detail-title">{agent().name}</h2>
-                  <small>
-                    {categoryLabel(agent().category)} ·{" "}
-                    {agent().availability === "ready" ? t("marketReady") : t("marketNeedsSetup")}
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  class="marketplace-action marketplace-action-quiet"
-                  ref={(element) => queueMicrotask(() => element.focus())}
-                  onClick={() => setDetailId(null)}
-                >
-                  {t("marketClose")}
-                </button>
-              </header>
-              <p>{agent().summary}</p>
-              <dl class="marketplace-facts">
-                <dt>{t("marketCovers")}</dt>
-                <dd>{agent().jobFunctions.join(", ")}</dd>
-                <dt>{t("marketNeeds")}</dt>
-                <dd>
-                  {agent().requiredInputs.join("; ")}
-                  <Show when={agent().optionalInputs.length > 0}>
-                    <span class="marketplace-muted">
-                      {" "}
-                      ({t("marketHelpful")}: {agent().optionalInputs.join("; ")})
-                    </span>
-                  </Show>
-                </dd>
-                <dt>{t("marketHowItWorks")}</dt>
-                <dd>
-                  <ol>
-                    <For each={agent().workflow}>{(step) => <li>{step}</li>}</For>
-                  </ol>
-                </dd>
-                <dt>{t("marketDelivers")}</dt>
-                <dd>{agent().outputs.join("; ")}</dd>
-                <dt>{t("marketChecks")}</dt>
-                <dd>{agent().validation.join("; ")}</dd>
-                <Show when={agent().approvals.length > 0}>
-                  <dt>{t("marketAsksFirst")}</dt>
-                  <dd>{agent().approvals.join("; ")}</dd>
-                </Show>
-                <Show when={agent().integrations.length > 0}>
-                  <dt>{t("marketServices")}</dt>
-                  <dd>
-                    {agent()
-                      .integrations.map(
-                        (service) =>
-                          `${service.name} (${
-                            service.via === "browser"
-                              ? t("marketServiceBrowser")
-                              : service.via === "files"
-                                ? t("marketServiceFiles")
-                                : t("marketServiceSetup")
-                          })`,
-                      )
-                      .join("; ")}
-                  </dd>
-                </Show>
-                <dt>{t("marketTools")}</dt>
-                <dd>
-                  {agent()
-                    .capabilities.map((capability) => t(CAPABILITY_KEYS[capability]))
-                    .join(", ")}
-                </dd>
-                <dt>{t("marketDoneWhen")}</dt>
-                <dd>{agent().completion}</dd>
-                <Show when={agent().limits}>
-                  <dt>{t("marketLimits")}</dt>
-                  <dd>{agent().limits}</dd>
-                </Show>
-              </dl>
-              <footer class="marketplace-detail-actions">
+          <Dialog
+            inPlace
+            size="lg"
+            class="marketplace-detail"
+            backdropClass="marketplace-detail-backdrop"
+            titleId="marketplace-detail-title"
+            icon={<AgentAvatar seed={agent().id} model={null} class="marketplace-avatar" />}
+            title={agent().name}
+            subtitle={`${categoryLabel(agent().category)} · ${
+              agent().availability === "ready" ? t("marketReady") : t("marketNeedsSetup")
+            }`}
+            onClose={() => setDetailId(null)}
+            foot={
+              <>
                 <Show when={coworkerForTemplate(props.bots, agent())}>
                   {(bot) => (
                     <button
                       type="button"
-                      class="marketplace-action"
+                      class="dlg-btn"
                       onClick={() => {
                         setDetailId(null);
                         props.onConfigureCoworker(bot().id);
@@ -734,9 +660,68 @@ export function MarketplaceView(props: {
                   )}
                 </Show>
                 <AgentActions agent={agent()} />
-              </footer>
-            </div>
-          </div>
+              </>
+            }
+          >
+            <p>{agent().summary}</p>
+            <dl class="marketplace-facts">
+              <dt>{t("marketCovers")}</dt>
+              <dd>{agent().jobFunctions.join(", ")}</dd>
+              <dt>{t("marketNeeds")}</dt>
+              <dd>
+                {agent().requiredInputs.join("; ")}
+                <Show when={agent().optionalInputs.length > 0}>
+                  <span class="marketplace-muted">
+                    {" "}
+                    ({t("marketHelpful")}: {agent().optionalInputs.join("; ")})
+                  </span>
+                </Show>
+              </dd>
+              <dt>{t("marketHowItWorks")}</dt>
+              <dd>
+                <ol>
+                  <For each={agent().workflow}>{(step) => <li>{step}</li>}</For>
+                </ol>
+              </dd>
+              <dt>{t("marketDelivers")}</dt>
+              <dd>{agent().outputs.join("; ")}</dd>
+              <dt>{t("marketChecks")}</dt>
+              <dd>{agent().validation.join("; ")}</dd>
+              <Show when={agent().approvals.length > 0}>
+                <dt>{t("marketAsksFirst")}</dt>
+                <dd>{agent().approvals.join("; ")}</dd>
+              </Show>
+              <Show when={agent().integrations.length > 0}>
+                <dt>{t("marketServices")}</dt>
+                <dd>
+                  {agent()
+                    .integrations.map(
+                      (service) =>
+                        `${service.name} (${
+                          service.via === "browser"
+                            ? t("marketServiceBrowser")
+                            : service.via === "files"
+                              ? t("marketServiceFiles")
+                              : t("marketServiceSetup")
+                        })`,
+                    )
+                    .join("; ")}
+                </dd>
+              </Show>
+              <dt>{t("marketTools")}</dt>
+              <dd>
+                {agent()
+                  .capabilities.map((capability) => t(CAPABILITY_KEYS[capability]))
+                  .join(", ")}
+              </dd>
+              <dt>{t("marketDoneWhen")}</dt>
+              <dd>{agent().completion}</dd>
+              <Show when={agent().limits}>
+                <dt>{t("marketLimits")}</dt>
+                <dd>{agent().limits}</dd>
+              </Show>
+            </dl>
+          </Dialog>
         )}
       </Show>
     </section>

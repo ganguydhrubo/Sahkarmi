@@ -28,6 +28,7 @@ import {
 } from "./ScheduleControls";
 import { Tip } from "./Tip";
 import "../routines.css";
+import { Dialog } from "./ui/Dialog";
 import "./hub.css";
 import "./schedules.css";
 
@@ -564,78 +565,59 @@ function NewScheduleDialog(props: {
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the backdrop closes the dialog; the dialog itself handles keys
-    <div
-      class="schedule-dialog-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) props.onClose();
-      }}
-    >
-      <form
-        class="schedule-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="schedule-new-title"
-        onSubmit={(event) => void submit(event)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") props.onClose();
-        }}
-      >
-        <header class="schedule-dialog-head">
-          <h2 id="schedule-new-title">{t("scheduleNew")}</h2>
-          <button
-            type="button"
-            class="schedule-dialog-close own-look"
-            aria-label={t("close")}
-            onClick={props.onClose}
-          >
-            ×
-          </button>
-        </header>
-        <label class="schedule-field">
-          <span>{t("scheduleNewTask")}</span>
-          <textarea
-            ref={field}
-            rows={3}
-            placeholder={t("scheduleNewTaskHint")}
-            value={text()}
-            onInput={(event) => setText(event.currentTarget.value)}
-          />
-        </label>
-        <div class="schedule-field">
-          <span>{t("scheduleNewWhen")}</span>
-          <CadencePicker draft={draft()} onChange={setDraft} />
-        </div>
-        <label class="schedule-field">
-          <span>{t("scheduleNewWho")}</span>
-          <select value={botId()} onChange={(event) => setBotId(event.currentTarget.value)}>
-            <For each={props.bots}>
-              {(candidate) => (
-                <option value={candidate.id}>
-                  {candidate.role ? `${candidate.name} · ${candidate.role}` : candidate.name}
-                </option>
-              )}
-            </For>
-          </select>
-        </label>
-        <p class="schedule-dialog-note">
-          <Show when={summary()}>{(line) => `${line()} · `}</Show>
-          {t("scheduleNewOpenNote")}
-        </p>
-        <Show when={failed()}>
-          <p class="schedule-dialog-error" role="alert">
-            {t("scheduleNewFailed")}
-          </p>
-        </Show>
-        <div class="schedule-dialog-actions">
-          <button type="button" class="schedule-dialog-quiet own-look" onClick={props.onClose}>
+    <Dialog
+      class="schedule-dialog"
+      backdropClass="schedule-dialog-backdrop"
+      titleId="schedule-new-title"
+      title={t("scheduleNew")}
+      onClose={props.onClose}
+      onSubmit={(event) => void submit(event)}
+      foot={
+        <>
+          <button type="button" class="dlg-btn" onClick={props.onClose}>
             {t("cancel")}
           </button>
-          <button type="submit" class="button-primary" disabled={!ready()}>
+          <button type="submit" class="dlg-main" disabled={!ready()}>
             {t("save")}
           </button>
-        </div>
-      </form>
-    </div>
+        </>
+      }
+    >
+      <label class="schedule-field">
+        <span>{t("scheduleNewTask")}</span>
+        <textarea
+          ref={field}
+          rows={3}
+          placeholder={t("scheduleNewTaskHint")}
+          value={text()}
+          onInput={(event) => setText(event.currentTarget.value)}
+        />
+      </label>
+      <div class="schedule-field">
+        <span>{t("scheduleNewWhen")}</span>
+        <CadencePicker draft={draft()} onChange={setDraft} />
+      </div>
+      <label class="schedule-field">
+        <span>{t("scheduleNewWho")}</span>
+        <select value={botId()} onChange={(event) => setBotId(event.currentTarget.value)}>
+          <For each={props.bots}>
+            {(candidate) => (
+              <option value={candidate.id}>
+                {candidate.role ? `${candidate.name} · ${candidate.role}` : candidate.name}
+              </option>
+            )}
+          </For>
+        </select>
+      </label>
+      <p class="schedule-dialog-note">
+        <Show when={summary()}>{(line) => `${line()} · `}</Show>
+        {t("scheduleNewOpenNote")}
+      </p>
+      <Show when={failed()}>
+        <p class="schedule-dialog-error" role="alert">
+          {t("scheduleNewFailed")}
+        </p>
+      </Show>
+    </Dialog>
   );
 }

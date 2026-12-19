@@ -357,6 +357,8 @@ export function WorkflowsView(props: WorkflowsViewProps) {
       const typing =
         !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
       if (typing || !draft() || running()) return;
+      // While the ? sheet is open it owns the keys (Tab moves inside it, Esc closes it).
+      if (keysOpen() && event.key !== "?") return;
       const mod = event.ctrlKey || event.metaKey;
       if (mod && event.key.toLowerCase() === "z") {
         event.preventDefault();
@@ -374,8 +376,6 @@ export function WorkflowsView(props: WorkflowsViewProps) {
       } else if (!mod && event.key === "?") {
         event.preventDefault();
         setKeysOpen((open) => !open);
-      } else if (event.key === "Escape" && keysOpen()) {
-        setKeysOpen(false);
       } else if (!mod && event.key === "1") {
         event.preventDefault();
         setFitRequest((count) => count + 1);
