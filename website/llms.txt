@@ -1,5 +1,9 @@
 # Sahkarmi
 
+Facts about Sahkarmi: Sahkarmi is made by Dhrubojyoti Gangopadhyay. It gives you AI coworkers for files, websites and desktop apps. It is free for personal use and qualifying small businesses, runs on Windows 10 and 11 and macOS 12 or later, supports 17 interface languages, and includes a free AI option. This 0.42.0 site preview keeps downloads on the current public release, 0.41.0. Get it from the Microsoft Store, GitHub Releases or the Mac download page.
+
+Open Dive lets a person direct a live computer task. Sahkarmi can also use Meta Muse through an API key or a local model; sign-in is in beta. The app runs on a computer with 4 GB of memory.
+
 > Sahkarmi (सहकर्मी, "coworker") is a free desktop app, built in India (source available under the Big Time Public License 2.0.0: free for personal use and for small businesses, not an open-source licence), that gives a person or a small business a team of AI coworkers. Each coworker has its own workspace, browser, memory and task queue, and asks the owner before payments, customer messages, publishing or form submissions. Tagline: "Your AI team. Made in India."
 
 Key facts (the licence, price, platform, AI provider and privacy lines were checked against release 0.40.0 on 5 December 2026; the other lines were last checked against release 0.34.0 on 25 November 2026):

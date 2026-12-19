@@ -4,6 +4,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 import { renderCoworkerPages, withCoworkerSitemap } from "./coworker-pages-lib";
 
 const site = join(dirname(fileURLToPath(import.meta.url)), "..", "website");
@@ -18,3 +19,4 @@ for (const [path, html] of pages) writeFileSync(join(site, path), html);
 const sitemapFile = join(site, "sitemap.xml");
 writeFileSync(sitemapFile, withCoworkerSitemap(readFileSync(sitemapFile, "utf8")));
 console.log(`Wrote ${pages.size} coworker pages and updated sitemap.xml.`);
+execFileSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), "site-search-pass.mjs")], { stdio: "inherit" });
