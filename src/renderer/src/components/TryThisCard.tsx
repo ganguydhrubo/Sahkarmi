@@ -41,7 +41,8 @@ export function TryThisCard(props: { onTry: (ability: Ability) => void; onOpenAl
               {say("show")}
             </button>
             <button type="button" class="home-try-all own-look" onClick={() => props.onOpenAll()}>
-              {say("used", String(state().used))}
+              {state().used === 0 ? say("none") : say("used", String(state().used))}{" "}
+              <span aria-hidden="true">→</span>
             </button>
           </div>
         </section>

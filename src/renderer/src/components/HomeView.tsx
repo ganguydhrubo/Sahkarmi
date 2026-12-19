@@ -953,6 +953,8 @@ export function HomeView(props: {
                   onOpenBoard={props.onOpenBoard}
                 />
               </Suspense>
+              {/* Part F6: one feature to try this week (under Recent work, so the side column stays short). */}
+              {props.tryThis}
               <Show when={recent().length > 0}>
                 <section class="home-recent" aria-labelledby="home-recent-title">
                   <h2 id="home-recent-title">{t("homeRecentTitle")}</h2>
@@ -1042,8 +1044,6 @@ export function HomeView(props: {
                 <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
                 <ShareLine place="home" />
               </TodayShelf>
-              {/* Part F6: one ability to try this week, and how many are in use. */}
-              {props.tryThis}
             </aside>
           </div>
         </Show>

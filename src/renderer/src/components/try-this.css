@@ -1,6 +1,7 @@
 /* Part F6: "Try this" on Home, a calm card under Up next. */
 .home-try {
   display: grid;
+  margin-top: 16px;
   gap: 6px;
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -57,10 +58,11 @@
 }
 
 .home-try-go {
+  min-height: 34px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--brand-indigo, #2b2f6b);
-  padding: 6px 14px;
+  padding: 0 14px;
   color: #fff;
   font: inherit;
   font-size: var(--fs-sm);
@@ -72,7 +74,9 @@
   border: 0;
   background: none;
   padding: 0;
-  color: var(--text-secondary);
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
   font: inherit;
   font-size: var(--fs-sm);
   cursor: pointer;
