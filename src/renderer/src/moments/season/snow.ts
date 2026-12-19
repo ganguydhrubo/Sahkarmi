@@ -185,8 +185,16 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
     for (let i = 0; i < 11; i++) {
       const x = w * (0.48 + ((i * 0.1733) % 0.48));
       const y = h * (0.2 + ((i * 0.275) % 0.54));
-      // In right-to-left the text sits on this side: sparkles keep clear of it too.
-      if (x > clear.left && x < clear.right && y > clear.top && y < clear.bottom) continue;
+      // In right-to-left the text sits on this side: sparkles keep 12 px plus their own size
+      // clear of the text box, at every width.
+      const reach = 12 + (2.2 + (i % 4)) * 1.45;
+      if (
+        x > clear.left - reach &&
+        x < clear.right + reach &&
+        y > clear.top - reach &&
+        y < clear.bottom + reach
+      )
+        continue;
       ctx.globalAlpha = 0.64 + 0.35 * Math.sin(i + breeze * 1.4);
       ctx.fillStyle = palette[i % 3 === 0 ? 1 : 0];
       sparkle(x, y, 2.2 + (i % 4));

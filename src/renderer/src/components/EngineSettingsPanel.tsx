@@ -1,4 +1,5 @@
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, For, lazy, onCleanup, onMount, Show, Suspense } from "solid-js";
+import type { ComputerStepChoice, StepStatus } from "../../../shared/computer-step";
 import {
   ENGINE_SETTINGS_LIMITS,
   type EngineSettings,
@@ -6,7 +7,16 @@ import {
   type ResourceStatus,
 } from "../../../shared/ipc";
 import { t } from "../i18n";
-import { ComputerStepSection } from "./ComputerStepSection";
+import { loadComputerStep } from "../light-way";
+
+/** The performance level row and its words (17 languages) load on their own, after the panel. */
+const ComputerStepRow = lazy(() =>
+  import("./ComputerStepSection").then((module) => ({ default: module.ComputerStepRow })),
+);
+const LimitNote = lazy(() =>
+  import("./ComputerStepSection").then((module) => ({ default: module.LimitNote })),
+);
+
 import "./memory.css";
 
 function gb(mb: number): string {
@@ -21,6 +31,17 @@ function gb(mb: number): string {
 export function EngineSettingsPanel() {
   const [settings, setSettings] = createSignal<EngineSettings | null>(null);
   const [resources, setResources] = createSignal<ResourceStatus | null>(null);
+  const [step, setStep] = createSignal<StepStatus | null>(null);
+  const readStep = () =>
+    window.sahkarmi?.orchestrator
+      ?.computerStep?.()
+      .then(setStep)
+      .catch(() => undefined);
+  async function chooseStep(choice: ComputerStepChoice) {
+    await save({ computerStep: choice });
+    await readStep();
+    await loadComputerStep();
+  }
   const [saved, setSaved] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
@@ -37,6 +58,7 @@ export function EngineSettingsPanel() {
       .then(setSettings)
       .catch((cause: unknown) => setError(String(cause)));
     refreshResources();
+    void readStep();
     // Live while the panel is open; the app measures only while someone looks or a limit is set.
     const timer = setInterval(refreshResources, 10_000);
     onCleanup(() => clearInterval(timer));
@@ -63,8 +85,14 @@ export function EngineSettingsPanel() {
     <Show when={settings()}>
       {(current) => (
         <section class="engine-settings" aria-label={t("engineSettingsTitle")}>
-          <ComputerStepSection />
           <h3>{t("engineSettingsTitle")}</h3>
+          <Show when={step()}>
+            {(status) => (
+              <Suspense>
+                <ComputerStepRow status={status()} onChoose={(c) => void chooseStep(c)} />
+              </Suspense>
+            )}
+          </Show>
           <label class="engine-setting">
             <span>{t("engineMaxTurnsLabel")}</span>
             <input
@@ -72,24 +100,19 @@ export function EngineSettingsPanel() {
               min={ENGINE_SETTINGS_LIMITS.maxConcurrentTurns.min}
               max={ENGINE_SETTINGS_LIMITS.maxConcurrentTurns.max}
               value={current().maxConcurrentTurns}
-              disabled={current().concurrencyMode === "auto"}
               onChange={(event) => {
                 const value = numberFrom(event);
-                if (value !== null) void save({ maxConcurrentTurns: value });
+                if (value !== null) {
+                  void save({ maxConcurrentTurns: value }).then(readStep);
+                }
               }}
             />
-            <small class="settings-meta">{t("engineMaxTurnsHint")}</small>
-          </label>
-          <label class="engine-setting engine-setting-toggle">
-            <input
-              type="checkbox"
-              checked={current().concurrencyMode === "auto"}
-              onChange={(event) =>
-                void save({ concurrencyMode: event.currentTarget.checked ? "auto" : "fixed" })
-              }
-            />
-            <span>{t("engineAutoTurnsLabel")}</span>
-            <small class="settings-meta">{t("engineAutoTurnsHint")}</small>
+            <small class="settings-meta">
+              {t("engineMaxTurnsHint")}
+              <Suspense>
+                <LimitNote status={step()} own={current().maxConcurrentTurns} />
+              </Suspense>
+            </small>
           </label>
           <label class="engine-setting">
             <span>{t("engineWatchdogLabel")}</span>

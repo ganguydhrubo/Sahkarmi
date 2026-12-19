@@ -4,7 +4,6 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { STEP_PLANS } from "../shared/computer-step";
 import {
   type AgentEvent,
   ACP_AGENT_PROVIDERS as ALL_ACP_AGENT_PROVIDERS,
@@ -2451,7 +2450,7 @@ describe.sequential("AgentService", () => {
     const { store, mailbox } = openStores();
     service = new AgentService(store, mailbox, quietBrowser());
     service.configureEngineSettings(() => ({ ...DEFAULT_ENGINE_SETTINGS, maxConcurrentTurns: 4 }));
-    service.setStepPlan(STEP_PLANS.light);
+    service.setComputerStep({ step: "light", choice: "light" });
     const events: AgentEvent[] = [];
     service.on("event", (event) => events.push(event));
     await service.initialize();
@@ -2563,46 +2562,47 @@ describe.sequential("AgentService", () => {
     expect(started).toEqual(expected);
   });
 
-  it("Auto concurrency: as many coworkers as free memory fits, read again at each start", async () => {
+  it("Automatic level: background work follows free memory up and down; the owner never waits", async () => {
     const { store, mailbox } = openStores();
     service = new AgentService(store, mailbox, quietBrowser());
-    let settings = { ...DEFAULT_ENGINE_SETTINGS, concurrencyMode: "auto" as const };
-    service.configureEngineSettings(() => settings);
+    service.configureEngineSettings(() => ({ ...DEFAULT_ENGINE_SETTINGS, maxConcurrentTurns: 8 }));
+    service.setComputerStep({ step: "standard", choice: "auto" });
     const events: AgentEvent[] = [];
     service.on("event", (event) => events.push(event));
     await service.initialize();
+    const retry = AgentService.MEMORY_RETRY_MS;
+    AgentService.MEMORY_RETRY_MS = 50;
     const MB = 1024 ** 2;
-    // 1536 MB kept free + 2 x 150 MB: two coworkers on the shared engine fit.
-    let free = 1_836 * MB;
-    setMemoryProbe({ free: () => free, total: () => 16 * 1024 * MB });
+    // 1536 MB kept free + 150 MB: one coworker on the shared engine fits.
+    let free = 1_700 * MB;
+    setMemoryProbe({ free: () => free, total: () => 8 * 1024 * MB });
     try {
       await service.sendMessage({ botId: "chief", text: "One" });
-      await service.sendMessage({ botId: "asha-accounts", text: "Two" });
-      await eventually(
-        () =>
-          service?.listQueue("chief").deliveries[0]?.status === "running" &&
-          service?.listQueue("asha-accounts").deliveries[0]?.status === "running",
-      );
-      await service.sendMessage({ botId: "sales-outbound", text: "Three" });
+      await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "running");
+      await service.sendMessage({ botId: "asha-accounts", text: "Two", origin: "routine" });
       await eventually(() =>
         events.some(
           (event) =>
             event.type === "notice" &&
             event.code === "waiting_for_turn_slot" &&
-            event.botId === "sales-outbound" &&
-            /free memory fits/.test(event.message),
+            event.botId === "asha-accounts" &&
+            /free memory/.test(event.message),
         ),
       );
-      expect(service.listQueue("sales-outbound").deliveries[0]?.status).toBe("queued");
-      // More memory free: the next decision lets it start.
-      free = 8 * 1024 * MB;
-      settings = { ...settings };
-      service.configureEngineSettings(() => settings);
+      expect(service.listQueue("asha-accounts").deliveries[0]?.status).toBe("queued");
+      // What the owner types starts at once (up to the level's number).
+      await service.sendMessage({ botId: "sales-outbound", text: "Owner asks now" });
       await eventually(
         () => service?.listQueue("sales-outbound").deliveries[0]?.status === "running",
       );
+      // Other apps closed: more memory free, the waiting routine starts by itself.
+      free = 8 * 1024 * MB;
+      await eventually(
+        () => service?.listQueue("asha-accounts").deliveries[0]?.status === "running",
+      );
     } finally {
       setMemoryProbe(null);
+      AgentService.MEMORY_RETRY_MS = retry;
     }
   });
 

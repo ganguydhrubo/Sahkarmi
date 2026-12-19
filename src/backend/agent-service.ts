@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import { renameSync, writeFileSync } from "node:fs";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { STEP_PLANS, type StepPlan } from "../shared/computer-step";
+import { type ComputerStep, nextStep, STEP_PLANS, type StepPlan } from "../shared/computer-step";
 import type {
   AccountUsage,
   AgentEvent,
@@ -455,8 +455,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Last hop-limit notice per coworker. */
   readonly #hopNoticeAt = new Map<string, number>();
   #engineSettings: () => EngineSettings = () => DEFAULT_ENGINE_SETTINGS;
-  /** The light way: this computer's step plan, set once at start (strong = no extra cap). */
-  #stepPlan: StepPlan = STEP_PLANS.strong;
+  /** The light way: this computer's level (picked at start) and whether the owner chose it. */
+  #step: ComputerStep = "strong";
+  #stepChosen = false;
+  get #stepPlan(): StepPlan {
+    return STEP_PLANS[this.#step];
+  }
   /** A coworker's own model and conversation while one message runs on a fallback model. */
   readonly #ownRuntime = new Map<
     string,
@@ -5790,11 +5794,26 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ): "free" | "busy" | "memory" {
     const busy = this.#busyBotIds();
     busy.delete(botId);
-    if (busy.size >= this.#turnLimit(botId, bot)) return "busy";
+    if (busy.size >= this.#turnLimit()) return "busy";
     if (busy.size === 0) return "free";
     const fromOwner =
       delivery.sender.kind === "user" && (!delivery.origin || delivery.origin === "owner");
     if (fromOwner) return "free";
+    // Automatic level: background work follows free memory, read at each start (1.5 GB always
+    // left free, awake pages counted), so closing other apps lets more of it run at once.
+    if (!this.#stepChosen) {
+      let fits = Number.POSITIVE_INFINITY;
+      try {
+        fits = autoTurnLimit({
+          freeMb: readMemory().freeMb,
+          kind: bot && providerForBot(bot) === "claude" ? "heavy" : "shared",
+          awakePages: this.#awakePagesFor(botId),
+        });
+      } catch {
+        // No reading: the checks below still apply.
+      }
+      if (busy.size >= fits) return "memory";
+    }
     if (!bot || providerForBot(bot) !== "claude") {
       // Codex and the ACP agents share one process; on a nearly full PC their background turns
       // still wait (the tools they run need memory too), as before.
@@ -5810,32 +5829,28 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /**
-   * The cap on turns at once. Fixed (the default): the owner's number. Auto: what the PC's free
-   * memory fits for this coworker's kind and its awake pages, read fresh at each decision. Any
-   * failure falls back to the owner's number.
+   * The cap on turns at once (the light way): never above the owner's own number; a level the
+   * owner chose gives that level's number; Automatic allows up to the next level's number and
+   * lets free memory decide in #turnSlot.
    */
-  #turnLimit(botId: string, bot: BotSummary | undefined): number {
-    // The light way caps it for this computer's step; the queue holds the rest, never drops them.
-    return Math.max(1, Math.min(this.#stepPlan.aiTools, this.#ownTurnLimit(botId, bot)));
+  #turnLimit(): number {
+    const own = this.#engineSettings().maxConcurrentTurns;
+    // A level the owner chose: that level's number (never above the owner's own number).
+    if (this.#stepChosen) return Math.max(1, Math.min(own, this.#stepPlan.aiTools));
+    // Automatic: up to the next level's number; free memory then decides in #turnSlot
+    // (background work waits for memory, what the owner types never does).
+    return Math.max(1, Math.min(own, STEP_PLANS[nextStep(this.#step)].aiTools));
   }
 
-  #ownTurnLimit(botId: string, bot: BotSummary | undefined): number {
-    const settings = this.#engineSettings();
-    if (settings.concurrencyMode !== "auto") return settings.maxConcurrentTurns;
-    try {
-      return autoTurnLimit({
-        freeMb: readMemory().freeMb,
-        kind: bot && providerForBot(bot) === "claude" ? "heavy" : "shared",
-        awakePages: this.#awakePagesFor(botId),
-      });
-    } catch {
-      return settings.maxConcurrentTurns;
-    }
+  /** How many coworkers may work at once right now (Settings shows it beside the owner's number). */
+  turnCapNow(): number {
+    return this.#turnLimit();
   }
 
-  /** The light way: this computer's step, picked at start (see shared/computer-step.ts). */
-  setStepPlan(plan: StepPlan): void {
-    this.#stepPlan = plan;
+  /** The light way: this computer's level, picked at start or chosen by the owner. */
+  setComputerStep(verdict: { step: ComputerStep; choice: string }): void {
+    this.#step = verdict.step;
+    this.#stepChosen = verdict.choice !== "auto";
     this.#drainWaitingForSlot();
   }
 

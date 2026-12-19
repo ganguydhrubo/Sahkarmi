@@ -34,6 +34,11 @@ export interface ComputerReading {
 /** Why this step was picked, for the one line in Settings. */
 export type StepReason = "memory" | "cores" | "free" | "fits" | "chosen";
 
+/** What Settings reads: the verdict plus how many may work at once right now. */
+export interface StepStatus extends StepVerdict {
+  capNow?: number;
+}
+
 export interface StepVerdict {
   step: ComputerStep;
   reason: StepReason;
@@ -71,6 +76,11 @@ export function chooseStep(
     reason = "free";
   }
   return { step, reason, choice, reading };
+}
+
+/** The level above (strong stays strong): Automatic may grow up to its number when memory is free. */
+export function nextStep(step: ComputerStep): ComputerStep {
+  return step === "light" ? "standard" : "strong";
 }
 
 export function isStepChoice(value: unknown): value is ComputerStepChoice {

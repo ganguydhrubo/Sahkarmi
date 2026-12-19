@@ -2962,7 +2962,7 @@ export interface OrchestratorDesktopApi {
   /** Live memory use, the owner's limit and a recommendation (Settings > Features). */
   resourceStatus: () => Promise<ResourceStatus>;
   /** The light way: this computer's step, why it was picked and the owner's choice. */
-  computerStep?: () => Promise<import("./computer-step").StepVerdict>;
+  computerStep?: () => Promise<import("./computer-step").StepStatus>;
 }
 
 /** Work limits ("budget-stop"). A missing entry or null means no limit. */

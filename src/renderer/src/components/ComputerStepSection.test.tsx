@@ -1,38 +1,55 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
-import { ComputerStepSection } from "./ComputerStepSection";
+import type { StepStatus } from "../../../shared/computer-step";
+import { ComputerStepRow, limitLine } from "./ComputerStepSection";
 
-describe("Settings › Features: This computer (the light way)", () => {
-  it("says the step, why, what it means, and saves the owner's choice", async () => {
-    const reading = { totalGb: 3.8, cores: 4, freeGb: 1.1 };
-    let verdict = { step: "light", reason: "memory", choice: "auto", reading };
-    const setEngineSettings = vi.fn(async (patch: { computerStep: string }) => {
-      verdict = { step: patch.computerStep, reason: "chosen", choice: patch.computerStep, reading };
-      return {};
-    });
-    window.sahkarmi = {
-      ...window.sahkarmi,
-      orchestrator: {
-        ...window.sahkarmi?.orchestrator,
-        computerStep: vi.fn(async () => verdict),
-        setEngineSettings,
-      },
-    } as unknown as typeof window.sahkarmi;
-    render(() => <ComputerStepSection />);
-    const line = await screen.findByTestId("computer-step-line");
-    expect(line.textContent).toBe(
-      "Light step: it has 4 GB of memory. One coworker's AI works at a time and the others wait their turn; no warm-up; less motion.",
+const reading = { totalGb: 3.8, cores: 4, freeGb: 1.1 };
+
+describe("Settings › Features: Performance level (the light way)", () => {
+  it("says the level, why and what it means, and under Automatic how to get more", () => {
+    const onChoose = vi.fn();
+    render(() => (
+      <ComputerStepRow
+        status={{ step: "light", reason: "memory", choice: "auto", reading, capNow: 1 }}
+        onChoose={onChoose}
+      />
+    ));
+    expect(screen.getByTestId("computer-step-line").textContent).toBe(
+      "Light: this computer has 4 GB of memory. One coworker's AI works at a time and the others wait their turn. No warm-up, less motion. Close other apps and more coworkers can work at once.",
     );
-    const select = screen.getByLabelText("Step") as HTMLSelectElement;
-    expect(select.value).toBe("auto");
+    const select = screen.getByLabelText(/Performance level/) as HTMLSelectElement;
+    expect([...select.options].map((option) => option.text)).toEqual([
+      "Automatic (recommended)",
+      "Light",
+      "Standard",
+      "Strong",
+    ]);
     fireEvent.change(select, { target: { value: "standard" } });
-    await vi.waitFor(() =>
-      expect(setEngineSettings).toHaveBeenCalledWith({ computerStep: "standard" }),
+    expect(onChoose).toHaveBeenCalledWith("standard");
+  });
+
+  it("a chosen level says so and does not promise more", () => {
+    render(() => (
+      <ComputerStepRow
+        status={{ step: "standard", reason: "chosen", choice: "standard", reading }}
+        onChoose={() => undefined}
+      />
+    ));
+    expect(screen.getByTestId("computer-step-line").textContent).toBe(
+      "Standard: you chose it. Two coworkers' AI work at a time and the others wait their turn.",
     );
-    await vi.waitFor(() =>
-      expect(screen.getByTestId("computer-step-line").textContent).toContain(
-        "Standard step: you chose it.",
-      ),
-    );
+  });
+
+  it("says when the level holds the owner's number lower right now", () => {
+    const status: StepStatus = {
+      step: "light",
+      reason: "memory",
+      choice: "auto",
+      reading,
+      capNow: 1,
+    };
+    expect(limitLine(status, 3)).toBe("This computer's level limits it to 1 now.");
+    expect(limitLine({ ...status, capNow: 3 }, 3)).toBeNull();
+    expect(limitLine(null, 3)).toBeNull();
   });
 });
