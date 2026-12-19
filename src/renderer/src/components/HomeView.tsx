@@ -25,6 +25,7 @@ import type { HeadsUpKind } from "../heads-up";
 import { notePick, preferredPick } from "../home-picks";
 import { type MessageKey, t } from "../i18n";
 import { clearMilestone, type Milestone, pendingMilestone, workingSince } from "../milestones";
+import { SeasonMount } from "../moments/season/SeasonMount";
 
 const MILESTONE_TEXT: Record<Milestone, MessageKey> = {
   "first-job": "milestoneFirstJob",
@@ -569,6 +570,7 @@ export function HomeView(props: {
           </p>
           <h1 id="home-title">{returning() ? t("homeWelcomeBack") : t("homeTitle")}</h1>
           <p>{returning() ? summaryLine() : t("homeSubtitle")}</p>
+          <SeasonMount lang={language()} />
         </header>
 
         <form

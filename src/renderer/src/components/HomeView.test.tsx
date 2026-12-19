@@ -107,6 +107,33 @@ describe("Home", () => {
     return { onSend, onOpenCoworker, onOpenTeamProject };
   }
 
+  it("mounts the season inside the existing header and restores it at expiry", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 18, 23, 59));
+      show();
+      const header = document.querySelector(".home-header");
+      expect(header?.querySelector(":scope > .sb-scene")).toBeNull();
+      const title = header?.querySelector("#home-title");
+      const summary = header?.querySelector("p:last-of-type");
+      const composer = document.querySelector("#home-ask-box");
+
+      vi.setSystemTime(new Date(2026, 11, 19));
+      window.dispatchEvent(new Event("focus"));
+      await waitFor(() => expect(header?.querySelector(":scope > .sb-scene")).not.toBeNull());
+      expect(header?.querySelectorAll(":scope > .sb-scene")).toHaveLength(1);
+
+      vi.setSystemTime(new Date(2027, 0, 5));
+      window.dispatchEvent(new Event("focus"));
+      expect(header?.querySelector(":scope > .sb-scene")).toBeNull();
+      expect(header?.querySelector("#home-title")).toBe(title);
+      expect(header?.querySelector("p:last-of-type")).toBe(summary);
+      expect(document.querySelector("#home-ask-box")).toBe(composer);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("fills the box from a ready job, suggests the right coworker and sends on Start", async () => {
     const { onSend, onOpenCoworker } = show();
     expect(
