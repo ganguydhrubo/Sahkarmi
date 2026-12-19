@@ -1791,12 +1791,25 @@ export function Conversation(props: ConversationProps) {
   const agentConnecting = () =>
     props.agentStatus.phase === "starting" || props.agentStatus.phase === "restarting";
 
+  const [promptExampleText, setPromptExampleText] = createSignal("");
+  createEffect(() => {
+    if (shownMessages().length > 0 || promptExampleText()) return;
+    const code = language();
+    void import("./prompt-examples").then((module) =>
+      setPromptExampleText(module.promptExample(code)),
+    );
+  });
   const composerPlaceholder = () => {
     const name = props.bot?.name ?? "";
     if (!agentReady()) return "Complete AI provider setup to start";
     if (onboardingModelRequired()) return "Choose a model to continue";
     if (replyTarget()) return "Reply…";
-    return scheduleMode() ? t("schedulePlaceholder", { name }) : t("messagePlaceholder", { name });
+    if (scheduleMode()) return t("schedulePlaceholder", { name });
+    // Part F2: an empty chat suggests one thing the coworker can really do, changing daily.
+    const example = shownMessages().length === 0 ? promptExampleText() : "";
+    return example
+      ? `${t("messagePlaceholder", { name })} · ${example}`
+      : t("messagePlaceholder", { name });
   };
   const turnRunning = () => Boolean(props.activeTurnId) && !scheduleMode();
   const sendTitle = () => {
