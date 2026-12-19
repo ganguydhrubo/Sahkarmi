@@ -132,7 +132,7 @@ export function TaskHistory(props: {
                       }}
                     >
                       <span class="task-history-state">{stateWord(delivery)}</span>
-                      <span class="task-history-title">{taskTitle(delivery)}</span>
+                      <span class="task-history-title">{taskTitle(delivery, 200)}</span>
                       <time datetime={delivery.createdAt}>{time(delivery.createdAt)}</time>
                     </button>
                   </li>

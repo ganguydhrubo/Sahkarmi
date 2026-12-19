@@ -59,6 +59,8 @@ export const handsOnBn: HandsOnDictionary = {
   cwProblem: "দেখা দরকার",
   cwOpenChat: "চ্যাট খুলুন",
   cwSettings: "{name}-এর সেটিংস",
+  taskMoreWaiting: "আরও {count}টি অপেক্ষায়",
+  taskFewerWaiting: "কম দেখান",
   approvalHighRisk: "উচ্চ ঝুঁকি",
   officeStripLabel: "আপনার দল কাজ করছে · অফিস খুলুন",
   nextStepsLabel: "পরের ধাপ প্রস্তাব করুন",

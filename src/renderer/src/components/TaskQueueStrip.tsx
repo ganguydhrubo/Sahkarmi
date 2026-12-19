@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, lazy, Show, Suspense } from "solid-js";
+import { createMemo, createSignal, For, lazy, onCleanup, Show, Suspense } from "solid-js";
 import type { QueueDelivery, QueueSnapshot } from "../../../shared/ipc";
 import { vocab } from "../activity-vocab";
 import { t } from "../i18n";
@@ -8,6 +8,20 @@ import { friendlyTaskText } from "../message-display";
 const TaskHistory = lazy(() => import("./TaskHistory"));
 /** The tasks a person acts on show as rows under the line, at most this many. */
 const ROWS = 3;
+/** Rows use their whole width; the name is cut by the row itself, not at 48 letters. */
+const ROW_TITLE = 200;
+const FOLD_KEY = "sahkarmi.taskStripFolded";
+
+/** The person's fold choice; with none, folded on a small window (960×760 and below). */
+function initialFold(): boolean {
+  try {
+    const saved = localStorage.getItem(FOLD_KEY);
+    if (saved === "1" || saved === "0") return saved === "1";
+  } catch {
+    // No storage (private window): fall back to the window size.
+  }
+  return typeof window !== "undefined" && window.innerWidth <= 1000;
+}
 
 interface TaskQueueStripProps {
   queue: QueueSnapshot | undefined;
@@ -76,6 +90,37 @@ export function finishedCounts(deliveries: readonly { status: string }[]) {
 /** Queued / running / done tasks for the selected coworker, pinned above the thread. */
 export function TaskQueueStrip(props: TaskQueueStripProps) {
   const [expanded, setExpanded] = createSignal(false);
+  const [folded, setFolded] = createSignal(initialFold());
+  const [showAll, setShowAll] = createSignal(false);
+  /** The chat under the strip: below this height the rows fold by themselves (not saved). */
+  // Once the person folds or opens the rows here, their choice wins over the auto-fold.
+  let chose = false;
+  const MIN_CHAT = 120;
+  function watchChat(section: HTMLElement) {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      // clientHeight with padding: an 8 px sliver measures 0 in contentRect. A chat that is not
+      // laid out (display: none) has no client rects and is left alone.
+      const chat = entry?.target as HTMLElement | undefined;
+      if (!chat || folded() || chose || chat.getClientRects().length === 0) return;
+      if (chat.clientHeight < MIN_CHAT) setFolded(true);
+    });
+    onCleanup(() => observer.disconnect());
+    queueMicrotask(() => {
+      const chat = section.parentElement?.querySelector(".conversation-scroll");
+      if (chat) observer.observe(chat);
+    });
+  }
+  function toggleFold() {
+    chose = true;
+    const next = !folded();
+    setFolded(next);
+    try {
+      localStorage.setItem(FOLD_KEY, next ? "1" : "0");
+    } catch {
+      // Remembered for this window only.
+    }
+  }
   const [editingId, setEditingId] = createSignal<string | null>(null);
   const [draft, setDraft] = createSignal("");
   const [saving, setSaving] = createSignal(false);
@@ -120,7 +165,12 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
   );
   let historyButton: HTMLButtonElement | undefined;
   /** Running first, then waiting: the rows under the line, at most three. */
-  const rowsShown = createMemo(() => [...running(), ...queued()].slice(0, ROWS));
+  const rowsShown = createMemo(() => {
+    const all = [...running(), ...queued()];
+    return showAll() ? all : all.slice(0, ROWS);
+  });
+  const hiddenCount = () =>
+    running().length + queued().length - Math.min(ROWS, running().length + queued().length);
   const moreCount = () => running().length + queued().length - rowsShown().length;
   const paused = () => Boolean(props.queue?.paused);
   const active = () => queued().length + running().length > 0;
@@ -139,20 +189,34 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
   return (
     <Show when={!hidden()}>
       <section
+        ref={watchChat}
         class="task-strip"
         aria-label={t("taskQueue")}
         classList={{ "task-strip-idle": !active() }}
       >
         <div class="task-strip-counts">
-          <Show when={running().length > 0}>
-            <span class="task-count task-count-running">
-              <b>{running().length}</b> {vocab().LABELS.queueRunning}
-            </span>
-          </Show>
-          <Show when={queued().length > 0}>
-            <span class="task-count task-count-queued">
-              <b>{queued().length}</b> {vocab().LABELS.queueQueued}
-            </span>
+          {/* "1 running · 4 waiting" folds the rows to this one line and opens them again. */}
+          <Show when={active()}>
+            <button
+              type="button"
+              class="task-fold own-look"
+              aria-expanded={!folded()}
+              onClick={toggleFold}
+            >
+              <Show when={running().length > 0}>
+                <span class="task-count task-count-running">
+                  <b>{running().length}</b> {vocab().LABELS.queueRunning}
+                </span>
+              </Show>
+              <Show when={queued().length > 0}>
+                <span class="task-count task-count-queued">
+                  <b>{queued().length}</b> {vocab().LABELS.queueQueued}
+                </span>
+              </Show>
+              <svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10">
+                <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+            </button>
           </Show>
           <Show when={paused()}>
             <span class="task-paused-pill">{vocab().LABELS.queuePaused}</span>
@@ -195,7 +259,7 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
             </button>
           </Show>
         </div>
-        <Show when={waitReason(queued().length, running().length, paused())}>
+        <Show when={!folded() && waitReason(queued().length, running().length, paused())}>
           {(reason) => (
             <p class="task-strip-hint task-wait-reason" data-testid="task-wait-reason">
               {t(reason())}
@@ -242,7 +306,7 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
             </div>
           </form>
         </Show>
-        <ol class="task-chips">
+        <ol class="task-chips" hidden={folded()}>
           <For each={rowsShown().filter((delivery) => delivery.status !== "queued")}>
             {(delivery) => (
               <TaskChip delivery={delivery} state="running">
@@ -330,15 +394,17 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
             )}
           </For>
         </ol>
-        {/* More than three: "+N" opens History, where every task is (never more rows here). */}
-        <Show when={moreCount() > 0}>
+        {/* More than three: a quiet "2 more waiting" opens the full waiting list here. */}
+        <Show when={!folded() && hiddenCount() > 0}>
           <button
             type="button"
             class="task-more own-look"
-            aria-label={t("taskHistory")}
-            onClick={() => setExpanded(true)}
+            aria-expanded={showAll()}
+            onClick={() => setShowAll((value) => !value)}
           >
-            +{moreCount()}
+            {moreCount() > 0
+              ? t("taskMoreWaiting", { count: String(moreCount()) })
+              : t("taskFewerWaiting")}
           </button>
         </Show>
         <Show when={expanded()}>
@@ -371,7 +437,7 @@ function TaskChip(props: {
         <Show when={props.state === "queued" && props.delivery.position}>
           <small>#{props.delivery.position} </small>
         </Show>
-        {taskTitle(props.delivery)}
+        {taskTitle(props.delivery, ROW_TITLE)}
       </span>
       {props.children as never}
     </li>
@@ -382,7 +448,7 @@ function TaskChip(props: {
  * A short title for a task: the first meaningful line of what was asked, without markdown
  * markers, in sentence case when it was typed in capitals, cut at a word boundary.
  */
-export function taskTitle(delivery: QueueDelivery): string {
+export function taskTitle(delivery: QueueDelivery, max = 48): string {
   const text = friendlyTaskText(delivery.text)
     .replace(/^\[[^\]]+\]\s*/, "")
     .trim();
@@ -400,8 +466,8 @@ export function taskTitle(delivery: QueueDelivery): string {
     return delivery.attachments.map((attachment) => attachment.name).join(", ") || "Task";
   }
   const readable = /[a-z]/.test(line) ? line : line.charAt(0) + line.slice(1).toLowerCase();
-  if (readable.length <= 48) return readable;
-  const cut = readable.slice(0, 48);
+  if (readable.length <= max) return readable;
+  const cut = readable.slice(0, max);
   const space = cut.lastIndexOf(" ");
-  return `${(space > 24 ? cut.slice(0, space) : cut).replace(/[\s,;:—-]+$/, "")}…`;
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:—-]+$/, "")}…`;
 }

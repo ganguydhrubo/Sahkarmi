@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
 import type { QueueDelivery, QueueSnapshot } from "../../../shared/ipc";
-import { TaskQueueStrip, waitReason } from "./TaskQueueStrip";
+import { TaskQueueStrip, taskTitle, waitReason } from "./TaskQueueStrip";
 
 function waiting(id: string, text: string, position: number, extra: Partial<QueueDelivery> = {}) {
   return {
@@ -157,5 +157,49 @@ describe("TaskQueueStrip finished work (owner's case: two failures were shown as
     unmount();
     strip({ botId: "chief", paused: true, deliveries: [] });
     expect(screen.getByRole("button", { name: "Resume" })).toBeInTheDocument();
+  });
+});
+
+describe("TaskQueueStrip rows (reviewer's points on FIX-QUEUE)", () => {
+  const five = () =>
+    queue(["One", "Two", "Three", "Four", "Five"].map((text, i) => waiting(`w${i}`, text, i + 1)));
+  const strip = () =>
+    render(() => (
+      <TaskQueueStrip
+        queue={five()}
+        activeTurnId={null}
+        onPause={noop}
+        onResume={noop}
+        onCancel={noop}
+        onStop={noop}
+      />
+    ));
+
+  it("says how many more wait and opens the full waiting list", async () => {
+    localStorage.removeItem("sahkarmi.taskStripFolded");
+    strip();
+    expect(document.querySelectorAll(".task-chip")).toHaveLength(3);
+    const more = screen.getByRole("button", { name: "2 more waiting" });
+    await fireEvent.click(more);
+    expect(document.querySelectorAll(".task-chip")).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Show fewer" })).toBeInTheDocument();
+  });
+
+  it("folds to the one line from the counts and remembers it", async () => {
+    localStorage.removeItem("sahkarmi.taskStripFolded");
+    strip();
+    const fold = screen.getByRole("button", { name: /5 waiting/ });
+    expect(fold).toHaveAttribute("aria-expanded", "true");
+    await fireEvent.click(fold);
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    expect(document.querySelector(".task-chips")).toHaveAttribute("hidden");
+    expect(screen.queryByRole("button", { name: "2 more waiting" })).toBeNull();
+    expect(localStorage.getItem("sahkarmi.taskStripFolded")).toBe("1");
+  });
+
+  it("keeps a long name whole for the row to cut, not at 48 letters", () => {
+    const long = "Send the 12 December invoices to the five clients who asked for them";
+    expect(taskTitle(waiting("x", long, 1), 200)).toBe(long);
+    expect(taskTitle(waiting("x", long, 1)).endsWith("…")).toBe(true);
   });
 });
