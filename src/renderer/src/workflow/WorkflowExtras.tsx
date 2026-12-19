@@ -307,10 +307,11 @@ export function BoxExtras(props: {
 
       <Show when={node().type !== "note" && node().type !== "start"}>
         <div class="wf-test-row">
-          <button type="button" onClick={() => props.onTest("box")}>
+          {/* One main action: test this box; running the flow up to here is the second. */}
+          <button type="button" class="button-primary" onClick={() => props.onTest("box")}>
             {t("wfTestBox")}
           </button>
-          <button type="button" onClick={() => props.onTest("until")}>
+          <button type="button" class="link-button" onClick={() => props.onTest("until")}>
             {t("wfTestUntil")}
           </button>
         </div>

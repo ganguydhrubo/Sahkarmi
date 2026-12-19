@@ -4992,7 +4992,7 @@ time,
 }
 
 .home-assign select {
-  max-width: 220px;
+  max-width: min(340px, 36vw);
   border: 0;
   background: transparent;
   color: var(--text-primary);
@@ -6936,6 +6936,10 @@ html input[type="checkbox"]:not([role="switch"]):not(.own-look) {
   border-radius: 4px;
   background: var(--surface-1);
   vertical-align: -3px;
+}
+/* A box, not a switch: no knob from the labelled-switch rule above (S-04/S-09 clash). */
+html input[type="checkbox"]:not([role="switch"]):not(.own-look)::after {
+  content: none;
 }
 html input[type="checkbox"]:not([role="switch"]):not(.own-look):checked {
   border-color: var(--brand-indigo, #2b2f6b);

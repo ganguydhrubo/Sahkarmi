@@ -509,3 +509,19 @@
   outline: 2px solid var(--brand-indigo, #2b2f6b);
   outline-offset: 2px;
 }
+
+/* Quick look on a short window (960x760): the head and the message box stay in view; only
+   the middle (the waiting request) scrolls. */
+.office-peek {
+  overflow: hidden;
+}
+
+.office-peek > :not(.office-peek-approval) {
+  flex: none;
+}
+
+.office-peek > .office-peek-approval {
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow-y: auto;
+}
