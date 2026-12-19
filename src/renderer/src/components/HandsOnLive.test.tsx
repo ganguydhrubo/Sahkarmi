@@ -77,7 +77,7 @@ describe("Hands-on Live panel", () => {
     await waitFor(() =>
       expect(screen.getByText(/No spoken voice for French yet/)).toBeInTheDocument(),
     );
-    expect(screen.getByRole("button", { name: "Start call" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start Open Dive" })).toBeInTheDocument();
   });
 });
 
@@ -151,7 +151,7 @@ describe("Hands-on Live with the owner's own realtime key", () => {
     picker.value = "own-1";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     // A provider's model needs no local voice download: Start is offered at once.
-    (await screen.findByRole("button", { name: "Start call" })).click();
+    (await screen.findByRole("button", { name: "Start Open Dive" })).click();
     await waitFor(() => expect(live.authorize).toHaveBeenCalledWith("maya", expect.any(String)));
     const sessionId = (live.authorize.mock.calls[0] as unknown as [string, string])[1];
     expect(live.realtimeStart).toHaveBeenCalledWith("own-1", "Maya");
@@ -239,7 +239,7 @@ describe("Hands-on Live: a handed-over task reports its own result", () => {
     const picker = (await screen.findByLabelText("AI")) as HTMLSelectElement;
     picker.value = "own-1";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
-    (await screen.findByRole("button", { name: "Start call" })).click();
+    (await screen.findByRole("button", { name: "Start Open Dive" })).click();
     await waitFor(() => expect(live.authorize).toHaveBeenCalled());
     emit({ type: "task", task: "Reply with READY" });
     // The coworker starts, then finishes; until its new reply lands, the old one is not reported.
@@ -303,7 +303,7 @@ describe("Hands-on Live: Stop while it is still starting", () => {
     const picker = (await screen.findByLabelText("AI")) as HTMLSelectElement;
     picker.value = "own-1";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
-    (await screen.findByRole("button", { name: "Start call" })).click();
+    (await screen.findByRole("button", { name: "Start Open Dive" })).click();
     await waitFor(() => expect(live.start).toHaveBeenCalled());
     // Stop arrives (shortcut, panel or chat) while the main process is still starting Live.
     command({ id: "c1", type: "end" });
@@ -378,7 +378,7 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
         onClose={() => undefined}
       />
     ));
-    (await screen.findByRole("button", { name: "Start call" })).click();
+    (await screen.findByRole("button", { name: "Start Open Dive" })).click();
     await waitFor(() => expect(live.authorize).toHaveBeenCalled());
     const sessionId = (live.authorize.mock.calls[0] as unknown as [string, string])[1];
     expect(await screen.findByText("Try saying")).toBeInTheDocument();
@@ -452,7 +452,7 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
   it("never makes a task of a two-word scrap: it asks, and joins it to what follows", async () => {
     const onSend = vi.fn(async (_text: string, _ids: string[]) => true);
     const live = startCall({ onSend });
-    (await screen.findByRole("button", { name: "Start call" })).click();
+    (await screen.findByRole("button", { name: "Start Open Dive" })).click();
     await waitFor(() => expect(live.authorize).toHaveBeenCalled());
     await dictation.onText("Now login");
     expect(await screen.findByText("Did you mean: “Now login”?")).toBeInTheDocument();
@@ -467,7 +467,7 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
   it("uses, shows and sends nothing it hears while a sign-in field waits", async () => {
     const onSend = vi.fn(async (_text: string, _ids: string[]) => true);
     const live = startCall({ onSend, secureWaiting: true });
-    (await screen.findByRole("button", { name: "Start call" })).click();
+    (await screen.findByRole("button", { name: "Start Open Dive" })).click();
     await waitFor(() => expect(live.authorize).toHaveBeenCalled());
     expect(
       await screen.findByText("Type it here. Voice is not used for this field."),

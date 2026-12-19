@@ -12,9 +12,17 @@ All notable changes to Sahkarmi are documented here. The project follows
 - **A new look for the whole app**: one navy brand style, one button and switch style, calmer
   pages, a top bar on every screen with each hub's tabs under it, and every page checked at three
   window sizes and in 17 languages.
-- **Call** (was "Hands-on"): talk to a coworker while it sees your screen, from the top bar or
-  "Call {name}". A first call shows three things to try. When "open X" could mean a Sahkarmi page
-  or a button in the app in front, the call asks which one instead of guessing.
+- **Open Dive** (was "Hands-on"; the name stays in Latin letters in every language): talk to a
+  coworker while it sees your screen, from the top bar or "Open Dive: {name}". The first Open Dive
+  asks what you will speak (the app language's own voice first, each with its size) and shows
+  three things to try; the card says which language it listens in, with Change, and warns before
+  it starts when that voice cannot hear the app's language. When "open X" could mean a Sahkarmi
+  page or a button in the app in front, it asks which one instead of guessing. A two-word scrap
+  asks "Did you mean …?" instead of becoming a task, and nothing heard is used while a sign-in
+  field waits.
+- **One thing asks at a time:** while a request, a sign-in field or a question waits, the task
+  strip, Open Dive and the plan fold to one line, and a request shows its exact command above
+  Allow once and Do not allow.
 - **Performance level** (Settings › Features › Speed and memory): Sahkarmi picks Light, Standard
   or Strong for this computer at every start. On Automatic, closing other apps lets more
   coworkers work at once; on Light (about 4 GB) one coworker's AI works at a time, nothing warms
@@ -31,7 +39,7 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ### Changed
 
-- "Hands-on" is now "Call"; the desktop helper is "Advanced control (beta)".
+- "Hands-on" is now "Open Dive"; the desktop helper is "Advanced control (beta)".
 - Settings' section list is one row on a narrow window, so the page keeps the room.
 - Updates: a test build such as 0.42.0-rc.1 is updated by the official 0.42.0 release.
 

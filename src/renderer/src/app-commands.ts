@@ -65,7 +65,16 @@ export const FEATURE_SETTINGS = [
   "devices",
 ] as const;
 
-export const LIVE_ALIASES = ["call", "start a call", "hands-on", "live", "voice", "screen"];
+export const LIVE_ALIASES = [
+  "open dive",
+  "dive",
+  "call",
+  "start a call",
+  "hands-on",
+  "live",
+  "voice",
+  "screen",
+];
 
 /** Extra words for settings places whose names do not say everything they hold. */
 export const SECTION_ALIASES: Partial<Record<SettingsSection, string[]>> = {

@@ -1282,6 +1282,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       <Show when={phase() === "off" && !ended()}>
         <header class="handson-live-head">
           <strong>{t("lvTitle")}</strong>
+          {/* The name is the owner's (never translated); this line says what it does. */}
+          <span class="handson-live-what">{t("topHandsOnHint")}</span>
           <Show when={phase() !== "off"}>
             <span class="handson-live-state" role="status" data-state={phase()}>
               <span

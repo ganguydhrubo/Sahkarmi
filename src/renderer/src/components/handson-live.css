@@ -483,3 +483,9 @@
   padding: 8px 10px;
   font-size: var(--fs-sm);
 }
+
+.handson-live-what {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}

@@ -13,7 +13,7 @@ describe("What's new in 0.42 (the updating person's first minute)", () => {
     localStorage.setItem(WHATS_NEW_SEEN_KEY, "0.41.0");
     render(() => <WhatsNewCard version="0.42.0" />);
     expect(screen.getByText("A new look")).toBeInTheDocument();
-    expect(screen.getByText("Hands-on is now Call")).toBeInTheDocument();
+    expect(screen.getByText("Hands-on is now Open Dive")).toBeInTheDocument();
     expect(screen.getByText("Performance level")).toBeInTheDocument();
     screen.getByRole("button").click();
     expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe("0.42.0");
@@ -23,7 +23,7 @@ describe("What's new in 0.42 (the updating person's first minute)", () => {
     setLanguage("de");
     localStorage.setItem(WHATS_NEW_SEEN_KEY, "0.41.0");
     render(() => <WhatsNewCard version="0.42.0" />);
-    expect(screen.getByText("Hands-on heißt jetzt Anruf")).toBeInTheDocument();
+    expect(screen.getByText("Hands-on heißt jetzt Open Dive")).toBeInTheDocument();
   });
 
   it("shows nothing on a new install and remembers this version quietly", () => {

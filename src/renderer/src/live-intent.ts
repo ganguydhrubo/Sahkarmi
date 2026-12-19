@@ -21,6 +21,8 @@ const END_LIVE = [
   "लाइव बंद करो",
   "লাইভ বন্ধ করো",
   "লাইভ বন্ধ কর",
+  "end open dive",
+  "stop open dive",
   "end call",
   "end the call",
   "stop call",
