@@ -984,52 +984,7 @@
   cursor: pointer;
 }
 
-.schedules-switch input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.schedules-switch-track {
-  position: relative;
-  width: 40px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--border-strong, #c9c3bb);
-  transition: background var(--dur-fast, 0.15s) ease;
-}
-
-.schedules-switch-track::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  inset-inline-start: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-  transition: transform var(--dur-fast, 0.15s) ease;
-}
-
-.schedules-switch input:checked + .schedules-switch-track {
-  background: #2e7d55;
-}
-
-.schedules-switch input:checked + .schedules-switch-track::after {
-  transform: translateX(16px);
-}
-
-:dir(rtl) .schedules-switch input:checked + .schedules-switch-track::after {
-  transform: translateX(-16px);
-}
-
-.schedules-switch input:focus-visible + .schedules-switch-track {
-  outline: 2px solid var(--focus-ring, var(--accent));
-  outline-offset: 2px;
-}
+/* S-04: the input itself is the one shared switch (drawn by the global rule). */
 
 .schedules-day-edit {
   display: grid;

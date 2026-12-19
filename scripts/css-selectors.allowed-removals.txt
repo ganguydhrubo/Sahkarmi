@@ -6,3 +6,10 @@
 .provider-row .provider-row-actions .link-button  # S-10 (deep check, 19 Dec): one link style in the text colour; the orange per-place override is gone
 .settings-card .link-button  # S-10 (deep check, 19 Dec): one link style in the text colour; the orange per-place override is gone
 .side-question-form .button-primary  # S-02 (deep check, 19 Dec): it only set the size; the one primary size now comes from .button-primary
+.schedules-switch input  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch input:checked + .schedules-switch-track  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch input:checked + .schedules-switch-track::after  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch input:focus-visible + .schedules-switch-track  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch-track  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch-track::after  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+:dir(rtl) .schedules-switch input:checked + .schedules-switch-track::after  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
