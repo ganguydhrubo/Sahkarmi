@@ -4,6 +4,17 @@ import type { MessageKey } from "./i18n";
 export type WorldDictionary = Partial<Record<MessageKey, string>>;
 
 export const ar: WorldDictionary = {
+  engineReplannedOne: "أُعيدت الخطة إلى المدير التنفيذي مرة واحدة لإصلاحها",
+  storageCleanedOne: "تم تحرير {size} (عنصر واحد).",
+  grantUsesLeftOne: "بقي استخدام واحد",
+  appsToolsOne: "أداة واحدة",
+  appsCountOne: "تطبيق واحد",
+  skillsFoundOne: "مهارة واحدة في {repo}",
+  ownAiModelCountOne: "نموذج واحد",
+  bpMembersOne: "زميل واحد",
+  packsSkillsOne: "مهارة واحدة",
+  aboutTagline: "فريق الذكاء الاصطناعي الخاص بك، مجاني الاستخدام، مهما كان عملك.",
+  tickerFree: "Sahkarmi مجاني لك ولفريقك",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "فريق AI الخاص بك.",
@@ -149,6 +160,17 @@ export const ar: WorldDictionary = {
 };
 
 export const de: WorldDictionary = {
+  engineReplannedOne: "Plan einmal zur Korrektur an den CEO zurückgeschickt",
+  storageCleanedOne: "{size} freigegeben (1 Element).",
+  grantUsesLeftOne: "Noch 1 Mal",
+  appsToolsOne: "1 Werkzeug",
+  appsCountOne: "1 App",
+  skillsFoundOne: "1 Fähigkeit in {repo}",
+  ownAiModelCountOne: "1 Modell",
+  bpMembersOne: "1 Kollege",
+  packsSkillsOne: "1 Fähigkeit",
+  aboutTagline: "Dein eigenes KI-Team, kostenlos nutzbar, ganz gleich, was du machst.",
+  tickerFree: "Sahkarmi ist kostenlos für dich und dein Team",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "Dein AI-Team.",
@@ -296,6 +318,17 @@ export const de: WorldDictionary = {
 };
 
 export const es: WorldDictionary = {
+  engineReplannedOne: "Plan devuelto al CEO 1 vez para corregirlo",
+  storageCleanedOne: "Se liberaron {size} (1 elemento).",
+  grantUsesLeftOne: "Queda 1 uso",
+  appsToolsOne: "1 herramienta",
+  appsCountOne: "1 app",
+  skillsFoundOne: "1 habilidad en {repo}",
+  ownAiModelCountOne: "1 modelo",
+  bpMembersOne: "1 compañero",
+  packsSkillsOne: "1 habilidad",
+  aboutTagline: "Tu propio equipo de IA, gratis, sea cual sea tu trabajo.",
+  tickerFree: "Sahkarmi es gratis para ti y tu equipo",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "Tu equipo de AI.",
@@ -443,6 +476,17 @@ export const es: WorldDictionary = {
 };
 
 export const fr: WorldDictionary = {
+  engineReplannedOne: "Plan renvoyé 1 fois au CEO pour correction",
+  storageCleanedOne: "{size} libérés (1 élément).",
+  grantUsesLeftOne: "Reste 1 utilisation",
+  appsToolsOne: "1 outil",
+  appsCountOne: "1 app",
+  skillsFoundOne: "1 compétence dans {repo}",
+  ownAiModelCountOne: "1 modèle",
+  bpMembersOne: "1 collègue",
+  packsSkillsOne: "1 compétence",
+  aboutTagline: "Votre propre équipe d'IA, gratuite, quel que soit votre métier.",
+  tickerFree: "Sahkarmi est gratuit pour vous et votre équipe",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "Votre équipe AI.",
@@ -591,6 +635,17 @@ export const fr: WorldDictionary = {
 };
 
 export const he: WorldDictionary = {
+  engineReplannedOne: "התוכנית הוחזרה למנכ״ל פעם אחת לתיקון",
+  storageCleanedOne: "פונו {size} (פריט אחד).",
+  grantUsesLeftOne: "נשאר שימוש אחד",
+  appsToolsOne: "כלי אחד",
+  appsCountOne: "אפליקציה אחת",
+  skillsFoundOne: "מיומנות אחת ב-{repo}",
+  ownAiModelCountOne: "מודל אחד",
+  bpMembersOne: "עמית אחד",
+  packsSkillsOne: "מיומנות אחת",
+  aboutTagline: "צוות ה-AI שלך, חינם לשימוש, מה שלא תהיה העבודה שלך.",
+  tickerFree: "Sahkarmi בחינם לך ולצוות שלך",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "צוות ה-AI שלך.",
@@ -736,6 +791,17 @@ export const he: WorldDictionary = {
 };
 
 export const it: WorldDictionary = {
+  engineReplannedOne: "Piano rimandato al CEO 1 volta per correggerlo",
+  storageCleanedOne: "Liberati {size} (1 elemento).",
+  grantUsesLeftOne: "Resta 1 uso",
+  appsToolsOne: "1 strumento",
+  appsCountOne: "1 app",
+  skillsFoundOne: "1 abilità in {repo}",
+  ownAiModelCountOne: "1 modello",
+  bpMembersOne: "1 collega",
+  packsSkillsOne: "1 abilità",
+  aboutTagline: "Il tuo team di IA, gratis, qualunque sia il tuo lavoro.",
+  tickerFree: "Sahkarmi è gratis per te e il tuo team",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "Il tuo team AI.",
@@ -882,6 +948,17 @@ export const it: WorldDictionary = {
 };
 
 export const ja: WorldDictionary = {
+  engineReplannedOne: "計画を修正のため CEO に 1 回戻しました",
+  storageCleanedOne: "{size} を空けました (1 項目)。",
+  grantUsesLeftOne: "残り 1 回",
+  appsToolsOne: "ツール 1 個",
+  appsCountOne: "アプリ 1 個",
+  skillsFoundOne: "{repo} にスキル 1 件",
+  ownAiModelCountOne: "モデル 1 個",
+  bpMembersOne: "同僚 1 人",
+  packsSkillsOne: "スキル 1 件",
+  aboutTagline: "あなた専用の AI チーム。どんな仕事でも無料で使えます。",
+  tickerFree: "Sahkarmi はあなたとあなたのチームに無料です",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "あなたの AI チーム。",
@@ -1028,6 +1105,17 @@ export const ja: WorldDictionary = {
 };
 
 export const ko: WorldDictionary = {
+  engineReplannedOne: "계획을 고치도록 CEO에게 1번 돌려보냈습니다",
+  storageCleanedOne: "{size}를 비웠습니다 (항목 1개).",
+  grantUsesLeftOne: "1회 남음",
+  appsToolsOne: "도구 1개",
+  appsCountOne: "앱 1개",
+  skillsFoundOne: "{repo}에 스킬 1개",
+  ownAiModelCountOne: "모델 1개",
+  bpMembersOne: "동료 1명",
+  packsSkillsOne: "스킬 1개",
+  aboutTagline: "나만의 AI 팀, 어떤 일을 하든 무료로 쓸 수 있습니다.",
+  tickerFree: "Sahkarmi는 당신과 당신의 팀에게 무료입니다",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "나의 AI 팀.",
@@ -1173,6 +1261,17 @@ export const ko: WorldDictionary = {
 };
 
 export const nl: WorldDictionary = {
+  engineReplannedOne: "Plan 1 keer teruggestuurd naar de CEO om te verbeteren",
+  storageCleanedOne: "{size} vrijgemaakt (1 item).",
+  grantUsesLeftOne: "Nog 1 keer",
+  appsToolsOne: "1 tool",
+  appsCountOne: "1 app",
+  skillsFoundOne: "1 vaardigheid in {repo}",
+  ownAiModelCountOne: "1 model",
+  bpMembersOne: "1 collega",
+  packsSkillsOne: "1 vaardigheid",
+  aboutTagline: "Je eigen AI-team, gratis te gebruiken, wat je werk ook is.",
+  tickerFree: "Sahkarmi is gratis voor jou en je team",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "Jouw AI-team.",
@@ -1320,6 +1419,17 @@ export const nl: WorldDictionary = {
 };
 
 export const pl: WorldDictionary = {
+  engineReplannedOne: "Plan odesłany do CEO 1 raz do poprawy",
+  storageCleanedOne: "Zwolniono {size} (1 element).",
+  grantUsesLeftOne: "Zostało 1 użycie",
+  appsToolsOne: "1 narzędzie",
+  appsCountOne: "1 aplikacja",
+  skillsFoundOne: "1 umiejętność w {repo}",
+  ownAiModelCountOne: "1 model",
+  bpMembersOne: "1 współpracownik",
+  packsSkillsOne: "1 umiejętność",
+  aboutTagline: "Twój własny zespół AI, darmowy, bez względu na to, czym się zajmujesz.",
+  tickerFree: "Sahkarmi jest darmowy dla ciebie i twojego zespołu",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "Twój zespół AI.",
@@ -1467,6 +1577,17 @@ export const pl: WorldDictionary = {
 };
 
 export const pt: WorldDictionary = {
+  engineReplannedOne: "Plano devolvido ao CEO 1 vez para corrigir",
+  storageCleanedOne: "{size} liberados (1 item).",
+  grantUsesLeftOne: "Resta 1 uso",
+  appsToolsOne: "1 ferramenta",
+  appsCountOne: "1 app",
+  skillsFoundOne: "1 habilidade em {repo}",
+  ownAiModelCountOne: "1 modelo",
+  bpMembersOne: "1 colega",
+  packsSkillsOne: "1 habilidade",
+  aboutTagline: "Sua própria equipe de IA, grátis, seja qual for o seu trabalho.",
+  tickerFree: "O Sahkarmi é grátis para você e sua equipe",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "Sua equipe de AI.",
@@ -1614,6 +1735,17 @@ export const pt: WorldDictionary = {
 };
 
 export const ru: WorldDictionary = {
+  engineReplannedOne: "План 1 раз возвращён CEO на доработку",
+  storageCleanedOne: "Освобождено {size} (1 элемент).",
+  grantUsesLeftOne: "Осталось 1 использование",
+  appsToolsOne: "1 инструмент",
+  appsCountOne: "1 приложение",
+  skillsFoundOne: "1 навык в {repo}",
+  ownAiModelCountOne: "1 модель",
+  bpMembersOne: "1 коллега",
+  packsSkillsOne: "1 навык",
+  aboutTagline: "Ваша собственная команда ИИ, бесплатно, чем бы вы ни занимались.",
+  tickerFree: "Sahkarmi бесплатен для вас и вашей команды",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "Ваша AI-команда.",
@@ -1760,6 +1892,17 @@ export const ru: WorldDictionary = {
 };
 
 export const tr: WorldDictionary = {
+  engineReplannedOne: "Plan düzeltilmesi için CEO'ya 1 kez geri gönderildi",
+  storageCleanedOne: "{size} boşaltıldı (1 öğe).",
+  grantUsesLeftOne: "1 kullanım kaldı",
+  appsToolsOne: "1 araç",
+  appsCountOne: "1 uygulama",
+  skillsFoundOne: "{repo} içinde 1 beceri",
+  ownAiModelCountOne: "1 model",
+  bpMembersOne: "1 çalışma arkadaşı",
+  packsSkillsOne: "1 beceri",
+  aboutTagline: "Kendi yapay zekâ ekibiniz, ücretsiz, işiniz ne olursa olsun.",
+  tickerFree: "Sahkarmi sizin ve ekibiniz için ücretsiz",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "AI ekibiniz.",
@@ -1906,6 +2049,17 @@ export const tr: WorldDictionary = {
 };
 
 export const zh: WorldDictionary = {
+  engineReplannedOne: "计划已退回 CEO 修改 1 次",
+  storageCleanedOne: "已释放 {size}（1 项）。",
+  grantUsesLeftOne: "还剩 1 次",
+  appsToolsOne: "1 个工具",
+  appsCountOne: "1 个应用",
+  skillsFoundOne: "{repo} 中有 1 项技能",
+  ownAiModelCountOne: "1 个模型",
+  bpMembersOne: "1 位同事",
+  packsSkillsOne: "1 项技能",
+  aboutTagline: "你自己的 AI 团队，免费使用，无论你做什么工作。",
+  tickerFree: "Sahkarmi 对你和你的团队免费",
   brandName: "Sahkarmi",
   brandNative: "Sahkarmi",
   tagline: "你的 AI 团队。",

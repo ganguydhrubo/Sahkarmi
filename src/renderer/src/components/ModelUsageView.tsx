@@ -7,7 +7,7 @@ import {
   type UsageOverview,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
-import { t } from "../i18n";
+import { t, tCount } from "../i18n";
 import { speechLocale as localeTag } from "../preferences";
 import { DataLabel } from "./DataLabel";
 import { ProviderLogo } from "./ProviderLogo";
@@ -275,7 +275,7 @@ export function OwnAiUsageRows(props: { rows: OwnAiUsage[]; names: Record<string
                   <Stat label={t("usage7d")} value={row.tokens7d} />
                   <Stat label={t("usage30d")} value={row.tokens30d} />
                 </dl>
-                <small>{t("usageOwnAiTasks", { count: String(row.turns30d) })}</small>
+                <small>{tCount("usageOwnAiTasks", row.turns30d)}</small>
               </li>
             )}
           </For>

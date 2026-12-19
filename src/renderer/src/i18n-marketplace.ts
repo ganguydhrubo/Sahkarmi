@@ -6,9 +6,8 @@ export const marketplaceEn = {
   marketShowAll: "Show all {count}",
   marketShowMore: "Show more",
   marketCount: "{count} found",
-  marketNoResults:
-    "No coworker matches “{query}”. Try a job title, such as accountant or designer.",
-  marketNoneAdded: "You haven't added any Marketplace coworkers in this workspace yet.",
+  marketNoResults: "No coworker matches “{query}”. Try a role, such as accountant or designer.",
+  marketNoneAdded: "You have not added any Marketplace coworkers in this workspace yet.",
   marketDetails: "Details",
   marketClose: "Close",
   marketConfigure: "Configure",

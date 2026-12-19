@@ -30,7 +30,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "مع العدّ اليومي يرسل Sahkarmi أيضاً: إصدار Windows، لغة التطبيق، حجم ذاكرة هذا الحاسوب (كنطاق)، مدة فتح التطبيق، عدد مرات فتحه وتعطله، والشاشات التي فُتحت (أرقام فقط). لا يرسل أبداً محادثاتك أو ملفاتك أو طلباتك أو أسماءك أو حساباتك أو المواقع أو موقعك. أوقفه في أي وقت من الإعدادات، حول.",
     emptySchedulesLead: "قلها مرة واحدة.",
-    emptySchedulesPromise: "تعمل في وقتها، كل مرة.",
+    emptySchedulesPromise: "يعمل في الوقت الذي تحدده، ما دام Sahkarmi مفتوحًا.",
     emptyRoutinesLead: "خطوات كثيرة.",
     emptyRoutinesPromise: "نقرة واحدة.",
     emptyApprovalsLead: "لا شيء ينتظرك.",
@@ -67,7 +67,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Zusammen mit der täglichen Zählung sendet Sahkarmi auch: Ihre Windows-Version, die App-Sprache, die Speichergröße dieses PCs (als Bereich), wie lange die App zum Öffnen brauchte, wie oft sie geöffnet wurde und abgestürzt ist und welche Bildschirme geöffnet wurden (nur Zahlen). Niemals Ihre Chats, Dateien, Prompts, Namen, Konten, Websites oder Ihren Standort. Jederzeit abschaltbar unter Einstellungen, Info.",
     emptySchedulesLead: "Einmal sagen.",
-    emptySchedulesPromise: "Läuft pünktlich, jedes Mal.",
+    emptySchedulesPromise: "Läuft zur eingestellten Zeit, solange Sahkarmi geöffnet ist.",
     emptyRoutinesLead: "Viele Schritte.",
     emptyRoutinesPromise: "Ein Klick.",
     emptyApprovalsLead: "Nichts wartet auf Sie.",
@@ -104,7 +104,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Junto con el recuento diario, Sahkarmi también envía: su versión de Windows, el idioma de la app, la memoria de este PC (como un rango), cuánto tardó la app en abrirse, cuántas veces se abrió y falló, y qué pantallas se abrieron (solo números). Nunca sus chats, archivos, instrucciones, nombres, cuentas, sitios web ni ubicación. Desactívelo cuando quiera en Ajustes, Acerca de.",
     emptySchedulesLead: "Dígalo una vez.",
-    emptySchedulesPromise: "Se ejecuta a tiempo, siempre.",
+    emptySchedulesPromise: "Se ejecuta a la hora que elijas, mientras Sahkarmi esté abierto.",
     emptyRoutinesLead: "Muchos pasos.",
     emptyRoutinesPromise: "Un clic.",
     emptyApprovalsLead: "Nada le espera.",
@@ -141,7 +141,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Avec le comptage quotidien, Sahkarmi envoie aussi : votre version de Windows, la langue de l’app, la mémoire de ce PC (sous forme de tranche), le temps d’ouverture de l’app, le nombre d’ouvertures et de plantages, et les écrans ouverts (nombres seulement). Jamais vos discussions, fichiers, requêtes, noms, comptes, sites web ni votre position. Désactivable à tout moment dans Réglages, À propos.",
     emptySchedulesLead: "Dites-le une fois.",
-    emptySchedulesPromise: "C’est fait à l’heure, à chaque fois.",
+    emptySchedulesPromise: "Ça se lance à l’heure choisie, tant que Sahkarmi est ouvert.",
     emptyRoutinesLead: "Plusieurs étapes.",
     emptyRoutinesPromise: "Un clic.",
     emptyApprovalsLead: "Rien ne vous attend.",
@@ -177,7 +177,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "יחד עם הספירה היומית Sahkarmi שולחת גם: גרסת Windows, שפת האפליקציה, גודל הזיכרון במחשב זה (כטווח), כמה זמן לקח לאפליקציה להיפתח, כמה פעמים נפתחה וקרסה, ואילו מסכים נפתחו (מספרים בלבד). לעולם לא שיחות, קבצים, הנחיות, שמות, חשבונות, אתרים או מיקום. אפשר לכבות בכל עת בהגדרות, אודות.",
     emptySchedulesLead: "אמרו פעם אחת.",
-    emptySchedulesPromise: "זה רץ בזמן, בכל פעם.",
+    emptySchedulesPromise: "זה רץ בשעה שבחרתם, כל עוד Sahkarmi פתוח.",
     emptyRoutinesLead: "הרבה שלבים.",
     emptyRoutinesPromise: "לחיצה אחת.",
     emptyApprovalsLead: "שום דבר לא מחכה לכם.",
@@ -214,7 +214,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Insieme al conteggio giornaliero, Sahkarmi invia anche: la versione di Windows, la lingua dell’app, la memoria di questo PC (come fascia), quanto tempo l’app ha impiegato ad aprirsi, quante volte si è aperta e bloccata e quali schermate sono state aperte (solo numeri). Mai chat, file, richieste, nomi, account, siti web o posizione. Disattivabile in qualsiasi momento in Impostazioni, Informazioni.",
     emptySchedulesLead: "Dillo una volta.",
-    emptySchedulesPromise: "Parte puntuale, ogni volta.",
+    emptySchedulesPromise: "Parte all'ora che scegli, mentre Sahkarmi è aperto.",
     emptyRoutinesLead: "Tanti passaggi.",
     emptyRoutinesPromise: "Un clic.",
     emptyApprovalsLead: "Niente ti aspetta.",
@@ -250,7 +250,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "毎日のカウントと一緒に、Sahkarmi は次の情報も送信します：Windows のバージョン、アプリの言語、この PC のメモリ容量（範囲）、アプリの起動にかかった時間、起動回数とクラッシュ回数、開いた画面（数のみ）。チャット、ファイル、プロンプト、名前、アカウント、ウェブサイト、位置情報は決して送信しません。設定の「情報」でいつでもオフにできます。",
     emptySchedulesLead: "一度伝えるだけ。",
-    emptySchedulesPromise: "毎回、時間どおりに実行します。",
+    emptySchedulesPromise: "Sahkarmi が開いている間、設定した時刻に実行します。",
     emptyRoutinesLead: "たくさんの手順を。",
     emptyRoutinesPromise: "ワンクリックで。",
     emptyApprovalsLead: "お待たせしている確認はありません。",
@@ -286,7 +286,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "일일 집계와 함께 Sahkarmi는 다음도 보냅니다: Windows 버전, 앱 언어, 이 PC의 메모리(범위), 앱이 열리는 데 걸린 시간, 열린 횟수와 충돌 횟수, 열어 본 화면(숫자만). 채팅, 파일, 프롬프트, 이름, 계정, 웹사이트, 위치는 절대 보내지 않습니다. 설정의 정보에서 언제든지 끌 수 있습니다.",
     emptySchedulesLead: "한 번만 말하세요.",
-    emptySchedulesPromise: "매번 제시간에 실행됩니다.",
+    emptySchedulesPromise: "Sahkarmi가 열려 있는 동안 정한 시간에 실행됩니다.",
     emptyRoutinesLead: "여러 단계를.",
     emptyRoutinesPromise: "클릭 한 번으로.",
     emptyApprovalsLead: "기다리는 승인이 없습니다.",
@@ -322,7 +322,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Samen met de dagelijkse telling stuurt Sahkarmi ook: uw Windows-versie, de taal van de app, het geheugen van deze pc (als bereik), hoe lang de app nodig had om te openen, hoe vaak de app is geopend en vastgelopen, en welke schermen zijn geopend (alleen aantallen). Nooit uw chats, bestanden, prompts, namen, accounts, websites of locatie. Altijd uit te zetten in Instellingen, Over.",
     emptySchedulesLead: "Zeg het één keer.",
-    emptySchedulesPromise: "Het loopt op tijd, elke keer.",
+    emptySchedulesPromise: "Het loopt op de tijd die je kiest, zolang Sahkarmi open is.",
     emptyRoutinesLead: "Veel stappen.",
     emptyRoutinesPromise: "Eén klik.",
     emptyApprovalsLead: "Er wacht niets op u.",
@@ -358,7 +358,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Razem z dziennym licznikiem Sahkarmi wysyła także: wersję Windows, język aplikacji, ilość pamięci tego komputera (jako przedział), czas otwierania aplikacji, ile razy została otwarta i uległa awarii oraz które ekrany otwarto (tylko liczby). Nigdy czatów, plików, poleceń, nazw, kont, stron internetowych ani lokalizacji. Można wyłączyć w każdej chwili w Ustawieniach, Informacje.",
     emptySchedulesLead: "Powiedz raz.",
-    emptySchedulesPromise: "Działa na czas, za każdym razem.",
+    emptySchedulesPromise: "Działa o ustawionej godzinie, gdy Sahkarmi jest otwarty.",
     emptyRoutinesLead: "Wiele kroków.",
     emptyRoutinesPromise: "Jedno kliknięcie.",
     emptyApprovalsLead: "Nic na Ciebie nie czeka.",
@@ -394,7 +394,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Juntamente com a contagem diária, o Sahkarmi também envia: a sua versão do Windows, o idioma da app, a memória deste PC (como intervalo), quanto tempo a app demorou a abrir, quantas vezes abriu e falhou, e que ecrãs foram abertos (apenas números). Nunca as suas conversas, ficheiros, pedidos, nomes, contas, sites ou localização. Pode desligar a qualquer momento em Definições, Acerca.",
     emptySchedulesLead: "Diga uma vez.",
-    emptySchedulesPromise: "Corre a horas, sempre.",
+    emptySchedulesPromise: "Roda no horário que você definir, enquanto o Sahkarmi estiver aberto.",
     emptyRoutinesLead: "Muitos passos.",
     emptyRoutinesPromise: "Um clique.",
     emptyApprovalsLead: "Nada está à sua espera.",
@@ -430,7 +430,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Вместе с ежедневным счётчиком Sahkarmi также отправляет: версию Windows, язык приложения, объём памяти этого ПК (диапазоном), время запуска приложения, сколько раз оно открывалось и аварийно закрывалось и какие экраны открывались (только числа). Никогда не отправляются чаты, файлы, запросы, имена, учётные записи, сайты и местоположение. Отключить можно в любой момент: Настройки, О программе.",
     emptySchedulesLead: "Скажите один раз.",
-    emptySchedulesPromise: "Выполняется вовремя, каждый раз.",
+    emptySchedulesPromise: "Выполняется в заданное время, пока Sahkarmi открыт.",
     emptyRoutinesLead: "Много шагов.",
     emptyRoutinesPromise: "Один клик.",
     emptyApprovalsLead: "Вас ничего не ждёт.",
@@ -466,7 +466,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "Günlük sayımla birlikte Sahkarmi şunları da gönderir: Windows sürümünüz, uygulama dili, bu bilgisayarın belleği (aralık olarak), uygulamanın açılma süresi, kaç kez açıldığı ve çöktüğü, hangi ekranların açıldığı (yalnızca sayılar). Sohbetleriniz, dosyalarınız, istemleriniz, adlarınız, hesaplarınız, web siteleri veya konumunuz asla gönderilmez. Ayarlar, Hakkında bölümünden istediğiniz zaman kapatın.",
     emptySchedulesLead: "Bir kez söyleyin.",
-    emptySchedulesPromise: "Her seferinde zamanında çalışır.",
+    emptySchedulesPromise: "Sahkarmi açık olduğu sürece belirlediğiniz saatte çalışır.",
     emptyRoutinesLead: "Çok adım.",
     emptyRoutinesPromise: "Tek tık.",
     emptyApprovalsLead: "Sizi bekleyen bir şey yok.",
@@ -502,7 +502,7 @@ export const headsUpWorld: Record<string, HeadsUpDictionary> = {
     signalsHelp:
       "除了每日计数，Sahkarmi 还会发送：您的 Windows 版本、应用语言、这台电脑的内存大小（范围）、应用打开所用的时间、打开和崩溃的次数，以及打开过哪些界面（仅数字）。绝不发送您的聊天、文件、提示词、姓名、账号、网站或位置。可随时在“设置”的“关于”中关闭。",
     emptySchedulesLead: "说一次就够了。",
-    emptySchedulesPromise: "每次都准时运行。",
+    emptySchedulesPromise: "只要 Sahkarmi 开着，就会在你设定的时间运行。",
     emptyRoutinesLead: "很多步骤。",
     emptyRoutinesPromise: "一次点击。",
     emptyApprovalsLead: "没有等您处理的事。",

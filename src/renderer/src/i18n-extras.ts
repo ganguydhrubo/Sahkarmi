@@ -11,7 +11,7 @@ export const extrasEn = {
     "A small line under the task tells you. It ran late if the computer was off or asleep, it waited if routines were paused or the coworker was busy, and it shows the reason if it could not start.",
   helpQAiAccounts: "Can I add a second ChatGPT or Claude account?",
   helpAAiAccounts:
-    "Yes. In Settings, under ChatGPT or Claude, choose Add another account and sign in. When one account reaches its usage limit, Sahkarmi moves the same work to your other account and carries on.",
+    "Yes. In Settings › AI & models, under ChatGPT or Claude, choose Add another account and sign in. When one account reaches its usage limit, Sahkarmi moves the same work to your other account and carries on.",
   pinPin: "Pin to top",
   pinUnpin: "Unpin",
   pinnedTitle: "Pinned",

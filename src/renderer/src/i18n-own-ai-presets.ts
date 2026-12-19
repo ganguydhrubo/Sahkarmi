@@ -1,6 +1,6 @@
 /** Settings > Your own AI: pick a company, paste only the key, and "Test key". */
 export const ownAiPresetsEn = {
-  ownAiCompany: "Company",
+  ownAiCompany: "AI service",
   ownAiModelList: "Models",
   ownAiKeyPaste: "Paste your key here",
   ownAiKeyDetected: "Recognised from the key: {name}.",
@@ -10,22 +10,22 @@ export const ownAiPresetsEn = {
   ownAiModelAdd: "Add",
   ownAiModelRemove: "Remove {name}",
   ownAiCompanyOther: "Other (type the address)",
-  ownAiKeyWhere: "The company's own guide (keys and address):",
+  ownAiKeyWhere: "The service's own guide (keys and address):",
   ownAiKeyPickModel:
-    "This company does not list its models. Type a model name from its guide, then test again.",
+    "This service does not list its models. Type a model name from its guide, then test again.",
   ownAiTestKey: "Test key",
   ownAiTestingKey: "Testing…",
   ownAiKeyWorks: "The key works: the AI answered.",
   ownAiKeySmallPlan:
-    "The key works, but this plan allows only {limit} tokens a minute; one coworker job needs about 25,000. Jobs will fail here: pick a bigger plan or another company.",
+    "The key works, but this plan is too small for a coworker's task. Pick a bigger plan or another service.",
   ownAiKeyOk: "The key works ({count} models). Choose a model and test again to check the credit.",
-  ownAiKeyWrong: "Wrong key: the company refused it. Copy the key again from their site.",
+  ownAiKeyWrong: "This key was not accepted. Copy it again from the service's site.",
   ownAiKeyNoCredit: "The key is right, but the account has no credit or free allowance left.",
-  ownAiKeyRegion: "The company does not serve your country or region with this key.",
+  ownAiKeyRegion: "The service does not serve your country or region with this key.",
   ownAiKeyModel: "The key works, but that model name is not available to it.",
   ownAiKeyBusy: "Too many requests right now. Wait a minute and test again.",
-  ownAiKeyNetwork: "Could not reach the company. Check the internet connection.",
-  ownAiKeyOther: "The company answered with error {status}.",
+  ownAiKeyNetwork: "Could not reach the service. Check the internet connection.",
+  ownAiKeyOther: "The service answered with error {status}.",
 };
 
 export type OwnAiPresetsDictionary = Record<keyof typeof ownAiPresetsEn, string>;

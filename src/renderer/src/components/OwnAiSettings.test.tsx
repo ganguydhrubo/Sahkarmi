@@ -44,9 +44,9 @@ async function openCompanyForm() {
   render(() => <OwnAiSettings />);
   fireEvent.click(await screen.findByRole("button", { name: "Add your own AI" }));
   fireEvent.click(
-    screen.getByRole("button", { name: "AI company (OpenAI, Claude, Gemini, DeepSeek…)" }),
+    screen.getByRole("button", { name: "AI service (OpenAI, Claude, Gemini, DeepSeek…)" }),
   );
-  const company = screen.getByLabelText("Company") as HTMLSelectElement;
+  const company = screen.getByLabelText("AI service") as HTMLSelectElement;
   fireEvent.change(company, { target: { value: preset?.id } });
 }
 
@@ -60,7 +60,7 @@ describe("OwnAiSettings company presets", () => {
     );
     expect(screen.getByText(preset?.docs ?? "")).toBeTruthy();
     // Back to "Other": the address box returns.
-    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("AI service"), { target: { value: "" } });
     expect(screen.getByLabelText("Address")).toBeTruthy();
   });
 
@@ -124,7 +124,7 @@ describe("OwnAiSettings: paste only the key", () => {
     render(() => <OwnAiSettings />);
     fireEvent.click(await screen.findByRole("button", { name: "Add your own AI" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "AI company (OpenAI, Claude, Gemini, DeepSeek…)" }),
+      screen.getByRole("button", { name: "AI service (OpenAI, Claude, Gemini, DeepSeek…)" }),
     );
   }
 
@@ -134,7 +134,7 @@ describe("OwnAiSettings: paste only the key", () => {
     fireEvent.input(screen.getByLabelText("API key"), {
       target: { value: `gsk_${"a".repeat(52)}` },
     });
-    expect((screen.getByLabelText("Company") as HTMLSelectElement).value).toBe("groq");
+    expect((screen.getByLabelText("AI service") as HTMLSelectElement).value).toBe("groq");
     expect(screen.getByText("Recognised from the key: Groq.")).toBeTruthy();
     await waitFor(() =>
       expect(ownAi.findModels).toHaveBeenCalledWith(expect.objectContaining({ preset: "groq" })),
@@ -152,7 +152,7 @@ describe("OwnAiSettings: paste only the key", () => {
     expect(screen.getByText("This key could be from:")).toBeTruthy();
     expect(ownAi.findModels).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "DeepSeek" }));
-    expect((screen.getByLabelText("Company") as HTMLSelectElement).value).toBe("deepseek");
+    expect((screen.getByLabelText("AI service") as HTMLSelectElement).value).toBe("deepseek");
     await waitFor(() =>
       expect(ownAi.findModels).toHaveBeenCalledWith(
         expect.objectContaining({ preset: "deepseek" }),
@@ -163,10 +163,10 @@ describe("OwnAiSettings: paste only the key", () => {
   it("drops the old company's models when the company changes", async () => {
     install({ findModels: vi.fn(async () => ["model-x"]) });
     await openForm();
-    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "openrouter" } });
+    fireEvent.change(screen.getByLabelText("AI service"), { target: { value: "openrouter" } });
     // OpenRouter's list is public: found at once, and a single model is chosen.
     await screen.findByRole("button", { name: "Remove model-x" });
-    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "groq" } });
+    fireEvent.change(screen.getByLabelText("AI service"), { target: { value: "groq" } });
     expect(screen.queryByRole("button", { name: "Remove model-x" })).toBeNull();
   });
 });
@@ -175,7 +175,7 @@ describe("keyCheckText", () => {
   it("names the status only for an unknown error", () => {
     expect(keyCheckText({ result: "other", status: 503, models: [] })).toMatch(/503/);
     expect(keyCheckText({ result: "wrong-key", status: 401, models: [] })).toMatch(
-      /^Wrong key.*\(401\)$/,
+      /^This key was not accepted.*\(401\)$/,
     );
     expect(keyCheckText({ result: "other", status: 503, models: [] })).not.toMatch(/\(503\)/);
   });

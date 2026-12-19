@@ -7,7 +7,7 @@ import {
   type SkillPack,
   skillPackById,
 } from "../../../shared/skill-packs";
-import { type MessageKey, t } from "../i18n";
+import { type MessageKey, t, tCount } from "../i18n";
 
 /** The pack's title in the app language (its English one if a translation is missing). */
 export function packTitle(pack: SkillPack): string {
@@ -79,7 +79,7 @@ export function SkillPacks(props: SkillPacksProps) {
                   <small class="extension-source">
                     <Show
                       when={have().size > 0}
-                      fallback={t("packsSkills", { count: String(pack.skills.length) })}
+                      fallback={tCount("packsSkills", pack.skills.length)}
                     >
                       {t("packsInstalledCount", {
                         installed: String(have().size),

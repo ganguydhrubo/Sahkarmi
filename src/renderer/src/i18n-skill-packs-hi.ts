@@ -6,6 +6,7 @@ export const skillPacksHi: SkillPacksDictionary = {
   packsIntro:
     "काम के हिसाब से बने मुफ़्त, तैयार स्किल। हर पैक एक तय, जाँचे हुए वर्ज़न से जुड़ता है: सिर्फ़ टेक्स्ट, कोई स्क्रिप्ट नहीं, और हर स्किल वाली वही सुरक्षा जाँच।",
   packsSkills: "{count} स्किल",
+  packsSkillsOne: "1 स्किल",
   packsInstalledCount: "{count} में से {installed} जुड़े",
   packsInstall: "पैक जोड़ें",
   packsInstallRest: "बाकी जोड़ें",

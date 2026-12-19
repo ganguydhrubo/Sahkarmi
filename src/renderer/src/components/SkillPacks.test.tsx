@@ -56,7 +56,7 @@ describe("SkillPacks", () => {
     ));
     for (const pack of SKILL_PACKS) expect(screen.getByText(pack.title)).toBeTruthy();
     expect(container.textContent ?? "").not.toMatch(UPSTREAM);
-    expect(screen.getAllByText("Not legal advice — check with a lawyer")).toHaveLength(3);
+    expect(screen.getAllByText("Not legal advice: check with a lawyer")).toHaveLength(3);
     expect(screen.getByText("1 of 44 installed")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Install pack" })[0] as HTMLElement);
     await waitFor(() => expect(installPack).toHaveBeenCalledWith("sales", undefined));
@@ -81,7 +81,7 @@ describe("McpRecommendations", () => {
     render(() => <McpRecommendations skills={[skill, { ...skill, id: "other" }]} />);
     expect(screen.getAllByText("quickbooks")).toHaveLength(1);
     expect(screen.getByText("Needs: Authorization")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Connect…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
     expect(importJson).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Add to MCP servers" }));
     await waitFor(() => expect(importJson).toHaveBeenCalledTimes(1));

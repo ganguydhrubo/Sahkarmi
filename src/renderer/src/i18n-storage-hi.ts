@@ -41,6 +41,7 @@ export const storageHi: StorageDictionary = {
   storageConfirmAttachments:
     "{days} दिन से पहले चैट में भेजी गई फ़ाइलें हटाएँ? संदेश बने रहेंगे, पर वे फ़ाइलें खुल नहीं पाएँगी। इसे वापस नहीं किया जा सकता।",
   storageCleaned: "{size} जगह खाली हुई ({count} चीज़ें)।",
+  storageCleanedOne: "{size} खाली हुआ (1 चीज़)।",
   storageNothing: "हटाने को कुछ नहीं है।",
   storageSkipped: "{count} चीज़ें अभी इस्तेमाल में हैं, अगली बार ऐप खुलने पर हटेंगी।",
 };

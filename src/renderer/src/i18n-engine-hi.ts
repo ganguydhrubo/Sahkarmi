@@ -18,6 +18,7 @@ export const engineHi: EngineDictionary = {
   enginePlannedByCeo: "{name} ने योजना बनाई",
   enginePlannedByTemplate: "सामान्य योजना",
   engineReplanned: "योजना सुधार के लिए CEO को {count} बार लौटाई गई",
+  engineReplannedOne: "प्लान 1 बार सुधार के लिए सीईओ को वापस भेजा गया",
   engineReviewTitle: "दूसरी राय",
   engineSettingsTitle: "सहकर्मी इस PC पर कितना काम करें",
   engineMaxTurnsLabel: "एक साथ काम करने वाले सहकर्मी",

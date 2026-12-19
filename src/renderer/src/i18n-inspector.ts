@@ -5,7 +5,7 @@ export const inspectorEn = {
   inspectorFilesHint:
     "Files every coworker can use. {name} also keeps its own work in its own folder.",
   inspectorOpenFolder: "Open {name}'s folder",
-  inspectorScheduleHint: "Jobs {name} runs by itself, on a timetable.",
+  inspectorScheduleHint: "Tasks {name} runs by itself, on a timetable.",
   inspectorNewSchedule: "Set up a new schedule",
   cmdInspectorFiles: "Files for this chat",
   cmdInspectorSchedule: "This coworker's schedules",

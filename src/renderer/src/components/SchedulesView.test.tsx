@@ -150,7 +150,7 @@ describe("New schedule", () => {
     fireEvent.input(within(dialog).getByRole("textbox", { name: "Task" }), {
       target: { value: "Send me yesterday's sales" },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Weekdays (Mon–Fri)" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Weekdays (Mon to Fri)" }));
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Coworker" }), {
       target: { value: "sales" },
     });

@@ -7,6 +7,7 @@ import type { HabitDictionary } from "./i18n-habit";
 /** The 14 world languages. */
 export const habitWorld: Record<string, HabitDictionary> = {
   ar: {
+    briefTodoAnswerOne: "أجب عن طلب واحد ينتظر",
     offerTitle: "هل تريد أن يكرر {name} هذا بنفسه؟",
     offerDaily: "كل يوم",
     offerWeekdays: "من الاثنين إلى الجمعة",
@@ -42,6 +43,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "فهمت",
   },
   de: {
+    briefTodoAnswerOne: "1 wartende Anfrage beantworten",
     offerTitle: "Soll {name} das künftig von selbst wiederholen?",
     offerDaily: "Jeden Tag",
     offerWeekdays: "Mo bis Fr",
@@ -79,6 +81,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Verstanden",
   },
   es: {
+    briefTodoAnswerOne: "Responder 1 solicitud pendiente",
     offerTitle: "¿Quieres que {name} lo repita por su cuenta?",
     offerDaily: "Cada día",
     offerWeekdays: "De lunes a viernes",
@@ -114,6 +117,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Entendido",
   },
   fr: {
+    briefTodoAnswerOne: "Répondre à 1 demande en attente",
     offerTitle: "Voulez-vous que {name} refasse cela tout seul ?",
     offerDaily: "Chaque jour",
     offerWeekdays: "Du lundi au vendredi",
@@ -150,6 +154,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Compris",
   },
   he: {
+    briefTodoAnswerOne: "לענות על בקשה אחת שמחכה",
     offerTitle: "לתת ל-{name} לעשות את זה שוב בעצמו?",
     offerDaily: "כל יום",
     offerWeekdays: "שני עד שישי",
@@ -185,6 +190,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "הבנתי",
   },
   it: {
+    briefTodoAnswerOne: "Rispondi a 1 richiesta in attesa",
     offerTitle: "Vuoi che {name} lo rifaccia da solo?",
     offerDaily: "Ogni giorno",
     offerWeekdays: "Da lunedì a venerdì",
@@ -220,6 +226,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Ho capito",
   },
   ja: {
+    briefTodoAnswerOne: "待っている依頼 1 件に答える",
     offerTitle: "{name} にこれを自動でくり返させますか?",
     offerDaily: "毎日",
     offerWeekdays: "月〜金",
@@ -255,6 +262,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "OK",
   },
   ko: {
+    briefTodoAnswerOne: "대기 중인 요청 1개에 답하기",
     offerTitle: "{name}이(가) 이 일을 알아서 다시 하게 할까요?",
     offerDaily: "매일",
     offerWeekdays: "월~금",
@@ -291,6 +299,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "확인",
   },
   nl: {
+    briefTodoAnswerOne: "1 wachtend verzoek beantwoorden",
     offerTitle: "Wil je dat {name} dit voortaan zelf herhaalt?",
     offerDaily: "Elke dag",
     offerWeekdays: "Ma t/m vr",
@@ -326,6 +335,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Begrepen",
   },
   pl: {
+    briefTodoAnswerOne: "Odpowiedz na 1 czekającą prośbę",
     offerTitle: "Czy {name} ma to powtarzać sam?",
     offerDaily: "Codziennie",
     offerWeekdays: "Pon–pt",
@@ -361,6 +371,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Rozumiem",
   },
   pt: {
+    briefTodoAnswerOne: "Responder 1 pedido pendente",
     offerTitle: "Quer que {name} repita isso sozinho?",
     offerDaily: "Todo dia",
     offerWeekdays: "Seg a sex",
@@ -396,6 +407,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Entendi",
   },
   ru: {
+    briefTodoAnswerOne: "Ответить на 1 ожидающий запрос",
     offerTitle: "Пусть {name} повторяет это сам?",
     offerDaily: "Каждый день",
     offerWeekdays: "Пн–пт",
@@ -432,6 +444,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Понятно",
   },
   tr: {
+    briefTodoAnswerOne: "Bekleyen 1 isteği yanıtla",
     offerTitle: "{name} bunu kendiliğinden tekrar yapsın mı?",
     offerDaily: "Her gün",
     offerWeekdays: "Pzt–Cum",
@@ -467,6 +480,7 @@ export const habitWorld: Record<string, HabitDictionary> = {
     briefDismiss: "Anladım",
   },
   zh: {
+    briefTodoAnswerOne: "回复 1 个待处理请求",
     offerTitle: "让 {name} 以后自己重复做这件事吗？",
     offerDaily: "每天",
     offerWeekdays: "周一到周五",

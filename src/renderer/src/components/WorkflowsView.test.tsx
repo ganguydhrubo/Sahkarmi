@@ -265,7 +265,7 @@ describe("WorkflowsView", () => {
     );
     expect(api.save).toHaveBeenCalledBefore(api.test);
     fireEvent.keyDown(window, { key: "?" });
-    expect(screen.getByRole("dialog", { name: "Keys" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeTruthy();
   });
 
   it("deletes only after a second, plain yes", async () => {

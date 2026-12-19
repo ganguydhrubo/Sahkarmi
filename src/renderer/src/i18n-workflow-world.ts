@@ -7,6 +7,7 @@ import type { WorkflowDictionary } from "./i18n-workflow";
 /** The 14 world languages. */
 export const workflowWorld: Record<string, WorkflowDictionary> = {
   ar: {
+    wfRetryTimesOne: "مرة إضافية واحدة",
     navWorkflows: "سير العمل",
     wfTagline: "ارسم كيف ينتقل العمل من زميل إلى الزميل التالي",
     wfListLabel: "مسارات عملك",
@@ -336,6 +337,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "مثلًا بريد تجريبي: المرسل والموضوع والنص",
   },
   de: {
+    wfRetryTimesOne: "1 weiteres Mal",
     navWorkflows: "Abläufe",
     wfTagline: "Zeichne, wie Arbeit von einem Kollegen zum nächsten geht",
     wfListLabel: "Deine Abläufe",
@@ -687,6 +689,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Zum Beispiel eine Beispiel-E-Mail: Von, Betreff und Text",
   },
   es: {
+    wfRetryTimesOne: "1 vez más",
     navWorkflows: "Flujos",
     wfTagline: "Dibuja cómo pasa el trabajo de un compañero al siguiente",
     wfListLabel: "Tus flujos",
@@ -1033,6 +1036,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Por ejemplo, un correo de ejemplo: De, Asunto y el texto",
   },
   fr: {
+    wfRetryTimesOne: "1 fois de plus",
     navWorkflows: "Circuits",
     wfTagline: "Dessinez comment le travail passe d'un collègue au suivant",
     wfListLabel: "Vos circuits",
@@ -1382,6 +1386,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Par exemple un e-mail d'exemple : De, Objet et le texte",
   },
   he: {
+    wfRetryTimesOne: "עוד פעם אחת",
     navWorkflows: "תהליכי עבודה",
     wfTagline: "צייר איך העבודה עוברת מעמית אחד לבא אחריו",
     wfListLabel: "תהליכי העבודה שלך",
@@ -1708,6 +1713,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "למשל מייל לדוגמה: מאת, נושא והטקסט",
   },
   it: {
+    wfRetryTimesOne: "Ancora 1 volta",
     navWorkflows: "Flussi",
     wfTagline: "Disegna come il lavoro passa da un collega al successivo",
     wfListLabel: "I tuoi flussi",
@@ -2056,6 +2062,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Per esempio un'email di prova: Da, Oggetto e il testo",
   },
   ja: {
+    wfRetryTimesOne: "あと 1 回",
     navWorkflows: "ワークフロー",
     wfTagline: "仕事が同僚から次の同僚へどう渡るかを描きます",
     wfListLabel: "あなたのワークフロー",
@@ -2387,6 +2394,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "例：サンプルのメール（差出人、件名、本文）",
   },
   ko: {
+    wfRetryTimesOne: "1번 더",
     navWorkflows: "워크플로",
     wfTagline: "일이 한 동료에서 다음 동료로 어떻게 넘어가는지 그려 보세요",
     wfListLabel: "내 워크플로",
@@ -2715,6 +2723,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "예: 샘플 이메일 (보낸 사람, 제목, 본문)",
   },
   nl: {
+    wfRetryTimesOne: "nog 1 keer",
     navWorkflows: "Werkstromen",
     wfTagline: "Teken hoe werk van de ene collega naar de volgende gaat",
     wfListLabel: "Je werkstromen",
@@ -3060,6 +3069,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Bijvoorbeeld een voorbeeldmail: Van, Onderwerp en de tekst",
   },
   pl: {
+    wfRetryTimesOne: "jeszcze 1 raz",
     navWorkflows: "Przepływy pracy",
     wfTagline: "Narysuj, jak praca przechodzi od jednego współpracownika do następnego",
     wfListLabel: "Twoje przepływy",
@@ -3406,6 +3416,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Na przykład przykładowy e-mail: Od, Temat i treść",
   },
   pt: {
+    wfRetryTimesOne: "mais 1 vez",
     navWorkflows: "Fluxos",
     wfTagline: "Desenhe como o trabalho passa de um colega para o próximo",
     wfListLabel: "Seus fluxos",
@@ -3753,6 +3764,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Por exemplo, um e-mail de exemplo: De, Assunto e o texto",
   },
   ru: {
+    wfRetryTimesOne: "ещё 1 раз",
     navWorkflows: "Цепочки",
     wfTagline: "Нарисуйте, как работа переходит от одного коллеги к следующему",
     wfListLabel: "Ваши цепочки",
@@ -4092,6 +4104,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Например, пример письма: от кого, тема и текст",
   },
   tr: {
+    wfRetryTimesOne: "1 kez daha",
     navWorkflows: "İş akışları",
     wfTagline: "İşin bir çalışma arkadaşından sonrakine nasıl geçtiğini çizin",
     wfListLabel: "İş akışlarınız",
@@ -4431,6 +4444,7 @@ export const workflowWorld: Record<string, WorkflowDictionary> = {
     wfStartSampleHint: "Örneğin bir örnek e-posta: Kimden, Konu ve metin",
   },
   zh: {
+    wfRetryTimesOne: "再试 1 次",
     navWorkflows: "工作流程",
     wfTagline: "画出工作如何从一位同事交给下一位同事",
     wfListLabel: "你的工作流程",
