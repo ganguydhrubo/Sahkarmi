@@ -284,3 +284,4 @@ body[data-edition=reference] .seg span{white-space:normal;text-align:center;font
 }
 html:lang(en) body.launch[data-edition]{--studio:Studio,Inter,"Segoe UI",Arial,sans-serif}
 body.launch[data-edition]{--font-ui:var(--studio);--font-display:var(--studio)}
+.get-it-from{display:block;margin:1.5rem 0;padding:1.25rem;border:1px solid currentColor;border-radius:1rem;max-width:100%;overflow-wrap:anywhere}.get-it-from h2,.get-it-from h3{margin:0 0 .75rem}.get-it-from p{margin:.65rem 0;line-height:1.65}.get-it-from code{white-space:normal;overflow-wrap:anywhere}
