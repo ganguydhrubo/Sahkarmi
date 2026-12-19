@@ -132,108 +132,113 @@ export function ActivityView(props: {
       <div class="center-view-body">
         <Show when={props.work}>
           <div class="activity-work">{props.work}</div>
-          <div class="activity-log-head">
-            <h2 class="activity-log-title">{t("activityLogTitle")}</h2>
-            {logActions()}
-          </div>
         </Show>
-        <p class="center-view-intro">{t("activityIntro")}</p>
-        <div class="activity-filters">
-          <label>
-            <span>{t("activityCategory")}</span>
-            <select
-              value={category()}
-              onChange={(event) =>
-                setCategory(event.currentTarget.value as PermissionCategory | "")
-              }
-            >
-              <option value="">{t("activityAll")}</option>
-              <For each={PERMISSION_CATEGORIES}>
-                {(value) => <option value={value}>{permissionCategoryLabel(value)}</option>}
-              </For>
-            </select>
-          </label>
-          <label class="activity-check">
-            <input
-              type="checkbox"
-              checked={onlyBlocked()}
-              onChange={(event) => setOnlyBlocked(event.currentTarget.checked)}
-            />
-            <span>{t("activityBlockedOnly")}</span>
-          </label>
-        </div>
-        <Show
-          when={visible().length > 0}
-          fallback={
-            <Show
-              when={category() || onlyBlocked()}
-              fallback={<p class="center-view-empty">{t("activityEmpty")}</p>}
-            >
-              <EmptyAction
-                text={t("activityEmpty")}
-                label={t("emptyActShowAll")}
-                onAction={() => {
-                  setCategory("");
-                  setOnlyBlocked(false);
-                }}
+        {/* Inside Insights the log sits in a section card, like every Settings section. */}
+        <div classList={{ "settings-card": Boolean(props.work), "activity-log-card": true }}>
+          <Show when={props.work}>
+            <div class="activity-log-head">
+              <h2 class="activity-log-title">{t("activityLogTitle")}</h2>
+              {logActions()}
+            </div>
+          </Show>
+          <p class="center-view-intro">{t("activityIntro")}</p>
+          <div class="activity-filters">
+            <label>
+              <span>{t("activityCategory")}</span>
+              <select
+                value={category()}
+                onChange={(event) =>
+                  setCategory(event.currentTarget.value as PermissionCategory | "")
+                }
+              >
+                <option value="">{t("activityAll")}</option>
+                <For each={PERMISSION_CATEGORIES}>
+                  {(value) => <option value={value}>{permissionCategoryLabel(value)}</option>}
+                </For>
+              </select>
+            </label>
+            <label class="activity-check">
+              <input
+                type="checkbox"
+                checked={onlyBlocked()}
+                onChange={(event) => setOnlyBlocked(event.currentTarget.checked)}
               />
-            </Show>
-          }
-        >
-          {/* The design's rows: what the coworker did in plain words, who and when, the kind of
+              <span>{t("activityBlockedOnly")}</span>
+            </label>
+          </div>
+          <Show
+            when={visible().length > 0}
+            fallback={
+              <Show
+                when={category() || onlyBlocked()}
+                fallback={<p class="center-view-empty">{t("activityEmpty")}</p>}
+              >
+                <EmptyAction
+                  text={t("activityEmpty")}
+                  label={t("emptyActShowAll")}
+                  onAction={() => {
+                    setCategory("");
+                    setOnlyBlocked(false);
+                  }}
+                />
+              </Show>
+            }
+          >
+            {/* The design's rows: what the coworker did in plain words, who and when, the kind of
               action, and the decision. The AI runtime is in the row's tooltip, not on screen. */}
-          <ul class="activity-list" aria-label={t("activityAction")}>
-            <For each={rows()}>
-              {(entry) => {
-                const bot = () => props.bots.find((candidate) => candidate.id === entry.botId);
-                return (
-                  <li
-                    class="activity-row"
-                    title={[entry.reason, entry.provider].filter(Boolean).join(" · ")}
-                  >
-                    <AgentAvatar bot={bot()} seed={entry.botId ?? "app"} />
-                    <span class="activity-row-copy">
-                      <strong>{entry.action}</strong>
-                      <small>
-                        {[
-                          (entry.botId && names().get(entry.botId)) || "",
-                          when().format(new Date(entry.at)),
-                          permissionCategoryLabel(entry.category),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                    </span>
-                    <span class={`activity-decision activity-decision-${entry.decision}`}>
-                      {t(DECISION_LABELS[entry.decision])}
-                    </span>
-                  </li>
-                );
-              }}
-            </For>
-          </ul>
-          <Show when={rows().length < visible().length}>
+            <ul class="activity-list" aria-label={t("activityAction")}>
+              <For each={rows()}>
+                {(entry) => {
+                  const bot = () => props.bots.find((candidate) => candidate.id === entry.botId);
+                  return (
+                    <li
+                      class="activity-row"
+                      title={[entry.reason, entry.provider].filter(Boolean).join(" · ")}
+                    >
+                      <AgentAvatar bot={bot()} seed={entry.botId ?? "app"} />
+                      <span class="activity-row-copy">
+                        <strong>{entry.action}</strong>
+                        <small>
+                          {[
+                            (entry.botId && names().get(entry.botId)) || "",
+                            when().format(new Date(entry.at)),
+                            permissionCategoryLabel(entry.category),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      </span>
+                      <span class={`activity-decision activity-decision-${entry.decision}`}>
+                        {t(DECISION_LABELS[entry.decision])}
+                      </span>
+                    </li>
+                  );
+                }}
+              </For>
+            </ul>
+            <Show when={rows().length < visible().length}>
+              <button
+                type="button"
+                class="link-button activity-more"
+                ref={watchEnd}
+                onClick={() => setShown((count) => count + STEP)}
+              >
+                {t("activityShowMore", { count: String(visible().length - rows().length) })}
+              </button>
+            </Show>
+          </Show>
+          <div class="settings-buttons">
             <button
               type="button"
-              class="link-button activity-more"
-              ref={watchEnd}
-              onClick={() => setShown((count) => count + STEP)}
+              class="button-danger-quiet"
+              disabled={entries().length === 0}
+              onClick={() => void clear()}
             >
-              {t("activityShowMore", { count: String(visible().length - rows().length) })}
+              {t("activityClear")}
             </button>
-          </Show>
-        </Show>
-        <div class="settings-buttons">
-          <button
-            type="button"
-            class="button-danger-quiet"
-            disabled={entries().length === 0}
-            onClick={() => void clear()}
-          >
-            {t("activityClear")}
-          </button>
+          </div>
+          <p class="settings-meta">{t("activityPrivacy")}</p>
         </div>
-        <p class="settings-meta">{t("activityPrivacy")}</p>
       </div>
     </section>
   );
