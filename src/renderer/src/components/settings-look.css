@@ -183,3 +183,33 @@
 .settings-content .feature-switch[aria-checked="false"] {
   background: rgb(var(--ink-rgb) / 0.18);
 }
+
+/* Lists inside a section (skill packs, connectors, servers, profiles): rows with a line between,
+   not boxes inside the section's card. */
+.settings-content .extension-list {
+  gap: 0;
+}
+
+.settings-content .extension-item {
+  border: 0;
+  border-bottom: 1px solid var(--sahkarmi-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 14px 0;
+}
+
+.settings-content .extension-item:last-child {
+  border-bottom: 0;
+}
+
+/* A quiet text action (Refresh, Show more): the app's text colour, underlined on hover only. */
+.settings-content .link-button {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.settings-content .link-button:hover {
+  text-decoration: underline;
+}
