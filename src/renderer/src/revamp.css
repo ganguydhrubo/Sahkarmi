@@ -3574,6 +3574,7 @@ button.today-card {
 .inspector-body {
   display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 10px;
   min-height: 0;
@@ -6338,7 +6339,7 @@ time,
 .rail-team-run-wrap .rail-team-run .rail-team-counts {
   display: inline-flex;
   flex: none;
-  gap: 4px;
+  gap: 8px;
   margin-inline-start: auto;
 }
 
@@ -6604,7 +6605,7 @@ time,
 }
 .approval-card-titles .approval-card-head {
   flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: 7px 10px;
   font-size: var(--fs-xs);
 }
 .approval-card .approval-details {
@@ -6693,7 +6694,7 @@ time,
 @container agentpane (max-width: 300px) {
   .agent-settings-model .agent-settings-model-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    gap: 7px;
     padding: 8px;
   }
   .agent-settings-model .agent-settings-model-row :is(select, button) {
@@ -6801,7 +6802,7 @@ time,
   gap: 2px;
 }
 .rail-team-counts {
-  gap: 7px;
+  gap: 3px;
 }
 .rail-count svg {
   width: 10px;

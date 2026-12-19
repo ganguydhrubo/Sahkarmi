@@ -4564,7 +4564,6 @@ textarea {
   color: var(--text-primary);
   padding: 8px 8px;
   text-align: start;
-  white-space: normal;
 }
 
 .workspace-menu-item:hover,
@@ -7895,7 +7894,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 
 .activity-filters .activity-check {
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .activity-decision {
@@ -14747,14 +14746,15 @@ button.orch-instance:hover {
 }
 
 /* Shared rules that must hold from the first screen (deep check S-01, S-13). */
-/* One menu family (S-13): a row never wraps, and a destructive row is red in text and icon. */
+/* One menu family (S-13): a row never wraps, and a destructive row is red in text and icon. The
+   workspace menu is the exception: it cannot grow past the left column, so a long Russian or
+   German row wraps inside it (sweep, 19 Dec). */
 html
   :is(
     .board-menu,
     .exchange-agent-menu,
     .message-more-menu,
     .preview-more-menu,
-    .workspace-menu,
     .bot-context-menu,
     .simple-more-menu
   )
