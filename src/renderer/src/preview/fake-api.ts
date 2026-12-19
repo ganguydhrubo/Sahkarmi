@@ -39,7 +39,7 @@ const vaultLogins = [
   {
     id: "login-gst",
     origin: "https://services.gst.gov.in",
-    label: "GST portal",
+    label: "Tax portal",
     usernameHint: "sh•••a",
     locked: false,
     createdAt: "2026-11-20T10:00:00.000Z",

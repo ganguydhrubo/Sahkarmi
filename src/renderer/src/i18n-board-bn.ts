@@ -27,7 +27,7 @@ export const boardBn: BoardDictionary = {
   boardFilterCoworker: "সহকর্মী",
   boardFilterEveryone: "সবাই",
   boardFilterStatus: "অবস্থা",
-  boardFilterAllStatus: "সব",
+  boardFilterAllStatus: "সব ধাপ",
   boardFilterMine: "শুধু যেগুলো আমার অপেক্ষায়",
   boardReviewSwitch: "সহকর্মীর যাচাই",
   boardReviewHelp: 'কাজ শেষ হলে আর একজন সহকর্মী সেটা যাচাই করে, তারপর সেটা "হয়ে গেছে"-তে যায়।',

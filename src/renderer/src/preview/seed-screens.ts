@@ -39,7 +39,7 @@ let schedules: ScheduledTask[] = [
   {
     id: "schedule-3",
     botId: "asha-accounts",
-    text: "Match this week's purchase bills with GSTR-2B.",
+    text: "Match this week's purchase bills with the supplier statements.",
     cadence: { kind: "weekly", day: 1, time: "10:00" },
     enabled: true,
     createdAt: daysAgo(30),
@@ -91,8 +91,8 @@ let memories: AgentMemory[] = [
   memory(
     "m2",
     "fact",
-    "GST filing day",
-    "GSTR-3B is filed by the 20th. Remind the owner on the 15th.",
+    "Tax filing day",
+    "The sales tax return is filed by the 20th. Remind the owner on the 15th.",
     "asha-accounts",
     9,
   ),
@@ -130,14 +130,14 @@ const FILES: Record<string, SharedFileEntry[]> = {
   "": [
     file("Purchases", "directory", 0, 1),
     file("Suppliers", "directory", 0, 2),
-    file("GST-October-working.xlsx", "file", 48_210, 0.02),
+    file("Tax-October-working.xlsx", "file", 48_210, 0.02),
     file("Quotation-follow-ups.docx", "file", 21_904, 0.03),
-    file("Diwali-offer-post.png", "file", 312_480, 0.06),
+    file("Holiday-offer-post.png", "file", 312_480, 0.06),
     file("Daily-sales-report.pdf", "file", 96_112, 0.6),
   ],
   Purchases: [
     file("Purchases/October", "directory", 0, 1),
-    file("Purchases/GSTR-2B-October.xlsx", "file", 61_330, 3),
+    file("Purchases/Supplier-statement-October.xlsx", "file", 61_330, 3),
   ],
   Suppliers: [
     file("Suppliers/Price-comparison.pdf", "file", 88_400, 0.05),

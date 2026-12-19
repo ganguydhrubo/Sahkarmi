@@ -28,7 +28,7 @@ export const boardEn = {
   boardFilterCoworker: "Coworker",
   boardFilterEveryone: "Everyone",
   boardFilterStatus: "Status",
-  boardFilterAllStatus: "All",
+  boardFilterAllStatus: "All stages",
   boardFilterMine: "Only waiting for me",
   boardReviewSwitch: "Coworker review",
   boardReviewHelp: "When a task is finished, another coworker checks it before it goes to Done.",

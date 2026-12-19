@@ -58,7 +58,7 @@ const BOTS: BotSummary[] = [
     "asha-accounts",
     ACCOUNTS,
     "Accounts",
-    "Invoices, payables, reconciliation and GST paperwork.",
+    "Invoices, payables, reconciliation and sales tax paperwork.",
     "hex",
     "orange",
     null,
@@ -167,7 +167,7 @@ const CONVERSATIONS: Record<string, ConversationMessage[]> = {
       "a2",
       "assistant",
       "Three things need you today:\n\n" +
-        `1. **Approve** ${ACCOUNTS}'s GST working for October. 3 purchase bills do not match GSTR-2B.\n` +
+        `1. **Approve** ${ACCOUNTS}'s tax working for October. 3 purchase bills do not match the supplier statement.\n` +
         `2. **Read** ${RESEARCH}'s supplier note. Two price lists changed.\n` +
         `3. **Pick** the day for the festival offer post. ${CONTENT} has the draft ready.\n\n` +
         `${SALES} is following up on 7 quotations. Nothing is sent without your OK.`,
@@ -175,13 +175,18 @@ const CONVERSATIONS: Record<string, ConversationMessage[]> = {
     ),
   ],
   "asha-accounts": [
-    message("g1", "user", "Match October purchase bills with GSTR-2B and tell me what is off.", 30),
+    message(
+      "g1",
+      "user",
+      "Match October purchase bills with the supplier statement and tell me what is off.",
+      30,
+    ),
     message(
       "g2",
       "assistant",
-      "Done. I read 46 bills from the **Purchases/October** folder and the GSTR-2B file.\n\n" +
-        "| Result | Bills |\n|---|---|\n| Matched | 43 |\n| Amount differs | 2 |\n| Not in GSTR-2B | 1 |\n\n" +
-        "The working is saved as `GST-October-working.xlsx`. Please check the 3 bills before filing; " +
+      "Done. I read 46 bills from the **Purchases/October** folder and the supplier statement.\n\n" +
+        "| Result | Bills |\n|---|---|\n| Matched | 43 |\n| Amount differs | 2 |\n| Not in the statement | 1 |\n\n" +
+        "The working is saved as `Tax-October-working.xlsx`. Please check the 3 bills before filing; " +
         "I have not filed anything.",
       22,
     ),

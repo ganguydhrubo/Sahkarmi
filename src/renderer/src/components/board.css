@@ -1352,3 +1352,11 @@
 [dir="rtl"] .board-filter select {
   background-position: left 10px center;
 }
+
+/* A stage's tint ends a little below its last card (reviewer, 19 Dec); while a card is being
+   dragged every column stretches again, so the whole column stays a drop target. */
+.board-view .board-columns:not(.board-columns-dragging) .board-column {
+  max-height: 100%;
+  align-self: start;
+  padding-bottom: 14px;
+}

@@ -27,7 +27,7 @@ export const boardHi: BoardDictionary = {
   boardFilterCoworker: "सहकर्मी",
   boardFilterEveryone: "सभी",
   boardFilterStatus: "स्थिति",
-  boardFilterAllStatus: "सब",
+  boardFilterAllStatus: "सभी चरण",
   boardFilterMine: "सिर्फ़ जो मेरा इंतज़ार कर रहे हैं",
   boardReviewSwitch: "सहकर्मी की जाँच",
   boardReviewHelp: 'काम पूरा होने पर दूसरा सहकर्मी उसे जाँचता है, फिर वह "हो गया" में जाता है।',

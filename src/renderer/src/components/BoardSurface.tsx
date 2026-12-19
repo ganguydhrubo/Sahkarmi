@@ -335,7 +335,13 @@ export function BoardSurface(props: BoardSurfaceProps) {
       </Show>
 
       <div class="board-body">
-        <div class="board-columns" classList={{ "board-columns-one": columns().length === 1 }}>
+        <div
+          class="board-columns"
+          classList={{
+            "board-columns-one": columns().length === 1,
+            "board-columns-dragging": Boolean(draggedCard()),
+          }}
+        >
           <For each={columns()}>
             {(column) => {
               const headingId = `board-col-${column}-${reviewId}`;

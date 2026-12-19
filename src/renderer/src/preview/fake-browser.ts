@@ -21,11 +21,11 @@ function pageHtml(tab: BrowserTab): string {
   }
   const sample = tab.url === SAMPLE_URL;
   const rows = [
-    ["Basmati rice, 25 kg", "₹2,150", "₹2,240", "+4%"],
-    ["Toor dal, 30 kg", "₹3,480", "₹3,480", "same"],
-    ["Sunflower oil, 15 L", "₹1,920", "₹2,050", "+7%"],
-    ["Sugar, 50 kg", "₹2,060", "₹2,010", "-2%"],
-    ["Wheat flour, 50 kg", "₹1,640", "₹1,690", "+3%"],
+    ["Long-grain rice, 25 kg", "$27", "$28", "+4%"],
+    ["Red lentils, 30 kg", "$44", "$44", "same"],
+    ["Sunflower oil, 15 L", "$24", "$26", "+7%"],
+    ["Sugar, 50 kg", "$26", "$25", "-2%"],
+    ["Wheat flour, 50 kg", "$20", "$21", "+3%"],
   ]
     .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`)
     .join("");

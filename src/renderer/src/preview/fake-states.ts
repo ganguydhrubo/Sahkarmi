@@ -149,8 +149,8 @@ export function previewStates(params: URLSearchParams): Loose {
         from: "mitra-lead",
         plan: plan("t-asha", 2, [
           "Open the purchase register",
-          "Match it with GSTR-2B",
-          "Reconciling GSTR-2B",
+          "Match it with the supplier statement",
+          "Reconciling the supplier statement",
           "List mismatches",
           "Draft supplier notes",
           "Check totals",

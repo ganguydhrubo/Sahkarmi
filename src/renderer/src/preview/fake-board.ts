@@ -57,10 +57,15 @@ export function createFakeBoard(emit: (event: AgentEvent) => void) {
         "gst-check",
         "asha-accounts",
         "todo",
-        "Match November purchase bills with GSTR-2B",
-        "Match November purchase bills with GSTR-2B and list the ones that do not match.",
+        "Match November purchase bills with supplier statements",
+        "Match November purchase bills with the supplier statement and list the ones that do not match.",
         40,
-        { acceptanceCriteria: ["Every bill is matched or listed", "Totals shown in rupees"] },
+        {
+          acceptanceCriteria: [
+            "Every bill is matched or listed",
+            "Totals shown in the shop's currency",
+          ],
+        },
       ),
       card(
         "follow-ups",
