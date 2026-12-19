@@ -268,6 +268,7 @@ import {
   parseVisibility,
   requireString,
 } from "./startup/request-parsers";
+import { traceStart } from "./startup-trace";
 import {
   removeOrphanGeminiHomes,
   removeOrphanPartitions,
@@ -294,6 +295,7 @@ import {
   thingChanged,
 } from "./usage-hooks";
 import { type LiveVoiceSession, pickVoiceApproval } from "./voice-approval";
+import { recoveryAction, recoveryPageUrl, WindowCrashRecovery } from "./window-crash-recovery";
 import { fitWindow } from "./window-fit";
 import {
   installBusyFile,
@@ -303,6 +305,7 @@ import {
   takeInstallResult,
 } from "./windows-installer";
 
+traceStart("main module loaded");
 if (!app.isPackaged) {
   const devProfile = process.env.SAHKARMI_DEV_USER_DATA?.trim();
   app.setPath("userData", devProfile || join(app.getPath("appData"), "Sahkarmi Dev"));
@@ -2572,6 +2575,7 @@ function createWindow(): BrowserWindow {
   }
 
   window.once("ready-to-show", () => {
+    traceStart("ready-to-show");
     if (firstWindowReadyMs === null) {
       firstWindowReadyMs = performance.now();
       usageSignals?.note("startMs", firstWindowReadyMs);
@@ -2644,7 +2648,29 @@ function createWindow(): BrowserWindow {
   );
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   attachContextMenu(window.webContents, { navigation: false });
+  const crashRecovery = new WindowCrashRecovery(
+    window,
+    process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`,
+    Date.now,
+    () => recoveryPageUrl(usageEvents?.language() ?? "en"),
+  );
   window.webContents.on("will-navigate", (event, url) => {
+    const action = recoveryAction(
+      window.webContents.getURL(),
+      url,
+      crashRecovery.shownPageUrl ?? "",
+    );
+    if (action === "restart") {
+      event.preventDefault();
+      app.relaunch();
+      app.quit();
+      return;
+    }
+    if (action === "reload") {
+      event.preventDefault();
+      crashRecovery.retry();
+      return;
+    }
     if (!isTrustedRendererUrl(url)) event.preventDefault();
   });
   // Frames inside the main window are only ever the app's own attachment views (the Preview
@@ -2683,10 +2709,7 @@ function createWindow(): BrowserWindow {
       answer({ cancel: true });
     },
   );
-  // A crashed or killed window page used to leave a blank window until the app was restarted.
-  // It loads again (coworkers keep running in the main process); a page that keeps dying is
-  // left alone after a few tries in a short time, so it cannot loop.
-  const reloads: number[] = [];
+  // A repeated crash ends at a small recovery page instead of a blank window.
   window.webContents.on("render-process-gone", (_event, details) => {
     appLog.write("error", "window page stopped", details);
     liveControl?.mainWindowGone();
@@ -2695,11 +2718,19 @@ function createWindow(): BrowserWindow {
       usageEvents?.record("crash", { process: "window", reason: exitReason(details.reason) });
     }
     if (details.reason === "clean-exit" || window.isDestroyed()) return;
-    const now = Date.now();
-    while (reloads.length && now - (reloads[0] ?? 0) > 5 * 60_000) reloads.shift();
-    if (reloads.length >= 3) return;
-    reloads.push(now);
-    void loadRenderer(window).catch(() => undefined);
+    crashRecovery.stopped();
+  });
+  window.webContents.on("did-fail-load", (_event, code, _description, url, isMainFrame) => {
+    if (
+      isMainFrame &&
+      code !== -3 &&
+      !window.isDestroyed() &&
+      !window.webContents.getURL().startsWith("data:text/html") &&
+      (url === (process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`) ||
+        url.includes("crash-recovery=1"))
+    ) {
+      void crashRecovery.showRecovery();
+    }
   });
   window.on("unresponsive", () => appLog.write("warn", "window not responding"));
   window.on("responsive", () => appLog.write("info", "window responding again"));
@@ -3555,6 +3586,7 @@ if (!hasSingleInstanceLock) {
   void app
     .whenReady()
     .then(async () => {
+      traceStart("app ready");
       const timings = new StartupTimings();
       // tasklist takes a few hundred ms: it runs while everything else starts. An update still
       // installing keeps the window hidden (mainWindowHold) and the app quits further down.
@@ -3567,7 +3599,9 @@ if (!hasSingleInstanceLock) {
       // Before the window: a page whose loader starts before a scheme is registered cannot use
       // it until a reload (chat pictures stayed blank). Early requests wait for the stores.
       configureAttachmentProtocol();
+      traceStart("before window");
       mainWindow = createWindow();
+      traceStart("window created");
       timings.mark("window");
       // The page loads and paints now, while the stores below initialise. Its first requests
       // wait for app:ready (preload ready()), so nothing is asked before the services exist.
@@ -3575,12 +3609,15 @@ if (!hasSingleInstanceLock) {
       handleTrusted(IPC_CHANNELS.appIsReady, () => servicesReady);
       ipcMain.on(IPC_CHANNELS.appFirstScreen, (event) => {
         if (isTrustedRendererUrl(event.senderFrame?.url ?? undefined)) {
+          traceStart("first screen");
           timings.moment("first screen");
         }
       });
+      traceStart("before page load");
       const pageLoaded = loadRenderer(mainWindow).catch((error: unknown) =>
         appLog.write("error", "window page did not load", String(error)),
       );
+      void pageLoaded.then(() => traceStart("page load settled"));
       let timingsLogged = false;
       // Work that the first screen does not need starts once the window is on screen.
       const shownWindow = mainWindow;
@@ -3591,6 +3628,7 @@ if (!hasSingleInstanceLock) {
         });
         setTimeout(resolve, 15_000).unref?.();
       });
+      traceStart("before services");
       await restoreSavedApiKeys();
       // Never blocks startup: only copies nobody uses are removed, so it can run alongside.
       void cleanUpRuntimes(app.getPath("userData"))
@@ -3642,6 +3680,7 @@ if (!hasSingleInstanceLock) {
       mailboxStore = new MailboxStore(app.getPath("userData"), store.sharedRoot);
       await mailboxStore.initialize();
       timings.mark("keys, coworkers, chats");
+      traceStart("keys coworkers chats ready");
       attachmentSources.resolve({ mailbox: mailboxStore, store });
       // My Chrome (off by default): a failure here must never stop the app from starting.
       let myChrome: MyChromeBridge | null = null;
@@ -3701,6 +3740,7 @@ if (!hasSingleInstanceLock) {
           browserPagesFromAudit(join(app.getPath("userData"), "permission-audit.json")),
       });
       timings.mark("browser");
+      traceStart("browser ready");
       const setupFile = join(app.getPath("userData"), SETUP_FILE);
       const setupState = await readSetupState(setupFile);
       const permissions = new PermissionService(app.getPath("userData"));
@@ -4012,6 +4052,7 @@ if (!hasSingleInstanceLock) {
       const routines = new RoutineStore(app.getPath("userData"));
       await routines.initialize();
       timings.mark("settings and stores");
+      traceStart("settings and stores ready");
       routineStore = routines;
       service.setRoutineHost(routines);
       routines.on("changed", (state) => forwardAgentEvent({ type: "routines-changed", state }));
@@ -4563,10 +4604,12 @@ if (!hasSingleInstanceLock) {
       const blocker = await installBlock;
       if (blocker && (await waitForRunningInstaller(blocker))) return;
       timings.mark("services");
+      traceStart("services ready");
       servicesReady = true;
       await pageLoaded;
       if (!mainWindow.isDestroyed()) mainWindow.webContents.send(IPC_CHANNELS.appReady);
       timings.mark("page loaded");
+      traceStart("app ready to use");
       mainProcessStarted = true;
       showCorruptFileNotices();
       void pruneCrashDumps(app.getPath("crashDumps"))

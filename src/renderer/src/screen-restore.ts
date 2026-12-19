@@ -4,6 +4,7 @@
  * A new start of the app has an empty sessionStorage and opens as usual.
  */
 const SCREEN_KEY = "sahkarmi.open-screen";
+let recoveryScreenCleared = false;
 
 export interface OpenScreen {
   view?: string;
@@ -14,6 +15,15 @@ export interface OpenScreen {
 
 export function readOpenScreen(): OpenScreen | null {
   try {
+    // A crashed view may immediately crash again. A recovery reload opens Home once.
+    if (
+      !recoveryScreenCleared &&
+      new URLSearchParams(window.location.search).has("crash-recovery")
+    ) {
+      recoveryScreenCleared = true;
+      sessionStorage.removeItem(SCREEN_KEY);
+      return null;
+    }
     const raw = sessionStorage.getItem(SCREEN_KEY);
     const value: unknown = raw ? JSON.parse(raw) : null;
     return value && typeof value === "object" ? (value as OpenScreen) : null;
