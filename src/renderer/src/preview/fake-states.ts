@@ -208,5 +208,49 @@ export function previewStates(params: URLSearchParams): Loose {
     };
     states.plans = Object.fromEntries(Object.entries(running).map(([id, job]) => [id, job.plan]));
   }
+  // FIX-QUEUE picture: one running, four waiting, a mixed two-day history with app notes.
+  if (params.get("queue") === "1") {
+    const now = Date.now();
+    const item = (n: number, text: string, status: string, hoursAgo: number, extra = {}) => ({
+      id: `q${n}`,
+      messageId: `qm${n}`,
+      recipientBotId: "",
+      sender: { kind: "user" },
+      text,
+      attachments: [],
+      replyToMessageId: null,
+      status,
+      position: status === "queued" ? n : null,
+      turnId: null,
+      error: null,
+      createdAt: new Date(now - hoursAgo * 3_600_000).toISOString(),
+      ...extra,
+    });
+    const list = [
+      item(0, "Send the 12 December invoices to the five clients", "running", 0),
+      item(1, "Draft the reply to Mehta Traders about the late order", "queued", 0),
+      item(2, "Update the stock sheet with today's deliveries", "queued", 0),
+      item(3, "Book the courier pick-up for tomorrow", "queued", 0),
+      item(4, "Summarise this week's sales for the owner", "queued", 0),
+      item(5, "Check the bank statement against the ledger", "completed", 1),
+      item(6, "Find last month's electricity bill", "failed", 2, {
+        error: "The mail box did not answer",
+      }),
+      item(7, "Approval answered: send the GST file", "completed", 2, { origin: "system" }),
+      item(8, "Reply to the three new leads", "completed", 3),
+      item(9, "Post the festival offer", "cancelled", 26),
+      item(10, "Write the purchase order for packing boxes", "completed", 27),
+      item(11, "The browser was handed back to you", "completed", 28, { origin: "system" }),
+      item(12, "Call list for pending payments", "interrupted", 30),
+    ];
+    states.agentPatch = {
+      ...(states.agentPatch ?? {}),
+      listQueue: async (botId: string) => ({
+        botId,
+        paused: false,
+        deliveries: list.map((delivery) => ({ ...delivery, recipientBotId: botId })),
+      }),
+    };
+  }
   return states;
 }
