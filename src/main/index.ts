@@ -271,6 +271,7 @@ import {
   parseVisibility,
   requireString,
 } from "./startup/request-parsers";
+import { StartupMeasurement } from "./startup-measurement";
 import { traceStart } from "./startup-trace";
 import {
   removeOrphanGeminiHomes,
@@ -2628,11 +2629,8 @@ function createWindow(): BrowserWindow {
 
   window.once("ready-to-show", () => {
     traceStart("ready-to-show");
-    if (firstWindowReadyMs === null) {
-      firstWindowReadyMs = performance.now();
-      usageSignals?.note("startMs", firstWindowReadyMs);
-      noteCount("start", startBand(firstWindowReadyMs));
-    }
+    const readyMs = startupMeasurement.readyToShow(performance.now());
+    if (readyMs !== null) usageSignals?.note("readyToShowMs", readyMs);
     void mainWindowHold.then((hold) => {
       if (hold || window.isDestroyed()) return;
       if (startedInBackground && window === mainWindow && !backgroundTray?.visible) {
@@ -3666,9 +3664,17 @@ if (!hasSingleInstanceLock) {
       let servicesReady = false;
       handleTrusted(IPC_CHANNELS.appIsReady, () => servicesReady);
       ipcMain.on(IPC_CHANNELS.appFirstScreen, (event) => {
-        if (isTrustedRendererUrl(event.senderFrame?.url ?? undefined)) {
+        if (
+          event.sender === mainWindow?.webContents &&
+          isTrustedRendererUrl(event.senderFrame?.url ?? undefined)
+        ) {
           traceStart("first screen");
           timings.moment("first screen");
+          const firstScreenMs = startupMeasurement.firstScreen(performance.now());
+          if (firstScreenMs !== null) {
+            usageSignals?.note("startMs", firstScreenMs);
+            noteCount("start", startBand(firstScreenMs));
+          }
         }
       });
       traceStart("before page load");
@@ -5028,8 +5034,8 @@ async function resourceOverview(deps: {
  */
 /** App health counts (backend/usage-signals.ts); null until ready and in copies that never count. */
 let usageSignals: UsageSignals | null = null;
-/** How long the first window took to be ready, kept until app health sharing is ready. */
-let firstWindowReadyMs: number | null = null;
+/** Two process-time marks kept until app health sharing is ready. */
+const startupMeasurement = new StartupMeasurement();
 
 /** Anonymous usage events (backend/usage-events.ts); null until ready and in copies that never count. */
 let usageEvents: UsageEvents | null = null;
@@ -5388,7 +5394,10 @@ function startDailyUsageCount(): void {
     .initialize(app.getVersion())
     .then(() => {
       usageSignals = signals;
-      if (firstWindowReadyMs !== null) signals.note("startMs", firstWindowReadyMs);
+      if (startupMeasurement.firstScreenMs !== null)
+        signals.note("startMs", startupMeasurement.firstScreenMs);
+      if (startupMeasurement.readyToShowMs !== null)
+        signals.note("readyToShowMs", startupMeasurement.readyToShowMs);
       app.on("child-process-gone", (_event, details) => {
         if (details.reason === "clean-exit" || details.reason === "killed") return;
         signals.note("crash", details.type === "GPU" ? "gpu" : "helper");
@@ -5421,7 +5430,8 @@ function startDailyUsageCount(): void {
       usageTally = tally;
       setUsageCounter((key) => tally.add(key));
       tally.noteDayOpen(ping.firstDay());
-      if (firstWindowReadyMs !== null) tally.count("start", startBand(firstWindowReadyMs));
+      if (startupMeasurement.firstScreenMs !== null)
+        tally.count("start", startBand(startupMeasurement.firstScreenMs));
       // Once a day even when idle (a copy left open past midnight), and memory after 5 minutes.
       setInterval(() => tally.noteDayOpen(ping.firstDay()), 60 * 60_000).unref();
       setTimeout(() => {
@@ -5492,7 +5502,12 @@ function startDailyUsageCount(): void {
           const metrics = app.getAppMetrics();
           const cpu = metrics.reduce((sum, metric) => sum + metric.cpu.percentCPUUsage, 0);
           const ram = metrics.reduce((sum, metric) => sum + metric.memory.workingSetSize, 0);
-          events.sample(cpu, ram / 1024, firstWindowReadyMs);
+          events.sample(
+            cpu,
+            ram / 1024,
+            startupMeasurement.firstScreenMs,
+            startupMeasurement.readyToShowMs,
+          );
         } catch {
           // A missed reading does not matter.
         }

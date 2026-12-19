@@ -53,7 +53,7 @@ export const SIGNAL_LANGUAGES = [
   "zh",
 ] as const;
 
-export type SignalKind = "screen" | "crash" | "language" | "startMs";
+export type SignalKind = "screen" | "crash" | "language" | "startMs" | "readyToShowMs";
 export type SignalsChoice = "ask" | "on" | "off";
 
 /** What this PC is, in bands: never a device name, serial or exact size. */
@@ -69,6 +69,7 @@ interface SignalState {
   enabled: boolean | null;
   opens: number;
   startMs: number | null;
+  readyToShowMs: number | null;
   crashes: Record<string, number>;
   screens: Record<string, number>;
   language: string | null;
@@ -97,6 +98,7 @@ function empty(enabled: boolean | null, lastVersion: string | null): SignalState
     enabled,
     opens: 0,
     startMs: null,
+    readyToShowMs: null,
     crashes: {},
     screens: {},
     language: null,
@@ -120,6 +122,12 @@ function cleaned(value: unknown): SignalState {
     startMs:
       typeof value.startMs === "number" && Number.isFinite(value.startMs) && value.startMs > 0
         ? value.startMs
+        : null,
+    readyToShowMs:
+      typeof value.readyToShowMs === "number" &&
+      Number.isFinite(value.readyToShowMs) &&
+      value.readyToShowMs > 0
+        ? value.readyToShowMs
         : null,
     crashes: counts(value.crashes, SIGNAL_CRASHES),
     screens: counts(value.screens, SIGNAL_SCREENS),
@@ -205,7 +213,7 @@ export class UsageSignals {
     } else {
       if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return;
       // To the nearest tenth of a second, and never more than ten minutes.
-      state.startMs = Math.min(Math.round(value / 100) * 100, 600_000);
+      state[kind] = Math.min(Math.round(value / 100) * 100, 600_000);
     }
     this.#saveSoon();
   }
@@ -219,6 +227,7 @@ export class UsageSignals {
       language: state.language,
       opens: state.opens,
       startMs: state.startMs,
+      readyToShowMs: state.readyToShowMs,
       crashes: { ...state.crashes },
       screens: { ...state.screens },
       updatedFrom: state.updatedFrom,

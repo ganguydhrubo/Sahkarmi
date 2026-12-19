@@ -540,7 +540,7 @@ describe("usage events: what a capture server receives", () => {
       [3, 500],
       [90, 2000],
     ]) {
-      events.sample(cpu, ram, 2449);
+      events.sample(cpu, ram, 2449, 2651);
     }
     await events.flush();
     const sent = JSON.parse(String(fetch.mock.calls[1]?.[1].body)).events;
@@ -553,6 +553,7 @@ describe("usage events: what a capture server receives", () => {
         ramAvgMb: 500,
         ramPeakMb: 600,
         startMs: 2400,
+        readyToShowMs: 2700,
       },
     ]);
     await events.close();
