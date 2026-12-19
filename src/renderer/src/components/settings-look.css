@@ -71,8 +71,20 @@
   padding: 16px 22px;
 }
 
+/* S-07: the line between sections has the same length as the lines between rows (inset to
+   the card's 22 px padding), so a card never shows two divider lengths. */
 .settings-content .settings-panel > section.settings-card + section.settings-card {
+  position: relative;
+  border-top: 0;
+}
+
+.settings-content .settings-panel > section.settings-card + section.settings-card::before {
+  position: absolute;
+  top: 0;
+  right: 22px;
+  left: 22px;
   border-top: 1px solid var(--border);
+  content: "";
 }
 
 .settings-content .settings-panel > section.settings-card:first-of-type {
