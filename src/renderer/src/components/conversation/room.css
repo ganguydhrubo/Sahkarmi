@@ -117,7 +117,7 @@
 
 /* On a short window the optional note and "Ask on the side" step aside while a request waits,
    so the request and its buttons fit whole. */
-@media (max-height: 860px) {
+@media (max-height: 1000px) {
   .conversation-panel.person-needed .approval-dock .approval-note-fold,
   .conversation-panel.person-needed .approval-dock .approval-keys,
   .conversation-panel.person-needed .side-question-open {
