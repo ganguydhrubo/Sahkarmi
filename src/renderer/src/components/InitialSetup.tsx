@@ -9,6 +9,7 @@ import {
   type MacPermissionState,
   type MacPermissionsState,
   PROVIDER_LABELS,
+  type ProviderSetupState,
 } from "../../../shared/ipc";
 import { LANGUAGE_OPTIONS, type MessageKey, t } from "../i18n";
 import { hasChosenLanguage, language, setLanguage } from "../preferences";
@@ -33,9 +34,18 @@ interface InitialSetupProps {
 const BUILT_IN_ROWS: Array<{ id: AgentProviderId; name: string }> = [
   { id: "opencode", name: "OpenCode (free, built in)" },
   { id: "claude", name: "Claude" },
-  { id: "codex", name: "ChatGPT (Codex)" },
-  { id: "antigravity", name: "Gemini (Google Antigravity)" },
+  { id: "codex", name: "ChatGPT" },
+  { id: "antigravity", name: "Gemini" },
+  { id: "muse", name: "Meta Muse" },
 ];
+
+/** The company line under each own-account AI (F3: one short title, one line under it). */
+const COMPANY: Partial<Record<AgentProviderId, string>> = {
+  claude: "Anthropic",
+  codex: "OpenAI",
+  antigravity: "Google",
+  muse: "Meta",
+};
 
 const MAC_PERMISSIONS: Array<{
   id: MacPermissionId;
@@ -195,8 +205,59 @@ export function InitialSetup(props: InitialSetupProps) {
     if (saving()) return t("startSaving");
     if (props.reviewing) return t("isSaveChanges");
     const provider = selected();
-    return provider ? t("startContinue", { name: PROVIDER_LABELS[provider] }) : t("startChoose");
+    if (provider === "opencode") return firstRunCopy().continueFree;
+    const row = rows().find((item) => item.id === provider);
+    return provider
+      ? t("startContinue", { name: row?.name ?? PROVIDER_LABELS[provider] })
+      : t("startChoose");
   };
+
+  // Sign in right here (F1, F7): the same sign-in as Settings, shown in the card; when it is
+  // done the list is checked again and Continue goes on with that AI.
+  const [signing, setSigning] = createSignal<Partial<Record<AgentProviderId, ProviderSetupState>>>(
+    {},
+  );
+  onMount(() => {
+    const off = window.sahkarmi.providerSetup?.onEvent?.((state) => {
+      if (!(state.provider in signing())) return;
+      setSigning((current) => ({ ...current, [state.provider]: state }));
+      if (state.phase === "connected" || state.phase === "idle") {
+        setSigning((current) => {
+          const next = { ...current };
+          delete next[state.provider];
+          return next;
+        });
+        void window.sahkarmi.agent.probeProviders?.().catch(() => undefined);
+      }
+    });
+    onCleanup(() => off?.());
+  });
+  async function signIn(id: AgentProviderId) {
+    setPicked(id);
+    setSigning((current) => ({
+      ...current,
+      [id]: { provider: id, phase: "checking" } as ProviderSetupState,
+    }));
+    try {
+      const state = await window.sahkarmi.providerSetup.connect(id);
+      setSigning((current) => (id in current ? { ...current, [id]: state } : current));
+      if (state.phase === "connected") {
+        setSigning((current) => {
+          const next = { ...current };
+          delete next[id];
+          return next;
+        });
+        await window.sahkarmi.agent.probeProviders?.().catch(() => undefined);
+      }
+    } catch (reason) {
+      setError(messageOf(reason, t("isReadFailed")));
+      setSigning((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+    }
+  }
 
   const pickerLabel = () => (props.reviewing ? t("isDefaultAi") : t("startAiLabel"));
 
@@ -230,31 +291,65 @@ export function InitialSetup(props: InitialSetupProps) {
                   />
                   <ProviderLogo provider={row.id} size={28} tile />
                   <span class="first-run-ai-copy">
-                    <strong>{row.id === "opencode" ? t("aiFree") : row.name}</strong>
+                    <strong>
+                      {row.id === "opencode" ? firstRunCopy().freeName : row.name}
+                      <Show when={row.id === "muse"}>
+                        {" "}
+                        <span class="first-run-beta">{firstRunCopy().beta}</span>
+                      </Show>
+                    </strong>
                     <small>
-                      {row.id === "opencode" ? firstRunCopy().free : firstRunCopy().own}
+                      {row.id === "opencode"
+                        ? firstRunCopy().free
+                        : COMPANY[row.id]
+                          ? `${COMPANY[row.id]} · ${firstRunCopy().ownShort}`
+                          : firstRunCopy().ownShort}
                     </small>
+                    <Show when={signing()[row.id]}>
+                      {(state) => (
+                        <span class="first-run-signin" role="status">
+                          <Show when={state().userCode}>
+                            <span>
+                              {firstRunCopy().code} <code>{state().userCode}</code>
+                            </span>
+                          </Show>
+                          <Show when={state().url}>
+                            {(url) => (
+                              <button
+                                type="button"
+                                class="link-button"
+                                onClick={() => void window.sahkarmi.openUrl(url())}
+                              >
+                                {firstRunCopy().openPage}
+                              </button>
+                            )}
+                          </Show>
+                        </span>
+                      )}
+                    </Show>
                   </span>
-                  <span class="first-run-ai-status">
-                    {row.state === "available"
-                      ? firstRunCopy().ready
-                      : row.state === "sign-in-required"
-                        ? firstRunCopy().signin
-                        : firstRunCopy().unavailable}
-                  </span>
+                  {/* F1: no "not ready" chip. Ready says so; the rest offer to sign in here. */}
+                  <Show
+                    when={row.state === "available" || row.id === "opencode"}
+                    fallback={
+                      <button
+                        type="button"
+                        class="first-run-ai-signin"
+                        disabled={saving() || Boolean(signing()[row.id])}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          void signIn(row.id);
+                        }}
+                      >
+                        {signing()[row.id] ? firstRunCopy().working : firstRunCopy().signIn}
+                      </button>
+                    }
+                  >
+                    <span class="first-run-ai-status">{firstRunCopy().ready}</span>
+                  </Show>
                 </label>
               )}
             </For>
-            <div class="first-run-ai-card first-run-ai-muse" aria-disabled="true">
-              <span class="first-run-muse-mark" aria-hidden="true">
-                M
-              </span>
-              <span class="first-run-ai-copy">
-                <strong>Meta Muse</strong>
-                <small>{firstRunCopy().muse}</small>
-              </span>
-              <span class="first-run-ai-status">{firstRunCopy().unavailable}</span>
-            </div>
           </div>
         }
       >

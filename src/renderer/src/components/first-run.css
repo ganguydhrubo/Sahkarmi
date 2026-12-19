@@ -28,12 +28,13 @@
   display: flex;
   justify-content: center;
   align-items: end;
-  gap: 10px;
-  height: 62px;
+  gap: 12px;
+  height: 80px;
 }
+/* F5: the five characters are the welcome: about 72 px, all fully seen once settled. */
 .first-run-team > * {
-  width: 55px;
-  height: 55px;
+  width: 72px;
+  height: 72px;
   opacity: 0;
 }
 .first-run-team-ready > * {
@@ -60,9 +61,9 @@
   }
 }
 .first-run-greeting {
-  min-height: 26px;
+  min-height: 32px;
   margin: 0;
-  font-size: 18px;
+  font-size: 24px;
   font-weight: 650;
 }
 .first-run-language h1 {
@@ -78,6 +79,12 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
+}
+.first-run-language-option:last-child:nth-child(4n + 1) {
+  /* The 17th language sits alone: centred in its row, one tile wide. */
+  grid-column: 2 / span 2;
+  justify-self: center;
+  width: calc((100% - 7px) / 2);
 }
 .first-run-language-option {
   min-width: 0;
@@ -178,11 +185,11 @@
     min-height: 38px;
   }
   .first-run-team {
-    height: 48px;
+    height: 70px;
   }
   .first-run-team > * {
-    width: 43px;
-    height: 43px;
+    width: 64px;
+    height: 64px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -230,6 +237,8 @@
 .first-run-ai-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* F3: every card the same height at every size. */
+  grid-auto-rows: 1fr;
   gap: 9px;
 }
 .first-run-ai-card {
@@ -280,18 +289,45 @@
   color: var(--text-secondary);
   white-space: nowrap;
 }
-.first-run-ai-muse {
-  cursor: default;
-  opacity: 0.72;
-}
-.first-run-muse-mark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--bg-deep);
+.first-run-beta {
+  display: inline-block;
+  border-radius: 999px;
+  background: rgb(var(--ink-rgb) / 0.08);
+  color: var(--text-primary);
+  font-size: 10px;
   font-weight: 700;
+  padding: 1px 7px;
+  vertical-align: 2px;
+}
+/* F1: the cards that need a sign-in offer it here (no "not ready" chip). */
+.first-run-ai-signin {
+  margin-inline-start: auto;
+  flex: none;
+  min-height: 30px;
+  border: 1px solid var(--brand-indigo, #2b2f6b);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--brand-indigo, #2b2f6b);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.first-run-ai-signin:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.first-run-signin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.first-run-signin code {
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 .first-run-ai-later {
   margin: 0;

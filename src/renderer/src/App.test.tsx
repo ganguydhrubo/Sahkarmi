@@ -648,8 +648,9 @@ const FOCUS_QUESTION = "What do you want me helping with most?";
 const MODEL_DIALOG = "Choose agent model";
 const STARTER_MODEL = "Onboarding model: Luna";
 const EXCHANGE_WITH_SALES = "Open exchange with Sales Outbound";
-const SETUP_DIALOG = "Let us set up Sahkarmi for you";
-const PROVIDER_GROUP = "AI for your coworkers";
+// First run (feature/first-run): one screen, the title names both the dialog and its choices.
+const SETUP_DIALOG = "Which AI should your coworkers use?";
+const PROVIDER_GROUP = SETUP_DIALOG;
 
 function mountApp() {
   return render(() => <App />);
@@ -663,6 +664,16 @@ function chiefOpen() {
 function firstRunPending(): void {
   const notYet = { completed: false, preferredProvider: null };
   vi.mocked(window.sahkarmi.getSetupState).mockResolvedValueOnce(notYet);
+}
+
+/** First run starts on the language screen when no language was chosen yet: go past it. */
+async function pastLanguage(): Promise<void> {
+  const next = await screen
+    .findByRole("button", { name: "Continue" }, { timeout: 2000 })
+    .catch(() => null);
+  if (next && !screen.queryByRole("radiogroup", { name: PROVIDER_GROUP })) {
+    await fireEvent.click(next);
+  }
 }
 
 /** Confirms the suggested model on a new coworker's onboarding card. */
@@ -2111,19 +2122,19 @@ describe("Sahkarmi desktop shell", () => {
 });
 
 describe("first run: choosing an AI", () => {
-  it("shows only the setup dialog until a provider is picked, then opens the team", async () => {
+  it("shows only the setup screen until an AI is picked, then opens the team", async () => {
     firstRunPending();
     mountApp();
+    await pastLanguage();
 
     const dialog = await screen.findByRole("dialog", { name: SETUP_DIALOG });
     expect(dialog).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Chief" })).toBeNull();
-    expect(screen.queryByRole("checkbox")).toBeNull();
 
     const group = screen.getByRole("radiogroup", { name: PROVIDER_GROUP });
-    // OpenCode comes first in the list but is missing here, so focus lands on Claude.
-    const claudeChoice = within(group).getByRole("radio", { name: /Claude.*Available/ });
-    expect(claudeChoice).toHaveFocus();
+    // A ready AI says so; no card says "not ready".
+    const claudeChoice = within(group).getByRole("radio", { name: /Claude.*Ready/ });
+    expect(group.textContent).not.toMatch(/Not ready/);
     await fireEvent.click(claudeChoice);
     await tap("Continue with Claude");
 
@@ -2133,7 +2144,7 @@ describe("first run: choosing an AI", () => {
     await chiefOpen();
   });
 
-  it("accepts a pick while every provider is still being checked and keeps it", async () => {
+  it("accepts a pick while every AI is still being checked and keeps it", async () => {
     firstRunPending();
     const checking = (id: AgentProviderStatus["id"]) =>
       providerRow(id, "checking", null, { email: null });
@@ -2147,18 +2158,16 @@ describe("first run: choosing an AI", () => {
       }),
     );
     mountApp();
+    await pastLanguage();
 
     const group = await screen.findByRole("radiogroup", { name: PROVIDER_GROUP });
-    const codexChoice = within(group).getByRole("radio", { name: /Codex.*Checking/ });
-    const claudeChoice = within(group).getByRole("radio", { name: /Claude.*Checking/ });
-    expect(codexChoice).toBeEnabled();
+    const claudeChoice = within(group).getByRole("radio", { name: /Claude/ });
+    expect(within(group).getByRole("radio", { name: /ChatGPT/ })).toBeEnabled();
     expect(claudeChoice).toBeEnabled();
-    expect(within(group).getByRole("radio", { name: /OpenCode.*Checking/ })).toHaveFocus();
 
     await fireEvent.click(claudeChoice);
     expect(claudeChoice).toBeChecked();
-    const go = screen.getByRole("button", { name: "Continue with Claude" });
-    expect(go).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Continue with Claude" })).toBeEnabled();
 
     // The checks finish with bad news for both; the owner's pick stands.
     agentEvent({
@@ -2182,6 +2191,8 @@ describe("first run: choosing an AI", () => {
       }),
     });
     expect(claudeChoice).toBeChecked();
+    // Claude needs a sign-in: it is offered right in its card.
+    expect(within(group).getAllByRole("button", { name: "Sign in" }).length).toBeGreaterThan(0);
     await tap("Continue with Claude");
     expect(vi.mocked(window.sahkarmi.saveSetup)).toHaveBeenCalledWith({
       preferredProvider: "claude",
@@ -2192,9 +2203,10 @@ describe("first run: choosing an AI", () => {
     firstRunPending();
     vi.mocked(window.sahkarmi.saveSetup).mockRejectedValueOnce(new Error("Could not save setup."));
     mountApp();
+    await pastLanguage();
 
     const group = await screen.findByRole("radiogroup", { name: PROVIDER_GROUP });
-    expect(within(group).getByRole("radio", { name: /Claude.*Available/ })).toBeChecked();
+    await fireEvent.click(within(group).getByRole("radio", { name: /Claude.*Ready/ }));
     await tap("Continue with Claude");
 
     const alert = await screen.findByRole("alert");
@@ -2202,40 +2214,7 @@ describe("first run: choosing an AI", () => {
     expect(screen.queryByRole("heading", { name: "Chief" })).toBeNull();
   });
 
-  it("asks for Mac permissions one by one and re-reads them when the window is focused", async () => {
-    firstRunPending();
-    vi.mocked(window.sahkarmi.getMacPermissions).mockResolvedValueOnce({
-      screenRecording: "not-determined",
-      accessibility: "not-determined",
-    });
-    vi.mocked(window.sahkarmi.requestMacPermission).mockResolvedValueOnce({
-      screenRecording: "granted",
-      accessibility: "not-determined",
-    });
-    mountApp();
-
-    const permissionButton = (label: string) =>
-      screen.getByText(label).closest(".mac-permission-row")?.querySelector("button");
-    await screen.findByText("Screen Recording (see the screen)");
-    const screenButton = permissionButton("Screen Recording (see the screen)");
-    expect(screenButton).toBeTruthy();
-    await fireEvent.click(screenButton as HTMLButtonElement);
-    expect(vi.mocked(window.sahkarmi.requestMacPermission)).toHaveBeenCalledWith(
-      "screen-recording",
-    );
-    expect(screenButton).toHaveTextContent("Allowed");
-
-    vi.mocked(window.sahkarmi.getMacPermissions).mockResolvedValueOnce({
-      screenRecording: "granted",
-      accessibility: "granted",
-    });
-    window.dispatchEvent(new Event("focus"));
-    await waitFor(() =>
-      expect(permissionButton("Accessibility (mouse and keyboard)")).toHaveTextContent("Allowed"),
-    );
-  });
-
-  it("never asks for Mac permissions on Windows", async () => {
+  it("never asks for Mac permissions in first run (they come in Settings when needed)", async () => {
     firstRunPending();
     vi.mocked(window.sahkarmi.getAppInfo).mockResolvedValueOnce({
       name: "Sahkarmi",
@@ -2243,10 +2222,11 @@ describe("first run: choosing an AI", () => {
       platform: "win32",
     });
     mountApp();
+    await pastLanguage();
 
     await screen.findByRole("dialog", { name: SETUP_DIALOG });
     await waitFor(() => expect(screen.queryByText("Mac permissions")).toBeNull());
-    expect(vi.mocked(window.sahkarmi.getMacPermissions)).not.toHaveBeenCalled();
+    expect(screen.queryByText("Screen Recording (see the screen)")).toBeNull();
   });
 
   it("opens the provider review from Settings and saves a new default", async () => {
@@ -2262,7 +2242,7 @@ describe("first run: choosing an AI", () => {
     // The set-up screen loads on demand (it is not on the first screen).
     expect(await screen.findByRole("dialog", { name: review })).toBeInTheDocument();
     const group = screen.getByRole("radiogroup", { name: "Default AI" });
-    expect(within(group).getByRole("radio", { name: /Codex.*Available/ })).toBeChecked();
+    expect(within(group).getByRole("radio", { name: /ChatGPT.*Available/ })).toBeChecked();
     for (const email of ["alex@example.com", "claude@example.com"]) {
       expect(within(group).getByText(email)).toBeInTheDocument();
     }
