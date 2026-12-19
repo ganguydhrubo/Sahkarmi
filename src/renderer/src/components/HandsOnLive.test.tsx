@@ -408,4 +408,73 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     await waitFor(() => expect(appVoice.runAppCommand).toHaveBeenCalledWith("nav:settings"));
     expect(live.instant).toHaveBeenCalledTimes(1);
   });
+
+  function startCall(props: {
+    secureWaiting?: boolean;
+    onSend: (text: string, ids: string[]) => Promise<boolean>;
+  }) {
+    localStorage.setItem("sahkarmi.callTried", "1");
+    const live = {
+      start: vi.fn(async () => ({})),
+      stop: vi.fn(async () => ({})),
+      authorize: vi.fn(async () => ({ allowed: true, reason: "" })),
+      decideByVoice: vi.fn(async () => ({ decided: false, reason: "none" })),
+      attachScreen: vi.fn(async () => []),
+      realtimeOptions: vi.fn(async () => []),
+      onRealtimeEvent: vi.fn(() => () => undefined),
+      frontControl: vi.fn(async () => ({ app: "Excel", found: false })),
+      instant: vi.fn(async () => ({ done: false, reason: "" })),
+    };
+    window.sahkarmi = {
+      ...window.sahkarmi,
+      live,
+      voice: {
+        ...window.sahkarmi?.voice,
+        getState: vi.fn(async () => STATE),
+        onEvent: vi.fn(() => () => undefined),
+      },
+    } as unknown as typeof window.sahkarmi;
+    render(() => (
+      <HandsOnLive
+        botId="maya"
+        botName="Maya"
+        onStopTask={() => undefined}
+        busy={false}
+        latestReply={null}
+        onSend={(text, ids) => props.onSend(text, ids)}
+        onClose={() => undefined}
+        secureWaiting={props.secureWaiting}
+      />
+    ));
+    return live;
+  }
+
+  it("never makes a task of a two-word scrap: it asks, and joins it to what follows", async () => {
+    const onSend = vi.fn(async (_text: string, _ids: string[]) => true);
+    const live = startCall({ onSend });
+    (await screen.findByRole("button", { name: "Start call" })).click();
+    await waitFor(() => expect(live.authorize).toHaveBeenCalled());
+    await dictation.onText("Now login");
+    expect(await screen.findByText("Did you mean: “Now login”?")).toBeInTheDocument();
+    expect(onSend).not.toHaveBeenCalled();
+    await dictation.onText("with the shop mail please");
+    await waitFor(() =>
+      expect(onSend).toHaveBeenCalledWith("Now login with the shop mail please", expect.anything()),
+    );
+    expect(screen.queryByText(/Did you mean/)).toBeNull();
+  });
+
+  it("uses, shows and sends nothing it hears while a sign-in field waits", async () => {
+    const onSend = vi.fn(async (_text: string, _ids: string[]) => true);
+    const live = startCall({ onSend, secureWaiting: true });
+    (await screen.findByRole("button", { name: "Start call" })).click();
+    await waitFor(() => expect(live.authorize).toHaveBeenCalled());
+    expect(
+      await screen.findByText("Type it here. Voice is not used for this field."),
+    ).toBeInTheDocument();
+    await dictation.onText("my address is owner at example dot com and the password is secret");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain("example dot com");
+    expect(document.body.textContent).not.toContain("secret");
+  });
 });
