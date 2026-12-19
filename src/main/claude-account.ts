@@ -33,11 +33,26 @@ export async function useOwnClaudeAccount(
     if (!SAHKARMI_PROJECT.test(name) || moved.has(name)) continue;
     const from = join(oldProjects, name);
     const to = join(projects, name);
-    // Same drive, so a rename is instant; a locked file (Claude still running) falls back to a copy.
-    await rename(from, to).catch(() =>
-      cp(from, to, { recursive: true, errorOnExist: false }).catch(() => undefined),
-    );
+    // Same drive, so a rename is instant. Windows can hold a just-written file for a moment
+    // (a virus scan): try the rename a few times; a file that stays locked (Claude still
+    // running) falls back to a copy.
+    if (!(await renameSoon(from, to))) {
+      await cp(from, to, { recursive: true, errorOnExist: false }).catch(() => undefined);
+    }
   }
   env.CLAUDE_CONFIG_DIR = dir;
   return dir;
+}
+
+/** A rename, tried up to three times 50 ms apart; true when it moved. */
+async function renameSoon(from: string, to: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await rename(from, to);
+      return true;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  return false;
 }
