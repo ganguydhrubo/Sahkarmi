@@ -1,7 +1,9 @@
 import { createSignal, onMount, Show } from "solid-js";
 import { FOUNDER } from "../founder";
 import { t } from "../i18n";
+import { language } from "../preferences";
 import { Dialog } from "./ui/Dialog";
+import { WHATS_NEW_042 } from "./whats-new-042";
 
 export interface WhatsNewFeature {
   title: string;
@@ -507,6 +509,39 @@ export const RELEASE_FEATURES: Record<string, WhatsNewFeature[]> = {
 /** The version whose news the owner has already closed (dialog or Home card). */
 export const WHATS_NEW_SEEN_KEY = "sahkarmi_seen_release";
 
+/** "0.42.0-rc.1" → "0.42.0": a test build shows its release's notes. */
+function releaseOf(version: string): string {
+  return version.split("-")[0] ?? version;
+}
+
+/** 0.42.0 is written in all 17 languages; older notes stay as they were (English). */
+function featuresFor(version: string): WhatsNewFeature[] {
+  const release = releaseOf(version);
+  if (release === "0.42.0") {
+    const say = WHATS_NEW_042[language()] ?? WHATS_NEW_042.en;
+    return (say?.items ?? []).map((item) => ({ ...item, badge: say?.badge ?? "" }));
+  }
+  return RELEASE_FEATURES[release] ?? [];
+}
+
+/**
+ * Whether this version's news should show: only for someone updating. A new install has seen
+ * no earlier version, so it is marked as seen quietly (first run shows the app itself).
+ */
+function newsDue(version: string): boolean {
+  const seen = seenRelease();
+  const release = releaseOf(version);
+  if (seen === null) {
+    try {
+      localStorage.setItem(WHATS_NEW_SEEN_KEY, release);
+    } catch {
+      // Nothing to remember it in: show nothing.
+    }
+    return false;
+  }
+  return releaseOf(seen) !== release && featuresFor(version).length > 0;
+}
+
 function seenRelease(): string | null {
   try {
     return localStorage.getItem(WHATS_NEW_SEEN_KEY);
@@ -520,12 +555,10 @@ function seenRelease(): string | null {
  * once per version that has news; "Got it" puts it away.
  */
 export function WhatsNewCard(props: { version: string }) {
-  const [open, setOpen] = createSignal(
-    seenRelease() !== props.version && Boolean(RELEASE_FEATURES[props.version]),
-  );
+  const [open, setOpen] = createSignal(newsDue(props.version));
   const dismiss = () => {
     try {
-      localStorage.setItem(WHATS_NEW_SEEN_KEY, props.version);
+      localStorage.setItem(WHATS_NEW_SEEN_KEY, releaseOf(props.version));
     } catch {
       // It shows again next time; nothing is lost.
     }
@@ -535,14 +568,14 @@ export function WhatsNewCard(props: { version: string }) {
     <Show when={open()}>
       <section
         class="today-card today-whats-new"
-        aria-label={t("todayWhatsNew", { version: props.version })}
+        aria-label={t("todayWhatsNew", { version: releaseOf(props.version) })}
       >
-        <strong>{t("todayWhatsNew", { version: props.version })}</strong>
+        <strong>{t("todayWhatsNew", { version: releaseOf(props.version) })}</strong>
         <p class="whats-new-note">
           {t("founderWhatsNew")} <em>— {FOUNDER.name}</em>
         </p>
         <ul>
-          {(RELEASE_FEATURES[props.version] ?? []).map((item) => (
+          {featuresFor(props.version).map((item) => (
             <li>
               <span aria-hidden="true">{item.icon}</span> {item.title}
             </li>
@@ -569,14 +602,11 @@ export function WhatsNewDialog(props: {
       setOpen(true);
       return;
     }
-    const seen = localStorage.getItem(storageKey);
-    if (seen !== props.version && RELEASE_FEATURES[props.version]) {
-      setOpen(true);
-    }
+    if (newsDue(props.version)) setOpen(true);
   });
 
   const dismiss = () => {
-    localStorage.setItem(storageKey, props.version);
+    localStorage.setItem(storageKey, releaseOf(props.version));
     setOpen(false);
     props.onClose?.();
   };
@@ -588,7 +618,7 @@ export function WhatsNewDialog(props: {
         backdropClass="whats-new-backdrop"
         icon={<span class="whats-new-mark">🎉</span>}
         title={t("whatsNewTitle")}
-        subtitle={`v${props.version} · Latest Update`}
+        subtitle={`v${releaseOf(props.version)}`}
         onClose={dismiss}
         foot={
           <button type="button" class="dlg-main" onClick={dismiss}>
@@ -599,7 +629,7 @@ export function WhatsNewDialog(props: {
         <p class="whats-new-note">
           {t("founderWhatsNew")} <em>— {FOUNDER.name}</em>
         </p>
-        {(RELEASE_FEATURES[props.version] ?? []).map((item) => (
+        {featuresFor(props.version).map((item) => (
           <div class="whats-new-item">
             <span class="whats-new-icon" aria-hidden="true">
               {item.icon}

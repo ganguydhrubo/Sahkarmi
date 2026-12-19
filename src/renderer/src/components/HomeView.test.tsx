@@ -414,7 +414,9 @@ describe("release news and notices are never lost (owner, 18 Dec)", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("shows What's new at the top of Home's side column, also during the first-job guide", async () => {
-    // TEAM has no thread yet, so the first-job guide is showing.
+    // TEAM has no thread yet, so the first-job guide is showing. Someone updating has seen an
+    // earlier version's news (a new install shows none).
+    localStorage.setItem("sahkarmi_seen_release", "0.40.0");
     render(() => (
       <HomeView
         bots={TEAM}
