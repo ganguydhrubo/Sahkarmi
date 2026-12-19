@@ -68,7 +68,7 @@ export function FeaturesSettings() {
 
   return (
     <div class="features-settings">
-      <div class="settings-parts" role="group" aria-label={t("setFeatures")}>
+      <fieldset class="settings-parts" aria-label={t("setFeatures")}>
         <For each={PARTS}>
           {(item) => (
             <button
@@ -81,7 +81,7 @@ export function FeaturesSettings() {
             </button>
           )}
         </For>
-      </div>
+      </fieldset>
       <Show when={error()}>
         <p class="center-view-error" role="alert">
           {error()}

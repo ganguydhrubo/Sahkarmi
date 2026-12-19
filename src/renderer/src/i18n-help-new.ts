@@ -2,13 +2,13 @@
 export const helpNewEn = {
   helpQVault: "How do coworkers sign in to websites without seeing my password?",
   helpAVault:
-    "Settings → Saved logins: save a website's login once, or import a CSV file from Chrome, Edge, Firefox, Bitwarden or 1Password. When a coworker reaches that site's sign-in page and asks you, the card shows Fill: one click types it into the page. The coworker never sees it, it never goes into the chat, and it is locked with Windows' own encryption.",
+    "Settings › Saved logins: save a website's login once, or import a CSV file from Chrome, Edge, Firefox, Bitwarden or 1Password. When a coworker reaches that site's sign-in page and asks you, the card shows Fill: one click types it into the page. The coworker never sees it, it never goes into the chat, and it is locked with Windows' own encryption.",
   helpQProfiles: "How do I keep each client's website logins apart?",
   helpAProfiles:
-    "Settings → Browser profiles: make one profile for each client or business and choose which browser each coworker uses. Coworkers in one profile share its logins, so sign in once in any of their browsers. Other clients' logins never mix in. A coworker you do not put in a profile keeps its own browser, as before.",
-  helpQOwnAi: "Can I use a model on my own PC, or my own API key?",
+    "Settings › Browser profiles: make one profile for each client or business and choose which browser each coworker uses. Coworkers in one profile share its logins, so sign in once in any of their browsers. Other clients' logins never mix in. A coworker you do not put in a profile keeps its own browser, as before.",
+  helpQOwnAi: "Can I use a model on my own computer, or my own API key?",
   helpAOwnAi:
-    "Yes. Settings → Your own AI: press Look for AI on this PC to find Ollama or LM Studio, or add any OpenAI-compatible service (OpenRouter, Groq, DeepSeek, your company's server) with your key. Then open a coworker's settings, choose OpenCode as the AI and pick one of those models. Keys are locked and only ever sent to this PC or over https://.",
+    "Yes. Settings › Your own AI: press Look for AI on this computer to find Ollama or LM Studio, or add many other AI services (OpenRouter, Groq, DeepSeek and more) or your company's own server with your key. Then open a coworker's settings, choose OpenCode as the AI and pick one of those models. Keys are locked and only ever sent to this computer or over https://.",
   helpQTelegramMore: "What can I do from Telegram?",
   helpATelegramMore:
     "Write as in the app, or send photos, files and voice notes: the coworker gets them. Reply to one of its messages to ask about that message. /stop stops what the coworker is doing, /status shows who you are talking to and what waits for you, and the / button lists every command. Answers come with bold text, lists and links.",
@@ -27,18 +27,18 @@ export const helpNewEn = {
   helpQPlus: "Where are the model, effort and schedule buttons in the message box?",
   helpAPlus:
     "Press the + at the left of the message box. They come up under your words. Press it again to put them away. Sahkarmi remembers what you chose. Attach, speak and send always stay in view.",
-  helpQHomeJobs: "Where did the ready jobs on Home go?",
+  helpQHomeJobs: "Where did the ready-made tasks on Home go?",
   helpAHomeJobs:
-    "Once you have chats, Home first shows the work you can carry on. Press Show ready jobs under it to see them again; Home remembers your choice.",
+    "Once you have chats, Home first shows the work you can carry on. Press Show ready-made tasks under it to see them again; Home remembers your choice.",
   helpQSettingsSearch: "How do I find a setting quickly?",
   helpASettingsSearch:
     "Type a word in the search box at the top of Settings, for example telegram or storage. Press Enter to open the first match.",
-  helpQHeadsUp: "What is the Heads-up card on Home?",
+  helpQHeadsUp: "What is the Early warnings card on Home?",
   helpAHeadsUp:
-    "It warns you before a problem stops your work: little free space on the PC, an AI limit that is nearly used, or a device that is not working. Each one says what to do. Press Hide for today if you do not need it.",
+    "It warns you before a problem stops your work: little free space on the computer, an AI limit that is nearly used, or a device that is not working. Each one says what to do. Press Hide for today if you do not need it.",
   helpQHealth: "What is app health sharing?",
   helpAHealth:
-    "A second, separate question after the daily count. If you say yes, Sahkarmi sends only numbers once a day: how many times the app opened and crashed, how long it took to open, which screens were opened, your Windows version, the app language and the memory size as a range. Never your chats, files, names, accounts or websites. Switch it off any time in Settings, About.",
+    "A second, separate question after the daily count. If you say yes, Sahkarmi sends only numbers once a day: how many times the app opened and crashed, how long it took to open, which screens were opened, your system version, the app language and the memory size as a range. Never your chats, files, names, accounts or websites. Switch it off any time in Settings › About.",
   helpQApprovalDock: "Where do I answer a coworker's request for permission in a chat?",
   helpAApprovalDock:
     "Just above the message box. It stays in one place while the coworker keeps writing, so the buttons do not move. All waiting requests are also on the Approvals page.",

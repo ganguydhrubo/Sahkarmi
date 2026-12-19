@@ -20,5 +20,6 @@ export const browserProfilesHi: BrowserProfilesDictionary = {
   bpCoworkers: "कौन सहकर्मी कौन सा ब्राउज़र इस्तेमाल करे",
   bpOwn: "अपना ब्राउज़र",
   bpMembers: "{count} सहकर्मी",
+  bpMembersOne: "1 सहकर्मी",
   bpChanged: "जो पेज इस्तेमाल में नहीं हैं वे अभी बदलते हैं; इस्तेमाल में चल रहा पेज अगली बार खुलने पर बदलेगा।",
 };

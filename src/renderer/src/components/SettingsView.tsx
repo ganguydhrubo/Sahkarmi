@@ -27,6 +27,7 @@ import {
   keepAwake,
   type LanguageCode,
   language,
+  nextStepsOn,
   nextSuggestion,
   officeCalm,
   type SendKey,
@@ -35,6 +36,7 @@ import {
   setHomeReader,
   setKeepAwake,
   setLanguage,
+  setNextStepsOn,
   setNextSuggestion,
   setOfficeCalm,
   setSendKey,
@@ -225,6 +227,11 @@ export function SettingsView(props: SettingsViewProps) {
   const [section, setSectionShown] = createSignal<SettingsSection>(
     settingsSectionFor(storedSection()),
   );
+  // Part E: which Settings section is opened (counts only).
+  createEffect(() => {
+    const opened = section();
+    void import("../usage-counts").then((counts) => counts.countSettings(opened));
+  });
   // "host" opens Phone on its Same Wi-Fi tab, where the Host settings live now.
   const [phoneWay, setPhoneWay] = createSignal<"telegram" | "wifi" | undefined>(
     storedSection() === "host" ? "wifi" : undefined,
@@ -343,6 +350,7 @@ export function SettingsView(props: SettingsViewProps) {
         <input
           type="checkbox"
           role="switch"
+          aria-checked={current() === "on"}
           aria-label={t(label)}
           checked={current() === "on"}
           onChange={(event) => choose((event.currentTarget.checked ? "on" : "off") as T)}
@@ -577,6 +585,17 @@ export function SettingsView(props: SettingsViewProps) {
                     ON_OFF,
                     () => (nextSuggestion() ? "on" : "off"),
                     (value) => setNextSuggestion(value === "on"),
+                  ),
+                  true,
+                )}
+                {row(
+                  "nextStepsLabel",
+                  "nextStepsHint",
+                  segmented(
+                    "nextStepsLabel",
+                    ON_OFF,
+                    () => (nextStepsOn() ? "on" : "off"),
+                    (value) => setNextStepsOn(value === "on"),
                   ),
                   true,
                 )}

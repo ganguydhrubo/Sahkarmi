@@ -177,3 +177,141 @@
     animation: none !important;
   }
 }
+
+/* Every other floating surface takes the same look (job 3, owner 18 Dec: "pop-ups all from one
+   shared component"). Their keys and placement stay their own; only the look is shared. */
+html
+:is(
+  .board-menu,
+  .exchange-agent-menu,
+  .reaction-picker,
+  .message-more-menu,
+  .preview-more-menu,
+  .workspace-menu,
+  .bot-context-menu,
+  .simple-more-menu,
+  .mention-picker,
+  .provider-model-popover,
+  .usage-ring-popover,
+  .rail-peek,
+  .host-tip,
+  .office-tip
+) {
+  border: var(--sk-border);
+  border-radius: var(--sk-radius);
+  background: var(--sk-bg);
+  box-shadow: var(--sk-shadow);
+  color: var(--text-primary);
+}
+html
+  :is(
+    .board-menu,
+    .exchange-agent-menu,
+    .message-more-menu,
+    .preview-more-menu,
+    .workspace-menu,
+    .bot-context-menu,
+    .simple-more-menu
+  ) {
+  padding: 6px;
+}
+html
+  :is(
+    .board-menu,
+    .exchange-agent-menu,
+    .message-more-menu,
+    .preview-more-menu,
+    .workspace-menu,
+    .bot-context-menu,
+    .simple-more-menu
+  )
+  > button,
+html
+  :is(.board-menu, .message-more-menu, .preview-more-menu, .bot-context-menu, .simple-more-menu)
+  [role="menuitem"] {
+  min-height: var(--sk-row);
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  padding: 6px 10px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+html
+  :is(
+    .board-menu,
+    .exchange-agent-menu,
+    .message-more-menu,
+    .preview-more-menu,
+    .workspace-menu,
+    .bot-context-menu,
+    .simple-more-menu
+  )
+  > button:hover:not(:disabled),
+html
+  :is(.board-menu, .message-more-menu, .preview-more-menu, .bot-context-menu, .simple-more-menu)
+  [role="menuitem"]:hover:not(:disabled) {
+  background: var(--sk-tint);
+}
+html
+  :is(
+    .board-dialog,
+    .schedule-dialog,
+    .memory-dialog,
+    .marketplace-detail,
+    .workspace-team-dialog,
+    .whats-new-dialog,
+    .bot-delete-dialog,
+    .mcp-card,
+    .bp-card,
+    .tour-card,
+    .wf-sheet,
+    .wfc-add-menu
+  ) {
+  border: var(--sk-border);
+  border-radius: 16px;
+  background: var(--sk-bg);
+  box-shadow: var(--sk-shadow);
+  color: var(--text-primary);
+}
+html :is(.undo-toast, .wf-undo-toast) {
+  border: var(--sk-border);
+  border-radius: 12px;
+  background: var(--sk-bg);
+  box-shadow: var(--sk-shadow);
+  color: var(--text-primary);
+}
+html
+  :is(
+    .board-dialog-backdrop,
+    .schedule-dialog-backdrop,
+    .marketplace-detail-backdrop,
+    .team-options-backdrop,
+    .global-search-backdrop
+  ) {
+  background: rgb(var(--shade-rgb, 20 24 40) / 0.28);
+}
+/* The small "nothing here yet" lines inside lists and pickers: one quiet look everywhere. */
+html
+:is(
+  .global-search-empty,
+  .wf-empty-line,
+  .tasks-empty-line,
+  .schedule-empty,
+  .provider-model-empty,
+  .knowledge-card-empty,
+  .intel-team-empty,
+  .home-work-empty,
+  .board-filter-empty,
+  .board-column-empty,
+  .agent-instructions-empty,
+  .empty-search
+) {
+  margin: 0;
+  padding: 14px 12px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  text-align: center;
+}

@@ -1,5 +1,5 @@
 import type { RoutineRun, ScheduledTask } from "../../shared/ipc";
-import { t } from "./i18n";
+import { t, tCount } from "./i18n";
 
 /** What ran since yesterday and what waits for the owner, for the card on Home. */
 export interface MorningBrief {
@@ -90,7 +90,7 @@ export function morningBriefToday(
   if (brief.waiting > 0) {
     today.push({
       mark: "•",
-      text: t("briefTodoAnswer", { count: String(brief.waiting) }),
+      text: tCount("briefTodoAnswer", brief.waiting),
       open: "approvals",
     });
   }

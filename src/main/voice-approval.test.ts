@@ -54,4 +54,14 @@ describe("voice approvals are bound to the exact request", () => {
       reason: "no-session",
     });
   });
+
+  it("takes no spoken yes or no for a critical card: phone or Allow only", () => {
+    const pick = pickVoiceApproval(
+      [approval("c", "maya", T0 + 1_000, { noVoice: true })],
+      session,
+      "live-1",
+      T0 + 5_000,
+    );
+    expect(pick).toEqual({ reason: "phone-or-button" });
+  });
 });

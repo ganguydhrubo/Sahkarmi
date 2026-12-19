@@ -49,6 +49,11 @@ jobs:
       - name: Package and verify the unsigned Windows app
         run: bun run package:win:verify
 
+      # Control for the Mac check in mac-build.yml: the packaged app sends one usage batch
+      # saying os win32 to a relay on this runner.
+      - name: Usage data arrives from the Windows app (os win32)
+        run: bun scripts/usage-relay-smoke.ts dist/win-unpacked/Sahkarmi.exe win32
+
   check:
     name: Check (macOS)
     # Off on main until RELEASE_ALL_PLATFORMS is set.
@@ -81,6 +86,9 @@ jobs:
 
       - name: Package and verify the unsigned Apple Silicon app
         run: bun run package:verify
+
+      - name: Usage data arrives from the Mac app (os darwin)
+        run: bun scripts/usage-relay-smoke.ts dist/mac-arm64/Sahkarmi.app/Contents/MacOS/Sahkarmi darwin
 
   compatibility:
     name: Compatibility (${{ matrix.os }})

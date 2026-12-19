@@ -14,6 +14,7 @@ import type {
 } from "../../../shared/intelligence";
 import type { OrchestratorRun } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
+import { language } from "../preferences";
 
 /**
  * Settings > Intelligence. Everything shown comes from the local Intelligence Core; nothing
@@ -876,7 +877,10 @@ export function IntelligenceSettings() {
                   }
                 >
                   {t("intelRollback")} {snapshot.updates} (
-                  {new Date(snapshot.createdAt).toLocaleDateString()})
+                  {new Intl.DateTimeFormat(language(), { dateStyle: "medium" }).format(
+                    new Date(snapshot.createdAt),
+                  )}
+                  )
                 </button>
               )}
             </For>

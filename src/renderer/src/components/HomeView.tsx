@@ -33,7 +33,7 @@ const MILESTONE_TEXT: Record<Milestone, MessageKey> = {
 };
 
 const sinceText = () =>
-  new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(
+  new Intl.DateTimeFormat(language(), { day: "numeric", month: "long", year: "numeric" }).format(
     new Date(workingSince()),
   );
 
@@ -179,6 +179,10 @@ export function HomeView(props: {
   onOpenSchedules?: () => void;
   /** The AI a coworker uses, as a short name ("Free AI"); shown beside Auto-assign. */
   modelLabel?: (botId: string) => string | null;
+  /** A small live Office, given while any coworker works (Part F4). */
+  officeStrip?: JSX.Element;
+  /** "Try this" (Part F6), given by App. */
+  tryThis?: JSX.Element;
 }) {
   const [text, setText] = createSignal("");
   /** Voice notes (and any other files) recorded here; they go with the job when it starts. */
@@ -938,6 +942,8 @@ export function HomeView(props: {
         <Show when={!guiding()}>
           <div class="paper-return home-split">
             <div class="home-split-main">
+              {/* Part F4: the Office while work goes on (App gives it only then). */}
+              {props.officeStrip}
               <Suspense>
                 <HomeRecentWork
                   bots={props.bots}
@@ -947,6 +953,8 @@ export function HomeView(props: {
                   onOpenBoard={props.onOpenBoard}
                 />
               </Suspense>
+              {/* Part F6: one feature to try this week (under Recent work, so the side column stays short). */}
+              {props.tryThis}
               <Show when={recent().length > 0}>
                 <section class="home-recent" aria-labelledby="home-recent-title">
                   <h2 id="home-recent-title">{t("homeRecentTitle")}</h2>

@@ -201,6 +201,8 @@ export const IPC_CHANNELS = {
   liveRealtimeText: "live:realtime-text",
   liveRealtimeStop: "live:realtime-stop",
   liveRealtimeEvent: "live:realtime-event",
+  liveAppReply: "live:app-reply",
+  liveAskCommand: "live:ask-command",
   permissionsSetAskLess: "permissions:set-ask-less",
 
   providerSetupList: "provider-setup:list",
@@ -1149,6 +1151,11 @@ export interface ApprovalRequest {
   routedToBotId?: string | null;
   /** Only the owner can decide this (binding an account, for one). Never routed or delegated. */
   ownerOnly?: boolean;
+  /**
+   * A spoken yes does not count (critical steps asked from Hands-on): the owner answers on the
+   * phone or with the Allow button. A recording or a web page can say "yes, allow".
+   */
+  noVoice?: boolean;
   /** Set on a request to bind this account; approving it binds it. */
   bindsAccount?: PublishingAccount;
   /** When Telegram accepted the notification for this request. */
@@ -1396,11 +1403,10 @@ export interface LiveDesktopApi {
    * A spoken "yes"/"no": answers the one request this Live session's coworker raised during the
    * session and already showed when the owner began speaking; nothing when there are several.
    */
-  decideByVoice: (input: {
-    sessionId: string;
-    approve: boolean;
-    heardAt: number;
-  }) => Promise<{ decided: boolean; reason?: "no-session" | "none" | "several" }>;
+  decideByVoice: (input: { sessionId: string; approve: boolean; heardAt: number }) => Promise<{
+    decided: boolean;
+    reason?: "no-session" | "none" | "several" | "phone-or-button";
+  }>;
   /**
    * The current screen for the next message, as draft attachments: the picture (when it changed
    * since the last one sent, or `force`) and the screen's words read on this computer.
@@ -1415,6 +1421,18 @@ export interface LiveDesktopApi {
   /** Tells the model something in words (for example the coworker's finished reply). */
   realtimeText: (text: string) => Promise<void>;
   realtimeStop: () => Promise<void>;
+  /** The window's answer to an app-command request of the live model. */
+  appReply?: (requestId: string, text: string) => Promise<void>;
+  /**
+   * A spoken app command that needs the owner's OK (Part C, levels 2 and 3): the normal approval
+   * card, answered by voice (level 2 only), phone or Allow. Resolves when it is decided.
+   */
+  askCommand?: (input: {
+    sessionId: string;
+    title: string;
+    details: string;
+    critical: boolean;
+  }) => Promise<{ approved: boolean; reason?: string }>;
   onRealtimeEvent: (listener: (event: LiveRealtimeEvent) => void) => () => void;
   /** The Live session reports a change to the main process, which owns Live's state. */
   report: (
@@ -1501,7 +1519,12 @@ export type LiveRealtimeEvent =
   | { type: "audio"; pcm16: string; rate: number }
   | { type: "interrupted" }
   | { type: "transcript"; role: "owner" | "model"; text: string; final: boolean }
-  | { type: "task"; task: string };
+  | { type: "task"; task: string }
+  /** The live model asks the window to find, run or describe an app command (Part C). */
+  | { type: "app"; requestId: string; tool: RealtimeAppTool; args: Record<string, unknown> };
+
+/** The live model's three app-command tools: commands, not clicks, inside Sahkarmi. */
+export type RealtimeAppTool = "find_commands" | "run_command" | "describe_app_state";
 
 export interface PermissionAuditEntry {
   id: string;
@@ -3132,7 +3155,7 @@ export interface SahkarmiDesktopApi {
     get: () => Promise<"ask" | "on" | "off" | null>;
     set: (enabled: boolean) => Promise<"ask" | "on" | "off">;
     note: (
-      kind: "screen" | "language" | "event" | "prefs",
+      kind: "screen" | "language" | "event" | "prefs" | "count",
       value:
         | string
         | { name: string; fields: Record<string, string | number | boolean> }

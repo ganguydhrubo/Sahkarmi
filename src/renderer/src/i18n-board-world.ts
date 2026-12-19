@@ -7,6 +7,8 @@ import type { BoardDictionary } from "./i18n-board";
 /** The 14 world languages (merged into each world pack when it loads). */
 export const boardWorld: Record<string, BoardDictionary> = {
   ar: {
+    boardHomeWaitingOne: "مهمة واحدة تنتظر موافقتك",
+    boardHomeDoneOne: "أمس أنهى فريقك مهمة واحدة",
     navBoard: "اللوحة",
     boardTagline: "كل عمل فريقك في صفحة واحدة",
     boardColTodo: "للتنفيذ",
@@ -92,6 +94,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "افتح اللوحة",
   },
   de: {
+    boardHomeWaitingOne: "1 Aufgabe wartet auf dein OK",
+    boardHomeDoneOne: "Gestern hat dein Team 1 Aufgabe erledigt",
     navBoard: "Board",
     boardTagline: "Die ganze Arbeit deines Teams auf einer Seite",
     boardColTodo: "Zu erledigen",
@@ -182,6 +186,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Board öffnen",
   },
   es: {
+    boardHomeWaitingOne: "1 tarea espera tu OK",
+    boardHomeDoneOne: "Ayer tu equipo terminó 1 tarea",
     navBoard: "Tablero",
     boardTagline: "Todo el trabajo de tu equipo en una página",
     boardColTodo: "Por hacer",
@@ -272,6 +278,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Abrir Tablero",
   },
   fr: {
+    boardHomeWaitingOne: "1 tâche attend votre OK",
+    boardHomeDoneOne: "Hier, votre équipe a terminé 1 tâche",
     navBoard: "Tableau",
     boardTagline: "Tout le travail de votre équipe sur une page",
     boardColTodo: "À faire",
@@ -362,6 +370,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Ouvrir le Tableau",
   },
   he: {
+    boardHomeWaitingOne: "משימה אחת מחכה לאישור שלך",
+    boardHomeDoneOne: "אתמול הצוות שלך סיים משימה אחת",
     navBoard: "לוח",
     boardTagline: "כל העבודה של הצוות שלך בדף אחד",
     boardColTodo: "לביצוע",
@@ -448,6 +458,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "פתח את הלוח",
   },
   it: {
+    boardHomeWaitingOne: "1 attività aspetta il tuo OK",
+    boardHomeDoneOne: "Ieri il tuo team ha finito 1 attività",
     navBoard: "Bacheca",
     boardTagline: "Tutto il lavoro del tuo team in una pagina",
     boardColTodo: "Da fare",
@@ -538,6 +550,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Apri Bacheca",
   },
   ja: {
+    boardHomeWaitingOne: "1件のタスクがあなたのOKを待っています",
+    boardHomeDoneOne: "昨日、チームは1件のタスクを終えました",
     navBoard: "ボード",
     boardTagline: "チームの仕事をすべて1ページで",
     boardColTodo: "やること",
@@ -627,6 +641,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "ボードを開く",
   },
   ko: {
+    boardHomeWaitingOne: "작업 1개가 내 확인을 기다립니다",
+    boardHomeDoneOne: "어제 팀이 작업 1개를 끝냈습니다",
     navBoard: "보드",
     boardTagline: "팀의 모든 일을 한 페이지에서",
     boardColTodo: "할 일",
@@ -713,6 +729,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "보드 열기",
   },
   nl: {
+    boardHomeWaitingOne: "1 taak wacht op jouw OK",
+    boardHomeDoneOne: "Gisteren heeft je team 1 taak afgerond",
     navBoard: "Bord",
     boardTagline: "Al het werk van je team op één pagina",
     boardColTodo: "Te doen",
@@ -804,6 +822,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Bord openen",
   },
   pl: {
+    boardHomeWaitingOne: "1 zadanie czeka na Twoje OK",
+    boardHomeDoneOne: "Wczoraj Twój zespół skończył 1 zadanie",
     navBoard: "Tablica",
     boardTagline: "Cała praca Twojego zespołu na jednej stronie",
     boardColTodo: "Do zrobienia",
@@ -893,6 +913,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Otwórz Tablicę",
   },
   pt: {
+    boardHomeWaitingOne: "1 tarefa espera o seu OK",
+    boardHomeDoneOne: "Ontem sua equipe concluiu 1 tarefa",
     navBoard: "Quadro",
     boardTagline: "Todo o trabalho da sua equipe em uma página",
     boardColTodo: "A fazer",
@@ -981,6 +1003,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Abrir Quadro",
   },
   ru: {
+    boardHomeWaitingOne: "1 задача ждёт вашего ОК",
+    boardHomeDoneOne: "Вчера команда закончила 1 задачу",
     navBoard: "Доска",
     boardTagline: "Вся работа вашей команды на одной странице",
     boardColTodo: "Сделать",
@@ -1070,6 +1094,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Открыть Доску",
   },
   tr: {
+    boardHomeWaitingOne: "1 görev onayınızı bekliyor",
+    boardHomeDoneOne: "Dün ekibiniz 1 görevi bitirdi",
     navBoard: "Pano",
     boardTagline: "Ekibinizin tüm işleri tek sayfada",
     boardColTodo: "Yapılacak",
@@ -1159,6 +1185,8 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardHomeOpen: "Panoyu aç",
   },
   zh: {
+    boardHomeWaitingOne: "1 项任务等你确认",
+    boardHomeDoneOne: "昨天你的团队完成了 1 项任务",
     navBoard: "看板",
     boardTagline: "团队的全部工作，一页看清",
     boardColTodo: "待办",

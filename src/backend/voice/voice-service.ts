@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { createWriteStream } from "node:fs";
-import { chmod, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import { chmod, mkdir, readdir, readFile, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -295,10 +295,19 @@ export class VoiceService extends EventEmitter {
       this.#emitThrottled();
     };
     try {
-      await this.#ensureEngine(abort.signal);
       const target = this.#modelDir(model.id);
+      // Room first: the download and its unpacked copy, with a margin (owner, 19 Dec).
+      await mkdir(dirname(target), { recursive: true });
+      const need = Math.ceil(downloadSize(model) * 2.5);
+      const space = await statfs(dirname(target)).catch(() => null);
+      if (space && space.bavail * space.bsize < need) {
+        throw new Error(
+          `Not enough free disk space: ${model.name} needs about ${Math.ceil(need / 1e6)} MB free.`,
+        );
+      }
+      await this.#ensureEngine(abort.signal);
+      // A download cut off earlier continues where it stopped (its files are kept).
       const work = `${target}.partial`;
-      await rm(work, { recursive: true, force: true });
       await mkdir(work, { recursive: true });
       if (model.archive) {
         await this.#installArchive(model.archive, work, abort.signal, report, () => {
@@ -377,8 +386,8 @@ export class VoiceService extends EventEmitter {
 
   async #installEngine(signal: AbortSignal): Promise<void> {
     if (!this.#engine) throw new Error(NO_ENGINE_HERE);
+    // Kept between tries, so a download cut off earlier continues where it stopped.
     const work = `${this.#engineDir}.partial`;
-    await rm(work, { recursive: true, force: true });
     await mkdir(work, { recursive: true });
     if (this.#engine === "windows") {
       await this.#installArchive(
@@ -451,12 +460,39 @@ export class VoiceService extends EventEmitter {
     report: (received: number) => void,
   ): Promise<void> {
     await mkdir(dirname(destination), { recursive: true });
-    const response = await this.#fetch(file.url, { signal, redirect: "follow" });
+    // Continue a file cut off earlier: ask for the rest; the hash still covers the whole file.
+    const have = await stat(destination)
+      .then((info) => (info.size > 0 && info.size < file.size ? info.size : 0))
+      .catch(() => 0);
+    if (!have) {
+      // A file finished by an earlier try is kept when its hash is right.
+      const whole = await stat(destination).catch(() => null);
+      if (whole?.size === file.size) {
+        const check = createHash("sha256");
+        for await (const chunk of createReadStream(destination)) check.update(chunk as Buffer);
+        if (check.digest("hex") === file.sha256) {
+          report(file.size);
+          return;
+        }
+      }
+      await rm(destination, { force: true });
+    }
+    const response = await this.#fetch(file.url, {
+      signal,
+      redirect: "follow",
+      ...(have ? { headers: { Range: `bytes=${have}-` } } : {}),
+    });
     if (!response.ok || !response.body) {
       throw new Error(`Download failed (${response.status}) for ${basename(file.path)}.`);
     }
+    const resuming = have > 0 && response.status === 206;
     const hash = createHash("sha256");
     let received = 0;
+    if (resuming) {
+      for await (const chunk of createReadStream(destination)) hash.update(chunk as Buffer);
+      received = have;
+      report(received);
+    }
     const meter = new Transform({
       transform(chunk: Buffer, _encoding, callback) {
         hash.update(chunk);
@@ -468,7 +504,7 @@ export class VoiceService extends EventEmitter {
     await pipeline(
       Readable.fromWeb(response.body as WebReadableStream<Uint8Array>),
       meter,
-      createWriteStream(destination),
+      createWriteStream(destination, { flags: resuming ? "a" : "w" }),
       { signal },
     );
     if (hash.digest("hex") !== file.sha256) {

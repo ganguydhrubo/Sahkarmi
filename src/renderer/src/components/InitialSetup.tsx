@@ -10,13 +10,14 @@ import {
   type MacPermissionsState,
   PROVIDER_LABELS,
 } from "../../../shared/ipc";
-import { LANGUAGE_OPTIONS, t } from "../i18n";
+import { LANGUAGE_OPTIONS, type MessageKey, t } from "../i18n";
 import { hasChosenLanguage, language, setLanguage, setTrade, trade } from "../preferences";
 import { localiseStarterTeam } from "../starter-names";
 import { TRADES, tradeName } from "../trade-names";
 import { noteUsageEvent } from "../usage-count";
 import { LanguageWheel } from "./LanguageWheel";
 import { ProviderPicker, type ProviderPickerOption } from "./ProviderPicker";
+import { Dialog } from "./ui/Dialog";
 
 interface InitialSetupProps {
   reviewing?: boolean;
@@ -37,33 +38,33 @@ const BUILT_IN_ROWS: Array<{ id: AgentProviderId; name: string }> = [
 const MAC_PERMISSIONS: Array<{
   id: MacPermissionId;
   field: keyof MacPermissionsState;
-  title: string;
-  description: string;
+  title: MessageKey;
+  description: MessageKey;
 }> = [
   {
     id: "screen-recording",
     field: "screenRecording",
-    title: "Screen Recording",
-    description: "Let Computer Use see what is on your screen.",
+    title: "macPermScreen",
+    description: "isScreenHint",
   },
   {
     id: "accessibility",
     field: "accessibility",
-    title: "Accessibility",
-    description: "Let Computer Use control apps on your Mac.",
+    title: "macPermAccessibility",
+    description: "isAccessHint",
   },
 ];
 
 function permissionButtonText(state: MacPermissionState): string {
   switch (state) {
     case "granted":
-      return "Allowed";
+      return t("macPermGranted");
     case "restricted":
-      return "Restricted";
+      return t("isRestricted");
     case "not-determined":
-      return "Allow";
+      return t("isAllow");
     default:
-      return "Open Settings";
+      return t("macPermOpen");
   }
 }
 
@@ -122,7 +123,7 @@ export function InitialSetup(props: InitialSetupProps) {
     try {
       setPermissions(await window.sahkarmi.getMacPermissions());
     } catch (reason) {
-      setError(messageOf(reason, "Sahkarmi could not read macOS permissions."));
+      setError(messageOf(reason, t("isReadFailed")));
     }
   };
 
@@ -157,7 +158,7 @@ export function InitialSetup(props: InitialSetupProps) {
     try {
       setPermissions(await window.sahkarmi.requestMacPermission(id));
     } catch (reason) {
-      setError(messageOf(reason, "Sahkarmi could not open this macOS permission."));
+      setError(messageOf(reason, t("isReadFailed")));
     } finally {
       setRequesting(null);
     }
@@ -177,14 +178,14 @@ export function InitialSetup(props: InitialSetupProps) {
         fields: { provider, plan: provider === "opencode" ? "free" : "plan" },
       });
     } catch (reason) {
-      setError(messageOf(reason, "Sahkarmi could not save your provider."));
+      setError(messageOf(reason, t("usageCountSaveFailed")));
       setSaving(false);
     }
   };
 
   const saveText = () => {
-    if (saving()) return props.reviewing ? "Saving…" : t("startSaving");
-    if (props.reviewing) return "Save changes";
+    if (saving()) return t("startSaving");
+    if (props.reviewing) return t("isSaveChanges");
     const provider = selected();
     return provider ? t("startContinue", { name: PROVIDER_LABELS[provider] }) : t("startChoose");
   };
@@ -192,7 +193,104 @@ export function InitialSetup(props: InitialSetupProps) {
   const languageLabel = () =>
     LANGUAGE_OPTIONS.find((option) => option.code === language())?.label ?? "English";
 
-  const pickerLabel = () => (props.reviewing ? "Default provider" : t("startAiLabel"));
+  const pickerLabel = () => (props.reviewing ? t("isDefaultAi") : t("startAiLabel"));
+
+  // Only a Mac has these permissions; elsewhere the review is about the provider alone.
+  const reviewTitle = () => (isMac() ? t("isTitle") : t("isDefaultAi"));
+  const reviewIntro = () => t("isIntro");
+
+  const choices = () => (
+    <>
+      <ProviderPicker
+        value={selected()}
+        options={rows()}
+        ariaLabel={pickerLabel()}
+        label={pickerLabel()}
+        hint={props.reviewing ? t("isDefaultAiHint") : ""}
+        disabled={saving()}
+        allowUnavailableSelection
+        focusFirst
+        onChange={setPicked}
+      />
+
+      <Show when={isMac()}>
+        <section class="mac-permissions" aria-labelledby="mac-permissions-title">
+          <div class="mac-permissions-heading">
+            <h2 id="mac-permissions-title">{t("isMacTitle")}</h2>
+            <p>{t("isMacHint")}</p>
+          </div>
+          <div class="mac-permission-list">
+            <For each={MAC_PERMISSIONS}>
+              {(item) => {
+                const current = () => permissions()[item.field];
+                return (
+                  <div class="mac-permission-row">
+                    <span class="mac-permission-copy">
+                      <strong>{t(item.title)}</strong>
+                      <small>{t(item.description)}</small>
+                    </span>
+                    <button
+                      type="button"
+                      class="mac-permission-action"
+                      classList={{ "mac-permission-allowed": current() === "granted" }}
+                      disabled={
+                        requesting() !== null ||
+                        current() === "granted" ||
+                        current() === "restricted"
+                      }
+                      onClick={() => void requestPermission(item.id)}
+                    >
+                      {requesting() === item.id
+                        ? t("hostChecking")
+                        : permissionButtonText(current())}
+                    </button>
+                  </div>
+                );
+              }}
+            </For>
+          </div>
+        </section>
+      </Show>
+
+      <Show when={error()}>
+        <p class="initial-setup-error" role="alert">
+          {error()}
+        </p>
+      </Show>
+    </>
+  );
+
+  if (props.reviewing) {
+    return (
+      <Dialog
+        class="initial-setup-review"
+        size="lg"
+        titleId="initial-setup-title"
+        describedBy="initial-setup-description"
+        title={reviewTitle()}
+        subtitle={<span id="initial-setup-description">{reviewIntro()}</span>}
+        locked={saving()}
+        onClose={() => props.onClose?.()}
+        foot={
+          <>
+            <button type="button" class="dlg-btn" onClick={() => props.onClose?.()}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="dlg-main"
+              disabled={saving() || !selected()}
+              onClick={() => void save()}
+            >
+              {saveText()}
+            </button>
+          </>
+        }
+      >
+        {choices()}
+      </Dialog>
+    );
+  }
 
   return (
     <main class="initial-setup-screen">
@@ -211,15 +309,11 @@ export function InitialSetup(props: InitialSetupProps) {
         >
           <header class="initial-setup-header">
             <p class="initial-setup-eyebrow">
-              {props.reviewing ? "Sahkarmi setup" : t("startEyebrow")}
+              {props.reviewing ? t("isEyebrow") : t("startEyebrow")}
             </p>
-            <h1 id="initial-setup-title">
-              {props.reviewing ? "Providers & permissions" : t("startTitle")}
-            </h1>
+            <h1 id="initial-setup-title">{props.reviewing ? t("isTitle") : t("startTitle")}</h1>
             <p id="initial-setup-description" class="initial-setup-intro">
-              {props.reviewing
-                ? "Choose the default provider for new agents and review macOS permissions."
-                : t("startIntro")}
+              {props.reviewing ? t("isIntro") : t("startIntro")}
             </p>
           </header>
 
@@ -262,62 +356,7 @@ export function InitialSetup(props: InitialSetupProps) {
             </div>
           </Show>
 
-          <ProviderPicker
-            value={selected()}
-            options={rows()}
-            ariaLabel={pickerLabel()}
-            label={pickerLabel()}
-            hint={
-              props.reviewing ? "Used for new agents. You can change it for each agent later." : ""
-            }
-            disabled={saving()}
-            allowUnavailableSelection
-            focusFirst
-            onChange={setPicked}
-          />
-
-          <Show when={isMac()}>
-            <section class="mac-permissions" aria-labelledby="mac-permissions-title">
-              <div class="mac-permissions-heading">
-                <h2 id="mac-permissions-title">Mac permissions</h2>
-                <p>Optional. Computer Use needs both permissions.</p>
-              </div>
-              <div class="mac-permission-list">
-                <For each={MAC_PERMISSIONS}>
-                  {(item) => {
-                    const current = () => permissions()[item.field];
-                    return (
-                      <div class="mac-permission-row">
-                        <span class="mac-permission-copy">
-                          <strong>{item.title}</strong>
-                          <small>{item.description}</small>
-                        </span>
-                        <button
-                          type="button"
-                          class="mac-permission-action"
-                          classList={{ "mac-permission-allowed": current() === "granted" }}
-                          disabled={
-                            requesting() !== null ||
-                            current() === "granted" ||
-                            current() === "restricted"
-                          }
-                          onClick={() => void requestPermission(item.id)}
-                        >
-                          {requesting() === item.id ? "Checking…" : permissionButtonText(current())}
-                        </button>
-                      </div>
-                    );
-                  }}
-                </For>
-              </div>
-            </section>
-          </Show>
-
-          <Show when={error()}>
-            <p class="initial-setup-error" role="alert">
-              {error()}
-            </p>
-          </Show>
+          {choices()}
 
           <div class="initial-setup-actions">
             <Show when={props.reviewing}>
@@ -326,7 +365,7 @@ export function InitialSetup(props: InitialSetupProps) {
                 class="initial-setup-secondary"
                 onClick={() => props.onClose?.()}
               >
-                Cancel
+                {t("cancel")}
               </button>
             </Show>
             <button

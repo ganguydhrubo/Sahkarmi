@@ -4,6 +4,7 @@ import { searchCommands } from "../command-search";
 import { type Command, commandLabel, runCommand } from "../commands";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
+import { Dialog } from "./ui/Dialog";
 
 export interface GlobalSearchProps {
   open: boolean;
@@ -146,111 +147,107 @@ export function GlobalSearch(props: GlobalSearchProps) {
 
   return (
     <Show when={props.open}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: backdrop closes the palette; the dialog itself handles keys */}
-      <div class="global-search-backdrop" onClick={props.onClose}>
-        <div
-          class="global-search"
-          role="dialog"
+      <Dialog
+        class="global-search"
+        backdropClass="global-search-backdrop"
+        size="lg"
+        title={t("cmdPaletteTitle")}
+        onClose={props.onClose}
+        onKeyDown={onKeyDown}
+        foot={<p class="dlg-foot-note">{t("shortcutsHint")}</p>}
+      >
+        <input
+          ref={input}
+          type="search"
+          class="global-search-input"
+          placeholder={t("cmdPaletteHint")}
           aria-label={t("cmdPaletteTitle")}
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={onKeyDown}
-        >
-          <input
-            ref={input}
-            type="search"
-            class="global-search-input"
-            placeholder={t("cmdPaletteHint")}
-            aria-label={t("cmdPaletteTitle")}
-            value={query()}
-            onInput={(event) => {
-              setQuery(event.currentTarget.value);
-              runSearch(event.currentTarget.value);
-            }}
-          />
-          <div class="global-search-results" role="listbox" aria-label={t("cmdPaletteTitle")}>
-            <Show when={commandRows().length}>
-              <p class="global-search-heading">{t("cmdHeading")}</p>
-            </Show>
-            <For each={rows()}>
-              {(row, index) => (
-                <>
-                  <Show when={row.kind === "bot" && index() === commandRows().length}>
-                    <p class="global-search-heading">{t("searchCoworkers")}</p>
+          value={query()}
+          onInput={(event) => {
+            setQuery(event.currentTarget.value);
+            runSearch(event.currentTarget.value);
+          }}
+        />
+        <div class="global-search-results" role="listbox" aria-label={t("cmdPaletteTitle")}>
+          <Show when={commandRows().length}>
+            <p class="global-search-heading">{t("cmdHeading")}</p>
+          </Show>
+          <For each={rows()}>
+            {(row, index) => (
+              <>
+                <Show when={row.kind === "bot" && index() === commandRows().length}>
+                  <p class="global-search-heading">{t("searchCoworkers")}</p>
+                </Show>
+                <Show
+                  when={
+                    row.kind === "message" && index() === commandRows().length + botRows().length
+                  }
+                >
+                  <p class="global-search-heading">{t("searchMessages")}</p>
+                </Show>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={index() === active()}
+                  classList={{
+                    "global-search-row": true,
+                    "global-search-row-active": index() === active(),
+                  }}
+                  aria-label={row.kind === "command" ? commandLabel(row.command) : undefined}
+                  onMouseEnter={() => setActive(index())}
+                  onClick={() => choose(row)}
+                >
+                  <Show when={row.kind === "command" && row}>
+                    {(item) => (
+                      <span class="global-search-command">
+                        <span class="global-search-crumb" aria-hidden="true">
+                          {t(item().command.breadcrumbKey)} ›
+                        </span>
+                        <strong>{commandLabel(item().command)}</strong>
+                        <Show when={item().command.shortcut}>
+                          {(shortcut) => <kbd>{shortcut()}</kbd>}
+                        </Show>
+                      </span>
+                    )}
                   </Show>
                   <Show
-                    when={
-                      row.kind === "message" && index() === commandRows().length + botRows().length
+                    when={row.kind === "bot" && row}
+                    fallback={
+                      <Show when={row.kind === "message" && row}>
+                        {(item) => (
+                          <>
+                            <strong>
+                              {item().hit.author === "user" ? t("you") : botName(item().hit.botId)}
+                              <span class="global-search-meta">
+                                {" · "}
+                                {botName(item().hit.botId)}
+                              </span>
+                            </strong>
+                            <span class="global-search-excerpt">{item().hit.excerpt}</span>
+                          </>
+                        )}
+                      </Show>
                     }
                   >
-                    <p class="global-search-heading">{t("searchMessages")}</p>
+                    {(item) => (
+                      <>
+                        <strong>{item().bot.name}</strong>
+                        <span class="global-search-excerpt">{item().bot.role}</span>
+                      </>
+                    )}
                   </Show>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={index() === active()}
-                    classList={{
-                      "global-search-row": true,
-                      "global-search-row-active": index() === active(),
-                    }}
-                    aria-label={row.kind === "command" ? commandLabel(row.command) : undefined}
-                    onMouseEnter={() => setActive(index())}
-                    onClick={() => choose(row)}
-                  >
-                    <Show when={row.kind === "command" && row}>
-                      {(item) => (
-                        <span class="global-search-command">
-                          <span class="global-search-crumb" aria-hidden="true">
-                            {t(item().command.breadcrumbKey)} ›
-                          </span>
-                          <strong>{commandLabel(item().command)}</strong>
-                          <Show when={item().command.shortcut}>
-                            {(shortcut) => <kbd>{shortcut()}</kbd>}
-                          </Show>
-                        </span>
-                      )}
-                    </Show>
-                    <Show
-                      when={row.kind === "bot" && row}
-                      fallback={
-                        <Show when={row.kind === "message" && row}>
-                          {(item) => (
-                            <>
-                              <strong>
-                                {item().hit.author === "user"
-                                  ? t("you")
-                                  : botName(item().hit.botId)}
-                                <span class="global-search-meta">
-                                  {" · "}
-                                  {botName(item().hit.botId)}
-                                </span>
-                              </strong>
-                              <span class="global-search-excerpt">{item().hit.excerpt}</span>
-                            </>
-                          )}
-                        </Show>
-                      }
-                    >
-                      {(item) => (
-                        <>
-                          <strong>{item().bot.name}</strong>
-                          <span class="global-search-excerpt">{item().bot.role}</span>
-                        </>
-                      )}
-                    </Show>
-                  </button>
-                </>
-              )}
-            </For>
-            <Show when={!rows().length && query().trim().length >= 2 && !searching()}>
-              <p class="global-search-empty">{t("searchNothing")}</p>
-            </Show>
-            <Show when={searching()}>
-              <p class="global-search-empty">{t("searching")}</p>
-            </Show>
-          </div>
-          <p class="global-search-footer">{t("shortcutsHint")}</p>
+                </button>
+              </>
+            )}
+          </For>
+          <Show when={!rows().length && query().trim().length >= 2 && !searching()}>
+            <p class="global-search-empty">{t("searchNothing")}</p>
+          </Show>
+          <Show when={searching()}>
+            <p class="global-search-empty">{t("searching")}</p>
+          </Show>
         </div>
-      </div>
+      </Dialog>
     </Show>
   );
 }

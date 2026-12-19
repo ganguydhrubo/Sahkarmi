@@ -74,9 +74,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "احفظ بيانات دخول موقع مرة واحدة. عندما يصل زميل إلى صفحة تسجيل الدخول في ذلك الموقع ويطلب منك، تعرضها عليك بطاقة الطلب: بنقرة واحدة تُكتب في الصفحة. لا يراها الزميل أبدًا، ولا تظهر في المحادثة أبدًا.",
     vaultPrivacy:
-      "محمية بتشفير Windows نفسه: لا يستطيع فتحها إلا حسابك في Windows على هذا الكمبيوتر. لا يُرسل أي شيء إلى أي مكان.",
+      "مقفلة بتشفير جهاز الكمبيوتر نفسه: لا يفتحها إلا حسابك على هذا الكمبيوتر. لا يُرسل أي شيء إلى أي مكان.",
     vaultUnavailable:
-      "لا يستطيع Windows حماية كلمات المرور على هذا الكمبيوتر الآن، لذلك لا يمكن حفظ بيانات الدخول.",
+      "لا يستطيع هذا الكمبيوتر قفل كلمات المرور الآن، لذلك لا يمكن حفظ بيانات الدخول.",
     vaultAdd: "إضافة بيانات دخول",
     vaultEditTitle: "تغيير بيانات الدخول هذه",
     vaultAddress: "عنوان الموقع",
@@ -331,9 +331,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Speichern Sie den Login einer Website einmal. Wenn ein Kollege die Anmeldeseite dieser Website erreicht und Sie fragt, bietet die Anfragekarte ihn an: Ein Klick trägt ihn in die Seite ein. Der Kollege sieht ihn nie, und er landet nie im Chat.",
     vaultPrivacy:
-      "Gesichert mit der eigenen Verschlüsselung von Windows: Nur Ihr Windows-Konto auf diesem PC kann ihn öffnen. Nichts wird irgendwohin gesendet.",
+      "Mit der eigenen Verschlüsselung deines Computers gesperrt: Nur dein Konto auf diesem Computer kann es öffnen. Nichts wird irgendwohin gesendet.",
     vaultUnavailable:
-      "Windows kann auf diesem PC gerade keine Passwörter sichern, daher können keine Logins gespeichert werden.",
+      "Dieser Computer kann Passwörter gerade nicht sperren, daher können keine Logins gespeichert werden.",
     vaultAdd: "Login hinzufügen",
     vaultEditTitle: "Diesen Login ändern",
     vaultAddress: "Website-Adresse",
@@ -603,9 +603,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Guarda una vez el acceso de un sitio web. Cuando un compañero llegue a la página de inicio de sesión de ese sitio y te lo pida, la tarjeta de solicitud te lo ofrecerá: con un clic se escribe en la página. El compañero nunca lo ve y nunca aparece en el chat.",
     vaultPrivacy:
-      "Protegido con el cifrado propio de Windows: solo tu cuenta de Windows en este PC puede abrirlo. No se envía nada a ningún sitio.",
+      "Protegido con el cifrado propio de tu ordenador: solo tu cuenta en este ordenador puede abrirlo. No se envía nada a ningún sitio.",
     vaultUnavailable:
-      "Windows no puede proteger contraseñas en este PC ahora mismo, así que no se pueden guardar accesos.",
+      "Este ordenador no puede proteger contraseñas ahora mismo, así que no se pueden guardar inicios de sesión.",
     vaultAdd: "Añadir un acceso",
     vaultEditTitle: "Cambiar este acceso",
     vaultAddress: "Dirección del sitio web",
@@ -869,9 +869,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Enregistrez une fois l'identifiant d'un site. Quand un collègue arrive sur la page de connexion de ce site et vous le demande, la carte de demande vous le propose : un clic le saisit dans la page. Le collègue ne le voit jamais, et il n'apparaît jamais dans le chat.",
     vaultPrivacy:
-      "Protégé par le chiffrement intégré de Windows : seul votre compte Windows sur ce PC peut l'ouvrir. Rien n'est envoyé nulle part.",
+      "Verrouillé avec le chiffrement propre à votre ordinateur : seul votre compte sur cet ordinateur peut l'ouvrir. Rien n'est envoyé nulle part.",
     vaultUnavailable:
-      "Windows ne peut pas protéger les mots de passe sur ce PC pour le moment, les identifiants ne peuvent donc pas être enregistrés.",
+      "Cet ordinateur ne peut pas verrouiller les mots de passe pour le moment, les identifiants ne peuvent donc pas être enregistrés.",
     vaultAdd: "Ajouter un identifiant",
     vaultEditTitle: "Modifier cet identifiant",
     vaultAddress: "Adresse du site",
@@ -1133,9 +1133,8 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "שמרו פעם אחת את פרטי הכניסה של אתר. כשעמית מגיע לדף הכניסה של אותו אתר ומבקש מכם, כרטיס הבקשה מציע אותם: לחיצה אחת מקלידה אותם בדף. העמית אף פעם לא רואה אותם, והם אף פעם לא נכנסים לצ'אט.",
     vaultPrivacy:
-      "נעול בהצפנה של Windows עצמה: רק חשבון Windows שלכם במחשב הזה יכול לפתוח אותו. שום דבר לא נשלח לשום מקום.",
-    vaultUnavailable:
-      "כרגע Windows לא יכולה לנעול סיסמאות במחשב הזה, ולכן אי אפשר לשמור פרטי כניסה.",
+      "נעול בהצפנה של המחשב עצמו: רק החשבון שלך במחשב הזה יכול לפתוח אותו. שום דבר לא נשלח לשום מקום.",
+    vaultUnavailable: "המחשב הזה לא יכול לנעול סיסמאות כרגע, ולכן אי אפשר לשמור פרטי כניסה.",
     vaultAdd: "הוספת כניסה",
     vaultEditTitle: "שינוי הכניסה הזו",
     vaultAddress: "כתובת האתר",
@@ -1386,9 +1385,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Salva una volta l'accesso di un sito. Quando un collega arriva alla pagina di accesso di quel sito e te lo chiede, la scheda della richiesta te lo propone: con un clic viene inserito nella pagina. Il collega non lo vede mai e non finisce mai nella chat.",
     vaultPrivacy:
-      "Protetto con la crittografia di Windows: solo il tuo account Windows su questo PC può aprirlo. Nulla viene inviato altrove.",
+      "Protetto con la cifratura del tuo computer: solo il tuo account su questo computer può aprirlo. Non viene inviato nulla.",
     vaultUnavailable:
-      "In questo momento Windows non può proteggere le password su questo PC, quindi non è possibile salvare gli accessi.",
+      "Questo computer ora non può proteggere le password, quindi gli accessi non possono essere salvati.",
     vaultAdd: "Aggiungi un accesso",
     vaultEditTitle: "Modifica questo accesso",
     vaultAddress: "Indirizzo del sito",
@@ -1647,9 +1646,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "サイトのログイン情報を一度保存しておきます。同僚がそのサイトのログインページに着いてあなたに頼むと、リクエストカードに表示され、1回のクリックでページに入力されます。同僚がそれを見ることはなく、チャットに入ることもありません。",
     vaultPrivacy:
-      "Windows 自身の暗号化で保護されます。開けるのはこの PC のあなたの Windows アカウントだけです。どこにも送信されません。",
+      "コンピューター自身の暗号化で保護されています。開けるのはこのコンピューター上のあなたのアカウントだけです。どこにも送信されません。",
     vaultUnavailable:
-      "現在、この PC では Windows がパスワードを保護できないため、ログインを保存できません。",
+      "このコンピューターは今パスワードを保護できないため、ログインを保存できません。",
     vaultAdd: "ログインを追加",
     vaultEditTitle: "このログインを変更",
     vaultAddress: "サイトのアドレス",
@@ -1908,9 +1907,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "웹사이트 로그인을 한 번만 저장하세요. 동료가 그 사이트의 로그인 페이지에 도착해 요청하면 요청 카드에 표시되고, 한 번 클릭으로 페이지에 입력됩니다. 동료는 이를 볼 수 없으며 채팅에도 들어가지 않습니다.",
     vaultPrivacy:
-      "Windows 자체 암호화로 잠겨 있습니다. 이 PC의 내 Windows 계정만 열 수 있습니다. 어디로도 전송되지 않습니다.",
+      "컴퓨터 자체 암호화로 잠겨 있습니다. 이 컴퓨터의 내 계정만 열 수 있습니다. 어디에도 보내지 않습니다.",
     vaultUnavailable:
-      "지금은 Windows가 이 PC에서 비밀번호를 잠글 수 없어 로그인을 저장할 수 없습니다.",
+      "지금은 이 컴퓨터가 비밀번호를 잠글 수 없어 로그인 정보를 저장할 수 없습니다.",
     vaultAdd: "로그인 추가",
     vaultEditTitle: "이 로그인 변경",
     vaultAddress: "웹사이트 주소",
@@ -2166,9 +2165,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Sla de login van een website één keer op. Als een collega op de inlogpagina van die site komt en het u vraagt, biedt de verzoekkaart de login aan: met één klik wordt hij in de pagina ingevuld. De collega ziet hem nooit, en hij komt nooit in de chat.",
     vaultPrivacy:
-      "Beveiligd met de eigen versleuteling van Windows: alleen uw Windows-account op deze pc kan het openen. Er wordt niets verstuurd.",
+      "Vergrendeld met de eigen versleuteling van je computer: alleen jouw account op deze computer kan het openen. Er wordt niets verstuurd.",
     vaultUnavailable:
-      "Windows kan op deze pc nu geen wachtwoorden beveiligen, dus logins kunnen niet worden opgeslagen.",
+      "Deze computer kan nu geen wachtwoorden vergrendelen, dus logins kunnen niet worden opgeslagen.",
     vaultAdd: "Login toevoegen",
     vaultEditTitle: "Deze login wijzigen",
     vaultAddress: "Websiteadres",
@@ -2430,9 +2429,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Zapisz login do strony raz. Gdy współpracownik dotrze do strony logowania i Cię poprosi, karta prośby go zaproponuje: jedno kliknięcie wpisze go na stronie. Współpracownik nigdy go nie widzi i nigdy nie trafia on do czatu.",
     vaultPrivacy:
-      "Zabezpieczone własnym szyfrowaniem Windows: otworzyć je może tylko Twoje konto Windows na tym komputerze. Nic nie jest nigdzie wysyłane.",
+      "Zablokowane własnym szyfrowaniem komputera: otworzyć je może tylko Twoje konto na tym komputerze. Nic nie jest nigdzie wysyłane.",
     vaultUnavailable:
-      "Windows nie może teraz zabezpieczyć haseł na tym komputerze, więc nie można zapisać loginów.",
+      "Ten komputer nie może teraz zablokować haseł, więc nie da się zapisać danych logowania.",
     vaultAdd: "Dodaj login",
     vaultEditTitle: "Zmień ten login",
     vaultAddress: "Adres strony",
@@ -2694,9 +2693,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Salve o login de um site uma vez. Quando um colega chegar à página de entrada desse site e pedir a você, o cartão do pedido vai oferecê-lo: um clique o digita na página. O colega nunca o vê, e ele nunca vai para o chat.",
     vaultPrivacy:
-      "Protegido com a própria criptografia do Windows: só a sua conta do Windows neste PC consegue abri-lo. Nada é enviado para lugar nenhum.",
+      "Protegido com a criptografia do próprio computador: só a sua conta neste computador pode abri-lo. Nada é enviado para lugar nenhum.",
     vaultUnavailable:
-      "O Windows não consegue proteger senhas neste PC agora, então não é possível salvar logins.",
+      "Este computador não consegue proteger senhas agora, então os logins não podem ser salvos.",
     vaultAdd: "Adicionar um login",
     vaultEditTitle: "Alterar este login",
     vaultAddress: "Endereço do site",
@@ -2955,9 +2954,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Сохраните вход на сайт один раз. Когда сотрудник дойдёт до страницы входа этого сайта и спросит вас, карточка запроса предложит его: одним нажатием данные вводятся на странице. Сотрудник их никогда не видит, и они никогда не попадают в чат.",
     vaultPrivacy:
-      "Защищено встроенным шифрованием Windows: открыть может только ваша учётная запись Windows на этом ПК. Ничего никуда не отправляется.",
+      "Защищено собственным шифрованием компьютера: открыть может только ваша учётная запись на этом компьютере. Ничего никуда не отправляется.",
     vaultUnavailable:
-      "Сейчас Windows не может защитить пароли на этом ПК, поэтому входы сохранить нельзя.",
+      "Этот компьютер сейчас не может защитить пароли, поэтому данные входа нельзя сохранить.",
     vaultAdd: "Добавить вход",
     vaultEditTitle: "Изменить этот вход",
     vaultAddress: "Адрес сайта",
@@ -3216,9 +3215,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultIntro:
       "Bir web sitesinin giriş bilgilerini bir kez kaydedin. Bir çalışma arkadaşı o sitenin giriş sayfasına gelip size sorduğunda, istek kartı bunu önerir: tek tıkla sayfaya yazılır. Çalışma arkadaşı bilgileri asla görmez ve bilgiler asla sohbete girmez.",
     vaultPrivacy:
-      "Windows'un kendi şifrelemesiyle kilitlenir: yalnızca bu PC'deki Windows hesabınız açabilir. Hiçbir şey hiçbir yere gönderilmez.",
+      "Bilgisayarınızın kendi şifrelemesiyle kilitli: yalnızca bu bilgisayardaki hesabınız açabilir. Hiçbir şey hiçbir yere gönderilmez.",
     vaultUnavailable:
-      "Windows şu anda bu PC'de parolaları kilitleyemiyor, bu yüzden girişler kaydedilemiyor.",
+      "Bu bilgisayar şu anda parolaları kilitleyemiyor, bu yüzden girişler kaydedilemez.",
     vaultAdd: "Giriş ekle",
     vaultEditTitle: "Bu girişi değiştir",
     vaultAddress: "Web sitesi adresi",
@@ -3477,9 +3476,8 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     setDescVault: "同事可在登录页面使用的登录信息，只有在您点击时才会填写。",
     vaultIntro:
       "网站的登录信息只需保存一次。当同事到达该网站的登录页面并向您请求时，请求卡片会提供它：点一下即可填入页面。同事永远看不到它，它也永远不会进入聊天。",
-    vaultPrivacy:
-      "使用 Windows 自带的加密锁定：只有您在这台 PC 上的 Windows 账户能打开。不会发送到任何地方。",
-    vaultUnavailable: "Windows 目前无法在这台 PC 上锁定密码，因此无法保存登录信息。",
+    vaultPrivacy: "使用电脑自带的加密锁定：只有你在这台电脑上的账户能打开。不会发送到任何地方。",
+    vaultUnavailable: "这台电脑目前无法锁定密码，因此无法保存登录信息。",
     vaultAdd: "添加登录信息",
     vaultEditTitle: "修改此登录信息",
     vaultAddress: "网站地址",

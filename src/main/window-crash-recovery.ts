@@ -84,19 +84,20 @@ export class WindowCrashRecovery {
     return this.#shownPageUrl;
   }
 
-  stopped(): void {
-    if (this.#window.isDestroyed()) return;
+  stopped(): boolean {
+    if (this.#window.isDestroyed()) return false;
     const now = this.#now();
     while (this.#reloads.length && now - (this.#reloads[0] ?? 0) > 5 * 60_000)
       this.#reloads.shift();
     if (this.#reloads.length >= 3) {
       void this.showRecovery();
-      return;
+      return false;
     }
     this.#reloads.push(now);
     // The first reload preserves the open screen. A second crash skips that screen.
     const url = this.#reloads.length === 1 ? this.#rendererUrl : safeRendererUrl(this.#rendererUrl);
     void this.#window.loadURL(url).catch(() => this.showRecovery());
+    return true;
   }
 
   retry(): void {

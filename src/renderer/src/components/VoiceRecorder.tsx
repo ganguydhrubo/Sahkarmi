@@ -24,8 +24,8 @@ import {
   voiceReducer,
 } from "../voice-recorder";
 import { cleanVoiceError, loadVoiceState, localDictationReady, voiceState } from "../voice-store";
+import { LazyDialog as Dialog } from "./ui/LazyDialog";
 import { recognitionConstructor, type SpeechRecognitionLike } from "./VoiceInputButton";
-import { fitVoicePanel } from "./voice-panel-fit";
 
 /** The free on-PC model to offer first for each app language. */
 export function preferredDictationModels(code: string): string[] {
@@ -290,6 +290,7 @@ export function VoiceRecorder(props: {
     setOpen(true);
     setMode("setup");
   }
+  const setupBusy = () => offered()?.phase === "downloading" || offered()?.phase === "installing";
   const offerBytes = () => {
     const model = offered();
     const state = voiceState();
@@ -453,7 +454,13 @@ export function VoiceRecorder(props: {
     if (!model) return;
     try {
       if (model.installed) await window.sahkarmi.voice.setSettings({ dictationModel: model.id });
-      else await window.sahkarmi.voice.install(model.id);
+      else {
+        const ask = await (await import("../voice-download")).installVoiceModel(
+          model.id,
+          model.sizeBytes,
+        );
+        if (ask) props.onError(ask);
+      }
     } catch (error) {
       props.onError(cleanVoiceError(error));
     }
@@ -499,7 +506,8 @@ export function VoiceRecorder(props: {
     dispatch({ type: "cancel" });
     setOpen(false);
     setLevels((bars) => bars.map(() => 0));
-    backToMessageBox();
+    // Recording in the message box: back to it. The pop-up hands focus back to its Record button.
+    if (mode() === "dictate") backToMessageBox();
   }
 
   /** Dictation done: put only the words in the message box and drop the audio. */
@@ -567,14 +575,6 @@ export function VoiceRecorder(props: {
         </Show>
       </button>
       <Show when={open()}>
-        <Show when={mode() !== "dictate"}>
-          <button
-            type="button"
-            class="voice-backdrop"
-            aria-label="Cancel recording"
-            onClick={cancel}
-          />
-        </Show>
         <Show when={mode() === "dictate"}>
           {/* Recording inside the message box (owner, 18 Dec): the box becomes the recorder,
               same height, nothing in the chat covered. Esc cancels, Enter finishes. */}
@@ -711,20 +711,99 @@ export function VoiceRecorder(props: {
           </div>
         </Show>
         <Show when={mode() !== "dictate"}>
-          <div
+          <Dialog
             class="voice-panel"
-            ref={keepVoicePanelInView}
-            classList={{ "voice-panel-dictate": mode() === "dictate" }}
-            role="dialog"
-            aria-label={t("voiceRecord")}
+            size="sm"
+            title={t("voiceRecord")}
+            onClose={cancel}
+            foot={
+              <Show
+                when={mode() !== "setup"}
+                fallback={
+                  <>
+                    <button type="button" class="dlg-btn" onClick={cancel}>
+                      {t("cancel")}
+                    </button>
+                    <button type="button" class="dlg-btn" onClick={() => void start(true)}>
+                      {t("voiceSetupNote")}
+                    </button>
+                    <Show when={!setupBusy()}>
+                      <button type="button" class="dlg-main" onClick={() => void download()}>
+                        {t("voiceSetupDownload", {
+                          size: `${Math.max(1, Math.round(offerBytes() / 1_000_000))} MB`,
+                        })}
+                      </button>
+                    </Show>
+                  </>
+                }
+              >
+                <button type="button" class="dlg-btn" onClick={cancel}>
+                  {phase() === "preview" ? t("voiceDiscard") : t("cancel")}
+                </button>
+                <Show when={phase() === "recording"}>
+                  <button
+                    type="button"
+                    class="dlg-btn"
+                    onClick={() => {
+                      controller.pause();
+                      local?.pause();
+                      dispatch({ type: "pause" });
+                    }}
+                  >
+                    {t("pause")}
+                  </button>
+                </Show>
+                <Show when={phase() === "paused"}>
+                  <button
+                    type="button"
+                    class="dlg-btn"
+                    onClick={() => {
+                      controller.resume();
+                      local?.resume();
+                      dispatch({ type: "resume" });
+                    }}
+                  >
+                    {t("resume")}
+                  </button>
+                </Show>
+                <Show when={phase() === "preview" && state().transcript.trim()}>
+                  <button type="button" class="dlg-btn" onClick={useTextOnly}>
+                    {t("voiceUseTextOnly")}
+                  </button>
+                </Show>
+                <Show when={phase() === "error"}>
+                  <button type="button" class="dlg-btn" onClick={() => void start()}>
+                    {t("updateRetry")}
+                  </button>
+                </Show>
+                <Show when={active() && mode() === "dictate"}>
+                  <button
+                    type="button"
+                    class="dlg-main"
+                    disabled={writing() && !local}
+                    onClick={() => void finishDictation()}
+                  >
+                    {writing() && !local ? t("voiceLocalWriting") : `✓ ${t("voiceDone")}`}
+                  </button>
+                </Show>
+                <Show when={active() && mode() === "note"}>
+                  <button type="button" class="dlg-main" onClick={() => void stop()}>
+                    {t("voiceStop")}
+                  </button>
+                </Show>
+                <Show when={phase() === "preview"}>
+                  <button type="button" class="dlg-main" onClick={() => void attach()}>
+                    {t("voiceAttach")}
+                  </button>
+                </Show>
+              </Show>
+            }
           >
             <Show when={window.sahkarmi?.voice && voiceState()}>
               <LanguageMenu spoken={spoken()} onPick={(code) => void chooseSpoken(code)} />
             </Show>
             <Show when={mode() === "setup"}>
               {(() => {
-                const busy = () =>
-                  offered()?.phase === "downloading" || offered()?.phase === "installing";
                 const percent = () => {
                   const model = offered();
                   return model?.sizeBytes
@@ -736,24 +815,13 @@ export function VoiceRecorder(props: {
                     <h3>{t("voiceSetupTitle")}</h3>
                     <p>{t("voiceSetupBody")}</p>
                     <Show
-                      when={busy()}
+                      when={setupBusy()}
                       fallback={
-                        <>
-                          <Show when={offered()?.phase === "failed"}>
-                            <p class="voice-error" role="alert">
-                              {offered()?.message ?? t("voiceSetupFailed")}
-                            </p>
-                          </Show>
-                          <button
-                            type="button"
-                            class="button-primary"
-                            onClick={() => void download()}
-                          >
-                            {t("voiceSetupDownload", {
-                              size: `${Math.max(1, Math.round(offerBytes() / 1_000_000))} MB`,
-                            })}
-                          </button>
-                        </>
+                        <Show when={offered()?.phase === "failed"}>
+                          <p class="voice-error" role="alert">
+                            {offered()?.message ?? t("voiceSetupFailed")}
+                          </p>
+                        </Show>
                       }
                     >
                       <div
@@ -774,14 +842,6 @@ export function VoiceRecorder(props: {
                     <p class="settings-meta">
                       {t("voiceSetupModel", { name: offered()?.name ?? "" })}
                     </p>
-                    <div class="voice-actions">
-                      <button type="button" class="button-danger-quiet" onClick={cancel}>
-                        {t("cancel")}
-                      </button>
-                      <button type="button" onClick={() => void start(true)}>
-                        {t("voiceSetupNote")}
-                      </button>
-                    </div>
                   </div>
                 );
               })()}
@@ -845,67 +905,8 @@ export function VoiceRecorder(props: {
                   {state().transcript}
                 </p>
               </Show>
-              <div class="voice-actions">
-                <button type="button" class="button-danger-quiet" onClick={cancel}>
-                  {phase() === "preview" ? t("voiceDiscard") : t("cancel")}
-                </button>
-                <Show when={phase() === "recording"}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      controller.pause();
-                      local?.pause();
-                      dispatch({ type: "pause" });
-                    }}
-                  >
-                    {t("pause")}
-                  </button>
-                </Show>
-                <Show when={phase() === "paused"}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      controller.resume();
-                      local?.resume();
-                      dispatch({ type: "resume" });
-                    }}
-                  >
-                    {t("resume")}
-                  </button>
-                </Show>
-                <Show when={active() && mode() === "dictate"}>
-                  <button
-                    type="button"
-                    class="button-primary"
-                    disabled={writing() && !local}
-                    onClick={() => void finishDictation()}
-                  >
-                    {writing() && !local ? t("voiceLocalWriting") : `✓ ${t("voiceDone")}`}
-                  </button>
-                </Show>
-                <Show when={active() && mode() === "note"}>
-                  <button type="button" class="button-primary" onClick={() => void stop()}>
-                    {t("voiceStop")}
-                  </button>
-                </Show>
-                <Show when={phase() === "preview" && state().transcript.trim()}>
-                  <button type="button" onClick={useTextOnly}>
-                    {t("voiceUseTextOnly")}
-                  </button>
-                </Show>
-                <Show when={phase() === "preview"}>
-                  <button type="button" class="button-primary" onClick={() => void attach()}>
-                    {t("voiceAttach")}
-                  </button>
-                </Show>
-                <Show when={phase() === "error"}>
-                  <button type="button" onClick={() => void start()}>
-                    {t("updateRetry")}
-                  </button>
-                </Show>
-              </div>
             </Show>
-          </div>
+          </Dialog>
         </Show>
       </Show>
     </div>
@@ -924,21 +925,4 @@ export function revealRecordedDuration(audio: HTMLAudioElement) {
   };
   audio.addEventListener("durationchange", rewind);
   audio.currentTime = Number.MAX_SAFE_INTEGER;
-}
-
-/**
- * Keeps the open voice pop-up inside what can be seen: near the right edge of the chat (or with a
- * side pane open) it was centred on the mic and cut off. Refits when the window or panel resizes.
- */
-function keepVoicePanelInView(panel: HTMLDivElement): void {
-  const fit = () => fitVoicePanel(panel);
-  const frame = requestAnimationFrame(fit);
-  window.addEventListener("resize", fit);
-  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
-  observer?.observe(panel);
-  onCleanup(() => {
-    cancelAnimationFrame(frame);
-    window.removeEventListener("resize", fit);
-    observer?.disconnect();
-  });
 }

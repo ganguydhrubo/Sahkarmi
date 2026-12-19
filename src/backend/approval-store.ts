@@ -35,6 +35,7 @@ export interface CreateApprovalInput {
   /** Absolute moment the request dies. Callers that park a tool call pass their own timeout. */
   expiresAt?: string | null;
   ownerOnly?: boolean;
+  noVoice?: boolean;
   bindsAccount?: ApprovalRequest["bindsAccount"];
   provenance?: ApprovalProvenance;
 }
@@ -242,6 +243,7 @@ export class ApprovalStore {
       decidedBy: null,
       routedToBotId: null,
       ...(input.ownerOnly ? { ownerOnly: true } : {}),
+      ...(input.noVoice ? { noVoice: true } : {}),
       ...(input.bindsAccount ? { bindsAccount: { ...input.bindsAccount } } : {}),
       ...provenanceField(input.provenance),
       notifiedAt: null,

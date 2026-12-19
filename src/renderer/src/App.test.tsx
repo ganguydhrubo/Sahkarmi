@@ -706,7 +706,7 @@ function openSettingsPanel() {
 }
 
 function settingsPanel(): HTMLElement {
-  return screen.getByRole("complementary", { name: "Agent settings" });
+  return screen.getByRole("complementary", { name: "Coworker settings" });
 }
 
 /** A coworker's row in the team list (not its Chat / ⋯ buttons, which also carry the name). */
@@ -900,7 +900,7 @@ describe("Sahkarmi desktop shell", () => {
     expect(within(codex).getByTitle("1,23,45,678")).toHaveTextContent("1.23Cr");
     // A provider that reports nothing gets no card and no numbers, only its name.
     expect(screen.queryByRole("article", { name: "Google Antigravity" })).not.toBeInTheDocument();
-    const others = screen.getByRole("region", { name: "Other providers: nothing reported yet" });
+    const others = screen.getByRole("region", { name: "Other AIs: nothing reported yet" });
     expect(within(others).getByText("Google Antigravity")).toBeInTheDocument();
     expect(within(others).queryByText(/\d/)).not.toBeInTheDocument();
     expect(window.sahkarmi.usage.refresh).toHaveBeenCalled();
@@ -1454,7 +1454,7 @@ describe("Sahkarmi desktop shell", () => {
       },
     });
     const connect = await screen.findByRole("button", { name: "Connect" });
-    expect(connect).toHaveAttribute("title", "Connect an AI provider to choose a model.");
+    expect(connect).toHaveAttribute("title", "Connect an AI to choose a model.");
     await fireEvent.click(connect);
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument();
     expect(window.localStorage.getItem("sahkarmi:settings-section")).toBe("ai");
@@ -1593,7 +1593,7 @@ describe("Sahkarmi desktop shell", () => {
 
     expect(await screen.findByRole("heading", { name: "New coworker" })).toBeInTheDocument();
     expect(window.sahkarmi.agent.createBot).toHaveBeenCalledWith("my-business");
-    expect(screen.queryByRole("complementary", { name: "Agent settings" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Coworker settings" })).toBeNull();
     await screen.findByRole("listbox", { name: FOCUS_QUESTION });
     expect(screen.getByLabelText("Message New coworker")).toHaveAttribute(
       "contenteditable",
@@ -1651,12 +1651,12 @@ describe("Sahkarmi desktop shell", () => {
     // The backend keeps the choice for the next turn and says so in the header.
     const sol = { model: "gpt-5.6-sol", reasoningEffort: "high" } as const;
     agentEvent({ type: "bots-changed", bots: [{ ...TEAM[0], pendingRuntime: sol }, TEAM[1]] });
-    expect(await screen.findByText("After this turn")).toBeInTheDocument();
+    expect(await screen.findByText("After this reply")).toBeInTheDocument();
 
     chiefTurnFinished("turn-1");
     const switched = { ...TEAM[0], model: sol.model, pendingRuntime: null };
     agentEvent({ type: "bots-changed", bots: [switched, TEAM[1]] });
-    await waitFor(() => expect(screen.queryByText("After this turn")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("After this reply")).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Agent model: Sol" })).toBeEnabled();
   });
 
@@ -1724,21 +1724,21 @@ describe("Sahkarmi desktop shell", () => {
     await chiefOpen();
 
     await fireEvent.click(screen.getByRole("button", { name: "Show browser" }));
-    expect(await screen.findByRole("button", { name: "Open Browser" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Open browser" })).toBeInTheDocument();
     expect(window.sahkarmi.browser.open).not.toHaveBeenCalled();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Open Agent settings" }));
-    expect(screen.getByRole("complementary", { name: "Agent settings" })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Open coworker settings" }));
+    expect(screen.getByRole("complementary", { name: "Coworker settings" })).toBeInTheDocument();
 
     await fireEvent.click(screen.getByRole("button", { name: "Show browser" }));
-    await fireEvent.click(screen.getByRole("button", { name: "Open Browser" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Open browser" }));
     await waitFor(() =>
       expect(window.sahkarmi.browser.open).toHaveBeenCalledWith(
         expect.objectContaining({ url: "https://www.google.com", ownerBotId: "chief" }),
       ),
     );
 
-    await fireEvent.click(screen.getByRole("button", { name: "Open Tasks" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Open tasks" }));
     expect(await screen.findByRole("heading", { name: "Tasks" })).toBeInTheDocument();
   });
 
@@ -2216,8 +2216,8 @@ describe("first run: choosing an AI", () => {
 
     const permissionButton = (label: string) =>
       screen.getByText(label).closest(".mac-permission-row")?.querySelector("button");
-    await screen.findByText("Screen Recording");
-    const screenButton = permissionButton("Screen Recording");
+    await screen.findByText("Screen Recording (see the screen)");
+    const screenButton = permissionButton("Screen Recording (see the screen)");
     expect(screenButton).toBeTruthy();
     await fireEvent.click(screenButton as HTMLButtonElement);
     expect(vi.mocked(window.sahkarmi.requestMacPermission)).toHaveBeenCalledWith(
@@ -2230,7 +2230,9 @@ describe("first run: choosing an AI", () => {
       accessibility: "granted",
     });
     window.dispatchEvent(new Event("focus"));
-    await waitFor(() => expect(permissionButton("Accessibility")).toHaveTextContent("Allowed"));
+    await waitFor(() =>
+      expect(permissionButton("Accessibility (mouse and keyboard)")).toHaveTextContent("Allowed"),
+    );
   });
 
   it("never asks for Mac permissions on Windows", async () => {
@@ -2253,13 +2255,13 @@ describe("first run: choosing an AI", () => {
     await tap("Settings");
     await fireEvent.click(await screen.findByRole("tab", { name: "AI & models" }));
     await fireEvent.click(
-      await screen.findByRole("button", { name: "Choose the default provider for new coworkers" }),
+      await screen.findByRole("button", { name: "Default AI for new coworkers" }),
     );
 
-    const review = "Providers & permissions";
+    const review = "AI and permissions";
     // The set-up screen loads on demand (it is not on the first screen).
     expect(await screen.findByRole("dialog", { name: review })).toBeInTheDocument();
-    const group = screen.getByRole("radiogroup", { name: "Default provider" });
+    const group = screen.getByRole("radiogroup", { name: "Default AI" });
     expect(within(group).getByRole("radio", { name: /Codex.*Available/ })).toBeChecked();
     for (const email of ["alex@example.com", "claude@example.com"]) {
       expect(within(group).getByText(email)).toBeInTheDocument();
@@ -2306,7 +2308,7 @@ describe("opening a coworker's chat", () => {
     );
     mountApp();
 
-    await screen.findByText("Agent CLI setup required");
+    await screen.findByText("AI set-up needed");
     expect(screen.queryByRole("listbox", { name: /helping with most/i })).toBeNull();
     expect(screen.getByLabelText("Message Chief")).toHaveAttribute("contenteditable", "false");
     fireEvent.click(screen.getByRole("button", { name: "Setup guide" }));
@@ -2543,9 +2545,9 @@ describe("model picker", () => {
     await openSettingsPanel();
 
     const panel = settingsPanel();
-    const effort = within(panel).getByRole("combobox", { name: "Agent reasoning level" });
+    const effort = within(panel).getByRole("combobox", { name: "Effort" });
     expect(effort).toHaveValue("medium");
-    const lunaButton = within(panel).getByRole("button", { name: "Agent model: Luna" });
+    const lunaButton = within(panel).getByRole("button", { name: "AI: Luna" });
     expect(lunaButton).toBeEnabled();
 
     await pickModel(await openPicker(lunaButton), /^Claude:/, "Claude Opus 5, default");
@@ -2556,7 +2558,7 @@ describe("model picker", () => {
         reasoningEffort: "medium",
       }),
     );
-    const opusButton = within(panel).getByRole("button", { name: "Agent model: Claude Opus 5" });
+    const opusButton = within(panel).getByRole("button", { name: "AI: Claude Opus 5" });
     expect(opusButton).toBeEnabled();
 
     await pickModel(await openPicker(opusButton), /^ChatGPT \(Codex\):/, "Sol, default");
@@ -2574,14 +2576,14 @@ describe("model picker", () => {
     await chiefOpen();
     await openSettingsPanel();
     await pickModel(
-      await openPicker(within(settingsPanel()).getByRole("button", { name: "Agent model: Luna" })),
+      await openPicker(within(settingsPanel()).getByRole("button", { name: "AI: Luna" })),
       /^Claude:/,
       "Claude Opus 5, default",
     );
 
     await fireEvent.click(rowFor(/Sales Outbound/));
     await openSettingsPanel();
-    const salesButton = within(settingsPanel()).getByRole("button", { name: "Agent model: Luna" });
+    const salesButton = within(settingsPanel()).getByRole("button", { name: "AI: Luna" });
     expect(salesButton).toBeEnabled();
     await pickModel(await openPicker(salesButton), /^Claude:/, "Claude Opus 5, default");
 
@@ -2669,7 +2671,7 @@ describe("layout and the coworker list", () => {
     mountApp();
     await chiefOpen();
     await openSettingsPanel();
-    await fireEvent.input(screen.getByRole("textbox", { name: "Agent name" }), {
+    await fireEvent.input(screen.getByRole("textbox", { name: "Name" }), {
       target: { value: "Draft coordinator name" },
     });
 
@@ -2680,15 +2682,13 @@ describe("layout and the coworker list", () => {
       ),
     });
 
-    expect(screen.getByRole("textbox", { name: "Agent name" })).toHaveValue(
-      "Draft coordinator name",
-    );
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Draft coordinator name");
   });
 
   it("closes coworker settings on a switch but remembers each coworker's browser panel", async () => {
     mountApp();
     await chiefOpen();
-    const settingsShown = () => screen.queryByRole("complementary", { name: "Agent settings" });
+    const settingsShown = () => screen.queryByRole("complementary", { name: "Coworker settings" });
     const browserShown = () => screen.queryByRole("complementary", { name: "Browser" });
 
     await openSettingsPanel();
@@ -3256,7 +3256,7 @@ describe("how a chat is drawn", () => {
     mountApp();
     await tap("View coworker settings", "wait");
     await screen.findByRole("button", { name: STARTER_MODEL });
-    const nameField = screen.getByRole("textbox", { name: "Agent name" });
+    const nameField = screen.getByRole("textbox", { name: "Name" });
     await fireEvent.input(nameField, { target: { value: "Coordinator" } });
     await fireEvent.blur(nameField);
     await waitFor(() =>
@@ -3265,7 +3265,7 @@ describe("how a chat is drawn", () => {
         name: "Coordinator",
       }),
     );
-    await tap("Close details");
+    await tap("Close");
 
     pushChat(
       chat(
@@ -3312,7 +3312,7 @@ describe("app wiring around the chat", () => {
   it("toggles search with Ctrl+K, closes it with Escape and opens Settings with Ctrl+comma", async () => {
     mountApp();
     await chiefOpen();
-    const search = () => screen.queryByRole("dialog", { name: "Do or find anything" });
+    const search = () => screen.queryByRole("dialog", { name: "Search and actions" });
     await press("k");
     await waitFor(() => expect(search()).not.toBeNull());
     await fireEvent.keyDown(document.body, { key: "Escape" });
@@ -3547,10 +3547,10 @@ describe("Simple rail hubs", () => {
   it("lands an old screen id on its hub tab, and reopens a hub on its last tab", async () => {
     await simpleApp();
     await press("k");
-    await fireEvent.input(await screen.findByRole("searchbox", { name: "Do or find anything" }), {
+    await fireEvent.input(await screen.findByRole("searchbox", { name: "Search and actions" }), {
       target: { value: "workflows" },
     });
-    await fireEvent.keyDown(screen.getByRole("searchbox", { name: "Do or find anything" }), {
+    await fireEvent.keyDown(screen.getByRole("searchbox", { name: "Search and actions" }), {
       key: "Enter",
     });
     const work = within(rail()).getByRole("button", { name: "Work" });
@@ -3588,7 +3588,7 @@ describe("Simple rail hubs", () => {
 });
 
 describe('"/" in the message box', () => {
-  const palette = () => screen.queryByRole("dialog", { name: "Do or find anything" });
+  const palette = () => screen.queryByRole("dialog", { name: "Search and actions" });
 
   it("opens only the chat commands, and Escape closes them back into the box", async () => {
     mountApp();

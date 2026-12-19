@@ -237,3 +237,8 @@
 .routines-start-link:hover {
   background: var(--surface-2);
 }
+.routines-start {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}

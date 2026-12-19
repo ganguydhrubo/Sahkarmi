@@ -144,6 +144,21 @@ const BOTS: BotSummary[] = [
   ),
 ];
 
+/** A finished work step, shaped as the app receives it. */
+function step(
+  id: string,
+  kind: "file" | "command",
+  name: string,
+  input: string,
+  minutes: number,
+): ConversationMessage {
+  return {
+    ...message(id, "assistant", "", minutes),
+    itemType: kind === "file" ? "fileRead" : "commandExecution",
+    tool: { name, kind, status: "completed", input, output: null },
+  };
+}
+
 function message(
   id: string,
   author: ConversationMessage["author"],
@@ -181,6 +196,10 @@ const CONVERSATIONS: Record<string, ConversationMessage[]> = {
       "Match October purchase bills with the supplier statement and tell me what is off.",
       30,
     ),
+    step("g1a", "file", "Read", "Purchases/October", 29),
+    step("g1b", "file", "Read", "Supplier statement October.pdf", 28),
+    step("g1c", "command", "Ran", "match bills by number and amount", 26),
+    step("g1d", "file", "Wrote", "Tax-October-working.xlsx", 23),
     message(
       "g2",
       "assistant",

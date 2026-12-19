@@ -151,7 +151,7 @@ describe("search field", () => {
     mount();
     const box = screen.getByRole("searchbox", { name: "Search team" });
     fireEvent.input(box, { target: { value: "zzz-nobody" } });
-    expect(screen.getByText("No matches")).toBeInTheDocument();
+    expect(screen.getByText("Nothing matched.")).toBeInTheDocument();
     fireEvent.input(box, { target: { value: "" } });
     expect(row(/Ravi Ledger/)).toBeInTheDocument();
     expect(row(/Tara Scout/)).toBeInTheDocument();
@@ -332,11 +332,11 @@ describe("coworker actions menu", () => {
     const alert = vi.spyOn(window, "alert").mockImplementation(() => undefined);
     mount({ onClearChat });
     fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
-    const clear = screen.getByRole("menuitem", { name: "Clear this chat…" });
+    const clear = screen.getByRole("menuitem", { name: "Clear this chat" });
     expect(clear.classList.contains("bot-context-danger")).toBe(true);
     fireEvent.click(clear);
     expect(onClearChat).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Press again to clear the whole chat" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Press again to clear" }));
     expect(onClearChat).toHaveBeenCalledWith("c-ravi");
     expect(screen.queryByRole("menu")).toBeNull();
     await waitFor(() => expect(alert).toHaveBeenCalledWith("Busy right now"));

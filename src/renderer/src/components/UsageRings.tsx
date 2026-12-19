@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { Portal } from "solid-js/web";
 import {
   type AgentProviderId,
   PROVIDER_LABELS,
@@ -6,6 +7,7 @@ import {
 } from "../../../shared/ipc";
 import { t } from "../i18n";
 import { ProviderLogo } from "./ProviderLogo";
+import { placeBeside } from "./ui/floating";
 
 const NAMES: Partial<Record<AgentProviderId, string>> = {
   codex: "ChatGPT",
@@ -59,6 +61,7 @@ export function mostUsedFirst(
 export function UsageRings(props: { onOpenUsage: () => void }) {
   const [providers, setProviders] = createSignal<ProviderUsageSummary[]>([]);
   const [open, setOpen] = createSignal(false);
+  let ring: HTMLButtonElement | undefined;
 
   const load = async () => {
     try {
@@ -92,6 +95,7 @@ export function UsageRings(props: { onOpenUsage: () => void }) {
           <div class="usage-rings">
             <div class="usage-ring-wrap">
               <button
+                ref={ring}
                 type="button"
                 class={`usage-ring usage-ring-${top().level}`}
                 aria-label={ordered()
@@ -104,6 +108,14 @@ export function UsageRings(props: { onOpenUsage: () => void }) {
                 onMouseLeave={() => setOpen(false)}
                 onFocus={() => setOpen(true)}
                 onBlur={() => setOpen(false)}
+                onKeyDown={(event) => {
+                  // A tooltip goes away on Esc while focus stays put (WCAG 1.4.13).
+                  if (event.key === "Escape" && open()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setOpen(false);
+                  }
+                }}
               >
                 <svg viewBox="0 0 36 36" aria-hidden="true">
                   <circle cx="18" cy="18" r="15" class="usage-ring-track" />
@@ -133,30 +145,41 @@ export function UsageRings(props: { onOpenUsage: () => void }) {
                 </Show>
               </button>
               <Show when={open()}>
-                <div class="usage-ring-popover" role="tooltip">
-                  <For each={ordered()}>
-                    {(provider) => (
-                      <div class="usage-ring-provider">
-                        <strong>
-                          <ProviderLogo provider={provider.provider} size={13} />
-                          {nameOf(provider)}
-                        </strong>
-                        <For each={provider.limits.filter((limit) => limit.usedPercent !== null)}>
-                          {(limit) => (
-                            <div class="usage-ring-limit">
-                              <span>{limit.label}</span>
-                              <meter min="0" max="100" value={limit.usedPercent ?? 0} />
-                              <b>{Math.round(limit.usedPercent ?? 0)}%</b>
-                              <Show when={limit.resetsAt}>
-                                {(resetsAt) => <small>{resetsIn(resetsAt())}</small>}
-                              </Show>
-                            </div>
-                          )}
-                        </For>
-                      </div>
-                    )}
-                  </For>
-                </div>
+                <Portal>
+                  <div
+                    class="usage-ring-popover"
+                    role="tooltip"
+                    style={{ "z-index": "300" }}
+                    ref={(element) =>
+                      requestAnimationFrame(() => {
+                        if (ring) placeBeside(element, ring, 8);
+                      })
+                    }
+                  >
+                    <For each={ordered()}>
+                      {(provider) => (
+                        <div class="usage-ring-provider">
+                          <strong>
+                            <ProviderLogo provider={provider.provider} size={13} />
+                            {nameOf(provider)}
+                          </strong>
+                          <For each={provider.limits.filter((limit) => limit.usedPercent !== null)}>
+                            {(limit) => (
+                              <div class="usage-ring-limit">
+                                <span>{limit.label}</span>
+                                <meter min="0" max="100" value={limit.usedPercent ?? 0} />
+                                <b>{Math.round(limit.usedPercent ?? 0)}%</b>
+                                <Show when={limit.resetsAt}>
+                                  {(resetsAt) => <small>{resetsIn(resetsAt())}</small>}
+                                </Show>
+                              </div>
+                            )}
+                          </For>
+                        </div>
+                      )}
+                    </For>
+                  </div>
+                </Portal>
               </Show>
             </div>
           </div>

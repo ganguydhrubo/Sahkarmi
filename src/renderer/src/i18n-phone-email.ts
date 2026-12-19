@@ -29,10 +29,10 @@ export const phoneEmailEn = {
     "Only replies from your own address to Sahkarmi's mails are read; other mail is never opened. Approvals need the 6-digit code from the mail. Payments and messages to other people can only be approved on your computer. The app password stays locked on this computer.",
   emailOutlookNote:
     "Outlook, Hotmail and Microsoft 365 no longer allow app passwords for this. They need a Microsoft sign-in that Sahkarmi does not have yet. Please use Gmail, Yahoo, Zoho or another mailbox.",
-  emGuideShow: "Show me how to get the app password, step by step ({count} steps, about 2 minutes)",
+  emGuideShow: "Show me how ({count} steps, about 2 minutes)",
   emGuideWhy:
-    "An app password is a separate 16-letter password your mail provider makes just for Sahkarmi. Your real password is never typed here, and you can delete the app password any time.",
-  emGuideOpen: "Open the {name} app-password page",
+    "An app password is a separate password your mail provider makes just for Sahkarmi. Your real password is never typed here, and you can delete the app password any time.",
+  emGuideOpen: "Open {name} page",
   emGuideGmail1Title: "Open your Google Account, then Security",
   emGuideGmail1Text:
     "Go to myaccount.google.com, choose Security on the left and find “How you sign in to Google”.",

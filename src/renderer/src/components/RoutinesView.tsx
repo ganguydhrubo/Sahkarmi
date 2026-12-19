@@ -651,10 +651,10 @@ export function RoutinesView(props: {
                   <Show
                     when={
                       props.bots.length > 0 &&
-                      (ROUTINE_TEMPLATES.find(
-                        (template) => template.id === "monday-sales-report",
-                      ) ??
-                        ROUTINE_TEMPLATES[0])
+                      // Part F3: an empty page demonstrates with three ready routines.
+                      ["monday-sales-report", "payment-reminders", "morning-cash"].flatMap((id) =>
+                        ROUTINE_TEMPLATES.filter((template) => template.id === id),
+                      )
                     }
                     fallback={
                       <EmptyState
@@ -664,17 +664,21 @@ export function RoutinesView(props: {
                       />
                     }
                   >
-                    {(first) => (
+                    {(ready) => (
                       <section class="routines-start" aria-labelledby="routines-start-title">
                         <h2 id="routines-start-title">{t("routinesStartTitle")}</h2>
                         <p>{t("routinesStartBody")}</p>
-                        <button
-                          type="button"
-                          class="routines-start-link own-look"
-                          onClick={() => useTemplate(first())}
-                        >
-                          {t(first().nameKey as MessageKey)} <span aria-hidden="true">→</span>
-                        </button>
+                        <For each={ready()}>
+                          {(template) => (
+                            <button
+                              type="button"
+                              class="routines-start-link own-look"
+                              onClick={() => useTemplate(template)}
+                            >
+                              {t(template.nameKey as MessageKey)} <span aria-hidden="true">→</span>
+                            </button>
+                          )}
+                        </For>
                       </section>
                     )}
                   </Show>

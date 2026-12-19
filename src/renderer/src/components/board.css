@@ -193,11 +193,11 @@
 
 .board-switch-track {
   position: relative;
-  width: 36px;
+  width: 34px;
   height: 20px;
   flex: none;
   border-radius: 999px;
-  background: rgb(var(--ink-rgb) / 0.22);
+  background: rgb(var(--ink-rgb) / 0.18);
   transition: background var(--dur-base) var(--ease-out);
 }
 
@@ -215,7 +215,7 @@
 }
 
 .board-switch input:checked + .board-switch-track {
-  background: var(--success-fill);
+  background: var(--brand-indigo, #2b2f6b);
 }
 
 .board-switch input:checked + .board-switch-track::after {

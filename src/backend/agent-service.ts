@@ -1689,6 +1689,53 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * approval). Nothing is sent to the coworker when it is decided; the routine just continues
    * or stops. Never routed to a coworker with authority: the owner asked to be asked.
    */
+  /**
+   * A spoken Sahkarmi command that needs the owner's OK (Hands-on, Part C): one owner-only card,
+   * like every other approval (desktop and phone). A critical one takes no spoken yes. Resolves
+   * true only on Allow; a refusal, an expiry or a timeout is false and nothing runs.
+   */
+  async requestCommandApproval(input: {
+    botId: string;
+    title: string;
+    details: string;
+    critical: boolean;
+    timeoutMs: number;
+  }): Promise<boolean> {
+    if (!this.#approvals) throw new Error("Approvals are unavailable.");
+    const approval = await this.#approvals.create({
+      botId: input.botId,
+      title: input.title.slice(0, 160),
+      details: input.details.slice(0, 600),
+      category: "other",
+      kind: "permission",
+      ownerOnly: true,
+      noVoice: input.critical,
+      workspaceId: this.#store.list().find((bot) => bot.id === input.botId)?.workspaceId,
+      provenance: { kind: "owner", label: "Hands-on voice command" },
+      expiresAt: new Date(Date.now() + input.timeoutMs).toISOString(),
+    });
+    this.#emit({ type: "approvals-changed", approvals: this.#approvals.list() });
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.#permissionWaiters.delete(approval.id);
+        resolve(false);
+        void this.#approvals
+          ?.expire(approval.id, "Timed out: no decision in time, so the command did not run.")
+          .then(() => {
+            if (this.#approvals) {
+              this.#emit({ type: "approvals-changed", approvals: this.#approvals.list() });
+            }
+          })
+          .catch(() => undefined);
+      }, input.timeoutMs);
+      timer.unref?.();
+      this.#permissionWaiters.set(approval.id, (outcome) => {
+        clearTimeout(timer);
+        resolve(outcome === "approved");
+      });
+    });
+  }
+
   async requestRoutineApproval(input: {
     botId: string;
     routineName: string;

@@ -126,9 +126,10 @@ import {
   usageProviderName,
   workKindOf,
 } from "../backend/usage-events";
-import { type InstallChannel, UsagePing } from "../backend/usage-ping";
+import { type InstallChannel, localDay, UsagePing } from "../backend/usage-ping";
 import { UsageService } from "../backend/usage-service";
 import { ramBand, UsageSignals } from "../backend/usage-signals";
+import { UsageTally } from "../backend/usage-tally";
 import { VerificationRepairEngine } from "../backend/verification-repair-engine";
 import { createOsVoice } from "../backend/voice/os-voice";
 import { VoiceService } from "../backend/voice/voice-service";
@@ -177,6 +178,7 @@ import {
   type PermissionLevel,
   providerForModel,
   type ReadConversationOptions,
+  type RealtimeAppTool,
   type ResourceOverviewItem,
   type RoutineConditionNo,
   type RoutineOutput,
@@ -203,6 +205,7 @@ import {
   type ResourceAccess,
   type ResourceKind,
 } from "../shared/resource-access";
+import { memoryBand, startBand } from "../shared/usage-counts";
 import { AgentInitializationGate } from "./agent-initialization";
 import {
   type AgentNotificationContent,
@@ -282,14 +285,17 @@ import {
   supportsInstalledUpdates,
   UpdateService,
 } from "./update-service";
+import { usageCountingAllowed, usageInstallChannel } from "./usage-gate";
 import {
   afterThing,
   depthSource,
   gatherDepth,
+  noteCount,
   noteNotificationClick,
   noteUsage,
   openedBy,
   PAGE_EVENT_NAMES,
+  setUsageCounter,
   setUsagePrefs,
   setUsageRecorder,
   thingChanged,
@@ -1568,6 +1574,7 @@ function registerIpcHandlers(
       decision: decision.decision === "approved" ? "allow" : "deny",
       tool: category ?? "other",
     });
+    noteCount("approval", "button", decision.decision === "approved" ? "allowed" : "denied");
     return decided;
   });
 
@@ -1816,6 +1823,8 @@ function registerIpcHandlers(
         // Small steps the live model takes itself: bound to the approved Live session's
         // coworker, through the same desktop checks as any coworker step.
         onDesktop: (tool, args) => runRealtimeDesktop(tool, args),
+        // Sahkarmi's own commands run in the window, on the buttons' handlers (Part C).
+        onApp: (tool, args) => askWindowApp(tool, args),
       },
     });
     realtime = session;
@@ -1840,6 +1849,47 @@ function registerIpcHandlers(
     if (typeof text === "string") realtime?.sendText(text.slice(0, 8_000));
   });
   handleTrusted(IPC_CHANNELS.liveRealtimeStop, () => stopRealtime());
+  // The live model's app commands: asked of the window, answered by requestId, 8 s at most.
+  const appReplies = new Map<string, (text: string) => void>();
+  const askWindowApp = (tool: RealtimeAppTool, args: Record<string, unknown>) =>
+    new Promise<string>((resolve) => {
+      if (!liveSession) {
+        resolve("The owner has not approved this Live session yet.");
+        return;
+      }
+      const requestId = randomUUID();
+      const timer = setTimeout(() => {
+        appReplies.delete(requestId);
+        resolve("Sahkarmi's window did not answer. Tell the owner and try again.");
+      }, 8_000);
+      appReplies.set(requestId, (text) => {
+        clearTimeout(timer);
+        resolve(text);
+      });
+      sendRealtime({ type: "app", requestId, tool, args });
+    });
+  // A spoken command that needs the owner's OK: the normal card for this Live session's
+  // coworker; nothing runs until it is allowed (2 minutes at most).
+  handleTrusted(IPC_CHANNELS.liveAskCommand, async (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid command request.");
+    const session = liveSession;
+    if (!session || session.id !== requireString(input.sessionId, "sessionId")) {
+      return { approved: false, reason: "no-session" };
+    }
+    const approved = await service.requestCommandApproval({
+      botId: session.botId,
+      title: requireString(input.title, "title"),
+      details: typeof input.details === "string" ? input.details : "",
+      critical: input.critical === true,
+      timeoutMs: 120_000,
+    });
+    return { approved };
+  });
+  handleTrusted(IPC_CHANNELS.liveAppReply, (requestId: unknown, text: unknown) => {
+    const answer = appReplies.get(requireString(requestId, "requestId"));
+    appReplies.delete(String(requestId));
+    answer?.(typeof text === "string" ? text.slice(0, 4_000) : "");
+  });
   void setupLiveControl({
     userDataPath: app.getPath("userData"),
     appUrl: process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`,
@@ -1940,6 +1990,7 @@ function registerIpcHandlers(
       decision: approve ? "allow" : "deny",
       tool: pick.approval.category ?? "other",
     });
+    noteCount("approval", "voice", approve ? "allowed" : "denied");
     return { decided: true };
   });
   handleTrusted(IPC_CHANNELS.liveAttachScreen, async (force: unknown) => {
@@ -2010,6 +2061,7 @@ function registerIpcHandlers(
       throw new Error("Invalid feature update.");
     }
     await features.setEnabled(requireString(input.featureId, "featureId"), input.enabled);
+    noteCount("switch", String(input.featureId), input.enabled ? "on" : "off");
     return features.list(featureContext());
   });
   handleTrusted(IPC_CHANNELS.featuresPreviewManifest, (json: unknown) =>
@@ -2579,6 +2631,7 @@ function createWindow(): BrowserWindow {
     if (firstWindowReadyMs === null) {
       firstWindowReadyMs = performance.now();
       usageSignals?.note("startMs", firstWindowReadyMs);
+      noteCount("start", startBand(firstWindowReadyMs));
     }
     void mainWindowHold.then((hold) => {
       if (hold || window.isDestroyed()) return;
@@ -2718,7 +2771,12 @@ function createWindow(): BrowserWindow {
       usageEvents?.record("crash", { process: "window", reason: exitReason(details.reason) });
     }
     if (details.reason === "clean-exit" || window.isDestroyed()) return;
-    crashRecovery.stopped();
+    if (crashRecovery.stopped()) {
+      noteCount(
+        "reload",
+        details.reason === "crashed" || details.reason === "oom" ? "after-crash" : "other",
+      );
+    }
   });
   window.webContents.on("did-fail-load", (_event, code, _description, url, isMainFrame) => {
     if (
@@ -4478,7 +4536,7 @@ if (!hasSingleInstanceLock) {
           // Remote approvals reuse the desktop path exactly: same store, same policy, same
           // audit trail. Telegram only ever decides requests the policy already raised.
           listApprovals: () => service.listApprovals(),
-          decideApproval: (input) => service.decideApproval(input),
+          decideApproval: (input) => countPhoneApproval(service.decideApproval(input), input),
           permissionPolicy: () => service.permissionPolicy(),
           sweepExpiredApprovals: () => service.sweepExpiredApprovals(),
           recordApprovalDelivery: (approvalId, error) =>
@@ -4565,7 +4623,7 @@ if (!hasSingleInstanceLock) {
           sendMessage: (input) => service.sendMessage({ ...input, via: "phone" }),
           // The same store, policy and audit trail as the desktop card and Telegram.
           listApprovals: () => service.listApprovals(),
-          decideApproval: (input) => service.decideApproval(input),
+          decideApproval: (input) => countPhoneApproval(service.decideApproval(input), input),
           routines: async () => routines.state(),
           runRoutine: (routineId) => routines.runNow(routineId),
           waitingOnPc: () =>
@@ -4976,6 +5034,8 @@ let firstWindowReadyMs: number | null = null;
 /** Anonymous usage events (backend/usage-events.ts); null until ready and in copies that never count. */
 let usageEvents: UsageEvents | null = null;
 let usageDepth: UsageDepth | null = null;
+/** Usage counts added up on this computer (backend/usage-tally.ts); null until ready. */
+let usageTally: UsageTally | null = null;
 let siteNotes: SiteNotesService | null = null;
 /** The Performance record, for counts the usage picture and the website's questions need. */
 let usageRunEvents: RunEventStore | null = null;
@@ -5018,6 +5078,16 @@ function noteMessageSent(names: string[], start?: string): void {
   const kinds = { image: 0, document: 0, spreadsheet: 0, other: 0 };
   for (const name of names) kinds[attachmentKind(name)] += 1;
   usageEvents?.record("message_sent", { count: 1, ...kinds, ...(start ? { start } : {}) });
+}
+
+/** An approval answered from the phone (Telegram or the Same Wi-Fi page), counted once it is done. */
+async function countPhoneApproval<T>(
+  work: Promise<T>,
+  input: { decision: "approved" | "rejected" },
+): Promise<T> {
+  const result = await work;
+  noteCount("approval", "phone", input.decision === "approved" ? "allowed" : "denied");
+  return result;
 }
 
 function settleLimitWatch(next: "retried" | "switched-ai" | "none"): void {
@@ -5128,6 +5198,7 @@ function noteTurnUsage(event: NewRunEvent): void {
 
 /** Tool kinds, sent attachments' kinds and limits, read from what the chat is told anyway. */
 function noteUsageFromAgentEvent(event: AgentEvent): void {
+  if (event.type === "turn-started") noteCount("job", "started");
   const events = usageEvents;
   if (!events || event.type !== "message-upsert" || !event.message) return;
   try {
@@ -5208,6 +5279,8 @@ function startDailyUsageCount(): void {
     if (kind === "screen")
       usageEvents?.record("feature_used", { feature: value, action: "opened" });
     if (kind === "prefs") setUsagePrefs(value);
+    // A usage count from the window: the whole name must be on the list (shared/usage-counts.ts).
+    if (kind === "count" && typeof value === "string") usageTally?.add(value);
     if (kind === "event" && isObject(value) && typeof value.name === "string") {
       if (PAGE_EVENT_NAMES.has(value.name)) usageEvents?.record(value.name, value.fields);
     }
@@ -5260,19 +5333,24 @@ function startDailyUsageCount(): void {
   });
   // A test copy can name its own address to send to; nothing else switches counting on there.
   const testRelay = process.env.SAHKARMI_USAGE_RELAY_URL?.trim() || undefined;
-  if (process.env.SAHKARMI_NO_USAGE_COUNT === "1") return;
+  // Windows and Mac alike (until 0.41 a Windows-only condition here kept every Mac copy silent).
   if (
-    !testRelay &&
-    (!app.isPackaged || app.getName() !== "Sahkarmi" || process.platform !== "win32")
+    !usageCountingAllowed({
+      testRelay,
+      strict: process.env.SAHKARMI_USAGE_RELAY_STRICT === "1",
+      noCount: process.env.SAHKARMI_NO_USAGE_COUNT === "1",
+      isPackaged: app.isPackaged,
+      name: app.getName(),
+      platform: process.platform,
+    })
   )
     return;
-  const channel: InstallChannel = !app.isPackaged
-    ? "other"
-    : process.windowsStore
-      ? "store"
-      : installedByInstaller(process.execPath, app.getName())
-        ? "installer"
-        : "scoop";
+  const channel: InstallChannel = usageInstallChannel({
+    isPackaged: app.isPackaged,
+    windowsStore: Boolean(process.windowsStore),
+    platform: process.platform,
+    installedByInstaller: () => installedByInstaller(process.execPath, app.getName()),
+  });
   const signals = new UsageSignals(app.getPath("userData"), {
     platform: process.platform,
     osVersion: osRelease(),
@@ -5285,10 +5363,13 @@ function startDailyUsageCount(): void {
     signals: () => signals.summary(),
     onSent: () => signals.sent(),
   });
+  // An earlier no to the daily count or to app health keeps usage events and counts off.
+  const usageOn = () => ping.choice() === "on" && signals.choice() === "on";
+  const tally = new UsageTally(app.getPath("userData"), { enabled: usageOn });
   const events = new UsageEvents(app.getPath("userData"), {
     installId: () => ping.installId(),
-    // An earlier no to the daily count or to app health keeps usage events off.
-    enabled: () => ping.choice() === "on" && signals.choice() === "on",
+    enabled: usageOn,
+    counts: tally,
     knownModel: isKnownUsageModel,
     common: {
       version: app.getVersion(),
@@ -5333,9 +5414,23 @@ function startDailyUsageCount(): void {
     })
     .catch((error) => appLog.write("warn", "Daily count unavailable", String(error)));
   void Promise.all([signalsReady, pingReady])
+    .then(() => tally.initialize(ping.firstDay() === localDay(new Date())))
     .then(() => events.initialize())
     .then(() => {
       usageEvents = events;
+      usageTally = tally;
+      setUsageCounter((key) => tally.add(key));
+      tally.noteDayOpen(ping.firstDay());
+      if (firstWindowReadyMs !== null) tally.count("start", startBand(firstWindowReadyMs));
+      // Once a day even when idle (a copy left open past midnight), and memory after 5 minutes.
+      setInterval(() => tally.noteDayOpen(ping.firstDay()), 60 * 60_000).unref();
+      setTimeout(() => {
+        const kb = app
+          .getAppMetrics()
+          .reduce((sum, metric) => sum + metric.memory.workingSetSize, 0);
+        tally.count("memory", memoryBand(kb / 1024));
+      }, 5 * 60_000).unref();
+      app.on("before-quit", () => void tally.save());
       refreshUsageModels();
       setUsageRecorder((name, fields) => events.record(name, fields));
       const depth = new UsageDepth(app.getPath("userData"), {

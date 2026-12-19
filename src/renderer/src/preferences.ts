@@ -53,6 +53,7 @@ const KEEP_AWAKE_KEY = "sahkarmi:keep-awake";
 const NEXT_SUGGESTION_KEY = "sahkarmi:next-suggestion";
 const SHOW_OFFICE_KEY = "sahkarmi:show-office";
 const OFFICE_CALM_KEY = "sahkarmi:office-calm";
+const NEXT_STEPS_KEY = "sahkarmi:next-steps-on";
 
 /** Large was removed (26 Nov 2026): text was cut in many places. A stored "large" opens as normal. */
 export type UiSize = "compact" | "normal";
@@ -283,4 +284,14 @@ export function speechLocale(code: LanguageCode = language()): string {
   const own = typeof navigator === "undefined" ? "" : (navigator.language ?? "");
   if (own.toLowerCase().split("-")[0] === code && own.includes("-")) return own;
   return SPEECH_LOCALES[code];
+}
+
+/** Part F1: next-step offers after a finished task. On unless switched off in Settings › General. */
+const [nextStepsOn, setNextStepsOnSignal] = createSignal(readStored(NEXT_STEPS_KEY) !== "off");
+
+export { nextStepsOn };
+export function setNextStepsOn(on: boolean): void {
+  setNextStepsOnSignal(on);
+  void import("./usage-counts").then((counts) => counts.countOffersSetting(on));
+  writeStored(NEXT_STEPS_KEY, on ? "on" : "off");
 }

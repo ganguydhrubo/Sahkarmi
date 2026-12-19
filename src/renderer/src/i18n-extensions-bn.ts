@@ -10,6 +10,7 @@ export const extensionsBn: ExtensionsDictionary = {
   skillsFind: "স্কিল খুঁজুন",
   skillsSuggested: "উদাহরণ:",
   skillsFound: "{repo}-তে {count}টি স্কিল",
+  skillsFoundOne: "{repo}-এ ১টি স্কিল",
   skillsNoneFound: "ওই রেপোতে কোনো SKILL.md পাওয়া যায়নি।",
   skillsTruncated: "রেপোটি খুব বড়; কিছু স্কিল বাদ পড়তে পারে। এর skills ফোল্ডারের লিংক পেস্ট করুন।",
   skillsInstall: "বাছাই করাগুলো যোগ করুন",

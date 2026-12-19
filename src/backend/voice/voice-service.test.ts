@@ -1,6 +1,6 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { VoiceState } from "../../shared/ipc";
 import {
@@ -196,5 +196,31 @@ describe("VoiceService", () => {
     expect(service.getState().engineInstalled).toBe(false);
     // Windows still asks for the Windows engine first, and nothing else after it fails.
     expect(fetched).toEqual([VOICE_ENGINE.native.url]);
+  });
+
+  it("continues a download cut off earlier instead of starting again", async () => {
+    const folder = await tempFolder();
+    const partial = join(folder, "voice", "engine", `${SHERPA_VERSION}.partial`);
+    await mkdir(partial, { recursive: true });
+    const name = basename(new URL(VOICE_ENGINE.native.url).pathname);
+    await writeFile(join(partial, name), "0123456789");
+    const ranges: (string | null)[] = [];
+    const service = new VoiceService({
+      userDataPath: folder,
+      ...WINDOWS,
+      fetchImpl: (async (_url: string, init?: RequestInit) => {
+        ranges.push(new Headers(init?.headers).get("range"));
+        return new Response("not the real file");
+      }) as unknown as typeof fetch,
+    });
+    await service.initialize();
+    const finished = new Promise<void>((resolve) =>
+      service.on("state", (state: VoiceState) => {
+        if (state.models.find((model) => model.id === "indic-hi")?.phase === "failed") resolve();
+      }),
+    );
+    await service.install("indic-hi");
+    await finished;
+    expect(ranges[0]).toBe("bytes=10-");
   });
 });

@@ -111,7 +111,7 @@ describe("AppsPanel", () => {
     install({}, NO_KEY, [SLACK, CRM]);
     render(() => <AppsPanel query="" />);
     await screen.findByRole("heading", { name: "Slack" });
-    expect(screen.getByText(/Composio Hobby plan/)).toHaveTextContent(/tool calls a month/);
+    expect(screen.getByText(/Composio Hobby plan/)).toHaveTextContent(/actions a month/);
     expect(screen.getByText(/Browse all 2 apps now/)).toBeVisible();
     expect(screen.getByText(/waits for your approval first/)).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Add your free Composio key" })).toBeNull();

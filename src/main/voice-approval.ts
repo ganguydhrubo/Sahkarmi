@@ -17,7 +17,7 @@ export interface LiveVoiceSession {
 
 export type VoiceApprovalPick =
   | { approval: ApprovalRequest }
-  | { reason: "no-session" | "none" | "several" };
+  | { reason: "no-session" | "none" | "several" | "phone-or-button" };
 
 export function pickVoiceApproval(
   approvals: readonly ApprovalRequest[],
@@ -36,5 +36,7 @@ export function pickVoiceApproval(
   if (waiting.length === 0) return { reason: "none" };
   if (waiting.length > 1) return { reason: "several" };
   const [approval] = waiting;
+  // A critical step takes no spoken yes (or no): phone or the Allow button only.
+  if (approval?.noVoice) return { reason: "phone-or-button" };
   return approval ? { approval } : { reason: "none" };
 }

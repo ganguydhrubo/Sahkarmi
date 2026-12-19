@@ -11,8 +11,9 @@ import {
   type WorkflowStart,
   type WorkflowVersion,
 } from "../../../shared/workflow-graph";
+import { Dialog } from "../components/ui/Dialog";
 import type { BotProfile } from "../data";
-import { type MessageKey, t } from "../i18n";
+import { type MessageKey, t, tCount } from "../i18n";
 import { BOX_KINDS } from "./canvas-model";
 
 const api = () => window.sahkarmi.workflows;
@@ -221,7 +222,7 @@ export function BoxExtras(props: {
               <For each={Array.from({ length: WORKFLOW_MAX_RETRIES + 1 }, (_, index) => index)}>
                 {(count) => (
                   <option value={String(count)}>
-                    {count === 0 ? t("wfRetryNone") : t("wfRetryTimes", { count: String(count) })}
+                    {count === 0 ? t("wfRetryNone") : tCount("wfRetryTimes", count)}
                   </option>
                 )}
               </For>
@@ -517,26 +518,27 @@ export function ShortcutSheet(props: { onClose: () => void }): JSX.Element {
     ["?", "wfKeySheet"],
   ];
   return (
-    <div class="wf-sheet" role="dialog" aria-modal="true" aria-labelledby="wf-keys-heading">
-      <div class="wf-sheet-card">
-        <h2 id="wf-keys-heading">{t("wfKeysTitle")}</h2>
-        <dl>
-          <For each={rows}>
-            {([keys, label]) => (
-              <>
-                <dt>
-                  <kbd>{keys}</kbd>
-                </dt>
-                <dd>{t(label)}</dd>
-              </>
-            )}
-          </For>
-        </dl>
-        <button type="button" onClick={props.onClose}>
-          {t("close")}
-        </button>
-      </div>
-    </div>
+    <Dialog
+      class="wf-sheet"
+      size="sm"
+      titleId="wf-keys-heading"
+      title={t("wfKeysTitle")}
+      onClose={props.onClose}
+      returnFocus={() => document.querySelector<HTMLElement>(".wfc-host, .solid-flow")}
+    >
+      <dl class="wf-sheet-keys">
+        <For each={rows}>
+          {([keys, label]) => (
+            <>
+              <dt>
+                <kbd>{keys}</kbd>
+              </dt>
+              <dd>{t(label)}</dd>
+            </>
+          )}
+        </For>
+      </dl>
+    </Dialog>
   );
 }
 

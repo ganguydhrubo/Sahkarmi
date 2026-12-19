@@ -5,6 +5,10 @@ import { chooseUsageCount, noteLink, usageCountChoice } from "../usage-count";
 import { LogoMark } from "./Logo";
 import { ShareLine } from "./SiteNotesCard";
 import "./about.css";
+import { language } from "../preferences";
+import { USAGE_WHAT } from "./usage-what-text";
+
+const usageWhat = () => USAGE_WHAT[language()] ?? USAGE_WHAT.en;
 
 const FOUNDER_LINKEDIN = "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay";
 const FOUNDER_TELEGRAM = "https://t.me/druboG";
@@ -179,6 +183,17 @@ function UsageCountSwitch() {
           </Show>
         </span>
       </label>
+      {/* Plain words on what the switch covers (owner, 19 Dec), outside the label so opening it
+          never flips the switch. */}
+      <details class="about-usage-what">
+        <summary>{t("usageWhatTitle")}</summary>
+        <p class="settings-meta">
+          <strong>{t("usageCountedHead")}</strong> {usageWhat().counted}
+        </p>
+        <p class="settings-meta">
+          <strong>{t("usageNeverHead")}</strong> {usageWhat().never}
+        </p>
+      </details>
     </Show>
   );
 }

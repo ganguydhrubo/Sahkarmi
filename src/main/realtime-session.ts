@@ -7,6 +7,8 @@
  * (`do_task`), which then works with Sahkarmi's normal tools and permissions.
  */
 
+import type { RealtimeAppTool } from "../shared/ipc";
+
 export type RealtimeProvider = "gemini" | "openai";
 export type RealtimeState = "connecting" | "live" | "closed" | "error";
 
@@ -25,6 +27,8 @@ export interface RealtimeEvents {
    * now reads. Absent: only do_task is offered.
    */
   onDesktop?(tool: RealtimeDesktopTool, args: Record<string, unknown>): Promise<string>;
+  /** Sahkarmi's own app commands (open a place, make a workspace...), run by the window. */
+  onApp?(tool: RealtimeAppTool, args: Record<string, unknown>): Promise<string>;
 }
 
 /** The part of a WebSocket the session uses (tests pass a fake). */
@@ -118,6 +122,38 @@ const DESKTOP_TOOLS: (ToolSpec & { name: RealtimeDesktopTool })[] = [
   {
     name: "stop",
     description: "Stop the coworker's running task at once (the owner said stop or cancel).",
+    properties: {},
+    required: [],
+  },
+];
+
+/**
+ * Running Sahkarmi itself (Part C): commands, never clicks inside Sahkarmi's own window. Only
+ * three tools, so the list stays small: find, run, describe.
+ */
+const APP_TOOLS: (ToolSpec & { name: RealtimeAppTool })[] = [
+  {
+    name: "find_commands",
+    description:
+      "Find Sahkarmi's own commands for what the owner wants in Sahkarmi (open a page or a settings section, go back, make or switch a workspace, turn a feature on or off, run a routine, give a coworker a job). Pass the meaning in a few English words. Returns ids, what each needs, and its risk.",
+    properties: {
+      query: { type: "string", description: "A few English words, e.g. 'settings phone'." },
+    },
+    required: ["query"],
+  },
+  {
+    name: "run_command",
+    description:
+      'Run one Sahkarmi command by the id find_commands gave. Pass any words it needs as args_json, e.g. {"name":"Shop"}. If the request is unclear, ask the owner one short question instead of guessing.',
+    properties: {
+      id: { type: "string", description: "The command id from find_commands." },
+      args_json: { type: "string", description: "JSON object with the words the command needs." },
+    },
+    required: ["id"],
+  },
+  {
+    name: "describe_app_state",
+    description: "Say where Sahkarmi is now and what its page shows (for 'what is this page?').",
     properties: {},
     required: [],
   },
@@ -259,7 +295,8 @@ export class RealtimeSession {
       properties: { task: { type: "string", description: "The task in one or two sentences." } },
       required: ["task"],
     };
-    return this.#options.events.onDesktop ? [doTask, ...DESKTOP_TOOLS] : [doTask];
+    const events = this.#options.events;
+    return [doTask, ...(events.onDesktop ? DESKTOP_TOOLS : []), ...(events.onApp ? APP_TOOLS : [])];
   }
 
   /** One tool call, whichever provider made it. */
@@ -272,6 +309,8 @@ export class RealtimeSession {
       }
       const desktop = DESKTOP_TOOLS.find((tool) => tool.name === name);
       if (desktop && events.onDesktop) return await events.onDesktop(desktop.name, args);
+      const app = APP_TOOLS.find((tool) => tool.name === name);
+      if (app && events.onApp) return await events.onApp(app.name, args);
       return "Unknown tool.";
     } catch (error) {
       return `Failed: ${error instanceof Error ? error.message : String(error)}`;
@@ -450,6 +489,7 @@ export function realtimeInstructions(coworker: string): string {
     "Talk like a helpful colleague: short, natural, in the language the owner speaks.",
     "When you can see something useful on the screen, you may mention it briefly, but do not chatter.",
     "For a quick step on screen (look, show, click a named control, type, press keys, scroll) use those tools directly; each answer tells you what the screen reads afterwards. For longer work on the computer or in the browser, call do_task with a clear description. Never claim a task is done until you are told its result.",
+    "For anything inside Sahkarmi itself (open a page or a setting, go back, workspaces, features, routines, giving a coworker a job), use find_commands then run_command; never click or type inside Sahkarmi. Say the one-line result. For 'what is this page' use describe_app_state.",
     "Sending, paying, posting and deleting always ask the owner first; if a step is refused, say so plainly.",
     "If the owner says yes, no, stop or cancel about an approval or a running task, Sahkarmi handles it; just acknowledge in a few words.",
   ].join("\n");

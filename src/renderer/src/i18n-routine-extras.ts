@@ -4,7 +4,7 @@ export const routineExtrasEn = {
   routineWebhookStarts: "When another app calls its address",
   routineTriggerWebhook: "Another app",
   routineWebhookHelp:
-    "Another program on this computer (a script, Tally export, n8n, AutoHotkey…) starts the routine by sending a POST to a private address. What it sends becomes the first step's input. Only this computer can reach the address (127.0.0.1), and it needs its secret key. Works while Sahkarmi is open (or in the tray).",
+    "Another program on this computer can start the routine by calling a private address. What it sends becomes the first step's input. Only this computer can reach the address (127.0.0.1), and it needs its secret key.",
   routineWebhookTitle: "Address for other apps",
   routineWebhookSaveFirst: "Save the routine and switch it on to get its address.",
   routineWebhookOff: "Switch the routine on to use its address.",

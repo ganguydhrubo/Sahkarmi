@@ -2,6 +2,7 @@
 import type { CommandsDictionary } from "./i18n-commands";
 
 export const commandsHi: CommandsDictionary = {
+  searchShortcut: "Ctrl+K",
   cmdPaletteTitle: "कुछ भी करें या ढूँढें",
   cmdPaletteHint: "लिखें कि आप क्या करना या ढूँढना चाहते हैं",
   cmdHeading: "करें",

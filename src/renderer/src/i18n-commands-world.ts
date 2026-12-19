@@ -7,6 +7,7 @@ import type { CommandsDictionary } from "./i18n-commands";
 /** The 14 world languages (merged into each world pack when it loads). */
 export const commandsWorld: Record<string, CommandsDictionary> = {
   ar: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "افعل أي شيء أو ابحث عنه",
     cmdPaletteHint: "اكتب ما تريد فعله أو إيجاده",
     cmdHeading: "افعل",
@@ -34,6 +35,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "إغلاق",
   },
   de: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Alles tun oder finden",
     cmdPaletteHint: "Schreiben Sie, was Sie tun oder finden möchten",
     cmdHeading: "Tun",
@@ -61,6 +63,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Schließen",
   },
   es: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Haz o encuentra lo que sea",
     cmdPaletteHint: "Escribe lo que quieres hacer o encontrar",
     cmdHeading: "Hacer",
@@ -88,6 +91,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Cerrar",
   },
   fr: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Faire ou trouver n'importe quoi",
     cmdPaletteHint: "Écrivez ce que vous voulez faire ou trouver",
     cmdHeading: "Faire",
@@ -115,6 +119,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Fermer",
   },
   he: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "לעשות או למצוא כל דבר",
     cmdPaletteHint: "כתבו מה תרצו לעשות או למצוא",
     cmdHeading: "לעשות",
@@ -142,6 +147,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "סגירה",
   },
   it: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Fai o trova qualsiasi cosa",
     cmdPaletteHint: "Scrivi cosa vuoi fare o trovare",
     cmdHeading: "Fai",
@@ -169,6 +175,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Chiudi",
   },
   ja: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "何でも実行・検索",
     cmdPaletteHint: "したいこと・探したいものを入力",
     cmdHeading: "実行",
@@ -196,6 +203,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "閉じる",
   },
   ko: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "무엇이든 하거나 찾기",
     cmdPaletteHint: "하고 싶은 일이나 찾을 것을 입력하세요",
     cmdHeading: "실행",
@@ -223,6 +231,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "닫기",
   },
   nl: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Doe of vind van alles",
     cmdPaletteHint: "Typ wat je wilt doen of vinden",
     cmdHeading: "Doen",
@@ -250,6 +259,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Sluiten",
   },
   pl: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Zrób lub znajdź cokolwiek",
     cmdPaletteHint: "Napisz, co chcesz zrobić lub znaleźć",
     cmdHeading: "Zrób",
@@ -277,6 +287,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Zamknij",
   },
   pt: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Faça ou encontre qualquer coisa",
     cmdPaletteHint: "Escreva o que quer fazer ou encontrar",
     cmdHeading: "Fazer",
@@ -304,6 +315,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Fechar",
   },
   ru: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Сделать или найти что угодно",
     cmdPaletteHint: "Напишите, что хотите сделать или найти",
     cmdHeading: "Сделать",
@@ -331,6 +343,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Закрыть",
   },
   tr: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Her şeyi yap veya bul",
     cmdPaletteHint: "Ne yapmak veya bulmak istediğinizi yazın",
     cmdHeading: "Yap",
@@ -358,6 +371,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
     toastClose: "Kapat",
   },
   zh: {
+    searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "做任何事或找任何东西",
     cmdPaletteHint: "输入你想做或想找的内容",
     cmdHeading: "执行",

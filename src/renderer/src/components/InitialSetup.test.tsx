@@ -65,14 +65,14 @@ describe("InitialSetup first run", () => {
     expect(dialog).toHaveClass("initial-setup");
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveAccessibleDescription(
-      "Three short questions. It takes under 2 minutes, and you can change everything later.",
+      "3 short questions. It takes under 2 minutes, and you can change everything later.",
     );
     expect(screen.getByText("Welcome")).toHaveClass("initial-setup-eyebrow");
-    expect(screen.getByText("1. Which language do you want to read?")).toBeInTheDocument();
+    expect(screen.getByText("1. Which language do you want to use?")).toBeInTheDocument();
     expect(screen.getByText("English")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Change" })).toHaveClass("start-language-change");
     expect(screen.getByText("2. What is your line of work?")).toBeInTheDocument();
-    expect(screen.getByText("Sahkarmi shows ready jobs for your work.")).toBeInTheDocument();
+    expect(screen.getByText("Sahkarmi shows ready-made tasks for your work.")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "3. Which AI should your coworkers use?" }),
     ).toBeInTheDocument();
@@ -182,7 +182,7 @@ describe("InitialSetup first run", () => {
     ));
     await fireEvent.click(screen.getByRole("button", { name: "Continue with Claude" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Sahkarmi could not save your provider.",
+      "Could not save this choice. Try again in a moment.",
     );
   });
 
@@ -230,15 +230,14 @@ describe("InitialSetup review", () => {
         onClose={close}
       />
     ));
-    const dialog = screen.getByRole("dialog", { name: "Providers & permissions" });
-    expect(within(dialog).getByText("Sahkarmi setup")).toBeInTheDocument();
-    expect(dialog).toHaveAccessibleDescription(
-      "Choose the default provider for new agents and review macOS permissions.",
-    );
-    expect(screen.queryByText("1. Which language do you want to read?")).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: "Default provider" })).toBeInTheDocument();
+    // On Windows nothing speaks of Mac permissions (they exist only on a Mac).
+    const dialog = screen.getByRole("dialog", { name: "Default AI" });
+    expect(dialog).toHaveAccessibleDescription("Choose the AI for new coworkers.");
+    expect(screen.queryByText(/macOS|Mac permissions/)).toBeNull();
+    expect(screen.queryByText("1. Which language do you want to use?")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Default AI" })).toBeInTheDocument();
     expect(
-      screen.getByText("Used for new agents. You can change it for each agent later."),
+      screen.getByText("Used for new coworkers. You can change it for each coworker later."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
     await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -278,13 +277,16 @@ describe("InitialSetup macOS permissions", () => {
         onSave={vi.fn()}
       />
     ));
+    expect(screen.getByRole("dialog", { name: "AI and permissions" })).toHaveAccessibleDescription(
+      "Choose the AI for new coworkers.",
+    );
     const section = screen.getByRole("region", { name: "Mac permissions" });
     expect(
-      within(section).getByText("Optional. Computer Use needs both permissions."),
+      within(section).getByText("Optional. Coworkers need both to control this Mac."),
     ).toBeVisible();
-    expect(within(section).getByText("Screen Recording")).toBeInTheDocument();
+    expect(within(section).getByText("Screen Recording (see the screen)")).toBeInTheDocument();
     expect(
-      within(section).getByText("Let Computer Use control apps on your Mac."),
+      within(section).getByText("Lets coworkers control apps on this Mac."),
     ).toBeInTheDocument();
     const allow = await within(section).findByRole("button", { name: "Allow" });
     const allowed = within(section).getByRole("button", { name: "Allowed" });
@@ -336,7 +338,7 @@ describe("InitialSetup macOS permissions", () => {
       />
     ));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Sahkarmi could not read macOS permissions.",
+      "Could not reach the Mac permissions.",
     );
     const buttons = screen.getAllByRole("button", { name: "Open Settings" });
     await fireEvent.click(buttons[0]);

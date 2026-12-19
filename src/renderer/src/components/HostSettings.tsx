@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
 import type { HostActivity, HostDesktopApi, HostStatus } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
+import { language } from "../preferences";
 import "./host-settings.css";
 
 /** While a code is on screen, look for the phone every two seconds. */
@@ -21,12 +22,12 @@ export function formatWhen(value: string | null, now = new Date()): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  const time = new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(date);
+  const time = new Intl.DateTimeFormat(language(), { timeStyle: "short" }).format(date);
   if (date.toDateString() === now.toDateString()) return time;
   if (date.getFullYear() === now.getFullYear()) {
-    return `${new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date)}, ${time}`;
+    return `${new Intl.DateTimeFormat(language(), { day: "numeric", month: "short" }).format(date)}, ${time}`;
   }
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  return new Intl.DateTimeFormat(language(), { dateStyle: "medium" }).format(date);
 }
 
 /** "ABCD2345" → "ABCD 2345", easier to read off the screen. */

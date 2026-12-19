@@ -120,6 +120,7 @@ import {
   SETTINGS_PANEL_MIN,
 } from "./conversation/model";
 import { ThinkingDisclosure } from "./conversation/thinking";
+import { foldFinishedTurns } from "./conversation/turn-fold";
 import { InterruptedTaskCard } from "./InterruptedTaskCard";
 
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./PanelResizer";
@@ -143,6 +144,8 @@ import { TaskQueueStrip } from "./TaskQueueStrip";
 import { TeachPanel } from "./TeachPanel";
 import { Tip } from "./Tip";
 import { ToolCallCard, type ToolCallSummary, ToolGroupCard } from "./ToolCallCard";
+import { Dialog } from "./ui/Dialog";
+import { Anchored } from "./ui/floating";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
 
@@ -599,6 +602,7 @@ function MessageActions(props: {
 }) {
   const fromBot = () => props.message.author === "bot";
   const who = () => (fromBot() ? "Agent" : "User");
+  let moreButton: HTMLButtonElement | undefined;
   const emojiButton = (emoji: MessageReaction) => (
     <button
       type="button"
@@ -671,6 +675,7 @@ function MessageActions(props: {
       </button>
       <div class="message-action-popover-anchor">
         <button
+          ref={moreButton}
           type="button"
           class="message-action-button"
           aria-label="More message actions"
@@ -680,33 +685,7 @@ function MessageActions(props: {
           <MoreIcon />
         </button>
         <Show when={props.moreOpen}>
-          <div
-            class="message-more-menu"
-            role="menu"
-            ref={(menu) => {
-              // Opens upward; when the nearest clipping box would cut it off there and there is
-              // more room below, it opens downward instead.
-              requestAnimationFrame(() => {
-                const anchor = menu.parentElement;
-                if (!anchor) return;
-                let clip: HTMLElement | null = anchor.parentElement;
-                while (
-                  clip &&
-                  clip !== document.body &&
-                  getComputedStyle(clip).overflowY === "visible"
-                ) {
-                  clip = clip.parentElement;
-                }
-                const bounds = (clip ?? document.body).getBoundingClientRect();
-                const button = anchor.getBoundingClientRect();
-                const above = button.top - bounds.top;
-                const below = bounds.bottom - button.bottom;
-                if (above < menu.offsetHeight + 8 && below > above) {
-                  menu.classList.add("message-more-menu-below");
-                }
-              });
-            }}
-          >
+          <Anchored class="message-more-menu" role="menu" anchor={() => moreButton}>
             <button type="button" role="menuitem" onClick={() => props.onCopy()}>
               <Show when={props.copied} fallback={<CopyIcon />}>
                 <CheckIcon />
@@ -752,7 +731,7 @@ function MessageActions(props: {
                 <span>{t("branchFromHere")}</span>
               </button>
             </Show>
-          </div>
+          </Anchored>
         </Show>
       </div>
     </div>
@@ -1424,6 +1403,8 @@ export function Conversation(props: ConversationProps) {
   function openPreviewPane(file: AttachmentSummary) {
     const botId = props.bot?.id;
     if (!botId) return;
+    // Part E: Preview opened, by file kind (the name itself is never sent).
+    void import("../usage-counts").then((counts) => counts.countPreview(file.name));
     setAskedLink(null);
     setPreviewFiles((current) => ({ ...current, [botId]: file.id }));
     // A preview is the content: the shared pane width is raised to a useful one (480 px, or 45%
@@ -1506,7 +1487,11 @@ export function Conversation(props: ConversationProps) {
       return "Queued";
     }
     return null;
-  };
+  }; // A finished turn's steps fold into one "Worked for 42 s · 7 steps" line.
+  const turnFolds = createMemo(() =>
+    foldFinishedTurns(shownMessages(), agentActivity() === "Working"),
+  );
+
   // Live activity: derived from real events; the clock only ticks while something is shown.
   const [activityNow, setActivityNow] = createSignal(Date.now());
   const activity = createMemo(() =>
@@ -1786,12 +1771,21 @@ export function Conversation(props: ConversationProps) {
   const agentConnecting = () =>
     props.agentStatus.phase === "starting" || props.agentStatus.phase === "restarting";
 
+  const [promptExampleText, setPromptExampleText] = createSignal("");
+  createEffect(() => {
+    if (!props.isLead || shownMessages().length > 0 || promptExampleText()) return;
+    const code = language();
+    void import("./prompt-examples").then((module) =>
+      setPromptExampleText(module.promptExample(code)),
+    );
+  });
   const composerPlaceholder = () => {
     const name = props.bot?.name ?? "";
     if (!agentReady()) return "Complete AI provider setup to start";
     if (onboardingModelRequired()) return "Choose a model to continue";
     if (replyTarget()) return "Reply…";
-    return scheduleMode() ? t("schedulePlaceholder", { name }) : t("messagePlaceholder", { name });
+    if (scheduleMode()) return t("schedulePlaceholder", { name });
+    return t("messagePlaceholder", { name });
   };
   const turnRunning = () => Boolean(props.activeTurnId) && !scheduleMode();
   const sendTitle = () => {
@@ -2608,6 +2602,8 @@ export function Conversation(props: ConversationProps) {
   function setActiveRightPanel(mode: RightPanelMode) {
     const botId = props.bot?.id;
     if (!botId) return;
+    // Part E: which side pane tab is used (counts only).
+    void import("../usage-counts").then((counts) => counts.countPaneMode(mode));
     setRightPanels((current) =>
       current[botId] === mode ? current : { ...current, [botId]: mode },
     );
@@ -2921,7 +2917,13 @@ export function Conversation(props: ConversationProps) {
             <section class="starter-prompts message-entry-animated" aria-label={t("starterTitle")}>
               <p class="starter-prompts-title">{t("starterTitle")}</p>
               <div class="starter-prompts-list">
-                <For each={starterPrompts(props.bot)}>
+                {/* Part F2: the lead also shows one thing it can do with the team, changing daily. */}
+                <For
+                  each={[
+                    ...starterPrompts(props.bot),
+                    ...(props.isLead && promptExampleText() ? [promptExampleText()] : []),
+                  ]}
+                >
                   {(prompt) => (
                     <button
                       type="button"
@@ -2985,11 +2987,12 @@ export function Conversation(props: ConversationProps) {
           <For each={shownMessages()}>
             {(message, index) => {
               const animate = message.animate === true && markMessageSeen(message.id);
-              const toolRun = createMemo(() => toolRuns().get(index()) ?? null, null, {
+              const folded = () => turnFolds().starts.get(index());
+              const toolRun = createMemo(() => folded() ?? toolRuns().get(index()) ?? null, null, {
                 equals: sameTools,
               });
               return (
-                <Show when={!retries().hidden.has(message.id)}>
+                <Show when={!retries().hidden.has(message.id) && !turnFolds().hidden.has(index())}>
                   <Switch
                     fallback={
                       <article
@@ -3125,7 +3128,15 @@ export function Conversation(props: ConversationProps) {
                           <div classList={{ "thinking-entry-animated": animate }}>
                             <Show
                               when={tools().length === 1 && tools()[0]}
-                              fallback={<ToolGroupCard tools={tools()} botId={props.bot?.id} />}
+                              fallback={
+                                <ToolGroupCard
+                                  tools={tools()}
+                                  botId={props.bot?.id}
+                                  worked={
+                                    folded() ? { ms: turnFolds().workedMs.get(index()) } : undefined
+                                  }
+                                />
+                              }
                             >
                               {(tool) => <ToolCallCard tool={tool()} botId={props.bot?.id} />}
                             </Show>
@@ -3656,65 +3667,52 @@ export function Conversation(props: ConversationProps) {
 
       <Show when={mediaPreview()}>
         {(preview) => (
-          <div class="media-backdrop" role="presentation">
-            <button
-              type="button"
-              class="media-dismiss"
-              aria-label="Close media preview"
-              onClick={() => setMediaPreview(null)}
-            />
-            <section
-              class="media-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-label={preview().attachment.name}
-            >
-              <button
-                type="button"
-                class="media-close"
-                aria-label="Close media preview"
-                onClick={() => setMediaPreview(null)}
-              >
-                <CloseIcon />
-              </button>
-              <Switch>
-                <Match when={preview().attachment.previewKind === "image"}>
-                  <img
-                    class="media-image"
-                    src={preview().attachment.previewUrl ?? ""}
-                    alt={preview().attachment.name}
-                  />
-                </Match>
-                <Match when={preview().attachment.previewKind === "pdf"}>
-                  <iframe
-                    class="media-document"
-                    title={preview().attachment.name}
-                    src={preview().attachment.previewUrl ?? ""}
-                  />
-                </Match>
-                <Match when={preview().attachment.previewKind === "text"}>
-                  <pre class="media-text">
-                    {preview().loading ? "Loading…" : (preview().error ?? preview().text ?? "")}
-                  </pre>
-                </Match>
-              </Switch>
-              <div class="media-caption">
-                <span>{preview().attachment.name}</span>
+          <Dialog
+            class="media-modal"
+            size="xl"
+            title={preview().attachment.name}
+            onClose={() => setMediaPreview(null)}
+            foot={
+              <>
                 <button
                   type="button"
-                  onClick={() => void attachmentAction(preview().attachment, "open")}
-                >
-                  {t("attachmentOpen")}
-                </button>
-                <button
-                  type="button"
+                  class="dlg-btn"
                   onClick={() => void attachmentAction(preview().attachment, "reveal")}
                 >
                   {revealLabel()}
                 </button>
-              </div>
-            </section>
-          </div>
+                <button
+                  type="button"
+                  class="dlg-main"
+                  onClick={() => void attachmentAction(preview().attachment, "open")}
+                >
+                  {t("attachmentOpen")}
+                </button>
+              </>
+            }
+          >
+            <Switch>
+              <Match when={preview().attachment.previewKind === "image"}>
+                <img
+                  class="media-image"
+                  src={preview().attachment.previewUrl ?? ""}
+                  alt={preview().attachment.name}
+                />
+              </Match>
+              <Match when={preview().attachment.previewKind === "pdf"}>
+                <iframe
+                  class="media-document"
+                  title={preview().attachment.name}
+                  src={preview().attachment.previewUrl ?? ""}
+                />
+              </Match>
+              <Match when={preview().attachment.previewKind === "text"}>
+                <pre class="media-text">
+                  {preview().loading ? "Loading…" : (preview().error ?? preview().text ?? "")}
+                </pre>
+              </Match>
+            </Switch>
+          </Dialog>
         )}
       </Show>
 
@@ -4173,10 +4171,14 @@ export function Conversation(props: ConversationProps) {
       </Show>
 
       <Show when={settingsOpen() && props.bot}>
-        <aside id="settings-side-panel" class="agent-settings-panel" aria-label="Agent settings">
+        <aside
+          id="settings-side-panel"
+          class="agent-settings-panel"
+          aria-label={t("cmdCoworkerSettings")}
+        >
           <PanelResizer
             class="right-panel-resizer"
-            label="Resize right panel"
+            label={t("spResize")}
             controls="settings-side-panel"
             direction="right"
             value={browserPanelWidth()}
@@ -4199,16 +4201,16 @@ export function Conversation(props: ConversationProps) {
             <button
               type="button"
               class="agent-settings-nav-button"
-              aria-label="Back to details"
+              aria-label={t("tourBack")}
               onClick={() => setActiveRightPanel("none")}
             >
               <BackIcon />
             </button>
-            <h2>Settings</h2>
+            <h2>{t("settings")}</h2>
             <button
               type="button"
               class="agent-settings-nav-button"
-              aria-label="Close details"
+              aria-label={t("close")}
               onClick={() => setActiveRightPanel("none")}
             >
               <CloseIcon />
@@ -4218,14 +4220,14 @@ export function Conversation(props: ConversationProps) {
             <button
               type="button"
               class="agent-settings-avatar"
-              aria-label="Edit agent avatar"
+              aria-label={t("spEditLook")}
               aria-expanded={avatarPickerOpen()}
               onClick={() => setAvatarPickerOpen((open) => !open)}
             >
               <AgentAvatar model={avatarModel()} bot={props.bot} live />
             </button>
             <Show when={avatarPickerOpen()}>
-              <section class="avatar-editor" aria-label="Avatar editor">
+              <section class="avatar-editor" aria-label={t("crewPickerLabel")}>
                 <fieldset class="avatar-crew-grid" aria-label={t("crewPickerLabel")}>
                   <legend>{t("crewPickerLabel")}</legend>
                   <For each={CREW}>
@@ -4250,30 +4252,29 @@ export function Conversation(props: ConversationProps) {
               </section>
             </Show>
             <label class="agent-settings-field">
-              <span>Name</span>
+              <span>{t("mcpName")}</span>
               <input
-                aria-label="Agent name"
                 value={settingsName()}
                 onInput={(event) => setSettingsName(event.currentTarget.value)}
-                onBlur={() => void saveBotPatch({ name: settingsName().trim() || "New agent" })}
+                onBlur={() =>
+                  void saveBotPatch({ name: settingsName().trim() || t("newCoworker") })
+                }
               />
             </label>
             <label class="agent-settings-field">
-              <span>Title</span>
+              <span>{t("role")}</span>
               <input
-                aria-label="Agent title"
-                placeholder="Describe what your agent does"
+                placeholder={t("spRoleHint")}
                 value={settingsTitle()}
                 onInput={(event) => setSettingsTitle(event.currentTarget.value)}
                 onBlur={() => void saveBotPatch({ role: settingsTitle().trim() })}
               />
             </label>
             <label class="agent-settings-field agent-settings-description">
-              <span>Description</span>
+              <span>{t("spAbout")}</span>
               <textarea
                 rows={4}
-                aria-label="Agent description"
-                placeholder="What this agent is for"
+                placeholder={t("spAboutHint")}
                 value={settingsDescription()}
                 onInput={(event) => setSettingsDescription(event.currentTarget.value)}
                 onBlur={() => void saveBotPatch({ description: settingsDescription() })}
@@ -4394,14 +4395,14 @@ export function Conversation(props: ConversationProps) {
             </section>
             <section class="agent-settings-model" aria-labelledby="agent-model-heading">
               <div class="agent-settings-section-heading">
-                <strong id="agent-model-heading">Runtime</strong>
-                <span>Choose how this agent runs</span>
+                <strong id="agent-model-heading">{t("setGroupAi")}</strong>
+                <span>{t("spAiHint")}</span>
               </div>
               <div class="agent-settings-model-controls">
                 <div class="agent-settings-model-option">
                   <ProviderModelPicker
                     variant="field"
-                    ariaLabel="Agent model"
+                    ariaLabel={t("setGroupAi")}
                     value={settingsModel()}
                     agentStatus={props.agentStatus}
                     modelOptions={props.modelOptions}
@@ -4416,9 +4417,8 @@ export function Conversation(props: ConversationProps) {
                   </Show>
                 </div>
                 <label class="agent-settings-model-row agent-settings-thinking-row">
-                  <span>Reasoning</span>
+                  <span>{t("composerEffort")}</span>
                   <select
-                    aria-label="Agent reasoning level"
                     value={settingsReasoning()}
                     onChange={(event) => {
                       const reasoningEffort = event.currentTarget.value as AgentReasoningEffort;
@@ -4440,6 +4440,28 @@ export function Conversation(props: ConversationProps) {
                 </p>
               )}
             </Show>
+            <div class="agent-settings-notifications">
+              <div>
+                <strong>{t("bpNotifications")}</strong>
+                <span>{t("spNotifyHint")}</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                class="settings-switch"
+                classList={{ "settings-switch-on": settingsNotifications() }}
+                aria-label={t("bpNotifications")}
+                aria-checked={settingsNotifications()}
+                onClick={() => {
+                  const notifications = !settingsNotifications();
+                  setSettingsNotifications(notifications);
+                  void saveBotPatch({ notifications });
+                }}
+              >
+                <span />
+              </button>
+            </div>
+            {/* A-07: the destructive part comes last. */}
             <Show when={props.onDeleteBot && props.bot}>
               {(bot) => (
                 <section class="agent-settings-danger">
@@ -4472,27 +4494,6 @@ export function Conversation(props: ConversationProps) {
                 </section>
               )}
             </Show>
-            <div class="agent-settings-notifications">
-              <div>
-                <strong>Notifications</strong>
-                <span>Get notified when this agent finishes or needs input</span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                class="settings-switch"
-                classList={{ "settings-switch-on": settingsNotifications() }}
-                aria-label="Notifications"
-                aria-checked={settingsNotifications()}
-                onClick={() => {
-                  const notifications = !settingsNotifications();
-                  setSettingsNotifications(notifications);
-                  void saveBotPatch({ notifications });
-                }}
-              >
-                <span />
-              </button>
-            </div>
           </div>
         </aside>
       </Show>

@@ -12,6 +12,7 @@ import { McpConnectorGallery } from "./McpConnectorGallery";
 import { McpGithubConnect } from "./McpGithubConnect";
 import { McpInstallCard } from "./McpInstallCard";
 import { McpServerRow } from "./McpServerRow";
+import { Dialog } from "./ui/Dialog";
 
 /** Fix buttons the window can carry out itself. */
 const BASIC_FIXES: McpFixAction[] = ["edit", "recheck", "retry-long"];
@@ -79,7 +80,10 @@ function draftOf(server: McpServerSummary): Draft {
 }
 
 export function McpSettings() {
-  const [servers, setServers] = createSignal<McpServerSummary[]>([]);
+  const [servers, setServerList] = createSignal<McpServerSummary[]>([]);
+  /** Every answer that should be a list is treated as one, even when the main process sent none. */
+  const setServers = (list: McpServerSummary[] | null | undefined) =>
+    setServerList(Array.isArray(list) ? list : []);
   const [json, setJson] = createSignal("");
   const [draft, setDraft] = createSignal<Draft | null>(null);
   const [busy, setBusy] = createSignal(false);
@@ -89,6 +93,8 @@ export function McpSettings() {
   const [testing, setTesting] = createSignal<string | null>(null);
   /** Pasted JSON whose servers clash with saved ones, waiting for the owner's answer (MCP-14). */
   const [conflict, setConflict] = createSignal<{ text: string; names: string[] } | null>(null);
+  let importButton: HTMLButtonElement | undefined;
+  let pasteBox: HTMLTextAreaElement | undefined;
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
@@ -97,6 +103,11 @@ export function McpSettings() {
     try {
       await action();
     } catch (cause) {
+      // A program fault (a missing value, a wrong type) is never shown as raw text (S-16).
+      if (cause instanceof TypeError || cause instanceof ReferenceError) {
+        console.error(cause);
+        return;
+      }
       // Electron wraps main-process errors; the owner only needs the message itself.
       setError(
         (cause instanceof Error ? cause.message : String(cause)).replace(
@@ -121,13 +132,14 @@ export function McpSettings() {
   function importText(text: string, replace: string[] = []) {
     void run(async () => {
       const result = await window.sahkarmi.mcp.importJson(text, replace);
-      setServers(result.servers);
+      setServers(result?.servers ?? []);
       setJson("");
-      setConflict(result.conflicts.length > 0 ? { text, names: result.conflicts } : null);
+      const clashes = result?.conflicts ?? [];
+      setConflict(clashes.length > 0 ? { text, names: clashes } : null);
       setNotice(
         [
-          result.added.length ? t("mcpAdded", { names: result.added.join(", ") }) : "",
-          result.skipped.length ? t("mcpSkipped", { names: result.skipped.join("; ") }) : "",
+          result?.added?.length ? t("mcpAdded", { names: result.added.join(", ") }) : "",
+          result?.skipped?.length ? t("mcpSkipped", { names: result.skipped.join("; ") }) : "",
         ]
           .filter(Boolean)
           .join(" · ") || null,
@@ -199,6 +211,7 @@ export function McpSettings() {
       <label class="extension-field">
         <span>{t("mcpPasteLabel")}</span>
         <textarea
+          ref={pasteBox}
           rows={6}
           spellcheck={false}
           placeholder={
@@ -210,6 +223,7 @@ export function McpSettings() {
       </label>
       <div class="settings-buttons">
         <button
+          ref={importButton}
           type="button"
           disabled={busy() || !json().trim()}
           onClick={() => importText(json())}
@@ -219,21 +233,39 @@ export function McpSettings() {
       </div>
       <Show when={conflict()}>
         {(current) => (
-          <div class="mcp-card" role="alertdialog">
-            <p>{t("mcpxConflict", { names: current().names.join(", ") })}</p>
-            <div class="settings-buttons">
-              <button
-                type="button"
-                disabled={busy()}
-                onClick={() => importText(current().text, current().names)}
-              >
-                {t("mcpxReplace")}
-              </button>
-              <button type="button" disabled={busy()} onClick={() => setConflict(null)}>
-                {t("mcpxKeep")}
-              </button>
-            </div>
-          </div>
+          <Dialog
+            role="alertdialog"
+            size="sm"
+            class="mcp-card"
+            title={t("mcpxConflict", { names: current().names.join(", ") })}
+            stay
+            locked={busy()}
+            // The paste box is emptied after an import, so Import is disabled: focus the box.
+            returnFocus={() => (importButton?.disabled ? pasteBox : importButton)}
+            onClose={() => setConflict(null)}
+            foot={
+              <>
+                <button
+                  type="button"
+                  class="dlg-btn"
+                  disabled={busy()}
+                  onClick={() => setConflict(null)}
+                >
+                  {t("mcpxKeep")}
+                </button>
+                <button
+                  type="button"
+                  class="dlg-danger"
+                  disabled={busy()}
+                  onClick={() => importText(current().text, current().names)}
+                >
+                  {t("mcpxReplace")}
+                </button>
+              </>
+            }
+          >
+            {null}
+          </Dialog>
         )}
       </Show>
 

@@ -452,3 +452,77 @@
 .features-view .features-search-box .features-search {
   padding-inline-end: 72px;
 }
+
+/* Part F7: the page opens on what the owner wants to do; every feature is one tab away. */
+.features-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.features-tabs button {
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.features-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--brand-indigo, #2b2f6b);
+  color: var(--text-primary);
+}
+
+.features-intents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.features-intent {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-1);
+  padding: 16px;
+}
+
+.features-intent h2 {
+  margin: 0 0 4px;
+  color: var(--text-primary);
+  font-size: var(--fs-md, 15px);
+  font-weight: 700;
+}
+
+.features-intent > p {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.features-intent .features-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+/* Nothing cut: a place's line wraps inside an intent card; no divider after the last row. */
+.features-intent .features-text small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.features-view .features-intent .features-item:last-child,
+.features-intent .features-item:last-child .features-row {
+  border-bottom: 0;
+}
+
+/* Cards take the height of their own content (3 + 2, balanced, no tall empty card). */
+.features-intents {
+  align-items: start;
+}

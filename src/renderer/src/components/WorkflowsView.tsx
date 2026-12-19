@@ -202,14 +202,14 @@ function MiniPicture(props: {
           // Each step says what it is (Start, Coworker, Ask you…), tinted in its own colour,
           // so a ready-made workflow reads at a glance. Short enough to fit; never wraps.
           const tone = TONE_COLOR[BOX_KINDS[box.type].tone];
-          const size = Math.max(6, Math.min(9, box.h * 0.42));
-          const room = Math.max(1, Math.floor((box.w - 6) / (size * 0.56)));
           const botId = props.nodes.find((node) => node.id === box.id)?.botId;
           const who = botId ? props.bots?.find((bot) => bot.id === botId)?.name : undefined;
           const name = who ?? t(BOX_KINDS[box.type].name as MessageKey);
-          // A label shows only when it fits whole; a cut word ("Coworke…") reads worse than a
-          // plain coloured shape (owner, 18 Dec).
-          const label = name.length > room ? "" : name;
+          // B-04: every box says what it is. The text shrinks to fit (down to 5 px) before a
+          // box would be left blank; a cut word ("Coworke…") still never shows (owner, 18 Dec).
+          const fit = (box.w - 6) / (Math.max(1, name.length) * 0.56);
+          const size = Math.max(5, Math.min(9, box.h * 0.42, fit));
+          const label = fit >= 5 ? name : "";
           return (
             <g>
               <rect
@@ -357,6 +357,8 @@ export function WorkflowsView(props: WorkflowsViewProps) {
       const typing =
         !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
       if (typing || !draft() || running()) return;
+      // While the ? sheet is open it owns the keys (Tab moves inside it, Esc closes it).
+      if (keysOpen() && event.key !== "?") return;
       const mod = event.ctrlKey || event.metaKey;
       if (mod && event.key.toLowerCase() === "z") {
         event.preventDefault();
@@ -374,8 +376,6 @@ export function WorkflowsView(props: WorkflowsViewProps) {
       } else if (!mod && event.key === "?") {
         event.preventDefault();
         setKeysOpen((open) => !open);
-      } else if (event.key === "Escape" && keysOpen()) {
-        setKeysOpen(false);
       } else if (!mod && event.key === "1") {
         event.preventDefault();
         setFitRequest((count) => count + 1);

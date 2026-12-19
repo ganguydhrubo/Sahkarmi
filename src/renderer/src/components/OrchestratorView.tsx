@@ -11,8 +11,9 @@ import {
   providerForModel,
   type TaskExecutionStrategy,
 } from "../../../shared/ipc";
+import { formatTime } from "../app/chat-lines";
 import type { BotProfile } from "../data";
-import { t } from "../i18n";
+import { t, tCount } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { TeamLimitNote } from "./AiBackupHealth";
 import { PerformanceView } from "./PerformanceView";
@@ -520,9 +521,7 @@ export function OrchestratorView(props: {
                           ? t("orchestratorFastPath")
                           : t("orchestratorMultiAgent")}
                       </span>
-                      <span class="orch-detail-time">
-                        {new Date(run().startedAt).toLocaleTimeString()}
-                      </span>
+                      <span class="orch-detail-time">{formatTime(run().startedAt)}</span>
                       <Show when={run().leadName && run().status !== "planning"}>
                         <span class="orch-detail-time">
                           {t("teamLead", { name: run().leadName ?? "" })}
@@ -534,7 +533,7 @@ export function OrchestratorView(props: {
                             ? t("enginePlannedByCeo", { name: run().leadName ?? "CEO" })
                             : t("enginePlannedByTemplate")}
                           {(run().replans ?? 0) > 0
-                            ? ` · ${t("engineReplanned", { count: String(run().replans) })}`
+                            ? ` · ${tCount("engineReplanned", run().replans ?? 0)}`
                             : ""}
                         </span>
                       </Show>
@@ -745,9 +744,7 @@ export function OrchestratorView(props: {
                               <span class="orch-msg-type">[{msg.type}]</span>{" "}
                               <span>{msg.summary}</span>
                             </div>
-                            <span class="orch-msg-time">
-                              {new Date(msg.createdAt).toLocaleTimeString()}
-                            </span>
+                            <span class="orch-msg-time">{formatTime(msg.createdAt)}</span>
                           </div>
                         )}
                       </For>

@@ -7,6 +7,7 @@ import type {
 } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
 import { diagnosisText } from "./McpServerRow";
+import { Dialog } from "./ui/Dialog";
 
 const STEP: Record<McpInstallStepView["kind"], MessageKey> = {
   "download-uv": "mcpxStep_downloadUv",
@@ -81,13 +82,47 @@ export function McpInstallCard(props: Props) {
 
   const stepState = (index: number) => job()?.steps[index]?.state ?? "waiting";
 
+  const running = () => job()?.state === "running";
+
   return (
-    <div class="mcp-card" role="dialog" aria-label={t("mcpxApproveTitle")}>
-      <h4>
-        {props.plan.kind === "skill"
+    <Dialog
+      class="mcp-card"
+      size="lg"
+      title={
+        props.plan.kind === "skill"
           ? t("mcpxSkillTitle", { name: props.plan.name })
-          : t("mcpxApproveTitle")}
-      </h4>
+          : t("mcpxApproveTitle")
+      }
+      locked={running()}
+      onClose={props.onClose}
+      foot={
+        <Show
+          when={job()}
+          fallback={
+            <>
+              <button type="button" class="dlg-btn" onClick={props.onClose}>
+                {t("mcpCancel")}
+              </button>
+              <button type="button" class="dlg-main" onClick={() => void approve()}>
+                {t("mcpxApprove")}
+              </button>
+            </>
+          }
+        >
+          {(current) => (
+            <Show when={running()}>
+              <button
+                type="button"
+                class="dlg-btn"
+                onClick={() => void window.sahkarmi.mcp.cancelInstall(current().id)}
+              >
+                {t("mcpCancel")}
+              </button>
+            </Show>
+          )}
+        </Show>
+      }
+    >
       <Show when={props.plan.kind === "skill"}>
         <p class="settings-meta">{t("mcpxSkillIntro")}</p>
       </Show>
@@ -127,33 +162,13 @@ export function McpInstallCard(props: Props) {
           {error()}
         </p>
       </Show>
-      <Show
-        when={job()}
-        fallback={
-          <div class="settings-buttons">
-            <button type="button" onClick={() => void approve()}>
-              {t("mcpxApprove")}
-            </button>
-            <button type="button" onClick={props.onClose}>
-              {t("mcpCancel")}
-            </button>
-          </div>
-        }
-      >
+      <Show when={job()}>
         {(current) => (
           <>
             <Show when={current().state === "running"}>
               <p class="settings-meta" role="status">
                 {t("mcpxInstalling")}
               </p>
-              <div class="settings-buttons">
-                <button
-                  type="button"
-                  onClick={() => void window.sahkarmi.mcp.cancelInstall(current().id)}
-                >
-                  {t("mcpCancel")}
-                </button>
-              </div>
             </Show>
             <Show when={current().state === "failed"}>
               <p class="extension-warning" role="alert">
@@ -188,16 +203,9 @@ export function McpInstallCard(props: Props) {
               <summary>{t("mcpxInstallLog")}</summary>
               <pre class="mcp-stderr">{current().log}</pre>
             </details>
-            <Show when={current().state !== "running"}>
-              <div class="settings-buttons">
-                <button type="button" onClick={props.onClose}>
-                  {t("close")}
-                </button>
-              </div>
-            </Show>
           </>
         )}
       </Show>
-    </div>
+    </Dialog>
   );
 }

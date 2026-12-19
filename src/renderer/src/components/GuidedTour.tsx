@@ -1,6 +1,7 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { type MessageKey, t } from "../i18n";
 import { holdTips } from "../onboarding";
+import { Dialog } from "./ui/Dialog";
 
 export interface TourStep {
   /** A data-tour attribute value on a real control. */
@@ -132,7 +133,6 @@ export function GuidedTour(props: {
     measure();
     // The card's real size is known after the first paint.
     scheduleMeasure();
-    card?.querySelector<HTMLElement>(".button-primary")?.focus();
     window.addEventListener("resize", scheduleMeasure);
     onCleanup(() => window.removeEventListener("resize", scheduleMeasure));
   });
@@ -159,45 +159,45 @@ export function GuidedTour(props: {
           />
         )}
       </Show>
-      <section
+      <Dialog
+        modal={false}
         ref={(element) => (card = element)}
         class="tour-card"
-        role="dialog"
-        aria-modal="false"
-        aria-labelledby="tour-card-title"
-        aria-describedby="tour-card-body"
-        style={{ top: `${cardPosition().top}px`, left: `${cardPosition().left}px` }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            end("skipped");
-          }
+        titleId="tour-card-title"
+        describedBy="tour-card-body"
+        title={t(step().title)}
+        subtitle={t("tourStep", { current: String(index() + 1), total: String(steps.length) })}
+        style={{
+          position: "fixed",
+          "--dlg-w": "340px",
+          top: `${cardPosition().top}px`,
+          left: `${cardPosition().left}px`,
         }}
-      >
-        <p class="tour-card-progress">
-          {t("tourStep", { current: String(index() + 1), total: String(steps.length) })}
-        </p>
-        <h2 id="tour-card-title">{t(step().title)}</h2>
-        <p id="tour-card-body">{t(step().body)}</p>
-        <div class="tour-card-actions">
-          <button type="button" class="tour-card-skip" onClick={() => end("skipped")}>
-            {t("tourSkip")}
-          </button>
-          <span class="tour-card-spacer" />
-          <Show when={index() > 0}>
-            <button type="button" onClick={() => go(-1)}>
-              {t("tourBack")}
+        onClose={() => end("skipped")}
+        returnFocus={() => document.querySelector<HTMLElement>("[data-help-button]")}
+        foot={
+          <>
+            <button type="button" class="dlg-btn tour-card-skip" onClick={() => end("skipped")}>
+              {t("tourSkip")}
             </button>
-          </Show>
-          <button
-            type="button"
-            class="button-primary"
-            onClick={() => (last() ? end("finished") : go(1))}
-          >
-            {last() ? t("tourFinish") : t("tourNext")}
-          </button>
-        </div>
-      </section>
+            <Show when={index() > 0}>
+              <button type="button" class="dlg-btn" onClick={() => go(-1)}>
+                {t("tourBack")}
+              </button>
+            </Show>
+            <button
+              type="button"
+              class="dlg-main"
+              data-autofocus
+              onClick={() => (last() ? end("finished") : go(1))}
+            >
+              {last() ? t("tourFinish") : t("tourNext")}
+            </button>
+          </>
+        }
+      >
+        <p id="tour-card-body">{t(step().body)}</p>
+      </Dialog>
     </Show>
   );
 }

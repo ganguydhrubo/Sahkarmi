@@ -38,6 +38,7 @@ import { revampEn } from "./i18n-revamp";
 import { routineExtrasEn } from "./i18n-routine-extras";
 import { safetyEn } from "./i18n-safety";
 import { securityEn } from "./i18n-security";
+import { settingsPanelEn } from "./i18n-settings-panel";
 import { skillPacksEn } from "./i18n-skill-packs";
 import { storageEn } from "./i18n-storage";
 import { todayEn } from "./i18n-today";
@@ -57,7 +58,7 @@ const en = {
     "The CEO hands out work to everyone else here, collects their results and reports to you. You stay in charge.",
   approvalAuthority: "Approvals the CEO may decide",
   approvalAuthorityHint:
-    "Nothing unless you tick it, for 24 hours at a time. The CEO can pass part of this to an employee, never more. You can still decide everything yourself.",
+    "The CEO decides nothing unless you tick it here, for 24 hours at a time. It can pass part of this to another coworker, never more. You can still decide everything yourself.",
   approvalAuthorityGrant: "Give this authority",
   approvalAuthorityRevoke: "Take back",
   approvalRouted: "A coworker with your authority was told about this. You can still decide.",
@@ -66,7 +67,7 @@ const en = {
   publishingAccountsUnbind: "Remove",
   deleteWorkspace: "Delete workspace",
   deleteWorkspaceOnlyOne: "This is your only workspace, so it cannot be deleted.",
-  deleteWorkspaceHint: "Files coworkers saved stay on your computer in every case.",
+  deleteWorkspaceHint: "Files your coworkers saved always stay on your computer.",
   deleteWorkspaceCoworkers: "Its coworkers",
   deleteWorkspaceMoveTo: "Move to",
   deleteWorkspaceDeleteCoworkers: "Delete them too",
@@ -88,7 +89,7 @@ const en = {
   approvals: "Approvals",
   settings: "Settings",
   searchTeam: "Search team",
-  noMatches: "No matches",
+  noMatches: "Nothing matched.",
   noCoworkers: "No coworkers in this workspace yet",
   statusIdle: "Idle",
   statusWorking: "Working",
@@ -106,9 +107,9 @@ const en = {
   stop: "Stop",
   paused: "Paused",
   taskQueue: "Task queue",
-  queueEmpty: "No tasks yet",
+  queueEmpty: "No tasks yet.",
   showAll: "Show all",
-  showLess: "Show less",
+  showLess: "Show fewer",
   toolRunning: "Running",
   toolDone: "Done",
   toolFailed: "Failed",
@@ -122,7 +123,7 @@ const en = {
   scheduleOnce: "Once",
   scheduleHourly: "Every hour",
   scheduleDaily: "Every day",
-  scheduleWeekdays: "Weekdays (Mon–Fri)",
+  scheduleWeekdays: "Weekdays (Mon to Fri)",
   scheduleWeekly: "Every week",
   scheduleAt: "at",
   scheduleOn: "on",
@@ -141,13 +142,13 @@ const en = {
   hideBrowser: "Hide browser",
   takeOver: "Take over",
   handBack: "Hand back",
-  youAreInControl: "You're in control. Coworkers are paused in the browser.",
+  youAreInControl: "You are in control. Coworkers are paused in the browser.",
   takeoverRequested: "asks you to take over",
   takeoverDecline: "Decline",
   secureTitlePassword: "Enter your password",
-  secureTitleOtp: "Enter the OTP",
+  secureTitleOtp: "Enter the one-time code",
   secureTitlePin: "Enter your PIN",
-  secureTitleUsername: "Enter your login ID",
+  secureTitleUsername: "Enter your username",
   secureTitleOther: "Enter the value",
   secureSubmitOnce: "Submit once to {origin}",
   secureSignInPage: "Sign-in page",
@@ -156,7 +157,7 @@ const en = {
   secureShow: "Show",
   secureHide: "Hide",
   secureClose: "Close request",
-  jumpToLatest: "Get to bottom",
+  jumpToLatest: "Go to the latest message",
   browserExpand: "Expand browser",
   browserRestore: "Restore browser size",
   browserCompact: "Shrink to preview",
@@ -166,11 +167,11 @@ const en = {
   browserNewPage: "New page",
   browserOpenPage: "Open page",
   browserClosePage: "Close page",
-  menuOpenBrowser: "Open Browser",
-  menuOpenFiles: "Open Files",
-  menuOpenTasks: "Open Tasks",
-  menuOpenSettings: "Open Agent settings",
-  menuOpenVoice: "Open Voice",
+  menuOpenBrowser: "Open browser",
+  menuOpenFiles: "Open files",
+  menuOpenTasks: "Open tasks",
+  menuOpenSettings: "Open coworker settings",
+  menuOpenVoice: "Open voice",
   starterTitle: "Try asking",
   agentConnecting: "Connecting to your AI tools…",
   sending: "Sending…",
@@ -187,8 +188,8 @@ const en = {
   toolListKnowledge: "List knowledge bases",
   toolSearchKnowledge: "Search documents",
   toolReadDocument: "Read document",
-  toolEditFile: "Edit {name}",
-  toolWriteFile: "Write {name}",
+  toolEditFile: "Edited {name}",
+  toolWriteFile: "Made {name}",
   toolReadFile: "Read {name}",
   toolFile: "File {name}",
   toolCommand: "Command",
@@ -219,15 +220,15 @@ const en = {
   stopHint: "Stop (Esc)",
   queueHint: "Send: it waits until the current task is done",
   steerHint: "Send: the coworker reads it while it works and adjusts, without stopping",
-  agentSetupRequired: "Agent CLI setup required",
-  agentSetupHint: "Install and sign in to Codex CLI or Claude CLI, then restart Sahkarmi.",
+  agentSetupRequired: "AI set-up needed",
+  agentSetupHint: "Connect ChatGPT or Claude in Settings › AI & models, then try again.",
   agentSetupGuide: "Setup guide",
-  afterThisTurn: "After this turn",
-  branchFromHere: "Branch from here",
-  branchedFrom: "Branched from {name}",
+  afterThisTurn: "After this reply",
+  branchFromHere: "Make a copy from here",
+  branchedFrom: "Copy of {name}",
   branchedFromDeleted: "Branched from a coworker that was deleted",
   openSource: "Open",
-  branchWait: "Wait for the coworker to finish, then branch.",
+  branchWait: "Wait for the coworker to finish, then make a copy.",
   instructions: "Instructions",
   instructionsHint: "Standing rules this coworker follows, kept in its folder",
   instructionsEmpty: "No rules yet. Edit to add some, or ask the coworker to remember one.",
@@ -247,7 +248,7 @@ const en = {
   noFolder: "No folder",
   folderNamePrompt: "Folder name",
   folderMenu: "Folder menu",
-  afterThisTurnDetail: "{current} finishes this turn. {next} starts with the next one.",
+  afterThisTurnDetail: "{current} finishes this reply. {next} starts with the next one.",
   providerSilent: "{provider} has sent no update for {duration}.",
   noInternet: "No internet connection",
   noInternetDetail: "{provider} cannot reply until this computer is online again.",
@@ -301,8 +302,8 @@ const en = {
   sendAgain: "Send again",
   dangerZone: "Danger zone",
   deleteCoworkerConfirm: "Delete {name} and all its messages?",
-  providers: "AI providers",
-  providersHint: "Choose Codex or Claude and review what coworkers may do.",
+  providers: "AI",
+  providersHint: "Choose ChatGPT or Claude and review what coworkers may do.",
   manage: "Manage",
   dataPrivacy: "Data & privacy",
   exportData: "Export my data",
@@ -315,11 +316,11 @@ const en = {
   updateInstalling: "Installing update…",
   updateDownload: "Download update",
   updateRetry: "Retry update",
-  updateCurrent: "You’re up to date.",
+  updateCurrent: "You're up to date.",
   updateAutomatic: "Updates download in the background and install when you quit.",
-  updateActionFailed: "Could not update. Please try again.",
+  updateActionFailed: "Could not update. Check the internet and try again.",
   about: "About",
-  aboutTagline: "A free AI team for every business, whatever your work.",
+  aboutTagline: "Your own AI team, free to use, whatever your work.",
   aboutFounder: "Founder",
   aboutFounderLine:
     "Building Sahkarmi so one person with an idea can run like a full team, in their own language.",
@@ -327,7 +328,7 @@ const en = {
   aboutEmail: "Email",
   aboutFollow: "Follow Sahkarmi",
   aboutBody:
-    "Sahkarmi runs on your computer. Coworkers use your local Codex or Claude sign-in; there is no Sahkarmi cloud account.",
+    "Sahkarmi runs on your computer. Coworkers use the AI you connect; there is no Sahkarmi cloud account.",
   attribution: "Sahkarmi: your AI coworker team.",
   stopAll: "Stop all coworkers",
   role: "Role",
@@ -382,6 +383,7 @@ const en = {
   ...uxp2En,
   ...routineExtrasEn,
   ...revampEn,
+  ...settingsPanelEn,
 };
 
 export type Dictionary = typeof en;
@@ -440,6 +442,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-inspector-world"),
     import("./i18n-finish-world"),
     import("./i18n-handson-world"),
+    import("./i18n-settings-panel-world"),
   ]).then(
     ([
       main,
@@ -464,6 +467,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       inspector,
       finish,
       handsOn,
+      settingsPanel,
     ]) => ({
       ...main[code],
       ...features.worldFeatures[code],
@@ -487,6 +491,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       ...inspector.inspectorWorld[code],
       ...finish.finishWorld[code],
       ...handsOn.handsOnWorld[code],
+      ...settingsPanel.settingsPanelWorld[code],
     }),
   );
 }
@@ -540,6 +545,21 @@ export function t(key: MessageKey, values: Record<string, string> = {}): string 
   const template = (mac ? macTwin(dict, key) : undefined) ?? dict?.[key] ?? en[key] ?? "";
   const text = template.replace(/\{(\w+)\}/g, (_match, name: string) => values[name] ?? "");
   return mac ? macWording(text) : text;
+}
+
+/**
+ * A count text with a form for one: "<key>One" when the count is 1 (when that key exists),
+ * otherwise "<key>" with the number. `name` is the placeholder the number fills.
+ */
+export function tCount(
+  key: MessageKey,
+  count: number,
+  values: Record<string, string> = {},
+  name = "count",
+): string {
+  const one = `${key}One`;
+  const chosen = count === 1 && one in en ? (one as MessageKey) : key;
+  return t(chosen, { [name]: String(count), ...values });
 }
 
 /** The English words of a key, whatever the app language (Ctrl+K also matches English). */

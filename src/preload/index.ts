@@ -147,6 +147,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     realtimeAudio: (pcm16) => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeAudio, pcm16),
     realtimeText: (text) => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeText, text),
     realtimeStop: () => ipcRenderer.invoke(IPC_CHANNELS.liveRealtimeStop),
+    appReply: (requestId, text) => ipcRenderer.invoke(IPC_CHANNELS.liveAppReply, requestId, text),
+    askCommand: (input) => ipcRenderer.invoke(IPC_CHANNELS.liveAskCommand, input),
     report: (sessionId, change) =>
       ipcRenderer.invoke(IPC_CHANNELS.liveHubReport, sessionId, change),
     hubState: () => ipcRenderer.invoke(IPC_CHANNELS.liveHubGet),

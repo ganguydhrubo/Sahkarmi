@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { AiAccount, AiAccountProvider, AiAccountsState } from "../../../shared/ipc";
 import { t } from "../i18n";
+import { language } from "../preferences";
 
 const AI_NAME: Record<AiAccountProvider, string> = { codex: "ChatGPT", claude: "Claude" };
 
@@ -50,7 +51,7 @@ export function AiAccounts(props: { provider: AiAccountProvider; busy: boolean }
   const name = (account: AiAccount, index: number) =>
     account.email ?? t("aiAccountsNumber", { n: String(index + 1) });
   const time = (iso: string) =>
-    new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
+    new Intl.DateTimeFormat(language(), { hour: "numeric", minute: "2-digit" }).format(
       new Date(iso),
     );
 

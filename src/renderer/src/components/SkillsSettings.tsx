@@ -1,7 +1,7 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { CustomSkill, GithubSkillPreview } from "../../../shared/ipc";
 import { featureOn } from "../features";
-import { t } from "../i18n";
+import { t, tCount } from "../i18n";
 import { AssignButton } from "./AssignAccess";
 import { McpRecommendations, packOfSkill, packTitle, SkillPacks } from "./SkillPacks";
 
@@ -97,7 +97,7 @@ export function SkillsSettings() {
           <div class="extension-preview">
             <p>
               <Show when={found().skills.length > 0} fallback={t("skillsNoneFound")}>
-                {t("skillsFound", { count: String(found().skills.length), repo: found().repo })}
+                {tCount("skillsFound", found().skills.length, { repo: found().repo })}
               </Show>
             </p>
             <Show when={found().truncated}>

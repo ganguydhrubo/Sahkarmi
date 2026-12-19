@@ -25,6 +25,8 @@ describe("All features and the simple menu", () => {
     render(() => (
       <FeaturesView setView={setView} openSettings={openSettings} startLive={startLive} />
     ));
+    // The page opens on "What do you want to do?"; the full list (parity) is the second tab.
+    fireEvent.click(await screen.findByRole("tab", { name: "Every feature" }));
     const items = await screen.findAllByRole("listitem");
     const ids = items.map((item) => item.getAttribute("data-feature"));
     expect(new Set(ids).size).toBe(ids.length);

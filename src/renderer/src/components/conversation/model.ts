@@ -33,6 +33,8 @@ export interface ConversationProps {
   onDraftRequestUsed?: () => void;
   /** The Hands-on shortcut asked to start Live with this coworker (a new nonce each time). */
   liveStart?: { botId: string; nonce: number } | null;
+  /** This coworker leads the workspace (CEO): its empty chat also offers a team example. */
+  isLead?: boolean;
   agentStatus: AgentStatus;
   bot: BotProfile | undefined;
   bots: BotProfile[];

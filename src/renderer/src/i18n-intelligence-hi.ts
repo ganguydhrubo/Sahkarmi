@@ -25,14 +25,12 @@ export const intelligenceHi: IntelligenceDictionary = {
   intelModelTitle: "फेल होने का अनुमान",
   intelModelNotYet:
     "सीख रहा है: अब तक {updates} उदाहरण। यह 30 उदाहरणों के बाद ही इस्तेमाल होता है, और तभी जब यह सामान्य फेल दर से बेहतर हो।",
-  intelModelUseful:
-    "इस्तेमाल में: {updates} उदाहरणों पर सीखा। इसका Brier स्कोर {brier}, सामान्य दर के {baseline} से बेहतर है (कम बेहतर है)।",
+  intelModelUseful: "इस्तेमाल में: {updates} उदाहरणों से सीखा। यह साधारण औसत से बेहतर अनुमान लगाता है।",
   intelModelNotUseful:
-    "इस्तेमाल में नहीं: {updates} उदाहरणों के बाद भी इसका Brier स्कोर {brier}, सामान्य दर के {baseline} से बेहतर नहीं। इसकी जगह सहकर्मियों का रिकॉर्ड इस्तेमाल होता है।",
-  intelAccuracy:
-    "अनुमान जो असल नतीजे से मिलाए गए: अब तक {scored}, Brier {brier} (हमेशा कुल दर मानने पर: {baseline})।",
+    "इस्तेमाल में नहीं: {updates} उदाहरणों के बाद भी यह साधारण औसत से बेहतर अनुमान नहीं लगाता। इसकी जगह हर सहकर्मी का अपना रिकॉर्ड इस्तेमाल होता है।",
+  intelAccuracy: "जो हुआ उससे मिलाए गए अनुमान: अब तक {scored}।",
   intelDurationError: "समय के अनुमान {count} कामों पर {percent}% (मीडियन) अलग रहे।",
-  intelRoutingTitle: "टीम रन में काम बाँटना",
+  intelRoutingTitle: "टीम प्रोजेक्ट में कौन-सा काम किसे मिलता है",
   intelStorage: "{outcomes} रिकॉर्ड, {experiences} नोट, डिस्क पर {size}।",
   intelAskTitle: "यह कौन करे?",
   intelAskHint:
@@ -109,9 +107,10 @@ export const intelligenceHi: IntelligenceDictionary = {
   intelDelete: "हटाएँ",
   intelCancel: "रद्द करें",
   intelResourcesTitle: "इसका खर्च",
-  intelResourcesHint: "मापा गया, अनुमान नहीं। CPU समय हर ऑपरेशन के दौरान मुख्य प्रोसेस का है (ऊपरी सीमा)।",
+  intelResourcesHint:
+    "इस कंप्यूटर पर मापा गया, अनुमान नहीं। प्रोसेसर समय में उसी पल Sahkarmi का दूसरा काम भी गिना जा सकता है, इसलिए यह थोड़ा ज़्यादा हो सकता है।",
   intelResourcesTotals:
-    "{ops} ऑपरेशन, कुल {ms} ms, CPU {cpu} ms। मुख्य प्रोसेस: {heap} MB heap, {rss} MB मेमोरी। डेटाबेस: {db}।",
+    "{ops} काम, कुल {ms} ms, प्रोसेसर का {cpu} ms समय। Sahkarmi कंप्यूटर की {rss} MB मेमोरी इस्तेमाल करता है। सेव किया डेटा: {db}।",
   intelRuntimes: "Sahkarmi और उसके AI रनटाइम अभी",
   intelControlsTitle: "सीखा हुआ वापस लें",
   intelControlsHint:

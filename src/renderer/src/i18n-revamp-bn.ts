@@ -100,7 +100,7 @@ export const revampBn: RevampDictionary = {
   helpTelegram: "আটকে গেছেন? Telegram-এ আমাদের লিখুন",
   tickerSupport: "GitHub-এ আমাদের পাশে থাকুন",
   tickerStar: "GitHub-এ Sahkarmi-কে স্টার দিন",
-  tickerFree: "Sahkarmi সবার জন্য ফ্রি ও খোলা",
+  tickerFree: "Sahkarmi আপনার ও আপনার টিমের জন্য বিনামূল্যে",
   tickerHide: "এই পট্টি লুকান",
   menuMarkUnread: "অপঠিত করুন",
   learnedStatus: "পরের বারের জন্য শিখেছি",

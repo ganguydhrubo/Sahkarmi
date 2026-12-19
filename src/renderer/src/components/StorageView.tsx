@@ -5,7 +5,7 @@ import type {
   StorageCleanInput,
   StorageUsage,
 } from "../../../shared/ipc";
-import { type MessageKey, t } from "../i18n";
+import { type MessageKey, t, tCount } from "../i18n";
 
 const LABELS: Record<StorageCategoryId, { name: MessageKey; hint: MessageKey }> = {
   browser: { name: "storageBrowser", hint: "storageBrowserHint" },
@@ -79,10 +79,7 @@ export function StorageView() {
       const result = await window.sahkarmi.maintenance.cleanStorage(input);
       const parts = [
         result.removedItems
-          ? t("storageCleaned", {
-              size: formatBytes(result.bytes),
-              count: String(result.removedItems),
-            })
+          ? tCount("storageCleaned", result.removedItems, { size: formatBytes(result.bytes) })
           : t("storageNothing"),
       ];
       if (result.skipped) parts.push(t("storageSkipped", { count: String(result.skipped) }));

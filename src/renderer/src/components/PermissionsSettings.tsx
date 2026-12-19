@@ -10,7 +10,7 @@ import {
   SENSITIVE_PERMISSION_CATEGORIES,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
-import { type MessageKey, t } from "../i18n";
+import { type MessageKey, t, tCount } from "../i18n";
 import { speechLocale } from "../preferences";
 import { showToast } from "../toast";
 
@@ -211,7 +211,7 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
                         })}
                         <Show when={grant.usesLeft !== null}>
                           {" "}
-                          · {t("grantUsesLeft", { count: String(grant.usesLeft) })}
+                          · {tCount("grantUsesLeft", grant.usesLeft ?? 0)}
                         </Show>
                         <Show when={grant.note}>
                           <small> — {grant.note}</small>

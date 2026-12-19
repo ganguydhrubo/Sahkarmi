@@ -155,6 +155,14 @@ const seeded: Loose = {
     ...(SEED.api.agent as Loose),
     listBots: async () => clone(bots),
     readConversation: async (botId: string) => clone(chat(botId)),
+    // Sample standing rules, so the Coworker tab shows its Instructions card as in the app.
+    readInstructions: async () => ({
+      file: "AGENTS.md",
+      folder: "Sahkarmi/Emma",
+      text: "Always say which file a number came from. Never file anything without asking me.",
+      hash: "sample",
+      exists: true,
+    }),
     createBot: async (input: Loose) => {
       const bot: BotSummary = {
         ...clone(SEED.bots[0]),
@@ -307,7 +315,10 @@ function fallback(path: string): unknown {
   const fn = (..._args: unknown[]): unknown => {
     if (/^on[A-Z]/.test(name)) return () => undefined;
     if (/^pathsFor/.test(name)) return [];
-    if (/^(list|installed|learned|audit|search|recent|history|performance)/i.test(name) || /s$/.test(name)) {
+    if (
+      /^(list|installed|learned|audit|search|recent|history|performance)/i.test(name) ||
+      /s$/.test(name)
+    ) {
       return Promise.resolve(emptyList());
     }
     return Promise.resolve(null);

@@ -6,11 +6,11 @@ import type { TurnErrorReason } from "../../shared/turn-failure";
  */
 export const failureEn = {
   failWhyFreeLimit:
-    "The free AI's limit is used up for now. Next step: try again in a while, or connect another AI under Settings → AI and models.",
+    "The free AI's limit is used up for now. Next step: try again in a while, or connect another AI under Settings › AI & models.",
   failWhyUsageLimit:
     "This AI's usage limit is reached. Next step: wait for it to reset, or switch this coworker to another AI.",
   failWhySignIn:
-    "The AI did not accept the sign-in or the key. Next step: sign in again or check the key under Settings → AI and models.",
+    "The AI did not accept the sign-in or the key. Next step: sign in again or check the key under Settings › AI & models.",
   failWhyNetwork:
     "The connection to the AI dropped. Next step: check your internet, then send the message again.",
   failWhyAiSilent:
@@ -20,7 +20,7 @@ export const failureEn = {
   failWhyChatTooLong:
     "This chat has become too long for the AI. Next step: start a new chat with this coworker.",
   failWhyPlanTooSmall:
-    "This AI plan is too small for a coworker's job: it allows fewer words a minute than one job needs. Next step: pick another model or a bigger plan under Settings → AI and models.",
+    "This AI plan is too small for a coworker's task. Next step: pick another model or a bigger plan under Settings › AI & models.",
   failWhyToolServer:
     'A tool server could not start. Next step: fix it with "Test server" in Settings → MCP Servers.',
   failWhyAiError:

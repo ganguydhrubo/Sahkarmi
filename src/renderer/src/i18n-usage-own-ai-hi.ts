@@ -6,6 +6,7 @@ export const usageOwnAiHi: UsageOwnAiDictionary = {
   usageOwnAiHint:
     "हर काम के बाद AI टूल जो टोकन संख्या बताता है, उसी से गिना जाता है। खर्च नहीं दिखाया जाता: हर कंपनी सीधे आपको बिल भेजती है।",
   usageOwnAiTasks: "{count} काम",
+  usageOwnAiTasksOne: "1 काम",
   usageOwnAiRemoved: "हटाया गया AI",
   usageOwnAiNone: "पिछले 30 दिनों में किसी काम ने आपका अपना AI इस्तेमाल नहीं किया।",
   usageQuietHint:

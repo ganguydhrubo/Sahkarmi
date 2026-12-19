@@ -71,8 +71,20 @@
   padding: 16px 22px;
 }
 
+/* S-07: the line between sections has the same length as the lines between rows (inset to
+   the card's 22 px padding), so a card never shows two divider lengths. */
 .settings-content .settings-panel > section.settings-card + section.settings-card {
+  position: relative;
+  border-top: 0;
+}
+
+.settings-content .settings-panel > section.settings-card + section.settings-card::before {
+  position: absolute;
+  top: 0;
+  right: 22px;
+  left: 22px;
   border-top: 1px solid var(--border);
+  content: "";
 }
 
 .settings-content .settings-panel > section.settings-card:first-of-type {
@@ -106,9 +118,15 @@
   gap: 16px;
 }
 
-.settings-switch {
+/* The label around a Settings switch only holds it; the track is the input's own (S-04). */
+label.settings-switch {
   display: inline-flex;
+  width: auto;
+  height: auto;
   align-items: center;
+  border-radius: 0;
+  background: none;
+  padding: 0;
 }
 
 .settings-switch input {
@@ -206,16 +224,6 @@
 }
 
 /* A quiet text action (Refresh, Show more): the app's text colour, underlined on hover only. */
-.settings-content .link-button {
-  color: var(--text-primary);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.settings-content .link-button:hover {
-  text-decoration: underline;
-}
-
 /* Every select in Settings is the shared select: a box with an arrow (the rules table, the
    coworker pickers, Language). */
 .settings-content select {
@@ -269,40 +277,15 @@
   gap: 16px;
 }
 
-.settings-content .auto-mode-toggle input[type="checkbox"] {
-  position: relative;
-  width: 34px;
-  height: 20px;
-  flex: none;
-  margin: 0;
-  border: 0;
-  border-radius: 999px;
-  appearance: none;
-  background: rgb(var(--ink-rgb) / 0.18);
+.about-usage-what {
+  margin: 6px 0 0 44px;
+}
+.about-usage-what summary {
   cursor: pointer;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
-
-.settings-content .auto-mode-toggle input[type="checkbox"]::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-  content: "";
-  transition: transform 0.15s ease;
-}
-
-.settings-content .auto-mode-toggle input[type="checkbox"]:checked {
-  background: var(--brand-indigo, #2b2f6b);
-}
-
-.settings-content .auto-mode-toggle input[type="checkbox"]:checked::after {
-  transform: translateX(14px);
-}
-
-[dir="rtl"] .settings-content .auto-mode-toggle input[type="checkbox"]:checked::after {
-  transform: translateX(-14px);
+.about-usage-what p {
+  margin: 6px 0 0;
 }

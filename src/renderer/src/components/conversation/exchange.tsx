@@ -2,6 +2,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { BotMessage, BotProfile } from "../../data";
 import { t } from "../../i18n";
 import { AgentAvatar } from "../AgentAvatar";
+import { MenuSurface } from "../ui/Menu";
 
 export function ExchangeAgentAvatar(props: { bot: BotProfile | undefined }) {
   return <AgentAvatar bot={props.bot} class="exchange-agent-avatar" />;
@@ -18,6 +19,7 @@ export function ExchangeSystemRow(props: {
 }) {
   const [listOpen, setListOpen] = createSignal(false);
   const [wordsOpen, setWordsOpen] = createSignal(false);
+  let trigger: HTMLButtonElement | undefined;
 
   const lookup = (id: string | undefined) =>
     id ? props.bots.find((candidate) => candidate.id === id) : undefined;
@@ -62,6 +64,7 @@ export function ExchangeSystemRow(props: {
           fallback={
             <div class="exchange-agent-picker">
               <button
+                ref={trigger}
                 type="button"
                 class="exchange-agent-trigger exchange-agent-trigger-outgoing"
                 aria-haspopup="menu"
@@ -77,19 +80,18 @@ export function ExchangeSystemRow(props: {
                 <span>{`${recipientIds().length} agents`}</span>
               </button>
               <Show when={listOpen()}>
-                <button
-                  type="button"
-                  class="exchange-agent-backdrop"
-                  aria-label="Close list"
-                  onClick={() => setListOpen(false)}
-                />
-                <div class="exchange-agent-menu" role="menu">
+                <MenuSurface
+                  class="exchange-agent-menu"
+                  anchor={() => trigger}
+                  keep={() => trigger}
+                  onClose={() => setListOpen(false)}
+                >
                   <For each={recipientIds()}>
                     {(id) => (
                       <button
                         type="button"
                         role="menuitem"
-                        class="exchange-agent-menu-item"
+                        class="sk-item exchange-agent-menu-item own-look"
                         onClick={() => pick(id)}
                       >
                         <ExchangeAgentAvatar bot={lookup(id)} />
@@ -97,7 +99,7 @@ export function ExchangeSystemRow(props: {
                       </button>
                     )}
                   </For>
-                </div>
+                </MenuSurface>
               </Show>
             </div>
           }

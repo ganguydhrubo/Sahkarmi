@@ -2,6 +2,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { AttachmentSummary } from "../../../../shared/ipc";
 import { previewKindOf } from "../../../../shared/preview";
 import { t } from "../../i18n";
+import { language } from "../../preferences";
 import { MenuItem, MenuSurface } from "../ui/Menu";
 import "./attachments.css";
 
@@ -89,7 +90,7 @@ function snapshotTime(iso: string): string {
   const at = new Date(iso);
   return Number.isNaN(at.getTime())
     ? ""
-    : new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(at);
+    : new Intl.DateTimeFormat(language(), { timeStyle: "short" }).format(at);
 }
 
 /** A long name keeps its start and its ending (the type): "Quarterly sa…les.xlsx". */
@@ -159,6 +160,7 @@ function AttachmentCard(props: {
           <MenuSurface
             class="attachment-file-menu"
             label={attachment().name}
+            anchor={() => more}
             keep={() => more}
             onClose={() => {
               setMenu(false);

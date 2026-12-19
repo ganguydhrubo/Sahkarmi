@@ -1,12 +1,12 @@
 /** Settings > Devices: what is plugged in, drivers and problems, in plain words. */
 export const devicesEn = {
   setDevices: "Devices",
-  setDescDevices: "What is plugged into this PC, its drivers, and what is not working.",
+  setDescDevices: "What is plugged into this computer, its drivers, and what is not working.",
   devIntro:
-    "Everything plugged into this PC: printers, cameras, USB drives, Bluetooth, sound, screens and network. Devices that are not working come first, with what to do.",
+    "Everything plugged into this computer: printers, cameras, USB drives, Bluetooth, sound, screens and network. Devices that are not working come first, with what to do.",
   devSafe:
-    "Read-only. Sahkarmi never installs drivers or firmware and never needs admin. Coworkers can read this list when you ask them about a device.",
-  devUnsupported: "Devices works on Windows for now.",
+    "Sahkarmi only reads this list, never installs drivers and never needs administrator rights. Coworkers can read it when you ask about a device.",
+  devUnsupported: "The Devices page works only on Windows for now.",
   devCheck: "Check now",
   devChecking: "Checking… (a few seconds)",
   devCheckedAt: "Checked {when}",
@@ -23,19 +23,19 @@ export const devicesEn = {
   devSigned: "signed by {signer}",
   devUnsigned: "driver not signed",
   devNoDriverInfo: "No driver details",
-  devProbNoDriver: "Driver missing.",
-  devProbDisabled: "Switched off.",
-  devProbRestart: "Needs a restart.",
+  devProbNoDriver: "Driver missing",
+  devProbDisabled: "Switched off",
+  devProbRestart: "Needs a restart",
   devProbBlocked: "Driver blocked by Windows.",
-  devProbNotWorking: "Not working.",
+  devProbNotWorking: "Not working",
   devFixNoDriver:
     "Open Windows Update → Advanced options → Optional updates, or get the driver from the maker's website.",
   devFixDisabled: "Open Device Manager, right-click it and choose Enable device.",
-  devFixRestart: "Restart the PC.",
+  devFixRestart: "Restart the computer.",
   devFixBlocked:
     "Windows blocked its driver for safety. Get a newer driver from the maker's website.",
   devFixNotWorking:
-    "Unplug it and plug it in again. If that does not help, restart the PC and check Windows Update.",
+    "Unplug it and plug it in again. If that does not help, restart the computer and check Windows Update.",
   devEvConnected: "Plugged in",
   devEvRemoved: "Removed",
   devEvProblem: "Stopped working",

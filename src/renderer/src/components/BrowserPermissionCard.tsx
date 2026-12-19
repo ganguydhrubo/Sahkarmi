@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import type { BrowserPermissionAsk, BrowserPermissionKind } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
 import "./browser-permission.css";
+import { LazyDialog as Dialog } from "./ui/LazyDialog";
 
 export const KIND_TEXT: Record<BrowserPermissionKind, MessageKey> = {
   microphone: "bpMicrophone",
@@ -32,8 +33,40 @@ export function BrowserPermissionCards(props: {
       <div class="bp-stack">
         <For each={props.asks}>
           {(ask) => (
-            <section class="bp-card" role="alertdialog" aria-label={t("bpLabel")}>
-              <p class="bp-title">{t("bpWants", { site: plainSite(ask.site) })}</p>
+            <Dialog
+              modal={false}
+              role="alertdialog"
+              class="bp-card"
+              title={t("bpWants", { site: plainSite(ask.site) })}
+              stay
+              onClose={() => props.onAnswer(ask.id, "block")}
+              foot={
+                <>
+                  <button
+                    type="button"
+                    class="dlg-btn bp-block"
+                    onClick={() => props.onAnswer(ask.id, "block")}
+                  >
+                    {t("bpBlock")}
+                  </button>
+                  <button
+                    type="button"
+                    class="dlg-btn"
+                    onClick={() => props.onAnswer(ask.id, "always")}
+                  >
+                    {t("bpAllowAlways")}
+                  </button>
+                  <button
+                    type="button"
+                    class="dlg-main"
+                    data-autofocus
+                    onClick={() => props.onAnswer(ask.id, "once")}
+                  >
+                    {t("bpAllowOnce")}
+                  </button>
+                </>
+              }
+            >
               <ul class="bp-kinds">
                 <For each={ask.kinds}>{(kind) => <li>{t(KIND_TEXT[kind])}</li>}</For>
               </ul>
@@ -41,26 +74,7 @@ export function BrowserPermissionCards(props: {
                 {(name) => <p class="bp-note">{t("bpFromCoworker", { name: name() })}</p>}
               </Show>
               <p class="bp-note">{t("bpHint")}</p>
-              <div class="bp-actions">
-                <button
-                  type="button"
-                  class="button-primary"
-                  onClick={() => props.onAnswer(ask.id, "once")}
-                >
-                  {t("bpAllowOnce")}
-                </button>
-                <button type="button" onClick={() => props.onAnswer(ask.id, "always")}>
-                  {t("bpAllowAlways")}
-                </button>
-                <button
-                  type="button"
-                  class="bp-block"
-                  onClick={() => props.onAnswer(ask.id, "block")}
-                >
-                  {t("bpBlock")}
-                </button>
-              </div>
-            </section>
+            </Dialog>
           )}
         </For>
       </div>

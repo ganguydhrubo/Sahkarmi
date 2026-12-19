@@ -56,7 +56,7 @@ function formatDate(value: string | null): string {
   return new Intl.DateTimeFormat(speechLocale(), {
     day: "numeric",
     month: "short",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
   }).format(date);
 }
