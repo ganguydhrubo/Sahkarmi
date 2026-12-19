@@ -6847,3 +6847,78 @@ time,
   white-space: nowrap;
   margin-inline-start: 12px;
 }
+
+/* The short-window icon row, tidied (owner, 19 Dec): search and the six places are one row of
+   36 px boxes with the same corner radius, on one centre line with even gaps; the open place is
+   the same square; a count sits small on the box's top-right corner, clear of the icon. */
+@media (max-height: 780px) {
+  .app-frame-column-nav .left-rail .column-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0;
+    padding-inline: 12px;
+  }
+
+  .app-frame-column-nav .left-rail .column-nav > .simple-rail-places {
+    display: contents;
+  }
+
+  .app-frame-column-nav .left-rail .column-nav > .column-search,
+  .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place {
+    position: relative;
+    display: grid;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    flex: none;
+    overflow: visible;
+    grid-template-columns: 1fr;
+    gap: 0;
+    place-items: center;
+    margin: 0;
+    border-radius: 9px;
+    padding: 0;
+  }
+
+  .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place > svg,
+  .app-frame-column-nav .left-rail .column-nav > .column-search > svg {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+
+  .app-frame-column-nav .left-rail .simple-rail-places .rail-badge {
+    top: -4px;
+    inset-inline-end: -8px;
+    margin: 0;
+    min-width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 999px;
+    padding: 0 3px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 14px;
+    box-sizing: border-box;
+  }
+
+  /* Search looks like its neighbours: no card, no border; the same hover tint. */
+  .app-frame-column-nav .left-rail .column-nav > .column-search {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+  }
+
+  .app-frame-column-nav .left-rail .column-nav > .column-search:hover {
+    background: rgb(var(--ink-rgb) / 0.06);
+  }
+
+  .app-frame-column-nav .left-rail .column-nav > .column-search:focus-visible,
+  .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place:focus-visible {
+    outline: 2px solid var(--brand-indigo, #2b2f6b);
+    outline-offset: 2px;
+  }
+}
