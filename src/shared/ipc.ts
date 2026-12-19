@@ -1272,6 +1272,8 @@ export interface ProviderSetupState {
   url: string | null;
   /** A device sign-in's code to enter on the provider's page (Muse Code). */
   userCode?: string | null;
+  /** Muse Code is missing and Sahkarmi may get it from Meta on the person's click. */
+  installable?: boolean;
   progress: number | null;
 }
 
@@ -1340,7 +1342,11 @@ export interface GeminiAccountsDesktopApi {
 
 export interface ProviderSetupDesktopApi {
   list: () => Promise<ProviderSetupState[]>;
-  connect: (provider: AgentProviderId) => Promise<ProviderSetupState>;
+  /** `install`: the person pressed "Install and connect" (Meta Muse only). */
+  connect: (
+    provider: AgentProviderId,
+    request?: { install?: boolean },
+  ) => Promise<ProviderSetupState>;
   submitCode: (provider: AgentProviderId, code: string) => Promise<ProviderSetupState>;
   /** Stops a sign-in that is waiting (Meta Muse: its device code is abandoned). */
   cancel?: (provider: AgentProviderId) => Promise<void>;

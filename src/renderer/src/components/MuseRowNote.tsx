@@ -20,6 +20,8 @@ import { museCodeText } from "./muse-code-text";
 export function MuseRowNote(props: {
   state?: ProviderSetupState;
   part?: "note" | "code" | "missing";
+  /** "Install and connect": only offered where Sahkarmi may get Muse Code (not the Store). */
+  onInstall?: () => void;
 }) {
   const say = () => museCodeText(language());
   const [platform] = createResource(async () => {
@@ -39,6 +41,15 @@ export function MuseRowNote(props: {
     return (
       <div class="muse-missing">
         <p>{say().missingWhat}</p>
+        {/* The person's click is the consent; the line says what will happen before it. */}
+        <Show
+          when={props.state?.installable && props.onInstall && props.state.phase !== "installing"}
+        >
+          <p class="settings-meta">{say().installConsent}</p>
+          <button type="button" class="button-primary" onClick={() => props.onInstall?.()}>
+            {say().installConnect}
+          </button>
+        </Show>
         <button
           type="button"
           class="button-primary"

@@ -38,6 +38,7 @@ import {
   resolveCodexCli,
 } from "./cli";
 import { findMuse, MUSE_NOT_INSTALLED, MUSE_SHIM_ONLY, type MuseLookupOptions } from "./muse-cli";
+import { installMuseCode, type MuseInstallOptions } from "./muse-install";
 import { MuseSignIn, museSignInEndedMessage } from "./muse-signin";
 import { envForProvider, type SecretStore } from "./secret-store";
 
@@ -77,6 +78,11 @@ export interface ProviderSetupOptions {
   secrets?: SecretStore;
   /** Tests point the Muse Code lookup at a fake program. */
   museLookup?: MuseLookupOptions;
+  /**
+   * Whether "Install and connect" may fetch and run Meta's installer (off in the Store build:
+   * a Store package must not fetch and run a script), and a fake installer for tests.
+   */
+  museInstall?: { allowed: boolean; run?: (options: MuseInstallOptions) => Promise<void> };
   /** A scrubbed line for the app log (never an account name or key). */
   log?: (line: string) => void;
 }
@@ -109,7 +115,10 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
     return [...this.#states.values()].map((state) => ({ ...state }));
   }
 
-  async connect(provider: AgentProviderId): Promise<ProviderSetupState> {
+  async connect(
+    provider: AgentProviderId,
+    request: { install?: boolean } = {},
+  ): Promise<ProviderSetupState> {
     // A second click while the tool is still installing must not start a second install
     // (two npm runs on the same folder fail with EBUSY and leave nothing usable).
     if (this.#get(provider).phase === "installing") return this.#get(provider);
@@ -133,7 +142,7 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
           await this.check(provider);
           break;
         case "muse":
-          await this.#connectMuse();
+          await this.#connectMuse(request.install === true);
           break;
         default:
           if (isAcpAgentProvider(provider)) await this.#connectAcpAgent(provider);
@@ -365,7 +374,42 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
    * host that can do nothing else: Meta's page opens, and the link and code stay on the row until
    * the person finishes there. Sahkarmi never signs in for them and never sees the token.
    */
-  async #connectMuse(): Promise<void> {
+  async #connectMuse(install = false): Promise<void> {
+    const allowed = this.#options.museInstall?.allowed === true;
+    const found = await findMuse(this.#options.museLookup);
+    if (found.kind !== "found") {
+      // Muse Code is not on this computer: the card offers "Install and connect" where allowed,
+      // and only that click (install) fetches and runs Meta's own installer.
+      this.#set("muse", { installable: allowed });
+      if (!install || !allowed) {
+        throw new Error(found.kind === "shim-only" ? MUSE_SHIM_ONLY : MUSE_NOT_INSTALLED);
+      }
+      this.#set("muse", {
+        phase: "installing",
+        message: "Getting Muse Code from dev.meta.ai…",
+        url: null,
+        progress: null,
+      });
+      const run = this.#options.museInstall?.run ?? installMuseCode;
+      await run({
+        directory: join(
+          this.#options.runtimeDirectory ?? this.#options.toolsDirectory,
+          "muse-installer",
+        ),
+        platform: this.#options.platform,
+        fetchImpl: this.#options.fetchImpl,
+        log: this.#options.log,
+        onProgress: (step) =>
+          this.#set("muse", {
+            phase: "installing",
+            message:
+              step === "download"
+                ? "Getting Muse Code from dev.meta.ai…"
+                : "Running Meta's installer for Muse Code…",
+          }),
+      });
+    }
+    this.#set("muse", { installable: false });
     const executable = await this.#museExecutable();
     this.#set("muse", {
       phase: "checking",

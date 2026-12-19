@@ -439,7 +439,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   },
   providerSetup: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.providerSetupList),
-    connect: (provider) => ipcRenderer.invoke(IPC_CHANNELS.providerSetupConnect, provider),
+    connect: (provider, request) =>
+      ipcRenderer.invoke(IPC_CHANNELS.providerSetupConnect, provider, request),
     cancel: (provider) => ipcRenderer.invoke(IPC_CHANNELS.providerSetupCancel, provider),
     submitCode: (provider, code) =>
       ipcRenderer.invoke(IPC_CHANNELS.providerSetupSubmitCode, { provider, code }),

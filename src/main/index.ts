@@ -3395,15 +3395,21 @@ function registerProviderSetupHandlers(setup: ProviderSetup): void {
     return value;
   };
   handleTrusted(IPC_CHANNELS.providerSetupList, () => setup.list());
-  handleTrusted(IPC_CHANNELS.providerSetupConnect, (value: unknown) => {
+  handleTrusted(IPC_CHANNELS.providerSetupConnect, (value: unknown, request?: unknown) => {
     const id = provider(value);
+    // Only Meta Muse takes "install", and only as a plain true from the card's own button.
+    const install =
+      id === "muse" &&
+      typeof request === "object" &&
+      request !== null &&
+      (request as { install?: unknown }).install === true;
     noteUsage("provider_connected", {
       provider: usageProviderName(id),
       plan: id === "opencode" ? "free" : "plan",
       place: "settings",
       state: "added",
     });
-    return setup.connect(id);
+    return setup.connect(id, { install });
   });
   handleTrusted(IPC_CHANNELS.providerSetupCheck, (value: unknown) => setup.check(provider(value)));
   handleTrusted(IPC_CHANNELS.providerSetupDisconnect, async (value: unknown) => {
@@ -4366,6 +4372,8 @@ if (!hasSingleInstanceLock) {
         openUrl: (url) => void shell.openExternal(url),
         secrets: secretStore ?? undefined,
         log: (line) => appLog.write("info", line),
+        // A Store package never fetches and runs Meta's installer; the card shows the steps.
+        museInstall: { allowed: !process.windowsStore },
       });
       providerSetup.on("state", (state) => {
         if (state.phase === "connected" && isAiAccountProvider(state.provider)) {

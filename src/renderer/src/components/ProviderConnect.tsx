@@ -213,7 +213,13 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
             <MuseRowNote state={state()} />
             {/* Muse Code is not on this computer: the card says why and what to do. */}
             <Show when={!isOn() && status(id)?.state === "not-installed"}>
-              <MuseRowNote part="missing" state={state()} />
+              <MuseRowNote
+                part="missing"
+                state={state()}
+                onInstall={() =>
+                  void act(id, () => window.sahkarmi.providerSetup.connect(id, { install: true }))
+                }
+              />
             </Show>
           </Suspense>
         </Show>
