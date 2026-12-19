@@ -3,8 +3,11 @@ import type { TurnPlan } from "../../../shared/ipc";
 import { t } from "../i18n";
 
 /** The coworker's live task list for the current turn, pinned above the message box. */
-export function PlanCard(props: { plan: TurnPlan }) {
-  const [open, setOpen] = createSignal(true);
+export function PlanCard(props: { plan: TurnPlan; folded?: boolean }) {
+  const [userOpen, setOpen] = createSignal(true);
+  // While the person is needed elsewhere it folds to one line (the current step), then opens
+  // again as it was.
+  const open = () => userOpen() && !props.folded;
   const done = () => props.plan.steps.filter((step) => step.status === "completed").length;
   const current = () => props.plan.steps.find((step) => step.status === "in_progress");
 

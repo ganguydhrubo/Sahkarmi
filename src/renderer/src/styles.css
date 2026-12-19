@@ -11243,10 +11243,10 @@ fieldset.memory-filters {
 
 .secure-input-preview img {
   display: block;
-  width: 100%;
-  max-height: 280px;
-  object-fit: cover;
-  object-position: top;
+  max-width: 100%;
+  max-height: 160px;
+  margin: 0 auto;
+  object-fit: contain;
 }
 
 .secure-input-preview-empty {

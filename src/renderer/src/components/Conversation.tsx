@@ -1186,8 +1186,9 @@ export function Conversation(props: ConversationProps) {
   const [browserFullscreen, setBrowserFullscreen] = createSignal(false);
   // Sahkarmi Hands-on Live: local voice on Windows and Mac (where the voice engine runs). Its panel
   // and styles load the first time Live is opened, so they cost nothing at start.
-  /** The Call card's "Try saying" is on screen: the approval tip waits (one tip at a time). */
-  const [callTryShowing, setCallTryShowing] = createSignal(false);
+  /** A request, a sign-in field or a question waits for the person. */
+  const personNeeded = () =>
+    Boolean(props.pendingApprovals?.length || props.secureInputs?.length || props.prompt);
   const [liveOpen, setLiveOpen] = createSignal(false);
   const liveSupported = () => {
     const platform = document.documentElement.dataset.platform;
@@ -2684,6 +2685,9 @@ export function Conversation(props: ConversationProps) {
         "conversation-drop-active": dropActive(),
         "browser-panel-active": browserLive(),
         "browser-panel-fullscreen": browserLive() && browserFullscreen(),
+        // The person is needed (a request, a sign-in field, a question): one thing asks at a
+        // time, everything else folds to one line (owner, 19 Dec).
+        "person-needed": personNeeded(),
       }}
       style={`--settings-panel-width: ${browserPanelWidth()}px; --browser-panel-width: ${browserPanelWidth()}px`}
       onCopy={copySelectionAsPlainText}
@@ -3246,7 +3250,8 @@ export function Conversation(props: ConversationProps) {
               }
               onClose={() => setLiveOpen(false)}
               approvalShowing={Boolean(props.pendingApprovals?.length)}
-              onTryShowing={setCallTryShowing}
+              folded={personNeeded()}
+              secureWaiting={Boolean(props.secureInputs?.length)}
             />
           )}
         </Show>
@@ -3254,9 +3259,6 @@ export function Conversation(props: ConversationProps) {
             growing above it while the coworker works, so the buttons never move under the pointer. */}
         <div class="approval-dock">
           <Show when={props.pendingApprovals?.length && props.onDecideApproval}>
-            <Show when={!callTryShowing()}>
-              <Tip id="first-approval" text="tipApproval" />
-            </Show>
             <ul class="approval-list inline-approvals" aria-label={t("approvals")}>
               <For each={props.pendingApprovals}>
                 {(approval) => (
@@ -3289,7 +3291,7 @@ export function Conversation(props: ConversationProps) {
             props.plan?.steps.length && props.plan.turnId === props.activeTurnId ? props.plan : null
           }
         >
-          {(plan) => <PlanCard plan={plan()} />}
+          {(plan) => <PlanCard plan={plan()} folded={personNeeded()} />}
         </Show>
         <Show when={awayFromLatest()}>
           <button
@@ -3555,7 +3557,9 @@ export function Conversation(props: ConversationProps) {
                   }
                 >
                   <span class="composer-effort-label">{t("composerEffort")}</span>
+                  {/* Inside the pill: not the page's boxed select (two boxes over each other). */}
                   <select
+                    class="own-look"
                     value={settingsReasoning()}
                     aria-label={t("composerEffort")}
                     disabled={!agentReady() || reasoningOptions().length < 2}

@@ -102,6 +102,14 @@ export interface HandsOnLiveProps {
   bot?: BotProfile;
   /** An approval card is showing under the call: "Try saying" folds to one line. */
   approvalShowing?: boolean;
+  /** The person is needed elsewhere (a request, a sign-in field, a question): one line only. */
+  folded?: boolean;
+  /**
+   * A coworker waits for a typed value (a sign-in field). Nothing heard is shown, sent, queued
+   * or streamed meanwhile: a spoken address or password must never reach a task, the chat or a
+   * log (owner, 19 Dec).
+   */
+  secureWaiting?: boolean;
   /** Whether "Try saying" shows, so the chat holds its own tip back (one tip at a time). */
   onTryShowing?: (showing: boolean) => void;
 }
@@ -115,6 +123,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const [partial, setPartial] = createSignal("");
   const [heard, setHeard] = createSignal("");
   /** The last app command's one line ("Opened Settings › Phone"), with Undo for 8 seconds. */
+  /** A short phrase held for "Did you mean …?" instead of becoming a task. */
+  const [held, setHeld] = createSignal<string | null>(null);
   const [appLine, setAppLine] = createSignal<{ text: string; undo?: () => unknown } | null>(null);
   /** Ask-when-unsure: "open Settings" names a Sahkarmi place and a control in the app in front. */
   const [asking, setAsking] = createSignal<{ id: string; place: string; app: string } | null>(null);
@@ -371,6 +381,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             setPhase("hearing");
           },
           onPartial: (text) => {
+            if (props.secureWaiting) return;
             setPartial(text);
             void runEarly(text);
           },
@@ -378,7 +389,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           onLevel: setLevel,
           onError: (message) => setProblem(message),
         },
-        { pauseMs: 900, partialEveryMs: 1_100 },
+        { pauseMs: 1_500, partialEveryMs: 1_100 },
       );
       await dictation.start();
       if (stale(run)) return abandon();
@@ -405,7 +416,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       await realtimeAudio.startMic(
         inputRate,
         (pcm16) => {
-          if (!micPaused())
+          if (!micPaused() && !props.secureWaiting)
             void liveApi()
               .realtimeAudio(pcm16)
               .catch(() => undefined);
@@ -542,8 +553,17 @@ export function HandsOnLive(props: HandsOnLiveProps) {
 
   /** A spoken phrase: a command (stop, yes, no, end Live) or words for the coworker. */
   async function send(text: string, endedAt = performance.now()) {
-    const said = text.trim();
-    if (!said) return;
+    const spoken = text.trim();
+    if (!spoken) return;
+    // A sign-in field is waiting: nothing heard is used, shown or kept.
+    if (props.secureWaiting) {
+      setPartial("");
+      setHeard("");
+      setHeld(null);
+      return;
+    }
+    // A held scrap and what follows it are one request.
+    const said = held() ? `${held()} ${spoken}` : spoken;
     setPartial("");
     const intent = liveIntent(said);
     if (intent.kind === "end-live") {
@@ -630,6 +650,14 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         return;
       }
     }
+    // A scrap ("Now, login with") is not a task: two words or fewer that are not a command are
+    // asked about first; the person sends it or lets it go.
+    if (said.split(/\s+/).length <= 2) {
+      setHeard("");
+      setHeld(said);
+      return;
+    }
+    setHeld(null);
     setHeard(said);
     firstStepFrom = endedAt;
     startedFrom = endedAt;
@@ -974,6 +1002,50 @@ export function HandsOnLive(props: HandsOnLiveProps) {
               )}
             </Show>
           </p>
+        )}
+      </Show>
+      {/* A sign-in field waits: nothing heard is shown or used (owner, 19 Dec). */}
+      <Show when={props.secureWaiting && phase() !== "off"}>
+        <p class="handson-card-line handson-card-secure" role="status">
+          {lt("lvVoiceSecure")}
+        </p>
+      </Show>
+      {/* Which language the call listens in, with one click to change it. */}
+      <Show when={!usingRealtime() && phase() !== "off" && !props.secureWaiting}>
+        <p class="handson-card-quiet handson-card-listening">
+          {lt("lvListeningIn", { language: languageName() })}{" "}
+          <button type="button" class="link-button" onClick={() => setGearOpen(true)}>
+            {lt("lvChange")}
+          </button>
+        </p>
+      </Show>
+      {/* A short scrap is not a task: ask first. */}
+      <Show when={held()}>
+        {(text) => (
+          <div class="handson-card-ask" aria-live="polite">
+            <p>{lt("lvDidYouMean", { text: text() })}</p>
+            <div>
+              <button
+                type="button"
+                class="handson-card-button own-look"
+                onClick={() => {
+                  const value = text();
+                  setHeld(null);
+                  setHeard(value);
+                  void props.onSend(value, []);
+                }}
+              >
+                {lt("lvSendIt")}
+              </button>
+              <button
+                type="button"
+                class="handson-card-button own-look"
+                onClick={() => setHeld(null)}
+              >
+                {lt("lvDiscard")}
+              </button>
+            </div>
+          </div>
         )}
       </Show>
       <Show when={asking()}>

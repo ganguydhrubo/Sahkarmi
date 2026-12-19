@@ -22,16 +22,16 @@
   margin-block-end: 8px;
 }
 
-.conversation-panel > .composer-wrap > .approval-dock:has(.approval-actions) {
-  min-height: 92px;
+/* A request is read in full above its buttons, never under them (owner, 19 Dec): the dock does
+   not scroll on its own; only a long command scrolls, in its own box. */
+.conversation-panel > .composer-wrap > .approval-dock {
+  overflow: visible;
 }
 
-.approval-dock .approval-card .approval-actions {
-  position: sticky;
-  z-index: 1;
-  bottom: 0;
-  background: var(--surface-1);
-  padding-block: 8px;
+.approval-dock .approval-card .approval-details {
+  max-height: min(30vh, 220px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 
 /* The Call card sits in the one reading column, on the same left edge as the request under it;
@@ -41,18 +41,12 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 760px;
-  min-height: 48px;
-  flex: 0 100 auto;
+  flex: none;
   margin-inline: auto;
-  overflow-y: auto;
 }
 
 /* The task line wraps on a narrow chat instead of pushing Pause out of its box; an open list of
    waiting tasks scrolls inside itself on a short window. */
-.conversation-panel > .task-strip > .task-chips {
-  max-height: 10vh;
-  overflow-y: auto;
-}
 
 .conversation-panel > .task-strip .task-strip-counts {
   flex-wrap: wrap;
@@ -72,4 +66,24 @@
    take it off a second time (it was 356 px wide over a 554 px column). */
 .conversation-panel:is(.browser-panel-active, :has(> .browser-panel)) > .task-strip {
   --side: 0px;
+}
+
+/* The person is needed (a request, a sign-in field, a question): the task strip says its one
+   line, the Call card shows one full line (name, state, End call), the "waiting" line goes (the
+   card says it), and the request gets the room. All open again when the person has answered. */
+.conversation-panel.person-needed
+  > .task-strip
+  :is(.task-chips, .task-wait-reason, .task-more, .task-edit) {
+  display: none;
+}
+
+.conversation-panel.person-needed
+  .handson-live
+  .handson-card
+  > :not(.handson-card-head, .handson-card-secure) {
+  display: none;
+}
+
+.conversation-panel.person-needed .agent-activity-entry {
+  display: none;
 }

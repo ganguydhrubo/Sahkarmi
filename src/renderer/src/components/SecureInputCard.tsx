@@ -177,7 +177,7 @@ export function SecureInputCard(props: SecureInputCardProps) {
               ? `${props.request.label} · `
               : ""}
             {originParts()[0]}
-            <b>{props.request.origin}</b>
+            <b title={props.request.origin}>{siteOf(props.request.origin)}</b>
             {originParts()[1]}
           </span>
         </div>
@@ -264,18 +264,6 @@ export function SecureInputCard(props: SecureInputCardProps) {
           {error()}
         </p>
       </Show>
-      <div class="secure-input-preview">
-        <div class="secure-input-preview-bar">
-          <span>{t("secureSignInPage")}</span>
-          <span class="secure-input-preview-origin">{props.request.origin}</span>
-        </div>
-        <Show
-          when={preview()}
-          fallback={<div class="secure-input-preview-empty">{t("browserPreviewUnavailable")}</div>}
-        >
-          {(image) => <img src={image()} alt={t("secureSignInPage")} />}
-        </Show>
-      </div>
       <footer class="secure-input-foot">
         <span class="secure-input-note">
           <ShieldIcon />
@@ -297,6 +285,19 @@ export function SecureInputCard(props: SecureInputCardProps) {
           {t("secureSubmit")}
         </button>
       </footer>
+      {/* The page itself, small and whole, under the field and the buttons. */}
+      <div class="secure-input-preview">
+        <div class="secure-input-preview-bar">
+          <span>{t("secureSignInPage")}</span>
+          <span class="secure-input-preview-origin">{props.request.origin}</span>
+        </div>
+        <Show
+          when={preview()}
+          fallback={<div class="secure-input-preview-empty">{t("browserPreviewUnavailable")}</div>}
+        >
+          {(image) => <img src={image()} alt={t("secureSignInPage")} />}
+        </Show>
+      </div>
     </section>
   );
 }
