@@ -147,7 +147,7 @@ describe("ProviderSetup", () => {
 
   it("signs out only where the AI's own tool has a sign-out command", () => {
     // Checked against each vendor's documentation; the rest are signed out in their own app.
-    expect([...DISCONNECTABLE].sort()).toEqual(["claude", "codex", "cursor", "kiro"]);
+    expect([...DISCONNECTABLE].sort()).toEqual(["claude", "codex", "cursor", "kiro", "muse"]);
   });
 
   it("explains a code pasted after the sign-in already ended", () => {

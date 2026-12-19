@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { AiAccount, AiAccountProvider, AiAccountsState } from "../shared/ipc";
 import { JsonFile } from "./json-file";
+import { museCredentialPath } from "./muse-cli";
 import { isRecord } from "./protocol";
 
 /**
@@ -12,7 +13,8 @@ import { isRecord } from "./protocol";
  * sign-ins.
  *
  * Each AI keeps its sign-in in a small file (ChatGPT: <CODEX_HOME>/auth.json; Claude:
- * <CLAUDE_CONFIG_DIR>/.credentials.json plus the account profile in .claude.json). Sahkarmi keeps
+ * <CLAUDE_CONFIG_DIR>/.credentials.json plus the account profile in .claude.json; Meta Muse: see
+ * museCredentialPath, not documented by Meta and to be proved with a real account). Sahkarmi keeps
  * a sealed copy for every account and puts the chosen account's copy in place while the AI is
  * stopped. Chats, files and coworkers stay where they are, so a coworker carries on the same chat
  * on the other account.
@@ -21,7 +23,7 @@ import { isRecord } from "./protocol";
  * from a status that may still show the previous account.
  */
 
-export const AI_ACCOUNT_PROVIDERS: readonly AiAccountProvider[] = ["codex", "claude"];
+export const AI_ACCOUNT_PROVIDERS: readonly AiAccountProvider[] = ["codex", "claude", "muse"];
 
 /** How long an account that hit its limit is skipped when the AI gave no reset time. */
 export const ACCOUNT_LIMIT_COOLDOWN_MS = 60 * 60_000;
@@ -80,7 +82,7 @@ export interface AiAccountSource {
 }
 
 export function isAiAccountProvider(value: unknown): value is AiAccountProvider {
-  return value === "codex" || value === "claude";
+  return value === "codex" || value === "claude" || value === "muse";
 }
 
 /** The sign-in files of the folders Sahkarmi starts each AI with. */
@@ -93,7 +95,9 @@ export function liveSignInFiles(
     credentials: (provider) =>
       provider === "codex"
         ? join(env.CODEX_HOME?.trim() || join(home, ".codex"), "auth.json")
-        : join(claudeDir(), ".credentials.json"),
+        : provider === "muse"
+          ? museCredentialPath(env, home)
+          : join(claudeDir(), ".credentials.json"),
     // With its own config folder, Claude keeps .claude.json inside it; otherwise in the home.
     claudeProfile: () =>
       env.CLAUDE_CONFIG_DIR?.trim()
@@ -183,10 +187,13 @@ export class AiAccountStore implements AiAccountSource {
   /**
    * Keeps a copy of the sign-in in place under its account (found by the email inside the
    * sign-in; a new account when the email is new). Does nothing when the AI is not signed in.
+   * Muse's sign-in holds no readable name: `label` is the display label Muse itself reports
+   * (account/read), kept like the others' emails and never logged.
    */
-  async capture(provider: AiAccountProvider): Promise<void> {
+  async capture(provider: AiAccountProvider, label: string | null = null): Promise<void> {
     const live = await this.#readLive(provider);
     if (!live) return;
+    if (!live.email && label?.trim()) live.email = label.trim();
     const entry = this.#entry(provider);
     const known = live.email
       ? entry.accounts.find((account) => account.email?.toLowerCase() === live.email?.toLowerCase())
@@ -303,6 +310,8 @@ export class AiAccountStore implements AiAccountSource {
     if (!credentials?.trim()) return null;
     if (provider === "codex")
       return { copy: { credentials }, email: codexSignInEmail(credentials) };
+    // Never parsed: the sign-in stays Meta's program's own (Meta's terms, section 3.2).
+    if (provider === "muse") return { copy: { credentials }, email: null };
     const settings = await readJson(this.#live.claudeProfile());
     const profile = isRecord(settings) ? settings.oauthAccount : undefined;
     const email =

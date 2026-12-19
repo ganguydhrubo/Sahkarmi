@@ -3,10 +3,14 @@ import type { AiAccount, AiAccountProvider, AiAccountsState } from "../../../sha
 import { t } from "../i18n";
 import { language } from "../preferences";
 
-const AI_NAME: Record<AiAccountProvider, string> = { codex: "ChatGPT", claude: "Claude" };
+const AI_NAME: Record<AiAccountProvider, string> = {
+  codex: "ChatGPT",
+  claude: "Claude",
+  muse: "Meta Muse",
+};
 
 /**
- * Saved ChatGPT or Claude accounts, under that AI's row in Settings. Sahkarmi has no login of its
+ * Saved ChatGPT, Claude or Meta Muse accounts, under that AI's row in Settings. Sahkarmi has no login of its
  * own: these are the AI sign-ins. When one account's limit is used up, coworkers move to the next
  * saved account by themselves and carry on in the same chat.
  */
@@ -110,11 +114,13 @@ export function AiAccounts(props: { provider: AiAccountProvider; busy: boolean }
             type="button"
             class="link-button ai-account-add"
             disabled={props.busy || working()}
-            onClick={() => {
+            onClick={async () => {
               const note =
                 props.provider === "codex"
                   ? t("aiAccountsAddConfirmCodex")
-                  : t("aiAccountsAddConfirmClaude");
+                  : props.provider === "muse"
+                    ? (await import("./muse-code-text")).museCodeText(language()).addConfirm
+                    : t("aiAccountsAddConfirmClaude");
               if (!window.confirm(note)) return;
               void run(() => api().add(props.provider));
             }}

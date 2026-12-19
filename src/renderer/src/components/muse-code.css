@@ -1,0 +1,43 @@
+/* Meta Muse route 2: the Muse row's note and sign-in code (loads with the row's note only). */
+.muse-row-note {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 4px 56px;
+}
+
+.muse-row-note .settings-meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.muse-signin-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  border-radius: 12px;
+  background: var(--calm-bg);
+  padding: 10px 14px;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.muse-signin-code code {
+  border: 1px solid var(--card-line);
+  border-radius: 8px;
+  background: var(--card-bg);
+  padding: 4px 12px;
+  font-size: var(--fs-lg, 18px);
+  letter-spacing: 0.12em;
+  user-select: all;
+}
+
+@media (max-width: 720px) {
+  .muse-row-note {
+    margin-left: 0;
+  }
+}

@@ -214,6 +214,8 @@ import { codexMcpConfig, type McpServerStore } from "./mcp-servers";
 import { memoryContextLines, SentMemories } from "./memory/memory-context";
 import { HEAVY_RUNTIME_MB, hasRoomFor, idleCloseMs, readMemory } from "./memory-pressure";
 import { ModelRefreshLoop, mergeProviderCatalog } from "./model-catalog";
+import { resolveMuseCli } from "./muse-cli";
+import { MuseClient } from "./muse-client";
 import {
   classifyAcpTool,
   classifyBrowserAction,
@@ -1088,6 +1090,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       claude: resolveClaudeCli,
       antigravity: resolveAntigravityCli,
       opencode: resolveOpenCodeCli,
+      muse: () => resolveMuseCli(),
       ...(Object.fromEntries(
         ACP_AGENT_PROVIDERS.map((provider) => [provider, () => resolveAcpAgentCli(provider)]),
       ) as Record<AcpAgentProviderId, () => Promise<AcpCliInfo>>),
@@ -3908,6 +3911,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const agent = await resolveAcpAgentCli(provider);
       cli = agent;
       client = createAcpAgentClient(provider, agent, transcripts);
+    } else if (provider === "muse") {
+      const muse = await resolveMuseCli();
+      cli = muse;
+      client = new MuseClient({
+        executable: muse.executable,
+        transcriptDir: join(transcripts, "muse"),
+        writesNeedApproval: () => this.#museWritesNeedApproval(),
+      });
     } else {
       const opencode = await resolveOpenCodeCli();
       cli = opencode;
@@ -4325,6 +4336,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    */
   get #codexApprovalPolicy(): "never" | "untrusted" {
     return this.#permissions ? "untrusted" : "never";
+  }
+
+  /**
+   * Muse Code writes inside a chat's own folders without asking, in every approval mode (Meta's
+   * permissions page). That matches Sahkarmi's own "inside its folder" levels; any stricter level
+   * starts Muse with writes switched off, so no write can pass Sahkarmi's gate unseen. Read when
+   * Muse starts; a changed level applies at its next start.
+   */
+  #museWritesNeedApproval(): boolean {
+    const levels = this.#permissions?.get().levels;
+    if (!levels) return true;
+    // Deleting goes through the shell, which Muse asks about; only write_file/edit_file pass.
+    return !(["file_create", "file_modify"] as const).every((category) =>
+      ["workspace", "auto"].includes(levels[category] ?? ""),
+    );
   }
 
   #workspaceRoots(botId: string | null): string[] {
@@ -8015,7 +8041,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     tried.add(next);
     this.#accountTries.set(botId, tried);
     await accounts.markLimited(provider).catch(() => undefined);
-    const ai = provider === "codex" ? "ChatGPT" : "Claude";
+    const ai = provider === "codex" ? "ChatGPT" : provider === "muse" ? "Meta Muse" : "Claude";
     this.#emitError(
       "fallback_model",
       `${ai}'s limit on ${current ? accounts.label(provider, current) : "this account"} is used up, so ${bot.name} is carrying on the same work with your other ${ai} account (${accounts.label(provider, next)}).`,
@@ -8514,6 +8540,7 @@ const SIGN_IN_HINTS: Record<AgentProvider, string> = {
   claude: "Run `claude auth login` to use Claude.",
   opencode: "Run `opencode auth login` to use OpenCode.",
   antigravity: "Click Connect to sign in with Google.",
+  muse: "Click Connect to sign in to Muse Code on Meta's page.",
   ...(Object.fromEntries(
     ACP_AGENT_PROVIDERS.map((provider) => [
       provider,
