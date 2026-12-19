@@ -403,3 +403,11 @@
   padding: 0 10px;
   cursor: pointer;
 }
+
+.first-run-language-now {
+  white-space: nowrap;
+}
+.first-run-language-now .link-button {
+  align-self: center;
+  margin: 0;
+}

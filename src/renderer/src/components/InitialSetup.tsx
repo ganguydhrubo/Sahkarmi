@@ -523,7 +523,14 @@ export function InitialSetup(props: InitialSetupProps) {
 
           {choices()}
           <p id="initial-setup-description" class="first-run-ai-later">
-            {firstRunCopy().later}
+            {firstRunCopy().later}{" "}
+            {/* Parity P378: as in 0.41, the language can still be changed from this step. */}
+            <span class="first-run-language-now">
+              {LANGUAGE_OPTIONS.find((option) => option.code === language())?.label} ·{" "}
+              <button type="button" class="link-button" onClick={() => setShowWheel(true)}>
+                {t("startLanguageChange")}
+              </button>
+            </span>
           </p>
 
           <div class="initial-setup-actions">
