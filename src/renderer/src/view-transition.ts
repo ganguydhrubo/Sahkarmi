@@ -5,7 +5,11 @@
  * the change simply happens.
  */
 type TransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> };
+  startViewTransition?: (update: () => void) => {
+    finished: Promise<void>;
+    ready?: Promise<void>;
+    updateCallbackDone?: Promise<void>;
+  };
 };
 
 /** The kind of change, so motion.css can pick its animation (html[data-vt="..."]). */
@@ -24,9 +28,13 @@ export function withTransition(kind: TransitionKind, update: () => void): void {
   running = true;
   document.documentElement.dataset.vt = kind;
   try {
-    void doc
-      .startViewTransition(update)
-      .finished.catch(() => undefined)
+    const transition = doc.startViewTransition(update);
+    // A transition cut short by the next click rejects "ready" with "Transition was aborted";
+    // the screen still changed, so that is not an error anyone should see in the console.
+    transition.ready?.catch(() => undefined);
+    transition.updateCallbackDone?.catch(() => undefined);
+    void transition.finished
+      .catch(() => undefined)
       .finally(() => {
         running = false;
         delete document.documentElement.dataset.vt;

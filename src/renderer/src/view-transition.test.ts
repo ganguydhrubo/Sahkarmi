@@ -62,4 +62,24 @@ describe("view transitions (P2-10)", () => {
     expect(start).not.toHaveBeenCalled();
     expect(update).toHaveBeenCalledTimes(1);
   });
+
+  it("lets a transition cut short by the next click end quietly, with no unhandled rejection", async () => {
+    motion(false);
+    // Vitest fails the run on any unhandled rejection, so an uncaught "ready" shows up here.
+    const aborted = () =>
+      Promise.reject(
+        new DOMException("Transition was aborted because of invalid state", "InvalidStateError"),
+      );
+    setStart(
+      vi.fn((update: () => void) => {
+        update();
+        return { finished: aborted(), ready: aborted(), updateCallbackDone: Promise.resolve() };
+      }),
+    );
+    const update = vi.fn();
+    withTransition("screen", update);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.dataset.vt).toBeUndefined();
+  });
 });
