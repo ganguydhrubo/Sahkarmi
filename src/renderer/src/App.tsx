@@ -202,6 +202,7 @@ const MemoryView = lazy(() =>
 );
 // The pixel Office: its code and all its art stay out of the first bundle.
 const OfficeView = lazy(() => import("./office/OfficeView"));
+const TryThisCard = lazy(() => import("./components/TryThisCard"));
 const OfficeStrip = lazy(() =>
   import("./office/OfficeView").then((module) => ({ default: module.OfficeStrip })),
 );
@@ -573,7 +574,11 @@ export function App() {
   /** A Call (Live) is on: offers stay quiet. */
   const [liveOn, setLiveOn] = createSignal(false);
   onMount(() => {
-    const stop = window.sahkarmi.live?.onHubState?.((state) => setLiveOn(state.phase !== "off"));
+    const stop = window.sahkarmi.live?.onHubState?.((state) => {
+      setLiveOn(state.phase !== "off");
+      if (state.phase !== "off")
+        void import("./next-steps").then((steps) => steps.noteOpened("live"));
+    });
     if (stop) onCleanup(stop);
   });
   /** "Do this every day?" waiting under a coworker's finished task. */
@@ -2172,9 +2177,7 @@ export function App() {
   });
   createEffect(() => {
     const place = view();
-    if (place === "board" || place === "office") {
-      void import("./next-steps").then((steps) => steps.noteOpened(place));
-    }
+    void import("./next-steps").then((steps) => steps.noteOpened(place));
   });
   /** An accepted offer opens its place, filled with the owner's own work where it can be. */
   function acceptOffer(id: OfferId, botId: string) {
@@ -2633,6 +2636,20 @@ export function App() {
                 <Match when={view() === "home"}>
                   <HomeView
                     bots={workspaceBots()}
+                    tryThis={
+                      <Suspense>
+                        <TryThisCard
+                          onTry={(ability) => {
+                            if (ability === "live") {
+                              void window.sahkarmi.live
+                                ?.command?.({ id: crypto.randomUUID(), type: "start" })
+                                .catch(() => undefined);
+                            } else setView(ability);
+                          }}
+                          onOpenAll={() => setView("features")}
+                        />
+                      </Suspense>
+                    }
                     officeStrip={
                       showOffice() &&
                       workspaceBots().some((bot) => coworkerStatuses()[bot.id] === "working") ? (

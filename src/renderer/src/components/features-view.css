@@ -509,3 +509,20 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
+
+/* Nothing cut: a place's line wraps inside an intent card; no divider after the last row. */
+.features-intent .features-text small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.features-view .features-intent .features-item:last-child,
+.features-intent .features-item:last-child .features-row {
+  border-bottom: 0;
+}
+
+/* Cards take the height of their own content (3 + 2, balanced, no tall empty card). */
+.features-intents {
+  align-items: start;
+}

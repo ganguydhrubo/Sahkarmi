@@ -177,7 +177,8 @@ export function writeMemory(memory: OfferMemory): void {
 interface SignalLog {
   requests: { key: string; long: boolean; at: number }[];
   teamRuns: number[];
-  opened: Partial<Record<"board" | "office", number>>;
+  /** Places opened (any view, "live" for a Call), with when; "board" and "office" feed rules. */
+  opened: Record<string, number>;
   finishedSinceBoard: number;
 }
 
@@ -221,7 +222,7 @@ export function noteTeamRun(now = Date.now()): void {
   writeLog({ ...log, teamRuns: [...log.teamRuns, now] });
 }
 
-export function noteOpened(place: "board" | "office", now = Date.now()): void {
+export function noteOpened(place: string, now = Date.now()): void {
   const log = readLog();
   writeLog({
     ...log,
@@ -251,4 +252,42 @@ export function currentSignals(
     boardOpened: Boolean(log.opened.board),
     officeOpened: Boolean(log.opened.office),
   };
+}
+
+/** The eight abilities "Try this" and "You use 3 of 8" count (Part F6). */
+export const ABILITIES = [
+  "schedules",
+  "routines",
+  "workflows",
+  "orchestrator",
+  "board",
+  "office",
+  "knowledge",
+  "live",
+] as const;
+export type Ability = (typeof ABILITIES)[number];
+
+/** Abilities used so far, and this week's one to try (none when all are used or it was closed). */
+export function tryThis(now = Date.now()): { used: number; next: Ability | null } {
+  const opened = readLog().opened;
+  const unused = ABILITIES.filter((ability) => !opened[ability]);
+  const week = Math.floor(now / WEEK_MS);
+  let closedWeek = -1;
+  try {
+    closedWeek = Number(window.localStorage.getItem(TRY_CLOSED_KEY) ?? -1);
+  } catch {
+    // Shown again.
+  }
+  const next = unused.length && closedWeek !== week ? (unused[week % unused.length] ?? null) : null;
+  return { used: ABILITIES.length - unused.length, next };
+}
+
+const TRY_CLOSED_KEY = "sahkarmi:try-this-closed-week";
+
+export function closeTryThis(now = Date.now()): void {
+  try {
+    window.localStorage.setItem(TRY_CLOSED_KEY, String(Math.floor(now / WEEK_MS)));
+  } catch {
+    // It comes back sooner.
+  }
 }

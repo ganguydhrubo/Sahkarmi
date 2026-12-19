@@ -228,7 +228,7 @@ export default function FeaturesView(props: {
       <header class="features-head">
         <h1 id="features-title">{ft("title")}</h1>
         <p>{ft("intro")}</p>
-        {/* Ctrl K sits inside the search box, as on the rail's Search. */}
+        {/* No shortcut chip here: Ctrl+K opens the app-wide search, not this field. */}
         <div class="features-search-box">
           <input
             type="search"
@@ -238,9 +238,6 @@ export default function FeaturesView(props: {
             value={query()}
             onInput={(event) => setQuery(event.currentTarget.value)}
           />
-          <kbd class="features-key" aria-hidden="true">
-            Ctrl K
-          </kbd>
         </div>
         <div
           class="features-groups"

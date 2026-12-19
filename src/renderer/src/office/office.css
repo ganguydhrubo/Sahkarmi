@@ -472,7 +472,7 @@
   position: relative;
   display: block;
   width: 100%;
-  height: 150px;
+  height: 168px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -489,7 +489,7 @@
   height: auto;
   /* The desks and anyone standing near them; the picture sits above a thin label bar. */
   top: calc(50% - 14px);
-  transform: translateY(-43%);
+  transform: translateY(-47%);
 }
 
 .office-strip-label {

@@ -181,6 +181,8 @@ export function HomeView(props: {
   modelLabel?: (botId: string) => string | null;
   /** A small live Office, given while any coworker works (Part F4). */
   officeStrip?: JSX.Element;
+  /** "Try this" (Part F6), given by App. */
+  tryThis?: JSX.Element;
 }) {
   const [text, setText] = createSignal("");
   /** Voice notes (and any other files) recorded here; they go with the job when it starts. */
@@ -1040,6 +1042,8 @@ export function HomeView(props: {
                 <Show when={props.onOpenHeadsUp}>{(open) => <HeadsUp onOpen={open()} />}</Show>
                 <ShareLine place="home" />
               </TodayShelf>
+              {/* Part F6: one ability to try this week, and how many are in use. */}
+              {props.tryThis}
             </aside>
           </div>
         </Show>
