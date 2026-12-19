@@ -233,7 +233,7 @@ export const workspaceEn = {
   labelUnavailableHint: "This provider does not report this number to Sahkarmi.",
   labelStale: "Stale",
   labelStaleHint: "Last reported more than 30 minutes ago or before its reset time.",
-  labelOwner: "Owner-defined",
+  labelOwner: "Set by you",
   usageIntro:
     "Limits and token counts come straight from each provider. Nothing here is guessed: if a provider does not report a number, it says Unavailable.",
   usageRefresh: "Refresh",
@@ -362,7 +362,7 @@ export const workspaceEn = {
     "Every scheduled task across your team. Switch one off, run it now, or open the coworker to add more.",
   targetsTitle: "Your targets",
   targetsIntro:
-    "Goals you set and update yourself. They are never mixed with platform data or AI usage.",
+    "Goals you set and update yourself. They are kept apart from the app's own numbers and AI usage.",
   targetNew: "New target",
   targetsEmpty: "No targets yet. Add one, for example 40 orders this month.",
   targetName: "Name",

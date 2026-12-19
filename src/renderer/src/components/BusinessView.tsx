@@ -266,7 +266,15 @@ export function BusinessView(props: { bots: BotProfile[] }) {
                             : formatValue(target.currentValue)}
                         </strong>{" "}
                         / {formatValue(target.targetValue)} {target.unit}{" "}
-                        <Show when={target.metric}>· {target.metric}</Show>
+                        {/* The unit is said once: the metric only when it adds something. */}
+                        <Show
+                          when={
+                            target.metric &&
+                            target.metric.trim().toLowerCase() !== target.unit.trim().toLowerCase()
+                          }
+                        >
+                          · {target.metric}
+                        </Show>
                       </p>
                       <Show when={percent() !== null}>
                         <div class="usage-meter target-meter" aria-hidden="true">

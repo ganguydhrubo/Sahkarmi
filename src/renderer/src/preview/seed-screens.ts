@@ -222,7 +222,25 @@ export const SCREENS: Record<string, unknown> = {
         updatedAt: new Date().toISOString(),
       },
     ],
-    integrations: async () => [],
+    integrations: async () => [
+      {
+        id: "spreadsheets",
+        name: "Spreadsheets",
+        support: "manual-import",
+        summary:
+          "Exported reports, Excel and CSV files in Shared files can be read and reconciled.",
+        accessNeeded: "None: you export the file yourself.",
+        workaround: "Export to Excel or CSV and drop the file in Shared files.",
+      },
+      {
+        id: "email",
+        name: "Email",
+        support: "browser-assisted",
+        summary: "Coworkers draft replies; sending always waits for your OK.",
+        accessNeeded: "Your email account, connected in Settings.",
+        workaround: "Drafts go to your Approvals before anything is sent.",
+      },
+    ],
   },
   schedules: {
     list: async () => structuredClone(schedules),

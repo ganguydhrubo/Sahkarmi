@@ -89,3 +89,22 @@
   margin-inline: 0;
   padding-inline: 24px;
 }
+
+/* One look for a waiting count everywhere (the rail's): peach with the number in deep orange.
+   Red stays for danger. */
+.app-frame .approvals-view .center-view-badge.center-view-badge-alert,
+.app-frame .approvals-view .approvals-tab-count {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(232 119 46 / 0.16);
+  padding: 0 7px;
+  color: #b0561a;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+}
