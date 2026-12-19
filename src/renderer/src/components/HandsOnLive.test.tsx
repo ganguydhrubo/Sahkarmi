@@ -385,7 +385,7 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     expect(screen.getByText("“Click on Save”")).toBeInTheDocument();
 
     await dictation.onText("Open Settings");
-    expect(await screen.findByText("Open “settings” in Sahkarmi or in Excel?")).toBeInTheDocument();
+    expect(await screen.findByText("Open “Settings” in Sahkarmi or in Excel?")).toBeInTheDocument();
     expect(live.frontControl).toHaveBeenCalledWith(sessionId, "settings");
     expect(appVoice.runAppCommand).not.toHaveBeenCalled();
     expect(screen.queryByText("Try saying")).toBeNull();

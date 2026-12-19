@@ -208,6 +208,88 @@ export function previewStates(params: URLSearchParams): Loose {
     };
     states.plans = Object.fromEntries(Object.entries(running).map(([id, job]) => [id, job.plan]));
   }
+  // Call picture: a downloaded voice on this computer, Excel in front with a "Settings" button.
+  if (params.get("call") === "1") {
+    const loose = (known: Loose): Loose =>
+      new Proxy(known, {
+        get: (target, key) =>
+          key in target
+            ? target[key as string]
+            : String(key).startsWith("on")
+              ? () => () => undefined
+              : async () => null,
+      });
+    states.voice = loose({
+      transcribe: async () => ({ text: ask ? "Open Settings" : "" }),
+      getState: async () => ({
+        engineInstalled: true,
+        engineSizeBytes: 1,
+        settings: {
+          dictationModel: "en",
+          dictationLanguage: "",
+          speakers: {},
+          readAloud: false,
+          speed: 1,
+        },
+        models: [
+          {
+            id: "en",
+            type: "dictation",
+            group: "world",
+            name: "English",
+            summary: "",
+            licence: "",
+            languages: ["en"],
+            sizeBytes: 70_000_000,
+            punctuates: true,
+            speakers: [],
+            installed: true,
+            phase: "idle",
+            receivedBytes: 0,
+            message: null,
+          },
+        ],
+      }),
+    });
+    // No microphone in the picture browser: a stream stands in for it. With call=ask, a short tone
+    // after two seconds is "heard" as "Open Settings" (the ask-when-unsure picture).
+    const ask = params.get("ask") === "1";
+    if (navigator.mediaDevices) {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const audio = new AudioContext();
+        const out = audio.createMediaStreamDestination();
+        if (ask) {
+          const tone = audio.createOscillator();
+          const gain = audio.createGain();
+          gain.gain.setValueAtTime(0, audio.currentTime);
+          gain.gain.setValueAtTime(0.4, audio.currentTime + 2);
+          gain.gain.setValueAtTime(0, audio.currentTime + 3.2);
+          tone.connect(gain).connect(out);
+          tone.start();
+        }
+        return out.stream;
+      };
+    }
+    // The top-bar Call goes to the main process and back; here it comes straight back.
+    let onCommand: ((command: unknown) => void) | null = null;
+    states.live = loose({
+      command: async (command: unknown) => {
+        onCommand?.(command);
+        return true;
+      },
+      onCommand: (listener: (command: unknown) => void) => {
+        onCommand = listener;
+        return () => undefined;
+      },
+      start: async () => ({}),
+      stop: async () => ({}),
+      authorize: async () => ({ allowed: true, reason: "" }),
+      attachScreen: async () => [],
+      realtimeOptions: async () => [],
+      frontControl: async () => ({ app: "Excel", found: true }),
+      instant: async () => ({ done: true, reason: "" }),
+    });
+  }
   // FIX-QUEUE picture: one running, four waiting, a mixed two-day history with app notes.
   if (params.get("queue") === "1") {
     const now = Date.now();

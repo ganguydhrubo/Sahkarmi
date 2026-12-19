@@ -964,7 +964,12 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       <Show when={asking()}>
         {(question) => (
           <div class="handson-card-ask" aria-live="polite">
-            <p>{lt("lvAskWhich", { place: question().place, app: question().app })}</p>
+            <p>
+              {lt("lvAskWhich", {
+                place: question().place.charAt(0).toLocaleUpperCase() + question().place.slice(1),
+                app: question().app,
+              })}
+            </p>
             <div>
               <button
                 type="button"
