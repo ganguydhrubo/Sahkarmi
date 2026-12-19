@@ -318,6 +318,12 @@ traceStart("main module loaded");
 if (!app.isPackaged) {
   const devProfile = process.env.SAHKARMI_DEV_USER_DATA?.trim();
   app.setPath("userData", devProfile || join(app.getPath("appData"), "Sahkarmi Dev"));
+} else {
+  // Release tests only: the installed app opened on a separate test profile (start time,
+  // upgrade from a 0.41-shaped profile) without ever touching the person's own data. Unset in
+  // normal use; the single-instance lock follows the folder, so it runs beside the real app.
+  const testProfile = process.env.SAHKARMI_TEST_USER_DATA?.trim();
+  if (testProfile) app.setPath("userData", testProfile);
 }
 app.enableSandbox();
 // Before ready: the Chromium accessibility feature that crashed the window page stays off.
