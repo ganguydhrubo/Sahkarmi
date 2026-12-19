@@ -6577,7 +6577,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         replace: false,
         windows: claudeLimitWindows(
           limits as ClaudePlanLimit[],
-          "Claude Agent SDK rate_limit_event",
+          // Meta Muse names its own source (muse-client.ts); Claude's rows keep theirs.
+          getString(params, "limitsSource") ?? "Claude Agent SDK rate_limit_event",
         ),
       });
       this.#warmStartBackup(

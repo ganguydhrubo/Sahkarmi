@@ -16,7 +16,13 @@ import {
   scrubMuseText,
   shimTarget,
 } from "./muse-cli";
-import { MuseClient, musePermissionAsk } from "./muse-client";
+import {
+  MUSE_LIMIT_SOURCE,
+  MuseClient,
+  musePermissionAsk,
+  museQuotaLimit,
+  museTurnTokens,
+} from "./muse-client";
 import { writeFakeMuse } from "./muse-fake";
 import { MuseSignIn } from "./muse-signin";
 import type { AppServerNotification } from "./protocol";
@@ -351,6 +357,55 @@ describe("Meta Muse route 2: Sahkarmi's own tools (sessionMcp)", () => {
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("Meta Muse route 2: Usage page", () => {
+  it("each turn reports Meta's token numbers; a quota failure reports the limit, with no account", async () => {
+    await signInFake("first@shop.in");
+    let started = await startClient(true);
+    await runTurn(started, "Write the price list");
+    const usage = started.notifications.filter((n) => n.method === "sahkarmi/usage");
+    expect(usage.map((n) => n.params)).toEqual([
+      { threadId: started.threadId, turnUsage: { total: 150, input: 120, output: 30 } },
+    ]);
+    await started.client.stop();
+
+    env.MUSE_FAKE_LIMITED_LABEL = "first@shop.in";
+    started = await startClient(true);
+    const limited = await runTurn(started, "Write the price list");
+    expect(limited.status).toBe("failed");
+    const reports = started.notifications
+      .filter((n) => n.method === "sahkarmi/usage")
+      .map((n) => n.params as Record<string, unknown>);
+    expect(reports).toContainEqual({
+      threadId: started.threadId,
+      limits: [
+        {
+          id: "muse:tierLimit",
+          label: "Plan limit",
+          usedPercent: 100,
+          resetsAt: "2030-01-01T05:00:00.000Z",
+          status: "limited",
+        },
+      ],
+      limitsSource: MUSE_LIMIT_SOURCE,
+    });
+    expect(JSON.stringify(reports)).not.toMatch(/tok_SECRET|LLM_|@shop\.in|429/);
+  });
+
+  it("reads only numbers Meta sent", () => {
+    expect(
+      museTurnTokens({ usage: { inputTokens: 10, outputTokens: 5, cachedTokens: 3 } }),
+    ).toEqual({ total: 15, input: 10, output: 5 });
+    expect(museTurnTokens({ usage: { inputTokens: "10" } })).toBeNull();
+    expect(museTurnTokens({})).toBeNull();
+    expect(museQuotaLimit(undefined)).toBeNull();
+    expect(museQuotaLimit({ limitKind: "weekly window!", resetsAtMs: -1 })).toMatchObject({
+      id: "muse:weeklywindow",
+      resetsAt: null,
+      status: "limited",
+    });
   });
 });
 

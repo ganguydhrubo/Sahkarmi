@@ -620,6 +620,21 @@ export class MuseClient extends EventEmitter<ClientEvents> {
     if (turn.museTurnId && museTurnId && museTurnId !== turn.museTurnId) return;
     const terminal = getString(params, "terminal");
     const error = isRecord(params) && isRecord(params.error) ? params.error : null;
+    // The Usage page: this turn's own token numbers, and the limit when Muse says it is reached.
+    const turnUsage = museTurnTokens(params);
+    if (turnUsage) {
+      this.emit("notification", {
+        method: "sahkarmi/usage",
+        params: { threadId: session.threadId, turnUsage },
+      });
+    }
+    const limit = error ? museQuotaLimit(error.quota) : null;
+    if (limit) {
+      this.emit("notification", {
+        method: "sahkarmi/usage",
+        params: { threadId: session.threadId, limits: [limit], limitsSource: MUSE_LIMIT_SOURCE },
+      });
+    }
     if (terminal === "completed" || terminal === "cancelled") {
       this.#finishTurn(session, terminal === "completed" ? "completed" : "interrupted", null);
       return;
@@ -853,6 +868,56 @@ export async function readMuseAccount(connection: MuseConnection): Promise<Accou
     };
   }
   return { account: null, requiresOpenaiAuth: state.credentialRequired !== false };
+}
+
+/** Where the Usage page says a Muse limit came from. */
+export const MUSE_LIMIT_SOURCE = "Muse Code turn/completed error.quota";
+
+function tokenCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.round(value)
+    : null;
+}
+
+/**
+ * One turn's tokens from Meta's `turn/completed` `usage` (TokenUsage: inputTokens, outputTokens,
+ * cachedTokens, reasoningTokens). The total is input plus output, as Meta reports them; cached
+ * and reasoning tokens are counted inside those by the provider's own convention, so they are
+ * not added again. Only numbers Muse sent are used, never estimates.
+ */
+export function museTurnTokens(
+  params: unknown,
+): { total: number; input: number | null; output: number | null } | null {
+  const usage = isRecord(params) && isRecord(params.usage) ? params.usage : null;
+  if (!usage) return null;
+  const input = tokenCount(usage.inputTokens);
+  const output = tokenCount(usage.outputTokens);
+  if (input === null && output === null) return null;
+  return { total: (input ?? 0) + (output ?? 0), input, output };
+}
+
+/**
+ * Meta's typed quota failure (QuotaDetail: limitKind, resetsAtMs) as one Usage page limit row:
+ * used up, and when Muse says it resets. It carries no account name, key or message text.
+ */
+export function museQuotaLimit(quota: unknown): {
+  id: string;
+  label: string;
+  usedPercent: number;
+  resetsAt: string | null;
+  status: "limited";
+} | null {
+  if (quota === undefined || quota === null) return null;
+  const rawKind = isRecord(quota) ? getString(quota, "limitKind") : null;
+  const kind = rawKind?.replace(/[^A-Za-z0-9]/g, "").slice(0, 40) || "limit";
+  const resetsAtMs = isRecord(quota) ? tokenCount(quota.resetsAtMs) : null;
+  return {
+    id: `muse:${kind}`,
+    label: kind === "tierLimit" ? "Plan limit" : `Plan limit (${kind})`,
+    usedPercent: 100,
+    resetsAt: resetsAtMs === null ? null : new Date(resetsAtMs).toISOString(),
+    status: "limited",
+  };
 }
 
 function requiredString(params: unknown, key: string): string {
