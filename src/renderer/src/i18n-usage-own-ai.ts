@@ -2,7 +2,7 @@
 export const usageOwnAiEn = {
   usageOwnAiHeading: "Your own AIs",
   usageOwnAiHint:
-    "Counted from the token numbers OpenCode reports after each task with that AI. Cost is not shown: each company bills you directly.",
+    "Counted from the token numbers the AI tool reports after each task with that AI. Cost is not shown: each company bills you directly.",
   usageOwnAiTasks: "{count} tasks",
   usageOwnAiRemoved: "An AI you removed",
   usageOwnAiNone: "No task has used one of your own AIs in the last 30 days.",

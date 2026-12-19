@@ -103,6 +103,11 @@
   white-space: nowrap;
 }
 
+.intel-team-done.intel-team-done-zero {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
 .intel-team-empty,
 .intel-who p {
   margin: 0 0 8px;
@@ -133,11 +138,4 @@
 
 .intel-link:hover {
   background: var(--surface-2);
-}
-
-.intel-details-title {
-  margin: 0 0 12px;
-  color: var(--text-primary);
-  font-size: var(--fs-xl, 20px);
-  font-weight: 700;
 }

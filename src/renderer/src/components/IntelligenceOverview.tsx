@@ -83,7 +83,10 @@ export function IntelligenceOverview(props: {
                         <small>{bot.role}</small>
                       </Show>
                     </span>
-                    <span class="intel-team-done">
+                    <span
+                      class="intel-team-done"
+                      classList={{ "intel-team-done-zero": !done().get(bot.id) }}
+                    >
                       {t("intelTeamDone", { count: String(done().get(bot.id) ?? 0) })}
                     </span>
                   </button>

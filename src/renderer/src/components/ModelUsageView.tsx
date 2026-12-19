@@ -233,7 +233,7 @@ export function ModelUsageView(props: { bots: BotProfile[] }) {
               <footer class="usage-footer">
                 <p class="settings-meta">
                   {data().ledgerSince
-                    ? t("usageSince", { date: data().ledgerSince ?? "" })
+                    ? t("usageSince", { date: formatSince(data().ledgerSince ?? "") })
                     : t("usageNothingYet")}{" "}
                   {t("usagePrivacy")}
                 </p>
@@ -484,6 +484,13 @@ function formatCompact(value: number): string {
     notation: "compact",
     maximumSignificantDigits: 3,
   }).format(value);
+}
+
+/** "Dec 19, 2026" in the app's language, never the raw "2026-12-19". */
+function formatSince(value: string): string {
+  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium" }).format(date);
 }
 
 function formatDay(value: string): string {

@@ -1,7 +1,8 @@
 import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import { FEATURE_SETTINGS, GO_TO_VIEWS, LIVE_ALIASES, SECTION_ALIASES } from "../app-commands";
 import { featureOn } from "../features";
-import { t } from "../i18n";
+import { type HubId, hubOf } from "../hubs";
+import { type MessageKey, t } from "../i18n";
 import { showOffice } from "../preferences";
 import { SECTIONS } from "../settings-section";
 import { type FeatureLine, ft } from "./features-text";
@@ -51,8 +52,21 @@ const ICONS: Partial<Record<string, string>> = {
 
 type State = "on" | "off" | "setup";
 
+/** The design's groups (grid.png): the main places first, then each hub, then Settings. */
+type Group = "workspace" | HubId | "settings";
+
+const GROUPS: { id: Group; label: MessageKey }[] = [
+  { id: "workspace", label: "featuresGroupWorkspace" },
+  { id: "work", label: "hubWork" },
+  { id: "automate", label: "hubAutomate" },
+  { id: "library", label: "hubLibrary" },
+  { id: "insights", label: "hubInsights" },
+  { id: "settings", label: "settings" },
+];
+
 interface Entry {
   id: string;
+  group: Group;
   aliases?: readonly string[] | undefined;
   icon: string;
   name: string;
@@ -99,6 +113,7 @@ export default function FeaturesView(props: {
       const off = entry.feature !== undefined && !featureOn(entry.feature);
       return {
         id: `go:${entry.view}`,
+        group: hubOf(entry.view) ?? "workspace",
         aliases: entry.aliases,
         icon: ICONS[entry.view] ?? "M4 4h16v16H4Z",
         name: t(entry.label),
@@ -113,6 +128,7 @@ export default function FeaturesView(props: {
       return [
         {
           id: `settings:${id}`,
+          group: "settings",
           aliases: SECTION_ALIASES[id],
           icon: ICONS[id] ?? "M4 4h16v16H4Z",
           name: t(section.label),
@@ -124,6 +140,7 @@ export default function FeaturesView(props: {
     });
     const live: Entry = {
       id: "live",
+      group: "workspace",
       aliases: LIVE_ALIASES,
       icon: ICONS.live ?? "M4 4h16v16H4Z",
       name: t("lvTitle"),
@@ -134,10 +151,12 @@ export default function FeaturesView(props: {
     return [live, ...places, ...settings];
   });
 
+  const [group, setGroup] = createSignal<Group | "all">("all");
   const shown = createMemo(() => {
     const words = query().trim().toLocaleLowerCase();
-    if (!words) return entries();
-    return entries().filter((entry) =>
+    const inGroup = entries().filter((entry) => group() === "all" || entry.group === group());
+    if (!words) return inGroup;
+    return inGroup.filter((entry) =>
       `${entry.name} ${entry.line} ${entry.aliases?.join(" ") ?? ""}`
         .toLocaleLowerCase()
         .includes(words),
@@ -149,10 +168,57 @@ export default function FeaturesView(props: {
   const buttonText = (state: State) =>
     state === "off" ? ft("turnOn") : state === "setup" ? ft("setUp") : ft("open");
 
+  const row = (entry: Entry) => (
+    <li class="features-item" data-state={entry.state} data-feature={entry.id}>
+      <button
+        type="button"
+        class="features-row own-look"
+        data-group={entry.group}
+        aria-label={`${buttonText(entry.state)}: ${entry.name}`}
+        onClick={() => entry.open()}
+      >
+        <span class="features-icon" aria-hidden="true">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="19"
+            height="19"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d={entry.icon} />
+          </svg>
+        </span>
+        <span class="features-text">
+          <strong>{entry.name}</strong>
+          <small>{entry.line}</small>
+        </span>
+        <Show
+          when={entry.state !== "on"}
+          fallback={
+            <svg class="features-chevron" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M8 5l5 5-5 5" />
+            </svg>
+          }
+        >
+          <span class="features-state" title={stateText(entry.state)}>
+            {buttonText(entry.state)}
+          </span>
+        </Show>
+      </button>
+    </li>
+  );
+
   return (
     <section class="features-view" aria-labelledby="features-title">
       <header class="features-head">
         <h1 id="features-title">{ft("title")}</h1>
+        <kbd class="features-key" title={ft("search")}>
+          Ctrl K
+        </kbd>
         <p>{ft("intro")}</p>
         <input
           type="search"
@@ -162,44 +228,42 @@ export default function FeaturesView(props: {
           value={query()}
           onInput={(event) => setQuery(event.currentTarget.value)}
         />
-      </header>
-      <Show when={shown().length > 0} fallback={<p class="features-none">{ft("none")}</p>}>
-        <ul class="features-list">
-          <For each={shown()}>
-            {(entry) => (
-              <li class="features-item" data-state={entry.state} data-feature={entry.id}>
-                <span class="features-icon" aria-hidden="true">
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    width="19"
-                    height="19"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                    stroke-linejoin="round"
-                    stroke-linecap="round"
-                  >
-                    <path d={entry.icon} />
-                  </svg>
-                </span>
-                <span class="features-text">
-                  <strong>{entry.name}</strong>
-                  <small>{entry.line}</small>
-                </span>
-                <span class="features-state">{stateText(entry.state)}</span>
-                <button
-                  type="button"
-                  class="features-open"
-                  aria-label={`${buttonText(entry.state)}: ${entry.name}`}
-                  onClick={() => entry.open()}
-                >
-                  {buttonText(entry.state)}
-                </button>
-              </li>
+        <div class="features-groups" role="group" aria-label={ft("title")}>
+          <button
+            type="button"
+            class="own-look"
+            aria-pressed={group() === "all"}
+            onClick={() => setGroup("all")}
+          >
+            {t("featuresGroupAll")}
+          </button>
+          <For each={GROUPS.filter((item) => item.id !== "workspace")}>
+            {(item) => (
+              <button
+                type="button"
+                class="own-look"
+                aria-pressed={group() === item.id}
+                onClick={() => setGroup(item.id)}
+              >
+                {t(item.label)}
+              </button>
             )}
           </For>
-        </ul>
+        </div>
+      </header>
+      <Show when={shown().length > 0} fallback={<p class="features-none">{ft("none")}</p>}>
+        <For each={GROUPS}>
+          {(item) => (
+            <Show when={shown().some((entry) => entry.group === item.id)}>
+              <section class="features-group" aria-label={t(item.label)}>
+                <h2 class="features-group-title">{t(item.label)}</h2>
+                <ul class="features-list">
+                  <For each={shown().filter((entry) => entry.group === item.id)}>{row}</For>
+                </ul>
+              </section>
+            </Show>
+          )}
+        </For>
       </Show>
     </section>
   );

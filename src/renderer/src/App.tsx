@@ -2819,10 +2819,10 @@ export function App() {
                           }}
                         />
                       </Suspense>
-                      <h2 id="intel-details" class="intel-details-title">
-                        {t("intelDetailsTitle")}
-                      </h2>
-                      <IntelligenceSettings />
+                      {/* "Learning" scrolls here; the panel's own first heading names it. */}
+                      <div id="intel-details">
+                        <IntelligenceSettings />
+                      </div>
                     </div>
                   </section>
                 </Match>
