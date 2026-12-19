@@ -4293,12 +4293,17 @@ textarea {
 }
 
 .button-primary {
+  /* S-02: one primary size: 36 px high, 10 px corners (the dialogs' size too). */
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   background: var(--primary);
   color: var(--on-primary);
   font-weight: 600;
-  padding: 8px 16px;
+  padding: 0 16px;
 }
 
 .button-primary:hover:not(:disabled) {

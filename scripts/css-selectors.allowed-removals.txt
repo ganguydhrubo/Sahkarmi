@@ -5,3 +5,4 @@
 .provider-row .provider-key-toggle  # S-10 (deep check, 19 Dec): one link style in the text colour; the orange per-place override is gone
 .provider-row .provider-row-actions .link-button  # S-10 (deep check, 19 Dec): one link style in the text colour; the orange per-place override is gone
 .settings-card .link-button  # S-10 (deep check, 19 Dec): one link style in the text colour; the orange per-place override is gone
+.side-question-form .button-primary  # S-02 (deep check, 19 Dec): it only set the size; the one primary size now comes from .button-primary

@@ -105,11 +105,8 @@
 
 /* The one main action of this card. */
 .settings-card .backup-empty .button-primary {
-  min-height: var(--control-h);
   border: 0;
-  border-radius: 10px;
   background: var(--primary);
-  padding: 8px 20px;
   color: var(--on-primary);
   font-weight: 700;
 }
@@ -2591,11 +2588,6 @@
   padding: 6px 10px;
   color: var(--text-primary);
   font: inherit;
-}
-
-.side-question-form .button-primary {
-  min-height: 36px;
-  padding: 0 14px;
 }
 
 .side-question-close {

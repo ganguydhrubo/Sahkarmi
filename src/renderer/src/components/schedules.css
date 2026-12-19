@@ -130,11 +130,8 @@
 }
 
 .schedule-dialog-actions .button-primary {
-  min-height: 38px;
   border: 0;
-  border-radius: 10px;
   background: var(--paper-start-bg, var(--primary));
-  padding: 0 20px;
   color: var(--paper-start-fg, var(--on-primary));
   font: inherit;
   font-weight: 700;
