@@ -21,6 +21,15 @@ const END_LIVE = [
   "लाइव बंद करो",
   "লাইভ বন্ধ করো",
   "লাইভ বন্ধ কর",
+  "end call",
+  "end the call",
+  "stop call",
+  "hang up",
+  "call band karo",
+  "कॉल बंद करो",
+  "कॉल काटो",
+  "কল বন্ধ করো",
+  "কল কাটো",
 ];
 
 const STOP = [

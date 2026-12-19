@@ -77,7 +77,7 @@ describe("Hands-on Live panel", () => {
     await waitFor(() =>
       expect(screen.getByText(/No spoken voice for French yet/)).toBeInTheDocument(),
     );
-    expect(screen.getByRole("button", { name: "Start Live" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start call" })).toBeInTheDocument();
   });
 });
 
@@ -151,7 +151,7 @@ describe("Hands-on Live with the owner's own realtime key", () => {
     picker.value = "own-1";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     // A provider's model needs no local voice download: Start is offered at once.
-    (await screen.findByRole("button", { name: "Start Live" })).click();
+    (await screen.findByRole("button", { name: "Start call" })).click();
     await waitFor(() => expect(live.authorize).toHaveBeenCalledWith("maya", expect.any(String)));
     const sessionId = (live.authorize.mock.calls[0] as unknown as [string, string])[1];
     expect(live.realtimeStart).toHaveBeenCalledWith("own-1", "Maya");
@@ -239,7 +239,7 @@ describe("Hands-on Live: a handed-over task reports its own result", () => {
     const picker = (await screen.findByLabelText("AI")) as HTMLSelectElement;
     picker.value = "own-1";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
-    (await screen.findByRole("button", { name: "Start Live" })).click();
+    (await screen.findByRole("button", { name: "Start call" })).click();
     await waitFor(() => expect(live.authorize).toHaveBeenCalled());
     emit({ type: "task", task: "Reply with READY" });
     // The coworker starts, then finishes; until its new reply lands, the old one is not reported.
@@ -303,7 +303,7 @@ describe("Hands-on Live: Stop while it is still starting", () => {
     const picker = (await screen.findByLabelText("AI")) as HTMLSelectElement;
     picker.value = "own-1";
     picker.dispatchEvent(new Event("change", { bubbles: true }));
-    (await screen.findByRole("button", { name: "Start Live" })).click();
+    (await screen.findByRole("button", { name: "Start call" })).click();
     await waitFor(() => expect(live.start).toHaveBeenCalled());
     // Stop arrives (shortcut, panel or chat) while the main process is still starting Live.
     command({ id: "c1", type: "end" });

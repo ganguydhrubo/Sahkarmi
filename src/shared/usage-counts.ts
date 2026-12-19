@@ -278,9 +278,9 @@ export const COUNT_GROUPS = {
     when: "A voice app-command: command id, risk level, and done / asked / refused.",
   },
   approval: { parts: [APPROVAL_WAYS, APPROVAL_RESULTS], when: "An approval answered, and how." },
-  live: { parts: [["started"]], when: "A Hands-on Live session started." },
-  "live-time": { parts: [TIME_BANDS], when: "How long a Live session lasted." },
-  "live-end": { parts: [LIVE_ENDS], when: "How a Live session ended." },
+  live: { parts: [["started"]], when: "A call started." },
+  "live-time": { parts: [TIME_BANDS], when: "How long a call lasted." },
+  "live-end": { parts: [LIVE_ENDS], when: "How a call ended." },
   moment: {
     parts: ["app-id", MOMENT_ACTIONS],
     when: "A Moment was shown, closed or clicked (moment id).",

@@ -1711,7 +1711,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ownerOnly: true,
       noVoice: input.critical,
       workspaceId: this.#store.list().find((bot) => bot.id === input.botId)?.workspaceId,
-      provenance: { kind: "owner", label: "Hands-on voice command" },
+      provenance: { kind: "owner", label: "Voice command during a call" },
       expiresAt: new Date(Date.now() + input.timeoutMs).toISOString(),
     });
     this.#emit({ type: "approvals-changed", approvals: this.#approvals.list() });

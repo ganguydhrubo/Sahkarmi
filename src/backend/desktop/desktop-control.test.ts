@@ -472,7 +472,7 @@ describe("Show me where", () => {
     expect(result.success).toBe(false);
     expect(notify).toHaveBeenLastCalledWith(
       "asha",
-      expect.stringContaining("Sahkarmi Hands-on bar"),
+      expect.stringContaining("Advanced control bar"),
     );
   });
 });
@@ -487,7 +487,7 @@ describe("Hands-on Live session authority", () => {
     });
     expect(begun.allowed).toBe(true);
     expect(authorize).toHaveBeenCalledTimes(1);
-    expect(authorize.mock.calls[0]?.[0].action).toBe("Use this PC during Hands-on Live");
+    expect(authorize.mock.calls[0]?.[0].action).toBe("Use this PC during a call");
     await service.handleDynamicTool(call("move", { x: 1, y: 1 }), "codex");
     await service.handleDynamicTool(call("scroll", { x: 1, y: 1, deltaY: 3 }), "codex");
     expect(authorize).toHaveBeenCalledTimes(1);
@@ -544,7 +544,7 @@ describe("Hands-on Live instant commands", () => {
         kind: "scroll",
         direction: "down",
       }),
-    ).toMatchObject({ done: false, reason: "Live is not on." });
+    ).toMatchObject({ done: false, reason: "No call is on." });
     expect(requests).toHaveLength(0);
     await service.beginLive({ botId: "asha", provider: "codex", threadId: "thread-asha" });
     expect(

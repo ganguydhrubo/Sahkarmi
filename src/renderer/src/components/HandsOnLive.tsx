@@ -100,7 +100,12 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   /** The owner's OK for a spoken command above level 1: the normal card, bound to this session. */
   const askOwner = async (title: string, critical: boolean): Promise<boolean> => {
     const answer = await liveApi()
-      .askCommand?.({ sessionId, title, details: `Asked by voice in Hands-on: ${title}`, critical })
+      .askCommand?.({
+        sessionId,
+        title,
+        details: `Asked by voice during a call: ${title}`,
+        critical,
+      })
       .catch(() => null);
     return answer?.approved === true;
   };
@@ -190,7 +195,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const usingRealtime = () => engine() !== "local";
   const liveApi = () => {
     const api = window.sahkarmi.live;
-    if (!api) throw new Error("Live is not available.");
+    if (!api) throw new Error("Calls are not available.");
     return api;
   };
   const engineLabel = (option: LiveRealtimeOption) =>

@@ -16,7 +16,7 @@ export default function HandsOnPanel() {
     if (!current || next.seq >= current.seq) setState(next);
   };
   onMount(() => {
-    document.title = "Sahkarmi Hands-on";
+    document.title = "Sahkarmi Call";
     const stop = window.sahkarmi.live?.onHubState?.(accept);
     // A panel that opens or reloads asks for the whole state first.
     void window.sahkarmi.live

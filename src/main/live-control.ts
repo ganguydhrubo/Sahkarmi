@@ -107,7 +107,7 @@ export async function setupLiveControl(options: {
     },
   });
   const loaded = await shortcut.load();
-  if (loaded.problem) options.log("warn", "Hands-on shortcut not registered", loaded.problem);
+  if (loaded.problem) options.log("warn", "Call shortcut not registered", loaded.problem);
 
   handleTrusted(IPC_CHANNELS.liveHubReport, (sessionId: unknown, change: unknown) => {
     if (typeof sessionId !== "string" || !change || typeof change !== "object") return false;
