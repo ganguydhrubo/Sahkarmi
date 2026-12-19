@@ -5276,6 +5276,7 @@ textarea {
 }
 
 .task-more {
+  align-self: flex-start;
   justify-self: start;
   border: 0;
   border-radius: 8px;
@@ -6711,6 +6712,7 @@ textarea {
 }
 
 .tg-phone-button {
+  align-self: flex-start;
   justify-self: start;
   padding: 4px 12px;
   border-radius: var(--radius-xs);
@@ -9362,6 +9364,7 @@ ol.md-list {
 }
 /* S-10: one link style. The text colour, no underline (underline on hover), the arrow with it. */
 .link-button {
+  align-self: flex-start;
   justify-self: start;
   border: 0;
   background: none;
@@ -12197,6 +12200,7 @@ fieldset.memory-filters {
 }
 
 .help-panel-link {
+  align-self: flex-start;
   justify-self: start;
   border: 0;
   background: transparent;
@@ -12269,6 +12273,7 @@ fieldset.memory-filters {
 
 .help-checklist-action {
   grid-column: 2 / -1;
+  align-self: flex-start;
   justify-self: start;
   border: 1px solid rgb(var(--primary-rgb) / 0.4);
   border-radius: 999px;
@@ -14020,6 +14025,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 }
 
 .voice-setup > .button-primary {
+  align-self: flex-start;
   justify-self: start;
 }
 
@@ -14509,6 +14515,7 @@ button.orch-instance:hover {
 }
 
 .routine-versions-toggle {
+  align-self: flex-start;
   justify-self: start;
 }
 
