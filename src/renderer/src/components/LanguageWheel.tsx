@@ -79,7 +79,7 @@ export function LanguageWheel(props: LanguageWheelProps) {
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const index = selectedIndex();
-    const columns = window.matchMedia("(max-width: 640px)").matches ? 3 : 4;
+    const columns = window.matchMedia?.("(max-width: 640px)").matches ? 3 : 4;
     const next =
       event.key === "ArrowRight"
         ? index + 1
@@ -97,10 +97,6 @@ export function LanguageWheel(props: LanguageWheelProps) {
     if (next !== null) {
       event.preventDefault();
       choose(next);
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      props.onContinue();
     }
   };
   const greetingCode = () => LANGUAGE_OPTIONS[greeting()]?.code ?? props.value;
