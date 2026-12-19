@@ -479,5 +479,130 @@ export function previewStates(params: URLSearchParams): Loose {
       }),
     };
   }
+  // Crowded-chat proof (owner, 19 Dec): with ?call=1, Omar's chat holds a running task and a
+  // queued one, a running plan and one waiting request: crowd=shell|file|message|signin.
+  const crowd = params.get("crowd");
+  if (crowd) {
+    const at = new Date().toISOString();
+    const bot = "vikram-sales";
+    states.planActive = true;
+    states.plans = {
+      [bot]: {
+        turnId: "t-crowd",
+        explanation: null,
+        steps: [
+          { text: "Open the mail page in the Sahkarmi browser", status: "in_progress" },
+          { text: "Fill the sign-in fields", status: "pending" },
+          { text: "Check the inbox opens", status: "pending" },
+        ],
+      },
+    };
+    const delivery = (n: number, text: string, status: string) => ({
+      id: `c${n}`,
+      messageId: `cm${n}`,
+      recipientBotId: bot,
+      sender: { kind: "user" },
+      text,
+      attachments: [],
+      replyToMessageId: null,
+      status,
+      position: status === "queued" ? n : null,
+      turnId: status === "running" ? "t-crowd" : null,
+      error: null,
+      createdAt: at,
+    });
+    states.agentPatch = {
+      ...(states.agentPatch ?? {}),
+      listQueue: async (botId: string) => ({
+        botId,
+        paused: false,
+        deliveries:
+          botId === bot
+            ? [
+                delivery(0, "Open the browser and sign in to the shop mail", "running"),
+                delivery(1, "Then list today's unread orders", "queued"),
+                delivery(2, "Reply to the two oldest ones", "queued"),
+              ]
+            : [],
+      }),
+    };
+    // A 300-character command: the whole of it must be readable above the buttons.
+    const folder = String.raw`C:\Users\Example\Documents\Orders`;
+    const command =
+      `powershell -NoProfile -Command "Get-ChildItem -Path ${folder} -Filter *.csv | ` +
+      "Where-Object { $_.LastWriteTime -gt (Get-Date).AddDays(-7) } | ForEach-Object { Import-Csv $_.FullName } | " +
+      "Group-Object Customer | Sort-Object Count -Descending | Select-Object -First 10 Name, Count | " +
+      `Export-Csv ${folder}\\top-customers.csv -NoTypeInformation"`;
+    const ask = (extra: Record<string, unknown>) => ({
+      id: `crowd-${crowd}`,
+      botId: bot,
+      category: "other",
+      amount: null,
+      status: "pending",
+      createdAt: at,
+      decidedAt: null,
+      note: null,
+      kind: "permission",
+      workspaceId: "workspace-1",
+      ...extra,
+    });
+    const requests: Record<string, unknown> = {
+      shell: ask({
+        permissionCategory: "shell",
+        title: "Omar wants to run a Windows command on your computer to make a list",
+        details: [
+          "Omar is asking your permission to run a Windows command on your computer to make a list.",
+          "Why: you asked for this week's top customers.",
+          "What will happen: this runs on your computer at once.",
+          "What if I say no? Nothing happens. Omar will not do this.",
+        ].join("\n"),
+        technical: command,
+      }),
+      file: ask({
+        permissionCategory: "file_modify",
+        title: "Omar wants to change top-customers.csv in Orders",
+        details: [
+          `Omar is asking your permission to change top-customers.csv in ${folder}.`,
+          "Why: you asked for this week's top customers.",
+          "What if I say no? Nothing happens. Omar will not do this.",
+        ].join("\n"),
+        technical: `${folder}\\top-customers.csv (12 lines replaced)`,
+      }),
+      message: ask({
+        category: "message",
+        permissionCategory: "external_messages",
+        title: "Omar wants to send an email to orders@example.com",
+        details: [
+          "Omar is asking your permission to send an email to orders@example.com.",
+          "Why: you asked to reply to the two oldest orders.",
+          "What if I say no? Nothing happens. Omar will not send it.",
+        ].join("\n"),
+        technical: [
+          "To: orders@example.com",
+          "Subject: Your order 1042",
+          "",
+          "Hello, your order 1042 leaves our shop tomorrow morning. Thank you for waiting.",
+        ].join("\n"),
+      }),
+    };
+    if (crowd === "signin") {
+      states.approvalList = [];
+      states.browserPatch = {
+        listSecureInputs: async () => [
+          {
+            id: "secure-crowd",
+            botId: bot,
+            kind: "username",
+            label: "Email or phone",
+            origin: "https://accounts.example.com",
+            tabId: "tab-1",
+            createdAt: at,
+          },
+        ],
+      };
+    } else {
+      states.approvalList = [requests[crowd] ?? requests.shell];
+    }
+  }
   return states;
 }

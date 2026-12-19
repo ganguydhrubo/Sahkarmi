@@ -350,17 +350,30 @@ function wrap(target: Loose, path: string): unknown {
 
 export function installPreviewApi(): void {
   // States asked for in the address (an update, AI tool updates, AI limits) replace the seed.
-  const { agentPatch, plans, orchestratorPatch, ...states } = previewStates(
-    new URLSearchParams(location.search),
-  );
+  const {
+    agentPatch,
+    plans,
+    planActive,
+    orchestratorPatch,
+    approvalList,
+    browserPatch,
+    ...states
+  } = previewStates(new URLSearchParams(location.search));
   const agent: Loose = { ...(seeded.agent as Loose), ...((agentPatch as Loose) ?? {}) };
   if (plans) {
     const read = agent.readConversation as (botId: string) => Promise<Loose>;
-    agent.readConversation = async (botId: string) => ({
-      ...(await read(botId)),
-      plan: (plans as Loose)[botId] ?? null,
-    });
+    agent.readConversation = async (botId: string) => {
+      const plan = ((plans as Loose)[botId] as Loose | undefined) ?? null;
+      return {
+        ...(await read(botId)),
+        plan,
+        // A crowded-chat picture: the plan belongs to a turn that is running now.
+        ...(planActive && plan ? { activeTurnId: plan.turnId } : {}),
+      };
+    };
   }
+  if (approvalList) approvals = clone(approvalList as ApprovalRequest[]);
+  if (browserPatch) Object.assign(seeded.browser as Loose, browserPatch as Loose);
   Object.defineProperty(window, "sahkarmi", {
     configurable: true,
     value: wrap(

@@ -3214,20 +3214,6 @@ export function Conversation(props: ConversationProps) {
               />
             )}
           </Show>
-          <For each={props.secureInputs ?? []}>
-            {(request) => (
-              <SecureInputCard
-                request={request}
-                onSubmit={(id, value) =>
-                  props.onSubmitSecureInput?.(id, value) ?? Promise.resolve()
-                }
-                onFillFromVault={props.onFillSecureInputFromVault}
-                botName={props.bot?.name}
-                onTakeOver={(id) => props.onTakeOverSecureInput?.(id)}
-                onDismiss={(id) => props.onDismissSecureInput?.(id)}
-              />
-            )}
-          </For>
         </Show>
       </div>
 
@@ -3275,6 +3261,22 @@ export function Conversation(props: ConversationProps) {
               </For>
             </ul>
           </Show>
+          {/* A sign-in field waits here, like a request: whole, above the message box, never
+              under the Call card or scrolled inside the thread (owner, 19 Dec). */}
+          <For each={props.secureInputs ?? []}>
+            {(request) => (
+              <SecureInputCard
+                request={request}
+                onSubmit={(id, value) =>
+                  props.onSubmitSecureInput?.(id, value) ?? Promise.resolve()
+                }
+                onFillFromVault={props.onFillSecureInputFromVault}
+                botName={props.bot?.name}
+                onTakeOver={(id) => props.onTakeOverSecureInput?.(id)}
+                onDismiss={(id) => props.onDismissSecureInput?.(id)}
+              />
+            )}
+          </For>
           {props.dock}
         </div>
         <Tip

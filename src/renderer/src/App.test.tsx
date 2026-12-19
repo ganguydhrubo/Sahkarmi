@@ -1183,7 +1183,11 @@ describe("Sahkarmi desktop shell", () => {
     await chiefOpen();
     const field = await screen.findByLabelText("Enter your password", { selector: "input" });
     expect(field).toHaveAttribute("type", "password");
-    expect(screen.getByText("https://mail.example.com", { selector: "b" })).toBeInTheDocument();
+    // The site is named by its host; the full address is on hover.
+    expect(screen.getByText("mail.example.com", { selector: "b" })).toHaveAttribute(
+      "title",
+      "https://mail.example.com",
+    );
     expect(screen.getByText("This value is not added to chat.")).toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Submit" });
     expect(submit).toBeDisabled();

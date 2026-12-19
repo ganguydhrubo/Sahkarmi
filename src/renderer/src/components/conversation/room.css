@@ -1,14 +1,17 @@
-/* The chat keeps room to read (sweep, 19 Dec): with the task line, a tip, the Call card and a
-   request all open, the thread keeps at least 120 px and the message box stays on screen; the
-   request area gives way first and scrolls, with its Allow / Do not allow buttons kept in view. */
+/* The chat keeps room to read (sweep, 19 Dec): the thread keeps at least 120 px and the message
+   box stays on screen. A waiting request is never shrunk, cut or scrolled on its own (owner,
+   19 Dec): the thread above gives way instead, down to 48 px while the person is needed. */
 .conversation-panel > .conversation-scroll {
   min-height: 120px;
 }
 
+.conversation-panel.person-needed > .conversation-scroll {
+  min-height: 48px;
+}
+
 .conversation-panel > .composer-wrap {
   display: flex;
-  min-height: 0;
-  flex: 0 1 auto;
+  flex: none;
   flex-direction: column;
 }
 
@@ -17,8 +20,7 @@
 }
 
 .conversation-panel > .composer-wrap > .approval-dock {
-  min-height: 0;
-  flex: 0 1 auto;
+  flex: none;
   margin-block-end: 8px;
 }
 
@@ -29,8 +31,6 @@
 }
 
 .approval-dock .approval-card .approval-details {
-  max-height: min(30vh, 220px);
-  overflow-y: auto;
   overflow-wrap: anywhere;
 }
 
@@ -102,7 +102,7 @@
 }
 
 .approval-card .approval-command > pre {
-  max-height: min(24vh, 160px);
+  max-height: min(18vh, 160px);
   margin: 0;
   overflow: auto;
   border: 1px solid var(--border);
@@ -113,4 +113,65 @@
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* On a short window the optional note and "Ask on the side" step aside while a request waits,
+   so the request and its buttons fit whole. */
+@media (max-height: 860px) {
+  .conversation-panel.person-needed .approval-dock .approval-note-fold,
+  .conversation-panel.person-needed .approval-dock .approval-keys,
+  .conversation-panel.person-needed .side-question-open {
+    display: none;
+  }
+
+  /* The plan line steps aside and the thread may close up: the request comes first. */
+  .conversation-panel.person-needed > .composer-wrap > .plan-card {
+    display: none;
+  }
+
+  .conversation-panel.person-needed > .conversation-scroll {
+    min-height: 0;
+  }
+
+  .conversation-panel.person-needed .approval-card .approval-command > pre {
+    max-height: 12vh;
+  }
+
+  .conversation-panel.person-needed .approval-dock .approval-toggle {
+    display: none;
+  }
+
+  .conversation-panel.person-needed .approval-dock .approval-card {
+    gap: 6px;
+    padding-block: 12px;
+  }
+
+  .conversation-panel.person-needed .approval-dock .approval-card > * {
+    margin-block: 0;
+  }
+
+  .conversation-panel.person-needed > .composer-wrap > .handson-live {
+    padding-block: 8px;
+  }
+
+  .conversation-panel.person-needed .approval-dock .secure-input-preview img {
+    max-height: 96px;
+  }
+}
+
+/* Effort is one control: the picker sits inside its pill at the pill's height, with one arrow
+   and no box of its own (the page's select box made two boxes over each other, owner 19 Dec). */
+.composer-effort select {
+  min-height: 0;
+  height: 24px;
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  background-position: right 4px center;
+  padding: 0 22px 0 2px;
+}
+
+[dir="rtl"] .composer-effort select {
+  background-position: left 4px center;
+  padding: 0 2px 0 22px;
 }
