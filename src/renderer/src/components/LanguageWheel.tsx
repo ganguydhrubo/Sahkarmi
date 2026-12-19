@@ -1,31 +1,30 @@
-import { createMemo, For } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount } from "solid-js";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
 import type { LanguageCode } from "../preferences";
+import { AgentAvatar } from "./AgentAvatar";
 import { LogoMark } from "./Logo";
+import "./first-run.css";
 
-/** The English name and a short tag beside each language's own name. */
-const ENGLISH_NAMES: Record<LanguageCode, string> = {
-  en: "English",
-  hi: "Hindi",
-  bn: "Bengali",
-  ar: "Arabic",
-  de: "German",
-  es: "Spanish",
-  fr: "French",
-  he: "Hebrew",
-  it: "Italian",
-  ja: "Japanese",
-  ko: "Korean",
-  nl: "Dutch",
-  pl: "Polish",
-  pt: "Portuguese",
-  ru: "Russian",
-  tr: "Turkish",
-  zh: "Chinese",
+const GREETINGS: Record<LanguageCode, string> = {
+  en: "Hello",
+  hi: "नमस्ते",
+  bn: "নমস্কার",
+  ar: "مرحبًا",
+  de: "Hallo",
+  es: "Hola",
+  fr: "Bonjour",
+  he: "שלום",
+  it: "Ciao",
+  ja: "こんにちは",
+  ko: "안녕하세요",
+  nl: "Hallo",
+  pl: "Cześć",
+  pt: "Olá",
+  ru: "Привет",
+  tr: "Merhaba",
+  zh: "你好",
 };
-
-/** How many rows show above and below the chosen one. */
-const REACH = 2;
+const TEAM = ["startup", "publisher", "mailer", "whatsapp", "outreach"] as const;
 
 interface LanguageWheelProps {
   value: LanguageCode;
@@ -33,118 +32,130 @@ interface LanguageWheelProps {
   onContinue: () => void;
 }
 
-/**
- * The first thing a new owner sees: one language in the middle, its neighbours fading above
- * and below. Mouse wheel, arrow keys, the two arrow buttons or a click on a row move it;
- * Enter or Continue moves on. English is chosen until the owner turns the wheel.
- */
 export function LanguageWheel(props: LanguageWheelProps) {
-  const index = createMemo(() =>
-    Math.max(
-      0,
-      LANGUAGE_OPTIONS.findIndex((option) => option.code === props.value),
-    ),
+  const lowMemory =
+    Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+  const [teamReady, setTeamReady] = createSignal(false);
+  const [nod, setNod] = createSignal(false);
+  const [greeting, setGreeting] = createSignal(0);
+  createEffect(() => setGreeting(LANGUAGE_OPTIONS.findIndex((item) => item.code === props.value)));
+  const selectedIndex = createMemo(() =>
+    LANGUAGE_OPTIONS.findIndex((item) => item.code === props.value),
   );
-  let lastWheel = 0;
-
-  const move = (step: number) => {
-    const next = Math.min(LANGUAGE_OPTIONS.length - 1, Math.max(0, index() + step));
-    if (next !== index()) props.onChange(LANGUAGE_OPTIONS[next].code);
+  let list: HTMLFieldSetElement | undefined;
+  let team: HTMLDivElement | undefined;
+  let nodTimer: number | undefined;
+  onMount(() => {
+    let mounted = true;
+    void Promise.all(
+      Array.from(team?.querySelectorAll("img") ?? []).map((img) =>
+        img.decode ? img.decode().catch(() => undefined) : Promise.resolve(),
+      ),
+    ).then(() => {
+      if (mounted) setTeamReady(true);
+    });
+    onCleanup(() => {
+      mounted = false;
+    });
+    const timer = window.setInterval(
+      () => setGreeting((value) => (value + 1) % LANGUAGE_OPTIONS.length),
+      2000,
+    );
+    onCleanup(() => window.clearInterval(timer));
+    onCleanup(() => window.clearTimeout(nodTimer));
+  });
+  const select = (index: number) => {
+    props.onChange(LANGUAGE_OPTIONS[index].code);
+    setGreeting(index);
+    setNod(false);
+    requestAnimationFrame(() => setNod(true));
+    window.clearTimeout(nodTimer);
+    nodTimer = window.setTimeout(() => setNod(false), 330);
   };
-
-  const onWheel = (event: WheelEvent) => {
-    event.preventDefault();
-    // One notch, one row: a trackpad sends many small events.
-    const now = Date.now();
-    if (now - lastWheel < 140 || Math.abs(event.deltaY) < 4) return;
-    lastWheel = now;
-    move(event.deltaY > 0 ? 1 : -1);
+  const choose = (index: number) => {
+    const bounded = Math.max(0, Math.min(index, LANGUAGE_OPTIONS.length - 1));
+    select(bounded);
+    list?.querySelectorAll<HTMLButtonElement>("button")[bounded]?.focus();
   };
-
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "ArrowDown") move(1);
-    else if (event.key === "ArrowUp") move(-1);
-    else if (event.key === "Home") props.onChange(LANGUAGE_OPTIONS[0].code);
-    else if (event.key === "End")
-      props.onChange(LANGUAGE_OPTIONS[LANGUAGE_OPTIONS.length - 1].code);
-    else if (event.key === "Enter") props.onContinue();
-    else return;
-    event.preventDefault();
+    const index = selectedIndex();
+    const columns = window.matchMedia?.("(max-width: 640px)").matches ? 3 : 4;
+    const next =
+      event.key === "ArrowRight"
+        ? index + 1
+        : event.key === "ArrowLeft"
+          ? index - 1
+          : event.key === "ArrowDown"
+            ? index + columns
+            : event.key === "ArrowUp"
+              ? index - columns
+              : event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? LANGUAGE_OPTIONS.length - 1
+                  : null;
+    if (next !== null) {
+      event.preventDefault();
+      choose(next);
+    }
   };
-
+  const greetingCode = () => LANGUAGE_OPTIONS[greeting()]?.code ?? props.value;
   return (
-    <section class="language-wheel-card" aria-labelledby="language-wheel-title">
-      <div class="language-wheel-brand">
-        <LogoMark size={72} motion="turn" />
-        <span class="language-wheel-name">Sahkarmi</span>
+    <section
+      class="first-run-language"
+      classList={{ "first-run-still": lowMemory }}
+      aria-labelledby="language-wheel-title"
+      dir={props.value === "ar" || props.value === "he" ? "rtl" : "ltr"}
+    >
+      <div class="first-run-brand">
+        <LogoMark size={52} motion="turn" />
+        <span>Sahkarmi</span>
       </div>
-      <p id="language-wheel-title" class="language-wheel-title">
-        {t("startLanguagePick")}
+      <div
+        ref={team}
+        class="first-run-team"
+        classList={{ "first-run-team-ready": teamReady(), "first-run-team-nod": nod() }}
+        aria-hidden="true"
+      >
+        <For each={TEAM}>{(model) => <AgentAvatar model={model} />}</For>
+      </div>
+      <p
+        class="first-run-greeting"
+        lang={greetingCode()}
+        dir={greetingCode() === "ar" || greetingCode() === "he" ? "rtl" : "ltr"}
+      >
+        {GREETINGS[greetingCode()]}
       </p>
-      <div class="language-wheel-row">
-        <div
-          class="language-wheel"
-          role="listbox"
-          tabIndex={0}
-          aria-labelledby="language-wheel-title"
-          aria-activedescendant={`language-wheel-${props.value}`}
-          onWheel={onWheel}
-          onKeyDown={onKeyDown}
-        >
-          <For each={LANGUAGE_OPTIONS}>
-            {(option, i) => {
-              const distance = () => i() - index();
-              return (
-                // biome-ignore lint/a11y/useKeyWithClickEvents: the listbox handles the keys
-                <div
-                  id={`language-wheel-${option.code}`}
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={distance() === 0}
-                  class="language-wheel-item"
-                  classList={{ "language-wheel-on": distance() === 0 }}
-                  style={{
-                    transform: `translateY(${distance() * 56}px) scale(${1 - Math.min(Math.abs(distance()), REACH) * 0.12})`,
-                    opacity: Math.abs(distance()) > REACH ? 0 : 1 - Math.abs(distance()) * 0.33,
-                    "pointer-events": Math.abs(distance()) > REACH ? "none" : "auto",
-                  }}
-                  onClick={() => props.onChange(option.code)}
-                >
-                  <span class="language-wheel-tag">{option.code.toUpperCase()}</span>
-                  <span class="language-wheel-label" lang={option.code}>
-                    {option.label}
-                  </span>
-                  <span class="language-wheel-english">
-                    {option.code === "en" ? "" : ENGLISH_NAMES[option.code]}
-                  </span>
-                </div>
-              );
-            }}
-          </For>
-        </div>
-        <div class="language-wheel-arrows">
-          <button
-            type="button"
-            class="language-wheel-arrow"
-            aria-label="Previous language"
-            disabled={index() === 0}
-            onClick={() => move(-1)}
-          >
-            ⌃
-          </button>
-          <button
-            type="button"
-            class="language-wheel-arrow"
-            aria-label="Next language"
-            disabled={index() === LANGUAGE_OPTIONS.length - 1}
-            onClick={() => move(1)}
-          >
-            ⌄
-          </button>
-        </div>
-      </div>
-      <button type="button" class="language-wheel-continue" onClick={() => props.onContinue()}>
-        {t("startLanguageNext")} <span aria-hidden="true">→</span>
+      <h1 id="language-wheel-title">{t("startLanguagePick")}</h1>
+      <fieldset
+        ref={list}
+        class="first-run-language-grid"
+        aria-labelledby="language-wheel-title"
+        onKeyDown={onKeyDown}
+      >
+        <For each={LANGUAGE_OPTIONS}>
+          {(option, index) => (
+            <button
+              type="button"
+              class="first-run-language-option"
+              classList={{ "is-selected": props.value === option.code }}
+              aria-pressed={props.value === option.code}
+              lang={option.code}
+              dir={option.code === "ar" || option.code === "he" ? "rtl" : "ltr"}
+              onClick={() => select(index())}
+            >
+              <span>{option.label}</span>
+              <small>{option.code.toUpperCase()}</small>
+            </button>
+          )}
+        </For>
+      </fieldset>
+      <button
+        type="button"
+        class="first-run-primary language-wheel-continue"
+        onClick={props.onContinue}
+      >
+        {t("startLanguageNext")}
       </button>
     </section>
   );

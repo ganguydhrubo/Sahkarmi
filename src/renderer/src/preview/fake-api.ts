@@ -28,6 +28,12 @@ let counter = 0;
 const nextId = (prefix: string) => `${prefix}-${++counter}`;
 
 const bots: BotSummary[] = clone(SEED.bots);
+if (new URLSearchParams(location.search).get("first") === "1") {
+  for (const bot of bots) {
+    bot.threadId = null;
+    bot.preview = "";
+  }
+}
 const chats = new Map<string, ConversationSnapshot>(
   Object.entries(clone(SEED.conversations)).map(([botId, messages]) => [
     botId,

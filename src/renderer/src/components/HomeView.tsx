@@ -129,6 +129,7 @@ function storedJobsChoice(): boolean | null {
 
 /** Recent work reads the Board's cards; it loads with Home on its own, off the first script. */
 const HomeRecentWork = lazy(() => import("./HomeRecentWork"));
+const FirstHomeIntro = lazy(() => import("./FirstHomeIntro"));
 
 /** The release notes load on their own (they are not part of the first script). */
 const WhatsNewCard = lazy(() =>
@@ -152,6 +153,8 @@ function seasonOn(): boolean {
 }
 
 export function HomeView(props: {
+  workspaceName?: string;
+  onStartTour?: () => void;
   bots: BotProfile[];
   /** The workspace's CEO, when there is one: jobs with no clear owner go to it. */
   ceoBotId: string | null;
@@ -306,6 +309,15 @@ export function HomeView(props: {
     }
   });
   let box: HTMLTextAreaElement | undefined;
+  let focusedFirst = false;
+  createEffect(
+    on(guiding, (active) => {
+      if (active && !focusedFirst) {
+        focusedFirst = true;
+        requestAnimationFrame(() => box?.focus());
+      }
+    }),
+  );
 
   const jobs = createMemo(() => starterJobs(trade() ?? "other", language(), useCounts()));
   /** Work only Sahkarmi does: in the browser, on the PC, from the owner's files. */
@@ -589,7 +601,15 @@ export function HomeView(props: {
             {todayText()}
           </p>
           <h1 id="home-title">{returning() ? t("homeWelcomeBack") : t("homeTitle")}</h1>
-          <p>{returning() ? summaryLine() : t("homeSubtitle")}</p>
+          <Show
+            when={guiding()}
+            fallback={<p>{returning() ? summaryLine() : t("homeSubtitle")}</p>}
+          >
+            <FirstHomeIntro
+              workspaceName={props.workspaceName ?? "Sahkarmi"}
+              onStartTour={() => props.onStartTour?.()}
+            />
+          </Show>
           <Show when={seasonOn()}>
             <Suspense>
               <SeasonMount lang={language()} note={returning() ? summaryLine() : undefined} />

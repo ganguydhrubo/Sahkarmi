@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import "./first-home.css";
 
 /**
  * After the first result (the sample file job), the one next step: the owner's own file. Shown
@@ -6,7 +7,14 @@ import { t } from "../i18n";
  */
 export default function FirstResultCard(props: { onChooseFile: () => void; onClose: () => void }) {
   return (
-    <section class="routine-offer first-result-card" aria-labelledby="first-result-title">
+    <section
+      class="routine-offer first-result-card"
+      classList={{
+        "first-result-still":
+          Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4,
+      }}
+      aria-labelledby="first-result-title"
+    >
       <p id="first-result-title">
         <strong>{t("firstNextTitle")}</strong>
       </p>
