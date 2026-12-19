@@ -1,0 +1,143 @@
+/* Insights › Intelligence, the top (design intelligence.png): Team performance and "Who should do
+   this?" side by side; one column under 980 px. */
+.intel-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin: 0 0 28px;
+}
+
+@media (max-width: 980px) {
+  .intel-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.intel-team,
+.intel-who {
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: 16px;
+  background: var(--surface-1);
+  padding: 18px 20px;
+}
+
+.intel-team h2,
+.intel-who h2 {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.intel-team ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intel-team li + li {
+  border-top: 1px solid var(--sahkarmi-line);
+}
+
+.intel-team-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 10px 4px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.intel-team-row:hover {
+  background: var(--surface-2);
+}
+
+.intel-team-row:focus-visible,
+.intel-link:focus-visible {
+  outline: 2px solid rgb(var(--primary-rgb) / 0.45);
+  outline-offset: 2px;
+}
+
+.intel-team-row .bot-avatar {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.intel-team-who {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.intel-team-who strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intel-team-who small {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.intel-team-done {
+  flex: none;
+  border-radius: 999px;
+  background: rgb(46 139 87 / 0.12);
+  padding: 3px 10px;
+  color: #23784a;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.intel-team-empty,
+.intel-who p {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.intel-link {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 0 4px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.intel-link,
+.intel-link:hover {
+  text-decoration: none;
+}
+
+.intel-link:hover {
+  background: var(--surface-2);
+}
+
+.intel-details-title {
+  margin: 0 0 12px;
+  color: var(--text-primary);
+  font-size: var(--fs-xl, 20px);
+  font-weight: 700;
+}

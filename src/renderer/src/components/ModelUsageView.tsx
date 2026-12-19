@@ -144,9 +144,12 @@ export function ModelUsageView(props: { bots: BotProfile[] }) {
                   <h2 id="usage-days" class="center-view-subheading">
                     {t("usageDaily")} <DataLabel label="verified" />
                   </h2>
-                  <span class="usage-chart-max">
-                    {formatCompact(maxDay())} {t("usageTokens")}
-                  </span>
+                  {/* No tokens yet: no scale to show (it read "1 Tokens"). */}
+                  <Show when={days().some((day) => day.tokens > 0)}>
+                    <span class="usage-chart-max">
+                      {formatCompact(maxDay())} {t("usageTokens")}
+                    </span>
+                  </Show>
                 </div>
                 <p class="settings-meta">{t("usageDailyHint")}</p>
                 <div class="usage-chart" role="img" aria-label={t("usageDailyAria")}>

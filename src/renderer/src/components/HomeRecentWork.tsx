@@ -108,7 +108,11 @@ export default function HomeRecentWork(props: {
       <header class="home-work-head">
         <h2 id="home-work-title">{t("homeRecentWork")}</h2>
         <Show when={props.onOpenBoard}>
-          <button type="button" class="home-work-board" onClick={() => props.onOpenBoard?.()}>
+          <button
+            type="button"
+            class="home-work-board own-look"
+            onClick={() => props.onOpenBoard?.()}
+          >
             {t("homeViewBoard")}
             <span aria-hidden="true">→</span>
           </button>
@@ -141,7 +145,7 @@ export default function HomeRecentWork(props: {
                 <li>
                   <button
                     type="button"
-                    class="home-work-row"
+                    class="home-work-row own-look"
                     onClick={() => props.onOpenCoworker(card.botId)}
                   >
                     <span class={`home-work-icon home-work-${status().tone}`} aria-hidden="true">

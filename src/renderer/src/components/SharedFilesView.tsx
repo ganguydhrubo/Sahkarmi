@@ -88,15 +88,18 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
           </Show>
         </p>
         <nav class="files-breadcrumbs" aria-label="Folder">
-          <button
-            type="button"
-            class={props.compact ? undefined : "own-look"}
-            aria-label={t("sharedFiles")}
-            title={t("sharedFiles")}
-            onClick={() => setDirectory("")}
-          >
-            {props.compact ? "⌂" : t("sharedFiles")}
-          </button>
+          {/* At the top folder the page title already says where you are (reviewer, 19 Dec). */}
+          <Show when={props.compact || crumbs().length > 0}>
+            <button
+              type="button"
+              class={props.compact ? undefined : "own-look"}
+              aria-label={t("sharedFiles")}
+              title={t("sharedFiles")}
+              onClick={() => setDirectory("")}
+            >
+              {props.compact ? "⌂" : t("sharedFiles")}
+            </button>
+          </Show>
           <For each={crumbs()}>
             {(crumb) => (
               <>

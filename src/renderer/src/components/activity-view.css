@@ -39,3 +39,45 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Insights › Activity (design activity.png): the team's recent work first, the permission log
+   below as its own section. */
+.activity-work {
+  margin: 0 0 28px;
+}
+
+.activity-log-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 6px;
+}
+
+.activity-log-head .center-view-actions {
+  margin-inline-start: auto;
+}
+
+.activity-log-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-xl, 20px);
+  font-weight: 700;
+}
+
+/* The recent-work rows are the same as on Home: flat rows with a line between, not boxes. */
+.activity-work .home-work-row {
+  border: 0;
+  border-bottom: 1px solid var(--sahkarmi-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.activity-work .home-work-row:hover {
+  background: var(--surface-2);
+}
+
+.activity-work .home-work-board,
+.activity-work .home-work-tabs button {
+  border: 0;
+  background: transparent;
+}

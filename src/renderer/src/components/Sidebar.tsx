@@ -316,6 +316,16 @@ function TasksIcon() {
 }
 
 /** "Update ready → Restart" at the foot of the sidebar; wired to the normal update actions. */
+/**
+ * Library and Insights have no rail item of their own: All features is the way in, so it stays
+ * marked on every page of those hubs (reviewer, 19 Dec), and on All features itself.
+ */
+function viaAllFeatures(view: CenterView): boolean {
+  if (view === "features") return true;
+  const hub = hubOf(view);
+  return hub === "library" || hub === "insights";
+}
+
 export function SidebarUpdateBar(props: { status: UpdateStatus; onAction: () => Promise<void> }) {
   const [failed, setFailed] = createSignal(false);
   const phase = () => props.status.phase;
@@ -697,6 +707,7 @@ export function Sidebar(props: SidebarProps) {
   const [teamOptionsOpen, setTeamOptionsOpen] = createSignal(false);
   const [searchOnDemand, setSearchOnDemand] = createSignal(false);
   const oneColumn = () => props.navigation !== undefined;
+
   // The search row shows for a big team, when asked for, or while a filter is on (so it can
   // always be cleared): never a filter the owner cannot see.
   const showTeamSearch = () =>
@@ -2421,9 +2432,11 @@ function SimpleNavigation(props: NavigationProps) {
         <button
           type="button"
           class="simple-rail-place rail-all-features"
-          classList={{ "rail-nav-active": props.view === "features" }}
+          classList={{ "rail-nav-active": viaAllFeatures(props.view) }}
           title={t("navAllFeatures")}
-          aria-current={props.view === "features" ? "page" : undefined}
+          aria-current={
+            props.view === "features" ? "page" : viaAllFeatures(props.view) ? "true" : undefined
+          }
           onClick={() => go("features")}
         >
           <AllFeaturesIcon />
@@ -2664,11 +2677,21 @@ function ClassicNavigation(props: NavigationProps) {
               <button
                 type="button"
                 class="rail-nav-item app-rail-button"
-                classList={{ "rail-nav-active": props.view === item.view }}
+                classList={{
+                  "rail-nav-active":
+                    props.view === item.view ||
+                    (item.view === "features" && viaAllFeatures(props.view)),
+                }}
                 data-tour={item.view}
                 aria-label={t(item.label)}
                 title={t(item.label)}
-                aria-current={props.view === item.view ? "page" : undefined}
+                aria-current={
+                  props.view === item.view
+                    ? "page"
+                    : item.view === "features" && viaAllFeatures(props.view)
+                      ? "true"
+                      : undefined
+                }
                 onClick={() => props.onSelectView(item.view)}
               >
                 {item.icon()}

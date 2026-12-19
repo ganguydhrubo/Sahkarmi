@@ -62,14 +62,15 @@ vi.mock("./components/Conversation", async (importOriginal) => {
 // ---------------------------------------------------------------------------
 
 const listeners: {
-  agent?: (event: AgentEvent) => void;
+  /** Every subscriber, as the real bridge keeps them: the app and its lazy parts. */
+  agent: Set<(event: AgentEvent) => void>;
   paste?: (event: AttachmentImportEvent) => void;
   providerSetup?: (state: unknown) => void;
-} = {};
+} = { agent: new Set() };
 
 function agentEvent(event: AgentEvent): void {
-  if (!listeners.agent) throw new Error("App never subscribed to agent events");
-  listeners.agent(event);
+  if (listeners.agent.size === 0) throw new Error("App never subscribed to agent events");
+  for (const listener of listeners.agent) listener(event);
 }
 
 function pasteEvent(event: AttachmentImportEvent): void {
@@ -482,8 +483,9 @@ function agentBridge() {
     setQueuePaused: resolves(undefined),
     interrupt: resolves(undefined),
     respondToPrompt: resolves(undefined),
-    onEvent: capture<(event: AgentEvent) => void>((listener) => {
-      listeners.agent = listener;
+    onEvent: vi.fn((listener: (event: AgentEvent) => void) => {
+      listeners.agent.add(listener);
+      return () => listeners.agent.delete(listener);
     }),
   };
 }
@@ -717,7 +719,7 @@ function rowFor(name: RegExp): HTMLElement {
 }
 
 beforeEach(() => {
-  listeners.agent = undefined;
+  listeners.agent.clear();
   listeners.paste = undefined;
   listeners.providerSetup = undefined;
   window.localStorage.clear();

@@ -3,6 +3,7 @@ import {
   createMemo,
   createSignal,
   For,
+  type JSX,
   on,
   onCleanup,
   onMount,
@@ -30,7 +31,11 @@ const DECISION_LABELS: Record<PermissionAuditEntry["decision"], MessageKey> = {
 };
 
 /** The permission audit log: what coworkers tried, and what the policy or the owner decided. */
-export function ActivityView(props: { bots: BotProfile[] }) {
+export function ActivityView(props: {
+  bots: BotProfile[];
+  /** The team's recent work (design activity.png), above the permission log. */
+  work?: JSX.Element;
+}) {
   const [entries, setEntries] = createSignal<PermissionAuditEntry[]>([]);
   const [category, setCategory] = createSignal<PermissionCategory | "">("");
   const [onlyBlocked, setOnlyBlocked] = createSignal(false);
@@ -106,20 +111,32 @@ export function ActivityView(props: { bots: BotProfile[] }) {
     await load();
   }
 
+  /** Refresh and Export belong to the permission log: beside its heading when work is shown. */
+  const logActions = () => (
+    <div class="center-view-actions">
+      <button type="button" onClick={() => void load()}>
+        {t("usageRefresh")}
+      </button>
+      <button type="button" disabled={visible().length === 0} onClick={exportCsv}>
+        {t("activityExport")}
+      </button>
+    </div>
+  );
+
   return (
     <section class="center-view activity-view" aria-labelledby="activity-heading">
       <header class="center-view-header window-drag">
         <h1 id="activity-heading">{t("navActivity")}</h1>
-        <div class="center-view-actions">
-          <button type="button" onClick={() => void load()}>
-            {t("usageRefresh")}
-          </button>
-          <button type="button" disabled={visible().length === 0} onClick={exportCsv}>
-            {t("activityExport")}
-          </button>
-        </div>
+        <Show when={!props.work}>{logActions()}</Show>
       </header>
       <div class="center-view-body">
+        <Show when={props.work}>
+          <div class="activity-work">{props.work}</div>
+          <div class="activity-log-head">
+            <h2 class="activity-log-title">{t("activityLogTitle")}</h2>
+            {logActions()}
+          </div>
+        </Show>
         <p class="center-view-intro">{t("activityIntro")}</p>
         <div class="activity-filters">
           <label>

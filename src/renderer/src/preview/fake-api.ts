@@ -307,7 +307,7 @@ function fallback(path: string): unknown {
   const fn = (..._args: unknown[]): unknown => {
     if (/^on[A-Z]/.test(name)) return () => undefined;
     if (/^pathsFor/.test(name)) return [];
-    if (/^(list|installed|learned|audit|search|recent|history)/i.test(name) || /s$/.test(name)) {
+    if (/^(list|installed|learned|audit|search|recent|history|performance)/i.test(name) || /s$/.test(name)) {
       return Promise.resolve(emptyList());
     }
     return Promise.resolve(null);

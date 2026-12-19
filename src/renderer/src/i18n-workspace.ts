@@ -712,7 +712,7 @@ export const workspaceEn = {
   whatsNewTitle: "What's New in Sahkarmi",
   whatsNewDismiss: "Got it",
   navKnowledge: "Knowledge",
-  knowledgeTitle: "Knowledge Bases",
+  knowledgeTitle: "Knowledge bases",
   knowledgeSubtitle:
     "Your own documents, indexed on this computer and never uploaded. Coworkers search them and cite the file and page in their answers.",
   knowledgeEmpty:

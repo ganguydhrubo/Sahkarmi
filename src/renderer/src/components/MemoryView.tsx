@@ -352,7 +352,7 @@ export function MemoryView(props: {
                         onClick={() => void handleDelete(memory)}
                       >
                         <svg viewBox="0 0 20 20" aria-hidden="true">
-                          <path d="M5 5l10 10M15 5L5 15" />
+                          <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" />
                         </svg>
                       </button>
                     </div>

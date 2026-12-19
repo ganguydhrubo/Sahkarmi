@@ -164,6 +164,14 @@ const IntelligenceSettings = lazy(() =>
     default: module.IntelligenceSettings,
   })),
 );
+/** Insights › Activity shows the same recent work as Home, loaded only with that page. */
+const ActivityRecentWork = lazy(() => import("./components/HomeRecentWork"));
+/** The top of Insights › Intelligence (design intelligence.png), loaded with that page only. */
+const IntelligenceTop = lazy(() =>
+  import("./components/IntelligenceOverview").then((module) => ({
+    default: module.IntelligenceOverview,
+  })),
+);
 const ActivityView = lazy(() =>
   import("./components/ActivityView").then((module) => ({ default: module.ActivityView })),
 );
@@ -2775,7 +2783,20 @@ export function App() {
                   />
                 </Match>
                 <Match when={view() === "activity"}>
-                  <ActivityView bots={botList()} />
+                  <ActivityView
+                    bots={botList()}
+                    work={
+                      <Suspense>
+                        <ActivityRecentWork
+                          bots={botList()}
+                          queues={queues()}
+                          approvals={approvals()}
+                          onOpenCoworker={selectBot}
+                          onOpenBoard={() => setView("board")}
+                        />
+                      </Suspense>
+                    }
+                  />
                 </Match>
                 <Match when={view() === "intelligence"}>
                   <section
@@ -2786,6 +2807,21 @@ export function App() {
                       <h1 id="intelligence-heading">{t("setIntelligence")}</h1>
                     </header>
                     <div class="center-view-body">
+                      <Suspense>
+                        <IntelligenceTop
+                          bots={botList()}
+                          queues={queues()}
+                          approvals={approvals()}
+                          onOpenCoworker={selectBot}
+                          onOpenAssignments={() => {
+                            rememberSettingsSection("assignments");
+                            setView("settings");
+                          }}
+                        />
+                      </Suspense>
+                      <h2 id="intel-details" class="intel-details-title">
+                        {t("intelDetailsTitle")}
+                      </h2>
                       <IntelligenceSettings />
                     </div>
                   </section>
