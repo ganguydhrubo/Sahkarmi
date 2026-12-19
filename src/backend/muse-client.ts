@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { AgentProvider } from "./agent-client";
 import { type MuseServeOptions, scrubMuseText } from "./muse-cli";
 import { MuseConnection, uuidv7 } from "./muse-connection";
+import { MuseToolBridge, type MuseToolServers, readToolNamespaces } from "./muse-tools";
 import {
   type AccountReadResult,
   type AppServerNotification,
@@ -78,6 +79,8 @@ interface MuseSession {
   cwd: string;
   roots: string[];
   activeTurn: MuseTurn | null;
+  /** The route of Sahkarmi's own tools for this chat (muse-tools.ts), when Muse took them. */
+  toolToken: string | null;
 }
 
 interface MuseTurn {
@@ -198,10 +201,16 @@ export class MuseClient extends EventEmitter<ClientEvents> {
   #askMeProfile: string | null = null;
   readonly #sessions = new Map<string, MuseSession>();
   readonly #threadBySession = new Map<string, string>();
-  readonly #serverRequests = new Map<RequestId, (value: unknown) => void>();
+  readonly #serverRequests = new Map<
+    RequestId,
+    { resolve: (value: unknown) => void; reject: (error: Error) => void }
+  >();
   /** Approvals already answered (approval id + requirement), so a re-sent one is not asked twice. */
   readonly #decided = new Set<string>();
   #models: Array<{ model: string; displayName: string }> = [];
+  /** Meta granted "sessionMcp" at initialize: sessions may take Sahkarmi's own tools. */
+  #sessionMcp = false;
+  readonly #tools = new MuseToolBridge((call) => this.#callTool(call));
 
   constructor(config: MuseClientConfig) {
     super();
@@ -244,11 +253,13 @@ export class MuseClient extends EventEmitter<ClientEvents> {
     this.#running = false;
     const connection = this.#connection;
     this.#connection = null;
-    for (const reject of this.#serverRequests.values()) reject({ allowed: false });
+    const stopped = new Error(`${MUSE_LABEL} stopped.`);
+    for (const pending of this.#serverRequests.values()) pending.reject(stopped);
     this.#serverRequests.clear();
     this.#sessions.clear();
     this.#threadBySession.clear();
-    await connection?.stop();
+    this.#sessionMcp = false;
+    await Promise.all([connection?.stop(), this.#tools.close()]);
   }
 
   async request<T>(method: string, params: unknown): Promise<T> {
@@ -311,24 +322,35 @@ export class MuseClient extends EventEmitter<ClientEvents> {
   }
 
   respond(id: RequestId, result: unknown): void {
-    const resolve = this.#serverRequests.get(id);
+    const pending = this.#serverRequests.get(id);
     this.#serverRequests.delete(id);
-    resolve?.(result);
+    pending?.resolve(result);
   }
 
-  respondError(id: RequestId, _error: RpcError): void {
-    const resolve = this.#serverRequests.get(id);
+  respondError(id: RequestId, error: RpcError): void {
+    const pending = this.#serverRequests.get(id);
     this.#serverRequests.delete(id);
-    resolve?.({ allowed: false });
+    // A gate question that failed is a "no" (#decide); a tool call reports the failure.
+    pending?.reject(new Error(error.message || "The request failed."));
   }
 
   async #initialize(connection: MuseConnection): Promise<void> {
-    await connection.call("initialize", {
+    const result = await connection.call<Record<string, unknown>>("initialize", {
       clientInfo: { name: "sahkarmi", title: "Sahkarmi", version: this.#config.version ?? "0" },
       // Account calls are experimental in Meta's schema. Sahkarmi draws no question dialogs:
       // the host then withholds userInput/request (Meta: userInputDialogs false).
-      capabilities: { experimentalApi: true, userInputDialogs: false },
+      // "sessionMcp" lets a session take Sahkarmi's own tools (config.mcpServers); a host that
+      // does not grant it simply leaves it out of grantedCapabilities.
+      capabilities: {
+        experimentalApi: true,
+        userInputDialogs: false,
+        requestedCapabilities: ["sessionMcp"],
+      },
     });
+    this.#sessionMcp =
+      isRecord(result) &&
+      Array.isArray(result.grantedCapabilities) &&
+      result.grantedCapabilities.includes("sessionMcp");
     connection.notify("initialized");
     const listed = await connection.call<Record<string, unknown>>("permissionProfile/list", {});
     const profiles = Array.isArray(listed.profiles) ? listed.profiles.filter(isRecord) : [];
@@ -367,20 +389,32 @@ export class MuseClient extends EventEmitter<ClientEvents> {
     connection: MuseConnection,
     params: unknown,
     threadId: string | null,
+    tools: MuseToolServers | null = null,
   ): Promise<MuseSession> {
     const cwd = requiredString(params, "cwd");
     const roots = workspaceRoots(params, cwd);
     const model = getString(params, "model");
-    const result = await connection.call<Record<string, unknown>>("session/start", {
-      commandId: uuidv7(),
-      workspaceRoot: cwd,
-      workspaceRoots: roots,
-      approvalMode: "promptUnmatched",
-      permissionProfile: this.#requireAskMe(),
-      ...(model && model !== "default" ? { modelId: model } : {}),
-    });
+    const offered = tools ?? (await this.#toolServers(params));
+    let result: Record<string, unknown>;
+    try {
+      result = await connection.call<Record<string, unknown>>("session/start", {
+        commandId: uuidv7(),
+        workspaceRoot: cwd,
+        workspaceRoots: roots,
+        approvalMode: "promptUnmatched",
+        permissionProfile: this.#requireAskMe(),
+        ...(model && model !== "default" ? { modelId: model } : {}),
+        ...(offered ? { config: { mcpServers: offered.mcpServers } } : {}),
+      });
+    } catch (error) {
+      if (offered) this.#tools.drop(offered.token);
+      throw error;
+    }
     const sessionId = getString(isRecord(result.session) ? result.session : {}, "sessionId");
-    if (!sessionId) throw new Error(`${MUSE_LABEL} did not open a session.`);
+    if (!sessionId) {
+      if (offered) this.#tools.drop(offered.token);
+      throw new Error(`${MUSE_LABEL} did not open a session.`);
+    }
     const session: MuseSession = {
       threadId: threadId ?? sessionId,
       sessionId,
@@ -389,9 +423,16 @@ export class MuseClient extends EventEmitter<ClientEvents> {
       cwd,
       roots,
       activeTurn: null,
+      toolToken: offered?.token ?? null,
     };
     this.#track(session);
     return session;
+  }
+
+  /** Sahkarmi's own tools as the session's config.mcpServers, only when Meta granted it. */
+  async #toolServers(params: unknown): Promise<MuseToolServers | null> {
+    if (!this.#sessionMcp) return null;
+    return this.#tools.serversFor(null, readToolNamespaces(params));
   }
 
   async #resumeSession(
@@ -399,12 +440,14 @@ export class MuseClient extends EventEmitter<ClientEvents> {
     params: unknown,
     threadId: string,
   ): Promise<void> {
+    const offered = await this.#toolServers(params);
     try {
       const result = await connection.call<Record<string, unknown>>("session/resume", {
         commandId: uuidv7(),
         sessionId: threadId,
         permissionProfile: this.#requireAskMe(),
         excludeItems: true,
+        ...(offered ? { config: { mcpServers: offered.mcpServers } } : {}),
       });
       const sessionId =
         getString(isRecord(result.session) ? result.session : {}, "sessionId") ?? threadId;
@@ -421,17 +464,23 @@ export class MuseClient extends EventEmitter<ClientEvents> {
         cwd: requiredString(params, "cwd"),
         roots: workspaceRoots(params, requiredString(params, "cwd")),
         activeTurn: null,
+        toolToken: offered?.token ?? null,
       });
     } catch {
       // The session is gone (another computer, a cleared log): a fresh one carries the chat on
       // under the same thread; Sahkarmi's own transcript keeps what was said.
-      await this.#startSession(connection, params, threadId);
+      await this.#startSession(connection, params, threadId, offered);
     }
   }
 
   #track(session: MuseSession): void {
+    const replaced = this.#sessions.get(session.threadId);
+    if (replaced?.toolToken && replaced.toolToken !== session.toolToken) {
+      this.#tools.drop(replaced.toolToken);
+    }
     this.#sessions.set(session.threadId, session);
     this.#threadBySession.set(session.sessionId, session.threadId);
+    if (session.toolToken) this.#tools.bind(session.toolToken, session.threadId);
   }
 
   #requireAskMe(): string {
@@ -571,6 +620,21 @@ export class MuseClient extends EventEmitter<ClientEvents> {
     if (turn.museTurnId && museTurnId && museTurnId !== turn.museTurnId) return;
     const terminal = getString(params, "terminal");
     const error = isRecord(params) && isRecord(params.error) ? params.error : null;
+    // The Usage page: this turn's own token numbers, and the limit when Muse says it is reached.
+    const turnUsage = museTurnTokens(params);
+    if (turnUsage) {
+      this.emit("notification", {
+        method: "sahkarmi/usage",
+        params: { threadId: session.threadId, turnUsage },
+      });
+    }
+    const limit = error ? museQuotaLimit(error.quota) : null;
+    if (limit) {
+      this.emit("notification", {
+        method: "sahkarmi/usage",
+        params: { threadId: session.threadId, limits: [limit], limitsSource: MUSE_LIMIT_SOURCE },
+      });
+    }
     if (terminal === "completed" || terminal === "cancelled") {
       this.#finishTurn(session, terminal === "completed" ? "completed" : "interrupted", null);
       return;
@@ -695,10 +759,36 @@ export class MuseClient extends EventEmitter<ClientEvents> {
   }
 
   #askGate(params: Record<string, unknown>): Promise<unknown> {
+    return this.#serverRequest("sahkarmi/permission", params);
+  }
+
+  /**
+   * One of Sahkarmi's own tools, called by Muse through the session's MCP server: AgentService
+   * answers it as the same `item/tool/call` the other AIs send, through the same checks.
+   */
+  #callTool(call: {
+    threadId: string;
+    namespace: string;
+    tool: string;
+    arguments: unknown;
+  }): Promise<unknown> {
+    if (!this.#running) return Promise.reject(new Error(`${MUSE_LABEL} is not running.`));
+    const turn = this.#sessions.get(call.threadId)?.activeTurn;
+    return this.#serverRequest("item/tool/call", {
+      threadId: call.threadId,
+      turnId: turn?.id ?? randomUUID(),
+      callId: randomUUID(),
+      namespace: call.namespace,
+      tool: call.tool,
+      arguments: call.arguments,
+    });
+  }
+
+  #serverRequest(method: string, params: Record<string, unknown>): Promise<unknown> {
     const id = `muse-${randomUUID()}`;
-    return new Promise((resolve) => {
-      this.#serverRequests.set(id, resolve);
-      this.emit("request", { id, method: "sahkarmi/permission", params });
+    return new Promise((resolve, reject) => {
+      this.#serverRequests.set(id, { resolve, reject });
+      this.emit("request", { id, method, params });
     });
   }
 
@@ -778,6 +868,56 @@ export async function readMuseAccount(connection: MuseConnection): Promise<Accou
     };
   }
   return { account: null, requiresOpenaiAuth: state.credentialRequired !== false };
+}
+
+/** Where the Usage page says a Muse limit came from. */
+export const MUSE_LIMIT_SOURCE = "Muse Code turn/completed error.quota";
+
+function tokenCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.round(value)
+    : null;
+}
+
+/**
+ * One turn's tokens from Meta's `turn/completed` `usage` (TokenUsage: inputTokens, outputTokens,
+ * cachedTokens, reasoningTokens). The total is input plus output, as Meta reports them; cached
+ * and reasoning tokens are counted inside those by the provider's own convention, so they are
+ * not added again. Only numbers Muse sent are used, never estimates.
+ */
+export function museTurnTokens(
+  params: unknown,
+): { total: number; input: number | null; output: number | null } | null {
+  const usage = isRecord(params) && isRecord(params.usage) ? params.usage : null;
+  if (!usage) return null;
+  const input = tokenCount(usage.inputTokens);
+  const output = tokenCount(usage.outputTokens);
+  if (input === null && output === null) return null;
+  return { total: (input ?? 0) + (output ?? 0), input, output };
+}
+
+/**
+ * Meta's typed quota failure (QuotaDetail: limitKind, resetsAtMs) as one Usage page limit row:
+ * used up, and when Muse says it resets. It carries no account name, key or message text.
+ */
+export function museQuotaLimit(quota: unknown): {
+  id: string;
+  label: string;
+  usedPercent: number;
+  resetsAt: string | null;
+  status: "limited";
+} | null {
+  if (quota === undefined || quota === null) return null;
+  const rawKind = isRecord(quota) ? getString(quota, "limitKind") : null;
+  const kind = rawKind?.replace(/[^A-Za-z0-9]/g, "").slice(0, 40) || "limit";
+  const resetsAtMs = isRecord(quota) ? tokenCount(quota.resetsAtMs) : null;
+  return {
+    id: `muse:${kind}`,
+    label: kind === "tierLimit" ? "Plan limit" : `Plan limit (${kind})`,
+    usedPercent: 100,
+    resetsAt: resetsAtMs === null ? null : new Date(resetsAtMs).toISOString(),
+    status: "limited",
+  };
 }
 
 function requiredString(params: unknown, key: string): string {

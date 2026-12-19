@@ -393,3 +393,43 @@ describe("UsageService: every AI that reports tokens", () => {
     });
   });
 });
+
+describe("UsageService: Meta Muse", () => {
+  it("counts Muse's turns from Meta's numbers and shows a reached limit with Meta's reset time", async () => {
+    const usage = new UsageService(root, clock);
+    await usage.initialize();
+    const before = usage.overview(PROVIDERS).providers.find((row) => row.provider === "muse");
+    expect(before?.tokensToday).toBeNull();
+    expect(before?.limitsLabel).toBe("unavailable");
+
+    usage.record({ kind: "turn", provider: "muse", botId: "chief", tokens: 150 });
+    usage.record({
+      kind: "limits",
+      provider: "muse",
+      replace: false,
+      windows: [
+        window({
+          id: "muse:tierLimit",
+          label: "Plan limit",
+          usedPercent: 100,
+          resetsAt: "2026-10-20T15:00:00.000Z",
+          status: "limited",
+          source: "Muse Code turn/completed error.quota",
+        }),
+      ],
+    });
+    const row = usage.overview(PROVIDERS).providers.find((item) => item.provider === "muse");
+    expect(row).toMatchObject({
+      tokensToday: 150,
+      tokensLabel: "verified",
+      limitsLabel: "verified",
+      limitsNote: "Meta Muse shows its limit here when an account runs out.",
+    });
+    expect(row?.limits).toEqual([
+      expect.objectContaining({ id: "muse:tierLimit", status: "limited", usedPercent: 100 }),
+    ]);
+    expect(usage.overview(PROVIDERS).bots).toContainEqual(
+      expect.objectContaining({ botId: "chief", provider: "muse", tokens30d: 150, turns30d: 1 }),
+    );
+  });
+});

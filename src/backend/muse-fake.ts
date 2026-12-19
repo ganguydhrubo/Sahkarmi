@@ -11,7 +11,12 @@ import { join } from "node:path";
  *
  * Turns: a prompt with "RUN" asks approval for a shell command that writes out.txt in the
  * workspace, and writes it only when approved; an account whose label is MUSE_FAKE_LIMITED_LABEL
- * fails every turn with Meta's typed quota failure; anything else answers "Hello from Muse".
+ * fails every turn with Meta's typed quota failure; a prompt with "TOOL" calls one of the tools
+ * the session was given in config.mcpServers (MUSE_FAKE_TOOL "namespace/tool", default the
+ * first one listed) over MCP and answers with what it returned; anything else answers
+ * "Hello from Muse". "sessionMcp" is granted only when asked for and MUSE_FAKE_NO_SESSION_MCP is
+ * unset; without it a session/start that carries config.mcpServers is refused. Every completed
+ * turn reports usage (inputTokens 120, outputTokens 30).
  */
 export async function writeFakeMuse(dir: string): Promise<string> {
   const script = join(dir, "fake-muse.cjs");
@@ -37,6 +42,32 @@ let serverId = 0;
 const sessions = new Map();
 let turnCount = 0;
 const waitingDecisions = new Map();
+let sessionMcpGranted = false;
+const USAGE = { inputTokens: 120, outputTokens: 30, cachedTokens: 0, reasoningTokens: 0 };
+const mcpPost = async (url, id, method, params) => {
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id, method, params }) });
+  return response.json();
+};
+const runTool = async (sessionId, turnId, servers) => {
+  const names = Object.keys(servers || {});
+  const wanted = (env.MUSE_FAKE_TOOL || "").split("/");
+  const name = wanted[0] && names.includes(wanted[0]) ? wanted[0] : names[0];
+  if (!name) return finishTurn(sessionId, turnId, "I have no Sahkarmi tools.");
+  const url = servers[name].url;
+  await mcpPost(url, 1, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "muse", version: "1.5.0" } });
+  const listed = await mcpPost(url, 2, "tools/list", {});
+  const tools = (listed.result && listed.result.tools) || [];
+  const tool = wanted[1] ? tools.find((t) => t.name === wanted[1]) : tools[0];
+  if (!tool) return finishTurn(sessionId, turnId, "No such tool.");
+  const args = JSON.parse(env.MUSE_FAKE_TOOL_ARGS || "{}");
+  const itemId = turnId + ":mcp";
+  note("item/started", { sessionId, item: { itemId, kind: "toolCall", status: "inProgress", tool: name + "." + tool.name, args: JSON.stringify(args), revision: 1 } });
+  const called = await mcpPost(url, 3, "tools/call", { name: tool.name, arguments: args });
+  log({ mcpCall: { server: name, tool: tool.name, result: called.result || null, error: called.error || null } });
+  const text = ((called.result && called.result.content) || []).map((c) => c.text || "").join(" ");
+  note("item/completed", { sessionId, item: { itemId, kind: "toolCall", status: called.result && !called.result.isError ? "completed" : "failed", tool: name + "." + tool.name, args: JSON.stringify(args), visibleOutput: text, revision: 2 } });
+  finishTurn(sessionId, turnId, "Tool said: " + text);
+};
 const accountState = () => {
   const cred = readCredential();
   return cred ? { state: "accountLogin", label: cred.label, credentialRequired: true } : { state: "loggedOut", credentialRequired: true };
@@ -46,7 +77,7 @@ const finishTurn = (sessionId, turnId, text) => {
   note("item/started", { sessionId, item: { itemId, kind: "agentMessage", status: "inProgress", text: "", revision: 1 } });
   note("item/delta", { sessionId, itemId, delta: text, viewCursor: "v" });
   note("item/completed", { sessionId, item: { itemId, kind: "agentMessage", status: "completed", text, revision: 2 } });
-  note("turn/completed", { sessionId, turnId, terminal: "completed", sourceRange: "r", viewCursor: "v" });
+  note("turn/completed", { sessionId, turnId, terminal: "completed", usage: USAGE, durationMs: 42, sourceRange: "r", viewCursor: "v" });
 };
 const choices = [
   { choiceId: "allow_session", decision: "approvedForSession", label: "Allow for this session", scope: "session" },
@@ -61,8 +92,11 @@ const handle = (message) => {
   const answer = (result) => send({ id, result });
   const refuse = (code, text) => send({ id, error: { code, message: text } });
   switch (method) {
-    case "initialize":
-      return answer({ schema: { version: "1", fingerprint: "fake" }, serverInfo: { name: "muse", version: "1.5.0" }, sessionDurability: "durable", grantedCapabilities: ["sessionMcp"], museHome: path.join(env.HOME || "", ".local", "share", "muse"), platformFamily: "windows", platformOs: "windows" });
+    case "initialize": {
+      const requested = (params && params.capabilities && params.capabilities.requestedCapabilities) || [];
+      sessionMcpGranted = requested.includes("sessionMcp") && !env.MUSE_FAKE_NO_SESSION_MCP;
+      return answer({ schema: { version: "1", fingerprint: "fake" }, serverInfo: { name: "muse", version: "1.5.0" }, sessionDurability: "durable", grantedCapabilities: sessionMcpGranted ? ["sessionMcp"] : [], museHome: path.join(env.HOME || "", ".local", "share", "muse"), platformFamily: "windows", platformOs: "windows" });
+    }
     case "initialized": return;
     case "permissionProfile/list":
       return answer({ profiles: env.MUSE_FAKE_NO_ASK_ME ? [{ profileId: "auto-review", label: "Auto-review", available: true, reviewerAuthority: "autoReview" }] : [
@@ -97,8 +131,10 @@ const handle = (message) => {
       return;
     }
     case "session/start": {
+      const servers = params.config && params.config.mcpServers;
+      if (servers && !sessionMcpGranted) return refuse(-32010, "capabilityRequired: sessionMcp");
       const sessionId = "sess-" + (sessions.size + 1);
-      sessions.set(sessionId, { root: params.workspaceRoot, params });
+      sessions.set(sessionId, { root: params.workspaceRoot, params, servers: servers || null });
       return answer({ session: { sessionId, workspaceRoot: params.workspaceRoot, approvalMode: params.approvalMode }, viewCursor: "v0" });
     }
     case "session/resume": return refuse(-32040, "session not found");
@@ -113,7 +149,14 @@ const handle = (message) => {
       process.stderr.write("muse: model call with key LLM_4242_abcdefghijklmnop for first@shop.in\n");
       const cred = readCredential();
       if (env.MUSE_FAKE_LIMITED_LABEL && cred && cred.label === env.MUSE_FAKE_LIMITED_LABEL) {
-        note("turn/completed", { sessionId: params.sessionId, turnId, terminal: "failed", error: { kind: "modelError", message: "Upstream said 429", retryable: false, quota: { window: "5h" } }, sourceRange: "r", viewCursor: "v" });
+        note("turn/completed", { sessionId: params.sessionId, turnId, terminal: "failed", error: { kind: "modelError", message: "Upstream said 429", retryable: false, quota: { limitKind: "tierLimit", resetsAtMs: Date.UTC(2030, 0, 1, 5, 0, 0) } }, usage: { inputTokens: 80, outputTokens: 0, cachedTokens: 0, reasoningTokens: 0 }, sourceRange: "r", viewCursor: "v" });
+        return;
+      }
+      if (text.includes("TOOL")) {
+        runTool(params.sessionId, turnId, session.servers).catch((error) => {
+          log({ mcpCall: { failed: String(error) } });
+          finishTurn(params.sessionId, turnId, "The tool failed.");
+        });
         return;
       }
       if (text.includes("RUN")) {

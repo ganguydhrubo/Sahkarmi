@@ -98,8 +98,8 @@ export const USAGE_SOURCES: Record<AgentProviderId, { limits: string; tokens: st
     tokens: "Google Antigravity usage_update",
   },
   muse: {
-    limits: "Meta Muse does not share its limits with Sahkarmi yet.",
-    tokens: "Muse Code does not report a task's tokens to Sahkarmi yet.",
+    limits: "Meta Muse shows its limit here when an account runs out.",
+    tokens: "Muse Code · turn/completed usage",
   },
   ...(Object.fromEntries(
     ACP_AGENT_PROVIDERS.map((provider) => [
