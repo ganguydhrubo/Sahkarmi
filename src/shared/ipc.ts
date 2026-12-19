@@ -3132,7 +3132,7 @@ export interface SahkarmiDesktopApi {
     get: () => Promise<"ask" | "on" | "off" | null>;
     set: (enabled: boolean) => Promise<"ask" | "on" | "off">;
     note: (
-      kind: "screen" | "language" | "event" | "prefs",
+      kind: "screen" | "language" | "event" | "prefs" | "count",
       value:
         | string
         | { name: string; fields: Record<string, string | number | boolean> }

@@ -8,6 +8,7 @@ import {
   type USAGE_THING_STATES,
   type USAGE_THINGS,
 } from "../backend/usage-events";
+import { type CountGroupName, countKey } from "../shared/usage-counts";
 
 type Recorder = (name: string, fields?: Record<string, unknown>) => void;
 let recorder: Recorder | null = null;
@@ -45,6 +46,23 @@ export async function afterThing<T>(
   const result = await work;
   thingChanged(thing, state, from);
   return result;
+}
+
+type Counter = (key: string | null) => void;
+let counter: Counter | null = null;
+
+/** Where usage counts go (backend/usage-tally.ts); null while usage data is off or not ready. */
+export function setUsageCounter(next: Counter | null): void {
+  counter = next;
+}
+
+/** Adds one to a usage count (shared/usage-counts.ts). Never throws; a part off the list is dropped. */
+export function noteCount(group: CountGroupName, ...parts: string[]): void {
+  try {
+    counter?.(countKey(group, ...parts));
+  } catch {
+    // Usage data never gets in the way of the app.
+  }
 }
 
 const sources: Partial<Record<keyof DepthCounts, () => unknown>> = {};
