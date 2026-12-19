@@ -31,6 +31,23 @@ import {
 import { AgentAvatar } from "./AgentAvatar";
 import { lt } from "./live-text";
 
+const CALL_TRIED = "sahkarmi.callTried";
+/** Whether this person has spoken in a call before (the first-Call card shows until then). */
+function callTried(): boolean {
+  try {
+    return localStorage.getItem(CALL_TRIED) === "1";
+  } catch {
+    return false;
+  }
+}
+function markCallTried() {
+  try {
+    localStorage.setItem(CALL_TRIED, "1");
+  } catch {
+    // Shown again next call: harmless.
+  }
+}
+
 /** A language's name in the app's own language (Deutsch, বাংলা…), from the browser's data. */
 function languageLabel(code: string): string {
   try {
@@ -95,6 +112,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const [heard, setHeard] = createSignal("");
   /** The last app command's one line ("Opened Settings › Phone"), with Undo for 8 seconds. */
   const [appLine, setAppLine] = createSignal<{ text: string; undo?: () => unknown } | null>(null);
+  /** Ask-when-unsure: "open Settings" names a Sahkarmi place and a control in the app in front. */
+  const [asking, setAsking] = createSignal<{ id: string; place: string; app: string } | null>(null);
+  /** The first-Call card: three things to say, until the first phrase of the first call. */
+  const [firstCall, setFirstCall] = createSignal(!callTried());
   let appLineTimer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(appLineTimer));
   /** The owner's OK for a spoken command above level 1: the normal card, bound to this session. */
@@ -463,6 +484,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     if (phase() === "hearing") setPhase(props.busy ? "thinking" : "listening");
     if (!said) return;
     setHeard(said);
+    if (firstCall()) {
+      setFirstCall(false);
+      markCallTried();
+    }
     void ownerCommand(said);
   }
 
@@ -530,9 +555,43 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         return;
       }
     }
+    if (firstCall()) {
+      setFirstCall(false);
+      markCallTried();
+    }
+    // An answer to "in Sahkarmi or in Excel?": the app's name or "Sahkarmi", in any language.
+    const question = asking();
+    if (question) {
+      setAsking(null);
+      const words = said.toLocaleLowerCase();
+      if (words.includes("sahkarmi")) {
+        await answerAsk(question, "sahkarmi", said);
+        return;
+      }
+      const appWord = question.app.toLocaleLowerCase().split(/\s+/)[0] ?? "";
+      if (appWord.length > 1 && words.includes(appWord)) {
+        await answerAsk(question, "app", said);
+        return;
+      }
+      // Anything else is a new phrase: the question is dropped and the phrase handled as usual.
+    }
     // "Open Settings", "go to the Board": Sahkarmi's own places open at once, by command (never a
-    // click inside Sahkarmi), and the card says where it went.
-    const opened = await (await import("../app-voice")).spokenOpen(said).catch(() => null);
+    // click inside Sahkarmi), and the card says where it went. When the app in front has a control
+    // by the same name, the card asks which one is meant instead of guessing.
+    const voice = await import("../app-voice");
+    const place = await voice.spokenPlace(said).catch(() => null);
+    if (place && place.id !== "nav:back" && sessionId) {
+      const front = await window.sahkarmi.live
+        ?.frontControl?.(sessionId, place.place)
+        .catch(() => null);
+      if (front?.found) {
+        setHeard(said);
+        setAsking({ id: place.id, place: place.place, app: front.app });
+        setPhase("listening");
+        return;
+      }
+    }
+    const opened = place ? await voice.runAppCommand(place.id).catch(() => null) : null;
     if (opened?.done) {
       setHeard(`${said} — ${opened.line}`);
       setPhase("listening");
@@ -583,6 +642,30 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     const result = await window.sahkarmi.live?.instant?.(sessionId, instant).catch(() => null);
     if (result?.done) note(`early-${instant.kind}`, started);
     else if (earlyCommand === key) earlyCommand = "";
+  }
+
+  /** The person's answer to the ask-when-unsure question (a button or spoken). */
+  async function answerAsk(
+    question: { id: string; place: string; app: string },
+    where: "sahkarmi" | "app",
+    said = "",
+  ) {
+    setAsking(null);
+    if (where === "sahkarmi") {
+      const opened = await (await import("../app-voice"))
+        .runAppCommand(question.id)
+        .catch(() => null);
+      setHeard(
+        opened?.done ? `${said || question.place} — ${opened.line}` : said || question.place,
+      );
+    } else if (sessionId) {
+      // Through the same desktop checks as any coworker step (an approval when it matters).
+      const result = await window.sahkarmi.live
+        ?.instant?.(sessionId, { kind: "click", name: question.place })
+        .catch(() => null);
+      setHeard(`${said || question.place}${result?.done ? " ✓" : ""}`);
+    }
+    setPhase("listening");
   }
 
   /** Measured latency (end of speech, or of the words that triggered it, to the action). */
@@ -877,6 +960,45 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             </Show>
           </p>
         )}
+      </Show>
+      <Show when={asking()}>
+        {(question) => (
+          <div class="handson-card-ask" aria-live="polite">
+            <p>{lt("lvAskWhich", { place: question().place, app: question().app })}</p>
+            <div>
+              <button
+                type="button"
+                class="handson-card-button own-look"
+                onClick={() => void answerAsk(question(), "sahkarmi")}
+              >
+                {lt("lvInSahkarmi")}
+              </button>
+              <button
+                type="button"
+                class="handson-card-button own-look"
+                onClick={() => void answerAsk(question(), "app")}
+              >
+                {lt("lvInApp", { app: question().app })}
+              </button>
+            </div>
+          </div>
+        )}
+      </Show>
+      <Show when={firstCall() && !heard() && !partial() && phase() !== "authorizing"}>
+        <div class="handson-card-try">
+          <p class="handson-card-try-title">{lt("lvTryTitle")}</p>
+          <ul>
+            <li>
+              <b>{lt("lvTryApp")}</b> {lt("lvTryAppKind")}
+            </li>
+            <li>
+              <b>{lt("lvTryLook")}</b> {lt("lvTryLookKind")}
+            </li>
+            <li>
+              <b>{lt("lvTryAct")}</b> {lt("lvTryActKind")}
+            </li>
+          </ul>
+        </div>
       </Show>
       <Show when={usingRealtime() && modelSaid() && (partial() || heard())}>
         <p class="handson-card-said" aria-live="polite">

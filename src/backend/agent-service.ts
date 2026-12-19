@@ -899,6 +899,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#desktop.runInstant(botId, providerForBot(bot), bot.threadId ?? "", command);
   }
 
+  /** Ask-when-unsure: the app in front and whether it has one control by this name. */
+  async liveFrontControl(name: string): Promise<{ app: string; found: boolean } | null> {
+    if (!this.#desktop) return null;
+    return this.#desktop.frontControl(name).catch(() => null);
+  }
+
   /** A step the live model takes itself (type, keys, or stopping the coworker's task). */
   async runLiveStep(
     botId: string,

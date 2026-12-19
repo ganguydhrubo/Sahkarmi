@@ -188,6 +188,7 @@ export const IPC_CHANNELS = {
   liveDecideByVoice: "live:decide-by-voice",
   liveHubReport: "live:hub-report",
   liveInstant: "live:instant",
+  liveFrontControl: "live:front-control",
   liveTiming: "live:timing",
   liveHubGet: "live:hub-get",
   liveHubCommand: "live:hub-command",
@@ -1454,6 +1455,14 @@ export interface LiveDesktopApi {
     sessionId: string,
     command: LiveInstantCommand,
   ) => Promise<{ done: boolean; reason: string }>;
+  /**
+   * Read-only: the app in front (never Sahkarmi) and whether it has exactly one control by this
+   * name, so a spoken "open Settings" can ask which one is meant. Null when Sahkarmi is in front.
+   */
+  frontControl?: (
+    sessionId: string,
+    name: string,
+  ) => Promise<{ app: string; found: boolean } | null>;
   /** Measured latencies, for the log (end of speech to the first action). */
   timing: (kind: string, ms: number) => Promise<void>;
   shortcut: () => Promise<HandsOnShortcutState>;

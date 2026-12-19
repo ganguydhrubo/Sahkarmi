@@ -387,3 +387,54 @@
   padding-inline: 14px;
   color: var(--text-secondary);
 }
+
+/* Ask-when-unsure: one question, two equal answers. */
+.handson-card-ask {
+  display: grid;
+  gap: 8px;
+  border-radius: 10px;
+  background: rgb(var(--ink-rgb) / 0.05);
+  padding: 10px 12px;
+}
+
+.handson-card-ask p {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.handson-card-ask div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The first-Call card: three things to say, one per kind. */
+.handson-card-try {
+  border-radius: 10px;
+  background: rgb(var(--ink-rgb) / 0.04);
+  padding: 10px 12px;
+}
+
+.handson-card-try-title {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.handson-card-try ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.handson-card-try b {
+  color: var(--text-primary);
+  font-weight: 600;
+}

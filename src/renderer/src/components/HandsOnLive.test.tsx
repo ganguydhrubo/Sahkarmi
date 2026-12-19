@@ -317,3 +317,91 @@ describe("Hands-on Live: Stop while it is still starting", () => {
     expect(screen.getByRole("button", { name: "Restart" })).toBeInTheDocument();
   });
 });
+
+const appVoice = vi.hoisted(() => ({
+  runAppCommand: vi.fn(async () => ({ done: true, line: "Opened Settings" })),
+}));
+vi.mock("../app-voice", () => ({
+  spokenPlace: async (said: string) =>
+    said.trim().toLowerCase() === "open settings"
+      ? { id: "nav:settings", place: "settings" }
+      : null,
+  runAppCommand: appVoice.runAppCommand,
+}));
+const dictation = vi.hoisted(() => ({
+  onText: (_text: string, _endedAt?: number) => undefined as unknown,
+}));
+vi.mock("../local-dictation", () => ({
+  LocalDictation: class {
+    constructor(callbacks: { onText: (text: string, endedAt?: number) => unknown }) {
+      dictation.onText = callbacks.onText;
+    }
+    async start() {}
+    stop() {}
+    pause() {}
+    resume() {}
+    cancel() {}
+  },
+}));
+
+describe("Call on this computer: the first-Call card and ask-when-unsure", () => {
+  it("shows three things to say until the first phrase, then asks Sahkarmi or the app in front", async () => {
+    localStorage.removeItem("sahkarmi.callTried");
+    const live = {
+      start: vi.fn(async () => ({})),
+      stop: vi.fn(async () => ({})),
+      authorize: vi.fn(async () => ({ allowed: true, reason: "" })),
+      decideByVoice: vi.fn(async () => ({ decided: false, reason: "none" })),
+      attachScreen: vi.fn(async () => []),
+      realtimeOptions: vi.fn(async () => []),
+      onRealtimeEvent: vi.fn(() => () => undefined),
+      frontControl: vi.fn(async () => ({ app: "Excel", found: true })),
+      instant: vi.fn(async () => ({ done: true, reason: "" })),
+    };
+    window.sahkarmi = {
+      ...window.sahkarmi,
+      live,
+      voice: {
+        ...window.sahkarmi?.voice,
+        getState: vi.fn(async () => STATE),
+        onEvent: vi.fn(() => () => undefined),
+      },
+    } as unknown as typeof window.sahkarmi;
+    render(() => (
+      <HandsOnLive
+        botId="maya"
+        botName="Maya"
+        onStopTask={() => undefined}
+        busy={false}
+        latestReply={null}
+        onSend={async () => true}
+        onClose={() => undefined}
+      />
+    ));
+    (await screen.findByRole("button", { name: "Start call" })).click();
+    await waitFor(() => expect(live.authorize).toHaveBeenCalled());
+    const sessionId = (live.authorize.mock.calls[0] as unknown as [string, string])[1];
+    expect(await screen.findByText("Try saying")).toBeInTheDocument();
+    expect(screen.getByText("“Click on Save”")).toBeInTheDocument();
+
+    await dictation.onText("Open Settings");
+    expect(await screen.findByText("Open “settings” in Sahkarmi or in Excel?")).toBeInTheDocument();
+    expect(live.frontControl).toHaveBeenCalledWith(sessionId, "settings");
+    expect(appVoice.runAppCommand).not.toHaveBeenCalled();
+    expect(screen.queryByText("Try saying")).toBeNull();
+    expect(localStorage.getItem("sahkarmi.callTried")).toBe("1");
+
+    // Spoken answer: the app's name clicks there, through the usual desktop checks.
+    await dictation.onText("in Excel");
+    await waitFor(() =>
+      expect(live.instant).toHaveBeenCalledWith(sessionId, { kind: "click", name: "settings" }),
+    );
+    expect(appVoice.runAppCommand).not.toHaveBeenCalled();
+
+    // Button answer: Sahkarmi's own place opens by command; nothing is clicked.
+    await dictation.onText("Open Settings");
+    (await screen.findByRole("button", { name: "In Sahkarmi" })).click();
+    await waitFor(() => expect(appVoice.runAppCommand).toHaveBeenCalledWith("nav:settings"));
+    expect(live.instant).toHaveBeenCalledTimes(1);
+  });
+});

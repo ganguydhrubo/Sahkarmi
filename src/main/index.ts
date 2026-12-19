@@ -1950,6 +1950,12 @@ function registerIpcHandlers(
     if (!command) return { done: false, reason: "Unknown command." };
     return service.runLiveInstant(liveSession.botId, command);
   });
+  // Ask-when-unsure (read-only), for the approved Live session only.
+  handleTrusted(IPC_CHANNELS.liveFrontControl, async (sessionId: unknown, name: unknown) => {
+    if (!liveSession || liveSession.id !== sessionId) return null;
+    if (typeof name !== "string" || !name.trim() || name.length > 80) return null;
+    return service.liveFrontControl(name);
+  });
   let firstActionSession: string | null = null;
   handleTrusted(IPC_CHANNELS.liveTiming, (kind: unknown, ms: unknown) => {
     if (typeof kind === "string" && typeof ms === "number" && Number.isFinite(ms)) {

@@ -166,6 +166,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     },
     instant: (sessionId, command) =>
       ipcRenderer.invoke(IPC_CHANNELS.liveInstant, sessionId, command),
+    frontControl: (sessionId, name) =>
+      ipcRenderer.invoke(IPC_CHANNELS.liveFrontControl, sessionId, name),
     timing: (kind, ms) => ipcRenderer.invoke(IPC_CHANNELS.liveTiming, kind, ms),
     shortcut: () => ipcRenderer.invoke(IPC_CHANNELS.handsOnShortcutGet),
     setShortcut: (change) => ipcRenderer.invoke(IPC_CHANNELS.handsOnShortcutSet, change),

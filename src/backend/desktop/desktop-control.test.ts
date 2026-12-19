@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PermissionLevel } from "../../shared/ipc";
 import type { DynamicToolCallParams } from "../protocol";
 import {
+  appNameOf,
   DESKTOP_APPROVAL_ACTION,
   DesktopControlService,
   formatUiTree,
@@ -648,5 +649,55 @@ describe("Several safe steps in one call, and the screen after each step during 
     // Reading the screen is not a change: nothing added.
     await service.handleDynamicTool(call("list_windows", {}), "codex");
     expect(screenAfter).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Ask-when-unsure: the app in front and its control (read-only)", () => {
+  const tree = {
+    nodes: [
+      { name: "Settings", type: "Button", x: 10, y: 10, width: 60, height: 20 },
+      { name: "Edit", type: "Button", x: 90, y: 10, width: 30, height: 20 },
+      { name: "Edit", type: "MenuItem", x: 130, y: 10, width: 30, height: 20 },
+    ],
+  };
+  const windows = (foreground: string) => ({
+    windows: [
+      { handle: "0x10", title: "Budget.xlsx - Excel", x: 0, y: 0, width: 800, height: 600 },
+      { handle: "0x20", title: "Sahkarmi", sahkarmi: true, x: 0, y: 0, width: 10, height: 10 },
+    ],
+    foreground,
+  });
+
+  it("finds one control by name in the app in front and never clicks", async () => {
+    const { service, requests } = setup({
+      replies: { list_windows: windows("0x10"), read_ui: tree },
+    });
+    expect(await service.frontControl("settings")).toEqual({ app: "Excel", found: true });
+    // Two controls by the same name: not one clear match.
+    expect(await service.frontControl("Edit")).toEqual({ app: "Excel", found: false });
+    expect(await service.frontControl("Board")).toEqual({ app: "Excel", found: false });
+    expect(requests.map((request) => request.op)).toEqual([
+      "list_windows",
+      "read_ui",
+      "list_windows",
+      "read_ui",
+      "list_windows",
+      "read_ui",
+    ]);
+  });
+
+  it("is null when Sahkarmi itself is in front: the phrase means Sahkarmi", async () => {
+    const { service, requests } = setup({
+      replies: { list_windows: windows("0x20"), read_ui: tree },
+    });
+    expect(await service.frontControl("settings")).toBeNull();
+    expect(requests.map((request) => request.op)).toEqual(["list_windows"]);
+  });
+
+  it("names the app from its window title", () => {
+    expect(appNameOf("Budget.xlsx - Excel")).toBe("Excel");
+    expect(appNameOf("Inbox – Outlook")).toBe("Outlook");
+    expect(appNameOf("Notepad")).toBe("Notepad");
+    expect(appNameOf("")).toBe("this app");
   });
 });

@@ -214,7 +214,11 @@ const OPEN_VERBS = [
 ];
 const MAX_OPEN_WORDS = 6;
 
-export async function spokenOpen(said: string): Promise<AppCommandOutcome | null> {
+/**
+ * The Sahkarmi place a short spoken "open X" names ("open Settings" → its command), without
+ * running it; `place` is the name as said, for asking when the app in front has it too.
+ */
+export async function spokenPlace(said: string): Promise<{ id: string; place: string } | null> {
   const text = said
     .toLowerCase()
     .replace(/[.!?।,]+$/u, "")
@@ -231,9 +235,14 @@ export async function spokenOpen(said: string): Promise<AppCommandOutcome | null
     .replace(/^(the|a)\s+/, "")
     .trim();
   if (!place) return null;
-  if (/^(back|previous|पीछे|পিছনে)$/u.test(place)) return runAppCommand("nav:back");
+  if (/^(back|previous|पीछे|পিছনে)$/u.test(place)) return { id: "nav:back", place };
   const found = (await findAppCommands(place, 3)).filter((command) => command.risk === 0);
   const best = found[0];
   if (!best || best.args.length) return null;
-  return runAppCommand(best.id);
+  return { id: best.id, place };
+}
+
+export async function spokenOpen(said: string): Promise<AppCommandOutcome | null> {
+  const found = await spokenPlace(said);
+  return found ? runAppCommand(found.id) : null;
 }

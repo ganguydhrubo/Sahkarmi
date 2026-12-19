@@ -91,6 +91,15 @@ function text(message: string, success = true): DynamicToolResult {
  * Only one coworker drives the desktop at a time, and the first step after a quiet spell puts a
  * line in its chat saying it is using the desktop.
  */
+/** "Report.xlsx - Excel" → "Excel": the app's own name ends most window titles. */
+export function appNameOf(title: string): string {
+  const parts = title
+    .split(/\s[-–—|]\s/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return (parts.at(-1) ?? title).slice(0, 40) || "this app";
+}
+
 export class DesktopControlService {
   readonly #deps: DesktopControlDeps;
   readonly #now: () => number;
@@ -280,6 +289,32 @@ export class DesktopControlService {
       done: reply.success !== false,
       reason: reply.contentItems.map((item) => ("text" in item ? item.text : "")).join(" "),
     };
+  }
+
+  /**
+   * Ask-when-unsure: whether the window in front (not Sahkarmi) has exactly one usable control
+   * with this name, read the same way an instant click finds it. Read-only: nothing is clicked.
+   */
+  async frontControl(name: string): Promise<{ app: string; found: boolean } | null> {
+    const listing = await this.#deps.host.request({ op: "list_windows", includeMinimized: false });
+    const windows = (listing.windows as Record<string, unknown>[] | undefined) ?? [];
+    const front = windows.find((window) => window.handle === listing.foreground);
+    if (!front || front.sahkarmi === true) return null;
+    const tree = await this.#deps.host.request({
+      op: "read_ui",
+      handle: String(front.handle),
+      maxDepth: 12,
+    });
+    const wanted = name.trim().toLocaleLowerCase();
+    const matches = ((tree.nodes as Record<string, unknown>[] | undefined) ?? []).filter(
+      (node) =>
+        String(node.name ?? "")
+          .trim()
+          .toLocaleLowerCase() === wanted &&
+        node.disabled !== true &&
+        node.offscreen !== true,
+    );
+    return { app: appNameOf(String(front.title ?? "")), found: matches.length === 1 };
   }
 
   /** The title of the window in front, for the live model's "look". */
