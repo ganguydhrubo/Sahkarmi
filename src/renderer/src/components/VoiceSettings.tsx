@@ -254,18 +254,27 @@ export function VoiceSettings() {
 
       <h3>{t("voiceDictationTitle")}</h3>
       <p class="settings-meta">{t("voiceDictationHelp")}</p>
-      <h4 class="voice-group-title">{t("voiceGroupIndic")}</h4>
-      <ul class="feature-list voice-model-list">
-        <For each={indic()}>{(model) => <ModelRow model={model} />}</For>
-      </ul>
-      <h4 class="voice-group-title">{t("voiceGroupHinglish")}</h4>
-      <ul class="feature-list voice-model-list">
-        <For each={dictation("hinglish")}>{(model) => <ModelRow model={model} />}</For>
-      </ul>
-      <h4 class="voice-group-title">{t("voiceGroupWorld")}</h4>
-      <ul class="feature-list voice-model-list">
-        <For each={dictation("world")}>{(model) => <ModelRow model={model} />}</For>
-      </ul>
+      {/* A group with nothing to list shows no heading (it read as a broken list). */}
+      <Show when={indic().length > 0}>
+        <h4 class="voice-group-title">{t("voiceGroupIndic")}</h4>
+        <ul class="feature-list voice-model-list">
+          <For each={indic()}>{(model) => <ModelRow model={model} />}</For>
+        </ul>
+      </Show>
+      {/* A group with nothing to list shows no heading (it read as a broken list). */}
+      <Show when={dictation("hinglish").length > 0}>
+        <h4 class="voice-group-title">{t("voiceGroupHinglish")}</h4>
+        <ul class="feature-list voice-model-list">
+          <For each={dictation("hinglish")}>{(model) => <ModelRow model={model} />}</For>
+        </ul>
+      </Show>
+      {/* A group with nothing to list shows no heading (it read as a broken list). */}
+      <Show when={dictation("world").length > 0}>
+        <h4 class="voice-group-title">{t("voiceGroupWorld")}</h4>
+        <ul class="feature-list voice-model-list">
+          <For each={dictation("world")}>{(model) => <ModelRow model={model} />}</For>
+        </ul>
+      </Show>
       <Show when={settings()?.dictationModel === "whisper-turbo"}>
         <label class="voice-field">
           <span>{t("voiceWhisperLanguage")}</span>

@@ -25,6 +25,7 @@ import {
   type HomeReader,
   homeReader,
   keepAwake,
+  type LanguageCode,
   language,
   nextSuggestion,
   officeCalm,
@@ -165,9 +166,10 @@ const ALL_SETTINGS_KEY = "sahkarmi:settings-all";
 
 function storedShowAll(): boolean {
   try {
-    return window.localStorage.getItem(ALL_SETTINGS_KEY) === "1";
+    // Every section by default, as in the design; "Show fewer" is kept as the person's choice.
+    return window.localStorage.getItem(ALL_SETTINGS_KEY) !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 const SECTION_KEY = SETTINGS_SECTION_KEY;
@@ -335,23 +337,34 @@ export function SettingsView(props: SettingsViewProps) {
     options: Array<{ value: T; label: MessageKey }>,
     current: () => T,
     choose: (value: T) => void,
-  ) => (
-    <fieldset class="segmented">
-      <legend class="sr-only">{t(label)}</legend>
-      <For each={options}>
-        {(option) => (
-          <button
-            type="button"
-            aria-pressed={current() === option.value}
-            classList={{ "segmented-active": current() === option.value }}
-            onClick={() => choose(option.value)}
-          >
-            {t(option.label)}
-          </button>
-        )}
-      </For>
-    </fieldset>
-  );
+  ) =>
+    (options as unknown) === ON_OFF ? (
+      <label class="settings-switch">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={t(label)}
+          checked={current() === "on"}
+          onChange={(event) => choose((event.currentTarget.checked ? "on" : "off") as T)}
+        />
+      </label>
+    ) : (
+      <fieldset class="segmented">
+        <legend class="sr-only">{t(label)}</legend>
+        <For each={options}>
+          {(option) => (
+            <button
+              type="button"
+              aria-pressed={current() === option.value}
+              classList={{ "segmented-active": current() === option.value }}
+              onClick={() => choose(option.value)}
+            >
+              {t(option.label)}
+            </button>
+          )}
+        </For>
+      </fieldset>
+    );
 
   /** One setting: its name and help on the left, the control on the right (or below it). */
   const row = (
@@ -472,23 +485,20 @@ export function SettingsView(props: SettingsViewProps) {
                 {row(
                   "languageLabel",
                   "languageHint",
-                  <fieldset class="segmented segmented-wrap">
-                    <legend class="sr-only">{t("languageLabel")}</legend>
+                  <select
+                    class="settings-language"
+                    aria-label={t("languageLabel")}
+                    value={language()}
+                    onChange={(event) => setLanguage(event.currentTarget.value as LanguageCode)}
+                  >
                     <For each={LANGUAGE_OPTIONS}>
                       {(option) => (
-                        <button
-                          type="button"
-                          lang={option.code}
-                          aria-pressed={language() === option.code}
-                          classList={{ "segmented-active": language() === option.code }}
-                          onClick={() => setLanguage(option.code)}
-                        >
+                        <option value={option.code} lang={option.code}>
                           {option.label}
-                        </button>
+                        </option>
                       )}
                     </For>
-                  </fieldset>,
-                  true,
+                  </select>,
                 )}
               </section>
               <section class="settings-card">

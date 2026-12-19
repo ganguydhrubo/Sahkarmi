@@ -967,20 +967,22 @@ describe("Sahkarmi desktop shell", () => {
     // What the app does at start with any saved choice: the one light look.
     applyStoredPreferences();
     expect(document.documentElement.dataset.theme).toBe("light");
-    await screen.findByRole("button", { name: "हिन्दी" });
+    // Language is one select (17 choices), as in the design.
+    const language = () => document.querySelector(".settings-language") as HTMLSelectElement;
+    await waitFor(() => expect(language()).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Night (dark)" })).not.toBeInTheDocument();
 
-    await fireEvent.click(await screen.findByRole("button", { name: "हिन्दी" }));
+    await fireEvent.change(language(), { target: { value: "hi" } });
     expect(document.documentElement.lang).toBe("hi");
     expect(await screen.findByRole("heading", { name: "सेटिंग्स" })).toBeInTheDocument();
     expect(screen.getByText("आपकी AI टीम.", { selector: ".rail-tagline" })).toBeInTheDocument();
 
-    await fireEvent.click(screen.getByRole("button", { name: "বাংলা" }));
+    await fireEvent.change(language(), { target: { value: "bn" } });
     // Language packs load on demand, so the Bengali text arrives a moment after the click.
     expect(
       await screen.findByText("আপনার AI টিম.", { selector: ".rail-tagline" }),
     ).toBeInTheDocument();
-    await fireEvent.click(screen.getByRole("button", { name: "English" }));
+    await fireEvent.change(language(), { target: { value: "en" } });
     expect(document.documentElement.dataset.theme).toBe("light");
   });
 

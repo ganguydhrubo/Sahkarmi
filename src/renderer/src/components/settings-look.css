@@ -96,3 +96,90 @@
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* A row whose control is a switch keeps the switch at its right end, never below the text. */
+.settings-row.settings-row-stacked:has(> .settings-row-control > .settings-switch) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-switch {
+  display: inline-flex;
+  align-items: center;
+}
+
+.settings-switch input {
+  margin: 0;
+}
+
+/* Language: one select, as in the design, wide enough for the longest name. */
+.settings-language {
+  min-width: 180px;
+}
+
+/* The title on the same 24 px edge as the rest of the app. */
+.app-frame .settings-view > .center-view-header,
+.app-frame .settings-view > .center-view-body {
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 24px;
+}
+
+/* The section's cards are one card: no gaps between them (the header keeps its own space). */
+.settings-content .settings-panel {
+  gap: 0;
+}
+
+.settings-content .settings-panel > .settings-panel-header {
+  margin-bottom: 18px;
+}
+
+/* A section's parts (Features: Features, Engine, Budgets, Catalogue): underline tabs, as in the
+   design and on every page. */
+.settings-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--sahkarmi-line);
+}
+
+.settings-parts button {
+  min-height: 40px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 0 2px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-parts button[aria-pressed="true"] {
+  border-bottom-color: var(--paper-mark, var(--primary));
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.settings-parts button:focus-visible {
+  outline: 2px solid rgb(var(--primary-rgb) / 0.45);
+  outline-offset: 2px;
+}
+
+.settings-parts-search {
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  margin: 4px 0 12px;
+}
+
+/* An off switch must still read as a switch: a visible grey track. */
+.settings-content .feature-switch[aria-checked="false"] {
+  background: rgb(var(--ink-rgb) / 0.18);
+}
