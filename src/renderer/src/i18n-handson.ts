@@ -224,6 +224,8 @@ export const handsOnEn = {
   teamOptMenuList: "Show menu as list",
   teamOptMenuAuto: "Follow the room",
   teamCountHint: "Coworkers in this workspace",
+  teamLedBy: "Led and planned by {name}",
+  teamFailedNoReason: "Failed. The reason was not saved for this older project.",
   teamOptManage: "New folder",
   taskHistory: "Task history",
   taskDoneCount: "{count} done",

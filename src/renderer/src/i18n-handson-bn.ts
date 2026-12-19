@@ -217,6 +217,8 @@ export const handsOnBn: HandsOnDictionary = {
   teamOptMenuList: "মেনু তালিকা হিসেবে দেখান",
   teamOptMenuAuto: "জায়গা অনুযায়ী",
   teamCountHint: "এই ওয়ার্কস্পেসের সহকর্মী",
+  teamLedBy: "{name} নেতৃত্ব দিচ্ছে ও পরিকল্পনা করেছে",
+  teamFailedNoReason: "ব্যর্থ। এই পুরনো প্রজেক্টের কারণ সংরক্ষিত হয়নি।",
   teamOptManage: "নতুন ফোল্ডার",
   taskHistory: "কাজের ইতিহাস",
   taskDoneCount: "{count}টি শেষ",

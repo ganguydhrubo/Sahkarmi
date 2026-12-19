@@ -217,6 +217,8 @@ export const handsOnHi: HandsOnDictionary = {
   teamOptMenuList: "मेनू सूची के रूप में दिखाएँ",
   teamOptMenuAuto: "जगह के हिसाब से",
   teamCountHint: "इस वर्कस्पेस के साथी",
+  teamLedBy: "{name} ने नेतृत्व और योजना की",
+  teamFailedNoReason: "विफल। इस पुराने प्रोजेक्ट का कारण सहेजा नहीं गया था।",
   teamOptManage: "नया फ़ोल्डर",
   taskHistory: "काम का इतिहास",
   taskDoneCount: "{count} पूरे",

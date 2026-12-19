@@ -119,6 +119,16 @@
   gap: 20px;
 }
 
+/* Long real text (a Windows path, a URL, a long German word) stays inside its box and never
+   widens the page sideways (owner, 20 Dec). */
+.orch-layout > *,
+.orch-run,
+.orch-detail,
+.orch-task {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .orch-runs {
   display: flex;
   flex-direction: column;
@@ -174,6 +184,7 @@
 
 .orch-run-objective {
   display: -webkit-box;
+  width: 100%;
   overflow: hidden;
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -262,6 +273,64 @@
   overflow-wrap: anywhere;
 }
 
+/* The goal is a paragraph: normal weight, three lines until Show more. */
+.orch-detail h2.orch-goal {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-md, 15px);
+  font-weight: 500;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.orch-detail h2.orch-goal.orch-goal-open {
+  display: block;
+}
+
+.orch-goal-toggle {
+  margin-top: 4px;
+}
+
+.orch-run-why {
+  display: -webkit-box;
+  width: 100%;
+  overflow: hidden;
+  color: var(--danger);
+  font-size: var(--fs-xs);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.orch-failed {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+/* A small breathing dot while the lead plans: it is alive. */
+.orch-alive {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--paper-mark-strong, #b85a1c);
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orch-alive {
+    animation: orch-alive 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes orch-alive {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 .orch-controls {
   display: flex;
   flex-shrink: 0;
@@ -300,14 +369,16 @@
 }
 
 .orch-instances {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
 }
 
 .orch-instance {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  text-align: start;
   gap: 8px;
   padding: 8px 12px;
   border: 1px solid var(--sahkarmi-line);
@@ -703,7 +774,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
-  margin: 8px 4px 0;
+  margin: 8px 0 16px;
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
