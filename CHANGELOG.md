@@ -5,6 +5,37 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-19
+
+### Added
+
+- **A new look for the whole app**: one navy brand style, one button and switch style, calmer
+  pages, a top bar on every screen with each hub's tabs under it, and every page checked at three
+  window sizes and in 17 languages.
+- **Call** (was "Hands-on"): talk to a coworker while it sees your screen, from the top bar or
+  "Call {name}". A first call shows three things to try. When "open X" could mean a Sahkarmi page
+  or a button in the app in front, the call asks which one instead of guessing.
+- **Performance level** (Settings › Features › Speed and memory): Sahkarmi picks Light, Standard
+  or Strong for this computer at every start. On Automatic, closing other apps lets more
+  coworkers work at once; on Light (about 4 GB) one coworker's AI works at a time, nothing warms
+  up early and decorative motion rests, with the same design.
+- **Meta Muse**, three ways: an API key preset in Your own AI; Muse Glimmer for computers strong
+  enough to run it (with an honest line on what it needs); and sign-in with Muse Code (Beta),
+  several accounts, Sahkarmi's approval gate in charge of every step Muse asks about.
+- **First run**: a language screen with the team, then one screen to choose the AI (sign in right
+  in its card), then a first Home that shows what to try.
+- **Task strip**: running and waiting tasks as rows, one line you can fold, History with search,
+  filters and days; the app's own notes are no longer counted as tasks.
+- A holiday banner on Home until 4 January (close it once and it stays closed).
+- A recovery page if a window ever goes blank, and the start time measured at the first screen.
+
+### Changed
+
+- "Hands-on" is now "Call"; the desktop helper is "Advanced control (beta)".
+- Settings' section list is one row on a narrow window, so the page keeps the room.
+- Updates: a test build such as 0.42.0-rc.1 is updated by the official 0.42.0 release.
+
+
 ## [0.41.0] - 2026-12-11
 
 ### Fixed
