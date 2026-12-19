@@ -52,6 +52,7 @@ import {
 import { localeTag } from "./ScheduleControls";
 import { WorkSwitch } from "./WorkSwitch";
 import "./workflows.css";
+import { TimeField } from "./TimeField";
 
 export interface WorkflowsViewProps {
   bots: BotProfile[];
@@ -275,13 +276,10 @@ function CadenceFields(props: {
         </select>
       </Show>
       <Show when={props.cadence.kind !== "hourly"}>
-        <input
-          type="time"
-          aria-label={t("wfTime")}
+        <TimeField
+          label={t("wfTime")}
           value={time()}
-          onChange={(event) =>
-            event.currentTarget.value && set(props.cadence.kind, event.currentTarget.value)
-          }
+          onChange={(value) => set(props.cadence.kind, value)}
         />
       </Show>
     </div>

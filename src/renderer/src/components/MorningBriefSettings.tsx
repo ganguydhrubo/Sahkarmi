@@ -1,6 +1,7 @@
 import { createSignal, onMount, Show } from "solid-js";
 import { t } from "../i18n";
 import { type BriefPhoneSettings, readBriefPhone, saveBriefPhone } from "../morning-brief";
+import { TimeField } from "./TimeField";
 
 /**
  * Morning brief to the phone: on or off, and at what time. The text is the Home card's own
@@ -41,14 +42,10 @@ export function MorningBriefSettings() {
       </label>
       <label class="morning-brief-time">
         <span>{t("briefPhoneTime")}</span>
-        <input
-          type="time"
+        <TimeField
           value={settings().time}
           disabled={!settings().on}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            if (/^\d{2}:\d{2}$/.test(value)) update({ time: value });
-          }}
+          onChange={(time) => update({ time })}
         />
       </label>
       <Show when={channels()}>

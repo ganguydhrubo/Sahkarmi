@@ -78,7 +78,9 @@ describe("routine offer card", () => {
       />
     ));
     fireEvent.click(screen.getByRole("button", { name: "Mon to Fri" }));
-    fireEvent.input(screen.getByLabelText("Time"), { target: { value: "08:30" } });
+    const time = screen.getByLabelText("Time");
+    fireEvent.input(time, { target: { value: "8:30 AM" } });
+    fireEvent.blur(time);
     fireEvent.click(screen.getByRole("button", { name: "Repeat it" }));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({ kind: "weekdays", time: "08:30" }, true),

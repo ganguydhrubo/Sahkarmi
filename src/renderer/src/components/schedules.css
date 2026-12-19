@@ -1,6 +1,6 @@
 /* Schedules page only: the New schedule button and its dialog (design: states/schedule.png). */
 
-.schedules-new {
+.hub-new {
   display: inline-flex;
   min-height: 40px;
   align-items: center;
@@ -17,17 +17,17 @@
   cursor: pointer;
 }
 
-.schedules-new:hover,
+.hub-new:hover,
 .schedule-dialog-actions .button-primary:not(:disabled):hover {
   background: var(--paper-start-hover, var(--primary));
 }
 
-.schedules-new:focus-visible {
+.hub-new:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-.schedules-new span {
+.hub-new span {
   font-size: 18px;
   font-weight: 500;
   line-height: 1;
@@ -102,7 +102,9 @@
 .schedule-field textarea {
   min-height: 72px;
   box-sizing: border-box;
-  resize: vertical;
+  max-height: 168px;
+  resize: none;
+  field-sizing: content;
   border: 1px solid rgb(var(--ink-rgb) / 0.14);
   border-radius: 10px;
   background: var(--surface-1);
@@ -178,4 +180,89 @@
   border-color: var(--brand-indigo);
   background: var(--brand-indigo);
   color: #fbf7f0;
+}
+
+/* Routines: the second row (My routines, Describe it, Ready-made, Import workflow), as in the
+   design's routines.png, and the start card shown before the first routine. */
+.routines-tabs {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--sahkarmi-line);
+}
+
+.routines-tabs button {
+  min-height: 40px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.routines-tabs button:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.routines-tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--paper-mark, var(--primary));
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.routines-tabs button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.routines-tabs button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.routines-start {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: 16px;
+  background: var(--surface-1);
+  padding: 20px 20px 16px;
+}
+
+.routines-start h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.routines-start p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.routines-start-link {
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 0 4px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.routines-start-link:hover {
+  background: var(--surface-2);
 }

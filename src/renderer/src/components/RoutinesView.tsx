@@ -22,6 +22,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { EmptyState } from "./EmptyState";
+import "./schedules.css";
 import { RoutineVersions, RoutineWebhookBox } from "./RoutineExtras";
 import { RunNoteLine } from "./RunNoteLine";
 import {
@@ -442,9 +443,32 @@ export function RoutinesView(props: {
     <section class="center-view routines-view" aria-labelledby="routines-heading">
       <header class="center-view-header window-drag">
         <h1 id="routines-heading">{t("navRoutines")}</h1>
-        <div class="center-view-actions">
+        <button
+          type="button"
+          class="hub-new own-look"
+          disabled={props.bots.length === 0}
+          onClick={() => setDraft(draftFrom(null, props.bots))}
+        >
+          <span aria-hidden="true">+</span> {t("routineNew")}
+        </button>
+      </header>
+      <div class="center-view-body">
+        {/* The design's second row: your routines, or three ways to start one. */}
+        <nav class="routines-tabs" aria-label={t("navRoutines")}>
           <button
             type="button"
+            class="own-look"
+            aria-pressed={!describing() && !showTemplates()}
+            onClick={() => {
+              setDescribing(false);
+              setShowTemplates(false);
+            }}
+          >
+            {t("routinesMine")}
+          </button>
+          <button
+            type="button"
+            class="own-look"
             disabled={props.bots.length === 0}
             aria-pressed={describing()}
             onClick={() => {
@@ -456,6 +480,7 @@ export function RoutinesView(props: {
           </button>
           <button
             type="button"
+            class="own-look"
             disabled={props.bots.length === 0}
             aria-pressed={showTemplates()}
             onClick={() => {
@@ -465,20 +490,15 @@ export function RoutinesView(props: {
           >
             {t("tplButton")}
           </button>
-          <button type="button" disabled={props.bots.length === 0 || busy()} onClick={startImport}>
-            {t("importWorkflow")}
-          </button>
           <button
             type="button"
-            class="button-primary"
-            disabled={props.bots.length === 0}
-            onClick={() => setDraft(draftFrom(null, props.bots))}
+            class="own-look"
+            disabled={props.bots.length === 0 || busy()}
+            onClick={startImport}
           >
-            {t("routineNew")}
+            {t("importWorkflow")}
           </button>
-        </div>
-      </header>
-      <div class="center-view-body">
+        </nav>
         <p class="center-view-intro">{t("routinesIntro")}</p>
         <Show when={!draft()}>
           <Tip id="routines-start" text="tipRoutinesStart" />
@@ -622,339 +642,362 @@ export function RoutinesView(props: {
         <Show
           when={draft()}
           fallback={
-            <Show
-              when={props.state.routines.length > 0}
-              fallback={
-                <EmptyState
-                  lead={t("emptyRoutinesLead")}
-                  promise={t("emptyRoutinesPromise")}
-                  body={t("routineEmpty")}
-                  action={
-                    <button
-                      type="button"
-                      class="button-primary"
-                      disabled={props.bots.length === 0}
-                      onClick={() => setDraft(draftFrom(null, props.bots))}
-                    >
-                      {t("routineNew")}
-                    </button>
-                  }
-                />
-              }
-            >
-              <div class="routines-layout">
-                <label class="routine-switcher">
-                  <span class="sr-only">{t("navRoutines")}</span>
-                  <select
-                    value={selected()?.id ?? ""}
-                    onChange={(event) => setSelectedId(event.currentTarget.value)}
+            // Under Describe it and Ready-made the page shows only that way to start.
+            <Show when={!describing() && !showTemplates()}>
+              <Show
+                when={props.state.routines.length > 0}
+                fallback={
+                  <Show
+                    when={
+                      props.bots.length > 0 &&
+                      (ROUTINE_TEMPLATES.find(
+                        (template) => template.id === "monday-sales-report",
+                      ) ??
+                        ROUTINE_TEMPLATES[0])
+                    }
+                    fallback={
+                      <EmptyState
+                        lead={t("emptyRoutinesLead")}
+                        promise={t("emptyRoutinesPromise")}
+                        body={t("routineEmpty")}
+                      />
+                    }
                   >
-                    <For each={props.state.routines}>
-                      {(routine) => <option value={routine.id}>{routine.name}</option>}
-                    </For>
-                  </select>
-                </label>
+                    {(first) => (
+                      <section class="routines-start" aria-labelledby="routines-start-title">
+                        <h2 id="routines-start-title">{t("routinesStartTitle")}</h2>
+                        <p>{t("routinesStartBody")}</p>
+                        <button
+                          type="button"
+                          class="routines-start-link own-look"
+                          onClick={() => useTemplate(first())}
+                        >
+                          {t(first().nameKey as MessageKey)} <span aria-hidden="true">→</span>
+                        </button>
+                      </section>
+                    )}
+                  </Show>
+                }
+              >
+                <div class="routines-layout">
+                  <label class="routine-switcher">
+                    <span class="sr-only">{t("navRoutines")}</span>
+                    <select
+                      value={selected()?.id ?? ""}
+                      onChange={(event) => setSelectedId(event.currentTarget.value)}
+                    >
+                      <For each={props.state.routines}>
+                        {(routine) => <option value={routine.id}>{routine.name}</option>}
+                      </For>
+                    </select>
+                  </label>
 
-                <Show when={selected()}>
-                  {(routine) => {
-                    const last = () => runsOf(routine().id)[0];
-                    const stepRun = (stepId: string) =>
-                      last()?.steps.find((step) => step.stepId === stepId);
-                    return (
-                      <article class="routine-details" aria-label={t("routineDetails")}>
-                        <div class="routine-canvas">
-                          <div class="routine-canvas-title">{routine().name}</div>
-                          <ol class="routine-diagram">
-                            <li class="routine-node routine-node-trigger">
-                              <div class="routine-node-head">
-                                <span class="routine-trigger-icon" aria-hidden="true">
-                                  <svg
-                                    viewBox="0 0 24 24"
-                                    width="18"
-                                    height="18"
-                                    aria-hidden="true"
+                  <Show when={selected()}>
+                    {(routine) => {
+                      const last = () => runsOf(routine().id)[0];
+                      const stepRun = (stepId: string) =>
+                        last()?.steps.find((step) => step.stepId === stepId);
+                      return (
+                        <article class="routine-details" aria-label={t("routineDetails")}>
+                          <div class="routine-canvas">
+                            <div class="routine-canvas-title">{routine().name}</div>
+                            <ol class="routine-diagram">
+                              <li class="routine-node routine-node-trigger">
+                                <div class="routine-node-head">
+                                  <span class="routine-trigger-icon" aria-hidden="true">
+                                    <svg
+                                      viewBox="0 0 24 24"
+                                      width="18"
+                                      height="18"
+                                      aria-hidden="true"
+                                    >
+                                      <circle
+                                        cx="12"
+                                        cy="12"
+                                        r="9"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                      />
+                                      <path
+                                        d="M12 7v5l3 2"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                      />
+                                    </svg>
+                                  </span>
+                                  <span>
+                                    <small>{t("routineStarts")}</small>
+                                    <strong>
+                                      {describeRoutineCadence(routine().cadence, routine().trigger)}
+                                    </strong>
+                                  </span>
+                                  <span
+                                    class="routine-state-pill"
+                                    classList={{ "routine-state-paused": !routine().enabled }}
                                   >
-                                    <circle
-                                      cx="12"
-                                      cy="12"
-                                      r="9"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      stroke-width="2"
-                                    />
-                                    <path
-                                      d="M12 7v5l3 2"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      stroke-width="2"
-                                      stroke-linecap="round"
-                                    />
-                                  </svg>
-                                </span>
-                                <span>
-                                  <small>{t("routineStarts")}</small>
-                                  <strong>
-                                    {describeRoutineCadence(routine().cadence, routine().trigger)}
-                                  </strong>
-                                </span>
-                                <span
-                                  class="routine-state-pill"
-                                  classList={{ "routine-state-paused": !routine().enabled }}
-                                >
-                                  {routine().enabled ? t("routineActive") : t("paused")}
-                                </span>
-                              </div>
-                              <Show when={routine().enabled && routine().nextRunAt}>
-                                {(next) => (
-                                  <small>
-                                    {t("nextRun")}: {formatWhen(next())}
-                                  </small>
-                                )}
-                              </Show>
-                              <RunNoteLine note={routine().lastNote} />
-                            </li>
-                            <For each={routine().steps}>
-                              {(step, index) => {
-                                const status = () => stepRun(step.id)?.status;
-                                return (
-                                  <li
-                                    class="routine-node"
-                                    classList={{
-                                      [`routine-node-${status()}`]: Boolean(status()),
-                                      "routine-node-picked": picked() === step.id,
-                                    }}
-                                  >
-                                    <div class="routine-node-head">
-                                      <Show
-                                        when={usesCoworker(step)}
-                                        fallback={
-                                          <span class="routine-kind-icon" aria-hidden="true">
-                                            {step.kind === "approval" ? "✋" : "📤"}
-                                          </span>
-                                        }
-                                      >
-                                        <AgentAvatar bot={botFor(step.botId)} />
-                                      </Show>
-                                      <span>
-                                        <small>
-                                          {t("routineStepN", { n: String(index() + 1) })}
-                                          <Show when={step.kind && step.kind !== "agent"}>
-                                            {" · "}
-                                            {t(KIND_LABEL[step.kind ?? "agent"])}
-                                          </Show>
-                                        </small>
+                                    {routine().enabled ? t("routineActive") : t("paused")}
+                                  </span>
+                                </div>
+                                <Show when={routine().enabled && routine().nextRunAt}>
+                                  {(next) => (
+                                    <small>
+                                      {t("nextRun")}: {formatWhen(next())}
+                                    </small>
+                                  )}
+                                </Show>
+                                <RunNoteLine note={routine().lastNote} />
+                              </li>
+                              <For each={routine().steps}>
+                                {(step, index) => {
+                                  const status = () => stepRun(step.id)?.status;
+                                  return (
+                                    <li
+                                      class="routine-node"
+                                      classList={{
+                                        [`routine-node-${status()}`]: Boolean(status()),
+                                        "routine-node-picked": picked() === step.id,
+                                      }}
+                                    >
+                                      <div class="routine-node-head">
                                         <Show
                                           when={usesCoworker(step)}
                                           fallback={
-                                            <strong>
-                                              {step.kind === "approval"
-                                                ? t("routineApprovalYou")
-                                                : step.output?.kind === "telegram"
-                                                  ? t("routineOutputTelegram")
-                                                  : step.output?.kind === "file"
-                                                    ? step.output.folder
-                                                    : ""}
-                                            </strong>
+                                            <span class="routine-kind-icon" aria-hidden="true">
+                                              {step.kind === "approval" ? "✋" : "📤"}
+                                            </span>
                                           }
                                         >
-                                          <strong>{botFor(step.botId)?.name ?? step.botId}</strong>
-                                          <Show when={botFor(step.botId)?.role}>
-                                            {(role) => <small>{role()}</small>}
-                                          </Show>
+                                          <AgentAvatar bot={botFor(step.botId)} />
                                         </Show>
-                                      </span>
-                                      <Show when={status()}>
-                                        {(value) => (
-                                          <span
-                                            class={`routine-step-status routine-step-${value()}`}
+                                        <span>
+                                          <small>
+                                            {t("routineStepN", { n: String(index() + 1) })}
+                                            <Show when={step.kind && step.kind !== "agent"}>
+                                              {" · "}
+                                              {t(KIND_LABEL[step.kind ?? "agent"])}
+                                            </Show>
+                                          </small>
+                                          <Show
+                                            when={usesCoworker(step)}
+                                            fallback={
+                                              <strong>
+                                                {step.kind === "approval"
+                                                  ? t("routineApprovalYou")
+                                                  : step.output?.kind === "telegram"
+                                                    ? t("routineOutputTelegram")
+                                                    : step.output?.kind === "file"
+                                                      ? step.output.folder
+                                                      : ""}
+                                              </strong>
+                                            }
                                           >
-                                            {t(STEP_STATUS[value()])}
-                                          </span>
-                                        )}
+                                            <strong>
+                                              {botFor(step.botId)?.name ?? step.botId}
+                                            </strong>
+                                            <Show when={botFor(step.botId)?.role}>
+                                              {(role) => <small>{role()}</small>}
+                                            </Show>
+                                          </Show>
+                                        </span>
+                                        <Show when={status()}>
+                                          {(value) => (
+                                            <span
+                                              class={`routine-step-status routine-step-${value()}`}
+                                            >
+                                              {t(STEP_STATUS[value()])}
+                                            </span>
+                                          )}
+                                        </Show>
+                                      </div>
+                                      <Show when={step.instruction}>
+                                        <p class="routine-node-text">{step.instruction}</p>
                                       </Show>
-                                    </div>
-                                    <Show when={step.instruction}>
-                                      <p class="routine-node-text">{step.instruction}</p>
-                                    </Show>
-                                    <button
-                                      type="button"
-                                      class="link-button routine-node-edit"
-                                      onClick={() => setPicked(step.id)}
-                                    >
-                                      {t("routineEdit")}
-                                    </button>
-                                    <Show when={stepRun(step.id)?.result}>
-                                      {(result) => <p class="routine-node-result">{result()}</p>}
-                                    </Show>
-                                    <Show when={stepRun(step.id)?.reused}>
-                                      <small class="routine-node-reused">
-                                        {t("routineReused")}
-                                        <span class="why-line"> {t("whyRoutineReused")}</span>
-                                      </small>
-                                    </Show>
-                                    <Show
-                                      when={
-                                        last() &&
-                                        last()?.status !== "running" &&
-                                        stepRun(step.id) &&
-                                        index() > 0
-                                      }
-                                    >
                                       <button
                                         type="button"
-                                        class="routine-rerun"
-                                        disabled={busy()}
-                                        title={t("routineRerunHelp")}
-                                        onClick={() =>
-                                          void act(() =>
-                                            props.onRerunFrom(last()?.id ?? "", step.id),
-                                          )
+                                        class="link-button routine-node-edit"
+                                        onClick={() => setPicked(step.id)}
+                                      >
+                                        {t("routineEdit")}
+                                      </button>
+                                      <Show when={stepRun(step.id)?.result}>
+                                        {(result) => <p class="routine-node-result">{result()}</p>}
+                                      </Show>
+                                      <Show when={stepRun(step.id)?.reused}>
+                                        <small class="routine-node-reused">
+                                          {t("routineReused")}
+                                          <span class="why-line"> {t("whyRoutineReused")}</span>
+                                        </small>
+                                      </Show>
+                                      <Show
+                                        when={
+                                          last() &&
+                                          last()?.status !== "running" &&
+                                          stepRun(step.id) &&
+                                          index() > 0
                                         }
                                       >
-                                        ↻ {t("routineRerunHere")}
-                                      </button>
-                                    </Show>
-                                  </li>
-                                );
-                              }}
-                            </For>
-                          </ol>
-                        </div>
-                        <aside class="routine-inspector">
-                          <Show when={routine().steps.find((step) => step.id === picked())} keyed>
-                            {(step) => (
-                              <StepPanel
-                                step={step}
-                                index={routine().steps.indexOf(step)}
-                                bots={props.bots}
-                                busy={busy()}
-                                onClose={() => setPicked(null)}
-                                onMore={() => {
-                                  setPicked(null);
-                                  setDraft(draftFrom(routine(), props.bots));
+                                        <button
+                                          type="button"
+                                          class="routine-rerun"
+                                          disabled={busy()}
+                                          title={t("routineRerunHelp")}
+                                          onClick={() =>
+                                            void act(() =>
+                                              props.onRerunFrom(last()?.id ?? "", step.id),
+                                            )
+                                          }
+                                        >
+                                          ↻ {t("routineRerunHere")}
+                                        </button>
+                                      </Show>
+                                    </li>
+                                  );
                                 }}
-                                onSave={(patch) =>
-                                  act(async () => {
-                                    const current = routine();
-                                    await props.onSave({
-                                      id: current.id,
-                                      name: current.name,
-                                      steps: current.steps.map((entry) =>
-                                        entry.id === step.id ? { ...entry, ...patch } : entry,
-                                      ),
-                                      cadence: current.cadence,
-                                      trigger: current.trigger ?? null,
-                                      enabled: current.enabled,
-                                      confirmFrequent: true,
-                                    });
-                                    setPicked(null);
-                                  })
-                                }
-                              />
-                            )}
-                          </Show>
-                          <header class="routine-details-head">
-                            <div>
-                              <h2>{routine().name}</h2>
-                              <p class="settings-meta">
-                                {t("routineLastRun")}:{" "}
-                                <Show when={last()} fallback={t("routineNeverRun")}>
-                                  {(run) => (
-                                    <>
-                                      <span class={`routine-run-pill routine-run-${run().status}`}>
-                                        {t(RUN_STATUS[run().status])}
-                                      </span>{" "}
-                                      {formatWhen(run().startedAt)}
-                                    </>
-                                  )}
-                                </Show>
-                              </p>
-                            </div>
-                            <div class="routine-actions">
-                              <WorkflowExportMenu
-                                options={[
-                                  {
-                                    label: "exportButton",
-                                    source: { kind: "routine", routineId: routine().id },
-                                  },
-                                ]}
-                              />
-                              <button
-                                type="button"
-                                class="button-primary"
-                                disabled={busy() || last()?.status === "running"}
-                                onClick={() => void act(() => props.onRunNow(routine().id))}
-                              >
-                                ▶ {t("runNow")}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDraft(draftFrom(routine(), props.bots))}
-                              >
-                                {t("routineEdit")}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void act(() =>
-                                    props.onSetEnabled(routine().id, !routine().enabled),
-                                  )
-                                }
-                              >
-                                {routine().enabled ? t("disable") : t("enable")}
-                              </button>
-                              <button
-                                type="button"
-                                class="button-danger-quiet"
-                                onClick={() => {
-                                  if (window.confirm(t("routineDeleteConfirm"))) {
-                                    void act(() => props.onDelete(routine().id));
-                                  }
-                                }}
-                              >
-                                {t("routineDelete")}
-                              </button>
-                            </div>
-                          </header>
-                          <Show when={routine().trigger?.kind === "webhook"}>
-                            <RoutineWebhookBox routine={routine()} />
-                          </Show>
-                          <RoutineVersions routine={routine()} onRestored={setNotice} />
-                          <Show when={runsOf(routine().id).length > 0}>
-                            <h3>{t("routineRunHistory")}</h3>
-                            <Tip id="routine-runs" text="tipRoutineRun" />
-                            <ul class="routine-history">
-                              <For each={runsOf(routine().id).slice(0, 8)}>
-                                {(run) => (
-                                  <li>
-                                    <span class={`routine-run-pill routine-run-${run.status}`}>
-                                      {t(RUN_STATUS[run.status])}
-                                    </span>
-                                    <span>{formatWhen(run.startedAt)}</span>
-                                    <small>
-                                      {run.trigger === "manual"
-                                        ? t("routineTriggerManual")
-                                        : run.trigger === "folder"
-                                          ? t("routineTriggerFolder")
-                                          : run.trigger === "webhook"
-                                            ? t("routineTriggerWebhook")
-                                            : run.trigger === "rerun"
-                                              ? t("routineTriggerRerun")
-                                              : t("routineTriggerSchedule")}{" "}
-                                      · {run.steps.filter((step) => step.status === "done").length}/
-                                      {run.steps.length}
-                                    </small>
-                                  </li>
-                                )}
                               </For>
-                            </ul>
-                          </Show>
-                        </aside>
-                      </article>
-                    );
-                  }}
-                </Show>
-              </div>
+                            </ol>
+                          </div>
+                          <aside class="routine-inspector">
+                            <Show when={routine().steps.find((step) => step.id === picked())} keyed>
+                              {(step) => (
+                                <StepPanel
+                                  step={step}
+                                  index={routine().steps.indexOf(step)}
+                                  bots={props.bots}
+                                  busy={busy()}
+                                  onClose={() => setPicked(null)}
+                                  onMore={() => {
+                                    setPicked(null);
+                                    setDraft(draftFrom(routine(), props.bots));
+                                  }}
+                                  onSave={(patch) =>
+                                    act(async () => {
+                                      const current = routine();
+                                      await props.onSave({
+                                        id: current.id,
+                                        name: current.name,
+                                        steps: current.steps.map((entry) =>
+                                          entry.id === step.id ? { ...entry, ...patch } : entry,
+                                        ),
+                                        cadence: current.cadence,
+                                        trigger: current.trigger ?? null,
+                                        enabled: current.enabled,
+                                        confirmFrequent: true,
+                                      });
+                                      setPicked(null);
+                                    })
+                                  }
+                                />
+                              )}
+                            </Show>
+                            <header class="routine-details-head">
+                              <div>
+                                <h2>{routine().name}</h2>
+                                <p class="settings-meta">
+                                  {t("routineLastRun")}:{" "}
+                                  <Show when={last()} fallback={t("routineNeverRun")}>
+                                    {(run) => (
+                                      <>
+                                        <span
+                                          class={`routine-run-pill routine-run-${run().status}`}
+                                        >
+                                          {t(RUN_STATUS[run().status])}
+                                        </span>{" "}
+                                        {formatWhen(run().startedAt)}
+                                      </>
+                                    )}
+                                  </Show>
+                                </p>
+                              </div>
+                              <div class="routine-actions">
+                                <WorkflowExportMenu
+                                  options={[
+                                    {
+                                      label: "exportButton",
+                                      source: { kind: "routine", routineId: routine().id },
+                                    },
+                                  ]}
+                                />
+                                <button
+                                  type="button"
+                                  class="button-primary"
+                                  disabled={busy() || last()?.status === "running"}
+                                  onClick={() => void act(() => props.onRunNow(routine().id))}
+                                >
+                                  ▶ {t("runNow")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDraft(draftFrom(routine(), props.bots))}
+                                >
+                                  {t("routineEdit")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void act(() =>
+                                      props.onSetEnabled(routine().id, !routine().enabled),
+                                    )
+                                  }
+                                >
+                                  {routine().enabled ? t("disable") : t("enable")}
+                                </button>
+                                <button
+                                  type="button"
+                                  class="button-danger-quiet"
+                                  onClick={() => {
+                                    if (window.confirm(t("routineDeleteConfirm"))) {
+                                      void act(() => props.onDelete(routine().id));
+                                    }
+                                  }}
+                                >
+                                  {t("routineDelete")}
+                                </button>
+                              </div>
+                            </header>
+                            <Show when={routine().trigger?.kind === "webhook"}>
+                              <RoutineWebhookBox routine={routine()} />
+                            </Show>
+                            <RoutineVersions routine={routine()} onRestored={setNotice} />
+                            <Show when={runsOf(routine().id).length > 0}>
+                              <h3>{t("routineRunHistory")}</h3>
+                              <Tip id="routine-runs" text="tipRoutineRun" />
+                              <ul class="routine-history">
+                                <For each={runsOf(routine().id).slice(0, 8)}>
+                                  {(run) => (
+                                    <li>
+                                      <span class={`routine-run-pill routine-run-${run.status}`}>
+                                        {t(RUN_STATUS[run.status])}
+                                      </span>
+                                      <span>{formatWhen(run.startedAt)}</span>
+                                      <small>
+                                        {run.trigger === "manual"
+                                          ? t("routineTriggerManual")
+                                          : run.trigger === "folder"
+                                            ? t("routineTriggerFolder")
+                                            : run.trigger === "webhook"
+                                              ? t("routineTriggerWebhook")
+                                              : run.trigger === "rerun"
+                                                ? t("routineTriggerRerun")
+                                                : t("routineTriggerSchedule")}{" "}
+                                        ·{" "}
+                                        {run.steps.filter((step) => step.status === "done").length}/
+                                        {run.steps.length}
+                                      </small>
+                                    </li>
+                                  )}
+                                </For>
+                              </ul>
+                            </Show>
+                          </aside>
+                        </article>
+                      );
+                    }}
+                  </Show>
+                </div>
+              </Show>
             </Show>
           }
         >

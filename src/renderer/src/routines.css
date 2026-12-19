@@ -442,11 +442,11 @@
   overflow: hidden;
 }
 .routines-view .center-view-intro {
-  padding: 16px 24px 12px;
+  padding: 0 0 12px;
   margin: 0;
 }
 .routines-view .center-view-empty {
-  padding: 0 24px;
+  padding: 0;
   margin: 0 0 16px;
 }
 .routines-view .routines-layout {
@@ -735,7 +735,7 @@
 .routines-view .routine-templates,
 .routines-view .routine-describe,
 .routines-view > .settings-meta[role="status"] {
-  margin: 0 24px 16px;
+  margin: 0 0 16px;
 }
 
 .routines-view .routine-templates {
@@ -925,7 +925,9 @@
   }
 }
 
-.schedules-day h2 {
+.schedules-day h2,
+.schedules-view .upcoming-runs h2,
+.schedules-view .schedules-subheading {
   margin: 0 0 10px;
   color: var(--text-primary);
   font-size: var(--fs-xl, 20px);

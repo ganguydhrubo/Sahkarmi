@@ -6505,12 +6505,19 @@ time,
 }
 
 /* A labelled checkbox is the shared switch (a screen's own style still wins). */
+/* Its label wraps beside the switch, never under it (German, Russian; reviewer, 19 Dec). */
+:where(.app-frame label:has(> input[type="checkbox"]:not(.own-look))) {
+  display: flex;
+  align-items: flex-start;
+}
+
 :where(.app-frame label > input[type="checkbox"]:not(.own-look)) {
   position: relative;
   width: 34px;
   height: 20px;
   flex: none;
   margin: 0 8px 0 0;
+  margin-block-start: 0.1em;
   border-radius: 999px;
   appearance: none;
   background: rgb(var(--ink-rgb) / 0.18);
@@ -6549,4 +6556,25 @@ time,
 
 .schedules-day-time {
   white-space: nowrap;
+}
+
+/* The shared time field (any time typed, quarter hours as quick picks) and the shared field
+   error line under a control. */
+.time-field {
+  display: inline-grid;
+  gap: 4px;
+}
+
+.time-field input {
+  width: 10ch;
+  min-width: 0;
+}
+
+.time-field input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: var(--fs-xs);
 }

@@ -3,6 +3,7 @@ import type { ScheduleCadence, ScheduledTask, Weekday } from "../../../shared/ip
 import { t } from "../i18n";
 import { language, speechLocale } from "../preferences";
 import { RunNoteLine } from "./RunNoteLine";
+import { TimeField } from "./TimeField";
 
 type CadenceKind = ScheduleCadence["kind"];
 
@@ -79,7 +80,7 @@ export function describeCadence(cadence: ScheduleCadence): string {
 function clockTime(time: string): string {
   const [hours, minutes] = time.split(":").map(Number);
   if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return time;
-  return new Intl.DateTimeFormat(localeTag(), { hour: "numeric", minute: "2-digit" }).format(
+  return new Intl.DateTimeFormat(localeTag(), { timeStyle: "short" }).format(
     new Date(2000, 0, 1, hours, minutes),
   );
 }
@@ -136,11 +137,7 @@ export function CadencePicker(props: {
         <Show when={props.draft.kind !== "hourly"}>
           <label>
             <span>{t("scheduleAt")}</span>
-            <input
-              type="time"
-              value={props.draft.time}
-              onInput={(event) => update({ time: event.currentTarget.value })}
-            />
+            <TimeField value={props.draft.time} onChange={(time) => update({ time })} />
           </label>
         </Show>
       </div>

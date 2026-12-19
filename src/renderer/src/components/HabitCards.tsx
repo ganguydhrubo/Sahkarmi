@@ -11,6 +11,7 @@ import {
 import { type OfferRepeat, offerCadence, offerDefaultTime } from "../routine-offer";
 import { describeCadence, localeTag } from "./ScheduleControls";
 import "./habit-cards.css";
+import { TimeField } from "./TimeField";
 
 /**
  * "Want {name} to do this again by itself?" after a task that worked. Saving makes an ordinary
@@ -133,13 +134,7 @@ export function RoutineOfferCard(props: {
               </div>
               <label class="routine-offer-time">
                 <span>{t("offerTime")}</span>
-                <input
-                  type="time"
-                  value={time()}
-                  onInput={(event) =>
-                    event.currentTarget.value && setTime(event.currentTarget.value)
-                  }
-                />
+                <TimeField value={time()} onChange={setTime} />
               </label>
             </div>
             <Show when={zone}>

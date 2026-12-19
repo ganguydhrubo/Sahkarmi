@@ -91,7 +91,7 @@ export function SchedulesView(props: {
           </span>
         </Show>
         <Show when={props.onCreate && props.bots.length > 0}>
-          <button type="button" class="schedules-new own-look" onClick={() => setCreating(true)}>
+          <button type="button" class="hub-new own-look" onClick={() => setCreating(true)}>
             <span aria-hidden="true">+</span> {t("scheduleNew")}
           </button>
         </Show>
