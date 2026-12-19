@@ -284,7 +284,9 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
             status(id)?.state !== "sign-in-required"
           }
         >
-          <p class="settings-meta provider-connect-reason">{status(id)?.message}</p>
+          <p class="settings-meta provider-connect-reason" title={status(id)?.message ?? undefined}>
+            {status(id)?.message}
+          </p>
         </Show>
         <Show when={state() && state()?.phase !== "idle" && state()?.phase !== "connected"}>
           <div class="provider-connect-progress" role="status">

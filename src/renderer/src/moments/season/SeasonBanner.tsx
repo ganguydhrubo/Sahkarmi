@@ -254,7 +254,9 @@ function Scene(props: SceneProps) {
           </Show>
         </p>
         <Show when={props.note}>
-          <p class="sb-note">{props.note}</p>
+          <p class="sb-note" title={props.note}>
+            {props.note}
+          </p>
         </Show>
       </div>
       <button class="sb-close" type="button" aria-label={copy()[6]} onClick={props.dismiss}>
