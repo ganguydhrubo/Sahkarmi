@@ -7,6 +7,7 @@ import {
   Show,
   untrack,
 } from "solid-js";
+import { lightLook } from "../../light-way";
 import { dismissalKey, type SeasonPhase, seasonPhaseFor, seasonTime } from "./calendar";
 import type { SeasonBannerProps } from "./index";
 import { countdown, locale, messages, numberLocale } from "./season-strings";
@@ -85,7 +86,8 @@ function Scene(props: SceneProps) {
   const [systemStill, setSystemStill] = createSignal(false);
   const [tipping, tip] = createSignal(false);
   const [jumping, jump] = createSignal(false);
-  const still = () => props.reducedMotion === true || systemStill();
+  // The light way's light look keeps the scene still, like the system's reduce-motion.
+  const still = () => props.reducedMotion === true || systemStill() || lightLook();
   const lite = () => (typeof props.lite === "boolean" ? props.lite : lowPower());
   const lang = createMemo(() => locale(props.lang));
   const copy = createMemo(() => messages[lang()]);
@@ -251,6 +253,9 @@ function Scene(props: SceneProps) {
             {(value) => <span>{value}</span>}
           </Show>
         </p>
+        <Show when={props.note}>
+          <p class="sb-note">{props.note}</p>
+        </Show>
       </div>
       <button class="sb-close" type="button" aria-label={copy()[6]} onClick={props.dismiss}>
         <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17">

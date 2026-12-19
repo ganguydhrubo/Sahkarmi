@@ -533,3 +533,15 @@
 .sb-scene[data-still="true"] .sb-peek {
   display: none;
 }
+
+/* Home's day summary under the banner's own text: one quiet line, cut with "…" if it must be. */
+.sb-scene .sb-copy p.sb-note {
+  margin: 6px 0 0;
+  max-width: min(46ch, 100%);
+  overflow: hidden;
+  color: inherit;
+  font-size: var(--fs-sm, 13px);
+  opacity: 0.78;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

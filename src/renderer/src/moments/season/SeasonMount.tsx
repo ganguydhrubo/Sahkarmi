@@ -12,7 +12,7 @@ function dismissed(): boolean {
 }
 
 /** A small clock gate; the scene bundle is fetched only while this season is active. */
-export function SeasonMount(props: { lang: string }) {
+export function SeasonMount(props: { lang: string; note?: string }) {
   const [date, setDate] = createSignal(new Date());
   const [closed, setClosed] = createSignal(dismissed());
   const sync = () => setDate(new Date());
@@ -21,7 +21,9 @@ export function SeasonMount(props: { lang: string }) {
     if (closed()) return;
     const delay = nextSeasonCheck(date());
     if (delay === null) return;
-    const timer = window.setTimeout(sync, delay);
+    // At most an hour: a clock or time-zone change while the window stays focused is seen within
+    // the hour (one timer, never faster).
+    const timer = window.setTimeout(sync, Math.min(delay, 60 * 60_000));
     onCleanup(() => window.clearTimeout(timer));
   });
 
@@ -43,9 +45,12 @@ export function SeasonMount(props: { lang: string }) {
           lang={props.lang}
           dir={/^(ar|he)(-|$)/i.test(props.lang) ? "rtl" : "ltr"}
           visible={true}
+          note={props.note}
           onClose={() => setClosed(true)}
         />
       </Suspense>
     </Show>
   );
 }
+
+export default SeasonMount;

@@ -12,6 +12,8 @@ export interface SeasonBannerProps {
   lite?: boolean | "auto";
   picture?: JSX.Element;
   onClose?: () => void;
+  /** Home's day summary, kept as one quiet line under the banner's own text. */
+  note?: string;
 }
 
 export const SeasonBanner = lazy(() => import("./SeasonBanner"));

@@ -25,7 +25,6 @@ import type { HeadsUpKind } from "../heads-up";
 import { notePick, preferredPick } from "../home-picks";
 import { type MessageKey, t } from "../i18n";
 import { clearMilestone, type Milestone, pendingMilestone, workingSince } from "../milestones";
-import { SeasonMount } from "../moments/season/SeasonMount";
 
 const MILESTONE_TEXT: Record<Milestone, MessageKey> = {
   "first-job": "milestoneFirstJob",
@@ -136,6 +135,22 @@ const WhatsNewCard = lazy(() =>
   import("./WhatsNewDialog").then((module) => ({ default: module.WhatsNewCard })),
 );
 
+/** The season banner loads only in its season: here just the date and the closed mark. */
+const SeasonMount = lazy(() => import("../moments/season/SeasonMount"));
+const [seasonLook, setSeasonLook] = createSignal(0);
+/** Looked at again when the window comes back (a window left open across the start date). */
+function seasonOn(): boolean {
+  seasonLook();
+  const now = new Date();
+  const day = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  if (day < 20261219 || day >= 20270105) return false;
+  try {
+    return localStorage.getItem("sahkarmi:season:2026-27:closed") !== "1";
+  } catch {
+    return true;
+  }
+}
+
 export function HomeView(props: {
   bots: BotProfile[];
   /** The workspace's CEO, when there is one: jobs with no clear owner go to it. */
@@ -213,6 +228,11 @@ export function HomeView(props: {
       month: "long",
     }).format(new Date());
   const [finished, setFinished] = createSignal(0);
+  onMount(() => {
+    const look = () => setSeasonLook((n) => n + 1);
+    window.addEventListener("focus", look);
+    onCleanup(() => window.removeEventListener("focus", look));
+  });
   onMount(() => {
     void window.sahkarmi?.board
       ?.summary?.()
@@ -570,7 +590,11 @@ export function HomeView(props: {
           </p>
           <h1 id="home-title">{returning() ? t("homeWelcomeBack") : t("homeTitle")}</h1>
           <p>{returning() ? summaryLine() : t("homeSubtitle")}</p>
-          <SeasonMount lang={language()} />
+          <Show when={seasonOn()}>
+            <Suspense>
+              <SeasonMount lang={language()} note={returning() ? summaryLine() : undefined} />
+            </Suspense>
+          </Show>
         </header>
 
         <form

@@ -7,13 +7,17 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const theme = getComputedStyle(root);
+  // A token that reads empty would leave the canvas on its default black ("dirt" on the day
+  // sky): every colour has a fallback.
   const palette = [
-    "--surface-1",
-    "--brand-turmeric",
-    "--brand-saffron",
-    "--paper-active",
-    "--brand-leaf",
-  ].map((key) => theme.getPropertyValue(key).trim());
+    ["--surface-1", "#ffffff"],
+    ["--brand-turmeric", "#f2b33d"],
+    ["--brand-saffron", "#e8772e"],
+    ["--paper-active", "#fbe5d0"],
+    ["--brand-leaf", "#2e8b57"],
+  ].map(([key, fallback]) => theme.getPropertyValue(key as string).trim() || (fallback as string));
+  // The headline and its line stay clear of snow (measured at each resize).
+  let clear = { left: 0, top: 0, right: 0, bottom: 0 };
   const flakes = Array.from({ length: lite ? 26 : 54 }, (_, i) => ({
     x: Math.random(),
     y: Math.random(),
@@ -128,6 +132,13 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
       }
     }
     const n = count();
+    // Day snow is white with a soft pale-blue edge, so it reads as snow on the light sky.
+    const day = root.dataset.night !== "true";
+    ctx.fillStyle = "#ffffff";
+    if (day) {
+      ctx.shadowColor = "rgba(96, 130, 190, 0.5)";
+      ctx.shadowBlur = 2.5;
+    }
     for (let i = 0; i < n; i++) {
       const f = flakes[i],
         z = f.z;
@@ -136,10 +147,15 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
         ((f.y * (h + 10) + (Math.min(s, 9) + Math.max(0, s - 9) * 0.052) * (11 + z * 10)) %
           (h + 10)) -
         5;
-      ctx.globalAlpha =
-        (0.48 + z * 0.21) * (x < w * 0.56 && y > h * 0.26 && y < h * 0.79 ? 0.22 : 1);
-      dot(x, y, 0.95 + z * 0.82);
+      const r = 0.95 + z * 0.82;
+      // Never over the text, never at the banner's bottom edge.
+      if (x > clear.left && x < clear.right && y > clear.top && y < clear.bottom) continue;
+      if (y > h - r - 2) continue;
+      ctx.globalAlpha = day ? 0.9 : 0.48 + z * 0.21;
+      dot(x, y, r);
     }
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
     // Two cut-paper snow crystals beyond the type column.
     if (!lite && w > 740)
       for (let i = 0; i < 2; i++) {
@@ -167,9 +183,13 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
         ctx.restore();
       }
     for (let i = 0; i < 11; i++) {
+      const x = w * (0.48 + ((i * 0.1733) % 0.48));
+      const y = h * (0.2 + ((i * 0.275) % 0.54));
+      // In right-to-left the text sits on this side: sparkles keep clear of it too.
+      if (x > clear.left && x < clear.right && y > clear.top && y < clear.bottom) continue;
       ctx.globalAlpha = 0.64 + 0.35 * Math.sin(i + breeze * 1.4);
       ctx.fillStyle = palette[i % 3 === 0 ? 1 : 0];
-      sparkle(w * (0.48 + ((i * 0.1733) % 0.48)), h * (0.2 + ((i * 0.275) % 0.54)), 2.2 + (i % 4));
+      sparkle(x, y, 2.2 + (i % 4));
     }
     if (!still && s <= 4.2) {
       const p = Math.min(1, s / 4);
@@ -209,6 +229,16 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
     if (!canvas || !ctx) return;
     w = root.clientWidth;
     h = root.clientHeight;
+    const copy = root.querySelector(".sb-copy")?.getBoundingClientRect();
+    const box = root.getBoundingClientRect();
+    clear = copy
+      ? {
+          left: copy.left - box.left - 8,
+          top: copy.top - box.top - 8,
+          right: copy.right - box.left + 8,
+          bottom: copy.bottom - box.top + 8,
+        }
+      : { left: 0, top: 0, right: 0, bottom: 0 };
     const ratio = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
