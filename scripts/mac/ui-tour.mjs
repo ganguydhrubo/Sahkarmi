@@ -246,7 +246,16 @@ async function pressUntil(button, nextWords, seconds = 40) {
 }
 
 console.log("1. First start: choose the language");
-if (await session.waitForText("Continue →", 30)) {
+const onLanguage = async (seconds) => {
+  for (let waited = 0; waited < seconds; waited += 1) {
+    if (await session.evaluate(`Boolean(document.querySelector(".first-run-language"))`))
+      return true;
+    if ((await session.text()).includes("What do you want done today?")) return false;
+    await sleep(1_000);
+  }
+  return false;
+};
+if (await onLanguage(40)) {
   // The wheel turns for a moment before it rests on the computer's own language.
   for (let waited = 0; waited < 20; waited += 1) {
     if ((await session.evaluate("document.documentElement.lang")) === "en") break;
@@ -254,21 +263,20 @@ if (await session.waitForText("Continue →", 30)) {
   }
   await session.shot("language");
   await must(
-    pressUntil("Continue →", "Let us set up Sahkarmi for you"),
-    "The language screen did not lead to the welcome questions.",
+    pressUntil("Continue", "Which AI should your coworkers use?"),
+    "The language screen did not lead to Choose your AI.",
   );
 } else if (!(await session.text()).includes("What do you want done today?")) {
   fail("Neither the language screen nor Home came up.");
 }
 
-console.log("2. Welcome: line of work and the free AI");
-if (await session.waitForText("Let us set up Sahkarmi for you", 5)) {
-  await must(session.click("Shop or trading"), "Could not pick a line of work.");
+console.log("2. Choose your AI: the free AI");
+if (await session.waitForText("Which AI should your coworkers use?", 5)) {
   await sleep(800);
-  await session.shot("welcome");
+  await session.shot("choose-ai");
   await must(
-    pressUntil("Continue with OpenCode", "What do you want done today?", 60),
-    "The free built-in AI could not be chosen on the welcome screen.",
+    pressUntil("Continue with the free AI", "What do you want done today?", 60),
+    "The free built-in AI could not be chosen on Choose your AI.",
   );
 }
 
@@ -285,16 +293,46 @@ if (await must(session.waitForText("What do you want done today?", 40), "Home di
 
 if (onMac) {
   console.log("4. Mac window: room for the red, yellow and green buttons");
-  const room = JSON.parse(
-    await session.evaluate(`JSON.stringify({
-      attribute: document.documentElement.dataset.platform ?? null,
-      railPaddingTop: parseFloat(getComputedStyle(document.querySelector(".app-icon-rail") ?? document.body).paddingTop),
-    })`),
+  // The three buttons sit at about x 13 to 70, y 6 to 22 (hidden title bar). Nothing the rail
+  // draws at its top may be under them, in the list and the icon-row state; the top bar stays a
+  // drag area so the window can be moved.
+  const measure = () =>
+    session.evaluate(`JSON.stringify((() => {
+      const lights = { left: 0, top: 0, right: 78, bottom: 30 };
+      const top = document.querySelector(".rail-topbar");
+      const parts = top ? [...top.querySelectorAll("*")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && el.children.length === 0;
+      }) : [];
+      const under = parts.filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left < lights.right && r.right > lights.left && r.top < lights.bottom && r.bottom > lights.top;
+      }).map((el) => el.className || el.tagName);
+      return {
+        attribute: document.documentElement.dataset.platform ?? null,
+        hasTopBar: Boolean(top),
+        drag: top ? getComputedStyle(top).getPropertyValue("-webkit-app-region") : null,
+        under,
+      };
+    })())`);
+  for (const state of ["list", "icons"]) {
+    await session.evaluate(
+      `document.querySelector(".left-rail")?.classList.toggle("rail-places-compact", ${state === "icons"})`,
+    );
+    await sleep(300);
+    const room = JSON.parse(await measure());
+    console.log(state, room);
+    if (room.attribute !== "darwin") fail("The window does not know it is on a Mac.");
+    if (!room.hasTopBar) fail("The left rail has no top bar.");
+    if (room.drag !== "drag") fail(`The rail's top bar cannot move the window (${state}).`);
+    if (room.under.length)
+      fail(
+        `The left rail leaves no room for the Mac window buttons (${state}): ${room.under.join(", ")}`,
+      );
+  }
+  await session.evaluate(
+    `document.querySelector(".left-rail")?.classList.remove("rail-places-compact")`,
   );
-  console.log(room);
-  if (room.attribute !== "darwin") fail("The window does not know it is on a Mac.");
-  if (!(room.railPaddingTop >= 40))
-    fail("The left rail leaves no room for the Mac window buttons.");
 }
 
 console.log("5. Every main screen opens");
@@ -303,7 +341,7 @@ const screens = [
   ["Work", "work"],
   ["Approvals", "approvals"],
   ["Automate", "automate"],
-  ["Library", "library"],
+  ["All features", "all-features"],
   ["Help", "help"],
   ["Settings", "settings"],
 ];
