@@ -20,7 +20,9 @@ describe("language packs", () => {
     setLanguage("de");
     expect(de.settings).toBeTruthy();
     expect(t("settings")).toBe(de.settings);
-    expect(t("copyPlain")).toBe("Copy as plain text");
+    // Since 0.42 the 14 world languages have their own text for keys that were English only.
+    expect(t("copyPlain")).not.toBe("Copy as plain text");
+    expect(t("copyPlain").length).toBeGreaterThan(0);
     await loadLanguage("bn");
     setLanguage("bn");
     expect(t("copyPlain")).toBe("সাধারণ লেখা কপি করুন");

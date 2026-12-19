@@ -417,9 +417,31 @@ type Pack = Partial<Dictionary>;
  */
 type WorldCode = Exclude<LanguageCode, "en" | "hi" | "bn">;
 
+/**
+ * Text that had only English until 0.42, one file per language (only the person's own loads).
+ * Spread first, so every translation in the main packs wins over it.
+ */
+const GAP: Record<WorldCode, () => Promise<{ default: Record<string, string> }>> = {
+  ar: () => import("./i18n-gap/ar"),
+  de: () => import("./i18n-gap/de"),
+  es: () => import("./i18n-gap/es"),
+  fr: () => import("./i18n-gap/fr"),
+  he: () => import("./i18n-gap/he"),
+  it: () => import("./i18n-gap/it"),
+  ja: () => import("./i18n-gap/ja"),
+  ko: () => import("./i18n-gap/ko"),
+  nl: () => import("./i18n-gap/nl"),
+  pl: () => import("./i18n-gap/pl"),
+  pt: () => import("./i18n-gap/pt"),
+  ru: () => import("./i18n-gap/ru"),
+  tr: () => import("./i18n-gap/tr"),
+  zh: () => import("./i18n-gap/zh"),
+};
+
 /** A world language: its main pack, plus the text of newer features kept in a file of its own. */
 function worldPack(code: WorldCode): Promise<Pack> {
   return Promise.all([
+    GAP[code](),
     import("./i18n-world"),
     import("./i18n-world-features"),
     import("./i18n-heads-up-world"),
@@ -445,6 +467,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
     import("./i18n-settings-panel-world"),
   ]).then(
     ([
+      gap,
       main,
       features,
       headsUp,
@@ -469,6 +492,7 @@ function worldPack(code: WorldCode): Promise<Pack> {
       handsOn,
       settingsPanel,
     ]) => ({
+      ...(gap.default as Partial<Pack>),
       ...main[code],
       ...features.worldFeatures[code],
       ...headsUp.headsUpWorld[code],
