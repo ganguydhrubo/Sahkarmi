@@ -51,9 +51,17 @@ describe("Coworkers page", () => {
     const mira = screen.getByText("Mira").closest("li") as HTMLElement;
     fireEvent.click(within(mira).getByRole("button", { name: /Open chat/ }));
     expect(calls.onOpenChat).toHaveBeenCalledWith("mira");
-    const skill = within(mira).getAllByRole("button")[0];
+    const skill = mira.querySelector(".coworker-card-skill") as HTMLElement;
     fireEvent.click(skill);
     expect(calls.onSkill).toHaveBeenCalledWith("mira", expect.any(String));
+    // The pin is the rail's own "Pin to top", shared: pressed once, pressed again.
+    const pin = within(mira).getByRole("button", { name: "Pin to top: Mira" });
+    fireEvent.click(pin);
+    expect(within(mira).getByRole("button", { name: "Unpin: Mira" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(within(mira).getByRole("button", { name: "Unpin: Mira" }));
     fireEvent.click(within(mira).getByRole("button", { name: "Settings for Mira" }));
     expect(calls.onSettings).toHaveBeenCalledWith("mira");
     fireEvent.click(screen.getAllByRole("button", { name: /New coworker/ })[0]);

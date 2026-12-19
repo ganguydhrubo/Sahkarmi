@@ -3,7 +3,8 @@
   grid-column: 4;
   overflow-y: auto;
   background: var(--paper-home);
-  padding: 28px clamp(16px, 3vw, 40px) 48px;
+  /* The same 24 px page edge as every other page. */
+  padding: 28px 24px 48px;
   container: coworkers / inline-size;
 }
 
@@ -88,6 +89,7 @@
 }
 
 .coworker-card-band {
+  position: relative;
   display: grid;
   place-items: center;
   height: 150px;
@@ -167,9 +169,12 @@
 }
 
 .coworker-card-skill-text {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  /* Two lines, never cut mid-word on one line; the whole prompt is in the tooltip. */
+  -webkit-line-clamp: 2;
+  text-align: start;
 }
 
 .coworker-card-actions {
@@ -255,4 +260,44 @@
 .coworker-card-status {
   flex: none;
   white-space: nowrap;
+}
+
+/* The design's pin (team.png): pins the coworker to the top of My team, like the rail's menu. */
+.coworker-card-pin {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: 0 1px 3px rgb(var(--shade-rgb, 30 42 90) / 0.12);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.coworker-card-pin svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+.coworker-card-pin:hover {
+  color: var(--text-primary);
+}
+
+.coworker-card-pin[aria-pressed="true"] {
+  background: var(--paper-mark, #e8772e);
+  color: #fff;
+}
+
+.coworker-card-pin:focus-visible {
+  outline: 2px solid rgb(var(--primary-rgb) / 0.45);
+  outline-offset: 2px;
 }

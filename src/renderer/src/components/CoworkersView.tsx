@@ -1,8 +1,10 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { CoworkerStatus } from "../../../shared/ipc";
-import { crewMember } from "../crew";
+import { crewMember, stableCrewMember } from "../crew";
+import { teamLook } from "../crew-looks";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
+import { pinnedCoworkers, togglePinnedCoworker } from "../pinned-coworkers";
 import { starterPrompts } from "../starter-prompts";
 import { AgentAvatar } from "./AgentAvatar";
 import "./coworkers-view.css";
@@ -31,7 +33,9 @@ export default function CoworkersView(props: {
     );
   });
   const busy = () => props.bots.filter((bot) => props.statuses[bot.id] === "working").length;
-  const tint = (bot: BotProfile) => crewMember(bot.avatarModel)?.halo ?? "var(--paper-mark)";
+  // The band takes the colour of the face it shows (the team's kept character).
+  const tint = (bot: BotProfile) =>
+    (crewMember(teamLook(bot.id)) ?? crewMember(bot.avatarModel) ?? stableCrewMember(bot.id)).halo;
   const statusText = (bot: BotProfile) => {
     const status = props.statuses[bot.id] ?? "idle";
     return status === "working"
@@ -75,6 +79,18 @@ export default function CoworkersView(props: {
               <li class="coworker-card" style={{ "--card-tint": tint(bot) }}>
                 <div class="coworker-card-band">
                   <AgentAvatar bot={bot} />
+                  <button
+                    type="button"
+                    class="coworker-card-pin own-look"
+                    aria-pressed={pinnedCoworkers().includes(bot.id)}
+                    aria-label={`${t(pinnedCoworkers().includes(bot.id) ? "railUnpin" : "railPin")}: ${bot.name}`}
+                    title={t(pinnedCoworkers().includes(bot.id) ? "railUnpin" : "railPin")}
+                    onClick={() => togglePinnedCoworker(bot.id)}
+                  >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d="M7 3h6l-1 5 3 3H5l3-3zM10 11v6" />
+                    </svg>
+                  </button>
                 </div>
                 <div class="coworker-card-body">
                   <p class="coworker-card-name">

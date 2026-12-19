@@ -34,6 +34,7 @@ import { HUBS, type HubId, hubOf, hubTabs } from "../hubs";
 import { type MessageKey, t } from "../i18n";
 import { JOB_DONE_EVENT, replayAnimation } from "../job-done";
 import { workingSince } from "../milestones";
+import { pinnedCoworkers, togglePinnedCoworker } from "../pinned-coworkers";
 import { menuStyle, pinnedPlaces, type RailPlace, railOrder } from "../place-order";
 import { showOffice } from "../preferences";
 import { noteMouseUse } from "../shortcut-tips";
@@ -592,28 +593,9 @@ export function Sidebar(props: SidebarProps) {
   };
   onCleanup(dropIntent);
 
-  /** Coworkers pinned to the top of the list (kept on this computer). */
-  const PINNED_KEY = "sahkarmi:pinned-coworkers";
-  const readPinned = (): string[] => {
-    try {
-      const value = JSON.parse(window.localStorage.getItem(PINNED_KEY) ?? "[]");
-      return Array.isArray(value) ? value.filter((id) => typeof id === "string") : [];
-    } catch {
-      return [];
-    }
-  };
-  const [pinned, setPinned] = createSignal<string[]>(readPinned());
-  const togglePinned = (botId: string) => {
-    const next = pinned().includes(botId)
-      ? pinned().filter((id) => id !== botId)
-      : [...pinned(), botId];
-    setPinned(next);
-    try {
-      window.localStorage.setItem(PINNED_KEY, JSON.stringify(next));
-    } catch {
-      // The order still holds until Sahkarmi closes.
-    }
-  };
+  /** Coworkers pinned to the top of the list: shared with the Coworkers page. */
+  const pinned = pinnedCoworkers;
+  const togglePinned = togglePinnedCoworker;
 
   /** Stop all asks once more before it stops every working coworker. */
   const [stopAllAsk, setStopAllAsk] = createSignal(false);

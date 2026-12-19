@@ -46,3 +46,13 @@
 .marketplace-view .marketplace-action.marketplace-action-primary:hover:not(:disabled) {
   background: var(--paper-start-hover, var(--primary));
 }
+
+/* Section headings above each row of cards: the shared section-heading style, as on the other
+   pages ("Recent work", the day's schedules). */
+.marketplace-view .marketplace-section-head h2,
+.marketplace-view #marketplace-learned-heading {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-xl, 20px);
+  font-weight: 700;
+}
