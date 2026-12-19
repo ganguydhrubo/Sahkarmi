@@ -1,6 +1,6 @@
 /**
  * What's new in 0.42.0, for people updating from 0.41 (17 languages; loads with the dialog).
- * Names and places changed: the new look, "Hands-on" is now Open Dive, and the performance level.
+ * Names and places changed: the new look, Open Dive, and fitting the computer.
  */
 export interface WhatsNewItem {
   icon: string;
@@ -38,23 +38,20 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "A new look",
       "Calmer pages, one style everywhere, and a top bar with each hub's tabs. Everything you had is still here.",
     ],
+    ["Open Dive", "Talk to a coworker while it sees your screen. Start it from the top bar."],
     [
-      "Hands-on is now Open Dive",
-      "Talk to a coworker while it sees your screen: Open Dive in the top bar, or on a coworker.",
-    ],
-    [
-      "Performance level",
-      "Sahkarmi fits this computer by itself. You can see or change it in Settings.",
+      "Fits your computer",
+      "Sahkarmi sets itself for this computer's memory, so it stays smooth. See or change it in Settings.",
     ],
   ),
   hi: text(
     "नया",
     ["नया रूप", "शांत पेज, हर जगह एक ही शैली, और ऊपर हर हब के टैब वाली पट्टी। आपका सब कुछ यहीं है।"],
+    ["Open Dive", "स्क्रीन देखते हुए साथी से बात करें। इसे ऊपर की पट्टी से शुरू करें।"],
     [
-      "Hands-on अब Open Dive है",
-      "स्क्रीन देखते हुए साथी से बात करें: ऊपर की पट्टी में Open Dive, या किसी साथी पर।",
+      "आपके कंप्यूटर के हिसाब से",
+      "Sahkarmi इस कंप्यूटर की मेमोरी के हिसाब से खुद को ढालता है, ताकि सब आसानी से चले। सेटिंग्स में देखें या बदलें।",
     ],
-    ["परफ़ॉर्मेंस लेवल", "Sahkarmi खुद को इस कंप्यूटर के हिसाब से ढालता है। इसे सेटिंग्स में देख या बदल सकते हैं।"],
   ),
   bn: text(
     "নতুন",
@@ -62,11 +59,11 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "নতুন চেহারা",
       "শান্ত পেজ, সব জায়গায় এক স্টাইল, আর উপরে প্রতিটি হাবের ট্যাবসহ একটি বার। আপনার সবকিছু এখানেই আছে।",
     ],
+    ["Open Dive", "সহকর্মী আপনার স্ক্রিন দেখার সময় তার সঙ্গে কথা বলুন। উপরের বার থেকে শুরু করুন।"],
     [
-      "Hands-on এখন Open Dive",
-      "স্ক্রিন দেখিয়ে সহকর্মীর সঙ্গে কথা বলুন: উপরের বারে Open Dive, বা কোনো সহকর্মীর উপর।",
+      "আপনার কম্পিউটারের মাপে",
+      "Sahkarmi এই কম্পিউটারের মেমরি অনুযায়ী নিজেকে সাজায়, যাতে সব মসৃণ চলে। সেটিংসে দেখুন বা বদলান।",
     ],
-    ["পারফরম্যান্স লেভেল", "Sahkarmi নিজেই এই কম্পিউটারের সঙ্গে মানিয়ে নেয়। সেটিংসে দেখতে বা বদলাতে পারেন।"],
   ),
   ar: text(
     "جديد",
@@ -74,11 +71,11 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "مظهر جديد",
       "صفحات أهدأ، وأسلوب واحد في كل مكان، وشريط علوي فيه تبويبات كل قسم. كل ما لديك ما زال هنا.",
     ],
+    ["Open Dive", "تحدّث مع زميل وهو يرى شاشتك. ابدأه من الشريط العلوي."],
     [
-      "Hands-on أصبح Open Dive",
-      "تحدّث مع زميل وهو يرى شاشتك: Open Dive في الشريط العلوي، أو على أحد الزملاء.",
+      "يناسب جهازك",
+      "يضبط Sahkarmi نفسه حسب ذاكرة هذا الكمبيوتر ليبقى سلسًا. اعرضه أو غيّره في الإعدادات.",
     ],
-    ["مستوى الأداء", "يتكيّف Sahkarmi مع هذا الكمبيوتر بنفسه. يمكنك رؤيته أو تغييره في الإعدادات."],
   ),
   de: text(
     "Neu",
@@ -87,12 +84,12 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Ruhigere Seiten, ein Stil überall und oben eine Leiste mit den Reitern jedes Bereichs. Alles, was du hattest, ist noch da.",
     ],
     [
-      "Hands-on heißt jetzt Open Dive",
-      "Sprich mit einem Kollegen, während er deinen Bildschirm sieht: Open Dive in der oberen Leiste oder bei einem Kollegen.",
+      "Open Dive",
+      "Sprich mit einem Kollegen, während er deinen Bildschirm sieht. Starte es in der oberen Leiste.",
     ],
     [
-      "Leistungsstufe",
-      "Sahkarmi passt sich diesem Computer selbst an. Ansehen oder ändern kannst du es in den Einstellungen.",
+      "Passt zu deinem Computer",
+      "Sahkarmi stellt sich auf den Speicher dieses Computers ein und bleibt so flüssig. Ansehen oder ändern in den Einstellungen.",
     ],
   ),
   es: text(
@@ -102,12 +99,12 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Páginas más tranquilas, un solo estilo en todas partes y una barra superior con las pestañas de cada sección. Todo lo que tenías sigue aquí.",
     ],
     [
-      "Hands-on ahora es Open Dive",
-      "Habla con un compañero mientras ve tu pantalla: Open Dive en la barra superior o en un compañero.",
+      "Open Dive",
+      "Habla con un compañero mientras ve tu pantalla. Empieza desde la barra superior.",
     ],
     [
-      "Nivel de rendimiento",
-      "Sahkarmi se ajusta solo a este equipo. Puedes verlo o cambiarlo en Ajustes.",
+      "Se adapta a tu ordenador",
+      "Sahkarmi se ajusta a la memoria de este ordenador para ir fluido. Míralo o cámbialo en Ajustes.",
     ],
   ),
   fr: text(
@@ -117,12 +114,12 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Des pages plus calmes, un seul style partout et une barre en haut avec les onglets de chaque espace. Tout ce que vous aviez est toujours là.",
     ],
     [
-      "Hands-on s’appelle maintenant Open Dive",
-      "Parlez à un collègue pendant qu’il voit votre écran : Open Dive dans la barre du haut, ou sur un collègue.",
+      "Open Dive",
+      "Parlez à un collègue pendant qu’il voit votre écran. Lancez-le depuis la barre du haut.",
     ],
     [
-      "Niveau de performance",
-      "Sahkarmi s’adapte tout seul à cet ordinateur. Vous pouvez le voir ou le changer dans les Réglages.",
+      "Adapté à votre ordinateur",
+      "Sahkarmi s’ajuste à la mémoire de cet ordinateur pour rester fluide. À voir ou changer dans les Réglages.",
     ],
   ),
   he: text(
@@ -131,11 +128,11 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "מראה חדש",
       "דפים רגועים יותר, סגנון אחד בכל מקום וסרגל עליון עם הלשוניות של כל אזור. כל מה שהיה לך עדיין כאן.",
     ],
+    ["Open Dive", "דברו עם עמית בזמן שהוא רואה את המסך. התחילו מהסרגל העליון."],
     [
-      "Hands-on נקרא עכשיו Open Dive",
-      "דברו עם עמית בזמן שהוא רואה את המסך: Open Dive בסרגל העליון, או על עמית.",
+      "מותאם למחשב שלך",
+      "Sahkarmi מתאים את עצמו לזיכרון של המחשב הזה כדי לרוץ חלק. אפשר לראות או לשנות בהגדרות.",
     ],
-    ["רמת ביצועים", "Sahkarmi מתאים את עצמו למחשב הזה. אפשר לראות או לשנות זאת בהגדרות."],
   ),
   it: text(
     "Novità",
@@ -143,13 +140,10 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Un aspetto nuovo",
       "Pagine più calme, un solo stile ovunque e una barra in alto con le schede di ogni sezione. Tutto ciò che avevi è ancora qui.",
     ],
+    ["Open Dive", "Parla con un collega mentre vede il tuo schermo. Avvialo dalla barra in alto."],
     [
-      "Hands-on ora si chiama Open Dive",
-      "Parla con un collega mentre vede il tuo schermo: Open Dive nella barra in alto, o su un collega.",
-    ],
-    [
-      "Livello di prestazioni",
-      "Sahkarmi si adatta da solo a questo computer. Puoi vederlo o cambiarlo nelle Impostazioni.",
+      "Adatto al tuo computer",
+      "Sahkarmi si regola sulla memoria di questo computer per restare fluido. Guardalo o cambialo nelle Impostazioni.",
     ],
   ),
   ja: text(
@@ -158,13 +152,10 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "新しいデザイン",
       "落ち着いたページ、どこでも同じスタイル、各ハブのタブが並ぶ上部バー。これまでのものはすべてそのままです。",
     ],
+    ["Open Dive", "画面を見てもらいながら同僚と話せます。上部バーから始めます。"],
     [
-      "Hands-on は Open Dive になりました",
-      "画面を見せながら同僚と話せます: 上部バーの Open Dive、または同僚から。",
-    ],
-    [
-      "パフォーマンスレベル",
-      "Sahkarmi はこのコンピュータに自動で合わせます。設定で確認・変更できます。",
+      "パソコンに合わせて",
+      "Sahkarmi はこのパソコンのメモリに合わせて自分を調整し、なめらかに動きます。設定で確認・変更できます。",
     ],
   ),
   ko: text(
@@ -173,11 +164,11 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "새로운 모습",
       "차분한 페이지, 어디서나 같은 스타일, 각 허브의 탭이 있는 상단 바. 기존의 모든 것은 그대로 있습니다.",
     ],
+    ["Open Dive", "동료가 화면을 보는 동안 대화하세요. 상단 바에서 시작합니다."],
     [
-      "Hands-on이 이제 Open Dive입니다",
-      "화면을 보여 주며 동료와 대화하세요: 상단 바의 Open Dive 또는 동료에서.",
+      "내 컴퓨터에 맞게",
+      "Sahkarmi가 이 컴퓨터의 메모리에 맞춰 스스로 조정해 부드럽게 동작합니다. 설정에서 보거나 바꿀 수 있습니다.",
     ],
-    ["성능 수준", "Sahkarmi가 이 컴퓨터에 스스로 맞춥니다. 설정에서 보거나 바꿀 수 있습니다."],
   ),
   nl: text(
     "Nieuw",
@@ -185,13 +176,10 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Een nieuwe look",
       "Rustigere pagina's, één stijl overal en bovenaan een balk met de tabbladen van elk onderdeel. Alles wat je had, is er nog.",
     ],
+    ["Open Dive", "Praat met een collega terwijl die je scherm ziet. Start het in de bovenbalk."],
     [
-      "Hands-on heet nu Open Dive",
-      "Praat met een collega terwijl die je scherm ziet: Open Dive in de bovenbalk, of bij een collega.",
-    ],
-    [
-      "Prestatieniveau",
-      "Sahkarmi past zich zelf aan deze computer aan. Je kunt het bekijken of wijzigen in Instellingen.",
+      "Past bij je computer",
+      "Sahkarmi stemt zich af op het geheugen van deze computer, zodat alles soepel loopt. Bekijk of wijzig het in Instellingen.",
     ],
   ),
   pl: text(
@@ -201,12 +189,12 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Spokojniejsze strony, jeden styl wszędzie i górny pasek z kartami każdej części. Wszystko, co miałeś, nadal tu jest.",
     ],
     [
-      "Hands-on to teraz Open Dive",
-      "Rozmawiaj ze współpracownikiem, gdy widzi twój ekran: Open Dive na górnym pasku lub przy współpracowniku.",
+      "Open Dive",
+      "Rozmawiaj ze współpracownikiem, gdy widzi twój ekran. Uruchom to z górnego paska.",
     ],
     [
-      "Poziom wydajności",
-      "Sahkarmi sam dopasowuje się do tego komputera. Możesz to sprawdzić lub zmienić w Ustawieniach.",
+      "Dopasowany do komputera",
+      "Sahkarmi dopasowuje się do pamięci tego komputera, żeby działać płynnie. Zobacz lub zmień w Ustawieniach.",
     ],
   ),
   pt: text(
@@ -215,13 +203,10 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Um visual novo",
       "Páginas mais calmas, um só estilo em todo lugar e uma barra no topo com as abas de cada área. Tudo o que você tinha continua aqui.",
     ],
+    ["Open Dive", "Fale com um colega enquanto ele vê sua tela. Comece pela barra superior."],
     [
-      "Hands-on agora é Open Dive",
-      "Fale com um colega enquanto ele vê sua tela: Open Dive na barra superior, ou em um colega.",
-    ],
-    [
-      "Nível de desempenho",
-      "O Sahkarmi se ajusta sozinho a este computador. Você pode ver ou mudar isso nas Configurações.",
+      "Feito para o seu computador",
+      "O Sahkarmi se ajusta à memória deste computador para continuar leve. Veja ou altere em Configurações.",
     ],
   ),
   ru: text(
@@ -230,13 +215,10 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Новый вид",
       "Спокойные страницы, один стиль везде и верхняя панель с вкладками каждого раздела. Всё, что у вас было, на месте.",
     ],
+    ["Open Dive", "Говорите с коллегой, пока он видит ваш экран. Запускается с верхней панели."],
     [
-      "Hands-on теперь Open Dive",
-      "Говорите с коллегой, пока он видит ваш экран: Open Dive на верхней панели или у коллеги.",
-    ],
-    [
-      "Уровень производительности",
-      "Sahkarmi сам подстраивается под этот компьютер. Посмотреть или изменить это можно в настройках.",
+      "Под ваш компьютер",
+      "Sahkarmi подстраивается под память этого компьютера, чтобы работать плавно. Посмотреть или изменить можно в настройках.",
     ],
   ),
   tr: text(
@@ -245,19 +227,16 @@ export const WHATS_NEW_042: Record<string, WhatsNewText> = {
       "Yeni bir görünüm",
       "Daha sakin sayfalar, her yerde tek stil ve üstte her bölümün sekmelerini taşıyan bir çubuk. Sahip olduğunuz her şey yerinde.",
     ],
+    ["Open Dive", "Ekranınızı görürken bir iş arkadaşıyla konuşun. Üst çubuktan başlatın."],
     [
-      "Hands-on artık Open Dive",
-      "Ekranınızı görürken bir iş arkadaşıyla konuşun: üst çubukta Open Dive veya bir iş arkadaşında.",
-    ],
-    [
-      "Performans seviyesi",
-      "Sahkarmi kendini bu bilgisayara göre ayarlar. Ayarlar'da görebilir veya değiştirebilirsiniz.",
+      "Bilgisayarınıza uygun",
+      "Sahkarmi bu bilgisayarın belleğine göre kendini ayarlar ve akıcı kalır. Ayarlar'da görün veya değiştirin.",
     ],
   ),
   zh: text(
     "新功能",
     ["全新外观", "更安静的页面、处处统一的风格,以及顶部带有各板块标签的栏。你原有的一切都还在。"],
-    ["Hands-on 现在叫 Open Dive", "让同事看着你的屏幕与你交谈:顶部栏的 Open Dive,或在同事上打开。"],
-    ["性能级别", "Sahkarmi 会自动适配这台电脑。可在设置中查看或更改。"],
+    ["Open Dive", "让同事看着你的屏幕与你交谈。从顶部栏开始。"],
+    ["适合你的电脑", "Sahkarmi 会按这台电脑的内存自行调整,保持流畅。可在设置中查看或更改。"],
   ),
 };

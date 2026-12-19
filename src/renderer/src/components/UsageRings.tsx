@@ -6,8 +6,20 @@ import {
   type ProviderUsageSummary,
 } from "../../../shared/ipc";
 import { t } from "../i18n";
+import { language } from "../preferences";
 import { ProviderLogo } from "./ProviderLogo";
 import { placeBeside } from "./ui/floating";
+
+/** "94%" in English, "94 %" where the language writes it so: the language's own way. */
+function percentText(value: number): string {
+  try {
+    return new Intl.NumberFormat(language(), { style: "percent", maximumFractionDigits: 0 }).format(
+      Math.round(value) / 100,
+    );
+  } catch {
+    return `${Math.round(value)}%`;
+  }
+}
 
 const NAMES: Partial<Record<AgentProviderId, string>> = {
   codex: "ChatGPT",
@@ -100,7 +112,7 @@ export function UsageRings(props: { onOpenUsage: () => void }) {
                 class={`usage-ring usage-ring-${top().level}`}
                 aria-label={ordered()
                   .map(
-                    (provider) => `${nameOf(provider)} ${Math.round(usageOf(provider).highest)}%`,
+                    (provider) => `${nameOf(provider)} ${percentText(usageOf(provider).highest)}`,
                   )
                   .join(", ")}
                 onClick={props.onOpenUsage}
@@ -139,7 +151,7 @@ export function UsageRings(props: { onOpenUsage: () => void }) {
                 onMouseEnter={() => setOpen(true)}
                 onMouseLeave={() => setOpen(false)}
               >
-                <b>{nameOf(first())}</b> {Math.round(top().highest)} %
+                <b>{nameOf(first())}</b> {percentText(top().highest)}
                 <Show when={others() > 0}>
                   <small>{t("usageMoreAis", { count: String(others()) })}</small>
                 </Show>

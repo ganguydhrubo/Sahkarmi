@@ -1,14 +1,24 @@
-/* The small Hands-on panel window: the whole window is the panel, and it can be dragged. */
+/* The small Open Dive panel window: the panel fills it and can be dragged. A 4 px edge all
+   round is not a drag area, so Windows shows the resize arrows on every side (owner, 19 Dec). */
 html:has(.handson-panel),
 body:has(.handson-panel) {
+  height: 100%;
+  margin: 0;
   overflow: hidden;
   background: var(--surface-1);
+}
+
+body:has(.handson-panel) {
+  box-sizing: border-box;
+  padding: 4px;
 }
 
 .handson-panel {
   display: grid;
   gap: 4px;
-  height: 100vh;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

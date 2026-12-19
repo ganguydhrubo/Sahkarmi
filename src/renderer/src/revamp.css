@@ -814,8 +814,9 @@
   height: 22px;
 }
 
-.simple-rail-place:hover {
-  background: var(--sahkarmi-hover);
+/* Hover is a lighter tint of the open row's peach (owner, 19 Dec), never the old grey. */
+.simple-rail-place:hover:not(.rail-nav-active) {
+  background: color-mix(in srgb, var(--paper-active, #fbe5d0) 50%, transparent);
   color: var(--text-primary);
 }
 
@@ -5919,14 +5920,18 @@ time,
 .app-frame-column-nav .column-nav-footer {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   padding: 6px 10px 8px;
 }
 
+/* The ring's words give way first (they shorten); the icons never shrink or get cut. */
 .app-frame-column-nav .column-nav-footer > .usage-rings,
 .app-frame-column-nav .column-nav-footer > :first-child:not(.simple-rail-place, .simple-rail-more) {
+  min-width: 0;
+  flex: 1 1 auto;
   margin-inline-end: auto;
+  overflow: hidden;
 }
 
 .app-frame-column-nav .column-nav-footer .simple-rail-place {
@@ -5934,6 +5939,7 @@ time,
   width: 36px;
   height: 36px;
   min-height: 36px;
+  flex: none;
   place-items: center;
   padding: 0;
 }
@@ -5961,12 +5967,21 @@ time,
 
 .usage-ring-wrap {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 6px;
 }
 
+.usage-ring-label > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .usage-ring-label {
   display: grid;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 0;
   background: none;
   padding: 0;

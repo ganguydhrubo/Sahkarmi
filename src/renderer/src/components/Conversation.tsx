@@ -2769,12 +2769,12 @@ export function Conversation(props: ConversationProps) {
               class="header-panel-toggle browser-toggle handson-live-toggle"
               classList={{ "browser-toggle-open": liveOpen() }}
               aria-pressed={liveOpen()}
-              aria-label={t("lvTitle")}
-              title={t("lvTitle")}
+              aria-label={`${t("lvTitle")}: ${t("topHandsOnHint")}`}
+              title={`${t("lvTitle")}: ${t("topHandsOnHint")}`}
               onClick={() => setLiveOpen((open) => !open)}
             >
+              {/* The name is on the top-bar button 40 px above; here only the microphone (owner). */}
               <LiveMicIcon />
-              <span class="browser-toggle-label">{t("lvLive")}</span>
             </button>
           </Show>
           <button

@@ -5031,15 +5031,22 @@ textarea {
 }
 
 .rail-badge {
+  display: inline-grid;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
   margin-left: auto;
-  min-width: 22px;
+  place-items: center;
   border-radius: 999px;
-  /* S-06: one count badge in every rail, readable on the selected (peach) state too. */
+  /* S-06: one count badge in every rail, readable on the selected (peach) state too. A true
+     circle for one digit, a pill from two, the digit centred both ways (owner, 19 Dec). */
   background: var(--paper-mark-strong, #b85a1c);
   color: #fff;
   font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  padding: 0 8px;
+  line-height: 1;
+  padding: 0 6px;
   text-align: center;
 }
 
@@ -5113,6 +5120,7 @@ textarea {
   color: var(--text-primary);
   font-size: var(--fs-sm);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 /* ---------- Task queue strip ---------- */

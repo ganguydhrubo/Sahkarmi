@@ -31,3 +31,4 @@
 .app-frame-column-nav .left-rail .column-nav > .column-search > :not(svg)  # menu follows the room (owner, 19 Dec): the same rule now under .left-rail.rail-places-compact, set by rail-room.ts
 .app-frame-column-nav .left-rail .simple-rail-places  # menu follows the room (owner, 19 Dec): the same rule now under .left-rail.rail-places-compact, set by rail-room.ts
 .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place > span:not(.rail-badge)  # menu follows the room (owner, 19 Dec): the same rule now under .left-rail.rail-places-compact, set by rail-room.ts
+.simple-rail-place:hover  # owner, 19 Dec: hover is now a lighter peach on rows that are not open (.simple-rail-place:hover:not(.rail-nav-active)); the old grey is gone
