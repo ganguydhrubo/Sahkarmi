@@ -9628,7 +9628,7 @@ ol.md-list {
 :root[data-platform="darwin"] .app-icon-rail {
   padding-top: 76px;
 }
-:root[data-platform="darwin"] .rail-topbar {
+:root[data-platform="darwin"] .app-frame:has(.app-icon-rail) .rail-topbar {
   padding-left: 16px;
 }
 @media (max-width: 1080px) {
@@ -14247,9 +14247,13 @@ button.button-primary[disabled] {
 }
 
 .composer-effort select {
+  /* One control in every composer: the page's 34 px select box never reaches it. */
+  min-height: 0;
   height: 24px;
   border: 0;
-  background: transparent;
+  background-color: transparent;
+  background-position: right 2px center;
+  padding: 0 20px 0 2px;
   color: var(--fg-strong);
   font: inherit;
   font-weight: 600;
