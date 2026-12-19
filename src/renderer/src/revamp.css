@@ -6566,7 +6566,8 @@ time,
 }
 
 .time-field input {
-  width: 10ch;
+  /* Room for "12:45 PM" or "午後12:45" plus the box's own padding. */
+  width: calc(9ch + 32px);
   min-width: 0;
 }
 

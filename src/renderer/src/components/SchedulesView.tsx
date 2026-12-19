@@ -122,16 +122,44 @@ export function SchedulesView(props: {
           onSelect={setSelected}
         />
         <div class="schedules-split">
-          <ScheduleDay
-            day={selected()}
-            schedules={props.schedules}
-            routines={props.routines ?? []}
-            runs={props.runs ?? []}
-            bots={props.bots}
-            now={now()}
-            onToggle={props.onToggle}
-            onOpenCoworker={props.onOpenCoworker}
-          />
+          {/* The day's list and the upcoming runs share the left column, so the cards on the
+              right never push "Upcoming runs" down (reviewer, 19 Dec). */}
+          <div class="schedules-main">
+            <ScheduleDay
+              day={selected()}
+              schedules={props.schedules}
+              routines={props.routines ?? []}
+              runs={props.runs ?? []}
+              bots={props.bots}
+              now={now()}
+              onToggle={props.onToggle}
+              onOpenCoworker={props.onOpenCoworker}
+            />
+            <section class="upcoming-runs" aria-labelledby="upcoming-heading">
+              <h2 id="upcoming-heading">{t("upcomingRuns")}</h2>
+              <Show
+                when={upcoming().length > 0}
+                fallback={<p class="center-view-empty">{t("upcomingEmpty")}</p>}
+              >
+                <ul>
+                  <For each={upcoming()}>
+                    {(entry) => (
+                      <li>
+                        <AgentAvatar bot={botFor(entry.botId)} />
+                        <span class="upcoming-title">
+                          <strong>{entry.title}</strong>
+                          <small>
+                            {when(entry.at)} · {time(entry.at)}
+                            <Show when={entry.kind === "routine"}> · {t("calendarRoutine")}</Show>
+                          </small>
+                        </span>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
+            </section>
+          </div>
           <aside class="schedules-aside">
             <MorningBriefSettings />
             <Show when={props.onOpenRoutines}>
@@ -154,30 +182,6 @@ export function SchedulesView(props: {
             </Show>
           </aside>
         </div>
-        <section class="upcoming-runs" aria-labelledby="upcoming-heading">
-          <h2 id="upcoming-heading">{t("upcomingRuns")}</h2>
-          <Show
-            when={upcoming().length > 0}
-            fallback={<p class="center-view-empty">{t("upcomingEmpty")}</p>}
-          >
-            <ul>
-              <For each={upcoming()}>
-                {(entry) => (
-                  <li>
-                    <AgentAvatar bot={botFor(entry.botId)} />
-                    <span class="upcoming-title">
-                      <strong>{entry.title}</strong>
-                      <small>
-                        {when(entry.at)} · {time(entry.at)}
-                        <Show when={entry.kind === "routine"}> · {t("calendarRoutine")}</Show>
-                      </small>
-                    </span>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </Show>
-        </section>
         <h2 class="schedules-subheading">{t("calendarAllTasks")}</h2>
         <Show
           when={groups().length > 0}

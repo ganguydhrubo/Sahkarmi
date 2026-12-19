@@ -1143,3 +1143,15 @@
   border-bottom: 0;
   border-radius: 0;
 }
+
+.schedules-main {
+  display: grid;
+  min-width: 0;
+  gap: 28px;
+}
+
+.morning-brief-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

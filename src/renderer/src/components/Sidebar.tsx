@@ -1744,19 +1744,22 @@ export function Sidebar(props: SidebarProps) {
             )}
           </For>
         </Show>
-        <button
-          type="button"
-          class="new-coworker-button"
-          onClick={(event) => {
-            if (event.detail > 0) noteMouseUse("new-coworker");
-            props.onCreateBot();
-          }}
-        >
-          <span class="new-coworker-plus" aria-hidden="true">
-            <PlusIcon />
-          </span>
-          {t("newCoworker")}
-        </button>
+        {/* One New coworker only: the pinned row below the list replaces this one when shown. */}
+        <Show when={!oneColumn()}>
+          <button
+            type="button"
+            class="new-coworker-button"
+            onClick={(event) => {
+              if (event.detail > 0) noteMouseUse("new-coworker");
+              props.onCreateBot();
+            }}
+          >
+            <span class="new-coworker-plus" aria-hidden="true">
+              <PlusIcon />
+            </span>
+            {t("newCoworker")}
+          </button>
+        </Show>
       </nav>
       <Show when={peek()}>
         {(open) => {
