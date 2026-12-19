@@ -438,3 +438,14 @@
   color: var(--text-primary);
   font-weight: 600;
 }
+
+.handson-card-try-line {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.handson-card-try-line .handson-card-try-title {
+  margin: 0;
+  font-size: var(--fs-sm);
+}

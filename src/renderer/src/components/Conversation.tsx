@@ -1185,6 +1185,8 @@ export function Conversation(props: ConversationProps) {
   const [browserFullscreen, setBrowserFullscreen] = createSignal(false);
   // Sahkarmi Hands-on Live: local voice on Windows and Mac (where the voice engine runs). Its panel
   // and styles load the first time Live is opened, so they cost nothing at start.
+  /** The Call card's "Try saying" is on screen: the approval tip waits (one tip at a time). */
+  const [callTryShowing, setCallTryShowing] = createSignal(false);
   const [liveOpen, setLiveOpen] = createSignal(false);
   const liveSupported = () => {
     const platform = document.documentElement.dataset.platform;
@@ -3242,6 +3244,8 @@ export function Conversation(props: ConversationProps) {
                 props.onSendMessage(text, attachmentIds, null, { start: "voice" })
               }
               onClose={() => setLiveOpen(false)}
+              approvalShowing={Boolean(props.pendingApprovals?.length)}
+              onTryShowing={setCallTryShowing}
             />
           )}
         </Show>
@@ -3249,7 +3253,9 @@ export function Conversation(props: ConversationProps) {
             growing above it while the coworker works, so the buttons never move under the pointer. */}
         <div class="approval-dock">
           <Show when={props.pendingApprovals?.length && props.onDecideApproval}>
-            <Tip id="first-approval" text="tipApproval" />
+            <Show when={!callTryShowing()}>
+              <Tip id="first-approval" text="tipApproval" />
+            </Show>
             <ul class="approval-list inline-approvals" aria-label={t("approvals")}>
               <For each={props.pendingApprovals}>
                 {(approval) => (

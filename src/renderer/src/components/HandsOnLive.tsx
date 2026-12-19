@@ -100,6 +100,10 @@ export interface HandsOnLiveProps {
   onClose: () => void;
   /** The coworker, for the card's portrait. */
   bot?: BotProfile;
+  /** An approval card is showing under the call: "Try saying" folds to one line. */
+  approvalShowing?: boolean;
+  /** Whether "Try saying" shows, so the chat holds its own tip back (one tip at a time). */
+  onTryShowing?: (showing: boolean) => void;
 }
 
 /** Instant commands that are safe to run from half a phrase (each is undone just as easily). */
@@ -116,6 +120,17 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const [asking, setAsking] = createSignal<{ id: string; place: string; app: string } | null>(null);
   /** The first-Call card: three things to say, until the first phrase of the first call. */
   const [firstCall, setFirstCall] = createSignal(!callTried());
+  // With an approval waiting or a short window, "Try saying" is one line; More opens the three.
+  const [short, setShort] = createSignal(window.innerHeight <= 800);
+  const [tryOpen, setTryOpen] = createSignal(false);
+  const onResize = () => setShort(window.innerHeight <= 800);
+  window.addEventListener("resize", onResize);
+  onCleanup(() => window.removeEventListener("resize", onResize));
+  const tryShowing = () => firstCall() && !heard() && !partial() && phase() !== "authorizing";
+  const tryCompact = () => (props.approvalShowing || short()) && !tryOpen();
+  // One tip at a time: while "Try saying" shows, the chat holds its own tip back.
+  createEffect(() => props.onTryShowing?.(tryShowing()));
+  onCleanup(() => props.onTryShowing?.(false));
   let appLineTimer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(appLineTimer));
   /** The owner's OK for a spoken command above level 1: the normal card, bound to this session. */
@@ -989,7 +1004,15 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           </div>
         )}
       </Show>
-      <Show when={firstCall() && !heard() && !partial() && phase() !== "authorizing"}>
+      <Show when={tryShowing() && tryCompact()}>
+        <p class="handson-card-try handson-card-try-line">
+          <span class="handson-card-try-title">{lt("lvTryTitle")}</span> <b>{lt("lvTryApp")}</b>{" "}
+          <button type="button" class="link-button" onClick={() => setTryOpen(true)}>
+            {t("navMore")}
+          </button>
+        </p>
+      </Show>
+      <Show when={tryShowing() && !tryCompact()}>
         <div class="handson-card-try">
           <p class="handson-card-try-title">{lt("lvTryTitle")}</p>
           <ul>

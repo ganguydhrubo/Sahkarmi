@@ -382,7 +382,11 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     await waitFor(() => expect(live.authorize).toHaveBeenCalled());
     const sessionId = (live.authorize.mock.calls[0] as unknown as [string, string])[1];
     expect(await screen.findByText("Try saying")).toBeInTheDocument();
-    expect(screen.getByText("“Click on Save”")).toBeInTheDocument();
+    // A window 800 px tall or less (jsdom: 768): one line with the first phrase and More.
+    expect(screen.getByText("“Open Approvals”")).toBeInTheDocument();
+    expect(screen.queryByText("“Click on Save”")).toBeNull();
+    screen.getByRole("button", { name: "More" }).click();
+    expect(await screen.findByText("“Click on Save”")).toBeInTheDocument();
 
     await dictation.onText("Open Settings");
     expect(await screen.findByText("Open “Settings” in Sahkarmi or in Excel?")).toBeInTheDocument();
