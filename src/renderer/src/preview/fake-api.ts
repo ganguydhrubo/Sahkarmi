@@ -49,7 +49,7 @@ const vaultLogins = [
     id: "login-mail",
     origin: "https://mail.rediff.com",
     label: "Office mail",
-    usernameHint: "ac•••@rediffmail.com",
+    usernameHint: "al•••@example.com",
     locked: false,
     createdAt: "2026-11-25T10:00:00.000Z",
     lastUsedAt: null,

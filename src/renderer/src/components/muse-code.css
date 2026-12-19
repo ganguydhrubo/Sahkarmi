@@ -38,3 +38,46 @@
     margin-left: 0;
   }
 }
+
+/* The sign-in route is Beta (reviewer, 19 Dec): the API key and Muse Glimmer are not. */
+.muse-beta {
+  display: inline-block;
+  margin-inline-end: 4px;
+  border-radius: 999px;
+  background: rgb(var(--ink-rgb) / 0.08);
+  color: var(--text-primary);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 700;
+  padding: 1px 8px;
+  vertical-align: 1px;
+}
+
+.muse-notes summary {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.muse-notes[open] summary {
+  margin-bottom: 4px;
+}
+
+.muse-copy {
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.provider-connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

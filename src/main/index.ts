@@ -3414,6 +3414,9 @@ function registerProviderSetupHandlers(setup: ProviderSetup): void {
     });
     return state;
   });
+  handleTrusted(IPC_CHANNELS.providerSetupCancel, (value: unknown) => {
+    setup.cancel(provider(value));
+  });
   handleTrusted(IPC_CHANNELS.providerSetupSubmitCode, (input: unknown) => {
     if (!isObject(input) || typeof input.code !== "string") throw new Error("Invalid code.");
     return setup.submitCode(provider(input.provider), input.code);

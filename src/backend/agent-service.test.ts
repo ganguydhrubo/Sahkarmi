@@ -2055,7 +2055,7 @@ describe.sequential("AgentService", () => {
     service.setAiAccounts({
       activeId: () => active,
       nextAccount: (_provider, exclude) => (exclude.has("second") ? null : "second"),
-      label: (_provider, id) => (id === "first" ? "shop@owner.in" : "home@owner.in"),
+      label: (_provider, id) => (id === "first" ? "alex@example.com" : "team@example.com"),
       markLimited: async () => {
         rested.push(active);
       },
@@ -2079,8 +2079,8 @@ describe.sequential("AgentService", () => {
       (event): event is Extract<AgentEvent, { type: "error" }> =>
         event.type === "error" && event.code === "fallback_model",
     );
-    expect(note?.message).toContain("shop@owner.in");
-    expect(note?.message).toContain("other ChatGPT account (home@owner.in)");
+    expect(note?.message).toContain("alex@example.com");
+    expect(note?.message).toContain("other ChatGPT account (team@example.com)");
     // Still on ChatGPT: no move to the free model.
     const after = service.listBots().find((bot) => bot.id === "chief");
     expect(after?.model.startsWith("gpt-")).toBe(true);
@@ -2369,7 +2369,7 @@ describe.sequential("AgentService", () => {
     service.setAiAccounts({
       activeId: () => active,
       nextAccount: (_provider, exclude) => (exclude.has("second") ? null : "second"),
-      label: (_provider, id) => (id === "first" ? "shop@owner.in" : "home@owner.in"),
+      label: (_provider, id) => (id === "first" ? "alex@example.com" : "team@example.com"),
       markLimited: async () => undefined,
       activate: async (_provider, id) => {
         activated.push(id);

@@ -209,6 +209,7 @@ export const IPC_CHANNELS = {
   providerSetupList: "provider-setup:list",
   providerSetupConnect: "provider-setup:connect",
   providerSetupSubmitCode: "provider-setup:submit-code",
+  providerSetupCancel: "provider-setup:cancel",
   providerSetupSetApiKey: "provider-setup:set-api-key",
   providerSetupCheck: "provider-setup:check",
   providerSetupDisconnect: "provider-setup:disconnect",
@@ -1341,6 +1342,8 @@ export interface ProviderSetupDesktopApi {
   list: () => Promise<ProviderSetupState[]>;
   connect: (provider: AgentProviderId) => Promise<ProviderSetupState>;
   submitCode: (provider: AgentProviderId, code: string) => Promise<ProviderSetupState>;
+  /** Stops a sign-in that is waiting (Meta Muse: its device code is abandoned). */
+  cancel?: (provider: AgentProviderId) => Promise<void>;
   setApiKey: (provider: AgentProviderId, apiKey: string) => Promise<ProviderSetupState>;
   check: (provider: AgentProviderId) => Promise<ProviderSetupState>;
   /** Signs Sahkarmi out of the provider; coworkers, chats and files stay as they are. */

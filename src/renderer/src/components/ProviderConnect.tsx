@@ -305,13 +305,25 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
             </Show>
             <Show when={state()?.url}>
               {(url) => (
-                <button
-                  type="button"
-                  class="link-button"
-                  onClick={() => void window.sahkarmi.openUrl(url())}
-                >
-                  {t("connectOpenAgain")}
-                </button>
+                <div class="provider-connect-actions">
+                  {/* Meta Muse's main step is this page: the shared navy button, not a link. */}
+                  <button
+                    type="button"
+                    class={id === "muse" ? "button-primary" : "link-button"}
+                    onClick={() => void window.sahkarmi.openUrl(url())}
+                  >
+                    {t("connectOpenAgain")}
+                  </button>
+                  <Show when={id === "muse" && window.sahkarmi.providerSetup.cancel}>
+                    <button
+                      type="button"
+                      class="link-button"
+                      onClick={() => void window.sahkarmi.providerSetup.cancel?.(id)}
+                    >
+                      {t("cancel")}
+                    </button>
+                  </Show>
+                </div>
               )}
             </Show>
             <Show when={state()?.phase === "needs-code"}>

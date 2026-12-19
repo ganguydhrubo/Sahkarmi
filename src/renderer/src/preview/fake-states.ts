@@ -247,7 +247,7 @@ export function previewStates(params: URLSearchParams): Loose {
           state: signedIn ? "available" : "sign-in-required",
           version: "1.5.0",
           message: null,
-          email: signedIn ? "shop@owner.in" : null,
+          email: signedIn ? "alex@example.com" : null,
         },
         { id: "codex", state: "not-installed", version: null, message: null },
         { id: "claude", state: "not-installed", version: null, message: null },
@@ -257,7 +257,7 @@ export function previewStates(params: URLSearchParams): Loose {
           state: signedIn ? "available" : "not-installed",
           version: signedIn ? "1.0.0" : null,
           message: null,
-          email: signedIn ? "shop@owner.in" : null,
+          email: signedIn ? "alex@example.com" : null,
         },
       ],
       capabilities: { chat: "ready", browser: "ready", computerUse: "ready" },
@@ -267,8 +267,8 @@ export function previewStates(params: URLSearchParams): Loose {
     states.agentPatch = { getStatus: async () => status, probeProviders: async () => status };
     const google = {
       accounts: [
-        { id: "default", email: "shop@owner.in", tier: "Free", signedIn: true, active: true },
-        { id: "g2", email: "home@owner.in", tier: null, signedIn: false, active: false },
+        { id: "default", email: "alex@example.com", tier: "Free", signedIn: true, active: true },
+        { id: "g2", email: "team@example.com", tier: null, signedIn: false, active: false },
       ],
     };
     states.geminiAccounts = {
@@ -288,10 +288,10 @@ export function previewStates(params: URLSearchParams): Loose {
           ? {
               adding: false,
               accounts: [
-                { id: "a1", email: "shop@owner.in", active: true, restingUntil: null },
+                { id: "a1", email: "alex@example.com", active: true, restingUntil: null },
                 {
                   id: "a2",
-                  email: "home@owner.in",
+                  email: "team@example.com",
                   active: false,
                   restingUntil: new Date(Date.now() + 2 * 3_600_000).toISOString(),
                 },
