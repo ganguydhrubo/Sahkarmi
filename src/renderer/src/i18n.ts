@@ -17,7 +17,7 @@ import { finishEn } from "./i18n-finish";
 import { habitEn } from "./i18n-habit";
 import { handsOnEn } from "./i18n-handson";
 import { headsUpEn } from "./i18n-heads-up";
-import { helpNewEn } from "./i18n-help-new";
+import type { HelpNewDictionary } from "./i18n-help-new";
 import { hostEn } from "./i18n-host";
 import { hubsEn } from "./i18n-hubs";
 import { inspectorEn } from "./i18n-inspector";
@@ -366,7 +366,6 @@ const en = {
   ...ownAiEn,
   ...ownAiPresetsEn,
   ...phoneEmailEn,
-  ...helpNewEn,
   ...browserProfilesEn,
   ...devicesEn,
   ...headsUpEn,
@@ -386,7 +385,11 @@ const en = {
   ...settingsPanelEn,
 };
 
-export type Dictionary = typeof en;
+/**
+ * The Help panel's own words load with the panel (loadHelpWords), not in the first screen's
+ * script; their keys are part of the dictionary all the same.
+ */
+export type Dictionary = typeof en & HelpNewDictionary;
 export type MessageKey = keyof Dictionary;
 
 export const LANGUAGE_OPTIONS: Array<{ code: LanguageCode; label: string }> = [
@@ -540,6 +543,25 @@ const LOADERS: Record<Exclude<LanguageCode, "en">, () => Promise<Pack>> = {
 };
 
 const [packs, setPacks] = createSignal<Partial<Record<LanguageCode, Pack>>>({ en });
+const [helpWords, setHelpWords] = createSignal<Partial<HelpNewDictionary>>({});
+let helpLoading: Promise<void> | null = null;
+
+/** The English Help words, loaded when Help opens; t() re-renders with them when they arrive. */
+export function loadHelpWords(): Promise<void> {
+  helpLoading ??= import("./i18n-help-new")
+    .then((module) => {
+      setHelpWords(module.helpNewEn);
+    })
+    .catch(() => {
+      helpLoading = null;
+    });
+  return helpLoading;
+}
+
+/** English words for a key: the first-screen dictionary, then Help's own (once loaded). */
+function english(key: MessageKey): string | undefined {
+  return (en as Partial<Dictionary>)[key] ?? helpWords()[key as keyof HelpNewDictionary];
+}
 const pending = new Map<LanguageCode, Promise<void>>();
 
 /** Loads a language pack once; t() re-renders with it when it arrives. */
@@ -566,7 +588,7 @@ export function t(key: MessageKey, values: Record<string, string> = {}): string 
   if (!dict) void loadLanguage(code);
   const mac =
     typeof document !== "undefined" && document.documentElement.dataset.platform === "darwin";
-  const template = (mac ? macTwin(dict, key) : undefined) ?? dict?.[key] ?? en[key] ?? "";
+  const template = (mac ? macTwin(dict, key) : undefined) ?? dict?.[key] ?? english(key) ?? "";
   const text = template.replace(/\{(\w+)\}/g, (_match, name: string) => values[name] ?? "");
   return mac ? macWording(text) : text;
 }
@@ -588,7 +610,7 @@ export function tCount(
 
 /** The English words of a key, whatever the app language (Ctrl+K also matches English). */
 export function tEnglish(key: MessageKey, values: Record<string, string> = {}): string {
-  return (en[key] ?? "").replace(/\{(\w+)\}/g, (_match, name: string) => values[name] ?? "");
+  return (english(key) ?? "").replace(/\{(\w+)\}/g, (_match, name: string) => values[name] ?? "");
 }
 
 /**
@@ -598,7 +620,7 @@ export function tEnglish(key: MessageKey, values: Record<string, string> = {}): 
  */
 function macTwin(dict: Pack | undefined, key: MessageKey): string | undefined {
   const twin = `${key}_mac` as MessageKey;
-  return dict?.[twin] ?? (dict?.[key] === undefined ? en[twin] : undefined);
+  return dict?.[twin] ?? (dict?.[key] === undefined ? english(twin) : undefined);
 }
 
 /**
