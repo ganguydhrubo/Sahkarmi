@@ -52,6 +52,28 @@ async function eventually(check: () => boolean | Promise<boolean>, ms = 8_000): 
   }
 }
 
+/** The namespaces AgentService sends with thread/start (the shape of #buildDynamicTools). */
+const DYNAMIC_TOOLS = [
+  {
+    type: "namespace",
+    name: "sahkarmi_browser",
+    description: "The coworker's browser.",
+    tools: [
+      {
+        name: "open_tab",
+        description: "Open a page.",
+        inputSchema: { type: "object", properties: { url: { type: "string" } } },
+      },
+    ],
+  },
+  {
+    type: "namespace",
+    name: "sahkarmi",
+    description: "Memory and messages to other coworkers.",
+    tools: [{ name: "remember", description: "Save a note.", inputSchema: { type: "object" } }],
+  },
+];
+
 /** A started client with Sahkarmi's gate answering `verdict` and every event kept. */
 async function startClient(verdict: boolean | (() => boolean)) {
   const client = new MuseClient({
@@ -64,9 +86,19 @@ async function startClient(verdict: boolean | (() => boolean)) {
   const notifications: AppServerNotification[] = [];
   const diagnostics: string[] = [];
   const asked: unknown[] = [];
+  const toolCalls: Array<Record<string, unknown>> = [];
   client.on("notification", (notification) => notifications.push(notification));
   client.on("diagnostic", (line) => diagnostics.push(line));
   client.on("request", (request) => {
+    if (request.method === "item/tool/call") {
+      // What AgentService's #answerToolCall gets from every AI: answered as a tool result.
+      toolCalls.push(request.params as Record<string, unknown>);
+      client.respond(request.id, {
+        contentItems: [{ type: "inputText", text: "tab opened" }],
+        success: true,
+      });
+      return;
+    }
     asked.push(request.params);
     const allowed = typeof verdict === "function" ? verdict() : verdict;
     client.respond(request.id, { allowed, reason: allowed ? "ok" : "denied by owner" });
@@ -80,8 +112,17 @@ async function startClient(verdict: boolean | (() => boolean)) {
     runtimeWorkspaceRoots: [workspace, join(root, "shared")],
     model: "default",
     developerInstructions: "Be brief.",
+    dynamicTools: DYNAMIC_TOOLS,
   });
-  return { client, notifications, diagnostics, asked, workspace, threadId: thread.thread.id };
+  return {
+    client,
+    notifications,
+    diagnostics,
+    asked,
+    toolCalls,
+    workspace,
+    threadId: thread.thread.id,
+  };
 }
 
 async function runTurn(
@@ -209,6 +250,107 @@ describe("Meta Muse route 2: Sahkarmi's gate decides every step Muse asks about"
     });
     expect(ask.kind).toBeNull();
     expect(ask.title).toContain("teleport");
+  });
+});
+
+describe("Meta Muse route 2: Sahkarmi's own tools (sessionMcp)", () => {
+  it("granted: the session gets Sahkarmi's tools, and Muse's call comes back as item/tool/call", async () => {
+    await signInFake("first@shop.in");
+    env.MUSE_FAKE_TOOL = "sahkarmi_browser/open_tab";
+    env.MUSE_FAKE_TOOL_ARGS = JSON.stringify({ url: "https://example.com" });
+    const started = await startClient(true);
+    const [init] = await received("initialize");
+    expect(init?.params).toMatchObject({
+      capabilities: { requestedCapabilities: ["sessionMcp"] },
+    });
+    const [start] = await received("session/start");
+    const servers = ((start?.params ?? {}) as { config?: { mcpServers?: Record<string, unknown> } })
+      .config?.mcpServers;
+    expect(Object.keys(servers ?? {})).toEqual(["sahkarmi_browser", "sahkarmi"]);
+    for (const server of Object.values(servers ?? {})) {
+      expect(server).toMatchObject({ transport: "streamableHttp", mode: "optional" });
+      expect((server as { url: string }).url).toMatch(
+        /^http:\/\/127\.0\.0\.1:\d+\/mcp\/[0-9a-f]{48}\//,
+      );
+    }
+
+    const result = await runTurn(started, "TOOL open the shop page");
+    expect(result.status).toBe("completed");
+    // The call reached the same request AgentService gates for every other AI.
+    expect(started.toolCalls).toHaveLength(1);
+    expect(started.toolCalls[0]).toMatchObject({
+      threadId: started.threadId,
+      namespace: "sahkarmi_browser",
+      tool: "open_tab",
+      arguments: { url: "https://example.com" },
+    });
+    expect(typeof started.toolCalls[0]?.turnId).toBe("string");
+    expect(typeof started.toolCalls[0]?.callId).toBe("string");
+    const answered = started.notifications
+      .filter((n) => n.method === "item/agentMessage/delta")
+      .map((n) => (n.params as { delta: string }).delta)
+      .join("");
+    expect(answered).toContain("Tool said: tab opened");
+    const call = (await wire()).find((entry) => entry.mcpCall) as
+      | { mcpCall: { result: { isError: boolean } } }
+      | undefined;
+    expect(call?.mcpCall.result.isError).toBe(false);
+  });
+
+  it("a refused tool reaches Muse as a failed call, not a crash", async () => {
+    await signInFake("first@shop.in");
+    const started = await startClient(true);
+    started.client.removeAllListeners("request");
+    started.client.on("request", (request) => {
+      if (request.method === "item/tool/call") {
+        started.toolCalls.push(request.params as Record<string, unknown>);
+        started.client.respond(request.id, {
+          contentItems: [{ type: "inputText", text: "The owner said no." }],
+          success: false,
+        });
+      }
+    });
+    const result = await runTurn(started, "TOOL open the shop page");
+    expect(result.status).toBe("completed");
+    expect(started.toolCalls).toHaveLength(1);
+    const call = (await wire()).find((entry) => entry.mcpCall) as
+      | { mcpCall: { result: { isError: boolean; content: Array<{ text: string }> } } }
+      | undefined;
+    expect(call?.mcpCall.result).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "The owner said no." }],
+    });
+  });
+
+  it("not granted: no tool servers are sent and Muse keeps only its own tools", async () => {
+    await signInFake("first@shop.in");
+    env.MUSE_FAKE_NO_SESSION_MCP = "1";
+    const started = await startClient(true);
+    const [start] = await received("session/start");
+    expect(((start?.params ?? {}) as Record<string, unknown>).config).toBeUndefined();
+    const result = await runTurn(started, "TOOL open the shop page");
+    expect(result.status).toBe("completed");
+    expect(started.toolCalls).toHaveLength(0);
+    // Nothing new is said in the chat about it.
+    expect(started.notifications.some((n) => n.method === "sahkarmi/notice")).toBe(false);
+    expect(result.error).toBeNull();
+  });
+
+  it("stopping closes the tool server", async () => {
+    await signInFake("first@shop.in");
+    const started = await startClient(true);
+    const [start] = await received("session/start");
+    const servers = (
+      (start?.params ?? {}) as { config: { mcpServers: Record<string, { url: string }> } }
+    ).config.mcpServers;
+    const url = servers.sahkarmi?.url as string;
+    await started.client.stop();
+    await expect(
+      fetch(url, {
+        method: "POST",
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+      }),
+    ).rejects.toThrow();
   });
 });
 
