@@ -112,6 +112,9 @@ describe("KnowledgeView", () => {
     fireEvent.click(screen.getByText("Add files"));
     await waitFor(() => expect(api.addFiles).toHaveBeenCalledWith("kb-1"));
 
+    // Ask opens the search inside the base's card (design: knowledge.png).
+    expect(screen.queryByLabelText("Try a search")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     fireEvent.input(screen.getByLabelText("Try a search"), { target: { value: "notice period" } });
     fireEvent.click(screen.getByText("Search"));
     await waitFor(() =>
@@ -123,6 +126,37 @@ describe("KnowledgeView", () => {
     );
     await waitFor(() => expect(screen.getByText("leave-policy.pdf, p. 2")).toBeTruthy());
     expect(screen.getByText("The notice period is sixty days.")).toBeTruthy();
+  });
+
+  it("keeps rename, add folder, check for changes and delete in the base's ... menu", async () => {
+    const api = {
+      list: vi.fn(async () => [
+        {
+          id: "kb-1",
+          name: "HR policies",
+          workspaceId: "my-business",
+          botIds: [],
+          privacy: "coworkers",
+          indexing: false,
+          folders: [],
+          sources: [],
+        },
+      ]),
+      addFolder: vi.fn(async () => undefined),
+      sync: vi.fn(async () => undefined),
+    };
+    Object.assign(window, { sahkarmi: { knowledge: api, agent: { onEvent: () => () => {} } } });
+    render(() => <KnowledgeView workspaceId="my-business" bots={[]} />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "HR policies" })).toBeTruthy());
+    // The card's head line says who may search it; the controls are folded below.
+    expect(screen.getAllByText(/Every coworker in this workspace/).length).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    const menu = screen.getByRole("menu", { name: "More actions" });
+    expect(menu).toHaveTextContent("Rename");
+    expect(menu).toHaveTextContent("Delete base");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add folder" }));
+    await waitFor(() => expect(api.addFolder).toHaveBeenCalledWith("kb-1"));
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("offers the optional meaning search and shows its state after installing", async () => {

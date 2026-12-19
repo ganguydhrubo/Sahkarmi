@@ -28,6 +28,7 @@ import {
 } from "./ScheduleControls";
 import { Tip } from "./Tip";
 import "../routines.css";
+import "./hub.css";
 import "./schedules.css";
 
 /** Entries shown per day before collapsing into "+N more" (week and month views). */

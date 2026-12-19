@@ -1,0 +1,34 @@
+/* The one primary action in a hub page's head (New schedule, New routine, New knowledge base):
+   the app's navy, at the right end of the title row. */
+
+.hub-new {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper-start-bg, var(--primary));
+  padding: 0 18px;
+  color: var(--paper-start-fg, var(--on-primary));
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hub-new:hover {
+  background: var(--paper-start-hover, var(--primary));
+}
+
+.hub-new:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.hub-new span {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+}

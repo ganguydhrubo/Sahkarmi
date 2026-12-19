@@ -22,6 +22,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { EmptyState } from "./EmptyState";
+import "./hub.css";
 import "./schedules.css";
 import { RoutineVersions, RoutineWebhookBox } from "./RoutineExtras";
 import { RunNoteLine } from "./RunNoteLine";

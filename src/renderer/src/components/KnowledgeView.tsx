@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { Portal } from "solid-js/web";
 import type {
   KnowledgeBaseSummary,
   KnowledgeHit,
@@ -7,11 +8,15 @@ import type {
   KnowledgeSourceStatus,
   KnowledgeSourceSummary,
 } from "../../../shared/ipc";
+import { anchorBelow } from "../anchored-popover";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
 import { Tip } from "./Tip";
+import { LineIcon, MenuItem, MenuSurface } from "./ui/Menu";
+import "./hub.css";
+import "./knowledge.css";
 import "./memory.css";
 
 const STATUS_LABELS: Record<KnowledgeSourceStatus, MessageKey> = {
@@ -22,7 +27,7 @@ const STATUS_LABELS: Record<KnowledgeSourceStatus, MessageKey> = {
   missing: "knowledgeStatusMissing",
 };
 
-/** "GST_Rules.pdf, p. 14" for a search hit. */
+/** "Tax_Rules.pdf, p. 14" for a search hit. */
 export function hitLabel(hit: KnowledgeHit): string {
   const c = hit.citation;
   const where =
@@ -71,6 +76,12 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
   const [dropActive, setDropActive] = createSignal(false);
   const [semantic, setSemantic] = createSignal<KnowledgeSemanticStatus | null>(null);
   const [semanticBusy, setSemanticBusy] = createSignal(false);
+  /** "Ask": the search box opens inside the base's card (design: knowledge.png). */
+  const [asking, setAsking] = createSignal(false);
+  /** The base's ... menu (rename, add folder, check for changes, delete). */
+  const [moreOpen, setMoreOpen] = createSignal(false);
+  const [morePlace, setMorePlace] = createSignal<Record<string, string>>({});
+  let moreButton: HTMLButtonElement | undefined;
 
   const dropFiles = (event: DragEvent, kbId: string) => {
     event.preventDefault();
@@ -237,57 +248,76 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
   const readyCount = (base: KnowledgeBaseSummary) =>
     base.sources.filter((source) => source.status === "ready").length;
 
+  /** Who may search a base, in a few words for its card. */
+  const accessLine = (base: KnowledgeBaseSummary): string =>
+    base.privacy === "owner"
+      ? t("knowledgeAccessOnlyYou")
+      : base.botIds.length === 0
+        ? t("knowledgeAccessAll")
+        : t("knowledgeAccessCount", { count: String(base.botIds.length) });
+
   const sourceRow = (source: KnowledgeSourceSummary) => {
     const base = selected();
     if (!base) return null;
     return (
-      <tr class={`knowledge-source knowledge-source-${source.status}`}>
-        <td class="knowledge-source-name">
-          <button
-            type="button"
-            class="knowledge-source-open"
-            title={source.path}
-            onClick={() => void api()?.openSource(base.id, source.id)}
-          >
+      <li class={`knowledge-source knowledge-source-${source.status}`}>
+        <span class="knowledge-source-text">
+          <strong class="knowledge-source-name" title={source.path}>
             {source.name}
-          </button>
+          </strong>
+          <span class="knowledge-source-meta">
+            <span>{source.kind}</span>
+            <span>{formatBytes(source.size)}</span>
+            <Show when={source.chunkCount > 0}>
+              <span>{t("knowledgePassagesCount", { count: String(source.chunkCount) })}</span>
+            </Show>
+            <Show when={source.indexedAt}>
+              <span>{formatDate(source.indexedAt)}</span>
+            </Show>
+            <span class={`knowledge-status knowledge-status-${source.status}`}>
+              {t(STATUS_LABELS[source.status])}
+            </span>
+          </span>
           <Show when={source.error}>
             <span class="knowledge-source-error">{source.error}</span>
           </Show>
-        </td>
-        <td>{source.kind}</td>
-        <td>{formatBytes(source.size)}</td>
-        <td>
-          <span class={`knowledge-status knowledge-status-${source.status}`}>
-            {t(STATUS_LABELS[source.status])}
-          </span>
-        </td>
-        <td>{source.chunkCount > 0 ? source.chunkCount : ""}</td>
-        <td>{formatDate(source.indexedAt)}</td>
-        <td>
-          <label class="knowledge-toggle">
-            <input
-              type="checkbox"
-              checked={source.enabled}
-              aria-label={t("knowledgeEnabled")}
-              onChange={(event) =>
-                void run(() =>
-                  api()?.setSourceEnabled(base.id, source.id, event.currentTarget.checked),
-                )
-              }
-            />
-          </label>
-        </td>
-        <td>
-          <button
-            type="button"
-            class="button-danger-quiet"
-            onClick={() => void run(() => api()?.removeSource(base.id, source.id))}
-          >
-            {t("knowledgeRemove")}
-          </button>
-        </td>
-      </tr>
+        </span>
+        <label class="knowledge-source-use" title={t("knowledgeEnabled")}>
+          <input
+            type="checkbox"
+            checked={source.enabled}
+            aria-label={t("knowledgeEnabledFor", { name: source.name })}
+            onChange={(event) =>
+              void run(() =>
+                api()?.setSourceEnabled(base.id, source.id, event.currentTarget.checked),
+              )
+            }
+          />
+        </label>
+        <button
+          type="button"
+          class="knowledge-icon-button own-look"
+          title={t("knowledgeOpenFile")}
+          aria-label={t("knowledgeOpenFileNamed", { name: source.name })}
+          onClick={() => void api()?.openSource(base.id, source.id)}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z" />
+            <circle cx="10" cy="10" r="2.6" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="knowledge-icon-button knowledge-remove own-look"
+          title={t("knowledgeRemove")}
+          aria-label={t("knowledgeRemoveNamed", { name: source.name })}
+          onClick={() => void run(() => api()?.removeSource(base.id, source.id))}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" />
+          </svg>
+        </button>
+      </li>
     );
   };
 
@@ -298,11 +328,9 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
         <span class="center-view-badge" data-count={workspaceBases().length}>
           {workspaceBases().length}
         </span>
-        <div class="memory-header-actions no-drag">
-          <button type="button" class="button-primary" onClick={() => setCreating(true)}>
-            {t("knowledgeNew")}
-          </button>
-        </div>
+        <button type="button" class="hub-new own-look no-drag" onClick={() => setCreating(true)}>
+          <span aria-hidden="true">+</span> {t("knowledgeNew")}
+        </button>
       </header>
 
       <div class="center-view-body">
@@ -312,6 +340,370 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
           <p class="approval-error" role="alert">
             {error()}
           </p>
+        </Show>
+        <Show when={creating()}>
+          <form class="knowledge-create" onSubmit={(event) => void create(event)}>
+            <input
+              ref={(input) => requestAnimationFrame(() => input.focus())}
+              value={newName()}
+              placeholder={t("knowledgeNamePlaceholder")}
+              aria-label={t("knowledgeNamePlaceholder")}
+              maxLength={80}
+              onInput={(event) => setNewName(event.currentTarget.value)}
+            />
+            <button type="submit" class="button-primary">
+              {t("knowledgeCreate")}
+            </button>
+            <button type="button" onClick={() => setCreating(false)}>
+              {t("cancel")}
+            </button>
+          </form>
+        </Show>
+
+        <Show
+          when={workspaceBases().length > 0}
+          fallback={
+            <Show when={!creating()}>
+              <EmptyState
+                lead={t("emptyKnowledgeLead")}
+                promise={t("emptyKnowledgePromise")}
+                body={t("knowledgeEmpty")}
+                action={
+                  <button type="button" class="button-primary" onClick={() => setCreating(true)}>
+                    {t("knowledgeNew")}
+                  </button>
+                }
+              />
+            </Show>
+          }
+        >
+          {/* More than one base: a row of names to switch between them. */}
+          <Show when={workspaceBases().length > 1}>
+            <nav class="knowledge-list" aria-label={t("knowledgeTitle")}>
+              <For each={workspaceBases()}>
+                {(base) => (
+                  <button
+                    type="button"
+                    class="knowledge-list-item own-look"
+                    classList={{ "knowledge-list-active": selected()?.id === base.id }}
+                    aria-current={selected()?.id === base.id ? "true" : undefined}
+                    onClick={() => {
+                      setSelectedId(base.id);
+                      setHits(null);
+                      setRenaming(false);
+                      setAsking(false);
+                    }}
+                  >
+                    <span class="knowledge-list-name">{base.name}</span>
+                    <span class="knowledge-list-meta">
+                      {t("knowledgeFiles", { count: String(readyCount(base)) })}
+                      <Show when={base.indexing}> · {t("knowledgeIndexing")}</Show>
+                      <Show when={base.privacy === "owner"}> · {t("knowledgePrivate")}</Show>
+                    </span>
+                  </button>
+                )}
+              </For>
+            </nav>
+          </Show>
+
+          <Show when={selected()}>
+            {(base) => (
+              // biome-ignore lint/a11y/noStaticElementInteractions: drop target for files; the "Add files" button is the keyboard path
+              <section
+                class="knowledge-card"
+                classList={{ "knowledge-drop-active": dropActive() }}
+                aria-labelledby="knowledge-card-title"
+                onDragOver={(event) => {
+                  if (event.dataTransfer?.types.includes("Files")) {
+                    event.preventDefault();
+                    setDropActive(true);
+                  }
+                }}
+                onDragLeave={(event) => {
+                  if (event.currentTarget === event.target) setDropActive(false);
+                }}
+                onDrop={(event) => dropFiles(event, base().id)}
+              >
+                <Show when={dropActive()}>
+                  <div class="attachment-drop-overlay">{t("knowledgeDropHint")}</div>
+                </Show>
+                <header class="knowledge-card-head">
+                  <span class="knowledge-card-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 4v16M9 4v16M14 4l5 16" />
+                    </svg>
+                  </span>
+                  <Show
+                    when={renaming()}
+                    fallback={
+                      <div class="knowledge-card-title">
+                        <h2 id="knowledge-card-title">{base().name}</h2>
+                        <span class="knowledge-list-meta">
+                          {t("knowledgeFiles", { count: String(readyCount(base())) })} ·{" "}
+                          {accessLine(base())}
+                          <Show when={base().indexing}> · {t("knowledgeIndexing")}</Show>
+                        </span>
+                      </div>
+                    }
+                  >
+                    <form
+                      class="knowledge-create knowledge-rename"
+                      onSubmit={(event) => void rename(event)}
+                    >
+                      <input
+                        ref={(input) => requestAnimationFrame(() => input.focus())}
+                        value={renameValue()}
+                        maxLength={80}
+                        aria-label={t("knowledgeRename")}
+                        onInput={(event) => setRenameValue(event.currentTarget.value)}
+                      />
+                      <button type="submit" class="button-primary">
+                        {t("knowledgeRename")}
+                      </button>
+                      <button type="button" onClick={() => setRenaming(false)}>
+                        {t("cancel")}
+                      </button>
+                    </form>
+                  </Show>
+                  <div class="knowledge-card-actions">
+                    <button
+                      type="button"
+                      class="knowledge-ask own-look"
+                      aria-pressed={asking()}
+                      onClick={() => setAsking(!asking())}
+                    >
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M3 4h14v9H8l-4 3v-3H3z" />
+                      </svg>
+                      {t("knowledgeAsk")}
+                    </button>
+                    <button
+                      type="button"
+                      class="knowledge-add own-look"
+                      onClick={() => void run(() => api()?.addFiles(base().id))}
+                    >
+                      {t("knowledgeAddFiles")}
+                    </button>
+                    <button
+                      type="button"
+                      class="knowledge-icon-button own-look"
+                      ref={moreButton}
+                      aria-label={t("knowledgeMore")}
+                      title={t("knowledgeMore")}
+                      aria-haspopup="menu"
+                      aria-expanded={moreOpen()}
+                      onClick={() => {
+                        setMorePlace(anchorBelow(moreButton));
+                        setMoreOpen(!moreOpen());
+                      }}
+                    >
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <circle cx="4.5" cy="10" r="1.3" />
+                        <circle cx="10" cy="10" r="1.3" />
+                        <circle cx="15.5" cy="10" r="1.3" />
+                      </svg>
+                    </button>
+                    <Show when={moreOpen()}>
+                      <Portal>
+                        <MenuSurface
+                          class="knowledge-more-menu no-drag"
+                          style={morePlace()}
+                          label={t("knowledgeMore")}
+                          keep={() => moreButton}
+                          onClose={() => setMoreOpen(false)}
+                        >
+                          <MenuItem
+                            label={t("knowledgeRename")}
+                            icon={<LineIcon d="M4 14l9-9 2 2-9 9H4z" />}
+                            onSelect={() => {
+                              setMoreOpen(false);
+                              setRenameValue(base().name);
+                              setRenaming(true);
+                            }}
+                          />
+                          <MenuItem
+                            label={t("knowledgeAddFolder")}
+                            icon={<LineIcon d="M3 6h5l2 2h7v8H3z" />}
+                            onSelect={() => {
+                              setMoreOpen(false);
+                              void run(() => api()?.addFolder(base().id));
+                            }}
+                          />
+                          <MenuItem
+                            label={t("knowledgeSync")}
+                            icon={
+                              <LineIcon d="M4 10a6 6 0 0 1 10-4.5L16 7M16 3v4h-4M16 10a6 6 0 0 1-10 4.5L4 13M4 17v-4h4" />
+                            }
+                            disabled={base().indexing}
+                            onSelect={() => {
+                              setMoreOpen(false);
+                              void run(() => api()?.sync(base().id));
+                            }}
+                          />
+                          <MenuItem
+                            label={t("knowledgeDelete")}
+                            icon={<LineIcon d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" />}
+                            danger
+                            onSelect={() => {
+                              setMoreOpen(false);
+                              void remove();
+                            }}
+                          />
+                        </MenuSurface>
+                      </Portal>
+                    </Show>
+                  </div>
+                </header>
+
+                <Show when={progress()?.kbId === base().id && progress()}>
+                  {(current) => (
+                    <p class="knowledge-progress" aria-live="polite">
+                      {t("knowledgeIndexingFile", {
+                        name: current().name,
+                        done: String(current().done + 1),
+                        total: String(current().total),
+                      })}
+                    </p>
+                  )}
+                </Show>
+
+                <Show when={asking()}>
+                  <div class="knowledge-ask-panel">
+                    <form class="knowledge-create" onSubmit={(event) => void search(event)}>
+                      <input
+                        ref={(input) => requestAnimationFrame(() => input.focus())}
+                        type="search"
+                        value={query()}
+                        placeholder={t("knowledgeTryPlaceholder")}
+                        aria-label={t("knowledgeTry")}
+                        onInput={(event) => setQuery(event.currentTarget.value)}
+                      />
+                      <button type="submit" class="button-primary" disabled={searching()}>
+                        {t("knowledgeSearch")}
+                      </button>
+                    </form>
+                    <Show when={hits()}>
+                      {(found) => (
+                        <Show
+                          when={found().length > 0}
+                          fallback={<p class="center-view-empty">{t("knowledgeNoHits")}</p>}
+                        >
+                          <ol class="knowledge-hits">
+                            <For each={found()}>
+                              {(hit) => (
+                                <li class="knowledge-hit">
+                                  <button
+                                    type="button"
+                                    class="knowledge-hit-head"
+                                    onClick={() =>
+                                      void api()?.openSource(
+                                        hit.citation.kbId,
+                                        hit.citation.documentId,
+                                      )
+                                    }
+                                  >
+                                    <span class="citation-pill">{hit.citation.id}</span>
+                                    <span>{hitLabel(hit)}</span>
+                                  </button>
+                                  <p>{hit.citation.excerpt}</p>
+                                </li>
+                              )}
+                            </For>
+                          </ol>
+                        </Show>
+                      )}
+                    </Show>
+                  </div>
+                </Show>
+
+                <Show
+                  when={base().sources.length > 0}
+                  fallback={<p class="knowledge-card-empty">{t("knowledgeNoSources")}</p>}
+                >
+                  <ul class="knowledge-files" aria-label={t("knowledgeSources")}>
+                    <For each={base().sources}>{sourceRow}</For>
+                  </ul>
+                </Show>
+
+                <Show when={base().folders.length > 0}>
+                  <h3 class="knowledge-card-section">{t("knowledgeFolders")}</h3>
+                  <ul class="knowledge-folders">
+                    <For each={base().folders}>
+                      {(folder) => (
+                        <li>
+                          <span title={folder.path}>{folder.path}</span>
+                          <span class="knowledge-list-meta">
+                            {t("knowledgeFiles", { count: String(folder.fileCount) })}
+                          </span>
+                          <button
+                            type="button"
+                            class="button-danger-quiet"
+                            onClick={() =>
+                              void run(() => api()?.removeFolder(base().id, folder.id))
+                            }
+                          >
+                            {t("knowledgeRemove")}
+                          </button>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+
+                {/* Who may search it: folded away, its summary is in the card's head line. */}
+                <details class="knowledge-access">
+                  <summary>{t("knowledgeAccess")}</summary>
+                  <fieldset class="knowledge-access-group">
+                    <legend class="sr-only">{t("knowledgeAccess")}</legend>
+                    <label class="knowledge-toggle">
+                      <input
+                        type="radio"
+                        name={`access-${base().id}`}
+                        checked={base().botIds.length === 0}
+                        onChange={() => void setAccessAll(true)}
+                      />
+                      <span>{t("knowledgeAccessAll")}</span>
+                    </label>
+                    <label class="knowledge-toggle">
+                      <input
+                        type="radio"
+                        name={`access-${base().id}`}
+                        checked={base().botIds.length > 0}
+                        onChange={() => void setAccessAll(false)}
+                      />
+                      <span>{t("knowledgeAccessSome")}</span>
+                    </label>
+                    <Show when={base().botIds.length > 0}>
+                      <div class="knowledge-bots">
+                        <For each={workspaceBots()}>
+                          {(bot) => (
+                            <label class="knowledge-toggle">
+                              <input
+                                type="checkbox"
+                                checked={base().botIds.includes(bot.id)}
+                                onChange={(event) =>
+                                  void toggleBot(bot.id, event.currentTarget.checked)
+                                }
+                              />
+                              <span>{bot.name}</span>
+                            </label>
+                          )}
+                        </For>
+                      </div>
+                    </Show>
+                  </fieldset>
+                  <label class="knowledge-toggle knowledge-private">
+                    <input
+                      type="checkbox"
+                      checked={base().privacy === "owner"}
+                      onChange={(event) => void setPrivate(event.currentTarget.checked)}
+                    />
+                    <span>{t("knowledgePrivateHint")}</span>
+                  </label>
+                </details>
+              </section>
+            )}
+          </Show>
         </Show>
         <Show when={semantic()}>
           {(status) => (
@@ -361,316 +753,6 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
               </div>
             </section>
           )}
-        </Show>
-        <Show when={creating()}>
-          <form class="knowledge-create" onSubmit={(event) => void create(event)}>
-            <input
-              ref={(input) => requestAnimationFrame(() => input.focus())}
-              value={newName()}
-              placeholder={t("knowledgeNamePlaceholder")}
-              aria-label={t("knowledgeNamePlaceholder")}
-              maxLength={80}
-              onInput={(event) => setNewName(event.currentTarget.value)}
-            />
-            <button type="submit" class="button-primary">
-              {t("knowledgeCreate")}
-            </button>
-            <button type="button" onClick={() => setCreating(false)}>
-              {t("cancel")}
-            </button>
-          </form>
-        </Show>
-
-        <Show
-          when={workspaceBases().length > 0}
-          fallback={
-            <Show when={!creating()}>
-              <EmptyState
-                lead={t("emptyKnowledgeLead")}
-                promise={t("emptyKnowledgePromise")}
-                body={t("knowledgeEmpty")}
-                action={
-                  <button type="button" class="button-primary" onClick={() => setCreating(true)}>
-                    {t("knowledgeNew")}
-                  </button>
-                }
-              />
-            </Show>
-          }
-        >
-          <div class="knowledge-layout">
-            <nav class="knowledge-list" aria-label={t("knowledgeTitle")}>
-              <For each={workspaceBases()}>
-                {(base) => (
-                  <button
-                    type="button"
-                    class="knowledge-list-item"
-                    classList={{ "knowledge-list-active": selected()?.id === base.id }}
-                    aria-current={selected()?.id === base.id ? "true" : undefined}
-                    onClick={() => {
-                      setSelectedId(base.id);
-                      setHits(null);
-                      setRenaming(false);
-                    }}
-                  >
-                    <span class="knowledge-list-name">{base.name}</span>
-                    <span class="knowledge-list-meta">
-                      {t("knowledgeFiles", { count: String(readyCount(base)) })}
-                      <Show when={base.indexing}> · {t("knowledgeIndexing")}</Show>
-                      <Show when={base.privacy === "owner"}> · {t("knowledgePrivate")}</Show>
-                    </span>
-                  </button>
-                )}
-              </For>
-            </nav>
-
-            <Show when={selected()}>
-              {(base) => (
-                // biome-ignore lint/a11y/noStaticElementInteractions: drop target for files; the "Add files" button is the keyboard path
-                <div
-                  class="knowledge-detail"
-                  classList={{ "knowledge-drop-active": dropActive() }}
-                  onDragOver={(event) => {
-                    if (event.dataTransfer?.types.includes("Files")) {
-                      event.preventDefault();
-                      setDropActive(true);
-                    }
-                  }}
-                  onDragLeave={(event) => {
-                    if (event.currentTarget === event.target) setDropActive(false);
-                  }}
-                  onDrop={(event) => dropFiles(event, base().id)}
-                >
-                  <Show when={dropActive()}>
-                    <div class="attachment-drop-overlay">{t("knowledgeDropHint")}</div>
-                  </Show>
-                  <div class="knowledge-detail-head">
-                    <Show
-                      when={renaming()}
-                      fallback={
-                        <h2>
-                          {base().name}
-                          <button
-                            type="button"
-                            class="knowledge-quiet"
-                            onClick={() => {
-                              setRenameValue(base().name);
-                              setRenaming(true);
-                            }}
-                          >
-                            {t("knowledgeRename")}
-                          </button>
-                        </h2>
-                      }
-                    >
-                      <form class="knowledge-create" onSubmit={(event) => void rename(event)}>
-                        <input
-                          value={renameValue()}
-                          maxLength={80}
-                          aria-label={t("knowledgeRename")}
-                          onInput={(event) => setRenameValue(event.currentTarget.value)}
-                        />
-                        <button type="submit" class="button-primary">
-                          {t("knowledgeRename")}
-                        </button>
-                        <button type="button" onClick={() => setRenaming(false)}>
-                          {t("cancel")}
-                        </button>
-                      </form>
-                    </Show>
-                    <div class="knowledge-actions">
-                      <button
-                        type="button"
-                        onClick={() => void run(() => api()?.addFiles(base().id))}
-                      >
-                        {t("knowledgeAddFiles")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void run(() => api()?.addFolder(base().id))}
-                      >
-                        {t("knowledgeAddFolder")}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={base().indexing}
-                        onClick={() => void run(() => api()?.sync(base().id))}
-                      >
-                        {t("knowledgeSync")}
-                      </button>
-                      <button
-                        type="button"
-                        class="button-danger-quiet"
-                        onClick={() => void remove()}
-                      >
-                        {t("knowledgeDelete")}
-                      </button>
-                    </div>
-                  </div>
-
-                  <Show when={progress()?.kbId === base().id && progress()}>
-                    {(current) => (
-                      <p class="knowledge-progress" aria-live="polite">
-                        {t("knowledgeIndexingFile", {
-                          name: current().name,
-                          done: String(current().done + 1),
-                          total: String(current().total),
-                        })}
-                      </p>
-                    )}
-                  </Show>
-
-                  <div class="knowledge-access">
-                    <fieldset class="knowledge-access-group">
-                      <legend>{t("knowledgeAccess")}</legend>
-                      <label class="knowledge-toggle">
-                        <input
-                          type="radio"
-                          name={`access-${base().id}`}
-                          checked={base().botIds.length === 0}
-                          onChange={() => void setAccessAll(true)}
-                        />
-                        <span>{t("knowledgeAccessAll")}</span>
-                      </label>
-                      <label class="knowledge-toggle">
-                        <input
-                          type="radio"
-                          name={`access-${base().id}`}
-                          checked={base().botIds.length > 0}
-                          onChange={() => void setAccessAll(false)}
-                        />
-                        <span>{t("knowledgeAccessSome")}</span>
-                      </label>
-                      <Show when={base().botIds.length > 0}>
-                        <div class="knowledge-bots">
-                          <For each={workspaceBots()}>
-                            {(bot) => (
-                              <label class="knowledge-toggle">
-                                <input
-                                  type="checkbox"
-                                  checked={base().botIds.includes(bot.id)}
-                                  onChange={(event) =>
-                                    void toggleBot(bot.id, event.currentTarget.checked)
-                                  }
-                                />
-                                <span>{bot.name}</span>
-                              </label>
-                            )}
-                          </For>
-                        </div>
-                      </Show>
-                    </fieldset>
-                    <label class="knowledge-toggle knowledge-private">
-                      <input
-                        type="checkbox"
-                        checked={base().privacy === "owner"}
-                        onChange={(event) => void setPrivate(event.currentTarget.checked)}
-                      />
-                      <span>{t("knowledgePrivateHint")}</span>
-                    </label>
-                  </div>
-
-                  <Show when={base().folders.length > 0}>
-                    <h3>{t("knowledgeFolders")}</h3>
-                    <ul class="knowledge-folders">
-                      <For each={base().folders}>
-                        {(folder) => (
-                          <li>
-                            <span title={folder.path}>{folder.path}</span>
-                            <span class="knowledge-list-meta">
-                              {t("knowledgeFiles", { count: String(folder.fileCount) })}
-                            </span>
-                            <button
-                              type="button"
-                              class="button-danger-quiet"
-                              onClick={() =>
-                                void run(() => api()?.removeFolder(base().id, folder.id))
-                              }
-                            >
-                              {t("knowledgeRemove")}
-                            </button>
-                          </li>
-                        )}
-                      </For>
-                    </ul>
-                  </Show>
-
-                  <h3>{t("knowledgeSources")}</h3>
-                  <Show
-                    when={base().sources.length > 0}
-                    fallback={<p class="center-view-empty">{t("knowledgeNoSources")}</p>}
-                  >
-                    <div class="knowledge-table-wrap">
-                      <table class="knowledge-table">
-                        <thead>
-                          <tr>
-                            <th>{t("knowledgeColumnFile")}</th>
-                            <th>{t("knowledgeColumnType")}</th>
-                            <th>{t("knowledgeColumnSize")}</th>
-                            <th>{t("knowledgeColumnStatus")}</th>
-                            <th>{t("knowledgeColumnPassages")}</th>
-                            <th>{t("knowledgeColumnIndexed")}</th>
-                            <th>{t("knowledgeEnabled")}</th>
-                            <th>
-                              <span class="sr-only">{t("knowledgeRemove")}</span>
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <For each={base().sources}>{sourceRow}</For>
-                        </tbody>
-                      </table>
-                    </div>
-                  </Show>
-
-                  <h3>{t("knowledgeTry")}</h3>
-                  <form class="knowledge-create" onSubmit={(event) => void search(event)}>
-                    <input
-                      type="search"
-                      value={query()}
-                      placeholder={t("knowledgeTryPlaceholder")}
-                      aria-label={t("knowledgeTry")}
-                      onInput={(event) => setQuery(event.currentTarget.value)}
-                    />
-                    <button type="submit" class="button-primary" disabled={searching()}>
-                      {t("knowledgeSearch")}
-                    </button>
-                  </form>
-                  <Show when={hits()}>
-                    {(found) => (
-                      <Show
-                        when={found().length > 0}
-                        fallback={<p class="center-view-empty">{t("knowledgeNoHits")}</p>}
-                      >
-                        <ol class="knowledge-hits">
-                          <For each={found()}>
-                            {(hit) => (
-                              <li class="knowledge-hit">
-                                <button
-                                  type="button"
-                                  class="knowledge-hit-head"
-                                  onClick={() =>
-                                    void api()?.openSource(
-                                      hit.citation.kbId,
-                                      hit.citation.documentId,
-                                    )
-                                  }
-                                >
-                                  <span class="citation-pill">{hit.citation.id}</span>
-                                  <span>{hitLabel(hit)}</span>
-                                </button>
-                                <p>{hit.citation.excerpt}</p>
-                              </li>
-                            )}
-                          </For>
-                        </ol>
-                      </Show>
-                    )}
-                  </Show>
-                </div>
-              )}
-            </Show>
-          </div>
         </Show>
       </div>
     </section>
