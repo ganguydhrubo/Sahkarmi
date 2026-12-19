@@ -1,7 +1,10 @@
 import { createResource, createSignal, For, Show } from "solid-js";
 import type { SharedFileEntry } from "../../../shared/ipc";
 import { t } from "../i18n";
+import { language, speechLocale } from "../preferences";
 import { EmptyAction } from "./EmptyState";
+import "./hub.css";
+import "./shared-files.css";
 
 /** A long folder path keeps its drive and its last folders: "C:\Users\…\Sahkarmi\Shared". */
 function middlePath(path: string, max = 42): string {
@@ -53,7 +56,14 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
           <button type="button" onClick={() => act(null, "reveal")}>
             {t("openFolder")}
           </button>
-          <button type="button" class="button-primary" onClick={() => void addFiles()}>
+          <button
+            type="button"
+            class={props.compact ? "button-primary" : "hub-new own-look"}
+            onClick={() => void addFiles()}
+          >
+            <Show when={!props.compact}>
+              <span aria-hidden="true">+</span>{" "}
+            </Show>
             {t("addFiles")}
           </button>
         </div>
@@ -80,6 +90,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
         <nav class="files-breadcrumbs" aria-label="Folder">
           <button
             type="button"
+            class={props.compact ? undefined : "own-look"}
             aria-label={t("sharedFiles")}
             title={t("sharedFiles")}
             onClick={() => setDirectory("")}
@@ -90,7 +101,11 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
             {(crumb) => (
               <>
                 <span aria-hidden="true">/</span>
-                <button type="button" onClick={() => setDirectory(crumb.path)}>
+                <button
+                  type="button"
+                  class={props.compact ? undefined : "own-look"}
+                  onClick={() => setDirectory(crumb.path)}
+                >
                   {crumb.name}
                 </button>
               </>
@@ -122,37 +137,95 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
             </Show>
           }
         >
-          <table class="files-table">
-            <tbody>
+          <Show
+            when={!props.compact}
+            fallback={
+              <table class="files-table">
+                <tbody>
+                  <For each={listing()?.entries ?? []}>
+                    {(entry) => (
+                      <tr>
+                        <td class="files-name">
+                          <button
+                            type="button"
+                            title={entry.name}
+                            onClick={() =>
+                              entry.kind === "directory"
+                                ? setDirectory(entry.path)
+                                : act(entry, "open")
+                            }
+                          >
+                            <span
+                              class={`files-icon files-icon-${entry.kind}`}
+                              aria-hidden="true"
+                            />
+                            {entry.name}
+                          </button>
+                        </td>
+                        <td class="files-size">
+                          {entry.kind === "file" ? formatSize(entry.size) : ""}
+                        </td>
+                        <td class="files-date">{formatDate(entry.modifiedAt)}</td>
+                        <td class="files-actions">
+                          <button type="button" onClick={() => act(entry, "reveal")}>
+                            {t("openFolder")}
+                          </button>
+                        </td>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            }
+          >
+            {/* The page (design files.png): one card, a row per file or folder. */}
+            <ul class="files-list" aria-label={t("sharedFiles")}>
               <For each={listing()?.entries ?? []}>
-                {(entry) => (
-                  <tr>
-                    <td class="files-name">
+                {(entry) => {
+                  const open = () =>
+                    entry.kind === "directory" ? setDirectory(entry.path) : act(entry, "open");
+                  return (
+                    <li class="files-row">
+                      <span class={`files-tile files-tile-${fileKind(entry)}`} aria-hidden="true">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d={FILE_ICON[fileKind(entry)]} />
+                        </svg>
+                      </span>
+                      <span class="files-row-text">
+                        {/* The folder is in the path above; the row shows the name only. */}
+                        <strong title={entry.name}>{entry.name.split(/[\\/]/).pop()}</strong>
+                        <span class="files-row-meta">
+                          <Show when={entry.kind === "file"}>
+                            <span>{formatSize(entry.size)}</span>
+                          </Show>
+                          <span>{formatDate(entry.modifiedAt)}</span>
+                        </span>
+                      </span>
                       <button
                         type="button"
-                        title={entry.name}
-                        onClick={() =>
-                          entry.kind === "directory" ? setDirectory(entry.path) : act(entry, "open")
-                        }
+                        class="files-row-reveal own-look"
+                        title={t("openFolder")}
+                        aria-label={`${t("openFolder")}: ${entry.name}`}
+                        onClick={() => act(entry, "reveal")}
                       >
-                        <span class={`files-icon files-icon-${entry.kind}`} aria-hidden="true" />
-                        {entry.name}
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M3 6h5l2 2h7v8H3z" />
+                        </svg>
                       </button>
-                    </td>
-                    <td class="files-size">
-                      {entry.kind === "file" ? formatSize(entry.size) : ""}
-                    </td>
-                    <td class="files-date">{formatDate(entry.modifiedAt)}</td>
-                    <td class="files-actions">
-                      <button type="button" onClick={() => act(entry, "reveal")}>
-                        {t("openFolder")}
+                      <button
+                        type="button"
+                        class="files-row-open own-look"
+                        aria-label={`${t("open")}: ${entry.name}`}
+                        onClick={open}
+                      >
+                        {t("open")}
                       </button>
-                    </td>
-                  </tr>
-                )}
+                    </li>
+                  );
+                }}
               </For>
-            </tbody>
-          </table>
+            </ul>
+          </Show>
         </Show>
       </div>
     </section>
@@ -166,7 +239,31 @@ function formatSize(bytes: number): string {
 }
 
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(value),
-  );
+  // Written in the app's language, as everywhere else (not the computer's own locale).
+  return new Intl.DateTimeFormat(speechLocale(language()), {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
 }
+
+type FileKind = "folder" | "sheet" | "doc" | "image" | "pdf" | "other";
+
+/** What a row's tile shows, from the file's ending. */
+function fileKind(entry: SharedFileEntry): FileKind {
+  if (entry.kind === "directory") return "folder";
+  const ending = entry.name.toLowerCase().split(".").pop() ?? "";
+  if (["xlsx", "xls", "csv", "ods", "tsv"].includes(ending)) return "sheet";
+  if (["docx", "doc", "md", "txt", "rtf", "odt", "pptx"].includes(ending)) return "doc";
+  if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(ending)) return "image";
+  if (ending === "pdf") return "pdf";
+  return "other";
+}
+
+const FILE_ICON: Record<FileKind, string> = {
+  folder: "M3 6h5l2 2h7v8H3z",
+  sheet: "M4 3h12v14H4zM4 8h12M4 12h12M9 3v14",
+  doc: "M5 2h7l4 4v12H5zM12 2v4h4M8 10h5M8 13h5",
+  image: "M3 4h14v12H3zM3 13l4-4 4 4 2-2 4 4M13 8.5a1 1 0 1 0 0-.1",
+  pdf: "M5 2h7l4 4v12H5zM12 2v4h4M8 11h1.5a1.5 1.5 0 0 0 0-3H8v6",
+  other: "M5 2h7l4 4v12H5zM12 2v4h4",
+};

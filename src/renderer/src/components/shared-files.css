@@ -1,0 +1,178 @@
+/* Library › Shared files as the design (files.png): one card, one row per file or folder, a
+   coloured tile for its kind, Open at the right. The side pane keeps its own compact table. */
+
+.center-view.files-view .center-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.center-view.files-view .center-view-actions .hub-new {
+  margin-inline-start: 0;
+  border: 0;
+  background: var(--paper-start-bg, var(--primary));
+  color: var(--paper-start-fg, var(--on-primary));
+}
+
+.center-view.files-view .center-view-actions .hub-new:hover {
+  background: var(--paper-start-hover, var(--primary));
+}
+
+/* The folder path above the list: quiet text links, not boxed buttons. */
+.center-view.files-view .files-breadcrumbs button:not(.files-refresh) {
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.center-view.files-view .files-breadcrumbs button:not(.files-refresh):hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.files-list {
+  margin: 0;
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: 16px;
+  background: var(--surface-1);
+  padding: 4px 20px;
+  list-style: none;
+}
+
+.files-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--sahkarmi-line);
+  padding: 12px 0;
+}
+
+.files-row:last-child {
+  border-bottom: 0;
+}
+
+.files-tile {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
+.files-tile svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.files-tile-folder {
+  background: rgb(242 183 5 / 0.16);
+  color: #a3740a;
+}
+
+.files-tile-sheet {
+  background: rgb(46 139 87 / 0.12);
+  color: #2e8b57;
+}
+
+.files-tile-doc {
+  background: rgb(108 92 200 / 0.12);
+  color: #6c5cc8;
+}
+
+.files-tile-image {
+  background: rgb(232 119 46 / 0.13);
+  color: #c4611f;
+}
+
+.files-tile-pdf {
+  background: rgb(200 60 60 / 0.11);
+  color: #b53a3a;
+}
+
+.files-row-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.files-row-text strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.files-row-reveal {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.files-row-reveal svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.files-row-reveal:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+
+.files-row-open {
+  min-height: 36px;
+  flex: none;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 0 16px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.files-row-open:hover {
+  background: var(--surface-2);
+}
+
+.files-row-open:focus-visible,
+.files-row-reveal:focus-visible {
+  outline: 2px solid rgb(var(--primary-rgb) / 0.45);
+  outline-offset: 2px;
+}
