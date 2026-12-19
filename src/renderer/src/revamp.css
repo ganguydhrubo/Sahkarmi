@@ -6948,3 +6948,39 @@ html input[type="checkbox"]:not([role="switch"]):not(.own-look):checked {
 html textarea:not(.own-look) {
   resize: none;
 }
+/* S-04: one switch. Off: pale grey track, white knob left. On: navy. 34 x 20 everywhere. */
+html input[type="checkbox"][role="switch"]:not(.own-look) {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: rgb(var(--ink-rgb) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.1);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+html input[type="checkbox"][role="switch"]:not(.own-look)::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  content: "";
+  transition: transform 0.15s ease;
+}
+html input[type="checkbox"][role="switch"]:not(.own-look):checked {
+  background: var(--brand-indigo, #2b2f6b);
+}
+html input[type="checkbox"][role="switch"]:not(.own-look):checked::after {
+  transform: translateX(14px);
+}
+html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::after {
+  transform: translateX(-14px);
+}
