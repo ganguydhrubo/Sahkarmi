@@ -105,7 +105,7 @@ describe("MemoryView", () => {
       }),
     );
 
-    await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Delete: Supplier" }));
     expect(remove).toHaveBeenCalledWith("m1", "shop-a");
   });
 });

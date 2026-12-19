@@ -108,7 +108,7 @@ let memories: AgentMemory[] = [
     "m4",
     "preference",
     "Post language",
-    "Shop posts are written in simple English with one Hindi line at the end.",
+    "Shop posts are written in simple English with one line in the customer's own language at the end.",
     "kavya-content",
     4,
   ),

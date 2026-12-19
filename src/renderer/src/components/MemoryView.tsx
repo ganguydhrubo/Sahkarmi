@@ -3,6 +3,7 @@ import type { AgentMemory } from "../../../shared/ipc";
 import { t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
+import "./hub.css";
 import "./memory.css";
 
 type MemoryKind = "fact" | "decision" | "preference" | "architecture";
@@ -228,8 +229,8 @@ export function MemoryView(props: {
             value={searchQuery()}
             onInput={(event) => onSearch(event.currentTarget.value)}
           />
-          <button ref={opener} type="button" class="button-primary" onClick={openNew}>
-            {t("memoryAdd")}
+          <button ref={opener} type="button" class="hub-new own-look" onClick={openNew}>
+            <span aria-hidden="true">+</span> {t("memoryAdd")}
           </button>
         </div>
       </header>
@@ -285,55 +286,74 @@ export function MemoryView(props: {
                 const open = () => expanded().has(memory.id);
                 return (
                   <li class={`memory-card memory-card-${memory.category}`}>
-                    <div class="memory-card-head">
-                      <h2>{readableText(memory.key)}</h2>
-                      <span class={`memory-kind memory-kind-${memory.category}`}>
-                        {kindLabel(memory.category)}
-                      </span>
+                    <span class="memory-row-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M7 3h6l-1 5 3 3H5l3-3zM10 11v6" />
+                      </svg>
+                    </span>
+                    <div class="memory-row-text">
+                      <div class="memory-card-head">
+                        <h2>{readableText(memory.key)}</h2>
+                      </div>
+                      <p
+                        id={`memory-content-${memory.id}`}
+                        class="memory-content"
+                        classList={{ "memory-content-folded": long() && !open() }}
+                      >
+                        {readableText(memory.content)}
+                      </p>
+                      <Show when={long()}>
+                        <button
+                          type="button"
+                          class="memory-more"
+                          aria-expanded={open()}
+                          aria-controls={`memory-content-${memory.id}`}
+                          onClick={() => toggleExpanded(memory.id)}
+                        >
+                          {open() ? t("showLess") : t("showAll")}
+                        </button>
+                      </Show>
+                      <div class="memory-card-foot">
+                        <span class={`memory-kind memory-kind-${memory.category}`}>
+                          {kindLabel(memory.category)}
+                        </span>
+                        <time class="memory-updated" dateTime={memory.updatedAt}>
+                          {formatUpdated(memory.updatedAt)}
+                        </time>
+                        <Show when={authorName(memory.authorBotId)}>
+                          {(name) => (
+                            <span class="memory-updated">
+                              {t("memoryByCoworker", { name: name() })}
+                            </span>
+                          )}
+                        </Show>
+                        <Show when={memory.tags.length > 0}>
+                          <span class="memory-tags">
+                            <For each={memory.tags}>
+                              {(tag) => <span>#{readableText(tag)}</span>}
+                            </For>
+                          </span>
+                        </Show>
+                      </div>
                     </div>
-                    <p
-                      id={`memory-content-${memory.id}`}
-                      class="memory-content"
-                      classList={{ "memory-content-folded": long() && !open() }}
-                    >
-                      {readableText(memory.content)}
-                    </p>
-                    <Show when={long()}>
+                    <div class="memory-row-actions">
                       <button
                         type="button"
-                        class="memory-more"
-                        aria-expanded={open()}
-                        aria-controls={`memory-content-${memory.id}`}
-                        onClick={() => toggleExpanded(memory.id)}
+                        class="memory-more memory-edit own-look"
+                        onClick={() => openEdit(memory)}
                       >
-                        {open() ? t("showLess") : t("showAll")}
-                      </button>
-                    </Show>
-                    <Show when={memory.tags.length > 0}>
-                      <span class="memory-tags">
-                        <For each={memory.tags}>{(tag) => <span>#{readableText(tag)}</span>}</For>
-                      </span>
-                    </Show>
-                    <div class="memory-card-foot">
-                      <time class="memory-updated" dateTime={memory.updatedAt}>
-                        {formatUpdated(memory.updatedAt)}
-                      </time>
-                      <Show when={authorName(memory.authorBotId)}>
-                        {(name) => (
-                          <span class="memory-updated">
-                            {t("memoryByCoworker", { name: name() })}
-                          </span>
-                        )}
-                      </Show>
-                      <button type="button" class="memory-more" onClick={() => openEdit(memory)}>
                         {t("memoryEdit")}
                       </button>
                       <button
                         type="button"
-                        class="button-danger-quiet memory-delete"
+                        class="memory-delete own-look"
+                        title={t("memoryDelete")}
+                        aria-label={`${t("memoryDelete")}: ${readableText(memory.key)}`}
                         onClick={() => void handleDelete(memory)}
                       >
-                        {t("memoryDelete")}
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="M5 5l10 10M15 5L5 15" />
+                        </svg>
                       </button>
                     </div>
                   </li>
