@@ -67,7 +67,7 @@ export const handsOnEn = {
   railGroupWorking: "Working",
   railGroupEveryone: "Everyone",
   railDoneAgo: "Done {time}",
-  railPlanLine: "Plan: {parts} parts · {done} done",
+  railPlanLine: "Plan · {done} of {parts} parts done",
   railTimelineTitle: "Team timeline",
   railTimelineGave: "{lead} gave {name} a part",
   railTimelineDone: "{name} finished",

@@ -6691,3 +6691,47 @@ time,
   font-weight: 600;
   cursor: pointer;
 }
+
+/* The side pane at its narrowest (220 px): Runtime rows stack, label above a full-width control;
+   the switch knob is white on every track (owner, 19 Dec: "nothing clipped"). */
+.agent-settings-panel {
+  container: agentpane / inline-size;
+}
+@container agentpane (max-width: 300px) {
+  .agent-settings-model .agent-settings-model-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 8px;
+  }
+  .agent-settings-model .agent-settings-model-row :is(select, button) {
+    width: 100%;
+    max-width: 100%;
+  }
+  .agent-settings-notifications {
+    flex-wrap: wrap;
+  }
+  .agent-settings-model .provider-model-trigger-field {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 2px;
+    padding: 8px 12px;
+  }
+  .agent-settings-model .provider-model-trigger-field .provider-model-trigger-value {
+    flex: 1 1 0;
+    max-width: none;
+    min-width: 0;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  .agent-settings-model .provider-model-trigger-field .provider-model-field-label {
+    flex: 1 1 100%;
+    text-align: start;
+  }
+}
+.settings-switch span {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.settings-switch-on {
+  background: var(--brand-indigo, #2b2f6b);
+}

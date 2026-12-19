@@ -1036,11 +1036,16 @@ export function Sidebar(props: SidebarProps) {
     </>
   );
 
-  // Only the statuses and work lines are watched; what it records never re-triggers it.
+  // Only the statuses and work lines are watched (field by field, as they change in place); what
+  // it records never re-triggers it.
   createEffect(
     on(
-      () => [props.statuses, props.work] as const,
-      ([statuses, work]) => noteRailState(statuses, work ?? {}),
+      () =>
+        JSON.stringify([
+          props.statuses,
+          Object.entries(props.work ?? {}).map(([id, job]) => [id, job?.from, job?.line]),
+        ]),
+      () => noteRailState({ ...props.statuses }, { ...(props.work ?? {}) }),
     ),
   );
   /** A clock for "Done 2 min ago": ticks once a minute only while such a line shows. */
@@ -1129,9 +1134,11 @@ export function Sidebar(props: SidebarProps) {
       if (now === "working") {
         // The work line already carries the plan step when there is one; a lead shows its plan.
         const plan = railPlans().get(bot.id);
+        // A lead shows its team plan in place of its own step, so the line is never cut short.
         const parts = [
-          plan ? t("railPlanLine", { parts: String(plan.parts), done: String(plan.done) }) : "",
-          liveLine() || planLine(),
+          plan
+            ? t("railPlanLine", { parts: String(plan.parts), done: String(plan.done) })
+            : liveLine() || planLine(),
         ].filter(Boolean);
         return line(parts.length ? parts : [statusLabel(now)], "work");
       }
