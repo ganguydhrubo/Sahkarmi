@@ -2,7 +2,7 @@
 export const handsOnEn = {
   // Sahkarmi Hands-on Live: talk with a coworker while it sees your screen.
   navAllFeatures: "All features",
-  menuStyleLabel: "Menu",
+  menuStyleLabel: "Menu style",
   menuStyleHint:
     "Simple: Home, Coworkers, Work, Automate, and All features. Full: every place in the menu.",
   menuSimple: "Simple",
@@ -59,6 +59,19 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  railGiveTask: "Give {name} a task",
+  railHandsOn: "Hands-on with {name}",
+  railGroupPinned: "Pinned",
+  railGroupNeeds: "Needs you",
+  railGroupFailed: "Couldn't finish",
+  railGroupWorking: "Working",
+  railGroupEveryone: "Everyone",
+  railDoneAgo: "Done {time}",
+  railPlanLine: "Plan: {parts} parts · {done} done",
+  railTimelineTitle: "Team timeline",
+  railTimelineGave: "{lead} gave {name} a part",
+  railTimelineDone: "{name} finished",
+  railTimelineOpen: "Open",
   fsTabEngine: "Engine",
   fsTabBudgets: "Budgets",
   fsTabCatalogue: "Catalogue",

@@ -1,10 +1,12 @@
 import {
   children,
+  createEffect,
   createMemo,
   createSignal,
   For,
   type JSX,
   Match,
+  on,
   onCleanup,
   onMount,
   Show,
@@ -36,7 +38,16 @@ import { JOB_DONE_EVENT, replayAnimation } from "../job-done";
 import { workingSince } from "../milestones";
 import { pinnedCoworkers, togglePinnedCoworker } from "../pinned-coworkers";
 import { menuStyle, pinnedPlaces, type RailPlace, railOrder } from "../place-order";
-import { showOffice } from "../preferences";
+import { language, showOffice, speechLocale } from "../preferences";
+import {
+  DONE_FOR_MS,
+  moveRailRow,
+  noteRailState,
+  railDoneAt,
+  railManualOrder,
+  railPlans,
+  railTimeline,
+} from "../rail-memory";
 import { noteMouseUse } from "../shortcut-tips";
 import type { TeamWork } from "../team-work";
 import { noteLink } from "../usage-count";
@@ -189,6 +200,10 @@ interface SidebarProps {
   onPrefetchBot?: (botId: string) => void;
   /** Stops a coworker's running turn (row Stop, team block Stop all). */
   onStopBot?: (botId: string) => void;
+  /** Opens the coworker's chat with the message box ready for a new task. */
+  onGiveTask?: (botId: string) => void;
+  /** Starts Hands-on (Live) with this coworker. */
+  onHandsOn?: (botId: string) => void;
   onCreateBot: () => void;
   onEditBot: (botId: string) => void;
   onDeleteBot: (botId: string) => Promise<void>;
@@ -844,11 +859,14 @@ export function Sidebar(props: SidebarProps) {
   const [folderError, setFolderError] = createSignal<string | null>(null);
   const [botMenuMode, setBotMenuMode] = createSignal<"main" | "move">("main");
   const [dragBotId, setDragBotId] = createSignal<string | null>(null);
+  /** The row a dragged coworker would be placed before. */
+  const [dropRowId, setDropRowId] = createSignal<string | null>(null);
   const [dragFolderId, setDragFolderId] = createSignal<string | null>(null);
   const [dropFolderId, setDropFolderId] = createSignal<string | null>(null);
   let folderInput: HTMLInputElement | undefined;
   const clearDrag = () => {
     setDragBotId(null);
+    setDropRowId(null);
     setDragFolderId(null);
     setDropFolderId(null);
   };
@@ -991,16 +1009,70 @@ export function Sidebar(props: SidebarProps) {
         )}
       </For>
       <Show when={parentId === null}>
-        <For
-          each={railOrder(
-            group.bots.filter((bot) => !bot.folderId || !folderIds().has(bot.folderId)),
-          )}
-        >
-          {(bot) => botRow(bot, depth)}
-        </For>
+        {(() => {
+          const rows = () =>
+            railOrder(group.bots.filter((bot) => !bot.folderId || !folderIds().has(bot.folderId)));
+          return (
+            <For each={rows()}>
+              {(bot, index) => (
+                <>
+                  {/* More than eight: a quiet label where the kind of row changes. */}
+                  <Show
+                    when={
+                      rows().length > 8 &&
+                      (index() === 0 ||
+                        railGroupOf(rows()[index() - 1] as BotProfile) !== railGroupOf(bot))
+                    }
+                  >
+                    <p class="rail-group-label">{t(railGroupOf(bot))}</p>
+                  </Show>
+                  {botRow(bot, depth)}
+                </>
+              )}
+            </For>
+          );
+        })()}
       </Show>
     </>
   );
+
+  // Only the statuses and work lines are watched; what it records never re-triggers it.
+  createEffect(
+    on(
+      () => [props.statuses, props.work] as const,
+      ([statuses, work]) => noteRailState(statuses, work ?? {}),
+    ),
+  );
+  /** A clock for "Done 2 min ago": ticks once a minute only while such a line shows. */
+  const [minute, setMinute] = createSignal(Date.now());
+  createEffect(() => {
+    if (railDoneAt().size === 0) return;
+    const timer = setInterval(() => setMinute(Date.now()), 60_000);
+    onCleanup(() => clearInterval(timer));
+  });
+  const ago = (at: number): string => {
+    const minutes = Math.max(0, Math.round((minute() - at) / 60_000));
+    try {
+      return new Intl.RelativeTimeFormat(speechLocale(language()), { numeric: "auto" }).format(
+        -minutes,
+        "minute",
+      );
+    } catch {
+      return `${minutes} min`;
+    }
+  };
+  /** The group label above a row when the list is long (more than eight). */
+  const railGroupOf = (bot: BotProfile): MessageKey => {
+    if (pinned().includes(bot.id)) return "railGroupPinned";
+    const rank = railRank(bot);
+    return rank === 0
+      ? "railGroupNeeds"
+      : rank === 1
+        ? "railGroupFailed"
+        : rank === 2
+          ? "railGroupWorking"
+          : "railGroupEveryone";
+  };
 
   /** The coworker whose "Clear this chat" was pressed once and waits for the second press. */
   const [clearAskId, setClearAskId] = createSignal<string | null>(null);
@@ -1015,7 +1087,11 @@ export function Sidebar(props: SidebarProps) {
   };
   const railOrder = (bots: BotProfile[]) =>
     bots
-      .map((bot, index) => ({ bot, index, pin: pinned().indexOf(bot.id) }))
+      .map((bot, index) => {
+        // The owner's own order (drag a row onto another) wins over the saved order.
+        const manual = railManualOrder().indexOf(bot.id);
+        return { bot, index: manual < 0 ? 1000 + index : manual, pin: pinned().indexOf(bot.id) };
+      })
       .sort(
         (a, b) =>
           // Pinned coworkers stay on top, in the order they were pinned.
@@ -1043,20 +1119,34 @@ export function Sidebar(props: SidebarProps) {
     const railLine = (): {
       parts: string[];
       text: string;
-      tone: "work" | "need" | "fail" | "rest";
+      tone: "work" | "need" | "fail" | "rest" | "done";
     } => {
       const now = status();
-      const line = (parts: string[], tone: "work" | "need" | "fail" | "rest") => {
+      const line = (parts: string[], tone: "work" | "need" | "fail" | "rest" | "done") => {
         const kept = parts.filter(Boolean);
         return { parts: kept, text: kept.join(" · "), tone };
       };
       if (now === "working") {
-        // The work line already carries the plan step when there is one.
-        const parts = [liveLine() || planLine()].filter(Boolean);
+        // The work line already carries the plan step when there is one; a lead shows its plan.
+        const plan = railPlans().get(bot.id);
+        const parts = [
+          plan ? t("railPlanLine", { parts: String(plan.parts), done: String(plan.done) }) : "",
+          liveLine() || planLine(),
+        ].filter(Boolean);
         return line(parts.length ? parts : [statusLabel(now)], "work");
       }
+      const plan = railPlans().get(bot.id);
+      const leadLine = plan
+        ? t("railPlanLine", { parts: String(plan.parts), done: String(plan.done) })
+        : "";
       if (now === "waiting") return line([t("railNeedsYou"), planLine() || bot.preview], "need");
       if (now === "error") return line([t("railCouldnt"), planLine() || bot.preview], "fail");
+      if (leadLine) return line([leadLine], "work");
+      // The last frame of a job: Working, Needs you, then Done for half an hour.
+      const finished = railDoneAt().get(bot.id);
+      if (finished && minute() - finished < DONE_FOR_MS) {
+        return line([t("railDoneAgo", { time: ago(finished) })], "done");
+      }
       return line([bot.role || t("railFree")], "rest");
     };
     const unreadCount = () => props.unread[bot.id] ?? 0;
@@ -1078,16 +1168,34 @@ export function Sidebar(props: SidebarProps) {
           if (fileTimer) clearTimeout(fileTimer);
           setFileOver(null);
         }}
+        onDragOver={(event) => {
+          // A coworker row dragged over another row: drop it there to reorder.
+          const dragged = dragBotId();
+          if (dragged && dragged !== bot.id) {
+            event.preventDefault();
+            setDropRowId(bot.id);
+          }
+        }}
         onDrop={() => {
           if (fileTimer) clearTimeout(fileTimer);
           if (fileOver() === bot.id && !selected()) props.onSelectBot(bot.id);
           setFileOver(null);
+          const dragged = dragBotId();
+          if (dragged && dragged !== bot.id) {
+            moveRailRow(
+              railOrder(props.bots).map((item) => item.id),
+              dragged,
+              bot.id,
+            );
+          }
+          setDropRowId(null);
         }}
         classList={{
           // A team job: the lead and the coworkers it gave parts to share a quiet tint.
           "team-row-for": Boolean(busy() && props.work?.[bot.id]?.from),
           "team-row-lead": Object.values(props.work ?? {}).some((job) => job.from === bot.id),
           "team-row-file-over": fileOver() === bot.id,
+          "team-row-drop": dropRowId() === bot.id,
           "team-row-wrap-active": selected(),
           [`team-row-state-${status()}`]: true,
         }}
@@ -1215,14 +1323,27 @@ export function Sidebar(props: SidebarProps) {
           <button
             type="button"
             class="rail-action own-look"
-            aria-label={t("railMessage", { name: name() })}
-            title={t("railMessage", { name: name() })}
-            onClick={() => props.onSelectBot(bot.id)}
+            aria-label={t("railGiveTask", { name: name() })}
+            title={t("railGiveTask", { name: name() })}
+            onClick={() => (props.onGiveTask ?? props.onSelectBot)(bot.id)}
           >
             <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M4 5.5h12v8H9l-4 3v-3H4z" />
+              <path d="M4 5.5h12v8H9l-4 3v-3H4zM10 7.5v4M8 9.5h4" />
             </svg>
           </button>
+          <Show when={props.onHandsOn}>
+            <button
+              type="button"
+              class="rail-action own-look"
+              aria-label={t("railHandsOn", { name: name() })}
+              title={t("railHandsOn", { name: name() })}
+              onClick={() => props.onHandsOn?.(bot.id)}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3 9v2M6 7v6M9 4v12M12 6v8M15 8v4M17.5 9.5v1" />
+              </svg>
+            </button>
+          </Show>
           <button
             type="button"
             class="rail-action own-look"
@@ -1678,7 +1799,47 @@ export function Sidebar(props: SidebarProps) {
           </button>
         </div>
       </Show>
-      <nav aria-label={t("team")} class="bot-list team-list">
+      {/* The team timeline: who gave whom a part, and who finished it, with Open. Shown while a
+          team works and for half an hour after; a short list only. */}
+      <Show
+        when={
+          oneColumn() &&
+          railTimeline().length > 0 &&
+          (railBusy().show || minute() - (railTimeline()[0]?.at ?? 0) < DONE_FOR_MS)
+        }
+      >
+        <ol class="rail-timeline" aria-label={t("railTimelineTitle")}>
+          <For each={railTimeline().slice(0, 4)}>
+            {(entry) => {
+              const who = (id: string) => props.bots.find((bot) => bot.id === id)?.name ?? "";
+              return (
+                <li class={`rail-timeline-item rail-timeline-${entry.kind}`}>
+                  <span class="rail-timeline-text" title={entry.line}>
+                    {entry.kind === "gave"
+                      ? t("railTimelineGave", { lead: who(entry.lead), name: who(entry.botId) })
+                      : t("railTimelineDone", { name: who(entry.botId) })}
+                    <small>{ago(entry.at)}</small>
+                  </span>
+                  <Show when={entry.kind === "done"}>
+                    <button
+                      type="button"
+                      class="rail-timeline-open own-look"
+                      onClick={() => props.onSelectBot(entry.botId)}
+                    >
+                      {t("railTimelineOpen")}
+                    </button>
+                  </Show>
+                </li>
+              );
+            }}
+          </For>
+        </ol>
+      </Show>
+      <nav
+        aria-label={t("team")}
+        class="bot-list team-list"
+        classList={{ "team-list-long": props.bots.length > 30 }}
+      >
         <Show
           when={workspaceGroups().length > 0}
           fallback={

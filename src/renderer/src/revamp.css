@@ -6634,3 +6634,60 @@ time,
   background: var(--paper-start-bg, var(--primary));
   color: var(--paper-start-fg, #fff);
 }
+
+/* Team rail leftovers (owner, 18 Dec): labels above eight, Done, the drop mark, the timeline,
+   a light list above thirty. */
+.rail-group-label {
+  margin: 10px 12px 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rail-line-done {
+  color: var(--success-text, #23784a);
+}
+.team-row-drop {
+  box-shadow: inset 0 2px 0 var(--paper-mark, #e8772e);
+}
+.team-list-long .team-row-wrap {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 58px;
+}
+.rail-timeline {
+  display: grid;
+  gap: 2px;
+  margin: 0 12px 8px;
+  padding: 0;
+  list-style: none;
+}
+.rail-timeline-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+}
+.rail-timeline-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.rail-timeline-text small {
+  color: var(--text-muted);
+}
+.rail-timeline-done .rail-timeline-text {
+  color: var(--text-primary);
+}
+.rail-timeline-open {
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface-2);
+  padding: 2px 8px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}

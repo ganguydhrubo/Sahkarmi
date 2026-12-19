@@ -249,3 +249,60 @@
 .phone-settings .settings-card > * + * {
   margin-top: 12px;
 }
+
+/* One "on" colour for every switch (the app's indigo), and an off switch that keeps its knob. */
+.settings-content .feature-switch[aria-checked="true"] {
+  background: var(--brand-indigo, #2b2f6b);
+}
+
+.settings-content .feature-switch span {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+/* Permissions › Auto mode: an on/off choice, so the shared switch at the row's right end. */
+.settings-content .auto-mode-toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-content .auto-mode-toggle input[type="checkbox"] {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: rgb(var(--ink-rgb) / 0.18);
+  cursor: pointer;
+}
+
+.settings-content .auto-mode-toggle input[type="checkbox"]::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  content: "";
+  transition: transform 0.15s ease;
+}
+
+.settings-content .auto-mode-toggle input[type="checkbox"]:checked {
+  background: var(--brand-indigo, #2b2f6b);
+}
+
+.settings-content .auto-mode-toggle input[type="checkbox"]:checked::after {
+  transform: translateX(14px);
+}
+
+[dir="rtl"] .settings-content .auto-mode-toggle input[type="checkbox"]:checked::after {
+  transform: translateX(-14px);
+}

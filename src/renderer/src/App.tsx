@@ -2425,6 +2425,14 @@ export function App() {
                 onSelectBot={selectBot}
                 onPrefetchBot={warmChat}
                 onStopBot={stopBotTurn}
+                onGiveTask={(botId) => {
+                  selectBot(botId);
+                  focusComposer();
+                }}
+                onHandsOn={(botId) => {
+                  selectBot(botId);
+                  setLiveStart({ botId, nonce: Date.now() });
+                }}
                 onCreateBot={() => void createAgent()}
                 onEditBot={editBot}
                 onMarkUnread={markUnread}
