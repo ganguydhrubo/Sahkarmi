@@ -116,8 +116,13 @@ export function TopBar(props: {
         </ol>
       </nav>
       <div class="app-top-actions no-drag">
-        <button type="button" class="app-top-handson" onClick={() => props.onHandsOn()}>
-          <Icon path="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-10v6" />
+        <button
+          type="button"
+          class="app-top-handson"
+          title={t("topHandsOnHint")}
+          onClick={() => props.onHandsOn()}
+        >
+          <Icon path="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
           <span>{t("topHandsOn")}</span>
         </button>
         <button

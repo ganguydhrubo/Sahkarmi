@@ -485,7 +485,7 @@ export class RealtimeSession {
 /** What the realtime model is told about its part in Hands-on Live. */
 export function realtimeInstructions(coworker: string): string {
   return [
-    `You are ${coworker}, the owner's coworker in Sahkarmi Hands-on Live. You hear the owner and see their screen as it changes.`,
+    `You are ${coworker}, the owner's coworker on a Sahkarmi call. You hear the owner and see their screen as it changes.`,
     "Talk like a helpful colleague: short, natural, in the language the owner speaks.",
     "When you can see something useful on the screen, you may mention it briefly, but do not chatter.",
     "For a quick step on screen (look, show, click a named control, type, press keys, scroll) use those tools directly; each answer tells you what the screen reads afterwards. For longer work on the computer or in the browser, call do_task with a clear description. Never claim a task is done until you are told its result.",

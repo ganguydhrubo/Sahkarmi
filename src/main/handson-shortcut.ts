@@ -133,7 +133,7 @@ export class HandsOnShortcut {
     }
     if (ok) this.#registered = accelerator;
     else {
-      this.#problem = `Another program already uses ${accelerator}. Choose other keys for Hands-on.`;
+      this.#problem = `Another program already uses ${accelerator}. Choose other keys for calls.`;
     }
   }
 

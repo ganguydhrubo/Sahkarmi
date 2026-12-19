@@ -163,7 +163,7 @@ export class HelperStore {
 
   async #run(): Promise<void> {
     const entry = this.#download;
-    if (!entry) throw new Error("Sahkarmi Hands-on is not offered for this computer yet.");
+    if (!entry) throw new Error("Advanced control is not offered for this computer yet.");
     this.#phase = "downloading";
     this.#received = 0;
     this.#message = null;
@@ -249,7 +249,7 @@ export class HelperStore {
       // Unreadable: treated like a mismatch.
     }
     this.#message =
-      "The Hands-on helper in this copy of Sahkarmi did not pass its check, so the standard engine moves the mouse.";
+      "The Advanced control helper in this copy of Sahkarmi did not pass its check, so the standard engine moves the mouse.";
   }
 
   async #verifyDownloaded(): Promise<boolean> {

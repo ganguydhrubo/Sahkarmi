@@ -154,14 +154,14 @@ export class HandsOnHost implements DesktopHostLike {
     } catch (error) {
       throw (
         notDoneError(error) ??
-        new Error(`Sahkarmi Hands-on could not see the screen: ${String(error)}`)
+        new Error(`Advanced control could not see the screen: ${String(error)}`)
       );
     }
     if (observed.isError)
-      throw new Error(`Sahkarmi Hands-on could not see the screen: ${observed.text}`);
+      throw new Error(`Advanced control could not see the screen: ${observed.text}`);
     const meta = parseJson(observed.text);
     const bounds = meta.bounds as Rect | undefined;
-    if (!bounds) throw new Error("Sahkarmi Hands-on did not say where the screens are.");
+    if (!bounds) throw new Error("Advanced control did not say where the screens are.");
     const [first, second] = points.map(([x, y]) => toUnitPoint(x, y, bounds));
     const action =
       op === "click"
@@ -189,9 +189,9 @@ export class HandsOnHost implements DesktopHostLike {
       const notDone = notDoneError(error);
       if (notDone) throw notDone;
       // The input may have gone out: say so plainly and never send it again.
-      this.#options.log?.("warn", "Sahkarmi Hands-on step outcome unknown", String(error));
+      this.#options.log?.("warn", "Advanced control step outcome unknown", String(error));
       throw new Error(
-        "Could not verify the last step (Sahkarmi Hands-on did not answer in time). Check the screen before doing anything else; it was not repeated.",
+        "Could not verify the last step (Advanced control did not answer in time). Check the screen before doing anything else; it was not repeated.",
       );
     }
     const result = parseJson(acted.text);
@@ -201,7 +201,7 @@ export class HandsOnHost implements DesktopHostLike {
     }
     if (status === "reviewing") throw new HandsOnReviewError();
     const reason = String(result.reason ?? acted.text ?? "").slice(0, 300);
-    throw new Error(`Sahkarmi Hands-on did not do it: ${reason || "no reason given"}.`);
+    throw new Error(`Advanced control did not do it: ${reason || "no reason given"}.`);
   }
 
   /**
@@ -262,11 +262,11 @@ export class HandsOnHost implements DesktopHostLike {
 
   #connect(): Promise<HandsOnConnection> {
     const binary = this.#binary();
-    if (!binary) return Promise.reject(new Error("Sahkarmi Hands-on is not on this computer."));
+    if (!binary) return Promise.reject(new Error("Advanced control is not on this computer."));
     this.#connection ??= (this.#options.connect ?? connectHandsOn)(binary).catch((error) => {
       this.#connection = null;
       throw new Error(
-        `Sahkarmi Hands-on did not start: ${error instanceof Error ? error.message : String(error)}`,
+        `Advanced control did not start: ${error instanceof Error ? error.message : String(error)}`,
       );
     });
     return this.#connection;
@@ -313,7 +313,7 @@ const INVALID_CODE = -32602;
 export class HandsOnReviewError extends Error {
   constructor() {
     super(
-      "Sahkarmi Hands-on is waiting for the owner to confirm this step on its bar on the screen. Wait for them; do not repeat it.",
+      "Advanced control is waiting for the owner to confirm this step on its bar on the screen. Wait for them; do not repeat it.",
     );
     this.name = "HandsOnReviewError";
   }
@@ -323,13 +323,13 @@ export function notDoneError(error: unknown): Error | null {
   const code = (error as { code?: unknown } | null)?.code;
   if (code === PAUSED_CODE) {
     return new Error(
-      "Paused: the owner took the mouse or keyboard, or stopped Sahkarmi Hands-on. Nothing was done. Wait for them to ask you to continue.",
+      "Paused: the owner took the mouse or keyboard, or stopped Advanced control. Nothing was done. Wait for them to ask you to continue.",
     );
   }
   if (code === INVALID_CODE) {
     const reason = error instanceof Error ? error.message : String(error);
     return new Error(
-      `Sahkarmi Hands-on refused this step, nothing was done: ${reason.slice(0, 300)}`,
+      `Advanced control refused this step, nothing was done: ${reason.slice(0, 300)}`,
     );
   }
   return null;

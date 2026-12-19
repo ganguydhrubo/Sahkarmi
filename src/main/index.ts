@@ -1687,7 +1687,7 @@ function registerIpcHandlers(
       },
     });
     screenWatch.start();
-    appLog.write("info", "Hands-on Live on", { tier: profile.tier });
+    appLog.write("info", "Call on", { tier: profile.tier });
     return liveStatus();
   });
   // Live with a provider's own realtime model, on the owner's saved key ("Your own AI").
@@ -1739,7 +1739,7 @@ function registerIpcHandlers(
     args: Record<string, unknown>,
   ): Promise<string> => {
     const session = liveSession;
-    if (!session) return "The owner has not approved this Live session yet.";
+    if (!session) return "The owner has not approved this call yet.";
     const botId = session.botId;
     const value = (key: string) => (typeof args[key] === "string" ? String(args[key]).trim() : "");
     let outcome: { done: boolean; reason: string };
@@ -1833,7 +1833,7 @@ function registerIpcHandlers(
       const frame = screenWatch?.takeFrame();
       if (frame) session.sendFrame(frame.toString("base64"));
     }, every);
-    appLog.write("info", "Hands-on Live realtime", {
+    appLog.write("info", "Call realtime", {
       provider: option.provider,
       model: found.model,
     });
@@ -1851,7 +1851,7 @@ function registerIpcHandlers(
   const askWindowApp = (tool: RealtimeAppTool, args: Record<string, unknown>) =>
     new Promise<string>((resolve) => {
       if (!liveSession) {
-        resolve("The owner has not approved this Live session yet.");
+        resolve("The owner has not approved this call yet.");
         return;
       }
       const requestId = randomUUID();
@@ -1897,9 +1897,7 @@ function registerIpcHandlers(
       liveControl = control;
       app.once("will-quit", () => control.dispose());
     })
-    .catch((error) =>
-      appLog.write("warn", "Hands-on shortcut and panel unavailable", String(error)),
-    );
+    .catch((error) => appLog.write("warn", "Call shortcut and panel unavailable", String(error)));
   handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
     liveSession = null;
     stopWarm?.();
@@ -1928,7 +1926,7 @@ function registerIpcHandlers(
     // Stopped (or replaced) while the approval waited: nothing is granted after Stop.
     if (liveSession !== session) {
       if (verdict.allowed) service.endHandsOnLive(session.botId);
-      return { ...verdict, allowed: false, reason: "Live was stopped." };
+      return { ...verdict, allowed: false, reason: "The call was ended." };
     }
     if (!verdict.allowed) liveSession = null;
     if (verdict.allowed) {
@@ -1962,7 +1960,7 @@ function registerIpcHandlers(
           kind: kind.startsWith("coworker") ? "coworker" : "instant",
         });
       }
-      appLog.write("info", "Hands-on Live timing", { kind: kind.slice(0, 40), ms: Math.round(ms) });
+      appLog.write("info", "Call timing", { kind: kind.slice(0, 40), ms: Math.round(ms) });
     }
   });
   handleTrusted(IPC_CHANNELS.liveDecideByVoice, async (input: unknown) => {
@@ -1980,7 +1978,7 @@ function registerIpcHandlers(
     await service.decideApproval({
       approvalId: pick.approval.id,
       decision: approve ? "approved" : "rejected",
-      note: approve ? null : "Declined by voice in Hands-on Live.",
+      note: approve ? null : "Declined by voice during a call.",
       decidedBy: "desktop:voice",
     });
     noteUsage("approval_decided", {
@@ -3873,7 +3871,7 @@ if (!hasSingleInstanceLock) {
         permissions.setHandsOnHelper(helper.status());
         if (helper.status().supported) {
           const forced = process.env.SAHKARMI_DESKTOP_ENGINE?.trim().toLowerCase() === "handson";
-          appLog.write("info", "desktop engine: Sahkarmi Hands-on", {
+          appLog.write("info", "desktop engine: Advanced control", {
             installed: helper.status().installed,
             forced,
           });

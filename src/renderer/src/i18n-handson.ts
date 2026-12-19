@@ -1,6 +1,6 @@
 /** Settings › Permissions: which engine moves the mouse when a coworker controls this PC. */
 export const handsOnEn = {
-  // Sahkarmi Hands-on Live: talk with a coworker while it sees your screen.
+  // Sahkarmi Call: talk with a coworker while it sees your screen.
   navAllFeatures: "All features",
   menuStyleLabel: "Menu style",
   menuStyleHint:
@@ -22,10 +22,11 @@ export const handsOnEn = {
     "You allowed this 3 times. Always allow this coworker to do this kind of step? Remove it any time in Settings › Permissions.",
   engineInterruptedMore: "and {count} more interrupted task(s)",
   engineDismissAll: "Hide all",
-  lvLive: "Live",
-  lvTitle: "Sahkarmi Hands-on Live",
+  lvLive: "Call",
+  lvTitle: "Sahkarmi Call",
   topWhere: "Where you are",
-  topHandsOn: "Hands-on",
+  topHandsOn: "Call",
+  topHandsOnHint: "Talk to a coworker while it sees your screen",
   topNotices: "Notifications",
   topNoticesWaiting: "Notifications: {count} waiting for you",
   homeWelcomeBack: "Welcome back",
@@ -84,7 +85,7 @@ export const handsOnEn = {
   turnWorkedFor: "Worked for {time} · {steps}",
   turnWorkedSteps: "Worked · {steps}",
   railGiveTask: "Give {name} a task",
-  railHandsOn: "Hands-on with {name}",
+  railHandsOn: "Call {name}",
   railGroupPinned: "Pinned",
   railGroupNeeds: "Needs you",
   railGroupFailed: "Couldn't finish",

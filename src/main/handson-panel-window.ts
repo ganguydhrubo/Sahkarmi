@@ -26,7 +26,7 @@ export function createHandsOnPanel(url: string): BrowserWindow {
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
-    title: "Sahkarmi Hands-on",
+    title: "Sahkarmi Call",
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#0F1220" : "#FBF7F0",
     webPreferences: {
       preload: join(__dirname, "../preload/index.cjs"),

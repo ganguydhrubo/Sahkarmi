@@ -69,7 +69,7 @@ const EXCLUSIVE_MS = 20_000;
  */
 const NOTICE_AGAIN_MS = 30 * 60_000;
 export const DESKTOP_APPROVAL_ACTION = "Use this PC's screen, mouse and keyboard in any app";
-export const LIVE_APPROVAL_ACTION = "Use this PC during Hands-on Live";
+export const LIVE_APPROVAL_ACTION = "Use this PC during a call";
 const SCREENSHOT_TIMEOUT_MS = 30_000;
 /** After the owner allows one send, that coworker may send again without a card for this long. */
 const SEND_TRUST_MS = 15 * 60_000;
@@ -148,13 +148,13 @@ export class DesktopControlService {
         ...input,
         action: LIVE_APPROVAL_ACTION,
         reason:
-          "Hands-on Live: you will talk and watch while the coworker sees the screen and works in your apps. Sending, paying, posting and deleting still ask you.",
+          "During this call you will talk and watch while the coworker sees the screen and works in your apps. Sending, paying, posting and deleting still ask you.",
       });
       if (!verdict.allowed) return verdict;
       this.#approved.set(input.botId, level);
     }
     this.#liveBots.add(input.botId);
-    return { allowed: true, reason: "Hands-on Live may use this PC." };
+    return { allowed: true, reason: "This call may use this PC." };
   }
 
   /** Hands-on Live ended: the session's authority goes with it. */
@@ -186,7 +186,7 @@ export class DesktopControlService {
       | { kind: "show" | "click"; name: string },
     platform: NodeJS.Platform = process.platform,
   ): Promise<{ done: boolean; reason: string }> {
-    if (!this.#liveBots.has(botId)) return { done: false, reason: "Live is not on." };
+    if (!this.#liveBots.has(botId)) return { done: false, reason: "No call is on." };
     const tool = (name: string, args: Record<string, unknown>) =>
       this.handleDynamicTool(
         {
@@ -263,7 +263,7 @@ export class DesktopControlService {
     tool: "type" | "key",
     args: Record<string, unknown>,
   ): Promise<{ done: boolean; reason: string }> {
-    if (!this.#liveBots.has(botId)) return { done: false, reason: "Live is not on." };
+    if (!this.#liveBots.has(botId)) return { done: false, reason: "No call is on." };
     const reply = await this.handleDynamicTool(
       {
         threadId,
@@ -420,7 +420,7 @@ export class DesktopControlService {
       if (error instanceof Error && error.name === "HandsOnReviewError") {
         this.#deps.notify(
           botId,
-          `${this.#deps.botName(botId)} is waiting for you: press Confirm or Cancel on the Sahkarmi Hands-on bar on your screen.`,
+          `${this.#deps.botName(botId)} is waiting for you: press Confirm or Cancel on the Advanced control bar on your screen.`,
         );
       }
       return text(error instanceof Error ? error.message : String(error), false);
