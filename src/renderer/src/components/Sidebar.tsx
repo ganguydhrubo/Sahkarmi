@@ -2789,7 +2789,7 @@ function SimpleNavigation(props: NavigationProps) {
             >
               <RailSearchIcon />
               <span>{t("colSearch")}</span>
-              <kbd>Ctrl K</kbd>
+              <kbd>{t("searchShortcut")}</kbd>
             </button>
           </Show>
           {places()}

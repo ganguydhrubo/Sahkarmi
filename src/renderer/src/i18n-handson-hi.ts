@@ -191,7 +191,7 @@ export const handsOnHi: HandsOnDictionary = {
   previewSheets: "शीट",
   previewZoomIn: "बड़ा करें",
   previewZoomOut: "छोटा करें",
-  supFreeTitle: "सबके लिए मुफ़्त",
+  supFreeTitle: "आपके और आपकी टीम के लिए मुफ़्त",
   supFreeLine: "सहयोग अपनी मर्ज़ी से है। दान के बिना भी हर फ़ीचर मिलता रहेगा।",
   supFooter: "लिंक ऑनलाइन खुलते हैं। कोई अपने-आप भुगतान नहीं।",
   homeCouldntFinish: "पूरा नहीं हुआ",

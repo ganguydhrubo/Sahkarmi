@@ -226,7 +226,7 @@ describe("Home", () => {
   it("offers the sample job to a new owner with the team lead, and shows why it did not start", async () => {
     const onTrySample = vi.fn();
     show({ onTrySample, sampleReady: true });
-    expect(screen.getByRole("heading", { name: "Try your first job on a sample" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Try your first task on a sample" })).toBeVisible();
     expect(screen.getByText(/Team Lead reads them/)).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "Run sample" }));
     expect(onTrySample).toHaveBeenCalledWith("lead");
