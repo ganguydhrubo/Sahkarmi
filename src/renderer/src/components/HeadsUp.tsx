@@ -8,6 +8,7 @@ import {
   jobsTonight,
 } from "../heads-up";
 import { t } from "../i18n";
+import { language } from "../preferences";
 
 const TEXT: Record<HeadsUpKind, { line: string; tip: string; action: string }> = {
   disk: { line: "headsDisk", tip: "headsDiskTip", action: "headsDiskDo" },
@@ -19,7 +20,7 @@ const TEXT: Record<HeadsUpKind, { line: string; tip: string; action: string }> =
 /** The resting time as the owner's clock shows it. */
 function shownValues(item: HeadsUpItem): Record<string, string> {
   if (!item.values.until) return item.values;
-  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
+  const time = new Intl.DateTimeFormat(language(), { hour: "numeric", minute: "2-digit" }).format(
     new Date(item.values.until),
   );
   return { ...item.values, time };

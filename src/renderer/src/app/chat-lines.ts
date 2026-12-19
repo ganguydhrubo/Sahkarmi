@@ -9,9 +9,9 @@ function clockFormat(): Intl.DateTimeFormat {
   let format = clocks.get(code);
   if (!format) {
     try {
-      format = new Intl.DateTimeFormat(code, { hour: "2-digit", minute: "2-digit" });
+      format = new Intl.DateTimeFormat(code, { hour: "numeric", minute: "2-digit" });
     } catch {
-      format = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+      format = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
     }
     clocks.set(code, format);
   }

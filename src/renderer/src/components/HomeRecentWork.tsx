@@ -10,6 +10,7 @@ import type {
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { friendlyTaskText } from "../message-display";
+import { language } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 import "./home-recent-work.css";
 
@@ -95,7 +96,7 @@ export default function HomeRecentWork(props: {
   );
   const bot = (card: BoardCard) => props.bots.find((item) => item.id === card.botId);
   const time = (card: BoardCard) =>
-    new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
+    new Intl.DateTimeFormat(language(), { hour: "numeric", minute: "2-digit" }).format(
       new Date(card.finishedAt ?? card.createdAt),
     );
   const tabs: Array<{ id: Tab; key: MessageKey }> = [

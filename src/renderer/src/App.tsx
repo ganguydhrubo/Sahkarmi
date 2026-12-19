@@ -557,7 +557,7 @@ export function App() {
       waiting: pendingApprovals().length,
     });
     const time = (iso: string) =>
-      new Intl.DateTimeFormat(undefined, {
+      new Intl.DateTimeFormat(language(), {
         weekday: "short",
         hour: "numeric",
         minute: "2-digit",

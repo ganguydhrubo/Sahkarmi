@@ -8,6 +8,7 @@ import type {
   AiToolUpdate,
 } from "../../../shared/ipc";
 import { PROVIDER_LABELS, providerForModel } from "../../../shared/ipc";
+import { formatTime } from "../app/chat-lines";
 
 export interface ProviderRefresh {
   checkedAt: string;
@@ -104,11 +105,7 @@ export function ProviderUpdates(props: {
                   {(refresh) => (
                     <>
                       {" "}
-                      · Checked{" "}
-                      {new Date(refresh().checkedAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      · Checked {formatTime(refresh().checkedAt)}
                       <Show when={refresh().addedModels > 0}> · +{refresh().addedModels} new</Show>
                     </>
                   )}

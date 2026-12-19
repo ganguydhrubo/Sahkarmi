@@ -33,7 +33,7 @@ const MILESTONE_TEXT: Record<Milestone, MessageKey> = {
 };
 
 const sinceText = () =>
-  new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(
+  new Intl.DateTimeFormat(language(), { day: "numeric", month: "long", year: "numeric" }).format(
     new Date(workingSince()),
   );
 
