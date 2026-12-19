@@ -125,8 +125,9 @@
   </script>
   <link rel="stylesheet" href="/assets/workbench.css" />
   <script src="/assets/workbench.js" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css" />
 </head>
-<body>
+<body data-edition="compare" data-read>
   <header>
     <div class="wrap wide">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -142,6 +143,7 @@
     <p class="eyebrow">Compare</p>
     <h1>Sahkarmi compared with other AI agents</h1>
     <p class="lead">One page for each well-known tool. Each page has the same parts: a short answer first, a side-by-side table, where the other tool is better, where Sahkarmi is better, and the official pages every fact was read from.</p>
+    <a class="go-section" href="#pages">The comparisons <span aria-hidden="true">↓</span></a>
     <p class="box">These pages are written by the Sahkarmi team, so read them knowing that. We try to be fair: every page says plainly when the other tool is the better choice, and every fact about another product links to that product's own site. Last checked: 5 December 2026.</p>
 
     <h2 id="pages">The comparisons</h2>
@@ -157,6 +159,9 @@
       <li><a class="card-link" href="/compare/devin-alternative.html"><h3>Devin and Sahkarmi</h3><p>An autonomous software engineer, and coworkers for office work. Different jobs.</p></a></li>
     </ul>
 
+    <section class="work-example" id="by-job"><h2>Which kind of AI agent fits your work?</h2><p><strong>Write or review software.</strong> For a change to a codebase, look at <a href="https://cursor.com/">Cursor</a>, <a href="https://claude.com/product/claude-code">Claude Code</a> or <a href="/compare/devin-alternative.html">Devin</a>. If your task is to prepare an update from a spreadsheet, try this <a href="/coworkers/workflow-automation-specialist.html#worked-example">office automation example</a>.</p>
+<p><strong>Work directly on a computer.</strong> See how <a href="/computer-use.html#skydive">ChatGPT Skydive and Sahkarmi</a> handle a task, or explore <a href="https://block.github.io/goose/">goose</a> for a desktop or command-line agent. If you want to configure tools yourself, start with <a href="/guides/what-is-an-ai-agent.html#agent-harness">how an agent harness works</a>.</p>
+<p><strong>Delegate a recurring job.</strong> Compare <a href="/compare/chatgpt-dots-alternative.html">OpenAI’s ChatGPT Dots</a>, <a href="/compare/grok-bot-alternative.html">Grok Bot</a> and <a href="/compare/meta-muse-alternative.html">Meta Muse</a>. For a fair trial, give each tool the same three test messages and check the draft replies and calendar conflicts it catches.</p></section>
     <h2 id="short">The short version</h2>
     <table>
       <thead><tr><th scope="col">If you want</th><th scope="col">Look at</th></tr></thead>
@@ -179,7 +184,8 @@
     <p>For a single table with more tools, including developer libraries, see <a href="/alternatives.html">alternatives to cloud computer-use agents</a>.</p>
 
 <div class="cta"><p>Sahkarmi is free for personal use and for small businesses. No account, no card. Windows 10 and 11 (64-bit) and Mac.</p><a class="btn" href="/download.html">Download Sahkarmi</a><a class="btn btn-ghost" href="/install.html">How to install</a></div>
-  </main>
+  <aside class="maker" aria-label="About the publisher"><strong>About the Sahkarmi team</strong><p>We build the Sahkarmi desktop app and write its guides. Our founder, <a href="https://dhruboai.agency/vibecv">Dhrubojyoti Gangopadhyay</a>, is an applied AI engineer. You can check how the app works in the <a href="https://github.com/ganguydhrubo/Sahkarmi">public repository</a> or <a href="https://github.com/ganguydhrubo/Sahkarmi/issues/new">report a correction</a>.</p></aside>
+    </main>
 
   <footer>
     <div class="wrap wide">

@@ -118,8 +118,9 @@
   </script>
   <link rel="stylesheet" href="/assets/workbench.css" />
   <script src="/assets/workbench.js" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css" />
 </head>
-<body>
+<body data-edition="guide" data-read>
   <header>
     <div class="wrap wide">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -135,6 +136,7 @@
     <p class="eyebrow">Guide</p>
     <h1>What is an AI agent, and how is it different from a chatbot?</h1>
     <p class="lead">A chatbot answers. An AI agent does the work. You tell it the result you want, and it carries out the steps on a computer: it opens websites, reads files, fills in a sheet, writes the draft, and comes back when it is done or when it needs your yes. This guide explains the idea in plain words, with examples from a small office. You do not need to know anything about coding to follow it.</p>
+    <a class="go-section" href="#difference">Start reading <span aria-hidden="true">↓</span></a>
     <p class="box">Last checked: 12 December 2026, against Sahkarmi 0.41.0 and its public README and LICENSE. If something here is wrong or out of date, write to <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a>.</p>
 
     <h2 id="difference">Chatbot or agent: the same job, done two ways</h2>
@@ -158,6 +160,9 @@
       <li><strong>A way to ask you.</strong> A good agent stops before it pays, sends a message to a customer, posts something or submits a form, and waits for your answer.</li>
     </ul>
 
+    <section class="work-example" id="agent-harness"><h2>What is an agent harness?</h2><p>A model can suggest a next step. An agent harness is the software around it that supplies tools, keeps track of progress and decides when the agent must stop. You can see why it matters when a job fails halfway through.</p>
+<p>Imagine a coworker checking twelve invoices. A useful run records each invoice ID, marks two unreadable files for review and shows which ten it counted. When you replace the two files, ask it to process only those IDs. Check that the result still contains twelve unique invoices before you approve it.</p>
+<p>When comparing tools, ask what the agent can read, what it can change, how it handles a retry and which actions need your permission. See <a href="/skills-mcp-apps.html">how skills and MCP tools connect</a> and <a href="/coworkers/workflow-automation-specialist.html">test a duplicate row in a weekly report</a>.</p></section>
     <h2 id="examples">Examples of AI agent work in an office</h2>
     <p>These are jobs Sahkarmi's ready-made coworkers are built for. How well each goes depends on the AI model and on the website or app involved, so start small and check the result.</p>
     <ul>
@@ -203,7 +208,8 @@
     <ul><li><a href="/ai-for-small-business.html">AI coworkers for a small business</a></li><li><a href="/ai-agent-with-built-in-browser.html">An AI agent with its own browser</a></li><li><a href="/computer-use.html">AI that can use your computer</a></li><li><a href="/use-cases.html">Use cases by profession</a></li><li><a href="/pricing.html">Sahkarmi pricing</a></li><li><a href="/docs.html">Get started</a></li></ul>
 
 <div class="cta"><p>Sahkarmi is free for personal use and for small businesses. No account, no card. Windows 10 and 11 (64-bit) and Mac.</p><a class="btn" href="/download.html">Download Sahkarmi</a><a class="btn btn-ghost" href="/install.html">How to install</a></div>
-  </main>
+  <aside class="maker" aria-label="About the publisher"><strong>About the Sahkarmi team</strong><p>We build the Sahkarmi desktop app and write its guides. Our founder, <a href="https://dhruboai.agency/vibecv">Dhrubojyoti Gangopadhyay</a>, is an applied AI engineer. You can check how the app works in the <a href="https://github.com/ganguydhrubo/Sahkarmi">public repository</a> or <a href="https://github.com/ganguydhrubo/Sahkarmi/issues/new">report a correction</a>.</p></aside>
+    </main>
 
   <footer>
     <div class="wrap wide">

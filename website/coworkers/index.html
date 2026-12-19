@@ -1150,8 +1150,9 @@
   ]
 }
   </script>
+  <link rel="stylesheet" href="/assets/studio.css" />
 </head>
-<body>
+<body data-edition="role" data-read>
   <header>
     <div class="wrap">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -1167,6 +1168,13 @@
     <p class="eyebrow">Coworkers</p>
     <h1>175 ready-made AI coworkers</h1>
     <p class="lead">Every coworker in Sahkarmi's Marketplace, by team. Each has a role, a step-by-step way of working, checks it runs before reporting done, and a list of actions it asks your approval for. Add any of them in one click, free, on your own Windows PC.</p>
+    <div class="find-role" hidden>
+      <label for="role-query"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></label>
+      <input type="search" id="role-query" placeholder="Find a coworker or task" aria-label="Search coworkers by name or task" autocomplete="off">
+      <output for="role-query" aria-live="polite"></output>
+    </div>
+    <p class="no-roles" hidden>Try a shorter term like “sales” or “email”. <button type="button">Clear search</button></p>
+    <script defer src="/assets/find-role.js"></script>
     <ul class="toc">
       <li><a href="#finance">Finance &amp; accounts</a></li>
       <li><a href="#sales">Sales &amp; customers</a></li>

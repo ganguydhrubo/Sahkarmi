@@ -110,8 +110,9 @@
   </script>
   <link rel="stylesheet" href="/assets/workbench.css" />
   <script src="/assets/workbench.js" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css" />
 </head>
-<body>
+<body data-edition="guide" data-read>
   <header>
     <div class="wrap">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -137,6 +138,7 @@
       <li><a href="#faq">Questions</a></li>
     </ul>
 
+    <aside class="next-guide"><strong>From a page to a draft</strong><p>Ask a coworker to compare two product pages and draft a message. Watch in its browser, take over for sign-in and review the draft in Approvals before sending. The example on the homepage uses sample data.</p><div><a href="/#task-sample">Try the example <span aria-hidden="true">↗</span></a><a href="#browser">See the browser <span aria-hidden="true">↗</span></a><a href="#control">Check approvals <span aria-hidden="true">↗</span></a></div></aside>
     <h2 id="what">What "computer use" means</h2>
     <p>A chatbot gives you text and you do the clicking. A computer-use agent looks at the screen (a screenshot, or the list of buttons and fields a page or window exposes), decides the next step, performs it, and checks the result, repeating until the task is done. The AI model does the reasoning; the app around it supplies the hands: the browser, the mouse and keyboard, the files, and the rules about what may happen without asking.</p>
     <p>In Sahkarmi that app runs on your own PC. Each coworker is an AI agent with its own workspace folder, its own browser profile and its own task queue, powered by an AI you choose: the free models built in, or Claude, ChatGPT (Codex), Google Gemini through Antigravity and other providers you already use.</p>
@@ -194,7 +196,9 @@
     <details><summary>How is this different from a browser extension agent?</summary><p>A Sahkarmi coworker has its own browser profile with its own logins, its own folder and a task queue, can also use desktop apps, can run on a schedule, and several coworkers can work side by side, each one separate.</p></details>
 
 <div class="cta"><p>Sahkarmi is free for personal use and small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" data-download href="https://github.com/ganguydhrubo/sahakarmi/releases/download/v0.22.0/Sahkarmi-0.22.0-x64.exe">Download free for Windows</a><a class="btn btn-ghost" href="https://github.com/ganguydhrubo/sahakarmi" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
-  </main>
+  <section class="work-example" id="skydive"><h2>Skydive or a desktop AI coworker?</h2><p>For a task you want to direct as it happens, <a href="https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows">OpenAI’s Skydive in ChatGPT</a> can guide you in an app or act on what you say or type. For a recurring office job, try giving a Sahkarmi coworker a sample input, a place to save the result and a rule for when to ask you.</p>
+<p>For example, ask it to collect three statements and report every missing file. <a href="/coworkers/browser-task-agent.html#worked-example">See the sample download log</a> or <a href="/compare/chatgpt-dots-alternative.html">compare with ChatGPT Dots</a>.</p></section>
+    </main>
 
   <footer>
     <div class="wrap">

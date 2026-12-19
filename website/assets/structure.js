@@ -142,36 +142,77 @@
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) {
             near.disconnect();
-            load();
+            if (location.hash === "#try" || scrollY > 40) load();
+            else {
+              const start = () => { if (!frame.src) load(); };
+              view.addEventListener("pointerenter", start, {once:true});
+              view.addEventListener("focusin", start, {once:true});
+              addEventListener("scroll", start, {once:true, passive:true});
+              setTimeout(start, 1250);
+            }
           }
         },
-        { rootMargin: "500px 0px" },
+        { rootMargin: "140px 0px" },
       );
       near.observe(view);
     } else load();
 
-    // The buttons under the preview open a screen inside it (same site, so the page may reach in).
+// Navigate only documented sample screens. Never click an action inside a job.
+    const routes = {
+      Team: ["work", "orchestrator"],
+      Schedules: ["automate", "schedules"],
+      Marketplace: ["library", "marketplace"],
+      Knowledge: ["library", "knowledge"],
+    };
+    const settingsTitles = new Set(["Settings", "सेटिंग्स", "সেটিংস", "Einstellungen", "Ajustes", "Paramètres", "Impostazioni", "Configurações", "Instellingen", "Ustawienia", "Ayarlar", "Настройки", "الإعدادات", "הגדרות", "設定", "설정", "设置"]);
+    let retry;
+    const cancelPreviewJump = () => clearTimeout(retry);
+    document.addEventListener("sahkarmi:language", cancelPreviewJump);
+    langButtons.forEach((control) => control.addEventListener("click", cancelPreviewJump));
     for (const button of document.querySelectorAll("[data-try]")) {
       button.addEventListener("click", () => {
+        cancelPreviewJump();
         load();
         view.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
-        const open = () => {
-          try {
-            const target = [...frame.contentDocument.querySelectorAll("button")].find(
-              (item) => item.getAttribute("aria-label") === button.dataset.try,
-            );
-            if (target) target.click();
-            return Boolean(target);
-          } catch (_) {
-            return true;
+        const name = button.dataset.try;
+        let attempts = 0;
+        let entered = false;
+        const run = () => {
+          const doc = frame.contentDocument;
+          if (doc && doc.URL === frame.src) {
+            const route = routes[name];
+            const rail = doc.querySelector("button.simple-rail-place");
+            let target;
+            if (rail && route) {
+              const [hub, tab] = route;
+              target = doc.querySelector('button[data-hub-tab="' + tab + '"]');
+              if (!target && !entered) {
+                const parent = doc.querySelector('button[data-hub="' + hub + '"]');
+                if (parent) {
+                  entered = true;
+                  parent.click();
+                }
+              }
+            } else if (rail && name === "Approvals") {
+              target = doc.querySelector('button.simple-rail-place[data-tour="approvals"]');
+            } else if (rail && name === "Settings") {
+              target = [...doc.querySelectorAll("button.simple-rail-place")].find(item => settingsTitles.has(item.title));
+            } else if (!rail && (route || name === "Approvals" || name === "Settings")) {
+              target = doc.querySelector('button[aria-label="' + name + '"]');
+            }
+            if (target) {
+              if (target.getAttribute("aria-current") !== "page") target.click();
+              return;
+            }
+          }
+          if (++attempts < 48) retry = setTimeout(run, attempts < 5 ? 65 : 200);
+          else {
+            const fallback = document.querySelector(".try-open");
+            fallback?.focus({ preventScroll: true });
+            fallback?.scrollIntoView({block: "center"});
           }
         };
-        if (!open()) {
-          let tries = 0;
-          const timer = setInterval(() => {
-            if (open() || ++tries > 40) clearInterval(timer);
-          }, 250);
-        }
+        run();
       });
     }
   }

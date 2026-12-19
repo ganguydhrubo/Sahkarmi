@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Install Sahkarmi — Windows and from source</title>
-  <meta name="description" content="Step-by-step installation of the Sahkarmi desktop app on Windows, how to verify the download, connect an AI provider, update, troubleshoot and uninstall." />
+  <title>Install Sahkarmi on Windows or Mac and build from source</title>
+  <meta name="description" content="Step-by-step installation of the Sahkarmi desktop app on Windows or Mac, how to verify the download, connect an AI provider, update, troubleshoot and uninstall." />
   <link rel="canonical" href="https://sahkarmi.site/install.html" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#FBF7F0" />
@@ -17,7 +17,7 @@
   <meta property="og:site_name" content="Sahkarmi" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://sahkarmi.site/install.html" />
-  <meta property="og:title" content="Install Sahkarmi — Windows and from source" />
+  <meta property="og:title" content="Install Sahkarmi on Windows or Mac and build from source" />
   <meta property="og:description" content="Installation, verification, provider setup, updates, troubleshooting and uninstall for the Sahkarmi desktop app." />
   <meta property="og:image" content="https://sahkarmi.site/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -63,8 +63,11 @@
   <link rel="stylesheet" href="/assets/calm.css" />
   <link rel="stylesheet" href="/assets/workbench.css" />
   <script src="/assets/workbench.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "@id": "https://sahkarmi.site/install.html#webpage", "url": "https://sahkarmi.site/install.html", "name": "Install Sahkarmi on Windows or Mac and build from source", "description": "Step-by-step installation of the Sahkarmi desktop app on Windows or Mac, how to verify the download, connect an AI provider, update, troubleshoot and uninstall.", "inLanguage": "en", "isPartOf": {"@type": "WebSite", "@id": "https://sahkarmi.site/#website", "name": "Sahkarmi", "url": "https://sahkarmi.site/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Sahkarmi","item":"https://sahkarmi.site/"},{"@type":"ListItem","position":2,"name":"Install Sahkarmi","item":"https://sahkarmi.site/install.html"}]}</script>
+      <link rel="stylesheet" href="/assets/studio.css" />
 </head>
-<body>
+<body data-edition="reference" data-read>
   <header>
     <div class="wrap">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -76,6 +79,7 @@
   </header>
 
   <main class="wrap">
+    <nav class="trail" aria-label="Breadcrumb"><a href="/">Sahkarmi</a> <span aria-hidden="true">›</span> <span aria-current="page">Install Sahkarmi</span></nav>
     <h1>Install Sahkarmi</h1>
     <p class="lead">Current version: <strong data-release-version>0.34.0</strong>. This page says exactly what is built, what is tested, and what to do when something goes wrong. Platform status was last checked by the project on 24 October 2026.</p>
     <ul class="toc">
@@ -91,6 +95,7 @@
       <li><a href="#uninstall">Uninstall</a></li>
     </ul>
 
+    <aside class="next-guide"><strong>Start with your device</strong><p>Use the Windows instructions for the PC installer. For a Mac, choose the file that matches Apple Silicon or Intel.</p><div><a href="#windows">Windows setup <span aria-hidden="true">↗</span></a><a href="#mac">Mac setup <span aria-hidden="true">↗</span></a><a href="/download.html">All downloads <span aria-hidden="true">↗</span></a></div></aside>
     <h2 id="requirements">Requirements and platform status</h2>
     <table>
       <thead><tr><th>Platform</th><th>File</th><th>Status</th></tr></thead>
@@ -205,7 +210,8 @@ bun run dev              # starts the app from source</code></pre>
     <p>Sahkarmi does not change your own <code>~/.codex</code> or <code>~/.claude</code> settings; those belong to the Codex and Claude CLIs. (Once, on the first start of 0.22.0, it moves its own coworkers' Claude chat history out of <code>~/.claude</code> into its own folder.) There is no Sahkarmi cloud account to close because none exists.</p>
 
     <p style="margin-top:40px"><a class="btn" href="/download.html">Back to downloads</a></p>
-  </main>
+  <p>Already removed the desktop app? <a href="/goodbye.html">Share feedback about uninstalling Sahkarmi</a>.</p>
+    </main>
 
   <footer>
     <div class="wrap">
