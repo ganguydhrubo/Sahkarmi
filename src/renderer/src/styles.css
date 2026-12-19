@@ -9004,9 +9004,9 @@ ol.md-list {
   justify-content: flex-end;
 }
 .marketplace-action-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-primary);
+  border-color: var(--brand-indigo, #2b2f6b);
+  background: var(--brand-indigo, #2b2f6b);
+  color: #fff;
 }
 .marketplace-action-quiet {
   border-color: transparent;

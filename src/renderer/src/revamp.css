@@ -4081,7 +4081,8 @@ time,
   padding: 10px 18px;
   border: 0;
   border-radius: 10px;
-  background: var(--accent);
+  /* S-01: the one primary is navy. */
+  background: var(--brand-indigo, #2b2f6b);
   color: #fff;
   font: inherit;
   font-weight: 600;
