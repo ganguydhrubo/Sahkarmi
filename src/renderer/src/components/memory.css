@@ -454,3 +454,14 @@
 .memory-view .memory-header-actions .hub-new {
   margin-inline-start: 0;
 }
+
+/* The performance level choice is a word, not a number: it takes the width it needs. */
+.engine-setting:has(> select) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.engine-setting select {
+  width: auto;
+  min-width: 112px;
+  max-width: 100%;
+}

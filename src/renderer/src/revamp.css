@@ -4716,19 +4716,39 @@ time,
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  /* The list takes the room it needs (up to about half the page) and scrolls past that. */
+  /* Sweep (reviewer, 19 Dec): the list is one row that scrolls sideways, so the page keeps the
+     room; the search box comes first, the group names are left out. */
   .settings-view > .settings-layout > .settings-nav.settings-nav {
     position: static;
-    flex-flow: row wrap;
-    max-height: 45vh;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 4px;
+    max-height: none;
+    overflow: auto hidden;
+    padding-bottom: 6px;
+    scrollbar-color: transparent transparent;
+    scrollbar-width: thin;
   }
 
-  .settings-nav-group {
-    flex-flow: row wrap;
+  .settings-nav.settings-nav:hover {
+    scrollbar-color: rgb(var(--ink-rgb) / 0.25) transparent;
   }
 
-  .settings-nav-label {
-    width: 100%;
+  .settings-nav > .settings-search {
+    flex: 0 0 180px;
+  }
+
+  .settings-nav .settings-nav-group {
+    display: contents;
+  }
+
+  .settings-nav .settings-nav-label {
+    display: none;
+  }
+
+  .settings-nav button {
+    flex: none;
+    white-space: nowrap;
   }
 
   .settings-row {
