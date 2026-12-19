@@ -230,7 +230,7 @@ export function InitialSetup(props: InitialSetupProps) {
                   />
                   <ProviderLogo provider={row.id} size={28} tile />
                   <span class="first-run-ai-copy">
-                    <strong>{row.name}</strong>
+                    <strong>{row.id === "opencode" ? t("aiFree") : row.name}</strong>
                     <small>
                       {row.id === "opencode" ? firstRunCopy().free : firstRunCopy().own}
                     </small>

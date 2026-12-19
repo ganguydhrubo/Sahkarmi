@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onCleanup, onMount } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount } from "solid-js";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
 import type { LanguageCode } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
@@ -33,23 +33,48 @@ interface LanguageWheelProps {
 }
 
 export function LanguageWheel(props: LanguageWheelProps) {
+  const lowMemory =
+    Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+  const [teamReady, setTeamReady] = createSignal(false);
+  const [nod, setNod] = createSignal(false);
   const [greeting, setGreeting] = createSignal(0);
+  createEffect(() => setGreeting(LANGUAGE_OPTIONS.findIndex((item) => item.code === props.value)));
   const selectedIndex = createMemo(() =>
     LANGUAGE_OPTIONS.findIndex((item) => item.code === props.value),
   );
   let list: HTMLFieldSetElement | undefined;
+  let team: HTMLDivElement | undefined;
+  let nodTimer: number | undefined;
   onMount(() => {
+    let mounted = true;
+    void Promise.all(
+      Array.from(team?.querySelectorAll("img") ?? []).map((img) =>
+        img.decode ? img.decode().catch(() => undefined) : Promise.resolve(),
+      ),
+    ).then(() => {
+      if (mounted) setTeamReady(true);
+    });
+    onCleanup(() => {
+      mounted = false;
+    });
     const timer = window.setInterval(
       () => setGreeting((value) => (value + 1) % LANGUAGE_OPTIONS.length),
       2000,
     );
     onCleanup(() => window.clearInterval(timer));
+    onCleanup(() => window.clearTimeout(nodTimer));
   });
+  const select = (index: number) => {
+    props.onChange(LANGUAGE_OPTIONS[index].code);
+    setGreeting(index);
+    setNod(false);
+    requestAnimationFrame(() => setNod(true));
+    window.clearTimeout(nodTimer);
+    nodTimer = window.setTimeout(() => setNod(false), 330);
+  };
   const choose = (index: number) => {
     const bounded = Math.max(0, Math.min(index, LANGUAGE_OPTIONS.length - 1));
-    const option = LANGUAGE_OPTIONS[bounded];
-    props.onChange(option.code);
-    setGreeting(bounded);
+    select(bounded);
     list?.querySelectorAll<HTMLButtonElement>("button")[bounded]?.focus();
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -82,6 +107,7 @@ export function LanguageWheel(props: LanguageWheelProps) {
   return (
     <section
       class="first-run-language"
+      classList={{ "first-run-still": lowMemory }}
       aria-labelledby="language-wheel-title"
       dir={props.value === "ar" || props.value === "he" ? "rtl" : "ltr"}
     >
@@ -89,7 +115,12 @@ export function LanguageWheel(props: LanguageWheelProps) {
         <LogoMark size={52} motion="turn" />
         <span>Sahkarmi</span>
       </div>
-      <div class="first-run-team" aria-hidden="true">
+      <div
+        ref={team}
+        class="first-run-team"
+        classList={{ "first-run-team-ready": teamReady(), "first-run-team-nod": nod() }}
+        aria-hidden="true"
+      >
         <For each={TEAM}>{(model) => <AgentAvatar model={model} />}</For>
       </div>
       <p
@@ -115,10 +146,7 @@ export function LanguageWheel(props: LanguageWheelProps) {
               aria-pressed={props.value === option.code}
               lang={option.code}
               dir={option.code === "ar" || option.code === "he" ? "rtl" : "ltr"}
-              onClick={() => {
-                props.onChange(option.code);
-                setGreeting(index());
-              }}
+              onClick={() => select(index())}
             >
               <span>{option.label}</span>
               <small>{option.code.toUpperCase()}</small>

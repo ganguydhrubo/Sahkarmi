@@ -67,7 +67,7 @@ describe("InitialSetup first run", () => {
     expect(
       screen.getByRole("radiogroup", { name: "Which AI should your coworkers use?" }),
     ).toBeVisible();
-    expect(screen.getByRole("radio", { name: /OpenCode/ })).toBeChecked();
+    expect(document.querySelector('input[value="opencode"]')).toBeChecked();
     expect(screen.getByText("Meta Muse")).toBeVisible();
     expect(screen.queryByText(/line of work/i)).toBeNull();
     expect(bridge.agent.probeProviders).toHaveBeenCalledOnce();

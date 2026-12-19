@@ -41,12 +41,15 @@ import {
   setOfficeCalm,
   setSendKey,
   setShowOffice,
+  setTrade,
   setUiSize,
   showOffice,
+  trade,
   type UiSize,
   uiSize,
 } from "../preferences";
 import { setShortcutTips, shortcutTips } from "../shortcut-tips";
+import { TRADES, tradeName } from "../trade-names";
 
 /** The rail places' names, as the rail shows them. */
 const PLACE_LABELS: Record<RailPlace, MessageKey> = {
@@ -505,6 +508,25 @@ export function SettingsView(props: SettingsViewProps) {
                           {option.label}
                         </option>
                       )}
+                    </For>
+                  </select>,
+                )}
+              </section>
+              <section class="settings-card">
+                <h2>{t("homeChooseTrade")}</h2>
+                {row(
+                  "homeChooseTrade",
+                  "startTradeHint",
+                  <select
+                    class="settings-language"
+                    aria-label={t("homeChooseTrade")}
+                    value={trade() ?? "other"}
+                    onChange={(event) =>
+                      setTrade(event.currentTarget.value as (typeof TRADES)[number])
+                    }
+                  >
+                    <For each={TRADES}>
+                      {(id) => <option value={id}>{tradeName(id, language())}</option>}
                     </For>
                   </select>,
                 )}
