@@ -271,6 +271,8 @@ import {
   parseVisibility,
   requireString,
 } from "./startup/request-parsers";
+import { StartupMeasurement } from "./startup-measurement";
+import { traceStart } from "./startup-trace";
 import {
   removeOrphanGeminiHomes,
   removeOrphanPartitions,
@@ -300,6 +302,7 @@ import {
   thingChanged,
 } from "./usage-hooks";
 import { type LiveVoiceSession, pickVoiceApproval } from "./voice-approval";
+import { recoveryAction, recoveryPageUrl, WindowCrashRecovery } from "./window-crash-recovery";
 import { fitWindow } from "./window-fit";
 import {
   installBusyFile,
@@ -309,6 +312,7 @@ import {
   takeInstallResult,
 } from "./windows-installer";
 
+traceStart("main module loaded");
 if (!app.isPackaged) {
   const devProfile = process.env.SAHKARMI_DEV_USER_DATA?.trim();
   app.setPath("userData", devProfile || join(app.getPath("appData"), "Sahkarmi Dev"));
@@ -2628,11 +2632,9 @@ function createWindow(): BrowserWindow {
   }
 
   window.once("ready-to-show", () => {
-    if (firstWindowReadyMs === null) {
-      firstWindowReadyMs = performance.now();
-      usageSignals?.note("startMs", firstWindowReadyMs);
-      noteCount("start", startBand(firstWindowReadyMs));
-    }
+    traceStart("ready-to-show");
+    const readyMs = startupMeasurement.readyToShow(performance.now());
+    if (readyMs !== null) usageSignals?.note("readyToShowMs", readyMs);
     void mainWindowHold.then((hold) => {
       if (hold || window.isDestroyed()) return;
       if (startedInBackground && window === mainWindow && !backgroundTray?.visible) {
@@ -2701,7 +2703,29 @@ function createWindow(): BrowserWindow {
   );
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   attachContextMenu(window.webContents, { navigation: false });
+  const crashRecovery = new WindowCrashRecovery(
+    window,
+    process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`,
+    Date.now,
+    () => recoveryPageUrl(usageEvents?.language() ?? "en"),
+  );
   window.webContents.on("will-navigate", (event, url) => {
+    const action = recoveryAction(
+      window.webContents.getURL(),
+      url,
+      crashRecovery.shownPageUrl ?? "",
+    );
+    if (action === "restart") {
+      event.preventDefault();
+      app.relaunch();
+      app.quit();
+      return;
+    }
+    if (action === "reload") {
+      event.preventDefault();
+      crashRecovery.retry();
+      return;
+    }
     if (!isTrustedRendererUrl(url)) event.preventDefault();
   });
   // Frames inside the main window are only ever the app's own attachment views (the Preview
@@ -2740,10 +2764,7 @@ function createWindow(): BrowserWindow {
       answer({ cancel: true });
     },
   );
-  // A crashed or killed window page used to leave a blank window until the app was restarted.
-  // It loads again (coworkers keep running in the main process); a page that keeps dying is
-  // left alone after a few tries in a short time, so it cannot loop.
-  const reloads: number[] = [];
+  // A repeated crash ends at a small recovery page instead of a blank window.
   window.webContents.on("render-process-gone", (_event, details) => {
     appLog.write("error", "window page stopped", details);
     liveControl?.mainWindowGone();
@@ -2752,15 +2773,24 @@ function createWindow(): BrowserWindow {
       usageEvents?.record("crash", { process: "window", reason: exitReason(details.reason) });
     }
     if (details.reason === "clean-exit" || window.isDestroyed()) return;
-    const now = Date.now();
-    while (reloads.length && now - (reloads[0] ?? 0) > 5 * 60_000) reloads.shift();
-    if (reloads.length >= 3) return;
-    reloads.push(now);
-    noteCount(
-      "reload",
-      details.reason === "crashed" || details.reason === "oom" ? "after-crash" : "other",
-    );
-    void loadRenderer(window).catch(() => undefined);
+    if (crashRecovery.stopped()) {
+      noteCount(
+        "reload",
+        details.reason === "crashed" || details.reason === "oom" ? "after-crash" : "other",
+      );
+    }
+  });
+  window.webContents.on("did-fail-load", (_event, code, _description, url, isMainFrame) => {
+    if (
+      isMainFrame &&
+      code !== -3 &&
+      !window.isDestroyed() &&
+      !window.webContents.getURL().startsWith("data:text/html") &&
+      (url === (process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`) ||
+        url.includes("crash-recovery=1"))
+    ) {
+      void crashRecovery.showRecovery();
+    }
   });
   window.on("unresponsive", () => appLog.write("warn", "window not responding"));
   window.on("responsive", () => appLog.write("info", "window responding again"));
@@ -3616,6 +3646,7 @@ if (!hasSingleInstanceLock) {
   void app
     .whenReady()
     .then(async () => {
+      traceStart("app ready");
       const timings = new StartupTimings();
       // tasklist takes a few hundred ms: it runs while everything else starts. An update still
       // installing keeps the window hidden (mainWindowHold) and the app quits further down.
@@ -3628,20 +3659,33 @@ if (!hasSingleInstanceLock) {
       // Before the window: a page whose loader starts before a scheme is registered cannot use
       // it until a reload (chat pictures stayed blank). Early requests wait for the stores.
       configureAttachmentProtocol();
+      traceStart("before window");
       mainWindow = createWindow();
+      traceStart("window created");
       timings.mark("window");
       // The page loads and paints now, while the stores below initialise. Its first requests
       // wait for app:ready (preload ready()), so nothing is asked before the services exist.
       let servicesReady = false;
       handleTrusted(IPC_CHANNELS.appIsReady, () => servicesReady);
       ipcMain.on(IPC_CHANNELS.appFirstScreen, (event) => {
-        if (isTrustedRendererUrl(event.senderFrame?.url ?? undefined)) {
+        if (
+          event.sender === mainWindow?.webContents &&
+          isTrustedRendererUrl(event.senderFrame?.url ?? undefined)
+        ) {
+          traceStart("first screen");
           timings.moment("first screen");
+          const firstScreenMs = startupMeasurement.firstScreen(performance.now());
+          if (firstScreenMs !== null) {
+            usageSignals?.note("startMs", firstScreenMs);
+            noteCount("start", startBand(firstScreenMs));
+          }
         }
       });
+      traceStart("before page load");
       const pageLoaded = loadRenderer(mainWindow).catch((error: unknown) =>
         appLog.write("error", "window page did not load", String(error)),
       );
+      void pageLoaded.then(() => traceStart("page load settled"));
       let timingsLogged = false;
       // Work that the first screen does not need starts once the window is on screen.
       const shownWindow = mainWindow;
@@ -3652,6 +3696,7 @@ if (!hasSingleInstanceLock) {
         });
         setTimeout(resolve, 15_000).unref?.();
       });
+      traceStart("before services");
       await restoreSavedApiKeys();
       // Never blocks startup: only copies nobody uses are removed, so it can run alongside.
       void cleanUpRuntimes(app.getPath("userData"))
@@ -3703,6 +3748,7 @@ if (!hasSingleInstanceLock) {
       mailboxStore = new MailboxStore(app.getPath("userData"), store.sharedRoot);
       await mailboxStore.initialize();
       timings.mark("keys, coworkers, chats");
+      traceStart("keys coworkers chats ready");
       attachmentSources.resolve({ mailbox: mailboxStore, store });
       // My Chrome (off by default): a failure here must never stop the app from starting.
       let myChrome: MyChromeBridge | null = null;
@@ -3762,6 +3808,7 @@ if (!hasSingleInstanceLock) {
           browserPagesFromAudit(join(app.getPath("userData"), "permission-audit.json")),
       });
       timings.mark("browser");
+      traceStart("browser ready");
       const setupFile = join(app.getPath("userData"), SETUP_FILE);
       const setupState = await readSetupState(setupFile);
       const permissions = new PermissionService(app.getPath("userData"));
@@ -4073,6 +4120,7 @@ if (!hasSingleInstanceLock) {
       const routines = new RoutineStore(app.getPath("userData"));
       await routines.initialize();
       timings.mark("settings and stores");
+      traceStart("settings and stores ready");
       routineStore = routines;
       service.setRoutineHost(routines);
       routines.on("changed", (state) => forwardAgentEvent({ type: "routines-changed", state }));
@@ -4624,10 +4672,12 @@ if (!hasSingleInstanceLock) {
       const blocker = await installBlock;
       if (blocker && (await waitForRunningInstaller(blocker))) return;
       timings.mark("services");
+      traceStart("services ready");
       servicesReady = true;
       await pageLoaded;
       if (!mainWindow.isDestroyed()) mainWindow.webContents.send(IPC_CHANNELS.appReady);
       timings.mark("page loaded");
+      traceStart("app ready to use");
       mainProcessStarted = true;
       showCorruptFileNotices();
       void pruneCrashDumps(app.getPath("crashDumps"))
@@ -4988,8 +5038,8 @@ async function resourceOverview(deps: {
  */
 /** App health counts (backend/usage-signals.ts); null until ready and in copies that never count. */
 let usageSignals: UsageSignals | null = null;
-/** How long the first window took to be ready, kept until app health sharing is ready. */
-let firstWindowReadyMs: number | null = null;
+/** Two process-time marks kept until app health sharing is ready. */
+const startupMeasurement = new StartupMeasurement();
 
 /** Anonymous usage events (backend/usage-events.ts); null until ready and in copies that never count. */
 let usageEvents: UsageEvents | null = null;
@@ -5348,7 +5398,10 @@ function startDailyUsageCount(): void {
     .initialize(app.getVersion())
     .then(() => {
       usageSignals = signals;
-      if (firstWindowReadyMs !== null) signals.note("startMs", firstWindowReadyMs);
+      if (startupMeasurement.firstScreenMs !== null)
+        signals.note("startMs", startupMeasurement.firstScreenMs);
+      if (startupMeasurement.readyToShowMs !== null)
+        signals.note("readyToShowMs", startupMeasurement.readyToShowMs);
       app.on("child-process-gone", (_event, details) => {
         if (details.reason === "clean-exit" || details.reason === "killed") return;
         signals.note("crash", details.type === "GPU" ? "gpu" : "helper");
@@ -5381,7 +5434,8 @@ function startDailyUsageCount(): void {
       usageTally = tally;
       setUsageCounter((key) => tally.add(key));
       tally.noteDayOpen(ping.firstDay());
-      if (firstWindowReadyMs !== null) tally.count("start", startBand(firstWindowReadyMs));
+      if (startupMeasurement.firstScreenMs !== null)
+        tally.count("start", startBand(startupMeasurement.firstScreenMs));
       // Once a day even when idle (a copy left open past midnight), and memory after 5 minutes.
       setInterval(() => tally.noteDayOpen(ping.firstDay()), 60 * 60_000).unref();
       setTimeout(() => {
@@ -5452,7 +5506,12 @@ function startDailyUsageCount(): void {
           const metrics = app.getAppMetrics();
           const cpu = metrics.reduce((sum, metric) => sum + metric.cpu.percentCPUUsage, 0);
           const ram = metrics.reduce((sum, metric) => sum + metric.memory.workingSetSize, 0);
-          events.sample(cpu, ram / 1024, firstWindowReadyMs);
+          events.sample(
+            cpu,
+            ram / 1024,
+            startupMeasurement.firstScreenMs,
+            startupMeasurement.readyToShowMs,
+          );
         } catch {
           // A missed reading does not matter.
         }

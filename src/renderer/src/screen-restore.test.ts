@@ -21,4 +21,16 @@ describe("the open screen kept for a crash reload", () => {
     sessionStorage.setItem("sahkarmi.open-screen", "{not json");
     expect(readOpenScreen()).toBeNull();
   });
+
+  it("forgets the crashing view on a safe reload", () => {
+    const original = window.location.href;
+    sessionStorage.setItem("sahkarmi.open-screen", JSON.stringify({ view: "office" }));
+    window.history.replaceState(null, "", "?crash-recovery=1");
+    try {
+      expect(readOpenScreen()).toBeNull();
+      expect(sessionStorage.getItem("sahkarmi.open-screen")).toBeNull();
+    } finally {
+      window.history.replaceState(null, "", original);
+    }
+  });
 });

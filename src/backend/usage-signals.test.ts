@@ -58,6 +58,8 @@ describe("app health signals", () => {
     signals.note("language", "my private note");
     signals.note("startMs", 1234.5);
     signals.note("startMs", "fast");
+    signals.note("readyToShowMs", 1651);
+    signals.note("readyToShowMs", "private");
     expect(signals.summary()).toEqual({
       platform: "win32",
       osVersion: "10.0.26100",
@@ -65,6 +67,7 @@ describe("app health signals", () => {
       language: "bn",
       opens: 1,
       startMs: 1200,
+      readyToShowMs: 1700,
       crashes: { window: 1 },
       screens: { home: 2, settings: 1 },
       updatedFrom: null,

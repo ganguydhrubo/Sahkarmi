@@ -377,6 +377,7 @@ export const USAGE_EVENT_RULES = {
     ramAvgMb: int(1_048_576),
     ramPeakMb: int(1_048_576),
     startMs: int(600_000, true),
+    readyToShowMs: int(600_000, true),
   },
 } as const satisfies Record<string, Record<string, Rule>>;
 
@@ -621,7 +622,12 @@ export class UsageEvents {
   }
 
   /** One reading of the app's own processor and memory use; rolled into a daily "resources". */
-  sample(cpuPercent: number, ramMb: number, startMs: number | null): void {
+  sample(
+    cpuPercent: number,
+    ramMb: number,
+    startMs: number | null,
+    readyToShowMs: number | null = null,
+  ): void {
     if (!this.#options.enabled()) return;
     if (!Number.isFinite(cpuPercent) || !Number.isFinite(ramMb) || cpuPercent < 0 || ramMb < 0) {
       return;
@@ -643,6 +649,7 @@ export class UsageEvents {
       ramAvgMb: samples.ramSum / samples.count,
       ramPeakMb: samples.ramPeak,
       startMs: startMs === null ? null : Math.round(startMs / 100) * 100,
+      readyToShowMs: readyToShowMs === null ? null : Math.round(readyToShowMs / 100) * 100,
     });
     this.#samples = { count: 0, cpuSum: 0, cpuPeak: 0, ramSum: 0, ramPeak: 0 };
     this.#state = { ...state, resourcesDay: today };
