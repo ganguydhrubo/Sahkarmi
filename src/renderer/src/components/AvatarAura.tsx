@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, type JSX, on, onCleanup, Show } from "solid-js";
 import type { CoworkerStatus } from "../../../shared/ipc";
 import type { ActivityPhase } from "../activity-english";
+import { lightLook } from "../light-way";
 
 /**
  * What a coworker is doing, shown as a small Indian-themed animation around its avatar:
@@ -62,6 +63,7 @@ export function phaseAura(phase: ActivityPhase): AuraState {
 
 function prefersReducedMotion(): boolean {
   try {
+    if (lightLook()) return true;
     return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   } catch {
     return false;

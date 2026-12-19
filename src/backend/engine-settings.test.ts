@@ -95,3 +95,14 @@ describe("engine settings", () => {
     ]);
   });
 });
+
+describe("the light way's step choice", () => {
+  it("keeps a chosen step, writes nothing for automatic, ignores unknown values", () => {
+    expect(normaliseEngineSettings({ computerStep: "light" }).computerStep).toBe("light");
+    expect("computerStep" in normaliseEngineSettings({ computerStep: "auto" })).toBe(false);
+    expect("computerStep" in normaliseEngineSettings({ computerStep: "turbo" })).toBe(false);
+    const chosen = normaliseEngineSettings({ computerStep: "strong" });
+    expect(normaliseEngineSettings({ watchdogMinutes: 30 }, chosen).computerStep).toBe("strong");
+    expect("computerStep" in normaliseEngineSettings({ computerStep: "auto" }, chosen)).toBe(false);
+  });
+});

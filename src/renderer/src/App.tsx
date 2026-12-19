@@ -73,6 +73,7 @@ import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
 import { announceJobDone } from "./job-done";
+import { loadComputerStep } from "./light-way";
 import { noteRoutineBySelf, watchMilestones } from "./milestones";
 import {
   briefPhoneDue,
@@ -377,6 +378,8 @@ export function App() {
       brief: readBriefPhone().on,
     });
   });
+  // The light way: this computer's step decides the window's light look (data-light).
+  onMount(() => void loadComputerStep());
   // A failure note's "Sahkarmi Pro" link (ProOffer): open Settings on the Pro offer.
   onMount(() => {
     const openPro = () => {

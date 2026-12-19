@@ -1,5 +1,6 @@
 import { totalmem } from "node:os";
 import { join } from "node:path";
+import { isStepChoice } from "../shared/computer-step";
 import {
   type AgentProviderId,
   type ConcurrencyMode,
@@ -49,6 +50,7 @@ export function normaliseEngineSettings(
     ),
     // Only present once the owner has set one, so files from before it stay as they were.
     ...(order.length > 0 ? { backupOrder: order } : {}),
+    ...stepChoice(input.computerStep, base.computerStep),
   };
 }
 
@@ -60,6 +62,15 @@ function backupOrder(value: unknown, fallback: AgentProviderId[] | undefined): A
     if (isAgentProvider(item) && !order.includes(item)) order.push(item);
   }
   return order;
+}
+
+/** The owner's step for this computer; "auto" is the default and is not written down. */
+function stepChoice(
+  value: unknown,
+  fallback: EngineSettings["computerStep"],
+): Pick<EngineSettings, "computerStep"> {
+  const choice = isStepChoice(value) ? value : fallback;
+  return choice && choice !== "auto" ? { computerStep: choice } : {};
 }
 
 /** "fixed" or "auto"; anything else keeps what was there ("fixed" when nothing was). */

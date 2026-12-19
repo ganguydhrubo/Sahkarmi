@@ -14,6 +14,7 @@ import { WorkSwitch } from "../components/WorkSwitch";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
 import { JOB_DONE_EVENT, takeFirstLight } from "../job-done";
+import { lightLook } from "../light-way";
 import { officeCalm, theme } from "../preferences";
 import type { TeamWork } from "../team-work";
 import { type Box, type CrewMember, createOffice, type OfficeEngine } from "./engine";
@@ -63,7 +64,7 @@ function useDark(): Accessor<boolean> {
 /** Less movement: the Office's own switch, or the computer's "reduce motion" setting. */
 function useReducedMotion(): Accessor<boolean> {
   const system = mediaSignal("(prefers-reduced-motion: reduce)");
-  return () => officeCalm() || system();
+  return () => officeCalm() || system() || lightLook();
 }
 
 /**

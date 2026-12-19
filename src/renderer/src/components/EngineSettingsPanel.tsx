@@ -6,6 +6,7 @@ import {
   type ResourceStatus,
 } from "../../../shared/ipc";
 import { t } from "../i18n";
+import { ComputerStepSection } from "./ComputerStepSection";
 import "./memory.css";
 
 function gb(mb: number): string {
@@ -62,6 +63,7 @@ export function EngineSettingsPanel() {
     <Show when={settings()}>
       {(current) => (
         <section class="engine-settings" aria-label={t("engineSettingsTitle")}>
+          <ComputerStepSection />
           <h3>{t("engineSettingsTitle")}</h3>
           <label class="engine-setting">
             <span>{t("engineMaxTurnsLabel")}</span>

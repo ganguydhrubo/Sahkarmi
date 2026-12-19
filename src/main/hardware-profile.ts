@@ -1,4 +1,11 @@
 import { cpus, freemem, totalmem } from "node:os";
+import type { ComputerReading } from "../shared/computer-step";
+
+/** Memory and cores now, for the light way's step (no graphics query: cheap at start). */
+export function readComputer(): ComputerReading {
+  const gb = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
+  return { totalGb: gb(totalmem()), cores: cpus().length, freeGb: gb(freemem()) };
+}
 
 /**
  * What this computer can comfortably run, so optional features pick light parts on ordinary

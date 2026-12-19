@@ -6966,3 +6966,10 @@ html input[type="checkbox"][role="switch"]:not(.own-look):checked::after {
 html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::after {
   transform: translateX(-14px);
 }
+
+/* The light way (4 GB): decorative motion stops; status motion stays. */
+[data-light]
+:is(.rail-face-mark, .aura-dot, .aura-diya, .aura-rangoli, .work-badge, .work-badge-glyph),
+[data-light] .home-brain-reading li::before {
+  animation: none !important;
+}

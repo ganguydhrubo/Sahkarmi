@@ -4,6 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { STEP_PLANS } from "../shared/computer-step";
 import {
   type AgentEvent,
   ACP_AGENT_PROVIDERS as ALL_ACP_AGENT_PROVIDERS,
@@ -2440,6 +2441,29 @@ describe.sequential("AgentService", () => {
     );
     expect(service.listQueue("asha-accounts").deliveries[0]?.status).toBe("queued");
 
+    const started = events.find((event) => event.type === "turn-started");
+    if (started?.type !== "turn-started") throw new Error("no turn");
+    await service.interrupt("chief", started.turnId);
+    await eventually(() => service?.listQueue("asha-accounts").deliveries[0]?.status === "running");
+  });
+
+  it("the light step lets one coworker's AI work at a time even above the owner's number", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    service.configureEngineSettings(() => ({ ...DEFAULT_ENGINE_SETTINGS, maxConcurrentTurns: 4 }));
+    service.setStepPlan(STEP_PLANS.light);
+    const events: AgentEvent[] = [];
+    service.on("event", (event) => events.push(event));
+    await service.initialize();
+
+    await service.sendMessage({ botId: "chief", text: "First" });
+    await eventually(() => events.some((event) => event.type === "turn-started"));
+    await service.sendMessage({ botId: "asha-accounts", text: "Second" });
+    await eventually(() =>
+      events.some((event) => event.type === "notice" && event.code === "waiting_for_turn_slot"),
+    );
+    // Waiting, never dropped: it starts as soon as the first one finishes.
+    expect(service.listQueue("asha-accounts").deliveries[0]?.status).toBe("queued");
     const started = events.find((event) => event.type === "turn-started");
     if (started?.type !== "turn-started") throw new Error("no turn");
     await service.interrupt("chief", started.turnId);

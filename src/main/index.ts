@@ -146,6 +146,7 @@ import {
 import { WorkflowGraphStore } from "../backend/workflow-graph-store";
 import { findAgentTemplate } from "../shared/agent-catalog";
 import { isBoardColumn } from "../shared/board";
+import { chooseStep, STEP_PLANS } from "../shared/computer-step";
 import {
   type AgentEvent,
   type AiRuntimeStatus,
@@ -222,7 +223,7 @@ import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
 import { DryRunDesktopHost } from "./dry-run-desktop-host";
 import { applyGpuGuard } from "./gpu-guard";
 import { HelperStore, helperFileName, helperPlatform, testManifest } from "./handson-helper";
-import { type HardwareProfile, measureHardware } from "./hardware-profile";
+import { type HardwareProfile, measureHardware, readComputer } from "./hardware-profile";
 import { type LiveControl, setupLiveControl } from "./live-control";
 import {
   cleanStorage,
@@ -5533,10 +5534,26 @@ function registerEngineIpc(
   runEvents: RunEventStore | null,
   appMemory: AppMemoryMonitor,
 ): void {
+  // The light way: a step for this computer at every start, or the one the owner chose.
+  const pick = () => chooseStep(readComputer(), engineSettings.get().computerStep ?? "auto");
+  let step = pick();
+  service.setStepPlan(STEP_PLANS[step.step]);
+  appLog.write("info", "Computer step", {
+    step: step.step,
+    reason: step.reason,
+    totalGb: step.reading.totalGb,
+    cores: step.reading.cores,
+  });
+  handleTrusted(IPC_CHANNELS.orchestratorComputerStep, () => step);
   handleTrusted(IPC_CHANNELS.orchestratorGetEngineSettings, () => engineSettings.get());
   handleTrusted(IPC_CHANNELS.orchestratorSetEngineSettings, async (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid engine settings.");
+    const before = engineSettings.get().computerStep ?? "auto";
     const saved = await engineSettings.update(input);
+    if ((saved.computerStep ?? "auto") !== before) {
+      step = pick();
+      service.setStepPlan(STEP_PLANS[step.step]);
+    }
     service.configureEngineSettings(() => engineSettings.get());
     appMemory.configure(() => memoryLimitOf(engineSettings.get()));
     return saved;

@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { renameSync, writeFileSync } from "node:fs";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { STEP_PLANS, type StepPlan } from "../shared/computer-step";
 import type {
   AccountUsage,
   AgentEvent,
@@ -454,6 +455,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Last hop-limit notice per coworker. */
   readonly #hopNoticeAt = new Map<string, number>();
   #engineSettings: () => EngineSettings = () => DEFAULT_ENGINE_SETTINGS;
+  /** The light way: this computer's step plan, set once at start (strong = no extra cap). */
+  #stepPlan: StepPlan = STEP_PLANS.strong;
   /** A coworker's own model and conversation while one message runs on a fallback model. */
   readonly #ownRuntime = new Map<
     string,
@@ -3724,6 +3727,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * session keeps one of Google's helper processes alive, hence the small limit.
    */
   async #prewarmGemini(): Promise<void> {
+    // The light step skips warm-up: each open conversation keeps a helper process alive.
+    if (!this.#stepPlan.warmUp) return;
     const client = this.#clients.get("antigravity");
     if (!client) return;
     const bots = pickPrewarmBots(
@@ -5810,6 +5815,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * failure falls back to the owner's number.
    */
   #turnLimit(botId: string, bot: BotSummary | undefined): number {
+    // The light way caps it for this computer's step; the queue holds the rest, never drops them.
+    return Math.max(1, Math.min(this.#stepPlan.aiTools, this.#ownTurnLimit(botId, bot)));
+  }
+
+  #ownTurnLimit(botId: string, bot: BotSummary | undefined): number {
     const settings = this.#engineSettings();
     if (settings.concurrencyMode !== "auto") return settings.maxConcurrentTurns;
     try {
@@ -5821,6 +5831,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } catch {
       return settings.maxConcurrentTurns;
     }
+  }
+
+  /** The light way: this computer's step, picked at start (see shared/computer-step.ts). */
+  setStepPlan(plan: StepPlan): void {
+    this.#stepPlan = plan;
+    this.#drainWaitingForSlot();
   }
 
   /**
@@ -5863,7 +5879,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#waitingForSlot.has(botId)) return;
     this.#waitingForSlot.add(botId);
     const auto = this.#engineSettings().concurrencyMode === "auto";
-    const limit = auto ? this.#busyBotIds().size : this.#engineSettings().maxConcurrentTurns;
+    // How many are really working (the step for this computer may cap below the owner's number).
+    const limit = this.#busyBotIds().size;
     this.#emit({
       type: "notice",
       botId,

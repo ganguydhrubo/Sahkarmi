@@ -257,6 +257,7 @@ export const IPC_CHANNELS = {
   orchestratorSetEngineSettings: "orchestrator:set-engine-settings",
   orchestratorPerformance: "orchestrator:performance",
   orchestratorResourceStatus: "orchestrator:resource-status",
+  orchestratorComputerStep: "orchestrator:computer-step",
   orchestratorGetBudgets: "orchestrator:get-budgets",
   orchestratorSetBudgets: "orchestrator:set-budgets",
   intelligenceStatus: "intelligence:status",
@@ -2960,6 +2961,8 @@ export interface OrchestratorDesktopApi {
   performance: () => Promise<PerformanceSummary>;
   /** Live memory use, the owner's limit and a recommendation (Settings > Features). */
   resourceStatus: () => Promise<ResourceStatus>;
+  /** The light way: this computer's step, why it was picked and the owner's choice. */
+  computerStep?: () => Promise<import("./computer-step").StepVerdict>;
 }
 
 /** Work limits ("budget-stop"). A missing entry or null means no limit. */
@@ -2980,6 +2983,11 @@ export interface SetBudgetInput {
 
 /** How hard the agent engine may work this PC. Owner-editable in Settings > Features. */
 export interface EngineSettings {
+  /**
+   * The light way: "auto" (default) lets Sahkarmi pick this computer's step at every start;
+   * a step chosen in Settings is kept. Present only once the owner has chosen.
+   */
+  computerStep?: import("./computer-step").ComputerStepChoice;
   /** Coworker turns that may run at the same time (1-8). */
   maxConcurrentTurns: number;
   /**
