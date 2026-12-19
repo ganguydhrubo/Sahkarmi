@@ -93,6 +93,51 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const [phase, setPhase] = createSignal<LivePhase>("off");
   const [partial, setPartial] = createSignal("");
   const [heard, setHeard] = createSignal("");
+  /** The last app command's one line ("Opened Settings › Phone"), with Undo for 8 seconds. */
+  const [appLine, setAppLine] = createSignal<{ text: string; undo?: () => unknown } | null>(null);
+  let appLineTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(appLineTimer));
+  /** One app command of the live model: found, run or described here, answered to main. */
+  async function answerApp(event: Extract<LiveRealtimeEvent, { type: "app" }>) {
+    const { describeAppState, findAppCommands, runAppCommand } = await import("../app-voice");
+    let text: string;
+    try {
+      if (event.tool === "find_commands") {
+        const query = typeof event.args.query === "string" ? event.args.query : "";
+        text = JSON.stringify(await findAppCommands(query));
+      } else if (event.tool === "describe_app_state") {
+        text = describeAppState();
+      } else {
+        const id = typeof event.args.id === "string" ? event.args.id : "";
+        let args: Record<string, string> = {};
+        try {
+          const parsed: unknown = JSON.parse(String(event.args.args_json ?? "{}"));
+          if (parsed && typeof parsed === "object") {
+            args = Object.fromEntries(
+              Object.entries(parsed).map(([key, value]) => [key, String(value)]),
+            );
+          }
+        } catch {
+          // No words given: a command that needs some says so.
+        }
+        const outcome = await runAppCommand(id, args);
+        if (outcome.done) {
+          clearTimeout(appLineTimer);
+          setAppLine({ text: outcome.line, undo: outcome.undo });
+          appLineTimer = setTimeout(
+            () => setAppLine((line) => (line ? { text: line.text } : null)),
+            8_000,
+          );
+        }
+        text = `${outcome.done ? "Done" : "Not done"}: ${outcome.line}`;
+      }
+    } catch (error) {
+      text = `Failed: ${error instanceof Error ? error.message : String(error)}`;
+    }
+    await liveApi()
+      .appReply?.(event.requestId, text)
+      .catch(() => undefined);
+  }
   const [level, setLevel] = createSignal(0);
   const [problem, setProblem] = createSignal<string | null>(null);
   const [speakReplies, setSpeakReplies] = createSignal(true);
@@ -354,6 +399,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           modelTurnDone = true;
         }
         return;
+      case "app":
+        void answerApp(event);
+        return;
       case "task":
         awaitingTask = true;
         replyBeforeTask = props.latestReply?.id ?? null;
@@ -456,6 +504,14 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         setHeard(`${said} — ${lt("lvNothingWaiting")}`);
         return;
       }
+    }
+    // "Open Settings", "go to the Board": Sahkarmi's own places open at once, by command (never a
+    // click inside Sahkarmi), and the card says where it went.
+    const opened = await (await import("../app-voice")).spokenOpen(said).catch(() => null);
+    if (opened?.done) {
+      setHeard(`${said} — ${opened.line}`);
+      setPhase("listening");
+      return;
     }
     // An instant command runs at once, without an AI; with no single match it goes to the
     // coworker as words. One already run early from the words so far is not run twice.
@@ -767,6 +823,27 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           <span class="handson-card-wave" aria-hidden="true" />
           {lt("lvWaitingOk")}
         </p>
+      </Show>
+      <Show when={appLine()}>
+        {(line) => (
+          <p class="handson-card-said handson-card-app" role="status">
+            {line().text.replace(/ · Undo$/, "")}
+            <Show when={line().undo}>
+              {(undo) => (
+                <button
+                  type="button"
+                  class="handson-card-undo own-look"
+                  onClick={() => {
+                    void undo()();
+                    setAppLine(null);
+                  }}
+                >
+                  {t("undo")}
+                </button>
+              )}
+            </Show>
+          </p>
+        )}
       </Show>
       <Show when={usingRealtime() && modelSaid() && (partial() || heard())}>
         <p class="handson-card-said" aria-live="polite">

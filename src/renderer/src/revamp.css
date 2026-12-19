@@ -6810,4 +6810,40 @@ time,
 .bot-context-menu .bot-context-danger span {
   color: var(--danger, #c2352b);
 }
-.rail-team-counts .rail-count{min-width:0;padding:1px 4px;gap:2px}.rail-team-counts{gap:3px}.rail-count svg{width:10px;height:10px}
+.rail-team-counts .rail-count {
+  min-width: 0;
+  padding: 1px 4px;
+  gap: 2px;
+}
+.rail-team-counts {
+  gap: 3px;
+}
+.rail-count svg {
+  width: 10px;
+  height: 10px;
+}
+/* Top strip: an item that does not fit is left out whole (it wraps to a hidden second line);
+   items never overlap and a word is never cut (reviewer, 19 Dec: English 1366, German 1440). */
+.support-ticker-window {
+  height: 36px;
+}
+.support-ticker-track {
+  width: 100%;
+}
+.support-ticker-track,
+.support-ticker-run {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.support-ticker-run {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.support-ticker-item {
+  height: 36px;
+}
+.support-ticker-agency {
+  flex: none;
+  white-space: nowrap;
+  margin-inline-start: 12px;
+}

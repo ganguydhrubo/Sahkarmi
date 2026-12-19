@@ -22,6 +22,14 @@ export interface Command {
   chat?: boolean;
   /** May return a promise; chat:attach resolves to the number of files added. */
   run: () => unknown;
+  /**
+   * Words the command needs (a workspace's name): spoken commands pass them to `runWith`.
+   * Ctrl+K never offers a command that needs words it cannot ask for.
+   */
+  args?: { name: string; description: string }[];
+  runWith?: (args: Record<string, string>) => unknown;
+  /** Undoes what `run` did, where the button's action can be undone (Live shows Undo). */
+  undo?: () => unknown;
 }
 
 export type CommandSource = () => Command[];

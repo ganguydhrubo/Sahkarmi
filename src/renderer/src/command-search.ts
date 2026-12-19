@@ -1,3 +1,4 @@
+import "./voice-commands";
 import fuzzysort from "fuzzysort";
 import {
   allCommands,
@@ -27,12 +28,14 @@ interface Searchable {
  */
 export function searchCommands(
   query: string,
-  options: { chatOnly?: boolean; limit?: number } = {},
+  options: { chatOnly?: boolean; limit?: number; spoken?: boolean } = {},
 ): Command[] {
   const limit = options.limit ?? 8;
   const recentIds = recentCommandIds();
   const items: Searchable[] = allCommands()
     .filter((command) => !options.chatOnly || command.chat)
+    // Commands that need words (a workspace's name) are for spoken use; Ctrl+K cannot ask.
+    .filter((command) => options.spoken || !command.args?.length)
     .map((command) => {
       const rank = recentIds.indexOf(command.id);
       return {

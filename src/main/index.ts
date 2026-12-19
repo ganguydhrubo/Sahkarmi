@@ -177,6 +177,7 @@ import {
   type PermissionLevel,
   providerForModel,
   type ReadConversationOptions,
+  type RealtimeAppTool,
   type ResourceOverviewItem,
   type RoutineConditionNo,
   type RoutineOutput,
@@ -1813,6 +1814,8 @@ function registerIpcHandlers(
         // Small steps the live model takes itself: bound to the approved Live session's
         // coworker, through the same desktop checks as any coworker step.
         onDesktop: (tool, args) => runRealtimeDesktop(tool, args),
+        // Sahkarmi's own commands run in the window, on the buttons' handlers (Part C).
+        onApp: (tool, args) => askWindowApp(tool, args),
       },
     });
     realtime = session;
@@ -1837,6 +1840,30 @@ function registerIpcHandlers(
     if (typeof text === "string") realtime?.sendText(text.slice(0, 8_000));
   });
   handleTrusted(IPC_CHANNELS.liveRealtimeStop, () => stopRealtime());
+  // The live model's app commands: asked of the window, answered by requestId, 8 s at most.
+  const appReplies = new Map<string, (text: string) => void>();
+  const askWindowApp = (tool: RealtimeAppTool, args: Record<string, unknown>) =>
+    new Promise<string>((resolve) => {
+      if (!liveSession) {
+        resolve("The owner has not approved this Live session yet.");
+        return;
+      }
+      const requestId = randomUUID();
+      const timer = setTimeout(() => {
+        appReplies.delete(requestId);
+        resolve("Sahkarmi's window did not answer. Tell the owner and try again.");
+      }, 8_000);
+      appReplies.set(requestId, (text) => {
+        clearTimeout(timer);
+        resolve(text);
+      });
+      sendRealtime({ type: "app", requestId, tool, args });
+    });
+  handleTrusted(IPC_CHANNELS.liveAppReply, (requestId: unknown, text: unknown) => {
+    const answer = appReplies.get(requireString(requestId, "requestId"));
+    appReplies.delete(String(requestId));
+    answer?.(typeof text === "string" ? text.slice(0, 4_000) : "");
+  });
   void setupLiveControl({
     userDataPath: app.getPath("userData"),
     appUrl: process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`,

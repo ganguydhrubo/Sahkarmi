@@ -201,6 +201,7 @@ export const IPC_CHANNELS = {
   liveRealtimeText: "live:realtime-text",
   liveRealtimeStop: "live:realtime-stop",
   liveRealtimeEvent: "live:realtime-event",
+  liveAppReply: "live:app-reply",
   permissionsSetAskLess: "permissions:set-ask-less",
 
   providerSetupList: "provider-setup:list",
@@ -1415,6 +1416,8 @@ export interface LiveDesktopApi {
   /** Tells the model something in words (for example the coworker's finished reply). */
   realtimeText: (text: string) => Promise<void>;
   realtimeStop: () => Promise<void>;
+  /** The window's answer to an app-command request of the live model. */
+  appReply?: (requestId: string, text: string) => Promise<void>;
   onRealtimeEvent: (listener: (event: LiveRealtimeEvent) => void) => () => void;
   /** The Live session reports a change to the main process, which owns Live's state. */
   report: (
@@ -1501,7 +1504,12 @@ export type LiveRealtimeEvent =
   | { type: "audio"; pcm16: string; rate: number }
   | { type: "interrupted" }
   | { type: "transcript"; role: "owner" | "model"; text: string; final: boolean }
-  | { type: "task"; task: string };
+  | { type: "task"; task: string }
+  /** The live model asks the window to find, run or describe an app command (Part C). */
+  | { type: "app"; requestId: string; tool: RealtimeAppTool; args: Record<string, unknown> };
+
+/** The live model's three app-command tools: commands, not clicks, inside Sahkarmi. */
+export type RealtimeAppTool = "find_commands" | "run_command" | "describe_app_state";
 
 export interface PermissionAuditEntry {
   id: string;

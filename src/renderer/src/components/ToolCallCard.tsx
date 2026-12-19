@@ -96,16 +96,8 @@ export function formatToolDisplay(tool: ToolCallSummary): {
   } else if (parsed && (parsed.path || parsed.file_path || parsed.filePath)) {
     const fullPath = String(parsed.path || parsed.file_path || parsed.filePath);
     const fileName = fullPath.split(/[/\\]/).filter(Boolean).pop() ?? fullPath;
-    const name = tool.name.toLowerCase();
-    const op = name.includes("edit")
-      ? "toolEditFile"
-      : name.includes("write")
-        ? "toolWriteFile"
-        : name.includes("read")
-          ? "toolReadFile"
-          : "toolFile";
-    title = t(op, { name: fileName });
-    subtitle = fullPath;
+    title = t(fileOp(tool.name), { name: fileName });
+    subtitle = folderOf(fullPath);
   } else if (parsed && (parsed.command || parsed.cmd)) {
     const command = parsed.command || parsed.cmd;
     const cmd = unwrapShell(Array.isArray(command) ? command.join(" ") : String(command));
@@ -120,8 +112,8 @@ export function formatToolDisplay(tool: ToolCallSummary): {
         .replace(/[\s{]+$/, "")
         .trim();
       const fileName = cleaned.split(/[/\\]/).filter(Boolean).pop() ?? cleaned;
-      title = t("toolFile", { name: fileName });
-      subtitle = cleaned;
+      title = t(fileOp(tool.name), { name: fileName });
+      subtitle = folderOf(cleaned);
     } else if (tool.kind === "command") {
       title = clipLine(unwrapShell(rawInput.replace(/[\s{]+$/, "")));
       subtitle = t("toolCommand");
@@ -140,6 +132,21 @@ export function formatToolDisplay(tool: ToolCallSummary): {
   }
 
   return { title, subtitle, cleanInput };
+}
+
+/** What was done to a file, from the step's own name: Read, Edit, Wrote, or plain File. */
+function fileOp(toolName: string): "toolEditFile" | "toolWriteFile" | "toolReadFile" | "toolFile" {
+  const name = toolName.toLowerCase();
+  if (name.includes("edit")) return "toolEditFile";
+  if (/write|wrote|create|made|save/.test(name)) return "toolWriteFile";
+  if (/read|open|view/.test(name)) return "toolReadFile";
+  return "toolFile";
+}
+
+/** The folder a file sits in, for the quiet right column; nothing when there is none. */
+function folderOf(path: string): string {
+  const parts = path.split(/[/\\]/).filter(Boolean);
+  return parts.length > 1 ? parts.slice(0, -1).join("/") : "";
 }
 
 /** First line, at most 75 characters. */

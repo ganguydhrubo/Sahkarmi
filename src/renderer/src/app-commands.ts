@@ -98,6 +98,29 @@ export interface AppCommandDeps {
   /** Hands-on Live with the last coworker (as the Hands-on shortcut does). */
   startLive?: () => void;
   refreshModels: () => void;
+  /** For spoken commands (Hands-on): the screen now, workspaces, routines, features. */
+  view?: () => CenterView;
+  workspaces?: () => { id: string; name: string }[];
+  activeWorkspaceId?: () => string;
+  selectWorkspace?: (workspaceId: string) => Promise<void>;
+  createWorkspace?: (name: string) => Promise<void>;
+  renameWorkspace?: (workspaceId: string, name: string) => Promise<void>;
+  routines?: () => { id: string; name: string }[];
+  runRoutine?: (routineId: string) => Promise<void>;
+  setFeature?: (featureId: string, enabled: boolean) => Promise<void>;
+  sendToBot?: (botId: string, text: string) => Promise<boolean>;
+}
+
+/** Features no command may switch: the safety core (approvals, permissions, the task queue). */
+export const LOCKED_FEATURES = new Set(["approvals", "permissions", "task-queue"]);
+
+/** The views a command opened, newest last, so "go back" returns to the one before. */
+export const backStack: CenterView[] = [];
+
+let registeredDeps: AppCommandDeps | null = null;
+/** What App gave, for the spoken-only commands that load later (voice-commands.ts). */
+export function appCommandDeps(): AppCommandDeps | null {
+  return registeredDeps;
 }
 
 /** Places, settings, coworkers and app switches: everything App.tsx can do from Ctrl+K. */
@@ -111,7 +134,15 @@ export function appCommands(deps: AppCommandDeps): Command[] {
     breadcrumbKey: "cmdGroupGoTo",
     aliases: entry.aliases,
     chat: entry.chat,
-    run: () => deps.setView(entry.view),
+    run: () => {
+      const now = deps.view?.();
+      if (now && now !== entry.view) backStack.push(now);
+      deps.setView(entry.view);
+    },
+    undo: () => {
+      const previous = backStack.pop();
+      if (previous) deps.setView(previous);
+    },
   }));
 
   const settings: Command[] = SECTIONS.filter(
@@ -244,5 +275,6 @@ export function appCommands(deps: AppCommandDeps): Command[] {
 
 /** Registers the app-wide commands; returns the function that removes them. */
 export function registerAppCommands(deps: AppCommandDeps): () => void {
+  registeredDeps = deps;
   return registerCommands("app", () => appCommands(deps));
 }

@@ -69,9 +69,8 @@ import { SupportTicker } from "./components/SupportTicker";
 import { TeamRunStrip } from "./components/TeamRunStrip";
 import { Toast } from "./components/Toast";
 import { UpdateControl } from "./components/UpdateControl";
-import { WelcomeCard } from "./components/WelcomeCard";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
-import { featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
+import { applyFeatures, featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
 import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
@@ -241,6 +240,10 @@ const HelpPanel = lazy(() =>
 );
 const GuidedTour = lazy(() =>
   import("./components/GuidedTour").then((module) => ({ default: module.GuidedTour })),
+);
+// The first-visit card: shown once, so it loads only when it shows.
+const WelcomeCard = lazy(() =>
+  import("./components/WelcomeCard").then((module) => ({ default: module.WelcomeCard })),
 );
 
 /** What the app shows about the AI tools before the main process has answered. */
@@ -2329,6 +2332,18 @@ export function App() {
     registerAppCommands({
       bots: workspaceBots,
       setView: (next) => setView(next),
+      // Spoken commands (Hands-on, Part C) use the same handlers as the buttons.
+      view: () => view(),
+      workspaces: () => workspaces().workspaces.map(({ id, name }) => ({ id, name })),
+      activeWorkspaceId: () => workspaces().activeWorkspaceId,
+      selectWorkspace,
+      createWorkspace,
+      renameWorkspace,
+      routines: () => routines().routines.map(({ id, name }) => ({ id, name })),
+      runRoutine: (routineId) => routineAction(window.sahkarmi.routines.runNow(routineId)),
+      setFeature: async (featureId, enabled) =>
+        applyFeatures(await window.sahkarmi.features.setEnabled(featureId, enabled)),
+      sendToBot: (botId, text) => sendMessageToBot(botId, text, []),
       selectBot,
       editBot,
       markUnread,
