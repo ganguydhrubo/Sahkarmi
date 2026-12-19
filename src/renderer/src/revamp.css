@@ -5715,6 +5715,10 @@ time,
 }
 
 .app-frame-column-nav .left-rail .team-row .bot-row-title-wrap strong {
+  /* The name shrinks with an ellipsis (full name on hover); the CEO chip never eats it
+     below about 12 letters. */
+  min-width: min(12ch, 100%);
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

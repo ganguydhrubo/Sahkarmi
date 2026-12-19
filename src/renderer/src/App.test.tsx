@@ -1776,27 +1776,24 @@ describe("Sahkarmi desktop shell", () => {
     );
   });
 
-  it("starts an empty browser with the start menu and wires each action", async () => {
+  it("an empty browser says no page is open, with an empty address bar and Open browser", async () => {
     mountApp();
     await chiefOpen();
 
     await fireEvent.click(screen.getByRole("button", { name: "Show browser" }));
-    expect(await screen.findByRole("button", { name: "Open browser" })).toBeInTheDocument();
+    expect(
+      await screen.findByText("No page is open in this coworker's browser."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Search or type a web address" })).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Open coworker settings" })).toBeNull();
     expect(window.sahkarmi.browser.open).not.toHaveBeenCalled();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Open coworker settings" }));
-    expect(screen.getByRole("complementary", { name: "Coworker settings" })).toBeInTheDocument();
-
-    await fireEvent.click(screen.getByRole("button", { name: "Show browser" }));
     await fireEvent.click(screen.getByRole("button", { name: "Open browser" }));
     await waitFor(() =>
       expect(window.sahkarmi.browser.open).toHaveBeenCalledWith(
         expect.objectContaining({ url: "https://www.google.com", ownerBotId: "chief" }),
       ),
     );
-
-    await fireEvent.click(screen.getByRole("button", { name: "Open tasks" }));
-    expect(await screen.findByRole("heading", { name: "Tasks" })).toBeInTheDocument();
   });
 
   it("describes real tool, retry and cancel events in plain English, per coworker", async () => {

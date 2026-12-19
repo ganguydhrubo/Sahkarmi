@@ -3978,7 +3978,8 @@ export function Conversation(props: ConversationProps) {
                 </svg>
               </Show>
               <input
-                value={browserAddress()}
+                // No page open: an empty address bar, never a leftover address (owner, 20 Dec).
+                value={browserTabs().length ? browserAddress() : ""}
                 aria-label="Search or type a web address"
                 placeholder="Search Google or type a web address"
                 spellcheck={false}

@@ -223,6 +223,7 @@ export const handsOnEn = {
   teamOptMenuIcons: "Show menu as icons",
   teamOptMenuList: "Show menu as list",
   teamOptMenuAuto: "Follow the room",
+  browserNoPage: "No page is open in this coworker's browser.",
   teamCountHint: "Coworkers in this workspace",
   teamLedBy: "Led and planned by {name}",
   teamFailedNoReason: "Failed. The reason was not saved for this older project.",
