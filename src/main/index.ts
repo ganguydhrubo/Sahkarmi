@@ -149,6 +149,7 @@ import { isBoardColumn } from "../shared/board";
 import { chooseStep } from "../shared/computer-step";
 import {
   type AgentEvent,
+  type AiAccountProvider,
   type AiRuntimeStatus,
   type AiToolId,
   type ApiAuthKind,
@@ -3278,9 +3279,16 @@ function registerPinHandlers(pins: PinStore): void {
   });
 }
 
-/** Saves the sign-in in place under its account (found by the email inside the sign-in). */
-async function captureAiAccount(provider: "codex" | "claude"): Promise<void> {
-  await aiAccounts?.capture(provider).catch((error) => {
+/**
+ * Saves the sign-in in place under its account (found by the email inside the sign-in). Muse's
+ * sign-in holds no readable name: its label is the one Muse itself reported (account/read).
+ */
+async function captureAiAccount(provider: AiAccountProvider): Promise<void> {
+  const label =
+    provider === "muse"
+      ? (agentService?.getStatus().providers?.find((entry) => entry.id === "muse")?.email ?? null)
+      : null;
+  await aiAccounts?.capture(provider, label).catch((error) => {
     appLog.write(
       "warn",
       `could not save the ${provider} sign-in for account switching`,
@@ -3304,7 +3312,7 @@ function registerAiAccountHandlers(setup: ProviderSetup, service: AgentService):
     return aiAccounts;
   };
   handleTrusted(IPC_CHANNELS.aiAccountsList, async () => {
-    for (const provider of ["codex", "claude"] as const) {
+    for (const provider of ["codex", "claude", "muse"] as const) {
       if (store().list().providers[provider].adding) continue;
       await captureAiAccount(provider);
     }
@@ -4348,6 +4356,7 @@ if (!hasSingleInstanceLock) {
         recheck: (provider) => service.ensureProvider(provider),
         openUrl: (url) => void shell.openExternal(url),
         secrets: secretStore ?? undefined,
+        log: (line) => appLog.write("info", line),
       });
       providerSetup.on("state", (state) => {
         if (state.phase === "connected" && isAiAccountProvider(state.provider)) {

@@ -484,6 +484,8 @@ export const AGENT_PROVIDERS = [
   "claude",
   "antigravity",
   "opencode",
+  // Meta Muse route 2: Meta's own `muse` program over its Muse Session Protocol (muse-client.ts).
+  "muse",
   ...ACP_AGENT_PROVIDERS,
 ] as const;
 export type AgentProviderId = (typeof AGENT_PROVIDERS)[number];
@@ -519,6 +521,8 @@ export const DISCONNECTABLE_PROVIDERS: readonly AgentProviderId[] = [
   "claude",
   "cursor",
   "kiro",
+  // `muse logout` (dev.meta.ai/docs/muse-code/auth, 19 Dec 2026).
+  "muse",
 ];
 
 /** AIs that can only be signed out inside their own window, by typing /logout there. */
@@ -530,6 +534,7 @@ export const PROVIDER_LABELS: Record<AgentProviderId, string> = {
   claude: "Claude",
   opencode: "OpenCode (free)",
   antigravity: "Google Antigravity",
+  muse: "Meta Muse",
   cursor: "Cursor",
   copilot: "GitHub Copilot",
   kimi: "Kimi Code",
@@ -587,6 +592,7 @@ export type AgentAuthState =
   | { kind: "claude"; email: string | null }
   | { kind: "opencode"; email: string | null }
   | { kind: "antigravity"; email: string | null; tier?: string | null }
+  | { kind: "muse"; email: string | null }
   | { kind: AcpAgentProviderId; email: string | null };
 
 export interface AccountUsageWindow {
@@ -1023,6 +1029,7 @@ export const DEFAULT_MODEL_FOR_PROVIDER: Record<AgentProviderId, AgentModelId> =
   claude: "claude-opus-5",
   opencode: "opencode-free",
   antigravity: "antigravity-default",
+  muse: "muse:default",
   ...(Object.fromEntries(
     ACP_AGENT_PROVIDERS.map((provider): [AcpAgentProviderId, AgentModelId] => [
       provider,
@@ -1262,6 +1269,8 @@ export interface ProviderSetupState {
   message: string | null;
   /** The provider's own sign-in link, shown in case the browser did not open. */
   url: string | null;
+  /** A device sign-in's code to enter on the provider's page (Muse Code). */
+  userCode?: string | null;
   progress: number | null;
 }
 
@@ -1294,7 +1303,7 @@ export interface PinsDesktopApi {
 }
 
 /** AIs that can keep more than one signed-in account in Sahkarmi. */
-export type AiAccountProvider = "codex" | "claude";
+export type AiAccountProvider = "codex" | "claude" | "muse";
 
 export interface AiAccount {
   id: string;

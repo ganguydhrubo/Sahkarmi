@@ -37,6 +37,8 @@ import {
   resolveClaudeCli,
   resolveCodexCli,
 } from "./cli";
+import { findMuse, MUSE_NOT_INSTALLED, MUSE_SHIM_ONLY, type MuseLookupOptions } from "./muse-cli";
+import { MuseSignIn, museSignInEndedMessage } from "./muse-signin";
 import { envForProvider, type SecretStore } from "./secret-store";
 
 /** Codex build fetched by Connect when none is installed (Apache-2.0, published by OpenAI on npm). */
@@ -73,6 +75,10 @@ export interface ProviderSetupOptions {
    * files and the user's environment.
    */
   secrets?: SecretStore;
+  /** Tests point the Muse Code lookup at a fake program. */
+  museLookup?: MuseLookupOptions;
+  /** A scrubbed line for the app log (never an account name or key). */
+  log?: (line: string) => void;
 }
 
 /** AIs whose own tool has a sign-out command Sahkarmi can run. */
@@ -92,6 +98,7 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
   readonly #states = new Map<AgentProviderId, ProviderSetupState>();
   readonly #logins = new Map<AgentProviderId, ChildProcess>();
   #antigravitySignIn: AcpAgentClient | null = null;
+  #museSignIn: MuseSignIn | null = null;
 
   constructor(options: ProviderSetupOptions) {
     super();
@@ -124,6 +131,9 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
           break;
         case "opencode":
           await this.check(provider);
+          break;
+        case "muse":
+          await this.#connectMuse();
           break;
         default:
           if (isAcpAgentProvider(provider)) await this.#connectAcpAgent(provider);
@@ -251,6 +261,9 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
       } else if (provider === "claude") {
         const claude = await resolveClaudeCli();
         await this.#runToEnd(provider, claude.executable, ["auth", "logout"]);
+      } else if (provider === "muse") {
+        // `muse logout` clears the stored sign-in (dev.meta.ai/docs/muse-code/auth).
+        await this.#runToEnd(provider, await this.#museExecutable(), ["logout"]);
       } else if (isAcpAgentProvider(provider)) {
         // Cursor ("agent logout") and Kiro ("kiro-cli logout"): the tool's own sign-out.
         const executable = await findAcpAgentExecutable(ACP_AGENT_SPECS[provider]);
@@ -321,6 +334,11 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
     const login = this.#logins.get(provider);
     this.#logins.delete(provider);
     if (login && login.exitCode === null) login.kill();
+    if (provider === "muse" && this.#museSignIn) {
+      const signIn = this.#museSignIn;
+      this.#museSignIn = null;
+      void signIn.cancel().catch(() => undefined);
+    }
     if (provider === "antigravity" && this.#antigravitySignIn) {
       const client = this.#antigravitySignIn;
       this.#antigravitySignIn = null;
@@ -331,6 +349,75 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
   stop(): void {
     for (const provider of [...this.#logins.keys()]) this.cancel(provider);
     this.cancel("antigravity");
+    this.cancel("muse");
+  }
+
+  /** Meta's own `muse` program; never installed by Sahkarmi, never started through a shim. */
+  async #museExecutable(): Promise<string> {
+    const found = await findMuse(this.#options.museLookup);
+    if (found.kind === "missing") throw new Error(MUSE_NOT_INSTALLED);
+    if (found.kind === "shim-only") throw new Error(MUSE_SHIM_ONLY);
+    return found.executable;
+  }
+
+  /**
+   * Meta Muse route 2. Already signed in: connected. Otherwise Muse Code's own device sign-in on a
+   * host that can do nothing else: Meta's page opens, and the link and code stay on the row until
+   * the person finishes there. Sahkarmi never signs in for them and never sees the token.
+   */
+  async #connectMuse(): Promise<void> {
+    const executable = await this.#museExecutable();
+    this.#set("muse", {
+      phase: "checking",
+      message: "Checking Muse Code…",
+      url: null,
+      userCode: null,
+    });
+    try {
+      await this.#options.recheck("muse");
+      this.#set("muse", { phase: "connected", message: null, url: null, userCode: null });
+      return;
+    } catch {
+      // Not signed in yet: Muse Code's own sign-in below.
+    }
+    const signIn = new MuseSignIn({
+      executable,
+      cwd: join(this.#options.toolsDirectory, "muse-sign-in"),
+      onCode: (url, userCode) => {
+        this.#set("muse", {
+          phase: "waiting",
+          message: "Finish signing in to Muse Code on Meta's page.",
+          url,
+          userCode,
+        });
+        this.#options.openUrl?.(url);
+      },
+      onDiagnostic: (line) => this.#options.log?.(`muse sign-in: ${line}`),
+    });
+    this.#museSignIn = signIn;
+    try {
+      const outcome = await signIn.run();
+      if (this.#museSignIn !== signIn) return; // Cancelled or replaced meanwhile.
+      if (outcome.kind !== "signed-in") {
+        this.#set("muse", {
+          phase: outcome.outcome === "cancelled" ? "idle" : "failed",
+          message: museSignInEndedMessage(outcome.outcome),
+          url: null,
+          userCode: null,
+        });
+        return;
+      }
+      this.#set("muse", {
+        phase: "checking",
+        message: "Checking Muse Code…",
+        url: null,
+        userCode: null,
+      });
+      await this.#options.recheck("muse");
+      this.#set("muse", { phase: "connected", message: null, url: null, userCode: null });
+    } finally {
+      if (this.#museSignIn === signIn) this.#museSignIn = null;
+    }
   }
 
   /**

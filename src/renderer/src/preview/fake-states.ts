@@ -231,6 +231,96 @@ export function previewStates(params: URLSearchParams): Loose {
       }),
     };
   }
+  // Meta Muse route 2 pictures (Settings › AI & models): ?muse=signin shows the Muse row while
+  // the person signs in on Meta's page; ?muse=two shows Muse connected with two saved accounts.
+  const muse = params.get("muse");
+  if (muse === "signin" || muse === "two") {
+    const signedIn = muse === "two";
+    const status = {
+      phase: "ready",
+      cliVersion: null,
+      auth: null,
+      providers: [
+        { id: "opencode", state: "available", version: "1.0.0", message: null },
+        {
+          id: "muse",
+          state: signedIn ? "available" : "sign-in-required",
+          version: "1.5.0",
+          message: null,
+          email: signedIn ? "shop@owner.in" : null,
+        },
+        { id: "codex", state: "not-installed", version: null, message: null },
+        { id: "claude", state: "not-installed", version: null, message: null },
+        // The Gemini row's accounts share the same panel (shown with ?muse=two).
+        {
+          id: "antigravity",
+          state: signedIn ? "available" : "not-installed",
+          version: signedIn ? "1.0.0" : null,
+          message: null,
+          email: signedIn ? "shop@owner.in" : null,
+        },
+      ],
+      capabilities: { chat: "ready", browser: "ready", computerUse: "ready" },
+      message: null,
+      fullAccess: false,
+    };
+    states.agentPatch = { getStatus: async () => status, probeProviders: async () => status };
+    const google = {
+      accounts: [
+        { id: "default", email: "shop@owner.in", tier: "Free", signedIn: true, active: true },
+        { id: "g2", email: "home@owner.in", tier: null, signedIn: false, active: false },
+      ],
+    };
+    states.geminiAccounts = {
+      list: async () => google,
+      add: async () => google,
+      signIn: async () => google,
+      use: async () => google,
+      remove: async () => google,
+    };
+    states.getAppInfo = async () => ({ name: "Sahkarmi", version: "0.41.0", platform: "win32" });
+    const empty = { accounts: [], adding: false };
+    const accounts = {
+      providers: {
+        codex: empty,
+        claude: empty,
+        muse: signedIn
+          ? {
+              adding: false,
+              accounts: [
+                { id: "a1", email: "shop@owner.in", active: true, restingUntil: null },
+                {
+                  id: "a2",
+                  email: "home@owner.in",
+                  active: false,
+                  restingUntil: new Date(Date.now() + 2 * 3_600_000).toISOString(),
+                },
+              ],
+            }
+          : empty,
+      },
+    };
+    states.aiAccounts = {
+      list: async () => accounts,
+      add: async () => accounts,
+      use: async () => accounts,
+      remove: async () => accounts,
+    };
+    const waiting = {
+      provider: "muse",
+      phase: "waiting",
+      message: "Finish signing in to Muse Code on Meta's page.",
+      url: "https://dev.meta.ai/device",
+      userCode: "MUSE-1234",
+      progress: null,
+    };
+    states.providerSetup = {
+      list: async () => (signedIn ? [] : [waiting]),
+      onEvent: () => () => undefined,
+      connect: async () => waiting,
+      check: async () => waiting,
+    };
+  }
   // Muse Glimmer pictures: a Mac with Apple silicon and 32 GB, or a 16 GB Windows laptop.
   const hw = params.get("hw");
   if (hw === "mac32" || hw === "win16") {

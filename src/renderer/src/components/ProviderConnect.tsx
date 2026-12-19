@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, lazy, onCleanup, onMount, Show, Suspense } from "solid-js";
 import {
   type AgentProviderId,
   type AgentProviderStatus,
@@ -13,6 +13,9 @@ import { t } from "../i18n";
 import { AiAccounts } from "./AiAccounts";
 import { GeminiAccounts } from "./GeminiAccounts";
 import { ProviderLogo } from "./ProviderLogo";
+
+/** Meta Muse route 2: the Muse row's note and sign-in code (loads with that row only). */
+const MuseRowNote = lazy(() => import("./MuseRowNote"));
 
 const BUSY: ProviderSetupState["phase"][] = [
   "installing",
@@ -205,8 +208,14 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
           </p>
         </Show>
 
-        <Show when={id === "codex" || id === "claude"}>
-          <AiAccounts provider={id as "codex" | "claude"} busy={busy()} />
+        <Show when={id === "muse"}>
+          <Suspense>
+            <MuseRowNote state={state()} />
+          </Suspense>
+        </Show>
+
+        <Show when={id === "codex" || id === "claude" || id === "muse"}>
+          <AiAccounts provider={id as "codex" | "claude" | "muse"} busy={busy()} />
         </Show>
 
         <Show
@@ -281,6 +290,11 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
           <div class="provider-connect-progress" role="status">
             <Show when={state()?.message}>
               <p>{state()?.message}</p>
+            </Show>
+            <Show when={id === "muse" && state()?.userCode}>
+              <Suspense>
+                <MuseRowNote part="code" state={state()} />
+              </Suspense>
             </Show>
             <Show when={state()?.phase === "installing"}>
               <progress

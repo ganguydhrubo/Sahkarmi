@@ -1,0 +1,429 @@
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { isQuotaError } from "./agent-service";
+import { AiAccountStore, type LiveSignInFiles } from "./ai-accounts";
+import {
+  assertSafeMuseArgs,
+  findMuse,
+  MUSE_SHIM_ONLY,
+  museChildEnv,
+  museCredentialPath,
+  museServeArgs,
+  resolveMuseCli,
+  scrubMuseText,
+  shimTarget,
+} from "./muse-cli";
+import { MuseClient, musePermissionAsk } from "./muse-client";
+import { writeFakeMuse } from "./muse-fake";
+import { MuseSignIn } from "./muse-signin";
+import type { AppServerNotification } from "./protocol";
+import { ProviderSetup } from "./provider-setup";
+
+/** Meta Muse route 2 against a stand-in for Meta's `muse serve` (muse-fake.ts). */
+
+let root: string;
+let script: string;
+let wireLog: string;
+let env: NodeJS.ProcessEnv;
+const clients: MuseClient[] = [];
+
+async function wire(): Promise<Array<Record<string, unknown>>> {
+  const text = await readFile(wireLog, "utf8").catch(() => "");
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+async function received(method: string): Promise<Array<Record<string, unknown>>> {
+  return (await wire())
+    .map((entry) => entry.in as Record<string, unknown> | undefined)
+    .filter((message): message is Record<string, unknown> => message?.method === method);
+}
+
+async function eventually(check: () => boolean | Promise<boolean>, ms = 8_000): Promise<void> {
+  const until = Date.now() + ms;
+  while (!(await check())) {
+    if (Date.now() > until) throw new Error("Timed out waiting.");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+/** A started client with Sahkarmi's gate answering `verdict` and every event kept. */
+async function startClient(verdict: boolean | (() => boolean)) {
+  const client = new MuseClient({
+    executable: script,
+    transcriptDir: join(root, "transcripts"),
+    env,
+    writesNeedApproval: () => false,
+  });
+  clients.push(client);
+  const notifications: AppServerNotification[] = [];
+  const diagnostics: string[] = [];
+  const asked: unknown[] = [];
+  client.on("notification", (notification) => notifications.push(notification));
+  client.on("diagnostic", (line) => diagnostics.push(line));
+  client.on("request", (request) => {
+    asked.push(request.params);
+    const allowed = typeof verdict === "function" ? verdict() : verdict;
+    client.respond(request.id, { allowed, reason: allowed ? "ok" : "denied by owner" });
+  });
+  client.start();
+  await client.request("initialize", {});
+  const workspace = join(root, "workspace");
+  await mkdir(workspace, { recursive: true });
+  const thread = await client.request<{ thread: { id: string } }>("thread/start", {
+    cwd: workspace,
+    runtimeWorkspaceRoots: [workspace, join(root, "shared")],
+    model: "default",
+    developerInstructions: "Be brief.",
+  });
+  return { client, notifications, diagnostics, asked, workspace, threadId: thread.thread.id };
+}
+
+async function runTurn(
+  started: Awaited<ReturnType<typeof startClient>>,
+  text: string,
+): Promise<{ status: string; error: string | null }> {
+  const before = started.notifications.length;
+  const turn = await started.client.request<{ turn: { id: string } }>("turn/start", {
+    threadId: started.threadId,
+    input: [{ type: "text", text }],
+  });
+  let done: AppServerNotification | undefined;
+  await eventually(() => {
+    done = started.notifications
+      .slice(before)
+      .find(
+        (n) =>
+          n.method === "turn/completed" &&
+          (n.params as { turn: { id: string } }).turn.id === turn.turn.id,
+      );
+    return Boolean(done);
+  });
+  const error = started.notifications.slice(before).find((n) => n.method === "error") as
+    | { params: { message: string } }
+    | undefined;
+  return {
+    status: ((done as AppServerNotification).params as { turn: { status: string } }).turn.status,
+    error: error?.params.message ?? null,
+  };
+}
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "sk-muse-"));
+  script = await writeFakeMuse(root);
+  wireLog = join(root, "wire.jsonl");
+  env = {
+    ...process.env,
+    HOME: join(root, "home"),
+    XDG_CONFIG_HOME: join(root, "config"),
+    MUSE_FAKE_LOG: wireLog,
+    META_API_KEY: "LLM_9999_should_never_reach_muse",
+  };
+});
+
+afterEach(async () => {
+  for (const client of clients.splice(0)) await client.stop().catch(() => undefined);
+  await rm(root, { recursive: true, force: true });
+});
+
+async function signInFake(label: string): Promise<void> {
+  const file = museCredentialPath(env);
+  await mkdir(join(file, ".."), { recursive: true });
+  await writeFile(file, JSON.stringify({ token: `tok_SECRET_${label}`, label }));
+}
+
+describe("Meta Muse route 2: Sahkarmi's gate decides every step Muse asks about", () => {
+  it("a denied step does not run: Muse gets a deny and nothing is executed or written", async () => {
+    await signInFake("first@shop.in");
+    const started = await startClient(false);
+    const result = await runTurn(started, "RUN the clean-up");
+
+    expect(result.status).toBe("completed");
+    expect(started.asked).toHaveLength(1);
+    expect(started.asked[0]).toMatchObject({
+      source: "acp",
+      kind: "execute",
+      rawInput: { command: "echo hi > out.txt" },
+    });
+    const decisions = await received("approval/decide");
+    expect(decisions).toHaveLength(1);
+    expect(decisions[0]?.params).toMatchObject({ choiceId: "reject", approvalId: "appr-1" });
+    // The request itself got only an empty receipt.
+    const receipts = (await wire())
+      .map((entry) => entry.in as Record<string, unknown> | undefined)
+      .filter((message) => message && message.method === undefined && "result" in message);
+    expect(receipts).toEqual([{ jsonrpc: "2.0", id: 1, result: {} }]);
+    // Nothing ran: no tool item reached the chat, and no file was written.
+    expect(
+      started.notifications.some(
+        (n) => (n.params as { item?: { type?: string } }).item?.type === "toolUse",
+      ),
+    ).toBe(false);
+    expect(existsSync(join(started.workspace, "out.txt"))).toBe(false);
+  });
+
+  it("an allowed step runs once, with Muse's one-time choice (never a saved rule)", async () => {
+    await signInFake("first@shop.in");
+    const started = await startClient(true);
+    const result = await runTurn(started, "RUN the clean-up");
+
+    expect(result.status).toBe("completed");
+    expect(started.asked).toHaveLength(1);
+    const decisions = await received("approval/decide");
+    expect(decisions.map((d) => (d.params as { choiceId: string }).choiceId)).toEqual([
+      "allow_once",
+    ]);
+    expect(await readFile(join(started.workspace, "out.txt"), "utf8")).toBe("hi\n");
+    const tools = started.notifications.filter(
+      (n) =>
+        n.method === "item/completed" &&
+        (n.params as { item: { type: string } }).item.type === "toolUse",
+    );
+    expect(tools).toHaveLength(1);
+    // Sessions start in Meta's "Ask me" profile (no automated judge) and ask on unmatched steps.
+    const [start] = await received("session/start");
+    expect(start?.params).toMatchObject({
+      permissionProfile: "ask-me",
+      approvalMode: "promptUnmatched",
+    });
+  });
+
+  it("refuses to start when Muse offers no profile where a person decides", async () => {
+    env.MUSE_FAKE_NO_ASK_ME = "1";
+    const client = new MuseClient({ executable: script, transcriptDir: join(root, "t"), env });
+    clients.push(client);
+    client.start();
+    await expect(client.request("initialize", {})).rejects.toThrow(/Ask me/);
+  });
+
+  it("asks about an approval kind it does not know, and never allows it by itself", () => {
+    const ask = musePermissionAsk({
+      toolName: "teleport",
+      rawArgs: "{}",
+      subject: { kind: "somethingNew", toolName: "teleport" },
+    });
+    expect(ask.kind).toBeNull();
+    expect(ask.title).toContain("teleport");
+  });
+});
+
+describe("Meta Muse route 2: sign-in", () => {
+  it("signed out: shows Meta's link and code, then signs in when the person finishes", async () => {
+    const codes: Array<[string, string]> = [];
+    const signIn = new MuseSignIn({
+      executable: script,
+      cwd: join(root, "sign-in"),
+      env: { ...env, MUSE_FAKE_LOGIN_LABEL: "first@shop.in" },
+      onCode: (url, code) => codes.push([url, code]),
+    });
+    expect(signIn.args).toEqual(["serve", "--disable-shell", "--disable-write"]);
+    const outcome = await signIn.run();
+    expect(codes).toEqual([["https://dev.meta.ai/device", "MUSE-1234"]]);
+    expect(outcome).toEqual({ kind: "signed-in", label: "first@shop.in" });
+    expect(await received("account/loginStart")).toHaveLength(1);
+  });
+
+  it("cancel abandons the device code", async () => {
+    const signIn = new MuseSignIn({
+      executable: script,
+      cwd: join(root, "sign-in"),
+      env: { ...env, MUSE_FAKE_LOGIN_HOLD: "1" },
+      onCode: () => {
+        void signIn.cancel();
+      },
+    });
+    const outcome = await signIn.run();
+    expect(outcome).toEqual({ kind: "ended", outcome: "cancelled" });
+    await eventually(async () => (await received("account/loginCancel")).length === 1);
+  });
+
+  it("Connect shows the link and code on the Muse row, then connects", async () => {
+    const saved = { ...process.env };
+    Object.assign(process.env, {
+      HOME: env.HOME,
+      XDG_CONFIG_HOME: env.XDG_CONFIG_HOME,
+      MUSE_FAKE_LOG: wireLog,
+    });
+    try {
+      let checks = 0;
+      const opened: string[] = [];
+      const setup = new ProviderSetup({
+        toolsDirectory: join(root, "tools"),
+        recheck: async () => {
+          checks += 1;
+          if (!existsSync(museCredentialPath(env))) throw new Error("Not signed in.");
+        },
+        openUrl: (url) => opened.push(url),
+        museLookup: { env: { SAHKARMI_MUSE_PATH: script } },
+      });
+      const states: Array<{ phase: string; url: string | null; userCode?: string | null }> = [];
+      setup.on("state", (state) => {
+        if (state.provider === "muse") states.push(state);
+      });
+      const final = await setup.connect("muse");
+      expect(final.message).toBeNull();
+      expect(final.phase).toBe("connected");
+      expect(states.find((state) => state.phase === "waiting")).toMatchObject({
+        url: "https://dev.meta.ai/device",
+        userCode: "MUSE-1234",
+      });
+      expect(opened).toEqual(["https://dev.meta.ai/device"]);
+      expect(checks).toBe(2);
+    } finally {
+      process.env = saved;
+    }
+  });
+});
+
+describe("Meta Muse route 2: several accounts", () => {
+  it("a limit on the first account moves the next turn to the second", async () => {
+    const credentials = museCredentialPath(env);
+    const live: LiveSignInFiles = {
+      credentials: (provider) => (provider === "muse" ? credentials : join(root, "other")),
+      claudeProfile: () => join(root, "claude.json"),
+    };
+    const accounts = new AiAccountStore(join(root, "userData"), {
+      live,
+      seal: { seal: (value) => `sealed:${value}`, open: (value) => value.slice(7) },
+    });
+    await accounts.initialize();
+    await signInFake("first@shop.in");
+    await accounts.capture("muse", "first@shop.in");
+    await accounts.beginAdd("muse");
+    expect(existsSync(credentials)).toBe(false);
+    await signInFake("second@shop.in");
+    await accounts.capture("muse", "second@shop.in");
+    const [first, second] = accounts.list().providers.muse.accounts;
+    expect([first?.email, second?.email]).toEqual(["first@shop.in", "second@shop.in"]);
+    // The saved copies are sealed, never plain.
+    const copy = await readFile(
+      join(root, "userData", "ai-accounts", "muse", `${first?.id}.sign-in`),
+      "utf8",
+    );
+    expect(copy.startsWith("sealed:")).toBe(true);
+    await accounts.activate("muse", first?.id as string);
+
+    env.MUSE_FAKE_LIMITED_LABEL = "first@shop.in";
+    let started = await startClient(true);
+    const limited = await runTurn(started, "Write the price list");
+    expect(limited.status).toBe("failed");
+    expect(isQuotaError(limited.error ?? "")).toBe(true);
+
+    // What AgentService does at a limit (#rotateAiAccount): rest it, put the next one in place
+    // while the AI is stopped, start it again and send the message there.
+    const tried = new Set([accounts.activeId("muse") as string]);
+    const next = accounts.nextAccount("muse", tried);
+    expect(next).toBe(second?.id);
+    await accounts.markLimited("muse");
+    await started.client.stop();
+    await accounts.activate("muse", next as string);
+    started = await startClient(true);
+    const answered = await runTurn(started, "Write the price list");
+    expect(answered.status).toBe("completed");
+    const text = started.notifications
+      .filter((n) => n.method === "item/agentMessage/delta")
+      .map((n) => (n.params as { delta: string }).delta)
+      .join("");
+    expect(text).toContain("second@shop.in");
+    expect(accounts.list().providers.muse.accounts[0]?.restingUntil).not.toBeNull();
+  });
+});
+
+describe("Meta Muse route 2: what never leaks and never starts", () => {
+  it("logs from sign-in and a turn carry no token, key or account name", async () => {
+    const lines: string[] = [];
+    const signIn = new MuseSignIn({
+      executable: script,
+      cwd: join(root, "sign-in"),
+      env,
+      onCode: () => undefined,
+      onDiagnostic: (line) => lines.push(line),
+    });
+    await signIn.run();
+    const started = await startClient(true);
+    await runTurn(started, "RUN it");
+    lines.push(...started.diagnostics);
+    expect(lines.length).toBeGreaterThan(1);
+    const all = lines.join("\n");
+    expect(all).not.toMatch(/tok_SECRET|LLM_|@shop\.in|abc\.def|MUSE-1234/);
+    expect(scrubMuseText("key=LLM_1_x token: abc owner@x.in")).toBe(
+      "key=[hidden] token: [hidden] [account]",
+    );
+  });
+
+  it("the child has MUSE_NO_AUTO_UPDATE=1 and no META_API_KEY; never --yolo or --disable-sandbox", async () => {
+    await signInFake("first@shop.in");
+    await startClient(true);
+    const signIn = new MuseSignIn({
+      executable: script,
+      cwd: join(root, "s"),
+      env,
+      onCode: () => {},
+    });
+    await signIn.run();
+    const spawns = (await wire())
+      .map((entry) => entry.spawn as { argv: string[]; noAutoUpdate: string; hasMetaKey: boolean })
+      .filter(Boolean);
+    expect(spawns).toHaveLength(2);
+    for (const spawned of spawns) {
+      expect(spawned.noAutoUpdate).toBe("1");
+      expect(spawned.hasMetaKey).toBe(false);
+      expect(spawned.argv).not.toContain("--yolo");
+      expect(spawned.argv).not.toContain("--disable-sandbox");
+      expect(spawned.argv).not.toContain("--disable-approval");
+    }
+    expect(spawns[0]?.argv).toEqual(["serve"]);
+    expect(spawns[1]?.argv).toEqual(["serve", "--disable-shell", "--disable-write"]);
+    expect(museServeArgs({ writesNeedApproval: true })).toEqual(["serve", "--disable-write"]);
+    expect(() => assertSafeMuseArgs(["serve", "--yolo"])).toThrow();
+    expect(() => assertSafeMuseArgs(["serve", "--disable-sandbox"])).toThrow();
+    const childEnv = museChildEnv({ PATH: "x", meta_api_key: "LLM_1", OPENAI_API_KEY: "sk-x" });
+    expect(childEnv).toEqual({ PATH: "x", MUSE_NO_AUTO_UPDATE: "1" });
+  });
+
+  it("Windows: a .cmd-only install gives the plain message, not a start", async () => {
+    const files = new Map<string, string>([
+      [
+        "C:\\Users\\o\\AppData\\Roaming\\npm\\muse.cmd",
+        '@node "%~dp0\\node_modules\\muse\\cli.js" %*',
+      ],
+    ]);
+    const lookup = {
+      platform: "win32" as const,
+      env: { PATH: "C:\\Users\\o\\AppData\\Roaming\\npm" },
+      home: "C:\\Users\\o",
+      exists: async (path: string) => files.has(path),
+      readText: async (path: string) => files.get(path) ?? null,
+    };
+    expect(await findMuse(lookup)).toEqual({
+      kind: "shim-only",
+      shim: "C:\\Users\\o\\AppData\\Roaming\\npm\\muse.cmd",
+    });
+    await expect(resolveMuseCli(lookup)).rejects.toThrow(MUSE_SHIM_ONLY);
+
+    let spawned = false;
+    const setup = new ProviderSetup({
+      toolsDirectory: join(root, "tools"),
+      recheck: async () => undefined,
+      museLookup: lookup,
+      spawnImpl: (() => {
+        spawned = true;
+        throw new Error("must not start");
+      }) as never,
+    });
+    const state = await setup.connect("muse");
+    expect(state.phase).toBe("failed");
+    expect(state.message).toBe(MUSE_SHIM_ONLY);
+    expect(spawned).toBe(false);
+
+    // A shim that names the real program is followed to it.
+    expect(shimTarget('"%~dp0\\muse\\bin\\muse.exe" %*', "C:\\tools")).toMatch(
+      /C:[\\/]tools[\\/]muse[\\/]bin[\\/]muse\.exe$/,
+    );
+  });
+});

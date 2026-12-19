@@ -1299,7 +1299,7 @@
 /* Several accounts of one AI, pinned messages and run notes, in the trust theme             */
 /* ---------------------------------------------------------------------------------------- */
 
-/* Saved ChatGPT / Claude accounts: a calm panel under the AI's row. */
+/* Saved accounts of one AI (ChatGPT, Claude, Meta Muse, Gemini): a calm panel under its row. */
 .ai-accounts {
   justify-items: stretch;
   gap: 10px;
@@ -1362,12 +1362,9 @@
   color: var(--danger);
 }
 
+/* Adding an account is the panel's one action: the shared 36 px navy primary button. */
 .ai-accounts > .ai-account-add {
   justify-self: start;
-  border: 1.5px solid var(--indigo-accent);
-  border-radius: 10px;
-  padding: 6px 16px;
-  color: var(--indigo-accent);
 }
 
 /* Why a scheduled task or routine ran late, waited or did not start: a quiet, readable line. */

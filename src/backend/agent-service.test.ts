@@ -4314,6 +4314,7 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
       ["claude", "not-installed"],
       ["antigravity", "not-installed"],
       ["opencode", "not-installed"],
+      ["muse", "not-installed"],
       ...ACP_AGENT_PROVIDERS.map((id) => [id, "not-installed"]),
     ]);
     expect(status.providers?.[0]).toMatchObject({ version: "0.144.1", email: "codex@example.com" });
@@ -4444,6 +4445,7 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
       ["claude", "available"],
       ["antigravity", "not-installed"],
       ["opencode", "not-installed"],
+      ["muse", "not-installed"],
       ...ACP_AGENT_PROVIDERS.map((id) => [id, "not-installed"]),
     ]);
     expect(status.providers?.find((entry) => entry.id === "claude")).toMatchObject({

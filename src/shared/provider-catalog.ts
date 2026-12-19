@@ -62,6 +62,16 @@ export const PROVIDER_CATALOG: ProviderCatalogEntry[] = [
     apiKey: false,
     website: "https://opencode.ai",
   },
+  // Meta Muse route 2: Meta's own `muse` program with the person's own Muse Code sign-in. The
+  // row's 17-language line and Meta's Windows notes load with the row (MuseRowNote.tsx).
+  agent(
+    "muse",
+    "Meta Muse",
+    "",
+    "Meta's Muse Code, with your own sign-in",
+    false,
+    "https://dev.meta.ai/docs/muse-code",
+  ),
   agent("cursor", "Cursor", "cursor", "Use your Cursor account", false, "https://cursor.com"),
   agent(
     "copilot",
