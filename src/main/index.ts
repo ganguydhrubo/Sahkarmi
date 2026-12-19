@@ -963,6 +963,7 @@ function registerIpcHandlers(
       name: app.getName(),
       version: app.getVersion(),
       platform: desktopPlatform(),
+      arch: process.arch,
     }),
   );
   handleTrusted(IPC_CHANNELS.getSetupState, () => readSetupState(setupFile));

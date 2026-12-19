@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, For, lazy, onCleanup, onMount, Show, Suspense } from "solid-js";
 import type {
   OwnAiConnection,
   OwnAiFound,
@@ -13,6 +13,9 @@ import {
   presetsForKey,
 } from "../../../shared/own-ai-presets";
 import { type MessageKey, t, tCount } from "../i18n";
+
+/** Meta Muse route 3: the Muse Glimmer card (loads with Your own AI's list only). */
+const MuseGlimmerCard = lazy(() => import("./MuseGlimmerCard"));
 
 const KIND_LABEL: Record<OwnAiKind, MessageKey> = {
   ollama: "ownAiKindOllama",
@@ -500,6 +503,9 @@ export function OwnAiSettings() {
                   </Show>
                 )}
               </Show>
+              <Suspense>
+                <MuseGlimmerCard />
+              </Suspense>
             </>
           }
         >

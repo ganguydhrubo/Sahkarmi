@@ -208,6 +208,38 @@ export function previewStates(params: URLSearchParams): Loose {
     };
     states.plans = Object.fromEntries(Object.entries(running).map(([id, job]) => [id, job.plan]));
   }
+  // Muse Glimmer pictures: a Mac with Apple silicon and 32 GB, or a 16 GB Windows laptop.
+  const hw = params.get("hw");
+  if (hw === "mac32" || hw === "win16") {
+    const mac = hw === "mac32";
+    states.getAppInfo = async () => ({
+      name: "Sahkarmi",
+      version: "0.41.0",
+      platform: mac ? "darwin" : "win32",
+      arch: mac ? "arm64" : "x64",
+    });
+    const hardware = {
+      tier: "strong",
+      cores: 8,
+      totalGb: mac ? 32 : 16,
+      freeGb: 8,
+      dedicatedGpu: false,
+      screenIntervalMs: 750,
+    };
+    states.live = new Proxy(
+      {
+        status: async () => ({ screen: { on: false, changedAt: null, looks: 0 }, hardware }),
+      } as Loose,
+      {
+        get: (target, key) =>
+          key in target
+            ? target[key as string]
+            : String(key).startsWith("on")
+              ? () => () => undefined
+              : async () => null,
+      },
+    );
+  }
   // Call picture: a downloaded voice on this computer, Excel in front with a "Settings" button.
   if (params.get("call") === "1") {
     const loose = (known: Loose): Loose =>

@@ -383,6 +383,8 @@ export interface AppInfo {
   name: string;
   version: string;
   platform: DesktopPlatform;
+  /** The processor family ("arm64", "x64"); a Mac with Apple silicon shares memory with graphics. */
+  arch?: string;
 }
 
 export type UpdatePhase =
