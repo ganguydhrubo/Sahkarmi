@@ -247,3 +247,23 @@ describe("morning brief", () => {
     expect(onOpenApprovals).toHaveBeenCalled();
   });
 });
+
+describe("the day card's lines (upgrade check, 19 Dec)", () => {
+  it("puts every line's text in its own wide column, mark or not", () => {
+    render(() => (
+      <MorningBriefCard
+        brief={{ ran: ["Make the sales summary"], failed: [], waiting: 1, next: null }}
+        now={new Date(2026, 11, 19, 9)}
+        onOpenApprovals={() => undefined}
+        onOpenSchedules={() => undefined}
+        onDismiss={() => undefined}
+      />
+    ));
+    const items = Array.from(document.querySelectorAll(".morning-brief-lines li"));
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      // Never a bare text node in the grid: the text sits in .morning-brief-text (column 2).
+      expect(item.querySelector(".morning-brief-text")).not.toBeNull();
+    }
+  });
+});

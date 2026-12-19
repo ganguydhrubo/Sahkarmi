@@ -193,6 +193,9 @@
   align-items: baseline;
 }
 
+/* The text always takes the wide column, with or without a mark (a line without one put its
+   text in the 14 px column: one letter per line in German). */
+.morning-brief-text,
 .morning-brief-lines small {
   grid-column: 2;
   padding-left: 0;

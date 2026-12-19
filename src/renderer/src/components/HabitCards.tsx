@@ -237,7 +237,7 @@ export function MorningBriefCard(props: {
           {line.mark}
         </span>
       </Show>
-      {line.text}
+      <span class="morning-brief-text">{line.text}</span>
       <Show when={line.detail}>
         <small>{line.detail}</small>
       </Show>
