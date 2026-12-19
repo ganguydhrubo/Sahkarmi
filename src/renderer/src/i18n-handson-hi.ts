@@ -58,6 +58,8 @@ export const handsOnHi: HandsOnDictionary = {
   cwProblem: "देखना होगा",
   cwOpenChat: "चैट खोलें",
   cwSettings: "{name} की सेटिंग्स",
+  nextStepsLabel: "अगले कदम सुझाएँ",
+  nextStepsHint: "किसी काम के बाद, कभी-कभार, एक शांत पंक्ति: आपने जो किया उससे जुड़ी कोई सुविधा।",
   voiceLargeDownload: "यह बड़ा डाउनलोड है ({size})। डाउनलोड करने के लिए फिर से दबाएँ।",
   lvConfirmPhoneOrButton: "कृपया फ़ोन पर पुष्टि करें या अनुमति दें दबाएँ: इसके लिए बोलकर हाँ कहना नहीं चलेगा।",
   cmdDeleteCoworker: "{name} हटाएँ",

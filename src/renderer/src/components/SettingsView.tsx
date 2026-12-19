@@ -27,6 +27,7 @@ import {
   keepAwake,
   type LanguageCode,
   language,
+  nextStepsOn,
   nextSuggestion,
   officeCalm,
   type SendKey,
@@ -35,6 +36,7 @@ import {
   setHomeReader,
   setKeepAwake,
   setLanguage,
+  setNextStepsOn,
   setNextSuggestion,
   setOfficeCalm,
   setSendKey,
@@ -577,6 +579,17 @@ export function SettingsView(props: SettingsViewProps) {
                     ON_OFF,
                     () => (nextSuggestion() ? "on" : "off"),
                     (value) => setNextSuggestion(value === "on"),
+                  ),
+                  true,
+                )}
+                {row(
+                  "nextStepsLabel",
+                  "nextStepsHint",
+                  segmented(
+                    "nextStepsLabel",
+                    ON_OFF,
+                    () => (nextStepsOn() ? "on" : "off"),
+                    (value) => setNextStepsOn(value === "on"),
                   ),
                   true,
                 )}

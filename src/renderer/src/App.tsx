@@ -57,7 +57,6 @@ import { looksBig, wantsOneCoworker } from "./big-job";
 import { createBotView } from "./bot-view";
 import { allCommands, paletteRequest } from "./commands";
 import { BrowserPermissionCards, KIND_TEXT, plainSite } from "./components/BrowserPermissionCard";
-import { MorningBriefCard, RoutineOfferCard } from "./components/HabitCards";
 import { HomeView } from "./components/HomeView";
 import { HubTabs } from "./components/HubTabs";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
@@ -85,6 +84,7 @@ import {
   readBriefPhone,
   showMorningBrief,
 } from "./morning-brief";
+import type { OfferId } from "./next-steps";
 import {
   dismissWelcome,
   setTourResult,
@@ -93,7 +93,7 @@ import {
 } from "./onboarding";
 import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
-import { finishSound, language, showOffice } from "./preferences";
+import { finishSound, language, nextStepsOn, showOffice } from "./preferences";
 import { receiptText } from "./receipt";
 import { REVEAL_MESSAGE_EVENT } from "./reveal-message";
 import {
@@ -239,6 +239,17 @@ const HelpPanel = lazy(() =>
 );
 const GuidedTour = lazy(() =>
   import("./components/GuidedTour").then((module) => ({ default: module.GuidedTour })),
+);
+// The habit cards (morning brief, "do this every day") show at a few moments only.
+const MorningBriefCard = lazy(() =>
+  import("./components/HabitCards").then((module) => ({ default: module.MorningBriefCard })),
+);
+const RoutineOfferCard = lazy(() =>
+  import("./components/HabitCards").then((module) => ({ default: module.RoutineOfferCard })),
+);
+// Part F1: one next-step offer after a finished task; the rules load only then.
+const NextStepOffer = lazy(() =>
+  import("./components/NextStepOffer").then((module) => ({ default: module.NextStepOffer })),
 );
 // Shown only while a team works together, so it loads only then.
 const TeamRunStrip = lazy(() =>
@@ -554,6 +565,14 @@ export function App() {
   const [routines, setRoutines] = createSignal<RoutinesState>({ routines: [], runs: [] });
   /** The job the owner last asked each coworker for, until that turn ends. */
   const ownerAsks = new Map<string, string>();
+  /** The owner's last finished request per coworker, for "Do this every day?". */
+  const lastOwnerAsk = new Map<string, string>();
+  /** A Call (Live) is on: offers stay quiet. */
+  const [liveOn, setLiveOn] = createSignal(false);
+  onMount(() => {
+    const stop = window.sahkarmi.live?.onHubState?.((state) => setLiveOn(state.phase !== "off"));
+    if (stop) onCleanup(stop);
+  });
   /** "Do this every day?" waiting under a coworker's finished task. */
   const [routineOffers, setRoutineOffers] = createSignal<Record<string, RoutineOfferState>>({});
   const [phoneReady, setPhoneReady] = createSignal(false);
@@ -981,6 +1000,13 @@ export function App() {
         }
         if (!event.quiet && startedAt) addReceipt(botId, event.turnId, startedAt);
         if (!event.quiet) announceJobDone();
+        if (!event.quiet && nextStepsOn()) {
+          const away = Boolean(
+            startedAt && Date.now() - startedAt > 120_000 && !document.hasFocus(),
+          );
+          void import("./next-steps").then((steps) => steps.noteFinished());
+          setOfferFor({ botId, taskId: event.turnId, away });
+        }
         const bot = botList().find((candidate) => candidate.id === botId);
         const watching = activeBot()?.id === botId && document.hasFocus();
         if (finishSound() && bot?.notifications !== false && !watching) playFinishSound();
@@ -988,6 +1014,7 @@ export function App() {
         readReplyAloud(botId);
         const ask = ownerAsks.get(botId);
         ownerAsks.delete(botId);
+        if (ask) lastOwnerAsk.set(botId, ask);
         // The sample job finished: its one next step is the owner's own file (no routine offer).
         if (firstSample?.botId === botId && firstSample.turnId === event.turnId) {
           firstSample = null;
@@ -1605,6 +1632,7 @@ export function App() {
     extra?: SendExtra,
   ): Promise<boolean> {
     const text = body.trim();
+    if (text) void import("./next-steps").then((steps) => steps.noteRequest(text));
     let pendingId: string | null = null;
     if (text) {
       sendSequence += 1;
@@ -2120,6 +2148,49 @@ export function App() {
   // First result: a real job on a sample file that ships with the app, then one next step
   // (the owner's own file). The sample loads only when it is used.
   const [firstNext, setFirstNext] = createSignal<string | null>(null);
+  /** The finished task a next-step offer may sit under (Part F1). */
+  const [offerFor, setOfferFor] = createSignal<{
+    botId: string;
+    taskId: string;
+    away: boolean;
+  } | null>(null);
+  // What the offers learn from: a team run starting, the Board or the Office being opened.
+  let teamLeads = new Set<string>();
+  createEffect(() => {
+    const leads = new Set(
+      Object.values(work())
+        .map((job) => job?.from)
+        .filter((lead): lead is string => Boolean(lead)),
+    );
+    if ([...leads].some((lead) => !teamLeads.has(lead))) {
+      void import("./next-steps").then((steps) => steps.noteTeamRun());
+    }
+    teamLeads = leads;
+  });
+  createEffect(() => {
+    const place = view();
+    if (place === "board" || place === "office") {
+      void import("./next-steps").then((steps) => steps.noteOpened(place));
+    }
+  });
+  /** An accepted offer opens its place, filled with the owner's own work where it can be. */
+  function acceptOffer(id: OfferId, botId: string) {
+    if (id === "schedule-repeat") {
+      const text = lastOwnerAsk.get(botId);
+      if (text) setRoutineOffers((current) => ({ ...current, [botId]: { botId, text } }));
+      else setView("schedules");
+    } else if (id === "workflow-team") setView("workflows");
+    else if (id === "office-busy") setView("office");
+    else if (id === "library-file") setView("files");
+    else if (id === "board-results") setView("board");
+    else if (id === "phone-away") {
+      rememberSettingsSection("telegram");
+      setView("settings");
+    } else if (id === "skill-repeat") {
+      rememberSettingsSection("skills");
+      setView("settings");
+    }
+  }
   /** Schedules made from a routine offer, by coworker and text, so a retry never doubles one. */
   const offerSchedules = new Map<string, string>();
   /** The sample job in flight: its coworker, and its turn once the turn has started. */
@@ -2633,16 +2704,18 @@ export function App() {
                         }
                       >
                         {(brief) => (
-                          <MorningBriefCard
-                            brief={brief()}
-                            onOpenApprovals={() => setView("approvals")}
-                            onOpenSchedules={() => setView("schedules")}
-                            onOpen={(place) => setView(place)}
-                            onDismiss={() => {
-                              dismissMorningBrief();
-                              setBriefHidden(true);
-                            }}
-                          />
+                          <Suspense>
+                            <MorningBriefCard
+                              brief={brief()}
+                              onOpenApprovals={() => setView("approvals")}
+                              onOpenSchedules={() => setView("schedules")}
+                              onOpen={(place) => setView(place)}
+                              onDismiss={() => {
+                                dismissMorningBrief();
+                                setBriefHidden(true);
+                              }}
+                            />
+                          </Suspense>
                         )}
                       </Show>
                     }
@@ -2913,7 +2986,9 @@ export function App() {
                       onDraftRequestUsed={() => setDraftRequest(null)}
                       liveStart={liveStart()}
                       topStrip={
-                        <TeamRunStrip workers={teamRunWorkers()} onOpenCoworker={selectBot} />
+                        <Suspense>
+                          <TeamRunStrip workers={teamRunWorkers()} onOpenCoworker={selectBot} />
+                        </Suspense>
                       }
                       dock={
                         <Show
@@ -2926,48 +3001,78 @@ export function App() {
                                   : undefined
                               }
                               keyed
+                              fallback={
+                                <Show
+                                  when={
+                                    offerFor()?.botId === activeBot()?.id &&
+                                    !activeTurns()[activeBot()?.id ?? ""]
+                                      ? offerFor()
+                                      : undefined
+                                  }
+                                  keyed
+                                >
+                                  {(target) => (
+                                    <Suspense>
+                                      <NextStepOffer
+                                        botId={target.botId}
+                                        taskId={target.taskId}
+                                        away={target.away}
+                                        statuses={coworkerStatuses}
+                                        messages={() => liveMessages()[target.botId] ?? []}
+                                        approvals={approvals}
+                                        errorShown={() => Boolean(uiErrors()[target.botId]?.length)}
+                                        live={liveOn}
+                                        phonePaired={phoneReady}
+                                        onAccept={(id) => acceptOffer(id, target.botId)}
+                                      />
+                                    </Suspense>
+                                  )}
+                                </Show>
+                              }
                             >
                               {(offer) => (
-                                <RoutineOfferCard
-                                  botName={
-                                    botList().find((bot) => bot.id === offer.botId)?.name ?? ""
-                                  }
-                                  phoneReady={phoneReady()}
-                                  onSave={async (cadence, sendResultToPhone) => {
-                                    // A retry after an unconfirmed save checks the schedule it
-                                    // already made; it never makes a second one.
-                                    const key = `${offer.botId}\n${offer.text}`;
-                                    let createdId = offerSchedules.get(key);
-                                    if (!createdId) {
-                                      const created = await window.sahkarmi.schedules.create({
-                                        botId: offer.botId,
-                                        text: offer.text,
-                                        cadence,
-                                        ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
-                                      });
-                                      createdId = created.id;
-                                      offerSchedules.set(key, createdId);
+                                <Suspense>
+                                  <RoutineOfferCard
+                                    botName={
+                                      botList().find((bot) => bot.id === offer.botId)?.name ?? ""
                                     }
-                                    const list = await window.sahkarmi.schedules.list();
-                                    setSchedules(list);
-                                    // Done only when the saved schedule is really on and has a
-                                    // next run; otherwise the card says to check Schedules.
-                                    const saved = list.find((item) => item.id === createdId);
-                                    return saved?.enabled && saved.nextRunAt
-                                      ? { id: saved.id, nextRunAt: saved.nextRunAt }
-                                      : false;
-                                  }}
-                                  onPause={async (scheduleId) => {
-                                    await window.sahkarmi.schedules.setEnabled(scheduleId, false);
-                                    setSchedules(await window.sahkarmi.schedules.list());
-                                  }}
-                                  onOpenSchedules={() => setView("schedules")}
-                                  onNotNow={() => closeRoutineOffer(offer.botId)}
-                                  onNever={() => {
-                                    turnRoutineOfferOff();
-                                    setRoutineOffers({});
-                                  }}
-                                />
+                                    phoneReady={phoneReady()}
+                                    onSave={async (cadence, sendResultToPhone) => {
+                                      // A retry after an unconfirmed save checks the schedule it
+                                      // already made; it never makes a second one.
+                                      const key = `${offer.botId}\n${offer.text}`;
+                                      let createdId = offerSchedules.get(key);
+                                      if (!createdId) {
+                                        const created = await window.sahkarmi.schedules.create({
+                                          botId: offer.botId,
+                                          text: offer.text,
+                                          cadence,
+                                          ...(sendResultToPhone ? { sendResultToPhone: true } : {}),
+                                        });
+                                        createdId = created.id;
+                                        offerSchedules.set(key, createdId);
+                                      }
+                                      const list = await window.sahkarmi.schedules.list();
+                                      setSchedules(list);
+                                      // Done only when the saved schedule is really on and has a
+                                      // next run; otherwise the card says to check Schedules.
+                                      const saved = list.find((item) => item.id === createdId);
+                                      return saved?.enabled && saved.nextRunAt
+                                        ? { id: saved.id, nextRunAt: saved.nextRunAt }
+                                        : false;
+                                    }}
+                                    onPause={async (scheduleId) => {
+                                      await window.sahkarmi.schedules.setEnabled(scheduleId, false);
+                                      setSchedules(await window.sahkarmi.schedules.list());
+                                    }}
+                                    onOpenSchedules={() => setView("schedules")}
+                                    onNotNow={() => closeRoutineOffer(offer.botId)}
+                                    onNever={() => {
+                                      turnRoutineOfferOff();
+                                      setRoutineOffers({});
+                                    }}
+                                  />
+                                </Suspense>
                               )}
                             </Show>
                           }
@@ -3057,25 +3162,27 @@ export function App() {
                       onboardingRequest={onboardingRequest()}
                       welcome={
                         showWelcome() ? (
-                          <WelcomeCard
-                            agentReady={isAgentReady()}
-                            onTrySample={() => void tryFirstSample()}
-                            sampleBusy={sampleBusy()}
-                            sampleError={sampleError()}
-                            onStart={() => {
-                              dismissWelcome();
-                              focusComposer();
-                            }}
-                            onConnect={() => {
-                              dismissWelcome();
-                              openAiSettings();
-                            }}
-                            onExplore={() => {
-                              dismissWelcome();
-                              setHelpOpen(true);
-                            }}
-                            onDismiss={() => dismissWelcome()}
-                          />
+                          <Suspense>
+                            <WelcomeCard
+                              agentReady={isAgentReady()}
+                              onTrySample={() => void tryFirstSample()}
+                              sampleBusy={sampleBusy()}
+                              sampleError={sampleError()}
+                              onStart={() => {
+                                dismissWelcome();
+                                focusComposer();
+                              }}
+                              onConnect={() => {
+                                dismissWelcome();
+                                openAiSettings();
+                              }}
+                              onExplore={() => {
+                                dismissWelcome();
+                                setHelpOpen(true);
+                              }}
+                              onDismiss={() => dismissWelcome()}
+                            />
+                          </Suspense>
                         ) : undefined
                       }
                       onSelectAgent={selectBot}

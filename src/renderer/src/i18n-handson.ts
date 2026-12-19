@@ -59,6 +59,8 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  nextStepsLabel: "Suggest next steps",
+  nextStepsHint: "After a task, at most one quiet line a day or so: a feature that fits what you just did.",
   voiceLargeDownload: "This is a large download ({size}). Press again to download it.",
   lvConfirmPhoneOrButton: "Please confirm on your phone or press Allow: a spoken yes does not count for this one.",
   cmdDeleteCoworker: "Delete {name}",

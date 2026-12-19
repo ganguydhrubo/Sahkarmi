@@ -1,0 +1,47 @@
+/* Part F1: one quiet line above the message box, never a card or an overlay. */
+.next-step-offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 6px;
+  max-width: 760px;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.next-step-offer p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.next-step-offer-mark {
+  color: var(--paper-mark, #e8772e);
+}
+
+.next-step-offer-go,
+.next-step-offer-later {
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.next-step-offer-go {
+  background: var(--brand-indigo, #2b2f6b);
+  color: #fff;
+}
+
+.next-step-offer-later {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.next-step-offer-later:hover {
+  color: var(--text-primary);
+}
