@@ -57,6 +57,7 @@ import { AgentAvatar } from "./AgentAvatar";
 import { AvatarAura, statusAura } from "./AvatarAura";
 import { LogoMark } from "./Logo";
 import { type ProviderRefresh, ProviderUpdates } from "./ProviderUpdates";
+import { railPlacesCompact } from "./rail-room";
 import { ScrollLine } from "./ScrollLine";
 import { StatusDot, statusLabel } from "./StatusDot";
 
@@ -589,6 +590,51 @@ function TeamOptionsDialog(props: {
 }
 
 export function Sidebar(props: SidebarProps) {
+  // The places follow the room: icons when the team list has no room (rail-room.ts).
+  const [placesCompact, setPlacesCompact] = createSignal(false);
+  let railAside: HTMLElement | undefined;
+  let placesExtra = 220;
+  const measureRoom = () => {
+    const list = railAside?.querySelector<HTMLElement>(".team-list");
+    if (!railAside || !list) return;
+    const row = list.querySelector<HTMLElement>(".team-row-wrap");
+    const was = placesCompact();
+    const places = railAside.querySelector<HTMLElement>(".simple-rail-places");
+    const next = railPlacesCompact({
+      listHeight: list.clientHeight,
+      rowHeight: row?.offsetHeight ?? 0,
+      coworkers: props.bots.length,
+      compact: was,
+      listExtra: placesExtra,
+      windowHeight: window.innerHeight,
+    });
+    if (next === was) return;
+    const listHeight = places?.offsetHeight ?? 0;
+    setPlacesCompact(next);
+    // Learn how much room the list of places takes, for the way back.
+    if (next && places && listHeight) {
+      requestAnimationFrame(() => {
+        const extra = listHeight - places.offsetHeight;
+        if (extra > 0) placesExtra = extra;
+      });
+    }
+  };
+  onMount(() => {
+    const list = railAside?.querySelector<HTMLElement>(".team-list");
+    const observer = new ResizeObserver(() => measureRoom());
+    if (list) observer.observe(list);
+    window.addEventListener("resize", measureRoom);
+    onCleanup(() => {
+      observer.disconnect();
+      window.removeEventListener("resize", measureRoom);
+    });
+  });
+  createEffect(
+    on(
+      () => props.bots.length,
+      () => requestAnimationFrame(measureRoom),
+    ),
+  );
   // P1-10: 150 ms on a row means "about to open": App reads that chat ahead.
   let intentTimer: ReturnType<typeof setTimeout> | undefined;
   const dropIntent = () => {
@@ -1481,7 +1527,15 @@ export function Sidebar(props: SidebarProps) {
   }
 
   return (
-    <aside id="bot-sidebar" aria-label="Coworker navigation" class="sidebar left-rail panel-edge">
+    <aside
+      id="bot-sidebar"
+      aria-label="Coworker navigation"
+      class="sidebar left-rail panel-edge"
+      classList={{ "rail-places-compact": placesCompact() }}
+      ref={(element) => {
+        railAside = element;
+      }}
+    >
       <div class="window-drag sidebar-topbar rail-topbar">
         <div
           class="rail-brand"

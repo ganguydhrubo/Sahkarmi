@@ -5994,57 +5994,59 @@ time,
   font-size: var(--fs-2xs, 11px);
 }
 
-/* A short window: the places become one row of icons (names in tooltips), so the team list
-   keeps its room. */
-@media (max-height: 780px) {
-  .app-frame-column-nav .left-rail .simple-rail-places {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding-inline: 8px;
-  }
+/* No room for the team (rail-room.ts; always on a window 780 px high or less): the places become
+   one row of icons (names in tooltips), so the team list keeps its room. */
+.app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 8px;
+}
 
-  /* The search button joins the places' row as an icon (Ctrl+K still opens it). */
-  .app-frame-column-nav .left-rail .column-nav {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-  }
+/* The search button joins the places' row as an icon (Ctrl+K still opens it). */
+.app-frame-column-nav .left-rail.rail-places-compact .column-nav {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
 
-  .app-frame-column-nav .left-rail .column-nav > .column-search {
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    margin-inline-start: 8px;
-    justify-content: center;
-    padding: 0;
-  }
+.app-frame-column-nav .left-rail.rail-places-compact .column-nav > .column-search {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  margin-inline-start: 8px;
+  justify-content: center;
+  padding: 0;
+}
 
-  .app-frame-column-nav .left-rail .column-nav > .column-search > :not(svg) {
-    display: none;
-  }
+.app-frame-column-nav .left-rail.rail-places-compact .column-nav > .column-search > :not(svg) {
+  display: none;
+}
 
-  .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place {
-    display: grid;
-    width: 36px;
-    place-items: center;
-    padding: 0;
-  }
+.app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .simple-rail-place {
+  display: grid;
+  width: 36px;
+  place-items: center;
+  padding: 0;
+}
 
-  .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place > span:not(.rail-badge) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+.app-frame-column-nav
+  .left-rail.rail-places-compact
+  .simple-rail-places
+  .simple-rail-place
+  > span:not(.rail-badge) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
-  .app-frame-column-nav .left-rail .simple-rail-places .rail-badge {
-    position: absolute;
-    top: 0;
-    inset-inline-end: 0;
-  }
+.app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .rail-badge {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
 }
 
 /* The same character twice in a team: a tinted ring tells them apart. */
