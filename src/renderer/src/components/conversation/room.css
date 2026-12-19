@@ -19,6 +19,7 @@
 .conversation-panel > .composer-wrap > .approval-dock {
   min-height: 0;
   flex: 0 1 auto;
+  margin-block-end: 8px;
 }
 
 .conversation-panel > .composer-wrap > .approval-dock:has(.approval-actions) {
@@ -46,7 +47,13 @@
   overflow-y: auto;
 }
 
-/* The task line wraps on a narrow chat instead of pushing Pause out of its box. */
+/* The task line wraps on a narrow chat instead of pushing Pause out of its box; an open list of
+   waiting tasks scrolls inside itself on a short window. */
+.conversation-panel > .task-strip .task-chips {
+  max-height: 22vh;
+  overflow-y: auto;
+}
+
 .conversation-panel > .task-strip .task-strip-counts {
   flex-wrap: wrap;
   row-gap: 4px;

@@ -6314,7 +6314,7 @@ textarea {
 .center-view-actions {
   display: flex;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .center-view-actions button:not(.button-primary),
