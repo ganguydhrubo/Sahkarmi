@@ -92,3 +92,28 @@ export function UsageIcon() {
     </svg>
   );
 }
+
+/** A menu icon in the same size and stroke as the others (every item has one). */
+export function MenuGlyph(props: { d: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      class="bot-context-icon size-4 fill-none stroke-current"
+      stroke-width="1.4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d={props.d} />
+    </svg>
+  );
+}
+
+export const MENU_GLYPHS = {
+  pin: "M12 3l5 5-3 1-3 3 .5 3.5L4 8.5 7.5 9l3-3z M7.5 12.5 3 17",
+  unread: "M3 6h14v9H3z M3 6l7 5 7-5 M16 4.5a1.5 1.5 0 1 0 0 .01",
+  mute: "M4 8h3l4-3v10l-4-3H4z M14 8l4 4 M18 8l-4 4",
+  unmute: "M4 8h3l4-3v10l-4-3H4z M14 7.5a3.5 3.5 0 0 1 0 5",
+  folder: "M3 6h5l2 2h7v8H3z",
+  clear: "M5 6h10 M8 6V4h4v2 M6 6l1 10h6l1-10",
+};

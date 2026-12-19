@@ -64,6 +64,8 @@ import {
   ApprovalsIcon,
   DeleteIcon,
   EditIcon,
+  MENU_GLYPHS,
+  MenuGlyph,
   PlusIcon,
   SearchIcon,
   SidebarToggleIcon,
@@ -1772,13 +1774,17 @@ export function Sidebar(props: SidebarProps) {
           >
             <span class="rail-team-run-pulse" aria-hidden="true" />
             <strong>{t("railTeamAtWork")}</strong>
-            {/* Numbers, not words, so the line never cuts in any language; words in the tips. */}
+            {/* Numbers with an icon each (working, needs you), so the line never cuts in any
+                language; the words are in the tips and for screen readers. */}
             <span class="rail-team-counts">
               <Show when={railBusy().working}>
                 <span
                   class="rail-count rail-count-work"
                   title={t("railWorkingCount", { count: String(railBusy().working) })}
                 >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z" />
+                  </svg>
                   {railBusy().working}
                 </span>
               </Show>
@@ -1787,6 +1793,9 @@ export function Sidebar(props: SidebarProps) {
                   class="rail-count rail-count-need"
                   title={t("railNeedsCount", { count: String(railBusy().waiting) })}
                 >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 2a4 4 0 0 0-4 4v3l-1.5 2h11L12 9V6a4 4 0 0 0-4-4ZM6.5 13a1.5 1.5 0 0 0 3 0" />
+                  </svg>
                   {railBusy().waiting}
                 </span>
               </Show>
@@ -2052,6 +2061,7 @@ export function Sidebar(props: SidebarProps) {
                         role="menuitem"
                         onClick={() => closeThen((botId) => togglePinned(botId))}
                       >
+                        <MenuGlyph d={MENU_GLYPHS.pin} />
                         <span>
                           {pinned().includes(contextMenu()?.botId ?? "")
                             ? t("railUnpin")
@@ -2064,6 +2074,7 @@ export function Sidebar(props: SidebarProps) {
                           role="menuitem"
                           onClick={() => closeThen((botId) => props.onMarkUnread?.(botId))}
                         >
+                          <MenuGlyph d={MENU_GLYPHS.unread} />
                           <span>{t("menuMarkUnread")}</span>
                         </button>
                       </Show>
@@ -2076,6 +2087,7 @@ export function Sidebar(props: SidebarProps) {
                             closeThen((botId) => props.onSetBotMuted?.(botId, mute));
                           }}
                         >
+                          <MenuGlyph d={muted() ? MENU_GLYPHS.unmute : MENU_GLYPHS.mute} />
                           <span>{muted() ? t("menuUnmute") : t("menuMute")}</span>
                         </button>
                       </Show>
@@ -2085,6 +2097,7 @@ export function Sidebar(props: SidebarProps) {
                           role="menuitem"
                           onClick={() => setBotMenuMode("move")}
                         >
+                          <MenuGlyph d={MENU_GLYPHS.folder} />
                           <span>{`${t("moveToFolder")}…`}</span>
                         </button>
                       </Show>
@@ -2117,6 +2130,7 @@ export function Sidebar(props: SidebarProps) {
                       closeThen((botId) => void clearChat(botId));
                     }}
                   >
+                    <MenuGlyph d={MENU_GLYPHS.clear} />
                     <span>
                       {clearAskId() === id() ? t("menuClearChatSure") : t("menuClearChat")}
                     </span>

@@ -1852,7 +1852,20 @@ export function App() {
     decision: "approved" | "rejected",
     note: string,
   ) {
+    const asked = approvals().find((approval) => approval.id === approvalId);
     await window.sahkarmi.approvals.decide({ approvalId, decision, note: note.trim() || null });
+    // The answered card leaves one quiet line in the chat where the work goes on.
+    if (asked?.botId) {
+      addChatNote(asked.botId, {
+        id: `approval-answer-${approvalId}`,
+        author: "bot",
+        body: t(decision === "approved" ? "approvalYouAllowed" : "approvalYouDenied", {
+          what: asked.title,
+        }),
+        time: formatTime(new Date().toISOString()),
+        receipt: true,
+      });
+    }
     const latest = await window.sahkarmi.approvals.list();
     withTransition("approval", () => setApprovals((current) => stableApprovals(current, latest)));
   }
@@ -1935,6 +1948,7 @@ export function App() {
       }),
       time: formatTime(new Date().toISOString()),
       receipt: true,
+      workedMs: Date.now() - startedAt,
     });
   }
 

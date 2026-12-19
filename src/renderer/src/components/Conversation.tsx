@@ -120,6 +120,7 @@ import {
   SETTINGS_PANEL_MIN,
 } from "./conversation/model";
 import { ThinkingDisclosure } from "./conversation/thinking";
+import { foldFinishedTurns } from "./conversation/turn-fold";
 import { InterruptedTaskCard } from "./InterruptedTaskCard";
 
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./PanelResizer";
@@ -1506,7 +1507,11 @@ export function Conversation(props: ConversationProps) {
       return "Queued";
     }
     return null;
-  };
+  }; // A finished turn's steps fold into one "Worked for 42 s · 7 steps" line.
+  const turnFolds = createMemo(() =>
+    foldFinishedTurns(shownMessages(), agentActivity() === "Working"),
+  );
+
   // Live activity: derived from real events; the clock only ticks while something is shown.
   const [activityNow, setActivityNow] = createSignal(Date.now());
   const activity = createMemo(() =>
@@ -2985,11 +2990,12 @@ export function Conversation(props: ConversationProps) {
           <For each={shownMessages()}>
             {(message, index) => {
               const animate = message.animate === true && markMessageSeen(message.id);
-              const toolRun = createMemo(() => toolRuns().get(index()) ?? null, null, {
+              const folded = () => turnFolds().starts.get(index());
+              const toolRun = createMemo(() => folded() ?? toolRuns().get(index()) ?? null, null, {
                 equals: sameTools,
               });
               return (
-                <Show when={!retries().hidden.has(message.id)}>
+                <Show when={!retries().hidden.has(message.id) && !turnFolds().hidden.has(index())}>
                   <Switch
                     fallback={
                       <article
@@ -3125,7 +3131,15 @@ export function Conversation(props: ConversationProps) {
                           <div classList={{ "thinking-entry-animated": animate }}>
                             <Show
                               when={tools().length === 1 && tools()[0]}
-                              fallback={<ToolGroupCard tools={tools()} botId={props.bot?.id} />}
+                              fallback={
+                                <ToolGroupCard
+                                  tools={tools()}
+                                  botId={props.bot?.id}
+                                  worked={
+                                    folded() ? { ms: turnFolds().workedMs.get(index()) } : undefined
+                                  }
+                                />
+                              }
                             >
                               {(tool) => <ToolCallCard tool={tool()} botId={props.bot?.id} />}
                             </Show>

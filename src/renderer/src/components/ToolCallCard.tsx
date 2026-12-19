@@ -170,6 +170,18 @@ export function unwrapShell(command: string): string {
   return text.replace(/\\\\/g, "\\").replace(/\\"/g, '"');
 }
 
+/** "Worked for 42 s · 7 steps", or "Worked · 7 steps" when the time was not kept. */
+function workedLine(steps: number, ms?: number): string {
+  const count = t(steps === 1 ? "receiptStep" : "receiptSteps", { count: String(steps) });
+  if (ms === undefined) return t("turnWorkedSteps", { steps: count });
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  const time =
+    seconds < 60
+      ? t("receiptSeconds", { count: String(seconds) })
+      : t("receiptMinutes", { count: String(Math.round(seconds / 60)) });
+  return t("turnWorkedFor", { time, steps: count });
+}
+
 /** A single tool call card. */
 export function ToolCallCard(props: { tool: ToolCallSummary; botId?: string }) {
   const startOpen = toolsOpenByDefault(props.botId);
@@ -226,7 +238,12 @@ export function ToolCallCard(props: { tool: ToolCallSummary; botId?: string }) {
  * Matches Claude, Codex, Grok, and Antigravity:
  * Compact single-line summary when collapsed, rich structured timeline when expanded.
  */
-export function ToolGroupCard(props: { tools: ToolCallSummary[]; botId?: string }) {
+export function ToolGroupCard(props: {
+  tools: ToolCallSummary[];
+  botId?: string;
+  /** A finished turn folded into one line: "Worked for 42 s · 7 steps" (time when known). */
+  worked?: { ms?: number };
+}) {
   const isAnyRunning = () => props.tools.some((t) => t.status === "running");
   const isAnyFailed = () => props.tools.some((t) => t.status === "failed");
   // The run ended on a failed step: "Failed". Steps that failed while the work went on are only
@@ -326,7 +343,11 @@ export function ToolGroupCard(props: { tools: ToolCallSummary[]; botId?: string 
           <span class="tool-group-headline">
             <Show
               when={isAnyRunning()}
-              fallback={t("toolRanSteps", { count: String(props.tools.length) })}
+              fallback={
+                props.worked
+                  ? workedLine(props.tools.length, props.worked.ms)
+                  : t("toolRanSteps", { count: String(props.tools.length) })
+              }
             >
               {t("toolRunningStep", {
                 current: String(activeToolIndex() + 1),
