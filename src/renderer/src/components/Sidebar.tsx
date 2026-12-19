@@ -62,7 +62,6 @@ import { ScrollLine } from "./ScrollLine";
 import { StatusDot, statusLabel } from "./StatusDot";
 
 import { menuPosition, reasonText, searchCoworkers } from "./sidebar/coworker-list";
-import { DeleteCoworkerDialog } from "./sidebar/DeleteCoworkerDialog";
 import {
   ApprovalsIcon,
   DeleteIcon,
@@ -75,12 +74,22 @@ import {
   UsageIcon,
 } from "./sidebar/icons";
 import { UsageRings } from "./UsageRings";
-import { LazyDialog as Dialog } from "./ui/LazyDialog";
 
 /** The workspace owner controls load when first opened, not at start-up. */
 const WorkspaceTeamDialog = lazy(() =>
   import("./WorkspaceTeamDialog").then((module) => ({ default: module.WorkspaceTeamDialog })),
 );
+// Dialogs that open on a click load then: they are not part of the first screen.
+const DeleteCoworkerDialog = lazy(() =>
+  import("./sidebar/DeleteCoworkerDialog").then((module) => ({
+    default: module.DeleteCoworkerDialog,
+  })),
+);
+const TeamOptionsDialog = lazy(() => import("./sidebar/TeamOptionsDialog"));
+/** Loads the click-only dialogs ahead (a menu opened, tests), so they open at once. */
+export function preloadSidebarDialogs(): Promise<unknown> {
+  return Promise.all([DeleteCoworkerDialog.preload(), TeamOptionsDialog.preload()]);
+}
 
 import { WorkBadge } from "./WorkBadge";
 
@@ -533,64 +542,30 @@ function keepInWindow(element: HTMLElement) {
 /** The team search and filters show in the one column once the team is this big. */
 const TEAM_SEARCH_FROM = 12;
 
-/**
- * Team options (the design's quick team sheet): find a coworker, show unread chats, choose the
- * team's CEO and manage folders. In the one column these replace the always-on search row,
- * filter buttons and CEO box; each opens the same control the team list always had.
- */
-function TeamOptionsDialog(props: {
-  noCeo: boolean;
-  unreadOn: boolean;
-  canFolders: boolean;
-  onClose: () => void;
-  onFind: () => void;
-  onUnread: () => void;
-  onChooseCeo: () => void;
-  onFolders: () => void;
-}) {
-  const row = (title: MessageKey, line: MessageKey, action: string, run: () => void) => (
-    <li class="team-options-row">
-      <span>
-        <strong>{t(title)}</strong>
-        <small>{t(line)}</small>
-      </span>
-      <button type="button" class="team-options-action" onClick={run}>
-        {action}
-      </button>
-    </li>
-  );
-  return (
-    <Dialog
-      class="team-options"
-      backdropClass="team-options-backdrop"
-      titleId="team-options-title"
-      title={t("teamOptions")}
-      onClose={props.onClose}
-    >
-      <ul>
-        {row("teamOptFind", "teamOptFindLine", t("teamOptSearch"), props.onFind)}
-        {row(
-          "teamOptUnread",
-          "teamOptUnreadLine",
-          props.unreadOn ? t("listTabAll") : t("teamOptShowUnread"),
-          props.onUnread,
-        )}
-        {row(
-          "teamOptLead",
-          props.noCeo ? "ceoNoneTitle" : "teamOptLeadLine",
-          t("ceoChoose"),
-          props.onChooseCeo,
-        )}
-        <Show when={props.canFolders}>
-          {row("teamOptFolders", "teamOptFoldersLine", t("teamOptManage"), props.onFolders)}
-        </Show>
-      </ul>
-    </Dialog>
-  );
-}
-
 export function Sidebar(props: SidebarProps) {
-  // The places follow the room: icons when the team list has no room (rail-room.ts).
+  // The places follow the room: icons when the team list has no room (rail-room.ts), unless the
+  // person pinned icons or a list in the team's ⋯ menu (kept on this computer).
+  const MENU_PIN_KEY = "sahkarmi:rail-menu-pin";
+  const [menuPin, setMenuPinShown] = createSignal<"icons" | "list" | null>(
+    (() => {
+      try {
+        const saved = window.localStorage.getItem(MENU_PIN_KEY);
+        return saved === "icons" || saved === "list" ? saved : null;
+      } catch {
+        return null;
+      }
+    })(),
+  );
+  const setMenuPin = (next: "icons" | "list" | null) => {
+    setMenuPinShown(next);
+    try {
+      if (next) window.localStorage.setItem(MENU_PIN_KEY, next);
+      else window.localStorage.removeItem(MENU_PIN_KEY);
+    } catch {
+      // The choice holds until the app closes.
+    }
+    requestAnimationFrame(() => measureRoom());
+  };
   const [placesCompact, setPlacesCompact] = createSignal(false);
   let railAside: HTMLElement | undefined;
   let placesExtra = 220;
@@ -607,6 +582,7 @@ export function Sidebar(props: SidebarProps) {
       compact: was,
       listExtra: placesExtra,
       windowHeight: window.innerHeight,
+      pinned: menuPin(),
     });
     if (next === was) return;
     const listHeight = places?.offsetHeight ?? 0;
@@ -1475,6 +1451,7 @@ export function Sidebar(props: SidebarProps) {
     setBotMenuMode("main");
     setFolderMenu(null);
     setContextMenu({ botId, ...menuPosition(x, y) });
+    void preloadSidebarDialogs();
     requestAnimationFrame(() => menuFirstItem?.focus());
   }
 
@@ -1670,7 +1647,10 @@ export function Sidebar(props: SidebarProps) {
         <div class="column-team-head">
           <p class="column-team-label">
             {t("colMyTeam")}
-            <span class="column-team-count"> · {teamCount()}</span>
+            <span class="column-team-count" title={t("teamCountHint")}>
+              {" "}
+              · {teamCount()}
+            </span>
           </p>
           <button
             type="button"
@@ -2375,6 +2355,8 @@ export function Sidebar(props: SidebarProps) {
           noCeo={ceoNudge() !== null}
           unreadOn={listFilter() === "unread"}
           canFolders={Boolean(props.onCreateFolder)}
+          menuPin={menuPin()}
+          onMenuPin={setMenuPin}
           onClose={() => setTeamOptionsOpen(false)}
           onFind={() => {
             setTeamOptionsOpen(false);

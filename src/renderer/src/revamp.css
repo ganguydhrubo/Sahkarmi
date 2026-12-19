@@ -5334,9 +5334,38 @@ time,
 }
 
 .column-team-head .column-team-label {
+  flex: 1 1 auto;
   margin: 0;
   border-top: 0;
   padding-top: 4px;
+}
+
+/* The places fold or unfold once, softly (150 ms), never on every resize tick. */
+@media (prefers-reduced-motion: no-preference) {
+  .left-rail .simple-rail-places {
+    animation: rail-unfold 150ms ease-out;
+  }
+
+  .left-rail.rail-places-compact .simple-rail-places {
+    animation-name: rail-fold;
+  }
+}
+
+@keyframes rail-fold {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@keyframes rail-unfold {
+  from {
+    opacity: 0.4;
+  }
+}
+
+/* The list never ends cut through a name: its last 20 px fade (owner, 19 Dec). */
+.left-rail .team-list {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
 }
 
 .column-team-add {

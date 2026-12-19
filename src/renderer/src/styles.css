@@ -856,10 +856,11 @@ textarea {
   gap: 8px;
   height: 32px;
   padding: 0 8px;
-  border: 0.5px solid rgb(var(--ink-rgb) / 0.12);
-  border-radius: var(--radius-sm);
-  background: rgb(var(--ink-rgb) / 0.07);
-  color: rgb(var(--ink-rgb) / 0.32);
+  /* One search-field look: white with a border, as the main Search (owner, 19 Dec). */
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--text-secondary);
   transition:
     border-color 150ms ease,
     background 150ms ease;

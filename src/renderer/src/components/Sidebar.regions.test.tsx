@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { WorkspaceState } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
-import { Sidebar, SidebarToggleIcon } from "./Sidebar";
+import { preloadSidebarDialogs, Sidebar, SidebarToggleIcon } from "./Sidebar";
 
 type SidebarArgs = Parameters<typeof Sidebar>[0];
 
@@ -78,9 +78,11 @@ const rowOrNull = (name: RegExp) =>
   screen.queryAllByRole("button", { name }).find((b) => b.classList.contains("team-row")) ?? null;
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 
-beforeAll(() => {
+beforeAll(async () => {
   // The footer asks a once-only question through the preload bridge; give it an empty one.
   window.sahkarmi = {} as unknown as typeof window.sahkarmi;
+  // The click-only dialogs load lazily; load them first so they open at once here too.
+  await preloadSidebarDialogs();
 });
 
 afterEach(() => {
@@ -389,16 +391,18 @@ describe("coworker actions menu", () => {
 });
 
 describe("delete confirmation", () => {
-  function openDelete(name: RegExp) {
+  /** The dialog loads on first use, so the test waits for it to open. */
+  async function openDelete(name: RegExp) {
     fireEvent.contextMenu(row(name), { clientX: 10, clientY: 10 });
     const item = screen.getByRole("menuitem", { name: "Delete coworker" });
     expect(item.classList.contains("bot-context-danger")).toBe(true);
     fireEvent.click(item);
+    await screen.findByRole("alertdialog");
   }
 
-  it("asks with an alert dialog that names the coworker", () => {
+  it("asks with an alert dialog that names the coworker", async () => {
     mount();
-    openDelete(/Mina Draft/);
+    await openDelete(/Mina Draft/);
     expect(screen.queryByRole("menu")).toBeNull();
     const dialog = screen.getByRole("alertdialog", { name: "Delete Mina Draft?" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
@@ -411,20 +415,20 @@ describe("delete confirmation", () => {
     expect(dialog.parentElement?.classList.contains("bot-delete-backdrop")).toBe(true);
   });
 
-  it("Cancel and Escape back out without deleting", () => {
+  it("Cancel and Escape back out without deleting", async () => {
     const { onDeleteBot } = mount();
-    openDelete(/Mina Draft/);
+    await openDelete(/Mina Draft/);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    openDelete(/Mina Draft/);
+    await openDelete(/Mina Draft/);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(onDeleteBot).not.toHaveBeenCalled();
   });
 
-  it("a press on the backdrop closes, a press inside does not", () => {
+  it("a press on the backdrop closes, a press inside does not", async () => {
     mount();
-    openDelete(/Mina Draft/);
+    await openDelete(/Mina Draft/);
     const dialog = screen.getByRole("alertdialog");
     fireEvent.pointerDown(dialog);
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
@@ -441,7 +445,7 @@ describe("delete confirmation", () => {
         }),
     );
     mount({ onDeleteBot });
-    openDelete(/Mina Draft/);
+    await openDelete(/Mina Draft/);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(onDeleteBot).toHaveBeenCalledWith("c-mina");
     const busy = await screen.findByRole("button", { name: "Deleting…" });
@@ -458,7 +462,7 @@ describe("delete confirmation", () => {
       throw new Error("Disk is locked");
     });
     mount({ onDeleteBot });
-    openDelete(/Ravi Ledger/);
+    await openDelete(/Ravi Ledger/);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     const error = await waitFor(() => {
       const found = document.querySelector(".bot-delete-error");
@@ -475,11 +479,11 @@ describe("delete confirmation", () => {
       throw new Error("nope");
     });
     mount({ onDeleteBot });
-    openDelete(/Ravi Ledger/);
+    await openDelete(/Ravi Ledger/);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(document.querySelector(".bot-delete-error")).not.toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    openDelete(/Ravi Ledger/);
+    await openDelete(/Ravi Ledger/);
     expect(document.querySelector(".bot-delete-error")).toBeNull();
   });
 });

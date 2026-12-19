@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type {
   AgentEvent,
   AgentProviderStatus,
@@ -19,6 +19,7 @@ import type {
 } from "../../shared/ipc";
 import { App } from "./App";
 import { REVEAL_MESSAGE_EVENT } from "./components/Conversation";
+import { preloadSidebarDialogs } from "./components/Sidebar";
 import { applyFeatures } from "./features";
 import { HUBS, hubTabs } from "./hubs";
 import { tEnglish } from "./i18n";
@@ -745,6 +746,11 @@ beforeEach(() => {
   installBridge();
 });
 
+// The click-only sidebar dialogs load lazily; load them first so they open at once in tests.
+beforeAll(async () => {
+  await preloadSidebarDialogs();
+});
+
 describe("Sahkarmi desktop shell", () => {
   it("connects a provider with one click and finishes Claude's sign-in with the pasted code", async () => {
     mountApp();
@@ -798,7 +804,7 @@ describe("Sahkarmi desktop shell", () => {
     // its percent, and "1 more" for the other (owner, 18 Dec: which AI is used how much).
     const ring = await screen.findByRole("button", { name: "ChatGPT 91%, Claude 77%" });
     const words = ring.parentElement?.querySelector(".usage-ring-label");
-    expect(words).toHaveTextContent("ChatGPT 91 %");
+    expect(words).toHaveTextContent("ChatGPT 91%");
     expect(words).toHaveTextContent("1 more");
     expect(screen.queryByRole("button", { name: /Antigravity/ })).not.toBeInTheDocument();
     await fireEvent.focus(ring);
