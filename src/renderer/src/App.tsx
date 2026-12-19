@@ -344,6 +344,8 @@ const EMPTY_TAKEOVER: BrowserTakeoverState = { humanInControl: false, requests: 
 
 /** Chat notes that say a message waits for a turn slot; removed when the turn starts. */
 const WAIT_NOTE_PREFIX = "wait-";
+/** A note that only tells (the team took the job): never a red "Couldn't finish". */
+const INFO_NOTE_PREFIX = "info-";
 
 /** Asks already announced with a system notice; ids that left the list are forgotten. */
 const announcedPermissionAsks = new Set<string>();
@@ -1629,7 +1631,8 @@ export function App() {
     if (handToTeam) {
       try {
         await startTeamRun(body.trim());
-        appendUiError(bot.id, t("teamAutoNote", { name: bot.name }), noteTitle());
+        // A note, not a failure: the lead's row must not turn red while its team works.
+        appendUiError(bot.id, t("teamAutoNote", { name: bot.name }), noteTitle(), INFO_NOTE_PREFIX);
         return true;
       } catch {
         // The team could not start: the CEO gets the message as usual.
@@ -2110,7 +2113,11 @@ export function App() {
           undefined,
         );
         const failed = newest?.status === "failed";
-        result[bot.id] = failed || (uiErrors()[bot.id]?.length ?? 0) > 0 ? "error" : "idle";
+        // Only real problems count; a note that only tells (the team took the job, a wait) does not.
+        const problems = (uiErrors()[bot.id] ?? []).filter(
+          (note) => !note.id.startsWith(INFO_NOTE_PREFIX) && !note.id.startsWith(WAIT_NOTE_PREFIX),
+        );
+        result[bot.id] = failed || problems.length > 0 ? "error" : "idle";
       }
     }
     return result;
