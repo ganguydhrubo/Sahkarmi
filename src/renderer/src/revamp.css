@@ -4659,9 +4659,7 @@ time,
   position: static;
   margin-inline-start: auto;
   border: 0;
-  background: var(--paper-setup-bg, #fde7d4);
   box-shadow: none;
-  color: var(--paper-setup-fg, #b4541c);
 }
 
 .column-team-label {

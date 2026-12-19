@@ -5034,7 +5034,8 @@ textarea {
   margin-left: auto;
   min-width: 22px;
   border-radius: 999px;
-  background: var(--brand-sindoor);
+  /* S-06: one count badge in every rail, readable on the selected (peach) state too. */
+  background: var(--paper-mark-strong, #b85a1c);
   color: #fff;
   font-size: var(--fs-xs);
   font-weight: 700;
