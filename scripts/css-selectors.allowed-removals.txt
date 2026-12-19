@@ -13,3 +13,8 @@
 .schedules-switch-track  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
 .schedules-switch-track::after  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
 :dir(rtl) .schedules-switch input:checked + .schedules-switch-track::after  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.task-chip-done  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.task-chip-failed  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.task-chip-queued  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.task-chip-queued .task-chip-title  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.task-chip-running  # FIX-QUEUE: chips became rows; only the dot is coloured per state

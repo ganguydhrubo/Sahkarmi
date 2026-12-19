@@ -222,7 +222,7 @@ describe("the vocabulary is plain English", () => {
     for (const code of ["en", "hi", "bn"] as const) {
       setLanguage(code);
       expect(vocab().PRIMARY.thinking).toBe("Working on your request…");
-      expect(vocab().LABELS.queueQueued).toBe("queued");
+      expect(vocab().LABELS.queueQueued).toBe("waiting");
     }
     setLanguage("en");
   });

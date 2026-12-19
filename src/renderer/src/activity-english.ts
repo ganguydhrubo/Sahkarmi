@@ -129,7 +129,7 @@ export const LABELS = {
   toolRunning: "Running",
   toolDone: "Done",
   toolFailed: "Failed",
-  queueQueued: "queued",
+  queueQueued: "waiting",
   queueRunning: "running",
   queueDone: "done",
   queuePaused: "Paused",

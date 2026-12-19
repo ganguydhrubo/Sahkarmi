@@ -2801,6 +2801,11 @@ export function Conversation(props: ConversationProps) {
         <TaskQueueStrip
           queue={props.queue}
           activeTurnId={props.activeTurnId}
+          onOpenTask={(messageId) =>
+            document
+              .querySelector(`[data-message-id="${CSS.escape(messageId)}"]`)
+              ?.scrollIntoView({ block: "center", behavior: "smooth" })
+          }
           onPause={props.onPauseQueue}
           onResume={props.onResumeQueue}
           onCancel={props.onCancelQueuedMessage}
