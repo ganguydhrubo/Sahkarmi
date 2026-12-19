@@ -135,9 +135,9 @@ import { loadVoiceState, speakText, voiceState } from "./voice-store";
 const FeaturesView = lazy(() => import("./components/FeaturesView"));
 const CoworkersView = lazy(() => import("./components/CoworkersView"));
 const FirstResultCard = lazy(() => import("./components/FirstResultCard"));
-const HomeView = lazy(() =>
-  import("./components/HomeView").then((module) => ({ default: module.HomeView })),
-);
+
+import { HomeView } from "./components/HomeView";
+
 const ApprovalsView = lazy(() =>
   import("./components/ApprovalsView").then((module) => ({ default: module.ApprovalsView })),
 );

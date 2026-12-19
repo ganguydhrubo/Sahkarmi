@@ -21,6 +21,22 @@ const storage: Storage = {
 };
 Object.defineProperty(window, "localStorage", { configurable: true, value: storage });
 
+// Start timing for the pictures (?time=1): when the main area first paints Home's title, and
+// the first frame with the frame drawn but the main area still empty (a blank flash).
+if (new URLSearchParams(location.search).get("time") === "1") {
+  const stamp = window as unknown as Record<string, number>;
+  const look = () => {
+    const now = performance.now();
+    if (!stamp.frameAt && document.querySelector(".app-frame")) stamp.frameAt = now;
+    if (!stamp.homeAt && document.querySelector("#home-title")) {
+      stamp.homeAt = now;
+      return;
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+
 const params = new URLSearchParams(location.search);
 if (params.get("first") !== "1" || params.has("lang"))
   storage.setItem("sahkarmi:language", params.get("lang") ?? "en");
