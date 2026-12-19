@@ -260,7 +260,7 @@ export function MarketplaceView(props: {
         <div class="marketplace-card-head">
           <AgentAvatar seed={agent.id} model={null} class="marketplace-avatar" />
           <div class="marketplace-card-title">
-            <h3>{agent.name}</h3>
+            <h3 title={agent.name}>{agent.name}</h3>
             <small>{categoryLabel(agent.category)}</small>
           </div>
           <Show when={agent.availability === "needs-setup"}>
@@ -505,7 +505,7 @@ export function MarketplaceView(props: {
                           <SkillGlyph icon={skill.icon} />
                         </span>
                         <div class="marketplace-card-title">
-                          <h3>{skill.name}</h3>
+                          <h3 title={skill.name}>{skill.name}</h3>
                           <Show when={isInstalled()}>
                             <small>{t("marketInstalled")}</small>
                           </Show>
@@ -557,7 +557,7 @@ export function MarketplaceView(props: {
                     <li class="marketplace-card">
                       <div class="marketplace-card-head">
                         <div class="marketplace-card-title">
-                          <h3>{skill.name}</h3>
+                          <h3 title={skill.name}>{skill.name}</h3>
                           <small>
                             {t("marketLearnedMeta", {
                               version: String(skill.version),

@@ -468,7 +468,9 @@ export function BoardSurface(props: BoardSurfaceProps) {
                                     {review().verdict === "pass" ? t("boardPass") : t("boardFix")}
                                   </b>
                                   <Show when={review().reason}>
-                                    <span class="board-chip-reason">{review().reason}</span>
+                                    <span class="board-chip-reason" title={review().reason}>
+                                      {review().reason}
+                                    </span>
                                   </Show>
                                 </span>
                               )}

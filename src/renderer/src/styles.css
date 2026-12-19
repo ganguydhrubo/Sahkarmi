@@ -4563,7 +4563,8 @@ textarea {
   background: transparent;
   color: var(--text-primary);
   padding: 8px 8px;
-  text-align: left;
+  text-align: start;
+  white-space: normal;
 }
 
 .workspace-menu-item:hover,
@@ -6014,7 +6015,7 @@ textarea {
 .cadence-kinds {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 8px;
 }
 
 .cadence-kind {
@@ -6065,6 +6066,7 @@ textarea {
 
 .schedule-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   border-radius: var(--radius-sm);
@@ -6079,7 +6081,7 @@ textarea {
 .schedule-copy {
   display: flex;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 12em;
   flex-direction: column;
 }
 
@@ -6101,7 +6103,8 @@ textarea {
 
 .schedule-actions {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .schedule-actions button {
@@ -7777,7 +7780,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   color: var(--text-secondary);
   font-size: var(--fs-sm);
   font-weight: 600;
@@ -10735,7 +10738,7 @@ fieldset.memory-filters {
 }
 .apis-fields label {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   font-size: var(--fs-md);
   color: var(--text-secondary);
 }
@@ -11794,7 +11797,7 @@ fieldset.memory-filters {
 .extension-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .extension-field > span {
@@ -13766,7 +13769,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 .feature-tip {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 10px;
+  gap: 6px 10px;
   align-items: start;
   max-width: 640px;
   margin: 8px 0;
@@ -13876,7 +13879,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 
 .help-topic-group {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   margin-top: 8px;
 }
 

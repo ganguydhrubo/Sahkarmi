@@ -421,7 +421,7 @@ function AppCard(props: {
           />
         </Show>
         <div class="marketplace-card-title">
-          <h3>{props.app.name}</h3>
+          <h3 title={props.app.name}>{props.app.name}</h3>
           <Show when={props.app.toolsCount}>
             <small>{tCount("appsTools", props.app.toolsCount ?? 0)}</small>
           </Show>

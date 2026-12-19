@@ -1036,7 +1036,9 @@ export function HomeView(props: {
                       {(item) => (
                         <li>
                           <time datetime={item.at}>{item.time}</time>
-                          <span class="home-next-text">{item.text}</span>
+                          <span class="home-next-text" title={item.text}>
+                            {item.text}
+                          </span>
                           <Show when={props.bots.find((bot) => bot.id === item.botId)}>
                             {(owner) => <AgentAvatar bot={owner()} />}
                           </Show>
