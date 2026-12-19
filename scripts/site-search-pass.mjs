@@ -48,6 +48,12 @@ const facts = 'Sahkarmi is made by Dhrubojyoti Gangopadhyay. It gives you AI cow
 for (const url of ['/', '/download.html']) {
   write(url, (html) => html.includes('class="search-facts"') ? html : html.replace(/(<p class="search-answer">.*?<\/p>)/s, `$1\n    <p class="search-facts"><strong>Facts about Sahkarmi:</strong> ${facts}</p>`));
 }
+write('/', (html) => {
+  const match = html.match(/\s*<p class="search-facts">[\s\S]*?<\/p>/);
+  if (!match) return html;
+  html = html.replace(match[0], '');
+  return html.replace(/(<\/section>)/, `$1\n    ${match[0].trim()}`);
+});
 
 const founder = 'https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/';
 for (const dir of ['guides', 'compare']) {
