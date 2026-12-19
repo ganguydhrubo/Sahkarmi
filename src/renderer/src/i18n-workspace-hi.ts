@@ -124,8 +124,9 @@ export const workspaceHi: WorkspaceDictionary = {
   tplUse: "इसे लें",
   tplSteps: "{count} कदम",
   tplFolderNote: "“फ़ाइल में सहेजें” कदम के लिए फ़ोल्डर चुनें, फिर सेव करें।",
-  tplGstName: "साप्ताहिक GST जाँच",
-  tplGstDesc: "पिछले हफ़्ते का GST जोड़ता है और बिना GSTIN, गलत रेट या HSN कोड वाले इनवॉइस बताता है।",
+  tplGstName: "साप्ताहिक टैक्स जाँच",
+  tplGstDesc:
+    "पिछले हफ़्ते का बिक्री कर (VAT या GST) जोड़ता है और बिना टैक्स नंबर, गलत रेट या बिना प्रोडक्ट कोड वाले इनवॉइस बताता है।",
   tplRemindName: "पेमेंट रिमाइंडर",
   tplRemindDesc: "बकाया इनवॉइस ढूँढता है, विनम्र रिमाइंडर लिखता है, और आपकी अनुमति के बाद भेजता है।",
   tplLeadsName: "रोज़ लीड फ़ॉलो-अप",

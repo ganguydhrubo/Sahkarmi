@@ -40,21 +40,21 @@ export const ROUTINE_TEMPLATES: RoutineTemplate[] = [
         id: "t1",
         role: "Accounts",
         instruction:
-          "List last week's sales and purchase invoices from the shared files. Total the GST collected and paid (CGST, SGST, IGST) and show the net amount.",
+          "List last week's sales and purchase invoices from the shared files. Total the sales tax collected and paid (VAT, GST or the local sales tax) and show the net amount.",
       },
       {
         id: "t2",
         kind: "condition",
         role: "Accounts",
         instruction:
-          "Does any invoice have a missing GSTIN, a wrong tax rate or a missing HSN/SAC code?",
+          "Does any invoice have a missing tax registration number, a wrong tax rate or a missing product or service code?",
         onNo: { action: "jump", stepId: "t4" },
       },
       {
         id: "t3",
         role: "Accounts",
         instruction:
-          "Add a short list of the invoices with problems, what is wrong with each and how to fix it, below the GST summary.",
+          "Add a short list of the invoices with problems, what is wrong with each and how to fix it, below the tax summary.",
       },
       { id: "t4", kind: "output", instruction: "", output: FILE },
     ],

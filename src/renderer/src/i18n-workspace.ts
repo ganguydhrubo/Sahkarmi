@@ -124,9 +124,9 @@ export const workspaceEn = {
   tplUse: "Use this",
   tplSteps: "{count} steps",
   tplFolderNote: "Choose a folder for the “Save as a file” step, then save.",
-  tplGstName: "Weekly GST check",
+  tplGstName: "Weekly tax check",
   tplGstDesc:
-    "Totals last week's GST and flags invoices with a missing GSTIN, wrong rate or HSN code.",
+    "Totals last week's sales tax (VAT or GST) and flags invoices with a missing tax number, a wrong rate or a missing product code.",
   tplRemindName: "Payment reminders",
   tplRemindDesc:
     "Finds overdue invoices, drafts polite reminders, and sends them after you approve.",
