@@ -211,6 +211,10 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
         <Show when={id === "muse"}>
           <Suspense>
             <MuseRowNote state={state()} />
+            {/* Muse Code is not on this computer: the card says why and what to do. */}
+            <Show when={!isOn() && status(id)?.state === "not-installed"}>
+              <MuseRowNote part="missing" state={state()} />
+            </Show>
           </Suspense>
         </Show>
 
@@ -290,7 +294,9 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
         </Show>
         <Show when={state() && state()?.phase !== "idle" && state()?.phase !== "connected"}>
           <div class="provider-connect-progress" role="status">
-            <Show when={state()?.message}>
+            <Show
+              when={state()?.message && !(id === "muse" && status(id)?.state === "not-installed")}
+            >
               <p>{state()?.message}</p>
             </Show>
             <Show when={id === "muse" && state()?.userCode}>
@@ -361,6 +367,7 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
             <Show when={state()?.phase === "terminal" || state()?.phase === "failed"}>
               <button
                 type="button"
+                class="button-secondary"
                 onClick={() => void act(id, () => window.sahkarmi.providerSetup.check(id))}
               >
                 {t("connectCheck")}

@@ -9364,6 +9364,7 @@ ol.md-list {
 }
 .provider-connect-progress {
   display: grid;
+  justify-items: start;
   gap: 8px;
   margin-top: 12px;
 }
@@ -14558,8 +14559,9 @@ button.orch-instance:hover {
 
 .heads-up-card {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
   border: 1px solid rgb(var(--warning-rgb, 196 127 0) / 0.35);
   border-radius: 14px;
   background: rgb(var(--warning-rgb, 196 127 0) / 0.08);
@@ -14587,12 +14589,12 @@ button.orch-instance:hover {
 .heads-up-text {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 200px;
   flex-direction: column;
   gap: 2px;
   color: var(--text-primary);
   font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .heads-up-text span {
@@ -14607,6 +14609,7 @@ button.orch-instance:hover {
 .heads-up-actions {
   display: flex;
   flex: 0 0 auto;
+  margin-inline-start: auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;

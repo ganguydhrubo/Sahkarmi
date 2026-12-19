@@ -19,10 +19,9 @@ const execFileAsync = promisify(execFile);
  */
 
 export const MUSE_COMMAND = "muse";
-/** Meta's one-line installer for Windows (dev.meta.ai/docs/muse-code); shown, never run. */
-export const MUSE_INSTALL_WINDOWS = "irm https://dev.meta.ai/install.ps1 | iex";
-export const MUSE_INSTALL_UNIX = "curl -fsSL https://dev.meta.ai/install.sh | bash";
-export const MUSE_DOCS_URL = "https://dev.meta.ai/docs/muse-code";
+// Meta's one-line installers and page: shown to the person, never run (one source, shared with
+// the Settings card).
+export { MUSE_DOCS_URL, MUSE_INSTALL_UNIX, MUSE_INSTALL_WINDOWS } from "../shared/muse-install";
 
 /**
  * Switches that turn Muse Code's own guardrails off. They are never passed: Sahkarmi's gate and

@@ -1,6 +1,13 @@
 import { createResource, createSignal, Show } from "solid-js";
 import type { ProviderSetupState } from "../../../shared/ipc";
+import {
+  MUSE_DOCS_URL,
+  MUSE_INSTALL_UNIX,
+  MUSE_INSTALL_WINDOWS,
+} from "../../../shared/muse-install";
+import { t } from "../i18n";
 import { language } from "../preferences";
+import { rememberSettingsSection } from "../settings-section";
 import "./muse-code.css";
 import { museCodeText } from "./muse-code-text";
 
@@ -10,7 +17,10 @@ import { museCodeText } from "./muse-code-text";
  * asking, and the Windows and business notes behind one closed link. While the person signs in,
  * the code to enter on Meta's page with Copy. Sahkarmi never signs in for them.
  */
-export function MuseRowNote(props: { state?: ProviderSetupState; part?: "note" | "code" }) {
+export function MuseRowNote(props: {
+  state?: ProviderSetupState;
+  part?: "note" | "code" | "missing";
+}) {
   const say = () => museCodeText(language());
   const [platform] = createResource(async () => {
     const info = await window.sahkarmi.getAppInfo().catch(() => null);
@@ -21,6 +31,40 @@ export function MuseRowNote(props: { state?: ProviderSetupState; part?: "note" |
     await navigator.clipboard?.writeText(code).catch(() => undefined);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
+  }
+  const command = () => (platform() === "win32" ? MUSE_INSTALL_WINDOWS : MUSE_INSTALL_UNIX);
+  if (props.part === "missing") {
+    // Muse Code is not on this computer (owner, 19 Dec): what it is, Meta's page, Meta's own
+    // command with Copy (never run here), three steps, and the API-key road.
+    return (
+      <div class="muse-missing">
+        <p>{say().missingWhat}</p>
+        <button
+          type="button"
+          class="button-primary"
+          onClick={() => void window.sahkarmi.openUrl(MUSE_DOCS_URL)}
+        >
+          {say().openInstall}
+        </button>
+        <Show when={platform()}>
+          <p class="settings-meta">{say().ownCommand}</p>
+          <p class="muse-signin-code">
+            <code>{command()}</code>
+            <button type="button" class="muse-copy" onClick={() => void copy(command())}>
+              {copied() ? say().copied : say().copy}
+            </button>
+          </p>
+        </Show>
+        <ol class="muse-steps">
+          <li>{say().step1}</li>
+          <li>{say().step2}</li>
+          <li>{say().step3.replace("{check}", t("connectCheck"))}</li>
+        </ol>
+        <button type="button" class="link-button" onClick={() => rememberSettingsSection("ownai")}>
+          {say().useKey}
+        </button>
+      </div>
+    );
   }
   return (
     <Show

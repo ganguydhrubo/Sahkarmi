@@ -86,3 +86,25 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Muse Code is not on this computer: what it is, Meta's page, Meta's command, three steps. */
+.muse-missing {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-block-start: 8px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  padding: 12px 14px;
+}
+
+.muse-missing > p {
+  margin: 0;
+}
+
+.muse-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 20px;
+}

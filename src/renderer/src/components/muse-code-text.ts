@@ -17,6 +17,13 @@ export interface MuseCodeText {
   beta: string;
   copy: string;
   copied: string;
+  missingWhat: string;
+  openInstall: string;
+  ownCommand: string;
+  step1: string;
+  step2: string;
+  step3: string;
+  useKey: string;
 }
 
 export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
@@ -36,6 +43,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Beta",
     copy: "Copy",
     copied: "Copied",
+    missingWhat:
+      "Muse Code is Meta's separate program for computers. Signing in to Muse in a browser is not enough.",
+    openInstall: "Open Meta's install page",
+    ownCommand: "Meta's own command (run it yourself; Sahkarmi never runs it):",
+    step1: "Install Muse Code from Meta's page.",
+    step2: "Open Muse Code once and sign in there.",
+    step3: "Come back here and press {check}.",
+    useKey: "Or use a Meta API key",
   },
   bn: {
     card: "এই কম্পিউটারে আপনার নিজের Muse Code সাইন-ইন ব্যবহার করে। সেই অ্যাকাউন্টের জন্য Meta-র শর্তাবলি প্রযোজ্য।",
@@ -53,6 +68,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "বিটা",
     copy: "কপি",
     copied: "কপি হয়েছে",
+    missingWhat:
+      "Muse Code হলো কম্পিউটারের জন্য Meta-র আলাদা প্রোগ্রাম। ব্রাউজারে Muse-এ সাইন ইন করাই যথেষ্ট নয়।",
+    openInstall: "Meta-র ইনস্টল পেজ খুলুন",
+    ownCommand: "Meta-র নিজের কমান্ড (নিজে চালান; Sahkarmi কখনো চালায় না):",
+    step1: "Meta-র পেজ থেকে Muse Code ইনস্টল করুন।",
+    step2: "একবার Muse Code খুলে সেখানে সাইন ইন করুন।",
+    step3: "এখানে ফিরে এসে {check} চাপুন।",
+    useKey: "অথবা Meta API কী ব্যবহার করুন",
   },
   hi: {
     card: "इस कंप्यूटर पर आपके अपने Muse Code साइन-इन का इस्तेमाल करता है। उस खाते पर Meta की शर्तें लागू होती हैं।",
@@ -70,6 +93,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "बीटा",
     copy: "कॉपी",
     copied: "कॉपी हो गया",
+    missingWhat:
+      "Muse Code कंप्यूटर के लिए Meta का अलग प्रोग्राम है। ब्राउज़र में Muse में साइन इन करना काफ़ी नहीं है।",
+    openInstall: "Meta का इंस्टॉल पेज खोलें",
+    ownCommand: "Meta का अपना कमांड (खुद चलाएँ; Sahkarmi इसे कभी नहीं चलाता):",
+    step1: "Meta के पेज से Muse Code इंस्टॉल करें।",
+    step2: "Muse Code एक बार खोलें और वहाँ साइन इन करें।",
+    step3: "यहाँ लौटकर {check} दबाएँ।",
+    useKey: "या Meta API कुंजी इस्तेमाल करें",
   },
   ar: {
     card: "يستخدم تسجيل دخولك الخاص إلى Muse Code على هذا الكمبيوتر. تسري شروط Meta على ذلك الحساب.",
@@ -87,6 +118,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "تجريبي",
     copy: "نسخ",
     copied: "تم النسخ",
+    missingWhat:
+      "Muse Code برنامج منفصل من Meta لأجهزة الكمبيوتر. تسجيل الدخول إلى Muse في المتصفح لا يكفي.",
+    openInstall: "افتح صفحة التثبيت من Meta",
+    ownCommand: "أمر Meta نفسه (شغّله بنفسك؛ لا يشغّله Sahkarmi أبدًا):",
+    step1: "ثبّت Muse Code من صفحة Meta.",
+    step2: "افتح Muse Code مرة واحدة وسجّل الدخول فيه.",
+    step3: "عُد إلى هنا واضغط {check}.",
+    useKey: "أو استخدم مفتاح Meta API",
   },
   de: {
     card: "Nutzt deine eigene Anmeldung bei Muse Code auf diesem Computer. Für dieses Konto gelten die Bedingungen von Meta.",
@@ -104,6 +143,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Beta",
     copy: "Kopieren",
     copied: "Kopiert",
+    missingWhat:
+      "Muse Code ist ein eigenes Programm von Meta für Computer. Die Anmeldung bei Muse im Browser reicht nicht.",
+    openInstall: "Installationsseite von Meta öffnen",
+    ownCommand: "Metas eigener Befehl (selbst ausführen; Sahkarmi führt ihn nie aus):",
+    step1: "Muse Code von Metas Seite installieren.",
+    step2: "Muse Code einmal öffnen und dort anmelden.",
+    step3: "Hierher zurückkommen und {check} drücken.",
+    useKey: "Oder einen Meta-API-Schlüssel verwenden",
   },
   es: {
     card: "Usa tu propio inicio de sesión de Muse Code en este equipo. Se aplican los términos de Meta para esa cuenta.",
@@ -121,6 +168,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Beta",
     copy: "Copiar",
     copied: "Copiado",
+    missingWhat:
+      "Muse Code es un programa aparte de Meta para ordenadores. Iniciar sesión en Muse en el navegador no basta.",
+    openInstall: "Abrir la página de instalación de Meta",
+    ownCommand: "El comando propio de Meta (ejecútalo tú; Sahkarmi nunca lo ejecuta):",
+    step1: "Instala Muse Code desde la página de Meta.",
+    step2: "Abre Muse Code una vez e inicia sesión allí.",
+    step3: "Vuelve aquí y pulsa {check}.",
+    useKey: "O usa una clave de API de Meta",
   },
   fr: {
     card: "Utilise votre propre connexion Muse Code sur cet ordinateur. Les conditions de Meta pour ce compte s'appliquent.",
@@ -138,6 +193,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Bêta",
     copy: "Copier",
     copied: "Copié",
+    missingWhat:
+      "Muse Code est un programme distinct de Meta pour ordinateur. Se connecter à Muse dans un navigateur ne suffit pas.",
+    openInstall: "Ouvrir la page d'installation de Meta",
+    ownCommand: "La commande de Meta (à lancer vous-même ; Sahkarmi ne la lance jamais) :",
+    step1: "Installez Muse Code depuis la page de Meta.",
+    step2: "Ouvrez Muse Code une fois et connectez-vous.",
+    step3: "Revenez ici et appuyez sur {check}.",
+    useKey: "Ou utilisez une clé API Meta",
   },
   he: {
     card: "משתמש בכניסה שלך ל-Muse Code במחשב הזה. התנאים של Meta לחשבון הזה חלים.",
@@ -155,6 +218,13 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "בטא",
     copy: "העתקה",
     copied: "הועתק",
+    missingWhat: "Muse Code היא תוכנה נפרדת של Meta למחשב. כניסה ל-Muse בדפדפן לא מספיקה.",
+    openInstall: "לפתוח את דף ההתקנה של Meta",
+    ownCommand: "הפקודה של Meta עצמה (הריצו בעצמכם; Sahkarmi אף פעם לא מריץ אותה):",
+    step1: "התקינו את Muse Code מהדף של Meta.",
+    step2: "פתחו את Muse Code פעם אחת והתחברו בו.",
+    step3: "חזרו לכאן ולחצו על {check}.",
+    useKey: "או להשתמש במפתח API של Meta",
   },
   it: {
     card: "Usa il tuo accesso a Muse Code su questo computer. Per quell'account valgono i termini di Meta.",
@@ -172,6 +242,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Beta",
     copy: "Copia",
     copied: "Copiato",
+    missingWhat:
+      "Muse Code è un programma separato di Meta per computer. Accedere a Muse nel browser non basta.",
+    openInstall: "Apri la pagina di installazione di Meta",
+    ownCommand: "Il comando di Meta (eseguilo tu; Sahkarmi non lo esegue mai):",
+    step1: "Installa Muse Code dalla pagina di Meta.",
+    step2: "Apri Muse Code una volta e accedi lì.",
+    step3: "Torna qui e premi {check}.",
+    useKey: "Oppure usa una chiave API di Meta",
   },
   ja: {
     card: "このコンピューターにあるあなた自身の Muse Code のサインインを使います。そのアカウントには Meta の規約が適用されます。",
@@ -189,6 +267,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "ベータ",
     copy: "コピー",
     copied: "コピーしました",
+    missingWhat:
+      "Muse Code はパソコン用の Meta の別プログラムです。ブラウザで Muse にサインインするだけでは足りません。",
+    openInstall: "Meta のインストールページを開く",
+    ownCommand: "Meta 自身のコマンド(ご自身で実行してください。Sahkarmi は実行しません):",
+    step1: "Meta のページから Muse Code をインストールします。",
+    step2: "Muse Code を一度開いて、そこでサインインします。",
+    step3: "ここに戻って{check}を押します。",
+    useKey: "または Meta の API キーを使う",
   },
   ko: {
     card: "이 컴퓨터에 있는 본인의 Muse Code 로그인을 사용합니다. 해당 계정에는 Meta의 약관이 적용됩니다.",
@@ -206,6 +292,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "베타",
     copy: "복사",
     copied: "복사됨",
+    missingWhat:
+      "Muse Code는 컴퓨터용 Meta의 별도 프로그램입니다. 브라우저에서 Muse에 로그인하는 것만으로는 부족합니다.",
+    openInstall: "Meta 설치 페이지 열기",
+    ownCommand: "Meta의 자체 명령(직접 실행하세요. Sahkarmi는 절대 실행하지 않습니다):",
+    step1: "Meta 페이지에서 Muse Code를 설치하세요.",
+    step2: "Muse Code를 한 번 열고 거기서 로그인하세요.",
+    step3: "여기로 돌아와 {check}을 누르세요.",
+    useKey: "또는 Meta API 키 사용",
   },
   nl: {
     card: "Gebruikt je eigen aanmelding bij Muse Code op deze computer. Voor dat account gelden de voorwaarden van Meta.",
@@ -223,6 +317,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Bèta",
     copy: "Kopiëren",
     copied: "Gekopieerd",
+    missingWhat:
+      "Muse Code is een apart programma van Meta voor computers. Inloggen bij Muse in een browser is niet genoeg.",
+    openInstall: "Installatiepagina van Meta openen",
+    ownCommand: "Metas eigen opdracht (voer hem zelf uit; Sahkarmi voert hem nooit uit):",
+    step1: "Installeer Muse Code via de pagina van Meta.",
+    step2: "Open Muse Code één keer en log daar in.",
+    step3: "Kom hier terug en druk op {check}.",
+    useKey: "Of gebruik een Meta-API-sleutel",
   },
   pl: {
     card: "Używa Twojego własnego logowania do Muse Code na tym komputerze. Dla tego konta obowiązują warunki Meta.",
@@ -240,6 +342,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Beta",
     copy: "Kopiuj",
     copied: "Skopiowano",
+    missingWhat:
+      "Muse Code to osobny program Meta na komputer. Samo zalogowanie się do Muse w przeglądarce nie wystarczy.",
+    openInstall: "Otwórz stronę instalacji Meta",
+    ownCommand: "Polecenie samej Meta (uruchom je sam; Sahkarmi nigdy go nie uruchamia):",
+    step1: "Zainstaluj Muse Code ze strony Meta.",
+    step2: "Otwórz raz Muse Code i zaloguj się w nim.",
+    step3: "Wróć tutaj i naciśnij {check}.",
+    useKey: "Albo użyj klucza API Meta",
   },
   pt: {
     card: "Usa o seu próprio login do Muse Code neste computador. Os termos da Meta para essa conta se aplicam.",
@@ -257,6 +367,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Beta",
     copy: "Copiar",
     copied: "Copiado",
+    missingWhat:
+      "Muse Code é um programa separado da Meta para computadores. Entrar no Muse pelo navegador não basta.",
+    openInstall: "Abrir a página de instalação da Meta",
+    ownCommand: "O comando da própria Meta (execute você mesmo; o Sahkarmi nunca o executa):",
+    step1: "Instale o Muse Code pela página da Meta.",
+    step2: "Abra o Muse Code uma vez e entre nele.",
+    step3: "Volte aqui e pressione {check}.",
+    useKey: "Ou use uma chave de API da Meta",
   },
   ru: {
     card: "Использует ваш собственный вход в Muse Code на этом компьютере. Для этой учётной записи действуют условия Meta.",
@@ -274,6 +392,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Бета",
     copy: "Копировать",
     copied: "Скопировано",
+    missingWhat:
+      "Muse Code — отдельная программа Meta для компьютера. Входа в Muse в браузере недостаточно.",
+    openInstall: "Открыть страницу установки Meta",
+    ownCommand: "Собственная команда Meta (запустите её сами; Sahkarmi её никогда не запускает):",
+    step1: "Установите Muse Code со страницы Meta.",
+    step2: "Откройте Muse Code один раз и войдите в нём.",
+    step3: "Вернитесь сюда и нажмите {check}.",
+    useKey: "Или используйте ключ API Meta",
   },
   tr: {
     card: "Bu bilgisayardaki kendi Muse Code oturum açma bilgilerinizi kullanır. Bu hesap için Meta'nın koşulları geçerlidir.",
@@ -291,6 +417,14 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "Beta",
     copy: "Kopyala",
     copied: "Kopyalandı",
+    missingWhat:
+      "Muse Code, Meta'nın bilgisayarlar için ayrı programıdır. Tarayıcıda Muse'a giriş yapmak yetmez.",
+    openInstall: "Meta'nın kurulum sayfasını aç",
+    ownCommand: "Meta'nın kendi komutu (kendiniz çalıştırın; Sahkarmi asla çalıştırmaz):",
+    step1: "Muse Code'u Meta'nın sayfasından kurun.",
+    step2: "Muse Code'u bir kez açıp orada giriş yapın.",
+    step3: "Buraya dönüp {check}'ye basın.",
+    useKey: "Ya da bir Meta API anahtarı kullanın",
   },
   zh: {
     card: "使用你在这台电脑上自己的 Muse Code 登录。该账号适用 Meta 的条款。",
@@ -308,6 +442,13 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     beta: "测试版",
     copy: "复制",
     copied: "已复制",
+    missingWhat: "Muse Code 是 Meta 为电脑提供的独立程序。仅在浏览器中登录 Muse 是不够的。",
+    openInstall: "打开 Meta 的安装页面",
+    ownCommand: "Meta 自己的命令(请自行运行;Sahkarmi 从不运行它):",
+    step1: "从 Meta 的页面安装 Muse Code。",
+    step2: "打开一次 Muse Code 并在其中登录。",
+    step3: "回到这里并点击{check}。",
+    useKey: "或使用 Meta API 密钥",
   },
 };
 
