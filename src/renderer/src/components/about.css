@@ -40,6 +40,8 @@
     transparent 300deg
   );
   animation: about-spin 14s linear 1;
+  /* E-09: soft light, never the conic gradient's hard diagonal seams. */
+  filter: blur(36px);
 }
 
 .about-hero-text {
