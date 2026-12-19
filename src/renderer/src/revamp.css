@@ -3238,7 +3238,7 @@
 .hub-tabs {
   display: flex;
   min-width: 0;
-  padding: 0 clamp(16px, 3vw, 40px);
+  padding: 0 clamp(16px, 3vw, 24px);
 }
 
 /* Left-aligned, underlined tabs with an icon each, as in the design. */
@@ -4810,7 +4810,7 @@ time,
   align-items: center;
   gap: 16px;
   min-height: 56px;
-  padding: 8px clamp(16px, 3vw, 40px);
+  padding: 8px clamp(16px, 3vw, 24px);
 }
 
 .app-top-crumbs {
@@ -5302,7 +5302,7 @@ time,
   height: auto;
   min-height: 64px;
   border-bottom: 0;
-  padding: 24px clamp(16px, 3vw, 40px) 4px;
+  padding: 24px clamp(16px, 3vw, 24px) 4px;
 }
 
 .app-frame .center-view > .center-view-header h1 {
