@@ -545,3 +545,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The banner bleeds to the page edges; its hills and light string must not make Home scroll
+   sideways (found in the packaged app at 1483x1009: Home was 34 px too wide). */
+.home-view:has(.sb-scene) {
+  overflow-x: hidden;
+}
