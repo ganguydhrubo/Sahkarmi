@@ -18,3 +18,11 @@
 .task-chip-queued  # FIX-QUEUE: chips became rows; only the dot is coloured per state
 .task-chip-queued .task-chip-title  # FIX-QUEUE: chips became rows; only the dot is coloured per state
 .task-chip-running  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.gemini-account-list  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
+.gemini-account-name  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
+.gemini-account-name small  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
+.gemini-account-row  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
+.gemini-account-row .link-button  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
+.gemini-accounts  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
+.gemini-accounts .settings-meta  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
+.gemini-accounts > .link-button  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now

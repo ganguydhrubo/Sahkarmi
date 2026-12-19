@@ -291,6 +291,11 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
             <Show when={state()?.message}>
               <p>{state()?.message}</p>
             </Show>
+            <Show when={id === "muse" && state()?.userCode}>
+              <Suspense>
+                <MuseRowNote part="code" state={state()} />
+              </Suspense>
+            </Show>
             <Show when={state()?.phase === "installing"}>
               <progress
                 max="100"

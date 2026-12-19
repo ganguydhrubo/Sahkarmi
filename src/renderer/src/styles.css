@@ -10551,54 +10551,6 @@ fieldset.memory-filters {
   margin: 0 0 0 56px;
 }
 
-.gemini-accounts {
-  display: grid;
-  margin-left: 56px;
-  justify-items: start;
-  gap: 8px;
-}
-
-.gemini-accounts .settings-meta {
-  margin: 0;
-}
-
-.gemini-account-list {
-  display: grid;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  gap: 4px;
-  list-style: none;
-}
-
-.gemini-account-row {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--fs-sm);
-}
-
-.gemini-account-name {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-primary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gemini-account-name small {
-  color: var(--text-secondary);
-  font-size: var(--fs-xs);
-}
-
-.gemini-account-row .link-button,
-.gemini-accounts > .link-button {
-  font-size: var(--fs-sm);
-}
-
 .provider-permissions-link {
   margin: 4px 0 0;
 }

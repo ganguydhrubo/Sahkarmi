@@ -112,7 +112,7 @@ export function AiAccounts(props: { provider: AiAccountProvider; busy: boolean }
         >
           <button
             type="button"
-            class="link-button ai-account-add"
+            class="button-primary ai-account-add"
             disabled={props.busy || working()}
             onClick={async () => {
               const note =

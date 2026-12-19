@@ -47,13 +47,14 @@ export function GeminiAccounts(props: { busy: boolean }) {
   return (
     <Show when={api()}>
       {(accountsApi) => (
-        <div class="gemini-accounts">
+        // The same accounts panel as ChatGPT, Claude and Meta Muse (revamp.css, .ai-accounts).
+        <div class="ai-accounts">
           <p class="settings-meta">{t("geminiAccountsHelp")}</p>
-          <ul class="gemini-account-list">
+          <ul class="ai-account-list">
             <For each={accounts()}>
               {(account, index) => (
-                <li class="gemini-account-row">
-                  <span class="gemini-account-name">
+                <li class="ai-account-row" classList={{ "ai-account-active": account.active }}>
+                  <span class="ai-account-name">
                     {label(account, index())}
                     <small>
                       {!account.signedIn
@@ -71,6 +72,7 @@ export function GeminiAccounts(props: { busy: boolean }) {
                         fallback={
                           <button
                             type="button"
+                            class="link-button"
                             disabled={props.busy}
                             onClick={() => void run(() => accountsApi().signIn(account.id))}
                           >
@@ -80,6 +82,7 @@ export function GeminiAccounts(props: { busy: boolean }) {
                       >
                         <button
                           type="button"
+                          class="link-button"
                           disabled={props.busy}
                           onClick={() => void run(() => accountsApi().use(account.id))}
                         >
@@ -88,14 +91,12 @@ export function GeminiAccounts(props: { busy: boolean }) {
                       </Show>
                     }
                   >
-                    <span class="provider-badge provider-badge-free">
-                      {t("geminiAccountInUse")}
-                    </span>
+                    <span class="ai-account-badge">{t("geminiAccountInUse")}</span>
                   </Show>
                   <Show when={account.id !== "default"}>
                     <button
                       type="button"
-                      class="link-button"
+                      class="link-button ai-account-remove"
                       disabled={props.busy}
                       onClick={() => {
                         if (!window.confirm(t("geminiAccountRemoveConfirm"))) return;
@@ -111,7 +112,7 @@ export function GeminiAccounts(props: { busy: boolean }) {
           </ul>
           <button
             type="button"
-            class="link-button"
+            class="button-primary ai-account-add"
             disabled={props.busy}
             onClick={() => void run(() => accountsApi().add())}
           >
