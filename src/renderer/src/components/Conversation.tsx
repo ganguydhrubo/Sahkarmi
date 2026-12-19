@@ -4165,10 +4165,14 @@ export function Conversation(props: ConversationProps) {
       </Show>
 
       <Show when={settingsOpen() && props.bot}>
-        <aside id="settings-side-panel" class="agent-settings-panel" aria-label="Agent settings">
+        <aside
+          id="settings-side-panel"
+          class="agent-settings-panel"
+          aria-label={t("cmdCoworkerSettings")}
+        >
           <PanelResizer
             class="right-panel-resizer"
-            label="Resize right panel"
+            label={t("spResize")}
             controls="settings-side-panel"
             direction="right"
             value={browserPanelWidth()}
@@ -4191,16 +4195,16 @@ export function Conversation(props: ConversationProps) {
             <button
               type="button"
               class="agent-settings-nav-button"
-              aria-label="Back to details"
+              aria-label={t("tourBack")}
               onClick={() => setActiveRightPanel("none")}
             >
               <BackIcon />
             </button>
-            <h2>Settings</h2>
+            <h2>{t("settings")}</h2>
             <button
               type="button"
               class="agent-settings-nav-button"
-              aria-label="Close details"
+              aria-label={t("close")}
               onClick={() => setActiveRightPanel("none")}
             >
               <CloseIcon />
@@ -4210,14 +4214,14 @@ export function Conversation(props: ConversationProps) {
             <button
               type="button"
               class="agent-settings-avatar"
-              aria-label="Edit agent avatar"
+              aria-label={t("spEditLook")}
               aria-expanded={avatarPickerOpen()}
               onClick={() => setAvatarPickerOpen((open) => !open)}
             >
               <AgentAvatar model={avatarModel()} bot={props.bot} live />
             </button>
             <Show when={avatarPickerOpen()}>
-              <section class="avatar-editor" aria-label="Avatar editor">
+              <section class="avatar-editor" aria-label={t("crewPickerLabel")}>
                 <fieldset class="avatar-crew-grid" aria-label={t("crewPickerLabel")}>
                   <legend>{t("crewPickerLabel")}</legend>
                   <For each={CREW}>
@@ -4242,30 +4246,29 @@ export function Conversation(props: ConversationProps) {
               </section>
             </Show>
             <label class="agent-settings-field">
-              <span>Name</span>
+              <span>{t("mcpName")}</span>
               <input
-                aria-label="Agent name"
                 value={settingsName()}
                 onInput={(event) => setSettingsName(event.currentTarget.value)}
-                onBlur={() => void saveBotPatch({ name: settingsName().trim() || "New agent" })}
+                onBlur={() =>
+                  void saveBotPatch({ name: settingsName().trim() || t("newCoworker") })
+                }
               />
             </label>
             <label class="agent-settings-field">
-              <span>Title</span>
+              <span>{t("role")}</span>
               <input
-                aria-label="Agent title"
-                placeholder="Describe what your agent does"
+                placeholder={t("spRoleHint")}
                 value={settingsTitle()}
                 onInput={(event) => setSettingsTitle(event.currentTarget.value)}
                 onBlur={() => void saveBotPatch({ role: settingsTitle().trim() })}
               />
             </label>
             <label class="agent-settings-field agent-settings-description">
-              <span>Description</span>
+              <span>{t("spAbout")}</span>
               <textarea
                 rows={4}
-                aria-label="Agent description"
-                placeholder="What this agent is for"
+                placeholder={t("spAboutHint")}
                 value={settingsDescription()}
                 onInput={(event) => setSettingsDescription(event.currentTarget.value)}
                 onBlur={() => void saveBotPatch({ description: settingsDescription() })}
@@ -4386,14 +4389,14 @@ export function Conversation(props: ConversationProps) {
             </section>
             <section class="agent-settings-model" aria-labelledby="agent-model-heading">
               <div class="agent-settings-section-heading">
-                <strong id="agent-model-heading">Runtime</strong>
-                <span>Choose how this agent runs</span>
+                <strong id="agent-model-heading">{t("setGroupAi")}</strong>
+                <span>{t("spAiHint")}</span>
               </div>
               <div class="agent-settings-model-controls">
                 <div class="agent-settings-model-option">
                   <ProviderModelPicker
                     variant="field"
-                    ariaLabel="Agent model"
+                    ariaLabel={t("setGroupAi")}
                     value={settingsModel()}
                     agentStatus={props.agentStatus}
                     modelOptions={props.modelOptions}
@@ -4408,9 +4411,8 @@ export function Conversation(props: ConversationProps) {
                   </Show>
                 </div>
                 <label class="agent-settings-model-row agent-settings-thinking-row">
-                  <span>Reasoning</span>
+                  <span>{t("composerEffort")}</span>
                   <select
-                    aria-label="Agent reasoning level"
                     value={settingsReasoning()}
                     onChange={(event) => {
                       const reasoningEffort = event.currentTarget.value as AgentReasoningEffort;
@@ -4466,15 +4468,15 @@ export function Conversation(props: ConversationProps) {
             </Show>
             <div class="agent-settings-notifications">
               <div>
-                <strong>Notifications</strong>
-                <span>Get notified when this agent finishes or needs input</span>
+                <strong>{t("bpNotifications")}</strong>
+                <span>{t("spNotifyHint")}</span>
               </div>
               <button
                 type="button"
                 role="switch"
                 class="settings-switch"
                 classList={{ "settings-switch-on": settingsNotifications() }}
-                aria-label="Notifications"
+                aria-label={t("bpNotifications")}
                 aria-checked={settingsNotifications()}
                 onClick={() => {
                   const notifications = !settingsNotifications();

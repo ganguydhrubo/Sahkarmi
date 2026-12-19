@@ -224,7 +224,7 @@ describe("ApiIntegrationsPanel", () => {
     render(() => <ApiIntegrationsPanel query="" />);
     const button = await screen.findByRole("button", { name: "Turn on for coworkers" });
     expect(screen.getByText(/Nobody can use this API until you choose/)).toBeVisible();
-    expect(screen.getByText("Endpoints (40)")).toBeInTheDocument();
+    expect(screen.getByText("Actions (40)")).toBeInTheDocument();
     expect(screen.getByText("asks you first")).toBeInTheDocument();
     expect(screen.getByText("Showing 2 of 40.")).toBeInTheDocument();
 
@@ -241,7 +241,7 @@ describe("ApiIntegrationsPanel", () => {
   it("saves who can use it", async () => {
     const apis = install([summary({ status: "tested" })]);
     render(() => <ApiIntegrationsPanel query="" />);
-    const save = await screen.findByRole("button", { name: "Save who can use it" });
+    const save = await screen.findByRole("button", { name: "Save" });
     expect(save).toBeDisabled();
     fireEvent.click(await screen.findByLabelText("Workspace CEO"));
     fireEvent.click(await screen.findByLabelText("Bimal"));
@@ -256,7 +256,7 @@ describe("ApiIntegrationsPanel", () => {
         providers: [],
       }),
     );
-    expect(await screen.findByText("Saved.")).toBeVisible();
+    expect(await screen.findByText("Saved")).toBeVisible();
     expect(screen.queryByText(/Nobody can use this API/)).toBeNull();
   });
 

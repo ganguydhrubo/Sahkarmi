@@ -1,6 +1,6 @@
 import { createSignal, onMount, Show } from "solid-js";
 import type { BoardSummary } from "../../../shared/board";
-import { t } from "../i18n";
+import { t, tCount } from "../i18n";
 import "./board-home.css";
 
 /**
@@ -18,12 +18,10 @@ export function HomeBoardSummary(props: { onOpen: () => void }) {
   const text = () => {
     const now = summary();
     if (!now || (now.finishedYesterday <= 0 && now.waiting <= 0)) return null;
-    const done = String(now.finishedYesterday);
-    const waiting = String(now.waiting);
-    if (now.finishedYesterday > 0 && now.waiting > 0) return t("boardHomeBoth", { done, waiting });
-    return now.finishedYesterday > 0
-      ? t("boardHomeDone", { done })
-      : t("boardHomeWaiting", { waiting });
+    const done = tCount("boardHomeDone", now.finishedYesterday, {}, "done");
+    const waiting = tCount("boardHomeWaiting", now.waiting, {}, "waiting");
+    if (now.finishedYesterday > 0 && now.waiting > 0) return `${done} · ${waiting}`;
+    return now.finishedYesterday > 0 ? done : waiting;
   };
   return (
     <Show when={text()}>

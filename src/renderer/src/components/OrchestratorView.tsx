@@ -12,7 +12,7 @@ import {
   type TaskExecutionStrategy,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
-import { t } from "../i18n";
+import { t, tCount } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { TeamLimitNote } from "./AiBackupHealth";
 import { PerformanceView } from "./PerformanceView";
@@ -534,7 +534,7 @@ export function OrchestratorView(props: {
                             ? t("enginePlannedByCeo", { name: run().leadName ?? "CEO" })
                             : t("enginePlannedByTemplate")}
                           {(run().replans ?? 0) > 0
-                            ? ` · ${t("engineReplanned", { count: String(run().replans) })}`
+                            ? ` · ${tCount("engineReplanned", run().replans ?? 0)}`
                             : ""}
                         </span>
                       </Show>

@@ -37,6 +37,7 @@ export const ownAiHi: OwnAiDictionary = {
   ownAiEmpty: "अभी कुछ नहीं जोड़ा गया।",
   ownAiKeySaved: "key सहेजी है",
   ownAiModelCount: "{count} मॉडल",
+  ownAiModelCountOne: "1 मॉडल",
   ownAiPrivacy:
     "Keys Windows के अपने एन्क्रिप्शन से बंद रहती हैं और सिर्फ़ OpenCode को दी जाती हैं। Key सिर्फ़ इस PC की सेवा या https:// वाली सेवा को भेजी जाती है।",
   ownAiQuickTitle: "Key चिपकाएँ। बाकी Sahkarmi करेगा।",

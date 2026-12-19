@@ -1,6 +1,6 @@
 /** Who may use each API, app, skill and MCP server, and the Settings > Assignments overview. */
 export const assignEn = {
-  accessEngines: "Every coworker on an AI engine",
+  accessEngines: "Every coworker on one AI",
   accessEngine: "All {name} coworkers",
   assignButton: "Assign",
   assignTitle: "Who can use {name}",

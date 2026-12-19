@@ -13,7 +13,7 @@ import {
 } from "../../../shared/workflow-graph";
 import { Dialog } from "../components/ui/Dialog";
 import type { BotProfile } from "../data";
-import { type MessageKey, t } from "../i18n";
+import { type MessageKey, t, tCount } from "../i18n";
 import { BOX_KINDS } from "./canvas-model";
 
 const api = () => window.sahkarmi.workflows;
@@ -222,7 +222,7 @@ export function BoxExtras(props: {
               <For each={Array.from({ length: WORKFLOW_MAX_RETRIES + 1 }, (_, index) => index)}>
                 {(count) => (
                   <option value={String(count)}>
-                    {count === 0 ? t("wfRetryNone") : t("wfRetryTimes", { count: String(count) })}
+                    {count === 0 ? t("wfRetryNone") : tCount("wfRetryTimes", count)}
                   </option>
                 )}
               </For>

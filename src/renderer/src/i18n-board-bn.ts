@@ -83,6 +83,8 @@ export const boardBn: BoardDictionary = {
   boardNewSend: "কাজ দিন",
   boardHomeBoth: "গতকাল আপনার টিম {done}টি কাজ শেষ করেছে, {waiting}টি আপনার হ্যাঁ-র অপেক্ষায়",
   boardHomeDone: "গতকাল আপনার টিম {done}টি কাজ শেষ করেছে",
+  boardHomeDoneOne: "গতকাল আপনার টিম ১টি কাজ শেষ করেছে",
   boardHomeWaiting: "{waiting}টি কাজ আপনার হ্যাঁ-র অপেক্ষায়",
+  boardHomeWaitingOne: "১টি কাজ আপনার হ্যাঁ-র অপেক্ষায়",
   boardHomeOpen: "বোর্ড খুলুন",
 };

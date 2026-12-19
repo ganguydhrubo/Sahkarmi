@@ -12,7 +12,7 @@ import {
   ownAiPreset,
   presetsForKey,
 } from "../../../shared/own-ai-presets";
-import { type MessageKey, t } from "../i18n";
+import { type MessageKey, t, tCount } from "../i18n";
 
 const KIND_LABEL: Record<OwnAiKind, MessageKey> = {
   ollama: "ownAiKindOllama",
@@ -409,7 +409,7 @@ export function OwnAiSettings() {
                       {connection.baseUrl}
                     </small>
                     <small>
-                      {t("ownAiModelCount", { count: String(connection.models.length) })}
+                      {tCount("ownAiModelCount", connection.models.length)}
                       {connection.hasKey ? ` · ${t("ownAiKeySaved")}` : ""} ·{" "}
                       <code>{connection.providerId}</code>
                     </small>

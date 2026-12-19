@@ -1,6 +1,6 @@
 import { createSignal, type JSX, onCleanup, onMount, Show } from "solid-js";
 import type { RunEvent } from "../../../shared/ipc";
-import { t } from "../i18n";
+import { t, tCount } from "../i18n";
 
 const LAST_LOOK_KEY = "sahkarmi:today-last-look";
 const SEEN_KEY = "sahkarmi:today-seen";
@@ -89,7 +89,7 @@ export function TodayShelf(props: { onOpenActivity: () => void; children: JSX.El
     if (done > 0 && failed > 0) {
       return t("todayRunsMixed", { done: String(done), failed: String(failed) });
     }
-    if (done > 0) return t("todayRunsDone", { done: String(done) });
+    if (done > 0) return tCount("todayRunsDone", done, {}, "done");
     if (failed > 0) return t("todayRunsFailed", { failed: String(failed) });
     return null;
   };

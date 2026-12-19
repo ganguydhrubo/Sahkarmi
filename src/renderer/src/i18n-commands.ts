@@ -1,8 +1,9 @@
 /** Ctrl+K "Do or find anything": command labels and the groups they are shown under. */
 export const commandsEn = {
-  cmdPaletteTitle: "Do or find anything",
+  searchShortcut: "Ctrl+K",
+  cmdPaletteTitle: "Search and actions",
   cmdPaletteHint: "Type what you want to do or find",
-  cmdHeading: "Do",
+  cmdHeading: "Actions",
   cmdSearchButton: "Search and commands (Ctrl+K)",
   cmdGroupGoTo: "Go to",
   cmdGroupCoworker: "Coworker",
@@ -17,7 +18,7 @@ export const commandsEn = {
   cmdToggleSidebar: "Hide or show the sidebar",
   cmdFinishSoundOn: "Turn on the finish sound",
   cmdFinishSoundOff: "Turn off the finish sound",
-  cmdKeepAwakeOff: "Let this PC sleep",
+  cmdKeepAwakeOff: "Let this computer sleep",
   cmdLanguage: "Language: {name}",
   cmdRefreshModels: "Refresh AI models",
   pillNewModels: "{count} new AI models",

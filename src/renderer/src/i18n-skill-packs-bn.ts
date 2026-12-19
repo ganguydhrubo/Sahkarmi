@@ -6,6 +6,7 @@ export const skillPacksBn: SkillPacksDictionary = {
   packsIntro:
     "কাজ অনুযায়ী সাজানো বিনামূল্যের, তৈরি স্কিল। প্রতিটি প্যাক একটি নির্দিষ্ট, যাচাই করা সংস্করণ থেকে যোগ হয়: শুধু লেখা, কোনো স্ক্রিপ্ট নয়, আর যেকোনো স্কিলের মতোই নিরাপত্তা যাচাই।",
   packsSkills: "{count}টি স্কিল",
+  packsSkillsOne: "১টি স্কিল",
   packsInstalledCount: "{count}টির মধ্যে {installed}টি যোগ হয়েছে",
   packsInstall: "প্যাক যোগ করুন",
   packsInstallRest: "বাকিগুলো যোগ করুন",

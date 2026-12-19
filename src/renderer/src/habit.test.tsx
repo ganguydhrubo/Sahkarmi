@@ -77,7 +77,7 @@ describe("routine offer card", () => {
         onNever={() => undefined}
       />
     ));
-    fireEvent.click(screen.getByRole("button", { name: "Mon to Fri" }));
+    fireEvent.click(screen.getByRole("button", { name: "Weekdays (Mon to Fri)" }));
     const time = screen.getByLabelText("Time");
     fireEvent.input(time, { target: { value: "8:30 AM" } });
     fireEvent.blur(time);
@@ -240,7 +240,7 @@ describe("morning brief", () => {
         onDismiss={() => undefined}
       />
     ));
-    expect(screen.getByText("Good morning. Here is your brief")).toBeInTheDocument();
+    expect(screen.getByText("Good morning. Here is your brief.")).toBeInTheDocument();
     expect(screen.getByText("Ran since yesterday: 1")).toBeInTheDocument();
     expect(screen.getByText("Waiting for your OK: 1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Answer now" }));

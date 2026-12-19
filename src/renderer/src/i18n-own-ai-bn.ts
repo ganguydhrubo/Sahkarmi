@@ -38,6 +38,7 @@ export const ownAiBn: OwnAiDictionary = {
   ownAiEmpty: "এখনো কিছু যোগ করা হয়নি।",
   ownAiKeySaved: "key সেভ করা",
   ownAiModelCount: "{count}টা মডেল",
+  ownAiModelCountOne: "১টি মডেল",
   ownAiPrivacy:
     "Key Windows-এর নিজের এনক্রিপশনে তালা দেওয়া থাকে আর শুধু OpenCode-কে দেওয়া হয়। Key শুধু এই PC-র সার্ভিসে বা https:// সার্ভিসে পাঠানো হয়।",
   ownAiQuickTitle: "Key পেস্ট করুন। বাকিটা Sahkarmi করবে।",

@@ -60,7 +60,7 @@ describe("MemoryView", () => {
     await fireEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
     expect(note).not.toHaveClass("memory-content-folded");
-    expect(screen.getByRole("button", { name: "Show less" })).toBe(more);
+    expect(screen.getByRole("button", { name: "Show fewer" })).toBe(more);
     expect(screen.getAllByRole("button", { name: /Show/ })).toHaveLength(1);
 
     expect(screen.getByRole("button", { name: /^All/ })).toHaveTextContent("2");

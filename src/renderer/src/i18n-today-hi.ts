@@ -6,6 +6,7 @@ export const todayHi: TodayDictionary = {
   todayShow: "दिखाएँ ({count})",
   todayHide: "छिपाएँ",
   todayRunsDone: "आपके पिछली बार देखने के बाद {done} काम पूरे हुए",
+  todayRunsDoneOne: "आपके पिछली बार देखने के बाद 1 काम पूरा हुआ",
   todayRunsFailed: "आपके पिछली बार देखने के बाद {failed} काम पूरे नहीं हुए",
   todayRunsMixed: "आपके पिछली बार देखने के बाद {done} काम पूरे हुए और {failed} नहीं हुए",
   todayOpen: "खोलें",

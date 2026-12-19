@@ -17,16 +17,16 @@ export const storageEn = {
   storageAccountsHint: "Sign-in folders of the extra Google accounts used for Gemini.",
   storageAttachments: "Files sent in chats",
   storageAttachmentsHint: "Files you and your coworkers attached to messages.",
-  storageKnowledge: "Knowledge Bases",
+  storageKnowledge: "Knowledge bases",
   storageKnowledgeHint:
     "Search indexes of your documents. The documents themselves stay where they are.",
   storageLogs: "Logs",
   storageLogsHint: "The app's own log files, used to find problems.",
   storageMailboxArchive: "Old messages",
   storageMailboxArchiveHint: "Messages older than 30 days, kept so old chats stay readable.",
-  storageCleanBrowser: "Remove deleted coworkers' data",
+  storageCleanBrowser: "Delete old coworker data",
   storageCleanRuntimes: "Remove old versions",
-  storageCleanAccounts: "Remove removed accounts' data",
+  storageCleanAccounts: "Delete old account data",
   storageCleanLogs: "Remove old logs",
   storageCleanAttachments: "Remove files older than",
   storageDays: "days",
@@ -40,6 +40,7 @@ export const storageEn = {
   storageConfirmAttachments:
     "Remove files sent in chats more than {days} days ago? The messages stay, but those files can no longer be opened. This cannot be undone.",
   storageCleaned: "Freed {size} ({count} items).",
+  storageCleanedOne: "Freed {size} (1 item).",
   storageNothing: "Nothing to remove.",
   storageSkipped: "{count} items are still in use and will be removed at the next start.",
 };

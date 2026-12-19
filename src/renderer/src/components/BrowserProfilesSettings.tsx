@@ -1,7 +1,7 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { BrowserProfile, BrowserProfileState } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
-import { t } from "../i18n";
+import { t, tCount } from "../i18n";
 
 const COLOURS = [
   "#2563EB",
@@ -92,7 +92,7 @@ export function BrowserProfilesSettings(props: { bots: BotProfile[] }) {
                     />
                     <span class="vault-item-text">
                       <strong>{profile.name}</strong>
-                      <small>{t("bpMembers", { count: String(memberCount(profile)) })}</small>
+                      <small>{tCount("bpMembers", memberCount(profile))}</small>
                     </span>
                     <button
                       type="button"

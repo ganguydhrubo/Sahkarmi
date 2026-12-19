@@ -20,6 +20,7 @@ export const habitBn: HabitDictionary = {
   offerOpenSchedules: "Schedules-এ খুলুন",
   briefToday: "আজকের জন্য",
   briefTodoAnswer: "অপেক্ষায় থাকা {count}টি অনুরোধের উত্তর দিন",
+  briefTodoAnswerOne: "অপেক্ষায় থাকা ১টি অনুরোধের উত্তর দিন",
   briefTodoFix: "দেখুন “{name}” কেন শেষ হয়নি",
   briefTodoNext: "{title} চলবে {time}-এ",
   offerFailed: "সেভ করা যায়নি। আবার চেষ্টা করুন, বা Schedules-এ সেট করুন।",

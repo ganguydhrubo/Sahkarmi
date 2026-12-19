@@ -9,7 +9,7 @@ import {
   Show,
 } from "solid-js";
 import type { ComposioAppMeta, ComposioStatus } from "../../../shared/ipc";
-import { t } from "../i18n";
+import { t, tCount } from "../i18n";
 import { speechLocale } from "../preferences";
 import { noteUsageEvent } from "../usage-count";
 import { AssignButton } from "./AssignAccess";
@@ -360,7 +360,7 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
               <header class="marketplace-section-head">
                 <h2>{t("appsMore")}</h2>
                 <span class="marketplace-count">
-                  {t("appsCount", { count: number(more().length) })}
+                  {tCount("appsCount", more().length, { count: number(more().length) })}
                 </span>
               </header>
               <ul class="marketplace-grid">
@@ -423,7 +423,7 @@ function AppCard(props: {
         <div class="marketplace-card-title">
           <h3>{props.app.name}</h3>
           <Show when={props.app.toolsCount}>
-            <small>{t("appsTools", { count: String(props.app.toolsCount ?? 0) })}</small>
+            <small>{tCount("appsTools", props.app.toolsCount ?? 0)}</small>
           </Show>
         </div>
         <Show

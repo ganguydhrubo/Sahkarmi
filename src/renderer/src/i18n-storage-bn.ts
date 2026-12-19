@@ -41,6 +41,7 @@ export const storageBn: StorageDictionary = {
   storageConfirmAttachments:
     "{days} দিনেরও আগে চ্যাটে পাঠানো ফাইল সরাবেন? বার্তাগুলো থাকবে, কিন্তু সেই ফাইলগুলো আর খোলা যাবে না। এটা ফেরানো যাবে না।",
   storageCleaned: "{size} জায়গা খালি হল ({count}টি জিনিস)।",
+  storageCleanedOne: "{size} খালি হলো (১টি জিনিস)।",
   storageNothing: "সরানোর মতো কিছু নেই।",
   storageSkipped: "{count}টি জিনিস এখনও ব্যবহার হচ্ছে, পরের বার অ্যাপ খুললে সরানো হবে।",
 };

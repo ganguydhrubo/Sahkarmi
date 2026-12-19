@@ -39,12 +39,12 @@ describe("Home heads-up", () => {
     const opened: string[] = [];
     render(() => <HeadsUp onOpen={(kind) => opened.push(kind)} />);
     await vi.advanceTimersByTimeAsync(2_000);
-    expect(screen.getByText("Only 1.5 GB is free on this PC.")).toBeTruthy();
-    expect(screen.getByText("A device on this PC is not working: HD Camera.")).toBeTruthy();
+    expect(screen.getByText("Only 1.5 GB is free on this computer.")).toBeTruthy();
+    expect(screen.getByText("A device on this computer is not working: HD Camera.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Free up space" }));
     expect(opened).toEqual(["disk"]);
     fireEvent.click(screen.getAllByRole("button", { name: "Hide for today" })[0]);
-    expect(screen.queryByText("Only 1.5 GB is free on this PC.")).toBeNull();
-    expect(screen.getByText("A device on this PC is not working: HD Camera.")).toBeTruthy();
+    expect(screen.queryByText("Only 1.5 GB is free on this computer.")).toBeNull();
+    expect(screen.getByText("A device on this computer is not working: HD Camera.")).toBeTruthy();
   });
 });

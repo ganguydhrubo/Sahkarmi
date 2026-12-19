@@ -210,6 +210,7 @@ export const workflowHi: WorkflowDictionary = {
   wfRetries: "फिर से कोशिश करें",
   wfRetryNone: "फिर से कोशिश न करें",
   wfRetryTimes: "{count} बार और",
+  wfRetryTimesOne: "1 बार और",
   wfRetryWait: "कोशिशों के बीच रुकें",
   wfSeconds: "{count} सेकंड",
   wfMinutesCount: "{count} मिनट",

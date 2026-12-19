@@ -218,9 +218,9 @@ describe("Board", () => {
     expect(within(needsOk).getByText("Send the offer email")).toBeInTheDocument();
     expect(within(needsOk).getByText("Waiting for your OK")).toBeInTheDocument();
     // Failed work is kept apart from approvals (owner, 18 Dec).
-    expect(within(needsOk).queryByText("Could not finish. Please look.")).toBeNull();
+    expect(within(needsOk).queryByText("Could not finish. Open the chat to see why.")).toBeNull();
     expect(
-      within(column(/^To do/)).getByText("Could not finish. Please look."),
+      within(column(/^To do/)).getByText("Could not finish. Open the chat to see why."),
     ).toBeInTheDocument();
     // An empty column says what it is for.
     expect(within(column(/^Review/)).getByText("Nothing is being checked.")).toBeInTheDocument();
@@ -435,7 +435,7 @@ describe("Board", () => {
     fireEvent.input(screen.getByLabelText("What should be done?"), {
       target: { value: "Launch the Diwali sale" },
     });
-    fireEvent.click(screen.getByLabelText(/let Mitra split it into steps/));
+    fireEvent.click(screen.getByLabelText(/Split into steps for the team/));
     fireEvent.click(screen.getByRole("button", { name: "Hand it over" }));
     await waitFor(() => expect(onStartTeam).toHaveBeenCalledWith("Launch the Diwali sale"));
     expect(api.board.createCard).not.toHaveBeenCalled();
@@ -637,7 +637,7 @@ describe("Home's morning line", () => {
     const onOpen = vi.fn();
     render(() => <HomeBoardSummary onOpen={onOpen} />);
     const line = await screen.findByRole("button", {
-      name: /Yesterday your team finished 4 tasks, 2 wait for your OK/,
+      name: /Yesterday your team finished 4 tasks · 2 tasks are waiting for your approval/,
     });
     fireEvent.click(line);
     expect(onOpen).toHaveBeenCalled();
@@ -647,6 +647,6 @@ describe("Home's morning line", () => {
     const api = install();
     api.board.summary.mockResolvedValue({ finishedYesterday: 0, waiting: 3 });
     render(() => <HomeBoardSummary onOpen={() => undefined} />);
-    expect(await screen.findByText("3 tasks wait for your OK")).toBeInTheDocument();
+    expect(await screen.findByText("3 tasks are waiting for your approval")).toBeInTheDocument();
   });
 });

@@ -7,6 +7,7 @@ import type { UsageOwnAiDictionary } from "./i18n-usage-own-ai";
 /** The 14 world languages (merged into each world pack when it loads). */
 export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
   ar: {
+    usageOwnAiTasksOne: "مهمة واحدة",
     usageOwnAiHeading: "نماذجك الخاصة",
     usageOwnAiHint:
       "يُحسب من أعداد الرموز التي تُبلغ عنها أداة الذكاء الاصطناعي بعد كل مهمة. لا تظهر التكلفة: كل شركة تُرسل لك فاتورتها مباشرة.",
@@ -17,6 +18,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "لم ترسل هذه النماذج أي أرقام استخدام إلى Sahkarmi. بعضها لا يرسل أبدًا، لذلك لا يُخمَّن أي شيء.",
   },
   de: {
+    usageOwnAiTasksOne: "1 Aufgabe",
     usageOwnAiHeading: "Deine eigenen KIs",
     usageOwnAiHint:
       "Gezählt aus den Token-Zahlen, die das KI-Werkzeug nach jeder Aufgabe meldet. Kosten werden nicht gezeigt: Jede Firma rechnet direkt mit dir ab.",
@@ -27,6 +29,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Diese KIs haben Sahkarmi keine Nutzungszahlen gesendet. Manche tun das nie, daher wird nichts geschätzt.",
   },
   es: {
+    usageOwnAiTasksOne: "1 tarea",
     usageOwnAiHeading: "Tus propias IA",
     usageOwnAiHint:
       "Se cuenta con los números de tokens que la herramienta de IA informa tras cada tarea. No se muestra el coste: cada empresa te factura directamente.",
@@ -37,6 +40,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Estas IA no han enviado cifras de uso a Sahkarmi. Algunas nunca lo hacen, así que no se inventa nada.",
   },
   fr: {
+    usageOwnAiTasksOne: "1 tâche",
     usageOwnAiHeading: "Vos propres IA",
     usageOwnAiHint:
       "Compté à partir des nombres de jetons que l'outil d'IA indique après chaque tâche. Le coût n'est pas affiché : chaque société vous facture directement.",
@@ -47,6 +51,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Ces IA n'ont envoyé aucun chiffre d'utilisation à Sahkarmi. Certaines ne le font jamais, donc rien n'est deviné.",
   },
   he: {
+    usageOwnAiTasksOne: "משימה אחת",
     usageOwnAiHeading: "ה-AI שלכם",
     usageOwnAiHint:
       "נספר לפי מספרי הטוקנים שכלי הבינה המלאכותית מדווח אחרי כל משימה. העלות לא מוצגת: כל חברה מחייבת אותך ישירות.",
@@ -57,6 +62,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "ה-AI האלה לא שלחו ל-Sahkarmi נתוני שימוש. חלקם אף פעם לא שולחים, ולכן שום דבר לא מנוחש.",
   },
   it: {
+    usageOwnAiTasksOne: "1 attività",
     usageOwnAiHeading: "Le tue IA",
     usageOwnAiHint:
       "Contato dai numeri di token che lo strumento di IA indica dopo ogni attività. Il costo non è mostrato: ogni azienda ti fattura direttamente.",
@@ -67,6 +73,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Queste IA non hanno inviato numeri di utilizzo a Sahkarmi. Alcune non lo fanno mai, quindi non si indovina nulla.",
   },
   ja: {
+    usageOwnAiTasksOne: "1 件のタスク",
     usageOwnAiHeading: "あなた自身の AI",
     usageOwnAiHint:
       "各タスクの後に AI ツールが報告するトークン数から数えます。費用は表示しません。各社があなたに直接請求します。",
@@ -77,6 +84,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "これらの AI は Sahkarmi に使用量を送っていません。決して送らない AI もあるため、推測はしません。",
   },
   ko: {
+    usageOwnAiTasksOne: "작업 1개",
     usageOwnAiHeading: "내 AI",
     usageOwnAiHint:
       "각 작업 후 AI 도구가 알려 주는 토큰 수로 셉니다. 비용은 표시하지 않습니다. 각 회사가 직접 청구합니다.",
@@ -87,6 +95,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "이 AI들은 Sahkarmi에 사용량 숫자를 보내지 않았습니다. 절대 보내지 않는 AI도 있어서 짐작하지 않습니다.",
   },
   nl: {
+    usageOwnAiTasksOne: "1 taak",
     usageOwnAiHeading: "Je eigen AI's",
     usageOwnAiHint:
       "Geteld uit de tokenaantallen die de AI-tool na elke taak meldt. Kosten worden niet getoond: elk bedrijf factureert je rechtstreeks.",
@@ -97,6 +106,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Deze AI's hebben Sahkarmi geen gebruikscijfers gestuurd. Sommige doen dat nooit, dus er wordt niets gegokt.",
   },
   pl: {
+    usageOwnAiTasksOne: "1 zadanie",
     usageOwnAiHeading: "Twoje własne AI",
     usageOwnAiHint:
       "Liczone z liczby tokenów, którą narzędzie AI podaje po każdym zadaniu. Koszt nie jest pokazywany: każda firma rozlicza się z tobą bezpośrednio.",
@@ -107,6 +117,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Te AI nie wysłały do Sahkarmi żadnych liczb użycia. Niektóre nigdy tego nie robią, więc nic nie jest zgadywane.",
   },
   pt: {
+    usageOwnAiTasksOne: "1 tarefa",
     usageOwnAiHeading: "Suas próprias IAs",
     usageOwnAiHint:
       "Contado a partir dos números de tokens que a ferramenta de IA informa após cada tarefa. O custo não é mostrado: cada empresa cobra você diretamente.",
@@ -117,6 +128,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Estas IAs não enviaram números de uso ao Sahkarmi. Algumas nunca enviam, então nada é adivinhado.",
   },
   ru: {
+    usageOwnAiTasksOne: "1 задача",
     usageOwnAiHeading: "Ваши собственные ИИ",
     usageOwnAiHint:
       "Считается по числу токенов, которое инструмент ИИ сообщает после каждой задачи. Стоимость не показывается: каждая компания выставляет счёт напрямую.",
@@ -127,6 +139,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Эти ИИ не присылали Sahkarmi данных об использовании. Некоторые не присылают никогда, поэтому ничего не угадывается.",
   },
   tr: {
+    usageOwnAiTasksOne: "1 görev",
     usageOwnAiHeading: "Kendi yapay zekâlarınız",
     usageOwnAiHint:
       "Her görevden sonra yapay zekâ aracının bildirdiği token sayılarından sayılır. Maliyet gösterilmez: her şirket sizi doğrudan faturalandırır.",
@@ -137,6 +150,7 @@ export const usageOwnAiWorld: Record<string, UsageOwnAiDictionary> = {
       "Bu yapay zekâlar Sahkarmi'ye kullanım sayısı göndermedi. Bazıları hiç göndermez, bu yüzden hiçbir şey tahmin edilmez.",
   },
   zh: {
+    usageOwnAiTasksOne: "1 个任务",
     usageOwnAiHeading: "你自己的 AI",
     usageOwnAiHint: "按 AI 工具在每项任务后报告的令牌数统计。不显示费用：各公司会直接向你收费。",
     usageOwnAiTasks: "{count} 个任务",

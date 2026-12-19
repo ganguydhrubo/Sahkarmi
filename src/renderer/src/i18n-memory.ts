@@ -1,7 +1,7 @@
 /** Team memory (the Memory view): workspace scope, search, editing and paging. */
 export const memoryEn = {
   memoryScopeNote:
-    "Only this workspace's coworkers see these notes. Up to three that match your message are added to it automatically (Settings > Features).",
+    "Only this workspace's coworkers see these notes. Up to three that match your message are added to it automatically (Settings › Features).",
   memoryEdit: "Edit",
   memoryEditTitle: "Edit memory",
   memoryLoadMore: "Show more",

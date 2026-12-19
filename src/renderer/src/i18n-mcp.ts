@@ -2,13 +2,13 @@
 export const mcpEn = {
   mcpxRecheck: "Re-check",
   mcpxRecheckHint:
-    "Installed something just now? Press Re-check: Sahkarmi reads Windows' PATH again, no restart needed.",
+    "Installed something just now? Press Re-check: Sahkarmi looks for it again, no restart needed.",
   mcpxProblemPlaceholder:
     'This is a template: replace "{token}" with the real value (for example the folder the server is in), then turn it on.',
   mcpxProblemPlaceholderKey:
     'This is a template: {key} still says "{token}". Edit the server and put in the real value.',
   mcpxProblemMissingCommand:
-    "Windows can't find \"{command}\" on this PC, so coworkers won't get this server's tools. Install it, or edit the server and use its full path, then press Re-check.",
+    "Windows can't find \"{command}\" on this computer, so coworkers won't get this server's tools. Install it, or edit the server and use its full path, then press Re-check.",
   mcpxProblemStoreStub:
     '"{command}" is only the Microsoft Store shortcut, not a real Python. Install Python 3.11, then press Re-check.',
   mcpxProblemMissingFolder:
@@ -27,7 +27,7 @@ export const mcpEn = {
   mcpxShowDetails: "What the server printed",
   mcpxTools: "Tools",
   mcpxDiag_commandNotFound:
-    "The program could not be started: it is not installed or not on PATH. Install it, then press Re-check.",
+    "The program could not be started: it is not installed, or Sahkarmi cannot find it. Install it, then press Re-check.",
   mcpxDiag_storeStub:
     "Windows opened the Microsoft Store instead of Python: no real Python is installed.",
   mcpxDiag_moduleMissing:
@@ -73,21 +73,21 @@ export const mcpEn = {
   mcpxKindNotMcp: "This is not an MCP server.",
   mcpxKindUnknown: "Sahkarmi could not tell what this is.",
   mcpxNotMcpCli: "It is a program you run with typed commands (a command-line tool).",
-  mcpxNotMcpApi: "It runs its own small web server (an API) on your PC.",
+  mcpxNotMcpApi: "It runs its own small web server (an API) on your computer.",
   mcpxNotMcpWebapp: "It is an app that opens in your web browser.",
   mcpxNotMcpWhy:
     "Coworkers can't plug it in as MCP tools, and adding it as an MCP server would only fail. Sahkarmi can install it for you and write a Skill that tells coworkers how to run it. You approve every run.",
-  mcpxUseAsSkill: "Use as a Skill (CLI)",
+  mcpxUseAsSkill: "Use as a skill",
   mcpxHeavy:
-    "This one is big (video, speech or AI libraries). Run one copy at a time: it can slow down an 8 GB laptop.",
+    "This one is big (video, speech or AI libraries). Run one copy at a time: it can slow down a computer with 8 GB of memory.",
   mcpxEvidence: "How Sahkarmi knows",
-  mcpxPinned: "Checked at commit {commit}.",
+  mcpxPinned: "Checked version: {commit}.",
   mcpxChooseWay: "Choose how to run it",
   mcpxCandidateTemplate: "Still a template ({tokens}): fill these in.",
-  mcpxNeeds: "Needs on this PC: {tools}",
+  mcpxNeeds: "This computer needs: {tools}",
   mcpxRequired: "required",
   mcpxOptional: "optional",
-  mcpxInstallForMe: "Install for me…",
+  mcpxInstallForMe: "Install for me",
   mcpxAddCandidate: "Add it",
   mcpxAddedOff:
     "A new server stays off until Test server passes. Sahkarmi runs the test right after adding.",
@@ -97,9 +97,9 @@ export const mcpEn = {
   mcpxStep_downloadNode: "Download Node.js (portable) into Sahkarmi's tools folder",
   mcpxStep_pythonInstall: "Get a private copy of Python (does not change your system)",
   mcpxStep_venv: "Make a separate Python environment for it",
-  mcpxStep_pip: "Install the package (pinned version)",
+  mcpxStep_pip: "Install the package (checked version)",
   mcpxStep_npm: "Install the Node.js package into its own folder",
-  mcpxStep_clone: "Download the code at the pinned commit",
+  mcpxStep_clone: "Download the code at the checked version",
   mcpxStep_build: "Build it",
   mcpxStep_dockerPull: "Download the Docker image",
   mcpxStep_verify: "Check that the program starts",
@@ -123,20 +123,20 @@ export const mcpEn = {
   mcpxInstallDone: "Installed. Check the test result in the list below, then switch it on.",
   mcpxSkillDone: 'Done. The Skill "{name}" is in Settings › Skills.',
   mcpxSkillKeys:
-    "Before the first video it needs a free Pexels key (stock footage) and an AI model to write the script (your own provider key or a free one). The voice is free.",
+    "Before the first video it needs a free Pexels key (stock footage) and an AI to write the script (your own key or a free one). The voice is free.",
   mcpxGetPexels: "Get a free Pexels key",
   mcpxSkillOutput:
-    "Finished videos are saved in %LOCALAPPDATA%\\MoneyPrinterTurbo\\storage\\tasks.",
+    "Finished videos are saved in the MoneyPrinterTurbo folder. Press Show in folder to open it.",
   mcpxInstallLog: "Show details",
   mcpxDiag_longPath:
     "A file path got longer than Windows allows (260 characters). Sahkarmi now installs into a shorter folder: press Install again. Or switch on Windows long paths.",
   mcpxShared: "Shared: start once for all coworkers (saves memory; stops when idle)",
   mcpxHeavyServer:
     "This server loads big libraries. Turn on Shared so it does not start once per chat.",
-  mcpxAdapter: "Advanced: connect its local web API",
+  mcpxAdapter: "Connect its web API",
   mcpxAdapterNote:
-    "Sahkarmi writes a small MCP adapter that calls this project's web API on this PC only (127.0.0.1). You start the project's own server yourself first; then press Test server.",
-  mcpxAdapterAdd: "Add the adapter (switched off)",
+    "Sahkarmi writes a small MCP adapter that calls this project's web API on this computer only (127.0.0.1). You start the project's own server yourself first; then press Test server.",
+  mcpxAdapterAdd: "Add adapter (off)",
   // Mac twins of the sentences above that name Windows; t() picks "<key>_mac" on a Mac.
   mcpxRecheckHint_mac:
     "Installed something just now? Press Re-check: Sahkarmi looks for it again, no restart needed.",

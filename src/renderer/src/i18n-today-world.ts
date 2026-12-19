@@ -7,6 +7,7 @@ import type { TodayDictionary } from "./i18n-today";
 /** The 14 world languages (merged into each world pack when it loads). */
 export const todayWorld: Record<string, TodayDictionary> = {
   ar: {
+    todayRunsDoneOne: "انتهت مهمة واحدة منذ آخر مرة نظرت فيها",
     todayTitle: "اليوم",
     todayShow: "إظهار ({count})",
     todayHide: "إخفاء",
@@ -18,6 +19,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "فهمت",
   },
   de: {
+    todayRunsDoneOne: "1 Aufgabe erledigt, seit Sie zuletzt geschaut haben",
     todayTitle: "Heute",
     todayShow: "Anzeigen ({count})",
     todayHide: "Ausblenden",
@@ -29,6 +31,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Verstanden",
   },
   es: {
+    todayRunsDoneOne: "1 tarea terminada desde la última vez que miraste",
     todayTitle: "Hoy",
     todayShow: "Mostrar ({count})",
     todayHide: "Ocultar",
@@ -41,6 +44,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Entendido",
   },
   fr: {
+    todayRunsDoneOne: "1 tâche terminée depuis votre dernier passage",
     todayTitle: "Aujourd'hui",
     todayShow: "Afficher ({count})",
     todayHide: "Masquer",
@@ -53,6 +57,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Compris",
   },
   he: {
+    todayRunsDoneOne: "משימה אחת הסתיימה מאז שהסתכלת בפעם האחרונה",
     todayTitle: "היום",
     todayShow: "הצגה ({count})",
     todayHide: "הסתרה",
@@ -64,6 +69,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "הבנתי",
   },
   it: {
+    todayRunsDoneOne: "1 lavoro finito dall'ultima volta che hai guardato",
     todayTitle: "Oggi",
     todayShow: "Mostra ({count})",
     todayHide: "Nascondi",
@@ -75,6 +81,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Ho capito",
   },
   ja: {
+    todayRunsDoneOne: "前回見てから 1 件の仕事が完了しました",
     todayTitle: "今日",
     todayShow: "表示 ({count})",
     todayHide: "隠す",
@@ -86,6 +93,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "わかりました",
   },
   ko: {
+    todayRunsDoneOne: "마지막으로 확인한 뒤 작업 1개가 끝났습니다",
     todayTitle: "오늘",
     todayShow: "보기 ({count})",
     todayHide: "숨기기",
@@ -97,6 +105,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "알겠습니다",
   },
   nl: {
+    todayRunsDoneOne: "1 taak klaar sinds je laatst keek",
     todayTitle: "Vandaag",
     todayShow: "Tonen ({count})",
     todayHide: "Verbergen",
@@ -108,6 +117,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Begrepen",
   },
   pl: {
+    todayRunsDoneOne: "1 zadanie ukończone od ostatniego zajrzenia",
     todayTitle: "Dzisiaj",
     todayShow: "Pokaż ({count})",
     todayHide: "Ukryj",
@@ -119,6 +129,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Rozumiem",
   },
   pt: {
+    todayRunsDoneOne: "1 tarefa concluída desde a última vez que viu",
     todayTitle: "Hoje",
     todayShow: "Mostrar ({count})",
     todayHide: "Ocultar",
@@ -130,6 +141,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Entendi",
   },
   ru: {
+    todayRunsDoneOne: "С вашего последнего визита выполнена 1 задача",
     todayTitle: "Сегодня",
     todayShow: "Показать ({count})",
     todayHide: "Скрыть",
@@ -141,6 +153,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Понятно",
   },
   tr: {
+    todayRunsDoneOne: "Son baktığınızdan beri 1 iş bitti",
     todayTitle: "Bugün",
     todayShow: "Göster ({count})",
     todayHide: "Gizle",
@@ -152,6 +165,7 @@ export const todayWorld: Record<string, TodayDictionary> = {
     todayGotIt: "Anladım",
   },
   zh: {
+    todayRunsDoneOne: "自你上次查看以来完成了 1 项工作",
     todayTitle: "今天",
     todayShow: "显示（{count}）",
     todayHide: "隐藏",

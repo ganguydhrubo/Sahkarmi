@@ -18,6 +18,7 @@ export const engineBn: EngineDictionary = {
   enginePlannedByCeo: "{name} পরিকল্পনা করেছে",
   enginePlannedByTemplate: "সাধারণ পরিকল্পনা",
   engineReplanned: "পরিকল্পনা ঠিক করতে CEO-কে {count} বার ফেরত পাঠানো হয়েছে",
+  engineReplannedOne: "পরিকল্পনা ১ বার ঠিক করতে সিইও-র কাছে ফেরত পাঠানো হয়েছে",
   engineReviewTitle: "দ্বিতীয় মতামত",
   engineSettingsTitle: "সহকর্মীরা এই PC-তে কতটা কাজ করবে",
   engineMaxTurnsLabel: "একসাথে কাজ করা সহকর্মী",

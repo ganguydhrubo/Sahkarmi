@@ -25,14 +25,12 @@ export const intelligenceBn: IntelligenceDictionary = {
   intelModelTitle: "ব্যর্থতার পূর্বাভাস",
   intelModelNotYet:
     "শিখছে: এখন পর্যন্ত {updates}টি উদাহরণ। ৩০টি উদাহরণের পরে, আর সাধারণ ব্যর্থতার হারের চেয়ে ভালো হলে তবেই এটি ব্যবহার হয়।",
-  intelModelUseful:
-    "ব্যবহার হচ্ছে: {updates}টি উদাহরণে শেখা। এর Brier স্কোর {brier}, সাধারণ হারের {baseline}-এর চেয়ে ভালো (কম মানে ভালো)।",
+  intelModelUseful: "ব্যবহার হচ্ছে: {updates}টি উদাহরণ থেকে শেখা। এটি সাধারণ গড়ের চেয়ে ভালো অনুমান করে।",
   intelModelNotUseful:
-    "ব্যবহার হচ্ছে না: {updates}টি উদাহরণের পরেও এর Brier স্কোর {brier}, সাধারণ হারের {baseline}-এর চেয়ে ভালো নয়। তার বদলে সহকর্মীদের রেকর্ড ব্যবহার হয়।",
-  intelAccuracy:
-    "আসল ফলের সঙ্গে মেলানো পূর্বাভাস: এখন পর্যন্ত {scored}টি, Brier {brier} (সবসময় মোট হার ধরলে: {baseline})।",
+    "ব্যবহার হচ্ছে না: {updates}টি উদাহরণের পরেও এটি সাধারণ গড়ের চেয়ে ভালো অনুমান করে না। তার বদলে প্রত্যেক সহকর্মীর নিজের রেকর্ড ব্যবহার হয়।",
+  intelAccuracy: "যা ঘটেছে তার সঙ্গে মেলানো অনুমান: এখন পর্যন্ত {scored}টি।",
   intelDurationError: "সময়ের অনুমান {count}টি কাজে {percent}% (মিডিয়ান) আলাদা ছিল।",
-  intelRoutingTitle: "টিম রানে কাজ ভাগ",
+  intelRoutingTitle: "টিম প্রজেক্টে কোন কাজ কে পায়",
   intelStorage: "{outcomes}টি রেকর্ড, {experiences}টি নোট, ডিস্কে {size}।",
   intelAskTitle: "এটা কে করবে?",
   intelAskHint:
@@ -109,9 +107,10 @@ export const intelligenceBn: IntelligenceDictionary = {
   intelDelete: "মুছুন",
   intelCancel: "বাতিল",
   intelResourcesTitle: "এর খরচ",
-  intelResourcesHint: "মাপা, অনুমান নয়। CPU সময় প্রতিটি অপারেশনের সময় মূল প্রসেসের (ঊর্ধ্বসীমা)।",
+  intelResourcesHint:
+    "এই কম্পিউটারে মাপা, আনুমানিক নয়। প্রসেসরের সময়ে একই মুহূর্তে Sahkarmi-র অন্য কাজও ধরা হতে পারে, তাই এটি একটু বেশি হতে পারে।",
   intelResourcesTotals:
-    "{ops}টি অপারেশন, মোট {ms} ms, CPU {cpu} ms। মূল প্রসেস: {heap} MB heap, {rss} MB মেমোরি। ডেটাবেস: {db}।",
+    "{ops}টি কাজ, মোট {ms} ms, প্রসেসরের {cpu} ms সময়। Sahkarmi কম্পিউটারের {rss} MB মেমরি ব্যবহার করে। সেভ করা ডেটা: {db}।",
   intelRuntimes: "Sahkarmi আর তার AI রানটাইম এখন",
   intelControlsTitle: "শেখা ফিরিয়ে নিন",
   intelControlsHint:

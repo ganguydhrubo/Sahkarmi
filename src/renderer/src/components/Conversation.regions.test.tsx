@@ -191,7 +191,7 @@ const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve
 
 function openSettings() {
   fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
-  return screen.getByRole("complementary", { name: "Agent settings" });
+  return screen.getByRole("complementary", { name: "Coworker settings" });
 }
 
 function openBrowser() {
@@ -1073,16 +1073,16 @@ describe("Settings panel", () => {
   it("saves name, title and description when a field loses focus", async () => {
     const view = mount();
     const panel = openSettings();
-    const name = within(panel).getByRole("textbox", { name: "Agent name" });
+    const name = within(panel).getByRole("textbox", { name: "Name" });
     expect(name).toHaveValue("Asha Ledger");
     fireEvent.input(name, { target: { value: "   " } });
     fireEvent.blur(name);
-    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { name: "New agent" });
-    const title = within(panel).getByRole("textbox", { name: "Agent title" });
+    expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { name: "New coworker" });
+    const title = within(panel).getByRole("textbox", { name: "Role" });
     fireEvent.input(title, { target: { value: " Tax lead " } });
     fireEvent.blur(title);
     expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { role: "Tax lead" });
-    const about = within(panel).getByRole("textbox", { name: "Agent description" });
+    const about = within(panel).getByRole("textbox", { name: "Description" });
     fireEvent.input(about, { target: { value: "Files returns" } });
     fireEvent.blur(about);
     expect(view.onUpdateBot).toHaveBeenCalledWith(asha.id, { description: "Files returns" });
@@ -1095,7 +1095,7 @@ describe("Settings panel", () => {
       }),
     });
     const panel = openSettings();
-    fireEvent.blur(within(panel).getByRole("textbox", { name: "Agent name" }));
+    fireEvent.blur(within(panel).getByRole("textbox", { name: "Name" }));
     expect(await within(panel).findByRole("alert")).toHaveTextContent("Disk is full");
   });
 
@@ -1112,10 +1112,10 @@ describe("Settings panel", () => {
   it("offers only the five new characters; the old shape and colour editor is hidden", () => {
     const view = mount();
     const panel = openSettings();
-    const edit = within(panel).getByRole("button", { name: "Edit agent avatar" });
+    const edit = within(panel).getByRole("button", { name: "Change the coworker's look" });
     fireEvent.click(edit);
     expect(edit).toHaveAttribute("aria-expanded", "true");
-    const editor = within(panel).getByRole("region", { name: "Avatar editor" });
+    const editor = within(panel).getByRole("region", { name: "3D robot" });
     expect(within(editor).queryByRole("group", { name: "Character shape" })).toBeNull();
     expect(within(editor).queryByRole("group", { name: "Character color" })).toBeNull();
     const robots = within(editor)
@@ -1134,7 +1134,7 @@ describe("Settings panel", () => {
   it("offers the model's reasoning levels with readable names", () => {
     const view = mount({ bot: { ...asha, model: "gpt-5.6-sol", reasoningEffort: "high" } });
     const panel = openSettings();
-    const select = within(panel).getByRole("combobox", { name: "Agent reasoning level" });
+    const select = within(panel).getByRole("combobox", { name: "Effort" });
     expect(
       Array.from((select as HTMLSelectElement).options).map((option) => option.textContent),
     ).toEqual(["Medium", "High", "Extra high"]);
@@ -1144,28 +1144,38 @@ describe("Settings panel", () => {
 
   it("closes from both header buttons", () => {
     mount();
-    fireEvent.click(within(openSettings()).getByRole("button", { name: "Back to details" }));
-    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
-    fireEvent.click(within(openSettings()).getByRole("button", { name: "Close details" }));
-    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+    fireEvent.click(within(openSettings()).getByRole("button", { name: "Back" }));
+    expect(
+      screen.queryByRole("complementary", { name: "Coworker settings" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(openSettings()).getByRole("button", { name: "Close" }));
+    expect(
+      screen.queryByRole("complementary", { name: "Coworker settings" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens on a settings request once per nonce and closes when the coworker changes", async () => {
     const view = mount();
     view.setState("settingsRequest", { botId: asha.id, nonce: 3 });
-    const panel = await screen.findByRole("complementary", { name: "Agent settings" });
-    fireEvent.click(within(panel).getByRole("button", { name: "Close details" }));
+    const panel = await screen.findByRole("complementary", { name: "Coworker settings" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
     view.setState("settingsRequest", { botId: asha.id, nonce: 3 });
-    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("complementary", { name: "Coworker settings" }),
+    ).not.toBeInTheDocument();
     view.setState("settingsRequest", { botId: asha.id, nonce: 4 });
     expect(
-      await screen.findByRole("complementary", { name: "Agent settings" }),
+      await screen.findByRole("complementary", { name: "Coworker settings" }),
     ).toBeInTheDocument();
     view.setState("bot", kabir);
     await frame();
-    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("complementary", { name: "Coworker settings" }),
+    ).not.toBeInTheDocument();
     view.setState("bot", asha);
-    expect(screen.queryByRole("complementary", { name: "Agent settings" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("complementary", { name: "Coworker settings" }),
+    ).not.toBeInTheDocument();
   });
 
   it("refreshes its fields when the coworker profile changes", async () => {
@@ -1173,7 +1183,7 @@ describe("Settings panel", () => {
     const panel = openSettings();
     view.setState("bot", { ...asha, name: "Asha Prime" });
     await waitFor(() =>
-      expect(within(panel).getByRole("textbox", { name: "Agent name" })).toHaveValue("Asha Prime"),
+      expect(within(panel).getByRole("textbox", { name: "Name" })).toHaveValue("Asha Prime"),
     );
   });
 });
@@ -1193,7 +1203,7 @@ describe("Inspector (right-hand panel)", () => {
         .map((item) => item.getAttribute("aria-label")),
     ).toEqual(["Browser", "Coworker", "Files", "Schedule", "Preview"]);
     expect(tab("Coworker")).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("complementary", { name: "Agent settings" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Coworker settings" })).toBeInTheDocument();
   });
 
   it("shows the shared files and opens the coworker's own folder", async () => {

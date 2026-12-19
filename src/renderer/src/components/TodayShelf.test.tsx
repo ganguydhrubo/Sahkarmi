@@ -65,7 +65,7 @@ describe("the Today shelf", () => {
     window.localStorage.setItem("sahkarmi:today-last-look", LAST_LOOK);
     const { onOpenActivity } = mountShelf();
     const card = await screen.findByRole("button", {
-      name: /2 jobs finished and 1 did not since you last looked/,
+      name: /2 tasks finished and 1 did not since you last looked/,
     });
     expect(screen.getByRole("heading", { name: "Today" })).toBeVisible();
     await fireEvent.click(card);

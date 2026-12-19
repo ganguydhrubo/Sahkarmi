@@ -5,11 +5,11 @@ export const intelligenceEn = {
     "What Sahkarmi learnt from finished work: who is good at what, what may fail, and the evidence.",
   intelModeOff: "Off",
   intelModeObserve: "Watching",
-  intelModeAdaptive: "Adaptive",
+  intelModeAdaptive: "Learns and adjusts",
   intelModeHintOff:
     'Nothing is recorded. Turn on "Intelligence: learn from finished work" in Settings > Features.',
   intelModeHintObserve:
-    "Sahkarmi records and learns from finished work and gives advice. It changes nothing. Adaptive team runs can be turned on in Settings > Features.",
+    "Sahkarmi records and learns from finished work and gives advice. It changes nothing. Adaptive team runs can be turned on in Settings › Features.",
   intelModeHintAdaptive:
     "Team runs may hand a task to a coworker with a clearly better record, give other coworkers trial tasks when the usual one does poorly at that kind of work, replace a coworker that is gone, and stop a task that fails the same way twice. Every decision is listed below.",
   intelRefresh: "Refresh",
@@ -24,18 +24,17 @@ export const intelligenceEn = {
   intelModelNotYet:
     "Learning: {updates} examples so far. It is used only after 30 examples and only if it beats the plain failure rate.",
   intelModelUseful:
-    "In use: trained on {updates} examples. Its Brier score {brier} beats the plain rate's {baseline} (lower is better).",
+    "In use: learnt from {updates} examples. It predicts better than the simple average.",
   intelModelNotUseful:
-    "Not in use: after {updates} examples its Brier score {brier} does not beat the plain rate's {baseline}. Coworker records are used instead.",
-  intelAccuracy:
-    "Predictions checked against what happened: {scored} so far, Brier {brier} (always guessing the overall rate: {baseline}).",
-  intelDurationError: "Time estimates were off by {percent}% (median) on {count} tasks.",
-  intelRoutingTitle: "Team-run routing",
+    "Not in use: after {updates} examples it does not yet predict better than the simple average. Each coworker's own record is used instead.",
+  intelAccuracy: "Predictions checked against what happened: {scored} so far.",
+  intelDurationError: "Time estimates were usually off by about {percent}% on {count} tasks.",
+  intelRoutingTitle: "Who gets which task in a team project",
   intelStorage: "{outcomes} records, {experiences} notes, {size} on disk.",
   intelAskTitle: "Who should do this?",
   intelAskHint:
     "Describe a task. Sahkarmi ranks this workspace's coworkers by their record on that kind of work. Advice only: nothing is sent.",
-  intelAskPlaceholder: "e.g. Fix the failing invoice export test",
+  intelAskPlaceholder: "For example: Prepare the monthly sales report",
   intelAskButton: "Rank coworkers",
   intelKindOfWork: "Kind of work: {category}",
   intelPick: "Pick: {name}",
@@ -64,7 +63,7 @@ export const intelligenceEn = {
   intelRepeatedErrors: "Repeated errors (14 days)",
   intelNoErrors: "No repeated errors.",
   intelErrorRow: "{count}× {signature}",
-  intelBottlenecks: "Bottlenecks (30 days)",
+  intelBottlenecks: "Where work gets stuck (30 days)",
   intelMemory:
     "Memory: {free} MB free of {total} MB ({pressure}). A heavy coworker turn needs about {heavy} MB.",
   intelRunsTitle: "Team-run plan check",
@@ -74,7 +73,7 @@ export const intelligenceEn = {
   intelAnalyse: "Check plan",
   intelPlanSummary:
     "{steps} steps in {layers} stages, up to {parallel} at once. Predicted time left: {time}. Chance every remaining step succeeds: {chance}%.",
-  intelCritical: "critical",
+  intelCritical: "longest chain",
   intelIssues: "Problems found",
   intelNoIssues: "No problems found.",
   intelSuggestions: "Suggested changes",
@@ -99,7 +98,7 @@ export const intelligenceEn = {
     "Short notes from finished work. A coworker's own words are marked untrusted and never used for decisions. Correct or delete any note.",
   intelNotesEmpty: "No notes yet.",
   intelAddNote: "Add a note",
-  intelNotePlaceholder: "e.g. Asha handles all GST work",
+  intelNotePlaceholder: "e.g. Emma handles all GST work",
   intelNoteFact: "Fact",
   intelNotePreference: "Preference",
   intelSave: "Save",
@@ -108,16 +107,16 @@ export const intelligenceEn = {
   intelCancel: "Cancel",
   intelResourcesTitle: "What it costs",
   intelResourcesHint:
-    "Measured, not estimated. CPU time is the main process during each operation (an upper bound).",
+    "Measured on this computer, not estimated. Processor time may include other work done at the same moment.",
   intelResourcesTotals:
-    "{ops} operations, {ms} ms in total, {cpu} ms CPU. Main process: {heap} MB heap, {rss} MB memory. Database: {db}.",
-  intelRuntimes: "Sahkarmi and its AI runtimes now",
+    "{ops} actions, {ms} ms in total, {cpu} ms of processor time. Sahkarmi uses {rss} MB of computer memory. Saved data: {db}.",
+  intelRuntimes: "Sahkarmi and its AI tools now",
   intelControlsTitle: "Undo learning",
   intelControlsHint:
-    "Turning Intelligence off in Settings > Features stops it at once. You can also return the failure prediction to an earlier version, or forget everything learnt in this workspace.",
+    "Turning Intelligence off in Settings › Features stops it at once. You can also return the failure prediction to an earlier version, or forget everything learnt in this workspace.",
   intelRollback: "Return to version",
   intelRollbackNone: "No earlier versions yet.",
-  intelReset: "Forget this workspace's learning",
+  intelReset: "Forget all learning",
   intelResetConfirm:
     "Delete every record, note, decision and the failure prediction for this workspace? Chats and files are not touched. This cannot be undone.",
   intelLastError: "Last problem: {error}",

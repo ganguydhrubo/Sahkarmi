@@ -40,6 +40,7 @@ import { revampHi } from "./i18n-revamp-hi";
 import { routineExtrasHi } from "./i18n-routine-extras-hi";
 import { safetyHi } from "./i18n-safety-hi";
 import { securityHi } from "./i18n-security-hi";
+import { settingsPanelWorld } from "./i18n-settings-panel-world";
 import { skillPacksHi } from "./i18n-skill-packs-hi";
 import { storageHi } from "./i18n-storage-hi";
 import { todayHi } from "./i18n-today-hi";
@@ -58,7 +59,7 @@ export const hi: Dictionary = {
     "सीईओ यहाँ बाकी सबको काम देता है, उनके नतीजे जमा करता है और आपको रिपोर्ट करता है। आखिरी फैसला आपका रहता है।",
   approvalAuthority: "सीईओ किन मंज़ूरियों का फैसला कर सकता है",
   approvalAuthorityHint:
-    "आप जो चुनें सिर्फ़ वही, एक बार में 24 घंटे के लिए। सीईओ इसका हिस्सा किसी कर्मचारी को दे सकता है, इससे ज़्यादा नहीं। फैसला आप खुद भी कर सकते हैं।",
+    "आप यहाँ जो टिक करें, सीईओ सिर्फ़ उसी का फ़ैसला करता है। हर टिक 24 घंटे चलता है। सीईओ इसका कुछ हिस्सा किसी दूसरे सहकर्मी को दे सकता है, पर आपके दिए से ज़्यादा कभी नहीं। आप अब भी हर फ़ैसला ख़ुद कर सकते हैं।",
   approvalAuthorityGrant: "यह अधिकार दें",
   approvalAuthorityRevoke: "वापस लें",
   approvalRouted: "आपके अधिकार वाले सहकर्मी को बता दिया गया है। आप अभी भी फैसला कर सकते हैं।",
@@ -220,8 +221,8 @@ export const hi: Dictionary = {
   stopHint: "रोकें (Esc)",
   queueHint: "भेजें: यह अभी के काम के बाद चलेगा",
   steerHint: "भेजें: सहकर्मी काम रोके बिना इसे पढ़कर काम बदल लेगा",
-  agentSetupRequired: "AI प्रदाता सेटअप ज़रूरी है",
-  agentSetupHint: "Codex CLI या Claude CLI इंस्टॉल करके साइन इन करें, फिर सहकर्मी दोबारा शुरू करें।",
+  agentSetupRequired: "AI सेटअप ज़रूरी है",
+  agentSetupHint: "सेटिंग्स › AI और मॉडल में ChatGPT या Claude जोड़ें, फिर दोबारा कोशिश करें।",
   agentSetupGuide: "सेटअप गाइड",
   afterThisTurn: "इस काम के बाद",
   branchFromHere: "यहाँ से नई शाखा",
@@ -318,7 +319,7 @@ export const hi: Dictionary = {
   updateAutomatic: "अपडेट अपने आप डाउनलोड होते हैं और ऐप बंद करने पर इंस्टॉल होते हैं।",
   updateActionFailed: "अपडेट नहीं हो सका। फिर कोशिश करें।",
   about: "परिचय",
-  aboutTagline: "हर कारोबार के लिए मुफ़्त AI टीम, आपका काम चाहे जो हो।",
+  aboutTagline: "आपकी अपनी AI टीम, इस्तेमाल के लिए मुफ़्त, आपका काम चाहे जो हो।",
   aboutFounder: "संस्थापक",
   aboutFounderLine:
     "सहकर्मी इसलिए बना रहे हैं ताकि एक आइडिया वाला अकेला इंसान भी अपनी भाषा में पूरी टीम की तरह काम कर सके।",
@@ -326,7 +327,7 @@ export const hi: Dictionary = {
   aboutEmail: "ईमेल",
   aboutFollow: "सहकर्मी को फ़ॉलो करें",
   aboutBody:
-    "सहकर्मी आपके कंप्यूटर पर चलता है। सहकर्मी आपके लोकल Codex या Claude साइन-इन का उपयोग करते हैं; कोई Sahkarmi क्लाउड खाता नहीं है।",
+    "Sahkarmi आपके कंप्यूटर पर चलता है। सहकर्मी वही AI इस्तेमाल करते हैं जो आप जोड़ते हैं; Sahkarmi का कोई क्लाउड अकाउंट नहीं है।",
   attribution: "सहकर्मी: आपकी AI टीम।",
   stopAll: "सभी सहकर्मियों को रोकें",
   role: "भूमिका",
@@ -381,4 +382,5 @@ export const hi: Dictionary = {
   ...workflowHi,
   ...uxp2Hi,
   ...routineExtrasHi,
+  ...settingsPanelWorld.hi,
 };

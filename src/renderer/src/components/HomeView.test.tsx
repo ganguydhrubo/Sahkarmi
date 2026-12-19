@@ -117,7 +117,7 @@ describe("Home", () => {
     expect(screen.queryByText("Sahkarmi suggests Team Lead.")).toBeNull();
 
     // Ready jobs are one click away, as in the design.
-    await fireEvent.click(screen.getByRole("button", { name: "Show ready jobs" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Show ready-made tasks" }));
     await fireEvent.click(screen.getByRole("button", { name: "Payment reminders" }));
     const box = screen.getByRole("textbox") as HTMLTextAreaElement;
     expect(box.value).toContain("payment reminders");
@@ -143,7 +143,7 @@ describe("Home", () => {
     await fireEvent.input(box, { target: { value: "Please look into this for me" } });
     expect(screen.getByText("Sahkarmi suggests Team Operations.")).toBeInTheDocument();
     expect(
-      screen.getByText(/It is this team's CEO, so it shares the job with the team\./),
+      screen.getByText(/It is this team's CEO, so it shares the task with the team\./),
     ).toBeInTheDocument();
     await fireEvent.input(box, {
       target: {
@@ -151,7 +151,7 @@ describe("Home", () => {
           "1. Check the stock list\n2. Make the Diwali price list\n3. Write three WhatsApp posts\n4. Plan the delivery days",
       },
     });
-    expect(screen.getByText("This looks like a big job.")).toBeInTheDocument();
+    expect(screen.getByText("This looks like a big task.")).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "Give it to a team" }));
     expect(onOpenTeamProject).toHaveBeenCalledWith(expect.stringContaining("Diwali price list"));
 
@@ -189,7 +189,7 @@ describe("Home", () => {
       "1. Check the stock list\n2. Make the Diwali price list\n3. Write three WhatsApp posts\n4. Plan the delivery days";
     await fireEvent.input(screen.getByRole("textbox"), { target: { value: big } });
     expect(
-      screen.getByText("This looks like a big job, so a team will do it."),
+      screen.getByText("This looks like a big task, so a team will do it."),
     ).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "Start with a team" }));
     await waitFor(() => expect(onStartTeam).toHaveBeenCalledWith(big));
@@ -215,12 +215,12 @@ describe("Home", () => {
 
   it("guides the first job, and stops once a job has been started from Home", async () => {
     const first = show();
-    expect(screen.getByText("Your first job, in three steps")).toBeInTheDocument();
+    expect(screen.getByText("Your first task, in three steps")).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: /^Try it with: / }));
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value.length).toBeGreaterThan(10);
     await fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => expect(first.onSend).toHaveBeenCalled());
-    expect(screen.queryByText("Your first job, in three steps")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your first task, in three steps")).not.toBeInTheDocument();
   });
 
   it("offers the sample job to a new owner with the team lead, and shows why it did not start", async () => {
@@ -259,7 +259,7 @@ describe("Home", () => {
 
   it("shows no guide to an owner whose coworkers have already worked", () => {
     show({ bots: TEAM.map((item) => ({ ...item, threadId: "thread-1" })) });
-    expect(screen.queryByText("Your first job, in three steps")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your first task, in three steps")).not.toBeInTheDocument();
   });
 
   it("says when approvals are waiting", () => {
@@ -362,10 +362,10 @@ describe("Home", () => {
       screen.getByRole("heading", { name: "Carry on where you left off" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Payment reminders" })).toBeNull();
-    await fireEvent.click(screen.getByRole("button", { name: "Show ready jobs" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Show ready-made tasks" }));
     expect(screen.getByRole("button", { name: "Payment reminders" })).toBeInTheDocument();
     expect(window.localStorage.getItem("sahkarmi:home-jobs")).toBe("open");
-    await fireEvent.click(screen.getByRole("button", { name: "Hide ready jobs" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Hide ready-made tasks" }));
     expect(screen.queryByRole("button", { name: "Payment reminders" })).toBeNull();
   });
 });

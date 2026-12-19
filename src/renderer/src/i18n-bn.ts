@@ -40,6 +40,7 @@ import { revampBn } from "./i18n-revamp-bn";
 import { routineExtrasBn } from "./i18n-routine-extras-bn";
 import { safetyBn } from "./i18n-safety-bn";
 import { securityBn } from "./i18n-security-bn";
+import { settingsPanelWorld } from "./i18n-settings-panel-world";
 import { skillPacksBn } from "./i18n-skill-packs-bn";
 import { storageBn } from "./i18n-storage-bn";
 import { todayBn } from "./i18n-today-bn";
@@ -57,7 +58,7 @@ export const bn: Dictionary = {
   workspaceCeoHint: "সিইও এখানে বাকি সবাইকে কাজ দেয়, তাদের ফলাফল জড়ো করে আপনাকে জানায়। শেষ কথা আপনারই।",
   approvalAuthority: "সিইও কোন অনুমোদনের সিদ্ধান্ত নিতে পারে",
   approvalAuthorityHint:
-    "আপনি যা বাছবেন শুধু সেটুকুই, একবারে ২৪ ঘণ্টার জন্য। সিইও এর অংশ কোনো কর্মীকে দিতে পারে, এর বেশি নয়। আপনি নিজেও সিদ্ধান্ত নিতে পারবেন।",
+    "আপনি এখানে যা টিক দেবেন, সিইও শুধু সেটুকুরই সিদ্ধান্ত নেয়। প্রতিটি টিক ২৪ ঘণ্টা থাকে। সিইও এর কিছু অংশ অন্য সহকর্মীকে দিতে পারে, কিন্তু আপনি যা দিয়েছেন তার বেশি কখনও নয়। আপনি এখনও সব সিদ্ধান্ত নিজে নিতে পারেন।",
   approvalAuthorityGrant: "এই ক্ষমতা দিন",
   approvalAuthorityRevoke: "ফিরিয়ে নিন",
   approvalRouted: "আপনার ক্ষমতাপ্রাপ্ত সহকর্মীকে জানানো হয়েছে। আপনি এখনও সিদ্ধান্ত নিতে পারেন।",
@@ -218,8 +219,8 @@ export const bn: Dictionary = {
   stopHint: "থামান (Esc)",
   queueHint: "পাঠান: এখনকার কাজ শেষ হলে এটি চলবে",
   steerHint: "পাঠান: সহকর্মী কাজ না থামিয়েই এটি পড়ে কাজ বদলে নেবে",
-  agentSetupRequired: "AI প্রদানকারী সেটআপ দরকার",
-  agentSetupHint: "Codex CLI বা Claude CLI ইনস্টল করে সাইন ইন করুন, তারপর সহকর্মী আবার চালু করুন।",
+  agentSetupRequired: "AI সেটআপ দরকার",
+  agentSetupHint: "সেটিংস › AI ও মডেল-এ ChatGPT বা Claude যুক্ত করুন, তারপর আবার চেষ্টা করুন।",
   agentSetupGuide: "সেটআপ গাইড",
   afterThisTurn: "এই কাজের পরে",
   branchFromHere: "এখান থেকে নতুন শাখা",
@@ -316,7 +317,7 @@ export const bn: Dictionary = {
   updateAutomatic: "আপডেট নিজে থেকে ডাউনলোড হয় এবং অ্যাপ বন্ধ করলে ইনস্টল হয়।",
   updateActionFailed: "আপডেট করা যায়নি। আবার চেষ্টা করুন।",
   about: "পরিচিতি",
-  aboutTagline: "যেকোনো ব্যবসার জন্য বিনামূল্যের AI টিম, আপনার কাজ যা-ই হোক।",
+  aboutTagline: "আপনার নিজের AI টিম, ব্যবহার বিনামূল্যে, আপনার কাজ যা-ই হোক।",
   aboutFounder: "প্রতিষ্ঠাতা",
   aboutFounderLine:
     "সহকর্মী বানাচ্ছি যাতে একটি আইডিয়া নিয়ে একজন মানুষও নিজের ভাষায় পুরো টিমের মতো কাজ করতে পারেন।",
@@ -324,7 +325,7 @@ export const bn: Dictionary = {
   aboutEmail: "ইমেল",
   aboutFollow: "সহকর্মীকে ফলো করুন",
   aboutBody:
-    "সহকর্মী আপনার কম্পিউটারে চলে। সহকর্মীরা আপনার লোকাল Codex বা Claude সাইন-ইন ব্যবহার করে; কোনো Sahkarmi ক্লাউড অ্যাকাউন্ট নেই।",
+    "Sahkarmi আপনার কম্পিউটারে চলে। সহকর্মীরা আপনার যুক্ত করা AI ব্যবহার করে; Sahkarmi-র কোনো ক্লাউড অ্যাকাউন্ট নেই।",
   attribution: "সহকর্মী: আপনার AI টিম।",
   stopAll: "সব সহকর্মীকে থামান",
   role: "ভূমিকা",
@@ -379,4 +380,5 @@ export const bn: Dictionary = {
   ...workflowBn,
   ...uxp2Bn,
   ...routineExtrasBn,
+  ...settingsPanelWorld.bn,
 };

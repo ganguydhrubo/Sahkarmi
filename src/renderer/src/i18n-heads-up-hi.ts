@@ -25,7 +25,7 @@ export const headsUpHi: HeadsUpDictionary = {
   signalsHelp:
     "रोज़ की गिनती के साथ Sahkarmi यह भी भेजता है: आपका Windows संस्करण, ऐप की भाषा, इस PC की मेमोरी (एक दायरे में), ऐप खुलने में लगा समय, ऐप कितनी बार खुला और बंद हुआ, और कौन-सी स्क्रीन खोली गईं (सिर्फ़ संख्या)। आपकी चैट, फ़ाइलें, प्रॉम्प्ट, नाम, खाते, वेबसाइट या जगह कभी नहीं। Settings, About में कभी भी बंद करें।",
   emptySchedulesLead: "एक बार बताइए।",
-  emptySchedulesPromise: "हर बार समय पर चलेगा।",
+  emptySchedulesPromise: "जब तक Sahkarmi खुला है, यह आपके तय समय पर चलता है।",
   emptyRoutinesLead: "कई कदम।",
   emptyRoutinesPromise: "एक क्लिक।",
   emptyApprovalsLead: "आपके लिए कुछ रुका नहीं है।",
