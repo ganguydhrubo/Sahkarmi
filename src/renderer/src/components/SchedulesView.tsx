@@ -1,5 +1,6 @@
-import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
-import type { Routine, RoutineRun, ScheduledTask } from "../../../shared/ipc";
+import { createEffect, createMemo, createSignal, For, on, onMount, Show } from "solid-js";
+import { Portal } from "solid-js/web";
+import type { CreateScheduleInput, Routine, RoutineRun, ScheduledTask } from "../../../shared/ipc";
 import {
   addDays,
   type CalendarEntry,
@@ -17,9 +18,17 @@ import { type MessageKey, t } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { EmptyState } from "./EmptyState";
 import { MorningBriefSettings } from "./MorningBriefSettings";
-import { localeTag, ScheduleList } from "./ScheduleControls";
+import {
+  CadencePicker,
+  cadenceFromDraft,
+  defaultCadenceDraft,
+  describeCadence,
+  localeTag,
+  ScheduleList,
+} from "./ScheduleControls";
 import { Tip } from "./Tip";
 import "../routines.css";
+import "./schedules.css";
 
 /** Entries shown per day before collapsing into "+N more" (week and month views). */
 const MAX_PER_DAY = 3;
@@ -52,7 +61,10 @@ export function SchedulesView(props: {
   onOpenCoworker: (botId: string) => void;
   /** Opens Automate › Routines. */
   onOpenRoutines?: () => void;
+  /** Saves a new scheduled task (the same call the chat's clock makes). */
+  onCreate?: (input: CreateScheduleInput) => Promise<void>;
 }) {
+  const [creating, setCreating] = createSignal(false);
   const groups = () =>
     props.bots
       .map((bot) => ({ bot, tasks: props.schedules.filter((task) => task.botId === bot.id) }))
@@ -78,7 +90,25 @@ export function SchedulesView(props: {
             {props.schedules.filter((task) => task.enabled).length}
           </span>
         </Show>
+        <Show when={props.onCreate && props.bots.length > 0}>
+          <button type="button" class="schedules-new own-look" onClick={() => setCreating(true)}>
+            <span aria-hidden="true">+</span> {t("scheduleNew")}
+          </button>
+        </Show>
       </header>
+      <Show when={creating() && props.onCreate}>
+        {(create) => (
+          // Above the whole window (the rail included), inside the app's frame so the shared
+          // select and checkbox looks still apply.
+          <Portal mount={document.querySelector(".app-frame") ?? document.body}>
+            <NewScheduleDialog
+              bots={props.bots}
+              onCreate={create()}
+              onClose={() => setCreating(false)}
+            />
+          </Portal>
+        )}
+      </Show>
       <div class="center-view-body">
         <p class="center-view-intro">{t("schedulesIntro")}</p>
         <Tip id="tipSchedules" text="tipSchedules" />
@@ -388,6 +418,7 @@ function ScheduleCalendar(props: {
             {(option) => (
               <button
                 type="button"
+                class="own-look"
                 aria-pressed={mode() === option.mode}
                 classList={{ "calendar-mode-active": mode() === option.mode }}
                 onClick={() => setMode(option.mode)}
@@ -479,5 +510,127 @@ function ScheduleCalendar(props: {
         </For>
       </div>
     </section>
+  );
+}
+
+/**
+ * New schedule (design: states/schedule.png): what to do, when it repeats, and who does it.
+ * It saves through the same call as the chat's clock; Sahkarmi must be open at that time.
+ */
+function NewScheduleDialog(props: {
+  bots: BotProfile[];
+  onCreate: (input: CreateScheduleInput) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [text, setText] = createSignal("");
+  const [draft, setDraft] = createSignal(defaultCadenceDraft());
+  const [botId, setBotId] = createSignal(props.bots[0]?.id ?? "");
+  const [busy, setBusy] = createSignal(false);
+  const [failed, setFailed] = createSignal(false);
+  let field: HTMLTextAreaElement | undefined;
+  onMount(() => field?.focus());
+  const ready = () => Boolean(text().trim() && botId()) && !busy();
+  /** "Every day · 9:30 AM"; empty while a one-off date is not filled in yet. */
+  const summary = () => {
+    try {
+      return describeCadence(cadenceFromDraft(draft()));
+    } catch {
+      return "";
+    }
+  };
+
+  async function submit(event: Event): Promise<void> {
+    event.preventDefault();
+    if (!ready()) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await props.onCreate({
+        botId: botId(),
+        text: text().trim(),
+        cadence: cadenceFromDraft(draft()),
+      });
+      props.onClose();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the backdrop closes the dialog; the dialog itself handles keys
+    <div
+      class="schedule-dialog-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) props.onClose();
+      }}
+    >
+      <form
+        class="schedule-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="schedule-new-title"
+        onSubmit={(event) => void submit(event)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") props.onClose();
+        }}
+      >
+        <header class="schedule-dialog-head">
+          <h2 id="schedule-new-title">{t("scheduleNew")}</h2>
+          <button
+            type="button"
+            class="schedule-dialog-close own-look"
+            aria-label={t("close")}
+            onClick={props.onClose}
+          >
+            ×
+          </button>
+        </header>
+        <label class="schedule-field">
+          <span>{t("scheduleNewTask")}</span>
+          <textarea
+            ref={field}
+            rows={3}
+            placeholder={t("scheduleNewTaskHint")}
+            value={text()}
+            onInput={(event) => setText(event.currentTarget.value)}
+          />
+        </label>
+        <div class="schedule-field">
+          <span>{t("scheduleNewWhen")}</span>
+          <CadencePicker draft={draft()} onChange={setDraft} />
+        </div>
+        <label class="schedule-field">
+          <span>{t("scheduleNewWho")}</span>
+          <select value={botId()} onChange={(event) => setBotId(event.currentTarget.value)}>
+            <For each={props.bots}>
+              {(candidate) => (
+                <option value={candidate.id}>
+                  {candidate.role ? `${candidate.name} · ${candidate.role}` : candidate.name}
+                </option>
+              )}
+            </For>
+          </select>
+        </label>
+        <p class="schedule-dialog-note">
+          <Show when={summary()}>{(line) => `${line()} · `}</Show>
+          {t("scheduleNewOpenNote")}
+        </p>
+        <Show when={failed()}>
+          <p class="schedule-dialog-error" role="alert">
+            {t("scheduleNewFailed")}
+          </p>
+        </Show>
+        <div class="schedule-dialog-actions">
+          <button type="button" class="schedule-dialog-quiet own-look" onClick={props.onClose}>
+            {t("cancel")}
+          </button>
+          <button type="submit" class="button-primary" disabled={!ready()}>
+            {t("save")}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

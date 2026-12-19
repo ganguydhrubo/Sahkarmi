@@ -118,3 +118,63 @@ describe("schedule calendar", () => {
     expect(document.querySelectorAll(".calendar-day-today .calendar-entry")).toHaveLength(6);
   });
 });
+
+describe("New schedule", () => {
+  const bots = [
+    { id: "chief", name: "Maya", role: "Orchestrator" },
+    { id: "sales", name: "Omar", role: "Sales" },
+  ] as never[];
+
+  function open(onCreate: (input: unknown) => Promise<void>) {
+    render(() => (
+      <SchedulesView
+        schedules={[]}
+        bots={bots}
+        now={NOW}
+        onToggle={vi.fn()}
+        onDelete={vi.fn()}
+        onRunNow={vi.fn()}
+        onOpenCoworker={vi.fn()}
+        onCreate={onCreate}
+      />
+    ));
+    fireEvent.click(screen.getByRole("button", { name: /New schedule/ }));
+    return screen.getByRole("dialog", { name: "New schedule" });
+  }
+
+  it("saves the task, repeat and coworker with the same call as the chat's clock", async () => {
+    const onCreate = vi.fn(async () => undefined);
+    const dialog = open(onCreate);
+    const save = within(dialog).getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    fireEvent.input(within(dialog).getByRole("textbox", { name: "Task" }), {
+      target: { value: "Send me yesterday's sales" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Weekdays (Mon–Fri)" }));
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Coworker" }), {
+      target: { value: "sales" },
+    });
+    fireEvent.click(save);
+    await vi.waitFor(() =>
+      expect(onCreate).toHaveBeenCalledWith({
+        botId: "sales",
+        text: "Send me yesterday's sales",
+        cadence: { kind: "weekdays", time: "09:30" },
+      }),
+    );
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps the dialog open with a plain note when saving fails; Esc closes it", async () => {
+    const dialog = open(async () => {
+      throw new Error("disk full");
+    });
+    fireEvent.input(within(dialog).getByRole("textbox", { name: "Task" }), {
+      target: { value: "Check stock" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the schedule");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

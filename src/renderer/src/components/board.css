@@ -1360,3 +1360,10 @@
   align-self: start;
   padding-bottom: 14px;
 }
+
+/* On the Board page the card's "..." sits on the ID row, so the title takes the card's full inner
+   width and breaks inside a word only when that word cannot fit on a line (reviewer, 19 Dec). */
+.board-view .board-card .board-card-title {
+  padding-inline-end: 0;
+  overflow-wrap: break-word;
+}

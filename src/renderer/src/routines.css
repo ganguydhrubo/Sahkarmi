@@ -818,13 +818,18 @@
 }
 
 .schedules-view .calendar-modes button {
+  min-height: 30px;
   border: 0;
   border-radius: 8px;
+  background: transparent;
+  padding: 0 14px;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
 .schedules-view .calendar-modes .calendar-mode-active {
   background: var(--surface-1);
+  font-weight: 700;
   color: var(--text-primary);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
@@ -935,7 +940,7 @@
 
 .schedules-day li {
   display: grid;
-  grid-template-columns: 52px 32px minmax(0, 1fr) auto auto;
+  grid-template-columns: 76px 32px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   border-bottom: 1px solid var(--border);

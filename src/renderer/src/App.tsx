@@ -2708,6 +2708,10 @@ export function App() {
                 <Match when={view() === "schedules"}>
                   <SchedulesView
                     onOpenRoutines={() => setView("routines")}
+                    onCreate={async (input) => {
+                      await window.sahkarmi.schedules.create(input);
+                      setSchedules(await window.sahkarmi.schedules.list());
+                    }}
                     schedules={schedules()}
                     routines={routines().routines}
                     runs={routines().runs}

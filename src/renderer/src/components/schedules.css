@@ -1,0 +1,181 @@
+/* Schedules page only: the New schedule button and its dialog (design: states/schedule.png). */
+
+.schedules-new {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper-start-bg, var(--primary));
+  padding: 0 18px;
+  color: var(--paper-start-fg, var(--on-primary));
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.schedules-new:hover,
+.schedule-dialog-actions .button-primary:not(:disabled):hover {
+  background: var(--paper-start-hover, var(--primary));
+}
+
+.schedules-new:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.schedules-new span {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.schedule-dialog-backdrop {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  inset: 0;
+  place-items: center;
+  background: rgb(var(--shade-rgb, 20 24 40) / 0.28);
+  padding: 16px;
+}
+
+.schedule-dialog {
+  display: grid;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  box-sizing: border-box;
+  gap: 16px;
+  overflow-y: auto;
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: 16px;
+  background: var(--surface-1);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.18);
+  padding: 20px 24px 24px;
+}
+
+.schedule-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px 0 4px;
+}
+
+.schedule-dialog-head h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.schedule-dialog-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.schedule-dialog-close:hover {
+  background: var(--surface-2);
+}
+
+.schedule-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.schedule-field > span {
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.schedule-field textarea {
+  min-height: 72px;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 10px;
+  background: var(--surface-1);
+  padding: 10px 12px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.schedule-field textarea:focus-visible,
+.schedule-field select:focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid rgb(var(--primary-rgb) / 0.25);
+}
+
+.schedule-field select {
+  width: 100%;
+}
+
+.schedule-dialog-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.schedule-dialog-error {
+  margin: 0;
+  color: var(--danger, #b42318);
+  font-size: var(--fs-sm);
+}
+
+.schedule-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.schedule-dialog-quiet {
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  padding: 0 16px;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schedule-dialog-quiet:hover {
+  background: var(--surface-2);
+}
+
+.schedule-dialog-actions .button-primary {
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper-start-bg, var(--primary));
+  padding: 0 20px;
+  color: var(--paper-start-fg, var(--on-primary));
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.schedule-dialog-actions .button-primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The chosen repeat reads as chosen, the same indigo as every selected option in the app. */
+.schedule-dialog .cadence-kinds button.cadence-kind.cadence-kind-active {
+  border-color: var(--brand-indigo);
+  background: var(--brand-indigo);
+  color: #fbf7f0;
+}
