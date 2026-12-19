@@ -147,6 +147,12 @@ jobs:
       - name: Verify the app (name, version, chip, bundled AI, fuses, launch)
         run: bun scripts/verify-macos-package.ts "${{ matrix.app_dir }}/Sahkarmi.app" ${{ matrix.arch }}
 
+      # Up to 0.41 no Mac copy sent usage data (a Windows-only start-up check). The packaged app
+      # must send one usage batch saying os darwin to a relay on this runner; ci.yml runs the
+      # same step on Windows as the control.
+      - name: Usage data arrives from the Mac app (os darwin)
+        run: bun scripts/usage-relay-smoke.ts "${{ matrix.app_dir }}/Sahkarmi.app/Contents/MacOS/Sahkarmi" darwin
+
       - name: Check the code signature
         shell: bash
         run: |

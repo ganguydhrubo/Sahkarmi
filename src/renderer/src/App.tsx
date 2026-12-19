@@ -114,6 +114,7 @@ import {
   noteUsagePrefs,
   usageSignalsChoice,
 } from "./usage-count";
+import { countViewChange } from "./usage-counts";
 
 /** For anonymous usage data only: how a message began and the Quick/Careful/Free choice. */
 type SendExtra = {
@@ -474,6 +475,7 @@ export function App() {
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("screen", view());
   });
+  createEffect(() => countViewChange(view()));
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("language", language());
   });

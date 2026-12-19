@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { AGENT_PROVIDERS } from "../shared/ipc";
 import { OWN_AI_PRESETS } from "../shared/own-ai-presets";
 import { TURN_FAIL_REASONS } from "../shared/turn-failure";
+import { cleanCounts, MAX_COUNT_KEYS } from "../shared/usage-counts";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
 import { USAGE_RELAY_URL } from "./usage-ping";
@@ -380,9 +381,14 @@ export const USAGE_EVENT_RULES = {
 } as const satisfies Record<string, Record<string, Rule>>;
 
 export type UsageEventName = keyof typeof USAGE_EVENT_RULES;
+/**
+ * The hour's usage counts (shared/usage-counts.ts) travel as one more event with this name: every
+ * field is a count name from that list and a whole number, checked by cleanCounts.
+ */
+export const USAGE_COUNTS_EVENT = "usage_counts";
 export type UsageEventFields = Record<string, string | number | boolean | null>;
 export interface UsageEvent extends UsageEventFields {
-  name: UsageEventName;
+  name: UsageEventName | typeof USAGE_COUNTS_EVENT;
   /** When it happened, to the minute (UTC). */
   at: string;
 }
@@ -469,6 +475,11 @@ export function sanitizeUsageEvent(
   now: Date,
   known: KnownModel = () => false,
 ): UsageEvent | null {
+  if (name === USAGE_COUNTS_EVENT) {
+    const counts = cleanCounts(fields);
+    if (Object.keys(counts).length === 0) return null;
+    return { ...counts, name: USAGE_COUNTS_EVENT, at: `${now.toISOString().slice(0, 16)}Z` };
+  }
   if (typeof name !== "string" || !Object.hasOwn(USAGE_EVENT_RULES, name)) return null;
   const rules: Record<string, Rule> = USAGE_EVENT_RULES[name as UsageEventName];
   const given = fields === undefined || fields === null ? {} : fields;
@@ -519,6 +530,15 @@ export interface UsageEventsOptions {
   timeZone?: () => string;
   /** Milliseconds between sends (default one minute; the app uses one hour). */
   flushEveryMs?: number;
+  /** Usage counts added up on this computer (usage-tally.ts); sent as one event per batch. */
+  counts?: UsageCountsSource;
+}
+
+/** The part of usage-tally.ts the batch needs. */
+export interface UsageCountsSource {
+  take(max?: number): Record<string, number> | null;
+  fromEvent(name: string, fields: Record<string, unknown>): void;
+  clear(): void;
 }
 
 const MAX_QUEUE = 500;
@@ -594,6 +614,7 @@ export class UsageEvents {
       if (!event) return;
       if (this.#queue.length >= MAX_QUEUE) this.#queue.shift();
       this.#queue.push(event);
+      if (event.name !== USAGE_COUNTS_EVENT) this.#options.counts?.fromEvent(event.name, event);
     } catch {
       // Usage data must never get in the way of the app.
     }
@@ -631,6 +652,7 @@ export class UsageEvents {
   /** The switch went off: what was waiting is thrown away at once. */
   clear(): void {
     this.#queue = [];
+    this.#options.counts?.clear();
     this.#samples = { count: 0, cpuSum: 0, cpuPeak: 0, ramSum: 0, ramPeak: 0 };
   }
 
@@ -651,6 +673,15 @@ export class UsageEvents {
   }
 
   async #sendAll(): Promise<void> {
+    // The hour's counts ride in the batch as one event; what is taken starts again from zero.
+    try {
+      if (this.#options.enabled() && this.#options.installId()) {
+        const counts = this.#options.counts?.take(MAX_COUNT_KEYS);
+        if (counts) this.record(USAGE_COUNTS_EVENT, counts);
+      }
+    } catch {
+      // Counts are an extra; the batch goes without them.
+    }
     // The queue holds at most MAX_QUEUE events, so this is at most MAX_QUEUE / MAX_BATCH calls.
     for (
       let round = 0;
