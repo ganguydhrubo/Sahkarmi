@@ -1,9 +1,9 @@
 /**
  * The room of the pixel office and its small things: wall, floor, window, whiteboard, desks,
- * the Approvals counter, the owner's desk, chai, diya, plant, flag, and the little signs above
- * a character's head. Everything is drawn with filled rectangles: original work, no image file.
+ * the Approvals counter, the owner's desk, a coffee table, a bookshelf, a water cooler, plants,
+ * and the little signs above a character's head. Everything is drawn with filled rectangles: original work, no image file.
  */
-import { type OfficeLayout, type Point, TILE, WALL_ROWS } from "./layout";
+import { type OfficeLayout, TILE, WALL_ROWS } from "./layout";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -22,6 +22,14 @@ function box(ctx: Ctx, colour: string, x: number, y: number, w: number, h: numbe
 }
 
 /** Rows of letters as pixels; "." is see-through. */
+/** A one-pixel frame in the furniture edge colour. */
+function outline(ctx: Ctx, x: number, y: number, w: number, h: number): void {
+  box(ctx, BRAND.edge, x, y, w, 1);
+  box(ctx, BRAND.edge, x, y + h - 1, w, 1);
+  box(ctx, BRAND.edge, x, y, 1, h);
+  box(ctx, BRAND.edge, x + w - 1, y, 1, h);
+}
+
 function stamp(
   ctx: Ctx,
   rows: readonly string[],
@@ -37,12 +45,29 @@ function stamp(
   });
 }
 
+/** The app's own colours, so the room sits inside the new UI (owner, 19 Dec). */
+const BRAND = {
+  navy: "#1e2a5a",
+  navySoft: "#2f3f7d",
+  navyLight: "#4a5ba0",
+  orange: "#e8772e",
+  peach: "#f8dcc4",
+  peachDeep: "#efc29d",
+  cream: "#fbf7f0",
+  white: "#ffffff",
+  green: "#2e8b57",
+  line: "#e4dccf",
+  /** The outline that makes a piece of furniture read as one solid thing. */
+  edge: "#3a4670",
+} as const;
+
+/** Light oak: desk tops, shelves and the counter top. */
 const WOOD = {
-  light: "#dba768",
-  top: "#c98f55",
-  front: "#a56c3b",
-  dark: "#7a4a2b",
-  line: "#5c3620",
+  light: "#f1e4cf",
+  top: "#e6d3b5",
+  front: "#d9c19c",
+  dark: "#b89a72",
+  line: "#9c7f5a",
 };
 
 /** 3 x 5 digits for the whiteboard. */
@@ -87,61 +112,37 @@ function drawTick(ctx: Ctx, x: number, y: number, colour: string): void {
 }
 
 function drawFloor(ctx: Ctx, layout: OfficeLayout): void {
+  // Mid oak planks, two to a tile, the joints staggered row by row.
   for (let ty = WALL_ROWS; ty < layout.tilesHigh; ty++) {
-    for (let tx = 0; tx < layout.tilesWide; tx++) {
-      const x = tx * TILE;
-      const y = ty * TILE;
-      box(ctx, (tx + ty) % 2 === 0 ? "#ecdcbd" : "#e6d3b0", x, y, TILE, TILE);
-      box(ctx, "#d9c49c", x, y, TILE, 1);
-      box(ctx, "#d9c49c", x, y, 1, TILE);
-      // Mosaic chips, always in the same places.
-      const seed = (tx * 73 + ty * 151) % 97;
-      box(ctx, "#cfb98f", x + 3 + (seed % 9), y + 4 + (seed % 7), 1, 1);
-      box(ctx, "#f5e9cf", x + 2 + ((seed * 3) % 11), y + 3 + ((seed * 5) % 10), 1, 1);
-      if (seed % 3 === 0) box(ctx, "#c9a57a", x + 9 + (seed % 4), y + 11, 1, 1);
+    for (let half = 0; half < 2; half++) {
+      const y = ty * TILE + half * (TILE / 2);
+      const row = ty * 2 + half;
+      box(ctx, row % 2 === 0 ? "#dcc2a0" : "#d5b994", 0, y, layout.width, TILE / 2);
+      box(ctx, "#c8aa82", 0, y, layout.width, 1);
+      const offset = (row * 23) % 48;
+      for (let x = -offset; x < layout.width; x += 48) box(ctx, "#c8aa82", x, y, 1, TILE / 2);
     }
   }
   // The wall throws a soft shadow on the floor.
-  box(ctx, "rgba(70, 45, 20, 0.18)", 0, WALL_ROWS * TILE, layout.width, 2);
-  box(ctx, "rgba(70, 45, 20, 0.08)", 0, WALL_ROWS * TILE + 2, layout.width, 2);
+  box(ctx, "rgba(30, 42, 90, 0.12)", 0, WALL_ROWS * TILE, layout.width, 2);
+  box(ctx, "rgba(30, 42, 90, 0.05)", 0, WALL_ROWS * TILE + 2, layout.width, 2);
 }
 
 function drawWall(ctx: Ctx, layout: OfficeLayout): void {
   const bottom = WALL_ROWS * TILE;
-  box(ctx, "#f8edd3", 0, 0, layout.width, bottom);
-  box(ctx, "#f1e2c1", 0, 28, layout.width, 6);
-  box(ctx, WOOD.dark, 0, 0, layout.width, 3);
-  box(ctx, WOOD.line, 0, 3, layout.width, 1);
-  // Painted dado and skirting.
-  box(ctx, "#63b3aa", 0, bottom - 13, layout.width, 1);
-  box(ctx, "#3f918b", 0, bottom - 12, layout.width, 10);
-  for (let x = 4; x < layout.width; x += 8) box(ctx, "#358079", x, bottom - 9, 2, 2);
-  box(ctx, "#27605d", 0, bottom - 2, layout.width, 2);
-  // Marigold toran along the top: flowers and mango leaves on a string.
-  for (let x = 2, n = 0; x < layout.width - 3; x += 6, n++) {
-    const sag = n % 4 === 0 ? 0 : n % 4 === 2 ? 2 : 1;
-    box(ctx, "#6f8f2f", x, 4 + sag, 6, 1);
-    if (n % 2 === 0) {
-      const colour = n % 4 === 0 ? "#f2a007" : "#f07a1c";
-      box(ctx, colour, x + 1, 5 + sag, 3, 3);
-      box(ctx, "#fbd24a", x + 2, 6 + sag, 1, 1);
-      box(ctx, shadeOf(colour), x + 1, 8 + sag, 3, 1);
-    } else {
-      box(ctx, "#3f8f3a", x + 2, 5 + sag, 2, 3);
-      box(ctx, "#2e6f2c", x + 2, 8 + sag, 1, 1);
-    }
-  }
-}
-
-function shadeOf(colour: string): string {
-  return colour === "#f2a007" ? "#c97f05" : "#c75f12";
+  // A clean light wall with one calm accent band in the app's peach and orange.
+  box(ctx, "#f7f3ec", 0, 0, layout.width, bottom);
+  box(ctx, BRAND.line, 0, 0, layout.width, 2);
+  box(ctx, BRAND.orange, 0, bottom - 13, layout.width, 1);
+  box(ctx, BRAND.peach, 0, bottom - 12, layout.width, 10);
+  box(ctx, BRAND.navy, 0, bottom - 2, layout.width, 2);
 }
 
 function drawWindow(ctx: Ctx, x: number, y: number, phase: DayPhase): void {
   const w = 44;
   const h = 27;
-  box(ctx, WOOD.line, x - 1, y - 1, w + 2, h + 2);
-  box(ctx, "#9a6537", x, y, w, h);
+  box(ctx, "#c9cdd8", x - 1, y - 1, w + 2, h + 2);
+  box(ctx, BRAND.white, x, y, w, h);
   const sx = x + 3;
   const sy = y + 3;
   const sw = w - 6;
@@ -184,25 +185,30 @@ function drawWindow(ctx: Ctx, x: number, y: number, phase: DayPhase): void {
       box(ctx, "#fdfbe8", sx + dx, sy + dy, 1, 1);
     }
   }
-  // Rooftops, a water tank and a small temple dome outside.
-  const far = phase === "day" ? "#8fb9a8" : phase === "dusk" ? "#5a3f6b" : "#0a0f24";
-  const lit = phase === "night" ? "#f7d154" : far;
-  box(ctx, far, sx, sy + sh - 4, sw, 4);
-  box(ctx, far, sx + 2, sy + sh - 8, 7, 4);
-  box(ctx, far, sx + 4, sy + sh - 10, 3, 2);
-  box(ctx, far, sx + 13, sy + sh - 6, 9, 2);
-  box(ctx, far, sx + 26, sy + sh - 9, 8, 5);
-  box(ctx, far, sx + 28, sy + sh - 11, 4, 2);
-  box(ctx, far, sx + 29, sy + sh - 13, 2, 2);
-  box(ctx, lit, sx + 4, sy + sh - 6, 1, 1);
-  box(ctx, lit, sx + 15, sy + sh - 4, 1, 1);
-  box(ctx, lit, sx + 29, sy + sh - 6, 2, 2);
+  // A city skyline outside: plain towers, a few lit windows.
+  const far = phase === "day" ? "#a9bfd6" : phase === "dusk" ? "#5a4f7d" : "#0a0f24";
+  const lit = phase === "night" ? "#f7d154" : phase === "dusk" ? "#f0b56a" : "#d7e3ef";
+  box(ctx, far, sx, sy + sh - 3, sw, 3);
+  box(ctx, far, sx + 1, sy + sh - 9, 6, 6);
+  box(ctx, far, sx + 9, sy + sh - 13, 5, 10);
+  box(ctx, far, sx + 16, sy + sh - 7, 7, 4);
+  box(ctx, far, sx + 25, sy + sh - 11, 6, 8);
+  box(ctx, far, sx + 33, sy + sh - 8, 5, 5);
+  for (const [dx, dy] of [
+    [10, 11],
+    [12, 8],
+    [3, 6],
+    [27, 8],
+    [29, 5],
+    [35, 5],
+  ]) {
+    box(ctx, lit, sx + dx, sy + sh - dy, 1, 1);
+  }
   // Frame bars and sill.
-  box(ctx, "#9a6537", x + w / 2 - 1, y, 2, h);
-  box(ctx, "#9a6537", x, y + 12, w, 2);
-  box(ctx, "#b98455", x + 1, y + 1, w - 2, 1);
-  box(ctx, WOOD.light, x - 3, y + h, w + 6, 3);
-  box(ctx, WOOD.line, x - 3, y + h + 3, w + 6, 1);
+  box(ctx, "#dfe3ea", x + w / 2 - 1, y, 2, h);
+  box(ctx, "#dfe3ea", x, y + 12, w, 2);
+  box(ctx, BRAND.white, x - 3, y + h, w + 6, 3);
+  box(ctx, "#c9cdd8", x - 3, y + h + 3, w + 6, 1);
 }
 
 /** Where the whiteboard hangs, in room pixels; a click on it opens the Board. */
@@ -244,7 +250,7 @@ function drawClock(ctx: Ctx, x: number, y: number, hour: number, minute: number)
     ".ooWWWWWoo.",
     "...ooooo...",
   ];
-  stamp(ctx, rows, { o: "#8e2440", W: "#fffaf0" }, x, y);
+  stamp(ctx, rows, { o: BRAND.navy, W: BRAND.white }, x, y);
   const hand = (turns: number, length: number, colour: string) => {
     const angle = turns * Math.PI * 2;
     for (let step = 1; step <= length; step++) {
@@ -263,52 +269,48 @@ function drawClock(ctx: Ctx, x: number, y: number, hour: number, minute: number)
   box(ctx, "#1e2a5a", x + 5, y + 5, 1, 1);
 }
 
-/** Where the diya stands, so the flame can be drawn on top of the still room. */
-export function diyaSpot(): Point {
-  return { x: 7 * TILE + 13, y: 25 };
-}
-
-function drawShelfAndDiya(ctx: Ctx): void {
-  const spot = diyaSpot();
-  box(ctx, WOOD.top, spot.x - 12, spot.y + 5, 30, 2);
-  box(ctx, WOOD.line, spot.x - 12, spot.y + 7, 30, 1);
-  box(ctx, WOOD.dark, spot.x - 9, spot.y + 8, 1, 2);
-  box(ctx, WOOD.dark, spot.x + 14, spot.y + 8, 1, 2);
-  // Clay diya.
-  stamp(
-    ctx,
-    ["cCCCCCc", ".ccccc.", "..ccc.."],
-    { c: "#b5551d", C: "#d9772e" },
-    spot.x - 2,
-    spot.y + 2,
-  );
-  // A small brass lota and a steel tiffin keep it company.
-  stamp(
-    ctx,
-    [".bb.", "bBBb", "bBBb", ".bb."],
-    { b: "#b8862b", B: "#e9c46a" },
-    spot.x - 10,
-    spot.y + 1,
-  );
-  stamp(
-    ctx,
-    [".ss.", "sSSs", "ssss", "sSSs", "ssss"],
-    { s: "#9aa3b2", S: "#d5dbe5" },
-    spot.x + 10,
-    spot.y,
-  );
-}
-
-/** The diya's flame: two shapes, swapped by the slow timer. */
-export function drawDiyaFlame(ctx: Ctx, tick: number, glow: boolean): void {
-  const spot = diyaSpot();
-  if (glow) {
-    box(ctx, "rgba(255, 196, 80, 0.16)", spot.x - 5, spot.y - 6, 13, 12);
-    box(ctx, "rgba(255, 196, 80, 0.14)", spot.x - 3, spot.y - 4, 9, 8);
+/** A framed abstract picture in the app's colours (no text, no motif). 16 x 20. */
+function drawPicture(ctx: Ctx, x: number, y: number, kind: 0 | 1): void {
+  box(ctx, "rgba(30, 42, 90, 0.12)", x + 1, y + 1, 16, 20);
+  box(ctx, BRAND.navy, x, y, 16, 20);
+  box(ctx, BRAND.white, x + 1, y + 1, 14, 18);
+  if (kind === 0) {
+    box(ctx, BRAND.peach, x + 3, y + 3, 10, 14);
+    stamp(ctx, [".oo.", "oooo", "oooo", ".oo."], { o: BRAND.orange }, x + 4, y + 5);
+    box(ctx, BRAND.navy, x + 3, y + 13, 10, 2);
+    box(ctx, BRAND.navyLight, x + 8, y + 10, 5, 3);
+  } else {
+    box(ctx, "#e6f2ea", x + 3, y + 3, 10, 14);
+    stamp(ctx, ["......gg", "....gggg", "..gggggg", "gggggggg"], { g: BRAND.green }, x + 4, y + 12);
+    box(ctx, "#f2b705", x + 5, y + 5, 3, 3);
+    box(ctx, BRAND.navy, x + 3, y + 16, 10, 1);
   }
-  const rows =
-    tick % 2 === 0 ? ["..y..", ".yYy.", ".yYy.", "..o.."] : [".y...", ".yY..", ".yYy.", "..o.."];
-  stamp(ctx, rows, { y: "#f9a826", Y: "#fff3a0", o: "#e2571c" }, spot.x - 1, spot.y - 2);
+}
+
+/** A white wall shelf with books and a small plant. */
+function drawShelf(ctx: Ctx): void {
+  const x = 7 * TILE + 1;
+  const y = 30;
+  box(ctx, BRAND.white, x, y, 30, 2);
+  box(ctx, "#d6d0c6", x, y + 2, 30, 1);
+  const books: [number, number, string][] = [
+    [2, 11, BRAND.navy],
+    [5, 9, BRAND.orange],
+    [8, 12, BRAND.navyLight],
+    [11, 10, BRAND.green],
+  ];
+  for (const [dx, h, colour] of books) {
+    box(ctx, colour, x + dx, y - h, 3, h);
+    box(ctx, "rgba(255, 255, 255, 0.35)", x + dx, y - h + 2, 3, 1);
+  }
+  stamp(ctx, ["....b", "...bb", "..bb.", ".bb..", "bb..."], { b: BRAND.peachDeep }, x + 14, y - 5);
+  stamp(
+    ctx,
+    [".g.g.", "gGgGg", ".gGg.", "ppppp", ".ppp."],
+    { g: "#2e8b57", G: "#3fa864", p: BRAND.line },
+    x + 23,
+    y - 5,
+  );
 }
 
 function drawPlant(ctx: Ctx, x: number, y: number): void {
@@ -332,99 +334,95 @@ function drawPlant(ctx: Ctx, x: number, y: number): void {
     ".....pppppp.....",
     "......pppp......",
   ];
-  box(ctx, "rgba(60, 40, 20, 0.2)", x + 4, y + 29, 9, 2);
+  box(ctx, "rgba(30, 42, 90, 0.14)", x + 4, y + 29, 9, 2);
   stamp(
     ctx,
     rows,
-    { g: "#1f6b41", G: "#3fa864", D: "#2e8b57", p: "#b55a2c", P: "#d9773f" },
+    { g: "#1f6b41", G: "#3fa864", D: "#2e8b57", p: "#d6d0c6", P: BRAND.white },
     x,
     y + 12,
   );
 }
 
-function drawMatka(ctx: Ctx, x: number, y: number): void {
-  // A clay water pot on a small stool, with a steel glass on top.
+function drawWaterCooler(ctx: Ctx, x: number, y: number): void {
+  // A blue bottle on a white stand with two taps.
   const rows = [
-    "....ss....",
-    "....ss....",
-    "..cccccc..",
-    ".cCCcccc..",
-    "cCCccccccc",
-    "cCcccccccc",
-    "cccccccccc",
-    ".cccccccc.",
-    "..cccccc..",
+    "..bbbbbb..",
+    ".bBBBBBbb.",
+    ".bBBBBBbb.",
+    ".bBBBBbbb.",
+    "..bbbbbb..",
+    "....nn....",
     ".wwwwwwww.",
-    ".w......w.",
+    ".wWWWWWWw.",
+    ".wWrWWlWw.",
+    ".wWWWWWWw.",
+    ".wWWWWWWw.",
+    ".wwwwwwww.",
   ];
-  box(ctx, "rgba(60, 40, 20, 0.2)", x, y + 11, 11, 2);
-  stamp(ctx, rows, { c: "#b5551d", C: "#dd8a4c", s: "#c9d0db", w: WOOD.dark }, x, y);
-}
-
-function drawChaiTable(ctx: Ctx, x: number, y: number): void {
-  box(ctx, "rgba(60, 40, 20, 0.2)", x + 1, y + 14, 30, 2);
-  box(ctx, WOOD.dark, x + 2, y + 8, 2, 7);
-  box(ctx, WOOD.dark, x + 28, y + 8, 2, 7);
-  box(ctx, WOOD.light, x, y + 2, 32, 2);
-  box(ctx, WOOD.top, x, y + 4, 32, 3);
-  box(ctx, WOOD.front, x, y + 7, 32, 2);
-  box(ctx, WOOD.line, x, y + 9, 32, 1);
-  // Steel kettle with a spout and a little steam.
+  box(ctx, "rgba(30, 42, 90, 0.14)", x, y + 11, 11, 2);
   stamp(
     ctx,
-    ["...kk....", "..kKKk...", ".kKKKKk.k", "kKKKKKKkk", "kKKKKKKk.", "kkkkkkkk.", ".kkkkkk.."],
-    { k: "#8d96a6", K: "#d5dbe5" },
+    rows,
+    {
+      b: "#7fb6e3",
+      B: "#bfe0f5",
+      n: "#c9cdd8",
+      w: "#c9cdd8",
+      W: BRAND.white,
+      r: BRAND.orange,
+      l: "#4a90d9",
+    },
+    x,
+    y - 1,
+  );
+}
+
+function drawCoffeeTable(ctx: Ctx, x: number, y: number): void {
+  // A tea and coffee table: a small navy machine, two mugs and a jar.
+  box(ctx, "rgba(30, 42, 90, 0.14)", x + 1, y + 14, 30, 2);
+  box(ctx, BRAND.navy, x + 2, y + 8, 2, 7);
+  box(ctx, BRAND.navy, x + 28, y + 8, 2, 7);
+  box(ctx, BRAND.white, x, y + 2, 32, 2);
+  box(ctx, WOOD.top, x, y + 4, 32, 3);
+  box(ctx, WOOD.front, x, y + 7, 32, 2);
+  outline(ctx, x, y + 2, 32, 7);
+  stamp(
+    ctx,
+    ["nnnnnnn", "nNNNNNn", "nNooNNn", "nNNNNNn", "n.....n", "n..c..n", "nnnnnnn"],
+    { n: BRAND.navy, N: BRAND.navySoft, o: BRAND.orange, c: BRAND.white },
     x + 3,
     y - 5,
   );
-  box(ctx, "rgba(255,255,255,0.75)", x + 12, y - 8, 1, 2);
-  box(ctx, "rgba(255,255,255,0.55)", x + 13, y - 11, 1, 2);
-  // Three small glasses of chai and a plate of biscuits.
-  for (const dx of [15, 19, 23]) {
-    box(ctx, "#f3ead6", x + dx, y - 1, 3, 1);
-    box(ctx, "#b06a2c", x + dx, y, 3, 3);
-    box(ctx, "#d18a45", x + dx, y, 1, 3);
+  box(ctx, "rgba(255, 255, 255, 0.7)", x + 7, y - 8, 1, 2);
+  for (const dx of [14, 19]) {
+    box(ctx, BRAND.white, x + dx, y - 1, 4, 3);
+    box(ctx, BRAND.orange, x + dx, y, 4, 1);
+    box(ctx, BRAND.white, x + dx + 4, y, 1, 1);
   }
-  box(ctx, "#f5f1e6", x + 26, y + 2, 5, 1);
-  box(ctx, "#d6a257", x + 27, y + 1, 3, 1);
+  box(ctx, BRAND.line, x + 25, y - 2, 5, 4);
+  box(ctx, "#b98455", x + 26, y, 3, 1);
 }
 
 function drawRug(ctx: Ctx, x: number, y: number, w: number, h: number): void {
-  box(ctx, "#7c1f38", x, y, w, h);
-  box(ctx, "#f2b705", x + 2, y + 2, w - 4, h - 4);
-  box(ctx, "#b5303f", x + 3, y + 3, w - 6, h - 6);
-  box(ctx, "#f4e3bd", x + 5, y + 5, w - 10, h - 10);
-  for (let dx = 9; dx < w - 12; dx += 12) {
-    const cx = x + dx;
-    const cy = y + Math.floor(h / 2) - 3;
-    stamp(
-      ctx,
-      ["..ii..", ".iooi.", "iooooi", "iooooi", ".iooi.", "..ii.."],
-      { i: "#3f4fa3", o: "#f08a24" },
-      cx,
-      cy,
-    );
-  }
-  // Tassels on both short sides.
-  for (let dy = 1; dy < h - 1; dy += 2) {
-    box(ctx, "#f4e3bd", x - 2, y + dy, 2, 1);
-    box(ctx, "#f4e3bd", x + w, y + dy, 2, 1);
-  }
+  // A plain rug in a soft navy-grey with a thin peach edge; no pattern.
+  box(ctx, "#b9c0d3", x, y, w, h);
+  box(ctx, BRAND.peachDeep, x + 2, y + 2, w - 4, h - 4);
+  box(ctx, "#cdd3e1", x + 3, y + 3, w - 6, h - 6);
+  box(ctx, "#d8dde8", x + 6, y + 6, w - 12, h - 12);
 }
 
 function drawCounter(ctx: Ctx, x: number, y: number): void {
   const w = 64;
-  box(ctx, "rgba(60, 40, 20, 0.22)", x + 1, y + 31, w - 2, 2);
-  box(ctx, WOOD.line, x - 1, y + 7, w + 2, 1);
-  box(ctx, "#f0c98a", x, y + 8, w, 2);
-  box(ctx, WOOD.light, x, y + 10, w, 5);
-  box(ctx, WOOD.line, x, y + 15, w, 1);
-  box(ctx, WOOD.front, x + 1, y + 16, w - 2, 15);
-  box(ctx, WOOD.dark, x + 1, y + 29, w - 2, 2);
-  for (const dx of [4, 44]) {
-    box(ctx, "#8f5a30", x + dx, y + 18, 16, 9);
-    box(ctx, "#b97a45", x + dx + 1, y + 19, 14, 7);
-  }
+  box(ctx, "rgba(30, 42, 90, 0.16)", x + 1, y + 31, w - 2, 2);
+  box(ctx, BRAND.navy, x - 1, y + 7, w + 2, 1);
+  box(ctx, WOOD.light, x, y + 8, w, 2);
+  box(ctx, WOOD.top, x, y + 10, w, 5);
+  box(ctx, BRAND.navy, x, y + 15, w, 1);
+  box(ctx, BRAND.white, x + 1, y + 16, w - 2, 15);
+  box(ctx, BRAND.navy, x + 1, y + 29, w - 2, 2);
+  for (const dx of [4, 44]) box(ctx, BRAND.peach, x + dx, y + 18, 16, 9);
+  outline(ctx, x - 1, y + 7, w + 2, 24);
   // The emblem on the front: a tick in a cream circle.
   stamp(
     ctx,
@@ -440,20 +438,20 @@ function drawCounter(ctx: Ctx, x: number, y: number): void {
       ".cccccccccc.",
       "..cccccccc..",
     ],
-    { c: "#fbf3df" },
+    { c: "#e6f2ea" },
     x + 26,
     y + 18,
   );
   drawTick(ctx, x + 28, y + 20, "#2e8b57");
   // On top: the brass bell, a register and a small vase.
   drawBell(ctx, x + 28, y + 1, 0);
-  box(ctx, "#7c1f38", x + 6, y + 9, 12, 4);
-  box(ctx, "#fbf3df", x + 7, y + 9, 10, 3);
-  box(ctx, "#c9bfa5", x + 12, y + 9, 1, 3);
+  box(ctx, BRAND.navy, x + 6, y + 9, 12, 4);
+  box(ctx, BRAND.cream, x + 7, y + 9, 10, 3);
+  box(ctx, "#c9cdd8", x + 12, y + 9, 1, 3);
   stamp(
     ctx,
-    [".r.r.", "rgrgr", ".ggg.", ".bbb.", ".bBb.", ".bbb."],
-    { r: "#e2574c", g: "#3fa864", b: "#3f918b", B: "#63b3aa" },
+    [".g.g.", "gGgGg", ".gGg.", ".www.", ".wWw.", ".www."],
+    { g: "#2e8b57", G: "#3fa864", w: "#d6d0c6", W: BRAND.white },
     x + 52,
     y + 6,
   );
@@ -461,11 +459,11 @@ function drawCounter(ctx: Ctx, x: number, y: number): void {
 
 function drawSign(ctx: Ctx, x: number, y: number): void {
   // Hangs above the counter: a bell and a tick, so no words are needed.
-  box(ctx, WOOD.line, x + 5, y - 4, 1, 4);
-  box(ctx, WOOD.line, x + 26, y - 4, 1, 4);
-  box(ctx, WOOD.line, x - 1, y - 1, 34, 17);
-  box(ctx, "#9a6537", x, y, 32, 15);
-  box(ctx, "#fbf3df", x + 2, y + 2, 28, 11);
+  box(ctx, "#9aa3b2", x + 5, y - 4, 1, 4);
+  box(ctx, "#9aa3b2", x + 26, y - 4, 1, 4);
+  box(ctx, BRAND.navy, x - 1, y - 1, 34, 17);
+  box(ctx, BRAND.navySoft, x, y, 32, 15);
+  box(ctx, BRAND.white, x + 2, y + 2, 28, 11);
   drawBell(ctx, x + 5, y + 3, 0);
   drawTick(ctx, x + 19, y + 5, "#2e8b57");
 }
@@ -487,56 +485,47 @@ function drawOwnerDesk(ctx: Ctx, x: number, y: number): void {
       "oRRrrrrrrrrrrRRo",
       "oRRRRRRRRRRRRRRo",
     ],
-    { o: "#3d1420", R: "#7c1f38", r: "#a3324d" },
+    { o: "#141c3f", R: BRAND.navy, r: BRAND.navySoft },
     x + 16,
     y - 2,
   );
-  box(ctx, "rgba(60, 40, 20, 0.22)", x + 1, y + 31, 46, 2);
+  box(ctx, "rgba(30, 42, 90, 0.16)", x + 1, y + 31, 46, 2);
   box(ctx, WOOD.line, x - 1, y + 9, 50, 1);
-  box(ctx, "#b97a45", x, y + 10, 48, 2);
-  box(ctx, "#9b5e30", x, y + 12, 48, 7);
-  box(ctx, WOOD.line, x, y + 19, 48, 1);
-  box(ctx, "#7a4522", x + 1, y + 20, 46, 11);
-  box(ctx, "#5c3218", x + 1, y + 29, 46, 2);
-  box(ctx, "#8a5229", x + 3, y + 22, 8, 6);
-  box(ctx, "#8a5229", x + 37, y + 22, 8, 6);
-  // Brass nameplate with a small star.
-  box(ctx, "#8a6a1f", x + 13, y + 22, 22, 7);
-  box(ctx, "#e9c46a", x + 14, y + 23, 20, 5);
-  box(ctx, "#fff1b8", x + 14, y + 23, 20, 1);
-  stamp(ctx, [".s.", "sss", ".s."], { s: "#8e2440" }, x + 16, y + 24);
-  box(ctx, "#6b4a12", x + 21, y + 24, 11, 1);
-  box(ctx, "#6b4a12", x + 21, y + 26, 8, 1);
+  box(ctx, WOOD.light, x, y + 10, 48, 2);
+  box(ctx, WOOD.top, x, y + 12, 48, 7);
+  box(ctx, BRAND.navy, x, y + 19, 48, 1);
+  box(ctx, BRAND.white, x + 1, y + 20, 46, 11);
+  box(ctx, BRAND.navy, x + 1, y + 29, 46, 2);
+  // Nameplate in the app's orange with a small star.
+  box(ctx, BRAND.orange, x + 13, y + 22, 22, 6);
+  box(ctx, BRAND.white, x + 16, y + 24, 2, 2);
+  box(ctx, BRAND.white, x + 20, y + 23, 12, 1);
+  box(ctx, BRAND.white, x + 20, y + 25, 8, 1);
+  outline(ctx, x - 1, y + 9, 50, 22);
   // Laptop.
   box(ctx, "#5c6170", x + 17, y + 2, 14, 10);
   box(ctx, "#cfd5df", x + 18, y + 3, 12, 8);
   box(ctx, "#e8772e", x + 23, y + 6, 2, 2);
   box(ctx, "#9aa3b2", x + 15, y + 12, 18, 2);
   box(ctx, "#5c6170", x + 15, y + 14, 18, 1);
-  // Chai, papers and the tricolour.
+  // A mug, papers and a small plant.
   drawCup(ctx, x + 5, y + 11);
-  box(ctx, "#fbf3df", x + 34, y + 14, 6, 4);
-  box(ctx, "#c9bfa5", x + 35, y + 15, 4, 1);
-  drawFlag(ctx, x + 41, y + 4, 2);
-}
-
-/** A small tricolour on a stand. size 2 is the owner's, size 1 a coworker's. */
-function drawFlag(ctx: Ctx, x: number, y: number, size: number): void {
-  const w = 3 * size;
-  const band = size;
-  box(ctx, "#5c6170", x, y, 1, 3 * band + 5 + size);
-  box(ctx, "#b8862b", x - 1, y + 3 * band + 5 + size, 3, 1);
-  box(ctx, "#ff9933", x + 1, y, w, band);
-  box(ctx, "#ffffff", x + 1, y + band, w, band);
-  box(ctx, "#138808", x + 1, y + 2 * band, w, band);
-  box(ctx, "#1a3c8f", x + 1 + Math.floor(w / 2) - (size > 1 ? 1 : 0), y + band, size, band);
+  box(ctx, BRAND.white, x + 34, y + 14, 6, 4);
+  box(ctx, "#c9cdd8", x + 35, y + 15, 4, 1);
+  stamp(
+    ctx,
+    [".g.g.", "gGgGg", ".gGg.", ".www.", ".www."],
+    { g: "#2e8b57", G: "#3fa864", w: "#d6d0c6" },
+    x + 41,
+    y + 9,
+  );
 }
 
 function drawCup(ctx: Ctx, x: number, y: number): void {
   stamp(
     ctx,
     ["wwww.", "wccww", "wwwww", ".ww..", "ssss."],
-    { w: "#fbf7ee", c: "#a8622a", s: "#d9d2c2" },
+    { w: BRAND.white, c: "#7a4a2b", s: "#d6d0c6" },
     x,
     y,
   );
@@ -582,22 +571,28 @@ export function drawRoom(
   drawFloor(ctx, layout);
   const wide = layout.width;
   drawWindow(ctx, 2 * TILE + 2, 10, options.phase);
-  drawShelfAndDiya(ctx);
+  drawShelf(ctx);
   drawWhiteboard(ctx, 10 * TILE - 3, 10, options.finished, options.tick);
   drawClock(ctx, 13 * TILE + 5, 13, options.hour, options.minute);
   drawSign(ctx, layout.counter.x + 16, 13);
-  // A wider room gets more windows between the clock and the sign.
-  for (let x = 15 * TILE; x + 44 < layout.counter.x - 4; x += 4 * TILE) {
+  // A picture between the window and the shelf, a second one beside the sign.
+  drawPicture(ctx, 5 * TILE + 3, 12, 0);
+  const signX = layout.counter.x + 16;
+  drawPicture(ctx, signX - 26, 10, 1);
+  // A wider room gets more windows between the clock and the second picture.
+  for (let x = 15 * TILE; x + 44 < signX - 34; x += 4 * TILE) {
     drawWindow(ctx, x, 10, options.phase);
   }
   drawRug(ctx, 6 * TILE + 4, 5 * TILE + 3, wide - 12 * TILE - 8, 26);
   drawPlant(ctx, 0, 3 * TILE - 12);
+  // A second plant beside the coffee table.
+  drawPlant(ctx, 9 * TILE + 2, 3 * TILE - 14);
   drawOwnerDesk(ctx, layout.ownerDesk.x, layout.ownerDesk.y);
-  drawChaiTable(ctx, 7 * TILE, 3 * TILE);
+  drawCoffeeTable(ctx, 7 * TILE, 3 * TILE);
   drawCounter(ctx, layout.counter.x, layout.counter.y);
-  drawMatka(ctx, wide - TILE + 3, 4 * TILE + 2);
+  drawWaterCooler(ctx, wide - TILE + 3, 4 * TILE + 2);
   if (options.dark) {
-    // Evening light for the night theme: the room dims, screens and the diya stand out.
+    // Evening light for the night theme: the room dims and the screens stand out.
     ctx.fillStyle = "rgba(18, 22, 54, 0.34)";
     ctx.fillRect(0, 0, layout.width, layout.height);
   }
@@ -633,23 +628,21 @@ export function drawChair(ctx: Ctx, x: number, y: number): void {
   );
 }
 
-/** A coworker's desk with its dark monitor, keyboard and chai. 32 x 34, origin = cell corner. */
+/** A coworker's desk with its dark monitor, keyboard and a mug. 32 x 34, origin = cell corner. */
 export function drawDesk(ctx: Ctx, x: number, y: number, item: number): void {
-  box(ctx, "rgba(60, 40, 20, 0.2)", x + 1, y + 32, 30, 2);
-  // Top.
+  box(ctx, "rgba(30, 42, 90, 0.14)", x + 1, y + 32, 30, 2);
+  // Top: light oak.
   box(ctx, WOOD.line, x, y + 9, 32, 1);
   box(ctx, WOOD.light, x, y + 10, 32, 2);
   box(ctx, WOOD.top, x, y + 12, 32, 7);
-  box(ctx, "#bd8349", x + 2, y + 16, 9, 1);
-  box(ctx, "#bd8349", x + 19, y + 14, 8, 1);
-  box(ctx, WOOD.line, x, y + 19, 32, 1);
-  // Front with a drawer.
-  box(ctx, WOOD.front, x + 1, y + 20, 30, 12);
-  box(ctx, WOOD.dark, x + 1, y + 30, 30, 2);
-  box(ctx, "#8f5a30", x + 18, y + 22, 11, 6);
-  box(ctx, "#b97a45", x + 19, y + 23, 9, 4);
-  box(ctx, "#f0c98a", x + 22, y + 24, 3, 1);
-  box(ctx, "#8f5a30", x + 3, y + 22, 12, 1);
+  box(ctx, BRAND.navy, x, y + 19, 32, 1);
+  // Front: white with one drawer and a navy foot.
+  box(ctx, BRAND.white, x + 1, y + 20, 30, 12);
+  box(ctx, BRAND.navy, x + 1, y + 30, 30, 2);
+  box(ctx, BRAND.line, x + 18, y + 22, 11, 6);
+  box(ctx, BRAND.white, x + 19, y + 23, 9, 4);
+  box(ctx, BRAND.orange, x + 22, y + 24, 3, 1);
+  outline(ctx, x, y + 9, 32, 23);
   // Monitor: stand, bezel, dark screen.
   box(ctx, "#4a4e5e", x + 22, y + 11, 4, 2);
   box(ctx, "#3a3d4c", x + 20, y + 13, 8, 1);
@@ -660,14 +653,17 @@ export function drawDesk(ctx: Ctx, x: number, y: number, item: number): void {
   box(ctx, "#8e929e", x + 4, y + 13, 12, 3);
   box(ctx, "#e4e6ec", x + 4, y + 13, 12, 2);
   for (let dx = 5; dx < 15; dx += 2) box(ctx, "#a9adb9", x + dx, y + 14, 1, 1);
-  // Chai.
+  // A mug.
   drawCup(ctx, x + 0, y + 13);
-  if (item === 1) drawFlag(ctx, x + 29, y + 12, 1);
-  else if (item === 2) {
+  if (item === 1) {
+    // Two notebooks.
+    box(ctx, BRAND.navy, x + 27, y + 15, 5, 2);
+    box(ctx, BRAND.orange, x + 28, y + 13, 4, 2);
+  } else if (item === 2) {
     stamp(
       ctx,
       [".g.g", "gGg.", ".gGg", ".pp.", ".pp."],
-      { g: "#2e8b57", G: "#3fa864", p: "#b55a2c" },
+      { g: "#2e8b57", G: "#3fa864", p: "#d6d0c6" },
       x + 28,
       y + 12,
     );
@@ -675,7 +671,7 @@ export function drawDesk(ctx: Ctx, x: number, y: number, item: number): void {
     stamp(
       ctx,
       ["ffff", "fbyf", "fggf", "ffff"],
-      { f: "#b8862b", b: "#84ccf3", y: "#ffe066", g: "#3fa864" },
+      { f: BRAND.navy, b: "#84ccf3", y: "#ffe066", g: "#3fa864" },
       x + 28,
       y + 14,
     );

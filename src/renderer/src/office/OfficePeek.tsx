@@ -1,5 +1,6 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import type { ApprovalRequest } from "../../../shared/ipc";
+import { AgentAvatar } from "../components/AgentAvatar";
 import { ApprovalCard, type ApprovalDecide } from "../components/ApprovalCard";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
@@ -41,7 +42,8 @@ export function OfficePeek(props: OfficePeekProps) {
       aria-label={t("officePeekLabel", { name: props.bot.name })}
     >
       <header class="office-peek-head">
-        <div>
+        <AgentAvatar bot={props.bot} class="office-peek-face" />
+        <div class="office-peek-who">
           <strong class="office-peek-name">{props.bot.name}</strong>
           <Show when={props.bot.role}>
             <span class="office-peek-role">{props.bot.role}</span>
@@ -49,7 +51,7 @@ export function OfficePeek(props: OfficePeekProps) {
         </div>
         <button
           type="button"
-          class="office-peek-close"
+          class="office-peek-close own-look"
           ref={closeButton}
           aria-label={t("officePeekClose")}
           onClick={() => props.onClose()}
@@ -57,7 +59,8 @@ export function OfficePeek(props: OfficePeekProps) {
           ×
         </button>
       </header>
-      <p class="office-peek-state">{props.state}</p>
+      {/* With a request open, the card below names it; the line only says the state. */}
+      <p class="office-peek-state">{props.approval ? t("officeStateWaiting") : props.state}</p>
       <PeekApproval
         approval={props.approval}
         bot={props.bot}
@@ -65,7 +68,11 @@ export function OfficePeek(props: OfficePeekProps) {
         onOpenChat={props.onOpenChat}
       />
       <PeekMessage bot={props.bot} onSend={props.onSend} />
-      <button type="button" class="office-peek-open" onClick={() => props.onOpenChat(props.bot.id)}>
+      <button
+        type="button"
+        class="office-peek-open own-look"
+        onClick={() => props.onOpenChat(props.bot.id)}
+      >
         {t("officePeekOpenChat")} →
       </button>
     </aside>
@@ -139,7 +146,11 @@ export function PeekMessage(props: {
             if (event.key === "Enter" && !event.shiftKey) void send(event);
           }}
         />
-        <button type="submit" class="office-peek-send" disabled={sending() || !text().trim()}>
+        <button
+          type="submit"
+          class="office-peek-send own-look"
+          disabled={sending() || !text().trim()}
+        >
           {t("officePeekSend")}
         </button>
       </form>

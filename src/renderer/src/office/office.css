@@ -115,10 +115,10 @@
   max-width: 240px;
   flex-direction: column;
   gap: 2px;
-  border: 1px solid var(--sahkarmi-line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  box-shadow: 0 8px 24px rgb(var(--shade-rgb) / 0.2);
+  border: var(--sk-border, 1px solid var(--sahkarmi-line));
+  border-radius: 10px;
+  background: var(--sk-bg, var(--surface-raised));
+  box-shadow: var(--sk-shadow, 0 8px 24px rgb(var(--shade-rgb) / 0.2));
   color: var(--text-primary);
   font-size: var(--fs-xs);
   line-height: var(--lh-snug);
@@ -239,22 +239,25 @@
   max-height: calc(100% - 2 * var(--space-3));
   display: flex;
   width: min(360px, calc(100% - 2 * var(--space-3)));
+  box-sizing: border-box;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 12px;
   overflow-y: auto;
-  border: 1px solid var(--sahkarmi-line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-pop);
-  padding: var(--space-4);
+  /* The shared surface (surfaces.css): one radius, border, shadow and background. */
+  border: var(--sk-border, 1px solid rgb(var(--ink-rgb) / 0.12));
+  border-radius: var(--sk-radius, 14px);
+  background: var(--sk-bg, var(--surface-1));
+  box-shadow: var(--sk-shadow, var(--shadow-pop));
+  padding: 16px;
   color: var(--text-primary);
-  animation: office-peek-in 180ms ease-out;
+  font-size: var(--fs-sm);
+  animation: office-peek-in 120ms ease-out;
 }
 
 @keyframes office-peek-in {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translateY(3px);
   }
 }
 
@@ -270,38 +273,66 @@
 
 .office-peek-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 10px;
+}
+
+.office-peek-head .office-peek-face {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.office-peek-who {
+  display: grid;
+  min-width: 0;
+  flex: 1;
 }
 
 .office-peek-name {
   display: block;
-  font-size: var(--fs-lg);
+  overflow: hidden;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .office-peek-role {
   color: var(--text-secondary);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
 }
 
 .office-peek-close {
-  min-width: 32px;
-  min-height: 32px;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  align-self: flex-start;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   font-size: 20px;
+  line-height: 1;
   cursor: pointer;
 }
 
 .office-peek-close:hover {
-  background: var(--surface-2);
+  background: var(--sk-tint, var(--surface-2));
+}
+
+.office-peek-close:focus-visible,
+.office-peek-open:focus-visible,
+.office-peek-send:focus-visible {
+  outline: 2px solid rgb(var(--primary-rgb) / 0.45);
+  outline-offset: 2px;
 }
 
 .office-peek-state {
   margin: 0;
+  border-radius: 10px;
+  background: var(--sk-tint, var(--surface-2));
+  padding: 8px 10px;
   color: var(--text-secondary);
 }
 
@@ -310,50 +341,74 @@
   padding: 0;
 }
 
+/* The header already names the coworker; the request card keeps its title, text and choices. */
+.office-peek-approval .approval-coworker {
+  display: none;
+}
+
 .office-peek-form {
   display: flex;
   align-items: flex-end;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .office-peek-input {
   min-width: 0;
+  min-height: 40px;
+  max-height: 120px;
+  box-sizing: border-box;
   flex: 1;
-  resize: vertical;
-  border: 1px solid var(--sahkarmi-line-strong);
-  border-radius: var(--radius-sm);
+  resize: none;
+  field-sizing: content;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 10px;
   background: var(--surface-1);
-  padding: var(--space-2);
+  padding: 9px 12px;
   color: var(--text-primary);
   font: inherit;
 }
 
-.office-peek-send,
-.office-peek-open {
-  min-height: 36px;
-  border-radius: var(--radius-sm);
-  padding: 0 var(--space-3);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+.office-peek .office-peek-input {
+  resize: none;
+}
+
+.office-peek-input:focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid rgb(var(--primary-rgb) / 0.25);
 }
 
 .office-peek-send {
+  min-height: 40px;
   border: 0;
-  background: var(--indigo-accent);
-  color: var(--on-indigo);
+  border-radius: 10px;
+  background: var(--paper-start-bg, var(--primary));
+  padding: 0 16px;
+  color: var(--paper-start-fg, var(--on-primary));
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .office-peek-send:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 
 .office-peek-open {
   align-self: flex-start;
-  border: 1px solid var(--sahkarmi-line-strong);
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
+  padding: 0 4px;
   color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.office-peek-open:hover {
+  background: var(--sk-tint, var(--surface-2));
 }
 
 .office-peek-result {
@@ -386,4 +441,14 @@
   100% {
     opacity: 0;
   }
+}
+
+/* In the narrow quick look the category chip and the time wrap as whole items, never mid-text. */
+.office-peek .approval-card-head {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.office-peek .approval-card-head > * {
+  white-space: nowrap;
 }

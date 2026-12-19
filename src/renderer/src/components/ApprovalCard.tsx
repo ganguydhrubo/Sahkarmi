@@ -167,7 +167,10 @@ export function ApprovalCard(props: {
             <small>{props.bot?.role}</small>
           </span>
         </button>
-        <Show when={props.approval.category !== "other"}>
+        {/* An unknown category (an older or newer file) shows no empty chip. */}
+        <Show
+          when={props.approval.category !== "other" && CATEGORY_LABELS[props.approval.category]}
+        >
           <span class={`approval-category approval-category-${props.approval.category}`}>
             {t(CATEGORY_LABELS[props.approval.category])}
           </span>

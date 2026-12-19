@@ -88,7 +88,7 @@ export function layoutOffice(count: number, desksPerRow = idealDesksPerRow(count
   };
 
   for (let ty = 0; ty < WALL_ROWS; ty++) for (let tx = 0; tx < tilesWide; tx++) block(tx, ty);
-  // The plant in the corner, the owner's chair and desk, the chai table, the counter.
+  // The plant in the corner, the owner's chair and desk, the coffee table, the counter.
   block(0, 3);
   block(0, 4);
   for (let tx = 2; tx <= 4; tx++) for (let ty = 3; ty <= 4; ty++) block(tx, ty);

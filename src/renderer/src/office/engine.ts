@@ -33,7 +33,6 @@ import {
   drawAlert,
   drawChair,
   drawDesk,
-  drawDiyaFlame,
   drawDone,
   drawHands,
   drawHighlight,
@@ -464,7 +463,6 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
   function draw(): void {
     if (backgroundStale) drawBackground();
     ctx.drawImage(background, 0, 0);
-    drawDiyaFlame(ctx, reducedMotion ? 0 : tick, dark || phase === "night");
     type Item = { base: number; desk: number; actor: Actor | undefined };
     const items: Item[] = room.desks.map((spot, index) => ({
       base: spot.y + 2 * TILE,

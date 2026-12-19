@@ -236,7 +236,7 @@ const APPROVALS: ApprovalRequest[] = [
     botId: "vikram-sales",
     title: "Send 7 follow-up emails",
     details: "Short follow-up on open quotations, one email to each customer.",
-    category: "external_message" as ApprovalRequest["category"],
+    category: "message" as ApprovalRequest["category"],
     amount: null,
     status: "pending" as ApprovalRequest["status"],
     createdAt: minutesAgo(40),
