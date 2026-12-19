@@ -206,6 +206,24 @@ const KNOWLEDGE: KnowledgeBaseSummary[] = [
 ];
 
 export const SCREENS: Record<string, unknown> = {
+  business: {
+    listTargets: async () => [
+      {
+        id: "target-1",
+        title: "Quarterly sales",
+        metric: "Orders",
+        unit: "orders",
+        targetValue: 1200,
+        currentValue: 998,
+        period: "quarterly",
+        dueDate: null,
+        botId: null,
+        notes: "",
+        updatedAt: new Date().toISOString(),
+      },
+    ],
+    integrations: async () => [],
+  },
   schedules: {
     list: async () => structuredClone(schedules),
     setEnabled: async (id: string, enabled: boolean) => {

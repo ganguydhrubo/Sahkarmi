@@ -11,6 +11,8 @@ import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { EmptyAction, focusField } from "./EmptyState";
+import "./hub.css";
+import "./business.css";
 
 const formatValue = (value: number) => new Intl.NumberFormat(speechLocale()).format(value);
 
@@ -86,8 +88,8 @@ export function BusinessView(props: { bots: BotProfile[] }) {
         <h1 id="business-heading">{t("navBusiness")}</h1>
         <div class="center-view-actions">
           <Show when={featureOn("business-targets")}>
-            <button type="button" class="button-primary" onClick={() => setDraft({ ...EMPTY })}>
-              {t("targetNew")}
+            <button type="button" class="hub-new own-look" onClick={() => setDraft({ ...EMPTY })}>
+              <span aria-hidden="true">+</span> {t("targetNew")}
             </button>
           </Show>
         </div>
@@ -224,11 +226,18 @@ export function BusinessView(props: { bots: BotProfile[] }) {
           <Show
             when={targets().length > 0}
             fallback={
-              <EmptyAction
-                text={t("targetsEmpty")}
-                label={t("emptyActAddTarget")}
-                onAction={() => focusField(".target-form input")}
-              />
+              <Show when={!draft()}>
+                {/* One quiet card; its action opens the form (the field it used to focus only
+                    exists once the form is open). */}
+                <EmptyAction
+                  text={t("targetsEmpty")}
+                  label={t("emptyActAddTarget")}
+                  onAction={() => {
+                    setDraft({ ...EMPTY });
+                    requestAnimationFrame(() => focusField(".target-form input"));
+                  }}
+                />
+              </Show>
             }
           >
             <ul class="target-list">
@@ -274,13 +283,17 @@ export function BusinessView(props: { bots: BotProfile[] }) {
                       <Show when={target.notes}>
                         <p>{target.notes}</p>
                       </Show>
-                      <div class="settings-buttons">
-                        <button type="button" onClick={() => setDraft({ ...target })}>
+                      <div class="settings-buttons target-actions">
+                        <button
+                          type="button"
+                          class="own-look"
+                          onClick={() => setDraft({ ...target })}
+                        >
                           {t("targetUpdate")}
                         </button>
                         <button
                           type="button"
-                          class="button-danger-quiet"
+                          class="button-danger-quiet own-look"
                           onClick={() => void remove(target)}
                         >
                           {t("delete")}
@@ -294,7 +307,7 @@ export function BusinessView(props: { bots: BotProfile[] }) {
           </Show>
         </Show>
 
-        <Show when={featureOn("integrations")}>
+        <Show when={featureOn("integrations") && integrations().length > 0}>
           <h2 class="center-view-subheading">{t("integrationsTitle")}</h2>
           <p class="center-view-intro">{t("integrationsIntro")}</p>
           <ul class="integration-list">

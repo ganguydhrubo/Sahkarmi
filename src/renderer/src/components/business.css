@@ -1,0 +1,81 @@
+/* Library › Business as the design (business.png): each target one calm card with its numbers
+   large and an orange bar; the empty state one quiet card. Loaded with the page only. */
+.business-view .target-list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.business-view .target-card {
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: 16px;
+  background: var(--surface-1);
+  padding: 20px 20px 14px;
+}
+
+.business-view .target-card h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.business-view .target-numbers {
+  margin: 8px 0 10px;
+  color: var(--text-secondary);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.business-view .target-numbers strong {
+  color: var(--text-primary);
+  font-size: var(--fs-xxl, 26px);
+}
+
+.business-view .target-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.business-view .target-meter span {
+  border-radius: 999px;
+  background: var(--paper-mark, #e8772e);
+}
+
+.business-view .target-actions {
+  margin-top: 10px;
+}
+
+.business-view .target-actions button {
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.business-view .target-actions button:hover {
+  background: var(--surface-2);
+}
+
+.business-view .empty-state-line {
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: 16px;
+  background: var(--surface-1);
+  padding: 16px 20px;
+}
+
+.business-view .target-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+
+.business-view .target-actions .button-danger-quiet {
+  color: var(--danger);
+}

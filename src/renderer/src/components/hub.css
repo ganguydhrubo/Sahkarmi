@@ -32,3 +32,14 @@
   font-weight: 500;
   line-height: 1;
 }
+
+/* Inside a header's action group the generic button rule would make it plain: keep it navy. */
+.center-view-actions .hub-new.hub-new {
+  border: 0;
+  background: var(--paper-start-bg, var(--primary));
+  color: var(--paper-start-fg, var(--on-primary));
+}
+
+.center-view-actions .hub-new.hub-new:hover {
+  background: var(--paper-start-hover, var(--primary));
+}
