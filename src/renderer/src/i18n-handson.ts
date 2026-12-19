@@ -59,6 +59,7 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  approvalAddNote: "Add a note",
   featuresGroupAll: "All",
   featuresGroupWorkspace: "Workspace",
   intelTeamTitle: "Team performance",

@@ -6579,3 +6579,58 @@ time,
   color: var(--danger);
   font-size: var(--fs-xs);
 }
+
+/* The request card's head (design approve.png): face, title, one grey line; details in a tint;
+   the note folded; a navy Allow once except at high risk (red, above). */
+.approval-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.approval-card-top .approval-coworker {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.approval-card-top .bot-avatar {
+  width: 40px;
+  height: 40px;
+}
+.approval-card-titles {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+.approval-card-titles h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.approval-card-titles .approval-card-head {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: var(--fs-xs);
+}
+.approval-card .approval-details {
+  border-radius: 12px;
+  background: var(--surface-2);
+  padding: 6px 16px;
+}
+.approval-note-fold summary {
+  width: fit-content;
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.approval-note-fold[open] summary {
+  margin-bottom: 8px;
+}
+.approval-card-pending:not(.approval-risk-high) .approval-yes {
+  background: var(--paper-start-bg, var(--primary));
+  color: var(--paper-start-fg, #fff);
+}

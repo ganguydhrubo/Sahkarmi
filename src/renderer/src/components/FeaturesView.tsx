@@ -216,18 +216,21 @@ export default function FeaturesView(props: {
     <section class="features-view" aria-labelledby="features-title">
       <header class="features-head">
         <h1 id="features-title">{ft("title")}</h1>
-        <kbd class="features-key" title={ft("search")}>
-          Ctrl K
-        </kbd>
         <p>{ft("intro")}</p>
-        <input
-          type="search"
-          class="features-search"
-          placeholder={ft("search")}
-          aria-label={ft("search")}
-          value={query()}
-          onInput={(event) => setQuery(event.currentTarget.value)}
-        />
+        {/* Ctrl K sits inside the search box, as on the rail's Search. */}
+        <div class="features-search-box">
+          <input
+            type="search"
+            class="features-search"
+            placeholder={ft("search")}
+            aria-label={ft("search")}
+            value={query()}
+            onInput={(event) => setQuery(event.currentTarget.value)}
+          />
+          <kbd class="features-key" aria-hidden="true">
+            Ctrl K
+          </kbd>
+        </div>
         <div class="features-groups" role="group" aria-label={ft("title")}>
           <button
             type="button"

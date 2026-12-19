@@ -81,3 +81,11 @@
   top: 72px;
   right: 24px;
 }
+
+/* The title on the same 24 px edge as the tabs and the cards below it. */
+.app-frame .approvals-view > .center-view-header,
+.app-frame .approvals-view > .center-view-body {
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 24px;
+}

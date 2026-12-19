@@ -2,6 +2,7 @@ import { createSignal, For, onMount, Show } from "solid-js";
 import type { ApprovalCategory, ApprovalProvenance, ApprovalRequest } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
+import { language, speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 
 const CATEGORY_LABELS: Record<ApprovalCategory, MessageKey> = {
@@ -148,39 +149,47 @@ export function ApprovalCard(props: {
         }
       }}
     >
-      <h3>
-        {props.approval.title}
-        <Show when={props.approval.amount}>
-          <span class="approval-amount">{props.approval.amount}</span>
-        </Show>
-      </h3>
-      <div class="approval-card-head">
+      {/* The design's head (approve.png): the coworker's face, the request, one grey line. */}
+      <div class="approval-card-top">
         <button
           type="button"
-          class="approval-coworker"
+          class="approval-coworker own-look"
+          aria-label={props.bot?.name ?? props.approval.botId}
+          title={props.bot?.name ?? props.approval.botId}
           onClick={() => props.onOpenCoworker(props.approval.botId)}
           disabled={!props.bot}
         >
           <AgentAvatar bot={props.bot} />
-          <span>
-            <strong>{props.bot?.name ?? props.approval.botId}</strong>
-            <small>{props.bot?.role}</small>
-          </span>
+          <span class="sr-only">{props.bot?.name ?? props.approval.botId}</span>
         </button>
-        {/* An unknown category (an older or newer file) shows no empty chip. */}
-        <Show
-          when={props.approval.category !== "other" && CATEGORY_LABELS[props.approval.category]}
-        >
-          <span class={`approval-category approval-category-${props.approval.category}`}>
-            {t(CATEGORY_LABELS[props.approval.category])}
-          </span>
-        </Show>
-        <Show when={props.approval.kind === "permission" && pending()}>
-          <span class="approval-kind" title={t("approvalPausedHint")}>
-            {t("approvalPaused")}
-          </span>
-        </Show>
-        <time datetime={props.approval.createdAt}>{formatWhen(props.approval.createdAt)}</time>
+        <div class="approval-card-titles">
+          <h3>
+            {props.approval.title}
+            <Show when={props.approval.amount}>
+              <span class="approval-amount">{props.approval.amount}</span>
+            </Show>
+          </h3>
+          <div class="approval-card-head">
+            <span class="approval-who">
+              {props.bot?.name ?? props.approval.botId}
+              <Show when={props.bot?.role}> · {props.bot?.role}</Show>
+            </span>
+            {/* An unknown category (an older or newer file) shows no empty chip. */}
+            <Show
+              when={props.approval.category !== "other" && CATEGORY_LABELS[props.approval.category]}
+            >
+              <span class={`approval-category approval-category-${props.approval.category}`}>
+                {t(CATEGORY_LABELS[props.approval.category])}
+              </span>
+            </Show>
+            <Show when={props.approval.kind === "permission" && pending()}>
+              <span class="approval-kind" title={t("approvalPausedHint")}>
+                {t("approvalPaused")}
+              </span>
+            </Show>
+            <time datetime={props.approval.createdAt}>{formatWhen(props.approval.createdAt)}</time>
+          </div>
+        </div>
       </div>
       <Show when={(pending() || open()) && provenanceText(props.approval.provenance)}>
         {(text) => (
@@ -224,14 +233,18 @@ export function ApprovalCard(props: {
           </p>
         }
       >
-        <label class="approval-note">
-          <span class="sr-only">{t("addNote")}</span>
-          <input
-            value={note()}
-            placeholder={t("addNote")}
-            onInput={(event) => setNote(event.currentTarget.value)}
-          />
-        </label>
+        {/* The note is folded away (design approve.png); a typed note keeps it open. */}
+        <details class="approval-note-fold" open={note().length > 0 || props.inline}>
+          <summary>{t("approvalAddNote")}</summary>
+          <label class="approval-note">
+            <span class="sr-only">{t("addNote")}</span>
+            <input
+              value={note()}
+              placeholder={t("addNote")}
+              onInput={(event) => setNote(event.currentTarget.value)}
+            />
+          </label>
+        </details>
         <div class="approval-actions">
           <button
             type="button"
@@ -306,9 +319,11 @@ export function ApprovalCard(props: {
 function formatWhen(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
-    date,
-  );
+  // In the app's language, like every other date (not the computer's own locale).
+  return new Intl.DateTimeFormat(speechLocale(language()), {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
 }
 
 const HIGH_RISK_PERMISSIONS = new Set([

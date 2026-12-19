@@ -70,7 +70,9 @@ describe("one ApprovalCard in every place", () => {
       const card = container.querySelector<HTMLElement>(".approval-card");
       if (!card) throw new Error("no approval card");
 
-      expect(card.firstElementChild?.tagName).toBe("H3");
+      // The coworker's face, then the plain title as the first thing to read (design approve.png).
+      expect(card.firstElementChild).toHaveClass("approval-card-top");
+      expect(card.querySelector(".approval-card-titles")?.firstElementChild?.tagName).toBe("H3");
       expect(card.querySelector("h3")?.textContent).toBe(request.title);
       expect(card).toHaveClass("approval-risk-high");
       expect(card.dataset.risk).toBe("high");

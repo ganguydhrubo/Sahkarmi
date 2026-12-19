@@ -239,7 +239,7 @@
 }
 
 .features-view .features-head p,
-.features-view .features-search,
+.features-search-box,
 .features-groups {
   grid-column: 1 / -1;
 }
@@ -430,4 +430,25 @@
 .features-view .features-item[data-state="off"] .features-state {
   background: var(--surface-2);
   color: var(--text-secondary);
+}
+
+/* The one page background, as every centre page (it was a shade warmer here). */
+.features-view {
+  background: var(--paper-home);
+}
+
+.features-search-box {
+  position: relative;
+}
+
+.features-search-box .features-key {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.features-view .features-search-box .features-search {
+  padding-inline-end: 72px;
 }
