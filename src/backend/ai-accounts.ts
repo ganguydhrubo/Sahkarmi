@@ -390,7 +390,15 @@ export class AiAccountStore implements AiAccountSource {
   }
 
   async #save(): Promise<void> {
-    await this.#file.write(this.#state);
+    // An AI with no account and none active is not written: 0.41 reads only the AIs it knows and
+    // treats a file naming any other (an empty "muse" entry) as unreadable, so a way back to 0.41
+    // keeps the saved accounts as long as no Muse account was added (owner's laptop, 19 Dec).
+    const providers = Object.fromEntries(
+      Object.entries(this.#state.providers).filter(
+        ([, entry]) => entry && (entry.activeId !== null || entry.accounts.length > 0),
+      ),
+    ) as AccountsFile["providers"];
+    await this.#file.write({ ...this.#state, providers });
   }
 }
 

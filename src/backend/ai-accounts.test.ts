@@ -175,4 +175,40 @@ describe("several accounts of one AI", () => {
     await accounts.initialize();
     await expect(accounts.beginAdd("claude")).rejects.toThrow(/Connect this AI first/);
   });
+
+  it("leaves a 0.41 file of three ChatGPT accounts as 0.41 wrote it when no Muse account exists", async () => {
+    const path = join(root, "userData", "ai-accounts.json");
+    await mkdir(join(root, "userData"), { recursive: true });
+    const account = (n: number) => ({
+      id: `00000000-0000-4000-8000-00000000000${n}`,
+      email: `owner${n}@example.com`,
+      addedAt: "2026-12-01T10:00:00.000Z",
+      limitUntil: null as string | null,
+    });
+    const file041 = {
+      version: 1,
+      providers: {
+        codex: { activeId: account(1).id, accounts: [account(1), account(2), account(3)] },
+        claude: { activeId: account(4).id, accounts: [account(4)] },
+      },
+    };
+    const text041 = `${JSON.stringify(file041, null, 2)}
+`;
+    await writeFile(path, text041);
+    const accounts = store();
+    await accounts.initialize();
+    // Listing names every AI, Muse included, in memory only.
+    expect(accounts.list().providers.muse.accounts).toEqual([]);
+    // A save that changes nothing 0.41 knows about ("muse" has no active account to mark).
+    await accounts.markLimited("muse");
+    await accounts.forgetActive("muse");
+    expect(await readFile(path, "utf8")).toBe(text041);
+    // A real change keeps 0.41's shape: only codex and claude, the same fields.
+    await accounts.markLimited("codex", Date.parse("2026-12-20T10:00:00Z"));
+    const after = JSON.parse(await readFile(path, "utf8"));
+    expect(Object.keys(after.providers)).toEqual(["codex", "claude"]);
+    file041.providers.codex.accounts[0] = { ...account(1), limitUntil: "2026-12-20T10:00:00.000Z" };
+    expect(await readFile(path, "utf8")).toBe(`${JSON.stringify(file041, null, 2)}
+`);
+  });
 });
