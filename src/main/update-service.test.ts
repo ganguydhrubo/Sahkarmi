@@ -990,3 +990,15 @@ describe("pending update files", () => {
     expect(runningInstallerName(same, "0.12.3")).toBeNull();
   });
 });
+
+describe("compareVersions with a release candidate (laptop test build, 19 Dec)", () => {
+  it("puts a pre-release before its release, so the official release updates it", () => {
+    expect(compareVersions("0.42.0", "0.42.0-rc.1")).toBe(1);
+    expect(compareVersions("0.42.0-rc.1", "0.42.0")).toBe(-1);
+    expect(compareVersions("0.42.0-rc.1", "0.41.0")).toBe(1);
+    expect(compareVersions("0.42.0-rc.2", "0.42.0-rc.10")).toBe(-1);
+    expect(compareVersions("0.42.0-rc.1", "0.42.0-rc.1")).toBe(0);
+    expect(compareVersions("0.42.1", "0.42.0")).toBe(1);
+    expect(compareVersions("0.41.0", "0.41.0")).toBe(0);
+  });
+});

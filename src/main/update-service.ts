@@ -640,13 +640,37 @@ function pendingUpdatesDir(): string | null {
     : null;
 }
 
-/** -1, 0 or 1, comparing "0.12.1"-style versions number by number. */
+/**
+ * -1, 0 or 1, comparing "0.12.1"-style versions number by number. A pre-release ("0.42.0-rc.1")
+ * comes before its release ("0.42.0"), as in semver, so a test build on this computer is
+ * updated by the official release of the same number.
+ */
 export function compareVersions(left: string, right: string): number {
-  const a = left.split(".").map((part) => Number.parseInt(part, 10) || 0);
-  const b = right.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const [leftCore = "", leftPre] = left.split("-", 2);
+  const [rightCore = "", rightPre] = right.split("-", 2);
+  const a = leftCore.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const b = rightCore.split(".").map((part) => Number.parseInt(part, 10) || 0);
   for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
     const difference = (a[index] ?? 0) - (b[index] ?? 0);
     if (difference !== 0) return difference < 0 ? -1 : 1;
+  }
+  if (leftPre === undefined && rightPre === undefined) return 0;
+  if (leftPre === undefined) return 1;
+  if (rightPre === undefined) return -1;
+  const x = leftPre.split(".");
+  const y = rightPre.split(".");
+  for (let index = 0; index < Math.max(x.length, y.length); index += 1) {
+    const p = x[index];
+    const q = y[index];
+    if (p === undefined) return -1;
+    if (q === undefined) return 1;
+    if (p === q) continue;
+    const pn = /^\d+$/.test(p) ? Number(p) : null;
+    const qn = /^\d+$/.test(q) ? Number(q) : null;
+    if (pn !== null && qn !== null) return pn < qn ? -1 : 1;
+    if (pn !== null) return -1;
+    if (qn !== null) return 1;
+    return p < q ? -1 : 1;
   }
   return 0;
 }
