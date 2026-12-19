@@ -11,6 +11,7 @@ import type {
 import { createFakeBoard } from "./fake-board";
 import { createFakeBrowser } from "./fake-browser";
 import { previewStates } from "./fake-states";
+import { richPreview } from "./rich";
 import { SEED } from "./seed";
 import { SCREENS } from "./seed-screens";
 
@@ -373,6 +374,12 @@ export function installPreviewApi(): void {
     };
   }
   if (approvalList) approvals = clone(approvalList as ApprovalRequest[]);
+  // ?rich=1: a team of 26 with long names, N waiting requests, Team projects with a path.
+  const rich =
+    new URLSearchParams(location.search).get("rich") === "1"
+      ? richPreview(new URLSearchParams(location.search), bots, approvals)
+      : null;
+  if (rich) approvals = rich.approvals;
   if (browserPatch) Object.assign(seeded.browser as Loose, browserPatch as Loose);
   Object.defineProperty(window, "sahkarmi", {
     configurable: true,
@@ -381,11 +388,12 @@ export function installPreviewApi(): void {
         ...seeded,
         ...states,
         agent,
-        ...(orchestratorPatch
+        ...(orchestratorPatch || rich
           ? {
               orchestrator: {
                 ...((seeded.orchestrator as Loose) ?? {}),
-                ...(orchestratorPatch as Loose),
+                ...((orchestratorPatch as Loose) ?? {}),
+                ...(rich ? { getRuns: async () => clone(rich.runs) } : {}),
               },
             }
           : {}),

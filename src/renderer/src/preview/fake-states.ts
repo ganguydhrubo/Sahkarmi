@@ -116,7 +116,7 @@ export function previewStates(params: URLSearchParams): Loose {
     const overview = {
       generatedAt: new Date().toISOString(),
       providers: [
-        provider("codex", [limit("codex:5h", "5 hours", near ? 91 : 35, near ? "warning" : "ok")]),
+        provider("codex", [limit("codex:5h", "5 hours", near ? 94 : 35, near ? "warning" : "ok")]),
         provider("claude", [limit("claude:5h", "5 hours", 28, "ok")]),
       ],
       days: [],
