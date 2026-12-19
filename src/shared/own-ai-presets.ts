@@ -49,6 +49,16 @@ export const OWN_AI_PRESETS: readonly OwnAiPreset[] = [
     docs: "https://aistudio.google.com/api-reference",
   },
   {
+    id: "meta",
+    label: "Meta Muse",
+    api: "openai",
+    // https://dev.meta.ai/docs/quickstart ("the base URL https://api.meta.ai/v1"), Bearer key
+    // (dev.meta.ai/docs/authentication), GET /models (api-reference/models/list-models). Checked
+    // 19 Dec 2026.
+    baseUrl: "https://api.meta.ai/v1",
+    docs: "https://dev.meta.ai/docs/authentication",
+  },
+  {
     id: "xai",
     label: "xAI Grok",
     api: "openai",
@@ -234,6 +244,8 @@ const KEY_SHAPES: ReadonlyArray<{ shape: RegExp; presets: readonly string[] }> =
   { shape: /^sk-sp-/, presets: ["qwen-intl", "qwen-cn"] },
   // Older OpenAI keys carry "T3BlbkFJ", base64 for "OpenAI" (gitleaks, trufflehog).
   { shape: /^sk-[A-Za-z0-9]{10,}T3BlbkFJ/, presets: ["openai"] },
+  // "API keys start with LLM_, followed by a numeric ID and the secret" (dev.meta.ai/docs/authentication)
+  { shape: /^LLM_\d+_/, presets: ["meta"] },
   // 'export XAI_API_KEY="xai-..."' (docs.grok.com)
   { shape: /^xai-/, presets: ["xai"] },
   // 'api_key = "gsk_your_groq_api_key_here"' (console.groq.com)
@@ -266,7 +278,7 @@ const KEY_SHAPES: ReadonlyArray<{ shape: RegExp; presets: readonly string[] }> =
  * strongest general model first, then the biggest by its parameter count, then the rest.
  */
 const NOT_A_CHAT_MODEL =
-  /whisper|tts|speech|audio|transcri|embed|rerank|moderation|guard|safety|vision-only|image|dall|sora|realtime|ocr|playai|orpheus|compound|allam/i;
+  /whisper|tts|speech|audio|transcri|embed|rerank|moderation|guard|safety|vision-only|image|dall|sora|realtime|ocr|playai|orpheus|compound|allam|video|^sam-\d/i;
 const WEAK = /preview|mini|nano|lite|small|tiny|instant|\b[1-9]b\b|\b1[0-5]b\b|0\.\d+b|flash-8b/i;
 const PREFERRED: Record<string, readonly RegExp[]> = {
   groq: [/llama-3\.3-70b-versatile/, /gpt-oss-120b/, /kimi-k2/, /qwen3-32b/, /gpt-oss-20b/],
@@ -274,6 +286,8 @@ const PREFERRED: Record<string, readonly RegExp[]> = {
   anthropic: [/opus-4/, /sonnet-4/, /sonnet/],
   gemini: [/gemini-2\.5-pro/, /gemini-2\.5-flash(?!-lite)/, /gemini-.*pro/],
   xai: [/grok-4(?!.*fast)/, /grok-3(?!.*mini)/],
+  // "Muse Spark 1.3 is recommended for new work" (dev.meta.ai/docs/models).
+  meta: [/^muse-spark-1\.3/, /^muse-spark/, /^muse-ember-1\.1/, /^muse-ember/],
   deepseek: [/deepseek-chat/, /deepseek-reasoner/],
   openrouter: [/anthropic\/claude.*sonnet/, /openai\/gpt-5/, /google\/gemini-2\.5-pro/],
   kimi: [/kimi-k2/, /moonshot-v1-128k/],

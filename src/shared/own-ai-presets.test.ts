@@ -39,3 +39,28 @@ describe("one-tap own AI: the model picked from a pasted key's list", () => {
     expect(bestModel([])).toBeNull();
   });
 });
+
+describe("Meta Muse API key preset (dev.meta.ai, 19 Dec 2026)", () => {
+  it("knows a Meta key by its LLM_<id>_ shape and nothing else", () => {
+    expect(presetsForKey("LLM_1234567_abcdefghijklmnop").map((preset) => preset.id)).toEqual([
+      "meta",
+    ]);
+    expect(presetsForKey("LLMabc").map((preset) => preset.id)).toEqual([]);
+  });
+
+  it("picks Muse Spark 1.3, never an image, video, voice or SAM model", () => {
+    const listed = [
+      "muse-video-2.0",
+      "muse-image-2.0",
+      "sam-3.1",
+      "muse-voice-transcribe-1.0",
+      "muse-realtime-voice-1.0",
+      "muse-wonder-1.0",
+      "muse-ember-1.1",
+      "muse-spark-1.2",
+      "muse-spark-1.3",
+    ];
+    expect(bestModel(listed, "meta")).toBe("muse-spark-1.3");
+    expect(bestModel(["muse-image-2.0", "muse-ember-1.1"], "meta")).toBe("muse-ember-1.1");
+  });
+});
