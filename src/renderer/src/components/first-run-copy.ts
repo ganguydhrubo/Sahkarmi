@@ -17,6 +17,9 @@ type Copy = {
   beta: string;
   openPage: string;
   code: string;
+  moreTitle: string;
+  moreLine: string;
+  moreDialog: string;
 };
 const COPY: Record<LanguageCode, Copy> = {
   en: {
@@ -36,6 +39,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Beta",
     openPage: "Open the sign-in page",
     code: "Code:",
+    moreTitle: "More AIs",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, local models and more",
+    moreDialog: "Connect another AI",
   },
   hi: {
     title: "आपके सहकर्मी कौन सा AI उपयोग करें?",
@@ -54,6 +60,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "बीटा",
     openPage: "साइन-इन पेज खोलें",
     code: "कोड:",
+    moreTitle: "और AI",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, लोकल मॉडल और भी",
+    moreDialog: "कोई और AI जोड़ें",
   },
   bn: {
     title: "আপনার সহকর্মীরা কোন AI ব্যবহার করবে?",
@@ -72,6 +81,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "বিটা",
     openPage: "সাইন-ইন পেজ খুলুন",
     code: "কোড:",
+    moreTitle: "আরও AI",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, লোকাল মডেল ও আরও",
+    moreDialog: "অন্য একটি AI যুক্ত করুন",
   },
   ar: {
     title: "أي ذكاء اصطناعي سيستخدمه زملاؤك؟",
@@ -90,6 +102,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "تجريبي",
     openPage: "افتح صفحة تسجيل الدخول",
     code: "الرمز:",
+    moreTitle: "المزيد من الذكاء الاصطناعي",
+    moreLine: "Grok وCursor وCopilot وDeepSeek ونماذج محلية والمزيد",
+    moreDialog: "اربط ذكاءً اصطناعيًا آخر",
   },
   de: {
     title: "Welche KI sollen deine Kollegen nutzen?",
@@ -108,6 +123,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Beta",
     openPage: "Anmeldeseite öffnen",
     code: "Code:",
+    moreTitle: "Weitere KIs",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, lokale Modelle und mehr",
+    moreDialog: "Andere KI verbinden",
   },
   es: {
     title: "¿Qué IA usarán tus compañeros?",
@@ -126,6 +144,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Beta",
     openPage: "Abrir la página de inicio de sesión",
     code: "Código:",
+    moreTitle: "Más IA",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, modelos locales y más",
+    moreDialog: "Conectar otra IA",
   },
   fr: {
     title: "Quelle IA utiliseront vos collègues ?",
@@ -144,6 +165,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Bêta",
     openPage: "Ouvrir la page de connexion",
     code: "Code :",
+    moreTitle: "Plus d’IA",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, modèles locaux et plus",
+    moreDialog: "Connecter une autre IA",
   },
   he: {
     title: "באיזה AI ישתמשו העמיתים שלך?",
@@ -162,6 +186,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "בטא",
     openPage: "פתח את דף ההתחברות",
     code: "קוד:",
+    moreTitle: "עוד AI",
+    moreLine: "Grok‏, Cursor‏, Copilot‏, DeepSeek, מודלים מקומיים ועוד",
+    moreDialog: "חיבור AI נוסף",
   },
   it: {
     title: "Quale IA useranno i tuoi colleghi?",
@@ -180,6 +207,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Beta",
     openPage: "Apri la pagina di accesso",
     code: "Codice:",
+    moreTitle: "Altre IA",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, modelli locali e altro",
+    moreDialog: "Collega un’altra IA",
   },
   ja: {
     title: "仲間はどのAIを使いますか？",
@@ -198,6 +228,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "ベータ",
     openPage: "サインインページを開く",
     code: "コード:",
+    moreTitle: "ほかのAI",
+    moreLine: "Grok、Cursor、Copilot、DeepSeek、ローカルモデルなど",
+    moreDialog: "ほかのAIを接続",
   },
   ko: {
     title: "동료가 어떤 AI를 사용할까요?",
@@ -216,6 +249,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "베타",
     openPage: "로그인 페이지 열기",
     code: "코드:",
+    moreTitle: "더 많은 AI",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, 로컬 모델 등",
+    moreDialog: "다른 AI 연결",
   },
   nl: {
     title: "Welke AI gebruiken je collega's?",
@@ -234,6 +270,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Bèta",
     openPage: "Inlogpagina openen",
     code: "Code:",
+    moreTitle: "Meer AI’s",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, lokale modellen en meer",
+    moreDialog: "Een andere AI verbinden",
   },
   pl: {
     title: "Z jakiej AI skorzystają współpracownicy?",
@@ -252,6 +291,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Beta",
     openPage: "Otwórz stronę logowania",
     code: "Kod:",
+    moreTitle: "Więcej AI",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, modele lokalne i więcej",
+    moreDialog: "Połącz inną AI",
   },
   pt: {
     title: "Qual IA seus colegas vão usar?",
@@ -270,6 +312,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Beta",
     openPage: "Abrir a página de login",
     code: "Código:",
+    moreTitle: "Mais IAs",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, modelos locais e mais",
+    moreDialog: "Conectar outra IA",
   },
   ru: {
     title: "Какой ИИ будут использовать коллеги?",
@@ -288,6 +333,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Бета",
     openPage: "Открыть страницу входа",
     code: "Код:",
+    moreTitle: "Другие ИИ",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, локальные модели и другие",
+    moreDialog: "Подключить другой ИИ",
   },
   tr: {
     title: "Çalışma arkadaşların hangi yapay zekâyı kullansın?",
@@ -306,6 +354,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "Beta",
     openPage: "Giriş sayfasını aç",
     code: "Kod:",
+    moreTitle: "Diğer yapay zekâlar",
+    moreLine: "Grok, Cursor, Copilot, DeepSeek, yerel modeller ve daha fazlası",
+    moreDialog: "Başka bir yapay zekâ bağla",
   },
   zh: {
     title: "你的同事应该使用哪种 AI？",
@@ -324,6 +375,9 @@ const COPY: Record<LanguageCode, Copy> = {
     beta: "测试版",
     openPage: "打开登录页面",
     code: "代码:",
+    moreTitle: "更多 AI",
+    moreLine: "Grok、Cursor、Copilot、DeepSeek、本地模型等",
+    moreDialog: "连接其他 AI",
   },
 };
 export const firstRunCopy = () => COPY[language()];

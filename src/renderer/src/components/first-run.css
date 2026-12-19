@@ -411,3 +411,19 @@
   align-self: center;
   margin: 0;
 }
+
+/* "More AIs": the sixth place, an arrow instead of a radio. */
+.first-run-ai-more {
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.first-run-ai-more-arrow {
+  margin-inline-start: auto;
+  color: var(--brand-indigo, #2b2f6b);
+  font-size: 18px;
+}
+.first-run-more-own h3 {
+  margin: 18px 0 8px;
+}

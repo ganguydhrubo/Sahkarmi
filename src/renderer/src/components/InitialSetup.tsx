@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, lazy, onCleanup, onMount, Show, Suspense } from "solid-js";
 import {
   ACP_AGENT_PROVIDERS,
   type AgentProviderId,
@@ -18,10 +18,14 @@ import { noteUsageEvent } from "../usage-count";
 import { firstRunCopy } from "./first-run-copy";
 import { LanguageWheel } from "./LanguageWheel";
 import { museCodeText } from "./muse-code-text";
+
 import { ProviderLogo } from "./ProviderLogo";
 import { ProviderPicker, type ProviderPickerOption } from "./ProviderPicker";
 import { Dialog } from "./ui/Dialog";
 import "./first-run.css";
+
+/** "More AIs": the Settings lists in the shared dialog (loads only when opened). */
+const FirstRunMoreAis = lazy(() => import("./FirstRunMoreAis"));
 
 interface InitialSetupProps {
   reviewing?: boolean;
@@ -233,6 +237,7 @@ export function InitialSetup(props: InitialSetupProps) {
     });
     onCleanup(() => off?.());
   });
+  const [moreOpen, setMoreOpen] = createSignal(false);
   /** Continue waits while the chosen AI is still signing in here (never continue unsigned). */
   const signingSelected = () => {
     const id = selected();
@@ -290,120 +295,147 @@ export function InitialSetup(props: InitialSetupProps) {
       <Show
         when={props.reviewing}
         fallback={
-          <div class="first-run-ai-list" role="radiogroup" aria-label={firstRunCopy().title}>
-            <For
-              each={[...rows()].sort(
-                (a, b) => Number(b.state === "available") - Number(a.state === "available"),
-              )}
-            >
-              {(row) => (
-                <label
-                  class="first-run-ai-card"
-                  classList={{ "is-selected": selected() === row.id }}
-                >
-                  <input
-                    type="radio"
-                    name="first-run-ai"
-                    value={row.id}
-                    checked={selected() === row.id}
-                    disabled={saving()}
-                    onChange={() => setPicked(row.id)}
-                  />
-                  <ProviderLogo provider={row.id} size={28} tile />
-                  <span class="first-run-ai-copy">
-                    <strong>
-                      {row.id === "opencode" ? firstRunCopy().freeName : row.name}
-                      <Show when={row.id === "muse"}>
-                        {" "}
-                        <span class="first-run-beta">{firstRunCopy().beta}</span>
-                      </Show>
-                    </strong>
-                    <small>
-                      {row.id === "opencode"
-                        ? firstRunCopy().free
-                        : COMPANY[row.id]
-                          ? `${COMPANY[row.id]} · ${firstRunCopy().ownShort}`
-                          : firstRunCopy().ownShort}
-                    </small>
-                    <Show when={signing()[row.id]}>
-                      {(state) => (
-                        <span class="first-run-signin" role="status">
-                          {/* The same parts as Settings: code with Copy, the navy page button, Cancel. */}
-                          <Show when={state().userCode}>
-                            {(code) => (
-                              <span class="first-run-signin-code">
-                                {firstRunCopy().code} <code>{code()}</code>
-                                <button
-                                  type="button"
-                                  class="muse-copy"
-                                  onClick={(event) => {
-                                    event.preventDefault();
-                                    void copyCode(code());
-                                  }}
-                                >
-                                  {copied()
-                                    ? museCodeText(language()).copied
-                                    : museCodeText(language()).copy}
-                                </button>
-                              </span>
-                            )}
-                          </Show>
-                          <span class="first-run-signin-actions">
-                            <Show when={state().url}>
-                              {(url) => (
-                                <button
-                                  type="button"
-                                  class="button-primary"
-                                  onClick={(event) => {
-                                    event.preventDefault();
-                                    void window.sahkarmi.openUrl(url());
-                                  }}
-                                >
-                                  {firstRunCopy().openPage}
-                                </button>
+          <>
+            <div class="first-run-ai-list" role="radiogroup" aria-label={firstRunCopy().title}>
+              <For
+                each={[...rows()].sort(
+                  (a, b) => Number(b.state === "available") - Number(a.state === "available"),
+                )}
+              >
+                {(row) => (
+                  <label
+                    class="first-run-ai-card"
+                    classList={{ "is-selected": selected() === row.id }}
+                  >
+                    <input
+                      type="radio"
+                      name="first-run-ai"
+                      value={row.id}
+                      checked={selected() === row.id}
+                      disabled={saving()}
+                      onChange={() => setPicked(row.id)}
+                    />
+                    <ProviderLogo provider={row.id} size={28} tile />
+                    <span class="first-run-ai-copy">
+                      <strong>
+                        {row.id === "opencode" ? firstRunCopy().freeName : row.name}
+                        <Show when={row.id === "muse"}>
+                          {" "}
+                          <span class="first-run-beta">{firstRunCopy().beta}</span>
+                        </Show>
+                      </strong>
+                      <small>
+                        {row.id === "opencode"
+                          ? firstRunCopy().free
+                          : COMPANY[row.id]
+                            ? `${COMPANY[row.id]} · ${firstRunCopy().ownShort}`
+                            : firstRunCopy().ownShort}
+                      </small>
+                      <Show when={signing()[row.id]}>
+                        {(state) => (
+                          <span class="first-run-signin" role="status">
+                            {/* The same parts as Settings: code with Copy, the navy page button, Cancel. */}
+                            <Show when={state().userCode}>
+                              {(code) => (
+                                <span class="first-run-signin-code">
+                                  {firstRunCopy().code} <code>{code()}</code>
+                                  <button
+                                    type="button"
+                                    class="muse-copy"
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      void copyCode(code());
+                                    }}
+                                  >
+                                    {copied()
+                                      ? museCodeText(language()).copied
+                                      : museCodeText(language()).copy}
+                                  </button>
+                                </span>
                               )}
                             </Show>
-                            <button
-                              type="button"
-                              class="link-button"
-                              onClick={(event) => {
-                                event.preventDefault();
-                                void cancelSignIn(row.id);
-                              }}
-                            >
-                              {t("cancel")}
-                            </button>
+                            <span class="first-run-signin-actions">
+                              <Show when={state().url}>
+                                {(url) => (
+                                  <button
+                                    type="button"
+                                    class="button-primary"
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      void window.sahkarmi.openUrl(url());
+                                    }}
+                                  >
+                                    {firstRunCopy().openPage}
+                                  </button>
+                                )}
+                              </Show>
+                              <button
+                                type="button"
+                                class="link-button"
+                                onClick={(event) => {
+                                  event.preventDefault();
+                                  void cancelSignIn(row.id);
+                                }}
+                              >
+                                {t("cancel")}
+                              </button>
+                            </span>
                           </span>
-                        </span>
-                      )}
-                    </Show>
-                  </span>
-                  {/* F1: no "not ready" chip. Ready says so; the rest offer to sign in here. */}
-                  <Show
-                    when={row.state === "available" || row.id === "opencode"}
-                    fallback={
-                      // While it signs in here, the card's own parts (page, Cancel) take the room.
-                      <Show when={!signing()[row.id]}>
-                        <button
-                          type="button"
-                          class="first-run-ai-signin"
-                          disabled={saving() || Boolean(signing()[row.id])}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            void signIn(row.id);
-                          }}
-                        >
-                          {firstRunCopy().signIn}
-                        </button>
+                        )}
                       </Show>
-                    }
-                  >
-                    <span class="first-run-ai-status">{firstRunCopy().ready}</span>
-                  </Show>
-                </label>
-              )}
-            </For>
-          </div>
+                    </span>
+                    {/* F1: no "not ready" chip. Ready says so; the rest offer to sign in here. */}
+                    <Show
+                      when={row.state === "available" || row.id === "opencode"}
+                      fallback={
+                        // While it signs in here, the card's own parts (page, Cancel) take the room.
+                        <Show when={!signing()[row.id]}>
+                          <button
+                            type="button"
+                            class="first-run-ai-signin"
+                            disabled={saving() || Boolean(signing()[row.id])}
+                            onClick={(event) => {
+                              event.preventDefault();
+                              void signIn(row.id);
+                            }}
+                          >
+                            {firstRunCopy().signIn}
+                          </button>
+                        </Show>
+                      }
+                    >
+                      <span class="first-run-ai-status">{firstRunCopy().ready}</span>
+                    </Show>
+                  </label>
+                )}
+              </For>
+              {/* Every other AI Sahkarmi offers (the same lists as Settings), one tile away. */}
+              <button
+                type="button"
+                class="first-run-ai-card first-run-ai-more"
+                onClick={() => setMoreOpen(true)}
+              >
+                <span class="first-run-ai-copy">
+                  <strong>{firstRunCopy().moreTitle}</strong>
+                  <small>{firstRunCopy().moreLine}</small>
+                </span>
+                <span class="first-run-ai-more-arrow" aria-hidden="true">
+                  →
+                </span>
+              </button>
+            </div>
+            <Show when={moreOpen()}>
+              <Suspense>
+                <FirstRunMoreAis
+                  agentStatus={props.agentStatus}
+                  onClose={() => {
+                    setMoreOpen(false);
+                    void window.sahkarmi.agent.probeProviders?.().catch(() => undefined);
+                  }}
+                />
+              </Suspense>
+            </Show>
+          </>
         }
       >
         <ProviderPicker
