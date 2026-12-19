@@ -1771,7 +1771,7 @@ export function Conversation(props: ConversationProps) {
 
   const [promptExampleText, setPromptExampleText] = createSignal("");
   createEffect(() => {
-    if (shownMessages().length > 0 || promptExampleText()) return;
+    if (!props.isLead || shownMessages().length > 0 || promptExampleText()) return;
     const code = language();
     void import("./prompt-examples").then((module) =>
       setPromptExampleText(module.promptExample(code)),
@@ -1783,11 +1783,7 @@ export function Conversation(props: ConversationProps) {
     if (onboardingModelRequired()) return "Choose a model to continue";
     if (replyTarget()) return "Reply…";
     if (scheduleMode()) return t("schedulePlaceholder", { name });
-    // Part F2: an empty chat suggests one thing the coworker can really do, changing daily.
-    const example = shownMessages().length === 0 ? promptExampleText() : "";
-    return example
-      ? `${t("messagePlaceholder", { name })} · ${example}`
-      : t("messagePlaceholder", { name });
+    return t("messagePlaceholder", { name });
   };
   const turnRunning = () => Boolean(props.activeTurnId) && !scheduleMode();
   const sendTitle = () => {
@@ -2917,7 +2913,13 @@ export function Conversation(props: ConversationProps) {
             <section class="starter-prompts message-entry-animated" aria-label={t("starterTitle")}>
               <p class="starter-prompts-title">{t("starterTitle")}</p>
               <div class="starter-prompts-list">
-                <For each={starterPrompts(props.bot)}>
+                {/* Part F2: the lead also shows one thing it can do with the team, changing daily. */}
+                <For
+                  each={[
+                    ...starterPrompts(props.bot),
+                    ...(props.isLead && promptExampleText() ? [promptExampleText()] : []),
+                  ]}
+                >
                   {(prompt) => (
                     <button
                       type="button"

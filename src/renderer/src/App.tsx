@@ -3025,6 +3025,12 @@ export function App() {
                       draftRequest={draftRequest()}
                       onDraftRequestUsed={() => setDraftRequest(null)}
                       liveStart={liveStart()}
+                      isLead={
+                        activeBot()?.id ===
+                        workspaces().workspaces.find(
+                          (workspace) => workspace.id === workspaces().activeWorkspaceId,
+                        )?.ceoBotId
+                      }
                       topStrip={
                         <Suspense>
                           <TeamRunStrip workers={teamRunWorkers()} onOpenCoworker={selectBot} />
