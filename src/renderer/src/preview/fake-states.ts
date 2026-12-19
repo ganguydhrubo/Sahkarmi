@@ -15,6 +15,10 @@ const UPDATE_PHASES = [
 
 export function previewStates(params: URLSearchParams): Loose {
   const states: Loose = {};
+  // A first run: setup not done yet, so the language and AI choice show (first-run review).
+  if (params.get("first") === "1") {
+    states.getSetupState = async () => ({ completed: false, preferredProvider: null });
+  }
   const version = params.get("version");
   if (version) {
     states.getAppInfo = async () => ({ name: "Sahkarmi", version, platform: "win32" });
