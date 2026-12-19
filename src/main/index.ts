@@ -281,6 +281,7 @@ import {
   supportsInstalledUpdates,
   UpdateService,
 } from "./update-service";
+import { usageCountingAllowed, usageInstallChannel } from "./usage-gate";
 import {
   afterThing,
   depthSource,
@@ -5217,19 +5218,24 @@ function startDailyUsageCount(): void {
   });
   // A test copy can name its own address to send to; nothing else switches counting on there.
   const testRelay = process.env.SAHKARMI_USAGE_RELAY_URL?.trim() || undefined;
-  if (process.env.SAHKARMI_NO_USAGE_COUNT === "1") return;
+  // Windows and Mac alike (until 0.41 a Windows-only condition here kept every Mac copy silent).
   if (
-    !testRelay &&
-    (!app.isPackaged || app.getName() !== "Sahkarmi" || process.platform !== "win32")
+    !usageCountingAllowed({
+      testRelay,
+      strict: process.env.SAHKARMI_USAGE_RELAY_STRICT === "1",
+      noCount: process.env.SAHKARMI_NO_USAGE_COUNT === "1",
+      isPackaged: app.isPackaged,
+      name: app.getName(),
+      platform: process.platform,
+    })
   )
     return;
-  const channel: InstallChannel = !app.isPackaged
-    ? "other"
-    : process.windowsStore
-      ? "store"
-      : installedByInstaller(process.execPath, app.getName())
-        ? "installer"
-        : "scoop";
+  const channel: InstallChannel = usageInstallChannel({
+    isPackaged: app.isPackaged,
+    windowsStore: Boolean(process.windowsStore),
+    platform: process.platform,
+    installedByInstaller: () => installedByInstaller(process.execPath, app.getName()),
+  });
   const signals = new UsageSignals(app.getPath("userData"), {
     platform: process.platform,
     osVersion: osRelease(),
