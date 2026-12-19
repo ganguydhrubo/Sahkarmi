@@ -414,7 +414,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
         key: "SENDER_EMAIL_ADDRESS",
         target: "env",
         label: "Send from (optional)",
-        hint: "An address on your verified domain, like hello@yourshop.in.",
+        hint: "An address on your verified domain, like hello@yourcompany.com.",
         secret: false,
         required: false,
       },

@@ -162,14 +162,14 @@ describe("Meta Muse route 2 through AgentService", () => {
       seal: { seal: (value) => `sealed:${value}`, open: (value) => value.slice(7) },
     });
     await accounts.initialize();
-    await signInFake("first@shop.in");
-    await accounts.capture("muse", "first@shop.in");
+    await signInFake("first@example.com");
+    await accounts.capture("muse", "first@example.com");
     await accounts.beginAdd("muse");
-    await signInFake("second@shop.in");
-    await accounts.capture("muse", "second@shop.in");
+    await signInFake("second@example.com");
+    await accounts.capture("muse", "second@example.com");
     const [first, second] = accounts.list().providers.muse.accounts;
     await accounts.activate("muse", first?.id as string);
-    process.env.MUSE_FAKE_LIMITED_LABEL = "first@shop.in";
+    process.env.MUSE_FAKE_LIMITED_LABEL = "first@example.com";
 
     const { service: current, events, userData, store } = await openService({});
     const usage = new UsageService(userData);
@@ -188,7 +188,7 @@ describe("Meta Muse route 2 through AgentService", () => {
     const spawns = (await wire()).filter((entry) => entry.spawn);
     expect(spawns.length).toBeGreaterThanOrEqual(2);
     const credential = JSON.parse(await readFile(credentials, "utf8")) as { label: string };
-    expect(credential.label).toBe("second@shop.in");
+    expect(credential.label).toBe("second@example.com");
     expect(accounts.activeId("muse")).toBe(second?.id);
     const listed = accounts.list().providers.muse.accounts;
     expect(listed.find((account) => account.id === first?.id)?.restingUntil).not.toBeNull();
@@ -200,7 +200,7 @@ describe("Meta Muse route 2 through AgentService", () => {
         event.type === "error" && event.code === "fallback_model",
     );
     expect(note?.message).toBe(
-      `Meta Muse's limit on first@shop.in is used up, so ${bot?.name} is carrying on the same work with your other Meta Muse account (second@shop.in).`,
+      `Meta Muse's limit on first@example.com is used up, so ${bot?.name} is carrying on the same work with your other Meta Muse account (second@example.com).`,
     );
     // Still on Muse, and the answer came from the second account.
     expect(bot?.model).toBe("muse:default");
@@ -238,7 +238,7 @@ describe("Meta Muse route 2 through AgentService", () => {
   });
 
   it("Muse's call to Sahkarmi's browser meets the same gate as every other AI", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     process.env.MUSE_FAKE_TOOL = "sahkarmi_browser/open";
     process.env.MUSE_FAKE_TOOL_ARGS = JSON.stringify({ url: "https://example.com/prices" });
     const permissions = new PermissionService(join(root, "user-data"));

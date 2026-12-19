@@ -186,7 +186,7 @@ async function signInFake(label: string): Promise<void> {
 
 describe("Meta Muse route 2: Sahkarmi's gate decides every step Muse asks about", () => {
   it("a denied step does not run: Muse gets a deny and nothing is executed or written", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     const started = await startClient(false);
     const result = await runTurn(started, "RUN the clean-up");
 
@@ -215,7 +215,7 @@ describe("Meta Muse route 2: Sahkarmi's gate decides every step Muse asks about"
   });
 
   it("an allowed step runs once, with Muse's one-time choice (never a saved rule)", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     const started = await startClient(true);
     const result = await runTurn(started, "RUN the clean-up");
 
@@ -261,7 +261,7 @@ describe("Meta Muse route 2: Sahkarmi's gate decides every step Muse asks about"
 
 describe("Meta Muse route 2: Sahkarmi's own tools (sessionMcp)", () => {
   it("granted: the session gets Sahkarmi's tools, and Muse's call comes back as item/tool/call", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     env.MUSE_FAKE_TOOL = "sahkarmi_browser/open_tab";
     env.MUSE_FAKE_TOOL_ARGS = JSON.stringify({ url: "https://example.com" });
     const started = await startClient(true);
@@ -304,7 +304,7 @@ describe("Meta Muse route 2: Sahkarmi's own tools (sessionMcp)", () => {
   });
 
   it("a refused tool reaches Muse as a failed call, not a crash", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     const started = await startClient(true);
     started.client.removeAllListeners("request");
     started.client.on("request", (request) => {
@@ -329,7 +329,7 @@ describe("Meta Muse route 2: Sahkarmi's own tools (sessionMcp)", () => {
   });
 
   it("not granted: no tool servers are sent and Muse keeps only its own tools", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     env.MUSE_FAKE_NO_SESSION_MCP = "1";
     const started = await startClient(true);
     const [start] = await received("session/start");
@@ -343,7 +343,7 @@ describe("Meta Muse route 2: Sahkarmi's own tools (sessionMcp)", () => {
   });
 
   it("stopping closes the tool server", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     const started = await startClient(true);
     const [start] = await received("session/start");
     const servers = (
@@ -362,7 +362,7 @@ describe("Meta Muse route 2: Sahkarmi's own tools (sessionMcp)", () => {
 
 describe("Meta Muse route 2: Usage page", () => {
   it("each turn reports Meta's token numbers; a quota failure reports the limit, with no account", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     let started = await startClient(true);
     await runTurn(started, "Write the price list");
     const usage = started.notifications.filter((n) => n.method === "sahkarmi/usage");
@@ -371,7 +371,7 @@ describe("Meta Muse route 2: Usage page", () => {
     ]);
     await started.client.stop();
 
-    env.MUSE_FAKE_LIMITED_LABEL = "first@shop.in";
+    env.MUSE_FAKE_LIMITED_LABEL = "first@example.com";
     started = await startClient(true);
     const limited = await runTurn(started, "Write the price list");
     expect(limited.status).toBe("failed");
@@ -415,13 +415,13 @@ describe("Meta Muse route 2: sign-in", () => {
     const signIn = new MuseSignIn({
       executable: script,
       cwd: join(root, "sign-in"),
-      env: { ...env, MUSE_FAKE_LOGIN_LABEL: "first@shop.in" },
+      env: { ...env, MUSE_FAKE_LOGIN_LABEL: "first@example.com" },
       onCode: (url, code) => codes.push([url, code]),
     });
     expect(signIn.args).toEqual(["serve", "--disable-shell", "--disable-write"]);
     const outcome = await signIn.run();
     expect(codes).toEqual([["https://dev.meta.ai/device", "MUSE-1234"]]);
-    expect(outcome).toEqual({ kind: "signed-in", label: "first@shop.in" });
+    expect(outcome).toEqual({ kind: "signed-in", label: "first@example.com" });
     expect(await received("account/loginStart")).toHaveLength(1);
   });
 
@@ -489,14 +489,14 @@ describe("Meta Muse route 2: several accounts", () => {
       seal: { seal: (value) => `sealed:${value}`, open: (value) => value.slice(7) },
     });
     await accounts.initialize();
-    await signInFake("first@shop.in");
-    await accounts.capture("muse", "first@shop.in");
+    await signInFake("first@example.com");
+    await accounts.capture("muse", "first@example.com");
     await accounts.beginAdd("muse");
     expect(existsSync(credentials)).toBe(false);
-    await signInFake("second@shop.in");
-    await accounts.capture("muse", "second@shop.in");
+    await signInFake("second@example.com");
+    await accounts.capture("muse", "second@example.com");
     const [first, second] = accounts.list().providers.muse.accounts;
-    expect([first?.email, second?.email]).toEqual(["first@shop.in", "second@shop.in"]);
+    expect([first?.email, second?.email]).toEqual(["first@example.com", "second@example.com"]);
     // The saved copies are sealed, never plain.
     const copy = await readFile(
       join(root, "userData", "ai-accounts", "muse", `${first?.id}.sign-in`),
@@ -505,7 +505,7 @@ describe("Meta Muse route 2: several accounts", () => {
     expect(copy.startsWith("sealed:")).toBe(true);
     await accounts.activate("muse", first?.id as string);
 
-    env.MUSE_FAKE_LIMITED_LABEL = "first@shop.in";
+    env.MUSE_FAKE_LIMITED_LABEL = "first@example.com";
     let started = await startClient(true);
     const limited = await runTurn(started, "Write the price list");
     expect(limited.status).toBe("failed");
@@ -526,7 +526,7 @@ describe("Meta Muse route 2: several accounts", () => {
       .filter((n) => n.method === "item/agentMessage/delta")
       .map((n) => (n.params as { delta: string }).delta)
       .join("");
-    expect(text).toContain("second@shop.in");
+    expect(text).toContain("second@example.com");
     expect(accounts.list().providers.muse.accounts[0]?.restingUntil).not.toBeNull();
   });
 });
@@ -554,7 +554,7 @@ describe("Meta Muse route 2: what never leaks and never starts", () => {
   });
 
   it("the child has MUSE_NO_AUTO_UPDATE=1 and no META_API_KEY; never --yolo or --disable-sandbox", async () => {
-    await signInFake("first@shop.in");
+    await signInFake("first@example.com");
     await startClient(true);
     const signIn = new MuseSignIn({
       executable: script,

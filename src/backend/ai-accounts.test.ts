@@ -43,18 +43,18 @@ describe("several accounts of one AI", () => {
   });
 
   it("reads the email inside a ChatGPT sign-in", () => {
-    expect(codexSignInEmail(codexAuth("owner@shop.in"))).toBe("owner@shop.in");
+    expect(codexSignInEmail(codexAuth("owner@example.com"))).toBe("owner@example.com");
     expect(codexSignInEmail("not json")).toBeNull();
   });
 
   it("keeps a second ChatGPT account and moves between them without mixing them up", async () => {
     const accounts = store();
     await accounts.initialize();
-    await writeFile(live.credentials("codex"), codexAuth("first@shop.in"));
+    await writeFile(live.credentials("codex"), codexAuth("first@example.com"));
     await accounts.capture("codex");
     const first = accounts.activeId("codex");
     expect(accounts.list().providers.codex.accounts).toEqual([
-      { id: first, email: "first@shop.in", active: true, restingUntil: null },
+      { id: first, email: "first@example.com", active: true, restingUntil: null },
     ]);
 
     // Add another: the first is kept, the sign-in file is taken away for a fresh sign-in.
@@ -62,20 +62,20 @@ describe("several accounts of one AI", () => {
     await expect(readFile(live.credentials("codex"), "utf8")).rejects.toThrow();
     expect(accounts.list().providers.codex.adding).toBe(true);
 
-    await writeFile(live.credentials("codex"), codexAuth("second@shop.in"));
+    await writeFile(live.credentials("codex"), codexAuth("second@example.com"));
     await accounts.capture("codex");
     const second = accounts.activeId("codex");
     expect(second).not.toBe(first);
     expect(accounts.list().providers.codex.accounts.map((account) => account.email)).toEqual([
-      "first@shop.in",
-      "second@shop.in",
+      "first@example.com",
+      "second@example.com",
     ]);
 
     // The second account refreshed its sign-in while in use; switching keeps the newest copy.
-    await writeFile(live.credentials("codex"), codexAuth("second@shop.in", "r2"));
+    await writeFile(live.credentials("codex"), codexAuth("second@example.com", "r2"));
     await accounts.activate("codex", first as string);
     expect(codexSignInEmail(await readFile(live.credentials("codex"), "utf8"))).toBe(
-      "first@shop.in",
+      "first@example.com",
     );
     await accounts.activate("codex", second as string);
     expect(await readFile(live.credentials("codex"), "utf8")).toContain('"r2"');
@@ -117,19 +117,19 @@ describe("several accounts of one AI", () => {
   it("never saves one account's sign-in under another account", async () => {
     const accounts = store();
     await accounts.initialize();
-    await writeFile(live.credentials("codex"), codexAuth("first@shop.in"));
+    await writeFile(live.credentials("codex"), codexAuth("first@example.com"));
     await accounts.capture("codex");
     const first = accounts.activeId("codex") as string;
     await accounts.beginAdd("codex");
-    await writeFile(live.credentials("codex"), codexAuth("second@shop.in"));
+    await writeFile(live.credentials("codex"), codexAuth("second@example.com"));
     await accounts.capture("codex");
     const second = accounts.activeId("codex") as string;
     // Someone signs in to the first account by hand while the second is "in use".
-    await writeFile(live.credentials("codex"), codexAuth("first@shop.in", "hand"));
+    await writeFile(live.credentials("codex"), codexAuth("first@example.com", "hand"));
     await accounts.activate("codex", first);
     await accounts.activate("codex", second);
     expect(codexSignInEmail(await readFile(live.credentials("codex"), "utf8"))).toBe(
-      "second@shop.in",
+      "second@example.com",
     );
   });
 

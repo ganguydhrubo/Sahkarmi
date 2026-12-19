@@ -255,15 +255,15 @@ describe("EmailChannel: workflows", () => {
     const { email, server, agent } = await connected();
     const heard: string[] = [];
     email.setMailListener((mail) => heard.push(mail.text));
-    await server.reply(null, "Where is my order?", { from: "Priya <priya@shop.in>" });
+    await server.reply(null, "Where is my order?", { from: "Priya <priya@example.com>" });
     // The owner's answer to a Sahkarmi mail stays a command, not a workflow start.
     await server.reply(server.last(), "Make the GST summary");
     expect(heard).toEqual(["Where is my order?"]);
     expect(agent.sendMessage).toHaveBeenCalledTimes(1);
 
-    await email.sendTo({ to: "priya@shop.in", subject: "Re: Order", text: "Ships today." });
+    await email.sendTo({ to: "priya@example.com", subject: "Re: Order", text: "Ships today." });
     const sent = server.last();
-    expect(sent).toMatchObject({ to: "priya@shop.in", text: "Ships today." });
+    expect(sent).toMatchObject({ to: "priya@example.com", text: "Ships today." });
     // Its own mail coming back to the inbox is not news for a workflow.
     await server.reply(null, "Ships today.", { messageId: sent.id, from: OWNER });
     expect(heard).toEqual(["Where is my order?"]);

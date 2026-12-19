@@ -36,7 +36,7 @@ const credentialFile = path.join(configHome, "muse", "credentials.json");
 const readCredential = () => { try { return JSON.parse(fs.readFileSync(credentialFile, "utf8")); } catch { return null; } };
 const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
 const note = (method, params) => send({ method, params, emittedAtMs: Date.now() });
-process.stderr.write("muse: signed in as first@shop.in token=tok_SECRET_123456789 Bearer abc.def.ghi\n");
+process.stderr.write("muse: signed in as first@example.com token=tok_SECRET_123456789 Bearer abc.def.ghi\n");
 let pendingLogin = null;
 let serverId = 0;
 const sessions = new Map();
@@ -114,7 +114,7 @@ const handle = (message) => {
         setTimeout(() => {
           if (flow.cancelled) return;
           fs.mkdirSync(path.dirname(credentialFile), { recursive: true });
-          fs.writeFileSync(credentialFile, JSON.stringify({ token: "tok_SECRET_" + Date.now(), label: env.MUSE_FAKE_LOGIN_LABEL || "first@shop.in" }));
+          fs.writeFileSync(credentialFile, JSON.stringify({ token: "tok_SECRET_" + Date.now(), label: env.MUSE_FAKE_LOGIN_LABEL || "first@example.com" }));
           pendingLogin = null;
           note("account/loginCompleted", { outcome: "granted" });
           note("account/changed", accountState());
@@ -146,7 +146,7 @@ const handle = (message) => {
       const text = (params.input || []).map((part) => part.text || "").join(" ");
       answer({ commandId: params.commandId, status: "accepted", disposition: "started", startedNewTurn: true, turnId });
       note("turn/started", { sessionId: params.sessionId, turnId });
-      process.stderr.write("muse: model call with key LLM_4242_abcdefghijklmnop for first@shop.in\n");
+      process.stderr.write("muse: model call with key LLM_4242_abcdefghijklmnop for first@example.com\n");
       const cred = readCredential();
       if (env.MUSE_FAKE_LIMITED_LABEL && cred && cred.label === env.MUSE_FAKE_LIMITED_LABEL) {
         note("turn/completed", { sessionId: params.sessionId, turnId, terminal: "failed", error: { kind: "modelError", message: "Upstream said 429", retryable: false, quota: { limitKind: "tierLimit", resetsAtMs: Date.UTC(2030, 0, 1, 5, 0, 0) } }, usage: { inputTokens: 80, outputTokens: 0, cachedTokens: 0, reasoningTokens: 0 }, sourceRange: "r", viewCursor: "v" });
