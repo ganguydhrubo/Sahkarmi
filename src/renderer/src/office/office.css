@@ -233,12 +233,13 @@
 
 .office-peek {
   position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
+  /* Inside the page's own 24 px edge, level with the top of the room. */
+  top: 16px;
+  right: 24px;
   z-index: 5;
-  max-height: calc(100% - 2 * var(--space-3));
+  max-height: calc(100% - 32px);
   display: flex;
-  width: min(360px, calc(100% - 2 * var(--space-3)));
+  width: min(360px, calc(100% - 48px));
   box-sizing: border-box;
   flex-direction: column;
   gap: 12px;
@@ -451,4 +452,17 @@
 
 .office-peek .approval-card-head > * {
   white-space: nowrap;
+}
+
+/* The quick look opens on the side away from the desk that was clicked, so the desk stays seen. */
+.office-peek.office-peek-left {
+  right: auto;
+  left: 24px;
+}
+
+/* The request's title in the compact card: the shared card-title size and weight. */
+.office-peek .approval-card h3 {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.35;
 }

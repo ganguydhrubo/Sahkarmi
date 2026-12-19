@@ -111,6 +111,10 @@ function OfficeStage(props: OfficeViewProps) {
   const [news, setNews] = createSignal("");
   /** The coworker whose quick look is open; the Office keeps running behind it. */
   const [peek, setPeek] = createSignal<string | null>(null);
+  /** The quick look goes to the side away from the clicked desk. */
+  const [peekSide, setPeekSide] = createSignal<"left" | "right">("right");
+  /** Level with the top of the room, wherever the room sits in the frame. */
+  const [peekTop, setPeekTop] = createSignal(16);
   /** The pointer is on the whiteboard (it opens the Board). */
   const [onBoard, setOnBoard] = createSignal(false);
   const atWhiteboard = (at: { x: number; y: number } | null) =>
@@ -146,6 +150,14 @@ function OfficeStage(props: OfficeViewProps) {
 
   /** A click opens a quick look inside the Office instead of leaving it. */
   function open(botId: string): void {
+    const area = engine?.boxOf(botId);
+    const layout = room();
+    setPeekSide(area && layout && (area.x + area.w / 2) / layout.width > 0.5 ? "left" : "right");
+    const roomBox = frame?.querySelector(".office-room")?.getBoundingClientRect();
+    const stageBox = frame?.parentElement?.getBoundingClientRect();
+    if (roomBox && stageBox && roomBox.height > 0) {
+      setPeekTop(Math.max(16, Math.round(roomBox.top - stageBox.top)));
+    }
     setPeek(botId);
     engine?.setHighlight(botId);
   }
@@ -387,6 +399,8 @@ function OfficeStage(props: OfficeViewProps) {
             onSend={props.onSendMessage}
             onOpenChat={(botId) => props.onOpenCoworker(botId)}
             onClose={closePeek}
+            side={peekSide()}
+            top={peekTop()}
           />
         )}
       </Show>

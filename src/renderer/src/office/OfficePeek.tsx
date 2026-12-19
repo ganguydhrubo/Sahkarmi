@@ -16,6 +16,10 @@ export interface OfficePeekProps {
   onSend: (botId: string, text: string) => Promise<boolean>;
   onOpenChat: (botId: string) => void;
   onClose: () => void;
+  /** Open on the left, away from a desk on the right half of the room. */
+  side?: "left" | "right";
+  /** Distance from the top of the Office stage, in px (level with the room). */
+  top?: number;
 }
 
 /**
@@ -38,6 +42,12 @@ export function OfficePeek(props: OfficePeekProps) {
   return (
     <aside
       class="office-peek"
+      classList={{ "office-peek-left": props.side === "left" }}
+      style={
+        props.top === undefined
+          ? undefined
+          : { top: `${props.top}px`, "max-height": `calc(100% - ${props.top + 16}px)` }
+      }
       role="dialog"
       aria-label={t("officePeekLabel", { name: props.bot.name })}
     >
