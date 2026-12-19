@@ -1007,11 +1007,6 @@
   background: var(--sahkarmi-hover);
 }
 
-.approval-card-pending.approval-risk-high .approval-yes {
-  background: var(--danger);
-  color: #ffffff;
-}
-
 .approval-once-hint {
   margin: 10px 0 0;
   color: var(--text-muted);
@@ -6631,7 +6626,7 @@ time,
 .approval-note-fold[open] summary {
   margin-bottom: 8px;
 }
-.approval-card-pending:not(.approval-risk-high) .approval-yes {
+.approval-card-pending .approval-yes {
   background: var(--paper-start-bg, var(--primary));
   color: var(--paper-start-fg, #fff);
 }

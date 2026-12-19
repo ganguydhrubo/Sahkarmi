@@ -1,2 +1,3 @@
 # Selectors that may disappear from the baseline, one per line: selector  # reason.
 # Add a line here when removing CSS on purpose, then refresh: UPDATE_CSS_BASELINE=1 npx vitest run scripts/css-selectors.test.ts
+.approval-card-pending.approval-risk-high .approval-yes  # S-19 (deep check, 19 Dec): Allow once is navy on every card; risk is the red edge and the "High risk" label

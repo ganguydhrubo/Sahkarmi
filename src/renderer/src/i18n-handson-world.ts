@@ -63,6 +63,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "يحتاج نظرة",
     cwOpenChat: "افتح المحادثة",
     cwSettings: "إعدادات {name}",
+    approvalHighRisk: "خطورة عالية",
     officeStripLabel: "فريقك يعمل · افتح المكتب",
     nextStepsLabel: "اقتراح الخطوات التالية",
     nextStepsHint: "بعد مهمة، نادرًا، سطر هادئ واحد: ميزة تناسب ما فعلته للتو.",
@@ -288,6 +289,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Braucht einen Blick",
     cwOpenChat: "Chat öffnen",
     cwSettings: "Einstellungen für {name}",
+    approvalHighRisk: "Hohes Risiko",
     officeStripLabel: "Dein Team bei der Arbeit · Büro öffnen",
     nextStepsLabel: "Nächste Schritte vorschlagen",
     nextStepsHint:
@@ -519,6 +521,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Necesita revisión",
     cwOpenChat: "Abrir chat",
     cwSettings: "Ajustes de {name}",
+    approvalHighRisk: "Riesgo alto",
     officeStripLabel: "Tu equipo trabajando · Abrir la Oficina",
     nextStepsLabel: "Sugerir próximos pasos",
     nextStepsHint:
@@ -748,6 +751,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "À vérifier",
     cwOpenChat: "Ouvrir la discussion",
     cwSettings: "Réglages de {name}",
+    approvalHighRisk: "Risque élevé",
     officeStripLabel: "Votre équipe au travail · Ouvrir le Bureau",
     nextStepsLabel: "Suggérer la suite",
     nextStepsHint:
@@ -976,6 +980,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "דורש בדיקה",
     cwOpenChat: "פתח צ'אט",
     cwSettings: "הגדרות של {name}",
+    approvalHighRisk: "סיכון גבוה",
     officeStripLabel: "הצוות שלך בעבודה · פתח את המשרד",
     nextStepsLabel: "הצע צעדים הבאים",
     nextStepsHint: "אחרי משימה, לעיתים רחוקות, שורה שקטה אחת: תכונה שמתאימה למה שעשית.",
@@ -1200,6 +1205,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Da controllare",
     cwOpenChat: "Apri chat",
     cwSettings: "Impostazioni di {name}",
+    approvalHighRisk: "Rischio alto",
     officeStripLabel: "Il tuo team al lavoro · Apri l’Ufficio",
     nextStepsLabel: "Suggerisci i prossimi passi",
     nextStepsHint:
@@ -1426,6 +1432,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "確認が必要",
     cwOpenChat: "チャットを開く",
     cwSettings: "{name} の設定",
+    approvalHighRisk: "高リスク",
     officeStripLabel: "チームが作業中 · オフィスを開く",
     nextStepsLabel: "次の一手を提案",
     nextStepsHint: "タスクの後、ときどき控えめな一行で、今の作業に合う機能を案内します。",
@@ -1651,6 +1658,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "확인 필요",
     cwOpenChat: "채팅 열기",
     cwSettings: "{name} 설정",
+    approvalHighRisk: "높은 위험",
     officeStripLabel: "팀이 일하는 중 · 오피스 열기",
     nextStepsLabel: "다음 단계 제안",
     nextStepsHint: "작업 후 가끔 조용한 한 줄로, 방금 한 일에 맞는 기능을 알려 드려요.",
@@ -1875,6 +1883,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Even kijken",
     cwOpenChat: "Chat openen",
     cwSettings: "Instellingen voor {name}",
+    approvalHighRisk: "Hoog risico",
     officeStripLabel: "Je team aan het werk · Kantoor openen",
     nextStepsLabel: "Volgende stappen voorstellen",
     nextStepsHint:
@@ -2104,6 +2113,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Wymaga uwagi",
     cwOpenChat: "Otwórz czat",
     cwSettings: "Ustawienia: {name}",
+    approvalHighRisk: "Wysokie ryzyko",
     officeStripLabel: "Twój zespół przy pracy · Otwórz Biuro",
     nextStepsLabel: "Proponuj kolejne kroki",
     nextStepsHint:
@@ -2333,6 +2343,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Precisa de atenção",
     cwOpenChat: "Abrir chat",
     cwSettings: "Configurações de {name}",
+    approvalHighRisk: "Risco alto",
     officeStripLabel: "Sua equipe trabalhando · Abrir o Escritório",
     nextStepsLabel: "Sugerir próximos passos",
     nextStepsHint:
@@ -2564,6 +2575,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Нужно проверить",
     cwOpenChat: "Открыть чат",
     cwSettings: "Настройки: {name}",
+    approvalHighRisk: "Высокий риск",
     officeStripLabel: "Команда за работой · Открыть Офис",
     nextStepsLabel: "Предлагать следующие шаги",
     nextStepsHint:
@@ -2790,6 +2802,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "Bakılmalı",
     cwOpenChat: "Sohbeti aç",
     cwSettings: "{name} ayarları",
+    approvalHighRisk: "Yüksek risk",
     officeStripLabel: "Ekibiniz çalışıyor · Ofisi aç",
     nextStepsLabel: "Sonraki adımları öner",
     nextStepsHint: "Bir görevden sonra, nadiren, sessiz bir satır: yaptığınıza uyan bir özellik.",
@@ -3014,6 +3027,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwProblem: "需要查看",
     cwOpenChat: "打开聊天",
     cwSettings: "{name} 的设置",
+    approvalHighRisk: "高风险",
     officeStripLabel: "团队正在工作 · 打开办公室",
     nextStepsLabel: "建议下一步",
     nextStepsHint: "完成任务后，偶尔一行安静的提示：与你刚做的事相符的功能。",

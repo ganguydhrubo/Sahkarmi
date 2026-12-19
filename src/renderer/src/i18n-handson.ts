@@ -59,6 +59,7 @@ export const handsOnEn = {
   cwProblem: "Needs a look",
   cwOpenChat: "Open chat",
   cwSettings: "Settings for {name}",
+  approvalHighRisk: "High risk",
   officeStripLabel: "Your team at work · Open the Office",
   nextStepsLabel: "Suggest next steps",
   nextStepsHint:

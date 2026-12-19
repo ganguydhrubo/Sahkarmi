@@ -66,7 +66,6 @@ import { RailStatusPill } from "./components/RailStatusPill";
 import { AppNavigation, type CenterView, RailFaces, Sidebar } from "./components/Sidebar";
 import { SupportTicker } from "./components/SupportTicker";
 import { Toast } from "./components/Toast";
-import { UpdateControl } from "./components/UpdateControl";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
 import { applyFeatures, featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
@@ -251,6 +250,10 @@ const MorningBriefCard = lazy(() =>
 );
 const RoutineOfferCard = lazy(() =>
   import("./components/HabitCards").then((module) => ({ default: module.RoutineOfferCard })),
+);
+// Shown only while an update is on its way, so it loads only then.
+const UpdateControl = lazy(() =>
+  import("./components/UpdateControl").then((module) => ({ default: module.UpdateControl })),
 );
 // Part F1: one next-step offer after a finished task; the rules load only then.
 const NextStepOffer = lazy(() =>
@@ -2522,7 +2525,9 @@ export function App() {
               }
             >
               <aside class="update-notice" aria-label="Sahkarmi update">
-                <UpdateControl status={updateStatus()} onAction={runUpdateAction} />
+                <Suspense>
+                  <UpdateControl status={updateStatus()} onAction={runUpdateAction} />
+                </Suspense>
               </aside>
             </Show>
             <Show when={!columnNav()}>{navigation()}</Show>

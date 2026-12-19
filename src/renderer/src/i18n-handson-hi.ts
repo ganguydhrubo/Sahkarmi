@@ -58,6 +58,7 @@ export const handsOnHi: HandsOnDictionary = {
   cwProblem: "देखना होगा",
   cwOpenChat: "चैट खोलें",
   cwSettings: "{name} की सेटिंग्स",
+  approvalHighRisk: "उच्च जोखिम",
   officeStripLabel: "आपकी टीम काम पर · ऑफ़िस खोलें",
   nextStepsLabel: "अगले कदम सुझाएँ",
   nextStepsHint: "किसी काम के बाद, कभी-कभार, एक शांत पंक्ति: आपने जो किया उससे जुड़ी कोई सुविधा।",

@@ -174,6 +174,10 @@ export function ApprovalCard(props: {
               {props.bot?.name ?? props.approval.botId}
               <Show when={props.bot?.role}> · {props.bot?.role}</Show>
             </span>
+            {/* S-19: the risk is said in words (with the edge), never by a red Allow button. */}
+            <Show when={isHighRisk(props.approval)}>
+              <span class="approval-risk-label">{t("approvalHighRisk")}</span>
+            </Show>
             {/* An unknown category (an older or newer file) shows no empty chip. */}
             <Show
               when={props.approval.category !== "other" && CATEGORY_LABELS[props.approval.category]}

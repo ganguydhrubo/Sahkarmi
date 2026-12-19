@@ -108,3 +108,11 @@
   font-weight: 700;
   line-height: 1;
 }
+.approval-risk-label {
+  border-radius: 6px;
+  background: rgb(var(--danger-rgb, 194 53 43) / 0.1);
+  padding: 1px 6px;
+  color: var(--danger, #c2352b);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 700;
+}
