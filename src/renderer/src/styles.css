@@ -613,13 +613,8 @@ textarea:focus-visible {
 }
 
 .scroll-fade-bottom:not(.scroll-fade-top) {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    black 0,
-    black calc(100% - 18px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(to bottom, black 0, black calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0, black calc(100% - 8px), transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0, black calc(100% - 8px), transparent 100%);
 }
 
 .scroll-fade-top.scroll-fade-bottom {
@@ -627,14 +622,14 @@ textarea:focus-visible {
     to bottom,
     transparent 0,
     black 8px,
-    black calc(100% - 18px),
+    black calc(100% - 8px),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0,
     black 8px,
-    black calc(100% - 18px),
+    black calc(100% - 8px),
     transparent 100%
   );
 }

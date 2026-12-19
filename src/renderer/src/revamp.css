@@ -5796,6 +5796,11 @@ time,
   opacity: 1;
 }
 
+/* S-17: the focus ring sits inside the small button, never over the row's text. */
+.rail-action:focus-visible {
+  outline-offset: -2px;
+}
+
 .rail-action {
   display: inline-grid;
   width: 26px;
