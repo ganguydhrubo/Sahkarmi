@@ -11,13 +11,15 @@ import {
   PROVIDER_LABELS,
 } from "../../../shared/ipc";
 import { LANGUAGE_OPTIONS, type MessageKey, t } from "../i18n";
-import { hasChosenLanguage, language, setLanguage, setTrade, trade } from "../preferences";
+import { hasChosenLanguage, language, setLanguage } from "../preferences";
 import { localiseStarterTeam } from "../starter-names";
-import { TRADES, tradeName } from "../trade-names";
 import { noteUsageEvent } from "../usage-count";
+import { firstRunCopy } from "./first-run-copy";
 import { LanguageWheel } from "./LanguageWheel";
+import { ProviderLogo } from "./ProviderLogo";
 import { ProviderPicker, type ProviderPickerOption } from "./ProviderPicker";
 import { Dialog } from "./ui/Dialog";
+import "./first-run.css";
 
 interface InitialSetupProps {
   reviewing?: boolean;
@@ -116,6 +118,7 @@ export function InitialSetup(props: InitialSetupProps) {
     if (has(current)) return current;
     const preferred = props.state.preferredProvider;
     if (has(preferred)) return preferred;
+    if (!props.reviewing) return "opencode";
     return list.find((row) => row.state === "available")?.id ?? null;
   });
 
@@ -140,7 +143,7 @@ export function InitialSetup(props: InitialSetupProps) {
     if (!props.reviewing) noteStep(showWheel() ? "language" : "provider", "shown");
     if (!props.reviewing && !showWheel()) noteStep("language", "skipped");
     window.sahkarmi?.agent?.probeProviders?.()?.catch(() => undefined);
-    if (!isMac()) return;
+    if (!isMac() || !props.reviewing) return;
     void readPermissions();
     const onFocus = () => void readPermissions();
     window.addEventListener("focus", onFocus);
@@ -195,9 +198,6 @@ export function InitialSetup(props: InitialSetupProps) {
     return provider ? t("startContinue", { name: PROVIDER_LABELS[provider] }) : t("startChoose");
   };
 
-  const languageLabel = () =>
-    LANGUAGE_OPTIONS.find((option) => option.code === language())?.label ?? "English";
-
   const pickerLabel = () => (props.reviewing ? t("isDefaultAi") : t("startAiLabel"));
 
   // Only a Mac has these permissions; elsewhere the review is about the provider alone.
@@ -206,19 +206,72 @@ export function InitialSetup(props: InitialSetupProps) {
 
   const choices = () => (
     <>
-      <ProviderPicker
-        value={selected()}
-        options={rows()}
-        ariaLabel={pickerLabel()}
-        label={pickerLabel()}
-        hint={props.reviewing ? t("isDefaultAiHint") : ""}
-        disabled={saving()}
-        allowUnavailableSelection
-        focusFirst
-        onChange={setPicked}
-      />
+      <Show
+        when={props.reviewing}
+        fallback={
+          <div class="first-run-ai-list" role="radiogroup" aria-label={firstRunCopy().title}>
+            <For
+              each={[...rows()].sort(
+                (a, b) => Number(b.state === "available") - Number(a.state === "available"),
+              )}
+            >
+              {(row) => (
+                <label
+                  class="first-run-ai-card"
+                  classList={{ "is-selected": selected() === row.id }}
+                >
+                  <input
+                    type="radio"
+                    name="first-run-ai"
+                    value={row.id}
+                    checked={selected() === row.id}
+                    disabled={saving()}
+                    onChange={() => setPicked(row.id)}
+                  />
+                  <ProviderLogo provider={row.id} size={28} tile />
+                  <span class="first-run-ai-copy">
+                    <strong>{row.name}</strong>
+                    <small>
+                      {row.id === "opencode" ? firstRunCopy().free : firstRunCopy().own}
+                    </small>
+                  </span>
+                  <span class="first-run-ai-status">
+                    {row.state === "available"
+                      ? firstRunCopy().ready
+                      : row.state === "sign-in-required"
+                        ? firstRunCopy().signin
+                        : firstRunCopy().unavailable}
+                  </span>
+                </label>
+              )}
+            </For>
+            <div class="first-run-ai-card first-run-ai-muse" aria-disabled="true">
+              <span class="first-run-muse-mark" aria-hidden="true">
+                M
+              </span>
+              <span class="first-run-ai-copy">
+                <strong>Meta Muse</strong>
+                <small>{firstRunCopy().muse}</small>
+              </span>
+              <span class="first-run-ai-status">{firstRunCopy().unavailable}</span>
+            </div>
+          </div>
+        }
+      >
+        <ProviderPicker
+          value={selected()}
+          options={rows()}
+          ariaLabel={pickerLabel()}
+          label={pickerLabel()}
+          hint={t("isDefaultAiHint")}
+          disabled={saving()}
+          allowUnavailableSelection
+          focusFirst
+          onChange={setPicked}
+        />
+      </Show>
 
-      <Show when={isMac()}>
+      <Show when={isMac() && props.reviewing}>
         <section class="mac-permissions" aria-labelledby="mac-permissions-title">
           <div class="mac-permissions-heading">
             <h2 id="mac-permissions-title">{t("isMacTitle")}</h2>
@@ -298,7 +351,10 @@ export function InitialSetup(props: InitialSetupProps) {
   }
 
   return (
-    <main class="initial-setup-screen">
+    <main
+      class="initial-setup-screen first-run-setup-screen"
+      dir={language() === "ar" || language() === "he" ? "rtl" : "ltr"}
+    >
       <Show
         when={!showWheel()}
         fallback={
@@ -313,55 +369,14 @@ export function InitialSetup(props: InitialSetupProps) {
           aria-describedby="initial-setup-description"
         >
           <header class="initial-setup-header">
-            <p class="initial-setup-eyebrow">
-              {props.reviewing ? t("isEyebrow") : t("startEyebrow")}
-            </p>
-            <h1 id="initial-setup-title">{props.reviewing ? t("isTitle") : t("startTitle")}</h1>
-            <p id="initial-setup-description" class="initial-setup-intro">
-              {props.reviewing ? t("isIntro") : t("startIntro")}
-            </p>
+            <p class="initial-setup-eyebrow">{t("startEyebrow")}</p>
+            <h1 id="initial-setup-title">{firstRunCopy().title}</h1>
           </header>
 
-          <Show when={!props.reviewing}>
-            <fieldset class="start-question">
-              <legend>{t("startLanguage")}</legend>
-              <div class="start-language-chosen">
-                <span lang={language()}>{languageLabel()}</span>
-                <button
-                  type="button"
-                  class="start-language-change"
-                  onClick={() => setShowWheel(true)}
-                >
-                  {t("startLanguageChange")}
-                </button>
-              </div>
-            </fieldset>
-            <fieldset class="start-question">
-              <legend>{t("startTrade")}</legend>
-              <p class="start-hint">{t("startTradeHint")}</p>
-              <div class="start-choices start-choices-trade">
-                <For each={TRADES}>
-                  {(id) => (
-                    <button
-                      type="button"
-                      class="start-choice"
-                      classList={{ "start-choice-on": trade() === id }}
-                      aria-pressed={trade() === id ? "true" : "false"}
-                      onClick={() => setTrade(id)}
-                    >
-                      {tradeName(id, language())}
-                    </button>
-                  )}
-                </For>
-              </div>
-            </fieldset>
-            <div class="start-question start-question-ai">
-              <h2>{t("startAi")}</h2>
-              <p class="start-hint">{t("startAiHint")}</p>
-            </div>
-          </Show>
-
           {choices()}
+          <p id="initial-setup-description" class="first-run-ai-later">
+            {firstRunCopy().later}
+          </p>
 
           <div class="initial-setup-actions">
             <Show when={props.reviewing}>

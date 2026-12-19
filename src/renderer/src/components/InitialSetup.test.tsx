@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 describe("InitialSetup first run", () => {
-  it("asks language, trade and AI with translated English text", async () => {
+  it("shows one AI question, five cards, free preselected, and no work question", () => {
     render(() => (
       <InitialSetup
         state={noSetup}
@@ -61,158 +61,65 @@ describe("InitialSetup first run", () => {
         onSave={vi.fn()}
       />
     ));
-    const dialog = screen.getByRole("dialog", { name: "Let us set up Sahkarmi for you" });
-    expect(dialog).toHaveClass("initial-setup");
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAccessibleDescription(
-      "3 short questions. It takes under 2 minutes, and you can change everything later.",
-    );
-    expect(screen.getByText("Welcome")).toHaveClass("initial-setup-eyebrow");
-    expect(screen.getByText("1. Which language do you want to use?")).toBeInTheDocument();
-    expect(screen.getByText("English")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Change" })).toHaveClass("start-language-change");
-    expect(screen.getByText("2. What is your line of work?")).toBeInTheDocument();
-    expect(screen.getByText("Sahkarmi shows ready-made tasks for your work.")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "3. Which AI should your coworkers use?" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("radiogroup", { name: "AI for your coworkers" })).toBeInTheDocument();
-    expect(bridge.agent.probeProviders).toHaveBeenCalledTimes(1);
-    expect(bridge.getMacPermissions).not.toHaveBeenCalled();
-    expect(document.querySelector(".mac-permissions")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+      screen.getByRole("dialog", { name: "Which AI should your coworkers use?" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("radiogroup", { name: "Which AI should your coworkers use?" }),
+    ).toBeVisible();
+    expect(screen.getByRole("radio", { name: /OpenCode/ })).toBeChecked();
+    expect(screen.getByText("Meta Muse")).toBeVisible();
+    expect(screen.queryByText(/line of work/i)).toBeNull();
+    expect(bridge.agent.probeProviders).toHaveBeenCalledOnce();
   });
 
-  it("lists the four built-in AIs plus connected extra agents with fallback states", () => {
+  it("keeps provider selection and the existing save path", async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
     render(() => (
       <InitialSetup
         state={noSetup}
         agentStatus={status([
-          provider("claude", "sign-in-required", { message: "Sign in to Claude" }),
-          provider("cursor", "available", { email: "dev@example.com" }),
-          provider("kimi", "not-installed"),
-          provider("qwen", "sign-in-required"),
+          provider("opencode", "available"),
+          provider("claude", "sign-in-required"),
         ])}
-        platform="linux"
-        onSave={vi.fn()}
+        platform="win32"
+        onSave={save}
       />
     ));
-    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
-    expect(radios.map((radio) => radio.value)).toEqual([
-      "opencode",
-      "claude",
-      "codex",
-      "antigravity",
-      "cursor",
-      "qwen",
-    ]);
-    expect(screen.getByText("OpenCode (free, built in)")).toBeInTheDocument();
-    expect(screen.getByText("Gemini (Google Antigravity)")).toBeInTheDocument();
-    expect(screen.getByText("Cursor")).toBeInTheDocument();
-    expect(screen.getByText("dev@example.com")).toBeInTheDocument();
-    expect(radios[1].closest("label")).toHaveAttribute("title", "Sign in to Claude");
-    // No status for opencode/codex while ready: shown as errors, yet still choosable.
-    expect(radios[0].closest("label")).toHaveTextContent("Unavailable");
-    expect(radios[0]).toBeEnabled();
-    // The first available AI is picked when nothing was saved.
-    expect(radios[4]).toBeChecked();
-    expect(screen.getByRole("button", { name: "Continue with Cursor" })).toBeEnabled();
+    await fireEvent.click(screen.getByRole("radio", { name: /Claude/ }));
+    expect(screen.getByRole("radio", { name: /Claude/ })).toBeChecked();
+    await fireEvent.click(screen.getByRole("button", { name: "Continue with Claude" }));
+    expect(save).toHaveBeenCalledWith("claude");
   });
 
-  it("shows checking while the agent is starting and asks to choose without a pick", () => {
+  it("keeps Mac permissions in the Settings review rather than the first-run choice", () => {
     render(() => (
       <InitialSetup
         state={noSetup}
-        agentStatus={status(undefined, "starting")}
+        agentStatus={status([provider("opencode", "available")])}
+        platform="darwin"
+        onSave={vi.fn()}
+      />
+    ));
+    expect(screen.queryByRole("region", { name: "Mac permissions" })).toBeNull();
+    expect(bridge.getMacPermissions).not.toHaveBeenCalled();
+  });
+
+  it("starts with all languages visible when no language was chosen", async () => {
+    window.localStorage.removeItem("sahkarmi:language");
+    render(() => (
+      <InitialSetup
+        state={noSetup}
+        agentStatus={status([provider("opencode", "available")])}
         platform="win32"
         onSave={vi.fn()}
       />
     ));
-    expect(screen.getAllByText("Checking")).toHaveLength(4);
-    const save = screen.getByRole("button", { name: "Choose an AI" });
-    expect(save).toBeDisabled();
-    expect(save).toHaveClass("initial-setup-save");
-  });
-
-  it("starts on the saved provider and saves the new choice", async () => {
-    const save = vi.fn().mockResolvedValue(undefined);
-    render(() => (
-      <InitialSetup
-        state={{ completed: false, preferredProvider: "claude" }}
-        agentStatus={status([provider("opencode", "available"), provider("claude", "available")])}
-        platform="win32"
-        onSave={save}
-      />
-    ));
-    expect(screen.getByRole("radio", { name: /^Claude/ })).toBeChecked();
-    await fireEvent.click(screen.getByRole("radio", { name: /ChatGPT/ }));
-    const button = screen.getByRole("button", { name: "Continue with ChatGPT (Codex)" });
-    await fireEvent.click(button);
-    expect(save).toHaveBeenCalledWith("codex");
-    expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
-    for (const radio of screen.getAllByRole("radio")) expect(radio).toBeDisabled();
-  });
-
-  it("shows the save error and lets the owner try again", async () => {
-    const save = vi.fn().mockRejectedValueOnce(new Error("Disk is full"));
-    render(() => (
-      <InitialSetup
-        state={{ completed: false, preferredProvider: "claude" }}
-        agentStatus={status([provider("claude", "available")])}
-        platform="win32"
-        onSave={save}
-      />
-    ));
-    await fireEvent.click(screen.getByRole("button", { name: "Continue with Claude" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Disk is full");
-    expect(alert).toHaveClass("initial-setup-error");
-    expect(screen.getByRole("button", { name: "Continue with Claude" })).toBeEnabled();
-  });
-
-  it("uses a fallback text when the save fails without an Error", async () => {
-    const save = vi.fn().mockRejectedValueOnce("nope");
-    render(() => (
-      <InitialSetup
-        state={{ completed: false, preferredProvider: "claude" }}
-        agentStatus={status([provider("claude", "available")])}
-        platform="win32"
-        onSave={save}
-      />
-    ));
-    await fireEvent.click(screen.getByRole("button", { name: "Continue with Claude" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not save this choice. Try again in a moment.",
-    );
-  });
-
-  it("records the chosen line of work", async () => {
-    render(() => (
-      <InitialSetup state={noSetup} agentStatus={status([])} platform="win32" onSave={vi.fn()} />
-    ));
-    const choices = document.querySelectorAll(".start-choices.start-choices-trade .start-choice");
-    expect(choices).toHaveLength(6);
-    const clinic = screen.getByRole("button", { name: "Clinic or pharmacy" });
-    expect(clinic).toHaveAttribute("aria-pressed", "false");
-    await fireEvent.click(clinic);
-    expect(clinic).toHaveAttribute("aria-pressed", "true");
-    expect(clinic).toHaveClass("start-choice-on");
-    expect(window.localStorage.getItem("sahkarmi:trade")).toBe("clinic");
-  });
-
-  it("shows the language wheel first for an owner who never chose a language", async () => {
-    window.localStorage.removeItem("sahkarmi:language");
-    render(() => (
-      <InitialSetup state={noSetup} agentStatus={status([])} platform="win32" onSave={vi.fn()} />
-    ));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    const next = document.querySelector(".language-wheel-continue") as HTMLButtonElement;
-    expect(next).not.toBeNull();
-    await fireEvent.click(next);
-    expect(screen.getByRole("dialog", { name: "Let us set up Sahkarmi for you" })).toBeVisible();
-    await fireEvent.click(screen.getByRole("button", { name: "Change" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.querySelector(".language-wheel-continue")).not.toBeNull();
+    expect(document.querySelectorAll(".first-run-language-option")).toHaveLength(17);
+    await fireEvent.click(document.querySelector(".language-wheel-continue") as HTMLButtonElement);
+    expect(
+      screen.getByRole("dialog", { name: "Which AI should your coworkers use?" }),
+    ).toBeVisible();
   });
 });
 
