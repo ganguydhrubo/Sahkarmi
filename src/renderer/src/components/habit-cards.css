@@ -182,3 +182,26 @@
   margin: 8px 0 2px;
   font-weight: 600;
 }
+
+/* A brief line: the mark in its own narrow column, the text beside it, never a mark alone on a
+   line; the detail sits under the text. "Got it" lines up with the buttons' left edge. */
+.morning-brief-lines li,
+.morning-brief-line {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+}
+
+.morning-brief-lines small {
+  grid-column: 2;
+  padding-left: 0;
+}
+
+.morning-brief-lines li > .morning-brief-line {
+  grid-column: 1 / -1;
+}
+
+.habit-card-actions .habit-card-quiet {
+  padding-inline: 0;
+}

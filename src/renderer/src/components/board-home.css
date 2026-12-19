@@ -28,7 +28,8 @@
   height: 20px;
   flex: none;
   fill: none;
-  stroke: var(--success-fill);
+  /* Brand colours on Home (navy), not the green of a status. */
+  stroke: var(--brand-indigo, #2b2f6b);
   stroke-width: 1.6;
   stroke-linejoin: round;
 }

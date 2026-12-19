@@ -307,7 +307,6 @@ function ScheduleDay(props: {
                 aria-label={t("schedSwitch", { title: found().text })}
                 onChange={() => props.onToggle(found())}
               />
-              <span class="schedules-switch-track" aria-hidden="true" />
             </label>
           )}
         </Show>

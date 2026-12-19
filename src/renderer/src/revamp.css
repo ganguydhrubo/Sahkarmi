@@ -105,11 +105,8 @@
 
 /* The one main action of this card. */
 .settings-card .backup-empty .button-primary {
-  min-height: var(--control-h);
   border: 0;
-  border-radius: 10px;
   background: var(--primary);
-  padding: 8px 20px;
   color: var(--on-primary);
   font-weight: 700;
 }
@@ -2591,11 +2588,6 @@
   padding: 6px 10px;
   color: var(--text-primary);
   font: inherit;
-}
-
-.side-question-form .button-primary {
-  min-height: 36px;
-  padding: 0 14px;
 }
 
 .side-question-close {
@@ -5804,6 +5796,11 @@ time,
   opacity: 1;
 }
 
+/* S-17: the focus ring sits inside the small button, never over the row's text. */
+.rail-action:focus-visible {
+  outline-offset: -2px;
+}
+
 .rail-action {
   display: inline-grid;
   width: 26px;
@@ -6907,7 +6904,11 @@ html select:not(.own-look) {
     var(--surface-1)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%236b7280' stroke-width='1.5'/%3E%3C/svg%3E")
     no-repeat right 10px center / 12px;
-  padding-inline-end: 30px;
+  min-height: 36px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: 10px;
+  color: var(--text-primary);
+  padding-inline: 12px 30px;
 }
 html input[type="checkbox"]:not([role="switch"]):not(.own-look) {
   appearance: none;

@@ -150,7 +150,11 @@ export function morningBriefLines(brief: MorningBrief, time: (iso: string) => st
   if (brief.next)
     lines.push({
       mark: "→",
-      text: t("briefNext", { title: names([brief.next.title]), time: time(brief.next.at) }),
+      // The task's own end punctuation goes before the time is joined on ("sheet., Sun").
+      text: t("briefNext", {
+        title: names([brief.next.title]).replace(/[.!?。]+$/u, ""),
+        time: time(brief.next.at),
+      }),
       open: "schedules",
     });
   return lines;

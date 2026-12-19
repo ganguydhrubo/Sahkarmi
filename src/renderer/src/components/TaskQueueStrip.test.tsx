@@ -131,7 +131,10 @@ describe("TaskQueueStrip finished work (owner's case: two failures were shown as
     expect(screen.queryByText(/queued/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
     await fireEvent.click(history);
-    expect(document.querySelectorAll(".task-history .task-chip-failed")).toHaveLength(2);
+    // History opens in the shared popover (loaded on demand), each task with its state in words.
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll(".task-history-row.task-history-failed")).toHaveLength(2),
+    );
   });
 
   it("keeps done, failed and stopped apart", () => {

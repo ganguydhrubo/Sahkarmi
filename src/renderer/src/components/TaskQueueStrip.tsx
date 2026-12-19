@@ -1,8 +1,13 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, lazy, Show, Suspense } from "solid-js";
 import type { QueueDelivery, QueueSnapshot } from "../../../shared/ipc";
 import { vocab } from "../activity-vocab";
 import { t } from "../i18n";
 import { friendlyTaskText } from "../message-display";
+
+/** History loads only when it is opened (FIX-QUEUE). */
+const TaskHistory = lazy(() => import("./TaskHistory"));
+/** The tasks a person acts on show as rows under the line, at most this many. */
+const ROWS = 3;
 
 interface TaskQueueStripProps {
   queue: QueueSnapshot | undefined;
@@ -15,6 +20,8 @@ interface TaskQueueStripProps {
   /** Changes a queued message's words; resolves true when saved. */
   onEdit?: (deliveryId: string, text: string) => Promise<boolean>;
   onMove?: (deliveryId: string, direction: "up" | "down") => void;
+  /** Scrolls the chat to a task picked in History. */
+  onOpenTask?: (messageId: string) => void;
 }
 
 /** Why the first waiting message has not started yet, or null when nothing waits. */
@@ -32,6 +39,14 @@ export function waitReason(
 /** Only the owner's own messages can be changed (not notes from coworkers or the app). */
 function canEdit(delivery: QueueDelivery): boolean {
   return delivery.sender.kind === "user" && delivery.origin !== "system";
+}
+
+/**
+ * A note the app itself put in the queue (an approval answered, the browser handed back, a
+ * plan reminder). Not a task the person gave: never counted as one, kept under History › Notes.
+ */
+export function isAppNote(delivery: QueueDelivery): boolean {
+  return delivery.origin === "system";
 }
 
 /**
@@ -99,7 +114,14 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
       .filter((delivery) => finishedState(delivery.status) !== null)
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
   );
-  const counts = createMemo(() => finishedCounts(finished()));
+  // A person's count is the tasks they (or a schedule) gave; the app's own notes are not tasks.
+  const counts = createMemo(() =>
+    finishedCounts(finished().filter((delivery) => !isAppNote(delivery))),
+  );
+  let historyButton: HTMLButtonElement | undefined;
+  /** Running first, then waiting: the rows under the line, at most three. */
+  const rowsShown = createMemo(() => [...running(), ...queued()].slice(0, ROWS));
+  const moreCount = () => running().length + queued().length - rowsShown().length;
   const paused = () => Boolean(props.queue?.paused);
   const active = () => queued().length + running().length > 0;
   // Nothing has run here and nothing waits: no strip at all (no "0 queued, 0 done" noise).
@@ -137,9 +159,11 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
           </Show>
           <Show when={finished().length > 0}>
             <button
+              ref={historyButton}
               type="button"
               class="task-history-toggle own-look"
               aria-expanded={expanded()}
+              aria-haspopup="dialog"
               onClick={() => setExpanded((value) => !value)}
             >
               <span>{t("taskHistory")}</span>
@@ -219,7 +243,7 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
           </form>
         </Show>
         <ol class="task-chips">
-          <For each={running()}>
+          <For each={rowsShown().filter((delivery) => delivery.status !== "queued")}>
             {(delivery) => (
               <TaskChip delivery={delivery} state="running">
                 <Show when={props.activeTurnId}>
@@ -235,14 +259,14 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
               </TaskChip>
             )}
           </For>
-          <For each={queued()}>
-            {(delivery, index) => (
+          <For each={rowsShown().filter((delivery) => delivery.status === "queued")}>
+            {(delivery) => (
               <TaskChip delivery={delivery} state="queued">
                 <Show when={props.onMove && queued().length > 1}>
                   <button
                     type="button"
                     class="task-chip-move"
-                    disabled={index() === 0}
+                    disabled={queued()[0]?.id === delivery.id}
                     onClick={() => props.onMove?.(delivery.id, "up")}
                     aria-label={`${t("queueMoveUp")}: ${taskTitle(delivery)}`}
                     title={t("queueMoveUp")}
@@ -252,7 +276,7 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
                   <button
                     type="button"
                     class="task-chip-move"
-                    disabled={index() === queued().length - 1}
+                    disabled={queued().at(-1)?.id === delivery.id}
                     onClick={() => props.onMove?.(delivery.id, "down")}
                     aria-label={`${t("queueMoveDown")}: ${taskTitle(delivery)}`}
                     title={t("queueMoveDown")}
@@ -306,14 +330,26 @@ export function TaskQueueStrip(props: TaskQueueStripProps) {
             )}
           </For>
         </ol>
-        <Show when={expanded() && finished().length > 0}>
-          <ol class="task-chips task-history" aria-label={t("taskHistory")}>
-            <For each={finished()}>
-              {(delivery) => (
-                <TaskChip delivery={delivery} state={finishedState(delivery.status) ?? "failed"} />
-              )}
-            </For>
-          </ol>
+        {/* More than three: "+N" opens History, where every task is (never more rows here). */}
+        <Show when={moreCount() > 0}>
+          <button
+            type="button"
+            class="task-more own-look"
+            aria-label={t("taskHistory")}
+            onClick={() => setExpanded(true)}
+          >
+            +{moreCount()}
+          </button>
+        </Show>
+        <Show when={expanded()}>
+          <Suspense>
+            <TaskHistory
+              anchor={() => historyButton}
+              deliveries={deliveries()}
+              onClose={() => setExpanded(false)}
+              onOpenTask={props.onOpenTask}
+            />
+          </Suspense>
         </Show>
       </section>
     </Show>

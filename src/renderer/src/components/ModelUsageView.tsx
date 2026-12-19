@@ -152,25 +152,31 @@ export function ModelUsageView(props: { bots: BotProfile[] }) {
                   </Show>
                 </div>
                 <p class="settings-meta">{t("usageDailyHint")}</p>
-                <div class="usage-chart" role="img" aria-label={t("usageDailyAria")}>
-                  <For each={days()}>
-                    {(day, index) => (
-                      <span
-                        class="usage-bar"
-                        style={{ height: `${Math.max(2, (day.tokens / maxDay()) * 100)}%` }}
-                        title={`${formatDay(day.date)}: ${formatNumber(day.tokens)} ${t("usageTokens")}`}
-                        classList={{
-                          "usage-bar-empty": day.tokens === 0,
-                          "usage-bar-today": index() === days().length - 1,
-                        }}
-                      />
-                    )}
-                  </For>
-                </div>
-                <div class="usage-chart-axis" aria-hidden="true">
-                  <span>{formatDay(days()[0]?.date ?? "")}</span>
-                  <span>{t("usageToday")}</span>
-                </div>
+                {/* S-18: no tokens yet reads as one line, not an empty chart of dashes. */}
+                <Show
+                  when={days().some((day) => day.tokens > 0)}
+                  fallback={<p class="center-view-empty">{t("usageNoActivity")}</p>}
+                >
+                  <div class="usage-chart" role="img" aria-label={t("usageDailyAria")}>
+                    <For each={days()}>
+                      {(day, index) => (
+                        <span
+                          class="usage-bar"
+                          style={{ height: `${Math.max(2, (day.tokens / maxDay()) * 100)}%` }}
+                          title={`${formatDay(day.date)}: ${formatNumber(day.tokens)} ${t("usageTokens")}`}
+                          classList={{
+                            "usage-bar-empty": day.tokens === 0,
+                            "usage-bar-today": index() === days().length - 1,
+                          }}
+                        />
+                      )}
+                    </For>
+                  </div>
+                  <div class="usage-chart-axis" aria-hidden="true">
+                    <span>{formatDay(days()[0]?.date ?? "")}</span>
+                    <span>{t("usageToday")}</span>
+                  </div>
+                </Show>
               </section>
 
               <section class="usage-section usage-panel" aria-labelledby="usage-bots">

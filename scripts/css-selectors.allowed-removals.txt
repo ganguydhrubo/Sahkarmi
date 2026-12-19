@@ -5,3 +5,16 @@
 .provider-row .provider-key-toggle  # S-10 (deep check, 19 Dec): one link style in the text colour; the orange per-place override is gone
 .provider-row .provider-row-actions .link-button  # S-10 (deep check, 19 Dec): one link style in the text colour; the orange per-place override is gone
 .settings-card .link-button  # S-10 (deep check, 19 Dec): one link style in the text colour; the orange per-place override is gone
+.side-question-form .button-primary  # S-02 (deep check, 19 Dec): it only set the size; the one primary size now comes from .button-primary
+.schedules-switch input  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch input:checked + .schedules-switch-track  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch input:checked + .schedules-switch-track::after  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch input:focus-visible + .schedules-switch-track  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch-track  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.schedules-switch-track::after  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+:dir(rtl) .schedules-switch input:checked + .schedules-switch-track::after  # S-04 (deep check, 19 Dec): the Schedules switch is the one shared switch now
+.task-chip-done  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.task-chip-failed  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.task-chip-queued  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.task-chip-queued .task-chip-title  # FIX-QUEUE: chips became rows; only the dot is coloured per state
+.task-chip-running  # FIX-QUEUE: chips became rows; only the dot is coloured per state
