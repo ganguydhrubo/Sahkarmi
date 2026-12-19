@@ -132,6 +132,11 @@ export function InitialSetup(props: InitialSetupProps) {
     noteUsageEvent({ name: "setup_step", fields: { step, state } });
 
   onMount(() => {
+    if (showWheel() && !hasChosenLanguage()) {
+      const systemCode = navigator.language.toLowerCase().split("-")[0];
+      const match = LANGUAGE_OPTIONS.find((option) => option.code === systemCode);
+      if (match) setLanguage(match.code);
+    }
     if (!props.reviewing) noteStep(showWheel() ? "language" : "provider", "shown");
     if (!props.reviewing && !showWheel()) noteStep("language", "skipped");
     window.sahkarmi?.agent?.probeProviders?.()?.catch(() => undefined);
