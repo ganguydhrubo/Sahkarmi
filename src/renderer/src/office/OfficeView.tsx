@@ -537,7 +537,7 @@ export function OfficeStrip(props: {
   });
   return (
     <button type="button" class="office-strip own-look" onClick={() => props.onOpen()}>
-      <canvas ref={canvas} class="office-canvas office-strip-canvas" aria-hidden="true" />
+      <canvas ref={canvas} class="office-canvas office-strip-canvas" />
       <span class="office-strip-label">{t("officeStripLabel")}</span>
     </button>
   );

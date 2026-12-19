@@ -75,7 +75,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-
 .business-view .target-actions .button-danger-quiet {
   color: var(--danger);
 }

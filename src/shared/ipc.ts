@@ -1403,11 +1403,7 @@ export interface LiveDesktopApi {
    * A spoken "yes"/"no": answers the one request this Live session's coworker raised during the
    * session and already showed when the owner began speaking; nothing when there are several.
    */
-  decideByVoice: (input: {
-    sessionId: string;
-    approve: boolean;
-    heardAt: number;
-  }) => Promise<{
+  decideByVoice: (input: { sessionId: string; approve: boolean; heardAt: number }) => Promise<{
     decided: boolean;
     reason?: "no-session" | "none" | "several" | "phone-or-button";
   }>;

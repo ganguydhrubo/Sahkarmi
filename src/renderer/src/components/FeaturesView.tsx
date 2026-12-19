@@ -239,9 +239,8 @@ export default function FeaturesView(props: {
             onInput={(event) => setQuery(event.currentTarget.value)}
           />
         </div>
-        <div
+        <fieldset
           class="features-groups"
-          role="group"
           aria-label={ft("title")}
           hidden={tab() === "intent" && !query().trim()}
         >
@@ -265,7 +264,7 @@ export default function FeaturesView(props: {
               </button>
             )}
           </For>
-        </div>
+        </fieldset>
       </header>
       <div class="features-tabs" role="tablist" aria-label={ft("title")}>
         <button

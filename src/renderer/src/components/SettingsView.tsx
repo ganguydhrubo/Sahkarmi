@@ -345,6 +345,7 @@ export function SettingsView(props: SettingsViewProps) {
         <input
           type="checkbox"
           role="switch"
+          aria-checked={current() === "on"}
           aria-label={t(label)}
           checked={current() === "on"}
           onChange={(event) => choose((event.currentTarget.checked ? "on" : "off") as T)}

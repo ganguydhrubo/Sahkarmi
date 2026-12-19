@@ -75,10 +75,10 @@
   background: none;
   padding: 0;
   color: var(--text-primary);
-  font-weight: 600;
-  text-decoration: none;
   font: inherit;
   font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 

@@ -290,9 +290,12 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwSettings: "Einstellungen für {name}",
     officeStripLabel: "Dein Team bei der Arbeit · Büro öffnen",
     nextStepsLabel: "Nächste Schritte vorschlagen",
-    nextStepsHint: "Nach einer Aufgabe, selten, eine ruhige Zeile: eine Funktion, die zu deiner Arbeit passt.",
-    voiceLargeDownload: "Das ist ein großer Download ({size}). Zum Herunterladen noch einmal drücken.",
-    lvConfirmPhoneOrButton: "Bitte am Handy bestätigen oder auf Erlauben tippen: Ein gesprochenes Ja zählt hier nicht.",
+    nextStepsHint:
+      "Nach einer Aufgabe, selten, eine ruhige Zeile: eine Funktion, die zu deiner Arbeit passt.",
+    voiceLargeDownload:
+      "Das ist ein großer Download ({size}). Zum Herunterladen noch einmal drücken.",
+    lvConfirmPhoneOrButton:
+      "Bitte am Handy bestätigen oder auf Erlauben tippen: Ein gesprochenes Ja zählt hier nicht.",
     cmdDeleteCoworker: "{name} löschen",
     usageWhatTitle: "Was gezählt wird",
     usageCountedHead: "Gezählt:",
@@ -518,7 +521,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwSettings: "Ajustes de {name}",
     officeStripLabel: "Tu equipo trabajando · Abrir la Oficina",
     nextStepsLabel: "Sugerir próximos pasos",
-    nextStepsHint: "Tras una tarea, pocas veces, una línea discreta: una función que encaja con lo que hiciste.",
+    nextStepsHint:
+      "Tras una tarea, pocas veces, una línea discreta: una función que encaja con lo que hiciste.",
     voiceLargeDownload: "Es una descarga grande ({size}). Pulsa de nuevo para descargarla.",
     lvConfirmPhoneOrButton: "Confirma en tu teléfono o pulsa Permitir: aquí no vale un sí hablado.",
     cmdDeleteCoworker: "Eliminar a {name}",
@@ -746,9 +750,12 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwSettings: "Réglages de {name}",
     officeStripLabel: "Votre équipe au travail · Ouvrir le Bureau",
     nextStepsLabel: "Suggérer la suite",
-    nextStepsHint: "Après une tâche, rarement, une ligne discrète : une fonction adaptée à ce que vous venez de faire.",
-    voiceLargeDownload: "C’est un gros téléchargement ({size}). Appuyez à nouveau pour le télécharger.",
-    lvConfirmPhoneOrButton: "Confirmez sur votre téléphone ou appuyez sur Autoriser : un oui à voix haute ne compte pas ici.",
+    nextStepsHint:
+      "Après une tâche, rarement, une ligne discrète : une fonction adaptée à ce que vous venez de faire.",
+    voiceLargeDownload:
+      "C’est un gros téléchargement ({size}). Appuyez à nouveau pour le télécharger.",
+    lvConfirmPhoneOrButton:
+      "Confirmez sur votre téléphone ou appuyez sur Autoriser : un oui à voix haute ne compte pas ici.",
     cmdDeleteCoworker: "Supprimer {name}",
     usageWhatTitle: "Ce qui est compté",
     usageCountedHead: "Compté :",
@@ -1195,7 +1202,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwSettings: "Impostazioni di {name}",
     officeStripLabel: "Il tuo team al lavoro · Apri l’Ufficio",
     nextStepsLabel: "Suggerisci i prossimi passi",
-    nextStepsHint: "Dopo un’attività, di rado, una riga discreta: una funzione adatta a ciò che hai fatto.",
+    nextStepsHint:
+      "Dopo un’attività, di rado, una riga discreta: una funzione adatta a ciò che hai fatto.",
     voiceLargeDownload: "È un download grande ({size}). Premi di nuovo per scaricarlo.",
     lvConfirmPhoneOrButton: "Conferma dal telefono o premi Consenti: qui un sì a voce non vale.",
     cmdDeleteCoworker: "Elimina {name}",
@@ -1422,7 +1430,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     nextStepsLabel: "次の一手を提案",
     nextStepsHint: "タスクの後、ときどき控えめな一行で、今の作業に合う機能を案内します。",
     voiceLargeDownload: "大きなダウンロードです（{size}）。もう一度押すとダウンロードします。",
-    lvConfirmPhoneOrButton: "スマートフォンで確認するか「許可」を押してください。ここでは声の「はい」は使えません。",
+    lvConfirmPhoneOrButton:
+      "スマートフォンで確認するか「許可」を押してください。ここでは声の「はい」は使えません。",
     cmdDeleteCoworker: "{name} を削除",
     usageWhatTitle: "数えるもの",
     usageCountedHead: "数えるもの:",
@@ -1646,7 +1655,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     nextStepsLabel: "다음 단계 제안",
     nextStepsHint: "작업 후 가끔 조용한 한 줄로, 방금 한 일에 맞는 기능을 알려 드려요.",
     voiceLargeDownload: "큰 다운로드입니다({size}). 다시 누르면 다운로드합니다.",
-    lvConfirmPhoneOrButton: "휴대폰에서 확인하거나 허용을 누르세요. 여기서는 말로 한 '예'가 인정되지 않습니다.",
+    lvConfirmPhoneOrButton:
+      "휴대폰에서 확인하거나 허용을 누르세요. 여기서는 말로 한 '예'가 인정되지 않습니다.",
     cmdDeleteCoworker: "{name} 삭제",
     usageWhatTitle: "집계 항목",
     usageCountedHead: "집계:",
@@ -1867,9 +1877,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwSettings: "Instellingen voor {name}",
     officeStripLabel: "Je team aan het werk · Kantoor openen",
     nextStepsLabel: "Volgende stappen voorstellen",
-    nextStepsHint: "Na een taak, af en toe, één rustige regel: een functie die past bij wat je deed.",
+    nextStepsHint:
+      "Na een taak, af en toe, één rustige regel: een functie die past bij wat je deed.",
     voiceLargeDownload: "Dit is een grote download ({size}). Druk nogmaals om te downloaden.",
-    lvConfirmPhoneOrButton: "Bevestig op je telefoon of druk op Toestaan: een gesproken ja telt hier niet.",
+    lvConfirmPhoneOrButton:
+      "Bevestig op je telefoon of druk op Toestaan: een gesproken ja telt hier niet.",
     cmdDeleteCoworker: "{name} verwijderen",
     usageWhatTitle: "Wat er wordt geteld",
     usageCountedHead: "Geteld:",
@@ -2094,9 +2106,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwSettings: "Ustawienia: {name}",
     officeStripLabel: "Twój zespół przy pracy · Otwórz Biuro",
     nextStepsLabel: "Proponuj kolejne kroki",
-    nextStepsHint: "Po zadaniu, rzadko, jedna spokojna linijka: funkcja pasująca do tego, co zrobiłeś.",
+    nextStepsHint:
+      "Po zadaniu, rzadko, jedna spokojna linijka: funkcja pasująca do tego, co zrobiłeś.",
     voiceLargeDownload: "To duży plik ({size}). Naciśnij ponownie, aby pobrać.",
-    lvConfirmPhoneOrButton: "Potwierdź na telefonie lub naciśnij Zezwól: tu wypowiedziane „tak” się nie liczy.",
+    lvConfirmPhoneOrButton:
+      "Potwierdź na telefonie lub naciśnij Zezwól: tu wypowiedziane „tak” się nie liczy.",
     cmdDeleteCoworker: "Usuń: {name}",
     usageWhatTitle: "Co jest liczone",
     usageCountedHead: "Liczone:",
@@ -2321,9 +2335,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwSettings: "Configurações de {name}",
     officeStripLabel: "Sua equipe trabalhando · Abrir o Escritório",
     nextStepsLabel: "Sugerir próximos passos",
-    nextStepsHint: "Após uma tarefa, raramente, uma linha discreta: um recurso que combina com o que você fez.",
+    nextStepsHint:
+      "Após uma tarefa, raramente, uma linha discreta: um recurso que combina com o que você fez.",
     voiceLargeDownload: "É um download grande ({size}). Toque de novo para baixar.",
-    lvConfirmPhoneOrButton: "Confirme no telefone ou toque em Permitir: aqui um sim falado não vale.",
+    lvConfirmPhoneOrButton:
+      "Confirme no telefone ou toque em Permitir: aqui um sim falado não vale.",
     cmdDeleteCoworker: "Excluir {name}",
     usageWhatTitle: "O que é contado",
     usageCountedHead: "Contado:",
@@ -2550,9 +2566,11 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     cwSettings: "Настройки: {name}",
     officeStripLabel: "Команда за работой · Открыть Офис",
     nextStepsLabel: "Предлагать следующие шаги",
-    nextStepsHint: "После задачи, изредка, одна спокойная строка: функция, подходящая к сделанному.",
+    nextStepsHint:
+      "После задачи, изредка, одна спокойная строка: функция, подходящая к сделанному.",
     voiceLargeDownload: "Это большая загрузка ({size}). Нажмите ещё раз, чтобы скачать.",
-    lvConfirmPhoneOrButton: "Подтвердите на телефоне или нажмите «Разрешить»: здесь голосовое «да» не считается.",
+    lvConfirmPhoneOrButton:
+      "Подтвердите на телефоне или нажмите «Разрешить»: здесь голосовое «да» не считается.",
     cmdDeleteCoworker: "Удалить {name}",
     usageWhatTitle: "Что считается",
     usageCountedHead: "Считается:",
@@ -2776,7 +2794,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     nextStepsLabel: "Sonraki adımları öner",
     nextStepsHint: "Bir görevden sonra, nadiren, sessiz bir satır: yaptığınıza uyan bir özellik.",
     voiceLargeDownload: "Bu büyük bir indirme ({size}). İndirmek için tekrar basın.",
-    lvConfirmPhoneOrButton: "Lütfen telefondan onaylayın veya İzin ver'e basın: burada sesli evet geçerli değil.",
+    lvConfirmPhoneOrButton:
+      "Lütfen telefondan onaylayın veya İzin ver'e basın: burada sesli evet geçerli değil.",
     cmdDeleteCoworker: "{name} sil",
     usageWhatTitle: "Neler sayılır",
     usageCountedHead: "Sayılır:",
