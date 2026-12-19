@@ -844,6 +844,8 @@ describe("IPC handlers", () => {
       name: "Sahkarmi",
       version: "9.9.9",
       platform: "win32",
+      // The processor family (Muse Glimmer: only an Apple-silicon Mac shares memory with graphics).
+      arch: process.arch,
     });
   });
 

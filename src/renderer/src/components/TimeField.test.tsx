@@ -24,7 +24,7 @@ describe("TimeField", () => {
     fireEvent.blur(box);
     expect(value()).toBe("18:44");
     expect(box).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent("Not a time");
+    expect(screen.getByRole("alert")).toHaveTextContent("That is not a time");
   });
 
   it("24-hour language: shows 09:30 and takes a typed 18:44", () => {

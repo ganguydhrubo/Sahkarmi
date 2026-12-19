@@ -22,7 +22,7 @@ describe("Interrupted tasks", () => {
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByText("Open notepad")).toBeInTheDocument();
     expect(screen.getByText("and 2 more interrupted task(s)")).toBeInTheDocument();
-    await fireEvent.click(screen.getByRole("button", { name: "Dismiss all" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Hide all" }));
     await waitFor(() => expect(dismissInterrupted).toHaveBeenCalledTimes(3));
   });
 });
