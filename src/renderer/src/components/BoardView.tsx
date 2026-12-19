@@ -33,6 +33,7 @@ import { PeekApproval, PeekMessage } from "../office/OfficePeek";
 import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { BoardSurface, boardCode, COLUMN_LABELS, formatSpan, WAIT_LABELS } from "./BoardSurface";
+import { Dialog } from "./ui/Dialog";
 import { WorkSwitch } from "./WorkSwitch";
 
 const PROBLEMS: Record<BoardProblem, MessageKey> = {
@@ -639,94 +640,83 @@ function NewTaskDialog(props: {
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the backdrop closes the dialog; the dialog itself handles keys
-    <div
-      class="board-dialog-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) props.onClose();
+    <Dialog
+      class="board-dialog"
+      backdropClass="board-dialog-backdrop"
+      titleId="board-new-title"
+      title={t("boardNewTask")}
+      onClose={props.onClose}
+      onSubmit={(event) => void submit(event)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void submit(event);
       }}
-    >
-      <form
-        class="board-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="board-new-title"
-        onSubmit={(event) => void submit(event)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") props.onClose();
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void submit(event);
-        }}
-      >
-        <h2 id="board-new-title">{t("boardNewTask")}</h2>
-        <label class="board-field">
-          <span>{t("boardNewWhat")}</span>
-          <textarea
-            ref={field}
-            rows={4}
-            placeholder={t("boardNewWhatHint")}
-            value={text()}
-            onInput={(event) => setText(event.currentTarget.value)}
-          />
-        </label>
-        <label class="board-field">
-          <span>{t("boardNewDoneWhen")}</span>
-          <textarea
-            rows={2}
-            placeholder={t("boardNewDoneWhenHint")}
-            value={criteria()}
-            disabled={split()}
-            onInput={(event) => setCriteria(event.currentTarget.value)}
-          />
-        </label>
-        <label class="board-field">
-          <span>{t("boardNewWho")}</span>
-          <select
-            value={botId()}
-            disabled={split()}
-            onChange={(event) => setBotId(event.currentTarget.value)}
-          >
-            <For each={props.bots}>
-              {(candidate) => (
-                <option value={candidate.id}>
-                  {candidate.role ? `${candidate.name} · ${candidate.role}` : candidate.name}
-                </option>
-              )}
-            </For>
-          </select>
-        </label>
-        <Show when={props.canSplit && lead()}>
-          {(leader) => (
-            <label class="board-check">
-              <input
-                type="checkbox"
-                checked={split()}
-                onChange={(event) => setSplit(event.currentTarget.checked)}
-              />
-              <span>
-                {t("boardNewSplit", { name: leader().name })}
-                <small>{t("boardNewSplitHelp")}</small>
-              </span>
-            </label>
-          )}
-        </Show>
-        <Show when={error()}>
-          <p class="board-panel-error" role="alert">
-            {error()}
-          </p>
-        </Show>
-        <div class="board-dialog-actions">
-          <button type="button" class="board-quiet" onClick={props.onClose}>
+      foot={
+        <>
+          <button type="button" class="dlg-btn" onClick={props.onClose}>
             {t("boardCancel")}
           </button>
-          <button
-            type="submit"
-            class="board-primary"
-            disabled={!text().trim() || !botId() || busy()}
-          >
+          <button type="submit" class="dlg-main" disabled={!text().trim() || !botId() || busy()}>
             {busy() ? t("boardSending") : t("boardNewSend")}
           </button>
-        </div>
-      </form>
-    </div>
+        </>
+      }
+    >
+      <label class="board-field">
+        <span>{t("boardNewWhat")}</span>
+        <textarea
+          ref={field}
+          rows={4}
+          placeholder={t("boardNewWhatHint")}
+          value={text()}
+          onInput={(event) => setText(event.currentTarget.value)}
+        />
+      </label>
+      <label class="board-field">
+        <span>{t("boardNewDoneWhen")}</span>
+        <textarea
+          rows={2}
+          placeholder={t("boardNewDoneWhenHint")}
+          value={criteria()}
+          disabled={split()}
+          onInput={(event) => setCriteria(event.currentTarget.value)}
+        />
+      </label>
+      <label class="board-field">
+        <span>{t("boardNewWho")}</span>
+        <select
+          value={botId()}
+          disabled={split()}
+          onChange={(event) => setBotId(event.currentTarget.value)}
+        >
+          <For each={props.bots}>
+            {(candidate) => (
+              <option value={candidate.id}>
+                {candidate.role ? `${candidate.name} · ${candidate.role}` : candidate.name}
+              </option>
+            )}
+          </For>
+        </select>
+      </label>
+      <Show when={props.canSplit && lead()}>
+        {(leader) => (
+          <label class="board-check">
+            <input
+              type="checkbox"
+              checked={split()}
+              onChange={(event) => setSplit(event.currentTarget.checked)}
+            />
+            <span>
+              {t("boardNewSplit", { name: leader().name })}
+              <small>{t("boardNewSplitHelp")}</small>
+            </span>
+          </label>
+        )}
+      </Show>
+      <Show when={error()}>
+        <p class="board-panel-error" role="alert">
+          {error()}
+        </p>
+      </Show>
+    </Dialog>
   );
 }

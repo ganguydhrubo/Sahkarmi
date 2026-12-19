@@ -5,11 +5,13 @@ import {
   createSignal,
   For,
   type JSX,
+  lazy,
   Match,
   on,
   onCleanup,
   onMount,
   Show,
+  Suspense,
   Switch,
 } from "solid-js";
 import { Portal } from "solid-js/web";
@@ -72,8 +74,14 @@ import {
   UsageIcon,
 } from "./sidebar/icons";
 import { UsageRings } from "./UsageRings";
+import { LazyDialog as Dialog } from "./ui/LazyDialog";
+
+/** The workspace owner controls load when first opened, not at start-up. */
+const WorkspaceTeamDialog = lazy(() =>
+  import("./WorkspaceTeamDialog").then((module) => ({ default: module.WorkspaceTeamDialog })),
+);
+
 import { WorkBadge } from "./WorkBadge";
-import { WorkspaceTeamDialog } from "./WorkspaceTeamDialog";
 
 export type CenterView =
   | "home"
@@ -512,6 +520,15 @@ function ChevronDownIcon() {
   );
 }
 
+/** Moves a fixed menu back inside the window when its words made it wider or taller. */
+function keepInWindow(element: HTMLElement) {
+  const box = element.getBoundingClientRect();
+  if (box.right > window.innerWidth - 8)
+    element.style.left = `${Math.max(8, window.innerWidth - 8 - box.width)}px`;
+  if (box.bottom > window.innerHeight - 8)
+    element.style.top = `${Math.max(8, window.innerHeight - 8 - box.height)}px`;
+}
+
 /** The team search and filters show in the one column once the team is this big. */
 const TEAM_SEARCH_FROM = 12;
 
@@ -530,8 +547,6 @@ function TeamOptionsDialog(props: {
   onChooseCeo: () => void;
   onFolders: () => void;
 }) {
-  let closeButton: HTMLButtonElement | undefined;
-  onMount(() => closeButton?.focus());
   const row = (title: MessageKey, line: MessageKey, action: string, run: () => void) => (
     <li class="team-options-row">
       <span>
@@ -544,55 +559,32 @@ function TeamOptionsDialog(props: {
     </li>
   );
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: backdrop closes; Escape is handled on the dialog
-    <div
-      class="team-options-backdrop"
-      onClick={(event) => event.target === event.currentTarget && props.onClose()}
+    <Dialog
+      class="team-options"
+      backdropClass="team-options-backdrop"
+      titleId="team-options-title"
+      title={t("teamOptions")}
+      onClose={props.onClose}
     >
-      <div
-        class="team-options"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="team-options-title"
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            props.onClose();
-          }
-        }}
-      >
-        <header>
-          <h2 id="team-options-title">{t("teamOptions")}</h2>
-          <button
-            type="button"
-            ref={closeButton}
-            class="team-options-close"
-            aria-label={t("close")}
-            onClick={props.onClose}
-          >
-            ×
-          </button>
-        </header>
-        <ul>
-          {row("teamOptFind", "teamOptFindLine", t("teamOptSearch"), props.onFind)}
-          {row(
-            "teamOptUnread",
-            "teamOptUnreadLine",
-            props.unreadOn ? t("listTabAll") : t("teamOptShowUnread"),
-            props.onUnread,
-          )}
-          {row(
-            "teamOptLead",
-            props.noCeo ? "ceoNoneTitle" : "teamOptLeadLine",
-            t("ceoChoose"),
-            props.onChooseCeo,
-          )}
-          <Show when={props.canFolders}>
-            {row("teamOptFolders", "teamOptFoldersLine", t("teamOptManage"), props.onFolders)}
-          </Show>
-        </ul>
-      </div>
-    </div>
+      <ul>
+        {row("teamOptFind", "teamOptFindLine", t("teamOptSearch"), props.onFind)}
+        {row(
+          "teamOptUnread",
+          "teamOptUnreadLine",
+          props.unreadOn ? t("listTabAll") : t("teamOptShowUnread"),
+          props.onUnread,
+        )}
+        {row(
+          "teamOptLead",
+          props.noCeo ? "ceoNoneTitle" : "teamOptLeadLine",
+          t("ceoChoose"),
+          props.onChooseCeo,
+        )}
+        <Show when={props.canFolders}>
+          {row("teamOptFolders", "teamOptFoldersLine", t("teamOptManage"), props.onFolders)}
+        </Show>
+      </ul>
+    </Dialog>
   );
 }
 
@@ -1234,7 +1226,7 @@ export function Sidebar(props: SidebarProps) {
           onBlur={dropIntent}
           onContextMenu={(event) => {
             event.preventDefault();
-            openContextMenu(bot.id, event.clientX, event.clientY);
+            openContextMenu(bot.id, event.clientX, event.clientY, event.currentTarget);
           }}
           onKeyDown={(event) => {
             const menuKey = event.key === "ContextMenu" || (event.shiftKey && event.key === "F10");
@@ -1408,8 +1400,16 @@ export function Sidebar(props: SidebarProps) {
     const onPress = () => closeFloating();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // The hover card goes on Esc too, without moving the pointer (WCAG 1.4.13).
+      setPeek(null);
       if (confirmDeleteId() !== null) setConfirmDeleteId(null);
-      else closeFloating();
+      else {
+        const hadMenu = contextMenu() !== null;
+        closeFloating();
+        // Esc hands focus back to the row or button that opened the coworker menu.
+        if (hadMenu && (!document.activeElement || document.activeElement === document.body))
+          menuOpener?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener("pointerdown", onPress);
     window.addEventListener("blur", onPress);
@@ -1421,7 +1421,10 @@ export function Sidebar(props: SidebarProps) {
     });
   });
 
-  function openContextMenu(botId: string, x: number, y: number) {
+  let menuOpener: HTMLElement | null = null;
+  function openContextMenu(botId: string, x: number, y: number, opener?: HTMLElement) {
+    menuOpener =
+      opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setRemoveError(null);
     setBotMenuMode("main");
     setFolderMenu(null);
@@ -2037,6 +2040,7 @@ export function Sidebar(props: SidebarProps) {
           return (
             <Portal>
               <div
+                ref={(element) => requestAnimationFrame(() => keepInWindow(element))}
                 class="bot-context-menu"
                 role="menu"
                 aria-label={t("editCoworker")}
@@ -2105,11 +2109,13 @@ export function Sidebar(props: SidebarProps) {
                   }
                 >
                   <button type="button" role="menuitem" onClick={() => moveTo(null)}>
+                    <MenuGlyph d={MENU_GLYPHS.folder} />
                     <span>{t("noFolder")}</span>
                   </button>
                   <For each={ownFolders()}>
                     {(folder) => (
                       <button type="button" role="menuitem" onClick={() => moveTo(folder.id)}>
+                        <MenuGlyph d={MENU_GLYPHS.folder} />
                         <span>{folderPath(folder)}</span>
                       </button>
                     )}
@@ -2306,6 +2312,7 @@ export function Sidebar(props: SidebarProps) {
             error={removeError()}
             onCancel={() => setConfirmDeleteId(null)}
             onConfirm={() => void confirmDelete()}
+            returnFocus={() => (menuOpener?.isConnected ? menuOpener : null)}
           />
         )}
       </Show>
@@ -2343,15 +2350,18 @@ export function Sidebar(props: SidebarProps) {
         />
       </Show>
       <Show when={teamDialogOpen()}>
-        <WorkspaceTeamDialog
-          workspaces={props.workspaces}
-          bots={props.bots}
-          onClose={() => setTeamDialogOpen(false)}
-          onSetCeo={(workspaceId, botId) =>
-            props.onSetWorkspaceCeo?.(workspaceId, botId) ?? Promise.resolve()
-          }
-          onDelete={(input) => props.onDeleteWorkspace?.(input) ?? Promise.resolve()}
-        />
+        <Suspense>
+          <WorkspaceTeamDialog
+            workspaces={props.workspaces}
+            bots={props.bots}
+            onClose={() => setTeamDialogOpen(false)}
+            returnFocus={() => document.querySelector<HTMLElement>(".workspace-button")}
+            onSetCeo={(workspaceId, botId) =>
+              props.onSetWorkspaceCeo?.(workspaceId, botId) ?? Promise.resolve()
+            }
+            onDelete={(input) => props.onDeleteWorkspace?.(input) ?? Promise.resolve()}
+          />
+        </Suspense>
       </Show>
     </aside>
   );

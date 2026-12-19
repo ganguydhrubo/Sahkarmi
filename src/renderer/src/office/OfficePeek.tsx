@@ -1,7 +1,8 @@
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, onMount, Show } from "solid-js";
 import type { ApprovalRequest } from "../../../shared/ipc";
 import { AgentAvatar } from "../components/AgentAvatar";
 import { ApprovalCard, type ApprovalDecide } from "../components/ApprovalCard";
+import { useDismiss } from "../components/ui/floating";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
 import "./office.css";
@@ -29,18 +30,18 @@ export interface OfficePeekProps {
  */
 export function OfficePeek(props: OfficePeekProps) {
   let closeButton: HTMLButtonElement | undefined;
+  let card: HTMLElement | undefined;
+  // The desk or list row that opened it: Esc gives focus back to it.
+  const opener = document.activeElement;
+  useDismiss({ surface: () => card, keep: () => opener, onClose: () => props.onClose() });
 
   onMount(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") props.onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    onCleanup(() => window.removeEventListener("keydown", onKey));
     if (!props.approval) closeButton?.focus({ preventScroll: true });
   });
 
   return (
     <aside
+      ref={card}
       class="office-peek"
       classList={{ "office-peek-left": props.side === "left" }}
       style={

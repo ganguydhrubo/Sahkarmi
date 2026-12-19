@@ -3,6 +3,7 @@ import type { AgentMemory } from "../../../shared/ipc";
 import { t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
+import { Dialog } from "./ui/Dialog";
 import "./hub.css";
 import "./memory.css";
 
@@ -380,76 +381,65 @@ export function MemoryView(props: {
       </div>
 
       <Show when={showAddModal()}>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: clicking the dimmed backdrop closes the dialog; Escape and Cancel do the same from the keyboard */}
-        <div class="marketplace-detail-backdrop" onClick={closeDialog}>
-          <form
-            ref={(form) => requestAnimationFrame(() => form.querySelector("input")?.focus())}
-            class="marketplace-detail memory-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="memory-dialog-title"
-            noValidate
-            onSubmit={(event) => void handleSave(event)}
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault();
-                closeDialog();
-              }
-            }}
-          >
-            <h2 id="memory-dialog-title">
-              {editingId() ? t("memoryEditTitle") : t("memoryNewTitle")}
-            </h2>
-            <label class="memory-field">
-              <span>{t("memoryName")}</span>
-              <input
-                value={newKey()}
-                placeholder={t("memoryNamePlaceholder")}
-                onInput={(event) => setNewKey(event.currentTarget.value)}
-              />
-            </label>
-            <label class="memory-field">
-              <span>{t("memoryKind")}</span>
-              <select
-                value={newKind()}
-                onChange={(event) => setNewKind(event.currentTarget.value as MemoryKind)}
-              >
-                <For each={KINDS}>{(kind) => <option value={kind}>{kindLabel(kind)}</option>}</For>
-              </select>
-            </label>
-            <label class="memory-field">
-              <span>{t("memoryDetails")}</span>
-              <textarea
-                rows={4}
-                value={newContent()}
-                placeholder={t("memoryDetailsPlaceholder")}
-                onInput={(event) => setNewContent(event.currentTarget.value)}
-              />
-            </label>
-            <label class="memory-field">
-              <span>{t("memoryTags")}</span>
-              <input
-                value={newTags()}
-                placeholder={t("memoryTagsPlaceholder")}
-                onInput={(event) => setNewTags(event.currentTarget.value)}
-              />
-            </label>
-            <Show when={error()}>
-              <p class="approval-error" role="alert">
-                {error()}
-              </p>
-            </Show>
-            <div class="memory-dialog-actions">
-              <button type="button" onClick={closeDialog}>
+        <Dialog
+          inPlace
+          class="memory-dialog"
+          backdropClass="marketplace-detail-backdrop"
+          titleId="memory-dialog-title"
+          title={editingId() ? t("memoryEditTitle") : t("memoryNewTitle")}
+          onClose={closeDialog}
+          onSubmit={(event) => void handleSave(event)}
+          foot={
+            <>
+              <button type="button" class="dlg-btn" onClick={closeDialog}>
                 {t("cancel")}
               </button>
-              <button type="submit" class="button-primary">
+              <button type="submit" class="dlg-main">
                 {t("memorySave")}
               </button>
-            </div>
-          </form>
-        </div>
+            </>
+          }
+        >
+          <label class="memory-field">
+            <span>{t("memoryName")}</span>
+            <input
+              value={newKey()}
+              placeholder={t("memoryNamePlaceholder")}
+              onInput={(event) => setNewKey(event.currentTarget.value)}
+            />
+          </label>
+          <label class="memory-field">
+            <span>{t("memoryKind")}</span>
+            <select
+              value={newKind()}
+              onChange={(event) => setNewKind(event.currentTarget.value as MemoryKind)}
+            >
+              <For each={KINDS}>{(kind) => <option value={kind}>{kindLabel(kind)}</option>}</For>
+            </select>
+          </label>
+          <label class="memory-field">
+            <span>{t("memoryDetails")}</span>
+            <textarea
+              rows={4}
+              value={newContent()}
+              placeholder={t("memoryDetailsPlaceholder")}
+              onInput={(event) => setNewContent(event.currentTarget.value)}
+            />
+          </label>
+          <label class="memory-field">
+            <span>{t("memoryTags")}</span>
+            <input
+              value={newTags()}
+              placeholder={t("memoryTagsPlaceholder")}
+              onInput={(event) => setNewTags(event.currentTarget.value)}
+            />
+          </label>
+          <Show when={error()}>
+            <p class="approval-error" role="alert">
+              {error()}
+            </p>
+          </Show>
+        </Dialog>
       </Show>
     </section>
   );

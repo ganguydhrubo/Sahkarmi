@@ -159,6 +159,7 @@ function AttachmentCard(props: {
           <MenuSurface
             class="attachment-file-menu"
             label={attachment().name}
+            anchor={() => more}
             keep={() => more}
             onClose={() => {
               setMenu(false);

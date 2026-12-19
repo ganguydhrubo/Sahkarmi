@@ -2367,8 +2367,14 @@ export function App() {
     closeHelp(false);
     dismissWelcome();
     showChat();
-    // After the chat screen has rendered, so its controls can be found.
-    requestAnimationFrame(() => setTourOpen(true));
+    // After the chat screen has rendered, so its controls can be found. From Home the chat
+    // loads lazily, so wait (at most 2 s) until its message box is drawn.
+    let tries = 0;
+    const open = () => {
+      if (document.querySelector('[data-tour="composer"]') || ++tries > 40) setTourOpen(true);
+      else setTimeout(open, 50);
+    };
+    requestAnimationFrame(open);
   }
 
   function setSidebarCollapsed(collapsed: boolean) {

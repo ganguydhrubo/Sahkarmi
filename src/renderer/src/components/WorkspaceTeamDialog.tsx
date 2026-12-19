@@ -7,6 +7,7 @@ import {
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
+import { Dialog } from "./ui/Dialog";
 
 const CATEGORY_LABELS: Record<ApprovalCategory, MessageKey> = {
   payment: "categoryPayment",
@@ -25,6 +26,8 @@ export function WorkspaceTeamDialog(props: {
   onClose: () => void;
   onSetCeo: (workspaceId: string, botId: string | null) => Promise<void>;
   onDelete: (input: DeleteWorkspaceInput) => Promise<void>;
+  /** Where focus goes on close (the workspace button; the menu item that opened it is gone). */
+  returnFocus?: () => HTMLElement | null | undefined;
 }) {
   const workspace = createMemo(() =>
     props.workspaces.workspaces.find((item) => item.id === props.workspaces.activeWorkspaceId),
@@ -61,231 +64,224 @@ export function WorkspaceTeamDialog(props: {
   }
 
   return (
-    <div class="workspace-team-backdrop">
-      <div
-        class="workspace-team-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="workspace-team-heading"
-      >
-        <h2 id="workspace-team-heading">{workspace()?.name}</h2>
+    <Dialog
+      class="workspace-team-dialog"
+      backdropClass="workspace-team-backdrop"
+      titleId="workspace-team-heading"
+      title={workspace()?.name}
+      onClose={props.onClose}
+      returnFocus={props.returnFocus}
+    >
+      <div class="ceo-explain">
+        <strong>{t("ceoWhatTitle")}</strong>
+        <ul>
+          <li>{t("ceoWhat1")}</li>
+          <li>{t("ceoWhat2")}</li>
+          <li>{t("ceoWhat3")}</li>
+        </ul>
+        <p>{t("ceoHow")}</p>
+      </div>
 
-        <div class="ceo-explain">
-          <strong>{t("ceoWhatTitle")}</strong>
-          <ul>
-            <li>{t("ceoWhat1")}</li>
-            <li>{t("ceoWhat2")}</li>
-            <li>{t("ceoWhat3")}</li>
-          </ul>
-          <p>{t("ceoHow")}</p>
-        </div>
-
-        <label class="workspace-team-field">
-          <span>{t("workspaceCeo")}</span>
-          <select
-            onChange={(event) =>
+      <label class="workspace-team-field">
+        <span>{t("workspaceCeo")}</span>
+        <select
+          onChange={(event) =>
+            void attempt(async () => {
+              const id = workspace()?.id;
+              if (id) await props.onSetCeo(id, event.currentTarget.value || null);
+              mutate(await window.sahkarmi.approvals.listAuthority());
+            })
+          }
+        >
+          <option value="" selected={!workspace()?.ceoBotId}>
+            {t("workspaceNoCeo")}
+          </option>
+          <For each={members()}>
+            {(bot) => (
+              <option value={bot.id} selected={bot.id === workspace()?.ceoBotId}>
+                {bot.name}
+                {bot.role ? ` · ${bot.role}` : ""}
+              </option>
+            )}
+          </For>
+        </select>
+      </label>
+      <p class="workspace-team-hint">{t("workspaceCeoHint")}</p>
+      <Show when={!workspace()?.ceoBotId && suggestedCeo()}>
+        {(bot) => (
+          <button
+            type="button"
+            class="dlg-main ceo-suggest"
+            onClick={() =>
               void attempt(async () => {
                 const id = workspace()?.id;
-                if (id) await props.onSetCeo(id, event.currentTarget.value || null);
+                if (id) await props.onSetCeo(id, bot().id);
                 mutate(await window.sahkarmi.approvals.listAuthority());
               })
             }
           >
-            <option value="" selected={!workspace()?.ceoBotId}>
-              {t("workspaceNoCeo")}
-            </option>
-            <For each={members()}>
-              {(bot) => (
-                <option value={bot.id} selected={bot.id === workspace()?.ceoBotId}>
-                  {bot.name}
-                  {bot.role ? ` · ${bot.role}` : ""}
+            {t("ceoSuggest", { name: bot().name })}
+          </button>
+        )}
+      </Show>
+
+      <Show when={workspace()?.ceoBotId}>
+        <h3>{t("approvalAuthority")}</h3>
+        <p class="workspace-team-hint">{t("approvalAuthorityHint")}</p>
+        <div class="workspace-team-categories">
+          <For each={APPROVAL_CATEGORIES}>
+            {(category) => (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={chosen().includes(category)}
+                  onChange={(event) =>
+                    setChosen((list) =>
+                      event.currentTarget.checked
+                        ? [...list, category]
+                        : list.filter((item) => item !== category),
+                    )
+                  }
+                />
+                {t(CATEGORY_LABELS[category])}
+              </label>
+            )}
+          </For>
+        </div>
+        <button
+          type="button"
+          class="dlg-main"
+          disabled={chosen().length === 0}
+          onClick={() =>
+            void attempt(async () => {
+              const id = workspace()?.id;
+              if (!id) return;
+              mutate(
+                await window.sahkarmi.approvals.grantAuthority({
+                  workspaceId: id,
+                  categories: chosen(),
+                  hours: AUTHORITY_HOURS,
+                }),
+              );
+              setChosen([]);
+            })
+          }
+        >
+          {t("approvalAuthorityGrant")}
+        </button>
+        <ul class="workspace-team-grants">
+          <For each={workspaceGrants()}>
+            {(grant) => (
+              <li>
+                <span>
+                  <strong>{nameOf(grant.botId)}</strong>:{" "}
+                  {grant.categories.map((item) => t(CATEGORY_LABELS[item])).join(", ")}
+                </span>
+                <button
+                  type="button"
+                  class="button-danger-quiet"
+                  onClick={() =>
+                    void attempt(async () => {
+                      mutate(await window.sahkarmi.approvals.revokeAuthority(grant.id));
+                    })
+                  }
+                >
+                  {t("approvalAuthorityRevoke")}
+                </button>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+
+      <Show when={members().some((bot) => bot.publishingAccounts?.length)}>
+        <h3>{t("publishingAccounts")}</h3>
+        <ul class="workspace-team-grants">
+          <For each={members().filter((bot) => bot.publishingAccounts?.length)}>
+            {(bot) => (
+              <For each={bot.publishingAccounts}>
+                {(account) => (
+                  <li>
+                    <span>
+                      <strong>{bot.name}</strong>: {account.platform} {account.accountId}
+                    </span>
+                    <button
+                      type="button"
+                      class="button-danger-quiet"
+                      onClick={() =>
+                        void attempt(() =>
+                          window.sahkarmi.team.unbindPublishingAccount(
+                            bot.id,
+                            account.platform,
+                            account.source,
+                          ),
+                        )
+                      }
+                    >
+                      {t("publishingAccountsUnbind")}
+                    </button>
+                  </li>
+                )}
+              </For>
+            )}
+          </For>
+        </ul>
+      </Show>
+
+      <h3>{t("deleteWorkspace")}</h3>
+      <Show when={others().length > 0} fallback={<p>{t("deleteWorkspaceOnlyOne")}</p>}>
+        <p class="workspace-team-hint">{t("deleteWorkspaceHint")}</p>
+        <label class="workspace-team-field">
+          <span>{t("deleteWorkspaceCoworkers")}</span>
+          <select onChange={(event) => setMoveTo(event.currentTarget.value)}>
+            <For each={others()}>
+              {(item) => (
+                <option value={item.id} selected={item.id === moveTo()}>
+                  {t("deleteWorkspaceMoveTo")} {item.name}
                 </option>
               )}
             </For>
+            <option value="" selected={!moveTo()}>
+              {t("deleteWorkspaceDeleteCoworkers")}
+            </option>
           </select>
         </label>
-        <p class="workspace-team-hint">{t("workspaceCeoHint")}</p>
-        <Show when={!workspace()?.ceoBotId && suggestedCeo()}>
-          {(bot) => (
-            <button
-              type="button"
-              class="button-primary ceo-suggest"
-              onClick={() =>
-                void attempt(async () => {
-                  const id = workspace()?.id;
-                  if (id) await props.onSetCeo(id, bot().id);
-                  mutate(await window.sahkarmi.approvals.listAuthority());
-                })
-              }
-            >
-              {t("ceoSuggest", { name: bot().name })}
+        <Show
+          when={confirming()}
+          fallback={
+            <button type="button" class="button-danger-quiet" onClick={() => setConfirming(true)}>
+              {t("deleteWorkspace")}
             </button>
-          )}
-        </Show>
-
-        <Show when={workspace()?.ceoBotId}>
-          <h3>{t("approvalAuthority")}</h3>
-          <p class="workspace-team-hint">{t("approvalAuthorityHint")}</p>
-          <div class="workspace-team-categories">
-            <For each={APPROVAL_CATEGORIES}>
-              {(category) => (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={chosen().includes(category)}
-                    onChange={(event) =>
-                      setChosen((list) =>
-                        event.currentTarget.checked
-                          ? [...list, category]
-                          : list.filter((item) => item !== category),
-                      )
-                    }
-                  />
-                  {t(CATEGORY_LABELS[category])}
-                </label>
-              )}
-            </For>
-          </div>
+          }
+        >
+          <p class="workspace-team-confirm" role="alert">
+            {moveTo() ? t("deleteWorkspaceConfirmMove") : t("deleteWorkspaceConfirmDelete")}
+          </p>
+          <button type="button" class="dlg-btn" onClick={() => setConfirming(false)}>
+            {t("cancel")}
+          </button>
           <button
             type="button"
-            class="button-primary"
-            disabled={chosen().length === 0}
+            class="button-danger-quiet"
             onClick={() =>
               void attempt(async () => {
                 const id = workspace()?.id;
                 if (!id) return;
-                mutate(
-                  await window.sahkarmi.approvals.grantAuthority({
-                    workspaceId: id,
-                    categories: chosen(),
-                    hours: AUTHORITY_HOURS,
-                  }),
-                );
-                setChosen([]);
+                await props.onDelete({ workspaceId: id, moveCoworkersTo: moveTo() || null });
+                props.onClose();
               })
             }
           >
-            {t("approvalAuthorityGrant")}
+            {t("deleteWorkspaceConfirm")}
           </button>
-          <ul class="workspace-team-grants">
-            <For each={workspaceGrants()}>
-              {(grant) => (
-                <li>
-                  <span>
-                    <strong>{nameOf(grant.botId)}</strong>:{" "}
-                    {grant.categories.map((item) => t(CATEGORY_LABELS[item])).join(", ")}
-                  </span>
-                  <button
-                    type="button"
-                    class="button-danger-quiet"
-                    onClick={() =>
-                      void attempt(async () => {
-                        mutate(await window.sahkarmi.approvals.revokeAuthority(grant.id));
-                      })
-                    }
-                  >
-                    {t("approvalAuthorityRevoke")}
-                  </button>
-                </li>
-              )}
-            </For>
-          </ul>
         </Show>
+      </Show>
 
-        <Show when={members().some((bot) => bot.publishingAccounts?.length)}>
-          <h3>{t("publishingAccounts")}</h3>
-          <ul class="workspace-team-grants">
-            <For each={members().filter((bot) => bot.publishingAccounts?.length)}>
-              {(bot) => (
-                <For each={bot.publishingAccounts}>
-                  {(account) => (
-                    <li>
-                      <span>
-                        <strong>{bot.name}</strong>: {account.platform} {account.accountId}
-                      </span>
-                      <button
-                        type="button"
-                        class="button-danger-quiet"
-                        onClick={() =>
-                          void attempt(() =>
-                            window.sahkarmi.team.unbindPublishingAccount(
-                              bot.id,
-                              account.platform,
-                              account.source,
-                            ),
-                          )
-                        }
-                      >
-                        {t("publishingAccountsUnbind")}
-                      </button>
-                    </li>
-                  )}
-                </For>
-              )}
-            </For>
-          </ul>
-        </Show>
-
-        <h3>{t("deleteWorkspace")}</h3>
-        <Show when={others().length > 0} fallback={<p>{t("deleteWorkspaceOnlyOne")}</p>}>
-          <p class="workspace-team-hint">{t("deleteWorkspaceHint")}</p>
-          <label class="workspace-team-field">
-            <span>{t("deleteWorkspaceCoworkers")}</span>
-            <select onChange={(event) => setMoveTo(event.currentTarget.value)}>
-              <For each={others()}>
-                {(item) => (
-                  <option value={item.id} selected={item.id === moveTo()}>
-                    {t("deleteWorkspaceMoveTo")} {item.name}
-                  </option>
-                )}
-              </For>
-              <option value="" selected={!moveTo()}>
-                {t("deleteWorkspaceDeleteCoworkers")}
-              </option>
-            </select>
-          </label>
-          <Show
-            when={confirming()}
-            fallback={
-              <button type="button" class="button-danger-quiet" onClick={() => setConfirming(true)}>
-                {t("deleteWorkspace")}
-              </button>
-            }
-          >
-            <p class="workspace-team-confirm" role="alert">
-              {moveTo() ? t("deleteWorkspaceConfirmMove") : t("deleteWorkspaceConfirmDelete")}
-            </p>
-            <button type="button" onClick={() => setConfirming(false)}>
-              {t("cancel")}
-            </button>
-            <button
-              type="button"
-              class="button-danger-quiet"
-              onClick={() =>
-                void attempt(async () => {
-                  const id = workspace()?.id;
-                  if (!id) return;
-                  await props.onDelete({ workspaceId: id, moveCoworkersTo: moveTo() || null });
-                  props.onClose();
-                })
-              }
-            >
-              {t("deleteWorkspaceConfirm")}
-            </button>
-          </Show>
-        </Show>
-
-        <Show when={error()}>
-          <p class="workspace-error" role="alert">
-            {error()}
-          </p>
-        </Show>
-        <div class="workspace-team-footer">
-          <button type="button" onClick={props.onClose}>
-            {t("close")}
-          </button>
-        </div>
-      </div>
-    </div>
+      <Show when={error()}>
+        <p class="workspace-error" role="alert">
+          {error()}
+        </p>
+      </Show>
+    </Dialog>
   );
 }

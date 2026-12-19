@@ -1,8 +1,9 @@
-import { onCleanup, onMount, Show } from "solid-js";
+import { onMount, Show } from "solid-js";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
 import { PeekMessage } from "../office/OfficePeek";
 import "../office/office.css";
+import { useDismiss } from "./ui/floating";
 
 /**
  * A quick look at one coworker from any page (the Office pattern): a short message without
@@ -15,16 +16,14 @@ export function CoworkerPeek(props: {
   onClose: () => void;
 }) {
   let closeButton: HTMLButtonElement | undefined;
-  onMount(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") props.onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    onCleanup(() => window.removeEventListener("keydown", onKey));
-    closeButton?.focus({ preventScroll: true });
-  });
+  let card: HTMLElement | undefined;
+  // The name that opened it: presses on it are its own, and Esc gives focus back to it.
+  const opener = document.activeElement;
+  useDismiss({ surface: () => card, keep: () => opener, onClose: () => props.onClose() });
+  onMount(() => closeButton?.focus({ preventScroll: true }));
   return (
     <aside
+      ref={card}
       class="office-peek coworker-peek"
       role="dialog"
       aria-label={t("officePeekLabel", { name: props.bot.name })}

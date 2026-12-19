@@ -230,11 +230,10 @@ describe("InitialSetup review", () => {
         onClose={close}
       />
     ));
-    const dialog = screen.getByRole("dialog", { name: "Providers & permissions" });
-    expect(within(dialog).getByText("Sahkarmi setup")).toBeInTheDocument();
-    expect(dialog).toHaveAccessibleDescription(
-      "Choose the default provider for new agents and review macOS permissions.",
-    );
+    // On Windows nothing speaks of macOS permissions (they exist only on a Mac).
+    const dialog = screen.getByRole("dialog", { name: "Providers" });
+    expect(dialog).toHaveAccessibleDescription("Choose the default provider for new agents.");
+    expect(screen.queryByText(/macOS/)).toBeNull();
     expect(screen.queryByText("1. Which language do you want to read?")).toBeNull();
     expect(screen.getByRole("radiogroup", { name: "Default provider" })).toBeInTheDocument();
     expect(
@@ -278,6 +277,11 @@ describe("InitialSetup macOS permissions", () => {
         onSave={vi.fn()}
       />
     ));
+    expect(
+      screen.getByRole("dialog", { name: "Providers & permissions" }),
+    ).toHaveAccessibleDescription(
+      "Choose the default provider for new agents and review macOS permissions.",
+    );
     const section = screen.getByRole("region", { name: "Mac permissions" });
     expect(
       within(section).getByText("Optional. Computer Use needs both permissions."),

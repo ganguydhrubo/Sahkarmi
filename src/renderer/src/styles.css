@@ -14754,3 +14754,39 @@ button.orch-instance:hover {
   color: var(--text-secondary);
   font-size: var(--fs-xs);
 }
+
+/* Shared rules that must hold from the first screen (deep check S-01, S-13). */
+/* One menu family (S-13): a row never wraps, and a destructive row is red in text and icon. */
+html
+  :is(
+    .board-menu,
+    .exchange-agent-menu,
+    .message-more-menu,
+    .preview-more-menu,
+    .workspace-menu,
+    .bot-context-menu,
+    .simple-more-menu
+  )
+  :is(button, [role="menuitem"]) {
+  white-space: nowrap;
+}
+html .bot-context-menu [role="menuitem"].bot-context-danger,
+html .sk-item.sk-item-danger,
+html .sk-item.sk-item-danger .sk-icon {
+  color: var(--danger);
+}
+html .bot-context-menu {
+  width: max-content;
+  min-width: 178px;
+  max-width: calc(100vw - 16px);
+}
+/* One primary button (S-01): navy everywhere. Orange is an accent, never a filled button. */
+html body .button-primary.button-primary {
+  border-color: transparent;
+  background: var(--paper-start-bg, #1e2a5a);
+  color: var(--paper-start-fg, #fff);
+}
+html body .button-primary.button-primary:hover:not(:disabled) {
+  background: var(--paper-start-hover, #31457c);
+  filter: none;
+}

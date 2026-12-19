@@ -144,6 +144,8 @@ import { TaskQueueStrip } from "./TaskQueueStrip";
 import { TeachPanel } from "./TeachPanel";
 import { Tip } from "./Tip";
 import { ToolCallCard, type ToolCallSummary, ToolGroupCard } from "./ToolCallCard";
+import { Dialog } from "./ui/Dialog";
+import { Anchored } from "./ui/floating";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
 
@@ -600,6 +602,7 @@ function MessageActions(props: {
 }) {
   const fromBot = () => props.message.author === "bot";
   const who = () => (fromBot() ? "Agent" : "User");
+  let moreButton: HTMLButtonElement | undefined;
   const emojiButton = (emoji: MessageReaction) => (
     <button
       type="button"
@@ -672,6 +675,7 @@ function MessageActions(props: {
       </button>
       <div class="message-action-popover-anchor">
         <button
+          ref={moreButton}
           type="button"
           class="message-action-button"
           aria-label="More message actions"
@@ -681,33 +685,7 @@ function MessageActions(props: {
           <MoreIcon />
         </button>
         <Show when={props.moreOpen}>
-          <div
-            class="message-more-menu"
-            role="menu"
-            ref={(menu) => {
-              // Opens upward; when the nearest clipping box would cut it off there and there is
-              // more room below, it opens downward instead.
-              requestAnimationFrame(() => {
-                const anchor = menu.parentElement;
-                if (!anchor) return;
-                let clip: HTMLElement | null = anchor.parentElement;
-                while (
-                  clip &&
-                  clip !== document.body &&
-                  getComputedStyle(clip).overflowY === "visible"
-                ) {
-                  clip = clip.parentElement;
-                }
-                const bounds = (clip ?? document.body).getBoundingClientRect();
-                const button = anchor.getBoundingClientRect();
-                const above = button.top - bounds.top;
-                const below = bounds.bottom - button.bottom;
-                if (above < menu.offsetHeight + 8 && below > above) {
-                  menu.classList.add("message-more-menu-below");
-                }
-              });
-            }}
-          >
+          <Anchored class="message-more-menu" role="menu" anchor={() => moreButton}>
             <button type="button" role="menuitem" onClick={() => props.onCopy()}>
               <Show when={props.copied} fallback={<CopyIcon />}>
                 <CheckIcon />
@@ -753,7 +731,7 @@ function MessageActions(props: {
                 <span>{t("branchFromHere")}</span>
               </button>
             </Show>
-          </div>
+          </Anchored>
         </Show>
       </div>
     </div>
@@ -3683,65 +3661,52 @@ export function Conversation(props: ConversationProps) {
 
       <Show when={mediaPreview()}>
         {(preview) => (
-          <div class="media-backdrop" role="presentation">
-            <button
-              type="button"
-              class="media-dismiss"
-              aria-label="Close media preview"
-              onClick={() => setMediaPreview(null)}
-            />
-            <section
-              class="media-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-label={preview().attachment.name}
-            >
-              <button
-                type="button"
-                class="media-close"
-                aria-label="Close media preview"
-                onClick={() => setMediaPreview(null)}
-              >
-                <CloseIcon />
-              </button>
-              <Switch>
-                <Match when={preview().attachment.previewKind === "image"}>
-                  <img
-                    class="media-image"
-                    src={preview().attachment.previewUrl ?? ""}
-                    alt={preview().attachment.name}
-                  />
-                </Match>
-                <Match when={preview().attachment.previewKind === "pdf"}>
-                  <iframe
-                    class="media-document"
-                    title={preview().attachment.name}
-                    src={preview().attachment.previewUrl ?? ""}
-                  />
-                </Match>
-                <Match when={preview().attachment.previewKind === "text"}>
-                  <pre class="media-text">
-                    {preview().loading ? "Loading…" : (preview().error ?? preview().text ?? "")}
-                  </pre>
-                </Match>
-              </Switch>
-              <div class="media-caption">
-                <span>{preview().attachment.name}</span>
+          <Dialog
+            class="media-modal"
+            size="xl"
+            title={preview().attachment.name}
+            onClose={() => setMediaPreview(null)}
+            foot={
+              <>
                 <button
                   type="button"
-                  onClick={() => void attachmentAction(preview().attachment, "open")}
-                >
-                  {t("attachmentOpen")}
-                </button>
-                <button
-                  type="button"
+                  class="dlg-btn"
                   onClick={() => void attachmentAction(preview().attachment, "reveal")}
                 >
                   {revealLabel()}
                 </button>
-              </div>
-            </section>
-          </div>
+                <button
+                  type="button"
+                  class="dlg-main"
+                  onClick={() => void attachmentAction(preview().attachment, "open")}
+                >
+                  {t("attachmentOpen")}
+                </button>
+              </>
+            }
+          >
+            <Switch>
+              <Match when={preview().attachment.previewKind === "image"}>
+                <img
+                  class="media-image"
+                  src={preview().attachment.previewUrl ?? ""}
+                  alt={preview().attachment.name}
+                />
+              </Match>
+              <Match when={preview().attachment.previewKind === "pdf"}>
+                <iframe
+                  class="media-document"
+                  title={preview().attachment.name}
+                  src={preview().attachment.previewUrl ?? ""}
+                />
+              </Match>
+              <Match when={preview().attachment.previewKind === "text"}>
+                <pre class="media-text">
+                  {preview().loading ? "Loading…" : (preview().error ?? preview().text ?? "")}
+                </pre>
+              </Match>
+            </Switch>
+          </Dialog>
         )}
       </Show>
 

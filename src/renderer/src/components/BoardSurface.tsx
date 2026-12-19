@@ -1,9 +1,11 @@
 import { createMemo, createSignal, For, type JSX, onCleanup, Show } from "solid-js";
+import { Portal } from "solid-js/web";
 import { BOARD_COLUMNS, type BoardCard, type BoardColumnId } from "../../../shared/board";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
+import { placeBeside } from "./ui/floating";
 import "./board.css";
 
 /**
@@ -501,54 +503,64 @@ export function BoardSurface(props: BoardSurfaceProps) {
                             </button>
                           </Show>
                           <Show when={menuFor() === card.key}>
-                            <div
-                              class="board-menu"
-                              role="menu"
-                              tabIndex={-1}
-                              aria-label={t("boardMoveCard", { title: card.title })}
-                              onKeyDown={onMenuKey}
-                            >
-                              <Show when={card.canMove}>
-                                <span class="board-menu-title">{t("boardMoveTo")}</span>
-                                <For each={BOARD_COLUMNS.filter((id) => id !== card.column)}>
-                                  {(id) => (
-                                    <button
-                                      type="button"
-                                      role="menuitem"
-                                      tabIndex={-1}
-                                      onClick={() => {
-                                        closeMenu(true);
-                                        props.onMove(card, id);
-                                      }}
-                                    >
-                                      {t(COLUMN_LABELS[id])}
-                                    </button>
-                                  )}
-                                </For>
-                              </Show>
-                              <Show when={card.canReassign && props.bots.length > 1}>
-                                <span class="board-menu-title">{t("boardGiveTo")}</span>
-                                <For
-                                  each={props.bots.filter(
-                                    (candidate) => candidate.id !== card.botId,
-                                  )}
-                                >
-                                  {(candidate) => (
-                                    <button
-                                      type="button"
-                                      role="menuitem"
-                                      tabIndex={-1}
-                                      onClick={() => {
-                                        closeMenu(true);
-                                        props.onReassign(card, candidate.id);
-                                      }}
-                                    >
-                                      {candidate.name}
-                                    </button>
-                                  )}
-                                </For>
-                              </Show>
-                            </div>
+                            <Portal>
+                              <div
+                                ref={(element) =>
+                                  requestAnimationFrame(() => {
+                                    const button = document.querySelector(
+                                      `[data-board-menu-button="${card.key}"]`,
+                                    );
+                                    if (button) placeBeside(element, button);
+                                  })
+                                }
+                                class="board-menu"
+                                role="menu"
+                                tabIndex={-1}
+                                aria-label={t("boardMoveCard", { title: card.title })}
+                                onKeyDown={onMenuKey}
+                              >
+                                <Show when={card.canMove}>
+                                  <span class="board-menu-title">{t("boardMoveTo")}</span>
+                                  <For each={BOARD_COLUMNS.filter((id) => id !== card.column)}>
+                                    {(id) => (
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        tabIndex={-1}
+                                        onClick={() => {
+                                          closeMenu(true);
+                                          props.onMove(card, id);
+                                        }}
+                                      >
+                                        {t(COLUMN_LABELS[id])}
+                                      </button>
+                                    )}
+                                  </For>
+                                </Show>
+                                <Show when={card.canReassign && props.bots.length > 1}>
+                                  <span class="board-menu-title">{t("boardGiveTo")}</span>
+                                  <For
+                                    each={props.bots.filter(
+                                      (candidate) => candidate.id !== card.botId,
+                                    )}
+                                  >
+                                    {(candidate) => (
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        tabIndex={-1}
+                                        onClick={() => {
+                                          closeMenu(true);
+                                          props.onReassign(card, candidate.id);
+                                        }}
+                                      >
+                                        {candidate.name}
+                                      </button>
+                                    )}
+                                  </For>
+                                </Show>
+                              </div>
+                            </Portal>
                           </Show>
                         </li>
                       )}

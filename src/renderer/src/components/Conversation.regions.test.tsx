@@ -785,20 +785,21 @@ describe("Message actions", () => {
     fireEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
     expect(bar).toHaveClass("message-actions-open");
-    expect(within(bar).getByRole("menuitem", { name: "Copy" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Copy" })).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
-    expect(within(bar).queryByRole("menu")).not.toBeInTheDocument();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     fireEvent.click(more);
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(within(bar).queryByRole("menu")).not.toBeInTheDocument();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("keeps the more menu open for clicks inside the toolbar", () => {
+  // The menu is drawn at the end of the page (so no scrolling box cuts it), not inside the bar.
+  it("keeps the more menu open for clicks inside it", () => {
     mount({ messages: twoMessages() });
     const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
     fireEvent.click(within(bar).getByRole("button", { name: "More message actions" }));
-    fireEvent.pointerDown(within(bar).getByRole("menu"));
-    expect(within(bar).getByRole("menu")).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole("menu"));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
   });
 });
 

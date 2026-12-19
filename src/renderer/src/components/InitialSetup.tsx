@@ -17,6 +17,7 @@ import { TRADES, tradeName } from "../trade-names";
 import { noteUsageEvent } from "../usage-count";
 import { LanguageWheel } from "./LanguageWheel";
 import { ProviderPicker, type ProviderPickerOption } from "./ProviderPicker";
+import { Dialog } from "./ui/Dialog";
 
 interface InitialSetupProps {
   reviewing?: boolean;
@@ -194,6 +195,104 @@ export function InitialSetup(props: InitialSetupProps) {
 
   const pickerLabel = () => (props.reviewing ? "Default provider" : t("startAiLabel"));
 
+  // Only a Mac has these permissions; elsewhere the review is about the provider alone.
+  const reviewTitle = () => (isMac() ? "Providers & permissions" : "Providers");
+  const reviewIntro = () =>
+    isMac()
+      ? "Choose the default provider for new agents and review macOS permissions."
+      : "Choose the default provider for new agents.";
+
+  const choices = () => (
+    <>
+      <ProviderPicker
+        value={selected()}
+        options={rows()}
+        ariaLabel={pickerLabel()}
+        label={pickerLabel()}
+        hint={props.reviewing ? "Used for new agents. You can change it for each agent later." : ""}
+        disabled={saving()}
+        allowUnavailableSelection
+        focusFirst
+        onChange={setPicked}
+      />
+
+      <Show when={isMac()}>
+        <section class="mac-permissions" aria-labelledby="mac-permissions-title">
+          <div class="mac-permissions-heading">
+            <h2 id="mac-permissions-title">Mac permissions</h2>
+            <p>Optional. Computer Use needs both permissions.</p>
+          </div>
+          <div class="mac-permission-list">
+            <For each={MAC_PERMISSIONS}>
+              {(item) => {
+                const current = () => permissions()[item.field];
+                return (
+                  <div class="mac-permission-row">
+                    <span class="mac-permission-copy">
+                      <strong>{item.title}</strong>
+                      <small>{item.description}</small>
+                    </span>
+                    <button
+                      type="button"
+                      class="mac-permission-action"
+                      classList={{ "mac-permission-allowed": current() === "granted" }}
+                      disabled={
+                        requesting() !== null ||
+                        current() === "granted" ||
+                        current() === "restricted"
+                      }
+                      onClick={() => void requestPermission(item.id)}
+                    >
+                      {requesting() === item.id ? "Checking…" : permissionButtonText(current())}
+                    </button>
+                  </div>
+                );
+              }}
+            </For>
+          </div>
+        </section>
+      </Show>
+
+      <Show when={error()}>
+        <p class="initial-setup-error" role="alert">
+          {error()}
+        </p>
+      </Show>
+    </>
+  );
+
+  if (props.reviewing) {
+    return (
+      <Dialog
+        class="initial-setup-review"
+        size="lg"
+        titleId="initial-setup-title"
+        describedBy="initial-setup-description"
+        title={reviewTitle()}
+        subtitle={<span id="initial-setup-description">{reviewIntro()}</span>}
+        locked={saving()}
+        onClose={() => props.onClose?.()}
+        foot={
+          <>
+            <button type="button" class="dlg-btn" onClick={() => props.onClose?.()}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="dlg-main"
+              disabled={saving() || !selected()}
+              onClick={() => void save()}
+            >
+              {saveText()}
+            </button>
+          </>
+        }
+      >
+        {choices()}
+      </Dialog>
+    );
+  }
+
   return (
     <main class="initial-setup-screen">
       <Show
@@ -262,62 +361,7 @@ export function InitialSetup(props: InitialSetupProps) {
             </div>
           </Show>
 
-          <ProviderPicker
-            value={selected()}
-            options={rows()}
-            ariaLabel={pickerLabel()}
-            label={pickerLabel()}
-            hint={
-              props.reviewing ? "Used for new agents. You can change it for each agent later." : ""
-            }
-            disabled={saving()}
-            allowUnavailableSelection
-            focusFirst
-            onChange={setPicked}
-          />
-
-          <Show when={isMac()}>
-            <section class="mac-permissions" aria-labelledby="mac-permissions-title">
-              <div class="mac-permissions-heading">
-                <h2 id="mac-permissions-title">Mac permissions</h2>
-                <p>Optional. Computer Use needs both permissions.</p>
-              </div>
-              <div class="mac-permission-list">
-                <For each={MAC_PERMISSIONS}>
-                  {(item) => {
-                    const current = () => permissions()[item.field];
-                    return (
-                      <div class="mac-permission-row">
-                        <span class="mac-permission-copy">
-                          <strong>{item.title}</strong>
-                          <small>{item.description}</small>
-                        </span>
-                        <button
-                          type="button"
-                          class="mac-permission-action"
-                          classList={{ "mac-permission-allowed": current() === "granted" }}
-                          disabled={
-                            requesting() !== null ||
-                            current() === "granted" ||
-                            current() === "restricted"
-                          }
-                          onClick={() => void requestPermission(item.id)}
-                        >
-                          {requesting() === item.id ? "Checking…" : permissionButtonText(current())}
-                        </button>
-                      </div>
-                    );
-                  }}
-                </For>
-              </div>
-            </section>
-          </Show>
-
-          <Show when={error()}>
-            <p class="initial-setup-error" role="alert">
-              {error()}
-            </p>
-          </Show>
+          {choices()}
 
           <div class="initial-setup-actions">
             <Show when={props.reviewing}>

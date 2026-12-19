@@ -5,6 +5,7 @@ import type { PreviewDocument } from "../../../shared/preview";
 import { t } from "../i18n";
 import { formatFileSize, revealLabel } from "./conversation/attachments";
 import { RichMarkdown } from "./RichMarkdown";
+import { MenuItem, MenuSurface } from "./ui/Menu";
 import "./preview-pane.css";
 
 /**
@@ -62,6 +63,7 @@ export default function PreviewPane(props: {
   const [sheet, setSheet] = createSignal(0);
   const [zoom, setZoom] = createSignal(1);
   const [moreOpen, setMoreOpen] = createSignal(false);
+  let moreButton: HTMLButtonElement | undefined;
   const [frameLoaded, setFrameLoaded] = createSignal(false);
   async function load(file: AttachmentSummary | null) {
     setDoc(null);
@@ -167,6 +169,7 @@ export default function PreviewPane(props: {
               </button>
               <div class="preview-more">
                 <button
+                  ref={moreButton}
                   type="button"
                   class="preview-icon own-look"
                   aria-haspopup="menu"
@@ -178,30 +181,27 @@ export default function PreviewPane(props: {
                   ⋯
                 </button>
                 <Show when={moreOpen()}>
-                  <div class="preview-more-menu" role="menu">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class="preview-menu-item own-look"
-                      onClick={() => {
+                  <MenuSurface
+                    class="preview-more-menu"
+                    anchor={() => moreButton}
+                    keep={() => moreButton}
+                    onClose={() => setMoreOpen(false)}
+                  >
+                    <MenuItem
+                      label={t("attachmentOpen")}
+                      onSelect={() => {
                         setMoreOpen(false);
                         props.onAction(file(), "open");
                       }}
-                    >
-                      {t("attachmentOpen")}
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class="preview-menu-item own-look"
-                      onClick={() => {
+                    />
+                    <MenuItem
+                      label={revealLabel()}
+                      onSelect={() => {
                         setMoreOpen(false);
                         props.onAction(file(), "reveal");
                       }}
-                    >
-                      {revealLabel()}
-                    </button>
-                  </div>
+                    />
+                  </MenuSurface>
                 </Show>
               </div>
               <button
