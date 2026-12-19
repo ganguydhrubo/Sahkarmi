@@ -57,7 +57,6 @@ import { looksBig, wantsOneCoworker } from "./big-job";
 import { createBotView } from "./bot-view";
 import { allCommands, paletteRequest } from "./commands";
 import { BrowserPermissionCards, KIND_TEXT, plainSite } from "./components/BrowserPermissionCard";
-import { HomeView } from "./components/HomeView";
 import { HubTabs } from "./components/HubTabs";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
@@ -135,6 +134,9 @@ import { loadVoiceState, speakText, voiceState } from "./voice-store";
 const FeaturesView = lazy(() => import("./components/FeaturesView"));
 const CoworkersView = lazy(() => import("./components/CoworkersView"));
 const FirstResultCard = lazy(() => import("./components/FirstResultCard"));
+const HomeView = lazy(() =>
+  import("./components/HomeView").then((module) => ({ default: module.HomeView })),
+);
 const ApprovalsView = lazy(() =>
   import("./components/ApprovalsView").then((module) => ({ default: module.ApprovalsView })),
 );
@@ -2649,6 +2651,12 @@ export function App() {
                 <Match when={view() === "home"}>
                   <HomeView
                     bots={workspaceBots()}
+                    workspaceName={
+                      workspaces().workspaces.find(
+                        (item) => item.id === workspaces().activeWorkspaceId,
+                      )?.name
+                    }
+                    onStartTour={startTour}
                     tryThis={
                       <Suspense>
                         <TryThisCard
@@ -3227,10 +3235,7 @@ export function App() {
                                 dismissWelcome();
                                 openAiSettings();
                               }}
-                              onExplore={() => {
-                                dismissWelcome();
-                                setHelpOpen(true);
-                              }}
+                              onExplore={startTour}
                               onDismiss={() => dismissWelcome()}
                             />
                           </Suspense>

@@ -107,6 +107,19 @@ describe("Home", () => {
     return { onSend, onOpenCoworker, onOpenTeamProject };
   }
 
+  it("welcomes the new workspace, focuses the composer, and offers a dismissible tour", async () => {
+    const onStartTour = vi.fn();
+    show({ workspaceName: "Studio", onStartTour });
+    expect(await screen.findByText("Welcome to Studio. Your team is ready.")).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: t("homeTitle") })).toHaveFocus(),
+    );
+    await fireEvent.click(screen.getByRole("button", { name: "Show me around" }));
+    expect(onStartTour).toHaveBeenCalledOnce();
+    await fireEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    expect(screen.queryByRole("button", { name: "Show me around" })).toBeNull();
+  });
+
   it("fills the box from a ready job, suggests the right coworker and sends on Start", async () => {
     const { onSend, onOpenCoworker } = show();
     expect(

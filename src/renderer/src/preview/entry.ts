@@ -22,7 +22,8 @@ const storage: Storage = {
 Object.defineProperty(window, "localStorage", { configurable: true, value: storage });
 
 const params = new URLSearchParams(location.search);
-storage.setItem("sahkarmi:language", params.get("lang") ?? "en");
+if (params.get("first") !== "1" || params.has("lang"))
+  storage.setItem("sahkarmi:language", params.get("lang") ?? "en");
 const theme = params.get("theme");
 if (theme === "light" || theme === "dark") {
   storage.setItem("sahkarmi:theme", theme);
