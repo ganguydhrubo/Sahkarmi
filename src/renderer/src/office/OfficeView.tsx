@@ -506,4 +506,41 @@ export function OfficePreview() {
   );
 }
 
+/**
+ * Part F4: the Office seen from Home while work goes on. The same renderer at small size, the
+ * real team (the working ones at their desks); it stops when hidden and is not drawn at all
+ * when nothing runs (Home does not mount it then). Clicking opens the Office.
+ */
+export function OfficeStrip(props: {
+  bots: BotProfile[];
+  statuses: Record<string, CoworkerStatus | undefined>;
+  onOpen: () => void;
+}) {
+  let canvas: HTMLCanvasElement | undefined;
+  const dark = useDark();
+  const reduced = useReducedMotion();
+  onMount(() => {
+    if (!canvas) return;
+    const office = createOffice(canvas, {
+      reducedMotion: reduced(),
+      dark: dark(),
+      desksPerRow: Math.min(8, Math.max(4, props.bots.length)),
+    });
+    runWhileVisible(office);
+    createEffect(() =>
+      office.setCrew(
+        props.bots.map((bot) => ({ id: bot.id, status: appStatus(props.statuses[bot.id]) })),
+      ),
+    );
+    createEffect(() => office.setDark(dark()));
+    createEffect(() => office.setReducedMotion(reduced()));
+  });
+  return (
+    <button type="button" class="office-strip own-look" onClick={() => props.onOpen()}>
+      <canvas ref={canvas} class="office-canvas office-strip-canvas" aria-hidden="true" />
+      <span class="office-strip-label">{t("officeStripLabel")}</span>
+    </button>
+  );
+}
+
 export default OfficeView;

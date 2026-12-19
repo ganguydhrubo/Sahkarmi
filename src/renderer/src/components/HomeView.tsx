@@ -179,6 +179,8 @@ export function HomeView(props: {
   onOpenSchedules?: () => void;
   /** The AI a coworker uses, as a short name ("Free AI"); shown beside Auto-assign. */
   modelLabel?: (botId: string) => string | null;
+  /** A small live Office, given while any coworker works (Part F4). */
+  officeStrip?: JSX.Element;
 }) {
   const [text, setText] = createSignal("");
   /** Voice notes (and any other files) recorded here; they go with the job when it starts. */
@@ -938,6 +940,8 @@ export function HomeView(props: {
         <Show when={!guiding()}>
           <div class="paper-return home-split">
             <div class="home-split-main">
+              {/* Part F4: the Office while work goes on (App gives it only then). */}
+              {props.officeStrip}
               <Suspense>
                 <HomeRecentWork
                   bots={props.bots}

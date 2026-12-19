@@ -202,6 +202,9 @@ const MemoryView = lazy(() =>
 );
 // The pixel Office: its code and all its art stay out of the first bundle.
 const OfficeView = lazy(() => import("./office/OfficeView"));
+const OfficeStrip = lazy(() =>
+  import("./office/OfficeView").then((module) => ({ default: module.OfficeStrip })),
+);
 const KnowledgeView = lazy(() =>
   import("./components/KnowledgeView").then((module) => ({ default: module.KnowledgeView })),
 );
@@ -2630,6 +2633,18 @@ export function App() {
                 <Match when={view() === "home"}>
                   <HomeView
                     bots={workspaceBots()}
+                    officeStrip={
+                      showOffice() &&
+                      workspaceBots().some((bot) => coworkerStatuses()[bot.id] === "working") ? (
+                        <Suspense>
+                          <OfficeStrip
+                            bots={workspaceBots()}
+                            statuses={coworkerStatuses()}
+                            onOpen={() => setView("office")}
+                          />
+                        </Suspense>
+                      ) : undefined
+                    }
                     ceoBotId={
                       workspaces().workspaces.find(
                         (workspace) => workspace.id === workspaces().activeWorkspaceId,
