@@ -75,6 +75,11 @@
   cursor: pointer;
 }
 
+.provider-connect-actions > .link-button {
+  align-self: center;
+  margin: 0;
+}
+
 .provider-connect-actions {
   display: flex;
   flex-wrap: wrap;

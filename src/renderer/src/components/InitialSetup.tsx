@@ -17,6 +17,7 @@ import { localiseStarterTeam } from "../starter-names";
 import { noteUsageEvent } from "../usage-count";
 import { firstRunCopy } from "./first-run-copy";
 import { LanguageWheel } from "./LanguageWheel";
+import { museCodeText } from "./muse-code-text";
 import { ProviderLogo } from "./ProviderLogo";
 import { ProviderPicker, type ProviderPickerOption } from "./ProviderPicker";
 import { Dialog } from "./ui/Dialog";
@@ -232,6 +233,25 @@ export function InitialSetup(props: InitialSetupProps) {
     });
     onCleanup(() => off?.());
   });
+  /** Continue waits while the chosen AI is still signing in here (never continue unsigned). */
+  const signingSelected = () => {
+    const id = selected();
+    return id !== null && Boolean(signing()[id]);
+  };
+  const [copied, setCopied] = createSignal(false);
+  async function copyCode(code: string) {
+    await navigator.clipboard?.writeText(code).catch(() => undefined);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
+  async function cancelSignIn(id: AgentProviderId) {
+    await window.sahkarmi.providerSetup.cancel?.(id).catch(() => undefined);
+    setSigning((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  }
   async function signIn(id: AgentProviderId) {
     setPicked(id);
     setSigning((current) => ({
@@ -308,22 +328,52 @@ export function InitialSetup(props: InitialSetupProps) {
                     <Show when={signing()[row.id]}>
                       {(state) => (
                         <span class="first-run-signin" role="status">
+                          {/* The same parts as Settings: code with Copy, the navy page button, Cancel. */}
                           <Show when={state().userCode}>
-                            <span>
-                              {firstRunCopy().code} <code>{state().userCode}</code>
-                            </span>
-                          </Show>
-                          <Show when={state().url}>
-                            {(url) => (
-                              <button
-                                type="button"
-                                class="link-button"
-                                onClick={() => void window.sahkarmi.openUrl(url())}
-                              >
-                                {firstRunCopy().openPage}
-                              </button>
+                            {(code) => (
+                              <span class="first-run-signin-code">
+                                {firstRunCopy().code} <code>{code()}</code>
+                                <button
+                                  type="button"
+                                  class="muse-copy"
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    void copyCode(code());
+                                  }}
+                                >
+                                  {copied()
+                                    ? museCodeText(language()).copied
+                                    : museCodeText(language()).copy}
+                                </button>
+                              </span>
                             )}
                           </Show>
+                          <span class="first-run-signin-actions">
+                            <Show when={state().url}>
+                              {(url) => (
+                                <button
+                                  type="button"
+                                  class="button-primary"
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    void window.sahkarmi.openUrl(url());
+                                  }}
+                                >
+                                  {firstRunCopy().openPage}
+                                </button>
+                              )}
+                            </Show>
+                            <button
+                              type="button"
+                              class="link-button"
+                              onClick={(event) => {
+                                event.preventDefault();
+                                void cancelSignIn(row.id);
+                              }}
+                            >
+                              {t("cancel")}
+                            </button>
+                          </span>
                         </span>
                       )}
                     </Show>
@@ -332,17 +382,20 @@ export function InitialSetup(props: InitialSetupProps) {
                   <Show
                     when={row.state === "available" || row.id === "opencode"}
                     fallback={
-                      <button
-                        type="button"
-                        class="first-run-ai-signin"
-                        disabled={saving() || Boolean(signing()[row.id])}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          void signIn(row.id);
-                        }}
-                      >
-                        {signing()[row.id] ? firstRunCopy().working : firstRunCopy().signIn}
-                      </button>
+                      // While it signs in here, the card's own parts (page, Cancel) take the room.
+                      <Show when={!signing()[row.id]}>
+                        <button
+                          type="button"
+                          class="first-run-ai-signin"
+                          disabled={saving() || Boolean(signing()[row.id])}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            void signIn(row.id);
+                          }}
+                        >
+                          {firstRunCopy().signIn}
+                        </button>
+                      </Show>
                     }
                   >
                     <span class="first-run-ai-status">{firstRunCopy().ready}</span>
@@ -432,7 +485,7 @@ export function InitialSetup(props: InitialSetupProps) {
             <button
               type="button"
               class="dlg-main"
-              disabled={saving() || !selected()}
+              disabled={saving() || !selected() || signingSelected()}
               onClick={() => void save()}
             >
               {saveText()}
@@ -486,7 +539,7 @@ export function InitialSetup(props: InitialSetupProps) {
             <button
               type="button"
               class="initial-setup-save"
-              disabled={saving() || !selected()}
+              disabled={saving() || !selected() || signingSelected()}
               onClick={() => void save()}
             >
               {saveText()}

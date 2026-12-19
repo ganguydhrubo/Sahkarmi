@@ -237,8 +237,6 @@
 .first-run-ai-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* F3: every card the same height at every size. */
-  grid-auto-rows: 1fr;
   gap: 9px;
 }
 .first-run-ai-card {
@@ -368,4 +366,40 @@
   .first-run-setup-screen .initial-setup h1 {
     font-size: 24px;
   }
+}
+
+.first-run-signin {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.first-run-signin-code,
+.first-run-signin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.first-run-signin-actions .button-primary {
+  white-space: nowrap;
+  min-height: 32px;
+  font-size: 12px;
+  padding: 0 12px;
+}
+.first-run-signin-actions .link-button,
+.first-run-signin .muse-copy {
+  /* The shared link style sits at the top of a row: here it is centred with the button. */
+  align-self: center;
+  margin: 0;
+}
+.first-run-signin .muse-copy {
+  min-height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 10px;
+  cursor: pointer;
 }
