@@ -108,7 +108,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-2);
-  padding: 8px 10px;
+  padding: 8px 10px 10px;
   font-size: 12.5px;
   line-height: 1.45;
   white-space: pre-wrap;
@@ -174,4 +174,17 @@
 [dir="rtl"] .composer-effort select {
   background-position: left 4px center;
   padding: 0 2px 0 22px;
+}
+
+/* 12 px between the command box and the buttons, also when the card is tightened. */
+.approval-card .approval-command,
+.conversation-panel.person-needed .approval-dock .approval-card > .approval-command {
+  margin-block-end: 12px;
+}
+
+/* The sign-in card waits in the dock on the same edges as the strip, Call and request cards. */
+.approval-dock .secure-input-card {
+  box-sizing: border-box;
+  max-width: none;
+  margin: 0 0 8px;
 }

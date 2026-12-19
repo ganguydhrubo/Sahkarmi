@@ -286,18 +286,18 @@ export function SecureInputCard(props: SecureInputCardProps) {
         </button>
       </footer>
       {/* The page itself, small and whole, under the field and the buttons. */}
-      <div class="secure-input-preview">
-        <div class="secure-input-preview-bar">
-          <span>{t("secureSignInPage")}</span>
-          <span class="secure-input-preview-origin">{props.request.origin}</span>
-        </div>
-        <Show
-          when={preview()}
-          fallback={<div class="secure-input-preview-empty">{t("browserPreviewUnavailable")}</div>}
-        >
-          {(image) => <img src={image()} alt={t("secureSignInPage")} />}
-        </Show>
-      </div>
+      {/* Only a real picture of the page: no empty box (the head already names the site). */}
+      <Show when={preview()}>
+        {(image) => (
+          <div class="secure-input-preview">
+            <div class="secure-input-preview-bar">
+              <span>{t("secureSignInPage")}</span>
+              <span class="secure-input-preview-origin">{props.request.origin}</span>
+            </div>
+            <img src={image()} alt={t("secureSignInPage")} />
+          </div>
+        )}
+      </Show>
     </section>
   );
 }
