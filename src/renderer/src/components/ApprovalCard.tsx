@@ -111,7 +111,7 @@ export function ApprovalCard(props: {
   const shownLines = () => (open() ? lines() : pending() ? lines().slice(0, 2) : []);
   const hasMore = () =>
     lines().length > 2 ||
-    Boolean(props.approval.technical) ||
+    (!pending() && Boolean(props.approval.technical)) ||
     (!pending() && (lines().length > 0 || Boolean(provenanceText(props.approval.provenance))));
 
   async function decide(decision: "approved" | "rejected") {
@@ -216,6 +216,16 @@ export function ApprovalCard(props: {
           </For>
         </div>
       </Show>
+      {/* What a waiting request will run, word for word, above its buttons: nobody is asked to
+          allow something they cannot read (owner, 19 Dec). Long text scrolls in its own box. */}
+      <Show when={pending() && props.approval.technical}>
+        {(technical) => (
+          <div class="approval-command">
+            <span>{t("approvalTechnical")}</span>
+            <pre tabindex="0">{technical()}</pre>
+          </div>
+        )}
+      </Show>
       <Show when={pending() && props.approval.routedToBotId}>
         <p class="approval-routed">{t("approvalRouted")}</p>
       </Show>
@@ -308,7 +318,7 @@ export function ApprovalCard(props: {
           {open() ? t("showLess") : t("marketDetails")}
         </button>
       </Show>
-      <Show when={open() && props.approval.technical}>
+      <Show when={open() && !pending() && props.approval.technical}>
         {(technical) => (
           <details class="approval-technical">
             <summary>{t("approvalTechnical")}</summary>

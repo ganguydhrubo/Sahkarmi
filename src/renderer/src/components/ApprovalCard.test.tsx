@@ -86,12 +86,24 @@ describe("one ApprovalCard in every place", () => {
       expect(view.getByText(/you asked for the March invoice/)).toBeInTheDocument();
       expect(view.getByRole("button", { name: "Allow once" })).toHaveClass("button-primary");
 
-      // What will happen, the undo line and the technical text wait behind Details.
+      // The exact command is read before the buttons, never behind Details (owner, 19 Dec);
+      // what will happen and the undo line wait behind Details.
+      const command = card.querySelector(".approval-command pre");
+      expect(command?.textContent).toBe(request.technical);
+      const actions = card.querySelector(".approval-actions");
+      if (!command || !actions) throw new Error("no command or buttons");
+      // The buttons come after the request in the card, so they can never sit over it.
+      expect(
+        command.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      const why = card.querySelector(".approval-details");
+      if (!why) throw new Error("no request text");
+      expect(why.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(view.queryByText(/the email leaves your computer/)).toBeNull();
       expect(card.querySelector(".approval-technical")).toBeNull();
       fireEvent.click(view.getByRole("button", { name: "Details" }));
       expect(view.getByText(/the email leaves your computer/)).toBeInTheDocument();
-      expect(card.querySelector(".approval-technical pre")?.textContent).toBe(request.technical);
+      expect(card.querySelectorAll("pre")).toHaveLength(1);
       unmount();
     });
   }

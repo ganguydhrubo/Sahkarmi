@@ -87,3 +87,30 @@
 .conversation-panel.person-needed .agent-activity-entry {
   display: none;
 }
+
+/* The exact command of a waiting request: always shown, above the buttons, scrolling alone. */
+.approval-card .approval-command {
+  display: grid;
+  gap: 4px;
+  margin-block: 6px 2px;
+}
+
+.approval-card .approval-command > span {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.approval-card .approval-command > pre {
+  max-height: min(24vh, 160px);
+  margin: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
