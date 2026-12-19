@@ -292,5 +292,6 @@ const [nextStepsOn, setNextStepsOnSignal] = createSignal(readStored(NEXT_STEPS_K
 export { nextStepsOn };
 export function setNextStepsOn(on: boolean): void {
   setNextStepsOnSignal(on);
+  void import("./usage-counts").then((counts) => counts.countOffersSetting(on));
   writeStored(NEXT_STEPS_KEY, on ? "on" : "off");
 }

@@ -289,6 +289,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
    * opened, so nothing turns back on after Stop.
    */
   let startRun = 0;
+  /** When this Call started, for the length count; 0 when none is on. */
+  let callStartedAt = 0;
   const stale = (run: number) => run !== startRun;
   /** A start Stop overtook: close what it opened since, and tell the main process again. */
   async function abandon() {
@@ -305,6 +307,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   async function start() {
     const run = ++startRun;
     sessionId = crypto.randomUUID();
+    callStartedAt = performance.now();
     if (usingRealtime()) return startRealtime(run);
     const current = model();
     if (!current?.installed) return;
@@ -595,6 +598,12 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   }
 
   async function stop() {
+    // Part E: how long the Call lasted and that the owner ended it (counts only).
+    if (callStartedAt) {
+      const lasted = performance.now() - callStartedAt;
+      callStartedAt = 0;
+      void import("../usage-counts").then((counts) => counts.countLiveEnded(lasted, "stopped"));
+    }
     // A start still on its way is now out of date (see startRun).
     startRun += 1;
     dictation?.cancel();

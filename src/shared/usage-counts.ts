@@ -192,6 +192,17 @@ export const LIVE_ENDS = [
   "other",
 ] as const;
 export const MOMENT_ACTIONS = ["shown", "closed", "clicked"] as const;
+/** Part F1: the seven next-step offers (kind words only) and what the owner did with one. */
+export const OFFER_KINDS = [
+  "schedule-repeat",
+  "workflow-team",
+  "office-busy",
+  "library-file",
+  "board-results",
+  "phone-away",
+  "skill-repeat",
+] as const;
+export const OFFER_ANSWERS = ["shown", "yes", "not-now"] as const;
 
 /** Start-up time (first window ready). */
 export const START_BANDS = ["under-2s", "2-5s", "5-10s", "10-30s", "over-30s"] as const;
@@ -275,6 +286,14 @@ export const COUNT_GROUPS = {
     when: "A Moment was shown, closed or clicked (moment id).",
   },
   steps: { parts: [["show-all"]], when: '"Show all steps" was used.' },
+  offer: {
+    parts: [OFFER_KINDS, OFFER_ANSWERS],
+    when: "A next-step offer was shown, taken (yes) or put off (not now), by its kind.",
+  },
+  "offers-setting": {
+    parts: [["on", "off"]],
+    when: 'Settings > General "Suggest next steps" was switched on or off.',
+  },
   start: { parts: [START_BANDS], when: "Start-up time of this run (first window ready)." },
   memory: { parts: [MEMORY_BANDS], when: "Memory of all processes five minutes after start." },
   crash: { parts: [CRASH_CODES], when: "A process of the app crashed." },

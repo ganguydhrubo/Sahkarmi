@@ -1403,6 +1403,8 @@ export function Conversation(props: ConversationProps) {
   function openPreviewPane(file: AttachmentSummary) {
     const botId = props.bot?.id;
     if (!botId) return;
+    // Part E: Preview opened, by file kind (the name itself is never sent).
+    void import("../usage-counts").then((counts) => counts.countPreview(file.name));
     setAskedLink(null);
     setPreviewFiles((current) => ({ ...current, [botId]: file.id }));
     // A preview is the content: the shared pane width is raised to a useful one (480 px, or 45%
@@ -2600,6 +2602,8 @@ export function Conversation(props: ConversationProps) {
   function setActiveRightPanel(mode: RightPanelMode) {
     const botId = props.bot?.id;
     if (!botId) return;
+    // Part E: which side pane tab is used (counts only).
+    void import("../usage-counts").then((counts) => counts.countPaneMode(mode));
     setRightPanels((current) =>
       current[botId] === mode ? current : { ...current, [botId]: mode },
     );

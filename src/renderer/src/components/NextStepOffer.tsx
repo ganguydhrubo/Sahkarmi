@@ -72,11 +72,15 @@ export function NextStepOffer(props: {
   if (first) {
     memory = noteShown(memory, now.taskId, now.now);
     writeMemory(memory);
+    void import("../usage-counts").then((counts) => counts.countOffer(first, "shown"));
     props.onShown?.(first);
   }
   const [offer, setOffer] = createSignal<OfferId | null>(first);
   const answer = (id: OfferId, value: "accepted" | "not-now") => {
     writeMemory(noteAnswer(readMemory(), id, value, Date.now()));
+    void import("../usage-counts").then((counts) =>
+      counts.countOffer(id, value === "accepted" ? "yes" : "not-now"),
+    );
     setOffer(null);
     if (value === "accepted") props.onAccept(id);
   };

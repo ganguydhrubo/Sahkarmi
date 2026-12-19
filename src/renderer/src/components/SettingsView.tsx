@@ -227,6 +227,11 @@ export function SettingsView(props: SettingsViewProps) {
   const [section, setSectionShown] = createSignal<SettingsSection>(
     settingsSectionFor(storedSection()),
   );
+  // Part E: which Settings section is opened (counts only).
+  createEffect(() => {
+    const opened = section();
+    void import("../usage-counts").then((counts) => counts.countSettings(opened));
+  });
   // "host" opens Phone on its Same Wi-Fi tab, where the Host settings live now.
   const [phoneWay, setPhoneWay] = createSignal<"telegram" | "wifi" | undefined>(
     storedSection() === "host" ? "wifi" : undefined,

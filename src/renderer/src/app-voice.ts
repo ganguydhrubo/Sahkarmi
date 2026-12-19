@@ -88,6 +88,20 @@ export interface AppCommandOutcome {
 }
 
 /** Runs one command by id. Never anything above level 1: those keep the owner's own approval. */
+/** Part E: the command's family only ("bot-delete", "go-board"), never a coworker's id. */
+function countCommand(id: string, risk: CommandRisk, outcome: "done" | "asked" | "refused"): void {
+  const family = id
+    .split(":")
+    .slice(0, 2)
+    .join("-")
+    .replace(/[^a-z0-9-]/g, "")
+    .slice(0, 40);
+  const level = (["look", "reversible", "hard-undo", "critical"] as const)[risk];
+  void import("./usage-counts").then((counts) =>
+    counts.countVoiceCommand(family || "unknown", level, outcome),
+  );
+}
+
 export async function runAppCommand(
   id: string,
   args: Record<string, string> = {},
@@ -106,6 +120,7 @@ export async function runAppCommand(
     };
   }
   if (risk >= 2) {
+    countCommand(id, risk, askOwner ? "asked" : "refused");
     if (!askOwner) {
       return {
         done: false,
@@ -131,6 +146,7 @@ export async function runAppCommand(
     };
   }
   await (command.runWith ? command.runWith(args) : command.run());
+  countCommand(id, risk, "done");
   const title = commandLabel(command);
   return { done: true, line: risk === 0 ? title : `${title} · Undo`, undo: command.undo };
 }

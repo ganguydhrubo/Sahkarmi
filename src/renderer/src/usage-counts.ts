@@ -13,6 +13,8 @@ import {
   type LIVE_ENDS,
   type MOMENT_ACTIONS,
   type MONEY_SIGNALS,
+  type OFFER_ANSWERS,
+  type OFFER_KINDS,
   type PANE_TABS,
   previewKindOf,
   type TIMED_SCREENS,
@@ -116,6 +118,19 @@ export function countLiveEnded(durationMs: number, how: (typeof LIVE_ENDS)[numbe
 /** A Moment was shown, closed or clicked; the moment id from the owner's file only. */
 export function countMoment(momentId: string, action: (typeof MOMENT_ACTIONS)[number]): void {
   send("moment", momentId, action);
+}
+
+/** Part F1: a next-step offer shown, taken or put off (kind word only). */
+export function countOffer(
+  kind: (typeof OFFER_KINDS)[number],
+  answer: (typeof OFFER_ANSWERS)[number],
+): void {
+  send("offer", kind, answer);
+}
+
+/** Part F1: the "Suggest next steps" switch. */
+export function countOffersSetting(on: boolean): void {
+  send("offers-setting", on ? "on" : "off");
 }
 
 /** "Show all steps" was used. */
