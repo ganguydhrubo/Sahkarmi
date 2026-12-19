@@ -814,7 +814,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 8px 10px;
 }
 
 .approval-dock .approval-card-head time {
