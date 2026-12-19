@@ -26,3 +26,5 @@
 .gemini-accounts  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
 .gemini-accounts .settings-meta  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
 .gemini-accounts > .link-button  # Meta Muse route 2 (19 Dec): the Gemini accounts use the one shared accounts panel (.ai-accounts) now
+:where(.app-frame label > input[type="checkbox"]:not(.own-look))::after  # sweep (19 Dec): a switch knob drawn over the S-09 checkbox; switches are role="switch" with their own knob
+:where(.app-frame label > input[type="checkbox"]:not(.own-look)):checked::after  # sweep (19 Dec): the knob above is gone, so its checked move goes too

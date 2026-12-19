@@ -4563,7 +4563,7 @@ textarea {
   background: transparent;
   color: var(--text-primary);
   padding: 8px 8px;
-  text-align: left;
+  text-align: start;
 }
 
 .workspace-menu-item:hover,
@@ -6014,7 +6014,7 @@ textarea {
 .cadence-kinds {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 8px;
 }
 
 .cadence-kind {
@@ -6065,6 +6065,7 @@ textarea {
 
 .schedule-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   border-radius: var(--radius-sm);
@@ -6079,7 +6080,7 @@ textarea {
 .schedule-copy {
   display: flex;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 12em;
   flex-direction: column;
 }
 
@@ -6101,7 +6102,8 @@ textarea {
 
 .schedule-actions {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .schedule-actions button {
@@ -6311,7 +6313,7 @@ textarea {
 .center-view-actions {
   display: flex;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .center-view-actions button:not(.button-primary),
@@ -7777,7 +7779,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   color: var(--text-secondary);
   font-size: var(--fs-sm);
   font-weight: 600;
@@ -7892,7 +7894,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 
 .activity-filters .activity-check {
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .activity-decision {
@@ -10735,7 +10737,7 @@ fieldset.memory-filters {
 }
 .apis-fields label {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   font-size: var(--fs-md);
   color: var(--text-secondary);
 }
@@ -11794,7 +11796,7 @@ fieldset.memory-filters {
 .extension-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .extension-field > span {
@@ -13766,7 +13768,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 .feature-tip {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 10px;
+  gap: 6px 10px;
   align-items: start;
   max-width: 640px;
   margin: 8px 0;
@@ -13876,7 +13878,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
 
 .help-topic-group {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   margin-top: 8px;
 }
 
@@ -14744,14 +14746,15 @@ button.orch-instance:hover {
 }
 
 /* Shared rules that must hold from the first screen (deep check S-01, S-13). */
-/* One menu family (S-13): a row never wraps, and a destructive row is red in text and icon. */
+/* One menu family (S-13): a row never wraps, and a destructive row is red in text and icon. The
+   workspace menu is the exception: it cannot grow past the left column, so a long Russian or
+   German row wraps inside it (sweep, 19 Dec). */
 html
   :is(
     .board-menu,
     .exchange-agent-menu,
     .message-more-menu,
     .preview-more-menu,
-    .workspace-menu,
     .bot-context-menu,
     .simple-more-menu
   )

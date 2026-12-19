@@ -378,7 +378,7 @@ function ApiCard(props: {
           {api().name.charAt(0).toUpperCase()}
         </span>
         <div class="marketplace-card-title">
-          <h3>{api().name}</h3>
+          <h3 title={api().name}>{api().name}</h3>
           <Show when={api().provider}>
             <small>{api().provider}</small>
           </Show>

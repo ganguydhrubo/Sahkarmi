@@ -314,6 +314,7 @@ function SendArrowIcon() {
 
 import { PlusMenu } from "./conversation/PlusMenu";
 import { foldRetries, RESENDABLE_STATUSES } from "./conversation/retries";
+import "./conversation/room.css";
 
 /** Names the app gives a Hands-on screen capture; they show as a Screen snapshot instead. */
 const SCREEN_CAPTURE_NAME = /^screen(-text)?-\d{10,}\.(jpe?g|png|txt)$/i;

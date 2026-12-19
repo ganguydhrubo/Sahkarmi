@@ -1133,10 +1133,12 @@
   overflow: hidden;
 }
 
+/* The label's capitals sit on the 20 px icon's centre (S-12 sweep, 19 Dec: 2 px high). */
 .simple-rail-place > span:not(.rail-badge) {
   max-width: 100%;
   overflow-wrap: anywhere;
   white-space: normal;
+  translate: 0 2px;
 }
 
 .simple-rail-place .rail-badge {
@@ -3572,6 +3574,7 @@ button.today-card {
 .inspector-body {
   display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 10px;
   min-height: 0;
@@ -3743,7 +3746,7 @@ button.today-card {
   border: 0;
   padding: 0;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .settings-card .rail-pin-chip {
@@ -5298,11 +5301,18 @@ time,
   background: var(--paper-home);
 }
 
+/* The body always keeps its 8 px scrollbar room and the title row keeps the same room, so the
+   title row's buttons end on the content's right edge (S-03 sweep, 19 Dec). */
 .app-frame .center-view > .center-view-header {
   height: auto;
   min-height: 64px;
   border-bottom: 0;
+  border-inline-end: 8px solid #0000;
   padding: 24px clamp(16px, 3vw, 24px) 4px;
+}
+
+.app-frame .center-view > .center-view-body {
+  scrollbar-gutter: stable;
 }
 
 .app-frame .center-view > .center-view-header h1 {
@@ -5670,7 +5680,7 @@ time,
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   overflow: hidden;
 }
 
@@ -5866,7 +5876,7 @@ time,
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 10px 6px;
+  margin: 6px 10px;
   border: 1px solid rgb(var(--primary-rgb) / 0.16);
   border-radius: 12px;
   background: rgb(var(--primary-rgb) / 0.05);
@@ -6329,7 +6339,7 @@ time,
 .rail-team-run-wrap .rail-team-run .rail-team-counts {
   display: inline-flex;
   flex: none;
-  gap: 4px;
+  gap: 8px;
   margin-inline-start: auto;
 }
 
@@ -6473,7 +6483,7 @@ time,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 6px 10px;
   max-width: 100%;
   border: 0;
   border-radius: 10px;
@@ -6503,7 +6513,8 @@ time,
   cursor: pointer;
 }
 
-/* A labelled checkbox is the shared switch (a screen's own style still wins). */
+/* A labelled checkbox: the S-09 checkbox beside its label (a switch is role="switch"); no knob
+   over the box (sweep, 19 Dec). */
 /* Its label wraps beside the switch, never under it (German, Russian; reviewer, 19 Dec). */
 :where(.app-frame label:has(> input[type="checkbox"]:not(.own-look))) {
   display: flex;
@@ -6516,7 +6527,7 @@ time,
   height: 20px;
   flex: none;
   margin: 0 8px 0 0;
-  margin-block-start: 0.1em;
+  margin-block-start: calc((1lh - 16px) / 2);
   border-radius: 999px;
   appearance: none;
   background: rgb(var(--ink-rgb) / 0.18);
@@ -6524,24 +6535,8 @@ time,
   cursor: pointer;
 }
 
-:where(.app-frame label > input[type="checkbox"]:not(.own-look))::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-  content: "";
-}
-
 :where(.app-frame label > input[type="checkbox"]:not(.own-look)):checked {
   background: var(--brand-indigo, #2b2f6b);
-}
-
-:where(.app-frame label > input[type="checkbox"]:not(.own-look)):checked::after {
-  transform: translateX(14px);
 }
 
 :where(.app-frame label > input[type="checkbox"]:not(.own-look)):focus-visible {
@@ -6610,7 +6605,7 @@ time,
 }
 .approval-card-titles .approval-card-head {
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 7px 10px;
   font-size: var(--fs-xs);
 }
 .approval-card .approval-details {
@@ -6699,7 +6694,7 @@ time,
 @container agentpane (max-width: 300px) {
   .agent-settings-model .agent-settings-model-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: 7px;
     padding: 8px;
   }
   .agent-settings-model .agent-settings-model-row :is(select, button) {

@@ -171,7 +171,7 @@ export function ScheduleList(props: {
             {(task) => (
               <li classList={{ "schedule-disabled": !task.enabled }}>
                 <div class="schedule-copy">
-                  <strong>{task.text}</strong>
+                  <strong title={task.text}>{task.text}</strong>
                   <span>
                     {describeCadence(task.cadence)} · {t("nextRun")}:{" "}
                     {task.enabled ? formatNext(task.nextRunAt) : "—"}

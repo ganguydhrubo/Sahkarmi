@@ -1,0 +1,75 @@
+/* The chat keeps room to read (sweep, 19 Dec): with the task line, a tip, the Call card and a
+   request all open, the thread keeps at least 120 px and the message box stays on screen; the
+   request area gives way first and scrolls, with its Allow / Do not allow buttons kept in view. */
+.conversation-panel > .conversation-scroll {
+  min-height: 120px;
+}
+
+.conversation-panel > .composer-wrap {
+  display: flex;
+  min-height: 0;
+  flex: 0 1 auto;
+  flex-direction: column;
+}
+
+.conversation-panel > .composer-wrap > :not(.approval-dock, .handson-live) {
+  flex-shrink: 0;
+}
+
+.conversation-panel > .composer-wrap > .approval-dock {
+  min-height: 0;
+  flex: 0 1 auto;
+  margin-block-end: 8px;
+}
+
+.conversation-panel > .composer-wrap > .approval-dock:has(.approval-actions) {
+  min-height: 92px;
+}
+
+.approval-dock .approval-card .approval-actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  background: var(--surface-1);
+  padding-block: 8px;
+}
+
+/* The Call card sits in the one reading column, on the same left edge as the request under it;
+   on a short window it gives way first and scrolls inside itself, so the request's buttons and
+   the message box stay. */
+.conversation-panel > .composer-wrap > .handson-live {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  min-height: 48px;
+  flex: 0 100 auto;
+  margin-inline: auto;
+  overflow-y: auto;
+}
+
+/* The task line wraps on a narrow chat instead of pushing Pause out of its box; an open list of
+   waiting tasks scrolls inside itself on a short window. */
+.conversation-panel > .task-strip > .task-chips {
+  max-height: 10vh;
+  overflow-y: auto;
+}
+
+.conversation-panel > .task-strip .task-strip-counts {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.conversation-panel > .task-strip .task-history-toggle {
+  white-space: nowrap;
+}
+
+/* The role line under the coworker's name has room for Bengali and Devanagari marks. */
+.conversation-title-copy > span {
+  line-height: 1.35;
+}
+
+/* Beside the browser pane the panel already leaves the pane's room, so the task line must not
+   take it off a second time (it was 356 px wide over a 554 px column). */
+.conversation-panel:is(.browser-panel-active, :has(> .browser-panel)) > .task-strip {
+  --side: 0px;
+}
