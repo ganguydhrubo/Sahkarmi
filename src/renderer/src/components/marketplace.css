@@ -1,0 +1,48 @@
+/* Library › Marketplace, the look of the page only (the catalog itself follows the
+   international plan): underline tabs as on every page, card titles in the shared card-title
+   style, Add in the app's navy. Loaded with the page only. */
+.marketplace-view .marketplace-tabs {
+  gap: 24px;
+  border: 0;
+  border-bottom: 1px solid var(--sahkarmi-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.marketplace-view .marketplace-tabs button {
+  min-height: 40px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.marketplace-view .marketplace-tabs .marketplace-tab-active {
+  border-bottom-color: var(--paper-mark, var(--primary));
+  background: none;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.marketplace-view .marketplace-card-title h3 {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.marketplace-view .marketplace-action.marketplace-action-primary {
+  border-color: transparent;
+  background: var(--paper-start-bg, var(--primary));
+  color: var(--paper-start-fg, var(--on-primary));
+}
+
+.marketplace-view .marketplace-action.marketplace-action-primary:hover:not(:disabled) {
+  background: var(--paper-start-hover, var(--primary));
+}

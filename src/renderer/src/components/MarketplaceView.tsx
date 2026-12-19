@@ -24,6 +24,7 @@ import { AppsPanel } from "./AppsPanel";
 import { AssignButton } from "./AssignAccess";
 import { EmptyAction } from "./EmptyState";
 import { Tip } from "./Tip";
+import "./marketplace.css";
 
 type Tab = "agents" | "apps" | "apis" | "skills";
 type Filter = "all" | "featured" | "added" | AgentCategory;
@@ -214,7 +215,7 @@ export function MarketplaceView(props: {
           fallback={
             <button
               type="button"
-              class="marketplace-action marketplace-action-primary"
+              class="marketplace-action marketplace-action-primary own-look"
               disabled={busy() !== null}
               aria-label={`${t("marketAdd")} ${agent.name}`}
               onClick={() => void run(agent.id, () => props.onAddAgent(agent))}
@@ -280,7 +281,7 @@ export function MarketplaceView(props: {
               </button>
               <button
                 type="button"
-                class="marketplace-action marketplace-action-primary"
+                class="marketplace-action marketplace-action-primary own-look"
                 onClick={() => {
                   const bot = coworkerForTemplate(props.bots, agent);
                   if (bot) update(bot, agent);
@@ -603,7 +604,7 @@ export function MarketplaceView(props: {
                             </button>
                             <button
                               type="button"
-                              class="marketplace-action marketplace-action-primary"
+                              class="marketplace-action marketplace-action-primary own-look"
                               onClick={() =>
                                 void run(skill.id, async () => {
                                   setConfirmLearnedId(null);
