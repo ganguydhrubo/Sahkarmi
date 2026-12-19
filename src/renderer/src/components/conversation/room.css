@@ -23,7 +23,7 @@
 }
 
 .conversation-panel > .composer-wrap > .approval-dock:has(.approval-actions) {
-  min-height: 100px;
+  min-height: 92px;
 }
 
 .approval-dock .approval-card .approval-actions {
@@ -49,8 +49,8 @@
 
 /* The task line wraps on a narrow chat instead of pushing Pause out of its box; an open list of
    waiting tasks scrolls inside itself on a short window. */
-.conversation-panel > .task-strip .task-chips {
-  max-height: 22vh;
+.conversation-panel > .task-strip > .task-chips {
+  max-height: 10vh;
   overflow-y: auto;
 }
 
@@ -66,4 +66,10 @@
 /* The role line under the coworker's name has room for Bengali and Devanagari marks. */
 .conversation-title-copy > span {
   line-height: 1.35;
+}
+
+/* Beside the browser pane the panel already leaves the pane's room, so the task line must not
+   take it off a second time (it was 356 px wide over a 554 px column). */
+.conversation-panel:is(.browser-panel-active, :has(> .browser-panel)) > .task-strip {
+  --side: 0px;
 }
