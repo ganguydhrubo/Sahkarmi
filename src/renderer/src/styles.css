@@ -9356,14 +9356,20 @@ ol.md-list {
   flex: 1;
   min-width: 0;
 }
+/* S-10: one link style. The text colour, no underline (underline on hover), the arrow with it. */
 .link-button {
   justify-self: start;
   border: 0;
   background: none;
   padding: 0;
-  color: var(--accent, #d9622b);
-  text-decoration: underline;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
 }
 
 /* Live limit rings in the sidebar. */

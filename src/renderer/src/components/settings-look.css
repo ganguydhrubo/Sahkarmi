@@ -212,16 +212,6 @@ label.settings-switch {
 }
 
 /* A quiet text action (Refresh, Show more): the app's text colour, underlined on hover only. */
-.settings-content .link-button {
-  color: var(--text-primary);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.settings-content .link-button:hover {
-  text-decoration: underline;
-}
-
 /* Every select in Settings is the shared select: a box with an arrow (the rules table, the
    coworker pickers, Language). */
 .settings-content select {

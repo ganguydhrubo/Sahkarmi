@@ -51,8 +51,7 @@
   --owner-bubble: var(--surface-3);
 }
 
-/* Links and text buttons: the readable orange, never the bright fill colour. */
-.link-button,
+/* The composer's connect link: the readable orange (S-10 keeps text buttons in the text colour). */
 .composer-connect-link {
   color: var(--link-ink);
 }
@@ -1446,14 +1445,6 @@
   color: var(--link-ink);
   font-weight: 600;
   text-decoration: none;
-}
-
-/* Orange words are always the darker, readable shade, wherever a text button sits. */
-.settings-card .link-button,
-.provider-row .provider-row-actions .link-button,
-.provider-row .provider-key-toggle,
-.center-view .link-button {
-  color: var(--link-ink);
 }
 
 .ai-accounts .ai-account-row .ai-account-remove,
@@ -6732,14 +6723,6 @@ time,
 
 /* Reviewer, 19 Dec: one quiet text action, one select, a red destructive action, normal cards,
    tips that wrap, and a rail that fits a 1366 × 768 laptop. */
-.agent-settings-panel .link-button {
-  color: var(--text-primary);
-  font-weight: 600;
-  text-decoration: none;
-}
-.agent-settings-panel .link-button:hover {
-  text-decoration: underline;
-}
 .agent-settings-model .agent-settings-thinking-row select {
   appearance: none;
   background:
