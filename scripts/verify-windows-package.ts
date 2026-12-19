@@ -72,7 +72,7 @@ async function checkExecutableHeader(): Promise<void> {
 async function checkVersionInfo(version: string): Promise<void> {
   const command =
     "(Get-Item -LiteralPath $env:SAHKARMI_VERIFY_EXE).VersionInfo | " +
-    "Select-Object ProductName, FileDescription, ProductVersion | ConvertTo-Json -Compress";
+    "Select-Object ProductName, FileDescription, ProductVersion, FileVersion | ConvertTo-Json -Compress";
   const { stdout } = await run(
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-Command", command],
@@ -88,10 +88,16 @@ async function checkVersionInfo(version: string): Promise<void> {
       `Unexpected file description: ${shown(info.FileDescription)} (expected Sahkarmi)`,
     );
   }
-  if (typeof info.ProductVersion !== "string" || !info.ProductVersion.startsWith(version)) {
+  // Windows keeps only numbers in ProductVersion (0.42.0-rc.1 shows as 0.42.0.0); a pre-release
+  // must then carry its whole version in FileVersion.
+  const [core = version, preRelease] = version.split("-", 2);
+  if (typeof info.ProductVersion !== "string" || !info.ProductVersion.startsWith(core)) {
     throw new Error(
       `Unexpected product version: ${shown(info.ProductVersion)} (expected ${version})`,
     );
+  }
+  if (preRelease && info.FileVersion !== version) {
+    throw new Error(`Unexpected file version: ${shown(info.FileVersion)} (expected ${version})`);
   }
 }
 
