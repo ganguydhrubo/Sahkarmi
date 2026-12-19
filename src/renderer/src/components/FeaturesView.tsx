@@ -3,8 +3,9 @@ import { FEATURE_SETTINGS, GO_TO_VIEWS, LIVE_ALIASES, SECTION_ALIASES } from "..
 import { featureOn } from "../features";
 import { type HubId, hubOf } from "../hubs";
 import { type MessageKey, t } from "../i18n";
-import { showOffice } from "../preferences";
+import { language, showOffice } from "../preferences";
 import { SECTIONS } from "../settings-section";
+import { INTENT_TEXT, type IntentText } from "./features-intent-text";
 import { type FeatureLine, ft } from "./features-text";
 import type { CenterView } from "./Sidebar";
 import "./features-view.css";
@@ -152,6 +153,16 @@ export default function FeaturesView(props: {
   });
 
   const [group, setGroup] = createSignal<Group | "all">("all");
+  /** Part F7: the page opens on what the owner wants to do; every feature stays one tab away. */
+  const [tab, setTab] = createSignal<"intent" | "all">("intent");
+  const words = (): IntentText => INTENT_TEXT[language()] ?? (INTENT_TEXT.en as IntentText);
+  const INTENTS: { key: "daily" | "team" | "watch" | "teach" | "voice"; ids: string[] }[] = [
+    { key: "daily", ids: ["go:schedules", "go:routines", "go:workflows"] },
+    { key: "team", ids: ["go:orchestrator", "go:board"] },
+    { key: "watch", ids: ["go:office", "go:board", "go:activity"] },
+    { key: "teach", ids: ["go:knowledge", "go:files", "go:memory"] },
+    { key: "voice", ids: ["live", "settings:voice", "settings:telegram"] },
+  ];
   const shown = createMemo(() => {
     const words = query().trim().toLocaleLowerCase();
     const inGroup = entries().filter((entry) => group() === "all" || entry.group === group());
@@ -231,7 +242,12 @@ export default function FeaturesView(props: {
             Ctrl K
           </kbd>
         </div>
-        <div class="features-groups" role="group" aria-label={ft("title")}>
+        <div
+          class="features-groups"
+          role="group"
+          aria-label={ft("title")}
+          hidden={tab() === "intent" && !query().trim()}
+        >
           <button
             type="button"
             class="own-look"
@@ -254,7 +270,56 @@ export default function FeaturesView(props: {
           </For>
         </div>
       </header>
-      <Show when={shown().length > 0} fallback={<p class="features-none">{ft("none")}</p>}>
+      <div class="features-tabs" role="tablist" aria-label={ft("title")}>
+        <button
+          type="button"
+          role="tab"
+          class="own-look"
+          aria-selected={tab() === "intent" && !query().trim()}
+          onClick={() => {
+            setQuery("");
+            setTab("intent");
+          }}
+        >
+          {words().tabIntent}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="own-look"
+          aria-selected={tab() === "all" || Boolean(query().trim())}
+          onClick={() => setTab("all")}
+        >
+          {words().tabAll}
+        </button>
+      </div>
+      <Show when={tab() === "intent" && !query().trim()}>
+        <div class="features-intents">
+          <For each={INTENTS}>
+            {(intent) => {
+              const places = () =>
+                intent.ids.flatMap((id) => entries().filter((entry) => entry.id === id));
+              return (
+                <section class="features-intent" aria-label={words()[intent.key][0]}>
+                  <h2>{words()[intent.key][0]}</h2>
+                  <p>{words()[intent.key][1]}</p>
+                  <ul class="features-list">
+                    <For each={places()}>{row}</For>
+                  </ul>
+                </section>
+              );
+            }}
+          </For>
+        </div>
+      </Show>
+      <Show
+        when={(tab() === "all" || query().trim()) && shown().length > 0}
+        fallback={
+          <Show when={tab() === "all" || query().trim()}>
+            <p class="features-none">{ft("none")}</p>
+          </Show>
+        }
+      >
         <For each={GROUPS}>
           {(item) => (
             <Show when={shown().some((entry) => entry.group === item.id)}>
