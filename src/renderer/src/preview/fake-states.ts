@@ -1,3 +1,5 @@
+import { DEFAULT_ENGINE_SETTINGS } from "../../../shared/ipc";
+
 // States the website preview can show on request, for checking screens that appear only under a
 // condition (an update, an AI tool update, AI limits). Read from the page address, e.g.
 // preview.html?update=ready&tools=1&usage=near. The desktop app never loads this file.
@@ -207,6 +209,27 @@ export function previewStates(params: URLSearchParams): Loose {
       },
     };
     states.plans = Object.fromEntries(Object.entries(running).map(([id, job]) => [id, job.plan]));
+  }
+  // The light way: this computer's step in Settings > Features (and the light look).
+  const step = params.get("step");
+  if (step === "light" || step === "standard" || step === "strong") {
+    const reading =
+      step === "light"
+        ? { totalGb: 3.8, cores: 4, freeGb: 1.2 }
+        : step === "standard"
+          ? { totalGb: 8, cores: 4, freeGb: 3.5 }
+          : { totalGb: 16, cores: 8, freeGb: 7 };
+    states.agentPatch = states.agentPatch ?? {};
+    states.orchestratorPatch = {
+      getEngineSettings: async () => ({ ...DEFAULT_ENGINE_SETTINGS }),
+      resourceStatus: async () => null,
+      computerStep: async () => ({
+        step,
+        reason: step === "light" ? "memory" : "fits",
+        choice: "auto",
+        reading,
+      }),
+    };
   }
   // Muse Glimmer pictures: a Mac with Apple silicon and 32 GB, or a 16 GB Windows laptop.
   const hw = params.get("hw");
