@@ -1,4 +1,5 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, For, type JSX, onMount, Show } from "solid-js";
+import { betterHearingFor, EARLY_SUPPORT } from "../../../shared/voice-languages";
 import type { VoiceModelInfo } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
 import { lightLook } from "../light-way";
@@ -98,24 +99,40 @@ export function VoiceSettings() {
   const models = () => voiceState()?.models ?? [];
   const settings = () => voiceState()?.settings;
   /**
-   * Voice typing offers exactly the app's 17 languages (owner's point 14): one row per model,
-   * named by the languages it hears (Whisper small is one download for nine of them).
+   * Voice typing offers exactly the app's 17 languages, one row each with its own name (owner's
+   * point 14; reviewer, 20 Dec): the app's language first, then the computer's own language,
+   * then the rest A to Z in the app's language. Rows that share one download say so.
    */
-  const languageModels = () => {
-    const byModel = new Map<string, { model: VoiceModelInfo; names: string[] }>();
-    const rows = voiceLanguageRows(models(), lightLook())
-      .map((row) => ({ ...row, name: languageName(row.code) }))
-      .sort((left, right) => left.name.localeCompare(right.name, language()));
-    for (const row of rows) {
-      const entry = byModel.get(row.model.id) ?? { model: row.model, names: [] };
-      entry.names.push(row.name);
-      byModel.set(row.model.id, entry);
-    }
-    return [...byModel.values()];
+  const languageRows = () => {
+    const rows = voiceLanguageRows(models(), lightLook()).map((row) => ({
+      ...row,
+      name: languageName(row.code),
+    }));
+    const app = language().split("-")[0] ?? "";
+    const system = (typeof navigator === "undefined" ? "" : navigator.language)
+      .toLowerCase()
+      .split("-")[0];
+    const rank = (code: string) => (code === app ? 0 : code === system ? 1 : 2);
+    return rows
+      .sort(
+        (left, right) =>
+          rank(left.code) - rank(right.code) || left.name.localeCompare(right.name, language()),
+      )
+      .map((row, _index, all) => ({
+        ...row,
+        sharers: all.filter((other) => other.model.id === row.model.id && other !== row),
+      }))
+      .map((row, index, all) => ({
+        ...row,
+        // The filled Download goes to the first row that still needs one.
+        primary:
+          !row.model.installed &&
+          all.findIndex((other) => !other.model.installed) === index,
+      }));
   };
-  /** Models from before (a 0.41 Tamil or many-language one) stay listed while on this computer. */
+  /** A model in use from an earlier version (a 0.41 Tamil or many-language one). */
   const earlierModels = () => {
-    const listed = new Set(languageModels().map((entry) => entry.model.id));
+    const listed = new Set(languageRows().map((row) => row.model.id));
     return models().filter(
       (model) =>
         model.type === "dictation" &&
@@ -156,9 +173,23 @@ export function VoiceSettings() {
   const speakerFor = (model: VoiceModelInfo) =>
     settings()?.speakers[model.languages[0] ?? ""] ?? model.speakers[0]?.id ?? 0;
 
-  const ModelRow = (props: { model: VoiceModelInfo; title?: string; summary?: string }) => {
-    const inUse = () =>
-      props.model.type === "dictation" && settings()?.dictationModel === props.model.id;
+  const ModelRow = (props: {
+    model: VoiceModelInfo;
+    title?: string;
+    summary?: string;
+    /** The language this row is for: a shared model is "in use" for the language it is told. */
+    code?: string;
+    /** Only the first row's Download is the filled button (reviewer, 20 Dec). */
+    primary?: boolean;
+    notes?: JSX.Element;
+  }) => {
+    const inUse = () => {
+      if (props.model.type !== "dictation" || settings()?.dictationModel !== props.model.id) {
+        return false;
+      }
+      if (!props.code || props.model.languages.length < 2) return true;
+      return (settings()?.dictationLanguage || props.model.languages[0]) === props.code;
+    };
     return (
       <li class="feature-row voice-model-row" classList={{ "voice-model-active": inUse() }}>
         <div class="voice-model-text">
@@ -169,6 +200,7 @@ export function VoiceSettings() {
             </span>
           </Show>
           <p>{props.summary ?? modelSummary(props.model)}</p>
+          {props.notes}
           <small>
             {formatSize(props.model.sizeBytes)} · {props.model.licence}
           </small>
@@ -206,7 +238,7 @@ export function VoiceSettings() {
           <Show when={!props.model.installed && !busy(props.model)}>
             <button
               type="button"
-              class="button-primary"
+              class={props.primary === false ? "button-secondary" : "button-primary"}
               onClick={() =>
                 run(async () => {
                   // A large model asks for a second press; the line says how big it is.
@@ -232,7 +264,14 @@ export function VoiceSettings() {
           <Show when={props.model.installed && props.model.type === "dictation" && !inUse()}>
             <button
               type="button"
-              onClick={() => run(() => updateVoiceSettings({ dictationModel: props.model.id }))}
+              onClick={() =>
+                run(() =>
+                  updateVoiceSettings({
+                    dictationModel: props.model.id,
+                    ...(props.code ? { dictationLanguage: props.code } : {}),
+                  }),
+                )
+              }
             >
               {t("voiceUse")}
             </button>
@@ -291,23 +330,76 @@ export function VoiceSettings() {
       <h3>{t("voiceDictationTitle")}</h3>
       <p class="settings-meta">{t("voiceDictationHelp")}</p>
       <ul class="feature-list voice-model-list">
-        <For each={languageModels()}>
-          {(entry) => (
-            <ModelRow
-              model={entry.model}
-              title={entry.names.join(", ")}
-              summary={
-                entry.names.length > 1
-                  ? lt("lvSumShared", { languages: entry.names.join(", ") })
-                  : lt("lvSumOwn", { language: entry.names[0] ?? "" })
-              }
-            />
-          )}
+        <For each={languageRows()}>
+          {(row) => {
+            const better = () =>
+              betterHearingFor(row.code, lightLook())
+                ? models().find((model) => model.id === "whisper-small")
+                : undefined;
+            return (
+              <ModelRow
+                model={row.model}
+                code={row.code}
+                title={row.name}
+                primary={row.primary}
+                summary={
+                  row.sharers.length > 1
+                    ? lt("lvSharesDownload", {
+                        size: formatSize(row.model.sizeBytes),
+                        count: String(row.sharers.length),
+                      })
+                    : row.sharers.length === 1
+                      ? lt("lvSharesWith", {
+                          size: formatSize(row.model.sizeBytes),
+                          language: row.sharers[0]?.name ?? "",
+                        })
+                      : lt("lvSumOwn", { language: row.name })
+                }
+                notes={
+                  <>
+                    <Show when={EARLY_SUPPORT.includes(row.code)}>
+                      <p class="settings-meta">{lt("lvHebrewEarly")}</p>
+                    </Show>
+                    <Show when={row.model.id === "whisper-small"}>
+                      <p class="settings-meta">{lt("lvNeedsMemory")}</p>
+                    </Show>
+                    <Show when={better()}>
+                      {(model) => (
+                        <p class="voice-model-note">
+                        <button
+                          type="button"
+                          class="link-button"
+                          onClick={() =>
+                            run(async () => {
+                              if (model().installed) {
+                                await updateVoiceSettings({
+                                  dictationModel: model().id,
+                                  dictationLanguage: row.code,
+                                });
+                                return;
+                              }
+                              const ask = await (
+                                await import("../voice-download")
+                              ).installVoiceModel(model().id, model().sizeBytes);
+                              if (ask) setError(ask);
+                            })
+                          }
+                        >
+                          {lt("lvBetterHearing", { size: formatSize(model().sizeBytes) })}
+                        </button>
+                        </p>
+                      )}
+                    </Show>
+                  </>
+                }
+              />
+            );
+          }}
         </For>
       </ul>
       {/* A group with nothing to list shows no heading (it read as a broken list). */}
       <Show when={earlierModels().length > 0}>
-        <h4 class="voice-group-title">{lt("lvFromBefore")}</h4>
+        <h4 class="voice-group-title">{lt("lvFromEarlier")}</h4>
         <ul class="feature-list voice-model-list">
           <For each={earlierModels()}>{(model) => <ModelRow model={model} />}</For>
         </ul>

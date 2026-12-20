@@ -31,8 +31,6 @@ describe("language packs", () => {
 
 describe("Help in the 14 world languages (reviewer, 20 Dec)", () => {
   it("has no old translation of an answer rewritten for 0.42, so the new English shows", async () => {
-    const { readdirSync, readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
     const rewritten = [
       "helpAApprovalDock",
       "helpAApprovals",
@@ -49,13 +47,13 @@ describe("Help in the 14 world languages (reviewer, 20 Dec)", () => {
       "helpTipMemory",
       "helpATalkTeam",
     ];
-    const dir = join(__dirname, "i18n-gap");
-    const files = [
-      ...readdirSync(dir).map((name) => join(dir, name)),
-      join(__dirname, "i18n-world-features.ts"),
-    ];
-    for (const file of files) {
-      const text = readFileSync(file, "utf8");
+    const files = import.meta.glob(["./i18n-gap/*.ts", "./i18n-world-features.ts"], {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }) as Record<string, string>;
+    expect(Object.keys(files).length).toBe(15);
+    for (const [file, text] of Object.entries(files)) {
       for (const key of rewritten) expect(text.includes(`${key}:`), `${file} ${key}`).toBe(false);
     }
   });

@@ -94,6 +94,10 @@ const EN = {
   lvSumOwn: "Made for {language}. Works offline.",
   lvSumShared: "One download for {languages}. Works offline.",
   lvFromBefore: "Already on this computer",
+  lvSharesDownload: "Shares one {size} download with {count} other languages",
+  lvNeedsMemory: "Needs about 1 GB of memory while it listens",
+  lvSharesWith: "Shares one {size} download with {language}",
+  lvFromEarlier: "Your current choice (from an earlier version)",
 };
 
 export type LiveTextKey = keyof typeof EN;
@@ -191,6 +195,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "{language} के लिए बना। बिना इंटरनेट चलता है।",
     lvSumShared: "{languages} के लिए एक ही डाउनलोड। बिना इंटरनेट चलता है।",
     lvFromBefore: "इस कंप्यूटर पर पहले से",
+    lvSharesDownload: "{count} और भाषाओं के साथ एक ही {size} डाउनलोड",
+    lvNeedsMemory: "सुनते समय लगभग 1 GB मेमोरी चाहिए",
+    lvSharesWith: "{language} के साथ एक ही {size} डाउनलोड",
+    lvFromEarlier: "आपकी मौजूदा पसंद (पिछले संस्करण से)",
   },
   bn: {
     lvNothingWaiting: "কোনো উত্তরের অপেক্ষা নেই",
@@ -281,6 +289,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "{language}-এর জন্য তৈরি। ইন্টারনেট ছাড়াই চলে।",
     lvSumShared: "{languages}-এর জন্য একটাই ডাউনলোড। ইন্টারনেট ছাড়াই চলে।",
     lvFromBefore: "এই কম্পিউটারে আগে থেকেই আছে",
+    lvSharesDownload: "আরও {count}টি ভাষার সঙ্গে একটাই {size} ডাউনলোড",
+    lvNeedsMemory: "শোনার সময় প্রায় 1 GB মেমরি লাগে",
+    lvSharesWith: "{language}-এর সঙ্গে একটাই {size} ডাউনলোড",
+    lvFromEarlier: "আপনার বর্তমান পছন্দ (আগের সংস্করণ থেকে)",
   },
   ar: {
     lvNothingWaiting: "لا شيء ينتظر إجابة",
@@ -371,6 +383,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "مصمَّم للغة {language}. يعمل دون اتصال.",
     lvSumShared: "تنزيل واحد لـ {languages}. يعمل دون اتصال.",
     lvFromBefore: "موجود على هذا الكمبيوتر",
+    lvSharesDownload: "تنزيل واحد بحجم {size} مشترك مع {count} لغات أخرى",
+    lvNeedsMemory: "يحتاج نحو 1 GB من الذاكرة أثناء الاستماع",
+    lvSharesWith: "تنزيل واحد بحجم {size} مشترك مع {language}",
+    lvFromEarlier: "اختيارك الحالي (من إصدار سابق)",
   },
   de: {
     lvNothingWaiting: "nichts wartet auf eine Antwort",
@@ -465,6 +481,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "Für {language} gemacht. Funktioniert offline.",
     lvSumShared: "Ein Download für {languages}. Funktioniert offline.",
     lvFromBefore: "Schon auf diesem Computer",
+    lvSharesDownload: "Teilt einen Download von {size} mit {count} weiteren Sprachen",
+    lvNeedsMemory: "Braucht beim Zuhören etwa 1 GB Arbeitsspeicher",
+    lvSharesWith: "Teilt einen Download von {size} mit {language}",
+    lvFromEarlier: "Deine aktuelle Wahl (aus einer früheren Version)",
   },
   es: {
     lvNothingWaiting: "nada espera respuesta",
@@ -557,6 +577,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "Hecho para {language}. Funciona sin conexión.",
     lvSumShared: "Una sola descarga para {languages}. Funciona sin conexión.",
     lvFromBefore: "Ya en este ordenador",
+    lvSharesDownload: "Comparte una descarga de {size} con otros {count} idiomas",
+    lvNeedsMemory: "Necesita cerca de 1 GB de memoria mientras escucha",
+    lvSharesWith: "Comparte una descarga de {size} con {language}",
+    lvFromEarlier: "Tu elección actual (de una versión anterior)",
   },
   fr: {
     lvNothingWaiting: "rien n'attend de réponse",
@@ -650,6 +674,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "Conçu pour {language}. Fonctionne hors ligne.",
     lvSumShared: "Un seul téléchargement pour {languages}. Fonctionne hors ligne.",
     lvFromBefore: "Déjà sur cet ordinateur",
+    lvSharesDownload: "Partage un téléchargement de {size} avec {count} autres langues",
+    lvNeedsMemory: "Utilise environ 1 Go de mémoire pendant l’écoute",
+    lvSharesWith: "Partage un téléchargement de {size} avec {language}",
+    lvFromEarlier: "Votre choix actuel (d’une version précédente)",
   },
   he: {
     lvNothingWaiting: "שום דבר לא מחכה לתשובה",
@@ -741,6 +769,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "נבנה עבור {language}. עובד ללא חיבור.",
     lvSumShared: "הורדה אחת עבור {languages}. עובד ללא חיבור.",
     lvFromBefore: "כבר במחשב הזה",
+    lvSharesDownload: "הורדה אחת של {size} משותפת עם עוד {count} שפות",
+    lvNeedsMemory: "צריך כ־1 GB זיכרון בזמן ההאזנה",
+    lvSharesWith: "הורדה אחת של {size} משותפת עם {language}",
+    lvFromEarlier: "הבחירה הנוכחית שלך (מגרסה קודמת)",
   },
   it: {
     lvNothingWaiting: "niente attende una risposta",
@@ -833,6 +865,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "Fatto per {language}. Funziona offline.",
     lvSumShared: "Un solo download per {languages}. Funziona offline.",
     lvFromBefore: "Già su questo computer",
+    lvSharesDownload: "Condivide un download da {size} con altre {count} lingue",
+    lvNeedsMemory: "Usa circa 1 GB di memoria mentre ascolta",
+    lvSharesWith: "Condivide un download da {size} con {language}",
+    lvFromEarlier: "La tua scelta attuale (da una versione precedente)",
   },
   ja: {
     lvNothingWaiting: "答えを待っているものはありません",
@@ -925,6 +961,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "{language} 向け。オフラインで動きます。",
     lvSumShared: "{languages} に 1 回のダウンロードで対応。オフラインで動きます。",
     lvFromBefore: "このコンピューターにあるもの",
+    lvSharesDownload: "ほかの {count} 言語と共通の {size} のダウンロード",
+    lvNeedsMemory: "聞き取り中は約 1 GB のメモリを使います",
+    lvSharesWith: "{language} と共通の {size} のダウンロード",
+    lvFromEarlier: "現在の選択（以前のバージョンから）",
   },
   ko: {
     lvNothingWaiting: "답을 기다리는 것이 없습니다",
@@ -1015,6 +1055,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "{language}용으로 만들었습니다. 오프라인에서 작동합니다.",
     lvSumShared: "{languages}: 한 번의 다운로드. 오프라인에서 작동합니다.",
     lvFromBefore: "이 컴퓨터에 이미 있음",
+    lvSharesDownload: "다른 {count}개 언어와 같은 {size} 다운로드 하나를 씁니다",
+    lvNeedsMemory: "듣는 동안 약 1 GB의 메모리가 필요합니다",
+    lvSharesWith: "{language}와(과) 같은 {size} 다운로드 하나를 씁니다",
+    lvFromEarlier: "현재 선택 (이전 버전에서)",
   },
   nl: {
     lvNothingWaiting: "er wacht niets op een antwoord",
@@ -1107,6 +1151,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "Gemaakt voor {language}. Werkt offline.",
     lvSumShared: "Eén download voor {languages}. Werkt offline.",
     lvFromBefore: "Al op deze computer",
+    lvSharesDownload: "Deelt één download van {size} met {count} andere talen",
+    lvNeedsMemory: "Gebruikt tijdens het luisteren ongeveer 1 GB geheugen",
+    lvSharesWith: "Deelt één download van {size} met {language}",
+    lvFromEarlier: "Je huidige keuze (uit een eerdere versie)",
   },
   pl: {
     lvNothingWaiting: "nic nie czeka na odpowiedź",
@@ -1199,6 +1247,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "Stworzony dla języka {language}. Działa offline.",
     lvSumShared: "Jedno pobranie dla: {languages}. Działa offline.",
     lvFromBefore: "Już na tym komputerze",
+    lvSharesDownload: "Wspólne pobranie {size} z {count} innymi językami",
+    lvNeedsMemory: "Podczas słuchania potrzebuje około 1 GB pamięci",
+    lvSharesWith: "Wspólne pobranie {size} z językiem: {language}",
+    lvFromEarlier: "Twój obecny wybór (z wcześniejszej wersji)",
   },
   pt: {
     lvNothingWaiting: "nada está esperando resposta",
@@ -1291,6 +1343,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "Feito para {language}. Funciona offline.",
     lvSumShared: "Um só download para {languages}. Funciona offline.",
     lvFromBefore: "Já neste computador",
+    lvSharesDownload: "Compartilha um download de {size} com outros {count} idiomas",
+    lvNeedsMemory: "Usa cerca de 1 GB de memória enquanto escuta",
+    lvSharesWith: "Compartilha um download de {size} com {language}",
+    lvFromEarlier: "Sua escolha atual (de uma versão anterior)",
   },
   ru: {
     lvNothingWaiting: "ничто не ждёт ответа",
@@ -1384,6 +1440,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "Сделано для языка {language}. Работает без интернета.",
     lvSumShared: "Одна загрузка для: {languages}. Работает без интернета.",
     lvFromBefore: "Уже на этом компьютере",
+    lvSharesDownload: "Одна загрузка {size}, общая ещё с {count} языками",
+    lvNeedsMemory: "Во время прослушивания нужно около 1 ГБ памяти",
+    lvSharesWith: "Одна загрузка {size}, общая с языком: {language}",
+    lvFromEarlier: "Ваш текущий выбор (из прежней версии)",
   },
   tr: {
     lvNothingWaiting: "yanıt bekleyen bir şey yok",
@@ -1476,6 +1536,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "{language} için yapıldı. Çevrimdışı çalışır.",
     lvSumShared: "{languages} için tek indirme. Çevrimdışı çalışır.",
     lvFromBefore: "Bu bilgisayarda zaten var",
+    lvSharesDownload: "{count} dille daha ortak tek bir {size} indirme",
+    lvNeedsMemory: "Dinlerken yaklaşık 1 GB bellek gerekir",
+    lvSharesWith: "{language} ile ortak tek bir {size} indirme",
+    lvFromEarlier: "Şu anki seçiminiz (önceki bir sürümden)",
   },
   zh: {
     lvNothingWaiting: "没有等待回答的事",
@@ -1566,6 +1630,10 @@ const TEXT: Record<LanguageCode, Record<LiveTextKey, string>> = {
     lvSumOwn: "专为{language}打造。离线可用。",
     lvSumShared: "一次下载即可用于{languages}。离线可用。",
     lvFromBefore: "已在这台电脑上",
+    lvSharesDownload: "与另外 {count} 种语言共用一个 {size} 下载",
+    lvNeedsMemory: "聆听时约需 1 GB 内存",
+    lvSharesWith: "与{language}共用一个 {size} 下载",
+    lvFromEarlier: "你当前的选择（来自早期版本）",
   },
 };
 
