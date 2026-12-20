@@ -42,7 +42,8 @@ const sheet = "website/assets/studio.css";
 const old = readFileSync(sheet, "utf8");
 const at = old.indexOf("/* The shared footer");
 const next = (at < 0 ? old.replace(/\s*$/, "\n") : old.slice(0, at)) + css;
-if (next !== old && !dry) writeFileSync(sheet, next);
+// A test run works on a disposable copy of the pages and must not touch the real stylesheet.
+if (next !== old && !dry && !process.env.SITE_TEST_ROOT) writeFileSync(sheet, next);
 
 let changed = 0;
 const walk = (dir) => {
@@ -55,7 +56,11 @@ const walk = (dir) => {
     }
     if (!item.name.endsWith(".html")) continue;
     const html = readFileSync(path, "utf8");
-    if (path.replace(/\\/g, "/") === "website/index.html") continue; // the home page is the source
+    if (
+      /(^|[\\/])website[\\/]index\.html$/.test(path) ||
+      path === join(process.env.SITE_TEST_ROOT || "website", "index.html")
+    )
+      continue; // the home page is the source
     const found = html.match(
       /(?:<link rel="stylesheet" href="\/assets\/site-footer\.css" \/>\s*)?<footer\b[^>]*>[\s\S]*?<\/footer>/,
     );
@@ -76,5 +81,5 @@ const walk = (dir) => {
       );
   }
 };
-walk("website");
+walk(process.env.SITE_TEST_ROOT || "website");
 console.log(`${changed} pages ${dry ? "would get" : "got"} the shared footer`);

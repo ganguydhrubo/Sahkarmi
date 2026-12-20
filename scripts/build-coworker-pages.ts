@@ -26,3 +26,8 @@ execFileSync(
   [join(dirname(fileURLToPath(import.meta.url)), "site-search-pass.mjs")],
   { stdio: "inherit" },
 );
+// The same finishing every page of the site gets: the small first-view style, then the shared footer.
+for (const step of ["site-first-view-apply.mjs", "site-footer-all.mjs"])
+  execFileSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), step)], {
+    stdio: "inherit",
+  });

@@ -38,9 +38,15 @@ html = html.replace(/ class="([^"]*)"/g, (whole, list) => {
 });
 
 // Indentation only: each line break stays, so the spacing between words is unchanged.
-const parts = html.split(/(<pre[\s\S]*?<\/pre>|<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/);
+// The video teaser between its two markers is written by scripts/build-video-library.ts and is
+// compared with that script's output byte for byte, so it is left exactly as it is.
+const parts = html.split(
+  /(<pre[\s\S]*?<\/pre>|<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|[ \t]*<!-- videos-teaser:start[\s\S]*?<!-- videos-teaser:end -->)/,
+);
 html = parts
-  .map((part, i) => (i % 2 ? part : part.replace(/\n[ \t]+/g, "\n").replace(/\n{2,}/g, "\n")))
+  .map((part, i) =>
+    i % 2 ? part : part.replace(/\n[ \t]+(?!<!-- videos-teaser:)/g, "\n").replace(/\n{2,}/g, "\n"),
+  )
   .join("");
 
 writeFileSync(file, html);
