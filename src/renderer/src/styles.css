@@ -9634,8 +9634,10 @@ ol.md-list {
 :root[data-platform="darwin"] .app-icon-rail {
   padding-top: 76px;
 }
+/* The red, yellow and green buttons reach x 78; the icon column is 52-56 px, so the logo starts
+   32 px into the team column, past them (the Mac tour caught it under them at 16 px). */
 :root[data-platform="darwin"] .app-frame:has(.app-icon-rail) .rail-topbar {
-  padding-left: 16px;
+  padding-left: 32px;
 }
 @media (max-width: 1080px) {
   .app-frame {

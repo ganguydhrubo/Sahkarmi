@@ -178,7 +178,10 @@ describe("getting Muse Code from Meta (Install and connect)", () => {
 });
 
 describe("Connect on the Meta Muse card", () => {
-  const muse = () => join(root, "muse.exe");
+  // The lookup runs as on the computer the test runs on: Windows paths on a Mac have backslashes
+  // and never exist there (the Mac build failed on this, 20 Dec 2026).
+  const windows = process.platform === "win32";
+  const muse = () => join(root, windows ? "muse.exe" : "muse");
   const setup = (options: {
     allowed: boolean;
     signedIn?: boolean;
@@ -193,7 +196,7 @@ describe("Connect on the Meta Muse card", () => {
       },
       openUrl: (url) => opened.push(url),
       museLookup: {
-        platform: "win32",
+        platform: process.platform,
         env: { PATH: root, LOCALAPPDATA: join(root, "local") },
         home: root,
       },
@@ -255,12 +258,16 @@ describe("Connect on the Meta Muse card", () => {
     expect(state.installable).toBe(true);
   });
 
-  it("shim only: treated as missing (Sahkarmi never starts a script launcher)", async () => {
-    await writeFile(join(root, "muse.cmd"), "@echo off");
-    const { instance, installs } = setup({ allowed: true });
-    const state = await instance.connect("muse");
-    expect(state.phase).toBe("failed");
-    expect(state.message).toMatch(/script launcher/);
-    expect(installs()).toBe(0);
-  });
+  // A .cmd shim is a Windows thing; on a Mac or Linux muse is the program itself.
+  it.runIf(process.platform === "win32")(
+    "shim only: treated as missing (Sahkarmi never starts a script launcher)",
+    async () => {
+      await writeFile(join(root, "muse.cmd"), "@echo off");
+      const { instance, installs } = setup({ allowed: true });
+      const state = await instance.connect("muse");
+      expect(state.phase).toBe("failed");
+      expect(state.message).toMatch(/script launcher/);
+      expect(installs()).toBe(0);
+    },
+  );
 });

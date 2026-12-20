@@ -261,6 +261,15 @@ jobs:
           done
           exit 1
 
+      # The Intel image leaves too little room for a voice download (Sahkarmi checks first and
+      # refused, 20 Dec 2026): remove SDKs these checks never use, and show what is free.
+      - name: Make room for the voice download
+        shell: bash
+        run: |
+          df -h "$HOME" || true
+          sudo rm -rf "${ANDROID_HOME:-/nonexistent}" "$HOME/Library/Android/sdk" /usr/local/share/dotnet /usr/local/lib/android || true
+          df -h "$HOME" || true
+
       - name: Voice typing and read-aloud
         run: bun scripts/mac/voice-smoke.ts
 
