@@ -482,7 +482,8 @@ export function previewStates(params: URLSearchParams): Loose {
               ? () => () => undefined
               : async () => null,
       });
-    states.voice = loose({
+    // With ?voices=1 the catalog's voices stay (point 14 pictures); else one English voice.
+    const callVoice = loose({
       transcribe: async () => ({ text: ask ? "Open Settings" : "" }),
       getState: async () => ({
         engineInstalled: true,
@@ -514,6 +515,7 @@ export function previewStates(params: URLSearchParams): Loose {
         ],
       }),
     });
+    if (params.get("voices") !== "1") states.voice = callVoice;
     // No microphone in the picture browser: a stream stands in for it. With call=ask, a short tone
     // after two seconds is "heard" as "Open Settings" (the ask-when-unsure picture).
     const ask = params.get("ask") === "1";
