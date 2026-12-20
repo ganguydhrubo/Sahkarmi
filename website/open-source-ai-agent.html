@@ -335,7 +335,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
     <h2 id="open">What is public</h2>
     <ul>
-      <li><strong>The whole app.</strong> The desktop app, the coworker engine, the browser and desktop tools and the website are in one public repository: <a href="https://github.com/ganguydhrubo/sahakarmi" target="_blank" rel="noopener noreferrer">github.com/ganguydhrubo/sahakarmi</a>.</li>
+      <li><strong>The whole app.</strong> The desktop app, the coworker engine, the browser and desktop tools and the website are in one public repository: <a href="https://github.com/ganguydhrubo/Sahkarmi" target="_blank" rel="noopener noreferrer">github.com/ganguydhrubo/Sahkarmi</a>.</li>
       <li><strong>The licence.</strong> Big Time Public License 2.0.0 from version 0.39: free for noncommercial use and a business that meets all three small-business tests in the Big Time Public License 2.0.0. A larger business generally needs a paid licence. Versions 0.38 and earlier stay under Apache 2.0. More in <a href="/guides/is-sahkarmi-open-source.html">Is Sahkarmi open source?</a></li>
       <li><strong>The builds.</strong> Releases are built in public GitHub Actions runs. Each release lists SHA-256 checksums and a software bill of materials (SPDX), and carries a GitHub build provenance attestation that links the installer to the commit and workflow that produced it.</li>
       <li><strong>Anonymous usage counts, with an off switch.</strong> From version 0.39 the app sends anonymous usage counts by default (never your chats, files, addresses or keys); one switch in Settings, then About turns this off. Its only other network traffic of its own is the update check against GitHub Releases; everything else goes to the AI provider and the websites you use. See the <a href="/privacy.html">privacy policy</a>.</li>
@@ -345,7 +345,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     <p>Compare the installer's SHA-256 with the one on the release page and on the <a href="/#download">download section</a>. In PowerShell:</p>
     <pre><code>Get-FileHash .\Sahkarmi-<span data-release-version>0.41.0</span>-x64.exe -Algorithm SHA256</code></pre>
     <p>The current installer's SHA-256 is <code data-release-sha256="win">ce5279f7a6b90d977bae2bceb4c9c3a95e7d46a0f577b925dff7e1123e45c651</code>. With the GitHub CLI you can also check the provenance attestation:</p>
-    <pre><code>gh attestation verify .\Sahkarmi-<span data-release-version>0.41.0</span>-x64.exe --repo ganguydhrubo/sahakarmi</code></pre>
+    <pre><code>gh attestation verify .\Sahkarmi-<span data-release-version>0.41.0</span>-x64.exe --repo ganguydhrubo/Sahkarmi</code></pre>
     <p>The installer is not code-signed yet, so Windows SmartScreen warns on first run. The <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer">Microsoft Store version</a> is signed by Microsoft and installs without the warning. More in the <a href="/install.html#verify">install guide</a>.</p>
 
     <h2 id="kinds">How it differs from other kinds of AI agents</h2>
@@ -368,7 +368,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     <p>The app is free for noncommercial use and qualifying small businesses, with no account, subscription, ads or in-app purchases. A larger business generally needs a paid licence; every cost is on the <a href="/pricing.html">pricing page</a>. Free AI models are built in through the bundled OpenCode runtime, which sets usage limits on its free models. If you connect a paid provider (Claude, ChatGPT, Gemini and others), that provider's plan and limits apply and it bills you directly. The <a href="/savings.html">savings calculator</a> helps decide whether a paid plan is worth it for you.</p>
 
     <h2 id="contribute">Contribute</h2>
-    <p>Bug reports, translations and code are welcome. Read <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a>, open an <a href="https://github.com/ganguydhrubo/sahakarmi/issues" target="_blank" rel="noopener noreferrer">issue</a>, or report a security problem privately as described in <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>.</p>
+    <p>Bug reports, translations and code are welcome. Read <a href="https://github.com/ganguydhrubo/Sahkarmi/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a>, open an <a href="https://github.com/ganguydhrubo/Sahkarmi/issues" target="_blank" rel="noopener noreferrer">issue</a>, or report a security problem privately as described in <a href="https://github.com/ganguydhrubo/Sahkarmi/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>.</p>
 
     <h2 id="faq">Questions</h2>
     <details><summary>Is Sahkarmi really free?</summary><p>Yes, for noncommercial use and qualifying small businesses. The app is source available under the Big Time Public License 2.0.0, with no account, subscription or in-app purchases. Paid AI providers you choose to connect bill you directly.</p></details>
@@ -376,7 +376,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     <details><summary>Can I build it myself?</summary><p>Yes. The repository's README has the build steps (Bun and Node.js). The released installers are built from the same source in public GitHub Actions runs.</p></details>
     <details><summary>Does it work on macOS or Linux?</summary><p>macOS: yes, from version 0.37.0, on macOS 12 or later (Apple Silicon and Intel), including control of Mac desktop apps. Linux: not yet; the Linux build is paused until it can be tested on real hardware.</p></details>
 
-<div class="cta"><p>Sahkarmi is free for noncommercial use and qualifying small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">Download free for Windows</a><a class="btn btn-ghost" href="https://github.com/ganguydhrubo/sahakarmi" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
+<div class="cta"><p>Sahkarmi is free for noncommercial use and qualifying small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">Download free for Windows</a><a class="btn btn-ghost" href="https://github.com/ganguydhrubo/Sahkarmi" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
   <p>Check the <a href="/pricing.html#licence-tests">staff, revenue and investment tests for free business use</a> and the terms for larger companies.</p>
   </main>
 

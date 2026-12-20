@@ -266,13 +266,13 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
     <h2 id="windows">Windows</h2>
     <ol>
-      <li>Download <a data-platform-tile="win" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">the Windows installer</a> (the newest <code>-x64.exe</code> on <a href="https://github.com/ganguydhrubo/sahakarmi/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>).</li>
+      <li>Download <a data-platform-tile="win" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">the Windows installer</a> (the newest <code>-x64.exe</code> on <a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>).</li>
       <li>Open the file. Windows SmartScreen will say "Windows protected your PC" because the installer is not code-signed yet. Click <strong>More info</strong>, then <strong>Run anyway</strong>. You can <a href="#verify">verify the file's checksum</a> first.</li>
       <li>The installer runs without further questions and installs for your user only (no administrator rights) under <code>%LOCALAPPDATA%\Programs\sahkarmi</code>, with a Desktop and Start Menu shortcut named Sahkarmi.</li>
       <li>Sahkarmi opens by itself after installing.</li>
     </ol>
     <div class="box" data-winget="live" hidden><strong>winget:</strong> Use the Microsoft Store source: <code>winget install --id 9PD6BP3NGVST --source msstore</code>. The community listing is not available.</div>
-    <div class="box" data-winget="pending"><strong>winget:</strong> a manifest for <code>Sahkarmi.Sahkarmi</code> has been submitted to the Windows Package Manager community repository and is waiting for Microsoft's moderation. Until it is accepted, <code>winget install Sahkarmi.Sahkarmi</code> does not work; use the installer above.</div>
+    <div class="box" data-winget="store"><strong>winget:</strong> run <code>winget install --id 9PD6BP3NGVST --source msstore</code>. It installs Sahkarmi from the <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">Microsoft Store</a>, so you get the version the Store has.</div>
 
     <h2 id="mac">Mac</h2>
     <p>From version 0.37.0 Sahkarmi runs on Mac with macOS 12 (Monterey) or later. There are two files, one for each kind of chip. Not sure which chip you have? Open the Apple menu, then <strong>About This Mac</strong>. "Chip Apple M…" means Apple Silicon. "Processor … Intel" means Intel. The DMG file is about 300 MB, and the installed app takes about 870 MB. More about <a href="/ai-agent-for-mac.html">Sahkarmi for Mac</a>.</p>
@@ -291,10 +291,10 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     <div class="box"><strong>On Mac too.</strong> Coworkers can control Mac desktop apps, voice typing runs on the computer, and Sahkarmi can install MCP servers for you. For desktop control, macOS asks you once to allow Sahkarmi under Accessibility and Screen Recording (System Settings > Privacy & Security); Settings > Permissions in the app has a button for each. The Microsoft Store, winget and Scoop are for Windows only.</div>
 
     <h2 id="verify">Verify the download</h2>
-    <p>Every release attaches <code>SHA256SUMS.txt</code> and <code>SHA256SUMS-windows.txt</code>, plus a build provenance attestation created by GitHub Actions. Compare the hash of your file with the one on the <a href="https://github.com/ganguydhrubo/sahakarmi/releases/latest" target="_blank" rel="noopener noreferrer">release page</a>.</p>
+    <p>Every release attaches <code>SHA256SUMS.txt</code> and <code>SHA256SUMS-windows.txt</code>, plus a build provenance attestation created by GitHub Actions. Compare the hash of your file with the one on the <a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest" target="_blank" rel="noopener noreferrer">release page</a>.</p>
     <h3>Windows (PowerShell)</h3>
 <pre><code>Get-FileHash .\Sahkarmi-*-x64.exe -Algorithm SHA256</code></pre>
-    <p>To check the provenance attestation with the GitHub CLI: <code>gh attestation verify Sahkarmi-&lt;version&gt;-x64.exe --repo ganguydhrubo/sahakarmi</code>.</p>
+    <p>To check the provenance attestation with the GitHub CLI: <code>gh attestation verify Sahkarmi-&lt;version&gt;-x64.exe --repo ganguydhrubo/Sahkarmi</code>.</p>
     <h3>Mac (Terminal)</h3>
     <p>The Mac files are listed in <code>SHA256SUMS-macos.txt</code> on the release page. They have checksums; the provenance attestation is for the Windows installer. For example, for the Apple Silicon file of version 0.37.0 (the Intel file ends with <code>-x64.dmg</code>):</p>
 <pre class="wrap"><code>shasum -a 256 ~/Downloads/Sahkarmi-0.37.0-arm64.dmg</code></pre>
@@ -323,12 +323,12 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
     <h2 id="terminal">Terminal install and building from source</h2>
     <p>On Windows, the Microsoft Store and Scoop (and winget, see above) install with one command. On Mac, Homebrew does the same (see <a href="#mac">Mac</a>). There is no AUR or Flathub package, because the Linux build is paused. To build from source (any platform with <a href="https://bun.sh" target="_blank" rel="noopener noreferrer">Bun</a> 1.3.11 and Node.js 22.12 or newer):</p>
-<pre><code>git clone https://github.com/ganguydhrubo/sahakarmi.git
+<pre><code>git clone https://github.com/ganguydhrubo/Sahkarmi.git
 cd sahakarmi
 bun install --frozen-lockfile
 bun run fetch:opencode   # downloads the bundled free-model runtime for your platform
 bun run dev              # starts the app from source</code></pre>
-    <p>Installer build: <code>bun run dist:win</code> on Windows. See <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/README.md" target="_blank" rel="noopener noreferrer">the README</a> for the full command list.</p>
+    <p>Installer build: <code>bun run dist:win</code> on Windows. See <a href="https://github.com/ganguydhrubo/Sahkarmi/blob/main/README.md" target="_blank" rel="noopener noreferrer">the README</a> for the full command list.</p>
 
     <h2 id="update">Updating</h2>
     <p>The installed app checks GitHub Releases for updates shortly after launch and then periodically. Under Settings, <strong>Updates</strong>, you choose whether updates download automatically or ask each time, and you can check now. Updates install when you restart the app. On Windows the update is the same unsigned installer, so SmartScreen may ask again. Your coworkers, chats and settings are kept across updates.</p>
@@ -355,7 +355,7 @@ bun run dev              # starts the app from source</code></pre>
     <p><a class="btn" href="https://t.me/druboG" target="_blank" rel="noopener noreferrer">Get help on Telegram</a></p>
 
     <h3>Something else</h3>
-    <p>Open an issue at <a href="https://github.com/ganguydhrubo/sahakarmi/issues" target="_blank" rel="noopener noreferrer">github.com/ganguydhrubo/sahakarmi/issues</a> with the app version (Settings, About), your operating system, the provider in use and the steps to reproduce. Never paste tokens, <code>~/.codex</code>, <code>~/.claude</code> or conversation contents.</p>
+    <p>Open an issue at <a href="https://github.com/ganguydhrubo/Sahkarmi/issues" target="_blank" rel="noopener noreferrer">github.com/ganguydhrubo/Sahkarmi/issues</a> with the app version (Settings, About), your operating system, the provider in use and the steps to reproduce. Never paste tokens, <code>~/.codex</code>, <code>~/.claude</code> or conversation contents.</p>
 
     <h2 id="uninstall">Uninstall and remove data</h2>
     <h3>Windows</h3>

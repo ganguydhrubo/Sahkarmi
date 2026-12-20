@@ -88,9 +88,9 @@ Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small
 - [Changelog](https://sahkarmi.site/changelog.html): release notes for every version, linked to each GitHub release
 - [Privacy policy](https://sahkarmi.site/privacy.html): what the app stores on the computer, what it sends and to whom, what the website collects, how to delete data
 - [Terms of use](https://sahkarmi.site/terms.html): Big Time Public License 2.0.0 summary, no warranty, owner responsibility for AI coworkers, no affiliation with AI companies
-- [Download (GitHub Releases)](https://github.com/ganguydhrubo/sahakarmi/releases/latest): Windows installer, checksums, SBOM and provenance attestation
+- [Download (GitHub Releases)](https://github.com/ganguydhrubo/Sahkarmi/releases/latest): Windows installer, checksums, SBOM and provenance attestation
 - [itch.io page](https://sahkarmisite.itch.io/sahkarmi): the same Windows installer, also listed on itch.io
-- [Source code](https://github.com/ganguydhrubo/sahakarmi): GitHub repository, issues, contributing guide, security policy, privacy notes
+- [Source code](https://github.com/ganguydhrubo/Sahkarmi): GitHub repository, issues, contributing guide, security policy, privacy notes
 - [LinkedIn](https://www.linkedin.com/company/sahkarmi/): official company page
 - [Facebook](https://www.facebook.com/sahakarmi): official page
 - [Instagram](https://www.instagram.com/sahkarmiai): official account (@sahkarmiai)
@@ -132,7 +132,7 @@ Checked on 5 December 2026 against each product's own pages. Licence note for th
 - Email: sahkarmi.site@gmail.com
 - Telegram: https://t.me/druboG
 - Discord: https://discord.com/invite/unk83wqPUD
-- Bug reports: https://github.com/ganguydhrubo/sahakarmi/issues
+- Bug reports: https://github.com/ganguydhrubo/Sahkarmi/issues
 - Security reports: private vulnerability reporting on the GitHub repository (see SECURITY.md)
 - [Sahkarmi for Teams](https://sahkarmi.site/teams.html): help for businesses that want Sahkarmi on every desk (choosing the jobs, set-up on Windows and Mac, training). Contact: sahkarmi.site@gmail.com
 

@@ -142,7 +142,7 @@ footer a,.resource-links a,.file-foot a,.platforms a{margin-inline-end:10px}
 #pick-free:checked~.pick-tabs [for=pick-free],#pick-plan:checked~.pick-tabs [for=pick-plan],#pick-local:checked~.pick-tabs [for=pick-local]{background:var(--accent);color:var(--ink)}
 #pick-free:focus-visible~.pick-tabs [for=pick-free],#pick-plan:focus-visible~.pick-tabs [for=pick-plan],#pick-local:focus-visible~.pick-tabs [for=pick-local]{outline:2px solid var(--copy);outline-offset:2px}
 .pick-task{display:flex;gap:10px;align-items:baseline;margin:0;padding:12px 14px;border-radius:calc(var(--radius) - 6px);background:#ffffff0d;font-size:15px;color:var(--copy)}
-.pick-task span{flex:none;font-size:12px;font-weight:700;color:var(--accent)}
+.pick-task span:first-child{flex:none;font-size:12px;font-weight:700;color:var(--accent)}
 .pick-panes{display:grid}
 .pick-pane{grid-area:1/1;display:grid;gap:14px;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s}
 #pick-free:checked~.pick-panes .pane-free,#pick-plan:checked~.pick-panes .pane-plan,#pick-local:checked~.pick-panes .pane-local{opacity:1;visibility:visible;transform:none}

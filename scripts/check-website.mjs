@@ -500,7 +500,8 @@ async function main() {
   for (const match of aira.text.matchAll(/["'](\/assets\/aira\/[^"']+)["']/g))
     airaRefs.add(match[1]);
   for (const ref of airaRefs) {
-    const asset = await load(ref);
+    // The part after "#" names an icon inside the file; the file is what must exist (as on home).
+    const asset = await load(ref.split("#")[0]);
     check(`/aira reference exists: ${ref}`, asset.status === 200, String(asset.status));
   }
   check(

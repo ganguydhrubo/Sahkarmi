@@ -52,12 +52,16 @@ const walk = (dir) => {
     if (item.isDirectory()) { walk(path); continue; }
     if (!item.name.endsWith(".html")) continue;
     const html = readFileSync(path, "utf8");
-    // Only pages that load studio.css, where the footer's styles live; the home page keeps its own.
-    if (!html.includes("data-read") || !html.includes("/assets/studio.css")) continue;
-    const found = html.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/);
-    if (!found || found[0] === footer) continue;
+    if (path.replace(/\\/g, "/") === "website/index.html") continue; // the home page is the source
+    const found = html.match(/(?:<link rel="stylesheet" href="\/assets\/site-footer\.css" \/>\s*)?<footer\b[^>]*>[\s\S]*?<\/footer>/);
+    if (!found) continue;
+    // Pages that load studio.css get their footer styles from it. Every other page (Aira, Desko,
+    // Teams and the like) gets the same footer with its own small stylesheet, loaded just above it.
+    const reading = html.includes("data-read") && html.includes("/assets/studio.css");
+    const mine = reading ? footer : '<link rel="stylesheet" href="/assets/site-footer.css" />\n' + footer.replace('class="site-footer"', 'class="site-footer solo"');
+    if (found[0] === mine) continue;
     changed++;
-    if (!dry) writeFileSync(path, html.replace(found[0], () => footer));
+    if (!dry) writeFileSync(path, html.replace(found[0], () => mine));
   }
 };
 walk("website");
