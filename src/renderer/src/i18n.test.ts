@@ -29,32 +29,40 @@ describe("language packs", () => {
   });
 });
 
-describe("Help in the 14 world languages (reviewer, 20 Dec)", () => {
-  it("has no old translation of an answer rewritten for 0.42, so the new English shows", async () => {
-    const rewritten = [
-      "helpAApprovalDock",
-      "helpAApprovals",
-      "helpADescribe",
-      "helpAModels",
-      "helpAPickModel",
-      "helpAPlus",
-      "helpAReadyMade",
-      "helpASettingsSearch",
-      "helpATeamProject",
-      "helpATrigger",
-      "helpAVault",
-      "helpAVoice",
-      "helpTipMemory",
-      "helpATalkTeam",
-    ];
-    const files = import.meta.glob(["./i18n-gap/*.ts", "./i18n-world-features.ts"], {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }) as Record<string, string>;
-    expect(Object.keys(files).length).toBe(15);
-    for (const [file, text] of Object.entries(files)) {
-      for (const key of rewritten) expect(text.includes(`${key}:`), `${file} ${key}`).toBe(false);
+describe("Help in all 17 languages (reviewer R2.1, 20 Dec)", () => {
+  it("has every Help question, answer and tip the panel shows in every language", async () => {
+    const raw = (files: Record<string, unknown>) =>
+      Object.values(files as Record<string, string>).join(String.fromCharCode(10));
+    const panel = raw(import.meta.glob("./components/HelpPanel.tsx", { query: "?raw", import: "default", eager: true }));
+    const keys = [...new Set(panel.match(/"help[QAT][A-Za-z0-9]+"/g) ?? [])].map((key) => key.slice(1, -1));
+    expect(keys.length).toBeGreaterThan(100);
+    // Every dictionary file, sorted by its name: -bn is Bengali, -hi Hindi, -world shared by the 14.
+    const all = import.meta.glob("./i18n*.ts", { query: "?raw", import: "default", eager: true }) as Record<
+      string,
+      string
+    >;
+    const pick = (test: (file: string) => boolean) =>
+      Object.entries(all)
+        .filter(([file]) => !file.endsWith(".test.ts") && test(file))
+        .map(([, text]) => text)
+        .join(String.fromCharCode(10));
+    const bengali = pick((file) => file.endsWith("-bn.ts"));
+    const hindi = pick((file) => file.endsWith("-hi.ts"));
+    const shared = pick((file) => file.includes("world"));
+    const english = pick((file) => !/-(bn|hi)\.ts$/.test(file) && !file.includes("world"));
+    const gaps = import.meta.glob("./i18n-gap/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(gaps)).toHaveLength(14);
+    const has = (text: string, key: string) => new RegExp(`^[ \\t]+${key}:`, "m").test(text);
+    // A world language has a key in its own gap file, or in a shared world file for all 14.
+    const count = (text: string, key: string) => (text.match(new RegExp(`^[ \\t]+${key}:`, "gm")) ?? []).length;
+    for (const key of keys) {
+      expect(has(english, key), `en ${key}`).toBe(true);
+      expect(has(bengali, key), `bn ${key}`).toBe(true);
+      expect(has(hindi, key), `hi ${key}`).toBe(true);
+      const inShared = count(shared, key) >= 14;
+      for (const [file, text] of Object.entries(gaps)) {
+        expect(has(text, key) || inShared, `${file} ${key}`).toBe(true);
+      }
     }
   });
 });
