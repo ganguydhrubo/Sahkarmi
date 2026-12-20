@@ -531,8 +531,9 @@ async function main() {
   check("no third-party font CDN", !html.includes("fonts.googleapis.com"));
 
   // Translations: every key exists in both languages and English matches the static HTML.
-  const translationSource = html.includes('/assets/start-home.js')
-    ? (await load('/assets/home-runtime.js')).text : html;
+  const translationSource = html.includes("/assets/start-home.js")
+    ? (await load("/assets/home-runtime.js")).text
+    : html;
   const script = translationSource.match(/const STRINGS = (\{[\s\S]*?\n {4}\});/)?.[1];
   const strings = script ? vm.runInNewContext(`(${script})`) : { en: {}, hi: {} };
   if (!strings.hi) strings.hi = JSON.parse((await load("/assets/i18n/hi.json")).text).strings;

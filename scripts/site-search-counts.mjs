@@ -2,7 +2,7 @@
 // indexable pages, pages with structured data, FAQ data, author links, the llms files, the robots
 // rules for the named crawlers, and the KEYWORD_MAP rows. Run before and after a change:
 //   node scripts/site-search-counts.mjs
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const site = new URL("../website/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -29,14 +29,15 @@ for (const file of pages) {
   const html = readFileSync(file, "utf8");
   if (/<meta name="robots" content="[^"]*noindex/i.test(html)) continue;
   indexable += 1;
-  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(
-    (m) => m[1],
-  );
+  const blocks = [
+    ...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+  ].map((m) => m[1]);
   if (blocks.length) schema += 1;
   else noSchema.push(relative(site, file));
   if (blocks.some((block) => block.includes('"FAQPage"'))) faq += 1;
   // A visible author link: the founder's profile linked in the page's byline.
-  if (/href="https:\/\/www\.linkedin\.com\/in\/dhrubojyoti-gangopadhyay\/?"/.test(html)) author += 1;
+  if (/href="https:\/\/www\.linkedin\.com\/in\/dhrubojyoti-gangopadhyay\/?"/.test(html))
+    author += 1;
 }
 
 const robots = read("robots.txt");

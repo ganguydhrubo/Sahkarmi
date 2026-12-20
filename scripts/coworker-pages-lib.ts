@@ -651,8 +651,11 @@ export function coworkerUrls() {
  * hand-written extras (scripts/coworker-page-extras.ts). The other coworker pages stay live but
  * carry "noindex, follow" and stay out of the sitemap; adding an extra brings a page back.
  */
-export const isIndexedCoworker = (agent: AgentTemplate) => Boolean(COWORKER_EXTRAS[agent.id]) ||
-  ["browser-task-agent", "executive-assistant", "workflow-automation-specialist"].includes(agent.id);
+export const isIndexedCoworker = (agent: AgentTemplate) =>
+  Boolean(COWORKER_EXTRAS[agent.id]) ||
+  ["browser-task-agent", "executive-assistant", "workflow-automation-specialist"].includes(
+    agent.id,
+  );
 
 export function sitemapCoworkerUrls() {
   return [
@@ -669,9 +672,13 @@ export function withCoworkerSitemap(sitemap: string) {
     ...sitemapCoworkerUrls().map(
       (loc) =>
         `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${
-          /\/(browser-task-agent|workflow-automation-specialist|executive-assistant)\.html$/.test(loc) ? "2026-12-19" : COWORKER_EXTRAS[loc.replace(/^.*\/|\.html$/g, "")]
-            ? COWORKER_EXTRAS_UPDATED
-            : COWORKER_PAGES_UPDATED
+          /\/(browser-task-agent|workflow-automation-specialist|executive-assistant)\.html$/.test(
+            loc,
+          )
+            ? "2026-12-19"
+            : COWORKER_EXTRAS[loc.replace(/^.*\/|\.html$/g, "")]
+              ? COWORKER_EXTRAS_UPDATED
+              : COWORKER_PAGES_UPDATED
         }</lastmod>\n  </url>`,
     ),
     SITEMAP_END,

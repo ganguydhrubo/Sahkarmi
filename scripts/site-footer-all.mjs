@@ -2,7 +2,7 @@
 // same footer as the home page: five columns, every install route by name, and the social links.
 // The home page's footer is the source. Run after the home footer changes, or after coworker pages
 // are generated again: node scripts/site-footer-all.mjs [--dry]   (safe to run again).
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const dry = process.argv.includes("--dry");
@@ -49,19 +49,31 @@ const walk = (dir) => {
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     if (["app-preview", "aira-preview", "assets"].includes(item.name)) continue;
     const path = join(dir, item.name);
-    if (item.isDirectory()) { walk(path); continue; }
+    if (item.isDirectory()) {
+      walk(path);
+      continue;
+    }
     if (!item.name.endsWith(".html")) continue;
     const html = readFileSync(path, "utf8");
     if (path.replace(/\\/g, "/") === "website/index.html") continue; // the home page is the source
-    const found = html.match(/(?:<link rel="stylesheet" href="\/assets\/site-footer\.css" \/>\s*)?<footer\b[^>]*>[\s\S]*?<\/footer>/);
+    const found = html.match(
+      /(?:<link rel="stylesheet" href="\/assets\/site-footer\.css" \/>\s*)?<footer\b[^>]*>[\s\S]*?<\/footer>/,
+    );
     if (!found) continue;
     // Pages that load studio.css get their footer styles from it. Every other page (Aira, Desko,
     // Teams and the like) gets the same footer with its own small stylesheet, loaded just above it.
     const reading = html.includes("data-read") && html.includes("/assets/studio.css");
-    const mine = reading ? footer : '<link rel="stylesheet" href="/assets/site-footer.css" />\n' + footer.replace('class="site-footer"', 'class="site-footer solo"');
+    const mine = reading
+      ? footer
+      : '<link rel="stylesheet" href="/assets/site-footer.css" />\n' +
+        footer.replace('class="site-footer"', 'class="site-footer solo"');
     if (found[0] === mine) continue;
     changed++;
-    if (!dry) writeFileSync(path, html.replace(found[0], () => mine));
+    if (!dry)
+      writeFileSync(
+        path,
+        html.replace(found[0], () => mine),
+      );
   }
 };
 walk("website");

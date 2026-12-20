@@ -1,10 +1,11 @@
 // Serves the website/ folder on this computer to look at it before it goes live.
 // Usage: node scripts/serve-website.mjs [port]   (default 4173)
-import { gzipSync } from "node:zlib";
+
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../website");
 const port = Number(process.argv[2] ?? 4173);
@@ -36,7 +37,8 @@ createServer(async (request, response) => {
     try {
       const body = await readFile(candidate);
 
-      const compress = /\bgzip\b/.test(request.headers["accept-encoding"] || "") &&
+      const compress =
+        /\bgzip\b/.test(request.headers["accept-encoding"] || "") &&
         /\.(html|css|js|json|txt|xml|svg)$/.test(candidate);
       response.writeHead(200, {
         vary: "Accept-Encoding",
@@ -44,7 +46,7 @@ createServer(async (request, response) => {
         "content-type": types[extname(candidate)] ?? "application/octet-stream",
         "cache-control": "no-store",
       });
-      response.end(compress ? gzipSync(body, {level: 6}) : body);
+      response.end(compress ? gzipSync(body, { level: 6 }) : body);
       return;
     } catch {
       /* try the next spelling */

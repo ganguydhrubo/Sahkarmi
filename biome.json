@@ -10,6 +10,7 @@
       "!dist-private",
       "!coverage",
       "!website",
+      "!docs/website",
       "!build/handson",
       "!src/renderer/src/base-utilities.css"
     ]

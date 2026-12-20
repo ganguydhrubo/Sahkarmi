@@ -1,7 +1,7 @@
 // Gives every reading page the small inline first-view style and loads its full stylesheets without
 // blocking the first paint (some pages were added after the first pass and never got it).
 // Run from the project folder: node scripts/site-first-view-apply.mjs [--dry]   (safe to run again).
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { firstView } from "./site-first-view.mjs";
 
@@ -11,7 +11,10 @@ const walk = (dir) => {
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     if (["app-preview", "aira-preview", "assets"].includes(item.name)) continue;
     const path = join(dir, item.name);
-    if (item.isDirectory()) { walk(path); continue; }
+    if (item.isDirectory()) {
+      walk(path);
+      continue;
+    }
     if (!item.name.endsWith(".html")) continue;
     const old = readFileSync(path, "utf8");
     if (old.includes('id="reader-view"')) continue; // already has it: leave the page as it is
