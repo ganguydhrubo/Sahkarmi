@@ -116,7 +116,7 @@ body.launch #main .file-head h2{font-family:var(--studio);letter-spacing:-.055em
 body.launch .station .os h3{font-size:20px}
 body.launch .file-shelf{font-family:var(--studio)}
 @keyframes crew-entry{0%{translate:0 7px;scale:.84}60%{translate:0 -3px}100%{translate:0 0;scale:1}}
-@keyframes lift{from{transform:translate3d(0,12px,0);opacity:.64}to{transform:none;opacity:1}}
+@keyframes lift{from{transform:translate3d(0,12px,0);opacity:1}to{transform:none;opacity:1}}
 @keyframes shine{from{transform:translateX(-125%) skew(-24deg)}to{transform:translateX(140%) skew(-24deg)}}
 @keyframes moving-field{from{opacity:.58;scale:1.045}to{opacity:1;scale:1}}
 @media(prefers-reduced-motion:no-preference){
@@ -255,7 +255,7 @@ body[data-edition=desko] .hero-actions .btn{font:610 16px/1.4 var(--studio);lett
  [data-read] .go-section:hover span{transform:translateY(3px)}
  [data-edition=desko] .hero-actions .btn:hover{transform:translateY(-3px)}
  @supports(animation-timeline:view()){
-  @keyframes enter-sample{from{transform:translateY(22px);opacity:.64}to{transform:none;opacity:1}}
+  @keyframes enter-sample{from{transform:translateY(22px);opacity:1}to{transform:none;opacity:1}}
   [data-read] main>.scene,[data-read] main>.sample,[data-edition=desko] main .tour-head,[data-edition=teams] .tm-section h2,[data-edition=aira] main section:not(.hero) h2{animation:enter-sample linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
  }
 }
@@ -370,3 +370,37 @@ body[data-read] #tbars li{grid-template-columns:1fr;gap:5px}
  body[data-edition=desko] .hero-actions{flex-direction:column;align-items:stretch}
  body[data-edition=desko] .hero-actions a.btn{flex:none;width:100%;min-height:46px;white-space:nowrap}
 }
+
+/* Keep reading contrast through the whole scroll, including nested controls. */
+body[data-edition] :is(.btn .size,.btn .btn-size,.tm-way small,.phone-card-quiet,.job-switch button i,.gh-btn small){opacity:1!important}
+body[data-read] :is(.status.none,.card-head .step){color:#8b300d}
+body[data-read] button .tag{color:#104d2e}
+body[data-read] #mini{background:#152038;color:white}
+body[data-read] main nav.trail a{background:transparent;color:#743409}
+body[data-edition=teams] :is(.tm-steps span,.tm-way:first-child){color:#101727}
+body.launch #main :is(.vt-title,.phone-btns .yes,.tg-num,.plug-spark,.plug-steps li b,.plug-url b,.plug-install,.avatars i){background:#253551;color:white}
+body.launch #main :is(.bn-face i,.tile-market .tile-num,.desko-chip b,.tg-eyebrow span,.phone-note){color:#344367}
+body.launch #main .go-inner{background:#101727}
+body.launch #main .try-langs p{color:#fff}
+body.launch #world :is(.world-lead,.world-live span){color:#e1e7f4}
+
+body.launch #main .connect nav a span{color:#44526b}
+body.launch #main #try [data-t="try9"]{color:#eef2ff}
+body.launch #main #download :is(.btn-size,.size),body.launch #main .job-switch button i,body.launch #main .install-links small{opacity:1}
+
+body[data-edition] .vchip b,body.launch [data-t="git1"]{opacity:1!important}
+body.launch .connect a span{color:#344367}
+
+body[data-read] td .tag{color:#104d2e}
+body.launch #main :is(.scene figcaption>*,.tg-msg,.tg-typing,.plug-srv,.plug-skill,.plug-file>*,.brain .bn-fact){opacity:1!important;animation:none!important;transform:none;transition:none}
+body.launch #main .scene figcaption{background:#141d30ed}
+body.launch #main .tg-msg time{color:#fff}
+body.launch #main .tg-typing{color:white;background:#182533}
+body.launch #main .plug-srv small{color:#bdc6e0}
+body.launch #main .plug-ext{background:#763208}
+body.launch #main .tile-market .tile-num{color:#344367!important}
+body.launch #main .brain .bn-fact{color:#692c0e;scale:1}
+body.launch #world .world-live:not(.on){visibility:hidden}
+
+body.launch #main .tile-market .tile-num{background:none!important;-webkit-text-fill-color:currentColor!important}
+body[data-edition=desko] .wordmark span:first-child{color:#c65b16}

@@ -205,9 +205,9 @@ section {
 .hero-more:hover { color: var(--text); }
 .hero-more svg { animation: nudge 1.8s ease-in-out infinite; }
 @keyframes nudge { 50% { transform: translateY(5px); } }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-@keyframes fade { from { opacity: 0; } }
-@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+@keyframes rise { from { opacity: 1; transform: translateY(18px); } }
+@keyframes fade { from { opacity: 1; } }
+@keyframes pop { from { opacity: 1; transform: translateY(10px) scale(0.97); } }
 
 /* Floating header */
 .bar {
@@ -305,7 +305,7 @@ section {
 .mock-window {
   position: relative; overflow: hidden;
   border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
-  opacity: 0.45; transition: opacity 0.4s;
+  opacity: 1;
 }
 .is-run .mock-window { opacity: 1; }
 .mock-title { display: flex; align-items: center; gap: 5px; padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
@@ -437,7 +437,7 @@ section {
 .store-logo svg { width: 24px; height: 24px; }
 .store-button:hover .store-logo { transform: rotate(-8deg) scale(1.06); }
 .store-text { display: grid; gap: 3px; }
-.store-text small { font: 500 0.8rem/1 var(--font-body); letter-spacing: 0.02em; opacity: 0.82; }
+.store-text small { font: 500 0.8rem/1 var(--font-body); letter-spacing: 0.02em; opacity: 1; }
 .store-button .get-arrow { width: 1.05em; height: 1.05em; }
 .store-button:hover .get-arrow { animation: none; transform: translate(2px, -2px); transition: transform 0.18s var(--ease); }
 .btn-store .win-logo { width: 1.05em; height: 1.05em; color: var(--win-blue); flex: none; }
@@ -459,7 +459,7 @@ section {
 .download-note { color: var(--text-soft); margin-top: 8px; }
 
 /* Content rises in the first time its section is seen. Without scripts it is simply shown. */
-.js .dress-text > *, .js .dress-poses, .js .download > *, .js .glance > * { opacity: 0; transform: translateY(22px); }
+.js .dress-text > *, .js .dress-poses, .js .download > *, .js .glance > * { opacity: 1; transform: none; }
 .js .is-seen .dress-text > *, .js .is-seen .dress-poses, .js .download.is-seen > *, .js .glance.is-seen > * {
   opacity: 1; transform: none;
   transition: opacity 0.6s var(--ease), transform 0.7s var(--ease);

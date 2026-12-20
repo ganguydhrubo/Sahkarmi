@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en" data-theme="dark" class="no-js">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -50,7 +50,7 @@
       --bg-3: #231e1a;
       --cream: #ffedd7;
       --dim: #cbb9a4;
-      --mute: #9c8c7a;
+      --mute: #d2c2b3;
       --line: rgba(255, 237, 215, 0.14);
       --line-2: rgba(255, 237, 215, 0.28);
       --orange: #ff8a2a;
@@ -136,7 +136,7 @@
     /* ---------------------------------------------------------------- statement */
     .say { padding: clamp(80px, 14vw, 200px) 0; }
     .say p.big { max-width: 22em; margin-top: 22px; font: 800 clamp(30px, 5.4vw, 76px)/1.04 var(--display); letter-spacing: -0.01em; text-wrap: pretty; }
-    .say .w { opacity: 0.16; transition: opacity 0.35s linear; }
+    .say .w { opacity: 1; transition: opacity 0.35s linear; }
     .say .w.on { opacity: 1; }
 
     /* ---------------------------------------------------------------- sections */
@@ -161,7 +161,7 @@
     .bar.s { width: 62%; } .bar.x { width: 40%; }
     .pip { position: absolute; right: 8px; bottom: 10px; width: 34%; aspect-ratio: 9 / 16; border-radius: 9px; border: 1px solid var(--orange); background: rgba(255, 138, 42, 0.16); display: grid; place-items: center; }
     .pip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: pulse 1.6s ease-in-out infinite; }
-    .job { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding: 8px; border-radius: 9px; background: rgba(20, 17, 15, 0.55); font: 600 11px/1.25 var(--body); color: var(--dim); animation: job 9s ease-in-out infinite both; }
+    .job { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding: 8px; border-radius: 9px; background: rgba(20, 17, 15, 0.55); font: 600 11px/1.25 var(--body); color: var(--dim);  }
     .job::before { content: "✓"; display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--orange); color: #14110f; font-size: 10px; }
     .job:nth-child(3) { animation-delay: 1.4s; } .job:nth-child(4) { animation-delay: 2.8s; } .job:nth-child(5) { animation-delay: 4.2s; }
     @keyframes job { 0%, 4% { opacity: 0.15; } 12%, 86% { opacity: 1; } 96%, 100% { opacity: 0.15; } }
@@ -194,7 +194,7 @@
     /* steps */
     .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .step { padding: clamp(22px, 2.6vw, 34px); border-radius: 22px; background: var(--bg-2); border: 1px solid var(--line); }
-    .step .num { display: block; font: 800 clamp(72px, 9vw, 132px)/0.8 var(--display); color: transparent; -webkit-text-stroke: 1.5px var(--orange); }
+    .step .num { display: block; font: 800 clamp(72px, 9vw, 132px)/0.8 var(--display); color: var(--orange); }
     .step h3 { margin-top: 22px; font: 800 clamp(24px, 2.4vw, 32px)/1.05 var(--display); text-transform: uppercase; }
     .step p { margin-top: 10px; color: var(--dim); font-size: 17px; }
     .step a { color: var(--orange-ink); text-underline-offset: 3px; }
@@ -269,7 +269,7 @@
 
     /* reveal on scroll: only when script runs and motion is welcome */
     @media (prefers-reduced-motion: no-preference) {
-      .js .rv { opacity: 0; translate: 0 26px; transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--d, 0ms); }
+      .js .rv { opacity: 1; }
       .js .rv.in { opacity: 1; translate: 0 0; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -527,9 +527,32 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     </div>
   </header>
   <a class="skip" href="#main">Skip to content</a>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="tag"><b>New</b> · Free, open-source AI agent for Android phones</p>
+          <h1>Aira: an AI agent for your <em>Android phone</em></h1>
+          <p class="sub">Say what you need, and it works your apps and the web until it's done. It works on a hidden background screen, so you can keep using your phone.</p>
+          <div class="cta">
+            <a class="btn go" href="https://github.com/ganguydhrubo/Aira/releases/latest/download/Aira.apk" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.500H16V21a1.5 1.5 0 0 1-3 0v-2.500h-2V21a1.5 1.5 0 0 1-3 0v-2.500h-.500A1.5 1.5 0 0 1 6 17V9Zm-2.5 0A1.5 1.5 0 0 1 5 10.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 3.5 9Zm17 0a1.5 1.5 0 0 1 1.5 1.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 20.5 9ZM15.2 3.300l1-1.600a.400.4 0 0 0-.700-.400l-1 1.700a6.5 6.5 0 0 0-5 0l-1-1.700a.400.4 0 0 0-.700.400l1 1.600A5.4 5.4 0 0 0 6 8h12a5.4 5.4 0 0 0-2.8-4.700ZM9.5 6.200a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Zm5 0a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Z"/></svg>Download for Android</a>
+            <a class="btn" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ganguydhrubo/Aira" rel="noopener">Get auto-updates with Obtainium</a>
+          </div>
+          <div class="zero">
+            <span class="zero-lens" aria-hidden="true"><b>0</b></span>
+            <p class="zero-txt"><strong>Zero cost.</strong> <span>Free to download, free every month. No subscription and no Aira server. You pay only your own AI model, and only if you choose a paid one.</span></p>
+          </div>
+          <p class="also"><span>Also on</span>
+            <a href="https://github.com/ganguydhrubo/Aira/releases/latest" rel="noopener"><img src="/assets/apps/github.svg" width="20" height="20" alt="" />GitHub</a>
+            <a href="https://sahkarmisite.itch.io/aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/itch.svg" width="20" height="20" loading="lazy" decoding="async" alt="" />itch.io</a>
+            <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ganguydhrubo/Aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/obtainium.png" width="20" height="20" loading="lazy" decoding="async" alt="" />Obtainium</a>
+            <a href="https://sahkarmi-aira.en.uptodown.com/android" rel="noopener"><img class="store-ic" src="/assets/aira/stores/uptodown.png" width="20" height="20" loading="lazy" decoding="async" alt="" />Uptodown</a>
+            <a href="https://arkstore.jrs8205.com/app/?id=ganguydhrubo/Aira&amp;p=com.ganguydhrubo.aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/arkstore.webp" width="20" height="20" loading="lazy" decoding="async" alt="" />ARK-Store</a>
+            <a href="#downloads">All options</a>
+          </p>
   <div class="top">
     <div class="wrap">
-      <a class="mark" href="#top" aria-label="Aira, top of page"><span class="mark-3d" id="mark-3d"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/aira/aira-logo-still-96.webp" type="image/webp" /><img src="/assets/aira/aira-logo-spin-64.webp" width="64" height="64" alt="" decoding="async" /></picture></span>AIRA</a>
+      <a class="mark" href="#top" aria-label="Aira, top of page"><span class="mark-3d" id="mark-3d"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/aira/aira-logo-still-96.webp" type="image/webp" /><img src="/assets/aira/aira-logo-still-96.webp" width="64" height="64" alt="" decoding="async" /></picture></span>AIRA</a>
       <nav aria-label="On this page">
         <a href="#why">Why</a>
         <a href="#can">What it does</a>
@@ -542,29 +565,6 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     </div>
   </div>
 
-  <main id="main">
-    <section class="hero" id="top">
-      <div class="wrap hero-grid">
-        <div>
-          <p class="tag"><b>New</b> · Free, open-source AI agent for Android phones</p>
-          <h1>Aira: an AI agent for your <em>Android phone</em></h1>
-          <div class="zero">
-            <span class="zero-lens" aria-hidden="true"><b>0</b></span>
-            <p class="zero-txt"><strong>Zero cost.</strong> <span>Free to download, free every month. No subscription and no Aira server. You pay only your own AI model, and only if you choose a paid one.</span></p>
-          </div>
-          <p class="sub">Say what you need, and it works your apps and the web until it's done. It works on a hidden background screen, so you can keep using your phone.</p>
-          <div class="cta">
-            <a class="btn go" href="https://github.com/ganguydhrubo/Aira/releases/latest/download/Aira.apk" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.500H16V21a1.5 1.5 0 0 1-3 0v-2.500h-2V21a1.5 1.5 0 0 1-3 0v-2.500h-.500A1.5 1.5 0 0 1 6 17V9Zm-2.5 0A1.5 1.5 0 0 1 5 10.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 3.5 9Zm17 0a1.5 1.5 0 0 1 1.5 1.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 20.5 9ZM15.2 3.300l1-1.600a.400.4 0 0 0-.700-.400l-1 1.700a6.5 6.5 0 0 0-5 0l-1-1.700a.400.4 0 0 0-.700.400l1 1.600A5.4 5.4 0 0 0 6 8h12a5.4 5.4 0 0 0-2.8-4.700ZM9.5 6.200a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Zm5 0a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Z"/></svg>Download for Android</a>
-            <a class="btn" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ganguydhrubo/Aira" rel="noopener">Get auto-updates with Obtainium</a>
-          </div>
-          <p class="also"><span>Also on</span>
-            <a href="https://github.com/ganguydhrubo/Aira/releases/latest" rel="noopener"><img src="/assets/apps/github.svg" width="20" height="20" alt="" />GitHub</a>
-            <a href="https://sahkarmisite.itch.io/aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/itch.svg" width="20" height="20" loading="lazy" decoding="async" alt="" />itch.io</a>
-            <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ganguydhrubo/Aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/obtainium.png" width="20" height="20" loading="lazy" decoding="async" alt="" />Obtainium</a>
-            <a href="https://sahkarmi-aira.en.uptodown.com/android" rel="noopener"><img class="store-ic" src="/assets/aira/stores/uptodown.png" width="20" height="20" loading="lazy" decoding="async" alt="" />Uptodown</a>
-            <a href="https://arkstore.jrs8205.com/app/?id=ganguydhrubo/Aira&amp;p=com.ganguydhrubo.aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/arkstore.webp" width="20" height="20" loading="lazy" decoding="async" alt="" />ARK-Store</a>
-            <a href="#downloads">All options</a>
-          </p>
           <ul class="facts" aria-label="Key facts">
             <li>Free</li>
             <li>Apache-2.0</li>
@@ -799,82 +799,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     </div>
   </footer>
 
-  <script>
-    (() => {
-      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // Things rise into place as they come into view. Scrolling itself is never touched.
-      const items = document.querySelectorAll(".rv");
-      if (calm || !("IntersectionObserver" in window)) {
-        for (const el of items) el.classList.add("in");
-      } else {
-        const seen = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) { entry.target.classList.add("in"); seen.unobserve(entry.target); }
-          }
-        }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-        for (const el of items) seen.observe(el);
-      }
-      if (calm) return;
-
-      // The opening statement lights up word by word as it is read.
-      const say = document.getElementById("say");
-      const words = say.textContent.trim().split(/\s+/);
-      say.setAttribute("aria-label", say.textContent.trim());
-      say.innerHTML = words.map((word) => `<span class="w" aria-hidden="true">${word}</span>`).join(" ");
-      const spans = say.querySelectorAll(".w");
-      let queued = false;
-      const paint = () => {
-        queued = false;
-        const box = say.getBoundingClientRect();
-        const view = innerHeight;
-        const progress = Math.min(1, Math.max(0, (view * 0.82 - box.top) / (box.height + view * 0.3)));
-        const lit = Math.round(progress * spans.length);
-        spans.forEach((span, index) => span.classList.toggle("on", index < lit));
-      };
-      addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(paint); } }, { passive: true });
-      addEventListener("resize", paint, { passive: true });
-      paint();
-      const top = document.querySelector(".top");
-      addEventListener("scroll", () => top.classList.toggle("stuck", scrollY > 24), { passive: true });
-
-      // The spinning 3D logo loads after the still picture, so the first paint stays fast.
-      const logo = document.getElementById("logo");
-      const start = () => {
-        const apple = /Apple/.test(navigator.vendor || "");
-        const probe = document.createElement("video");
-        if (!apple && probe.canPlayType('video/webm; codecs="vp9"')) {
-          const video = document.createElement("video");
-          Object.assign(video, { muted: true, loop: true, playsInline: true, autoplay: true, preload: "auto", width: 512, height: 512 });
-          video.setAttribute("muted", "");
-          video.setAttribute("playsinline", "");
-          video.setAttribute("aria-hidden", "true");
-          video.setAttribute("tabindex", "-1");
-          video.src = "/assets/aira/aira-logo-spin.webm";
-          video.addEventListener("playing", () => logo.replaceChildren(video), { once: true });
-          video.play().catch(() => {});
-        } else {
-          const spin = new Image(512, 512);
-          spin.alt = "";
-          spin.onload = () => logo.replaceChildren(spin);
-          spin.src = "/assets/aira/aira-logo-spin-320.webp";
-        }
-      };
-      if (document.readyState === "complete") setTimeout(start, 300);
-      else addEventListener("load", () => setTimeout(start, 300), { once: true });
-
-      // On a computer the logo leans a little towards the pointer.
-      const stage = document.getElementById("stage");
-      if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        addEventListener("pointermove", (event) => {
-          const x = event.clientX / innerWidth - 0.5;
-          const y = event.clientY / innerHeight - 0.5;
-          logo.style.setProperty("--ry", `${(x * 16).toFixed(1)}deg`);
-          logo.style.setProperty("--rx", `${(-y * 12).toFixed(1)}deg`);
-        }, { passive: true });
-      }
-    })();
-  </script>
   <script src="/assets/aira-page.js" defer></script>
 </body>
 </html>

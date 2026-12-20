@@ -144,7 +144,7 @@
 .tm-way + .tm-way { background: var(--tm-indigo); border-color: var(--tm-indigo); }
 .tm-way:hover { transform: translateY(-3px); }
 .tm-way span { display: grid; min-width: 0; line-height: 1.25; }
-.tm-way small { font-size: 13px; font-weight: 600; opacity: 0.9; }
+.tm-way small { font-size: 13px; font-weight: 600; opacity: 1; }
 .tm-way b { font-family: "Baloo 2", "Mukta", system-ui, sans-serif; font-size: clamp(17px, 2.2vw, 22px); overflow-wrap: anywhere; }
 .tm-contact .tm-mail { margin: 16px 0 0; }
 .tm-contact .tm-copy { margin: 0; padding: 7px 14px; font-size: 14px; }
