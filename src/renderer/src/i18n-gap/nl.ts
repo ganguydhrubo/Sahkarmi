@@ -1619,12 +1619,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "De robot {name} gebruiken",
   helpAAddNow:
     "Ja. Typ het en druk op Nu aan deze taak toevoegen. De collega neemt je nieuwe instructie mee en gaat door met dezelfde taak; hij begint niet opnieuw. Druk in plaats daarvan op Versturen als het moet wachten tot de huidige taak klaar is.",
-  helpAApprovals:
-    "Voor alles wat iets verstuurt, plaatst, betaalt, verwijdert of je computer verandert, vraagt een collega het eerst aan jou. “Eén keer toestaan” staat alleen die ene actie toe; “Niet toestaan” stopt hem. Je kunt hier antwoorden of via Telegram.",
   helpAContact:
     "Mail ons op sahkarmi.site@gmail.com met wat je hebt geprobeerd en een schermafbeelding. Je kunt ook op Rondleiding drukken voor een korte tour.",
-  helpADescribe:
-    "Ja. Druk in Routines op Beschrijf het en vertel wat er moet gebeuren, wanneer en door wie. Je CEO maakt een opzet van de stappen; jij controleert ze en drukt op Opslaan. Daarvoor wordt niets uitgevoerd.",
   helpAFirstTask:
     "Kies links een collega, typ in gewone woorden wat je nodig hebt in het vak onderaan en druk op Enter. Antwoorden, stappen en bestanden verschijnen in de chat. Gebruik de paperclip om een bestand toe te voegen en de microfoon om te spreken.",
   helpAFree:
@@ -1633,16 +1629,10 @@ const gap: Record<string, string> = {
     "De taak stopte voordat ze klaar was, bijvoorbeeld omdat de app werd gesloten. Druk bij dat bericht opnieuw op Versturen om het nog eens te sturen.",
   helpAllDone:
     "Je hebt de belangrijkste functies geprobeerd. De hulp blijft hier als je die nodig hebt.",
-  helpAModels:
-    "Houd het gratis model terwijl je dingen uitprobeert. Wil je betere antwoorden, open dan Instellingen › AI en modellen en log in. Elke collega kan een andere AI gebruiken via het menu boven zijn chat.",
   helpAPhone:
     "Ja, op twee gratis manieren, allebei in Instellingen › Telefoon. Hetzelfde wifi of Tailscale: keur verzoeken goed, chat en voer routines uit vanaf een privépagina op je telefoon; stel het één keer in met de gratis Tailscale-app en een QR-code. Telegram: tik op Goedkeuren of Afwijzen, of stuur /pending. Hoe dan ook moet Sahkarmi op je computer draaien (in het systeemvak is genoeg).",
-  helpAPickModel:
-    "Kies onder het berichtvak de AI voor deze chat en de inzet. Laag is snel voor kleine taken. Hoog of Max denkt langer na en levert beter werk bij grote taken, maar kost meer tijd en meer van je limiet. Je keuze blijft bewaard voor deze chat.",
   helpAPrivacy:
     "Op je computer. Je chats, bestanden, geheugen en kennis blijven hier. Een bericht gaat alleen naar de AI die je voor die collega hebt gekozen.",
-  helpAReadyMade:
-    "Ja. Druk in Routines op Kant-en-klaar voor 10 veelvoorkomende zakelijke taken, zoals een wekelijkse belastingcontrole, betalingsherinneringen en een verkooprapport op maandag. Druk op Deze gebruiken, pas aan wat je wilt en sla op.",
   helpARerun:
     "Nee. Open de routine, zoek de stap in de laatste uitvoering en druk op Vanaf hier opnieuw. Die stap en de stappen erna worden opnieuw uitgevoerd; eerdere resultaten en goedkeuringen worden hergebruikt.",
   helpARoutine:
@@ -1651,10 +1641,6 @@ const gap: Record<string, string> = {
     "Collega doet een taak: een collega doet het werk. Ja / nee-check: een collega beantwoordt een vraag, en Nee stopt de routine of springt vooruit. Eerst vragen: wacht op jouw goedkeuring. Resultaat versturen: zet het resultaat in een bestand of op je Telegram.",
   helpASwitchAccount:
     "Open Instellingen › AI en modellen, druk op Loskoppelen naast ChatGPT of Claude, druk dan op Verbinden en log in met het andere account. Je collega's, chats en bestanden blijven zoals ze zijn. Let op: de ChatGPT-login wordt gedeeld met de Codex-app op deze computer.",
-  helpATeamProject:
-    "Open Teamproject, schrijf het doel in een of twee regels (bijvoorbeeld: maak een post met een Diwali-aanbieding, een prijslijst en een WhatsApp-bericht voor klanten) en druk op Project starten. Een teamleider plant de stappen, voegt een collega toe voor elk soort werk, en ze werken naast elkaar. Je ziet elke stap, kunt pauzeren of stoppen, en krijgt aan het eind één rapport.",
-  helpAVoice:
-    "Ja. Druk op de microfoon en kies de taal bij Ik spreek in. De eerste keer vraagt Sahkarmi om die taal één keer te downloaden (daarna werkt het zonder internet). Spreek, controleer de woorden en verstuur.",
   helpClose: "Hulp sluiten",
   helpDone: "Klaar",
   helpGettingStarted: "Aan de slag",
@@ -1721,8 +1707,6 @@ const gap: Record<string, string> = {
     "Als iets mislukt, zegt het bericht in gewone woorden wat er gebeurde en wat je nu kunt doen, bijvoorbeeld een app opnieuw koppelen of het later nog eens proberen.",
   helpTipMcp:
     "Toolservers: voeg er een toe in Instellingen › MCP-servers en druk op Server testen; hij gaat pas aan als de test slaagt. Gaat een server mis tijdens een taak, dan laat Sahkarmi hem even weg, vertelt je welke het is en stuurt je bericht opnieuw.",
-  helpTipMemory:
-    "Geheugenlimiet: Instellingen › Functies › Geheugenlimiet. Kies hoeveel RAM Sahkarmi mag gebruiken. Het waarschuwt vroeg, laat zien wanneer de limiet in het huidige tempo bereikt wordt, en laat nieuw achtergrondwerk wachten zodat je computer snel blijft. Werk dat al loopt wordt nooit gestopt.",
   helpTipPublishing:
     "Posten: de eerste keer dat een collega iets op Facebook, Instagram of LinkedIn plaatst, keur je het account goed waarop hij is ingelogd. Daarna stopt hij als er een ander account is ingelogd of het account niet bevestigd kan worden. Een gekoppeld account verwijder je in Team en CEO.",
   helpTipsHint:
@@ -2336,20 +2320,12 @@ const gap: Record<string, string> = {
   runNoteLate:
     "Liep te laat om {at}: het moest om {due}, maar Sahkarmi was gesloten of de computer sliep.",
   runNotePaused: "Wacht sinds {at}: alle collega's zijn gepauzeerd. Het draait zodra je hervat.",
-  helpAApprovalDock:
-    "Net boven het berichtvak. Het blijft op één plek terwijl de collega doorschrijft, zodat de knoppen niet verspringen. Alle wachtende verzoeken staan ook op de pagina Goedkeuringen.",
   helpAHeadsUp:
     "Het waarschuwt je voordat een probleem je werk stopt: weinig vrije ruimte op de computer, een AI-limiet die bijna op is of een apparaat dat niet werkt. Elke melding zegt wat je moet doen. Druk op Vandaag verbergen als je hem niet nodig hebt.",
   helpAHealth:
     "Een tweede, aparte vraag na de dagelijkse telling. Zeg je ja, dan stuurt Sahkarmi één keer per dag alleen getallen: hoe vaak de app opende en crashte, hoe lang het openen duurde, welke schermen geopend werden, je systeemversie, de app-taal en de geheugengrootte als bereik. Nooit je chats, bestanden, namen, accounts of websites. Zet het altijd uit in Instellingen › Over.",
   helpAHomeJobs:
     "Zodra je chats hebt, toont Start eerst het werk waarmee je verder kunt. Druk eronder op Kant-en-klare taken tonen om ze weer te zien; Start onthoudt je keuze.",
-  helpAPlus:
-    "Druk op de + links in het berichtvak. Ze verschijnen onder je tekst. Druk nog eens om ze weg te bergen. Sahkarmi onthoudt je keuze. Bijvoegen, spreken en versturen blijven altijd zichtbaar.",
-  helpASettingsSearch:
-    "Typ een woord in het zoekvak bovenaan Instellingen, bijvoorbeeld telegram of opslag. Druk op Enter om de eerste treffer te openen.",
-  helpATrigger:
-    "Een trigger is wat een routine vanzelf start: een tijdstip, om de paar minuten, een nieuw bestand in een map of een andere app die hem aanroept. Open Automatiseren, dan Routines, druk op Nieuwe routine en kies hem onder Trigger. Na het opslaan toont de afbeelding van de routine bovenaan de trigger en daaronder elke stap. Nu uitvoeren start hem altijd met de hand.",
   helpQApprovalDock: "Waar beantwoord ik in een chat het toestemmingsverzoek van een collega?",
   helpQHeadsUp: "Wat is de kaart Let op op Start?",
   helpQHealth: "Wat is app-gezondheid delen?",

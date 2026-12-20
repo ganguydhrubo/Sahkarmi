@@ -1619,12 +1619,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "Usar el robot {name}",
   helpAAddNow:
     "Sí. Escríbela y pulsa Añadir a esta tarea ahora. El compañero toma tu nueva instrucción y sigue con la misma tarea; no empieza de cero. Pulsa Enviar si debe esperar a que termine la tarea actual.",
-  helpAApprovals:
-    "Antes de cualquier cosa que envíe, publique, pague, borre o cambie tu PC, un compañero te pregunta. «Permitir una vez» permite solo esa acción; «No permitir» la detiene. Puedes responder aquí o en Telegram.",
   helpAContact:
     "Escríbenos a sahkarmi.site@gmail.com con lo que probaste y una captura de pantalla. También puedes pulsar Muéstrame la app para un recorrido corto.",
-  helpADescribe:
-    "Sí. En Rutinas pulsa Descríbela y di qué debe pasar, cuándo y quién debe hacerlo. Tu CEO prepara los pasos; tú los revisas y pulsas Guardar. No se ejecuta nada antes.",
   helpAFirstTask:
     "Elige un compañero a la izquierda, escribe lo que necesitas con palabras sencillas en el cuadro de abajo y pulsa Enter. Las respuestas, los pasos y los archivos aparecen en el chat. Usa el clip para añadir un archivo y el micrófono para hablar.",
   helpAFree:
@@ -1632,16 +1628,10 @@ const gap: Record<string, string> = {
   helpAInterrupted:
     "La tarea se detuvo antes de terminar, por ejemplo porque se cerró la app. Pulsa Enviar otra vez en ese mensaje para enviarlo de nuevo.",
   helpAllDone: "Ya probaste las funciones principales. La ayuda sigue aquí cuando la necesites.",
-  helpAModels:
-    "Quédate con el modelo gratuito mientras pruebas. Cuando quieras mejores respuestas, abre Ajustes › IA y modelos e inicia sesión. Cada compañero puede usar una IA distinta desde el menú que hay sobre su chat.",
   helpAPhone:
     "Sí, de dos formas gratuitas, ambas en Ajustes › Teléfono. Misma Wi-Fi o Tailscale: permite solicitudes, chatea y ejecuta rutinas desde una página privada en tu teléfono; se configura una vez con la app gratuita Tailscale y un código QR. Telegram: toca Aprobar o Rechazar, o envía /pending. En ambos casos, Sahkarmi debe estar abierto en tu PC (basta con la bandeja del sistema).",
-  helpAPickModel:
-    "Bajo el cuadro de mensaje, elige la IA para este chat y su Esfuerzo. Bajo es rápido para tareas pequeñas. Alto o Máx. piensa más y hace mejor trabajo en tareas grandes, pero tarda más y gasta más de tu límite. Tu elección se guarda para este chat.",
   helpAPrivacy:
     "En tu PC. Tus chats, archivos, memoria y conocimiento se quedan aquí. Un mensaje solo va a la IA que elegiste para ese compañero.",
-  helpAReadyMade:
-    "Sí. En Rutinas pulsa Listos para usar y verás 10 tareas comunes de negocio, como una revisión semanal de impuestos, recordatorios de pago y un informe de ventas del lunes. Pulsa Usar esto, cambia lo que quieras y guarda.",
   helpARerun:
     "No. Abre la rutina, busca el paso en la última ejecución y pulsa Repetir desde aquí. Ese paso y los siguientes se ejecutan de nuevo; los resultados y aprobaciones anteriores se reutilizan.",
   helpARoutine:
@@ -1650,10 +1640,6 @@ const gap: Record<string, string> = {
     "Un compañero hace una tarea: un compañero hace el trabajo. Comprobar sí / no: un compañero responde una pregunta, y No detiene la rutina o salta pasos. Pregúntame antes: espera tu aprobación. Enviar el resultado: guarda el resultado en un archivo o lo manda a tu Telegram.",
   helpASwitchAccount:
     "Abre Ajustes › IA y modelos, pulsa Desconectar junto a ChatGPT o Claude y luego pulsa Conectar e inicia sesión con la otra cuenta. Tus compañeros, chats y archivos siguen igual. Nota: el inicio de sesión de ChatGPT se comparte con la app Codex de este PC.",
-  helpATeamProject:
-    "Abre Proyecto de equipo, escribe el objetivo en una o dos líneas (por ejemplo: haz una publicación con una oferta de temporada, una lista de precios y un mensaje de WhatsApp para clientes) y pulsa Iniciar el proyecto. Un líder de equipo planifica los pasos, añade un compañero para cada tipo de trabajo y trabajan en paralelo. Ves cada paso, puedes pausar o detener, y recibes un informe al final.",
-  helpAVoice:
-    "Sí. Pulsa el micrófono y elige el idioma en Voy a hablar en. La primera vez, Sahkarmi pide descargar ese idioma una sola vez (después funciona sin internet). Habla, revisa las palabras y envía.",
   helpClose: "Cerrar ayuda",
   helpDone: "Hecho",
   helpGettingStarted: "Primeros pasos",
@@ -1720,8 +1706,6 @@ const gap: Record<string, string> = {
     "Cuando algo falla, el mensaje explica con palabras sencillas qué pasó y qué hacer, por ejemplo volver a conectar una app o intentarlo más tarde.",
   helpTipMcp:
     "Servidores de herramientas: añade uno en Ajustes › Servidores MCP y pulsa Probar servidor; solo se activa cuando pasa la prueba. Si un servidor falla durante una tarea, Sahkarmi lo deja fuera un rato, te dice cuál y vuelve a enviar tu mensaje.",
-  helpTipMemory:
-    "Límite de memoria: Ajustes › Funciones › Límite de memoria. Elige cuánta RAM puede usar Sahkarmi. Avisa con tiempo, muestra cuándo se alcanzará el límite al ritmo actual y hace esperar al trabajo nuevo en segundo plano para que tu PC siga rápido. El trabajo en marcha nunca se detiene.",
   helpTipPublishing:
     "Publicaciones: la primera vez que un compañero publica en Facebook, Instagram o LinkedIn, apruebas la cuenta con la que ha iniciado sesión. Después se detiene si hay otra cuenta iniciada o si no se puede confirmar la cuenta. Puedes quitar una cuenta vinculada en Equipo y CEO.",
   helpTipsHint:
@@ -2336,20 +2320,12 @@ const gap: Record<string, string> = {
     "Se ejecutó tarde a las {at}: tocaba a las {due}, pero Sahkarmi estaba cerrado o el ordenador en reposo.",
   runNotePaused:
     "Esperando desde las {at}: todos los compañeros están en pausa. Se ejecuta cuando reanudes.",
-  helpAApprovalDock:
-    "Justo encima del cuadro de mensaje. Se queda en un sitio mientras el compañero sigue escribiendo, así los botones no se mueven. Todas las solicitudes pendientes están también en la página Aprobaciones.",
   helpAHeadsUp:
     "Te avisa antes de que un problema frene tu trabajo: poco espacio libre en el ordenador, un límite de IA casi agotado o un dispositivo que no funciona. Cada aviso dice qué hacer. Pulsa Ocultar por hoy si no lo necesitas.",
   helpAHealth:
     "Una segunda pregunta, aparte del recuento diario. Si dices que sí, Sahkarmi envía solo números una vez al día: cuántas veces se abrió y se cerró con error la app, cuánto tardó en abrir, qué pantallas se abrieron, la versión de tu sistema, el idioma de la app y el tamaño de la memoria como rango. Nunca tus chats, archivos, nombres, cuentas ni sitios web. Desactívalo cuando quieras en Ajustes › Acerca de.",
   helpAHomeJobs:
     "Cuando ya tienes chats, Inicio muestra primero el trabajo que puedes continuar. Pulsa Mostrar tareas listas debajo para verlas otra vez; Inicio recuerda tu elección.",
-  helpAPlus:
-    "Pulsa el + a la izquierda del cuadro de mensaje. Aparecen debajo de tu texto. Púlsalo otra vez para guardarlos. Sahkarmi recuerda lo que elegiste. Adjuntar, hablar y enviar siempre están a la vista.",
-  helpASettingsSearch:
-    "Escribe una palabra en el buscador de arriba en Ajustes, por ejemplo telegram o almacenamiento. Pulsa Intro para abrir el primer resultado.",
-  helpATrigger:
-    "Un disparador es lo que inicia una rutina sola: una hora del día, cada pocos minutos, un archivo nuevo en una carpeta u otra app que la llama. Abre Automatizar, luego Rutinas, pulsa Nueva rutina y elígelo en Disparador. Al guardar, el dibujo de la rutina muestra el disparador arriba y cada paso debajo. Ejecutar ahora la inicia a mano cuando quieras.",
   helpQApprovalDock: "¿Dónde respondo en un chat cuando un compañero pide permiso?",
   helpQHeadsUp: "¿Qué es la tarjeta Aviso de Inicio?",
   helpQHealth: "¿Qué es compartir la salud de la app?",

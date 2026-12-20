@@ -47,8 +47,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "توقف عن العمل",
     devEvFixed: "يعمل مجدداً",
     helpQVault: "كيف يسجّل الزملاء الدخول إلى المواقع دون أن يروا كلمة المرور الخاصة بي؟",
-    helpAVault:
-      "الإعدادات → عمليات تسجيل الدخول المحفوظة: احفظ بيانات تسجيل الدخول لموقع مرة واحدة، أو استورد ملف CSV من Chrome أو Edge أو Firefox أو Bitwarden أو 1Password. عندما يصل زميل إلى صفحة تسجيل الدخول في ذلك الموقع ويطلب منك ذلك، تعرض البطاقة زر تعبئة: نقرة واحدة تكتب البيانات في الصفحة. لا يراها الزميل أبدًا، ولا تدخل المحادثة أبدًا، وهي محمية بالتشفير المدمج في Windows.",
     helpQProfiles: "كيف أفصل بيانات تسجيل الدخول لمواقع كل عميل؟",
     helpAProfiles:
       "الإعدادات → ملفات تعريف المتصفح: أنشئ ملف تعريف لكل عميل أو نشاط تجاري، واختر المتصفح الذي يستخدمه كل زميل. يتشارك الزملاء في ملف التعريف نفسه بيانات تسجيل الدخول الخاصة به، لذا يكفي أن تسجّل الدخول مرة واحدة في أي من متصفحاتهم. لا تختلط بيانات تسجيل الدخول للعملاء الآخرين أبدًا. أما الزميل الذي لا تضعه في ملف تعريف فيحتفظ بمتصفحه الخاص كما كان من قبل.",
@@ -303,8 +301,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "Funktioniert nicht mehr",
     devEvFixed: "Funktioniert wieder",
     helpQVault: "Wie melden sich Kollegen bei Websites an, ohne mein Passwort zu sehen?",
-    helpAVault:
-      "Einstellungen → Gespeicherte Anmeldungen: Speichern Sie die Anmeldung für eine Website einmal oder importieren Sie eine CSV-Datei aus Chrome, Edge, Firefox, Bitwarden oder 1Password. Wenn ein Kollege die Anmeldeseite dieser Website erreicht und Sie fragt, zeigt die Karte „Ausfüllen“: Ein Klick trägt die Daten in die Seite ein. Der Kollege sieht sie nie, sie landen nie im Chat, und sie sind mit der eigenen Verschlüsselung von Windows gesichert.",
     helpQProfiles: "Wie halte ich die Website-Anmeldungen meiner Kunden getrennt?",
     helpAProfiles:
       "Einstellungen → Browserprofile: Legen Sie für jeden Kunden oder jedes Unternehmen ein Profil an und wählen Sie, welchen Browser jeder Kollege verwendet. Kollegen in einem Profil teilen dessen Anmeldungen, Sie melden sich also nur einmal in einem ihrer Browser an. Anmeldungen anderer Kunden werden nie vermischt. Ein Kollege, den Sie keinem Profil zuordnen, behält wie bisher seinen eigenen Browser.",
@@ -576,8 +572,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "Dejó de funcionar",
     devEvFixed: "Funciona de nuevo",
     helpQVault: "¿Cómo inician sesión los compañeros en sitios web sin ver mi contraseña?",
-    helpAVault:
-      "Ajustes → Inicios de sesión guardados: guarde una vez el inicio de sesión de un sitio web o importe un archivo CSV de Chrome, Edge, Firefox, Bitwarden o 1Password. Cuando un compañero llega a la página de inicio de sesión de ese sitio y se lo pide, la tarjeta muestra Rellenar: un clic lo escribe en la página. El compañero nunca lo ve, nunca entra en el chat y queda protegido con el propio cifrado de Windows.",
     helpQProfiles: "¿Cómo mantengo separados los inicios de sesión de cada cliente?",
     helpAProfiles:
       "Ajustes → Perfiles de navegador: cree un perfil para cada cliente o negocio y elija qué navegador usa cada compañero. Los compañeros de un mismo perfil comparten sus inicios de sesión, así que basta con iniciar sesión una vez en cualquiera de sus navegadores. Los inicios de sesión de otros clientes nunca se mezclan. Un compañero que no ponga en ningún perfil conserva su propio navegador, como antes.",
@@ -842,8 +836,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvFixed: "Fonctionne à nouveau",
     helpQVault:
       "Comment les collègues se connectent-ils aux sites web sans voir mon mot de passe ?",
-    helpAVault:
-      "Paramètres → Identifiants enregistrés : enregistrez une seule fois l’identifiant d’un site web, ou importez un fichier CSV depuis Chrome, Edge, Firefox, Bitwarden ou 1Password. Quand un collègue arrive sur la page de connexion de ce site et vous le demande, la carte affiche Remplir : un clic le saisit dans la page. Le collègue ne le voit jamais, il n’apparaît jamais dans le chat et il est protégé par le chiffrement propre à Windows.",
     helpQProfiles: "Comment garder séparés les identifiants de chaque client ?",
     helpAProfiles:
       "Paramètres → Profils de navigateur : créez un profil pour chaque client ou entreprise et choisissez le navigateur utilisé par chaque collègue. Les collègues d’un même profil partagent ses identifiants : connectez-vous une seule fois dans l’un de leurs navigateurs. Les identifiants des autres clients ne se mélangent jamais. Un collègue que vous ne placez dans aucun profil garde son propre navigateur, comme avant.",
@@ -1107,8 +1099,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "הפסיק לעבוד",
     devEvFixed: "עובד שוב",
     helpQVault: "איך עמיתים נכנסים לאתרים בלי לראות את הסיסמה שלי?",
-    helpAVault:
-      "הגדרות → כניסות שמורות: שמרו פעם אחת את פרטי הכניסה לאתר, או ייבאו קובץ CSV מ-Chrome, Edge, Firefox, Bitwarden או 1Password. כשעמית מגיע לדף הכניסה של אותו אתר ומבקש מכם, הכרטיס מציג מילוי: לחיצה אחת מקלידה את הפרטים בדף. העמית אף פעם לא רואה אותם, הם אף פעם לא נכנסים לצ'אט, והם מוגנים בהצפנה המובנית של Windows.",
     helpQProfiles: "איך לשמור על הפרדה בין פרטי הכניסה לאתרים של כל לקוח?",
     helpAProfiles:
       "הגדרות → פרופילי דפדפן: צרו פרופיל אחד לכל לקוח או עסק ובחרו באיזה דפדפן כל עמית משתמש. עמיתים באותו פרופיל חולקים את פרטי הכניסה שלו, כך שמספיק להיכנס פעם אחת באחד מהדפדפנים שלהם. פרטי הכניסה של לקוחות אחרים אף פעם לא מתערבבים. עמית שלא שיבצתם בפרופיל ממשיך להשתמש בדפדפן משלו, כמו קודם.",
@@ -1358,8 +1348,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "Ha smesso di funzionare",
     devEvFixed: "Funziona di nuovo",
     helpQVault: "Come accedono i colleghi ai siti web senza vedere la mia password?",
-    helpAVault:
-      "Impostazioni → Accessi salvati: salva una volta l’accesso a un sito web oppure importa un file CSV da Chrome, Edge, Firefox, Bitwarden o 1Password. Quando un collega arriva alla pagina di accesso di quel sito e te lo chiede, la scheda mostra Compila: un clic lo inserisce nella pagina. Il collega non lo vede mai, non finisce mai nella chat ed è protetto con la crittografia di Windows.",
     helpQProfiles: "Come tengo separati gli accessi ai siti di ogni cliente?",
     helpAProfiles:
       "Impostazioni → Profili del browser: crea un profilo per ogni cliente o attività e scegli quale browser usa ciascun collega. I colleghi nello stesso profilo ne condividono gli accessi, quindi basta accedere una volta in uno qualsiasi dei loro browser. Gli accessi degli altri clienti non si mescolano mai. Un collega che non inserisci in un profilo mantiene il proprio browser, come prima.",
@@ -1619,8 +1607,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "停止",
     devEvFixed: "復旧",
     helpQVault: "同僚は私のパスワードを見ずに、どうやってウェブサイトにログインしますか？",
-    helpAVault:
-      "設定 → 保存済みログイン：ウェブサイトのログイン情報を一度保存するか、Chrome、Edge、Firefox、Bitwarden、1Password から CSV ファイルを読み込みます。同僚がそのサイトのログインページに来てあなたに依頼すると、カードに「入力」が表示され、ワンクリックでページに入力されます。同僚がそれを見ることはなく、チャットに入ることもありません。また、Windows 自身の暗号化で保護されます。",
     helpQProfiles: "顧客ごとにウェブサイトのログインを分けるには？",
     helpAProfiles:
       "設定 → ブラウザープロファイル：顧客や事業ごとにプロファイルを作成し、各同僚が使うブラウザーを選びます。同じプロファイルの同僚はそのログインを共有するので、どれか一つのブラウザーで一度ログインするだけで済みます。ほかの顧客のログインが混ざることはありません。プロファイルに入れていない同僚は、これまでどおり自分のブラウザーを使います。",
@@ -1881,8 +1867,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "작동 중지",
     devEvFixed: "다시 작동",
     helpQVault: "동료가 제 비밀번호를 보지 않고 어떻게 웹사이트에 로그인하나요?",
-    helpAVault:
-      "설정 → 저장된 로그인: 웹사이트 로그인을 한 번 저장하거나 Chrome, Edge, Firefox, Bitwarden 또는 1Password에서 CSV 파일을 가져오세요. 동료가 그 사이트의 로그인 페이지에 도달해 요청하면 카드에 채우기가 표시되고, 한 번 클릭하면 페이지에 입력됩니다. 동료는 그 내용을 절대 보지 못하고, 채팅에 들어가지도 않으며, Windows 자체 암호화로 보호됩니다.",
     helpQProfiles: "고객별 웹사이트 로그인을 어떻게 분리하나요?",
     helpAProfiles:
       "설정 → 브라우저 프로필: 고객이나 사업마다 프로필을 하나씩 만들고 각 동료가 사용할 브라우저를 선택하세요. 같은 프로필의 동료들은 그 로그인을 공유하므로, 그중 아무 브라우저에서나 한 번만 로그인하면 됩니다. 다른 고객의 로그인은 절대 섞이지 않습니다. 프로필에 넣지 않은 동료는 이전처럼 자신의 브라우저를 계속 사용합니다.",
@@ -2138,8 +2122,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "Werkt niet meer",
     devEvFixed: "Werkt weer",
     helpQVault: "Hoe loggen collega's in op websites zonder mijn wachtwoord te zien?",
-    helpAVault:
-      "Instellingen → Opgeslagen logins: sla de login van een website één keer op, of importeer een CSV-bestand uit Chrome, Edge, Firefox, Bitwarden of 1Password. Als een collega de inlogpagina van die site bereikt en het je vraagt, toont de kaart Invullen: met één klik wordt de login op de pagina ingevuld. De collega ziet hem nooit, hij komt nooit in de chat en hij is beveiligd met de eigen versleuteling van Windows.",
     helpQProfiles: "Hoe houd ik de website-logins van elke klant gescheiden?",
     helpAProfiles:
       "Instellingen → Browserprofielen: maak een profiel voor elke klant of elk bedrijf en kies welke browser elke collega gebruikt. Collega's in één profiel delen de logins ervan, dus je logt maar één keer in via een van hun browsers. Logins van andere klanten raken nooit vermengd. Een collega die je niet in een profiel zet, houdt zijn eigen browser, net als voorheen.",
@@ -2402,8 +2384,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "Przestało działać",
     devEvFixed: "Znowu działa",
     helpQVault: "Jak współpracownicy logują się na stronach, nie widząc mojego hasła?",
-    helpAVault:
-      "Ustawienia → Zapisane loginy: zapisz raz dane logowania do strony albo zaimportuj plik CSV z Chrome, Edge, Firefox, Bitwarden lub 1Password. Gdy współpracownik dotrze do strony logowania tej witryny i poprosi Cię o to, na karcie pojawi się Wypełnij: jedno kliknięcie wpisuje dane na stronie. Współpracownik nigdy ich nie widzi, nigdy nie trafiają do czatu i są zabezpieczone własnym szyfrowaniem Windows.",
     helpQProfiles: "Jak oddzielić loginy do stron każdego klienta?",
     helpAProfiles:
       "Ustawienia → Profile przeglądarki: utwórz jeden profil dla każdego klienta lub firmy i wybierz, której przeglądarki używa każdy współpracownik. Współpracownicy w jednym profilu dzielą jego loginy, więc wystarczy zalogować się raz w dowolnej z ich przeglądarek. Loginy innych klientów nigdy się nie mieszają. Współpracownik, którego nie dodasz do profilu, zachowuje własną przeglądarkę, tak jak dotąd.",
@@ -2666,8 +2646,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "Parou de funcionar",
     devEvFixed: "Funciona de novo",
     helpQVault: "Como os colegas entram em sites sem ver a minha senha?",
-    helpAVault:
-      "Configurações → Logins salvos: salve o login de um site uma vez ou importe um arquivo CSV do Chrome, Edge, Firefox, Bitwarden ou 1Password. Quando um colega chega à página de login desse site e pede a você, o cartão mostra Preencher: um clique digita o login na página. O colega nunca o vê, ele nunca vai para o chat e fica protegido com a própria criptografia do Windows.",
     helpQProfiles: "Como mantenho separados os logins de sites de cada cliente?",
     helpAProfiles:
       "Configurações → Perfis de navegador: crie um perfil para cada cliente ou empresa e escolha qual navegador cada colega usa. Colegas no mesmo perfil compartilham os logins dele, então basta entrar uma vez em qualquer um dos navegadores deles. Os logins de outros clientes nunca se misturam. Um colega que você não colocar em um perfil continua com o próprio navegador, como antes.",
@@ -2927,8 +2905,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "Перестало работать",
     devEvFixed: "Снова работает",
     helpQVault: "Как коллеги входят на сайты, не видя моего пароля?",
-    helpAVault:
-      "Настройки → Сохранённые входы: сохраните данные для входа на сайт один раз или импортируйте файл CSV из Chrome, Edge, Firefox, Bitwarden или 1Password. Когда коллега доходит до страницы входа на этот сайт и просит вас, на карточке появляется кнопка «Заполнить»: один щелчок вводит данные на странице. Коллега их никогда не видит, они никогда не попадают в чат и защищены встроенным шифрованием Windows.",
     helpQProfiles: "Как разделить входы на сайты для разных клиентов?",
     helpAProfiles:
       "Настройки → Профили браузера: создайте отдельный профиль для каждого клиента или бизнеса и выберите, каким браузером пользуется каждый коллега. Коллеги в одном профиле используют общие входы, поэтому достаточно войти один раз в любом из их браузеров. Входы других клиентов никогда не смешиваются. Коллега, которого вы не добавили в профиль, как и раньше, использует свой собственный браузер.",
@@ -3188,8 +3164,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "Çalışmayı bıraktı",
     devEvFixed: "Yeniden çalışıyor",
     helpQVault: "İş arkadaşları şifremi görmeden web sitelerine nasıl giriş yapar?",
-    helpAVault:
-      "Ayarlar → Kayıtlı girişler: bir web sitesinin giriş bilgilerini bir kez kaydedin veya Chrome, Edge, Firefox, Bitwarden ya da 1Password'den bir CSV dosyası içe aktarın. Bir iş arkadaşı o sitenin giriş sayfasına gelip sizden istediğinde kartta Doldur görünür: tek tıklama bilgileri sayfaya yazar. İş arkadaşı bunları asla görmez, sohbete asla girmez ve Windows'un kendi şifrelemesiyle korunur.",
     helpQProfiles: "Her müşterinin web sitesi girişlerini nasıl ayrı tutarım?",
     helpAProfiles:
       "Ayarlar → Tarayıcı profilleri: her müşteri veya işletme için bir profil oluşturun ve her iş arkadaşının hangi tarayıcıyı kullanacağını seçin. Aynı profildeki iş arkadaşları o profilin girişlerini paylaşır, bu yüzden tarayıcılarından herhangi birinde bir kez giriş yapmanız yeterlidir. Diğer müşterilerin girişleri asla karışmaz. Bir profile eklemediğiniz iş arkadaşı, önceden olduğu gibi kendi tarayıcısını kullanmaya devam eder.",
@@ -3451,8 +3425,6 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devEvProblem: "停止工作",
     devEvFixed: "恢复正常",
     helpQVault: "同事如何在看不到我密码的情况下登录网站？",
-    helpAVault:
-      "设置 → 已保存的登录：将网站的登录信息保存一次，或从 Chrome、Edge、Firefox、Bitwarden 或 1Password 导入 CSV 文件。当同事来到该网站的登录页面并向您请求时，卡片上会显示“填写”：点击一次即可填入页面。同事永远看不到它，它也不会进入聊天，并使用 Windows 自带的加密进行保护。",
     helpQProfiles: "如何把每位客户的网站登录分开？",
     helpAProfiles:
       "设置 → 浏览器配置文件：为每位客户或每项业务创建一个配置文件，并选择每位同事使用哪个浏览器。同一配置文件中的同事共享其登录信息，因此只需在其中任一浏览器中登录一次。其他客户的登录信息绝不会混在一起。未放入任何配置文件的同事将像以前一样使用自己的浏览器。",

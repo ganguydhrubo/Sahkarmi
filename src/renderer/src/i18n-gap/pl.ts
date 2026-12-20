@@ -1617,12 +1617,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "Użyj robota {name}",
   helpAAddNow:
     "Tak. Wpisz ją i naciśnij Dodaj do tego zadania teraz. Współpracownik przyjmie nowe polecenie i będzie kontynuował to samo zadanie; nie zacznie od nowa. Naciśnij Wyślij, jeśli ma poczekać, aż obecne zadanie się skończy.",
-  helpAApprovals:
-    "Przed wszystkim, co wysyła, publikuje, płaci, usuwa lub zmienia Twój komputer, współpracownik pyta Cię o zgodę. „Zezwól tym razem” pozwala tylko na tę jedną czynność; „Nie zezwalaj” ją zatrzymuje. Możesz odpowiedzieć tutaj lub w Telegramie.",
   helpAContact:
     "Napisz do nas na sahkarmi.site@gmail.com, co próbowałeś, i dołącz zrzut ekranu. Możesz też nacisnąć Oprowadź mnie, by zobaczyć krótką prezentację.",
-  helpADescribe:
-    "Tak. W Rutynach naciśnij Opisz i powiedz, co ma się dziać, kiedy i kto ma to robić. Twój CEO przygotuje kroki; sprawdzasz je i naciskasz Zapisz. Wcześniej nic się nie uruchamia.",
   helpAFirstTask:
     "Wybierz współpracownika po lewej, wpisz prostymi słowami, czego potrzebujesz, w polu na dole i naciśnij Enter. Odpowiedzi, kroki i pliki pojawią się w czacie. Spinaczem dodasz plik, a mikrofonem możesz mówić.",
   helpAFree:
@@ -1630,16 +1626,10 @@ const gap: Record<string, string> = {
   helpAInterrupted:
     "Zadanie zatrzymało się przed końcem, na przykład bo aplikację zamknięto. Naciśnij ponownie Wyślij przy tej wiadomości, aby wysłać ją jeszcze raz.",
   helpAllDone: "Wypróbowałeś główne funkcje. Pomoc zostaje tutaj, gdy będzie potrzebna.",
-  helpAModels:
-    "Zostań przy darmowym modelu, gdy próbujesz. Gdy chcesz lepszych odpowiedzi, otwórz Ustawienia › AI i modele i zaloguj się. Każdy współpracownik może używać innej AI z menu nad swoim czatem.",
   helpAPhone:
     "Tak, na dwa darmowe sposoby, oba w Ustawienia › Telefon. To samo Wi-Fi lub Tailscale: zatwierdzaj prośby, czatuj i uruchamiaj rutyny z prywatnej strony na telefonie; skonfiguruj raz w darmowej aplikacji Tailscale i kodem QR. Telegram: stuknij Zatwierdź lub Odrzuć albo wyślij /pending. Tak czy inaczej Sahkarmi musi działać na Twoim komputerze (wystarczy zasobnik).",
-  helpAPickModel:
-    "Pod polem wiadomości wybierz AI dla tego czatu i jej Wysiłek. Niski jest szybki przy małych zadaniach. Wysoki lub Max myśli dłużej i lepiej radzi sobie z dużymi zadaniami, ale trwa dłużej i zużywa więcej Twojego limitu. Wybór zostaje zapamiętany dla tego czatu.",
   helpAPrivacy:
     "Na Twoim komputerze. Twoje czaty, pliki, pamięć i wiedza zostają tutaj. Wiadomość trafia tylko do AI wybranej dla danego współpracownika.",
-  helpAReadyMade:
-    "Tak. W Rutynach naciśnij Gotowe, aby zobaczyć 10 typowych zadań firmowych, np. cotygodniowe sprawdzenie podatków, przypomnienia o płatnościach i poniedziałkowy raport sprzedaży. Naciśnij Użyj tego, zmień, co chcesz, i zapisz.",
   helpARerun:
     "Nie. Otwórz rutynę, znajdź krok w ostatnim przebiegu i naciśnij Uruchom ponownie stąd. Ten krok i następne wykonają się znowu; wcześniejsze wyniki i zatwierdzenia zostaną użyte ponownie.",
   helpARoutine:
@@ -1648,10 +1638,6 @@ const gap: Record<string, string> = {
     "Współpracownik wykonuje zadanie: współpracownik robi pracę. Sprawdzenie tak/nie: współpracownik odpowiada na pytanie, a Nie zatrzymuje rutynę lub przeskakuje dalej. Najpierw zapytaj mnie: czeka na Twoje zatwierdzenie. Wyślij wynik: zapisuje wynik w pliku lub wysyła na Twój Telegram.",
   helpASwitchAccount:
     "Otwórz Ustawienia › AI i modele, naciśnij Rozłącz przy ChatGPT lub Claude, potem Połącz i zaloguj się na inne konto. Twoi współpracownicy, czaty i pliki zostają bez zmian. Uwaga: logowanie ChatGPT jest wspólne z aplikacją Codex na tym komputerze.",
-  helpATeamProject:
-    "Otwórz Projekt zespołu, wpisz cel w jednej-dwóch linijkach (np. przygotuj post z ofertą na Diwali, cennik i wiadomość WhatsApp dla klientów) i naciśnij Rozpocznij projekt. Lider zespołu planuje kroki, dodaje współpracownika do każdego rodzaju pracy, a oni pracują równolegle. Widzisz każdy krok, możesz wstrzymać lub zatrzymać i na końcu dostajesz jeden raport.",
-  helpAVoice:
-    "Tak. Naciśnij mikrofon i wybierz język w Będę mówić w. Za pierwszym razem Sahkarmi poprosi o jednorazowe pobranie tego języka (potem działa bez internetu). Mów, sprawdź słowa, a potem wyślij.",
   helpClose: "Zamknij pomoc",
   helpDone: "Gotowe",
   helpGettingStarted: "Pierwsze kroki",
@@ -1718,8 +1704,6 @@ const gap: Record<string, string> = {
     "Gdy coś się nie uda, wiadomość mówi prostymi słowami, co się stało i co zrobić dalej, np. ponownie połączyć aplikację albo spróbować później.",
   helpTipMcp:
     "Serwery narzędzi: dodaj serwer w Ustawienia › Serwery MCP i naciśnij Testuj serwer; włączy się dopiero po udanym teście. Jeśli serwer zepsuje się w trakcie zadania, Sahkarmi na chwilę go pominie, powie Ci który i wyśle Twoją wiadomość ponownie.",
-  helpTipMemory:
-    "Limit pamięci: Ustawienia › Funkcje › Limit pamięci. Wybierz, ile RAM-u może używać Sahkarmi. Ostrzega wcześnie, pokazuje, kiedy limit zostanie osiągnięty w obecnym tempie, i każe nowej pracy w tle czekać, by komputer był szybki. Trwająca praca nigdy nie jest zatrzymywana.",
   helpTipPublishing:
     "Publikowanie: gdy współpracownik pierwszy raz publikuje na Facebooku, Instagramie lub LinkedIn, zatwierdzasz konto, na które jest zalogowany. Potem zatrzymuje się, jeśli zalogowane jest inne konto lub konta nie da się potwierdzić. Powiązane konto usuniesz w Zespół i CEO.",
   helpTipsHint: "Krótka wskazówka, gdy pierwszy raz trafisz na funkcję. Każda pokazuje się raz.",
@@ -2331,20 +2315,12 @@ const gap: Record<string, string> = {
     "Uruchomione z opóźnieniem o {at}: termin był o {due}, ale Sahkarmi był zamknięty lub komputer uśpiony.",
   runNotePaused:
     "Czeka od {at}: wszyscy współpracownicy są wstrzymani. Uruchomi się, gdy wznowisz.",
-  helpAApprovalDock:
-    "Tuż nad polem wiadomości. Zostaje w jednym miejscu, gdy współpracownik dalej pisze, więc przyciski się nie przesuwają. Wszystkie oczekujące prośby są też na stronie Zatwierdzenia.",
   helpAHeadsUp:
     "Ostrzega cię, zanim problem zatrzyma twoją pracę: mało wolnego miejsca na komputerze, prawie wyczerpany limit AI albo niedziałające urządzenie. Każde ostrzeżenie mówi, co zrobić. Naciśnij Ukryj na dziś, jeśli go nie potrzebujesz.",
   helpAHealth:
     "Drugie, osobne pytanie po codziennym liczeniu. Jeśli się zgodzisz, Sahkarmi raz dziennie wysyła tylko liczby: ile razy aplikacja się otworzyła i zawiesiła, jak długo się otwierała, które ekrany otwarto, wersję systemu, język aplikacji i rozmiar pamięci jako przedział. Nigdy twoich czatów, plików, nazw, kont ani stron. Wyłącz to w każdej chwili w Ustawienia › O aplikacji.",
   helpAHomeJobs:
     "Gdy masz już czaty, Start najpierw pokazuje pracę, którą możesz kontynuować. Naciśnij pod nią Pokaż gotowe zadania, aby znów je zobaczyć; Start zapamiętuje twój wybór.",
-  helpAPlus:
-    "Naciśnij + po lewej stronie pola wiadomości. Pojawią się pod twoim tekstem. Naciśnij ponownie, aby je schować. Sahkarmi zapamiętuje twój wybór. Załącz, mów i wyślij są zawsze widoczne.",
-  helpASettingsSearch:
-    "Wpisz słowo w polu wyszukiwania u góry Ustawień, na przykład telegram albo pamięć. Naciśnij Enter, aby otworzyć pierwszy wynik.",
-  helpATrigger:
-    "Wyzwalacz to coś, co samo uruchamia rutynę: pora dnia, co kilka minut, nowy plik w folderze albo inna aplikacja, która ją wywołuje. Otwórz Automatyzacja, potem Rutyny, naciśnij Nowa rutyna i wybierz go w polu Wyzwalacz. Po zapisaniu schemat rutyny pokazuje wyzwalacz na górze, a pod nim każdy krok. Uruchom teraz włącza ją ręcznie w dowolnej chwili.",
   helpQApprovalDock: "Gdzie w czacie odpowiadam na prośbę współpracownika o zgodę?",
   helpQHeadsUp: "Czym jest karta Uwaga na stronie Start?",
   helpQHealth: "Czym jest udostępnianie stanu aplikacji?",

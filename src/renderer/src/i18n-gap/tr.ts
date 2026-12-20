@@ -1618,12 +1618,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "{name} robotunu kullan",
   helpAAddNow:
     "Evet. Yazın ve Bu göreve şimdi ekle'ye basın. Çalışma arkadaşı yeni talimatınızı alır ve aynı göreve devam eder; baştan başlamaz. Mevcut görev bitene kadar beklemesi gerekiyorsa bunun yerine Gönder'e basın.",
-  helpAApprovals:
-    "Bir şey göndermeden, paylaşmadan, ödemeden, silmeden ya da bilgisayarınızı değiştirmeden önce çalışma arkadaşı size sorar. “Bir kez izin ver” yalnızca o tek işleme izin verir; “İzin verme” onu durdurur. Burada ya da Telegram'da yanıtlayabilirsiniz.",
   helpAContact:
     "Ne denediğinizi ve bir ekran görüntüsünü sahkarmi.site@gmail.com adresine e-postayla gönderin. Kısa bir tur için Bana etrafı göster'e de basabilirsiniz.",
-  helpADescribe:
-    "Evet. Rutinler'de Tarif et'e basın ve ne olacağını, ne zaman ve kimin yapacağını söyleyin. CEO'nuz adımların taslağını hazırlar; siz kontrol edip Kaydet'e basarsınız. O zamana kadar hiçbir şey çalışmaz.",
   helpAFirstTask:
     "Soldan bir çalışma arkadaşı seçin, alttaki kutuya ne istediğinizi sade sözcüklerle yazın ve Enter'a basın. Yanıtlar, adımlar ve dosyalar sohbette görünür. Dosya eklemek için ataşı, konuşmak için mikrofonu kullanın.",
   helpAFree:
@@ -1631,16 +1627,10 @@ const gap: Record<string, string> = {
   helpAInterrupted:
     "Görev bitmeden durdu, örneğin uygulama kapandığı için. Bir kez daha göndermek için o mesajda yeniden Gönder'e basın.",
   helpAllDone: "Ana özellikleri denediniz. Yardım, ihtiyaç duyduğunuzda burada.",
-  helpAModels:
-    "Bir şeyler denerken ücretsiz modelde kalın. Daha iyi yanıtlar istediğinizde Ayarlar › Yapay zekâ ve modeller'i açıp giriş yapın. Her çalışma arkadaşı, sohbetinin üstündeki menüden farklı bir yapay zekâ kullanabilir.",
   helpAPhone:
     "Evet, iki ücretsiz yolla; ikisi de Ayarlar › Telefon'da. Aynı Wi-Fi ya da Tailscale: telefonunuzdaki özel bir sayfadan isteklere izin verin, sohbet edin ve rutin çalıştırın; ücretsiz Tailscale uygulaması ve bir QR koduyla bir kez kurun. Telegram: Onayla ya da Reddet'e dokunun veya /pending gönderin. Her iki durumda da Sahkarmi bilgisayarınızda çalışıyor olmalı (sistem tepsisinde olması yeterli).",
-  helpAPickModel:
-    "Mesaj kutusunun altında bu sohbet için yapay zekâyı ve Çabasını seçin. Düşük, küçük görevler için hızlıdır. Yüksek ya da Maks. daha uzun düşünür ve büyük görevlerde daha iyi iş çıkarır, ama daha fazla zaman alır ve sınırınızdan daha çok harcar. Seçiminiz bu sohbet için saklanır.",
   helpAPrivacy:
     "Bilgisayarınızda. Sohbetleriniz, dosyalarınız, belleğiniz ve bilgileriniz burada kalır. Bir mesaj yalnızca o çalışma arkadaşı için seçtiğiniz yapay zekâya gider.",
-  helpAReadyMade:
-    "Evet. Rutinler'de haftalık vergi kontrolü, ödeme hatırlatmaları ve pazartesi satış raporu gibi 10 yaygın iş görevi için Hazır olanlar'a basın. Bunu kullan'a basın, istediğinizi değiştirin ve kaydedin.",
   helpARerun:
     "Hayır. Rutini açın, son çalıştırmada o adımı bulun ve Buradan yeniden çalıştır'a basın. O adım ve sonrakiler yeniden çalışır; önceki sonuçlar ve onaylar yeniden kullanılır.",
   helpARoutine:
@@ -1649,10 +1639,6 @@ const gap: Record<string, string> = {
     "Çalışma arkadaşı görevi yapar: bir çalışma arkadaşı işi yapar. Evet / hayır kontrolü: bir çalışma arkadaşı bir soruyu yanıtlar; Hayır rutini durdurur ya da ileri atlar. Önce bana sor: onayınızı bekler. Sonucu gönder: sonucu bir dosyaya ya da Telegram'ınıza koyar.",
   helpASwitchAccount:
     "Ayarlar › Yapay zekâ ve modeller'i açın, ChatGPT ya da Claude'un yanındaki Bağlantıyı kes'e basın, sonra Bağlan'a basıp diğer hesapla giriş yapın. Çalışma arkadaşlarınız, sohbetleriniz ve dosyalarınız olduğu gibi kalır. Not: ChatGPT girişi bu bilgisayardaki Codex uygulamasıyla paylaşılır.",
-  helpATeamProject:
-    "Ekip projesi'ni açın, hedefi bir iki satırda yazın (örneğin: müşteriler için bir Diwali kampanya gönderisi, bir fiyat listesi ve bir WhatsApp mesajı hazırla) ve Projeyi başlat'a basın. Bir ekip lideri adımları planlar, her iş türü için bir çalışma arkadaşı ekler ve hepsi yan yana çalışır. Her adımı görürsünüz, duraklatabilir ya da durdurabilirsiniz ve sonunda tek bir rapor alırsınız.",
-  helpAVoice:
-    "Evet. Mikrofona basın ve Konuşacağım dil altından dili seçin. İlk seferde Sahkarmi o dili bir kez indirmek ister (sonra internetsiz çalışır). Konuşun, sözcükleri kontrol edin, sonra gönderin.",
   helpClose: "Yardımı kapat",
   helpDone: "Tamam",
   helpGettingStarted: "Başlarken",
@@ -1719,8 +1705,6 @@ const gap: Record<string, string> = {
     "Bir şey başarısız olduğunda mesaj, ne olduğunu ve sırada ne yapılacağını sade sözcüklerle söyler; örneğin bir uygulamayı yeniden bağlamak ya da daha sonra tekrar denemek.",
   helpTipMcp:
     "Araç sunucuları: Ayarlar › MCP sunucuları'nda bir tane ekleyin ve Sunucuyu test et'e basın; yalnızca test geçtikten sonra açılır. Bir sunucu görev sırasında bozulursa Sahkarmi onu bir süre dışarıda bırakır, hangisi olduğunu söyler ve mesajınızı yeniden gönderir.",
-  helpTipMemory:
-    "Bellek sınırı: Ayarlar › Özellikler › Bellek sınırı. Sahkarmi'nin ne kadar RAM kullanabileceğini seçin. Erken uyarır, şu anki hızla sınıra ne zaman ulaşılacağını gösterir ve bilgisayarınız hızlı kalsın diye yeni arka plan işlerini bekletir. Çalışan işler asla durdurulmaz.",
   helpTipPublishing:
     "Paylaşım: bir çalışma arkadaşı Facebook, Instagram ya da LinkedIn'de ilk kez paylaşım yaptığında, giriş yaptığı hesabı siz onaylarsınız. Sonrasında farklı bir hesapla giriş yapılmışsa ya da hesap doğrulanamıyorsa durur. Bağlı bir hesabı Ekip ve CEO'dan kaldırabilirsiniz.",
   helpTipsHint: "Bir özelliğe ilk kez geldiğinizde kısa bir ipucu. Her biri bir kez görünür.",
@@ -2333,20 +2317,12 @@ const gap: Record<string, string> = {
     "{at} saatinde geç çalıştı: zamanı {due} idi, ama Sahkarmi kapalıydı ya da bilgisayar uykudaydı.",
   runNotePaused:
     "{at} saatinden beri bekliyor: tüm çalışma arkadaşları duraklatıldı. Devam ettirdiğinizde çalışır.",
-  helpAApprovalDock:
-    "Mesaj kutusunun hemen üstünde. Çalışma arkadaşı yazmaya devam ederken yerinde kalır, böylece düğmeler kaymaz. Bekleyen tüm istekler Onaylar sayfasında da var.",
   helpAHeadsUp:
     "Bir sorun işinizi durdurmadan önce uyarır: bilgisayarda az boş alan, neredeyse dolmuş bir yapay zekâ limiti ya da çalışmayan bir cihaz. Her uyarı ne yapacağınızı söyler. Gerekmiyorsa Bugünlük gizle'ye basın.",
   helpAHealth:
     "Günlük sayımdan sonra gelen ikinci, ayrı bir soru. Evet derseniz Sahkarmi günde bir kez yalnızca sayılar gönderir: uygulamanın kaç kez açıldığı ve çöktüğü, açılmasının ne kadar sürdüğü, hangi ekranların açıldığı, sistem sürümünüz, uygulama dili ve aralık olarak bellek boyutu. Sohbetleriniz, dosyalarınız, adlarınız, hesaplarınız ya da web siteleriniz asla gönderilmez. İstediğiniz zaman Ayarlar › Hakkında'dan kapatın.",
   helpAHomeJobs:
     "Sohbetleriniz olunca Ana sayfa önce devam edebileceğiniz işi gösterir. Onları yeniden görmek için altındaki Hazır işleri göster'e basın; Ana sayfa seçiminizi hatırlar.",
-  helpAPlus:
-    "Mesaj kutusunun solundaki +'ya basın. Yazınızın altında belirirler. Kaldırmak için yeniden basın. Sahkarmi seçiminizi hatırlar. Ekle, konuş ve gönder her zaman görünür kalır.",
-  helpASettingsSearch:
-    "Ayarlar'ın üstündeki arama kutusuna bir kelime yazın, örneğin telegram ya da depolama. İlk sonucu açmak için Enter'a basın.",
-  helpATrigger:
-    "Tetikleyici, bir rutini kendiliğinden başlatan şeydir: günün bir saati, birkaç dakikada bir, bir klasöre gelen yeni dosya ya da onu çağıran başka bir uygulama. Otomasyon'u, sonra Rutinler'i açın, Yeni rutin'e basın ve Tetikleyici altında seçin. Kaydettikten sonra rutinin çizimi tetikleyiciyi en üstte, her adımı da altında gösterir. Şimdi çalıştır onu istediğiniz zaman elle başlatır.",
   helpQApprovalDock: "Bir sohbette çalışma arkadaşının izin isteğini nerede yanıtlarım?",
   helpQHeadsUp: "Ana sayfadaki Dikkat kartı nedir?",
   helpQHealth: "Uygulama sağlığını paylaşmak nedir?",

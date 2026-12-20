@@ -1636,12 +1636,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "Roboter {name} verwenden",
   helpAAddNow:
     "Ja. Tippe sie ein und drücke Jetzt zu dieser Aufgabe hinzufügen. Der Kollege übernimmt deine neue Anweisung und macht mit derselben Aufgabe weiter; er fängt nicht neu an. Drücke stattdessen Senden, wenn es warten soll, bis die aktuelle Aufgabe fertig ist.",
-  helpAApprovals:
-    "Vor allem, was etwas sendet, postet, bezahlt, löscht oder deinen Computer ändert, fragt dich ein Kollege. „Einmal erlauben“ erlaubt nur diese eine Aktion; „Nicht erlauben“ stoppt sie. Du kannst hier oder in Telegram antworten.",
   helpAContact:
     "Schreib uns an sahkarmi.site@gmail.com, was du versucht hast, mit einem Screenshot. Du kannst auch Zeig mir alles drücken für eine kurze Tour.",
-  helpADescribe:
-    "Ja. Drücke in Routinen auf Beschreiben und sag, was passieren soll, wann und wer es tun soll. Dein CEO entwirft die Schritte; du prüfst sie und drückst Speichern. Vorher läuft nichts.",
   helpAFirstTask:
     "Wähle links einen Kollegen, tippe unten ins Feld in einfachen Worten, was du brauchst, und drücke Enter. Antworten, Schritte und Dateien erscheinen im Chat. Mit der Büroklammer fügst du eine Datei hinzu, mit dem Mikrofon sprichst du.",
   helpAFree:
@@ -1650,16 +1646,10 @@ const gap: Record<string, string> = {
     "Die Aufgabe hat vor dem Ende gestoppt, zum Beispiel weil die App geschlossen wurde. Drücke bei dieser Nachricht erneut Senden, um sie noch einmal zu schicken.",
   helpAllDone:
     "Du hast die wichtigsten Funktionen ausprobiert. Die Hilfe bleibt hier, wenn du sie brauchst.",
-  helpAModels:
-    "Bleib beim kostenlosen Modell, solange du ausprobierst. Wenn du bessere Antworten willst, öffne Einstellungen › KI & Modelle und melde dich an. Jeder Kollege kann über das Menü über seinem Chat eine andere KI nutzen.",
   helpAPhone:
     "Ja, auf zwei kostenlose Arten, beide in Einstellungen › Telefon. Gleiches WLAN oder Tailscale: Anfragen erlauben, chatten und Routinen starten über eine private Seite auf deinem Handy; einmal einrichten mit der kostenlosen Tailscale-App und einem QR-Code. Telegram: Tippe auf Freigeben oder Ablehnen, oder sende /pending. In beiden Fällen muss Sahkarmi auf deinem Computer laufen (das Infobereich-Symbol reicht).",
-  helpAPickModel:
-    "Wähle unter dem Nachrichtenfeld die KI für diesen Chat und ihren Aufwand. Niedrig ist schnell für kleine Aufgaben. Hoch oder Max denkt länger und arbeitet bei großen Aufgaben besser, dauert aber länger und verbraucht mehr von deinem Limit. Deine Wahl bleibt für diesen Chat gespeichert.",
   helpAPrivacy:
     "Auf deinem Computer. Deine Chats, Dateien, dein Gedächtnis und Wissen bleiben hier. Eine Nachricht geht nur an die KI, die du für diesen Kollegen gewählt hast.",
-  helpAReadyMade:
-    "Ja. Drücke in Routinen auf Vorlagen für 10 häufige Geschäftsaufgaben, etwa eine wöchentliche Steuerprüfung, Zahlungserinnerungen und einen Verkaufsbericht am Montag. Drücke Verwenden, ändere, was du willst, und speichere.",
   helpARerun:
     "Nein. Öffne die Routine, finde den Schritt im letzten Lauf und drücke Ab hier neu starten. Dieser Schritt und die folgenden laufen erneut; frühere Ergebnisse und Freigaben werden wiederverwendet.",
   helpARoutine:
@@ -1668,10 +1658,6 @@ const gap: Record<string, string> = {
     "Kollege erledigt eine Aufgabe: Ein Kollege macht die Arbeit. Ja/Nein-Prüfung: Ein Kollege beantwortet eine Frage, und Nein stoppt die Routine oder springt weiter. Frag mich zuerst: wartet auf deine Freigabe. Ergebnis senden: legt das Ergebnis in eine Datei oder schickt es an dein Telegram.",
   helpASwitchAccount:
     "Öffne Einstellungen › KI & Modelle, drücke neben ChatGPT oder Claude auf Trennen, dann auf Verbinden und melde dich mit dem anderen Konto an. Deine Kollegen, Chats und Dateien bleiben, wie sie sind. Hinweis: Die ChatGPT-Anmeldung wird mit der Codex-App auf diesem Computer geteilt.",
-  helpATeamProject:
-    "Öffne Teamprojekt, schreib das Ziel in ein oder zwei Zeilen (zum Beispiel: einen Diwali-Angebotspost, eine Preisliste und eine WhatsApp-Nachricht für Kunden erstellen) und drücke Projekt starten. Eine Teamleitung plant die Schritte, holt für jede Art von Arbeit einen Kollegen dazu, und sie arbeiten nebeneinander. Du siehst jeden Schritt, kannst pausieren oder stoppen und bekommst am Ende einen Bericht.",
-  helpAVoice:
-    "Ja. Drücke das Mikrofon und wähle die Sprache unter Ich spreche. Beim ersten Mal fragt Sahkarmi, ob diese Sprache einmal heruntergeladen werden soll (danach geht es ohne Internet). Sprich, prüfe den Text und sende dann.",
   helpClose: "Hilfe schließen",
   helpDone: "Fertig",
   helpGettingStarted: "Erste Schritte",
@@ -1738,8 +1724,6 @@ const gap: Record<string, string> = {
     "Wenn etwas fehlschlägt, sagt die Nachricht in einfachen Worten, was passiert ist und was als Nächstes zu tun ist, zum Beispiel eine App neu verbinden oder später erneut versuchen.",
   helpTipMcp:
     "Werkzeugserver: Füge einen in Einstellungen › MCP-Server hinzu und drücke Server testen; er wird erst nach bestandenem Test eingeschaltet. Fällt ein Server während einer Aufgabe aus, lässt Sahkarmi ihn eine Weile weg, sagt dir welchen und sendet deine Nachricht erneut.",
-  helpTipMemory:
-    "Speicherlimit: Einstellungen › Funktionen › Speicherlimit. Lege fest, wie viel RAM Sahkarmi nutzen darf. Es warnt früh, zeigt, wann das Limit beim jetzigen Tempo erreicht wird, und lässt neue Hintergrundarbeit warten, damit dein Computer schnell bleibt. Laufende Arbeit wird nie gestoppt.",
   helpTipPublishing:
     "Posten: Wenn ein Kollege zum ersten Mal auf Facebook, Instagram oder LinkedIn postet, gibst du das Konto frei, mit dem er angemeldet ist. Danach stoppt er, wenn ein anderes Konto angemeldet ist oder das Konto nicht bestätigt werden kann. Ein verknüpftes Konto kannst du in Team und CEO entfernen.",
   helpTipsHint:
@@ -2356,20 +2340,12 @@ const gap: Record<string, string> = {
   runNoteLate:
     "Lief verspätet um {at}: Fällig war es um {due}, aber Sahkarmi war geschlossen oder der Computer schlief.",
   runNotePaused: "Wartet seit {at}: Alle Kollegen sind pausiert. Es läuft, sobald du fortsetzt.",
-  helpAApprovalDock:
-    "Direkt über dem Nachrichtenfeld. Es bleibt an einer Stelle, während der Kollege weiterschreibt, damit die Knöpfe nicht wandern. Alle wartenden Anfragen stehen auch auf der Seite Freigaben.",
   helpAHeadsUp:
     "Sie warnt dich, bevor ein Problem deine Arbeit stoppt: wenig freier Speicher auf dem Computer, ein fast aufgebrauchtes KI-Limit oder ein Gerät, das nicht funktioniert. Jede Warnung sagt, was zu tun ist. Drücke „Für heute ausblenden“, wenn du sie nicht brauchst.",
   helpAHealth:
     "Eine zweite, eigene Frage nach der täglichen Zählung. Sagst du ja, sendet Sahkarmi einmal am Tag nur Zahlen: wie oft die App geöffnet wurde und abgestürzt ist, wie lange das Öffnen dauerte, welche Bildschirme geöffnet wurden, deine Systemversion, die App-Sprache und die Arbeitsspeichergröße als Bereich. Nie deine Chats, Dateien, Namen, Konten oder Websites. Jederzeit abschaltbar unter Einstellungen › Info.",
   helpAHomeJobs:
     "Sobald du Chats hast, zeigt Start zuerst die Arbeit, an der du weitermachen kannst. Drücke darunter „Fertige Aufgaben zeigen“, um sie wieder zu sehen; Start merkt sich deine Wahl.",
-  helpAPlus:
-    "Drücke das + links im Nachrichtenfeld. Sie erscheinen unter deinem Text. Drücke es noch einmal, um sie wegzuräumen. Sahkarmi merkt sich deine Wahl. Anhängen, Sprechen und Senden bleiben immer sichtbar.",
-  helpASettingsSearch:
-    "Tippe ein Wort in das Suchfeld oben in den Einstellungen, zum Beispiel telegram oder Speicher. Drücke Enter, um den ersten Treffer zu öffnen.",
-  helpATrigger:
-    "Ein Auslöser startet eine Routine von selbst: eine Uhrzeit, alle paar Minuten, eine neue Datei in einem Ordner oder eine andere App, die sie aufruft. Öffne Automatik, dann Routinen, drücke „Neue Routine“ und wähle ihn unter Auslöser. Nach dem Speichern zeigt das Bild der Routine oben den Auslöser und darunter jeden Schritt. „Jetzt ausführen“ startet sie jederzeit von Hand.",
   helpQApprovalDock: "Wo beantworte ich im Chat die Bitte eines Kollegen um Erlaubnis?",
   helpQHeadsUp: "Was ist die Karte „Hinweis“ auf Start?",
   helpQHealth: "Was bedeutet „App-Zustand teilen“?",
