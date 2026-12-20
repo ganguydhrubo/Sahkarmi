@@ -912,3 +912,8 @@
     flex-wrap: wrap;
   }
 }
+
+/* The goal box grows with its words; no browser resize grip in its corner (B4). */
+.orch-composer textarea {
+  resize: none;
+}
