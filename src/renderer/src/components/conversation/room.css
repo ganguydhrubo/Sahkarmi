@@ -197,6 +197,7 @@
 
 /* Point 19: the free AI waking for this chat; calm, never an error. */
 .free-ai-waking {
+  align-self: center;
   margin: 0 0 8px;
   color: var(--text-secondary);
   font-size: var(--fs-sm);
