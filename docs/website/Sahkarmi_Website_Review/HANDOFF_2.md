@@ -31,3 +31,6 @@ Step 3 committed as 9b4359e4.
 Moved the Hindi dictionary into its own existing locale file, repaired the locale checker and kept two older keys. All 16 locale checks passed. The HTML checker still checks every English and Hindi key and now reads the served Hindi file. Added a smaller local Inter subset, early colours and styles, deferred phone sample and shared vector icons. The first 78-visit sweep and original measurements are in speed-after.json and speed-before.json. The tuned four-page sample is in speed-tuned.json. One pricing visit shifted 0.0947 and the Aira median still missed 1.2 seconds. Raw home is 171,161 bytes, over the 90 KB goal. The compressed transfer met its limit. Final measurements will follow the search edits. Next is a real query map, search pages and owner posting drafts.
 
 Step 4 committed as 18b21fcc. Reviewer follow-up moves the warm glow fully inside the hero and uses Approve until the sample is approved. Scope revised to five search commits, up to six new pages and a single closing check with two widths. Next is the keyword map.
+
+Reviewer fixes committed as 8a190341. Step 5a records 40 queries and six distinct gaps in KEYWORD_MAP.md. Next are existing answers.
+Current step commit subject is “Map forty live searches to one destination each”.
