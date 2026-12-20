@@ -273,7 +273,8 @@ function page({
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="${picture ? 800 : 630}" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preload" href="/assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/inter-roman.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/calm.css" />
   <link rel="stylesheet" href="/assets/guide.css" />
   <link rel="stylesheet" href="/assets/workbench.css" />
   <script src="/assets/workbench.js" defer></script>

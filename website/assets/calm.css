@@ -1,6 +1,5 @@
 /* Sahkarmi inner pages: the calm light look of the home page, and its quiet motion.
-   CSS only, no script. Pages that use guide.css get this file through it; pages with their own
-   styles link it directly. Motion never takes over scrolling, and all of it switches off for
+   CSS only, no script. Load this before guide.css. Motion never takes over scrolling, and all of it switches off for
    people who ask their device for less motion. */
 
 /* The light look is the default on every page, whatever the device theme is. */
@@ -211,3 +210,6 @@ main h2::after {
   body::before,
   body::after { display: none; }
 }
+
+/* The answer and navigation are visible as soon as HTML arrives. */
+body > header,body main :is(h1,.eyebrow,.lead,.crumbs){animation:none}

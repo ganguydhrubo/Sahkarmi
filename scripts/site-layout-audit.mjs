@@ -1,85 +1,148 @@
-import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+import { once } from "node:events";
+import { pages } from "./site-answers.mjs";
 
-const out = resolve(process.argv[2] ?? 'website-layout-audit');
-mkdirSync(out, { recursive: true });
-const profile = join(out, '.edge-profile');
-const edge = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-const port = 41000 + Math.floor(Math.random() * 10000);
-const child = spawn(edge, ['--headless=new', '--disable-gpu', '--no-first-run', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function endpoint() {
-  for (let i = 0; i < 40; i++) {
-    try { return await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch { await sleep(250); }
-  }
-  throw new Error('Edge debugging endpoint did not start');
+const [, , folder, mode = "speed", ...args] = process.argv;
+if (!folder) throw Error("Pass an output folder and speed, shots or layout");
+const out = resolve(folder);
+mkdirSync(out, {recursive:true});
+const origin = "http://127.0.0.1:4267";
+const sitemap = [...readFileSync("website/sitemap.xml", "utf8").matchAll(/<loc>https:\/\/sahkarmi.site(.*?)<\/loc>/g)].map(m => m[1]);
+const profile = mkdtempSync(join(out, "site-audit-"));
+const chrome = spawn("C:/Program Files/Google/Chrome/Application/chrome.exe",
+  ["--headless=new","--disable-gpu","--disable-extensions","--disable-background-networking",
+   "--no-first-run","--no-default-browser-check","--no-proxy-server","--remote-debugging-port=0",
+   "--user-data-dir="+profile,"--hide-scrollbars","about:blank"], {windowsHide:true,stdio:"ignore"});
+const closed = once(chrome,"exit");
+async function connect(wsURL) {
+  const ws = new WebSocket(wsURL);
+  await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});
+  let id=0;
+  const pending = new Map();
+  ws.onmessage = ({data})=>{
+    const msg=JSON.parse(data);
+    if(!pending.has(msg.id))return;
+    const {resolve,reject,timer}=pending.get(msg.id);
+    clearTimeout(timer);pending.delete(msg.id);
+    if(msg.error)reject(Error(msg.error.message));else resolve(msg.result);
+  };
+  return (method,params={})=>new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Error("Timed out "+method)),20000);
+    pending.set(++id,{resolve,reject,timer});
+    ws.send(JSON.stringify({id,method,params}));
+  });
 }
-class CDP {
-  constructor(ws) {
-    this.ws = new WebSocket(ws); this.id = 0; this.pending = new Map();
-    this.ws.addEventListener('message', ({ data }) => {
-      const msg = JSON.parse(data);
-      if (!msg.id) return;
-      const p = this.pending.get(msg.id); if (!p) return;
-      this.pending.delete(msg.id);
-      msg.error ? p.reject(Error(msg.error.message)) : p.resolve(msg.result);
-    });
-  }
-  async open() { if (this.ws.readyState !== 1) await new Promise((r, j) => { this.ws.addEventListener('open', r, { once: true }); this.ws.addEventListener('error', j, { once: true }); }); }
-  send(method, params = {}) {
-    const id = ++this.id;
-    return new Promise((resolve, reject) => { this.pending.set(id, { resolve, reject }); this.ws.send(JSON.stringify({ id, method, params })); });
-  }
-  close() { this.ws.close(); }
-}
-const pages = ['/', '/download.html', '/ai-agent-for-windows.html', '/ai-agent-for-mac.html', '/computer-use.html', '/coworkers/browser-task-agent.html', '/coworkers/workflow-automation-specialist.html', '/use-cases.html', '/coworkers/executive-assistant.html', '/guides/what-is-an-ai-agent.html', '/skills-mcp-apps.html', '/compare/chatgpt-agent-alternative.html', '/compare/chatgpt-dots-alternative.html', '/compare/claude-cowork-alternative.html', '/compare/', '/compare/devin-alternative.html', '/guides/chatgpt-codex-ai-coworkers.html', '/compare/manus-alternative.html', '/compare/meta-muse-alternative.html', '/compare/grok-bot-alternative.html', '/compare/openclaw-alternative.html', '/compare/hermes-agent-alternative.html', '/ai-for-small-business.html', '/teams.html'];
-const shots = ['/', '/download.html', '/ai-agent-for-windows.html', '/computer-use.html', '/coworkers/browser-task-agent.html', '/compare/meta-muse-alternative.html'];
-const widths = [320, 375, 768, 1024, 1366, 1920];
-const result = [];
-let browserSocket;
+
+let browser;
+const result=[];
+const save = ()=>writeFileSync(join(out,mode+".json"),JSON.stringify(result,null,2)+"\n");
 try {
-  browserSocket = new WebSocket((await endpoint()).webSocketDebuggerUrl);
-  await new Promise((resolve) => browserSocket.addEventListener('open', resolve, { once: true }));
-  for (const url of [...pages, '/app-preview/']) {
-    const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
-    const cdp = new CDP(target.webSocketDebuggerUrl); await cdp.open();
-    await cdp.send('Page.enable'); await cdp.send('Runtime.enable'); await cdp.send('Network.enable');
-    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__shift=0;new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__shift+=e.value}).observe({type:"layout-shift",buffered:true})' });
-    const testWidths = url === '/' ? widths : shots.includes(url) ? [375, 1366] : [375];
-    for (const width of testWidths) {
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: width === 375 ? 4 : 1 });
-      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: width === 375 ? 150 : 0, downloadThroughput: width === 375 ? 200000 : -1, uploadThroughput: width === 375 ? 75000 : -1 });
-      await cdp.send('Page.navigate', { url: `http://127.0.0.1:4267${url}?audit=${Date.now()}-${width}` });
-      await sleep(url === '/app-preview/' ? 10000 : width === 375 ? 2600 : 1200);
-      let data;
-      for (let attempt = 0; attempt < 24; attempt++) {
-        const evaluation = await cdp.send('Runtime.evaluate', { expression: `JSON.stringify({width:innerWidth,scroll:document.documentElement.scrollWidth,fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??null,cls:window.__shift??0,title:document.title})`, returnByValue: true });
-        data = JSON.parse(evaluation.result.value);
-        if (data.fcp !== null) break;
-        await sleep(250);
+  const active=join(profile,"DevToolsActivePort");
+  for(let i=0;i<150&&!existsSync(active);i++)await pause(100);
+  const [port,route]=readFileSync(active,"utf8").trim().split(/\r?\n/);
+  const host="127.0.0.1:"+port;
+  browser=await connect("ws://"+host+route);
+  const tab=(await(await fetch("http://"+host+"/json/list")).json()).find(t=>t.type==="page");
+  const send=await connect(tab.webSocketDebuggerUrl);
+  const evaluate=async exp=>{
+    const r=await send("Runtime.evaluate",{expression:exp,returnByValue:true,awaitPromise:true});
+    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  await send("Page.enable");
+  await send("Network.enable");
+  await send("Network.setBlockedURLs",{urls:["https://*","http://localhost:*"]});
+  await send("Page.addScriptToEvaluateOnNewDocument",{source:'window.shift=0;new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.shift+=e.value}).observe({type:"layout-shift",buffered:true});'});
+  async function size(width,height=900) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<768});
+  }
+  async function visit(url,wait=true) {
+    const r=await send("Page.navigate",{url:origin+url});
+    if(r.errorText)throw Error(r.errorText);
+    if(wait)await evaluate('document.readyState==="complete"?true:new Promise(r=>addEventListener("load",()=>r(true),{once:true}))');
+  }
+  async function shot(name) {
+    const png=await send("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+    writeFileSync(join(out,name+".png"),Buffer.from(png.data,"base64"));
+  }
+  if(mode==="speed"){
+    await size(375,667);
+    await send("Network.setCacheDisabled",{cacheDisabled:true});
+    await send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:200000,uploadThroughput:75000});
+    await send("Emulation.setCPUThrottlingRate",{rate:4});
+    for(const url of args.length?args:["/",...pages.map(([p])=>p)]){
+      for(let run=1;run<=3;run++){
+        // Let the previous page release its requests before the next cold visit.
+        await send("Page.navigate",{url:"about:blank"});
+        await pause(350);
+        await visit(url,false);
+        const data=await evaluate('new Promise(resolve=>new PerformanceObserver(list=>{if(list.getEntries().some(e=>e.name==="first-contentful-paint"))setTimeout(()=>resolve({fcp:performance.getEntriesByName("first-contentful-paint")[0].startTime,cls:window.shift,ttfb:Math.round(performance.getEntriesByType("navigation")[0].responseStart),htmlEnd:Math.round(performance.getEntriesByType("navigation")[0].responseEnd),bytes:performance.getEntriesByType("navigation")[0].encodedBodySize,css:performance.getEntriesByType("resource").filter(r=>r.name.endsWith(".css")).map(r=>[r.name.split("/").pop(),Math.round(r.responseEnd)])}),500)}).observe({type:"paint",buffered:true}))');
+        result.push({url,run,...data});save();
       }
-      result.push({ url, requestedWidth: width, ...data });
-      if (shots.includes(url) && [375, 1366].includes(width) || url === '/app-preview/' && width === 375) {
-        const png = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-        const name = (url === '/' ? 'home' : url === '/app-preview/' ? 'app-preview' : url.replace(/^\//, '').replace(/\/$/, '').replace(/\.html$/, '').replaceAll('/', '-')) + `-${width}.png`;
-        writeFileSync(join(out, name), Buffer.from(png.data, 'base64'));
-      }
+      console.log(url,result.slice(-3).map(r=>r.fcp).join(" "));
     }
-    cdp.close();
-    await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);
+    if(result.some(r=>!r.fcp||r.fcp>=2000))process.exitCode=1;
+  } else if (mode==="nojs") {
+    await size(375,667);
+    await send("Emulation.setScriptExecutionDisabled",{value:true});
+    for(const [url] of pages) {
+      await visit(url,false);
+      for(let i=0;i<100;i++){
+        if(await evaluate('document.readyState==="complete"')) break;
+        await pause(75);
+      }
+      const data=await evaluate(`(() => {
+        const a=document.querySelector(".search-answer");
+        const box=a?.getBoundingClientRect();
+        const title=document.querySelector("h1");
+        return {heading:title?.innerText,answer:a?.innerText,y:box?.y,bottom:box?.bottom,
+          visible:!!(box?.height && box?.width && title.offsetHeight && a.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})),
+          tables:document.querySelectorAll('table').length,ready:document.readyState,lang:typeof window.applyLanguage};
+      })()`);
+      result.push({url,...data});
+      if(!data.visible||!data.answer||data.y>=667||data.ready!=="complete")process.exitCode=1;
+      save();
+      console.log(url,data.visible,data.y,data.bottom);
+      if(url==="/" || url==="/download.html")await shot(url==="/"?"home":"download");
+    }
+  } else if (mode==="first") {
+    for (const w of [375,1366]) {
+      await size(w,w===375?667:900);
+      await send("Network.setCacheDisabled",{cacheDisabled:true});
+      await send("Network.setBlockedURLs",{urls:["https://*","*/assets/start-home.js"]});
+      await visit("/");
+      await evaluate("document.fonts.ready.then(()=>true)");
+      const metrics = () => evaluate(`[...document.querySelectorAll("header .wrap,.crew-sign,h1,.hero .search-answer,.hero .lead,.sky-actions,#hero-download,.small-links")].map(n=>{const r=n.getBoundingClientRect();return [n.className, ...[r.x,r.y,r.width,r.height].map(Math.round)]})`);
+      const before=await metrics();
+      await shot("early-"+w);
+      await send("Network.setBlockedURLs",{urls:["https://*"]});
+      await evaluate('document.body.append(Object.assign(document.createElement("script"),{src:"/assets/start-home.js"}))');
+      await pause(1800);
+      const after=await metrics();
+      await shot("late-"+w);
+      result.push({w,before,after,cls:await evaluate("window.shift")});
+      console.log(JSON.stringify(result.at(-1)));
+    }
+  } else if (mode==="shots") {
+    for(const item of args) {
+      const [url,w,h,selector,label]=item.split(",");
+      await size(+w,+h||900);
+      await visit(url);
+      await evaluate('document.fonts.ready.then(()=>true)');
+      if(selector)await evaluate("document.querySelector("+JSON.stringify(selector)+").scrollIntoView({behavior:'instant',block:'start'})");
+      await pause(url.includes("preview")||selector==="#try"?3500:850);
+      const data=await evaluate('({url:location.pathname,width:innerWidth,scroll:document.documentElement.scrollWidth,heading:document.querySelector("h1")?.innerText,answer:document.querySelector(".search-answer")?.getBoundingClientRect().toJSON(),cta:document.querySelector("#hero-download")?.getBoundingClientRect().toJSON(),preview:document.querySelector(".try-view")?.getBoundingClientRect().toJSON(),frame:document.querySelector(".try-view iframe")?.contentDocument?.body?.innerText.length})');
+      result.push(data);
+      await shot((label||url.replace(/\W+/g,"-"))+"-"+w);console.log(JSON.stringify(data));
+    }
   }
-  writeFileSync(join(out, 'layout-results.json'), JSON.stringify(result, null, 2) + '\n');
-  console.log(`Measured ${result.length} page/width pairs; ${result.filter((r) => r.scroll > r.width).length} horizontal overflows; ${result.filter((r) => r.requestedWidth === 375 && r.fcp > 2000).length} slow first paints.`);
+  save();
 } finally {
-  if (browserSocket?.readyState === 1) browserSocket.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
-  await sleep(500);
-  child.kill();
-  try { execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {}
-  await sleep(300);
-  if (profile.startsWith(out + '\\')) {
-    try { rmSync(profile, { recursive: true, force: true, maxRetries: 4, retryDelay: 250 }); }
-    catch { console.log('Temporary Edge profile remained locked after the audit.'); }
-  }
+  if(browser)await browser("Browser.close").catch(()=>{});
+  else chrome.kill();
+  await closed;
+  if(profile.startsWith(join(out,"site-audit-")))rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200});
 }

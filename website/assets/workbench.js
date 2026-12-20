@@ -1,3 +1,11 @@
+(() => {
+  // Apply the later sheets together so intermediate themes never replace the answer.
+  const sheets = [...document.querySelectorAll("link.reader-styles")];
+  Promise.all(sheets.map(link => link.sheet || document.readyState === 'complete' ? true : new Promise(resolve => {
+    link.onload = link.onerror = resolve;
+    window.addEventListener('load', resolve, { once: true });
+  }))).then(() => sheets.forEach(link => { link.media = "all"; }));
+})();
 // Reading aids for long guides. No telemetry, network, timers or scroll-time layout reads.
 (() => {
   const main = document.querySelector('main.wrap');
