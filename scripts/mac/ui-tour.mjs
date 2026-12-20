@@ -300,14 +300,21 @@ if (onMac) {
     session.evaluate(`JSON.stringify((() => {
       const lights = { left: 0, top: 0, right: 78, bottom: 30 };
       const top = document.querySelector(".rail-topbar");
+      // An icon counts as one picture: the parts inside an svg are clipped by it (the logo's
+      // shine strip waits outside the logo, unseen), so they are not measured on their own.
       const parts = top ? [...top.querySelectorAll("*")].filter((el) => {
         const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && el.children.length === 0;
+        if (r.width <= 0 || r.height <= 0) return false;
+        if (el.tagName.toLowerCase() === "svg") return true;
+        return !el.closest("svg") && el.children.length === 0;
       }) : [];
       const under = parts.filter((el) => {
         const r = el.getBoundingClientRect();
         return r.left < lights.right && r.right > lights.left && r.top < lights.bottom && r.bottom > lights.top;
-      }).map((el) => el.className || el.tagName);
+      }).map((el) => {
+        const r = el.getBoundingClientRect();
+        return (el.getAttribute("class") || el.tagName) + " @" + Math.round(r.left) + "," + Math.round(r.top);
+      });
       return {
         attribute: document.documentElement.dataset.platform ?? null,
         hasTopBar: Boolean(top),

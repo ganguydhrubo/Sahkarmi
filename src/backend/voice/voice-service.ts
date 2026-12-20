@@ -138,6 +138,30 @@ export function tidyDictation(text: string, punctuates: boolean, language: strin
   return clean;
 }
 
+/**
+ * Free bytes where a voice goes, or null when unknown (then the download is tried). On a Mac the
+ * statfs numbers came out far too small (an Intel Mac with 103 GB free was told 331 MB was not
+ * there, 20 Dec 2026), so macOS's own df is asked as well and the larger answer is used.
+ */
+export async function freeBytes(
+  folder: string,
+  platform: NodeJS.Platform = process.platform,
+): Promise<number | null> {
+  const space = await statfs(folder).catch(() => null);
+  const fromStatfs = space ? space.bavail * space.bsize : null;
+  if (platform !== "darwin") return fromStatfs;
+  const fromDf = await new Promise<number | null>((resolve) => {
+    execFile("/bin/df", ["-k", folder], { timeout: 5000 }, (error, stdout) => {
+      if (error) return resolve(null);
+      const line = String(stdout).trim().split(/\r?\n/).pop() ?? "";
+      const available = Number(line.trim().split(/\s+/)[3]);
+      resolve(Number.isFinite(available) && available >= 0 ? available * 1024 : null);
+    });
+  });
+  if (fromStatfs === null) return fromDf;
+  return fromDf === null ? fromStatfs : Math.max(fromStatfs, fromDf);
+}
+
 export class VoiceService extends EventEmitter {
   readonly #root: string;
   readonly #fetch: typeof fetch;
@@ -299,8 +323,8 @@ export class VoiceService extends EventEmitter {
       // Room first: the download and its unpacked copy, with a margin (owner, 19 Dec).
       await mkdir(dirname(target), { recursive: true });
       const need = Math.ceil(downloadSize(model) * 2.5);
-      const space = await statfs(dirname(target)).catch(() => null);
-      if (space && space.bavail * space.bsize < need) {
+      const free = await freeBytes(dirname(target));
+      if (free !== null && free < need) {
         throw new Error(
           `Not enough free disk space: ${model.name} needs about ${Math.ceil(need / 1e6)} MB free.`,
         );
