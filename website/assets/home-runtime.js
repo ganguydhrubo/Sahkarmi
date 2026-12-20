@@ -77,6 +77,8 @@
         mac: dict.dlMetaMac, "mac-arm64": dict.dlMetaMacArm, "mac-x64": dict.dlMetaMacIntel,
       };
       label.textContent = mac ? dict.downloadMac : labels[platform];
+      // The closing button says the same as the first one.
+      for (const el of document.querySelectorAll(".dl-here")) el.textContent = label.textContent;
       meta.textContent = metas[platform];
       if (mac) {
         // Chip known: every main button downloads that DMG. Not known: they lead to the Mac card.
@@ -96,7 +98,7 @@
         const where = platform === "mobile" ? "#to-pc" : "#download";
         button.setAttribute("href", "#download");
         button.removeAttribute("data-download");
-        for (const link of [header, document.querySelector("#dl-bar a")]) {
+        for (const link of [header, document.querySelector("#dl-bar a"), document.querySelector(".dl-main")]) {
           if (!link) continue;
           link.setAttribute("href", where);
           link.removeAttribute("data-download");
