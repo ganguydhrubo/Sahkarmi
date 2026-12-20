@@ -4610,8 +4610,9 @@ textarea {
   border-radius: var(--radius-sm);
 }
 
+/* Same as the menu (owner's point 9): a lighter tint of the open row's peach, not grey. */
 .team-row:hover {
-  background: var(--sahkarmi-hover);
+  background: color-mix(in srgb, var(--paper-active, #fbe5d0) 50%, transparent);
 }
 
 .team-row.bot-row-active {
@@ -5051,7 +5052,6 @@ textarea {
   text-align: center;
   /* "12" in the compact rail's corner broke into "1" over "2" (owner's 4x check, 20 Dec). */
   white-space: nowrap;
-  overflow-wrap: normal;
 }
 
 .rail-tagline {

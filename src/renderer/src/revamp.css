@@ -6107,8 +6107,11 @@ time,
   font-size: 10px;
 }
 
+/* The icons share the row: on a short window a rule made them 36 px that never shrink, and the
+   last one was cut with a sideways scrollbar under the menu (owner's round, 20 Dec). */
 .app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .simple-rail-place {
   overflow: visible;
+  flex: 0 1 36px;
 }
 
 /* The same character twice in a team: a tinted ring tells them apart. */
