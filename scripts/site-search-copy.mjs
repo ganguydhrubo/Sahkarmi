@@ -143,3 +143,18 @@ export function direct(url,html){
   return html.replace(/\s*<p class="search-answer">.*?<\/p>/g,"")
     .replace(/<\/h1>/,'</h1>\n    <p class="search-answer">'+answer+'</p>\n    '+credit);
 }
+
+export function attributed(url,html){
+  if(!copy[url])return html;
+  const profile="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/";
+  return html.replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/g,(block,start,text,end)=>{
+    const data=JSON.parse(text);
+    const page=data["@graph"]?.find(p=>p["@type"]==="WebPage");
+    if(!page)return block;
+    page.name=html.match(/<title>(.*?)<\/title>/)[1].replaceAll("&amp;","&");
+    page.description=html.match(/<meta name="description" content="([^"]+)/)[1];
+    page.author={"@type":"Person",name:"Dhrubojyoti Gangopadhyay",url:profile,sameAs:[profile]};
+    page.dateModified="2026-12-20";
+    return start+"\n"+JSON.stringify(data,null,2)+"\n"+end;
+  });
+}

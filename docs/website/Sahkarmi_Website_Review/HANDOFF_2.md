@@ -37,3 +37,6 @@ Current step commit subject is “Map forty live searches to one destination eac
 
 Step 5a committed as d123ac61. Step 5b keeps the two-sentence answers, titles, descriptions and single headings already suited to home and the agent definition. Updated 32 other mapped pages, including Aira. Added visible author and date on those pages. Next is plain text and schema.
 Current step commit subject is “Answer mapped queries directly on existing pages”.
+
+Step 5b committed as 914bba6e. Step 5c updates crawl rules, structured authors, price and shared release metadata, plus llms.txt and a complete plain answer directory rebuilt by the release injector. No publication took place. Next are the six gaps.
+Current step commit subject is “Publish plain answers in the local build and align author data”.

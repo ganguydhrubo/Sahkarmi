@@ -380,12 +380,25 @@ body[data-edition=teams] .tm-roster,body[data-edition=aira] .stage.live{border-r
       "@type": "WebPage",
       "@id": "https://sahkarmi.site/aira#page",
       "url": "https://sahkarmi.site/aira",
-      "name": "Aira: Free, open-source AI agent for Android phones",
-      "description": "Aira is a free, open-source AI assistant for Android. Say what you need and it works your apps and the web on a hidden background screen until the job is done. No Aira servers; use your own AI model.",
+      "name": "Aira AI agent for Android phones | Sahkarmi",
+      "description": "Aira is a free, open-source AI agent for Android 11 or later that works with your apps and the web.",
       "inLanguage": "en",
-      "isPartOf": { "@id": "https://sahkarmi.site/#website" },
-      "about": { "@id": "https://sahkarmi.site/aira#app" },
-      "primaryImageOfPage": "https://sahkarmi.site/assets/aira/aira-og.jpg"
+      "isPartOf": {
+        "@id": "https://sahkarmi.site/#website"
+      },
+      "about": {
+        "@id": "https://sahkarmi.site/aira#app"
+      },
+      "primaryImageOfPage": "https://sahkarmi.site/assets/aira/aira-og.jpg",
+      "author": {
+        "@type": "Person",
+        "name": "Dhrubojyoti Gangopadhyay",
+        "url": "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/",
+        "sameAs": [
+          "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/"
+        ]
+      },
+      "dateModified": "2026-12-20"
     },
     {
       "@type": "SoftwareApplication",
@@ -402,7 +415,11 @@ body[data-edition=teams] .tm-roster,body[data-edition=aira] .stage.live{border-r
       "downloadUrl": "https://github.com/ganguydhrubo/Aira/releases/latest",
       "installUrl": "https://github.com/ganguydhrubo/Aira/releases/latest",
       "sameAs": "https://github.com/ganguydhrubo/Aira",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
       "featureList": [
         "Works your apps on a hidden background screen",
         "Works with any app by looking at the screen",
@@ -433,24 +450,76 @@ body[data-edition=teams] .tm-roster,body[data-edition=aira] .stage.live{border-r
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Sahkarmi", "item": "https://sahkarmi.site/" },
-        { "@type": "ListItem", "position": 2, "name": "Aira", "item": "https://sahkarmi.site/aira" }
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Sahkarmi",
+          "item": "https://sahkarmi.site/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Aira",
+          "item": "https://sahkarmi.site/aira"
+        }
       ]
     },
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "Is Aira free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Aira is free and open source under the Apache-2.0 licence. You pay only your own AI model provider, if any." } },
-        { "@type": "Question", "name": "Does Aira send my data to its own server?", "acceptedAnswer": { "@type": "Answer", "text": "No. There is no Aira server. What you say and what is on your screen go only to the model provider you choose." } },
-        { "@type": "Question", "name": "Which phones does Aira work on?", "acceptedAnswer": { "@type": "Answer", "text": "Android phones. Chat, web and files need Android 11 or later. Operating phone apps needs Android 12 or later, and Android 14 or later is recommended." } },
-        { "@type": "Question", "name": "Does Aira need root?", "acceptedAnswer": { "@type": "Answer", "text": "No. Phone control is set up once with wireless debugging, using the wizard in Settings." } },
-        { "@type": "Question", "name": "Is Aira safe with payments and logins?", "acceptedAnswer": { "@type": "Answer", "text": "Aira hands logins, verification codes and payments back to you. In Ask mode, the default, it also checks with you before spending money." } },
-        { "@type": "Question", "name": "How do I get updates for Aira?", "acceptedAnswer": { "@type": "Answer", "text": "Use Obtainium for automatic updates, download the newest APK from GitHub Releases, or use About, Check for updates inside the app." } }
+        {
+          "@type": "Question",
+          "name": "Is Aira free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Aira is free and open source under the Apache-2.0 licence. You pay only your own AI model provider, if any."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Aira send my data to its own server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. There is no Aira server. What you say and what is on your screen go only to the model provider you choose."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which phones does Aira work on?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Android phones. Chat, web and files need Android 11 or later. Operating phone apps needs Android 12 or later, and Android 14 or later is recommended."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Aira need root?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Phone control is set up once with wireless debugging, using the wizard in Settings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Aira safe with payments and logins?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aira hands logins, verification codes and payments back to you. In Ask mode, the default, it also checks with you before spending money."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get updates for Aira?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use Obtainium for automatic updates, download the newest APK from GitHub Releases, or use About, Check for updates inside the app."
+          }
+        }
       ]
     }
   ]
 }
-  </script>
+</script>
   <link rel="stylesheet" href="/assets/workbench.css" media="print" class="reader-styles" /><noscript><link rel="stylesheet" href="/assets/workbench.css" /></noscript>
   <script src="/assets/workbench.js" defer></script>
   <link rel="stylesheet" href="/assets/studio.css" media="print" class="reader-styles" /><noscript><link rel="stylesheet" href="/assets/studio.css" /></noscript>

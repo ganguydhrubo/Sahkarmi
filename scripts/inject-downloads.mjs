@@ -185,6 +185,7 @@ for (const name of pages) {
 const textFile = join(dirname(file), "llms.txt");
 const plain = readFileSync(textFile, "utf8");
 writeFileSync(textFile, render("llms.txt",plain));
+if ((await import("node:fs")).existsSync(join(dirname(file),"sitemap.xml"))) (await import("./site-full-text.mjs")).fullText(dirname(file));
 for (const [platform, asset] of Object.entries(files)) {
   console.log(`${platform.padEnd(9)} ${asset.tag}  ${megabytes(asset.size)}  ${asset.url}`);
 }

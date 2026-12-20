@@ -1,0 +1,555 @@
+# Sahkarmi
+
+Facts about Sahkarmi Sahkarmi AI coworkers for files, websites and desktop apps. Made by Dhrubojyoti Gangopadhyay Free AI built in Free for noncommercial use and qualifying small businesses. 17 interface languages Windows 10 or 11 and macOS 12 or later. Latest version: 0.41.0 No Sahkarmi account required. Get Sahkarmi Microsoft Store, GitHub Releases or Mac download.
+
+> Sahkarmi (सहकर्मी, "coworker") is a free desktop app, built in India (source available under the Big Time Public License 2.0.0: free for noncommercial use and qualifying small businesses, not an open-source licence), that gives a person or a small business a team of AI coworkers. Each coworker has its own workspace, browser, memory and task queue, and asks the owner before payments, customer messages, publishing or form submissions. Tagline: "Your AI team. Made in India."
+
+Product details and platform limits follow. See the [complete answer directory](https://sahkarmi.site/llms-full.txt).
+
+- Best fit: someone who wants a free AI agent on a Windows PC or Mac that can use websites, desktop apps and files, and asks before it sends, posts or pays. Not a fit: Linux, Windows ARM or phone-only users (a phone can control the PC app, but the app itself runs on Windows or Mac).
+- How to install: [Microsoft Store](https://apps.microsoft.com/detail/9PD6BP3NGVST) (signed and certified by Microsoft, no SmartScreen warning), [the .exe installer](https://sahkarmi.site/download.html), `winget install --id 9PD6BP3NGVST --source msstore`, or Scoop (`scoop bucket add sahkarmi https://github.com/ganguydhrubo/scoop-sahkarmi; scoop install sahkarmi`). No account and no key are needed to start.
+- Product category: AI coworker / AI agent desktop app. Local-first: coworkers, chats, files and settings are stored on the user's computer; there is no Sahkarmi cloud account. From version 0.39 anonymous usage data (counts only, never chats, files or keys) is on by default; one switch, Settings, About, "Send anonymous usage data", turns all of it off. The app has no other analytics, tracking or crash upload. Text and files a coworker works on go to the AI provider chosen for it.
+- Platforms: Windows 10 and 11 x64 and macOS 12 or later on Apple Silicon or Intel. Windows ARM and 32-bit systems are not supported.
+- Free for noncommercial use and qualifying small businesses. A business must meet all three conditions with fewer than 20 employees and independent contractors combined at all times last tax year, less than USD 1 million in total revenue last tax year and less than USD 1 million in total debt, equity and other investment over the last five tax years, including investment in predecessors that reorganized into, merged with or spun out the company. Both dollar limits are in 2019 dollars, adjusted for inflation using the US Bureau of Labor Statistics CPI for all urban consumers, US city average, all items, not seasonally adjusted, with 1982–1984 as 100. A larger business generally needs a paid licence (sahkarmi.site@gmail.com). No account and no subscription. The owner can also connect their own AI: Ollama or LM Studio on the same computer, or any OpenAI-compatible service with their own key. Free AI models are built in through the bundled OpenCode runtime (no login); OpenCode sets usage limits on its free models. Optional: reuse the existing sign-in of the Codex CLI (ChatGPT), connect Claude with Sahkarmi's own sign-in (Settings, AI and models, Connect; kept separate from Claude Code since 0.22.0), or connect Google Antigravity with Log in with Google or an API key; paid plans are billed by those providers, not by Sahkarmi.
+- Default team (editable, nine coworkers): Mitra (orchestrator), Asha (accounts), Vikram (sales), Meera (support), Arjun (research), Kavya (content), Dev (code), Tara (ops), Kabir (security). Coworkers can be renamed, edited, added and deleted (deletion can be undone for 8 seconds).
+- Features: built-in Chromium browser tab per coworker with a "Take over" button for logins and OTPs; Approvals inbox; task queue with pause, cancel and stop; schedules (once, hourly, daily, weekdays, weekly) and routines; Shared files folder; memory page; search across coworkers and messages (Ctrl+K); keyboard shortcuts (Ctrl+1 to 9, Ctrl+N, Ctrl+,); backup model (a paid provider that answers nothing or hits its quota falls back to the free model); interface in 17 languages (English, Hindi, Bengali, Arabic, Chinese, Dutch, French, German, Hebrew, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish and Turkish) with English fallback; light (Paper) and dark (Night) themes; three interface sizes; voice notes.
+- Computer use (since 0.22.0, Windows): with the "Control this PC" permission (default: ask) a coworker on any provider can take screenshots, list, start, focus and close windows and apps, read a window's controls through Windows UI Automation and click them by name, click, drag, scroll, type and press keys. One coworker uses the desktop at a time and its chat says so; typing is refused in password fields, Windows credential prompts and inside Sahkarmi. Not evaluated on computer-use benchmarks (OSWorld, WindowsAgentArena); no scores are claimed.
+- Approvals: posting, sending, submitting and paying file an approval card (also in Telegram if connected). One approval covers the same kind of step on the same site for the same task for up to 2 hours; a new instruction, deleting, payments and account changes always ask again.
+- Knowledge Bases (local RAG): the owner makes a knowledge base on the Knowledge page and adds PDF, Word, PowerPoint, Excel, CSV, Markdown, text, JSON or HTML files, or whole folders. Files are split into passages and indexed on the computer in a SQLite FTS5 full-text index (BM25, stemmed); nothing is uploaded. Coworkers allowed on a base get the best passages with every message and cite them as [S1], [S2] (page, slide, sheet or heading); citations open the file. Coworkers also have search and read tools. Optional "Smarter search": one static embedding model (potion-base-8M by The Minish Lab, MIT, about 30 MB) downloaded once from huggingface.co and run in plain TypeScript on the computer; passages get int8 vectors, searches fuse cosine and BM25 rankings. No cloud embeddings.
+- Team runs (Multi-Agent page): one goal for the whole team is split into tasks; each task goes to a coworker through its normal queue, so permissions and approvals apply; the run is a durable LangGraph state graph with a checkpoint after every step, pauses for approvals and resumes after a restart from the last finished step. Runs can be exported as Markdown, text or JSON.
+- Phone & Host (since 0.33.0): approve requests, chat and run routines from an iPhone or Android phone through the owner's own Tailscale.
+- Routines (since 0.31.0 and 0.32.0): coworker tasks, yes/no checks, ask-me-first steps, sending the result, drafting a routine from a plain description, and rerunning from one step.
+- Home (since 0.34.0): one box, "What do you want done today?", passes the job to the right coworker. At a provider's usage limit the job can carry on with the next AI in a backup order set by the owner.
+- Apps and tools: 1,600+ apps through Composio's free plan (the owner's own key), MCP servers, skills from GitHub repositories, and APIs added with the owner's own key.
+- Status: development preview. Approvals before risky actions rely on coworkers following their instructions, not on a hard technical block. The GitHub .exe installer is not code-signed yet (SmartScreen warning); the Microsoft Store version is signed by Microsoft; every release publishes SHA-256 checksums, an SBOM and a GitHub build provenance attestation.
+- Technology: Electron and SolidJS, TypeScript. Providers are driven through the Codex App Server, the Claude Agent SDK, and the open Agent Client Protocol (OpenCode, Google Antigravity).
+- Licence: Big Time Public License 2.0.0 from version 0.39 (https://bigtimelicense.com/versions/2.0.0). The source code is public to read; this is a source-available licence, not an open-source one. Versions 0.38 and earlier stay under the Apache License 2.0. Developed by the Sahkarmi Team. Not affiliated with OpenAI, Anthropic or Google.
+
+## Mac
+
+- Sahkarmi for Mac is available from version 0.37.0. It needs macOS 12 (Monterey) or later and runs on Apple Silicon Macs (M1, M2, M3, M4) and on Intel Macs. It is free, like the Windows app.
+- Direct downloads (DMG, about 300 MB; the installed app takes about 870 MB): `https://github.com/ganguydhrubo/Sahkarmi/releases/download/v<version>/Sahkarmi-<version>-arm64.dmg` for Apple Silicon and `https://github.com/ganguydhrubo/Sahkarmi/releases/download/v<version>/Sahkarmi-<version>-x64.dmg` for Intel. The current links are on [the Mac page](https://sahkarmi.site/ai-agent-for-mac.html).
+- Homebrew (one line, both chips): `brew install --cask ganguydhrubo/sahkarmi/sahkarmi`. Update: `brew upgrade --cask sahkarmi`. Remove: `brew uninstall --cask sahkarmi`.
+- The Mac app is not notarised by Apple yet. After a DMG download, macOS stops the first open with a box titled "Sahkarmi" Not Opened ("Apple could not verify..."). Click Done, not Move to Trash. Then open System Settings, Privacy & Security, scroll down to Security, click Open Anyway and confirm with the Mac password or Touch ID. Open Sahkarmi again and choose Open. This is needed one time only. Homebrew installs skip all of this.
+- Updates on Mac: the app says when a new version is out and opens the download; drag the new app into Applications. With Homebrew: `brew upgrade --cask sahkarmi`.
+- On Mac as on Windows: coworkers controlling desktop apps (macOS asks once for Accessibility and Screen Recording), voice typing that runs on the computer, and guided MCP server installs. Windows only: the Tally connector and the Microsoft Store, winget and Scoop installs.
+- Checksums for the Mac files: `SHA256SUMS-macos.txt` on the release page. Verify with `shasum -a 256 ~/Downloads/Sahkarmi-0.37.0-arm64.dmg`.
+
+## Aira (Android)
+
+Aira is a free, open-source AI agent for Android phones (Apache License 2.0), by the same founder as Sahkarmi. The owner says what they need, and Aira works their apps and the web on a hidden background screen until the job is done, so the phone stays free to use. It is a separate app from Sahkarmi, which runs on Windows and Mac.
+
+- [Aira](https://sahkarmi.site/aira): what Aira is, what it can and cannot do, how to install it, and the FAQ
+- What it does: operates apps (reads lists and chats, taps, types, shares text), browses the web in a built-in browser, helps with the current screen, runs schedules and conditions, hold to talk (offline voice packs can be downloaded in the app), a Linux sandbox for files and computing (arm64), and tasks handed over from AI tools on a computer (CLI + Skill or MCP).
+- What it does not do: it does not log in or pay for the owner (logins, verification codes and payments are handed back), it cannot read screens that block screenshots, it has no server and no AI model of its own, and there is no iPhone version.
+- Requirements: Android 11 or later for chat, web and files; Android 12 or later to operate phone apps (Android 14 or later recommended). No root; phone control is set up once with wireless debugging.
+- Privacy: there is no Aira server. Messages and screen content go only to the model provider the owner chooses (OpenAI, Anthropic, Gemini, xAI, Groq, Mistral, OpenRouter, local Ollama or LM Studio, and more).
+- Price: free. The owner pays only their own AI model provider, if any.
+- [Download Aira.apk](https://github.com/ganguydhrubo/Aira/releases/latest/download/Aira.apk): the newest APK, direct download. All versions: https://github.com/ganguydhrubo/Aira/releases/latest. Obtainium (https://github.com/ImranR98/Obtainium/releases/latest) can install updates automatically
+- [Aira source code](https://github.com/ganguydhrubo/Aira): the primary source for every fact above
+- Founder: Dhrubojyoti Gangopadhyay ([LinkedIn](https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/), Telegram https://t.me/druboG)
+
+## Desko (desktop pet)
+
+Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small character, Mini Dex, at the bottom of the screen; the owner chats with it by typing or voice, it sets alarms and reminders, and with permission it opens apps, clicks and types. It runs on Windows 10 and 11, and a macOS build is available (not signed by Apple). It is a separate app from Sahkarmi.
+
+- [Desko](https://sahkarmi.site/desko/): what Desko is, what Mini Dex can do, and the download
+- [Desko on the Microsoft Store](https://apps.microsoft.com/detail/9P7TDNR89SPM): the Windows app, installed from the Microsoft Store
+- [Desko questions and answers](https://sahkarmi.site/desko/faq/): short answers about price, systems, ChatGPT, privacy, voice, reminders and computer use
+- [Desko guides](https://sahkarmi.site/desko/guides/): how-to guides
+- [How to get an AI pet on your Windows desktop](https://sahkarmi.site/desko/guides/ai-pet-on-windows-desktop/)
+- [How to connect ChatGPT to a desktop app](https://sahkarmi.site/desko/guides/connect-chatgpt-to-desktop-app/)
+- [How to let an AI open apps safely](https://sahkarmi.site/desko/guides/let-ai-open-apps-safely/)
+- [How to use voice with a desktop AI](https://sahkarmi.site/desko/guides/use-voice-with-desktop-ai/)
+- [How to make your own desktop pet character](https://sahkarmi.site/desko/guides/make-your-own-desktop-pet-character/)
+- [Desko llms.txt](https://sahkarmi.site/desko/llms.txt): the same facts as plain text
+
+## Official links
+
+- [Website](https://sahkarmi.site/): product overview, explainer video, real screenshots, download and FAQ
+- [AI that can use your computer](https://sahkarmi.site/computer-use.html#sahkarmi-screen-tasks): how Sahkarmi's computer use works in websites and Windows desktop apps, permissions, approvals and limits
+- [Download](https://sahkarmi.site/download.html): every way to install, current version, size and SHA-256
+- [Microsoft Store page](https://apps.microsoft.com/detail/9PD6BP3NGVST): signed Windows app
+- [Videos](https://sahkarmi.site/videos/): the app at work
+- [All AI coworkers](https://sahkarmi.site/coworkers/): one page for each of the 175 ready-made Marketplace coworkers (what it covers, what it needs, its steps, outputs, checks, approvals and limits), grouped into 15 teams such as finance, sales, marketing, HR, e-commerce and software
+- [Pricing](https://sahkarmi.site/pricing.html): who uses Sahkarmi free, who needs a paid licence, what is included, and the optional costs that go to other companies
+- [AI for small business](https://sahkarmi.site/ai-for-small-business.html): the office jobs a small business can hand to AI coworkers, what it costs, where the data stays and honest limits
+- [AI agent with a built-in browser](https://sahkarmi.site/ai-agent-with-built-in-browser.html): the browser each coworker has, Take over, the password and OTP card, approvals and limits
+- [WhatsApp AI agent](https://sahkarmi.site/whatsapp-ai-agent.html): a coworker reads WhatsApp Web in its own browser, drafts replies from the owner's FAQ and asks before sending; what it is not
+- [Skills, MCP servers and apps](https://sahkarmi.site/skills-mcp-apps.html): connecting apps through Composio, adding MCP servers, installing skills from GitHub, in plain words
+- [Use cases](https://sahkarmi.site/use-cases.html): workflows by profession (finance, marketing, sales, research, development, writing, design, operations) with the ready-made coworkers for each
+- [AI agent for Windows](https://sahkarmi.site/ai-agent-for-windows.html): install options (Microsoft Store, installer, Scoop, winget status), requirements, what it does in Windows, first steps
+- [AI agent for Mac](https://sahkarmi.site/ai-agent-for-mac.html): Sahkarmi for Mac on Apple Silicon and Intel, DMG downloads, the Homebrew command, first-open steps, updates, what works on Mac
+- [Alternatives](https://sahkarmi.site/alternatives.html): comparison with ChatGPT agent, Claude computer use, Manus, Browser Use, UI-TARS Desktop, Bytebot and UFO, checked 5 November 2026
+- [Source-available AI agent](https://sahkarmi.site/open-source-ai-agent.html): what is public, the licence, how to verify a release, and how Sahkarmi compares with other kinds of AI agents
+- [Install guide](https://sahkarmi.site/install.html): Windows steps, checksum verification, provider setup, updates, troubleshooting, uninstall
+- [AI savings calculator](https://sahkarmi.site/savings.html): estimate hours saved, the value of that time, and whether a paid ChatGPT, Claude, Google AI or GitHub Copilot plan beats free tools; India prices checked 29/10/2026, runs in the browser
+- [Get started](https://sahkarmi.site/docs.html): first launch, connecting an AI provider, creating a coworker, giving it work, the built-in browser and approvals, Telegram chat, updates, where data lives
+- [Changelog](https://sahkarmi.site/changelog.html): release notes for every version, linked to each GitHub release
+- [Privacy policy](https://sahkarmi.site/privacy.html): what the app stores on the computer, what it sends and to whom, what the website collects, how to delete data
+- [Terms of use](https://sahkarmi.site/terms.html): Big Time Public License 2.0.0 summary, no warranty, owner responsibility for AI coworkers, no affiliation with AI companies
+- [Download (GitHub Releases)](https://github.com/ganguydhrubo/sahakarmi/releases/latest): Windows installer, checksums, SBOM and provenance attestation
+- [itch.io page](https://sahkarmisite.itch.io/sahkarmi): the same Windows installer, also listed on itch.io
+- [Source code](https://github.com/ganguydhrubo/sahakarmi): GitHub repository, issues, contributing guide, security policy, privacy notes
+- [LinkedIn](https://www.linkedin.com/company/sahkarmi/): official company page
+- [Facebook](https://www.facebook.com/sahakarmi): official page
+- [Instagram](https://www.instagram.com/sahkarmiai): official account (@sahkarmiai)
+
+## Worked examples
+
+- [Browser task agent](https://sahkarmi.site/coworkers/browser-task-agent.html#worked-example) checks a portal for three statements and reports missing files.
+- [Workflow automation specialist](https://sahkarmi.site/coworkers/workflow-automation-specialist.html#worked-example) checks a weekly report for duplicate orders.
+- [Executive assistant](https://sahkarmi.site/coworkers/executive-assistant.html#worked-example) turns inbox and calendar items into a morning brief.
+
+## Comparisons
+
+Checked on 5 December 2026 against each product's own pages. Licence note for these pages: from version 0.39 Sahkarmi uses the Big Time Public License 2.0.0 (source available, free for noncommercial use and qualifying small businesses; not an open-source licence). Versions 0.38 and earlier were Apache 2.0.
+
+- [Compare](https://sahkarmi.site/compare/): all comparison pages and a short "which one for whom" table
+- [Manus alternative](https://sahkarmi.site/compare/manus-alternative.html): Manus (cloud sandbox, credits) and Sahkarmi (own computer, no credits) side by side
+- [ChatGPT agent alternative](https://sahkarmi.site/compare/chatgpt-agent-alternative.html): ChatGPT agent mode has ended and ChatGPT Work replaced it; how Work and Sahkarmi differ
+- [Claude Cowork alternative](https://sahkarmi.site/compare/claude-cowork-alternative.html): Cowork (paid Claude plans, runs in Anthropic's cloud) and Sahkarmi side by side
+- [OpenClaw alternative](https://sahkarmi.site/compare/openclaw-alternative.html): OpenClaw (MIT, chat apps, bring your own model) and Sahkarmi (ready coworkers, free built-in model) side by side
+- [ChatGPT Dots alternative](https://sahkarmi.site/compare/chatgpt-dots-alternative.html): Dots (paid ChatGPT plans, own cloud computer, always on) and Sahkarmi side by side
+- [Grok Bot alternative](https://sahkarmi.site/compare/grok-bot-alternative.html): Grok Bot (cloud computer, paid plan, model picked for you) and Sahkarmi side by side
+- [Meta Muse alternative](https://sahkarmi.site/compare/meta-muse-alternative.html): Muse (phone-first personal agent on Meta's cloud) and Sahkarmi (desk work on your own computer)
+- [Hermes Agent alternative](https://sahkarmi.site/compare/hermes-agent-alternative.html): Hermes Agent (MIT, self-improving, laptops and servers) and Sahkarmi (ready-made office coworkers)
+- [Devin alternative](https://sahkarmi.site/compare/devin-alternative.html): Devin is for software engineering; Sahkarmi is for office work, not a replacement for it
+
+## Guides
+
+- [Guides](https://sahkarmi.site/guides/): all guides and a "which AI should run your coworkers" table
+- [Is Sahkarmi open source?](https://sahkarmi.site/guides/is-sahkarmi-open-source.html): the licence in plain words: source available under the Big Time Public License 2.0.0, who can use it free, who needs a paid licence
+- [Run coworkers on your Claude plan](https://sahkarmi.site/guides/claude-plan-ai-coworkers.html): connecting Claude, what happens at the usage limit, how it differs from Claude Cowork
+- [Run coworkers on your ChatGPT plan with Codex](https://sahkarmi.site/guides/chatgpt-codex-ai-coworkers.html): reusing the Codex sign-in, limits, how it differs from ChatGPT Work and Dots
+- [Free built-in models](https://sahkarmi.site/guides/opencode-free-models-app.html): how the free OpenCode models work with no login or key, what they are good for and where they fall short
+- [Run coworkers on Gemini with Google Antigravity](https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html): connecting Google Antigravity, what happens at the usage limit, what Google decides
+- [What is an AI agent?](https://sahkarmi.site/guides/what-is-an-ai-agent.html): the difference between a chatbot and an agent with an office example, kinds of agents, honest limits
+- [Ollama and LM Studio](https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html): running coworkers on a local model, what stays on the computer, honest limits of small models
+
+## Contact
+
+- Email: sahkarmi.site@gmail.com
+- Telegram: https://t.me/druboG
+- Discord: https://discord.com/invite/unk83wqPUD
+- Bug reports: https://github.com/ganguydhrubo/sahakarmi/issues
+- Security reports: private vulnerability reporting on the GitHub repository (see SECURITY.md)
+- [Sahkarmi for Teams](https://sahkarmi.site/teams.html): help for businesses that want Sahkarmi on every desk (choosing the jobs, set-up on Windows and Mac, training). Contact: sahkarmi.site@gmail.com
+
+## Public page directory
+
+### [Your AI team. On your desktop.](https://sahkarmi.site/)
+
+Sahkarmi is a free desktop app for Windows and Mac. Its AI coworkers compare quotes, check spreadsheets and draft replies for you.
+
+### [Download Sahkarmi for Windows and Mac](https://sahkarmi.site/download.html)
+
+Download Sahkarmi for Windows 10 or 11 and macOS 12 or later. It is free for noncommercial use and qualifying small businesses. The current public release is 0.41.0.
+
+### [Install Sahkarmi](https://sahkarmi.site/install.html)
+
+Step-by-step installation of the Sahkarmi desktop app on Windows or Mac, how to verify the download, connect an AI provider, update, troubleshoot and uninstall.
+
+### [Get started with Sahkarmi](https://sahkarmi.site/docs.html)
+
+A short guide to Sahkarmi: install, first launch, connect an AI provider, create a coworker, give it work, approvals, Telegram chat, updates and where data lives.
+
+### [How much time and money can AI save you?](https://sahkarmi.site/savings.html)
+
+on these tasks.
+
+### [Sahkarmi changelog](https://sahkarmi.site/changelog.html)
+
+Release notes for every version of the Sahkarmi desktop app: new features, changes and fixes, with links to each GitHub release and its installer.
+
+### [Privacy policy](https://sahkarmi.site/privacy.html)
+
+How the Sahkarmi Windows app and the sahkarmi.site website handle your data: what is stored on your computer, what goes to AI providers, and how to delete it.
+
+### [Sorry to see you go](https://sahkarmi.site/goodbye.html)
+
+Sahkarmi was removed from this PC. One tap tells the team why, as a reason code only: no name, no cookie, no visitor ID, no other tracking.
+
+### [Terms of use](https://sahkarmi.site/terms.html)
+
+Plain terms of use for Sahkarmi: Big Time Public License 2.0.0, provided as is, you are responsible for your AI coworkers, no affiliation with AI companies.
+
+### [AI that can use your computer, with you in charge](https://sahkarmi.site/computer-use.html)
+
+Sahkarmi is a desktop computer use agent that can work with websites, files and applications on Windows and Mac with your permission. Give it a folder of supplier quotes, ask for a comparison including delivery, and review the proposed reply before sending it.
+
+### [Give every desk in your office its own AI team](https://sahkarmi.site/teams.html)
+
+Sahkarmi lets a team divide office work across AI coworkers with separate workspaces and task queues on desktop computers. Give each job a reviewer, such as a salesperson who checks a draft quotation before it reaches the customer, and agree which files can be shared.
+
+### [Sahkarmi pricing: free for noncommercial use and qualifying small businesses](https://sahkarmi.site/pricing.html)
+
+Sahkarmi is free for noncommercial use and qualifying small businesses, with no Sahkarmi subscription required to start. Built-in free models have provider limits, and choosing a paid model can cost extra, so check both your business eligibility and the model you intend to use.
+
+### [AI coworkers for a small business: accounts, sales and support on your own computer](https://sahkarmi.site/ai-for-small-business.html)
+
+Sahkarmi gives a small business AI coworkers for accounts, sales and customer support on a Windows PC or Mac. It is free for qualifying small businesses, so check the licence terms and start with a task such as matching invoices against a payment list.
+
+### [An AI agent with its own built-in browser, one for each coworker](https://sahkarmi.site/ai-agent-with-built-in-browser.html)
+
+Sahkarmi gives each AI coworker a separate browser profile for website tasks on Windows and Mac. You can take over to sign in, let the coworker collect the reports you requested and check the files it saved before using them in a spreadsheet.
+
+### [An AI agent for WhatsApp Web that drafts replies and asks before it sends](https://sahkarmi.site/whatsapp-ai-agent.html)
+
+A Sahkarmi coworker can help you organise WhatsApp conversations and prepare replies from information on your computer. Give it your business hours and current product list, ask it to flag uncertain answers, and review recipient details and wording before a reply goes out.
+
+### [Skills, MCP servers and apps your AI coworkers can use](https://sahkarmi.site/skills-mcp-apps.html)
+
+Sahkarmi is a Windows and Mac desktop app that lets AI coworkers use tools provided by connected MCP servers. A skill describes a process, while a server supplies capabilities, so connect only the tools a coworker needs for the task you want to run.
+
+### [What an AI coworker can do on your computer](https://sahkarmi.site/use-cases.html)
+
+Sahkarmi gives small teams AI coworkers for repeat work in files, websites and desktop apps. It is free for noncommercial use and qualifying small businesses on Windows and Mac, with a free AI option built in.
+
+### [A free, source-available AI agent for your Windows PC](https://sahkarmi.site/open-source-ai-agent.html)
+
+Sahkarmi is source available under the Big Time Public License, which limits commercial use, so it does not qualify as open source. It is free for noncommercial use and qualifying small businesses, and you can read the licence before choosing it for your desktop.
+
+### [A free AI agent for Mac, on Apple Silicon and Intel](https://sahkarmi.site/ai-agent-for-mac.html)
+
+Sahkarmi runs desktop AI coworkers on Apple Silicon and Intel Macs with macOS 12 or later. Check About This Mac to choose the matching disk image, then try a free built-in model with a sample task such as preparing a reply from two documents.
+
+### [A free AI agent for Windows 11 and Windows 10](https://sahkarmi.site/ai-agent-for-windows.html)
+
+Sahkarmi runs AI coworkers on 64-bit Windows 10 and 11 PCs, with a built-in free model for getting started. Use the Microsoft Store or the direct installer for an x64 computer, then try comparing two files before granting access to more folders.
+
+### [Free alternatives to cloud computer-use agents](https://sahkarmi.site/alternatives.html)
+
+An honest comparison of computer-use agents: ChatGPT agent, Claude Cowork, Manus, OpenClaw, Browser Use, UI-TARS and UFO, and where free Sahkarmi fits.
+
+### [Aira: an AI agent for your Android phone](https://sahkarmi.site/aira)
+
+Aira is a free, open-source AI agent for Android 11 or later that works with your apps and the web. It can work on a hidden background screen so you can keep using your phone, and you choose which AI model to connect.
+
+### [Sahkarmi compared with other AI agents](https://sahkarmi.site/compare/)
+
+Compare Sahkarmi with other AI agent and coworker tools by the job you need done. Sahkarmi is a free Windows and Mac desktop app with local workspaces and an optional free AI model.
+
+### [A free Manus alternative that works on your own computer](https://sahkarmi.site/compare/manus-alternative.html)
+
+Sahkarmi is a Manus alternative for people who want coworkers to work with files and websites on a Windows PC or Mac. Compare the same task in both products by checking where the files stay, which sources are cited and what requires your approval.
+
+### [ChatGPT agent alternatives, now that agent mode has ended](https://sahkarmi.site/compare/chatgpt-agent-alternative.html)
+
+Sahkarmi offers a desktop alternative for people who used ChatGPT agent to research websites, collect files and prepare reports. Start by repeating one familiar job with sample documents on Windows or Mac, then check the saved results and approvals before moving a recurring task.
+
+### [A free Claude Cowork alternative that needs no paid plan](https://sahkarmi.site/compare/claude-cowork-alternative.html)
+
+Sahkarmi is a Claude Cowork alternative for people who want to start office tasks with a free model on Windows or Mac. Ask a coworker to reconcile two spreadsheets and flag unmatched rows, then check the exceptions before you share the result.
+
+### [An OpenClaw alternative with ready-made coworkers and a free model](https://sahkarmi.site/compare/openclaw-alternative.html)
+
+Sahkarmi is an OpenClaw alternative for people who prefer installing a desktop app and choosing a ready-made coworker for a job. Compare how much setup each option needs for a weekly report, including file access, model choice and review before delivery.
+
+### [A free ChatGPT Dots alternative that stays on your computer](https://sahkarmi.site/compare/chatgpt-dots-alternative.html)
+
+Sahkarmi is a free desktop alternative for people comparing ChatGPT desktop agents. It runs on Windows and Mac and gives each AI coworker a workspace, browser and task queue.
+
+### [A free Grok Bot alternative that works on your own computer](https://sahkarmi.site/compare/grok-bot-alternative.html)
+
+Sahkarmi is a free desktop app for Windows and Mac for people comparing AI agent tools with Grok. Its coworkers can use websites, files and computer apps with the AI provider you choose.
+
+### [A Meta Muse alternative that runs on your own computer](https://sahkarmi.site/compare/meta-muse-alternative.html)
+
+Sahkarmi is a free Windows and Mac desktop AI coworker app. Compare Meta Muse on a phone with a coworker that can work with files and apps on your computer.
+
+### [A Hermes Agent alternative with ready-made office coworkers](https://sahkarmi.site/compare/hermes-agent-alternative.html)
+
+Sahkarmi is a Hermes Agent alternative for people who want ready-made office coworkers in a Windows or Mac app. Compare the steps needed to connect a model, grant access to a sample folder and review the output of a recurring task.
+
+### [A Devin alternative, if your work is office work and not code](https://sahkarmi.site/compare/devin-alternative.html)
+
+Sahkarmi is a desktop alternative for mixed office work, while Devin focuses on software engineering tasks. If you need a tested code change, compare developer workflows directly, and if you need a report built from files and websites, try an office coworker first.
+
+### [Sahkarmi guides](https://sahkarmi.site/guides/)
+
+Plain guides to Sahkarmi: the licence, the free built-in models, and how to run AI coworkers on your Claude or ChatGPT plan or a local model.
+
+### [Is Sahkarmi open source?](https://sahkarmi.site/guides/is-sahkarmi-open-source.html)
+
+Sahkarmi is source available, not open source. It is free for noncommercial use and qualifying small businesses under the Big Time Public License 2.0.0. Plain summary.
+
+### [Run a team of AI coworkers on your Claude plan](https://sahkarmi.site/guides/claude-plan-ai-coworkers.html)
+
+You can connect Claude in Sahkarmi using the app’s own sign-in and select it for the desktop coworkers you want to use. Check your account access and provider limits first, then try a small document task to confirm the connection works.
+
+### [Run AI coworkers on your ChatGPT plan, through Codex](https://sahkarmi.site/guides/chatgpt-codex-ai-coworkers.html)
+
+Sahkarmi can use an existing Codex CLI sign-in to run desktop coworkers with an eligible ChatGPT plan. Connect the account in Sahkarmi and try a small task before scheduling anything, since access and usage limits depend on the plan and provider.
+
+### [Free AI models built in: no login, no API key, no card](https://sahkarmi.site/guides/opencode-free-models-app.html)
+
+Sahkarmi includes free AI options through OpenCode so you can try an office coworker without setting up a paid model first. Availability and usage limits can change, so check the model picker and choose another available model if a request reaches its limit.
+
+### [Run AI coworkers on Ollama or LM Studio, on your own computer](https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html)
+
+You can run a Sahkarmi coworker with a local model served by Ollama or LM Studio on your computer. Start the model server, select that provider in Sahkarmi and test a sample file before relying on it for work that requires tools.
+
+### [Run AI coworkers on Gemini, through Google Antigravity](https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html)
+
+Sahkarmi lets you connect Google Antigravity and choose Gemini for your AI coworkers on Windows or Mac. Sign in with your own Google account and test a small job before scheduling more work, since the provider determines the models and limits available to you.
+
+### [What is an AI agent, and how is it different from a chatbot?](https://sahkarmi.site/guides/what-is-an-ai-agent.html)
+
+An AI agent uses a model and tools to carry out steps toward a goal, with a person reviewing consequential actions. Sahkarmi puts such AI coworkers on a Windows or Mac computer and is free for noncommercial use and qualifying small businesses.
+
+### [175 ready-made AI coworkers](https://sahkarmi.site/coworkers/)
+
+175 ready-made AI coworkers for finance, sales, marketing, HR, operations, e-commerce, software, design and more. Free, on your own Windows PC.
+
+### [AI coworkers for finance & accounts](https://sahkarmi.site/coworkers/finance.html)
+
+12 free, ready-made AI coworkers for finance & accounts, on your own Windows PC. Each with a role, clear steps, checks and approvals.
+
+### [AI coworkers for sales & customers](https://sahkarmi.site/coworkers/sales.html)
+
+12 free, ready-made AI coworkers for sales & customers, on your own Windows PC. Each with a role, clear steps, checks and approvals.
+
+### [AI coworkers for marketing & growth](https://sahkarmi.site/coworkers/marketing.html)
+
+14 free, ready-made AI coworkers for marketing & growth, on your own Windows PC. Each with a role, clear steps, checks and approvals.
+
+### [AI coworkers for writing & languages](https://sahkarmi.site/coworkers/writing.html)
+
+14 free, ready-made AI coworkers for writing & languages, on your own Windows PC. Each with a role, clear steps, checks and approvals.
+
+### [AI coworkers for research & data](https://sahkarmi.site/coworkers/research.html)
+
+12 ready-made AI coworkers for research & data. Web and document research, data collection and cleaning, spreadsheet analysis and sourced reports.
+
+### [AI coworkers for hr & hiring](https://sahkarmi.site/coworkers/hr.html)
+
+10 ready-made AI coworkers for hr & hiring. Job descriptions, CV screening, interview planning, onboarding and HR paperwork, with decisions left to you.
+
+### [AI coworkers for projects & operations](https://sahkarmi.site/coworkers/operations.html)
+
+12 free, ready-made AI coworkers for projects & operations, on your own Windows PC. Each with a role, clear steps, checks and approvals.
+
+### [AI coworkers for e-commerce & retail](https://sahkarmi.site/coworkers/ecommerce.html)
+
+14 ready-made AI coworkers for e-commerce & retail. Product listings, catalogues, inventory, orders, returns and marketplace seller work for online and retail shops.
+
+### [AI coworkers for software & it](https://sahkarmi.site/coworkers/engineering.html)
+
+15 ready-made AI coworkers for software & it. Coding, bug fixing, code review, testing, DevOps and documentation, run in a project folder you choose.
+
+### [AI coworkers for design & media](https://sahkarmi.site/coworkers/design.html)
+
+13 ready-made AI coworkers for design & media. Design briefs, references, asset organising, presentations, video scripts and design checks around the creative work.
+
+### [AI coworkers for websites](https://sahkarmi.site/coworkers/web.html)
+
+11 ready-made AI coworkers for websites. Website content, audits, landing pages, accessibility and speed checks, and site upkeep.
+
+### [AI coworkers for legal & compliance](https://sahkarmi.site/coworkers/legal.html)
+
+8 free, ready-made AI coworkers for legal & compliance, on your own Windows PC. Each with a role, clear steps, checks and approvals.
+
+### [AI coworkers for education & training](https://sahkarmi.site/coworkers/education.html)
+
+8 ready-made AI coworkers for education & training. Lesson plans, course material, quizzes, tutoring and training content for teachers, trainers and learners.
+
+### [AI coworkers for personal productivity](https://sahkarmi.site/coworkers/productivity.html)
+
+10 ready-made AI coworkers for personal productivity. Inbox, calendar, notes, reminders and personal admin, so routine computer work takes less of your day.
+
+### [AI coworkers for industry specialists](https://sahkarmi.site/coworkers/industry.html)
+
+10 ready-made AI coworkers for industry specialists. Specialists for particular trades and sectors, built around the documents and steps those businesses use.
+
+### [AI GST Accountant](https://sahkarmi.site/coworkers/gst-accountant.html)
+
+Prepares GSTR-1/3B figures, checks invoices and reconciles purchases with 2B. Free AI coworker for Windows.
+
+### [AI Sales Follow-up](https://sahkarmi.site/coworkers/sales-follow-up.html)
+
+Tracks leads and quotations and drafts polite follow-ups for each one. Free AI coworker for Windows.
+
+### [AI Customer Support](https://sahkarmi.site/coworkers/customer-support.html)
+
+The Sahkarmi customer support coworker sorts incoming questions and drafts replies using the product information and policies you provide. Have it flag missing order details, refund requests and exceptions so a person can check the evidence and approve the next step.
+
+### [AI Payment Reminders](https://sahkarmi.site/coworkers/payment-reminders.html)
+
+The Sahkarmi payment reminders coworker compares outstanding invoices with payment records and drafts a polite reminder for each unresolved balance. Ask it to hold disputed amounts and recent transfers for manual review, then check the recipient and due date before sending a message.
+
+### [AI Marketplace Seller Assistant](https://sahkarmi.site/coworkers/marketplace-seller.html)
+
+The Sahkarmi marketplace coworker can help organise exported Shopify orders, compare stock records and prepare customer updates from the files you provide. Check the latest inventory and fulfilment status yourself before promising a dispatch date or sending a reply to a buyer.
+
+### [AI Hindi & Bengali Translator](https://sahkarmi.site/coworkers/translator.html)
+
+Translates business documents and messages between English, Hindi and Bengali. Free AI coworker for Windows.
+
+### [AI Bookkeeper](https://sahkarmi.site/coworkers/bookkeeper.html)
+
+A Sahkarmi bookkeeping assistant can organise receipts and statement rows into a working file for your review. Ask it to separate likely matches from missing receipts, duplicates and unfamiliar charges so that you can check the source documents before posting any entries.
+
+### [AI Sales Invoicing](https://sahkarmi.site/coworkers/sales-invoicing.html)
+
+The Sahkarmi invoicing coworker prepares a draft invoice from sales records and the customer details you provide. Give it an accepted quotation and a list of delivered items, then check quantities, discounts and the amount due before issuing anything to the customer.
+
+### [AI Bank Reconciliation](https://sahkarmi.site/coworkers/bank-reconciliation.html)
+
+Matches bank, UPI and payment-gateway statements with the books and explains every difference. Free AI coworker for Windows.
+
+### [AI MIS & P&L Reporter](https://sahkarmi.site/coworkers/mis-reporting.html)
+
+Builds the monthly MIS: P&L, balance sheet view, cash position and key ratios with plain-language notes. Free AI coworker for Windows.
+
+### [AI Lead Researcher](https://sahkarmi.site/coworkers/lead-researcher.html)
+
+A Sahkarmi lead researcher finds businesses matching your criteria and prepares a sourced prospect list with draft introductions. Specify a region, industry and size range, then check each source link and remove uncertain matches before deciding whether to contact anyone.
+
+### [AI Proposal & Quotation Writer](https://sahkarmi.site/coworkers/proposal-quotation-writer.html)
+
+Turns a customer requirement into a priced quotation or proposal on your letterhead, with GST and terms. Free AI coworker for Windows.
+
+### [AI Social Media Manager](https://sahkarmi.site/coworkers/social-media-manager.html)
+
+Publishes approved posts on your own pages, answers comments and DMs from your FAQs, and reports what worked. Free AI coworker for Windows.
+
+### [AI SEO Specialist](https://sahkarmi.site/coworkers/seo-specialist.html)
+
+Finds the keywords your customers search, maps them to pages and rewrites titles, headings and content to rank. Free AI coworker for Windows.
+
+### [AI Resume & Cover Letter Writer](https://sahkarmi.site/coworkers/resume-writer.html)
+
+Rewrites a resume and cover letter for a specific job so it passes ATS screening and reads well to a recruiter. Free AI coworker for Windows.
+
+### [AI Web Research Assistant](https://sahkarmi.site/coworkers/web-research-assistant.html)
+
+A Sahkarmi web research assistant can compare information across sites and prepare a report with links to the sources it used. Ask for a date and supporting page beside each finding, then check any conflicting figures against the original publications before relying on them.
+
+### [AI Spreadsheet Analyst](https://sahkarmi.site/coworkers/spreadsheet-analyst.html)
+
+Answers questions from your Excel or Google Sheets data with formulas, pivots and charts you can reuse. Free AI coworker for Windows.
+
+### [AI Recruitment Coordinator](https://sahkarmi.site/coworkers/recruitment-coordinator.html)
+
+Keeps the hiring pipeline moving: tracks every candidate's stage and schedules interviews. Free AI coworker for Windows.
+
+### [AI HR Documentation](https://sahkarmi.site/coworkers/hr-documentation.html)
+
+The Sahkarmi HR documentation coworker prepares drafts from the templates and employee details you choose to share. Start with a sample record, ask it to flag missing fields and have a person verify names, dates and sensitive terms before distributing any document.
+
+### [AI Workflow Automation Specialist](https://sahkarmi.site/coworkers/workflow-automation-specialist.html)
+
+The workflow automation specialist is a Sahkarmi AI coworker for repeat office tasks with review steps. Sahkarmi is free for noncommercial use and qualifying small businesses on Windows and Mac.
+
+### [AI Browser Task Agent](https://sahkarmi.site/coworkers/browser-task-agent.html)
+
+A Sahkarmi browser task agent works through a website in its own browser profile and can collect files for a report. Sign in yourself when prompted, then check the saved filenames and dates against the portal before accepting the result.
+
+### [AI Executive Assistant](https://sahkarmi.site/coworkers/executive-assistant.html)
+
+The Sahkarmi executive assistant turns messages, notes and deadlines into a morning brief on your Windows PC or Mac. Ask for the decisions that need attention today, the person responsible for each item and a draft follow-up that you can review before sending.
+
+### [AI CA Practice Assistant](https://sahkarmi.site/coworkers/ca-practice-assistant.html)
+
+Runs a CA or tax practitioner's office work: client document collection, due-date tracking, working-file setup and status reports. Free AI coworker for Windows.
+
+### [Watch Sahkarmi at work](https://sahkarmi.site/videos/)
+
+15 short films (27 minutes) showing Sahkarmi's free AI coworkers doing real work on a Windows PC: accounts, HR, sales, shops, jobs and more.
+
+### [Meet Sahkarmi: an AI team that asks before it pays](https://sahkarmi.site/videos/launch.html)
+
+1:21 film. Asha, the accounts coworker, matches bills against the bank statement on your PC and stops to ask you before any money moves.
+
+### [Gmail and WhatsApp inbox, sorted by AI coworkers](https://sahkarmi.site/videos/gmail-whatsapp.html)
+
+1:53 film. Neha reads your whole Gmail inbox and WhatsApp Web, sorts what is urgent and drafts the replies. You sign in yourself and approve what goes out.
+
+### [A creator's AI team: script, edit, captions and posting](https://sahkarmi.site/videos/creator.html)
+
+1:58 film. Ishaan writes trending hooks and a second-by-second script, then the team edits, captions and prepares posts for every account.
+
+### [HR on autopilot: attendance, leave and salaries](https://sahkarmi.site/videos/hr.html)
+
+1:54 film. An HR team of AI coworkers checks attendance, tracks leave, works out PF, ESI and salaries, and onboards new joiners, with your approval.
+
+### [Month-end accounts: bills, expenses, GST and Tally](https://sahkarmi.site/videos/accountant.html)
+
+2:12 film. Bills from photos or PDFs become Tally-ready entries, expenses are checked against your policy and the bank is matched before the GST deadline.
+
+### [Office admin: email, meetings, minutes and reports](https://sahkarmi.site/videos/office-admin.html)
+
+1:33 film. AI coworkers sort email, find meeting times that suit everyone, write the minutes, keep files tidy and send the daily report.
+
+### [Sales desk: leads, follow-ups and GST quotations](https://sahkarmi.site/videos/sales.html)
+
+1:28 film. The Lead Qualifier labels every enquiry hot, warm or cold, and the Quotation Writer prices it with GST and checks your margin before it is sent.
+
+### [Vendors and purchasing: quotes, orders and payments](https://sahkarmi.site/videos/vendor.html)
+
+1:24 film. The Inventory Planner spots low stock, the Procurement coworker compares supplier quotations, and orders, deliveries and payments are tracked.
+
+### [Online seller back office: Amazon, Flipkart and Meesho](https://sahkarmi.site/videos/online-seller.html)
+
+1:51 film. Orders from three seller panels in one sheet, returns checked, prices and listings kept right and the weekly payout reconciled to the rupee.
+
+### [Job hunt on autopilot: a custom CV for every job](https://sahkarmi.site/videos/job-hunt.html)
+
+1:20 film. Say your details once and Sahkarmi makes an ATS-friendly CV, then applies on Naukri, LinkedIn and more with a custom CV and cover letter.
+
+### [Coaching centre office: admissions, fees and tests](https://sahkarmi.site/videos/coaching-school.html)
+
+1:37 film. Admission enquiries answered, the fee register kept, timetables and lesson plans drafted and tomorrow's test paper written.
+
+### [How to set up Sahkarmi for a property agent](https://sahkarmi.site/videos/property-agent.html)
+
+1:52 film. Step by step: install from the Microsoft Store, add the Real Estate Assistant and let it handle leads, listings, site visits and follow-ups.
+
+### [How to set up Sahkarmi for a hotel or homestay](https://sahkarmi.site/videos/hotel-homestay.html)
+
+2:15 film. Step by step: add the Hotel and Homestay Desk to manage bookings, rates and reviews across MakeMyTrip, Booking.com and Airbnb.
+
+### [How to set up Sahkarmi for a clinic front desk](https://sahkarmi.site/videos/clinic-front-desk.html)
+
+2:05 film. Step by step: add the Clinic Front Office to book appointments without clashes, send reminders and total the day's bills.
+
+### [How to set up Sahkarmi for government tenders](https://sahkarmi.site/videos/government-tender.html)
+
+2:09 film. Step by step: add the Tender and Proposal Writer to find GeM and CPPP bids, check EMD and eligibility and never miss a deadline.
+
+### [Desk o The free AI desktop pet](https://sahkarmi.site/desko/)
+
+Desko is a free AI desktop pet. Mini Dex lives at the bottom of your screen, chats, sets reminders and uses your computer when you allow it.
+
+### [Desko questions and answers](https://sahkarmi.site/desko/faq/)
+
+Answers to common questions about Desko, the free AI desktop pet: price, Windows and Mac, ChatGPT, privacy, voice, reminders and computer use.
+
+### [Desko guides](https://sahkarmi.site/desko/guides/)
+
+Short how-to guides for Desko, the free AI desktop pet: install on Windows, connect ChatGPT, use voice, let it open apps safely, make a character.
+
+### [How to get an AI pet on your Windows desktop](https://sahkarmi.site/desko/guides/ai-pet-on-windows-desktop/)
+
+Put a free AI pet on your Windows 10 or 11 desktop in five steps: download Desko, install it, connect the AI you choose and say hello to Mini Dex.
+
+### [How to connect ChatGPT to a desktop app](https://sahkarmi.site/desko/guides/connect-chatgpt-to-desktop-app/)
+
+Desko lets you sign in with ChatGPT so a desktop pet can chat with you. See how sign-in works, when to use your own key, and where your messages go.
+
+### [How to let an AI open apps safely](https://sahkarmi.site/desko/guides/let-ai-open-apps-safely/)
+
+Desko can open apps, click, type and switch windows on your computer, but only with your permission. It asks before it acts. Here is how that works.
+
+### [How to use voice with a desktop AI](https://sahkarmi.site/desko/guides/use-voice-with-desktop-ai/)
+
+Talk to your desktop AI pet without typing. In Desko, voice input is optional and your speech is recognised on your own computer. Here is how to use it.
+
+### [How to make your own desktop pet character](https://sahkarmi.site/desko/guides/make-your-own-desktop-pet-character/)
+
+Desko lets anyone make a character pack and drop it on the Dress-up page. Learn what a character needs and how the built-in Mini Dex poses are made.
+
+### [Your data stays with you.](https://sahkarmi.site/desko/privacy/)
+
+What the Desko app and website collect: no account and no usage tracking in the app, chats kept on your PC, and anonymous download and visit counts on the site.
