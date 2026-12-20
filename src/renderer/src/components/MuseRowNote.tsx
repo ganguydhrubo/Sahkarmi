@@ -4,6 +4,8 @@ import {
   MUSE_DOCS_URL,
   MUSE_INSTALL_UNIX,
   MUSE_INSTALL_WINDOWS,
+  MUSE_NOT_INSTALLED,
+  MUSE_SHIM_ONLY,
 } from "../../../shared/muse-install";
 import { t } from "../i18n";
 import { language } from "../preferences";
@@ -36,33 +38,31 @@ export function MuseRowNote(props: {
   }
   const command = () => (platform() === "win32" ? MUSE_INSTALL_WINDOWS : MUSE_INSTALL_UNIX);
   if (props.part === "missing") {
-    // Muse Code is not on this computer (owner, 19 Dec): what it is, Meta's page, Meta's own
-    // command with Copy (never run here), three steps, and the API-key road.
-    return (
-      <div class="muse-missing">
-        <p>{say().missingWhat}</p>
-        {/* The person's click is the consent; the line says what will happen before it. */}
-        <Show
-          when={props.state?.installable && props.onInstall && props.state.phase !== "installing"}
-        >
-          <p class="settings-meta">{say().installConsent}</p>
-          <button type="button" class="button-primary" onClick={() => props.onInstall?.()}>
-            {say().installConnect}
-          </button>
-        </Show>
-        {/* One main button: Meta's page is the main step only where Sahkarmi cannot install. */}
+    // Muse Code is not on this computer (owner, 19 Dec; reviewer, 20 Dec). First look: what it
+    // is, what the button will do, one button. Installing and a failed install show here too,
+    // on the same left edge; Meta's page, Meta's own command and the three steps fold under
+    // "Install it yourself instead" (open where Sahkarmi may not install: the Store build).
+    const canInstall = () => Boolean(props.state?.installable && props.onInstall);
+    const installing = () => props.state?.phase === "installing";
+    const failed = () =>
+      props.state?.phase === "failed" &&
+      props.state.message &&
+      props.state.message !== MUSE_NOT_INSTALLED &&
+      props.state.message !== MUSE_SHIM_ONLY
+        ? props.state.message
+        : null;
+    const byHand = () => (
+      <>
         <button
           type="button"
-          class={
-            props.state?.installable && props.onInstall ? "button-secondary" : "button-primary"
-          }
+          class={canInstall() ? "button-secondary" : "button-primary"}
           onClick={() => void window.sahkarmi.openUrl(MUSE_DOCS_URL)}
         >
           {say().openInstall}
         </button>
         <Show when={platform()}>
           <p class="settings-meta">{say().ownCommand}</p>
-          <p class="muse-signin-code">
+          <p class="muse-signin-code muse-command">
             <code>{command()}</code>
             <button type="button" class="muse-copy" onClick={() => void copy(command())}>
               {copied() ? say().copied : say().copy}
@@ -74,9 +74,48 @@ export function MuseRowNote(props: {
           <li>{say().step2}</li>
           <li>{say().step3.replace("{check}", t("connectCheck"))}</li>
         </ol>
-        <button type="button" class="link-button" onClick={() => rememberSettingsSection("ownai")}>
-          {say().useKey}
-        </button>
+      </>
+    );
+    return (
+      <div class="muse-missing" classList={{ "muse-missing-failed": Boolean(failed()) }}>
+        <Show
+          when={!installing()}
+          fallback={
+            <div class="muse-installing" role="status">
+              <p>{props.state?.message}</p>
+              <span class="muse-bar" aria-label={t("connectInstalling")} />
+            </div>
+          }
+        >
+          <Show when={failed()}>
+            {(reason) => (
+              <p class="muse-failed" role="alert">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5" />
+                </svg>
+                {reason()}
+              </p>
+            )}
+          </Show>
+          <p>{say().missingWhat}</p>
+          <Show when={canInstall()} fallback={byHand()}>
+            <p class="settings-meta">{say().installConsent}</p>
+            <button type="button" class="button-primary" onClick={() => props.onInstall?.()}>
+              {failed() ? say().tryAgain : say().installConnect}
+            </button>
+            <details class="muse-by-hand">
+              <summary>{say().installYourself}</summary>
+              {byHand()}
+            </details>
+          </Show>
+          <button
+            type="button"
+            class="link-button"
+            onClick={() => rememberSettingsSection("ownai")}
+          >
+            {say().useKey}
+          </button>
+        </Show>
       </div>
     );
   }

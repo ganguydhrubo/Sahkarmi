@@ -19,6 +19,7 @@ import { TeamLimitNote } from "./AiBackupHealth";
 import { PerformanceView } from "./PerformanceView";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
+import { checkText, stepCheckFailedText } from "./team-check-text";
 import "./orch.css";
 
 const TEAM_MODEL_KEY = "sahkarmi.team.model";
@@ -67,15 +68,6 @@ function effortLabel(effort: AgentReasoningEffort): string {
 /** Older runs have no verdict: read their pass/fail. */
 function verdictOf(evidence: OrchestratorVerificationEvidence) {
   return evidence.verdict ?? (evidence.passed ? "passed" : "failed");
-}
-
-function verdictLabel(evidence: OrchestratorVerificationEvidence): string {
-  const verdict = verdictOf(evidence);
-  return verdict === "passed"
-    ? t("engineVerdictPassed")
-    : verdict === "failed"
-      ? t("engineVerdictFailed")
-      : t("engineVerdictUnverified");
 }
 
 export function OrchestratorView(props: {
@@ -733,8 +725,14 @@ export function OrchestratorView(props: {
                       <For each={run().tasks}>
                         {(task, idx) => {
                           const bot = getBotForId(task.assignedBotId);
+                          // Done only when every latest check passed; a failed latest check of any
+                          // kind makes the step "Check failed", bar and chip (reviewer, 20 Dec).
+                          const checkFailed = () =>
+                            task.status === "completed" &&
+                            latestChecks(task.evidence).some((ev) => verdictOf(ev) === "failed");
+                          const shownStatus = () => (checkFailed() ? "check-failed" : task.status);
                           return (
-                            <div class="orch-task" data-status={task.status}>
+                            <div class="orch-task" data-status={shownStatus()}>
                               <div class="orch-task-head">
                                 <div class="orch-task-title">
                                   <span>
@@ -744,10 +742,18 @@ export function OrchestratorView(props: {
                                     {(b) => <span class="orch-task-bot">({b().name})</span>}
                                   </Show>
                                 </div>
-                                <span class="orch-status" data-status={task.status}>
-                                  {statusLabel(task.status)}
+                                <span class="orch-status" data-status={shownStatus()}>
+                                  {checkFailed()
+                                    ? stepCheckFailedText()
+                                    : statusLabel(task.status)}
                                 </span>
-                                <Show when={task.status === "completed" && task.verification}>
+                                <Show
+                                  when={
+                                    task.status === "completed" &&
+                                    !checkFailed() &&
+                                    task.verification
+                                  }
+                                >
                                   {(verification) => (
                                     <span
                                       class="orch-verdict"
@@ -791,11 +797,7 @@ export function OrchestratorView(props: {
                                         data-verdict={verdictOf(ev)}
                                         title={ev.summary}
                                       >
-                                        {ev.type}: {verdictLabel(ev)}
-                                        <Show when={verdictOf(ev) === "failed" && ev.summary}>
-                                          {" "}
-                                          · {ev.summary}
-                                        </Show>
+                                        {checkText(ev, verdictOf(ev))}
                                       </span>
                                     )}
                                   </For>

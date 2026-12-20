@@ -219,8 +219,8 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
           <Suspense>
             <MuseRowNote state={state()} />
             {/* Muse Code is not on this computer: the card says why and what to do. */}
-            {/* While Meta's installer runs, only its progress line shows (below). */}
-            <Show when={museMissing() && state()?.phase !== "installing"}>
+            {/* Missing, installing and a failed install all show in this one card. */}
+            <Show when={museMissing()}>
               <MuseRowNote
                 part="missing"
                 state={state()}
@@ -306,7 +306,14 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
             {status(id)?.message}
           </p>
         </Show>
-        <Show when={state() && state()?.phase !== "idle" && state()?.phase !== "connected"}>
+        <Show
+          when={
+            state() &&
+            state()?.phase !== "idle" &&
+            state()?.phase !== "connected" &&
+            !museMissing()
+          }
+        >
           <div class="provider-connect-progress" role="status">
             {/* Muse's "not installed" lines are the card above; an install that failed says why. */}
             <Show

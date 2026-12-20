@@ -36,7 +36,9 @@ export function richPreview(
   const template = bots[1];
   if (template && !bots.some((bot) => bot.id === "rich-0")) {
     for (const [index, name] of LONG_NAMES.entries()) {
-      bots.push({ ...structuredClone(template), id: `rich-${index}`, name, threadId: null });
+      // "Team Planner" plans, "Team Writer" writes…: real roles, so the team cards can be judged.
+      const role = name.startsWith("Team ") ? name.slice(5) : template.role;
+      bots.push({ ...structuredClone(template), id: `rich-${index}`, name, role, threadId: null });
     }
   }
   const waiting = Number(params.get("approvals") ?? "0");

@@ -214,12 +214,14 @@
 }
 
 .orch-status[data-status="running"],
+.orch-status[data-status="working"],
 .orch-status[data-status="multi"] {
   background: var(--primary-soft);
   color: var(--primary-ink);
 }
 
-.orch-status[data-status="repairing"] {
+.orch-status[data-status="repairing"],
+.orch-status[data-status="check-failed"] {
   background: var(--warning-soft);
   color: var(--warning);
 }
@@ -420,7 +422,8 @@
   border-left-color: var(--primary);
 }
 
-.orch-task[data-status="repairing"] {
+.orch-task[data-status="repairing"],
+.orch-task[data-status="check-failed"] {
   border-left-color: var(--warning-fill);
 }
 

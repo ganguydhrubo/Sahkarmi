@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@solidjs/testing-library";
+import { render, screen, waitFor, within } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AgentStatus, ProviderSetupState } from "../../../shared/ipc";
 import { MUSE_NOT_INSTALLED } from "../../../shared/muse-install";
@@ -61,9 +61,11 @@ describe("Meta Muse row while Muse Code is missing (owner's point 3)", () => {
     );
     const { container } = render(() => <ProviderConnect agentStatus={STATUS} />);
     await waitFor(() => expect(screen.getByText("Running Meta's installer for Muse Code…")).toBeTruthy());
-    expect(container.querySelector(".provider-connect-progress progress")).not.toBeNull();
-    // The manual road waits until the installer is done.
-    expect(container.querySelector(".muse-missing")).toBeNull();
+    // In the Muse card itself (one left edge), with the app's own moving bar; the manual road
+    // and the install button wait until the installer is done.
+    expect(container.querySelector(".muse-missing .muse-bar")).not.toBeNull();
+    expect(container.querySelector(".muse-by-hand")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Install and connect" })).toBeNull();
   });
 
   it("says why an install failed, but not the 'not installed' line the card already says", async () => {
@@ -72,6 +74,12 @@ describe("Meta Muse row while Muse Code is missing (owner's point 3)", () => {
     await waitFor(() =>
       expect(screen.getByText("Meta's installer did not finish in five minutes.")).toBeTruthy(),
     );
+    // The reason sits at the top of the card; the button says Try again; one Check again only.
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    const museRow = first.container
+      .querySelector(".muse-missing")
+      ?.closest(".provider-row") as HTMLElement;
+    expect(within(museRow).getAllByRole("button", { name: "Check again" })).toHaveLength(1);
     first.unmount();
 
     install(museSetup({ phase: "failed", message: MUSE_NOT_INSTALLED }));

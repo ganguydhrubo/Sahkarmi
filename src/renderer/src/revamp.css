@@ -6061,12 +6061,16 @@ time,
   align-items: center;
 }
 
+/* Search is a plain icon on the menu's line, like its neighbours, at every height (it was a
+   white card 10 px higher on a tall window; reviewer, 20 Dec). */
 .app-frame-column-nav .left-rail.rail-places-compact .column-nav > .column-search {
   width: 36px;
   min-width: 36px;
   height: 36px;
-  margin-inline-start: 8px;
+  margin: 0 0 0 8px;
   justify-content: center;
+  border: 0;
+  background: transparent;
   padding: 0;
 }
 

@@ -109,3 +109,93 @@
   padding-inline-start: 20px;
   list-style: decimal;
 }
+
+/* Meta's command reads as a command, not as a sign-in code (no wide letter spacing). */
+.muse-command code {
+  font-size: var(--fs-sm);
+  letter-spacing: normal;
+}
+
+.muse-by-hand {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.muse-by-hand > summary {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+/* A failed install: the warning tint and icon, the reason first (reviewer, 20 Dec). */
+.muse-missing-failed {
+  background: rgb(var(--warning-rgb, 196 127 0) / 0.1);
+}
+
+.muse-failed {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.muse-failed svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--warning, #b45309);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.muse-installing {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.muse-installing p {
+  margin: 0;
+}
+
+/* The app's own moving bar: rounded, the app's track and accent. */
+.muse-bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(var(--ink-rgb) / 0.08);
+}
+
+.muse-bar::after {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 35%;
+  border-radius: inherit;
+  background: var(--primary, #e0662b);
+  content: "";
+  animation: muse-bar 1.4s ease-in-out infinite;
+}
+
+@keyframes muse-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .muse-bar::after {
+    width: 100%;
+    animation: none;
+  }
+}

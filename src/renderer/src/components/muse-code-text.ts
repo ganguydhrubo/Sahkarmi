@@ -26,6 +26,9 @@ export interface MuseCodeText {
   useKey: string;
   installConsent: string;
   installConnect: string;
+  /** The by-hand road, folded under the install button (reviewer, 20 Dec). */
+  installYourself: string;
+  tryAgain: string;
 }
 
 export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
@@ -56,6 +59,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi will download and run Meta's own installer from dev.meta.ai. Meta publishes no checksum for it.",
     installConnect: "Install and connect",
+    installYourself: "Install it yourself instead",
+    tryAgain: "Try again",
   },
   bn: {
     card: "এই কম্পিউটারে আপনার নিজের Muse Code সাইন-ইন ব্যবহার করে। সেই অ্যাকাউন্টের জন্য Meta-র শর্তাবলি প্রযোজ্য।",
@@ -84,6 +89,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi dev.meta.ai থেকে Meta-র নিজের ইনস্টলার ডাউনলোড করে চালাবে। Meta এর কোনো চেকসাম প্রকাশ করে না।",
     installConnect: "ইনস্টল করে কানেক্ট করুন",
+    installYourself: "নিজে ইনস্টল করুন",
+    tryAgain: "আবার চেষ্টা করুন",
   },
   hi: {
     card: "इस कंप्यूटर पर आपके अपने Muse Code साइन-इन का इस्तेमाल करता है। उस खाते पर Meta की शर्तें लागू होती हैं।",
@@ -112,6 +119,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi dev.meta.ai से Meta का अपना इंस्टॉलर डाउनलोड करके चलाएगा। Meta इसका कोई चेकसम प्रकाशित नहीं करता।",
     installConnect: "इंस्टॉल करें और जोड़ें",
+    installYourself: "इसके बजाय खुद इंस्टॉल करें",
+    tryAgain: "फिर से कोशिश करें",
   },
   ar: {
     card: "يستخدم تسجيل دخولك الخاص إلى Muse Code على هذا الكمبيوتر. تسري شروط Meta على ذلك الحساب.",
@@ -140,6 +149,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "سيقوم Sahkarmi بتنزيل مثبّت Meta الخاص من dev.meta.ai وتشغيله. لا تنشر Meta مجموعًا اختباريًا له.",
     installConnect: "التثبيت والاتصال",
+    installYourself: "ثبّته بنفسك بدلًا من ذلك",
+    tryAgain: "حاول مرة أخرى",
   },
   de: {
     card: "Nutzt deine eigene Anmeldung bei Muse Code auf diesem Computer. Für dieses Konto gelten die Bedingungen von Meta.",
@@ -168,6 +179,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi lädt Metas eigenes Installationsprogramm von dev.meta.ai herunter und führt es aus. Meta veröffentlicht dafür keine Prüfsumme.",
     installConnect: "Installieren und verbinden",
+    installYourself: "Stattdessen selbst installieren",
+    tryAgain: "Erneut versuchen",
   },
   es: {
     card: "Usa tu propio inicio de sesión de Muse Code en este equipo. Se aplican los términos de Meta para esa cuenta.",
@@ -196,6 +209,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi descargará y ejecutará el instalador propio de Meta desde dev.meta.ai. Meta no publica una suma de verificación.",
     installConnect: "Instalar y conectar",
+    installYourself: "Instálalo tú mismo",
+    tryAgain: "Reintentar",
   },
   fr: {
     card: "Utilise votre propre connexion Muse Code sur cet ordinateur. Les conditions de Meta pour ce compte s'appliquent.",
@@ -224,6 +239,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi va télécharger et lancer l'installateur de Meta depuis dev.meta.ai. Meta ne publie pas de somme de contrôle.",
     installConnect: "Installer et connecter",
+    installYourself: "L’installer vous-même",
+    tryAgain: "Réessayer",
   },
   he: {
     card: "משתמש בכניסה שלך ל-Muse Code במחשב הזה. התנאים של Meta לחשבון הזה חלים.",
@@ -251,6 +268,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi יוריד ויריץ את תוכנית ההתקנה של Meta מ-dev.meta.ai. Meta לא מפרסמת עבורה סכום ביקורת.",
     installConnect: "התקנה וחיבור",
+    installYourself: "להתקין בעצמך במקום",
+    tryAgain: "לנסות שוב",
   },
   it: {
     card: "Usa il tuo accesso a Muse Code su questo computer. Per quell'account valgono i termini di Meta.",
@@ -279,6 +298,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi scaricherà ed eseguirà il programma di installazione di Meta da dev.meta.ai. Meta non pubblica un checksum.",
     installConnect: "Installa e collega",
+    installYourself: "Installalo tu",
+    tryAgain: "Riprova",
   },
   ja: {
     card: "このコンピューターにあるあなた自身の Muse Code のサインインを使います。そのアカウントには Meta の規約が適用されます。",
@@ -307,6 +328,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi が dev.meta.ai から Meta 自身のインストーラーをダウンロードして実行します。Meta はチェックサムを公開していません。",
     installConnect: "インストールして接続",
+    installYourself: "自分でインストールする",
+    tryAgain: "もう一度試す",
   },
   ko: {
     card: "이 컴퓨터에 있는 본인의 Muse Code 로그인을 사용합니다. 해당 계정에는 Meta의 약관이 적용됩니다.",
@@ -335,6 +358,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi가 dev.meta.ai에서 Meta의 자체 설치 프로그램을 내려받아 실행합니다. Meta는 체크섬을 공개하지 않습니다.",
     installConnect: "설치하고 연결",
+    installYourself: "직접 설치하기",
+    tryAgain: "다시 시도",
   },
   nl: {
     card: "Gebruikt je eigen aanmelding bij Muse Code op deze computer. Voor dat account gelden de voorwaarden van Meta.",
@@ -363,6 +388,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi downloadt Meta's eigen installatieprogramma van dev.meta.ai en voert het uit. Meta publiceert er geen controlesom voor.",
     installConnect: "Installeren en verbinden",
+    installYourself: "Zelf installeren",
+    tryAgain: "Opnieuw proberen",
   },
   pl: {
     card: "Używa Twojego własnego logowania do Muse Code na tym komputerze. Dla tego konta obowiązują warunki Meta.",
@@ -391,6 +418,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi pobierze i uruchomi instalator Meta z dev.meta.ai. Meta nie publikuje dla niego sumy kontrolnej.",
     installConnect: "Zainstaluj i połącz",
+    installYourself: "Zainstaluj samodzielnie",
+    tryAgain: "Spróbuj ponownie",
   },
   pt: {
     card: "Usa o seu próprio login do Muse Code neste computador. Os termos da Meta para essa conta se aplicam.",
@@ -419,6 +448,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "O Sahkarmi vai baixar e executar o instalador da própria Meta em dev.meta.ai. A Meta não publica um checksum para ele.",
     installConnect: "Instalar e conectar",
+    installYourself: "Instalar você mesmo",
+    tryAgain: "Tentar de novo",
   },
   ru: {
     card: "Использует ваш собственный вход в Muse Code на этом компьютере. Для этой учётной записи действуют условия Meta.",
@@ -447,6 +478,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi скачает и запустит установщик Meta с dev.meta.ai. Meta не публикует для него контрольную сумму.",
     installConnect: "Установить и подключить",
+    installYourself: "Установить самому",
+    tryAgain: "Повторить",
   },
   tr: {
     card: "Bu bilgisayardaki kendi Muse Code oturum açma bilgilerinizi kullanır. Bu hesap için Meta'nın koşulları geçerlidir.",
@@ -475,6 +508,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi, Meta'nın kendi yükleyicisini dev.meta.ai'den indirip çalıştıracak. Meta bunun için bir sağlama toplamı yayınlamıyor.",
     installConnect: "Yükle ve bağlan",
+    installYourself: "Kendiniz yükleyin",
+    tryAgain: "Tekrar dene",
   },
   zh: {
     card: "使用你在这台电脑上自己的 Muse Code 登录。该账号适用 Meta 的条款。",
@@ -502,6 +537,8 @@ export const MUSE_CODE_TEXT: Record<string, MuseCodeText> = {
     installConsent:
       "Sahkarmi 将从 dev.meta.ai 下载并运行 Meta 自己的安装程序。Meta 未公布其校验和。",
     installConnect: "安装并连接",
+    installYourself: "改为自行安装",
+    tryAgain: "重试",
   },
 };
 
