@@ -18,11 +18,10 @@
   gap: 8px;
   align-items: center;
 }
+/* "Open Dive" is never cut: the line saying what it does gives way instead (German cut the
+   name to "Open …"; 20 Dec). */
 .handson-live-head strong {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
   white-space: nowrap;
 }
 .handson-live-state {
@@ -485,7 +484,8 @@
 }
 
 .handson-live-what {
-  flex-basis: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
