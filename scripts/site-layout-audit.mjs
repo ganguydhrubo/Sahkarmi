@@ -126,6 +126,35 @@ try {
       result.push({w,before,after,cls:await evaluate("window.shift")});
       console.log(JSON.stringify(result.at(-1)));
     }
+  } else if(mode==="preview") {
+    for(const w of [1366,375]){
+      for(const embedded of [false,true]) {
+        const h=w===375&&embedded?667:900;
+        await size(w,h);
+        await visit(embedded?"/":"/app-preview/");
+        await evaluate('document.fonts.ready.then(()=>true)');
+        await pause(1400);
+        const start=embedded?await evaluate('Math.round(document.querySelector(".try-view").getBoundingClientRect().top+scrollY)'):0;
+        if(embedded){
+          await shot("top-"+w);
+          await evaluate('scrollTo({top:Math.min(innerHeight,'+start+'-65),behavior:"instant"})');
+        }
+        const doc=embedded?'document.querySelector(".try-view iframe").contentDocument':'document';
+        let app;
+        for(let i=0;i<60;i++){
+          app=await evaluate(`(()=>{const d=${doc},el=d?.querySelector("#root"); return {chars:el?.innerText.length,controls:el?.querySelectorAll("button").length,sample:el?.innerText.slice(0,140)}})()`);
+          if(app.chars>100&&app.controls>2)break;
+          await pause(350);
+        }
+        await pause(1400);
+        const data=await evaluate('({scrollY,bodyWidth:document.documentElement.scrollWidth,top:document.querySelector(".try-view")?.getBoundingClientRect().top,note:document.querySelector(".try-note")?.innerText})');
+        const ok=app.chars>100&&app.controls>2&&(!embedded||data.top<h&&data.scrollY<=h);
+        if(!ok)process.exitCode=1;
+        result.push({w,h,embedded,start,ok,...app,...data});save();
+        console.log(result.at(-1));
+        await shot((embedded?"embedded":"app")+"-"+w);
+      }
+    }
   } else if(mode==="nav") {
     const key=async (key,code)=>{for (const type of ["keyDown","keyUp"])await send("Input.dispatchKeyEvent",{type,key,code:key,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code,text:type==="keyDown"&&key==="Enter"?"\r":""});};
     const check=async(name,expression)=>{
