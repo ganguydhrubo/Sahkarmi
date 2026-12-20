@@ -83,7 +83,7 @@
         mounted.observe(doc.documentElement,{subtree:true,childList:true});
       }
     });
-    const load=()=>{if(!frame.src)frame.src=address()};
+    const load=()=>{if(!frame.src){view.classList.add("loading");frame.src=address()}};
     // The page language menu also sets the preview language.
     document.addEventListener("sahkarmi:language", (event) => {
       previewLang = event.detail;
@@ -108,13 +108,18 @@
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) {
             near.disconnect();
-            if (location.hash === "#try" || scrollY > 40) load();
-            else {
-              const start = () => { if (!frame.src) load(); };
-              view.addEventListener("pointerenter", start, {once:true});
-              view.addEventListener("focusin", start, {once:true});
-              addEventListener("scroll", start, {once:true, passive:true});
-
+            // A short film of the app plays on the cover. The app itself (a large download) opens
+            // when the visitor asks for it: a click or tap on the screen, or a link to #try.
+            const film = view.querySelector("video");
+            const start = () => { if (!frame.src) { view.classList.add("loading"); load(); } };
+            view.addEventListener("click", start, {once:true});
+            if (location.hash === "#try") start();
+            if (film && !reduceMotion) {
+              new IntersectionObserver(([entry]) => {
+                if (entry.isIntersecting && !view.classList.contains("ready")) film.play().catch(() => {});
+                else film.pause();
+              }, { threshold: 0.35 }).observe(view);
+              frame.addEventListener("load", () => film.pause());
             }
           }
         },
