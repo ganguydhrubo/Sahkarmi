@@ -309,3 +309,8 @@ body.launch #main .search-facts a:hover{color:#fff}
 @media(min-width:1160px){body.launch .search-facts ul{grid-template-columns:repeat(6,1fr)}}
 @media(max-width:690px){body .search-facts ul{grid-template-columns:repeat(2,1fr)}body .search-facts li{padding:10px 12px;font-size:12px}}
 @media(max-width:490px){body[data-read] .search-facts ul{grid-template-columns:1fr}}
+
+body.launch #main .search-facts{padding-block:18px 24px}
+body.launch #main .search-facts ul{padding:0;margin:0}
+body.launch #main .search-facts h2{font:600 14px/1.4 var(--studio);margin:0 0 12px;letter-spacing:-.01em}
+body.launch #main .search-facts h2::after{display:none}

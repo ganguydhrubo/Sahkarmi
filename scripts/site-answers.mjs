@@ -1,5 +1,5 @@
 export const pages = [
-  ['/', 'Sahkarmi is a free desktop app for Windows and Mac that gives you AI coworkers for files, websites and routine work. It is made by Dhrubojyoti Gangopadhyay, works in 17 interface languages, and is available from the Microsoft Store, GitHub and the Mac download page.'],
+  ['/', 'Sahkarmi is a free desktop app for Windows and Mac. Its AI coworkers compare quotes, check spreadsheets and draft replies for you.'],
   ['/download.html', 'Download Sahkarmi for Windows 10 or 11 and macOS 12 or later. It is free for noncommercial use and qualifying small businesses. The current public release is <span data-release-version>{{version}}</span>.'],
   ['/ai-agent-for-windows.html', 'Sahkarmi is a free AI agent for Windows 10 and 11 that works with files, websites and desktop apps on your own computer. Start with the Microsoft Store or the installer on the download page; a free AI option is built in.'],
   ['/ai-agent-for-mac.html', 'Sahkarmi is a free AI agent for Apple Silicon and Intel Macs running macOS 12 or later. Download the matching DMG or use Homebrew, then give an AI coworker a task involving your files or apps.'],

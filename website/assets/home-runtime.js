@@ -162,7 +162,7 @@
         chip: "Free · Source available · Version",
         h1a: "Your AI team.",
         h1b: "On your desktop.",
-        lead: "Let AI coworkers research the web, analyze spreadsheets and draft replies. Start free or connect the AI you already use.",
+        lead: "Sahkarmi is a free desktop app for Windows and Mac. Its AI coworkers compare quotes, check spreadsheets and draft replies for you.",
         download: "Download for Windows",
         downloadOther: "Windows and Mac only, for now",
         downloadMac: "Download for Mac",
@@ -727,7 +727,7 @@
         chip: "मुफ़्त · सोर्स उपलब्ध · वर्ज़न",
         h1a: "आपकी AI टीम।",
         h1b: "आपके डेस्कटॉप पर।",
-        lead: "वेब पर खोज, स्प्रेडशीट का विश्लेषण और जवाब का मसौदा अपनी AI टीम को दें। मुफ़्त शुरू करें या अपना AI जोड़ें।",
+        lead: "सहकर्मी Windows और Mac के लिए एक मुफ़्त डेस्कटॉप ऐप है। आपके एआई सहकर्मी कोटेशन की तुलना करते हैं, स्प्रेडशीट जाँचते हैं और जवाब का मसौदा बनाते हैं।",
         download: "Windows के लिए डाउनलोड करें",
         downloadOther: "अभी सिर्फ़ Windows और Mac के लिए",
         downloadMac: "Mac के लिए डाउनलोड करें",
@@ -1197,7 +1197,7 @@
       // installer there, everyone else is taken to the Mac card to pick the chip.
       document.getElementById("other-label").textContent = mac ? dict.download : dict.downloadMac;
       document.getElementById("hero-other").setAttribute("href", mac ? DOWNLOADS.win : "#card-mac");
-      const labels = { win: dict.download, other: dict.downloadOther, mobile: dict.downloadAny };
+      const labels = { win: dict.download, other: dict.downloadOther, mobile: dict.download };
       const metas = {
         win: dict.dlMeta, other: dict.dlMetaOther, mobile: dict.dlMetaMobile,
         mac: dict.dlMetaMac, "mac-arm64": dict.dlMetaMacArm, "mac-x64": dict.dlMetaMacIntel,
@@ -1239,7 +1239,7 @@
       const heroCta = document.querySelector(".hero-cta");
       if (toPc && heroCta) {
         toPc.hidden = platform !== "mobile";
-        heroCta.classList.toggle("on-phone", platform === "mobile");
+        if (platform === "mobile") button.setAttribute("href", "#card-win");
       }
     }
 

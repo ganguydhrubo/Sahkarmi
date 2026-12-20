@@ -88,6 +88,36 @@ body.launch #main .hero.hero-campaign{isolation:isolate;position:relative;overfl
 .hero .hero-copy .sky-actions a{min-height:53px;padding:14px 22px;font:620 15px/1.35 var(--studio);letter-spacing:-.016em}
 .hero .hero-copy h1{font-size:clamp(60px,6.65vw,106px);line-height:1.012;letter-spacing:-.072em;margin:21px auto 25px}.hero h1 .accent{padding:.02em .085em .12em;line-height:1.04;margin-bottom:-.11em}
 @media(max-width:650px){.hero .hero-copy h1{font-size:clamp(36px,10.6vw,63px);letter-spacing:-.065em;margin:19px auto 18px}.hero .hero-copy .sky-actions{flex-direction:column;width:100%}.hero .hero-copy .sky-actions a{font-size:14px;min-height:46px;padding:11px 15px}.hero .hero-grid{width:94%}.hero .hero-copy p.lead{font-size:15px;max-width:92%;margin-bottom:22px}.crew-line img{width:31px}}
+
+/* Keep the opening text and actions in place while the sky loads. */
+html[data-paper] body.launch #main .hero.hero-campaign{padding:clamp(28px,3.2vw,54px) 0 clamp(20px,2.6vw,42px)}
+body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20px)/1.52 var(--studio);color:#dce3f2;max-width:min(610px,96%);letter-spacing:-.017em;margin:0 auto 24px;text-wrap:balance}
+.launch .work-flight{display:none}
+@media(min-width:1100px){
+ .launch .work-flight{position:absolute;display:flex;align-items:center;inset-block-start:44%;width:clamp(137px,14vw,232px);pointer-events:none;direction:ltr}
+ .work-flight.input{left:6%;transform:rotate(-7deg)}
+ .work-flight.result{right:6%;transform:rotate(6deg)}
+ .work-flight img{width:54%;height:auto;filter:drop-shadow(0 7px 28px #348cff55)}
+ .work-flight .slip{flex:0 0 49%;padding:9% 7%;border:1px solid #abc9ff59;border-radius:12px;background:linear-gradient(135deg,#233451ee,#121d35ee);box-shadow:-5px -5px #202e4e,-9px -9px #23345266;display:grid;gap:7px}
+ .work-flight .slip i{display:block;height:4px;border-radius:3px;background:#94baff}
+ .work-flight .slip i:nth-child(2){width:66%}.work-flight .slip i:nth-child(3){width:82%}
+ .work-flight.result .slip{box-shadow:0 12px 36px #ff8e371c;border-color:#ffbe8599;position:relative;background:linear-gradient(145deg,#442b28ee,#1c1928ee)}
+ .work-flight.result i{background:#ffc48c}
+ .work-flight.result b{position:absolute;top:-15px;right:-12px;border:3px solid #201d2a;background:#ffc988;color:#322113;font:750 20px/30px var(--studio);height:36px;width:36px;border-radius:50%;text-align:center}
+}
+@media(prefers-reduced-motion:no-preference){
+ .work-flight img{animation:drift-in 5s ease-in-out infinite alternate}
+ .work-flight.result img{animation-delay:-3s}
+ @keyframes drift-in{from{transform:translateY(-5px) rotate(-4deg)}to{transform:translateY(4px) rotate(3deg)}}
+}
+@media(max-width:650px){
+ body.launch #main .hero .hero-copy p.search-answer{font-size:15px;margin-bottom:19px}
+ body.launch #main .hero .sky-actions{flex-direction:row;gap:8px;align-items:center;flex-wrap:wrap}
+ body.launch #main .hero .hero-cta{margin:0;width:auto;max-width:100%}
+ body.launch #main .hero #hero-download,body.launch #main .hero .watch-link{padding:10px 12px;min-height:48px;font-size:14px;gap:7px}
+ .hero .hero-copy .small-links{line-height:1.45;gap:0 13px;margin-top:9px}
+ .hero .hero-copy .small-links a{display:inline-flex;align-items:center;min-height:38px}
+}
 </style>
   <link rel="stylesheet" href="/assets/home-base.css" media="print" class="home-styles" /><noscript><link rel="stylesheet" href="/assets/home-base.css" /></noscript>
   <noscript><link rel="stylesheet" href="/assets/cinema.css" /></noscript>
@@ -228,15 +258,15 @@ body.launch #main .hero.hero-campaign{isolation:isolate;position:relative;overfl
   <main id="main">
     <!-- Hero -->
     <section class="hero hero-campaign">
+      <div class="work-flight input" aria-hidden="true"><div class="slip"><i></i><i></i><i></i></div><img width="200" height="200" alt="Startup coworker collecting quotes" src="/assets/sky-startup.svg"></div>
+      <div class="work-flight result" aria-hidden="true"><img width="200" height="200" alt="Publisher coworker with a finished report" src="/assets/sky-publisher.svg"><div class="slip"><i></i><i></i><i></i><b>✓</b></div></div>
       <div class="sky" aria-hidden="true"><canvas class="flight" aria-hidden="true"></canvas><div class="haze"></div></div>
 <div class="wrap hero-grid">
         <div class="hero-copy">
           
           <div class="crew-sign"><div class="crew-line" aria-hidden="true"><img class="fly captain" src="/assets/sky-startup.svg" width="56" height="56" alt="Startup coworker" aria-hidden="true"/><img class="fly writer" src="/assets/sky-publisher.svg" width="56" height="56" alt="Publisher coworker" aria-hidden="true"/><img class="fly helper" src="/assets/sky-whatsapp.svg" width="56" height="56" alt="Whatsapp coworker" aria-hidden="true"/></div><span class="hero-kicker" data-i18n="heroKicker">Free desktop app for Windows and Mac</span></div>
           <h1><span data-i18n="h1a">Your AI team.</span> <span class="accent" data-i18n="h1b">On your desktop.</span></h1>
-    <p class="search-answer">Sahkarmi is a free desktop app for Windows and Mac that gives you AI coworkers for files, websites and routine work. It is made by Dhrubojyoti Gangopadhyay, works in 17 interface languages, and is available from the Microsoft Store, GitHub and the Mac download page.</p>
-          
-          <p class="lead" data-i18n="lead">Let AI coworkers research the web, analyze spreadsheets and draft replies. Start free or connect the AI you already use.</p>
+    <p class="search-answer" data-i18n="lead">Sahkarmi is a free desktop app for Windows and Mac. Its AI coworkers compare quotes, check spreadsheets and draft replies for you.</p>
           <div class="sky-actions"><div class="cta-row hero-cta">
             <a class="btn btn-primary btn-glow btn-xl" id="hero-download" data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">
               <svg class="os-logo os-here" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg><svg class="os-logo os-there" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
