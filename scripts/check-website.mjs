@@ -304,6 +304,39 @@ async function main() {
     const asset = await load(path.startsWith("/") ? path : `/${path}`);
     check(`local reference exists: ${ref}`, asset.status === 200, String(asset.status));
   }
+  // A key written twice in one object still parses in JavaScript, but Google's structured-data
+  // reader rejects the whole block ("Duplicate unique property"), so no rich result is read.
+  const repeatedKeys = (text) => {
+    const found = [];
+    const stack = [];
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '"') {
+        let end = i + 1;
+        while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+        const isKey = /^\s*:/.test(text.slice(end + 1, end + 12));
+        const keys = stack[stack.length - 1];
+        if (isKey && keys) {
+          const key = text.slice(i + 1, end);
+          if (keys.has(key)) found.push(key);
+          keys.add(key);
+        }
+        i = end;
+      } else if (ch === "{") stack.push(new Set());
+      else if (ch === "[") stack.push(null);
+      else if (ch === "}" || ch === "]") stack.pop();
+    }
+    return found;
+  };
+  const repeated = [
+    ...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+  ].flatMap((block) => repeatedKeys(block[1]));
+  check(
+    "home structured data has no key written twice",
+    repeated.length === 0,
+    repeated.join(", "),
+  );
+
   // Secondary pages: indexable, canonical, titled, described, in the sitemap, valid JSON-LD.
   const sitemapForPages = (await load("/sitemap.xml")).text;
   for (const page of [
