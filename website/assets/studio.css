@@ -284,7 +284,23 @@ body[data-edition=reference] .seg span{white-space:normal;text-align:center;font
 }
 html:lang(en) body.launch[data-edition]{--studio:Studio,Inter,"Segoe UI",Arial,sans-serif}
 body.launch[data-edition]{--font-ui:var(--studio);--font-display:var(--studio)}
-.get-it-from{display:block;margin:1.5rem 0;padding:1.25rem;border:1px solid currentColor;border-radius:1rem;max-width:100%;overflow-wrap:anywhere}.get-it-from h2,.get-it-from h3{margin:0 0 .75rem}.get-it-from p{margin:.65rem 0;line-height:1.65}.get-it-from code{white-space:normal;overflow-wrap:anywhere}
+.get-it-from{margin:24px 0;padding:clamp(12px,2vw,26px);border:1px solid #d5dcea;border-radius:18px;max-width:100%;background:#fff;color:#152039;text-align:start}
+.get-it-from :is(h2,h3),body[data-read] main .get-it-from h2{font:660 23px/1.3 var(--studio);letter-spacing:-.03em;color:#152039;margin:0 0 12px;border:0;padding:0}
+.get-it-from ul{display:grid;list-style:none;gap:0;padding:0;margin:0}
+.get-it-from li{border-top:1px solid #e0e6ef;display:grid;grid-template-columns:minmax(140px,24%) 1fr;align-items:center;padding:12px 0;gap:12px;color:#30405b;font:450 15px/1.5 var(--studio);min-width:0}
+.get-it-from li a{color:#184888;text-underline-offset:3px;font-weight:550;overflow-wrap:anywhere}
+.get-it-from .install-line,.hash-line{display:flex;gap:8px;align-items:center;padding:10px 12px;background:#f2f5fa;border-radius:10px;min-width:0}
+.get-it-from .install-line code,.hash-line code{min-width:0;flex:1;overflow-wrap:anywhere;white-space:pre-wrap;user-select:all;direction:ltr;text-align:left;font:13px/1.6 Consolas,monospace}
+.get-it-from button,.hash-line button{border:none;border-radius:8px;padding:9px 13px;background:#193766;color:white;cursor:pointer;font:600 13px/1.35 var(--studio);white-space:nowrap}
+body.launch #download .get-it-from ul{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;padding:0;margin:0}
+body.launch #download .get-it-from li{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:14px}
+body.launch #download .get-it-from li:has(.install-line){grid-column:1/-1}
+body.launch #download .get-it-from .install-line{flex:1 1 70%}
+@media(max-width:760px){
+ .get-it-from li,body.launch #download .get-it-from ul{grid-template-columns:minmax(0,1fr);gap:6px}
+ .get-it-from .install-line,.hash-line{flex-direction:column;align-items:stretch}
+ .get-it-from button,.hash-line button{align-self:start}
+}
 body.launch #main .hero .search-answer{color:#eef2fb;font:450 clamp(14px,1.15vw,17px)/1.5 var(--studio);max-width:650px;margin:0 auto 15px;text-wrap:pretty}
 
 

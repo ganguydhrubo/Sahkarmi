@@ -126,6 +126,24 @@ try {
       result.push({w,before,after,cls:await evaluate("window.shift")});
       console.log(JSON.stringify(result.at(-1)));
     }
+  } else if(mode==="copy"){
+    await size(375,667);
+    await send("Page.addScriptToEvaluateOnNewDocument",{source:'Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.lastCopy=text}}})'});
+    for(const url of ["/download.html","/"]){
+      await visit(url);
+      await pause(1100);
+      const count=await evaluate('document.querySelectorAll(".install-line button,.hash-line button").length');
+      if(count!==(url==="/"?4:5))throw Error("Unexpected command count "+count);
+      for(let i=0;i<count;i++){
+        const wanted=await evaluate(`(()=>{window.lastCopy=null;const b=document.querySelectorAll(".install-line button,.hash-line button")[${i}];b.focus();if(document.activeElement!==b)throw Error("No focus");return b.previousElementSibling.textContent})()`);
+        for (const type of ["keyDown","keyUp"]) await send("Input.dispatchKeyEvent",{type,key:"Enter",code:"Enter",windowsVirtualKeyCode:13,nativeVirtualKeyCode:13,text:type==="keyDown"?"\r":""});
+        await pause(80);
+        const actual=await evaluate('window.lastCopy');
+        result.push({url,wanted,actual});
+        if(wanted!==actual)process.exitCode=1;
+      }
+      console.log(url,count,"commands",result.every(r=>r.wanted===r.actual));
+    }
   } else if (mode==="shots") {
     for(const item of args) {
       const [url,w,h,selector,label]=item.split(",");

@@ -184,12 +184,20 @@ main.wrap .eyebrow{letter-spacing:.075em;color:var(--saffron-ink);font-size:14px
 <li><strong>Latest version: <span data-release-version>0.41.0</span></strong> No Sahkarmi account required.</li>
 <li><strong>Get Sahkarmi</strong> <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">Microsoft Store</a>, <a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest">GitHub Releases</a> or <a href="/download.html">Mac download</a>.</li></ul></section>
       <p class="lead">Choose your desktop installer. Sahkarmi includes free AI models and requires no Sahkarmi account.</p>
-      <div class="get-it-from" aria-label="Get it from">
-        <h2>Get it from</h2>
-        <p><strong>Windows:</strong> <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">Microsoft Store</a> · <a data-platform-tile="win" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">.exe installer</a> · winget: <code>winget install --id 9PD6BP3NGVST --source msstore</code> · Scoop: <code>scoop bucket add sahkarmi https://github.com/ganguydhrubo/scoop-sahkarmi; scoop install sahkarmi</code></p>
-        <p><strong>Mac:</strong> <a data-platform-tile="mac-arm64" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-arm64.dmg">Apple Silicon .dmg</a> · <a data-platform-tile="mac-x64" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.dmg">Intel .dmg</a> · Homebrew: <code>brew install --cask ganguydhrubo/sahkarmi/sahkarmi</code></p>
-        <p><strong>All releases:</strong> <a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest">GitHub Releases and SHA-256 checksums</a>. <a href="/aira.html">Aira for Android</a> is also on <a href="https://sahkarmi-aira.en.uptodown.com/android">Uptodown</a> and <a href="https://sahkarmisite.itch.io/aira">itch.io</a>.</p>
-      </div>
+      <div class="get-it-from" aria-label="Get it from"><h2>Get it from</h2><ul>
+<li><strong>Windows</strong><a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">Microsoft Store</a></li>
+<li><strong>Windows x64</strong><a data-platform-tile="win" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">Download the .exe installer</a></li>
+<li><strong>winget · Store</strong><div class="install-line"><code>winget install --id 9PD6BP3NGVST --source msstore</code><button type="button" data-copy="winget install --id 9PD6BP3NGVST --source msstore" aria-live="polite" title="Copy winget · Store command">Copy</button></div></li>
+<li><strong>Scoop · 1</strong><div class="install-line"><code>scoop bucket add sahkarmi https://github.com/ganguydhrubo/scoop-sahkarmi</code><button type="button" data-copy="scoop bucket add sahkarmi https://github.com/ganguydhrubo/scoop-sahkarmi" aria-live="polite" title="Copy Scoop · 1 command">Copy</button></div></li>
+<li><strong>Scoop · 2</strong><div class="install-line"><code>scoop install sahkarmi</code><button type="button" data-copy="scoop install sahkarmi" aria-live="polite" title="Copy Scoop · 2 command">Copy</button></div></li>
+<li><strong>Mac · Apple Silicon</strong><a data-platform-tile="mac-arm64" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-arm64.dmg">Download the Apple Silicon .dmg</a></li>
+<li><strong>Mac · Intel</strong><a data-platform-tile="mac-x64" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.dmg">Download the Intel .dmg</a></li>
+<li><strong>Homebrew</strong><div class="install-line"><code>brew install --cask ganguydhrubo/sahkarmi/sahkarmi</code><button type="button" data-copy="brew install --cask ganguydhrubo/sahkarmi/sahkarmi" aria-live="polite" title="Copy Homebrew command">Copy</button></div></li>
+<li><strong>All versions</strong><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest">GitHub Releases and SHA-256 checksums</a></li>
+<li><strong>Android</strong><a href="/aira.html">Aira for Android</a></li>
+<li><strong>Aira</strong><a href="https://sahkarmi-aira.en.uptodown.com/android">Uptodown</a></li>
+<li><strong>Aira</strong><a href="https://sahkarmisite.itch.io/aira">itch.io</a></li>
+</ul></div>
       <div class="dl-ways">
         <a class="ms" href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" src="/assets/ms-store-badge.svg" width="190" height="52" alt="Download from the Microsoft Store" /></a>
         <a class="btn" id="exe" data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download the installer (.exe)</a>
@@ -266,7 +274,7 @@ main.wrap .eyebrow{letter-spacing:.075em;color:var(--saffron-ink);font-size:14px
     <p>Every release is built from a tagged commit by GitHub Actions, with an SBOM and a build provenance attestation. The SHA-256 of the current installer:</p>
     <p class="sha"><code id="sha" data-release-sha256="win">ce5279f7a6b90d977bae2bceb4c9c3a95e7d46a0f577b925dff7e1123e45c651</code><button type="button" class="btn btn-ghost" data-copy-from="#sha">Copy</button></p>
     <p>In PowerShell, in your Downloads folder:</p>
-    <pre><code>Get-FileHash .\Sahkarmi-*-x64.exe -Algorithm SHA256</code></pre>
+    <div class="hash-line"><code>Get-FileHash .\Sahkarmi-*-x64.exe -Algorithm SHA256</code><button type="button" aria-live="polite" data-copy="Get-FileHash .\Sahkarmi-*-x64.exe -Algorithm SHA256">Copy</button></div>
     <p>The two must match. <a href="https://github.com/ganguydhrubo/sahakarmi/releases/latest" target="_blank" rel="noopener noreferrer">Release page, checksums and older versions</a> · <a href="/install.html">Full install guide</a></p>
 
     <h2 id="requirements">What you need</h2>
