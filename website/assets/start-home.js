@@ -120,5 +120,17 @@ if(window.requestIdleCallback)requestIdleCallback(languages,{timeout:600});else 
   for(const el of document.querySelectorAll("[data-crew]"))el.onclick=()=>greet(buddies.find(b=>b.dataset.buddy===el.dataset.crew));
   document.querySelector("#crew-walk").onclick=()=>buddies.forEach((el,i)=>greet(el,i*95));
 })();
-// Model choice: show the three choices once as the card comes into view; any tap stops it.
-(()=>{const card=document.querySelector(".choose-card");if(!card||!window.IntersectionObserver||matchMedia("(prefers-reduced-motion: reduce)").matches)return;let stop=0;card.addEventListener("pointerdown",()=>stop=1,{once:true});const io=new IntersectionObserver(e=>{if(!e[0].isIntersecting)return;io.disconnect();["pick-plan","pick-local","pick-free"].forEach((id,i)=>setTimeout(()=>{if(!stop)document.getElementById(id).checked=true},1800*(i+1)))},{threshold:.6});io.observe(card)})();
+// Chapter moments: each card plays once as it comes into view (data-play lists the inputs to tick,
+// in order); any tap on the card stops the play. data-seen marks an element once it has been seen.
+(()=>{
+  if(!window.IntersectionObserver||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const once=(el,ratio,run)=>{const io=new IntersectionObserver(e=>{if(e[0].isIntersecting){io.disconnect();run()}},{threshold:ratio});io.observe(el)};
+  for(const card of document.querySelectorAll("[data-play]")){
+    const boxes=card.dataset.play.split(" ").map(id=>document.getElementById(id));
+    for(const box of boxes)if(box.type==="checkbox")box.checked=false;
+    let stop=0;
+    card.addEventListener("pointerdown",()=>stop=1,{once:true});
+    once(card,.6,()=>boxes.forEach((box,i)=>setTimeout(()=>{if(!stop)box.checked=true},(+card.dataset.gap||1800)*(i+1))));
+  }
+  for(const el of document.querySelectorAll("[data-seen]"))once(el,.5,()=>el.classList.add("seen"));
+})();
