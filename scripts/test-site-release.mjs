@@ -3,10 +3,10 @@ import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
+
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../',import.meta.url));
-const temp = mkdtempSync(join(tmpdir(), 'site-releases-'));
+const temp = mkdtempSync(join(root, 'docs/website/Sahkarmi_Website_Review/baseline-release-'));
 const read = name => readFileSync(join(temp, name),'utf8');
 for (const name of ['website/index.html','website/install.html','website/download.html','website/computer-use.html',
   'website/compare/meta-muse-alternative.html','website/llms.txt','scripts/inject-downloads.mjs','scripts/site-release.mjs','scripts/site-answers.mjs']) {

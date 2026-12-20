@@ -23,3 +23,9 @@ Step 2 committed as f1634f73.
 ## Step 3 · Tell one desktop task story in seven chapters
 
 Built an 11-second quote example with five existing characters, a pause button and still reduced-motion state. The app now has a locally captured WebP cover. Moved the six facts below it and kept the detailed reference sections in disclosures. The home body retained every original word. Extended the palette to guide, role, comparison and team pages. In story/checks.json the example ends at 657.45 px on the 375 × 667 screen and 636.95 px at 1366 × 768. Both frames rendered and the shipping control worked. Reduced motion returned zero running animations. The main sample at 375 used 4× slowdown. A screenshot caught the narrow Copy controls, fixed after capture. Website checks 953 passed, zero failed. Savings and release fixtures passed. Next is speed and first-view weight.
+
+Step 3 committed as 9b4359e4.
+
+## Step 4 · Defer translations and measure cold phone performance
+
+Moved the Hindi dictionary into its own existing locale file, repaired the locale checker and kept two older keys. All 16 locale checks passed. The HTML checker still checks every English and Hindi key and now reads the served Hindi file. Added a smaller local Inter subset, early colours and styles, deferred phone sample and shared vector icons. The first 78-visit sweep and original measurements are in speed-after.json and speed-before.json. The tuned four-page sample is in speed-tuned.json. One pricing visit shifted 0.0947 and the Aira median still missed 1.2 seconds. Raw home is 171,161 bytes, over the 90 KB goal. The compressed transfer met its limit. Final measurements will follow the search edits. Next is a real query map, search pages and owner posting drafts.

@@ -241,6 +241,8 @@ body[data-edition=role] main [hidden]{display:none!important}
 body[data-read] .find-role input{appearance:auto;margin:0;outline:none;padding:16px 0;background:none;border:0;font:480 16px/1.35 var(--studio);min-width:0;flex:1;color:var(--type)}
 .find-role output{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .no-roles button{background:transparent;color:#17478d;font:550 15px var(--studio);text-decoration:underline;border:0;cursor:pointer}
+body[data-edition=aira]{--studio:Reading,Studio,Arial,sans-serif}
+@font-face{font-family:Reading;src:url("/assets/fonts/inter-reading.woff2") format("woff2");font-display:swap;font-weight:100 900}
 body[data-edition=teams] .tm-hero h1,body[data-edition=aira] main .hero h1{font-family:var(--studio);letter-spacing:-.053em;line-height:1.07;text-wrap:balance}
 body[data-edition=teams] .tm-hero .tm-lead,body[data-edition=aira] main .hero .sub{font-family:var(--studio);letter-spacing:-.018em;line-height:1.55}
 body[data-edition=teams] .tm-roster,body[data-edition=aira] .stage.live{border-radius:24px;box-shadow:0 26px 64px -23px #22397044}

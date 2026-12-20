@@ -6,7 +6,9 @@ function script(name){
   js.src="/assets/"+name+".js";
   document.body.append(js);
 }
-for(const name of ["structure","horizon","home-runtime","site-lang"])script(name);
+for(const name of ["structure","horizon","home-runtime"])script(name);
+const languages=()=>script("site-lang");
+if(window.requestIdleCallback)requestIdleCallback(languages,{timeout:600});else setTimeout(languages,0);
 (() => {
   const scene=document.querySelector(".task-window"),toggle=document.querySelector("#scene-toggle");
   const quiet=matchMedia("(prefers-reduced-motion: reduce)");

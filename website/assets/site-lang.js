@@ -1,4 +1,4 @@
-// Home page in 17 languages. English and Hindi are inside the page; every other language is one
+// Home page in 17 languages. English is in the HTML. Each other language is one
 // small file in /assets/i18n/ that loads only when a visitor picks it. Search engines read the
 // English page as before: nothing here changes the page until a person chooses a language.
 (() => {
@@ -31,7 +31,7 @@
     extras[code] = file.extra ?? {};
     // English fills any line a language file does not have.
     translations[code] = file.strings ?? {};
-    if (home && code !== "hi" && file.strings) STRINGS[code] = Object.assign({}, STRINGS.en, file.strings);
+    if (home && file.strings) STRINGS[code] = Object.assign({}, STRINGS.en, file.strings);
   };
 
   const show = (code) => {
@@ -96,11 +96,12 @@
   let wanted = new URLSearchParams(location.search).get("lang");
   if (!wanted) {
     try {
-      wanted = localStorage.getItem(KEY);
+      wanted = localStorage.getItem(KEY) || localStorage.getItem("sahkarmi-lang");
     } catch (_) {
       /* private mode */
     }
   }
+  if (!wanted && home && navigator.language.startsWith("hi")) wanted="hi";
   const current = scope.lang || "en";
   if (wanted && CODES.includes(wanted)) void choose(wanted);
   else {

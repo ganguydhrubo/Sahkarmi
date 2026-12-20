@@ -59,3 +59,13 @@
     }
   });
 })();
+
+// Prepare same-origin reading pages only after deliberate pointer interest.
+if (HTMLScriptElement.supports?.("speculationrules") && !navigator.connection?.saveData) {
+  const rules=document.createElement("script");
+  rules.type="speculationrules";
+  rules.textContent=JSON.stringify({prefetch:[{source:"document",where:{and:[
+    {href_matches:"/*.html"},{not:{href_matches:"/app-preview/*"}}
+  ]},eagerness:"moderate"}]});
+  document.head.append(rules);
+}

@@ -533,6 +533,7 @@ async function main() {
     ? (await load('/assets/home-runtime.js')).text : html;
   const script = translationSource.match(/const STRINGS = (\{[\s\S]*?\n {4}\});/)?.[1];
   const strings = script ? vm.runInNewContext(`(${script})`) : { en: {}, hi: {} };
+  if (!strings.hi) strings.hi = JSON.parse((await load("/assets/i18n/hi.json")).text).strings;
   const keys = [...html.matchAll(/data-i18n="([^"]+)">([^<]*)</g)];
   const missing = keys
     .filter(([, key]) => !(key in strings.en) || !(key in strings.hi))
