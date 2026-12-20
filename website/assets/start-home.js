@@ -41,7 +41,7 @@ if(window.requestIdleCallback)requestIdleCallback(languages,{timeout:600});else 
     if(request.textContent!==value)request.textContent=value;
     const phase=t<3000?0:t<5500?1:t<8250?2:3;
     if(label.textContent!==steps[phase])label.textContent=steps[phase];
-    const badge=phase===3?"Approved ✓":phase===2?"Review":"Draft";
+    const badge=phase===3?"Approved ✓":"Approve";
     if(decision.textContent!==badge)decision.textContent=badge;
   }
   function sync(){
