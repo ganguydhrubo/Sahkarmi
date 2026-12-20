@@ -3265,6 +3265,16 @@ export function Conversation(props: ConversationProps) {
             <Show when={(props.pendingApprovals?.length ?? 0) > 1}>
               <p class="approval-more" role="status">
                 {t("taskMoreWaiting", { count: String((props.pendingApprovals?.length ?? 1) - 1) })}
+                <Show when={props.onOpenView}>
+                  {" · "}
+                  <button
+                    type="button"
+                    class="link-button"
+                    onClick={() => props.onOpenView?.("approvals")}
+                  >
+                    {t("showAll")}
+                  </button>
+                </Show>
               </p>
             </Show>
           </Show>

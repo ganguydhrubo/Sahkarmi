@@ -108,7 +108,24 @@ function Scene(props: SceneProps) {
   );
   const sign = () => (party() ? year() : counting() ? number(time().days) : "");
   let puff = () => {};
+  let copyBox: HTMLDivElement | undefined;
   onMount(() => {
+    // The banner grows with its words (reviewer, 20 Dec): a longer line (German, Bangla, a
+    // narrow window) raised the header instead of running into the snow.
+    const fit = () => {
+      const header = root.parentElement;
+      if (!header || !copyBox) return;
+      header.style.minHeight = "";
+      const share = copyBox.clientHeight / Math.max(1, root.clientHeight);
+      if (copyBox.scrollHeight > copyBox.clientHeight + 1 && share > 0) {
+        header.style.minHeight = `${Math.ceil(copyBox.scrollHeight / share) + 4}px`;
+      }
+    };
+    const sizes = window.ResizeObserver ? new ResizeObserver(() => fit()) : undefined;
+    sizes?.observe(root);
+    if (copyBox) sizes?.observe(copyBox);
+    fit();
+    onCleanup(() => sizes?.disconnect());
     let onScreen = !window.IntersectionObserver;
     let blurred = false,
       grace: number | undefined;
@@ -230,7 +247,7 @@ function Scene(props: SceneProps) {
       >
         <Snowman sign={sign()} party={party()} />
       </div>
-      <div class="sb-copy">
+      <div ref={copyBox} class="sb-copy">
         <h1 id="season-title" class="sb-title" aria-label={title().replace("#", year())}>
           <span aria-hidden="true">
             {title().split("#")[0]}

@@ -1369,12 +1369,13 @@ export function Sidebar(props: SidebarProps) {
             <button
               type="button"
               class="rail-action own-look"
-              aria-label={t("railHandsOn", { name: name() })}
-              title={t("railHandsOn", { name: name() })}
+              aria-label={`${t("railHandsOn", { name: name() })}: ${t("topHandsOnHint")}`}
+              title={`${t("railHandsOn", { name: name() })}: ${t("topHandsOnHint")}`}
               onClick={() => props.onHandsOn?.(bot.id)}
             >
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M3 9v2M6 7v6M9 4v12M12 6v8M15 8v4M17.5 9.5v1" />
+              {/* The top bar's phone: one Open Dive icon everywhere (reviewer, 20 Dec). */}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
               </svg>
             </button>
           </Show>

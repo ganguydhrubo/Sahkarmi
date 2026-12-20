@@ -41,6 +41,22 @@
   overflow-wrap: anywhere;
 }
 
+/* 12 px above and below the request's words, also in a crowded chat (where every other part of
+   the card loses its margins to keep the message box on screen; reviewer, 20 Dec). */
+.conversation-panel .approval-dock .approval-card > .approval-details.approval-details {
+  margin-block: 12px;
+}
+
+/* The most important word on the card is a chip in the warning colour (reviewer, 20 Dec). */
+.approval-dock .approval-risk-label {
+  border-radius: 6px;
+  background: rgb(var(--warning-rgb, 196 127 0) / 0.14);
+  padding: 1px 6px;
+  color: var(--warning, #b45309);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 700;
+}
+
 /* The Call card sits in the one reading column, on the same left edge as the request under it;
    on a short window it gives way first and scrolls inside itself, so the request's buttons and
    the message box stay. */

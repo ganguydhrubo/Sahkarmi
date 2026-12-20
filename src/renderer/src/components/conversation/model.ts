@@ -118,7 +118,7 @@ export interface ConversationProps {
   onEditQueuedMessage?: (deliveryId: string, text: string) => Promise<boolean>;
   onMoveQueuedMessage?: (deliveryId: string, direction: "up" | "down") => void;
   onOpenAiSettings?: () => void;
-  onOpenView?: (view: "files" | "tasks") => void;
+  onOpenView?: (view: "files" | "tasks" | "approvals") => void;
 }
 
 /** What the owner is writing to one coworker. */
