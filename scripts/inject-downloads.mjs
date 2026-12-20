@@ -179,6 +179,10 @@ for (const name of pages) {
   html = applyWinget(html);
   writeFileSync(target, html);
 }
+const textFile = join(dirname(file), "llms.txt");
+const plain = readFileSync(textFile, "utf8");
+if (!/Latest version: \d+\.\d+\.\d+/.test(plain)) throw Error("Missing version in llms.txt");
+writeFileSync(textFile, plain.replace(/Latest version: \d+\.\d+\.\d+/g, "Latest version: " + version));
 for (const [platform, asset] of Object.entries(files)) {
   console.log(`${platform.padEnd(9)} ${asset.tag}  ${megabytes(asset.size)}  ${asset.url}`);
 }

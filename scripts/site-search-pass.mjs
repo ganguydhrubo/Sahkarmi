@@ -12,7 +12,10 @@ const write = (url, transform) => {
   const after = transform(before);
   if (after !== before) writeFileSync(file, after);
 };
-for (const [url, answer] of pages) {
+const latest = readFileSync(fileFor("/"), "utf8").match(/data-release-version>([^<]+)/)?.[1];
+if (!latest) throw Error("Missing download version");
+for (const [url, source] of pages) {
+  const answer = source.replace("{{version}}", latest);
   write(url, (html) => {
     if (url !== '/') html = firstView(html);
     if (url.startsWith('/coworkers/')) html = html.replace('<meta name="robots" content="noindex, follow"', '<meta name="robots" content="index, follow"');
@@ -22,7 +25,7 @@ for (const [url, answer] of pages) {
   });
 }
 
-const facts = 'Sahkarmi is made by Dhrubojyoti Gangopadhyay. It gives you AI coworkers for files, websites and desktop apps. It is free for personal use and qualifying small businesses, runs on Windows 10 and 11 and macOS 12 or later, supports 17 interface languages, and includes a free AI option. This 0.42.0 site preview keeps downloads on the current public release, 0.41.0. Get it from the Microsoft Store, GitHub Releases or the Mac download page.';
+const facts = "Sahkarmi is made by Dhrubojyoti Gangopadhyay. It gives you AI coworkers for files, websites and desktop apps. It is free for personal use and qualifying small businesses, runs on Windows 10 and 11 and macOS 12 or later, supports 17 interface languages, and includes a free AI option. Latest version: <span data-release-version>" + latest + "</span>. Get it from the Microsoft Store, GitHub Releases or the Mac download page.";
 for (const url of ['/', '/download.html']) {
   write(url, (html) => html.includes('class="search-facts"') ? html : html.replace(/(<p class="search-answer">.*?<\/p>)/s, `$1\n    <p class="search-facts"><strong>Facts about Sahkarmi:</strong> ${facts}</p>`));
 }
