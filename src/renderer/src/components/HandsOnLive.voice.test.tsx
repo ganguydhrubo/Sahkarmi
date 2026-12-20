@@ -77,11 +77,12 @@ function showOff(state: VoiceState) {
 }
 
 describe("Call: the voice that hears the person", () => {
-  it("asks a first-time caller what they will speak, the app language's own voice first", async () => {
+  it("asks a first-time caller what they will speak: the app language's own voice, then English", async () => {
     setLanguage("bn");
     try {
       const view = showOff(voices(null));
-      await waitFor(() => expect(screen.getAllByRole("radio")).toHaveLength(4));
+      // No Hinglish and no many-language choice any more (owner's point 14).
+      await waitFor(() => expect(screen.getAllByRole("radio")).toHaveLength(2));
       const radios = screen.getAllByRole("radio") as HTMLInputElement[];
       expect(radios[0]?.checked).toBe(true);
       expect(radios[0]?.closest("label")?.textContent).toContain("বাংলা");

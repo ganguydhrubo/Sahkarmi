@@ -1,6 +1,8 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { VoiceModelInfo } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
+import { lightLook } from "../light-way";
+import { voiceLanguageRows } from "../live-voice";
 import { language } from "../preferences";
 import {
   cleanVoiceError,
@@ -11,12 +13,7 @@ import {
   updateVoiceSettings,
   voiceState,
 } from "../voice-store";
-
-/**
- * Indian voice typing is offered for Hindi and Bengali only. A model the owner already
- * installed for another Indian language stays listed, so nothing they set up disappears.
- */
-const SHOWN_INDIC = ["indic-hi", "indic-bn"];
+import { lt } from "./live-text";
 
 const SUMMARY_KEYS: Record<string, MessageKey> = {
   "english-fast": "voiceSumEnglishFast",
@@ -69,9 +66,19 @@ const SAMPLES: Record<string, string> = {
   en: "Hello! I am your coworker. What shall we do today?",
 };
 
+/** MB of 1,000,000 bytes, as the download pages count them (reviewer, 20 Dec). */
 function formatSize(bytes: number): string {
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-  return `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
+  return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+}
+
+/** A language's name in the app's own language (Deutsch, বাংলা…). */
+function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames([language()], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
 }
 
 function modelName(model: VoiceModelInfo): string {
@@ -90,12 +97,32 @@ export function VoiceSettings() {
 
   const models = () => voiceState()?.models ?? [];
   const settings = () => voiceState()?.settings;
-  const dictation = (group: VoiceModelInfo["group"]) =>
-    models().filter((model) => model.type === "dictation" && model.group === group);
-  const indic = () =>
-    dictation("indic").filter(
-      (model) => model.installed || model.phase !== "idle" || SHOWN_INDIC.includes(model.id),
+  /**
+   * Voice typing offers exactly the app's 17 languages (owner's point 14): one row per model,
+   * named by the languages it hears (Whisper small is one download for nine of them).
+   */
+  const languageModels = () => {
+    const byModel = new Map<string, { model: VoiceModelInfo; names: string[] }>();
+    const rows = voiceLanguageRows(models(), lightLook())
+      .map((row) => ({ ...row, name: languageName(row.code) }))
+      .sort((left, right) => left.name.localeCompare(right.name, language()));
+    for (const row of rows) {
+      const entry = byModel.get(row.model.id) ?? { model: row.model, names: [] };
+      entry.names.push(row.name);
+      byModel.set(row.model.id, entry);
+    }
+    return [...byModel.values()];
+  };
+  /** Models from before (a 0.41 Tamil or many-language one) stay listed while on this computer. */
+  const earlierModels = () => {
+    const listed = new Set(languageModels().map((entry) => entry.model.id));
+    return models().filter(
+      (model) =>
+        model.type === "dictation" &&
+        !listed.has(model.id) &&
+        (model.installed || model.phase !== "idle"),
     );
+  };
   const speech = () => models().filter((model) => model.type === "speech");
   const busy = (model: VoiceModelInfo) =>
     model.phase === "downloading" || model.phase === "installing";
@@ -129,19 +156,19 @@ export function VoiceSettings() {
   const speakerFor = (model: VoiceModelInfo) =>
     settings()?.speakers[model.languages[0] ?? ""] ?? model.speakers[0]?.id ?? 0;
 
-  const ModelRow = (props: { model: VoiceModelInfo }) => {
+  const ModelRow = (props: { model: VoiceModelInfo; title?: string; summary?: string }) => {
     const inUse = () =>
       props.model.type === "dictation" && settings()?.dictationModel === props.model.id;
     return (
       <li class="feature-row voice-model-row" classList={{ "voice-model-active": inUse() }}>
         <div class="voice-model-text">
-          <strong>{modelName(props.model)}</strong>
+          <strong>{props.title ?? modelName(props.model)}</strong>
           <Show when={inUse()}>
             <span class="feature-availability feature-availability-available">
               {t("voiceInUse")}
             </span>
           </Show>
-          <p>{modelSummary(props.model)}</p>
+          <p>{props.summary ?? modelSummary(props.model)}</p>
           <small>
             {formatSize(props.model.sizeBytes)} · {props.model.licence}
           </small>
@@ -263,25 +290,26 @@ export function VoiceSettings() {
 
       <h3>{t("voiceDictationTitle")}</h3>
       <p class="settings-meta">{t("voiceDictationHelp")}</p>
+      <ul class="feature-list voice-model-list">
+        <For each={languageModels()}>
+          {(entry) => (
+            <ModelRow
+              model={entry.model}
+              title={entry.names.join(", ")}
+              summary={
+                entry.names.length > 1
+                  ? lt("lvSumShared", { languages: entry.names.join(", ") })
+                  : lt("lvSumOwn", { language: entry.names[0] ?? "" })
+              }
+            />
+          )}
+        </For>
+      </ul>
       {/* A group with nothing to list shows no heading (it read as a broken list). */}
-      <Show when={indic().length > 0}>
-        <h4 class="voice-group-title">{t("voiceGroupIndic")}</h4>
+      <Show when={earlierModels().length > 0}>
+        <h4 class="voice-group-title">{lt("lvFromBefore")}</h4>
         <ul class="feature-list voice-model-list">
-          <For each={indic()}>{(model) => <ModelRow model={model} />}</For>
-        </ul>
-      </Show>
-      {/* A group with nothing to list shows no heading (it read as a broken list). */}
-      <Show when={dictation("hinglish").length > 0}>
-        <h4 class="voice-group-title">{t("voiceGroupHinglish")}</h4>
-        <ul class="feature-list voice-model-list">
-          <For each={dictation("hinglish")}>{(model) => <ModelRow model={model} />}</For>
-        </ul>
-      </Show>
-      {/* A group with nothing to list shows no heading (it read as a broken list). */}
-      <Show when={dictation("world").length > 0}>
-        <h4 class="voice-group-title">{t("voiceGroupWorld")}</h4>
-        <ul class="feature-list voice-model-list">
-          <For each={dictation("world")}>{(model) => <ModelRow model={model} />}</For>
+          <For each={earlierModels()}>{(model) => <ModelRow model={model} />}</For>
         </ul>
       </Show>
       <Show when={settings()?.dictationModel === "whisper-turbo"}>

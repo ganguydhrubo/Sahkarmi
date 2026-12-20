@@ -398,6 +398,60 @@ export function previewStates(params: URLSearchParams): Loose {
       },
     );
   }
+  // Voice lists (owner's point 14): ?voices=1 lists the catalog's models as the app does; vm= is
+  // the model in use and vl= the language it is told. A 0.41 Tamil model is on this computer.
+  if (params.get("voices") === "1") {
+    const installed = new Set(["english-fast", "indic-ta", params.get("vm") ?? ""]);
+    const dictation = (id: string, languages: string[], sizeBytes: number, name = id) => ({
+      id,
+      type: "dictation",
+      group: "world",
+      name,
+      summary: "",
+      licence: id.startsWith("whisper") || id === "russian-fast" ? "MIT" : "CC-BY-4.0",
+      languages,
+      sizeBytes,
+      punctuates: true,
+      speakers: [],
+      installed: installed.has(id),
+      phase: "idle",
+      receivedBytes: 0,
+      message: null,
+    });
+    const world = ["ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr", "it", "pt"];
+    const models = [
+      dictation("indic-hi", ["hi"], 197_595_593, "Hindi · हिन्दी"),
+      dictation("indic-bn", ["bn"], 197_663_183, "Bengali · বাংলা"),
+      dictation("indic-ta", ["ta"], 197_663_118, "Tamil · தமிழ்"),
+      dictation("english-fast", ["en"], 174_621_490),
+      dictation("hinglish-swift", ["hi-en"], 160_719_803),
+      dictation("whisper-turbo", ["auto"], 1_036_686_094),
+      dictation("german-fast", ["de"], 131_663_631),
+      dictation("spanish-fast", ["es"], 131_663_316),
+      dictation("russian-fast", ["ru"], 224_721_672),
+      dictation("whisper-base", world, 160_609_290),
+      dictation("whisper-small", world, 375_485_327),
+    ];
+    const settings = {
+      dictationModel: params.get("vm") ?? "english-fast",
+      dictationLanguage: params.get("vl") ?? "",
+      speakers: {},
+      readAloud: false,
+      speed: 1,
+    };
+    const state = { engineInstalled: true, engineSizeBytes: 26_781_039, settings, models };
+    states.voice = new Proxy(
+      { getState: async () => state, setSettings: async () => state },
+      {
+        get: (target: Loose, key: string) =>
+          key in target
+            ? target[key]
+            : key.startsWith("on")
+              ? () => () => undefined
+              : async () => null,
+      },
+    );
+  }
   // Call picture: a downloaded voice on this computer, Excel in front with a "Settings" button.
   if (params.get("call") === "1") {
     const loose = (known: Loose): Loose =>
