@@ -155,6 +155,16 @@ try {
         await shot((embedded?"embedded":"app")+"-"+w);
       }
     }
+  } else if (mode==="anchors") {
+    await size(1366);
+    const links=["/computer-use.html#skydive","/computer-use.html#sahkarmi-screen-tasks","/compare/#by-job","/use-cases.html#office-automation","/guides/what-is-an-ai-agent.html#agent-harness",...["browser-task-agent","workflow-automation-specialist","executive-assistant"].map(n=>"/coworkers/"+n+".html#worked-example")];
+    for(const link of links){
+      await visit(link);await pause(450);
+      const data=await evaluate('({hash:location.hash,y:document.querySelector(location.hash)?.getBoundingClientRect().top})');
+      const ok=data.hash===link.replace("#skydive","#sahkarmi-screen-tasks").slice(link.indexOf("#")) && data.y>=-5 && data.y<900;
+      result.push({link,...data,ok});console.log(link,data,ok);
+      if(!ok)process.exitCode=1;
+    }
   } else if(mode==="nav") {
     const key=async (key,code)=>{for (const type of ["keyDown","keyUp"])await send("Input.dispatchKeyEvent",{type,key,code:key,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code,text:type==="keyDown"&&key==="Enter"?"\r":""});};
     const check=async(name,expression)=>{

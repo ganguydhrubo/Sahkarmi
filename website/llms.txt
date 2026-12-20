@@ -67,7 +67,7 @@ Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small
 ## Official links
 
 - [Website](https://sahkarmi.site/): product overview, explainer video, real screenshots, download and FAQ
-- [AI that can use your computer](https://sahkarmi.site/computer-use.html): how Sahkarmi's computer use works in websites and Windows desktop apps, permissions, approvals and limits
+- [AI that can use your computer](https://sahkarmi.site/computer-use.html#sahkarmi-screen-tasks): how Sahkarmi's computer use works in websites and Windows desktop apps, permissions, approvals and limits
 - [Download](https://sahkarmi.site/download.html): every way to install, current version, size and SHA-256
 - [Microsoft Store page](https://apps.microsoft.com/detail/9PD6BP3NGVST): signed Windows app
 - [Videos](https://sahkarmi.site/videos/): the app at work
