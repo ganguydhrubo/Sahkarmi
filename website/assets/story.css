@@ -66,7 +66,7 @@ summary>span:first-child:not(:only-child){margin-inline-end:12px}
 .explore>summary{font-size:19px}
 .chapter-content{padding-bottom:24px}
 .chapter-content :where(section,figure,article){margin:26px 0}
-.chapter-content h2{font-size:clamp(23px,3vw,36px);margin-block:22px 12px}
+.chapter-content :is(h2,h3.as-h2){font-size:clamp(23px,3vw,36px);margin-block:22px 12px}
 .chapter-content h3,.chapter-content p,.chapter-content li,.chapter-content h4,.file-body p{margin-block:10px;max-width:78ch}
 .chapter-content :is(.cards,.grid,.tiles,.stats,.vstrip,.crew-grid,.brain-steps,.crew-list,.steps,.tools,.proof-row){list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;padding:0}
 .chapter-content :is(.card,.tile,.brain-steps li,.phone-card,.plug-card,.go,.panel,.tg-chat){border-radius:var(--radius);padding:22px;background:var(--pane)}
@@ -164,7 +164,7 @@ footer a,.resource-links a,.file-foot a,.platforms a{margin-inline-end:10px}
 .app-still{margin:26px 0 0;max-width:500px}
 .app-still img{display:block;max-width:100%;height:auto;border-radius:12px;border:1px solid var(--rule);box-shadow:0 18px 40px -18px #000c}
 .app-still figcaption{margin-top:9px;font-size:13px;color:var(--soft)}
-#team .story-art,#away .story-art{order:-1}
+#control .story-art,#team .story-art{order:-1}
 .story-pair .moment p{margin:0;max-width:none}
 .moment{display:grid;align-self:stretch;align-content:center;justify-content:normal;gap:14px;min-height:0;padding:24px clamp(16px,2.4vw,28px);text-align:start}
 .st{display:inline-grid}.st>span{grid-area:1/1;transition:opacity .3s,transform .3s,visibility .3s}
@@ -232,7 +232,7 @@ footer a,.resource-links a,.file-foot a,.platforms a{margin-inline-end:10px}
 .end-free{margin-top:14px;font-size:15px;color:var(--soft)}
 .explore>summary small{display:block;margin-top:3px;font-size:14px;font-weight:450;color:var(--soft)}
 .ways-body{padding-bottom:24px}
-@media (max-width:760px){#team .story-art,#away .story-art{order:0}}
+@media (max-width:760px){#control .story-art,#team .story-art{order:0}}
 @media (max-width:620px){.phone-card{grid-template-columns:minmax(0,1fr)}.phone{justify-self:center;width:min(100%,280px)}.team-tabs{gap:6px;padding-bottom:112px}.tm-face{padding-inline:2px}.tm-face img{width:48px;height:48px}.tm-pane{min-height:100px;font-size:14px}.btn-big{min-height:58px;padding:15px 22px;font-size:17px}.end-cta .btn-primary{flex-basis:100%;justify-content:center}.end-cta .btn-gh{flex:1;justify-content:center}.ask-box{font-size:15px;padding:14px 16px}}
 /* Footer (home): five columns with headings, install routes by name, social links. */
 .foot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
@@ -264,3 +264,4 @@ footer .foot-base>span:first-child a{text-decoration:underline;text-underline-of
  @keyframes rise{from{opacity:.35;transform:perspective(1500px) rotateX(16deg) scale(.84) translateY(48px)}to{opacity:1;transform:none}}
 }}
 @media (max-width:620px){.try-wait .try-go{inset:auto auto 4% 50%;min-height:38px;padding:8px 14px;font-size:13px}}
+.end-facts,.end-note{margin-top:12px;font-size:13px;color:var(--soft)}.end-facts a,.end-note a{color:var(--copy);text-underline-offset:3px}.end-note{max-width:620px;margin-inline:auto}
