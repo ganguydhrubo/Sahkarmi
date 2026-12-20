@@ -1,3 +1,4 @@
+import { direct } from "./site-search-copy.mjs";
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -114,7 +115,7 @@ function readableTables(html) {
 }
 const xml = readFileSync(new URL("sitemap.xml",root),"utf8");
 for (const [,url] of xml.matchAll(/<loc>https:\/\/sahkarmi\.site([^<]*)<\/loc>/g)) {
-  write(url==="/aira"?"/aira.html":url, html => sharedHeader(home,url==="/"?html:readableTables(html),url==="/"));
+  write(url==="/aira"?"/aira.html":url, html => direct(url,sharedHeader(home,url==="/"?html:readableTables(html),url==="/")));
 }
 console.log(`Updated ${pages.length} search landing pages and guide/compare attribution.`);
 

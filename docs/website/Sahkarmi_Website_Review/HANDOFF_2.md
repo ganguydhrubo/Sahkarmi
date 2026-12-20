@@ -34,3 +34,6 @@ Step 4 committed as 18b21fcc. Reviewer follow-up moves the warm glow fully insid
 
 Reviewer fixes committed as 8a190341. Step 5a records 40 queries and six distinct gaps in KEYWORD_MAP.md. Next are existing answers.
 Current step commit subject is “Map forty live searches to one destination each”.
+
+Step 5a committed as d123ac61. Step 5b keeps the two-sentence answers, titles, descriptions and single headings already suited to home and the agent definition. Updated 32 other mapped pages, including Aira. Added visible author and date on those pages. Next is plain text and schema.
+Current step commit subject is “Answer mapped queries directly on existing pages”.
