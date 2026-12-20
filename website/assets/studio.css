@@ -439,3 +439,7 @@ body:is([data-edition=guide],[data-edition=role],[data-edition=compare]) main.wr
 body[data-edition=teams] main .tm-way:first-child :is(small,b){color:#111b2d}
 
 body[data-read] main .work-example :is(blockquote,caption){color:var(--text)}
+/* The short header on coworker and older guide pages follows the page's own colours (it was white with pale text on the dark pages). */
+body[data-read]:not(.launch)>header:not(.top):not(.site-header){background:var(--bg)}
+body[data-read]:not(.launch)>header:not(.top):not(.site-header) :is(.brand,nav a){color:var(--text)}
+body[data-read]:not(.launch)>header:not(.top):not(.site-header) nav a[href*="download"]{background:var(--text);color:var(--bg)}
