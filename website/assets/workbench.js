@@ -9,7 +9,7 @@
 // Reading aids for long guides. No telemetry, network, timers or scroll-time layout reads.
 (() => {
   const main = document.querySelector('main.wrap');
-  if (!main || document.querySelector('.site-header,.tm-hero,.top')) return;
+  if (!main || document.querySelector('.launch,.tm-hero,.top')) return;
   const headings = Array.from(main.querySelectorAll(':scope > h2')).filter(h => !h.hidden && h.textContent.trim());
   if (headings.length < 4) return;
   const box = document.createElement('details');

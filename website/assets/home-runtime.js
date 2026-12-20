@@ -1309,17 +1309,6 @@
       });
     }
 
-    // Mobile menu
-    const menu = document.getElementById("menu");
-    const nav = document.getElementById("nav");
-    menu.addEventListener("click", () => {
-      const open = nav.classList.toggle("open");
-      menu.setAttribute("aria-expanded", String(open));
-    });
-    nav.addEventListener("click", (event) => {
-      if (event.target.tagName === "A") { nav.classList.remove("open"); menu.setAttribute("aria-expanded", "false"); }
-    });
-
     // Screenshot gallery tabs
     const tabs = [...document.querySelectorAll('#gallery [role="tab"]')];
     function selectTab(tab) {

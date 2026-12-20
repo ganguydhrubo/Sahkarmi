@@ -23,11 +23,12 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preload" href="/assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/inter-roman.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/assets/calm.css" />
   <link rel="stylesheet" href="/assets/guide.css" />
   <link rel="stylesheet" href="/assets/workbench.css" />
   <script src="/assets/workbench.js" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -116,7 +117,7 @@
 }
   </script>
 </head>
-<body>
+<body data-edition="role" data-read>
   <header>
     <div class="wrap">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -132,6 +133,7 @@
     <p class="eyebrow">Software &amp; IT</p>
     <h1>AI Frontend Engineer</h1>
     <p class="lead">Builds responsive, accessible UI in React, Next.js, Vue or plain HTML, and checks it in the browser.</p>
+    <a class="go-section" href="#example">See a sample task <span aria-hidden="true">↓</span></a>
     <p><strong>Role:</strong> Web and app interfaces · Ready to use with Sahkarmi's built-in tools.</p>
     <h2 id="example">Example: a first task</h2>
     <p>Put the screens or component to build (design, wireframe or description), and the repository in <code>Shared/Engineering/Frontend</code>, then ask in plain words for committed UI changes on a branch; screenshots at mobile and desktop widths and a change note listing files touched. Start with one small, real piece of work and check what comes back.</p>

@@ -23,11 +23,12 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preload" href="/assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/inter-roman.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/assets/calm.css" />
   <link rel="stylesheet" href="/assets/guide.css" />
   <link rel="stylesheet" href="/assets/workbench.css" />
   <script src="/assets/workbench.js" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -116,7 +117,7 @@
 }
   </script>
 </head>
-<body>
+<body data-edition="role" data-read>
   <header>
     <div class="wrap">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -132,6 +133,7 @@
     <p class="eyebrow">Research &amp; data</p>
     <h1>AI Report Generator</h1>
     <p class="lead">Turns the same exports into the same report every week or month automatically, so nobody rebuilds it by hand.</p>
+    <a class="go-section" href="#example">See a sample task <span aria-hidden="true">↓</span></a>
     <p><strong>Role:</strong> Recurring data reports · Ready to use with Sahkarmi's built-in tools.</p>
     <h2 id="example">Example: a first task</h2>
     <p>Put an example of the report wanted, and where the source exports will be placed each period in <code>Shared/Research/Reports</code>, then ask in plain words for the report for the period (Excel and PDF); the report script and template and a run log. Start with one small, real piece of work and check what comes back.</p>

@@ -8,47 +8,6 @@
   }
 
   // ---------- Grouped menu ----------
-  const groups = [...document.querySelectorAll(".ng")];
-  const hoverMenu = matchMedia("(hover: hover) and (min-width: 901px)");
-  const setOpen = (group, open) => {
-    group.classList.toggle("open", open);
-    group.querySelector(".ng-btn").setAttribute("aria-expanded", String(open));
-  };
-  const closeAll = (except) => {
-    for (const group of groups) if (group !== except) setOpen(group, false);
-  };
-  for (const group of groups) {
-    let timer = 0;
-    group.querySelector(".ng-btn").addEventListener("click", () => {
-      const open = !group.classList.contains("open");
-      closeAll(group);
-      setOpen(group, open);
-    });
-    group.addEventListener("mouseenter", () => {
-      if (!hoverMenu.matches) return;
-      clearTimeout(timer);
-      closeAll(group);
-      setOpen(group, true);
-    });
-    group.addEventListener("mouseleave", () => {
-      if (!hoverMenu.matches) return;
-      timer = setTimeout(() => setOpen(group, false), 160);
-    });
-    group.addEventListener("click", (event) => {
-      if (event.target.closest("a")) closeAll();
-    });
-  }
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".ng")) closeAll();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    const open = groups.find((group) => group.classList.contains("open"));
-    if (!open) return;
-    setOpen(open, false);
-    open.querySelector(".ng-btn").focus();
-  });
-
   // ---------- "On this page" bar ----------
   const chapterLinks = [...document.querySelectorAll(".chapters a[data-sections]")];
   if (chapterLinks.length && "IntersectionObserver" in window) {

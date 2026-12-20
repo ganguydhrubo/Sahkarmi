@@ -126,6 +126,40 @@ try {
       result.push({w,before,after,cls:await evaluate("window.shift")});
       console.log(JSON.stringify(result.at(-1)));
     }
+  } else if(mode==="nav") {
+    const key=async (key,code)=>{for (const type of ["keyDown","keyUp"])await send("Input.dispatchKeyEvent",{type,key,code:key,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code,text:type==="keyDown"&&key==="Enter"?"\r":""});};
+    const check=async(name,expression)=>{
+      const value=await evaluate(expression);
+      result.push({name,value});
+      if(!value){console.log("FAIL",name);process.exitCode=1;}
+    };
+    await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+    for(const url of ["/","/download.html","/coworkers/"]) {
+      await size(375,667);await visit(url);await pause(1050);
+      const tag=url==="/"?"home":url.includes("coworkers")?"roles":"download";
+      await shot(tag);
+      await check(tag+" language list",'document.querySelectorAll("#site-nav [data-site-lang]").length===17');
+      await evaluate('document.querySelector("#menu").focus()');await key("Enter",13);
+      await check(tag+" menu",'document.querySelector("#nav").classList.contains("open") && document.querySelector("#nav").offsetHeight>0');
+      await evaluate('document.querySelector(".ng-btn").focus()');await key("Enter",13);
+      await check(tag+" panel",'document.querySelector(".ng-panel").offsetHeight>0');
+      await key("Escape",27);await key("Escape",27);
+      await check(tag+" Escape",'!document.querySelector("#nav").classList.contains("open") && document.activeElement.id==="menu"');
+      if(url==="/coworkers/"){
+        for (const term of ["bookkeeper","zz-no-role-zz",""]) {
+          await evaluate('(()=>{const q=document.querySelector("#role-query");q.value='+JSON.stringify(term)+';q.dispatchEvent(new Event("input"))})()');
+          await check("search "+term,'document.querySelectorAll("main>ul.cards>li:not([hidden])").length'+(term==="bookkeeper"?">0":term?"===0":"===175"));
+        }
+      }
+      if (url==="/") await check("reduced motion",'getComputedStyle(document.querySelector(".work-flight img")).animationName==="none" && getComputedStyle(document.querySelector(".flight")).display==="none"');
+      for (const lang of ["hi","bn","ar","he","en"]){
+        await evaluate('document.querySelector(".site-lang-btn").click();document.querySelector("[data-site-lang='+lang+']").click()');
+        await pause(330);
+        await check(tag+" "+lang,'document.querySelector("#site-lang-code").innerText==="'+lang.toUpperCase()+'" && document.documentElement.scrollWidth<=innerWidth && '+(url==="/"?"document.documentElement":'document.querySelector("#site-nav")')+'.dir==="'+(["ar","he"].includes(lang)?"rtl":"ltr")+'"');
+        if(url==="/"&&["ar","he","bn"].includes(lang))await shot(tag+"-"+lang);
+      }
+    }
+    console.log(result.length,"tests",result.filter(r=>r.value).length,"passed");
   } else if(mode==="copy"){
     await size(375,667);
     await send("Page.addScriptToEvaluateOnNewDocument",{source:'Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.lastCopy=text}}})'});

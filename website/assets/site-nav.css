@@ -1,0 +1,40 @@
+/* Shared bar. Scope the controls so guide and product styles stay local. */
+#site-nav{display:block;position:relative;isolation:isolate;inset:auto;z-index:80;margin:0;padding:0;background:#0b0f18;color:#fff;border:0;border-bottom:1px solid #ffffff19;font:510 13px/1.4 Studio,"Segoe UI",Arial,sans-serif;letter-spacing:0;text-align:start;box-shadow:none;animation:none}
+#site-nav *{box-sizing:border-box}
+#site-nav :is(.wrap,.brand,.header-actions,.nav-groups,.site-lang-btn,.header-support,.ng-btn,.header-download,.menu-toggle){display:flex;align-items:center;gap:8px}
+#site-nav .wrap{width:min(92%,1240px);margin:auto;min-height:72px;padding:0;justify-content:space-between}
+#site-nav :is(button,a){background:none;color:inherit;border:0;box-shadow:none;font:inherit;text-transform:none;letter-spacing:inherit;text-decoration:none;cursor:pointer;margin:0;min-height:0;border-radius:9px;padding:9px 10px;white-space:nowrap}
+#site-nav :is(button,a):hover{background:#ffffff19}
+#site-nav :focus-visible{outline:3px solid #72b4ff;outline-offset:2px}
+#site-nav .brand{padding:0;gap:6px}
+#site-nav .brand b{font:720 21px/1 Studio,"Segoe UI",Arial,sans-serif;letter-spacing:-.05em}
+#site-nav .brand svg{width:35px;height:35px}
+#site-nav .brand small,#site-nav [hidden],#site-nav #menu{display:none}
+#site-nav .nav-groups{position:static;gap:3px;margin:auto;flex-wrap:nowrap;padding:0;background:transparent;border:0}
+#site-nav .ng,#site-nav .site-lang{position:relative}
+#site-nav .ng-panel,#site-nav .site-lang-list{display:none;position:absolute;inset:calc(100% + 4px) auto auto 0;z-index:90;width:min(325px,90vw);max-height:75vh;overflow:auto;margin:0;padding:8px;list-style:none;border-radius:15px;background:#fff;color:#162039;box-shadow:0 12px 38px #07101e36;border:1px solid #dde3ed}
+#site-nav .ng.open>.ng-panel,#site-nav .site-lang-list:not([hidden]){display:grid;grid-template-columns:1fr;gap:2px}
+#site-nav .ng-panel a,#site-nav .site-lang-list button{display:block;width:100%;padding:9px 10px;text-align:start;font:550 14px/1.4 Studio,"Segoe UI",Arial,sans-serif;white-space:normal;color:#142443;background:none}
+#site-nav .ng-panel small{display:block;color:#53617b;font-size:13px;font-weight:420}
+#site-nav .ng-panel a:hover,#site-nav .site-lang-list button:hover,#site-nav .site-lang-list button[aria-current]{background:#eef3fb}
+#site-nav .site-lang-list{inset-inline:auto 0;width:174px}
+#site-nav .site-lang-list li{list-style:none;padding:0;margin:0}
+#site-nav .header-actions{gap:6px;margin:0}
+#site-nav .header-download{background:#fff;color:#101727;padding:11px 16px;font-weight:650}
+#site-nav .header-download:hover{background:#ffb479}
+#site-nav .site-lang-btn,#site-nav #menu{border:1px solid #ffffff35;gap:5px;padding:9px}
+#site-nav :is(.btn::before,.btn::after){display:none}
+#site-nav[dir=rtl] .ng-panel{inset-inline:0 auto}
+@media(max-width:1050px){
+ #site-nav .wrap{min-height:62px;width:94%}
+ #site-nav .header-support,#site-nav .nav-groups:not(.open){display:none}
+ #site-nav #menu{display:flex}
+ #site-nav .nav-groups.open{position:absolute;inset:100% 0 auto;display:grid;grid-template-columns:1fr;max-height:calc(100dvh - 68px);overflow:auto;background:#101727;padding:12px}
+ #site-nav .ng-panel{position:static;width:100%;max-height:none}
+ #site-nav .ng-btn{width:100%;justify-content:space-between}
+ #site-nav .brand b{font-size:17px}#site-nav .brand svg{width:29px;height:29px}
+ #site-nav .header-download{font-size:12px;padding:9px}
+}
+@media(max-width:380px){#site-nav .site-lang-btn svg:first-child{display:none}#site-nav .wrap,#site-nav .header-actions{gap:4px}#site-nav .brand{gap:2px}#site-nav #menu,#site-nav .site-lang-btn{padding:7px}}
+@media(max-width:359px){#site-nav .header-download{display:none}}
+body[data-edition=aira] .top{position:relative;inset:auto}

@@ -40,7 +40,7 @@
   <meta name="twitter:image:alt" content="Sahkarmi logo with the line: Your AI team. Made in India." />
 
   <link rel="preload" href="/assets/fonts/inter-roman.woff2" as="font" type="font/woff2" crossorigin />
-  
+
 
 
 
@@ -126,6 +126,49 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
   <script src="/assets/workbench.js" defer></script>
   <link rel="stylesheet" href="/assets/horizon.css" media="print" class="home-styles" /><noscript><link rel="stylesheet" href="/assets/horizon.css" /></noscript>
   <link rel="stylesheet" href="/assets/studio.css" media="print" class="home-styles" /><noscript><link rel="stylesheet" href="/assets/studio.css" /></noscript>
+<style id="nav-style">
+/* Shared bar. Scope the controls so guide and product styles stay local. */
+#site-nav{display:block;position:relative;isolation:isolate;inset:auto;z-index:80;margin:0;padding:0;background:#0b0f18;color:#fff;border:0;border-bottom:1px solid #ffffff19;font:510 13px/1.4 Studio,"Segoe UI",Arial,sans-serif;letter-spacing:0;text-align:start;box-shadow:none;animation:none}
+#site-nav *{box-sizing:border-box}
+#site-nav :is(.wrap,.brand,.header-actions,.nav-groups,.site-lang-btn,.header-support,.ng-btn,.header-download,.menu-toggle){display:flex;align-items:center;gap:8px}
+#site-nav .wrap{width:min(92%,1240px);margin:auto;min-height:72px;padding:0;justify-content:space-between}
+#site-nav :is(button,a){background:none;color:inherit;border:0;box-shadow:none;font:inherit;text-transform:none;letter-spacing:inherit;text-decoration:none;cursor:pointer;margin:0;min-height:0;border-radius:9px;padding:9px 10px;white-space:nowrap}
+#site-nav :is(button,a):hover{background:#ffffff19}
+#site-nav :focus-visible{outline:3px solid #72b4ff;outline-offset:2px}
+#site-nav .brand{padding:0;gap:6px}
+#site-nav .brand b{font:720 21px/1 Studio,"Segoe UI",Arial,sans-serif;letter-spacing:-.05em}
+#site-nav .brand svg{width:35px;height:35px}
+#site-nav .brand small,#site-nav [hidden],#site-nav #menu{display:none}
+#site-nav .nav-groups{position:static;gap:3px;margin:auto;flex-wrap:nowrap;padding:0;background:transparent;border:0}
+#site-nav .ng,#site-nav .site-lang{position:relative}
+#site-nav .ng-panel,#site-nav .site-lang-list{display:none;position:absolute;inset:calc(100% + 4px) auto auto 0;z-index:90;width:min(325px,90vw);max-height:75vh;overflow:auto;margin:0;padding:8px;list-style:none;border-radius:15px;background:#fff;color:#162039;box-shadow:0 12px 38px #07101e36;border:1px solid #dde3ed}
+#site-nav .ng.open>.ng-panel,#site-nav .site-lang-list:not([hidden]){display:grid;grid-template-columns:1fr;gap:2px}
+#site-nav .ng-panel a,#site-nav .site-lang-list button{display:block;width:100%;padding:9px 10px;text-align:start;font:550 14px/1.4 Studio,"Segoe UI",Arial,sans-serif;white-space:normal;color:#142443;background:none}
+#site-nav .ng-panel small{display:block;color:#53617b;font-size:13px;font-weight:420}
+#site-nav .ng-panel a:hover,#site-nav .site-lang-list button:hover,#site-nav .site-lang-list button[aria-current]{background:#eef3fb}
+#site-nav .site-lang-list{inset-inline:auto 0;width:174px}
+#site-nav .site-lang-list li{list-style:none;padding:0;margin:0}
+#site-nav .header-actions{gap:6px;margin:0}
+#site-nav .header-download{background:#fff;color:#101727;padding:11px 16px;font-weight:650}
+#site-nav .header-download:hover{background:#ffb479}
+#site-nav .site-lang-btn,#site-nav #menu{border:1px solid #ffffff35;gap:5px;padding:9px}
+#site-nav :is(.btn::before,.btn::after){display:none}
+#site-nav[dir=rtl] .ng-panel{inset-inline:0 auto}
+@media(max-width:1050px){
+ #site-nav .wrap{min-height:62px;width:94%}
+ #site-nav .header-support,#site-nav .nav-groups:not(.open){display:none}
+ #site-nav #menu{display:flex}
+ #site-nav .nav-groups.open{position:absolute;inset:100% 0 auto;display:grid;grid-template-columns:1fr;max-height:calc(100dvh - 68px);overflow:auto;background:#101727;padding:12px}
+ #site-nav .ng-panel{position:static;width:100%;max-height:none}
+ #site-nav .ng-btn{width:100%;justify-content:space-between}
+ #site-nav .brand b{font-size:17px}#site-nav .brand svg{width:29px;height:29px}
+ #site-nav .header-download{font-size:12px;padding:9px}
+}
+@media(max-width:380px){#site-nav .site-lang-btn svg:first-child{display:none}#site-nav .wrap,#site-nav .header-actions{gap:4px}#site-nav .brand{gap:2px}#site-nav #menu,#site-nav .site-lang-btn{padding:7px}}
+@media(max-width:359px){#site-nav .header-download{display:none}}
+body[data-edition=aira] .top{position:relative;inset:auto}
+</style>
+  <script defer src="/assets/navigation.js"></script>
 </head>
 <body class="launch" data-edition="home">
   <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
@@ -135,7 +178,7 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
   <div class="letterbox letterbox-bottom" aria-hidden="true"></div>
   <p class="cine-title-card" aria-hidden="true"><span data-i18n="cineCard">One working day in India</span></p>
 
-  <header class="site-header">
+  <header class="site-header" id="site-nav">
     <div class="wrap">
       <a class="brand" href="/" aria-label="Sahkarmi home">
         <svg viewBox="0 0 120 120" aria-hidden="true"><defs>
@@ -175,7 +218,7 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
             <a href="#providers"><b data-t="nav9">15 AIs</b><small data-t="nav10">Free ones built in, yours when you want</small></a>
             <a href="#world"><b data-t="world1">Around the world</b></a>
             <a href="#apps"><b data-t="nav11">Apps it works in</b><small data-t="nav12">Gmail, Sheets, Tally and many more</small></a>
-            <a href="/teams.html"><b data-t="nav13">For teams</b><small data-t="nav14">Sahkarmi on every desk in your office</small></a>
+            <a href="/teams.html#brief"><b>Contact the team</b></a><a href="/teams.html"><b data-t="nav13">For teams</b><small data-t="nav14">Sahkarmi on every desk in your office</small></a>
           </div>
         </div>
         <div class="ng">
@@ -192,7 +235,7 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
         <div class="ng">
           <button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng-learn"><span data-t="nav26">Learn</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ng-panel" id="ng-learn">
-            <a href="/videos/"><b data-i18n="navVideos">Videos</b><small data-t="nav27">Short films of real jobs</small></a>
+            <a href="/computer-use.html"><b>Computer use</b></a><a href="/compare/"><b>Compare AI agents</b></a><a href="/videos/"><b data-i18n="navVideos">Videos</b><small data-t="nav27">Short films of real jobs</small></a>
             <a href="/use-cases.html"><b data-t="nav28">Use cases</b><small data-t="nav29">Jobs people give their AI team</small></a>
             <a href="/coworkers/"><b data-t="nav30">Coworkers</b><small data-t="nav31">Ready-made coworkers by trade</small></a>
             <a href="/docs.html"><b data-t="nav32">Docs</b><small data-t="nav33">Set up and use Sahkarmi</small></a>
@@ -205,7 +248,7 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
         <div class="ng">
           <button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng-trust"><span data-t="nav42">Trust and help</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ng-panel" id="ng-trust">
-            <a href="#privacy"><b data-i18n="navPrivacy">Privacy</b><small data-t="nav43">Your PC. Your data. Your rules.</small></a>
+            <a href="https://github.com/ganguydhrubo/Sahkarmi"><b>GitHub</b></a><a href="#privacy"><b data-i18n="navPrivacy">Privacy</b><small data-t="nav43">Your PC. Your data. Your rules.</small></a>
             <a href="#compare"><b data-t="nav44">Why not a chat app</b><small data-t="nav45">What you get here that others do not give</small></a>
             <a href="#faq"><b data-i18n="navFaq">FAQ</b><small data-t="nav46">Short answers to common questions</small></a>
             <a href="#community"><b data-i18n="navCommunity">Community</b><small data-t="nav47">Tell us what to build next</small></a>
@@ -263,7 +306,7 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
       <div class="sky" aria-hidden="true"><canvas class="flight" aria-hidden="true"></canvas><div class="haze"></div></div>
 <div class="wrap hero-grid">
         <div class="hero-copy">
-          
+
           <div class="crew-sign"><div class="crew-line" aria-hidden="true"><img class="fly captain" src="/assets/sky-startup.svg" width="56" height="56" alt="Startup coworker" aria-hidden="true"/><img class="fly writer" src="/assets/sky-publisher.svg" width="56" height="56" alt="Publisher coworker" aria-hidden="true"/><img class="fly helper" src="/assets/sky-whatsapp.svg" width="56" height="56" alt="Whatsapp coworker" aria-hidden="true"/></div><span class="hero-kicker" data-i18n="heroKicker">Free desktop app for Windows and Mac</span></div>
           <h1><span data-i18n="h1a">Your AI team.</span> <span class="accent" data-i18n="h1b">On your desktop.</span></h1>
     <p class="search-answer" data-i18n="lead">Sahkarmi is a free desktop app for Windows and Mac. Its AI coworkers compare quotes, check spreadsheets and draft replies for you.</p>
@@ -272,11 +315,11 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
               <svg class="os-logo os-here" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg><svg class="os-logo os-there" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>
               <span id="download-label" data-i18n="download">Download for Windows</span>
             </a>
-            
-            
+
+
           </div>
-          
-          
+
+
           <a class="watch-link" href="#try"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span data-t="watch1">Try the demo</span></a>
           </div><p class="small-links"><a class="other-os" id="hero-other" href="#card-mac">
               <svg class="os-logo os-here" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><svg class="os-logo os-there" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>
@@ -289,12 +332,12 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
             </div>
             <p class="to-pc-note" data-i18n="toPcNote">Then open sahkarmi.site/download on your PC. Once it is installed, your phone can use it too.</p>
           </div>
-          
-          
-          
+
+
+
         </div>
-        
-        
+
+
       </div>
     </section>
     <section class="search-facts" aria-label="Facts about Sahkarmi"><h2>Facts about Sahkarmi</h2><ul><li><strong>Sahkarmi</strong> AI coworkers for files, websites and desktop apps.</li>
@@ -408,7 +451,7 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
             <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--leaf-ink)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9 12h6M12 9v6"/></svg><span data-i18n="p3">Free for noncommercial use and qualifying small businesses</span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--saffron-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg><span data-i18n="p4">Works with ChatGPT, Claude, Gemini or the free built-in AI</span></li>
           </ul></div>
-    
+
 <!-- Teamwork: the business as one living network -->
     <nav class="pathways wrap" aria-label="Explore Sahkarmi">
 <a href="/ai-agent-for-windows.html">Windows ↗</a><a href="/ai-agent-for-mac.html">Mac ↗</a>
@@ -979,10 +1022,10 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
               </span>
               <div><h3>Windows</h3><span class="os-sub">10 · 11 · 64-bit</span></div>
             </div><div class="file-action"><a class="btn btn-primary" data-platform-tile="win" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe"><span data-i18n="winBtn">Download .exe</span> <span class="size"><span data-release-size="win">285 MB</span></span></a></div><details class="file-more steps-for"><summary><span data-i18n="dfGuide">Installation guide</span></summary><div class="file-body">
-            
+
             <span class="status tested" data-i18n="stWin">Built and tested by the project</span>
             <p><span data-i18n="winP">Windows 10 or 11, 64-bit. SmartScreen will warn because the installer is not code-signed yet: choose More info, then Run anyway.</span> </p>
-            
+
             <small><a href="/install.html#windows" data-i18n="winHelp">Windows install and first-launch steps</a></small>
           </div></details></div><div class="dl-card station" id="card-mac"><div class="os os-win">
               <span class="win-tile mac-tile" aria-hidden="true">
@@ -993,22 +1036,22 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
               <a class="btn btn-primary" data-platform-tile="mac-arm64" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-arm64.dmg"><span data-i18n="macArmBtn">Apple Silicon (M1 to M4)</span><span class="btn-size" data-release-size="mac-arm64">353 MB</span></a>
               <a class="btn btn-secondary" data-platform-tile="mac-x64" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.dmg"><span data-i18n="macIntelBtn">Intel</span><span class="btn-size" data-release-size="mac-x64">365 MB</span></a>
             </div></div><details class="file-more steps-for"><summary><span data-i18n="dfGuide">Installation guide</span></summary><div class="file-body">
-            
+
             <span class="status tested" data-i18n="stWin">Built and tested by the project</span>
             <p data-i18n="macP">Free for every Mac with macOS 12 (Monterey) or later. Pick the file for the chip in your Mac.</p>
-            
-            
+
+
             <p class="cli-label">Homebrew <span data-i18n="macBrewNote">(one line, works on both chips)</span></p>
             <div class="winget"><code>brew install --cask ganguydhrubo/sahkarmi/sahkarmi</code><button type="button" data-copy="brew install --cask ganguydhrubo/sahkarmi/sahkarmi" data-i18n="msCopy">Copy</button></div>
             <p data-i18n="macOpen">The Mac app is not notarised by Apple yet, so macOS stops the first open. In that box click Done, not Move to Trash. Then open System Settings &gt; Privacy &amp; Security, scroll down, click Open Anyway and open Sahkarmi again. This is needed one time only. Homebrew installs skip all of this.</p>
             <small><a href="/install.html#mac" data-i18n="macHelp">Mac install and first-open steps</a> · <a href="/ai-agent-for-mac.html" data-i18n="macMore">Sahkarmi for Mac</a></small>
           </div></details></div><div class="dl-card station" id="card-store"><div class="os os-win"><svg class="ms-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f25022" d="M2 2h9.5v9.5H2z"/><path fill="#7fba00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00a4ef" d="M2 12.5h9.5V22H2z"/><path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z"/></svg><div><h3>Microsoft Store</h3><span class="os-sub" data-i18n="storeSub">Windows 10 · 11 · verified by Microsoft</span></div></div><div class="file-action"><a class="ms-badge" href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="/assets/ms-store-badge.svg" width="190" height="52" alt="Download from the Microsoft Store" /></a></div><details class="file-more steps-for"><summary><span data-i18n="dfGuide">Installation guide</span></summary><div class="file-body">
             <span class="ribbon" data-i18n="storeRibbon">Recommended</span>
-            
+
             <span class="status certified" data-i18n="stStore">Signed and certified by Microsoft</span>
             <p class="price"><span data-i18n="storePrice">free forever, no in-app purchases</span></p>
             <p data-i18n="storeP">One-click install with no SmartScreen warning, and the Store keeps Sahkarmi up to date for you.</p>
-            
+
             <small><a href="ms-windows-store://pdp/?productid=9PD6BP3NGVST" data-i18n="storeApp">Open straight in the Microsoft Store app</a></small>
           </div></details></div></div><div class="file-tools"><details class="file-more commands" id="card-cli"><summary><span data-i18n="cliH">Command line</span></summary><div class="file-body"><div class="dl-card dl-cli">
             <div class="os"><span class="cli-mark" aria-hidden="true">&gt;_</span><div><h3 data-i18n="cliH">Command line</h3><span class="os-sub" data-i18n="cliSub">For IT teams and power users</span></div></div>
@@ -1035,7 +1078,7 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
         </ol>
         <p class="note" data-i18n="dsMac">On a Mac: open the DMG file and drag Sahkarmi into Applications. On the first open click Done, not Move to Trash, then click Open Anyway in System Settings &gt; Privacy &amp; Security and open Sahkarmi again.</p>
         <div class="dl-help">
-          
+
           <a href="https://sahkarmisite.itch.io/sahkarmi" target="_blank" rel="noopener noreferrer" data-i18n="itchLink">Also on itch.io</a>
           <a href="/install.html#verify" data-i18n="verifyLink">Verify your download</a>
           <a href="/install.html#terminal" data-i18n="terminalLink">Terminal and source install</a>
@@ -1046,7 +1089,7 @@ body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20
           <a class="btn btn-ghost" href="https://t.me/druboG" target="_blank" rel="noopener noreferrer" data-i18n="ihBtn">Get help on Telegram</a>
         </div>
         <div class="wrap resource-links">
-      
+
       <div class="install-links"><a class="ms-badge hero-store" href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="/assets/ms-store-badge.svg" width="190" height="52" alt="Download from the Microsoft Store" /></a>
             <a class="hero-git" href="https://github.com/ganguydhrubo/Sahkarmi" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" src="/assets/apps/github.svg" width="26" height="26" alt="GitHub" /><span><small data-t="git1">Source on</small><b data-t="git2">GitHub</b></span></a></div><div class="release-details"><p class="hero-facts"><span class="hero-fact"><i class="live-dot" aria-hidden="true"></i><span data-i18n="hfVersion">Version</span>&nbsp;<b data-release-version>0.41.0</b></span><span class="hero-fact" id="hero-size" data-release-size="win">285 MB</span><span class="hero-fact" data-i18n="hfWin">Windows 10 and 11</span><span class="hero-fact" data-i18n="hfMac">Mac: Apple Silicon and Intel</span><span class="hero-fact" data-i18n="hfFree">Free, no account, no card</span></p><p class="cta-meta"><span id="dl-meta" data-i18n="dlMeta">The Microsoft Store version is signed by Microsoft and updates itself.</span> </p></div>
       <p class="hero-help"><a href="https://t.me/druboG" target="_blank" rel="noopener noreferrer" data-i18n="heroHelp">Need help installing? Message us on Telegram</a></p>

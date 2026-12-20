@@ -170,7 +170,8 @@ function page(input: PageInput) {
   <meta property="og:description" content="${escapeHtml(input.description)}" />
   <meta property="og:image" content="${ORIGIN}${input.image}" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preload" href="/assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/inter-roman.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/calm.css" />
   <link rel="stylesheet" href="/assets/guide.css" />
   <link rel="stylesheet" href="/assets/videos.css" />
   <link rel="stylesheet" href="/assets/workbench.css" />
@@ -179,7 +180,7 @@ function page(input: PageInput) {
 ${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2).replace(/</g, "\\u003c")}
   </script>
 </head>
-<body class="videos-page">
+<body data-edition="video" data-read class="videos-page">
   <header>
     <div class="wrap wide">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -204,6 +205,7 @@ ${input.body}
   </footer>
   <script type="application/json" id="video-data">${playerData(input.data)}</script>
   <script src="/assets/videos.js" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css" />
 </body>
 </html>
 `;
