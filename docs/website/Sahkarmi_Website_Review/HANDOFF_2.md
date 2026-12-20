@@ -43,3 +43,6 @@ Current step commit subject is “Publish plain answers in the local build and a
 
 Step 5c committed as 922e690c. Step 5d adds four guides and two comparisons with examples, review tests, metadata, FAQs and breadcrumbs. The sitemap and both text files include all six. Next is the owner posting list.
 Current step commit subject is “Add six worked guides and comparisons for uncovered searches”.
+
+Step 5d committed as 74e1cc9d. Step 5e added the one-page list of 15 offsite options. Nothing submitted. Next is the single closing check and two-width pictures.
+Current step commit subject is “List fifteen owner posting options”.
