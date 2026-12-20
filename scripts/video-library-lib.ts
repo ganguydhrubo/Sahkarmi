@@ -194,7 +194,7 @@ ${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2)
     <p class="crumbs">${crumbLinks}</p>
 ${input.body}
 
-<div class="cta"><p>Sahkarmi is free for personal use and small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" href="${STORE}" target="_blank" rel="noopener noreferrer">Get it free on the Microsoft Store</a><a class="btn btn-ghost" data-download href="${INSTALLER}">Or download the installer</a></div>
+<div class="cta"><p>Sahkarmi is free for noncommercial use and qualifying small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" href="${STORE}" target="_blank" rel="noopener noreferrer">Get it free on the Microsoft Store</a><a class="btn btn-ghost" data-download href="${INSTALLER}">Or download the installer</a></div>
   </main>
 
   <footer>

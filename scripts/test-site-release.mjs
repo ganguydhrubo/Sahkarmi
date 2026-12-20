@@ -43,7 +43,7 @@ for (const version of ['0.41.0','0.42.0','0.42.1','0.41.0']) {
     const block=html.match(/<section class="search-facts"[\s\S]*?<\/section>/)[0];
     assert.equal(block.match(/<li>/g).length,6);
     assert.ok(plain.includes(block.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/ ([,.])/g,'$1').trim()));
-    for(const text of ['Open Dive','connect Meta Muse','calmer look','computer?s memory'])assert.equal(block.includes(text),enabled);
+    for(const text of ['Open Dive','connect Meta Muse','calmer look','computer’s memory'])assert.equal(block.includes(text),enabled);
   }
   assert.equal(read('website/computer-use.html').includes('Open Dive'),enabled);
   const muse=read('website/compare/meta-muse-alternative.html');

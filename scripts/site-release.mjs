@@ -11,7 +11,7 @@ export function releaseCopy(version) {
     ['Free AI built in', '<a href="/pricing.html">Free for noncommercial use and qualifying small businesses.</a>'],
     ['17 interface languages', 'Windows 10 or 11 and macOS 12 or later.'],
     ['Latest version: <span data-release-version>'+version+'</span>', current ?
-      'A calmer look. Sahkarmi sets itself for your computer?s memory.' : 'No Sahkarmi account required.'],
+      'A calmer look. Sahkarmi sets itself for your computer’s memory.' : 'No Sahkarmi account required.'],
     ['Get Sahkarmi', '<a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">Microsoft Store</a>, <a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest">GitHub Releases</a> or <a href="/download.html">Mac download</a>.']
   ];
   if (current) {
