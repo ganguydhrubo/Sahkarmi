@@ -32,6 +32,8 @@
 <p align="center">
   <a href="https://sahkarmi.site/videos/">Videos</a> ·
   <a href="https://sahkarmi.site/coworkers/">175 ready-made coworkers</a> ·
+  <a href="https://sahkarmi.site/compare/">Compare</a> ·
+  <a href="https://sahkarmi.site/guides/">Guides</a> ·
   <a href="https://sahkarmi.site/install.html">Install guide</a> ·
   <a href="https://sahkarmi.site/docs.html">Docs</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -57,18 +59,26 @@
 - **🤝 A team, not one bot.** Each coworker has its own role, browser, memory and task queue, and they pass work to each other.
 - **🌍 In your language.** The whole app in 17 languages, including हिन्दी and বাংলা, with right-to-left layout for Arabic and Hebrew.
 
-## 🆕 New in 0.39
+## 🆕 New in 0.42
 
-- **Sahkarmi's own code.** The older parts of the app were written again from scratch as Sahkarmi's own code.
-  Every screen, button and feature works as before, and your coworkers, chats, routines and settings stay exactly as they are.
-- **A new licence.** From 0.39 Sahkarmi uses the [Big Time Public License 2.0.0](LICENSE): free for personal use
-  and for small businesses, source public to read. Versions 0.38 and earlier stay under the Apache License 2.0. See [Licence](#-licence).
-- **Anonymous usage data, on by default, with one off switch.** Counts only, never your chats, files or keys. See [Privacy](#-privacy).
-- **Every library's licence in the installer** (`THIRD_PARTY_NOTICES.txt`).
+- **A new look for the whole app.** One navy brand style, calmer pages, and a top bar on every
+  screen with each hub's tabs under it, checked at three window sizes and in all 17 languages.
+- **Open Dive.** Talk to a coworker while it watches your screen. It tells you which language it is
+  listening in, suggests three things to try, and asks "did you mean…?" instead of guessing.
+- **One thing asks at a time.** While a request, a sign-in field or a question is waiting, the task
+  strip and the plan fold to one line, and a request shows its exact command above
+  **Allow once** and **Do not allow**.
+- **Performance level** (Settings › Features › Speed and memory). Sahkarmi picks Light, Standard or
+  Strong for this computer at every start; Light runs in about 4 GB with the same design.
+- **Meta Muse** as a provider: an API key preset, Muse Glimmer for computers strong enough to run
+  it, or sign-in with Muse Code (beta). Every step it asks about still goes through Sahkarmi's
+  approval gate.
+- **A clearer first run** and a **task strip** that lists running and waiting tasks, with history,
+  search and filters.
 
-Recent releases also added saved logins locked by Windows, your own AI (Ollama, LM Studio or any
-OpenAI-compatible service), browser profiles per client, a Devices page, Heads-up warnings on Home,
-Windows desktop app control, and photos, files and voice notes over Telegram.
+Earlier releases added the Office view of your team, saved logins locked by Windows, your own AI
+(Ollama, LM Studio or any OpenAI-compatible service), browser profiles per client, Windows desktop
+app control, and photos, files and voice notes over Telegram.
 Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ## 🚀 Get started in 2 minutes
@@ -90,7 +100,7 @@ scoop bucket add sahkarmi https://github.com/ganguydhrubo/scoop-sahkarmi; scoop 
 | --- | --- |
 | Windows 10 / 11, 64-bit | ✅ Built and tested for every release, updates itself |
 | macOS 12 or later (Apple Silicon and Intel) | ✅ Available from version 0.37 ([download page](https://sahkarmi.site/ai-agent-for-mac.html)); newer Mac builds follow after testing |
-| Linux | Build from source |
+| Linux | ❌ Not supported. A build command exists in the repository, but no Linux build is tested or released. |
 
 Full steps, checksums, troubleshooting and uninstall: **[sahkarmi.site/install.html](https://sahkarmi.site/install.html)**.
 
@@ -123,6 +133,41 @@ Full steps, checksums, troubleshooting and uninstall: **[sahkarmi.site/install.h
   designer, developer and many more. [See them all](https://sahkarmi.site/coworkers/).
 - **Team runs**: one job split across several coworkers. A run pauses when it needs your approval
   and carries on from the last finished step, even after the app was closed.
+
+## ⚖️ How it compares
+
+Looking at another tool? Each page below is written against that product's own public
+documentation and carries the date it was last checked.
+
+| Comparison page | What Sahkarmi brings to it |
+| --- | --- |
+| [Sahkarmi and Claude Cowork](https://sahkarmi.site/compare/claude-cowork-alternative.html) | Runs on your own computer, with your installed apps, your files and your own logins |
+| [Sahkarmi and Manus](https://sahkarmi.site/compare/manus-alternative.html) | Free models built in, or sign in with a plan you already pay for |
+| [Sahkarmi and ChatGPT agent](https://sahkarmi.site/compare/chatgpt-agent-alternative.html) | A team of coworkers, each with its own browser, memory and task queue |
+| [Sahkarmi and OpenClaw](https://sahkarmi.site/compare/openclaw-alternative.html) | An installer and a window, in 17 languages |
+| [Sahkarmi and Devin](https://sahkarmi.site/compare/devin-alternative.html) | Built for everyday business work, not only for writing code |
+
+Also: [ChatGPT Dots](https://sahkarmi.site/compare/chatgpt-dots-alternative.html) ·
+[Grok Bot](https://sahkarmi.site/compare/grok-bot-alternative.html) ·
+[Meta Muse](https://sahkarmi.site/compare/meta-muse-alternative.html) ·
+[Hermes Agent](https://sahkarmi.site/compare/hermes-agent-alternative.html) ·
+[all comparison pages](https://sahkarmi.site/compare/)
+
+## 📚 Guides
+
+- **Start here:** [What is an AI agent?](https://sahkarmi.site/guides/what-is-an-ai-agent.html) ·
+  [What is computer use?](https://sahkarmi.site/guides/what-is-computer-use.html) ·
+  [What is MCP?](https://sahkarmi.site/guides/what-is-mcp.html) ·
+  [What a desktop AI agent is](https://sahkarmi.site/guides/desktop-ai-agent.html)
+- **Use a plan you already pay for:** [Claude](https://sahkarmi.site/guides/claude-plan-ai-coworkers.html) ·
+  [ChatGPT / Codex](https://sahkarmi.site/guides/chatgpt-codex-ai-coworkers.html) ·
+  [Gemini](https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html)
+- **Pay nobody:** [the free built-in models](https://sahkarmi.site/guides/opencode-free-models-app.html) ·
+  [Ollama and LM Studio on your own PC](https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html)
+- **[Is Sahkarmi open source?](https://sahkarmi.site/guides/is-sahkarmi-open-source.html)** — the plain answer: no, it is source-available.
+- **A worked example:** [build an Excel report from your own files](https://sahkarmi.site/guides/excel-report.html)
+
+All guides: [sahkarmi.site/guides/](https://sahkarmi.site/guides/)
 
 ## 🛡️ Staying in charge
 
@@ -251,6 +296,7 @@ Sahkarmi is built by a very small team. If it saves you a few hours:
 - ⭐ **[Star this repo](https://github.com/ganguydhrubo/Sahkarmi/stargazers)** so more people find it.
 - 💛 **[Sponsor on GitHub](https://github.com/sponsors/ganguydhrubo)**.
 - 📣 Share it with a friend who runs a business.
+- 💬 Questions, ideas, or want to show what your coworker did? [Discussions](https://github.com/ganguydhrubo/Sahkarmi/discussions).
 - 🐞 Found a bug or want a feature? [Open an issue](https://github.com/ganguydhrubo/Sahkarmi/issues) with your app version (Settings → About) and the steps.
 
 Watch real jobs being done in the [video library](https://sahkarmi.site/videos/) and on
