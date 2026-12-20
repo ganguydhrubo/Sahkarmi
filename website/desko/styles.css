@@ -205,9 +205,9 @@ section {
 .hero-more:hover { color: var(--text); }
 .hero-more svg { animation: nudge 1.8s ease-in-out infinite; }
 @keyframes nudge { 50% { transform: translateY(5px); } }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-@keyframes fade { from { opacity: 0; } }
-@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+@keyframes rise { from { opacity: 1; transform: translateY(18px); } }
+@keyframes fade { from { opacity: 1; } }
+@keyframes pop { from { opacity: 1; transform: translateY(10px) scale(0.97); } }
 
 /* Floating header */
 .bar {
@@ -305,7 +305,7 @@ section {
 .mock-window {
   position: relative; overflow: hidden;
   border: 1px solid var(--line); border-radius: 14px; background: var(--bg);
-  opacity: 0.45; transition: opacity 0.4s;
+  opacity: 1;
 }
 .is-run .mock-window { opacity: 1; }
 .mock-title { display: flex; align-items: center; gap: 5px; padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
@@ -437,7 +437,7 @@ section {
 .store-logo svg { width: 24px; height: 24px; }
 .store-button:hover .store-logo { transform: rotate(-8deg) scale(1.06); }
 .store-text { display: grid; gap: 3px; }
-.store-text small { font: 500 0.8rem/1 var(--font-body); letter-spacing: 0.02em; opacity: 0.82; }
+.store-text small { font: 500 0.8rem/1 var(--font-body); letter-spacing: 0.02em; opacity: 1; }
 .store-button .get-arrow { width: 1.05em; height: 1.05em; }
 .store-button:hover .get-arrow { animation: none; transform: translate(2px, -2px); transition: transform 0.18s var(--ease); }
 .btn-store .win-logo { width: 1.05em; height: 1.05em; color: var(--win-blue); flex: none; }
@@ -459,7 +459,7 @@ section {
 .download-note { color: var(--text-soft); margin-top: 8px; }
 
 /* Content rises in the first time its section is seen. Without scripts it is simply shown. */
-.js .dress-text > *, .js .dress-poses, .js .download > *, .js .glance > * { opacity: 0; transform: translateY(22px); }
+.js .dress-text > *, .js .dress-poses, .js .download > *, .js .glance > * { opacity: 1; transform: none; }
 .js .is-seen .dress-text > *, .js .is-seen .dress-poses, .js .download.is-seen > *, .js .glance.is-seen > * {
   opacity: 1; transform: none;
   transition: opacity 0.6s var(--ease), transform 0.7s var(--ease);
@@ -734,3 +734,13 @@ section {
 }
 
 .mac-intel { display: inline-block; margin-top: 10px; font-size: 0.92rem; }
+
+/* Shared refinements for the Desko family. Its product name, character and controls stay distinct. */
+:root:not([data-theme="dark"]){--bg:#fffcf6;--text:#1a2b55;--text-soft:#465570;--saffron-deep:#9d400e}
+.bar .btn,.hero .btn,.footer .btn{border-radius:14px;min-height:44px}
+.hero h1,main h2{letter-spacing:-.033em;text-wrap:balance}
+.tcard,.guide-card{border-radius:22px}
+main :is(p,li,h1,h2,h3,code,a){overflow-wrap:anywhere}
+.bar-links a:focus-visible,.btn:focus-visible{outline:3px solid var(--saffron-deep);outline-offset:3px}
+@media(max-width:660px){.bar-links,.hero-actions,.more-links,.footer-links{flex-wrap:wrap;row-gap:10px}.hero .btn{white-space:normal;max-width:100%}.hero .hero-actions{gap:12px}.hero h1{line-height:1.08}pre{max-width:100%;overflow:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

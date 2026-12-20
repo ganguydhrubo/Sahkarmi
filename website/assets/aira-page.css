@@ -154,3 +154,19 @@
   .dl-wide .dl-mark { margin-bottom: 0; flex: none; }
 }
 .dl-wide-txt strong { color: var(--cream); }
+
+/* Page links belong with the Android actions, below the main download. */
+body[data-edition=aira] .top{position:static;padding:0;margin:16px 0;background:none;border:0;backdrop-filter:none}
+.top .wrap{width:100%;height:auto;flex-wrap:wrap;gap:4px;padding:0}
+.top nav{flex-wrap:wrap;gap:2px 9px}
+.top .mark{font-size:16px}
+.top .mark-3d,.top .mark .mark-3d img{width:26px;height:26px}
+.top nav a:not(.get){display:inline-flex;font-size:13px;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:4px}
+.top nav a.get{display:none}
+body[data-edition=aira] .hero{min-height:auto;padding:clamp(28px,4vw,60px) 0}
+body[data-edition=aira] main .hero h1{font-size:clamp(34px,5vw,66px);text-transform:none}
+.hero .sub{margin-top:16px}
+.hero .cta{margin-top:20px}
+.hero .zero{margin-top:32px}
+body[data-edition=aira] main :is(.ask small,.dl-main-txt small,.dl-main-txt i,.say .w,.rv,.job,h2){opacity:1;animation:none;transition:none}
+@media(max-width:560px){.hero .cta{display:grid}.hero .cta .btn{min-height:48px}}

@@ -1,0 +1,2246 @@
+[
+  {
+    "url": "/",
+    "run": 1,
+    "cls": 0.003114845500787837,
+    "shifts": [
+      [
+        1914.5999999996275,
+        0.003023136108107865,
+        [
+          "div.task-body",
+          "div.task-footline",
+          "div.other-downloads"
+        ]
+      ],
+      [
+        1996.2000000001863,
+        0.00006599998351648763,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2112.7999999998137,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2162.0999999996275,
+        0.0000036038952038223762,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2504.7999999998137,
+        0.0000048506481391987665,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2517.4000000003725,
+        0.000009900971553203907,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2577.9000000003725,
+        0.0000013831165376831824,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2645.7000000001863,
+        0.000003521103016707538,
+        [
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1144,
+    "largest": "p.search-answer",
+    "elapsed": 2648,
+    "fcp": 1144,
+    "html": 41221,
+    "status": 200,
+    "requests": 22,
+    "bytes": 251647,
+    "scripts": 33223,
+    "tap": 20,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "navigation.js",
+      "start-home.js",
+      "structure.js",
+      "horizon.js",
+      "home-runtime.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/",
+    "run": 2,
+    "cls": 0.0031173536170445515,
+    "shifts": [
+      [
+        1798.6000000005588,
+        0.003023136108107865,
+        [
+          "div.task-body",
+          "div.task-footline",
+          "div.other-downloads"
+        ]
+      ],
+      [
+        1879.300000000745,
+        0.00006599998351648763,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1986.4000000003725,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2044.6000000005588,
+        0.0000036038952038223762,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2096.800000000745,
+        0.000002508116256714222,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2146.300000000745,
+        0.000002342531882484545,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2462.100000000559,
+        0.000013733762803755544,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2563.800000000745,
+        0.000001071428303839085,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2612.9000000003725,
+        0.000002508116256714222,
+        [
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1112,
+    "largest": "p.search-answer",
+    "elapsed": 2615,
+    "fcp": 1112,
+    "html": 41221,
+    "status": 200,
+    "requests": 22,
+    "bytes": 251647,
+    "scripts": 33223,
+    "tap": 20,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "navigation.js",
+      "start-home.js",
+      "structure.js",
+      "horizon.js",
+      "home-runtime.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/",
+    "run": 3,
+    "cls": 0.008418331688728352,
+    "shifts": [
+      [
+        1062.9000000003725,
+        0.005277299506168955,
+        [
+          "undefined.undefined",
+          "undefined.undefined",
+          "undefined.undefined",
+          "div.task-request",
+          "div.cta-row hero-cta"
+        ]
+      ],
+      [
+        1212,
+        0.003023136108107865,
+        [
+          "div.task-body",
+          "div.task-footline",
+          "div.other-downloads"
+        ]
+      ],
+      [
+        1232.9000000003725,
+        0.00006599998351648763,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1357.5,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1480.2999999998137,
+        0.000008454543343021143,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1634.7999999998137,
+        0.000004948050712275047,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1986.5,
+        0.000014810061236248442,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2021.5999999996275,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2078.4000000003725,
+        0.0000013831165376831824,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2183.9000000003725,
+        0.000002342531882484545,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2255.7000000001863,
+        0.000003258116069401581,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2296.9000000003725,
+        0.0000033652588997854895,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2389.0999999996275,
+        0.0000010227270173009447,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2453.5999999996275,
+        0.0000038327912505516355,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2544.2000000001863,
+        0.000001071428303839085,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2613.9000000003725,
+        0.000002508116256714222,
+        [
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 340,
+    "largest": "p.search-answer",
+    "elapsed": 2636,
+    "fcp": 340,
+    "html": 41221,
+    "status": 200,
+    "requests": 19,
+    "bytes": 238963,
+    "scripts": 33223,
+    "tap": 109,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "navigation.js",
+      "start-home.js",
+      "structure.js",
+      "horizon.js",
+      "home-runtime.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/aira",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 884,
+    "largest": "p.sub",
+    "elapsed": 3597,
+    "fcp": 884,
+    "html": 19900,
+    "status": 200,
+    "requests": 22,
+    "bytes": 213097,
+    "scripts": 15137,
+    "tap": 23,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "aira-page.js",
+      "preview.js"
+    ]
+  },
+  {
+    "url": "/aira",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 1532,
+    "largest": "p.sub",
+    "elapsed": 2809,
+    "fcp": 1532,
+    "html": 19900,
+    "status": 200,
+    "requests": 22,
+    "bytes": 213097,
+    "scripts": 15137,
+    "tap": 29,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "aira-page.js",
+      "preview.js"
+    ]
+  },
+  {
+    "url": "/aira",
+    "run": 3,
+    "cls": 0.00008855354931230038,
+    "shifts": [
+      [
+        2007.199999999255,
+        0.00008855354931230038,
+        [
+          "svg.[object SVGAnimatedString]"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1360,
+    "largest": "p.sub",
+    "elapsed": 2883,
+    "fcp": 1360,
+    "html": 19900,
+    "status": 200,
+    "requests": 22,
+    "bytes": 213097,
+    "scripts": 15137,
+    "tap": 41,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "aira-page.js",
+      "preview.js"
+    ]
+  },
+  {
+    "url": "/pricing.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 828,
+    "largest": "p.lead",
+    "elapsed": 2633,
+    "fcp": 828,
+    "html": 9694,
+    "status": 200,
+    "requests": 12,
+    "bytes": 138089,
+    "scripts": 9382,
+    "tap": 39,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/pricing.html",
+    "run": 2,
+    "cls": 0.09465907451072064,
+    "shifts": [
+      [
+        2160.7999999998137,
+        0.09465907451072064,
+        [
+          "p.lead",
+          "p.box",
+          "h1.",
+          "p.crumbs",
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1076,
+    "largest": "p.lead",
+    "elapsed": 3009,
+    "fcp": 1076,
+    "html": 9694,
+    "status": 200,
+    "requests": 12,
+    "bytes": 138089,
+    "scripts": 9382,
+    "tap": 84,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/pricing.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 428,
+    "largest": "p.lead",
+    "elapsed": 2631,
+    "fcp": 428,
+    "html": 9694,
+    "status": 200,
+    "requests": 12,
+    "bytes": 138089,
+    "scripts": 9382,
+    "tap": 33,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/download.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 736,
+    "largest": "p.search-answer",
+    "elapsed": 2819,
+    "fcp": 736,
+    "html": 16049,
+    "status": 200,
+    "requests": 13,
+    "bytes": 153786,
+    "scripts": 9382,
+    "tap": 22,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/download.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 916,
+    "largest": "p.search-answer",
+    "elapsed": 2675,
+    "fcp": 916,
+    "html": 16049,
+    "status": 200,
+    "requests": 13,
+    "bytes": 153786,
+    "scripts": 9382,
+    "tap": 29,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/download.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 496,
+    "largest": "p.search-answer",
+    "elapsed": 2642,
+    "fcp": 496,
+    "html": 16049,
+    "status": 200,
+    "requests": 13,
+    "bytes": 153786,
+    "scripts": 9382,
+    "tap": 28,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-agent-for-windows.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 592,
+    "largest": "p.search-answer",
+    "elapsed": 2642,
+    "fcp": 592,
+    "html": 10368,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90289,
+    "scripts": 9382,
+    "tap": 40,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-agent-for-windows.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 516,
+    "largest": "p.search-answer",
+    "elapsed": 2629,
+    "fcp": 516,
+    "html": 10368,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90289,
+    "scripts": 9382,
+    "tap": 45,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-agent-for-windows.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 452,
+    "largest": "p.search-answer",
+    "elapsed": 2649,
+    "fcp": 452,
+    "html": 10368,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90289,
+    "scripts": 9382,
+    "tap": 26,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-agent-for-mac.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 536,
+    "largest": "p.lead",
+    "elapsed": 2641,
+    "fcp": 536,
+    "html": 10855,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90776,
+    "scripts": 9382,
+    "tap": 18,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-agent-for-mac.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 472,
+    "largest": "p.lead",
+    "elapsed": 2643,
+    "fcp": 472,
+    "html": 10855,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90776,
+    "scripts": 9382,
+    "tap": 30,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-agent-for-mac.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 416,
+    "largest": "p.lead",
+    "elapsed": 2651,
+    "fcp": 416,
+    "html": 10855,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90776,
+    "scripts": 9382,
+    "tap": 34,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/computer-use.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 464,
+    "largest": "p.lead",
+    "elapsed": 2643,
+    "fcp": 464,
+    "html": 11088,
+    "status": 200,
+    "requests": 12,
+    "bytes": 91527,
+    "scripts": 9900,
+    "tap": 54,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "screen-task-link.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/computer-use.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 508,
+    "largest": "p.lead",
+    "elapsed": 2636,
+    "fcp": 508,
+    "html": 11088,
+    "status": 200,
+    "requests": 12,
+    "bytes": 91527,
+    "scripts": 9900,
+    "tap": 24,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "screen-task-link.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/computer-use.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 444,
+    "largest": "p.lead",
+    "elapsed": 2631,
+    "fcp": 444,
+    "html": 11088,
+    "status": 200,
+    "requests": 12,
+    "bytes": 91527,
+    "scripts": 9900,
+    "tap": 46,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "screen-task-link.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/browser-task-agent.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 500,
+    "largest": "p.search-answer",
+    "elapsed": 2638,
+    "fcp": 500,
+    "html": 9889,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89810,
+    "scripts": 9382,
+    "tap": 38,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/browser-task-agent.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 604,
+    "largest": "p.search-answer",
+    "elapsed": 2624,
+    "fcp": 604,
+    "html": 9889,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89810,
+    "scripts": 9382,
+    "tap": 30,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/browser-task-agent.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 408,
+    "largest": "p.search-answer",
+    "elapsed": 2632,
+    "fcp": 408,
+    "html": 9889,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89810,
+    "scripts": 9382,
+    "tap": 31,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/workflow-automation-specialist.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 528,
+    "largest": "p.search-answer",
+    "elapsed": 2648,
+    "fcp": 528,
+    "html": 9691,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89612,
+    "scripts": 9382,
+    "tap": 35,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/workflow-automation-specialist.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 504,
+    "largest": "p.search-answer",
+    "elapsed": 2643,
+    "fcp": 504,
+    "html": 9691,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89612,
+    "scripts": 9382,
+    "tap": 42,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/workflow-automation-specialist.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 416,
+    "largest": "p.search-answer",
+    "elapsed": 2631,
+    "fcp": 416,
+    "html": 9691,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89612,
+    "scripts": 9382,
+    "tap": 34,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/use-cases.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 676,
+    "largest": "p.lead",
+    "elapsed": 2631,
+    "fcp": 676,
+    "html": 12061,
+    "status": 200,
+    "requests": 12,
+    "bytes": 447078,
+    "scripts": 9382,
+    "tap": 45,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/use-cases.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 512,
+    "largest": "p.lead",
+    "elapsed": 2616,
+    "fcp": 512,
+    "html": 12061,
+    "status": 200,
+    "requests": 12,
+    "bytes": 456078,
+    "scripts": 9382,
+    "tap": 45,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/use-cases.html",
+    "run": 3,
+    "cls": 0.004357713197374326,
+    "shifts": [
+      [
+        1642.7999999998137,
+        0.004357713197374326,
+        [
+          "p.lead",
+          "p.search-answer",
+          "h1.",
+          "p.crumbs",
+          "p.eyebrow"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 468,
+    "largest": "p.lead",
+    "elapsed": 2631,
+    "fcp": 468,
+    "html": 12061,
+    "status": 200,
+    "requests": 13,
+    "bytes": 450552,
+    "scripts": 9382,
+    "tap": 51,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/executive-assistant.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 480,
+    "largest": "p.search-answer",
+    "elapsed": 2637,
+    "fcp": 480,
+    "html": 9728,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89649,
+    "scripts": 9382,
+    "tap": 35,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/executive-assistant.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 572,
+    "largest": "p.search-answer",
+    "elapsed": 2646,
+    "fcp": 572,
+    "html": 9728,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89649,
+    "scripts": 9382,
+    "tap": 37,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/coworkers/executive-assistant.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 440,
+    "largest": "p.search-answer",
+    "elapsed": 2635,
+    "fcp": 440,
+    "html": 9728,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89649,
+    "scripts": 9382,
+    "tap": 40,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/guides/what-is-an-ai-agent.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 496,
+    "largest": "p.search-answer",
+    "elapsed": 2640,
+    "fcp": 496,
+    "html": 10799,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90720,
+    "scripts": 9382,
+    "tap": 53,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/guides/what-is-an-ai-agent.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 520,
+    "largest": "p.search-answer",
+    "elapsed": 2636,
+    "fcp": 520,
+    "html": 10799,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90720,
+    "scripts": 9382,
+    "tap": 52,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/guides/what-is-an-ai-agent.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 480,
+    "largest": "p.search-answer",
+    "elapsed": 2651,
+    "fcp": 480,
+    "html": 10799,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90720,
+    "scripts": 9382,
+    "tap": 56,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/skills-mcp-apps.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 464,
+    "largest": "p.lead",
+    "elapsed": 2629,
+    "fcp": 464,
+    "html": 9691,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89612,
+    "scripts": 9382,
+    "tap": 60,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/skills-mcp-apps.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 492,
+    "largest": "p.lead",
+    "elapsed": 2643,
+    "fcp": 492,
+    "html": 9691,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89612,
+    "scripts": 9382,
+    "tap": 56,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/skills-mcp-apps.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 464,
+    "largest": "p.lead",
+    "elapsed": 2639,
+    "fcp": 464,
+    "html": 9691,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89612,
+    "scripts": 9382,
+    "tap": 60,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/chatgpt-agent-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 544,
+    "largest": "p.lead",
+    "elapsed": 2635,
+    "fcp": 544,
+    "html": 11230,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91151,
+    "scripts": 9382,
+    "tap": 58,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/chatgpt-agent-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 560,
+    "largest": "p.lead",
+    "elapsed": 2628,
+    "fcp": 560,
+    "html": 11230,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91151,
+    "scripts": 9382,
+    "tap": 59,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/chatgpt-agent-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 516,
+    "largest": "p.lead",
+    "elapsed": 2641,
+    "fcp": 516,
+    "html": 11230,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91151,
+    "scripts": 9382,
+    "tap": 37,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/chatgpt-dots-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 472,
+    "largest": "p.lead",
+    "elapsed": 2625,
+    "fcp": 472,
+    "html": 10633,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90554,
+    "scripts": 9382,
+    "tap": 49,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/chatgpt-dots-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 452,
+    "largest": "p.lead",
+    "elapsed": 2629,
+    "fcp": 452,
+    "html": 10633,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90554,
+    "scripts": 9382,
+    "tap": 48,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/chatgpt-dots-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 468,
+    "largest": "p.lead",
+    "elapsed": 2636,
+    "fcp": 468,
+    "html": 10633,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90554,
+    "scripts": 9382,
+    "tap": 60,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/claude-cowork-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 476,
+    "largest": "p.lead",
+    "elapsed": 2643,
+    "fcp": 476,
+    "html": 11080,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91001,
+    "scripts": 9382,
+    "tap": 46,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/claude-cowork-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 468,
+    "largest": "p.lead",
+    "elapsed": 2645,
+    "fcp": 468,
+    "html": 11080,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91001,
+    "scripts": 9382,
+    "tap": 44,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/claude-cowork-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 488,
+    "largest": "p.lead",
+    "elapsed": 2636,
+    "fcp": 488,
+    "html": 11080,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91001,
+    "scripts": 9382,
+    "tap": 53,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 612,
+    "largest": "p.search-answer",
+    "elapsed": 2630,
+    "fcp": 612,
+    "html": 10149,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90070,
+    "scripts": 9382,
+    "tap": 66,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 612,
+    "largest": "p.search-answer",
+    "elapsed": 2623,
+    "fcp": 612,
+    "html": 10149,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90070,
+    "scripts": 9382,
+    "tap": 46,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 416,
+    "largest": "p.search-answer",
+    "elapsed": 2619,
+    "fcp": 416,
+    "html": 10149,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90070,
+    "scripts": 9382,
+    "tap": 27,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/devin-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 468,
+    "largest": "p.lead",
+    "elapsed": 2637,
+    "fcp": 468,
+    "html": 10345,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90266,
+    "scripts": 9382,
+    "tap": 29,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/devin-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 456,
+    "largest": "p.lead",
+    "elapsed": 2650,
+    "fcp": 456,
+    "html": 10345,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90266,
+    "scripts": 9382,
+    "tap": 39,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/devin-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 444,
+    "largest": "p.lead",
+    "elapsed": 2620,
+    "fcp": 444,
+    "html": 10345,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90266,
+    "scripts": 9382,
+    "tap": 30,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/guides/chatgpt-codex-ai-coworkers.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 408,
+    "largest": "p.lead",
+    "elapsed": 2637,
+    "fcp": 408,
+    "html": 9356,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89277,
+    "scripts": 9382,
+    "tap": 30,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/guides/chatgpt-codex-ai-coworkers.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 408,
+    "largest": "p.lead",
+    "elapsed": 2640,
+    "fcp": 408,
+    "html": 9356,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89277,
+    "scripts": 9382,
+    "tap": 37,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/guides/chatgpt-codex-ai-coworkers.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 412,
+    "largest": "p.lead",
+    "elapsed": 2651,
+    "fcp": 412,
+    "html": 9356,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89277,
+    "scripts": 9382,
+    "tap": 52,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/manus-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 508,
+    "largest": "p.lead",
+    "elapsed": 2645,
+    "fcp": 508,
+    "html": 11448,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91369,
+    "scripts": 9382,
+    "tap": 71,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/manus-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 548,
+    "largest": "p.lead",
+    "elapsed": 2633,
+    "fcp": 548,
+    "html": 11448,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91369,
+    "scripts": 9382,
+    "tap": 59,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/manus-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 516,
+    "largest": "p.lead",
+    "elapsed": 2638,
+    "fcp": 516,
+    "html": 11448,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91400,
+    "scripts": 9382,
+    "tap": 67,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/meta-muse-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 508,
+    "largest": "p.lead",
+    "elapsed": 2644,
+    "fcp": 508,
+    "html": 10457,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90409,
+    "scripts": 9382,
+    "tap": 46,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/meta-muse-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 488,
+    "largest": "p.lead",
+    "elapsed": 2635,
+    "fcp": 488,
+    "html": 10457,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90409,
+    "scripts": 9382,
+    "tap": 44,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/meta-muse-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 464,
+    "largest": "p.lead",
+    "elapsed": 2648,
+    "fcp": 464,
+    "html": 10457,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90409,
+    "scripts": 9382,
+    "tap": 65,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/grok-bot-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 484,
+    "largest": "p.lead",
+    "elapsed": 2629,
+    "fcp": 484,
+    "html": 10532,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90484,
+    "scripts": 9382,
+    "tap": 66,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/grok-bot-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 500,
+    "largest": "p.lead",
+    "elapsed": 2634,
+    "fcp": 500,
+    "html": 10532,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90484,
+    "scripts": 9382,
+    "tap": 59,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/grok-bot-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 540,
+    "largest": "p.lead",
+    "elapsed": 2644,
+    "fcp": 540,
+    "html": 10532,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90484,
+    "scripts": 9382,
+    "tap": 60,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/openclaw-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 512,
+    "largest": "h1.",
+    "elapsed": 2648,
+    "fcp": 512,
+    "html": 11204,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91156,
+    "scripts": 9382,
+    "tap": 55,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/openclaw-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 536,
+    "largest": "h1.",
+    "elapsed": 2646,
+    "fcp": 536,
+    "html": 11204,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91156,
+    "scripts": 9382,
+    "tap": 66,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/openclaw-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 472,
+    "largest": "h1.",
+    "elapsed": 2635,
+    "fcp": 472,
+    "html": 11204,
+    "status": 200,
+    "requests": 11,
+    "bytes": 91156,
+    "scripts": 9382,
+    "tap": 51,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/hermes-agent-alternative.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 480,
+    "largest": "p.lead",
+    "elapsed": 2634,
+    "fcp": 480,
+    "html": 10766,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90718,
+    "scripts": 9382,
+    "tap": 54,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/hermes-agent-alternative.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 492,
+    "largest": "p.lead",
+    "elapsed": 2636,
+    "fcp": 492,
+    "html": 10766,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90718,
+    "scripts": 9382,
+    "tap": 51,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/compare/hermes-agent-alternative.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 480,
+    "largest": "p.lead",
+    "elapsed": 2645,
+    "fcp": 480,
+    "html": 10766,
+    "status": 200,
+    "requests": 11,
+    "bytes": 90718,
+    "scripts": 9382,
+    "tap": 47,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-for-small-business.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 536,
+    "largest": "p.lead",
+    "elapsed": 2633,
+    "fcp": 536,
+    "html": 10304,
+    "status": 200,
+    "requests": 12,
+    "bytes": 451352,
+    "scripts": 9382,
+    "tap": 57,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-for-small-business.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 588,
+    "largest": "p.lead",
+    "elapsed": 2636,
+    "fcp": 588,
+    "html": 10304,
+    "status": 200,
+    "requests": 12,
+    "bytes": 449852,
+    "scripts": 9382,
+    "tap": 43,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/ai-for-small-business.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 436,
+    "largest": "p.lead",
+    "elapsed": 2624,
+    "fcp": 436,
+    "html": 10304,
+    "status": 200,
+    "requests": 12,
+    "bytes": 451352,
+    "scripts": 9382,
+    "tap": 27,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/teams.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 672,
+    "largest": "p.search-answer",
+    "elapsed": 2649,
+    "fcp": 672,
+    "html": 10407,
+    "status": 200,
+    "requests": 18,
+    "bytes": 142708,
+    "scripts": 5564,
+    "tap": 26,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "teams.js"
+    ]
+  },
+  {
+    "url": "/teams.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 744,
+    "largest": "p.search-answer",
+    "elapsed": 2641,
+    "fcp": 744,
+    "html": 10407,
+    "status": 200,
+    "requests": 18,
+    "bytes": 142708,
+    "scripts": 5564,
+    "tap": 26,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "teams.js"
+    ]
+  },
+  {
+    "url": "/teams.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 432,
+    "largest": "p.search-answer",
+    "elapsed": 2651,
+    "fcp": 432,
+    "html": 10407,
+    "status": 200,
+    "requests": 18,
+    "bytes": 142708,
+    "scripts": 5564,
+    "tap": 19,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "teams.js"
+    ]
+  }
+]

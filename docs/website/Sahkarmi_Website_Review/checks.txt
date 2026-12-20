@@ -1,0 +1,82 @@
+﻿check-website exit 0
+
+968 passed, 0 failed — local files
+test-savings exit 0
+
+All savings calculator checks passed.
+site-i18n exit 0
+hi: ok
+bn: ok
+es: ok
+fr: ok
+de: ok
+pt: ok
+it: ok
+nl: ok
+pl: ok
+tr: ok
+ru: ok
+ar: ok
+he: ok
+ja: ok
+ko: ok
+zh: ok
+site-seo-audit exit 1
+[
+  'Author https://sahkarmi.site/compare/manus-alternative.html',
+  'Author https://sahkarmi.site/compare/chatgpt-agent-alternative.html',
+  'Author https://sahkarmi.site/compare/claude-cowork-alternative.html',
+  'Author https://sahkarmi.site/compare/openclaw-alternative.html',
+  'Author https://sahkarmi.site/compare/hermes-agent-alternative.html',
+  'Author https://sahkarmi.site/compare/devin-alternative.html',
+  'Author https://sahkarmi.site/guides/claude-plan-ai-coworkers.html',
+  'Author https://sahkarmi.site/guides/chatgpt-codex-ai-coworkers.html',
+  'Author https://sahkarmi.site/guides/opencode-free-models-app.html',
+  'Author https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html'
+]
+Distinct titles 110 descriptions 110 internal fragment references 2664 problems 17
+{
+  "pages": 110,
+  "h1": 110,
+  "title": 110,
+  "description": 110,
+  "canonical": 110,
+  "schema": 110,
+  "breadcrumb": 109,
+  "noindex": 0,
+  "images": 344,
+  "imageMeta": 344
+}
+test-site-release exit 0
+0.41.0 passed
+0.42.0 passed
+0.42.1 passed
+0.41.0 passed
+test-site-generation exit 1
+error: index.html has no videos-teaser block
+      at withHomeTeaser (C:\Users\Dhrubo\projects\sahakarmi-site\scripts\video-library-lib.ts:394:45)
+      at C:\Users\Dhrubo\projects\sahakarmi-site\scripts\build-video-library.ts:23:25
+System.Management.Automation.RemoteException
+Bun v1.4.2 (Windows x64)
+node:internal/errors:985
+  const err = new Error(message);
+              ^
+System.Management.Automation.RemoteException
+Error: Command failed: bun scripts/build-video-library.ts
+    at genericNodeError (node:internal/errors:985:15)
+    at wrappedFn (node:internal/errors:539:14)
+    at checkExecSyncError (node:child_process:942:11)
+    at execFileSync (node:child_process:978:15)
+    at file:///C:/Users/Dhrubo/projects/sahakarmi-site/scripts/test-site-generation.mjs:21:5
+    at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+    at async node:internal/modules/esm/loader:643:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 9240,
+  stdout: null,
+  stderr: null
+}
+System.Management.Automation.RemoteException
+Node.js v24.19.0

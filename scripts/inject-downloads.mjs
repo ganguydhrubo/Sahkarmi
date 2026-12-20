@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 // Bakes direct installer links into the website pages at deploy time, so every download
 // button starts the download immediately instead of opening the GitHub Releases page.
 //
@@ -10,6 +11,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { releaseCopy } from "./site-release.mjs";
 
 const REPO = process.env.GITHUB_REPOSITORY || "ganguydhrubo/sahakarmi";
 const file = join(dirname(fileURLToPath(import.meta.url)), "..", "website", "index.html");
@@ -143,7 +145,9 @@ function applyWinget(html) {
 
 // Every page: the home and install pages must carry the links (Windows always, Mac once its file is
 // in a release), other pages may (guides, use cases, and the generated coworker pages in coworkers/).
+const { render } = releaseCopy(version);
 const pages = [
+  "compare/meta-muse-alternative.html",
   ...readdirSync(dirname(file)),
   ...readdirSync(join(dirname(file), "coworkers")).map((name) => `coworkers/${name}`),
   ...readdirSync(join(dirname(file), "videos")).map((name) => `videos/${name}`),
@@ -176,9 +180,14 @@ for (const name of pages) {
     );
   }
   html = html.replace(/"softwareVersion": "[^"]*"/, `"softwareVersion": "${version}"`);
-  html = applyWinget(html);
+  html = render(name, applyWinget(html));
   writeFileSync(target, html);
 }
+const textFile = join(dirname(file), "llms.txt");
+const plain = readFileSync(textFile, "utf8");
+writeFileSync(textFile, render("llms.txt", plain));
+if ((await import("node:fs")).existsSync(join(dirname(file), "sitemap.xml")))
+  (await import("./site-full-text.mjs")).fullText(dirname(file));
 for (const [platform, asset] of Object.entries(files)) {
   console.log(`${platform.padEnd(9)} ${asset.tag}  ${megabytes(asset.size)}  ${asset.url}`);
 }

@@ -199,9 +199,10 @@ async function main() {
     const links = [...html.matchAll(/<a\b[^>]*>/g)]
       .map((m) => m[0])
       .filter((tag) => attr(tag, "href") === url);
+    // Once in the community section, and once more in the footer's "Follow Sahkarmi" row.
     check(
-      `${network} button present once with exact URL`,
-      links.length === 1,
+      `${network} button present with exact URL, once or twice`,
+      links.length === 1 || links.length === 2,
       String(links.length),
     );
     const tag = links[0] ?? "";
@@ -499,7 +500,8 @@ async function main() {
   for (const match of aira.text.matchAll(/["'](\/assets\/aira\/[^"']+)["']/g))
     airaRefs.add(match[1]);
   for (const ref of airaRefs) {
-    const asset = await load(ref);
+    // The part after "#" names an icon inside the file; the file is what must exist (as on home).
+    const asset = await load(ref.split("#")[0]);
     check(`/aira reference exists: ${ref}`, asset.status === 200, String(asset.status));
   }
   check(
@@ -529,8 +531,12 @@ async function main() {
   check("no third-party font CDN", !html.includes("fonts.googleapis.com"));
 
   // Translations: every key exists in both languages and English matches the static HTML.
-  const script = html.match(/const STRINGS = (\{[\s\S]*?\n {4}\});/)?.[1];
+  const translationSource = html.includes("/assets/start-home.js")
+    ? (await load("/assets/home-runtime.js")).text
+    : html;
+  const script = translationSource.match(/const STRINGS = (\{[\s\S]*?\n {4}\});/)?.[1];
   const strings = script ? vm.runInNewContext(`(${script})`) : { en: {}, hi: {} };
+  if (!strings.hi) strings.hi = JSON.parse((await load("/assets/i18n/hi.json")).text).strings;
   const keys = [...html.matchAll(/data-i18n="([^"]+)">([^<]*)</g)];
   const missing = keys
     .filter(([, key]) => !(key in strings.en) || !(key in strings.hi))

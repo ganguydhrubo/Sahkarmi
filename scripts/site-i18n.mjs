@@ -30,12 +30,23 @@ const PART_SIZE = 190;
 const html = readFileSync("website/index.html", "utf8");
 
 function source() {
-  const block = html.match(/const STRINGS = (\{[\s\S]*?\n {4}\});/);
-  if (!block) throw new Error("STRINGS not found in website/index.html");
+  const block = readFileSync("website/assets/home-runtime.js", "utf8").match(
+    /const STRINGS = (\{[\s\S]*?\n {4}\});/,
+  );
+  if (!block) throw new Error("STRINGS not found in home-runtime.js");
   const all = vm.runInNewContext(`(${block[1]})`);
-  const extra = {};
-  for (const [, key, text] of html.matchAll(/data-t="([a-z]+\d+)">([^<]*)</g)) extra[key] = text;
-  return { strings: all.en, hindi: all.hi, extra };
+  const extra = { noLogin: "No account required" };
+  for (const [, key, text] of html.matchAll(/data-t="([a-zA-Z0-9_-]+)">([^<]*)</g))
+    extra[key] = text;
+  return {
+    strings: {
+      ...all.en,
+      phoneAnnounce:
+        "New in 0.37, coworkers can describe what they learned and suggest a next message.",
+    },
+    hindi: JSON.parse(readFileSync("website/assets/i18n/hi.json")).strings,
+    extra,
+  };
 }
 
 // Things a translation must keep exactly: numbers, {placeholders} and product names.
@@ -84,7 +95,6 @@ if (mode === "extract") {
         else if (key.startsWith("x:") && key.slice(2) in extra) out.extra[key.slice(2)] = text;
       }
     }
-    if (code === "hi") delete out.strings; // Hindi page lines live in index.html
     writeFileSync(`website/assets/i18n/${code}.json`, `${JSON.stringify(out)}\n`);
     console.log(
       code,
@@ -119,7 +129,7 @@ if (mode === "extract") {
       for (const key of Object.keys(translated ?? {}))
         if (!(key in english)) problems.push(`unknown ${name} ${key}`);
     };
-    if (code !== "hi") compare("page", strings, file.strings);
+    compare("page", strings, file.strings);
     compare("new", extra, file.extra);
     console.log(
       `${code}: ${problems.length ? `${problems.length} problems, e.g. ${problems.slice(0, 4).join("; ")}` : "ok"}`,

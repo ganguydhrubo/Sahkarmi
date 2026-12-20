@@ -1,6 +1,5 @@
 /* Sahkarmi inner pages: the calm light look of the home page, and its quiet motion.
-   CSS only, no script. Pages that use guide.css get this file through it; pages with their own
-   styles link it directly. Motion never takes over scrolling, and all of it switches off for
+   CSS only, no script. Load this before guide.css. Motion never takes over scrolling, and all of it switches off for
    people who ask their device for less motion. */
 
 /* The light look is the default on every page, whatever the device theme is. */
@@ -44,32 +43,6 @@ body::before {
   to { translate: -3% 2.5%; opacity: 1; }
 }
 
-/* ------------------------------------------------------------------ the page arrives */
-body > header {
-  animation: calm-drop 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-main .crumbs,
-main .eyebrow,
-main h1,
-main .lead {
-  animation: calm-rise 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-main .eyebrow { animation-delay: 80ms; }
-main h1 { animation-delay: 160ms; }
-main .lead { animation-delay: 300ms; }
-
-@keyframes calm-drop {
-  from { opacity: 0; translate: 0 -14px; }
-  to { opacity: 1; translate: none; }
-}
-
-@keyframes calm-rise {
-  from { opacity: 0; translate: 0 22px; }
-  to { opacity: 1; translate: none; }
-}
-
 /* Headings draw a saffron line under themselves. */
 main h2::after {
   content: "";
@@ -99,21 +72,6 @@ main h2::after {
     pointer-events: none;
     animation: calm-progress linear both;
     animation-timeline: scroll(root);
-  }
-
-  main h2,
-  main .cards > li,
-  main .box,
-  main details,
-  main figure,
-  main .cta,
-  main ol.flow > li,
-  main .vgrid > li,
-  main table,
-  main ul.toc {
-    animation: calm-rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 90%;
   }
 
   main h2::after {
@@ -211,3 +169,6 @@ main h2::after {
   body::before,
   body::after { display: none; }
 }
+
+/* The answer and navigation are visible as soon as HTML arrives. */
+body > header,body main :is(h1,.eyebrow,.lead,.crumbs){animation:none}

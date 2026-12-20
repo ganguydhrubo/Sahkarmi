@@ -273,15 +273,17 @@ function page({
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="${picture ? 800 : 630}" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preload" href="/assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/inter-roman.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/calm.css" />
   <link rel="stylesheet" href="/assets/guide.css" />
   <link rel="stylesheet" href="/assets/workbench.css" />
   <script src="/assets/workbench.js" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css" />
   <script type="application/ld+json">
 ${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2).replace(/</g, "\\u003c")}
   </script>
 </head>
-<body>
+<body data-edition="role" data-read>
   <header>
     <div class="wrap">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -299,7 +301,7 @@ ${body}
     <h2 id="faq">Questions</h2>
 ${faqHtml}
 
-<div class="cta"><p>Sahkarmi is free for personal use and small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" href="${STORE}" target="_blank" rel="noopener noreferrer">Get it free on the Microsoft Store</a><a class="btn btn-ghost" data-download href="${INSTALLER}">Or download the installer</a><a class="btn btn-ghost" href="${REPO}" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
+<div class="cta"><p>Sahkarmi is free for noncommercial use and qualifying small businesses. No account, no card. Windows 10 and 11, 64-bit.</p><a class="btn" href="${STORE}" target="_blank" rel="noopener noreferrer">Get it free on the Microsoft Store</a><a class="btn btn-ghost" data-download href="${INSTALLER}">Or download the installer</a><a class="btn btn-ghost" href="${REPO}" target="_blank" rel="noopener noreferrer">Source on GitHub</a></div>
   </main>
 
   <footer>
@@ -327,7 +329,7 @@ ${agents
 }
 
 const FREE_ANSWER =
-  "Yes. Sahkarmi and all its ready-made coworkers are free for personal use and small businesses, with no account or subscription. Coworkers run on the free built-in AI models, or on a Claude, ChatGPT or Gemini account you connect; paid plans are billed by those providers, not by Sahkarmi.";
+  "Yes. Sahkarmi and all its ready-made coworkers are free for noncommercial use and qualifying small businesses, with no account or subscription. Coworkers run on the free built-in AI models, or on a Claude, ChatGPT or Gemini account you connect; paid plans are billed by those providers, not by Sahkarmi.";
 
 // ---------------------------------------------------------------- coworker page
 
@@ -446,7 +448,7 @@ ${sections.join("\n\n")}`;
   const faqs: Faq[] = [
     {
       q: `Is the ${name} free?`,
-      a: `Yes. The ${name} comes free with Sahkarmi, which is free for personal use and small businesses and needs no account. It runs on the free built-in AI or on your own Claude, ChatGPT or Gemini plan.`,
+      a: `Yes. The ${name} comes free with Sahkarmi, which is free for noncommercial use and qualifying small businesses and needs no account. It runs on the free built-in AI or on your own Claude, ChatGPT or Gemini plan.`,
     },
     {
       q: `What does the ${name} need from me?`,
@@ -649,7 +651,11 @@ export function coworkerUrls() {
  * hand-written extras (scripts/coworker-page-extras.ts). The other coworker pages stay live but
  * carry "noindex, follow" and stay out of the sitemap; adding an extra brings a page back.
  */
-export const isIndexedCoworker = (agent: AgentTemplate) => Boolean(COWORKER_EXTRAS[agent.id]);
+export const isIndexedCoworker = (agent: AgentTemplate) =>
+  Boolean(COWORKER_EXTRAS[agent.id]) ||
+  ["browser-task-agent", "executive-assistant", "workflow-automation-specialist"].includes(
+    agent.id,
+  );
 
 export function sitemapCoworkerUrls() {
   return [
@@ -666,9 +672,13 @@ export function withCoworkerSitemap(sitemap: string) {
     ...sitemapCoworkerUrls().map(
       (loc) =>
         `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${
-          COWORKER_EXTRAS[loc.replace(/^.*\/|\.html$/g, "")]
-            ? COWORKER_EXTRAS_UPDATED
-            : COWORKER_PAGES_UPDATED
+          /\/(browser-task-agent|workflow-automation-specialist|executive-assistant)\.html$/.test(
+            loc,
+          )
+            ? "2026-12-19"
+            : COWORKER_EXTRAS[loc.replace(/^.*\/|\.html$/g, "")]
+              ? COWORKER_EXTRAS_UPDATED
+              : COWORKER_PAGES_UPDATED
         }</lastmod>\n  </url>`,
     ),
     SITEMAP_END,
