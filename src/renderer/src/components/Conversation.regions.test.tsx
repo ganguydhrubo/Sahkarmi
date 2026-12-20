@@ -3,6 +3,7 @@ import { createStore } from "solid-js/store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AgentModelOption,
+  ApprovalRequest,
   AgentStatus,
   AttachmentImportEvent,
   AttachmentSummary,
@@ -395,6 +396,32 @@ describe("Conversation header", () => {
     view.setState("activeTurnId", null);
     expect(strip()).toBeNull();
     expect(panel).not.toHaveClass("browser-panel-controlled");
+  });
+});
+
+describe("Requests waiting in the chat", () => {
+  it("shows one request whole above the message box and counts the rest (owner's round, 20 Dec)", () => {
+    // Twelve stacked cards ran over the message box; the next one comes up when this is answered.
+    const ask = (n: number) =>
+      ({
+        id: `approval-${n}`,
+        botId: asha.id,
+        title: `Send follow-up ${n}`,
+        status: "pending",
+        kind: "permission",
+        permissionCategory: "external_messages",
+        riskLevel: "high",
+        details: "Short follow-up on an open quotation.",
+        technical: null,
+        createdAt: "2026-12-20T08:00:00.000Z",
+      }) as unknown as ApprovalRequest;
+    mount({
+      pendingApprovals: Array.from({ length: 12 }, (_, n) => ask(n)),
+      onDecideApproval: vi.fn(async () => undefined),
+    });
+    expect(screen.getByText("Send follow-up 0")).toBeInTheDocument();
+    expect(screen.queryByText("Send follow-up 1")).toBeNull();
+    expect(screen.getByText(t("taskMoreWaiting", { count: "11" }))).toBeInTheDocument();
   });
 });
 

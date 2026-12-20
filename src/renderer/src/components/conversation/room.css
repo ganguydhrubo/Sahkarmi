@@ -30,6 +30,13 @@
   overflow: visible;
 }
 
+.approval-dock .approval-more {
+  margin: -2px 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
 .approval-dock .approval-card .approval-details {
   overflow-wrap: anywhere;
 }

@@ -3245,8 +3245,10 @@ export function Conversation(props: ConversationProps) {
             growing above it while the coworker works, so the buttons never move under the pointer. */}
         <div class="approval-dock">
           <Show when={props.pendingApprovals?.length && props.onDecideApproval}>
+            {/* One request at a time, whole above its buttons; the next comes up when this one is
+                answered. Twelve at once ran over the message box (owner's round, 20 Dec). */}
             <ul class="approval-list inline-approvals" aria-label={t("approvals")}>
-              <For each={props.pendingApprovals}>
+              <For each={props.pendingApprovals?.slice(0, 1)}>
                 {(approval) => (
                   <ApprovalCard
                     approval={approval}
@@ -3260,6 +3262,11 @@ export function Conversation(props: ConversationProps) {
                 )}
               </For>
             </ul>
+            <Show when={(props.pendingApprovals?.length ?? 0) > 1}>
+              <p class="approval-more" role="status">
+                {t("taskMoreWaiting", { count: String((props.pendingApprovals?.length ?? 1) - 1) })}
+              </p>
+            </Show>
           </Show>
           {/* A sign-in field waits here, like a request: whole, above the message box, never
               under the Call card or scrolled inside the thread (owner, 19 Dec). */}
