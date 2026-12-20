@@ -100,14 +100,6 @@ if(window.requestIdleCallback)requestIdleCallback(languages,{timeout:600});else 
   });
   const map=document.getElementById("world");
   new IntersectionObserver(([e],watch)=>{if(e.isIntersecting){script("world-map");watch.disconnect()}}).observe(map);
-  const button=document.querySelector(".sound");
-  let audio;
-  button.onclick=async()=>{
-    audio??=new Audio(button.dataset.src);
-    if(audio.paused){audio.volume=.35;await audio.play()}else audio.pause();
-    button.setAttribute("aria-pressed",String(!audio.paused));
-  };
-  document.addEventListener("visibilitychange",()=>{if(document.hidden&&audio){audio.pause();button.setAttribute("aria-pressed","false")}});
 })();
 
 (() => {

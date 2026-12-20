@@ -199,9 +199,10 @@ async function main() {
     const links = [...html.matchAll(/<a\b[^>]*>/g)]
       .map((m) => m[0])
       .filter((tag) => attr(tag, "href") === url);
+    // Once in the community section, and once more in the footer's "Follow Sahkarmi" row.
     check(
-      `${network} button present once with exact URL`,
-      links.length === 1,
+      `${network} button present with exact URL, once or twice`,
+      links.length === 1 || links.length === 2,
       String(links.length),
     );
     const tag = links[0] ?? "";
