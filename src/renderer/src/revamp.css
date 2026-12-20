@@ -6055,6 +6055,7 @@ time,
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
+  margin: 0;
   padding-inline: 8px;
 }
 
@@ -6925,7 +6926,7 @@ time,
     display: contents;
   }
 
-  .app-frame-column-nav .left-rail .column-nav > .column-search,
+  .app-frame-column-nav .left-rail .column-nav > .column-search.column-search,
   .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place {
     position: relative;
     display: grid;
