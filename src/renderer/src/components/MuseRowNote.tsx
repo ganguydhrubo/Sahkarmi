@@ -50,9 +50,12 @@ export function MuseRowNote(props: {
             {say().installConnect}
           </button>
         </Show>
+        {/* One main button: Meta's page is the main step only where Sahkarmi cannot install. */}
         <button
           type="button"
-          class="button-primary"
+          class={
+            props.state?.installable && props.onInstall ? "button-secondary" : "button-primary"
+          }
           onClick={() => void window.sahkarmi.openUrl(MUSE_DOCS_URL)}
         >
           {say().openInstall}

@@ -107,4 +107,5 @@
   gap: 4px;
   margin: 0;
   padding-inline-start: 20px;
+  list-style: decimal;
 }

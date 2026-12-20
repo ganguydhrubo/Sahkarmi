@@ -357,7 +357,11 @@ export function previewStates(params: URLSearchParams): Loose {
     };
     states.providerSetup = {
       list: async () => [setup],
-      onEvent: () => () => undefined,
+      // The app sends install steps as events; the picture gets the same one a moment later.
+      onEvent: (listener: (state: typeof setup) => void) => {
+        const timer = setTimeout(() => listener(setup), 1500);
+        return () => clearTimeout(timer);
+      },
       connect: async () => setup,
       check: async () => setup,
     };
