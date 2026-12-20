@@ -1389,7 +1389,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                   checked={model()?.id === candidate.id}
                   onChange={() => void pick(candidate.id)}
                 />
-                <span>{modelLabel(candidate)}</span>
+                {/* The name only: the size has its own place beside it (it showed twice). */}
+                <span>{modelLabel(candidate).split(" · ")[0]}</span>
                 <span class="handson-live-size">{sizeLabel(candidate.sizeBytes)}</span>
               </label>
             )}
