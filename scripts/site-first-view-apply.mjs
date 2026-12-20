@@ -27,5 +27,6 @@ const walk = (dir) => {
     if (!dry) writeFileSync(path, next);
   }
 };
-walk("website");
+// A test run points this at a disposable copy of the pages.
+walk(process.env.SITE_TEST_ROOT || "website");
 console.log(`${changed} pages ${dry ? "would get" : "got"} the first-view style`);
