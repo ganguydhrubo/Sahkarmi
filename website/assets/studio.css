@@ -286,9 +286,26 @@ html:lang(en) body.launch[data-edition]{--studio:Studio,Inter,"Segoe UI",Arial,s
 body.launch[data-edition]{--font-ui:var(--studio);--font-display:var(--studio)}
 .get-it-from{display:block;margin:1.5rem 0;padding:1.25rem;border:1px solid currentColor;border-radius:1rem;max-width:100%;overflow-wrap:anywhere}.get-it-from h2,.get-it-from h3{margin:0 0 .75rem}.get-it-from p{margin:.65rem 0;line-height:1.65}.get-it-from code{white-space:normal;overflow-wrap:anywhere}
 body.launch #main .hero .search-answer{color:#eef2fb;font:450 clamp(14px,1.15vw,17px)/1.5 var(--studio);max-width:650px;margin:0 auto 15px;text-wrap:pretty}
-body.launch #main .search-facts{color:#202b3d;background:#fff;padding:1rem;max-width:1100px;margin:1rem auto;border:1px solid #dedfdc;border-radius:12px;line-height:1.55}
+
 
 .launch .sky .flight{display:block}
 .launch .brand small{display:none}
 @media(min-width:901px){body.launch .nav-groups:not(.open){display:flex}}
 @media(max-width:900px){body.launch .nav-groups:not(.open){display:none}}
+
+/* Each release fact remains readable without scripts. */
+body .search-facts{margin:24px auto;padding:0;color:#172036;text-align:start}
+body .search-facts h2,body[data-read] main .search-facts h2{margin:0 0 12px;padding:0;border:0;font:620 15px/1.35 var(--studio);color:inherit;letter-spacing:-.02em}
+body .search-facts ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:0;padding:0;gap:1px;border-radius:16px;overflow:hidden;background:#dce1ea;border:1px solid #dce1ea}
+body .search-facts li{padding:14px 18px;background:#f6f8fc;color:#42516a;font:430 13px/1.5 var(--studio);overflow-wrap:anywhere}
+.search-facts strong{display:block;font-weight:660;color:#14213d;margin-bottom:4px}
+body .search-facts a{color:inherit;text-decoration-color:#8099b9;text-underline-offset:3px}
+body .search-facts a:hover{color:#2767be}
+body.launch #main .search-facts{background:#090c14;color:#fff;margin:0;padding:0 max(4%,(100% - 1176px)/2) 24px}
+body.launch #main .search-facts ul{background:#2e384c;border-color:#2e384c}
+body.launch #main .search-facts li{background:#111725;color:#c5ccda}
+body.launch #main .search-facts strong{color:#ffbd8a}
+body.launch #main .search-facts a:hover{color:#fff}
+@media(min-width:1160px){body.launch .search-facts ul{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:690px){body .search-facts ul{grid-template-columns:repeat(2,1fr)}body .search-facts li{padding:10px 12px;font-size:12px}}
+@media(max-width:490px){body[data-read] .search-facts ul{grid-template-columns:1fr}}

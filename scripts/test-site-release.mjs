@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('../',import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'site-releases-'));
 const read = name => readFileSync(join(temp, name),'utf8');
 for (const name of ['website/index.html','website/install.html','website/download.html','website/computer-use.html',
-  'website/compare/meta-muse-alternative.html','website/llms.txt','scripts/inject-downloads.mjs']) {
+  'website/compare/meta-muse-alternative.html','website/llms.txt','scripts/inject-downloads.mjs','scripts/site-release.mjs','scripts/site-answers.mjs']) {
   mkdirSync(dirname(join(temp,name)), {recursive:true});
   copyFileSync(join(root,name),join(temp,name));
 }
@@ -38,5 +38,15 @@ for (const version of ['0.41.0','0.42.0','0.42.1','0.41.0']) {
   }
   assert.ok(download.includes('current public release is <span data-release-version>'+version));
   for(const suffix of ['x64.exe','arm64.dmg','x64.dmg'])assert.ok(home.includes('https://example.invalid/v'+version+'/Sahkarmi-'+version+'-'+suffix));
+  const enabled=version!=='0.41.0';
+  for(const html of [home,download]) {
+    const block=html.match(/<section class="search-facts"[\s\S]*?<\/section>/)[0];
+    assert.equal(block.match(/<li>/g).length,6);
+    assert.ok(plain.includes(block.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/ ([,.])/g,'$1').trim()));
+    for(const text of ['Open Dive','connect Meta Muse','calmer look','computer?s memory'])assert.equal(block.includes(text),enabled);
+  }
+  assert.equal(read('website/computer-use.html').includes('Open Dive'),enabled);
+  const muse=read('website/compare/meta-muse-alternative.html');
+  for(const text of ['Meta Muse sign-in is in beta','connect Meta Muse with an API key or run the local model'])assert.equal(muse.includes(text),enabled);
   console.log(version,'passed');
 }

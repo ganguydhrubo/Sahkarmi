@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('../website/', import.meta.url);
+import { releaseCopy } from "./site-release.mjs";
 import { firstView } from './site-first-view.mjs';
 import { pages } from './site-answers.mjs';
 
@@ -25,16 +26,10 @@ for (const [url, source] of pages) {
   });
 }
 
-const facts = "Sahkarmi is made by Dhrubojyoti Gangopadhyay. It gives you AI coworkers for files, websites and desktop apps. It is free for personal use and qualifying small businesses, runs on Windows 10 and 11 and macOS 12 or later, supports 17 interface languages, and includes a free AI option. Latest version: <span data-release-version>" + latest + "</span>. Get it from the Microsoft Store, GitHub Releases or the Mac download page.";
-for (const url of ['/', '/download.html']) {
-  write(url, (html) => html.includes('class="search-facts"') ? html : html.replace(/(<p class="search-answer">.*?<\/p>)/s, `$1\n    <p class="search-facts"><strong>Facts about Sahkarmi:</strong> ${facts}</p>`));
+const {render} = releaseCopy(latest);
+for(const name of ["index.html","download.html","llms.txt","computer-use.html","compare/meta-muse-alternative.html"]) {
+  write("/"+name,html=>render(name,html));
 }
-write('/', (html) => {
-  const match = html.match(/\s*<p class="search-facts">[\s\S]*?<\/p>/);
-  if (!match) return html;
-  html = html.replace(match[0], '');
-  return html.replace(/(<\/section>)/, `$1\n    ${match[0].trim()}`);
-});
 
 const founder = 'https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/';
 for (const dir of ['guides', 'compare']) {
