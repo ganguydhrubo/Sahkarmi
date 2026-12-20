@@ -34,3 +34,8 @@ Three cold visits per URL. Left is ddaa14cb, right is the reviewed site. The tab
 Home HTML is 171161 bytes before compression.
 
 Menu opened in 78 of 78 new visits. Off-origin attempts in 0 new visits. Missed median targets /aira fcp 1360.
+
+
+## Update, 20 December 2026 (evening)
+
+The work after this file is in `HANDOFF_3.md`: home chapters, ending, folded rows, the 37 merged openings, the Aira byline, the speed fixes and the before and after tables.

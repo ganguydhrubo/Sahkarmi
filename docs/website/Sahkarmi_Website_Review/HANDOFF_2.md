@@ -58,3 +58,8 @@ The closing run passed 968 file checks plus savings, all 16 locales and release 
 Outstanding evidence and limits supersede earlier next-step notes. The six topics were chosen from live search results without verified volume. No new speed sweep after search. The raw home size, Aira and pricing timings missed goals and one pricing visit shifted. Contrast evidence predates redesign. No real-device, production, ranking or field speed verification. No extra widths or frame sheets in the shortened closing pass. Full-size picture review and any publication remain with the owner and reviewer. No release authorized.
 
 Step 6 commit subject is “Verify search and regeneration and record the two-width review”.
+
+
+## Update, 20 December 2026 (evening)
+
+The work after this file is in `HANDOFF_3.md`: home chapters, ending, folded rows, the 37 merged openings, the Aira byline, the speed fixes and the before and after tables.

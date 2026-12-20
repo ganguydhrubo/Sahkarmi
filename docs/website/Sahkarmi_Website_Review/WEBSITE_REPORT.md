@@ -73,3 +73,8 @@ Word counts use text in the HTML body with scripts, styles and tags removed. The
 | whatsapp-ai-agent.html | 1109 | 1163 | title, description, schema | Match the mapped question and identify the author |
 
 [Generator retry](regeneration.txt) rebuilt the coworker and video pages twice in an isolated copy. Both passes compared 267 files with zero changes or additions. The earlier logs remain for comparison. The full test suite ran once. Only the two failed checks were repeated.
+
+
+## Update, 20 December 2026 (evening)
+
+The work after this file is in `HANDOFF_3.md`: home chapters, ending, folded rows, the 37 merged openings, the Aira byline, the speed fixes and the before and after tables.

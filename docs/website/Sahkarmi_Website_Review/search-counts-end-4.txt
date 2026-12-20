@@ -1,0 +1,21 @@
+﻿{
+  "sitemapAddresses": 110,
+  "indexablePages": 111,
+  "withStructuredData": 110,
+  "withoutStructuredData": [
+    "yandex_4d54186097c742fb.html"
+  ],
+  "withFaqData": 76,
+  "withAuthorLink": 47,
+  "llmsTxt": true,
+  "llmsFullTxt": true,
+  "robotsNamesAgents": [
+    "Googlebot",
+    "bingbot",
+    "GPTBot",
+    "OAI-SearchBot",
+    "ClaudeBot",
+    "PerplexityBot"
+  ],
+  "keywordMapRows": 40
+}
