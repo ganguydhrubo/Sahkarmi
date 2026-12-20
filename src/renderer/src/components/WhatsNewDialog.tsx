@@ -550,6 +550,34 @@ function seenRelease(): string | null {
   }
 }
 
+/** The app's line icons in the card, not emoji (B7); Open Dive is the top bar's phone. */
+const CARD_ICONS: Record<string, string> = {
+  "📞": "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
+  "✨": "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM19 3v4M17 5h4",
+  "⚡": "M4 14a8 8 0 1 1 16 0M12 14l4-4M8 18h8",
+};
+
+function CardIcon(props: { emoji: string }) {
+  const path = CARD_ICONS[props.emoji];
+  if (!path) return <span aria-hidden="true">{props.emoji}</span>;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      style={{ "vertical-align": "-2px" }}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
 /**
  * Simple mode: the release news as one card in Home's Today shelf instead of a dialog. Shows
  * once per version that has news; "Got it" puts it away.
@@ -577,7 +605,9 @@ export function WhatsNewCard(props: { version: string }) {
         <ul>
           {featuresFor(props.version).map((item) => (
             <li>
-              <span aria-hidden="true">{item.icon}</span> {item.title}
+              <CardIcon emoji={item.icon} /> {item.title}
+              <br />
+              <small>{item.desc}</small>
             </li>
           ))}
         </ul>

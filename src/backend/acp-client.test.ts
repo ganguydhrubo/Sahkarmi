@@ -206,6 +206,74 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     );
   });
 
+  describe("the free AI starts on demand (owner's point 19)", () => {
+    const openCodeStarts = async () =>
+      (await readLog()).filter((entry) => entry.method === "started" && entry.agent === "opencode")
+        .length;
+    const fresh = () => {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      return new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "opencode");
+    };
+
+    it("never starts its server with the app; the app is Ready and the team is on it", async () => {
+      service = fresh();
+      await service.initialize();
+      expect(service.getStatus().phase).toBe("ready");
+      expect(service.getStatus().providers?.find((p) => p.id === "opencode")?.state).toBe(
+        "available",
+      );
+      expect(new Set(service.listBots().map((bot) => bot.model))).toEqual(
+        new Set(["opencode-free"]),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(await openCodeStarts()).toBe(0);
+    });
+
+    it("starts once when a message box is used, not once per key", async () => {
+      service = fresh();
+      await service.initialize();
+      await Promise.all([service.warmFreeAi(), service.warmFreeAi(), service.warmFreeAi()]);
+      await service.warmFreeAi();
+      await waitFor(() =>
+        service?.getStatus().providers?.some((p) => p.id === "opencode" && p.state === "available"),
+      );
+      expect(await openCodeStarts()).toBe(1);
+      expect(service.getStatus().phase).toBe("ready");
+    });
+
+    it("holds a message sent before it is ready, then sends it once", async () => {
+      service = fresh();
+      await service.initialize();
+      await service.sendMessage({ botId: "meera-support", text: "Hello before it woke" });
+      await waitFor(() =>
+        service
+          ?.listQueue("meera-support")
+          .deliveries.every((delivery) => delivery.status === "completed"),
+      );
+      const prompts = (await readLog()).filter((entry) => entry.method === "session/prompt");
+      expect(prompts).toHaveLength(1);
+      expect(await openCodeStarts()).toBe(1);
+    });
+
+    it("starts for work that comes by itself (a schedule's or a queued message)", async () => {
+      service = fresh();
+      await service.initialize();
+      expect(await openCodeStarts()).toBe(0);
+      await service.sendMessage({
+        botId: "meera-support",
+        text: "Daily report",
+        origin: "system",
+      });
+      await waitFor(() =>
+        service
+          ?.listQueue("meera-support")
+          .deliveries.every((delivery) => delivery.status === "completed"),
+      );
+      expect(await openCodeStarts()).toBe(1);
+    });
+  });
+
   it("keeps a stopped answer out of the next turn and resumes the queue on the owner's next message", async () => {
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
     const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
@@ -821,13 +889,13 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     const launched = log.find(
       (entry) => entry.method === "started" && entry.agent === "antigravity",
     );
-    const openCodeReady = log.find(
-      (entry) => entry.method === "initialize-answered" && entry.agent === "opencode",
+    expect(launched).toBeDefined();
+    // The free AI no longer starts with the app at all (point 19): Google's server never waits
+    // for it, and it shows Ready from its program alone.
+    expect(log.some((entry) => entry.method === "started" && entry.agent === "opencode")).toBe(
+      false,
     );
-    // It used to be launched only after every other provider had answered.
-    expect(Number(launched?.at)).toBeLessThan(Number(openCodeReady?.at));
-    // ...and its start no longer waits for a slow provider ahead of it.
-    expect(openCodeWhenGeminiReady).not.toBe("available");
+    expect(openCodeWhenGeminiReady).toBe("available");
     expect(await antigravityEntries("started")).toBe(1);
   });
 

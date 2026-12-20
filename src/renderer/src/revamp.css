@@ -414,7 +414,9 @@
   height: 28px;
 }
 
+/* Start stays at the right end, also when it wraps to its own line (768 px; B5). */
 .home-start {
+  margin-inline-start: auto;
   min-width: 132px;
   min-height: 52px;
   border-radius: 999px;
@@ -3198,10 +3200,11 @@
   font-size: var(--fs-sm);
 }
 
+/* Text and × on one centre line, no empty band under the text (B2). */
 .milestone-line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: 12px;
   margin: 0 0 12px;
   padding: 8px 12px;
@@ -5334,9 +5337,38 @@ time,
 }
 
 .column-team-head .column-team-label {
+  flex: 1 1 auto;
   margin: 0;
   border-top: 0;
   padding-top: 4px;
+}
+
+/* The places fold or unfold once, softly (150 ms), never on every resize tick. */
+@media (prefers-reduced-motion: no-preference) {
+  .left-rail .simple-rail-places {
+    animation: rail-unfold 150ms ease-out;
+  }
+
+  .left-rail.rail-places-compact .simple-rail-places {
+    animation-name: rail-fold;
+  }
+}
+
+@keyframes rail-fold {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@keyframes rail-unfold {
+  from {
+    opacity: 0.4;
+  }
+}
+
+/* The list never ends cut through a name: its last 20 px fade (owner, 19 Dec). */
+.left-rail .team-list {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
 }
 
 .column-team-add {
@@ -5686,6 +5718,11 @@ time,
 }
 
 .app-frame-column-nav .left-rail .team-row .bot-row-title-wrap strong {
+  /* The name shrinks with an ellipsis (full name on hover). No 12-letter floor: it stretched
+     short names ("Lena") and pushed the CEO chip under the time; next to the chip a long name
+     still keeps about 12 letters (owner's round at 4x, 20 Dec). */
+  min-width: 0;
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -5922,16 +5959,18 @@ time,
   align-items: center;
   gap: 4px;
   margin: 0;
-  padding: 6px 10px 8px;
+  padding: 6px 8px 8px;
 }
 
-/* The ring's words give way first (they shorten); the icons never shrink or get cut. */
+/* The ring's words give way first (they shorten); the icons never shrink or get cut. No side
+   padding here: with it "ChatGPT" was cut to "Cha…" at the 256 px rail (20 Dec). */
 .app-frame-column-nav .column-nav-footer > .usage-rings,
 .app-frame-column-nav .column-nav-footer > :first-child:not(.simple-rail-place, .simple-rail-more) {
   min-width: 0;
   flex: 1 1 auto;
   margin-inline-end: auto;
   overflow: hidden;
+  padding-inline: 0;
 }
 
 .app-frame-column-nav .column-nav-footer .simple-rail-place {
@@ -5969,7 +6008,7 @@ time,
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .usage-ring-label > * {
@@ -6016,6 +6055,7 @@ time,
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
+  margin: 0;
   padding-inline: 8px;
 }
 
@@ -6025,12 +6065,16 @@ time,
   align-items: center;
 }
 
+/* Search is a plain icon on the menu's line, like its neighbours, at every height (it was a
+   white card 10 px higher on a tall window; reviewer, 20 Dec). */
 .app-frame-column-nav .left-rail.rail-places-compact .column-nav > .column-search {
   width: 36px;
   min-width: 36px;
   height: 36px;
-  margin-inline-start: 8px;
+  margin: 0 0 0 8px;
   justify-content: center;
+  border: 0;
+  background: transparent;
   padding: 0;
 }
 
@@ -6058,10 +6102,25 @@ time,
   white-space: nowrap;
 }
 
+/* The icon is 26 px wide: the badge starts at its middle and grows outward, above the icon, so
+   "12" and "99+" are never cut or cover the shield (owner's point 8 at 4x, 20 Dec). */
 .app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .rail-badge {
   position: absolute;
-  top: 0;
-  inset-inline-end: 0;
+  top: -6px;
+  inset-inline-start: 45%;
+  width: max-content;
+  margin: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+/* The icons share the row: on a short window a rule made them 36 px that never shrink, and the
+   last one was cut with a sideways scrollbar under the menu (owner's round, 20 Dec). */
+.app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .simple-rail-place {
+  overflow: visible;
+  flex: 0 1 36px;
 }
 
 /* The same character twice in a team: a tinted ring tells them apart. */
@@ -6867,7 +6926,7 @@ time,
     display: contents;
   }
 
-  .app-frame-column-nav .left-rail .column-nav > .column-search,
+  .app-frame-column-nav .left-rail .column-nav > .column-search.column-search,
   .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place {
     position: relative;
     display: grid;

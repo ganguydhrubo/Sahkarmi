@@ -410,6 +410,25 @@ describe("VoiceService on a Mac", () => {
     expect(flag((calls[2] as Call).args, "whisper-language")).toBe("bn");
   });
 
+  it("tells a shared Whisper the person's language only when it hears it (point 14)", async () => {
+    const { service, calls } = await macService({
+      models: ["whisper-small", "russian-fast"],
+      run: async () => heard("bonjour"),
+    });
+    const clip = new Float32Array(16_000);
+    await service.setSettings({ dictationModel: "whisper-small", dictationLanguage: "fr" });
+    await service.transcribe(clip);
+    expect(flag((calls[0] as Call).args, "whisper-language")).toBe("fr");
+    // German is not one of Whisper small's rows (German has its own model): let it find it.
+    await service.setSettings({ dictationLanguage: "de" });
+    await service.transcribe(clip);
+    expect(flag((calls[1] as Call).args, "whisper-language")).toBeUndefined();
+    // GigaAM v3 runs as the engine's NeMo CTC kind (loaded on engine 2.0.0, VOICE_MEASURE.md).
+    await service.setSettings({ dictationModel: "russian-fast" });
+    await service.transcribe(clip);
+    expect((calls[2] as Call).args.some((arg) => arg.startsWith("--nemo-ctc-model"))).toBe(true);
+  });
+
   it("reads English aloud with Kokoro and returns the WAV the program wrote", async () => {
     const sound = encodeWav(new Float32Array(2_400).fill(0.1), 24_000);
     const { service, calls, engineDir, modelDir, folder } = await macService({

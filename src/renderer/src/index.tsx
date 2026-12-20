@@ -9,10 +9,12 @@ import "@fontsource/hind-siliguri/600.css";
 import "./styles.css";
 import "./revamp.css";
 import "./motion.css";
+import "./latin-digits";
 import { render } from "solid-js/web";
 import { App } from "./App";
 import { loadLanguage } from "./i18n";
 import { applyStoredPreferences, language } from "./preferences";
+import { watchMessageBoxes } from "./warm-free-ai";
 
 const mountPoint = document.getElementById("root");
 if (!mountPoint) {
@@ -20,6 +22,7 @@ if (!mountPoint) {
 }
 
 applyStoredPreferences();
+watchMessageBoxes();
 
 // Wait for the chosen language so the first paint is already translated; render even if it fails.
 // The small Hands-on panel window loads only its own view (see handson-panel-window.ts).

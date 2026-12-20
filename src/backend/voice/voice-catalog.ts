@@ -6,6 +6,9 @@
 //   Apache-2.0, OpenAI Whisper large-v3-turbo MIT, NVIDIA NeMo fast-conformer English CC-BY-4.0)
 // - Spoken replies: AI4Bharat VITS Rasa-13 (CC-BY-4.0) via
 //   https://huggingface.co/MatiasLin/sherpa-onnx-vits-rasa-13, and Kokoro-82M (Apache-2.0).
+// - One model per app language (reviewer, 20 Dec), packaged by csukuangfj on Hugging Face: NVIDIA
+//   NeMo German and Spanish fast-conformer (CC-BY-4.0), GigaAM v3 Russian (MIT), and OpenAI
+//   Whisper base and small (MIT). Measured on engine 2.0.0: Review_Pack VOICE_MEASURE.md.
 
 export const SHERPA_VERSION = "2.0.0";
 
@@ -343,6 +346,172 @@ const chineseVoice: SpeechModel = {
   },
 };
 
+const HF = "https://huggingface.co/csukuangfj";
+
+/** A NeMo-style CTC model for one language: model.int8.onnx and tokens.txt from one repo. */
+function ctcModel(
+  id: string,
+  language: string,
+  repo: string,
+  rev: string,
+  model: [string, number],
+  tokens: [string, number],
+  extra: { name: string; summary: string; licence: string; punctuates: boolean },
+): DictationModel {
+  return {
+    id,
+    type: "dictation",
+    kind: "nemo-ctc",
+    group: "world",
+    languages: [language],
+    ...extra,
+    files: [
+      {
+        path: "model.int8.onnx",
+        url: `${HF}/${repo}/resolve/${rev}/model.int8.onnx`,
+        sha256: model[0],
+        size: model[1],
+      },
+      {
+        path: "tokens.txt",
+        url: `${HF}/${repo}/resolve/${rev}/tokens.txt`,
+        sha256: tokens[0],
+        size: tokens[1],
+      },
+    ],
+  };
+}
+
+/** OpenAI Whisper base or small, one download shared by several languages. */
+function whisperModel(
+  size: "base" | "small",
+  rev: string,
+  encoder: [string, number],
+  decoder: [string, number],
+  languages: string[],
+): DictationModel {
+  const repo = `${HF}/sherpa-onnx-whisper-${size}/resolve/${rev}`;
+  return {
+    id: `whisper-${size}`,
+    type: "dictation",
+    kind: "whisper",
+    group: "world",
+    name: `Whisper ${size}`,
+    summary: "Several languages in one download, with punctuation. Works offline.",
+    licence: "MIT (OpenAI Whisper)",
+    languages,
+    punctuates: true,
+    files: [
+      {
+        path: "encoder.int8.onnx",
+        url: `${repo}/${size}-encoder.int8.onnx`,
+        sha256: encoder[0],
+        size: encoder[1],
+      },
+      {
+        path: "decoder.int8.onnx",
+        url: `${repo}/${size}-decoder.int8.onnx`,
+        sha256: decoder[0],
+        size: decoder[1],
+      },
+      {
+        path: "tokens.txt",
+        url: `${repo}/${size}-tokens.txt`,
+        sha256: WHISPER_TOKENS_SHA,
+        size: 816_730,
+      },
+    ],
+  };
+}
+
+/** Languages Whisper small hears for the app; Italian and Portuguese use it for "Better hearing". */
+export const WHISPER_SMALL_LANGUAGES = [
+  "ar",
+  "fr",
+  "he",
+  "ja",
+  "ko",
+  "zh",
+  "nl",
+  "pl",
+  "tr",
+  "it",
+  "pt",
+];
+/** Whisper base: Italian and Portuguese, and every Whisper-small language on the Light level. */
+export const WHISPER_BASE_LANGUAGES = [
+  "it",
+  "pt",
+  "ar",
+  "fr",
+  "he",
+  "ja",
+  "ko",
+  "zh",
+  "nl",
+  "pl",
+  "tr",
+];
+
+const languageModels: DictationModel[] = [
+  ctcModel(
+    "german-fast",
+    "de",
+    "sherpa-onnx-nemo-stt_de_fastconformer_hybrid_large_pc-int8",
+    "e8069b7f76b407780f1aca3388ec2a53f57a2603",
+    ["fcf42d4fd55b42b0b11fed368b04467f0a636a52f44bcacd3f4667697c26e259", 131_652_945],
+    ["abb1136142604d6d1766ad5060bd4f4b1048d7a096cd094b2d40eec3e666be9f", 10_686],
+    {
+      name: "German (fast)",
+      summary: "Fast German with punctuation. Works offline.",
+      licence: "CC-BY-4.0 (NVIDIA NeMo)",
+      punctuates: true,
+    },
+  ),
+  ctcModel(
+    "spanish-fast",
+    "es",
+    "sherpa-onnx-nemo-fast-conformer-ctc-es-1424-int8",
+    "05a9908f7571fd39c774445806dfb8189bcdb43d",
+    ["9539b206ba7cb46231e24eb1f1d7269370bfd45209c549d70e2bfd0e9f3b021a", 131_652_445],
+    ["6191b4853e3654f053c42f6fd184ca53b402987aefdd6ff6baa68034d803ee85", 10_871],
+    {
+      name: "Spanish (fast)",
+      summary: "Fast Spanish with punctuation. Works offline.",
+      licence: "CC-BY-4.0 (NVIDIA NeMo)",
+      punctuates: true,
+    },
+  ),
+  ctcModel(
+    "russian-fast",
+    "ru",
+    "sherpa-onnx-nemo-ctc-giga-am-v3-russian-2025-12-16",
+    "32a4c7cc81809bd132e2d935ab99e9e6ab47fbec",
+    ["f86ebfa0429ced91be6054fc344827e9c6c2572f3c318416cd974b06f66437ec", 224_721_476],
+    ["17cc514451bcceac9c280068c71502f8448f99e9fb1456b8d0761651fd0392f2", 196],
+    {
+      name: "Russian (fast)",
+      summary: "Fast Russian (GigaAM v3). Writes lowercase with no punctuation. Works offline.",
+      licence: "MIT (GigaAM)",
+      punctuates: false,
+    },
+  ),
+  whisperModel(
+    "base",
+    "bb53ee204431c90d314c1cc08d28d23e5b7927cc",
+    ["0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11", 29_120_534],
+    ["9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d", 130_672_026],
+    WHISPER_BASE_LANGUAGES,
+  ),
+  whisperModel(
+    "small",
+    "8f3c18b358db4d1f2fc1eae49d75cd20989e4309",
+    ["4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9", 112_442_483],
+    ["acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee", 262_226_114],
+    WHISPER_SMALL_LANGUAGES,
+  ),
+];
+
 export const VOICE_MODELS: VoiceModel[] = [
   ...indicModels,
   {
@@ -519,6 +688,7 @@ export const VOICE_MODELS: VoiceModel[] = [
     },
   },
   chineseVoice,
+  ...languageModels,
 ];
 
 export function voiceModel(id: string): VoiceModel | undefined {

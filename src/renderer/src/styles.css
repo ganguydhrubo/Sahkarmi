@@ -856,10 +856,11 @@ textarea {
   gap: 8px;
   height: 32px;
   padding: 0 8px;
-  border: 0.5px solid rgb(var(--ink-rgb) / 0.12);
-  border-radius: var(--radius-sm);
-  background: rgb(var(--ink-rgb) / 0.07);
-  color: rgb(var(--ink-rgb) / 0.32);
+  /* One search-field look: white with a border, as the main Search (owner, 19 Dec). */
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  color: var(--text-secondary);
   transition:
     border-color 150ms ease,
     background 150ms ease;
@@ -4609,8 +4610,9 @@ textarea {
   border-radius: var(--radius-sm);
 }
 
+/* Same as the menu (owner's point 9): a lighter tint of the open row's peach, not grey. */
 .team-row:hover {
-  background: var(--sahkarmi-hover);
+  background: color-mix(in srgb, var(--paper-active, #fbe5d0) 50%, transparent);
 }
 
 .team-row.bot-row-active {
@@ -5048,6 +5050,8 @@ textarea {
   line-height: 1;
   padding: 0 6px;
   text-align: center;
+  /* "12" in the compact rail's corner broke into "1" over "2" (owner's 4x check, 20 Dec). */
+  white-space: nowrap;
 }
 
 .rail-tagline {
@@ -6338,6 +6342,8 @@ textarea {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
+  /* A long unbroken name or path wraps instead of widening its card (point 15a sweep). */
+  overflow-wrap: anywhere;
   padding: 20px 24px 40px;
 }
 
@@ -9428,7 +9434,8 @@ ol.md-list {
   background: transparent;
   cursor: pointer;
 }
-.usage-ring svg {
+/* Only the ring itself: the AI's logo inside stays centred (it sat on the ring's corner). */
+.usage-ring > svg {
   position: absolute;
   inset: 0;
   transform: rotate(-90deg);
@@ -9627,7 +9634,7 @@ ol.md-list {
 :root[data-platform="darwin"] .app-icon-rail {
   padding-top: 76px;
 }
-:root[data-platform="darwin"] .rail-topbar {
+:root[data-platform="darwin"] .app-frame:has(.app-icon-rail) .rail-topbar {
   padding-left: 16px;
 }
 @media (max-width: 1080px) {
@@ -14246,9 +14253,13 @@ button.button-primary[disabled] {
 }
 
 .composer-effort select {
+  /* One control in every composer: the page's 34 px select box never reaches it. */
+  min-height: 0;
   height: 24px;
   border: 0;
-  background: transparent;
+  background-color: transparent;
+  background-position: right 2px center;
+  padding: 0 20px 0 2px;
   color: var(--fg-strong);
   font: inherit;
   font-weight: 600;

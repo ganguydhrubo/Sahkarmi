@@ -139,7 +139,7 @@ import { SecureInputCard } from "./SecureInputCard";
 import { SharedFilesView } from "./SharedFilesView";
 import { SidebarToggleIcon } from "./Sidebar";
 import { SideQuestion } from "./SideQuestion";
-import { StatusDot, statusLabel } from "./StatusDot";
+import { StatusDot } from "./StatusDot";
 import { TaskQueueStrip } from "./TaskQueueStrip";
 import { TeachPanel } from "./TeachPanel";
 import { Tip } from "./Tip";
@@ -2739,7 +2739,19 @@ export function Conversation(props: ConversationProps) {
               <span class="conversation-title-copy">
                 <h1>{displayName(bot(), props.bots)}</h1>
                 <span>
-                  {[roleLine(bot()), statusLabel(props.status)].filter(Boolean).join(" · ")}
+                  {/* The rail's translated words (the English-only activity word showed in Bangla; R2.4). */}
+                  {[
+                    roleLine(bot()),
+                    props.status === "waiting"
+                      ? t("railNeedsYou")
+                      : props.status === "working"
+                        ? t("statusWorking")
+                        : props.status === "error"
+                          ? t("statusError")
+                          : t("statusIdle"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               </span>
             </button>
@@ -3241,12 +3253,27 @@ export function Conversation(props: ConversationProps) {
             />
           )}
         </Show>
+        {/* Point 19: the free AI starts when it is needed; while it wakes, one calm line (a message
+            sent now waits for it and is sent once, never an error). */}
+        <Show
+          when={
+            props.bot &&
+            providerForModel(props.bot.model) === "opencode" &&
+            props.agentStatus.providers?.find((row) => row.id === "opencode")?.state === "checking"
+          }
+        >
+          <p class="free-ai-waking" role="status">
+            {t("freeAiWaking")}
+          </p>
+        </Show>
         {/* A decision waiting for the owner stays docked above the message box: the chat keeps
             growing above it while the coworker works, so the buttons never move under the pointer. */}
         <div class="approval-dock">
           <Show when={props.pendingApprovals?.length && props.onDecideApproval}>
+            {/* One request at a time, whole above its buttons; the next comes up when this one is
+                answered. Twelve at once ran over the message box (owner's round, 20 Dec). */}
             <ul class="approval-list inline-approvals" aria-label={t("approvals")}>
-              <For each={props.pendingApprovals}>
+              <For each={props.pendingApprovals?.slice(0, 1)}>
                 {(approval) => (
                   <ApprovalCard
                     approval={approval}
@@ -3260,6 +3287,21 @@ export function Conversation(props: ConversationProps) {
                 )}
               </For>
             </ul>
+            <Show when={(props.pendingApprovals?.length ?? 0) > 1}>
+              <p class="approval-more" role="status">
+                {t("taskMoreWaiting", { count: String((props.pendingApprovals?.length ?? 1) - 1) })}
+                <Show when={props.onOpenView}>
+                  {" · "}
+                  <button
+                    type="button"
+                    class="link-button"
+                    onClick={() => props.onOpenView?.("approvals")}
+                  >
+                    {t("showAll")}
+                  </button>
+                </Show>
+              </p>
+            </Show>
           </Show>
           {/* A sign-in field waits here, like a request: whole, above the message box, never
               under the Call card or scrolled inside the thread (owner, 19 Dec). */}
@@ -3978,7 +4020,8 @@ export function Conversation(props: ConversationProps) {
                 </svg>
               </Show>
               <input
-                value={browserAddress()}
+                // No page open: an empty address bar, never a leftover address (owner, 20 Dec).
+                value={browserTabs().length ? browserAddress() : ""}
                 aria-label="Search or type a web address"
                 placeholder="Search Google or type a web address"
                 spellcheck={false}

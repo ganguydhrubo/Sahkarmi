@@ -30,8 +30,31 @@
   overflow: visible;
 }
 
+.approval-dock .approval-more {
+  margin: -2px 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
 .approval-dock .approval-card .approval-details {
   overflow-wrap: anywhere;
+}
+
+/* 12 px above and below the request's words, also in a crowded chat (where every other part of
+   the card loses its margins to keep the message box on screen; reviewer, 20 Dec). */
+.conversation-panel .approval-dock .approval-card > .approval-details.approval-details {
+  margin-block: 12px;
+}
+
+/* The most important word on the card is a chip in the warning colour (reviewer, 20 Dec). */
+.approval-dock .approval-risk-label {
+  border-radius: 6px;
+  background: rgb(var(--warning-rgb, 196 127 0) / 0.14);
+  padding: 1px 6px;
+  color: var(--warning, #b45309);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 700;
 }
 
 /* The Call card sits in the one reading column, on the same left edge as the request under it;
@@ -159,23 +182,6 @@
   }
 }
 
-/* Effort is one control: the picker sits inside its pill at the pill's height, with one arrow
-   and no box of its own (the page's select box made two boxes over each other, owner 19 Dec). */
-.composer-effort select {
-  min-height: 0;
-  height: 24px;
-  border: 0;
-  border-radius: 999px;
-  background-color: transparent;
-  background-position: right 4px center;
-  padding: 0 22px 0 2px;
-}
-
-[dir="rtl"] .composer-effort select {
-  background-position: left 4px center;
-  padding: 0 2px 0 22px;
-}
-
 /* 12 px between the command box and the buttons, also when the card is tightened. */
 .approval-card .approval-command,
 .conversation-panel.person-needed .approval-dock .approval-card > .approval-command {
@@ -187,4 +193,13 @@
   box-sizing: border-box;
   max-width: none;
   margin: 0 0 8px;
+}
+
+/* Point 19: the free AI waking for this chat; calm, never an error. */
+.free-ai-waking {
+  align-self: center;
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-align: center;
 }

@@ -251,6 +251,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     },
     refreshModels: () => ipcRenderer.invoke(IPC_CHANNELS.agentRefreshModels),
     probeProviders: () => ipcRenderer.invoke(IPC_CHANNELS.agentProbeProviders),
+    warmFreeAi: () => ipcRenderer.invoke(IPC_CHANNELS.agentWarmFreeAi),
     searchMessages: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentSearchMessages, input),
     importData: (data) =>
       ipcRenderer.invoke(IPC_CHANNELS.agentImportAttachments, { paths: [], data }),
@@ -439,7 +440,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   },
   providerSetup: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.providerSetupList),
-    connect: (provider) => ipcRenderer.invoke(IPC_CHANNELS.providerSetupConnect, provider),
+    connect: (provider, request) =>
+      ipcRenderer.invoke(IPC_CHANNELS.providerSetupConnect, provider, request),
     cancel: (provider) => ipcRenderer.invoke(IPC_CHANNELS.providerSetupCancel, provider),
     submitCode: (provider, code) =>
       ipcRenderer.invoke(IPC_CHANNELS.providerSetupSubmitCode, { provider, code }),

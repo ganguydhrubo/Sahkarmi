@@ -1,6 +1,9 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, For, type JSX, onMount, Show } from "solid-js";
 import type { VoiceModelInfo } from "../../../shared/ipc";
+import { betterHearingFor, EARLY_SUPPORT } from "../../../shared/voice-languages";
 import { type MessageKey, t } from "../i18n";
+import { lightLook } from "../light-way";
+import { voiceLanguageRows } from "../live-voice";
 import { language } from "../preferences";
 import {
   cleanVoiceError,
@@ -11,12 +14,7 @@ import {
   updateVoiceSettings,
   voiceState,
 } from "../voice-store";
-
-/**
- * Indian voice typing is offered for Hindi and Bengali only. A model the owner already
- * installed for another Indian language stays listed, so nothing they set up disappears.
- */
-const SHOWN_INDIC = ["indic-hi", "indic-bn"];
+import { lt } from "./live-text";
 
 const SUMMARY_KEYS: Record<string, MessageKey> = {
   "english-fast": "voiceSumEnglishFast",
@@ -69,9 +67,19 @@ const SAMPLES: Record<string, string> = {
   en: "Hello! I am your coworker. What shall we do today?",
 };
 
+/** MB of 1,000,000 bytes, as the download pages count them (reviewer, 20 Dec). */
 function formatSize(bytes: number): string {
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-  return `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
+  return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+}
+
+/** A language's name in the app's own language (Deutsch, বাংলা…). */
+function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames([language()], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
 }
 
 function modelName(model: VoiceModelInfo): string {
@@ -90,12 +98,46 @@ export function VoiceSettings() {
 
   const models = () => voiceState()?.models ?? [];
   const settings = () => voiceState()?.settings;
-  const dictation = (group: VoiceModelInfo["group"]) =>
-    models().filter((model) => model.type === "dictation" && model.group === group);
-  const indic = () =>
-    dictation("indic").filter(
-      (model) => model.installed || model.phase !== "idle" || SHOWN_INDIC.includes(model.id),
+  /**
+   * Voice typing offers exactly the app's 17 languages, one row each with its own name (owner's
+   * point 14; reviewer, 20 Dec): the app's language first, then the computer's own language,
+   * then the rest A to Z in the app's language. Rows that share one download say so.
+   */
+  const languageRows = () => {
+    const rows = voiceLanguageRows(models(), lightLook()).map((row) => ({
+      ...row,
+      name: languageName(row.code),
+    }));
+    const app = language().split("-")[0] ?? "";
+    const system = (typeof navigator === "undefined" ? "" : navigator.language)
+      .toLowerCase()
+      .split("-")[0];
+    const rank = (code: string) => (code === app ? 0 : code === system ? 1 : 2);
+    return rows
+      .sort(
+        (left, right) =>
+          rank(left.code) - rank(right.code) || left.name.localeCompare(right.name, language()),
+      )
+      .map((row, _index, all) => ({
+        ...row,
+        sharers: all.filter((other) => other.model.id === row.model.id && other !== row),
+      }))
+      .map((row, index, all) => ({
+        ...row,
+        // The filled Download goes to the first row that still needs one.
+        primary: !row.model.installed && all.findIndex((other) => !other.model.installed) === index,
+      }));
+  };
+  /** A model in use from an earlier version (a 0.41 Tamil or many-language one). */
+  const earlierModels = () => {
+    const listed = new Set(languageRows().map((row) => row.model.id));
+    return models().filter(
+      (model) =>
+        model.type === "dictation" &&
+        !listed.has(model.id) &&
+        (model.installed || model.phase !== "idle"),
     );
+  };
   const speech = () => models().filter((model) => model.type === "speech");
   const busy = (model: VoiceModelInfo) =>
     model.phase === "downloading" || model.phase === "installing";
@@ -129,19 +171,34 @@ export function VoiceSettings() {
   const speakerFor = (model: VoiceModelInfo) =>
     settings()?.speakers[model.languages[0] ?? ""] ?? model.speakers[0]?.id ?? 0;
 
-  const ModelRow = (props: { model: VoiceModelInfo }) => {
-    const inUse = () =>
-      props.model.type === "dictation" && settings()?.dictationModel === props.model.id;
+  const ModelRow = (props: {
+    model: VoiceModelInfo;
+    title?: string;
+    summary?: string;
+    /** The language this row is for: a shared model is "in use" for the language it is told. */
+    code?: string;
+    /** Only the first row's Download is the filled button (reviewer, 20 Dec). */
+    primary?: boolean;
+    notes?: JSX.Element;
+  }) => {
+    const inUse = () => {
+      if (props.model.type !== "dictation" || settings()?.dictationModel !== props.model.id) {
+        return false;
+      }
+      if (!props.code || props.model.languages.length < 2) return true;
+      return (settings()?.dictationLanguage || props.model.languages[0]) === props.code;
+    };
     return (
       <li class="feature-row voice-model-row" classList={{ "voice-model-active": inUse() }}>
         <div class="voice-model-text">
-          <strong>{modelName(props.model)}</strong>
+          <strong>{props.title ?? modelName(props.model)}</strong>
           <Show when={inUse()}>
             <span class="feature-availability feature-availability-available">
               {t("voiceInUse")}
             </span>
           </Show>
-          <p>{modelSummary(props.model)}</p>
+          <p>{props.summary ?? modelSummary(props.model)}</p>
+          {props.notes}
           <small>
             {formatSize(props.model.sizeBytes)} · {props.model.licence}
           </small>
@@ -179,7 +236,7 @@ export function VoiceSettings() {
           <Show when={!props.model.installed && !busy(props.model)}>
             <button
               type="button"
-              class="button-primary"
+              class={props.primary === false ? "button-secondary" : "button-primary"}
               onClick={() =>
                 run(async () => {
                   // A large model asks for a second press; the line says how big it is.
@@ -205,7 +262,14 @@ export function VoiceSettings() {
           <Show when={props.model.installed && props.model.type === "dictation" && !inUse()}>
             <button
               type="button"
-              onClick={() => run(() => updateVoiceSettings({ dictationModel: props.model.id }))}
+              onClick={() =>
+                run(() =>
+                  updateVoiceSettings({
+                    dictationModel: props.model.id,
+                    ...(props.code ? { dictationLanguage: props.code } : {}),
+                  }),
+                )
+              }
             >
               {t("voiceUse")}
             </button>
@@ -263,25 +327,79 @@ export function VoiceSettings() {
 
       <h3>{t("voiceDictationTitle")}</h3>
       <p class="settings-meta">{t("voiceDictationHelp")}</p>
+      <ul class="feature-list voice-model-list">
+        <For each={languageRows()}>
+          {(row) => {
+            const better = () =>
+              betterHearingFor(row.code, lightLook())
+                ? models().find((model) => model.id === "whisper-small")
+                : undefined;
+            return (
+              <ModelRow
+                model={row.model}
+                code={row.code}
+                title={row.name}
+                primary={row.primary}
+                summary={
+                  row.sharers.length > 1
+                    ? lt("lvSharesDownload", {
+                        size: formatSize(row.model.sizeBytes),
+                        count: String(row.sharers.length),
+                      })
+                    : row.sharers.length === 1
+                      ? lt("lvSharesWith", {
+                          size: formatSize(row.model.sizeBytes),
+                          language: row.sharers[0]?.name ?? "",
+                        })
+                      : lt("lvSumOwn", { language: row.name })
+                }
+                notes={
+                  <>
+                    <Show when={EARLY_SUPPORT.includes(row.code)}>
+                      <p class="settings-meta">{lt("lvHebrewEarly")}</p>
+                    </Show>
+                    <Show when={row.model.id === "whisper-small"}>
+                      <p class="settings-meta">{lt("lvNeedsMemory")}</p>
+                    </Show>
+                    <Show when={better()}>
+                      {(model) => (
+                        <p class="voice-model-note">
+                          <button
+                            type="button"
+                            class="link-button"
+                            onClick={() =>
+                              run(async () => {
+                                if (model().installed) {
+                                  await updateVoiceSettings({
+                                    dictationModel: model().id,
+                                    dictationLanguage: row.code,
+                                  });
+                                  return;
+                                }
+                                const ask = await (
+                                  await import("../voice-download")
+                                ).installVoiceModel(model().id, model().sizeBytes);
+                                if (ask) setError(ask);
+                              })
+                            }
+                          >
+                            {lt("lvBetterHearing", { size: formatSize(model().sizeBytes) })}
+                          </button>
+                        </p>
+                      )}
+                    </Show>
+                  </>
+                }
+              />
+            );
+          }}
+        </For>
+      </ul>
       {/* A group with nothing to list shows no heading (it read as a broken list). */}
-      <Show when={indic().length > 0}>
-        <h4 class="voice-group-title">{t("voiceGroupIndic")}</h4>
+      <Show when={earlierModels().length > 0}>
+        <h4 class="voice-group-title">{lt("lvFromEarlier")}</h4>
         <ul class="feature-list voice-model-list">
-          <For each={indic()}>{(model) => <ModelRow model={model} />}</For>
-        </ul>
-      </Show>
-      {/* A group with nothing to list shows no heading (it read as a broken list). */}
-      <Show when={dictation("hinglish").length > 0}>
-        <h4 class="voice-group-title">{t("voiceGroupHinglish")}</h4>
-        <ul class="feature-list voice-model-list">
-          <For each={dictation("hinglish")}>{(model) => <ModelRow model={model} />}</For>
-        </ul>
-      </Show>
-      {/* A group with nothing to list shows no heading (it read as a broken list). */}
-      <Show when={dictation("world").length > 0}>
-        <h4 class="voice-group-title">{t("voiceGroupWorld")}</h4>
-        <ul class="feature-list voice-model-list">
-          <For each={dictation("world")}>{(model) => <ModelRow model={model} />}</For>
+          <For each={earlierModels()}>{(model) => <ModelRow model={model} />}</For>
         </ul>
       </Show>
       <Show when={settings()?.dictationModel === "whisper-turbo"}>

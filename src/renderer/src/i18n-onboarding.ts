@@ -21,7 +21,7 @@ export const onboardingEn = {
   helpTipDeleteWorkspace:
     "Delete a workspace: in Team and CEO, choose to move its coworkers or delete them too, then confirm. Files they saved stay on your computer.",
   helpTipMemory:
-    "Memory limit: Settings › Features › Memory limit. Choose how much RAM Sahkarmi may use. It warns early, shows when the limit will be reached at the present pace, and makes new background work wait so your computer stays fast. Work already running is never stopped.",
+    "Yes. Sahkarmi already sets itself for this computer's memory. To change it, open Settings, press Show all settings, then Features › Speed and memory. Performance level sets how many coworkers work at once, and Memory limit sets how much memory Sahkarmi may use. It warns early and makes new background work wait so your computer stays fast. Work already running is never stopped.",
   helpTipAssign:
     "Who can use what: Settings › Assignments lists every API, app, skill and MCP server, who has it, and whether it is ready to use or what is missing. Press Assign to give it to everyone, a workspace or chosen coworkers.",
   helpTipMcp:
@@ -66,13 +66,13 @@ export const onboardingEn = {
   helpTipsHint: "A short tip the first time you reach a feature. Each one shows once.",
   helpQPickModel: "How do I choose the AI and how hard it thinks?",
   helpAPickModel:
-    "Under the message box, pick the AI for this chat and its Effort. Low is quick for small tasks. High or Max thinks longer and does better work on big tasks, but takes more time and uses more of your limit. Your choice is kept for this chat.",
+    "Press + (More options) at the left of the message box, then Choose AI. Pick the AI for this chat and its Effort. Low is quick for small tasks. High or Max thinks longer and does better work on big tasks, but takes more time and uses more of your limit. Your choice is kept for this chat.",
   helpQVoice: "Can I speak in Bengali or Hindi?",
   helpAVoice:
-    "Yes. Press the microphone and choose the language under I will speak in. The first time, Sahkarmi asks to download that language once (it then works without internet). Speak, check the words, then send.",
+    "Yes. Press the microphone to type by voice, and choose the language under I will speak in. The first time, Sahkarmi asks to download that language once (it then works without internet). Speak, check the words, then send.",
   helpQTeamProject: "How do I get a whole team to do a big task?",
   helpATeamProject:
-    "Open Team project, write the goal in one or two lines (for example: make a Diwali offer post, a price list and a WhatsApp message for customers) and press Start the project. A team lead plans the steps, adds a coworker for each kind of work, and they work side by side. You see each step, can pause or stop, and get one report at the end.",
+    "Open Work › Team project (a tab in the top bar), write the goal in one or two lines (for example: make a Diwali offer post, a price list and a WhatsApp message for customers) and press Start the project. A team lead plans the steps, adds a coworker for each kind of work, and they work side by side. You see each step, can pause or stop, and get one report at the end.",
   helpQAddNow: "Can I add an instruction while a coworker is working?",
   helpAAddNow:
     "Yes. Type it and press Add to this task now. The coworker takes your new instruction and carries on with the same task; it does not start over. Press Send instead if it should wait until the current task is done.",
@@ -93,7 +93,7 @@ export const onboardingEn = {
     "Pick a coworker on the left, type what you need in plain words in the box at the bottom and press Enter. Replies, steps and files appear in the chat. Use the paperclip to add a file and the mic to speak.",
   helpQModels: "Which AI should I choose?",
   helpAModels:
-    "Keep the free model while you try things. When you want better answers, open Settings › AI & models and sign in. Each coworker can use a different AI from the menu above its chat.",
+    "The free AI is a good start while you try things. When you want stronger answers, open Settings › AI & models and sign in. Each coworker can use a different AI: in its chat, press + (More options) in the message box, then Choose AI.",
   helpQCeo: "How does the CEO share out work?",
   helpQCrew: "How do I give a coworker a 3D face?",
   helpQAssign: "How do I choose who can use an app or tool?",
@@ -103,10 +103,10 @@ export const onboardingEn = {
     "A routine is work that runs by itself: a list of steps, each done by one coworker, with the result handed to the next. Run it with Run now or on a schedule, for example every Monday at 9 am.",
   helpQDescribe: "Can Sahkarmi build a routine for me?",
   helpADescribe:
-    "Yes. In Routines press Describe it and say what should happen, when and who should do it. Your CEO drafts the steps; you check them and press Save. Nothing runs before that.",
+    "Yes. Open Automate › Routines and press Describe it and say what should happen, when and who should do it. Your CEO drafts the steps; you check them and press Save. Nothing runs before that.",
   helpQReadyMade: "Are there ready-made routines?",
   helpAReadyMade:
-    "Yes. In Routines press Ready-made for 10 common business tasks, such as a weekly tax check, payment reminders and a Monday sales report. Press Use this, change anything, and save.",
+    "Yes. Open Automate › Routines and press Ready-made for 10 common business tasks, such as a weekly tax check, payment reminders and a Monday sales report. Press Use this, change anything, and save.",
   helpQSteps: "What do the step types do?",
   helpASteps:
     "Coworker does a task: a coworker does the work. Yes/no check: a coworker answers a question, and No stops the routine or skips ahead. Ask me first: waits for your approval. Send the result: puts the result in a file or on your Telegram.",
@@ -115,7 +115,7 @@ export const onboardingEn = {
     "No. Open the routine, find the step in the last run and press Rerun from here. That step and the ones after it run again; earlier results and approvals are reused.",
   helpQApprovals: "Why does a coworker ask me before acting?",
   helpAApprovals:
-    "Before anything that sends, posts, pays, deletes or changes your computer, a coworker asks you. “Allow once” allows only that one action; “Do not allow” stops it. You can answer here or on Telegram.",
+    "Before anything that sends, posts, pays, deletes or changes your computer, a coworker asks you. The request shows the exact command first. “Allow once” allows only that one action; “Do not allow” stops it. You can answer in the chat, in Approvals in the left menu, or on Telegram.",
   helpQPublishing: "How is posting to social media kept safe?",
   helpQPrivacy: "Where are my chats and files kept?",
   helpAPrivacy:

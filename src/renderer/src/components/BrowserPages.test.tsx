@@ -15,27 +15,17 @@ function tab(id: string, title: string): BrowserTab {
 }
 
 describe("BrowserStartMenu", () => {
-  it("offers the five start actions in order and reports the chosen one", () => {
+  it("says no page is open and offers Open browser, nothing else", () => {
     const onAction = vi.fn<(action: BrowserStartAction) => void>();
     render(() => <BrowserStartMenu onAction={onAction} />);
-    const labels = screen.getAllByRole("button").map((button) => button.textContent);
-    expect(labels).toEqual([
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "No page is open in this coworker's browser.",
+    );
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Open browser",
-      "Open files",
-      "Open tasks",
-      "Open coworker settings",
-      "Open voice",
     ]);
-    for (const [label, action] of [
-      ["Open browser", "browser"],
-      ["Open files", "files"],
-      ["Open tasks", "tasks"],
-      ["Open coworker settings", "settings"],
-      ["Open voice", "voice"],
-    ] as const) {
-      fireEvent.click(screen.getByRole("button", { name: label }));
-      expect(onAction).toHaveBeenLastCalledWith(action);
-    }
+    fireEvent.click(screen.getByRole("button", { name: "Open browser" }));
+    expect(onAction).toHaveBeenLastCalledWith("browser");
   });
 });
 

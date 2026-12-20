@@ -116,7 +116,7 @@ export function previewStates(params: URLSearchParams): Loose {
     const overview = {
       generatedAt: new Date().toISOString(),
       providers: [
-        provider("codex", [limit("codex:5h", "5 hours", near ? 91 : 35, near ? "warning" : "ok")]),
+        provider("codex", [limit("codex:5h", "5 hours", near ? 94 : 35, near ? "warning" : "ok")]),
         provider("claude", [limit("claude:5h", "5 hours", 28, "ok")]),
       ],
       days: [],
@@ -321,6 +321,65 @@ export function previewStates(params: URLSearchParams): Loose {
       check: async () => waiting,
     };
   }
+  // Muse Code not on this computer (owner's point 3): ?muse=missing offers Install and connect,
+  // muse=installing and muse=failed show the install under way and a failed one, muse=store is
+  // the Store build (no install, the manual road only).
+  if (muse === "missing" || muse === "installing" || muse === "failed" || muse === "store") {
+    const status = {
+      phase: "ready",
+      cliVersion: null,
+      auth: null,
+      providers: [
+        { id: "opencode", state: "available", version: "1.0.0", message: null },
+        { id: "muse", state: "not-installed", version: null, message: null },
+        { id: "codex", state: "not-installed", version: null, message: null },
+        { id: "claude", state: "not-installed", version: null, message: null },
+      ],
+      capabilities: { chat: "ready", browser: "ready", computerUse: "ready" },
+      message: null,
+      fullAccess: false,
+    };
+    states.agentPatch = { getStatus: async () => status, probeProviders: async () => status };
+    states.getAppInfo = async () => ({ name: "Sahkarmi", version: "0.42.0", platform: "win32" });
+    const setup = {
+      provider: "muse",
+      phase: muse === "installing" ? "installing" : muse === "failed" ? "failed" : "idle",
+      message:
+        muse === "installing"
+          ? "Running Meta's installer for Muse Code…"
+          : muse === "failed"
+            ? "Meta's installer did not finish in five minutes."
+            : null,
+      url: null,
+      userCode: null,
+      installable: muse !== "store" && muse !== "installing",
+      progress: null,
+    };
+    states.providerSetup = {
+      list: async () => [setup],
+      // The app sends install steps as events; the picture gets the same one a moment later.
+      onEvent: (listener: (state: typeof setup) => void) => {
+        const timer = setTimeout(() => listener(setup), 1500);
+        return () => clearTimeout(timer);
+      },
+      connect: async () => setup,
+      check: async () => setup,
+    };
+  }
+  // Point 19 picture: ?waking=1, the free AI starting for a chat (its row says "checking").
+  if (params.get("waking") === "1") {
+    const status = {
+      phase: "ready",
+      cliVersion: null,
+      auth: null,
+      providers: [{ id: "opencode", state: "checking", version: "1.0.0", message: null }],
+      capabilities: { chat: "ready", browser: "ready", computerUse: "ready" },
+      message: null,
+      fullAccess: false,
+    };
+    states.agentPatch = { getStatus: async () => status };
+    states.wakingFreeAi = true;
+  }
   // Muse Glimmer pictures: a Mac with Apple silicon and 32 GB, or a 16 GB Windows laptop.
   const hw = params.get("hw");
   if (hw === "mac32" || hw === "win16") {
@@ -353,6 +412,65 @@ export function previewStates(params: URLSearchParams): Loose {
       },
     );
   }
+  // Voice lists (owner's point 14): ?voices=1 lists the catalog's models as the app does; vm= is
+  // the model in use and vl= the language it is told. A 0.41 Tamil model is on this computer.
+  if (params.get("voices") === "1") {
+    // vi= lists the models on this computer (vi= empty: none, the first-use chooser).
+    const installed = new Set(
+      params.has("vi")
+        ? (params.get("vi") ?? "").split(",").filter(Boolean)
+        : ["english-fast", "indic-ta", params.get("vm") ?? ""],
+    );
+    const dictation = (id: string, languages: string[], sizeBytes: number, name = id) => ({
+      id,
+      type: "dictation",
+      group: "world",
+      name,
+      summary: "",
+      licence: id.startsWith("whisper") || id === "russian-fast" ? "MIT" : "CC-BY-4.0",
+      languages,
+      sizeBytes,
+      punctuates: true,
+      speakers: [],
+      installed: installed.has(id),
+      phase: "idle",
+      receivedBytes: 0,
+      message: null,
+    });
+    const world = ["ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr", "it", "pt"];
+    const models = [
+      dictation("indic-hi", ["hi"], 197_595_593, "Hindi · हिन्दी"),
+      dictation("indic-bn", ["bn"], 197_663_183, "Bengali · বাংলা"),
+      dictation("indic-ta", ["ta"], 197_663_118, "Tamil · தமிழ்"),
+      dictation("english-fast", ["en"], 174_621_490),
+      dictation("hinglish-swift", ["hi-en"], 160_719_803),
+      dictation("whisper-turbo", ["auto"], 1_036_686_094),
+      dictation("german-fast", ["de"], 131_663_631),
+      dictation("spanish-fast", ["es"], 131_663_316),
+      dictation("russian-fast", ["ru"], 224_721_672),
+      dictation("whisper-base", world, 160_609_290),
+      dictation("whisper-small", world, 375_485_327),
+    ];
+    const settings = {
+      dictationModel: params.get("vm") ?? "english-fast",
+      dictationLanguage: params.get("vl") ?? "",
+      speakers: {},
+      readAloud: false,
+      speed: 1,
+    };
+    const state = { engineInstalled: true, engineSizeBytes: 26_781_039, settings, models };
+    states.voice = new Proxy(
+      { getState: async () => state, setSettings: async () => state },
+      {
+        get: (target: Loose, key: string) =>
+          key in target
+            ? target[key]
+            : key.startsWith("on")
+              ? () => () => undefined
+              : async () => null,
+      },
+    );
+  }
   // Call picture: a downloaded voice on this computer, Excel in front with a "Settings" button.
   if (params.get("call") === "1") {
     const loose = (known: Loose): Loose =>
@@ -364,7 +482,8 @@ export function previewStates(params: URLSearchParams): Loose {
               ? () => () => undefined
               : async () => null,
       });
-    states.voice = loose({
+    // With ?voices=1 the catalog's voices stay (point 14 pictures); else one English voice.
+    const callVoice = loose({
       transcribe: async () => ({ text: ask ? "Open Settings" : "" }),
       getState: async () => ({
         engineInstalled: true,
@@ -396,6 +515,7 @@ export function previewStates(params: URLSearchParams): Loose {
         ],
       }),
     });
+    if (params.get("voices") !== "1") states.voice = callVoice;
     // No microphone in the picture browser: a stream stands in for it. With call=ask, a short tone
     // after two seconds is "heard" as "Open Settings" (the ask-when-unsure picture).
     const ask = params.get("ask") === "1";

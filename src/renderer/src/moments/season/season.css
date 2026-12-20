@@ -280,7 +280,9 @@
   position: relative;
   z-index: 1;
 }
+/* The snow cap read as a faint ghost of the heading above it (reviewer, 20 Dec): not drawn. */
 .sb-cap {
+  display: none;
   position: absolute;
   inset: 0;
   color: var(--snow);

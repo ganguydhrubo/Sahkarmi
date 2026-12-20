@@ -1636,12 +1636,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "Utiliser le robot {name}",
   helpAAddNow:
     "Oui. Tapez-la et appuyez sur Ajouter à cette tâche maintenant. Le collègue prend votre nouvelle consigne et continue la même tâche ; il ne recommence pas. Appuyez plutôt sur Envoyer s'il doit attendre la fin de la tâche en cours.",
-  helpAApprovals:
-    "Avant tout ce qui envoie, publie, paie, supprime ou modifie votre ordinateur, un collègue vous demande. « Autoriser une fois » permet uniquement cette action ; « Ne pas autoriser » l'arrête. Vous pouvez répondre ici ou sur Telegram.",
   helpAContact:
     "Écrivez-nous à sahkarmi.site@gmail.com en expliquant ce que vous avez essayé, avec une capture d'écran. Vous pouvez aussi appuyer sur Faire le tour pour une courte visite.",
-  helpADescribe:
-    "Oui. Dans Routines, appuyez sur Décrire et dites ce qui doit se passer, quand et par qui. Votre CEO rédige les étapes ; vous les vérifiez et appuyez sur Enregistrer. Rien ne tourne avant.",
   helpAFirstTask:
     "Choisissez un collègue à gauche, tapez ce dont vous avez besoin avec des mots simples dans la zone en bas et appuyez sur Entrée. Les réponses, étapes et fichiers apparaissent dans la discussion. Utilisez le trombone pour ajouter un fichier et le micro pour parler.",
   helpAFree:
@@ -1650,16 +1646,10 @@ const gap: Record<string, string> = {
     "La tâche s'est arrêtée avant la fin, par exemple parce que l'appli s'est fermée. Appuyez de nouveau sur Envoyer sur ce message pour le renvoyer.",
   helpAllDone:
     "Vous avez essayé les fonctions principales. L'aide reste ici quand vous en avez besoin.",
-  helpAModels:
-    "Gardez le modèle gratuit pendant vos essais. Quand vous voulez de meilleures réponses, ouvrez Paramètres › IA et modèles et connectez-vous. Chaque collègue peut utiliser une IA différente via le menu au-dessus de sa discussion.",
   helpAPhone:
     "Oui, de deux façons gratuites, toutes deux dans Paramètres › Téléphone. Même Wi-Fi ou Tailscale : validez les demandes, discutez et lancez des routines depuis une page privée sur votre téléphone ; à configurer une fois avec l'appli gratuite Tailscale et un QR code. Telegram : touchez Valider ou Refuser, ou envoyez /pending. Dans les deux cas, Sahkarmi doit tourner sur votre ordinateur (la zone de notification suffit).",
-  helpAPickModel:
-    "Sous la zone de message, choisissez l'IA de cette discussion et son Effort. Faible est rapide pour les petites tâches. Élevé ou Max réfléchit plus longtemps et travaille mieux sur les grosses tâches, mais prend plus de temps et utilise davantage votre limite. Votre choix est gardé pour cette discussion.",
   helpAPrivacy:
     "Sur votre ordinateur. Vos discussions, fichiers, mémoire et connaissances restent ici. Un message part uniquement vers l'IA que vous avez choisie pour ce collègue.",
-  helpAReadyMade:
-    "Oui. Dans Routines, appuyez sur Prêts à l'emploi pour 10 tâches courantes, comme un contrôle fiscal hebdomadaire, des relances de paiement et un rapport des ventes du lundi. Appuyez sur Utiliser, modifiez ce que vous voulez et enregistrez.",
   helpARerun:
     "Non. Ouvrez la routine, trouvez l'étape dans le dernier lancement et appuyez sur Relancer d'ici. Cette étape et les suivantes repartent ; les résultats et validations précédents sont réutilisés.",
   helpARoutine:
@@ -1668,10 +1658,6 @@ const gap: Record<string, string> = {
     "Un collègue fait une tâche : un collègue fait le travail. Vérifier oui / non : un collègue répond à une question, et Non arrête la routine ou saute plus loin. Me demander d'abord : attend votre validation. Envoyer le résultat : met le résultat dans un fichier ou sur votre Telegram.",
   helpASwitchAccount:
     "Ouvrez Paramètres › IA et modèles, appuyez sur Déconnecter à côté de ChatGPT ou Claude, puis sur Connecter et connectez-vous avec l'autre compte. Vos collègues, discussions et fichiers restent tels quels. À noter : la connexion ChatGPT est partagée avec l'appli Codex sur cet ordinateur.",
-  helpATeamProject:
-    "Ouvrez Projet d'équipe, écrivez l'objectif en une ou deux lignes (par exemple : faire une publication d'offre de fêtes, une liste de prix et un message WhatsApp pour les clients) et appuyez sur Lancer le projet. Un responsable d'équipe planifie les étapes, ajoute un collègue pour chaque type de travail, et ils travaillent côte à côte. Vous voyez chaque étape, pouvez mettre en pause ou arrêter, et recevez un seul rapport à la fin.",
-  helpAVoice:
-    "Oui. Appuyez sur le micro et choisissez la langue sous Je vais parler en. La première fois, Sahkarmi propose de télécharger cette langue une fois (elle marche ensuite sans internet). Parlez, vérifiez les mots, puis envoyez.",
   helpClose: "Fermer l'aide",
   helpDone: "Terminé",
   helpGettingStarted: "Premiers pas",
@@ -1738,8 +1724,6 @@ const gap: Record<string, string> = {
     "Quand quelque chose échoue, le message explique simplement ce qui s'est passé et quoi faire ensuite, par exemple reconnecter une appli ou réessayer plus tard.",
   helpTipMcp:
     "Serveurs d'outils : ajoutez-en un dans Paramètres › Serveurs MCP et appuyez sur Tester le serveur ; il ne s'active qu'une fois le test réussi. Si un serveur tombe en panne pendant une tâche, Sahkarmi le met de côté un moment, vous dit lequel, et renvoie votre message.",
-  helpTipMemory:
-    "Limite de mémoire : Paramètres › Fonctionnalités › Limite de mémoire. Choisissez combien de RAM Sahkarmi peut utiliser. Il prévient tôt, indique quand la limite sera atteinte au rythme actuel, et fait attendre le nouveau travail en arrière-plan pour que votre ordinateur reste rapide. Le travail en cours n'est jamais arrêté.",
   helpTipPublishing:
     "Publications : la première fois qu'un collègue publie sur Facebook, Instagram ou LinkedIn, vous validez le compte sur lequel il est connecté. Ensuite, il s'arrête si un autre compte est connecté ou si le compte ne peut pas être confirmé. Vous pouvez retirer un compte lié dans Équipe et CEO.",
   helpTipsHint:
@@ -2364,20 +2348,12 @@ const gap: Record<string, string> = {
     "Lancé en retard à {at} : prévu à {due}, mais Sahkarmi était fermé ou l'ordinateur en veille.",
   runNotePaused:
     "En attente depuis {at} : tous les collègues sont en pause. Il se lance dès que vous reprenez.",
-  helpAApprovalDock:
-    "Juste au-dessus de la zone de message. Elle reste au même endroit pendant que le collègue continue d'écrire, donc les boutons ne bougent pas. Toutes les demandes en attente sont aussi sur la page Validations.",
   helpAHeadsUp:
     "Elle vous prévient avant qu'un problème n'arrête votre travail : peu d'espace libre sur l'ordinateur, une limite d'IA presque atteinte ou un appareil qui ne marche pas. Chaque alerte dit quoi faire. Appuyez sur Masquer pour aujourd'hui si vous n'en avez pas besoin.",
   helpAHealth:
     "Une deuxième question, distincte, après le décompte quotidien. Si vous dites oui, Sahkarmi envoie seulement des chiffres une fois par jour : combien de fois l'app s'est ouverte et a planté, combien de temps elle a mis à s'ouvrir, quels écrans ont été ouverts, la version de votre système, la langue de l'app et la taille de la mémoire sous forme de fourchette. Jamais vos chats, fichiers, noms, comptes ou sites web. Désactivez-le à tout moment dans Paramètres › À propos.",
   helpAHomeJobs:
     "Dès que vous avez des chats, Accueil montre d'abord le travail que vous pouvez poursuivre. Appuyez sur Afficher les tâches prêtes en dessous pour les revoir ; Accueil retient votre choix.",
-  helpAPlus:
-    "Appuyez sur le + à gauche de la zone de message. Ils apparaissent sous votre texte. Appuyez de nouveau pour les ranger. Sahkarmi retient votre choix. Joindre, parler et envoyer restent toujours visibles.",
-  helpASettingsSearch:
-    "Tapez un mot dans la recherche en haut des Paramètres, par exemple telegram ou stockage. Appuyez sur Entrée pour ouvrir le premier résultat.",
-  helpATrigger:
-    "Un déclencheur lance une routine tout seul : une heure de la journée, toutes les quelques minutes, un nouveau fichier dans un dossier ou une autre app qui l'appelle. Ouvrez Automatiser, puis Routines, appuyez sur Nouvelle routine et choisissez-le sous Déclencheur. Après l'enregistrement, le schéma de la routine montre le déclencheur en haut et chaque étape en dessous. Lancer maintenant la démarre à la main à tout moment.",
   helpQApprovalDock: "Où répondre dans un chat quand un collègue demande une autorisation ?",
   helpQHeadsUp: "Qu'est-ce que la carte À noter sur l'Accueil ?",
   helpQHealth: "Qu'est-ce que le partage de l'état de l'app ?",
@@ -2433,6 +2409,60 @@ const gap: Record<string, string> = {
   skillsReviewFlagged: "Signalé :",
   skillsReviewWhy:
     "Les collègues traitent cette compétence comme non fiable tant que vous ne l'avez pas lue : elle demande à faire quelque chose de risqué.",
+  freeAiWaking: "L’IA gratuite démarre…",
+  // Help rewritten for 0.42 (20 Dec 2026).
+  helpAApprovalDock:
+    "Juste au-dessus de la zone de message. Elle affiche la commande ou l'action exacte, puis Autoriser une fois et Ne pas autoriser. Elle reste au même endroit pendant que le collègue continue d'écrire, donc les boutons ne bougent pas. Chaque demande en attente se trouve aussi dans Approbations, dans le menu de gauche.",
+  helpAApprovals:
+    "Avant tout ce qui envoie, publie, paie, supprime ou modifie votre ordinateur, un collègue vous demande. La demande affiche d'abord la commande exacte. « Autoriser une fois » autorise seulement cette action ; « Ne pas autoriser » l'arrête. Vous pouvez répondre dans le chat, dans Approbations dans le menu de gauche, ou sur Telegram.",
+  helpAApprove:
+    "Avant de lancer une commande ou de faire quelque chose qui envoie, publie, paie ou supprime, un collègue vous demande. Dans le chat, la demande affiche d'abord la commande exacte, puis Autoriser une fois et Ne pas autoriser. Autoriser une fois approuve seulement cette action. Chaque demande en attente se trouve aussi dans Approbations, dans le menu de gauche, qui indique combien attendent.",
+  helpAChooseAi:
+    "La première fois, Sahkarmi demande « Quelle IA vos collègues doivent-ils utiliser ? ». L'IA gratuite est prête tout de suite, sans connexion : vous pouvez donc appuyer sur Continuer avec l'IA gratuite et commencer. Ou appuyez sur Se connecter pour utiliser votre propre compte Claude, ChatGPT ou Gemini, ou sur Plus d'IA pour d'autres. Changez-la quand vous voulez dans Paramètres › IA et modèles. Pour le chat d'un seul collègue, appuyez sur + (Plus d'options) dans la zone de message, puis sur Choisir l'IA.",
+  helpADescribe:
+    "Oui. Ouvrez Automatiser › Routines, appuyez sur Décrire et dites ce qui doit se passer, quand, et qui doit le faire. Votre PDG rédige les étapes ; vous les vérifiez et appuyez sur Enregistrer. Rien ne s'exécute avant.",
+  helpADive:
+    "Avec Open Dive, vous parlez à un collègue pendant qu'il voit votre écran. Appuyez sur Open Dive dans la barre du haut, puis parlez ou écrivez. Demandez ce qu'il y a sur votre écran, dites « Ouvrir les Approbations », ou demandez-lui de cliquer ou d'écrire dans l'application devant vous ; il vous demande d'abord quand c'est important. Votre écran n'est envoyé au collègue que pendant Open Dive. Appuyez sur Terminer quand vous avez fini.",
+  helpADiveLanguage:
+    "La première fois, Open Dive demande « Quelle langue parlerez-vous ? » et propose la langue de l'application. Ensuite, la carte affiche « Écoute en » avec votre langue, et Modifier à côté pour en choisir une autre. Open Dive comprend 17 langues : anglais, bengali, hindi, arabe, allemand, espagnol, français, hébreu (prise en charge précoce, alors parlez en phrases courtes), italien, japonais, coréen, néerlandais, polonais, portugais, russe, turc et chinois. Il répond à voix haute en anglais, bengali, hindi et chinois, et par écrit dans les autres langues pour l'instant. Chaque modèle vocal se télécharge une fois, puis écoute sur cet ordinateur.",
+  helpAFitComputer:
+    "Oui. Sahkarmi se règle selon la mémoire de cet ordinateur, pour que votre ordinateur reste fluide. Pour le voir ou le changer, ouvrez Paramètres, appuyez sur Afficher tous les paramètres, puis Fonctionnalités › Vitesse et mémoire. La ligne Niveau de performance indique ce que Sahkarmi a choisi et pourquoi. Automatique (recommandé) convient à la plupart des gens. Fermez d'autres applications et plus de collègues pourront travailler en même temps.",
+  helpAFreeLimit:
+    "Chaque IA a une limite d'utilisation, et la limite de l'IA gratuite se renouvelle toute seule. Quand une IA a utilisé la plus grande partie de sa limite, la carte Alertes précoces de l'Accueil vous prévient, par exemple « OpenCode a utilisé 90 % de sa limite » (OpenCode est l'IA gratuite intégrée à Sahkarmi). Appuyez sur Voir l'utilisation des modèles pour voir ce qu'il reste, ou sur Masquer pour aujourd'hui pour ranger la carte. Pour que les gros travaux continuent en attendant, connectez une autre IA dans Paramètres › IA et modèles.",
+  helpAModels:
+    "L'IA gratuite est un bon début pendant que vous essayez. Quand vous voulez des réponses plus solides, ouvrez Paramètres › IA et modèles et connectez-vous. Chaque collègue peut utiliser une IA différente : dans son chat, appuyez sur + (Plus d'options) dans la zone de message, puis sur Choisir l'IA.",
+  helpAMuse:
+    "Il y a trois façons, toutes dans Paramètres. 1. IA et modèles › Meta Muse (Bêta) utilise votre propre connexion à Muse Code. Muse Code est un programme à part de Meta pour ordinateur : se connecter à Muse dans un navigateur ne suffit donc pas. Installez Muse Code depuis la page de Meta, ouvrez-le une fois et connectez-vous-y, puis revenez et appuyez sur Vérifier à nouveau. 2. Votre propre IA › Coller votre clé API : collez une clé API Meta et appuyez sur Connecter. Les comptes Business et Enterprise se connectent de cette façon. 3. Votre propre IA affiche aussi Muse Glimmer, le modèle ouvert de Meta qui tourne sur cet ordinateur avec Ollama ou LM Studio. Il demande un ordinateur puissant, et la carte vous dit si celui-ci peut le faire tourner.",
+  helpAPickModel:
+    "Appuyez sur + (Plus d'options) à gauche de la zone de message, puis sur Choisir l'IA. Choisissez l'IA pour ce chat et son Effort. Faible est rapide pour les petites tâches. Élevé ou Max réfléchit plus longtemps et fait un meilleur travail sur les grosses tâches, mais prend plus de temps et utilise davantage votre limite. Votre choix est gardé pour ce chat.",
+  helpAPlaces:
+    "Le menu de gauche a six espaces, dans cet ordre : Accueil, Collègues, Travail, Automatiser, Approbations et Toutes les fonctionnalités. Travail et Automatiser ont des onglets dans la barre du haut. Travail contient Tableau, Bureau, Projet d'équipe, Flux de travail et Tâches ; Automatiser contient Planifications et Routines. Toutes les fonctionnalités liste chaque fonctionnalité, comme Connaissances, Mémoire, Utilisation des modèles et Activité. Avec une grande équipe, les espaces se replient en une rangée d'icônes. Aide et Paramètres sont en bas du menu, et Ctrl+K trouve n'importe quel espace, paramètre ou commande par son nom.",
+  helpAPlus:
+    "Appuyez sur + (Plus d'options) à gauche de la zone de message. Il contient Ajouter un fichier, Planifier, Choisir l'IA et Projet d'équipe. Choisir l'IA affiche l'IA et son Effort sous votre texte ; choisissez-le à nouveau pour les masquer. Sahkarmi se souvient de votre choix. Joindre, parler et envoyer restent toujours visibles.",
+  helpAReadyMade:
+    "Oui. Ouvrez Automatiser › Routines et appuyez sur Modèles prêts pour 10 tâches courantes d'entreprise, comme une vérification fiscale chaque semaine, des rappels de paiement et un rapport des ventes du lundi. Appuyez sur Utiliser, modifiez ce que vous voulez, puis enregistrez.",
+  helpASettingsSearch:
+    "Tapez un mot dans la case Rechercher dans les paramètres, en haut de Paramètres, par exemple telegram ou stockage. Appuyez sur Entrée pour ouvrir le premier résultat. Paramètres affiche d'abord les sections dont la plupart des gens ont besoin ; appuyez sur Afficher tous les paramètres pour voir toutes les sections. Ctrl+K trouve aussi n'importe quel paramètre ou espace par son nom.",
+  helpATalkTeam:
+    "Appuyez sur Assistance en bas du menu de gauche pour notre Discord et notre Telegram, ou utilisez les liens Telegram et Discord en bas de cette Aide. Nous lisons chaque message.",
+  helpATeamProject:
+    "Ouvrez Travail › Projet d'équipe (un onglet dans la barre du haut), écrivez l'objectif en une ou deux lignes (par exemple : créer une publication d'offre pour Diwali, une liste de prix et un message WhatsApp pour les clients) et appuyez sur Lancer le projet. Un chef d'équipe planifie les étapes, ajoute un collègue pour chaque type de travail, et ils travaillent côte à côte. Vous voyez chaque étape, pouvez mettre en pause ou arrêter, et recevez un seul rapport à la fin.",
+  helpATrigger:
+    "Un déclencheur est ce qui lance une routine toute seule : une heure de la journée, toutes les quelques minutes, un nouveau fichier dans un dossier, ou une autre application qui l'appelle. Ouvrez Automatiser › Routines (un onglet dans la barre du haut), appuyez sur Nouvelle routine et choisissez-le sous Déclencheur. Après l'enregistrement, le schéma de la routine montre le déclencheur en haut et chaque étape en dessous. Lancer maintenant la démarre à la main à tout moment.",
+  helpAVault:
+    "Paramètres › Identifiants enregistrés : enregistrez une fois l'identifiant d'un site, ou importez un fichier CSV depuis Chrome, Edge, Firefox, Bitwarden ou 1Password. Quand un collègue arrive sur la page de connexion de ce site et vous demande, la carte affiche Remplir : un clic le saisit dans la page. Le collègue ne le voit jamais, il n'entre jamais dans le chat, et il est verrouillé avec le chiffrement propre à votre ordinateur.",
+  helpAVoice:
+    "Oui. Appuyez sur le micro pour écrire à la voix, et choisissez la langue sous Je parlerai en. La première fois, Sahkarmi demande à télécharger cette langue une seule fois (elle fonctionne ensuite sans Internet). Parlez, vérifiez les mots, puis envoyez.",
+  helpQApprove: "Comment approuver ou refuser la demande d'un collègue ?",
+  helpQChooseAi: "Quelle IA choisir au début, et comment la changer ensuite ?",
+  helpQDive: "Qu'est-ce qu'Open Dive, et comment le lancer ?",
+  helpQDiveLanguage: "Dans quelle langue Open Dive écoute-t-il, et comment la changer ?",
+  helpQFitComputer: "Sahkarmi s'adapte-t-il à mon ordinateur ? Où le modifier ?",
+  helpQFreeLimit: "Qu'est-ce que la carte de limite sur l'Accueil ?",
+  helpQMuse: "Comment connecter Meta Muse ?",
+  helpQPlaces: "Où sont passées les choses avec le nouveau look ?",
+  helpTipMemory:
+    "Oui. Sahkarmi se règle déjà selon la mémoire de cet ordinateur. Pour le changer, ouvrez Paramètres, appuyez sur Afficher tous les paramètres, puis Fonctionnalités › Vitesse et mémoire. Niveau de performance fixe combien de collègues travaillent en même temps, et Limite de mémoire fixe combien de mémoire Sahkarmi peut utiliser. Il prévient tôt et fait attendre les nouveaux travaux en arrière-plan pour que votre ordinateur reste rapide. Un travail déjà en cours n'est jamais arrêté.",
 };
 
 export default gap;

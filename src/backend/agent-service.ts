@@ -2410,7 +2410,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * With `force: false` only new defaults receive one automatic initial selection.
    */
   async #adoptProvider(provider: AgentProvider, options: { force: boolean }): Promise<void> {
-    if (!this.#clients.has(provider)) return;
+    // The free AI counts once its program is known (point 19): its server starts on first use.
+    if (!this.#clients.has(provider) && !(provider === "opencode" && this.#freeAiReady)) return;
     let changed = false;
     for (const bot of this.#store.list()) {
       if (!options.force && !this.#store.takeAutoModelSelection(bot.id)) continue;
@@ -2649,9 +2650,24 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#emit({ type: "approvals-changed", approvals: this.#approvals.list() });
     }
     const lazy = this.#lazyProviderStart();
-    const first = lazy ? this.#wantedProviders() : this.#offeredProviders();
-    await this.#connect("starting", first);
-    if (lazy && this.#clients.size === 0 && !this.#stopping) {
+    let first = lazy ? this.#wantedProviders() : this.#offeredProviders();
+    // Point 19a (owner, 20 Dec): the free AI's server (about 650 MB) never starts with the app,
+    // so start-up does not wait for it or share the processor with it. It is Ready from its
+    // program alone and starts when a message box is used, or when work for it comes.
+    const freeLater = first.includes("opencode") && (await this.#freeAiReadyWithoutStart());
+    if (freeLater) first = first.filter((provider) => provider !== "opencode");
+    if (first.length > 0) await this.#connect("starting", first);
+    if (freeLater && this.#clients.size === 0 && !this.#stopping) {
+      this.#setStatus({
+        phase: "ready",
+        message: null,
+        auth: authFor("opencode", null),
+        capabilities: { ...this.#status.capabilities, chat: "ready", browser: "ready" },
+      });
+    }
+    // A new team still on an AI that did not start moves to the free AI, as when it ran.
+    if (freeLater && !this.#stopping) await this.#adoptAvailableProvider();
+    if (lazy && !freeLater && this.#clients.size === 0 && !this.#stopping) {
       const offered = this.#offeredProviders();
       for (const provider of offered) this.#probedProviders.add(provider);
       const rest = offered.filter((provider) => !first.includes(provider));
@@ -2767,6 +2783,40 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     if (!fresh.length) return;
     await this.#connect("starting", fresh);
+  }
+
+  /** The free AI's program is known, so it may be chosen before its server runs (point 19). */
+  #freeAiReady = false;
+
+  /** Marks the free AI Ready from its program alone; false when its program is not found. */
+  async #freeAiReadyWithoutStart(): Promise<boolean> {
+    try {
+      const cli = await resolveOpenCodeCli();
+      this.#freeAiReady = true;
+      this.#probedProviders.add("opencode");
+      this.#setStatus({
+        providers: this.#mergeProviders(
+          [{ id: "opencode", state: "available", version: cli.version, message: null }],
+          ["opencode"],
+        ),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * A message box was used (point 19b): start the free AI once if a coworker uses it and it is
+   * not running, so it warms up while the person writes. A second call while it starts, or
+   * once it runs, does nothing.
+   */
+  async warmFreeAi(): Promise<void> {
+    if (!this.#initialized || this.#stopping) return;
+    if (this.#clients.has("opencode") || this.#providerStarts.has("opencode")) return;
+    if (!this.#store.list().some((bot) => providerForBot(bot) === "opencode")) return;
+    this.emit("log", "free AI starting: a message box is in use");
+    await this.ensureProvider("opencode").catch(() => undefined);
   }
 
   async setPreferredProvider(provider: AgentProvider): Promise<void> {
@@ -3610,7 +3660,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       });
     }
     const showProviders = () => this.#mergeProviders(statuses, providers);
-    if (hadClients) {
+    // The free AI waking on demand (point 19) leaves a ready app ready: only its row says so.
+    const wakingFreeAi = providers.length === 1 && providers[0] === "opencode";
+    if (hadClients || (wakingFreeAi && this.#status.phase === "ready")) {
       this.#setStatus({ providers: showProviders() });
     } else {
       this.#setStatus({
@@ -3783,10 +3835,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!watch) {
       watch = new IdleWatch({
         // The last one running stays up: the app shows "starting" while it has no provider at all.
+        // The free AI may stop as the last one (point 19c): it wakes again without that.
         isBusy: () =>
           this.#providerBusy(provider) ||
           this.#providerStarts.has(provider) ||
-          this.#clients.size <= 1,
+          (this.#clients.size <= 1 && provider !== "opencode"),
         onIdle: () => this.#sleepProvider(provider),
         delayMs: () =>
           this.#store.list().some((bot) => providerForBot(bot) === provider)

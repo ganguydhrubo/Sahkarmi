@@ -83,8 +83,8 @@ export type BriefPlace = "activity" | "schedules" | "approvals";
 /** Up to three things for the owner to do today, each one tap away. */
 export function morningBriefToday(
   brief: MorningBrief,
-  time: (iso: string) => string,
-  now = new Date(),
+  _time?: (iso: string) => string,
+  _now = new Date(),
 ): BriefLine[] {
   const today: BriefLine[] = [];
   if (brief.waiting > 0) {
@@ -102,14 +102,7 @@ export function morningBriefToday(
       open: "schedules",
     });
   }
-  const next = brief.next;
-  if (next && new Date(next.at).toDateString() === now.toDateString()) {
-    today.push({
-      mark: "→",
-      text: t("briefTodoNext", { title: names([next.title]), time: time(next.at) }),
-      open: "schedules",
-    });
-  }
+  // The next run is the card's "Next" line already: it is not repeated under For today (B3).
   return today.slice(0, 3);
 }
 

@@ -73,24 +73,25 @@ const START_ITEMS: Array<{
   },
 ];
 
-/** The first thing the browser panel shows before any page is open. */
+/**
+ * The browser panel with no page open: one plain line and Open browser (owner, 20 Dec). It used
+ * to list five other places (files, tasks, settings, voice), which read as a broken page.
+ */
 export function BrowserStartMenu(props: { onAction: (action: BrowserStartAction) => void }) {
+  const browser = START_ITEMS[0];
   return (
-    <nav class="browser-start-menu" aria-label={t("browser")}>
-      <For each={START_ITEMS}>
-        {(item) => (
-          <button
-            type="button"
-            class="browser-start-item"
-            data-action={item.action}
-            onClick={() => props.onAction(item.action)}
-          >
-            {item.icon()}
-            <span>{t(item.label)}</span>
-          </button>
-        )}
-      </For>
-    </nav>
+    <div class="browser-start-menu browser-no-page" role="status">
+      <p>{t("browserNoPage")}</p>
+      <button
+        type="button"
+        class="button-primary browser-start-item"
+        data-action="browser"
+        onClick={() => props.onAction("browser")}
+      >
+        {browser?.icon()}
+        <span>{t("menuOpenBrowser")}</span>
+      </button>
+    </div>
   );
 }
 

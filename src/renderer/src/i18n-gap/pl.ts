@@ -1617,12 +1617,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "Użyj robota {name}",
   helpAAddNow:
     "Tak. Wpisz ją i naciśnij Dodaj do tego zadania teraz. Współpracownik przyjmie nowe polecenie i będzie kontynuował to samo zadanie; nie zacznie od nowa. Naciśnij Wyślij, jeśli ma poczekać, aż obecne zadanie się skończy.",
-  helpAApprovals:
-    "Przed wszystkim, co wysyła, publikuje, płaci, usuwa lub zmienia Twój komputer, współpracownik pyta Cię o zgodę. „Zezwól tym razem” pozwala tylko na tę jedną czynność; „Nie zezwalaj” ją zatrzymuje. Możesz odpowiedzieć tutaj lub w Telegramie.",
   helpAContact:
     "Napisz do nas na sahkarmi.site@gmail.com, co próbowałeś, i dołącz zrzut ekranu. Możesz też nacisnąć Oprowadź mnie, by zobaczyć krótką prezentację.",
-  helpADescribe:
-    "Tak. W Rutynach naciśnij Opisz i powiedz, co ma się dziać, kiedy i kto ma to robić. Twój CEO przygotuje kroki; sprawdzasz je i naciskasz Zapisz. Wcześniej nic się nie uruchamia.",
   helpAFirstTask:
     "Wybierz współpracownika po lewej, wpisz prostymi słowami, czego potrzebujesz, w polu na dole i naciśnij Enter. Odpowiedzi, kroki i pliki pojawią się w czacie. Spinaczem dodasz plik, a mikrofonem możesz mówić.",
   helpAFree:
@@ -1630,16 +1626,10 @@ const gap: Record<string, string> = {
   helpAInterrupted:
     "Zadanie zatrzymało się przed końcem, na przykład bo aplikację zamknięto. Naciśnij ponownie Wyślij przy tej wiadomości, aby wysłać ją jeszcze raz.",
   helpAllDone: "Wypróbowałeś główne funkcje. Pomoc zostaje tutaj, gdy będzie potrzebna.",
-  helpAModels:
-    "Zostań przy darmowym modelu, gdy próbujesz. Gdy chcesz lepszych odpowiedzi, otwórz Ustawienia › AI i modele i zaloguj się. Każdy współpracownik może używać innej AI z menu nad swoim czatem.",
   helpAPhone:
     "Tak, na dwa darmowe sposoby, oba w Ustawienia › Telefon. To samo Wi-Fi lub Tailscale: zatwierdzaj prośby, czatuj i uruchamiaj rutyny z prywatnej strony na telefonie; skonfiguruj raz w darmowej aplikacji Tailscale i kodem QR. Telegram: stuknij Zatwierdź lub Odrzuć albo wyślij /pending. Tak czy inaczej Sahkarmi musi działać na Twoim komputerze (wystarczy zasobnik).",
-  helpAPickModel:
-    "Pod polem wiadomości wybierz AI dla tego czatu i jej Wysiłek. Niski jest szybki przy małych zadaniach. Wysoki lub Max myśli dłużej i lepiej radzi sobie z dużymi zadaniami, ale trwa dłużej i zużywa więcej Twojego limitu. Wybór zostaje zapamiętany dla tego czatu.",
   helpAPrivacy:
     "Na Twoim komputerze. Twoje czaty, pliki, pamięć i wiedza zostają tutaj. Wiadomość trafia tylko do AI wybranej dla danego współpracownika.",
-  helpAReadyMade:
-    "Tak. W Rutynach naciśnij Gotowe, aby zobaczyć 10 typowych zadań firmowych, np. cotygodniowe sprawdzenie podatków, przypomnienia o płatnościach i poniedziałkowy raport sprzedaży. Naciśnij Użyj tego, zmień, co chcesz, i zapisz.",
   helpARerun:
     "Nie. Otwórz rutynę, znajdź krok w ostatnim przebiegu i naciśnij Uruchom ponownie stąd. Ten krok i następne wykonają się znowu; wcześniejsze wyniki i zatwierdzenia zostaną użyte ponownie.",
   helpARoutine:
@@ -1648,10 +1638,6 @@ const gap: Record<string, string> = {
     "Współpracownik wykonuje zadanie: współpracownik robi pracę. Sprawdzenie tak/nie: współpracownik odpowiada na pytanie, a Nie zatrzymuje rutynę lub przeskakuje dalej. Najpierw zapytaj mnie: czeka na Twoje zatwierdzenie. Wyślij wynik: zapisuje wynik w pliku lub wysyła na Twój Telegram.",
   helpASwitchAccount:
     "Otwórz Ustawienia › AI i modele, naciśnij Rozłącz przy ChatGPT lub Claude, potem Połącz i zaloguj się na inne konto. Twoi współpracownicy, czaty i pliki zostają bez zmian. Uwaga: logowanie ChatGPT jest wspólne z aplikacją Codex na tym komputerze.",
-  helpATeamProject:
-    "Otwórz Projekt zespołu, wpisz cel w jednej-dwóch linijkach (np. przygotuj post z ofertą na Diwali, cennik i wiadomość WhatsApp dla klientów) i naciśnij Rozpocznij projekt. Lider zespołu planuje kroki, dodaje współpracownika do każdego rodzaju pracy, a oni pracują równolegle. Widzisz każdy krok, możesz wstrzymać lub zatrzymać i na końcu dostajesz jeden raport.",
-  helpAVoice:
-    "Tak. Naciśnij mikrofon i wybierz język w Będę mówić w. Za pierwszym razem Sahkarmi poprosi o jednorazowe pobranie tego języka (potem działa bez internetu). Mów, sprawdź słowa, a potem wyślij.",
   helpClose: "Zamknij pomoc",
   helpDone: "Gotowe",
   helpGettingStarted: "Pierwsze kroki",
@@ -1718,8 +1704,6 @@ const gap: Record<string, string> = {
     "Gdy coś się nie uda, wiadomość mówi prostymi słowami, co się stało i co zrobić dalej, np. ponownie połączyć aplikację albo spróbować później.",
   helpTipMcp:
     "Serwery narzędzi: dodaj serwer w Ustawienia › Serwery MCP i naciśnij Testuj serwer; włączy się dopiero po udanym teście. Jeśli serwer zepsuje się w trakcie zadania, Sahkarmi na chwilę go pominie, powie Ci który i wyśle Twoją wiadomość ponownie.",
-  helpTipMemory:
-    "Limit pamięci: Ustawienia › Funkcje › Limit pamięci. Wybierz, ile RAM-u może używać Sahkarmi. Ostrzega wcześnie, pokazuje, kiedy limit zostanie osiągnięty w obecnym tempie, i każe nowej pracy w tle czekać, by komputer był szybki. Trwająca praca nigdy nie jest zatrzymywana.",
   helpTipPublishing:
     "Publikowanie: gdy współpracownik pierwszy raz publikuje na Facebooku, Instagramie lub LinkedIn, zatwierdzasz konto, na które jest zalogowany. Potem zatrzymuje się, jeśli zalogowane jest inne konto lub konta nie da się potwierdzić. Powiązane konto usuniesz w Zespół i CEO.",
   helpTipsHint: "Krótka wskazówka, gdy pierwszy raz trafisz na funkcję. Każda pokazuje się raz.",
@@ -2331,20 +2315,12 @@ const gap: Record<string, string> = {
     "Uruchomione z opóźnieniem o {at}: termin był o {due}, ale Sahkarmi był zamknięty lub komputer uśpiony.",
   runNotePaused:
     "Czeka od {at}: wszyscy współpracownicy są wstrzymani. Uruchomi się, gdy wznowisz.",
-  helpAApprovalDock:
-    "Tuż nad polem wiadomości. Zostaje w jednym miejscu, gdy współpracownik dalej pisze, więc przyciski się nie przesuwają. Wszystkie oczekujące prośby są też na stronie Zatwierdzenia.",
   helpAHeadsUp:
     "Ostrzega cię, zanim problem zatrzyma twoją pracę: mało wolnego miejsca na komputerze, prawie wyczerpany limit AI albo niedziałające urządzenie. Każde ostrzeżenie mówi, co zrobić. Naciśnij Ukryj na dziś, jeśli go nie potrzebujesz.",
   helpAHealth:
     "Drugie, osobne pytanie po codziennym liczeniu. Jeśli się zgodzisz, Sahkarmi raz dziennie wysyła tylko liczby: ile razy aplikacja się otworzyła i zawiesiła, jak długo się otwierała, które ekrany otwarto, wersję systemu, język aplikacji i rozmiar pamięci jako przedział. Nigdy twoich czatów, plików, nazw, kont ani stron. Wyłącz to w każdej chwili w Ustawienia › O aplikacji.",
   helpAHomeJobs:
     "Gdy masz już czaty, Start najpierw pokazuje pracę, którą możesz kontynuować. Naciśnij pod nią Pokaż gotowe zadania, aby znów je zobaczyć; Start zapamiętuje twój wybór.",
-  helpAPlus:
-    "Naciśnij + po lewej stronie pola wiadomości. Pojawią się pod twoim tekstem. Naciśnij ponownie, aby je schować. Sahkarmi zapamiętuje twój wybór. Załącz, mów i wyślij są zawsze widoczne.",
-  helpASettingsSearch:
-    "Wpisz słowo w polu wyszukiwania u góry Ustawień, na przykład telegram albo pamięć. Naciśnij Enter, aby otworzyć pierwszy wynik.",
-  helpATrigger:
-    "Wyzwalacz to coś, co samo uruchamia rutynę: pora dnia, co kilka minut, nowy plik w folderze albo inna aplikacja, która ją wywołuje. Otwórz Automatyzacja, potem Rutyny, naciśnij Nowa rutyna i wybierz go w polu Wyzwalacz. Po zapisaniu schemat rutyny pokazuje wyzwalacz na górze, a pod nim każdy krok. Uruchom teraz włącza ją ręcznie w dowolnej chwili.",
   helpQApprovalDock: "Gdzie w czacie odpowiadam na prośbę współpracownika o zgodę?",
   helpQHeadsUp: "Czym jest karta Uwaga na stronie Start?",
   helpQHealth: "Czym jest udostępnianie stanu aplikacji?",
@@ -2399,6 +2375,60 @@ const gap: Record<string, string> = {
   skillsReviewFlagged: "Oznaczono:",
   skillsReviewWhy:
     "Współpracownicy traktują tę umiejętność jako niezaufaną, dopóki jej nie przeczytasz: prosi o coś ryzykownego.",
+  freeAiWaking: "Uruchamianie darmowej AI…",
+  // Help rewritten for 0.42 (20 Dec 2026).
+  helpAApprovalDock:
+    "Tuż nad polem wiadomości. Pokazuje dokładne polecenie lub działanie, a potem Zezwól raz i Nie zezwalaj. Zostaje w jednym miejscu, gdy współpracownik dalej pisze, więc przyciski się nie przesuwają. Każda oczekująca prośba jest też w sekcji Zatwierdzenia w menu po lewej.",
+  helpAApprovals:
+    "Zanim współpracownik coś wyśle, opublikuje, zapłaci, usunie lub zmieni na twoim komputerze, pyta cię o zgodę. Prośba najpierw pokazuje dokładne polecenie. „Zezwól raz” pozwala tylko na to jedno działanie; „Nie zezwalaj” je zatrzymuje. Możesz odpowiedzieć w czacie, w sekcji Zatwierdzenia w menu po lewej albo przez Telegram.",
+  helpAApprove:
+    "Zanim współpracownik uruchomi polecenie albo zrobi coś, co wysyła, publikuje, płaci lub usuwa, pyta cię o zgodę. W czacie prośba najpierw pokazuje dokładne polecenie, a potem Zezwól raz i Nie zezwalaj. Zezwól raz zatwierdza tylko to jedno działanie. Każda oczekująca prośba jest też w sekcji Zatwierdzenia w menu po lewej, która pokazuje, ile próśb czeka.",
+  helpAChooseAi:
+    "Za pierwszym razem Sahkarmi pyta: „Którego AI mają używać twoi współpracownicy?”. Darmowe AI jest gotowe od razu, bez logowania, więc możesz nacisnąć Kontynuuj z darmowym AI i zacząć. Możesz też nacisnąć Zaloguj się, aby użyć własnego konta Claude, ChatGPT lub Gemini, albo Więcej AI, aby wybrać inne. Zmienisz to w każdej chwili w sekcji Ustawienia › AI i modele. Dla czatu z jednym współpracownikiem naciśnij + (Więcej opcji) w polu wiadomości, a potem Wybierz AI.",
+  helpADescribe:
+    "Tak. Otwórz Automatyzacja › Rutyny, naciśnij Opisz to i powiedz, co ma się stać, kiedy i kto ma to zrobić. Twój CEO przygotuje szkic kroków; ty je sprawdzasz i naciskasz Zapisz. Wcześniej nic się nie uruchomi.",
+  helpADive:
+    "Dzięki Open Dive rozmawiasz ze współpracownikiem, który widzi twój ekran. Naciśnij Open Dive na górnym pasku, a potem mów lub pisz. Zapytaj, co jest na ekranie, powiedz „Otwórz Zatwierdzenia” albo poproś, żeby kliknął lub coś wpisał w aplikacji, którą masz przed sobą; gdy to ważne, najpierw zapyta. Twój ekran trafia do współpracownika tylko podczas Open Dive. Gdy skończysz, naciśnij Zakończ.",
+  helpADiveLanguage:
+    "Za pierwszym razem Open Dive pyta „Jakim językiem będziesz mówić?” i proponuje język aplikacji. Potem karta pokazuje „Słucha w języku” z twoim językiem, a obok Zmień, aby wybrać inny. Open Dive rozumie 17 języków: angielski, bengalski, hindi, arabski, niemiecki, hiszpański, francuski, hebrajski (wczesna obsługa, więc mów krótkimi zdaniami), włoski, japoński, koreański, niderlandzki, polski, portugalski, rosyjski, turecki i chiński. Odpowiada na głos po angielsku, po bengalsku, w hindi i po chińsku, a w pozostałych językach na razie tekstem. Każdy model głosu pobiera się raz, a potem słucha na tym komputerze.",
+  helpAFitComputer:
+    "Tak. Sahkarmi dopasowuje się do pamięci tego komputera, więc komputer działa płynnie. Aby to zobaczyć lub zmienić, otwórz Ustawienia, naciśnij Pokaż wszystkie ustawienia, a potem Funkcje › Szybkość i pamięć. Wiersz Poziom wydajności pokazuje, co wybrał Sahkarmi i dlaczego. Automatycznie (zalecane) pasuje większości osób. Zamknij inne aplikacje, a więcej współpracowników będzie mogło pracować jednocześnie.",
+  helpAFreeLimit:
+    "Każde AI ma limit użycia, a limit darmowego AI odnawia się sam. Gdy AI zużyje większość limitu, karta Wczesne ostrzeżenia na ekranie Start informuje cię o tym, na przykład „OpenCode zużył 90% swojego limitu” (OpenCode to darmowe AI wbudowane w Sahkarmi). Naciśnij Zobacz użycie modeli, aby sprawdzić, ile zostało, albo Ukryj na dziś, aby schować kartę. Aby duże zadania w tym czasie dalej działały, połącz inne AI w sekcji Ustawienia › AI i modele.",
+  helpAModels:
+    "Darmowe AI to dobry start, gdy coś wypróbowujesz. Gdy chcesz mocniejszych odpowiedzi, otwórz Ustawienia › AI i modele i zaloguj się. Każdy współpracownik może używać innego AI: w jego czacie naciśnij + (Więcej opcji) w polu wiadomości, a potem Wybierz AI.",
+  helpAMuse:
+    "Są trzy sposoby, wszystkie w sekcji Ustawienia. 1. AI i modele › Meta Muse (Beta) używa twojego własnego logowania do Muse Code. Muse Code to osobny program Meta na komputery, więc zalogowanie się do Muse w przeglądarce nie wystarczy. Zainstaluj Muse Code ze strony Meta, otwórz go raz i zaloguj się w nim, potem wróć i naciśnij Sprawdź ponownie. 2. Twoje własne AI › Wklej swój klucz API: wklej klucz API Meta i naciśnij Połącz. Konta Business i Enterprise łączą się w ten sposób. 3. Twoje własne AI pokazuje też Muse Glimmer, otwarty model Meta, który działa na tym komputerze przez Ollama lub LM Studio. Wymaga mocnego komputera, a karta powie ci, czy ten komputer go uruchomi.",
+  helpAPickModel:
+    "Naciśnij + (Więcej opcji) po lewej stronie pola wiadomości, a potem Wybierz AI. Wybierz AI dla tego czatu i jego Wysiłek. Niski jest szybki przy małych zadaniach. Wysoki lub Maks. myśli dłużej i lepiej radzi sobie z dużymi zadaniami, ale zajmuje więcej czasu i zużywa więcej twojego limitu. Twój wybór zostaje zapamiętany dla tego czatu.",
+  helpAPlaces:
+    "Menu po lewej ma sześć miejsc, w tej kolejności: Start, Współpracownicy, Praca, Automatyzacja, Zatwierdzenia i Wszystkie funkcje. Praca i Automatyzacja mają karty na górnym pasku. Praca ma karty: Tablica, Biuro, Projekt zespołowy, Przepływy pracy i Zadania; Automatyzacja ma karty: Harmonogramy i Rutyny. Sekcja Wszystkie funkcje pokazuje każdą funkcję, na przykład Wiedza, Pamięć, Użycie modeli i Aktywność. Przy dużym zespole miejsca zwijają się do rzędu ikon. Pomoc i Ustawienia są na dole menu, a Ctrl+K znajdzie każde miejsce, ustawienie lub polecenie po nazwie.",
+  helpAPlus:
+    "Naciśnij + (Więcej opcji) po lewej stronie pola wiadomości. Są tam Dodaj plik, Zaplanuj, Wybierz AI i Projekt zespołowy. Wybierz AI pokazuje AI i jego Wysiłek pod twoim tekstem; wybierz to ponownie, aby je schować. Sahkarmi pamięta twój wybór. Załączanie, mówienie i wysyłanie zawsze zostają na widoku.",
+  helpAReadyMade:
+    "Tak. Otwórz Automatyzacja › Rutyny i naciśnij Gotowe, a znajdziesz 10 typowych zadań firmowych, na przykład cotygodniowe sprawdzenie podatków, przypomnienia o płatnościach i raport sprzedaży w poniedziałek. Naciśnij Użyj tego, zmień, co chcesz, i zapisz.",
+  helpASettingsSearch:
+    "Wpisz słowo w polu Szukaj w ustawieniach na górze sekcji Ustawienia, na przykład telegram lub miejsce na dysku. Naciśnij Enter, aby otworzyć pierwszy wynik. Ustawienia najpierw pokazują sekcje, których potrzebuje większość osób; naciśnij Pokaż wszystkie ustawienia, aby zobaczyć każdą sekcję. Ctrl+K też znajdzie każde ustawienie lub miejsce po nazwie.",
+  helpATalkTeam:
+    "Naciśnij Wsparcie na dole menu po lewej, aby znaleźć nasze kanały Discord i Telegram, albo użyj linków Telegram i Discord na dole tej Pomocy. Czytamy każdą wiadomość.",
+  helpATeamProject:
+    "Otwórz Praca › Projekt zespołowy (karta na górnym pasku), opisz cel w jednym lub dwóch zdaniach (na przykład: zrób post z ofertą na Diwali, cennik i wiadomość WhatsApp dla klientów) i naciśnij Rozpocznij projekt. Lider zespołu planuje kroki, dodaje współpracownika do każdego rodzaju pracy, a oni pracują ramię w ramię. Widzisz każdy krok, możesz wstrzymać lub zatrzymać pracę i na końcu dostajesz jeden raport.",
+  helpATrigger:
+    "Wyzwalacz to coś, co samo uruchamia rutynę: pora dnia, co kilka minut, nowy plik w folderze albo wywołanie z innej aplikacji. Otwórz Automatyzacja › Rutyny (karta na górnym pasku), naciśnij Nowa rutyna i wybierz go w polu Wyzwalacz. Po zapisaniu schemat rutyny pokazuje wyzwalacz na górze, a pod nim każdy krok. Uruchom teraz włącza ją ręcznie w każdej chwili.",
+  helpAVault:
+    "Ustawienia › Zapisane loginy: zapisz login do strony raz albo zaimportuj plik CSV z Chrome, Edge, Firefox, Bitwarden lub 1Password. Gdy współpracownik dotrze do strony logowania tej witryny i zapyta cię, karta pokaże Wypełnij: jedno kliknięcie wpisze dane na stronie. Współpracownik nigdy ich nie widzi, nigdy nie trafiają do czatu i są chronione wbudowanym szyfrowaniem twojego komputera.",
+  helpAVoice:
+    "Tak. Naciśnij mikrofon, aby pisać głosem, i wybierz język w polu Będę mówić w języku. Za pierwszym razem Sahkarmi poprosi o jednorazowe pobranie tego języka (potem działa bez internetu). Mów, sprawdź słowa, a potem wyślij.",
+  helpQApprove: "Jak zatwierdzić lub odrzucić prośbę współpracownika?",
+  helpQChooseAi: "Które AI wybrać na początku i jak je później zmienić?",
+  helpQDive: "Czym jest Open Dive i jak go uruchomić?",
+  helpQDiveLanguage: "W jakim języku słucha Open Dive i jak go zmienić?",
+  helpQFitComputer: "Czy Sahkarmi dopasowuje się do mojego komputera? Gdzie to zmienić?",
+  helpQFreeLimit: "Czym jest karta limitu na ekranie Start?",
+  helpQMuse: "Jak połączyć Meta Muse?",
+  helpQPlaces: "Gdzie co jest w nowym wyglądzie?",
+  helpTipMemory:
+    "Tak. Sahkarmi już dopasowuje się do pamięci tego komputera. Aby to zmienić, otwórz Ustawienia, naciśnij Pokaż wszystkie ustawienia, a potem Funkcje › Szybkość i pamięć. Poziom wydajności określa, ilu współpracowników pracuje jednocześnie, a Limit pamięci określa, ile pamięci może użyć Sahkarmi. Ostrzega wcześnie i każe nowej pracy w tle czekać, aby komputer działał szybko. Praca, która już trwa, nigdy nie jest zatrzymywana.",
 };
 
 export default gap;

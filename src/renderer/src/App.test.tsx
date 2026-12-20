@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type {
   AgentEvent,
   AgentProviderStatus,
@@ -19,6 +19,7 @@ import type {
 } from "../../shared/ipc";
 import { App } from "./App";
 import { REVEAL_MESSAGE_EVENT } from "./components/Conversation";
+import { preloadSidebarDialogs } from "./components/Sidebar";
 import { applyFeatures } from "./features";
 import { HUBS, hubTabs } from "./hubs";
 import { tEnglish } from "./i18n";
@@ -745,6 +746,11 @@ beforeEach(() => {
   installBridge();
 });
 
+// The click-only sidebar dialogs load lazily; load them first so they open at once in tests.
+beforeAll(async () => {
+  await preloadSidebarDialogs();
+});
+
 describe("Sahkarmi desktop shell", () => {
   it("connects a provider with one click and finishes Claude's sign-in with the pasted code", async () => {
     mountApp();
@@ -798,7 +804,7 @@ describe("Sahkarmi desktop shell", () => {
     // its percent, and "1 more" for the other (owner, 18 Dec: which AI is used how much).
     const ring = await screen.findByRole("button", { name: "ChatGPT 91%, Claude 77%" });
     const words = ring.parentElement?.querySelector(".usage-ring-label");
-    expect(words).toHaveTextContent("ChatGPT 91 %");
+    expect(words).toHaveTextContent("ChatGPT 91%");
     expect(words).toHaveTextContent("1 more");
     expect(screen.queryByRole("button", { name: /Antigravity/ })).not.toBeInTheDocument();
     await fireEvent.focus(ring);
@@ -1600,6 +1606,42 @@ describe("Sahkarmi desktop shell", () => {
     expect(await screen.findByText("No coworkers in this workspace yet")).toBeInTheDocument();
   });
 
+  it("a big job handed to the team leaves the lead calm, never red 'Couldn't finish'", async () => {
+    // The owner's laptop, 20 Dec: the team-took-the-job note was counted as a failure.
+    vi.mocked(window.sahkarmi.features.list).mockResolvedValue([
+      feature("simple-home", false),
+      feature("auto-team", true),
+    ]);
+    vi.mocked(window.sahkarmi.team.listWorkspaces).mockResolvedValue({
+      workspaces: [
+        { id: "my-business", name: "My Business", createdAt: "2026-10-01", ceoBotId: "chief" },
+      ],
+      activeWorkspaceId: "my-business",
+    } as never);
+    const startRun = vi.fn(async () => ({ id: "run-1" }));
+    // The run calls are stand-ins; every other orchestrator call works as before.
+    const before = (window.sahkarmi.orchestrator ?? {}) as unknown as Record<string, unknown>;
+    const runs = vi.fn(async () => []);
+    const orchestrator = new Proxy(
+      { startRun, getRuns: runs, listRuns: runs } as Record<string, unknown>,
+      { get: (target, key) => (key in target ? target[key as string] : before[key as string]) },
+    );
+    Object.assign(window.sahkarmi, { orchestrator });
+    mountApp();
+    await chiefOpen();
+    const composer = screen.getByRole("textbox", { name: "Message Chief" });
+    composer.textContent =
+      "1. Find our ten best customers 2. Write each a thank-you note 3. Make a price list 4. Plan a Diwali offer post";
+    await fireEvent.input(composer);
+    await fireEvent.keyDown(composer, { key: "Enter" });
+    await waitFor(() => expect(startRun).toHaveBeenCalledOnce());
+    // The app shows Team project; the lead's row in the team list is what the owner saw.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const row = screen.getByRole("button", { name: /^Chief,/ });
+    expect(row.getAttribute("aria-label") ?? "").not.toMatch(/Couldn't finish|Needs attention/);
+    expect(row.textContent ?? "").not.toMatch(/Couldn't finish/);
+  });
+
   it("shows the specialty question immediately after creating a new coworker", async () => {
     mountApp();
     await chiefOpen();
@@ -1734,27 +1776,24 @@ describe("Sahkarmi desktop shell", () => {
     );
   });
 
-  it("starts an empty browser with the start menu and wires each action", async () => {
+  it("an empty browser says no page is open, with an empty address bar and Open browser", async () => {
     mountApp();
     await chiefOpen();
 
     await fireEvent.click(screen.getByRole("button", { name: "Show browser" }));
-    expect(await screen.findByRole("button", { name: "Open browser" })).toBeInTheDocument();
+    expect(
+      await screen.findByText("No page is open in this coworker's browser."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Search or type a web address" })).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Open coworker settings" })).toBeNull();
     expect(window.sahkarmi.browser.open).not.toHaveBeenCalled();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Open coworker settings" }));
-    expect(screen.getByRole("complementary", { name: "Coworker settings" })).toBeInTheDocument();
-
-    await fireEvent.click(screen.getByRole("button", { name: "Show browser" }));
     await fireEvent.click(screen.getByRole("button", { name: "Open browser" }));
     await waitFor(() =>
       expect(window.sahkarmi.browser.open).toHaveBeenCalledWith(
         expect.objectContaining({ url: "https://www.google.com", ownerBotId: "chief" }),
       ),
     );
-
-    await fireEvent.click(screen.getByRole("button", { name: "Open tasks" }));
-    expect(await screen.findByRole("heading", { name: "Tasks" })).toBeInTheDocument();
   });
 
   it("describes real tool, retry and cancel events in plain English, per coworker", async () => {

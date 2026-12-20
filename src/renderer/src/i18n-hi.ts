@@ -109,6 +109,7 @@ export const hi: Dictionary = {
   paused: "रुका हुआ",
   taskQueue: "काम की कतार",
   queueEmpty: "अभी कोई काम नहीं",
+  freeAiWaking: "फ्री AI शुरू हो रहा है…",
   showAll: "सब दिखाएँ",
   showLess: "कम दिखाएँ",
   toolRunning: "चल रहा",

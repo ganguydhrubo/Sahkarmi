@@ -10,12 +10,18 @@ import {
 } from "solid-js";
 import type { LiveRealtimeEvent, LiveRealtimeOption, VoiceModelInfo } from "../../../shared/ipc";
 import "./handson-live.css";
+import {
+  betterHearingFor,
+  EARLY_SUPPORT,
+  voiceModelForLanguage,
+} from "../../../shared/voice-languages";
 import type { BotProfile } from "../data";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
+import { lightLook } from "../light-way";
 import { instantCommand } from "../live-instant";
 import { liveIntent } from "../live-intent";
 import { RealtimeAudio } from "../live-realtime-audio";
-import { pickLiveDictation, sizeLabel } from "../live-voice";
+import { earlierVoiceChoice, pickLiveDictation, sizeLabel, voiceLanguageRows } from "../live-voice";
 import { LocalDictation } from "../local-dictation";
 import { language } from "../preferences";
 import {
@@ -252,16 +258,19 @@ export function HandsOnLive(props: HandsOnLiveProps) {
 
   // The owner's pick in the "Listen in" list; until then the chosen or best-fitting model.
   const [choice, setChoice] = createSignal<string | null>(null);
-  // Downloaded first, then alphabetical in the app's language: no region comes first by design.
-  const dictationModels = createMemo(() =>
-    (voiceState()?.models.filter((candidate) => candidate.type === "dictation") ?? [])
-      .map((candidate) => ({ candidate, label: modelLabel(candidate) }))
-      .sort(
-        (left, right) =>
-          Number(right.candidate.installed) - Number(left.candidate.installed) ||
-          left.label.localeCompare(right.label, language()),
-      )
-      .map(({ candidate }) => candidate),
+  // The app's 17 languages, alphabetical in the app's language (no region first), each with the
+  // one model that hears it; a 0.41 choice outside them stays as one extra row (reviewer, 20 Dec).
+  const languageRows = createMemo(() =>
+    voiceLanguageRows(voiceState()?.models ?? [], lightLook())
+      .map((row) => ({ ...row, label: rowLabel(row.code, row.model) }))
+      .sort((left, right) => left.label.localeCompare(right.label, language())),
+  );
+  const earlierChoice = createMemo(() =>
+    earlierVoiceChoice(
+      voiceState()?.models ?? [],
+      voiceState()?.settings.dictationModel,
+      lightLook(),
+    ),
   );
   const model = createMemo(() => {
     const state = voiceState();
@@ -269,7 +278,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     const picked = choice();
     return (
       (picked && state.models.find((candidate) => candidate.id === picked)) ||
-      pickLiveDictation(state.models, state.settings.dictationModel, language())
+      pickLiveDictation(state.models, state.settings.dictationModel, language(), lightLook())
     );
   });
   const ready = () => model()?.installed === true;
@@ -303,22 +312,14 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     !voiceState()?.models.some(
       (candidate) => candidate.type === "dictation" && candidate.installed,
     );
-  /** Up to four plain choices: the app language's own model, English, Hindi + English, many. */
+  /** The first Call's choices: the app language's own model, and English beside it. */
   const speakChoices = createMemo(() => {
     const all = voiceState()?.models.filter((candidate) => candidate.type === "dictation") ?? [];
-    const code = language().toLowerCase().split("-")[0] ?? "";
-    const own =
-      code === "en" ? undefined : all.find((candidate) => candidate.languages.includes(code));
-    const picks = [
-      own,
-      all.find((candidate) => candidate.id === "english-fast"),
-      all.find((candidate) => candidate.id === "hinglish-swift"),
-      all.find((candidate) => candidate.languages.includes("auto")),
-    ];
-    return picks.filter(
-      (candidate, index): candidate is VoiceModelInfo =>
-        Boolean(candidate) && picks.findIndex((other) => other?.id === candidate?.id) === index,
-    );
+    const ids = [voiceModelForLanguage(language(), lightLook()), "english-fast"];
+    return ids
+      .filter((id, index) => id && ids.indexOf(id) === index)
+      .map((id) => all.find((candidate) => candidate.id === id))
+      .filter((candidate): candidate is VoiceModelInfo => Boolean(candidate));
   });
   /** The model on this computer cannot hear the app's language: say so and offer the right one. */
   const betterVoice = createMemo(() => {
@@ -331,7 +332,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         (heard) => heard === "auto" || heard === code || (heard === "hi-en" && code === "hi"),
       );
     if (hears(current)) return null;
-    return pickLiveDictation(state.models, null, language());
+    return pickLiveDictation(state.models, null, language(), lightLook());
   });
 
   async function download(id = model()?.id) {
@@ -362,6 +363,33 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       }
     }
   });
+
+  /** A language row: the language in the app's language, its model's size, ✓ when here. */
+  function rowLabel(code: string, candidate: VoiceModelInfo): string {
+    return `${languageLabel(code)} · ${sizeLabel(candidate.sizeBytes)}${candidate.installed ? " ✓" : ""}`;
+  }
+
+  /** The row the list shows as chosen: the language the model is told, or the one it hears. */
+  const chosenRow = () => {
+    const current = model();
+    if (!current) return "";
+    if (earlierChoice()?.id === current.id) return `model:${current.id}`;
+    const told = voiceState()?.settings.dictationLanguage ?? "";
+    // The language it is told, when it hears it (Italian on Whisper small after Better hearing).
+    if (told && current.languages.includes(told)) return told;
+    const app = language().split("-")[0] ?? "";
+    if (voiceModelForLanguage(app, lightLook()) === current.id) return app;
+    return languageRows().find((row) => row.model.id === current.id)?.code ?? "";
+  };
+
+  /** Picking a language row: its model, told which language to expect (shared Whisper). */
+  async function pickRow(value: string) {
+    if (value.startsWith("model:")) return pick(value.slice("model:".length));
+    const id = voiceModelForLanguage(value, lightLook());
+    if (!id) return;
+    await updateVoiceSettings({ dictationLanguage: value }).catch(() => undefined);
+    await pick(id);
+  }
 
   /** A model's line in the list: its language in the app's language, its size, ✓ when here. */
   function modelLabel(candidate: VoiceModelInfo): string {
@@ -1361,7 +1389,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                   checked={model()?.id === candidate.id}
                   onChange={() => void pick(candidate.id)}
                 />
-                <span>{modelLabel(candidate)}</span>
+                {/* The name only: the size has its own place beside it (it showed twice). */}
+                <span>{modelLabel(candidate).split(" · ")[0]}</span>
                 <span class="handson-live-size">{sizeLabel(candidate.sizeBytes)}</span>
               </label>
             )}
@@ -1389,11 +1418,18 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           <label class="handson-live-field">
             <span>{lt("lvListenIn")}</span>
             <select
-              value={model()?.id ?? ""}
-              onChange={(event) => void pick(event.currentTarget.value)}
+              value={chosenRow()}
+              onChange={(event) => void pickRow(event.currentTarget.value)}
             >
-              <For each={dictationModels()}>
-                {(candidate) => <option value={candidate.id}>{modelLabel(candidate)}</option>}
+              <Show when={earlierChoice()}>
+                {(earlier) => (
+                  <option value={`model:${earlier().id}`}>
+                    {lt("lvCurrentChoice", { name: modelLabel(earlier()) })}
+                  </option>
+                )}
+              </Show>
+              <For each={languageRows()}>
+                {(row) => <option value={row.code}>{row.label}</option>}
               </For>
             </select>
           </label>
@@ -1416,6 +1452,24 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             </label>
           </Show>
         </div>
+        <Show when={EARLY_SUPPORT.includes(chosenRow())}>
+          <p class="handson-live-hint">{lt("lvHebrewEarly")}</p>
+        </Show>
+        <Show
+          when={voiceState()?.models.find(
+            (candidate) =>
+              candidate.id === betterHearingFor(chosenRow(), lightLook()) &&
+              candidate.id !== model()?.id,
+          )}
+        >
+          {(better) => (
+            <p class="handson-live-hint">
+              <button type="button" class="link-button" onClick={() => void pick(better().id)}>
+                {lt("lvBetterHearing", { size: sizeLabel(better().sizeBytes) })}
+              </button>
+            </p>
+          )}
+        </Show>
         <Show when={speakReplies() && !systemSpeaks()}>
           <Show
             when={replyVoice()}

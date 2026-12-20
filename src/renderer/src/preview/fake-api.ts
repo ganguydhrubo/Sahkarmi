@@ -11,6 +11,7 @@ import type {
 import { createFakeBoard } from "./fake-board";
 import { createFakeBrowser } from "./fake-browser";
 import { previewStates } from "./fake-states";
+import { richPreview } from "./rich";
 import { SEED } from "./seed";
 import { SCREENS } from "./seed-screens";
 
@@ -332,12 +333,55 @@ function fallback(path: string): unknown {
   return wrap(fn as unknown as Loose, path);
 }
 
+/**
+ * ?long=1 (point 15a): every user-written field the app shows back (names, titles, goals,
+ * messages, notes…) becomes one 120-character unbroken string, for the overflow sweep
+ * (scripts/long-text-sweep.mjs). The desktop app never loads this file.
+ */
+const LONG = new URLSearchParams(location.search).get("long") === "1";
+const LONG_TEXT = `Kundenservice${"Weiterleitungsassistent".repeat(5)}`.slice(0, 120);
+const LONG_FIELDS = new Set([
+  "name",
+  "title",
+  "objective",
+  "description",
+  "text",
+  "preview",
+  "role",
+  "summary",
+  "goal",
+  "label",
+  "note",
+  "subject",
+  "prompt",
+  "instructions",
+]);
+
+function longer<T>(value: T, depth = 0): T {
+  if (!LONG || depth > 8 || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => longer(item, depth + 1)) as T;
+  const out: Loose = {};
+  for (const [key, item] of Object.entries(value as Loose)) {
+    out[key] =
+      typeof item === "string" && LONG_FIELDS.has(key) && item.length > 0
+        ? LONG_TEXT
+        : longer(item, depth + 1);
+  }
+  return out as T;
+}
+
 function wrap(target: Loose, path: string): unknown {
   return new Proxy(target, {
     get(obj, key, receiver) {
       if (typeof key === "symbol") return Reflect.get(obj, key, receiver);
       if (key in obj) {
         const value = obj[key];
+        if (LONG && typeof value === "function") {
+          return (...args: unknown[]) => {
+            const result = (value as (...a: unknown[]) => unknown).apply(obj, args);
+            return result instanceof Promise ? result.then((done) => longer(done)) : result;
+          };
+        }
         return value && typeof value === "object" && !Array.isArray(value)
           ? wrap(value as Loose, `${path}.${key}`)
           : value;
@@ -357,8 +401,11 @@ export function installPreviewApi(): void {
     orchestratorPatch,
     approvalList,
     browserPatch,
+    wakingFreeAi,
     ...states
   } = previewStates(new URLSearchParams(location.search));
+  // ?waking=1: the team is on the free AI, so its chats show the waking line.
+  if (wakingFreeAi) for (const bot of bots) bot.model = "opencode-free";
   const agent: Loose = { ...(seeded.agent as Loose), ...((agentPatch as Loose) ?? {}) };
   if (plans) {
     const read = agent.readConversation as (botId: string) => Promise<Loose>;
@@ -373,6 +420,12 @@ export function installPreviewApi(): void {
     };
   }
   if (approvalList) approvals = clone(approvalList as ApprovalRequest[]);
+  // ?rich=1: a team of 26 with long names, N waiting requests, Team projects with a path.
+  const rich =
+    new URLSearchParams(location.search).get("rich") === "1"
+      ? richPreview(new URLSearchParams(location.search), bots, approvals)
+      : null;
+  if (rich) approvals = rich.approvals;
   if (browserPatch) Object.assign(seeded.browser as Loose, browserPatch as Loose);
   Object.defineProperty(window, "sahkarmi", {
     configurable: true,
@@ -381,11 +434,12 @@ export function installPreviewApi(): void {
         ...seeded,
         ...states,
         agent,
-        ...(orchestratorPatch
+        ...(orchestratorPatch || rich
           ? {
               orchestrator: {
                 ...((seeded.orchestrator as Loose) ?? {}),
-                ...(orchestratorPatch as Loose),
+                ...((orchestratorPatch as Loose) ?? {}),
+                ...(rich ? { getRuns: async () => clone(rich.runs) } : {}),
               },
             }
           : {}),

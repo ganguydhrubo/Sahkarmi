@@ -116,11 +116,14 @@ export function ComputerIcon() {
 }
 
 /** Hands-on Live in the chat header: a microphone, drawn like the other header icons. */
+/** Open Dive's one icon, the top bar's phone (owner: the phone stays), wherever it is offered. */
 export function LiveMicIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-[14px] fill-none stroke-current">
-      <rect x="7" y="2.5" width="6" height="10" rx="3" {...LINE} />
-      <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" {...LINE} />
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="size-[14px] fill-none stroke-current">
+      <path
+        d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"
+        {...LINE}
+      />
     </svg>
   );
 }

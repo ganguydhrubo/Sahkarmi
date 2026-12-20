@@ -5,7 +5,7 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
-## [0.42.0] - 2026-12-19
+## [0.42.0] - 2026-12-20
 
 ### Added
 

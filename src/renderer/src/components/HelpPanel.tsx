@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { FOUNDER, writeToFounder } from "../founder";
 import type { HubId } from "../hubs";
-import { type MessageKey, t } from "../i18n";
+import { loadHelpWords, type MessageKey, t } from "../i18n";
 import {
   holdTips,
   onboardingState,
@@ -11,6 +11,9 @@ import {
 } from "../onboarding";
 import type { CenterView } from "./Sidebar";
 import "./help-page.css";
+
+// Help's own English words load with this panel, not in the first screen's script.
+void loadHelpWords();
 
 /** Help for each real screen (a hub is never a screen: it opens one of its tabs). */
 const SCREEN_HELP: Record<Exclude<CenterView, HubId>, { title: MessageKey; body: MessageKey }> = {
@@ -41,6 +44,11 @@ const TOPICS: Array<{ group: MessageKey; items: Array<[q: MessageKey, a: Message
   {
     group: "helpGroupNew",
     items: [
+      ["helpQPlaces", "helpAPlaces"],
+      ["helpQDive", "helpADive"],
+      ["helpQDiveLanguage", "helpADiveLanguage"],
+      ["helpQMuse", "helpAMuse"],
+      ["helpQFitComputer", "helpAFitComputer"],
       ["helpQTrigger", "helpATrigger"],
       ["helpQPlus", "helpAPlus"],
       ["helpQHomeJobs", "helpAHomeJobs"],
@@ -63,13 +71,15 @@ const TOPICS: Array<{ group: MessageKey; items: Array<[q: MessageKey, a: Message
       ["helpQClear", "helpAClear"],
       ["helpQQuiet", "helpAQuiet"],
       ["helpQPhoneRun", "helpAPhoneRun"],
-      ["helpQTalk", "helpATalk"],
+      ["helpQTalk", "helpATalkTeam"],
     ],
   },
   {
     group: "helpGroupStart",
     items: [
       ["helpQFree", "helpAFree"],
+      ["helpQChooseAi", "helpAChooseAi"],
+      ["helpQFreeLimit", "helpAFreeLimit"],
       ["helpQFirstTask", "helpAFirstTask"],
       ["helpQHome", "helpAHome"],
       ["helpQModels", "helpAModels"],
@@ -105,6 +115,7 @@ const TOPICS: Array<{ group: MessageKey; items: Array<[q: MessageKey, a: Message
   {
     group: "helpGroupSafety",
     items: [
+      ["helpQApprove", "helpAApprove"],
       ["helpQApprovals", "helpAApprovals"],
       ["helpQPublishing", "helpTipPublishing"],
       ["helpQPrivacy", "helpAPrivacy"],

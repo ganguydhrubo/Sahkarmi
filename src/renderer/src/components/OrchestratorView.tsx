@@ -18,6 +18,7 @@ import { AgentAvatar } from "./AgentAvatar";
 import { TeamLimitNote } from "./AiBackupHealth";
 import { PerformanceView } from "./PerformanceView";
 import { ProviderModelPicker } from "./ProviderModelPicker";
+import { checkText, stepCheckFailedText } from "./team-check-text";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
 import "./orch.css";
 
@@ -67,15 +68,6 @@ function effortLabel(effort: AgentReasoningEffort): string {
 /** Older runs have no verdict: read their pass/fail. */
 function verdictOf(evidence: OrchestratorVerificationEvidence) {
   return evidence.verdict ?? (evidence.passed ? "passed" : "failed");
-}
-
-function verdictLabel(evidence: OrchestratorVerificationEvidence): string {
-  const verdict = verdictOf(evidence);
-  return verdict === "passed"
-    ? t("engineVerdictPassed")
-    : verdict === "failed"
-      ? t("engineVerdictFailed")
-      : t("engineVerdictUnverified");
 }
 
 export function OrchestratorView(props: {
@@ -269,6 +261,33 @@ export function OrchestratorView(props: {
     return props.bots.find((b) => b.id === botId);
   };
 
+  /** The lead's name as it reads now (the coworker's own, e.g. "New coworker 11"). */
+  const leadName = (run: OrchestratorRun) =>
+    (run.leadBotId ? getBotForId(run.leadBotId)?.name : undefined) ?? run.leadName ?? "";
+
+  const [goalOpen, setGoalOpen] = createSignal(false);
+
+  /** Try again: the same goal, model and effort, as a new project. */
+  const retryRun = async (run: OrchestratorRun) => {
+    if (loading()) return;
+    setLoading(true);
+    setStartError(null);
+    try {
+      const again = await window.sahkarmi.orchestrator.startRun({
+        objective: run.objective,
+        workspaceId: run.workspaceId ?? props.workspaceId ?? undefined,
+        model: run.model ?? chosenModel(),
+        reasoningEffort: run.reasoningEffort ?? chosenEffort(),
+      });
+      await loadRuns();
+      setSelectedRunId(again.id);
+    } catch (err) {
+      setStartError(t("teamStartFailed", { reason: plainError(err) }));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const [checkOn, setCheckOn] = createSignal(false);
   const [whyOpen, setWhyOpen] = createSignal(false);
   let goalBox: HTMLTextAreaElement | undefined;
@@ -361,7 +380,9 @@ export function OrchestratorView(props: {
                 <Show when={effortChoices().length > 1}>
                   <label class="composer-effort" title={t("teamEffortHint")}>
                     <span class="composer-effort-label">{t("teamEffortLabel")}</span>
+                    {/* Inside the pill, as in the chat: not the page's boxed select (point 15). */}
                     <select
+                      class="own-look"
                       value={chosenEffort() ?? ""}
                       aria-label={t("teamEffortLabel")}
                       onChange={(event) => {
@@ -502,6 +523,12 @@ export function OrchestratorView(props: {
                     </span>
                   </div>
                   <div class="orch-run-objective">{run.objective}</div>
+                  {/* A failed project says why in one line (the full reason is on hover). */}
+                  <Show when={run.status === "failed"}>
+                    <div class="orch-run-why" title={run.error ?? undefined}>
+                      {run.error ?? t("teamFailedNoReason")}
+                    </div>
+                  </Show>
                 </button>
               )}
             </For>
@@ -522,12 +549,21 @@ export function OrchestratorView(props: {
                           : t("orchestratorMultiAgent")}
                       </span>
                       <span class="orch-detail-time">{formatTime(run().startedAt)}</span>
-                      <Show when={run().leadName && run().status !== "planning"}>
+                      {/* "Led and planned by" once when the lead also planned (owner, 20 Dec). */}
+                      <Show when={leadName(run()) && run().status !== "planning"}>
                         <span class="orch-detail-time">
-                          {t("teamLead", { name: run().leadName ?? "" })}
+                          {run().plannedBy === "ceo"
+                            ? t("teamLedBy", { name: leadName(run()) })
+                            : t("teamLead", { name: leadName(run()) })}
                         </span>
                       </Show>
-                      <Show when={run().plannedBy && run().status !== "planning"}>
+                      <Show
+                        when={
+                          run().plannedBy &&
+                          run().plannedBy !== "ceo" &&
+                          run().status !== "planning"
+                        }
+                      >
                         <span class="orch-detail-time">
                           {run().plannedBy === "ceo"
                             ? t("enginePlannedByCeo", { name: run().leadName ?? "CEO" })
@@ -538,7 +574,19 @@ export function OrchestratorView(props: {
                         </span>
                       </Show>
                     </div>
-                    <h2>{run().objective}</h2>
+                    {/* The goal is a paragraph, not a title: three lines, then Show more. */}
+                    <h2 class="orch-goal" classList={{ "orch-goal-open": goalOpen() }}>
+                      {run().objective}
+                    </h2>
+                    <Show when={run().objective.length > 180}>
+                      <button
+                        type="button"
+                        class="link-button orch-goal-toggle"
+                        onClick={() => setGoalOpen((open) => !open)}
+                      >
+                        {goalOpen() ? t("showLess") : t("marketShowMore")}
+                      </button>
+                    </Show>
                   </div>
 
                   <div class="orch-controls">
@@ -609,12 +657,22 @@ export function OrchestratorView(props: {
 
                 <Show when={run().status === "planning"}>
                   <div class="orch-wait orch-planning" role="status">
-                    {t("teamPlanning", { name: run().leadName ?? "The lead" })}
+                    <span class="orch-alive" aria-hidden="true" />
+                    {t("teamPlanning", { name: leadName(run()) || "The lead" })}
                   </div>
                 </Show>
 
-                <Show when={run().status === "failed" && run().error}>
-                  <p class="orch-start-error">{run().error}</p>
+                <Show when={run().status === "failed"}>
+                  <div class="orch-failed">
+                    <p class="orch-start-error">{run().error ?? t("teamFailedNoReason")}</p>
+                    <button
+                      type="button"
+                      class="button-secondary"
+                      onClick={() => void retryRun(run())}
+                    >
+                      {t("officeRetry")}
+                    </button>
+                  </div>
                 </Show>
 
                 <Show
@@ -649,10 +707,11 @@ export function OrchestratorView(props: {
                                 <div class="orch-instance-name">
                                   {bot?.name ?? instance.botName}
                                 </div>
-                                <div class="orch-instance-role">
-                                  {bot?.role ?? instance.role} · {statusLabel(instance.status)}
-                                </div>
+                                <div class="orch-instance-role">{bot?.role ?? instance.role}</div>
                               </div>
+                              <span class="orch-status" data-status={instance.status}>
+                                {statusLabel(instance.status)}
+                              </span>
                             </button>
                           );
                         }}
@@ -666,8 +725,14 @@ export function OrchestratorView(props: {
                       <For each={run().tasks}>
                         {(task, idx) => {
                           const bot = getBotForId(task.assignedBotId);
+                          // Done only when every latest check passed; a failed latest check of any
+                          // kind makes the step "Check failed", bar and chip (reviewer, 20 Dec).
+                          const checkFailed = () =>
+                            task.status === "completed" &&
+                            latestChecks(task.evidence).some((ev) => verdictOf(ev) === "failed");
+                          const shownStatus = () => (checkFailed() ? "check-failed" : task.status);
                           return (
-                            <div class="orch-task" data-status={task.status}>
+                            <div class="orch-task" data-status={shownStatus()}>
                               <div class="orch-task-head">
                                 <div class="orch-task-title">
                                   <span>
@@ -677,10 +742,16 @@ export function OrchestratorView(props: {
                                     {(b) => <span class="orch-task-bot">({b().name})</span>}
                                   </Show>
                                 </div>
-                                <span class="orch-status" data-status={task.status}>
-                                  {statusLabel(task.status)}
+                                <span class="orch-status" data-status={shownStatus()}>
+                                  {checkFailed() ? stepCheckFailedText() : statusLabel(task.status)}
                                 </span>
-                                <Show when={task.status === "completed" && task.verification}>
+                                <Show
+                                  when={
+                                    task.status === "completed" &&
+                                    !checkFailed() &&
+                                    task.verification
+                                  }
+                                >
                                   {(verification) => (
                                     <span
                                       class="orch-verdict"
@@ -710,16 +781,21 @@ export function OrchestratorView(props: {
                                 <p class="orch-task-error">{task.error}</p>
                               </Show>
 
-                              <Show when={task.evidence.length > 0}>
+                              <Show
+                                when={
+                                  (task.status === "completed" || task.status === "failed") &&
+                                  task.evidence.length > 0
+                                }
+                              >
                                 <div class="orch-evidence">
-                                  <For each={task.evidence}>
+                                  <For each={latestChecks(task.evidence)}>
                                     {(ev) => (
                                       <span
                                         data-passed={ev.passed ? "true" : "false"}
                                         data-verdict={verdictOf(ev)}
                                         title={ev.summary}
                                       >
-                                        {ev.type}: {verdictLabel(ev)}
+                                        {checkText(ev, verdictOf(ev))}
                                       </span>
                                     )}
                                   </For>
@@ -758,6 +834,18 @@ export function OrchestratorView(props: {
       </Show>
     </div>
   );
+}
+
+/** One result per kind of check: the latest (an earlier attempt's result is history). */
+function latestChecks(
+  evidence: OrchestratorVerificationEvidence[],
+): OrchestratorVerificationEvidence[] {
+  const latest = new Map<string, OrchestratorVerificationEvidence>();
+  for (const item of evidence) {
+    const seen = latest.get(item.type);
+    if (!seen || item.timestamp >= seen.timestamp) latest.set(item.type, item);
+  }
+  return [...latest.values()];
 }
 
 /** One card per coworker, even when one member does several steps. */

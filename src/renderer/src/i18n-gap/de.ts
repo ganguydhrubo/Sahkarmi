@@ -1636,12 +1636,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "Roboter {name} verwenden",
   helpAAddNow:
     "Ja. Tippe sie ein und drücke Jetzt zu dieser Aufgabe hinzufügen. Der Kollege übernimmt deine neue Anweisung und macht mit derselben Aufgabe weiter; er fängt nicht neu an. Drücke stattdessen Senden, wenn es warten soll, bis die aktuelle Aufgabe fertig ist.",
-  helpAApprovals:
-    "Vor allem, was etwas sendet, postet, bezahlt, löscht oder deinen Computer ändert, fragt dich ein Kollege. „Einmal erlauben“ erlaubt nur diese eine Aktion; „Nicht erlauben“ stoppt sie. Du kannst hier oder in Telegram antworten.",
   helpAContact:
     "Schreib uns an sahkarmi.site@gmail.com, was du versucht hast, mit einem Screenshot. Du kannst auch Zeig mir alles drücken für eine kurze Tour.",
-  helpADescribe:
-    "Ja. Drücke in Routinen auf Beschreiben und sag, was passieren soll, wann und wer es tun soll. Dein CEO entwirft die Schritte; du prüfst sie und drückst Speichern. Vorher läuft nichts.",
   helpAFirstTask:
     "Wähle links einen Kollegen, tippe unten ins Feld in einfachen Worten, was du brauchst, und drücke Enter. Antworten, Schritte und Dateien erscheinen im Chat. Mit der Büroklammer fügst du eine Datei hinzu, mit dem Mikrofon sprichst du.",
   helpAFree:
@@ -1650,16 +1646,10 @@ const gap: Record<string, string> = {
     "Die Aufgabe hat vor dem Ende gestoppt, zum Beispiel weil die App geschlossen wurde. Drücke bei dieser Nachricht erneut Senden, um sie noch einmal zu schicken.",
   helpAllDone:
     "Du hast die wichtigsten Funktionen ausprobiert. Die Hilfe bleibt hier, wenn du sie brauchst.",
-  helpAModels:
-    "Bleib beim kostenlosen Modell, solange du ausprobierst. Wenn du bessere Antworten willst, öffne Einstellungen › KI & Modelle und melde dich an. Jeder Kollege kann über das Menü über seinem Chat eine andere KI nutzen.",
   helpAPhone:
     "Ja, auf zwei kostenlose Arten, beide in Einstellungen › Telefon. Gleiches WLAN oder Tailscale: Anfragen erlauben, chatten und Routinen starten über eine private Seite auf deinem Handy; einmal einrichten mit der kostenlosen Tailscale-App und einem QR-Code. Telegram: Tippe auf Freigeben oder Ablehnen, oder sende /pending. In beiden Fällen muss Sahkarmi auf deinem Computer laufen (das Infobereich-Symbol reicht).",
-  helpAPickModel:
-    "Wähle unter dem Nachrichtenfeld die KI für diesen Chat und ihren Aufwand. Niedrig ist schnell für kleine Aufgaben. Hoch oder Max denkt länger und arbeitet bei großen Aufgaben besser, dauert aber länger und verbraucht mehr von deinem Limit. Deine Wahl bleibt für diesen Chat gespeichert.",
   helpAPrivacy:
     "Auf deinem Computer. Deine Chats, Dateien, dein Gedächtnis und Wissen bleiben hier. Eine Nachricht geht nur an die KI, die du für diesen Kollegen gewählt hast.",
-  helpAReadyMade:
-    "Ja. Drücke in Routinen auf Vorlagen für 10 häufige Geschäftsaufgaben, etwa eine wöchentliche Steuerprüfung, Zahlungserinnerungen und einen Verkaufsbericht am Montag. Drücke Verwenden, ändere, was du willst, und speichere.",
   helpARerun:
     "Nein. Öffne die Routine, finde den Schritt im letzten Lauf und drücke Ab hier neu starten. Dieser Schritt und die folgenden laufen erneut; frühere Ergebnisse und Freigaben werden wiederverwendet.",
   helpARoutine:
@@ -1668,10 +1658,6 @@ const gap: Record<string, string> = {
     "Kollege erledigt eine Aufgabe: Ein Kollege macht die Arbeit. Ja/Nein-Prüfung: Ein Kollege beantwortet eine Frage, und Nein stoppt die Routine oder springt weiter. Frag mich zuerst: wartet auf deine Freigabe. Ergebnis senden: legt das Ergebnis in eine Datei oder schickt es an dein Telegram.",
   helpASwitchAccount:
     "Öffne Einstellungen › KI & Modelle, drücke neben ChatGPT oder Claude auf Trennen, dann auf Verbinden und melde dich mit dem anderen Konto an. Deine Kollegen, Chats und Dateien bleiben, wie sie sind. Hinweis: Die ChatGPT-Anmeldung wird mit der Codex-App auf diesem Computer geteilt.",
-  helpATeamProject:
-    "Öffne Teamprojekt, schreib das Ziel in ein oder zwei Zeilen (zum Beispiel: einen Diwali-Angebotspost, eine Preisliste und eine WhatsApp-Nachricht für Kunden erstellen) und drücke Projekt starten. Eine Teamleitung plant die Schritte, holt für jede Art von Arbeit einen Kollegen dazu, und sie arbeiten nebeneinander. Du siehst jeden Schritt, kannst pausieren oder stoppen und bekommst am Ende einen Bericht.",
-  helpAVoice:
-    "Ja. Drücke das Mikrofon und wähle die Sprache unter Ich spreche. Beim ersten Mal fragt Sahkarmi, ob diese Sprache einmal heruntergeladen werden soll (danach geht es ohne Internet). Sprich, prüfe den Text und sende dann.",
   helpClose: "Hilfe schließen",
   helpDone: "Fertig",
   helpGettingStarted: "Erste Schritte",
@@ -1738,8 +1724,6 @@ const gap: Record<string, string> = {
     "Wenn etwas fehlschlägt, sagt die Nachricht in einfachen Worten, was passiert ist und was als Nächstes zu tun ist, zum Beispiel eine App neu verbinden oder später erneut versuchen.",
   helpTipMcp:
     "Werkzeugserver: Füge einen in Einstellungen › MCP-Server hinzu und drücke Server testen; er wird erst nach bestandenem Test eingeschaltet. Fällt ein Server während einer Aufgabe aus, lässt Sahkarmi ihn eine Weile weg, sagt dir welchen und sendet deine Nachricht erneut.",
-  helpTipMemory:
-    "Speicherlimit: Einstellungen › Funktionen › Speicherlimit. Lege fest, wie viel RAM Sahkarmi nutzen darf. Es warnt früh, zeigt, wann das Limit beim jetzigen Tempo erreicht wird, und lässt neue Hintergrundarbeit warten, damit dein Computer schnell bleibt. Laufende Arbeit wird nie gestoppt.",
   helpTipPublishing:
     "Posten: Wenn ein Kollege zum ersten Mal auf Facebook, Instagram oder LinkedIn postet, gibst du das Konto frei, mit dem er angemeldet ist. Danach stoppt er, wenn ein anderes Konto angemeldet ist oder das Konto nicht bestätigt werden kann. Ein verknüpftes Konto kannst du in Team und CEO entfernen.",
   helpTipsHint:
@@ -2356,20 +2340,12 @@ const gap: Record<string, string> = {
   runNoteLate:
     "Lief verspätet um {at}: Fällig war es um {due}, aber Sahkarmi war geschlossen oder der Computer schlief.",
   runNotePaused: "Wartet seit {at}: Alle Kollegen sind pausiert. Es läuft, sobald du fortsetzt.",
-  helpAApprovalDock:
-    "Direkt über dem Nachrichtenfeld. Es bleibt an einer Stelle, während der Kollege weiterschreibt, damit die Knöpfe nicht wandern. Alle wartenden Anfragen stehen auch auf der Seite Freigaben.",
   helpAHeadsUp:
     "Sie warnt dich, bevor ein Problem deine Arbeit stoppt: wenig freier Speicher auf dem Computer, ein fast aufgebrauchtes KI-Limit oder ein Gerät, das nicht funktioniert. Jede Warnung sagt, was zu tun ist. Drücke „Für heute ausblenden“, wenn du sie nicht brauchst.",
   helpAHealth:
     "Eine zweite, eigene Frage nach der täglichen Zählung. Sagst du ja, sendet Sahkarmi einmal am Tag nur Zahlen: wie oft die App geöffnet wurde und abgestürzt ist, wie lange das Öffnen dauerte, welche Bildschirme geöffnet wurden, deine Systemversion, die App-Sprache und die Arbeitsspeichergröße als Bereich. Nie deine Chats, Dateien, Namen, Konten oder Websites. Jederzeit abschaltbar unter Einstellungen › Info.",
   helpAHomeJobs:
     "Sobald du Chats hast, zeigt Start zuerst die Arbeit, an der du weitermachen kannst. Drücke darunter „Fertige Aufgaben zeigen“, um sie wieder zu sehen; Start merkt sich deine Wahl.",
-  helpAPlus:
-    "Drücke das + links im Nachrichtenfeld. Sie erscheinen unter deinem Text. Drücke es noch einmal, um sie wegzuräumen. Sahkarmi merkt sich deine Wahl. Anhängen, Sprechen und Senden bleiben immer sichtbar.",
-  helpASettingsSearch:
-    "Tippe ein Wort in das Suchfeld oben in den Einstellungen, zum Beispiel telegram oder Speicher. Drücke Enter, um den ersten Treffer zu öffnen.",
-  helpATrigger:
-    "Ein Auslöser startet eine Routine von selbst: eine Uhrzeit, alle paar Minuten, eine neue Datei in einem Ordner oder eine andere App, die sie aufruft. Öffne Automatik, dann Routinen, drücke „Neue Routine“ und wähle ihn unter Auslöser. Nach dem Speichern zeigt das Bild der Routine oben den Auslöser und darunter jeden Schritt. „Jetzt ausführen“ startet sie jederzeit von Hand.",
   helpQApprovalDock: "Wo beantworte ich im Chat die Bitte eines Kollegen um Erlaubnis?",
   helpQHeadsUp: "Was ist die Karte „Hinweis“ auf Start?",
   helpQHealth: "Was bedeutet „App-Zustand teilen“?",
@@ -2424,6 +2400,60 @@ const gap: Record<string, string> = {
   skillsReviewFlagged: "Markiert:",
   skillsReviewWhy:
     "Kollegen behandeln diese Fähigkeit als nicht vertrauenswürdig, bis du sie gelesen hast: Sie will etwas Riskantes tun.",
+  freeAiWaking: "Die kostenlose KI startet…",
+  // Help rewritten for 0.42 (20 Dec 2026).
+  helpAApprovalDock:
+    "Direkt über dem Nachrichtenfeld. Dort steht der genaue Befehl oder die genaue Aktion, danach Einmal erlauben und Nicht erlauben. Die Anfrage bleibt an ihrem Platz, während der Kollege weiterschreibt, damit die Knöpfe nicht verrutschen. Jede offene Anfrage findest du auch unter Freigaben im linken Menü.",
+  helpAApprovals:
+    "Bevor ein Kollege etwas sendet, veröffentlicht, bezahlt, löscht oder an deinem Computer ändert, fragt er dich. Die Anfrage zeigt zuerst den genauen Befehl. „Einmal erlauben“ erlaubt nur diese eine Aktion; „Nicht erlauben“ stoppt sie. Du kannst im Chat antworten, unter Freigaben im linken Menü oder über Telegram.",
+  helpAApprove:
+    "Bevor ein Kollege einen Befehl ausführt oder etwas sendet, veröffentlicht, bezahlt oder löscht, fragt er dich. Im Chat zeigt die Anfrage zuerst den genauen Befehl, danach Einmal erlauben und Nicht erlauben. Einmal erlauben genehmigt nur diese eine Aktion. Jede offene Anfrage findest du auch unter Freigaben im linken Menü; dort siehst du, wie viele warten.",
+  helpAChooseAi:
+    "Beim ersten Mal fragt Sahkarmi: „Welche KI sollen deine Kollegen nutzen?“. Die kostenlose KI ist sofort bereit, ohne Anmeldung. Du kannst also auf Mit der kostenlosen KI weiter drücken und loslegen. Oder drücke Anmelden, um dein eigenes Claude-, ChatGPT- oder Gemini-Konto zu nutzen, oder Weitere KIs für andere. Du kannst das jederzeit unter Einstellungen › KI & Modelle ändern. Für den Chat eines einzelnen Kollegen drückst du im Nachrichtenfeld auf + (Weitere Optionen) und dann auf KI wählen.",
+  helpADescribe:
+    "Ja. Öffne Automatisieren › Routinen, drücke Beschreiben und sag, was passieren soll, wann und wer es tun soll. Dein CEO entwirft die Schritte; du prüfst sie und drückst Speichern. Vorher läuft nichts.",
+  helpADive:
+    "Mit Open Dive sprichst du mit einem Kollegen, während er deinen Bildschirm sieht. Drücke Open Dive in der oberen Leiste und sprich oder tippe dann. Frag, was auf deinem Bildschirm ist, sag „Freigaben öffnen“ oder bitte ihn, in der App vor dir zu klicken oder zu tippen; wenn es wichtig ist, fragt er vorher. Dein Bildschirm geht nur während Open Dive an den Kollegen. Drücke Beenden, wenn du fertig bist.",
+  helpADiveLanguage:
+    "Beim ersten Mal fragt Open Dive „Welche Sprache sprichst du?“ und schlägt die Sprache der App vor. Danach zeigt die Karte „Hört auf“ mit deiner Sprache und daneben Ändern, um eine andere zu wählen. Open Dive versteht 17 Sprachen: Englisch, Bengali, Hindi, Arabisch, Deutsch, Spanisch, Französisch, Hebräisch (frühe Unterstützung, also sprich in kurzen Sätzen), Italienisch, Japanisch, Koreanisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Türkisch und Chinesisch. Laut antwortet es auf Englisch, Bengali, Hindi und Chinesisch, in den anderen Sprachen vorerst als Text. Jedes Sprachmodell wird einmal heruntergeladen und hört dann auf diesem Computer zu.",
+  helpAFitComputer:
+    "Ja. Sahkarmi stellt sich auf den Arbeitsspeicher dieses Computers ein, damit dein Computer flüssig läuft. Um das zu sehen oder zu ändern, öffne Einstellungen, drücke Alle Einstellungen anzeigen und dann Funktionen › Tempo und Speicher. Die Zeile Leistungsstufe zeigt, was Sahkarmi gewählt hat und warum. Automatisch (empfohlen) passt für die meisten. Schließe andere Apps, dann können mehr Kollegen gleichzeitig arbeiten.",
+  helpAFreeLimit:
+    "Jede KI hat ein Nutzungslimit, und das Limit der kostenlosen KI beginnt von selbst neu. Wenn eine KI den Großteil ihres Limits verbraucht hat, sagt dir die Karte Frühwarnungen auf Start Bescheid, zum Beispiel „OpenCode hat 90 % seines Limits verbraucht“ (OpenCode ist die kostenlose KI, die in Sahkarmi eingebaut ist). Drücke Modellnutzung ansehen, um zu sehen, wie viel übrig ist, oder Für heute ausblenden, um die Karte wegzulegen. Damit große Aufgaben in der Zwischenzeit weiterlaufen, verbinde eine weitere KI unter Einstellungen › KI & Modelle.",
+  helpAModels:
+    "Die kostenlose KI ist ein guter Start, während du Dinge ausprobierst. Wenn du stärkere Antworten willst, öffne Einstellungen › KI & Modelle und melde dich an. Jeder Kollege kann eine andere KI nutzen: Drücke in seinem Chat im Nachrichtenfeld auf + (Weitere Optionen) und dann auf KI wählen.",
+  helpAMuse:
+    "Es gibt drei Wege, alle in den Einstellungen. 1. KI & Modelle › Meta Muse (Beta) nutzt deine eigene Anmeldung bei Muse Code. Muse Code ist ein eigenes Programm von Meta für Computer; es reicht also nicht, dich im Browser bei Muse anzumelden. Installiere Muse Code von der Seite von Meta, öffne es einmal und melde dich dort an. Komm dann zurück und drücke Erneut prüfen. 2. Deine eigene KI › API-Schlüssel einfügen: Füge einen API-Schlüssel von Meta ein und drücke Verbinden. Business- und Enterprise-Konten verbinden sich auf diesem Weg. 3. Unter Deine eigene KI findest du auch Muse Glimmer, das offene Modell von Meta, das über Ollama oder LM Studio auf diesem Computer läuft. Es braucht einen starken Computer, und die Karte sagt dir, ob dieser es ausführen kann.",
+  helpAPickModel:
+    "Drücke links im Nachrichtenfeld auf + (Weitere Optionen) und dann auf KI wählen. Wähle die KI für diesen Chat und ihren Aufwand. Niedrig ist schnell für kleine Aufgaben. Hoch oder Max denkt länger nach und arbeitet bei großen Aufgaben besser, braucht aber mehr Zeit und mehr von deinem Limit. Deine Wahl bleibt für diesen Chat gespeichert.",
+  helpAPlaces:
+    "Das linke Menü hat sechs Bereiche, in dieser Reihenfolge: Start, Kollegen, Arbeit, Automatisieren, Freigaben und Alle Funktionen. Arbeit und Automatisieren haben Tabs in der oberen Leiste. Arbeit hat Board, Büro, Teamprojekt, Workflows und Aufgaben; Automatisieren hat Zeitpläne und Routinen. Alle Funktionen listet jede Funktion auf, zum Beispiel Wissen, Gedächtnis, Modellnutzung und Aktivität. Bei einem großen Team klappen die Bereiche zu einer Reihe von Symbolen zusammen. Hilfe und Einstellungen sind unten im Menü, und Ctrl+K findet jeden Bereich, jede Einstellung und jeden Befehl nach Namen.",
+  helpAPlus:
+    "Drücke links im Nachrichtenfeld auf + (Weitere Optionen). Dort findest du Datei hinzufügen, Planen, KI wählen und Teamprojekt. KI wählen zeigt die KI und ihren Aufwand unter deinem Text; wähle es noch einmal, um beides wieder auszublenden. Sahkarmi merkt sich deine Wahl. Anhängen, Sprechen und Senden bleiben immer sichtbar.",
+  helpAReadyMade:
+    "Ja. Öffne Automatisieren › Routinen und drücke Fertige Vorlagen für 10 häufige Geschäftsaufgaben, zum Beispiel eine wöchentliche Steuerprüfung, Zahlungserinnerungen und einen Verkaufsbericht am Montag. Drücke Verwenden, ändere, was du willst, und speichere.",
+  helpASettingsSearch:
+    "Tippe ein Wort in das Feld Einstellungen durchsuchen oben in den Einstellungen, zum Beispiel telegram oder Speicherplatz. Drücke Enter, um den ersten Treffer zu öffnen. Die Einstellungen zeigen zuerst die Bereiche, die die meisten brauchen; drücke Alle Einstellungen anzeigen, um jeden Bereich zu sehen. Auch Ctrl+K findet jede Einstellung und jeden Bereich nach Namen.",
+  helpATalkTeam:
+    "Drücke unten im linken Menü auf Support für unser Discord und Telegram, oder nutze die Links zu Telegram und Discord unten in dieser Hilfe. Wir lesen jede Nachricht.",
+  helpATeamProject:
+    "Öffne Arbeit › Teamprojekt (ein Tab in der oberen Leiste), schreib das Ziel in ein oder zwei Zeilen (zum Beispiel: einen Diwali-Angebotspost, eine Preisliste und eine WhatsApp-Nachricht für Kunden erstellen) und drücke Projekt starten. Eine Teamleitung plant die Schritte, holt für jede Art von Arbeit einen Kollegen dazu, und sie arbeiten Seite an Seite. Du siehst jeden Schritt, kannst pausieren oder stoppen und bekommst am Ende einen Bericht.",
+  helpATrigger:
+    "Ein Auslöser startet eine Routine von selbst: eine Uhrzeit, alle paar Minuten, eine neue Datei in einem Ordner oder eine andere App, die sie aufruft. Öffne Automatisieren › Routinen (ein Tab in der oberen Leiste), drücke Neue Routine und wähle ihn unter Auslöser. Nach dem Speichern zeigt das Bild der Routine oben den Auslöser und darunter jeden Schritt. Mit Jetzt ausführen startest du sie jederzeit von Hand.",
+  helpAVault:
+    "Einstellungen › Gespeicherte Logins: Speichere das Login einer Website einmal oder importiere eine CSV-Datei aus Chrome, Edge, Firefox, Bitwarden oder 1Password. Wenn ein Kollege die Anmeldeseite dieser Website erreicht und dich fragt, zeigt die Karte Ausfüllen: Ein Klick trägt es in die Seite ein. Der Kollege sieht es nie, es landet nie im Chat, und es ist mit der eigenen Verschlüsselung deines Computers gesichert.",
+  helpAVoice:
+    "Ja. Drücke auf das Mikrofon, um per Sprache zu tippen, und wähle die Sprache unter Ich spreche. Beim ersten Mal fragt Sahkarmi, ob diese Sprache einmal heruntergeladen werden soll (danach geht es ohne Internet). Sprich, prüfe die Wörter und sende dann.",
+  helpQApprove: "Wie erlaube oder verweigere ich die Anfrage eines Kollegen?",
+  helpQChooseAi: "Welche KI wähle ich am Anfang, und wie ändere ich sie später?",
+  helpQDive: "Was ist Open Dive, und wie starte ich es?",
+  helpQDiveLanguage: "In welcher Sprache hört Open Dive zu, und wie ändere ich sie?",
+  helpQFitComputer: "Passt sich Sahkarmi an meinen Computer an? Wo ändere ich das?",
+  helpQFreeLimit: "Was ist die Limit-Karte auf Start?",
+  helpQMuse: "Wie verbinde ich Meta Muse?",
+  helpQPlaces: "Wo ist was im neuen Aussehen hingekommen?",
+  helpTipMemory:
+    "Ja. Sahkarmi stellt sich bereits auf den Arbeitsspeicher dieses Computers ein. Um das zu ändern, öffne Einstellungen, drücke Alle Einstellungen anzeigen und dann Funktionen › Tempo und Speicher. Leistungsstufe legt fest, wie viele Kollegen gleichzeitig arbeiten, und Speicherlimit legt fest, wie viel Arbeitsspeicher Sahkarmi nutzen darf. Sahkarmi warnt früh und lässt neue Hintergrundarbeit warten, damit dein Computer schnell bleibt. Arbeit, die schon läuft, wird nie gestoppt.",
 };
 
 export default gap;

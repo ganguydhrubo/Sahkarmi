@@ -50,6 +50,7 @@ export const IPC_CHANNELS = {
   agentListModels: "agent:list-models",
   agentRefreshModels: "agent:refresh-models",
   agentProbeProviders: "agent:probe-providers",
+  agentWarmFreeAi: "agent:warm-free-ai",
   agentListBots: "agent:list-bots",
   agentCreateBot: "agent:create-bot",
   agentUpdateBot: "agent:update-bot",
@@ -1272,6 +1273,8 @@ export interface ProviderSetupState {
   url: string | null;
   /** A device sign-in's code to enter on the provider's page (Muse Code). */
   userCode?: string | null;
+  /** Muse Code is missing and Sahkarmi may get it from Meta on the person's click. */
+  installable?: boolean;
   progress: number | null;
 }
 
@@ -1340,7 +1343,11 @@ export interface GeminiAccountsDesktopApi {
 
 export interface ProviderSetupDesktopApi {
   list: () => Promise<ProviderSetupState[]>;
-  connect: (provider: AgentProviderId) => Promise<ProviderSetupState>;
+  /** `install`: the person pressed "Install and connect" (Meta Muse only). */
+  connect: (
+    provider: AgentProviderId,
+    request?: { install?: boolean },
+  ) => Promise<ProviderSetupState>;
   submitCode: (provider: AgentProviderId, code: string) => Promise<ProviderSetupState>;
   /** Stops a sign-in that is waiting (Meta Muse: its device code is abandoned). */
   cancel?: (provider: AgentProviderId) => Promise<void>;
@@ -2676,6 +2683,11 @@ export interface AgentDesktopApi {
   ) => Promise<ConversationSnapshot>;
   /** Checks every AI provider not checked yet (Settings > AI and models, setup). */
   probeProviders: () => Promise<void>;
+  /**
+   * The person put the cursor in a message box or started typing: the free AI starts now (once),
+   * so it is warm by the time they send (point 19). Nothing happens when it is running.
+   */
+  warmFreeAi?: () => Promise<void>;
   searchMessages: (input: SearchMessagesInput) => Promise<MessageSearchHit[]>;
   chooseAttachments: () => Promise<DraftAttachment[]>;
   /** Imports in-memory files (voice notes) as draft attachments. */

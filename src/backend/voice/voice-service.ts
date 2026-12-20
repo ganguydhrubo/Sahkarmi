@@ -554,10 +554,14 @@ export class VoiceService extends EventEmitter {
             encoder: join(dir, "encoder.int8.onnx"),
             decoder: join(dir, "decoder.int8.onnx"),
             tokens: join(dir, "tokens.txt"),
+            // A one-language Whisper (Hinglish) has its own; a shared one (turbo, small, base)
+            // is told the person's language when it hears that language, else it finds it.
             language:
-              model.id === "whisper-turbo"
+              model.whisperLanguage ||
+              (model.languages.includes("auto") ||
+              model.languages.includes(this.#settings.dictationLanguage)
                 ? this.#settings.dictationLanguage
-                : (model.whisperLanguage ?? ""),
+                : ""),
             threads: threads(),
           };
     const host = await this.#readyHost();

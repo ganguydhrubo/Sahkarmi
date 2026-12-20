@@ -62,7 +62,6 @@ import { ScrollLine } from "./ScrollLine";
 import { StatusDot, statusLabel } from "./StatusDot";
 
 import { menuPosition, reasonText, searchCoworkers } from "./sidebar/coworker-list";
-import { DeleteCoworkerDialog } from "./sidebar/DeleteCoworkerDialog";
 import {
   ApprovalsIcon,
   DeleteIcon,
@@ -75,12 +74,22 @@ import {
   UsageIcon,
 } from "./sidebar/icons";
 import { UsageRings } from "./UsageRings";
-import { LazyDialog as Dialog } from "./ui/LazyDialog";
 
 /** The workspace owner controls load when first opened, not at start-up. */
 const WorkspaceTeamDialog = lazy(() =>
   import("./WorkspaceTeamDialog").then((module) => ({ default: module.WorkspaceTeamDialog })),
 );
+// Dialogs that open on a click load then: they are not part of the first screen.
+const DeleteCoworkerDialog = lazy(() =>
+  import("./sidebar/DeleteCoworkerDialog").then((module) => ({
+    default: module.DeleteCoworkerDialog,
+  })),
+);
+const TeamOptionsDialog = lazy(() => import("./sidebar/TeamOptionsDialog"));
+/** Loads the click-only dialogs ahead (a menu opened, tests), so they open at once. */
+export function preloadSidebarDialogs(): Promise<unknown> {
+  return Promise.all([DeleteCoworkerDialog.preload(), TeamOptionsDialog.preload()]);
+}
 
 import { WorkBadge } from "./WorkBadge";
 
@@ -342,6 +351,17 @@ function TasksIcon() {
   );
 }
 
+/** The lead's calm line while its team works (owner's point 16): "Leading the team · Step 2 of 4". */
+function leadLineText(plan: { parts: number; done: number }): string {
+  const step = Math.min(plan.done + 1, Math.max(plan.parts, 1));
+  return t("railPlanLine", { step: String(step), parts: String(plan.parts) });
+}
+
+/** A count badge stays a short pill: 99 and over reads "99+" (owner's point 8, 20 Dec). */
+export function badgeCount(count: number): string {
+  return count > 99 ? "99+" : String(count);
+}
+
 /** "Update ready → Restart" at the foot of the sidebar; wired to the normal update actions. */
 /**
  * Library and Insights have no rail item of their own: All features is the way in, so it stays
@@ -533,64 +553,30 @@ function keepInWindow(element: HTMLElement) {
 /** The team search and filters show in the one column once the team is this big. */
 const TEAM_SEARCH_FROM = 12;
 
-/**
- * Team options (the design's quick team sheet): find a coworker, show unread chats, choose the
- * team's CEO and manage folders. In the one column these replace the always-on search row,
- * filter buttons and CEO box; each opens the same control the team list always had.
- */
-function TeamOptionsDialog(props: {
-  noCeo: boolean;
-  unreadOn: boolean;
-  canFolders: boolean;
-  onClose: () => void;
-  onFind: () => void;
-  onUnread: () => void;
-  onChooseCeo: () => void;
-  onFolders: () => void;
-}) {
-  const row = (title: MessageKey, line: MessageKey, action: string, run: () => void) => (
-    <li class="team-options-row">
-      <span>
-        <strong>{t(title)}</strong>
-        <small>{t(line)}</small>
-      </span>
-      <button type="button" class="team-options-action" onClick={run}>
-        {action}
-      </button>
-    </li>
-  );
-  return (
-    <Dialog
-      class="team-options"
-      backdropClass="team-options-backdrop"
-      titleId="team-options-title"
-      title={t("teamOptions")}
-      onClose={props.onClose}
-    >
-      <ul>
-        {row("teamOptFind", "teamOptFindLine", t("teamOptSearch"), props.onFind)}
-        {row(
-          "teamOptUnread",
-          "teamOptUnreadLine",
-          props.unreadOn ? t("listTabAll") : t("teamOptShowUnread"),
-          props.onUnread,
-        )}
-        {row(
-          "teamOptLead",
-          props.noCeo ? "ceoNoneTitle" : "teamOptLeadLine",
-          t("ceoChoose"),
-          props.onChooseCeo,
-        )}
-        <Show when={props.canFolders}>
-          {row("teamOptFolders", "teamOptFoldersLine", t("teamOptManage"), props.onFolders)}
-        </Show>
-      </ul>
-    </Dialog>
-  );
-}
-
 export function Sidebar(props: SidebarProps) {
-  // The places follow the room: icons when the team list has no room (rail-room.ts).
+  // The places follow the room: icons when the team list has no room (rail-room.ts), unless the
+  // person pinned icons or a list in the team's ⋯ menu (kept on this computer).
+  const MENU_PIN_KEY = "sahkarmi:rail-menu-pin";
+  const [menuPin, setMenuPinShown] = createSignal<"icons" | "list" | null>(
+    (() => {
+      try {
+        const saved = window.localStorage.getItem(MENU_PIN_KEY);
+        return saved === "icons" || saved === "list" ? saved : null;
+      } catch {
+        return null;
+      }
+    })(),
+  );
+  const setMenuPin = (next: "icons" | "list" | null) => {
+    setMenuPinShown(next);
+    try {
+      if (next) window.localStorage.setItem(MENU_PIN_KEY, next);
+      else window.localStorage.removeItem(MENU_PIN_KEY);
+    } catch {
+      // The choice holds until the app closes.
+    }
+    requestAnimationFrame(() => measureRoom());
+  };
   const [placesCompact, setPlacesCompact] = createSignal(false);
   let railAside: HTMLElement | undefined;
   let placesExtra = 220;
@@ -607,6 +593,7 @@ export function Sidebar(props: SidebarProps) {
       compact: was,
       listExtra: placesExtra,
       windowHeight: window.innerHeight,
+      pinned: menuPin(),
     });
     if (next === was) return;
     const listHeight = places?.offsetHeight ?? 0;
@@ -1098,10 +1085,9 @@ export function Sidebar(props: SidebarProps) {
   const ago = (at: number): string => {
     const minutes = Math.max(0, Math.round((minute() - at) / 60_000));
     try {
-      return new Intl.RelativeTimeFormat(speechLocale(language()), { numeric: "auto" }).format(
-        -minutes,
-        "minute",
-      );
+      // Under a minute reads "now" in each language's own words, never "this minute" (B6).
+      const words = new Intl.RelativeTimeFormat(speechLocale(language()), { numeric: "auto" });
+      return minutes === 0 ? words.format(0, "second") : words.format(-minutes, "minute");
     } catch {
       return `${minutes} min`;
     }
@@ -1175,17 +1161,11 @@ export function Sidebar(props: SidebarProps) {
         // The work line already carries the plan step when there is one; a lead shows its plan.
         const plan = railPlans().get(bot.id);
         // A lead shows its team plan in place of its own step, so the line is never cut short.
-        const parts = [
-          plan
-            ? t("railPlanLine", { parts: String(plan.parts), done: String(plan.done) })
-            : liveLine() || planLine(),
-        ].filter(Boolean);
+        const parts = [plan ? leadLineText(plan) : liveLine() || planLine()].filter(Boolean);
         return line(parts.length ? parts : [statusLabel(now)], "work");
       }
       const plan = railPlans().get(bot.id);
-      const leadLine = plan
-        ? t("railPlanLine", { parts: String(plan.parts), done: String(plan.done) })
-        : "";
+      const leadLine = plan ? leadLineText(plan) : "";
       if (now === "waiting") return line([t("railNeedsYou"), planLine() || bot.preview], "need");
       if (now === "error") return line([t("railCouldnt"), planLine() || bot.preview], "fail");
       if (leadLine) return line([leadLine], "work");
@@ -1298,7 +1278,7 @@ export function Sidebar(props: SidebarProps) {
           <span class="bot-row-copy">
             <span class="bot-row-heading">
               <span class="bot-row-title-wrap">
-                <strong>{name()}</strong>
+                <strong title={name()}>{name()}</strong>
                 <Show when={isCeo(bot.id)}>
                   <span class="team-row-ceo" title={t("workspaceCeoHint")}>
                     {t("ceoTag")}
@@ -1382,12 +1362,13 @@ export function Sidebar(props: SidebarProps) {
             <button
               type="button"
               class="rail-action own-look"
-              aria-label={t("railHandsOn", { name: name() })}
-              title={t("railHandsOn", { name: name() })}
+              aria-label={`${t("railHandsOn", { name: name() })}: ${t("topHandsOnHint")}`}
+              title={`${t("railHandsOn", { name: name() })}: ${t("topHandsOnHint")}`}
               onClick={() => props.onHandsOn?.(bot.id)}
             >
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M3 9v2M6 7v6M9 4v12M12 6v8M15 8v4M17.5 9.5v1" />
+              {/* The top bar's phone: one Open Dive icon everywhere (reviewer, 20 Dec). */}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
               </svg>
             </button>
           </Show>
@@ -1475,6 +1456,7 @@ export function Sidebar(props: SidebarProps) {
     setBotMenuMode("main");
     setFolderMenu(null);
     setContextMenu({ botId, ...menuPosition(x, y) });
+    void preloadSidebarDialogs();
     requestAnimationFrame(() => menuFirstItem?.focus());
   }
 
@@ -1670,7 +1652,10 @@ export function Sidebar(props: SidebarProps) {
         <div class="column-team-head">
           <p class="column-team-label">
             {t("colMyTeam")}
-            <span class="column-team-count"> · {teamCount()}</span>
+            <span class="column-team-count" title={t("teamCountHint")}>
+              {" "}
+              · {teamCount()}
+            </span>
           </p>
           <button
             type="button"
@@ -2375,6 +2360,8 @@ export function Sidebar(props: SidebarProps) {
           noCeo={ceoNudge() !== null}
           unreadOn={listFilter() === "unread"}
           canFolders={Boolean(props.onCreateFolder)}
+          menuPin={menuPin()}
+          onMenuPin={setMenuPin}
           onClose={() => setTeamOptionsOpen(false)}
           onFind={() => {
             setTeamOptionsOpen(false);
@@ -2569,7 +2556,7 @@ function SimpleNavigation(props: NavigationProps) {
       <button
         type="button"
         class="simple-rail-place"
-        classList={{ "rail-nav-active": hubOf(props.view) === hub }}
+        classList={{ "rail-nav-active": !props.helpOpen && hubOf(props.view) === hub }}
         data-hub={hub}
         onPointerEnter={() => props.onPrefetchView?.(hub)}
         onFocus={() => props.onPrefetchView?.(hub)}
@@ -2592,7 +2579,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": props.view === "home" }}
+            classList={{ "rail-nav-active": !props.helpOpen && props.view === "home" }}
             title={t("navHome")}
             aria-current={props.view === "home" ? "page" : undefined}
             onClick={() => go("home")}
@@ -2606,7 +2593,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": props.view === "coworker" }}
+            classList={{ "rail-nav-active": !props.helpOpen && props.view === "coworker" }}
             title={t("navCoworkers")}
             aria-current={props.view === "coworker" ? "page" : undefined}
             onClick={() => props.onShowTeam()}
@@ -2620,7 +2607,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": props.view === "approvals" }}
+            classList={{ "rail-nav-active": !props.helpOpen && props.view === "approvals" }}
             title={t("approvals")}
             data-tour="approvals"
             aria-current={props.view === "approvals" ? "page" : undefined}
@@ -2630,7 +2617,7 @@ function SimpleNavigation(props: NavigationProps) {
             <span>{t("approvals")}</span>
             <Show when={props.pendingApprovals > 0}>
               <span class="rail-badge">
-                {props.pendingApprovals}
+                {badgeCount(props.pendingApprovals)}
                 <span class="sr-only"> {t("pending")}</span>
               </span>
             </Show>
@@ -2660,7 +2647,7 @@ function SimpleNavigation(props: NavigationProps) {
         <button
           type="button"
           class="simple-rail-place rail-all-features"
-          classList={{ "rail-nav-active": viaAllFeatures(props.view) }}
+          classList={{ "rail-nav-active": !props.helpOpen && viaAllFeatures(props.view) }}
           title={t("navAllFeatures")}
           aria-current={
             props.view === "features" ? "page" : viaAllFeatures(props.view) ? "true" : undefined
@@ -2925,7 +2912,7 @@ function ClassicNavigation(props: NavigationProps) {
                 {item.icon()}
                 <Show when={item.view === "approvals" && props.pendingApprovals > 0}>
                   <span class="rail-badge">
-                    {props.pendingApprovals}
+                    {badgeCount(props.pendingApprovals)}
                     <span class="sr-only"> {t("pending")}</span>
                   </span>
                 </Show>

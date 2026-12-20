@@ -9,6 +9,7 @@ import {
   Show,
 } from "solid-js";
 import type { DraftAttachment } from "../../../shared/ipc";
+import { voiceModelForLanguage } from "../../../shared/voice-languages";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { LocalDictation } from "../local-dictation";
@@ -27,10 +28,9 @@ import { cleanVoiceError, loadVoiceState, localDictationReady, voiceState } from
 import { LazyDialog as Dialog } from "./ui/LazyDialog";
 import { recognitionConstructor, type SpeechRecognitionLike } from "./VoiceInputButton";
 
-/** The free on-PC model to offer first for each app language. */
+/** The free on-PC model to offer first for each app language (one per language, point 14). */
 export function preferredDictationModels(code: string): string[] {
-  if (code === "en" || code === "hi") return ["hinglish-swift", "english-fast"];
-  return [`indic-${code}`, "hinglish-swift"];
+  return [voiceModelForLanguage(code), "english-fast"].filter(Boolean);
 }
 
 /**
@@ -47,9 +47,10 @@ export const SPOKEN_CHOICES: Array<{
   /** Listed under "More languages" instead of as a quick chip. */
   more?: boolean;
 }> = [
-  { code: "hi-en", label: "Hinglish", models: ["hinglish-swift", "hinglish-apex"] },
+  // Exactly the app's 17 languages (owner's point 14). Hindi is heard with English words mixed
+  // in, so the Hinglish model writes it; a 0.41 Hindi-only model still counts as Hindi.
   { code: "en", label: "English", models: ["english-fast", "whisper-turbo"] },
-  { code: "hi", label: "हिन्दी", models: ["indic-hi"] },
+  { code: "hi", label: "हिन्दी", models: ["hinglish-swift", "indic-hi", "hinglish-apex"] },
   { code: "bn", label: "বাংলা", models: ["indic-bn"] },
   ...(
     [
@@ -71,7 +72,10 @@ export const SPOKEN_CHOICES: Array<{
   ).map(([code, label]) => ({
     code,
     label,
-    models: ["whisper-turbo"],
+    // The language's own model, Whisper base on the Light level, then the 0.41 many-language one.
+    models: [
+      ...new Set([voiceModelForLanguage(code), voiceModelForLanguage(code, true), "whisper-turbo"]),
+    ],
     whisper: code,
     more: true,
   })),
@@ -99,7 +103,6 @@ const SPOKEN_ORDER = [
   "he",
   "hi",
   "bn",
-  "hi-en",
 ];
 
 export function spokenMenuOrder(current: string): typeof SPOKEN_CHOICES {
@@ -127,15 +130,17 @@ function LanguageMenu(props: { spoken: string; onPick: (code: string) => void })
 }
 
 /** With the app in English: India speaks Hinglish to it, the rest of the world English. */
-export function defaultSpokenForEnglish(systemLocale: string | undefined): "hi-en" | "en" {
-  return /-IN$/i.test(systemLocale ?? "") ? "hi-en" : "en";
+export function defaultSpokenForEnglish(systemLocale: string | undefined): "hi" | "en" {
+  return /-IN$/i.test(systemLocale ?? "") ? "hi" : "en";
 }
 
 const SPOKEN_KEY = "sahkarmi.voice.spoken";
 
 function rememberedSpoken(): string | null {
   try {
-    const value = window.localStorage.getItem(SPOKEN_KEY);
+    // 0.41's separate "Hinglish" choice is Hindi now (the same model hears it).
+    const stored = window.localStorage.getItem(SPOKEN_KEY);
+    const value = stored === "hi-en" ? "hi" : stored;
     return SPOKEN_CHOICES.some((choice) => choice.code === value) ? value : null;
   } catch {
     return null;
@@ -228,7 +233,7 @@ export function VoiceRecorder(props: {
     if (SPOKEN_CHOICES.some((choice) => choice.more && choice.code === app)) return app;
     // English app: Hinglish for a PC set up for India, plain English everywhere else.
     if (app === "en") return defaultSpokenForEnglish(navigator.language);
-    return "hi-en";
+    return "hi";
   });
   // A world language that came from the app language (no chip was tapped): the on-PC model is
   // still told which language to expect, or it guesses, and guesses wrongly on short phrases.

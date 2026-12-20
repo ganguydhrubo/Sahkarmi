@@ -8,6 +8,7 @@ import {
   providerFeatureId,
   SIGN_OUT_IN_OWN_APP,
 } from "../../../shared/ipc";
+import { MUSE_NOT_INSTALLED, MUSE_SHIM_ONLY } from "../../../shared/muse-install";
 import { PROVIDER_CATALOG, type ProviderCatalogEntry } from "../../../shared/provider-catalog";
 import { t } from "../i18n";
 import { AiAccounts } from "./AiAccounts";
@@ -109,6 +110,7 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
     const state = () => setup()[id];
     const busy = () => BUSY.includes(state()?.phase ?? "idle");
     const isOn = () => connected(id);
+    const museMissing = () => id === "muse" && !isOn() && status(id)?.state === "not-installed";
     const subtitle = () => {
       const email = status(id)?.email;
       if (isOn()) return email ?? t("connectConnectedHere");
@@ -153,14 +155,19 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
                   </button>
                 }
               >
+                {/* Muse Code missing: the card below holds the main step, so this only checks
+                    again (the card's third step names this button). */}
                 <button
                   type="button"
-                  class="button-primary provider-connect-button"
+                  class={`${museMissing() ? "button-secondary" : "button-primary"} provider-connect-button`}
                   disabled={busy()}
                   aria-busy={busy()}
                   onClick={() => void act(id, () => window.sahkarmi.providerSetup.connect(id))}
                 >
-                  <Show when={busy()} fallback={t("connectButton")}>
+                  <Show
+                    when={busy()}
+                    fallback={museMissing() ? t("connectCheck") : t("connectButton")}
+                  >
                     <span class="provider-spinner" aria-hidden="true" />
                     {t("connectWorking")}
                   </Show>
@@ -212,8 +219,15 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
           <Suspense>
             <MuseRowNote state={state()} />
             {/* Muse Code is not on this computer: the card says why and what to do. */}
-            <Show when={!isOn() && status(id)?.state === "not-installed"}>
-              <MuseRowNote part="missing" state={state()} />
+            {/* Missing, installing and a failed install all show in this one card. */}
+            <Show when={museMissing()}>
+              <MuseRowNote
+                part="missing"
+                state={state()}
+                onInstall={() =>
+                  void act(id, () => window.sahkarmi.providerSetup.connect(id, { install: true }))
+                }
+              />
             </Show>
           </Suspense>
         </Show>
@@ -292,10 +306,21 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
             {status(id)?.message}
           </p>
         </Show>
-        <Show when={state() && state()?.phase !== "idle" && state()?.phase !== "connected"}>
+        <Show
+          when={
+            state() && state()?.phase !== "idle" && state()?.phase !== "connected" && !museMissing()
+          }
+        >
           <div class="provider-connect-progress" role="status">
+            {/* Muse's "not installed" lines are the card above; an install that failed says why. */}
             <Show
-              when={state()?.message && !(id === "muse" && status(id)?.state === "not-installed")}
+              when={
+                state()?.message &&
+                !(
+                  id === "muse" &&
+                  (state()?.message === MUSE_NOT_INSTALLED || state()?.message === MUSE_SHIM_ONLY)
+                )
+              }
             >
               <p>{state()?.message}</p>
             </Show>
@@ -304,12 +329,19 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
                 <MuseRowNote part="code" state={state()} />
               </Suspense>
             </Show>
+            {/* No percent yet: a moving bar. (value={undefined} throws "non-finite" in the
+                browser, which kept the whole installing state off the row.) */}
             <Show when={state()?.phase === "installing"}>
-              <progress
-                max="100"
-                value={state()?.progress ?? undefined}
-                aria-label={t("connectInstalling")}
-              />
+              <Show
+                when={typeof state()?.progress === "number"}
+                fallback={<progress max="100" aria-label={t("connectInstalling")} />}
+              >
+                <progress
+                  max="100"
+                  value={state()?.progress ?? 0}
+                  aria-label={t("connectInstalling")}
+                />
+              </Show>
             </Show>
             <Show when={state()?.url}>
               {(url) => (

@@ -339,6 +339,7 @@ export function BoardSurface(props: BoardSurfaceProps) {
       <div class="board-body">
         <div
           class="board-columns"
+          data-scroll-x
           classList={{
             "board-columns-one": columns().length === 1,
             "board-columns-dragging": Boolean(draggedCard()),

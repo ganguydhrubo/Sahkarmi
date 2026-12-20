@@ -119,6 +119,16 @@
   gap: 20px;
 }
 
+/* Long real text (a Windows path, a URL, a long German word) stays inside its box and never
+   widens the page sideways (owner, 20 Dec). */
+.orch-layout > *,
+.orch-run,
+.orch-detail,
+.orch-task {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .orch-runs {
   display: flex;
   flex-direction: column;
@@ -174,6 +184,7 @@
 
 .orch-run-objective {
   display: -webkit-box;
+  width: 100%;
   overflow: hidden;
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -203,12 +214,14 @@
 }
 
 .orch-status[data-status="running"],
+.orch-status[data-status="working"],
 .orch-status[data-status="multi"] {
   background: var(--primary-soft);
   color: var(--primary-ink);
 }
 
-.orch-status[data-status="repairing"] {
+.orch-status[data-status="repairing"],
+.orch-status[data-status="check-failed"] {
   background: var(--warning-soft);
   color: var(--warning);
 }
@@ -262,6 +275,64 @@
   overflow-wrap: anywhere;
 }
 
+/* The goal is a paragraph: normal weight, three lines until Show more. */
+.orch-detail h2.orch-goal {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-md, 15px);
+  font-weight: 500;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.orch-detail h2.orch-goal.orch-goal-open {
+  display: block;
+}
+
+.orch-goal-toggle {
+  margin-top: 4px;
+}
+
+.orch-run-why {
+  display: -webkit-box;
+  width: 100%;
+  overflow: hidden;
+  color: var(--danger);
+  font-size: var(--fs-xs);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.orch-failed {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+/* A small breathing dot while the lead plans: it is alive. */
+.orch-alive {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--paper-mark-strong, #b85a1c);
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .orch-alive {
+    animation: orch-alive 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes orch-alive {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 .orch-controls {
   display: flex;
   flex-shrink: 0;
@@ -284,10 +355,11 @@
   color: #fff;
 }
 
+/* Outlined: the loudest thing on the page was a solid red button (reviewer, B8). */
 .orch-controls .orch-cancel {
-  border-color: var(--danger);
-  background: var(--danger);
-  color: #fff;
+  border-color: rgb(var(--danger-rgb) / 0.45);
+  background: transparent;
+  color: var(--danger);
 }
 
 .orch-wait {
@@ -300,14 +372,16 @@
 }
 
 .orch-instances {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
 }
 
 .orch-instance {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  text-align: start;
   gap: 8px;
   padding: 8px 12px;
   border: 1px solid var(--sahkarmi-line);
@@ -349,7 +423,8 @@
   border-left-color: var(--primary);
 }
 
-.orch-task[data-status="repairing"] {
+.orch-task[data-status="repairing"],
+.orch-task[data-status="check-failed"] {
   border-left-color: var(--warning-fill);
 }
 
@@ -703,7 +778,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
-  margin: 8px 4px 0;
+  margin: 8px 0 16px;
   color: var(--text-muted);
   font-size: var(--fs-sm);
 }
@@ -820,4 +895,25 @@
   max-width: none;
   margin-inline: 0;
   padding: 20px 24px 40px;
+}
+
+/* A narrow window (768 px with the menu open): the project list sits above the details, so the
+   details keep the full width (point 15a sweep: the controls and team cards ran off the page). */
+@media (max-width: 900px) {
+  .orch-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .orch-instances {
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  }
+
+  .orch-controls {
+    flex-wrap: wrap;
+  }
+}
+
+/* The goal box grows with its words; no browser resize grip in its corner (B4). */
+.orch-composer textarea {
+  resize: none;
 }

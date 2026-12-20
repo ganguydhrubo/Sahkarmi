@@ -410,6 +410,7 @@ export function SettingsView(props: SettingsViewProps) {
       <div class="center-view-body settings-layout">
         <div
           class="settings-nav"
+          data-scroll-x
           role="tablist"
           aria-orientation="vertical"
           aria-label={t("settings")}

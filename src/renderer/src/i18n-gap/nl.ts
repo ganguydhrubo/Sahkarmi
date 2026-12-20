@@ -1619,12 +1619,8 @@ const gap: Record<string, string> = {
   crewPickRobot: "De robot {name} gebruiken",
   helpAAddNow:
     "Ja. Typ het en druk op Nu aan deze taak toevoegen. De collega neemt je nieuwe instructie mee en gaat door met dezelfde taak; hij begint niet opnieuw. Druk in plaats daarvan op Versturen als het moet wachten tot de huidige taak klaar is.",
-  helpAApprovals:
-    "Voor alles wat iets verstuurt, plaatst, betaalt, verwijdert of je computer verandert, vraagt een collega het eerst aan jou. “Eén keer toestaan” staat alleen die ene actie toe; “Niet toestaan” stopt hem. Je kunt hier antwoorden of via Telegram.",
   helpAContact:
     "Mail ons op sahkarmi.site@gmail.com met wat je hebt geprobeerd en een schermafbeelding. Je kunt ook op Rondleiding drukken voor een korte tour.",
-  helpADescribe:
-    "Ja. Druk in Routines op Beschrijf het en vertel wat er moet gebeuren, wanneer en door wie. Je CEO maakt een opzet van de stappen; jij controleert ze en drukt op Opslaan. Daarvoor wordt niets uitgevoerd.",
   helpAFirstTask:
     "Kies links een collega, typ in gewone woorden wat je nodig hebt in het vak onderaan en druk op Enter. Antwoorden, stappen en bestanden verschijnen in de chat. Gebruik de paperclip om een bestand toe te voegen en de microfoon om te spreken.",
   helpAFree:
@@ -1633,16 +1629,10 @@ const gap: Record<string, string> = {
     "De taak stopte voordat ze klaar was, bijvoorbeeld omdat de app werd gesloten. Druk bij dat bericht opnieuw op Versturen om het nog eens te sturen.",
   helpAllDone:
     "Je hebt de belangrijkste functies geprobeerd. De hulp blijft hier als je die nodig hebt.",
-  helpAModels:
-    "Houd het gratis model terwijl je dingen uitprobeert. Wil je betere antwoorden, open dan Instellingen › AI en modellen en log in. Elke collega kan een andere AI gebruiken via het menu boven zijn chat.",
   helpAPhone:
     "Ja, op twee gratis manieren, allebei in Instellingen › Telefoon. Hetzelfde wifi of Tailscale: keur verzoeken goed, chat en voer routines uit vanaf een privépagina op je telefoon; stel het één keer in met de gratis Tailscale-app en een QR-code. Telegram: tik op Goedkeuren of Afwijzen, of stuur /pending. Hoe dan ook moet Sahkarmi op je computer draaien (in het systeemvak is genoeg).",
-  helpAPickModel:
-    "Kies onder het berichtvak de AI voor deze chat en de inzet. Laag is snel voor kleine taken. Hoog of Max denkt langer na en levert beter werk bij grote taken, maar kost meer tijd en meer van je limiet. Je keuze blijft bewaard voor deze chat.",
   helpAPrivacy:
     "Op je computer. Je chats, bestanden, geheugen en kennis blijven hier. Een bericht gaat alleen naar de AI die je voor die collega hebt gekozen.",
-  helpAReadyMade:
-    "Ja. Druk in Routines op Kant-en-klaar voor 10 veelvoorkomende zakelijke taken, zoals een wekelijkse belastingcontrole, betalingsherinneringen en een verkooprapport op maandag. Druk op Deze gebruiken, pas aan wat je wilt en sla op.",
   helpARerun:
     "Nee. Open de routine, zoek de stap in de laatste uitvoering en druk op Vanaf hier opnieuw. Die stap en de stappen erna worden opnieuw uitgevoerd; eerdere resultaten en goedkeuringen worden hergebruikt.",
   helpARoutine:
@@ -1651,10 +1641,6 @@ const gap: Record<string, string> = {
     "Collega doet een taak: een collega doet het werk. Ja / nee-check: een collega beantwoordt een vraag, en Nee stopt de routine of springt vooruit. Eerst vragen: wacht op jouw goedkeuring. Resultaat versturen: zet het resultaat in een bestand of op je Telegram.",
   helpASwitchAccount:
     "Open Instellingen › AI en modellen, druk op Loskoppelen naast ChatGPT of Claude, druk dan op Verbinden en log in met het andere account. Je collega's, chats en bestanden blijven zoals ze zijn. Let op: de ChatGPT-login wordt gedeeld met de Codex-app op deze computer.",
-  helpATeamProject:
-    "Open Teamproject, schrijf het doel in een of twee regels (bijvoorbeeld: maak een post met een Diwali-aanbieding, een prijslijst en een WhatsApp-bericht voor klanten) en druk op Project starten. Een teamleider plant de stappen, voegt een collega toe voor elk soort werk, en ze werken naast elkaar. Je ziet elke stap, kunt pauzeren of stoppen, en krijgt aan het eind één rapport.",
-  helpAVoice:
-    "Ja. Druk op de microfoon en kies de taal bij Ik spreek in. De eerste keer vraagt Sahkarmi om die taal één keer te downloaden (daarna werkt het zonder internet). Spreek, controleer de woorden en verstuur.",
   helpClose: "Hulp sluiten",
   helpDone: "Klaar",
   helpGettingStarted: "Aan de slag",
@@ -1721,8 +1707,6 @@ const gap: Record<string, string> = {
     "Als iets mislukt, zegt het bericht in gewone woorden wat er gebeurde en wat je nu kunt doen, bijvoorbeeld een app opnieuw koppelen of het later nog eens proberen.",
   helpTipMcp:
     "Toolservers: voeg er een toe in Instellingen › MCP-servers en druk op Server testen; hij gaat pas aan als de test slaagt. Gaat een server mis tijdens een taak, dan laat Sahkarmi hem even weg, vertelt je welke het is en stuurt je bericht opnieuw.",
-  helpTipMemory:
-    "Geheugenlimiet: Instellingen › Functies › Geheugenlimiet. Kies hoeveel RAM Sahkarmi mag gebruiken. Het waarschuwt vroeg, laat zien wanneer de limiet in het huidige tempo bereikt wordt, en laat nieuw achtergrondwerk wachten zodat je computer snel blijft. Werk dat al loopt wordt nooit gestopt.",
   helpTipPublishing:
     "Posten: de eerste keer dat een collega iets op Facebook, Instagram of LinkedIn plaatst, keur je het account goed waarop hij is ingelogd. Daarna stopt hij als er een ander account is ingelogd of het account niet bevestigd kan worden. Een gekoppeld account verwijder je in Team en CEO.",
   helpTipsHint:
@@ -2336,20 +2320,12 @@ const gap: Record<string, string> = {
   runNoteLate:
     "Liep te laat om {at}: het moest om {due}, maar Sahkarmi was gesloten of de computer sliep.",
   runNotePaused: "Wacht sinds {at}: alle collega's zijn gepauzeerd. Het draait zodra je hervat.",
-  helpAApprovalDock:
-    "Net boven het berichtvak. Het blijft op één plek terwijl de collega doorschrijft, zodat de knoppen niet verspringen. Alle wachtende verzoeken staan ook op de pagina Goedkeuringen.",
   helpAHeadsUp:
     "Het waarschuwt je voordat een probleem je werk stopt: weinig vrije ruimte op de computer, een AI-limiet die bijna op is of een apparaat dat niet werkt. Elke melding zegt wat je moet doen. Druk op Vandaag verbergen als je hem niet nodig hebt.",
   helpAHealth:
     "Een tweede, aparte vraag na de dagelijkse telling. Zeg je ja, dan stuurt Sahkarmi één keer per dag alleen getallen: hoe vaak de app opende en crashte, hoe lang het openen duurde, welke schermen geopend werden, je systeemversie, de app-taal en de geheugengrootte als bereik. Nooit je chats, bestanden, namen, accounts of websites. Zet het altijd uit in Instellingen › Over.",
   helpAHomeJobs:
     "Zodra je chats hebt, toont Start eerst het werk waarmee je verder kunt. Druk eronder op Kant-en-klare taken tonen om ze weer te zien; Start onthoudt je keuze.",
-  helpAPlus:
-    "Druk op de + links in het berichtvak. Ze verschijnen onder je tekst. Druk nog eens om ze weg te bergen. Sahkarmi onthoudt je keuze. Bijvoegen, spreken en versturen blijven altijd zichtbaar.",
-  helpASettingsSearch:
-    "Typ een woord in het zoekvak bovenaan Instellingen, bijvoorbeeld telegram of opslag. Druk op Enter om de eerste treffer te openen.",
-  helpATrigger:
-    "Een trigger is wat een routine vanzelf start: een tijdstip, om de paar minuten, een nieuw bestand in een map of een andere app die hem aanroept. Open Automatiseren, dan Routines, druk op Nieuwe routine en kies hem onder Trigger. Na het opslaan toont de afbeelding van de routine bovenaan de trigger en daaronder elke stap. Nu uitvoeren start hem altijd met de hand.",
   helpQApprovalDock: "Waar beantwoord ik in een chat het toestemmingsverzoek van een collega?",
   helpQHeadsUp: "Wat is de kaart Let op op Start?",
   helpQHealth: "Wat is app-gezondheid delen?",
@@ -2404,6 +2380,60 @@ const gap: Record<string, string> = {
   skillsReviewFlagged: "Gemarkeerd:",
   skillsReviewWhy:
     "Collega's behandelen deze vaardigheid als niet vertrouwd tot jij hem leest: hij vraagt iets riskants te doen.",
+  freeAiWaking: "De gratis AI start op…",
+  // Help rewritten for 0.42 (20 Dec 2026).
+  helpAApprovalDock:
+    "Net boven het berichtvak. Het toont de precieze opdracht of actie, en daarna Eén keer toestaan en Niet toestaan. Het blijft op één plek terwijl de collega verder schrijft, dus de knoppen verschuiven niet. Elk wachtend verzoek staat ook bij Goedkeuringen in het linkermenu.",
+  helpAApprovals:
+    "Voordat een collega iets verstuurt, plaatst, betaalt, verwijdert of je computer verandert, vraagt hij het je. Het verzoek toont eerst de precieze opdracht. “Eén keer toestaan” staat alleen die ene actie toe; “Niet toestaan” stopt hem. Je kunt antwoorden in de chat, bij Goedkeuringen in het linkermenu of via Telegram.",
+  helpAApprove:
+    "Voordat een collega een opdracht uitvoert of iets doet dat verstuurt, plaatst, betaalt of verwijdert, vraagt hij het je. In de chat toont het verzoek eerst de precieze opdracht, en daarna Eén keer toestaan en Niet toestaan. Eén keer toestaan keurt alleen die ene actie goed. Elk wachtend verzoek staat ook bij Goedkeuringen in het linkermenu, waar je ziet hoeveel er wachten.",
+  helpAChooseAi:
+    "De eerste keer vraagt Sahkarmi: “Welke AI moeten je collega's gebruiken?”. De gratis AI is meteen klaar, zonder inloggen, dus je kunt op Doorgaan met de gratis AI drukken en beginnen. Of druk op Inloggen om je eigen Claude-, ChatGPT- of Gemini-account te gebruiken, of op Meer AI's voor andere. Je kunt het altijd wijzigen in Instellingen › AI en modellen. Voor de chat van één collega druk je op + (Meer opties) in het berichtvak en daarna op AI kiezen.",
+  helpADescribe:
+    "Ja. Open Automatiseren › Routines, druk op Beschrijf het en vertel wat er moet gebeuren, wanneer en wie het moet doen. Je CEO maakt een opzet van de stappen; jij controleert ze en drukt op Opslaan. Daarvoor wordt niets uitgevoerd.",
+  helpADive:
+    "Met Open Dive praat je met een collega terwijl die je scherm ziet. Druk op Open Dive in de bovenbalk en spreek of typ. Vraag wat er op je scherm staat, zeg “Open Goedkeuringen”, of vraag hem te klikken of te typen in de app die voor je openstaat; als het ertoe doet, vraagt hij het eerst. Je scherm gaat alleen tijdens Open Dive naar de collega. Druk op Beëindigen als je klaar bent.",
+  helpADiveLanguage:
+    "De eerste keer vraagt Open Dive “Welke taal ga je spreken?” en stelt de taal van de app voor. Daarna toont de kaart “Luistert in” met je taal, met Wijzigen ernaast om een andere te kiezen. Open Dive verstaat 17 talen: Engels, Bengaals, Hindi, Arabisch, Duits, Spaans, Frans, Hebreeuws (vroege ondersteuning, dus spreek in korte zinnen), Italiaans, Japans, Koreaans, Nederlands, Pools, Portugees, Russisch, Turks en Chinees. Het antwoordt hardop in het Engels, Bengaals, Hindi en Chinees, en voorlopig in tekst in de andere talen. Elk spraakmodel wordt één keer gedownload en luistert daarna op deze computer.",
+  helpAFitComputer:
+    "Ja. Sahkarmi stelt zichzelf in op het geheugen van deze computer, zodat je computer soepel blijft werken. Om het te bekijken of te wijzigen open je Instellingen, druk je op Alle instellingen tonen en daarna op Functies › Snelheid en geheugen. De rij Prestatieniveau laat zien wat Sahkarmi koos en waarom. Automatisch (aanbevolen) past bij de meeste mensen. Sluit andere apps, dan kunnen er meer collega's tegelijk werken.",
+  helpAFreeLimit:
+    "Elke AI heeft een gebruikslimiet, en de limiet van de gratis AI begint vanzelf opnieuw. Als een AI het grootste deel van zijn limiet heeft gebruikt, meldt de kaart Vroege waarschuwingen op Start je dat, bijvoorbeeld “OpenCode heeft 90% van zijn limiet gebruikt” (OpenCode is de gratis AI die in Sahkarmi zit). Druk op Modelgebruik bekijken om te zien hoeveel er over is, of op Verbergen voor vandaag om de kaart weg te zetten. Wil je grote taken intussen laten doorlopen, verbind dan een andere AI in Instellingen › AI en modellen.",
+  helpAModels:
+    "De gratis AI is een goed begin terwijl je dingen uitprobeert. Wil je sterkere antwoorden, open dan Instellingen › AI en modellen en log in. Elke collega kan een andere AI gebruiken: druk in zijn chat op + (Meer opties) in het berichtvak en daarna op AI kiezen.",
+  helpAMuse:
+    "Er zijn drie manieren, allemaal in Instellingen. 1. AI en modellen › Meta Muse (Bèta) gebruikt je eigen login van Muse Code. Muse Code is een apart programma van Meta voor computers, dus inloggen bij Muse in een browser is niet genoeg. Installeer Muse Code via de pagina van Meta, open het één keer en log daar in, kom dan terug en druk op Opnieuw controleren. 2. Je eigen AI › Plak je API-sleutel: plak een Meta API-sleutel en druk op Verbinden. Business- en Enterprise-accounts verbinden op deze manier. 3. Je eigen AI toont ook Muse Glimmer, het open model van Meta dat via Ollama of LM Studio op deze computer draait. Het heeft een sterke computer nodig, en de kaart vertelt je of deze computer het kan draaien.",
+  helpAPickModel:
+    "Druk op + (Meer opties) links in het berichtvak en daarna op AI kiezen. Kies de AI voor deze chat en de Inspanning. Laag is snel voor kleine taken. Hoog of Max denkt langer na en levert beter werk bij grote taken, maar kost meer tijd en gebruikt meer van je limiet. Je keuze wordt bewaard voor deze chat.",
+  helpAPlaces:
+    "Het linkermenu heeft zes plekken, in deze volgorde: Start, Collega's, Werk, Automatiseren, Goedkeuringen en Alle functies. Werk en Automatiseren hebben tabbladen in de bovenbalk. Werk heeft Bord, Kantoor, Teamproject, Workflows en Taken; Automatiseren heeft Planningen en Routines. Alle functies toont elke functie, zoals Kennis, Geheugen, Modelgebruik en Activiteit. Bij een groot team worden de plekken ingeklapt tot een rij pictogrammen. Help en Instellingen staan onderaan het menu, en Ctrl+K vindt elke plek, instelling of opdracht op naam.",
+  helpAPlus:
+    "Druk op + (Meer opties) links in het berichtvak. Daarin staan Bestand toevoegen, Plannen, AI kiezen en Teamproject. AI kiezen toont de AI en de Inspanning onder je tekst; kies het nog eens om ze weg te zetten. Sahkarmi onthoudt wat je koos. Bijvoegen, spreken en versturen blijven altijd in beeld.",
+  helpAReadyMade:
+    "Ja. Open Automatiseren › Routines en druk op Kant-en-klaar voor 10 veelvoorkomende zakelijke taken, zoals een wekelijkse belastingcontrole, betalingsherinneringen en een verkooprapport op maandag. Druk op Gebruiken, pas aan wat je wilt en sla op.",
+  helpASettingsSearch:
+    "Typ een woord in het vak Instellingen zoeken bovenaan Instellingen, bijvoorbeeld telegram of opslag. Druk op Enter om de eerste treffer te openen. Instellingen toont eerst de onderdelen die de meeste mensen nodig hebben; druk op Alle instellingen tonen om elk onderdeel te zien. Ctrl+K vindt ook elke instelling of plek op naam.",
+  helpATalkTeam:
+    "Druk op Ondersteuning onderaan het linkermenu voor onze Discord en Telegram, of gebruik de links naar Telegram en Discord onderaan deze Help. We lezen elk bericht.",
+  helpATeamProject:
+    "Open Werk › Teamproject (een tabblad in de bovenbalk), schrijf het doel in een of twee regels (bijvoorbeeld: maak een post met een Diwali-aanbieding, een prijslijst en een WhatsApp-bericht voor klanten) en druk op Project starten. Een teamleider plant de stappen, voegt een collega toe voor elk soort werk, en zij werken zij aan zij. Je ziet elke stap, kunt pauzeren of stoppen, en krijgt aan het eind één rapport.",
+  helpATrigger:
+    "Een trigger is wat een routine vanzelf laat starten: een tijdstip, om de paar minuten, een nieuw bestand in een map, of een andere app die hem aanroept. Open Automatiseren › Routines (een tabblad in de bovenbalk), druk op Nieuwe routine en kies hem bij Trigger. Nadat je hebt opgeslagen, toont de afbeelding van de routine de trigger bovenaan en elke stap eronder. Met Nu uitvoeren start je hem op elk moment met de hand.",
+  helpAVault:
+    "Instellingen › Opgeslagen logins: sla de login van een website één keer op, of importeer een CSV-bestand uit Chrome, Edge, Firefox, Bitwarden of 1Password. Als een collega bij de inlogpagina van die site komt en het je vraagt, toont de kaart Invullen: met één klik wordt de login op de pagina ingevuld. De collega ziet hem nooit, hij komt nooit in de chat, en hij is beveiligd met de eigen versleuteling van je computer.",
+  helpAVoice:
+    "Ja. Druk op de microfoon om met je stem te typen, en kies de taal bij Ik spreek in. De eerste keer vraagt Sahkarmi om die taal één keer te downloaden (daarna werkt het zonder internet). Spreek, controleer de woorden en verstuur.",
+  helpQApprove: "Hoe keur ik een verzoek van een collega goed of af?",
+  helpQChooseAi: "Welke AI kies ik aan het begin, en hoe wijzig ik die later?",
+  helpQDive: "Wat is Open Dive, en hoe start ik het?",
+  helpQDiveLanguage: "In welke taal luistert Open Dive, en hoe wijzig ik die?",
+  helpQFitComputer: "Past Sahkarmi zich aan mijn computer aan? Waar wijzig ik dat?",
+  helpQFreeLimit: "Wat is de limietkaart op Start?",
+  helpQMuse: "Hoe verbind ik Meta Muse?",
+  helpQPlaces: "Waar staan de dingen nu in de nieuwe look?",
+  helpTipMemory:
+    "Ja. Sahkarmi stelt zichzelf al in op het geheugen van deze computer. Om het te wijzigen open je Instellingen, druk je op Alle instellingen tonen en daarna op Functies › Snelheid en geheugen. Prestatieniveau bepaalt hoeveel collega's tegelijk werken, en Geheugenlimiet bepaalt hoeveel geheugen Sahkarmi mag gebruiken. Het waarschuwt op tijd en laat nieuw achtergrondwerk wachten, zodat je computer snel blijft. Werk dat al loopt, wordt nooit gestopt.",
 };
 
 export default gap;

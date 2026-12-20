@@ -31,23 +31,29 @@ const STATE: VoiceState = {
   engineInstalled: true,
   engineSizeBytes: 1,
   settings: {
-    dictationModel: "fr",
-    dictationLanguage: "",
+    dictationModel: "whisper-small",
+    dictationLanguage: "fr",
     speakers: {},
     readAloud: false,
     speed: 1,
   },
   models: [
-    model("zh", "dictation", ["zh"], false),
-    model("bn", "dictation", ["bn"], false),
-    model("fr", "dictation", ["fr"], true),
-    model("many", "dictation", ["auto"], false),
+    model("english-fast", "dictation", ["en"], false),
+    model("indic-bn", "dictation", ["bn"], false),
+    model("indic-ta", "dictation", ["ta"], false),
+    model(
+      "whisper-small",
+      "dictation",
+      ["ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr", "it", "pt"],
+      true,
+    ),
+    model("whisper-turbo", "dictation", ["auto"], false),
     model("voice-en", "speech", ["en"], false),
   ],
 };
 
 describe("Hands-on Live panel", () => {
-  it("lists every voice by language, downloaded first then alphabetical, and says when replies cannot be spoken", async () => {
+  it("lists the app's languages alphabetically, the chosen one selected, and says when replies cannot be spoken", async () => {
     window.sahkarmi = {
       ...window.sahkarmi,
       voice: {
@@ -68,11 +74,14 @@ describe("Hands-on Live panel", () => {
       />
     ));
     const select = (await screen.findByLabelText("Listen in")) as HTMLSelectElement;
-    const labels = [...select.options].map((option) => option.text.split(" · ")[0]);
-    expect(labels[0]).toBe("French");
-    expect(labels.slice(1)).toEqual(
-      [...labels.slice(1)].sort((a, b) => (a ?? "").localeCompare(b ?? "")),
-    );
+    // The app's languages only (owner's point 14): no Tamil, no "many languages" row; Whisper
+    // small's languages each have their own row, alphabetical; French is the one chosen.
+    const labels = [...select.options].map((option) => option.text.split(" · ")[0] ?? "");
+    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
+    expect(labels).toContain("French");
+    expect(labels).not.toContain("Tamil");
+    expect(labels.some((label) => /many/i.test(label))).toBe(false);
+    expect(select.value).toBe("fr");
     // French is the voice language and has no spoken voice here: replies stay text, said plainly.
     await waitFor(() =>
       expect(screen.getByText(/No spoken voice for French yet/)).toBeInTheDocument(),
