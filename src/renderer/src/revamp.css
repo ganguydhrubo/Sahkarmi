@@ -5715,9 +5715,10 @@ time,
 }
 
 .app-frame-column-nav .left-rail .team-row .bot-row-title-wrap strong {
-  /* The name shrinks with an ellipsis (full name on hover); the CEO chip never eats it
-     below about 12 letters. */
-  min-width: min(12ch, 100%);
+  /* The name shrinks with an ellipsis (full name on hover). No 12-letter floor: it stretched
+     short names ("Lena") and pushed the CEO chip under the time; next to the chip a long name
+     still keeps about 12 letters (owner's round at 4x, 20 Dec). */
+  min-width: 0;
   flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;

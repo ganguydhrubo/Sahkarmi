@@ -91,7 +91,7 @@ export const handsOnHi: HandsOnDictionary = {
   railGroupWorking: "काम कर रहे",
   railGroupEveryone: "सभी",
   railDoneAgo: "पूरा {time}",
-  railPlanLine: "योजना: {parts} हिस्से · {done} पूरे",
+  railPlanLine: "टीम की अगुवाई · चरण {step}/{parts}",
   railTimelineTitle: "टीम की समयरेखा",
   railTimelineGave: "{lead} ने {name} को एक हिस्सा दिया",
   railTimelineDone: "{name} ने पूरा किया",

@@ -351,6 +351,12 @@ function TasksIcon() {
   );
 }
 
+/** The lead's calm line while its team works (owner's point 16): "Leading the team · Step 2 of 4". */
+function leadLineText(plan: { parts: number; done: number }): string {
+  const step = Math.min(plan.done + 1, Math.max(plan.parts, 1));
+  return t("railPlanLine", { step: String(step), parts: String(plan.parts) });
+}
+
 /** A count badge stays a short pill: 99 and over reads "99+" (owner's point 8, 20 Dec). */
 export function badgeCount(count: number): string {
   return count > 99 ? "99+" : String(count);
@@ -1158,14 +1164,14 @@ export function Sidebar(props: SidebarProps) {
         // A lead shows its team plan in place of its own step, so the line is never cut short.
         const parts = [
           plan
-            ? t("railPlanLine", { parts: String(plan.parts), done: String(plan.done) })
+            ? leadLineText(plan)
             : liveLine() || planLine(),
         ].filter(Boolean);
         return line(parts.length ? parts : [statusLabel(now)], "work");
       }
       const plan = railPlans().get(bot.id);
       const leadLine = plan
-        ? t("railPlanLine", { parts: String(plan.parts), done: String(plan.done) })
+        ? leadLineText(plan)
         : "";
       if (now === "waiting") return line([t("railNeedsYou"), planLine() || bot.preview], "need");
       if (now === "error") return line([t("railCouldnt"), planLine() || bot.preview], "fail");
