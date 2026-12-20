@@ -7,4 +7,5 @@ await build({ configFile: "vite.preview.config.ts", logLevel: "warn" });
 renameSync("website/app-preview/preview.html", "website/app-preview/index.html");
 const output = "website/app-preview/index.html";
 writeFileSync(output, readFileSync(output, "utf8").replace("  </body>", "    <script src=\"/assets/preview-size.js\"></script>\n  </body>"));
+await import("./site-preview-labels.mjs");
 console.log("website/app-preview is ready.");

@@ -309,7 +309,8 @@
       const w = (Math.abs(v) / span) * 100;
       const left = v >= 0 ? zero : zero - w;
       const cls = v < 0 ? "neg" : o.id === best.id ? "best" : "";
-      return `<li><button type="button" data-pick="${esc(o.id)}" aria-pressed="${o.id === pick.id}">${esc(o.label)}${o.id === best.id ? ' <span class="tag">Best value</span>' : ""}</button>
+      const label = o.label.replace(/^Add /, "").replace(" with Sahkarmi", "").replace(" together","").replace("The plans you already have","Current plans").replace("the plans you already have","current plans");
+      return `<li><button type="button" title="${esc(o.label)}" data-pick="${esc(o.id)}" aria-pressed="${o.id === pick.id}">${esc(label)}${o.id === best.id ? ' <span class="tag">Best value</span>' : ""}</button>
         <span class="track" aria-hidden="true"><span class="zero" style="left:${zero}%"></span><i class="${cls}" style="left:${left}%;width:${w}%"></i></span>
         <span class="v ${v < 0 ? "neg-v" : v > 0 ? "pos-v" : ""}">${money(v)}</span></li>`;
     }).join("");

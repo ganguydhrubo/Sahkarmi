@@ -95,6 +95,12 @@ Desko is a free AI desktop pet, by the same founder as Sahkarmi. It puts a small
 - [Facebook](https://www.facebook.com/sahakarmi): official page
 - [Instagram](https://www.instagram.com/sahkarmiai): official account (@sahkarmiai)
 
+## Worked examples
+
+- [Browser task agent](https://sahkarmi.site/coworkers/browser-task-agent.html#worked-example) checks a portal for three statements and reports missing files.
+- [Workflow automation specialist](https://sahkarmi.site/coworkers/workflow-automation-specialist.html#worked-example) checks a weekly report for duplicate orders.
+- [Executive assistant](https://sahkarmi.site/coworkers/executive-assistant.html#worked-example) turns inbox and calendar items into a morning brief.
+
 ## Comparisons
 
 Checked on 5 December 2026 against each product's own pages. Licence note for these pages: from version 0.39 Sahkarmi uses the Big Time Public License 2.0.0 (source available, free for noncommercial use and qualifying small businesses; not an open-source licence). Versions 0.38 and earlier were Apache 2.0.

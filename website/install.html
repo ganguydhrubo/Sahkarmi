@@ -252,14 +252,14 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
     <aside class="next-guide"><strong>Start with your device</strong><p>Use the Windows instructions for the PC installer. For a Mac, choose the file that matches Apple Silicon or Intel.</p><div><a href="#windows">Windows setup <span aria-hidden="true">↗</span></a><a href="#mac">Mac setup <span aria-hidden="true">↗</span></a><a href="/download.html">All downloads <span aria-hidden="true">↗</span></a></div></aside>
     <h2 id="requirements">Requirements and platform status</h2>
-    <table>
+    <table data-stack>
       <thead><tr><th>Platform</th><th>File</th><th>Status</th></tr></thead>
       <tbody>
-        <tr><td>Windows 10 or 11, 64-bit (x64)</td><td><code>Sahkarmi-<span data-release-version>0.41.0</span>-x64.exe</code>, <span data-release-size="win">285 MB</span></td><td><span class="status tested">Built and tested</span> on Windows 11 by the project</td></tr>
-        <tr><td>macOS 12 (Monterey) or later, Apple Silicon (M1, M2, M3, M4)</td><td><code>Sahkarmi-&lt;version&gt;-arm64.dmg</code>, <span data-release-size="mac-arm64">353 MB</span></td><td><span class="status tested">Built and tested</span> by the project, from version 0.37.0</td></tr>
-        <tr><td>macOS 12 (Monterey) or later, Intel</td><td><code>Sahkarmi-&lt;version&gt;-x64.dmg</code>, <span data-release-size="mac-x64">365 MB</span></td><td><span class="status tested">Built and tested</span> by the project, from version 0.37.0</td></tr>
-        <tr><td>Windows ARM and 32-bit systems</td><td>none</td><td><span class="status none">Not supported</span></td></tr>
-        <tr><td>Linux</td><td>none</td><td><span class="status none">Paused</span> You can <a href="#terminal">build from source</a>.</td></tr>
+        <tr><td data-column="Platform">Windows 10 or 11, 64-bit (x64)</td><td data-column="File"><code>Sahkarmi-<span data-release-version>0.41.0</span>-x64.exe</code>, <span data-release-size="win">285 MB</span></td><td data-column="Status"><span class="status tested">Built and tested</span> on Windows 11 by the project</td></tr>
+        <tr><td data-column="Platform">macOS 12 (Monterey) or later, Apple Silicon (M1, M2, M3, M4)</td><td data-column="File"><code>Sahkarmi-&lt;version&gt;-arm64.dmg</code>, <span data-release-size="mac-arm64">353 MB</span></td><td data-column="Status"><span class="status tested">Built and tested</span> by the project, from version 0.37.0</td></tr>
+        <tr><td data-column="Platform">macOS 12 (Monterey) or later, Intel</td><td data-column="File"><code>Sahkarmi-&lt;version&gt;-x64.dmg</code>, <span data-release-size="mac-x64">365 MB</span></td><td data-column="Status"><span class="status tested">Built and tested</span> by the project, from version 0.37.0</td></tr>
+        <tr><td data-column="Platform">Windows ARM and 32-bit systems</td><td data-column="File">none</td><td data-column="Status"><span class="status none">Not supported</span></td></tr>
+        <tr><td data-column="Platform">Linux</td><td data-column="File">none</td><td data-column="Status"><span class="status none">Paused</span> You can <a href="#terminal">build from source</a>.</td></tr>
       </tbody>
     </table>
     <p>Memory: on the project's test PC (Windows 11, 16 GB RAM) the app used about 1 GB of RAM in total with the bundled free-model runtime running. Disk: allow about 1 GB for the app plus the runtime it downloads. The free models and any provider you connect need an internet connection; nothing runs offline.</p>
@@ -310,13 +310,13 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
     <h2 id="providers">Connecting an AI provider (optional)</h2>
     <p>Open Settings, then <strong>AI and models</strong>. Each provider has a <strong>Connect</strong> button and an API key option. Your password is only ever typed on the provider's own page; Sahkarmi reuses the sign-in and never copies tokens.</p>
-    <table>
+    <table data-stack>
       <thead><tr><th>Provider</th><th>What Sahkarmi needs</th><th>Cost</th></tr></thead>
       <tbody>
-        <tr><td>OpenCode (built in)</td><td>Nothing. Bundled with the app.</td><td>Free, with OpenCode's usage limits</td></tr>
-        <tr><td>Claude</td><td>Settings, AI and models, <strong>Connect</strong> next to Claude, then sign in in the browser window that opens. Since 0.22.0 Sahkarmi keeps its own Claude sign-in, separate from Claude Code on the same PC, so the two can use different accounts.</td><td>Your Claude plan</td></tr>
-        <tr><td>ChatGPT (Codex)</td><td>Codex CLI installed and signed in: <code>npm install -g @openai/codex</code>, then <code>codex login</code>.</td><td>Your ChatGPT plan</td></tr>
-        <tr><td>Google Antigravity</td><td>Click Connect. Sahkarmi downloads Google's Antigravity agent (you accept Google's terms first) and opens Log in with Google. A Google AI Studio API key also works.</td><td>Your Google plan</td></tr>
+        <tr><td data-column="Provider">OpenCode (built in)</td><td data-column="What Sahkarmi needs">Nothing. Bundled with the app.</td><td data-column="Cost">Free, with OpenCode's usage limits</td></tr>
+        <tr><td data-column="Provider">Claude</td><td data-column="What Sahkarmi needs">Settings, AI and models, <strong>Connect</strong> next to Claude, then sign in in the browser window that opens. Since 0.22.0 Sahkarmi keeps its own Claude sign-in, separate from Claude Code on the same PC, so the two can use different accounts.</td><td data-column="Cost">Your Claude plan</td></tr>
+        <tr><td data-column="Provider">ChatGPT (Codex)</td><td data-column="What Sahkarmi needs">Codex CLI installed and signed in: <code>npm install -g @openai/codex</code>, then <code>codex login</code>.</td><td data-column="Cost">Your ChatGPT plan</td></tr>
+        <tr><td data-column="Provider">Google Antigravity</td><td data-column="What Sahkarmi needs">Click Connect. Sahkarmi downloads Google's Antigravity agent (you accept Google's terms first) and opens Log in with Google. A Google AI Studio API key also works.</td><td data-column="Cost">Your Google plan</td></tr>
       </tbody>
     </table>
     <p>After signing in to a CLI in a terminal, click <strong>Check again</strong> or restart Sahkarmi.</p>

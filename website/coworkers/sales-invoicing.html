@@ -302,11 +302,11 @@ body[data-edition=aira] .top{position:relative;inset:auto}
         <li>A JSON or Excel file for e-invoice or e-way bill upload, where your business needs it.</li>
       </ul>
     <h3>A sales register for the batch (made-up sample)</h3>
-    <table class="sample"><thead><tr><th>Invoice</th><th>Buyer state</th><th>Taxable</th><th>Tax</th><th>Total</th></tr></thead><tbody>
-      <tr><td>INV/1041</td><td>Maharashtra (27)</td><td>₹20,000</td><td>CGST ₹1,800 + SGST ₹1,800</td><td>₹23,600</td></tr>
-      <tr><td>INV/1042</td><td>Gujarat (24)</td><td>₹15,000</td><td>IGST ₹2,700</td><td>₹17,700</td></tr>
-      <tr><td>INV/1043</td><td>Maharashtra (27)</td><td>₹8,000</td><td>CGST ₹720 + SGST ₹720</td><td>₹9,440</td></tr>
-      <tr><td>Total</td><td></td><td>₹43,000</td><td>₹7,740</td><td>₹50,740</td></tr>
+    <table data-stack class="sample"><thead><tr><th>Invoice</th><th>Buyer state</th><th>Taxable</th><th>Tax</th><th>Total</th></tr></thead><tbody>
+      <tr><td data-column="Invoice">INV/1041</td><td data-column="Buyer state">Maharashtra (27)</td><td data-column="Taxable">₹20,000</td><td data-column="Tax">CGST ₹1,800 + SGST ₹1,800</td><td data-column="Total">₹23,600</td></tr>
+      <tr><td data-column="Invoice">INV/1042</td><td data-column="Buyer state">Gujarat (24)</td><td data-column="Taxable">₹15,000</td><td data-column="Tax">IGST ₹2,700</td><td data-column="Total">₹17,700</td></tr>
+      <tr><td data-column="Invoice">INV/1043</td><td data-column="Buyer state">Maharashtra (27)</td><td data-column="Taxable">₹8,000</td><td data-column="Tax">CGST ₹720 + SGST ₹720</td><td data-column="Total">₹9,440</td></tr>
+      <tr><td data-column="Invoice">Total</td><td data-column="Buyer state"></td><td data-column="Taxable">₹43,000</td><td data-column="Tax">₹7,740</td><td data-column="Total">₹50,740</td></tr>
     </tbody></table>
     <h3>More you can ask</h3>
     <ul class="asks">

@@ -310,23 +310,63 @@ body.launch #main .hero .search-answer{color:#eef2fb;font:450 clamp(14px,1.15vw,
 @media(max-width:900px){body.launch .nav-groups:not(.open){display:none}}
 
 /* Each release fact remains readable without scripts. */
-body .search-facts{margin:24px auto;padding:0;color:#172036;text-align:start}
-body .search-facts h2,body[data-read] main .search-facts h2{margin:0 0 12px;padding:0;border:0;font:620 15px/1.35 var(--studio);color:inherit;letter-spacing:-.02em}
-body .search-facts ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:0;padding:0;gap:1px;border-radius:16px;overflow:hidden;background:#dce1ea;border:1px solid #dce1ea}
-body .search-facts li{padding:14px 18px;background:#f6f8fc;color:#42516a;font:430 13px/1.5 var(--studio);overflow-wrap:anywhere}
-.search-facts strong{display:block;font-weight:660;color:#14213d;margin-bottom:4px}
-body .search-facts a{color:inherit;text-decoration-color:#8099b9;text-underline-offset:3px}
-body .search-facts a:hover{color:#2767be}
-body.launch #main .search-facts{background:#090c14;color:#fff;margin:0;padding:0 max(4%,(100% - 1176px)/2) 24px}
-body.launch #main .search-facts ul{background:#2e384c;border-color:#2e384c}
-body.launch #main .search-facts li{background:#111725;color:#c5ccda}
-body.launch #main .search-facts strong{color:#ffbd8a}
-body.launch #main .search-facts a:hover{color:#fff}
-@media(min-width:1160px){body.launch .search-facts ul{grid-template-columns:repeat(6,1fr)}}
-@media(max-width:690px){body .search-facts ul{grid-template-columns:repeat(2,1fr)}body .search-facts li{padding:10px 12px;font-size:12px}}
-@media(max-width:490px){body[data-read] .search-facts ul{grid-template-columns:1fr}}
 
-body.launch #main .search-facts{padding-block:18px 24px}
-body.launch #main .search-facts ul{padding:0;margin:0}
-body.launch #main .search-facts h2{font:600 14px/1.4 var(--studio);margin:0 0 12px;letter-spacing:-.01em}
-body.launch #main .search-facts h2::after{display:none}
+
+/* Keep rows readable when a table would leave very little room per column. */
+body[data-read] main table:not(.resp){width:100%;max-width:100%;border-spacing:0}
+body[data-read] main table:not(.resp) :is(td,th){overflow-wrap:anywhere;white-space:normal;min-width:170px}
+body[data-read] main table:not(.resp) td :is(a,code,span){overflow-wrap:anywhere;white-space:normal}
+body[data-read] main table:not(.resp) td>:is(a,code,span):only-child{display:inline-block;max-width:100%}
+body[data-read] main table:not(.resp):has(tr>:nth-child(5)){display:block;overflow-x:auto}
+@media(max-width:820px){
+ body[data-read] main table:not(.resp){display:block;overflow-x:auto}
+ body[data-read] main table[data-stack] :is(tbody,tr,td,th){display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;border:0}
+ body[data-read] main table[data-stack] thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ body[data-read] main table[data-stack] tr{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;text-align:start}
+ body[data-read] main table[data-stack] tbody :is(td,th){padding:11px 15px;font-size:15px;line-height:1.5;text-align:start;text-transform:none;letter-spacing:0}
+ body[data-read] main table[data-stack] tbody tr>:first-child{background:var(--bg-3);font-weight:650}
+ body[data-read] main table[data-stack] tbody tr>:not(:first-child)::before{display:block;content:attr(data-column);font-weight:630;font-size:13px;color:var(--muted);margin-bottom:3px}
+}
+@media(min-width:721px){
+ body[data-read] main table.resp{display:block;max-width:100%;overflow-x:auto}
+ body[data-read] main table.resp :is(td,th){min-width:110px;white-space:normal}
+ body[data-read] main table.resp :is(td:first-child,td.wide,td:has(.note)){min-width:185px}
+ body[data-read] main table.resp td.wide{min-width:238px}
+}
+body[data-read] main table.resp .note{word-break:normal;overflow-wrap:break-word}
+body[data-read] main table.resp td.wide .pill{display:inline-block}
+body[data-read] #sum-scen{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+body[data-read] button[data-pick]{font-size:13px;white-space:nowrap;max-width:100%;padding-inline:10px}
+body[data-read] li:has(>button[data-pick]){max-width:100%;width:fit-content}
+@media(max-width:520px){
+ body[data-read] main .cta a.btn,body[data-edition=aira] main .cta a.btn,body[data-read] main .mac-two a.btn,body[data-read] main .dl-ways #exe{padding-inline:10px;letter-spacing:-.01em;font-size:14px;line-height:1.4;max-width:100%;white-space:nowrap}
+ body.launch #try .try-bar a.try-open{white-space:nowrap;flex:none;padding-inline:7px}
+ body.launch #download .station .mac-btns .btn{font-size:13px;gap:4px;padding-inline:9px;white-space:nowrap}
+ body[data-edition=aira] #founder .who{flex-wrap:wrap;grid-template-columns:1fr}
+ body[data-edition=aira] #founder .who>div{flex:1 0 min(100%,160px)}
+ body[data-read] main .vgrid{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+}
+@media(max-width:365px){
+ body.launch #main .search-facts ul{grid-template-columns:1fr}
+ body[data-edition=desko] .hero-actions a.btn-store{white-space:nowrap;padding-inline:10px;gap:5px}
+}
+body #search-paths{width:min(1080px,100%);margin:38px auto 0;padding:28px 0;background:#f6f7fa;color:#151f34;text-align:start}
+body.launch #main #search-paths{width:min(1080px,92%);background:transparent}
+body #search-paths h2{font:650 clamp(23px,3vw,34px)/1.2 var(--studio);margin:0 0 14px;border:0;padding:0;color:#17213a}
+body #search-paths p{font:430 15px/1.65 var(--studio);color:#39465e;margin:0;padding:16px 0;border-top:1px solid #d5dce6}
+body #search-paths strong{display:block;color:#151f34;margin-bottom:4px}
+body #search-paths a{color:#174f92;text-underline-offset:3px}
+
+@media(max-width:820px){
+ body[data-read] main table[data-stack] thead th{white-space:nowrap;overflow:hidden;padding:0}
+}
+body[data-read] #bars li{width:100%;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+body[data-read] #bars li .track{grid-column:1/-1;grid-row:2}
+body[data-read] #bars li button{box-sizing:border-box;padding:5px 0;justify-self:start}
+body[data-read] #tbars li{grid-template-columns:1fr;gap:5px}
+@media(max-width:580px){
+ body[data-read] #bars li{grid-template-columns:minmax(0,1fr)}
+ body[data-read] #bars li .v{text-align:start}
+ body[data-edition=desko] .hero-actions{flex-direction:column;align-items:stretch}
+ body[data-edition=desko] .hero-actions a.btn{flex:none;width:100%;min-height:46px;white-space:nowrap}
+}

@@ -18,7 +18,7 @@ function enhanceHome() {
     document.body.append(script);
   }
 }
-if (PerformanceObserver.supportedEntryTypes?.includes("paint")) {
+if (window.PerformanceObserver?.supportedEntryTypes?.includes("paint")) {
   const observer = new PerformanceObserver(list => {
     if (!list.getEntriesByName("first-contentful-paint").length) return;
     observer.disconnect();

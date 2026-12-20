@@ -323,21 +323,21 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     <p class="crumbs"><a href="/">Sahkarmi</a> › <a href="/guides/">Guides</a> › What is an AI agent?</p>
     <p class="eyebrow">Guide</p>
     <h1>What is an AI agent, and how is it different from a chatbot?</h1>
-    <p class="search-author">By <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/">Dhrubojyoti Gangopadhyay</a>, founder of Sahkarmi.</p>
     <p class="search-answer">An AI agent uses a model and tools to carry out steps toward a goal, with a person reviewing consequential actions. Sahkarmi puts such AI coworkers on a Windows or Mac computer and is free for noncommercial use and qualifying small businesses.</p>
+    <p class="search-author">By <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/">Dhrubojyoti Gangopadhyay</a>, founder of Sahkarmi.</p>
     <p class="lead">A chatbot answers. An AI agent does the work. You tell it the result you want, and it carries out the steps on a computer: it opens websites, reads files, fills in a sheet, writes the draft, and comes back when it is done or when it needs your yes. This guide explains the idea in plain words, with examples from a small office. You do not need to know anything about coding to follow it.</p>
     <a class="go-section" href="#difference">Start reading <span aria-hidden="true">↓</span></a>
     <p class="box">Last checked: 12 December 2026, against Sahkarmi 0.41.0 and its public README and LICENSE. If something here is wrong or out of date, write to <a href="mailto:sahkarmi.site@gmail.com">sahkarmi.site@gmail.com</a>.</p>
 
     <h2 id="difference">Chatbot or agent: the same job, done two ways</h2>
     <p>Take one ordinary job: sending payment reminders to customers who are late.</p>
-    <table>
+    <table data-stack>
       <thead><tr><th scope="col"></th><th scope="col">With a chatbot</th><th scope="col">With an AI agent</th></tr></thead>
       <tbody>
-        <tr><th scope="row">What you ask</th><td>"Write a polite payment reminder."</td><td>"Remind every customer whose invoice is more than 30 days late."</td></tr>
-        <tr><th scope="row">What it does</th><td>Writes one message.</td><td>Opens your invoice sheet, finds the late ones and drafts a reminder for each customer.</td></tr>
-        <tr><th scope="row">Who does the clicking</th><td>You: find who is late, copy, paste, send, repeat.</td><td>The agent. You read the list and say yes or no.</td></tr>
-        <tr><th scope="row">When it stops</th><td>After the answer.</td><td>When the job is finished, or when it needs your approval.</td></tr>
+        <tr><th data-column="" scope="row">What you ask</th><td data-column="With a chatbot">"Write a polite payment reminder."</td><td data-column="With an AI agent">"Remind every customer whose invoice is more than 30 days late."</td></tr>
+        <tr><th data-column="" scope="row">What it does</th><td data-column="With a chatbot">Writes one message.</td><td data-column="With an AI agent">Opens your invoice sheet, finds the late ones and drafts a reminder for each customer.</td></tr>
+        <tr><th data-column="" scope="row">Who does the clicking</th><td data-column="With a chatbot">You: find who is late, copy, paste, send, repeat.</td><td data-column="With an AI agent">The agent. You read the list and say yes or no.</td></tr>
+        <tr><th data-column="" scope="row">When it stops</th><td data-column="With a chatbot">After the answer.</td><td data-column="With an AI agent">When the job is finished, or when it needs your approval.</td></tr>
       </tbody>
     </table>
     <p>The chatbot saved you the writing. The agent saved you the whole job, and left you the decision.</p>
@@ -367,13 +367,13 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
     <h2 id="kinds">Kinds of AI agents</h2>
     <p>"AI agent" covers very different products. This compares kinds of tools, not brands; individual products vary.</p>
-    <table>
+    <table data-stack>
       <thead><tr><th scope="col"></th><th scope="col">Chat assistant</th><th scope="col">Cloud browser agent</th><th scope="col">Agent toolkit for programmers</th><th scope="col">Desktop agent app</th></tr></thead>
       <tbody>
-        <tr><th scope="row">What you get</th><td>Answers and drafts</td><td>A remote browser that does web tasks</td><td>Code to build your own agent</td><td>A ready app, with agents that work on your computer</td></tr>
-        <tr><th scope="row">Where it runs</th><td>The vendor's cloud</td><td>The vendor's cloud</td><td>Wherever you set it up</td><td>Your own computer</td></tr>
-        <tr><th scope="row">Your logins</th><td>Not used</td><td>Typed into the remote browser</td><td>Up to you</td><td>Stay on your computer</td></tr>
-        <tr><th scope="row">Needs coding</th><td>No</td><td>No</td><td>Yes</td><td>No</td></tr>
+        <tr><th data-column="" scope="row">What you get</th><td data-column="Chat assistant">Answers and drafts</td><td data-column="Cloud browser agent">A remote browser that does web tasks</td><td data-column="Agent toolkit for programmers">Code to build your own agent</td><td data-column="Desktop agent app">A ready app, with agents that work on your computer</td></tr>
+        <tr><th data-column="" scope="row">Where it runs</th><td data-column="Chat assistant">The vendor's cloud</td><td data-column="Cloud browser agent">The vendor's cloud</td><td data-column="Agent toolkit for programmers">Wherever you set it up</td><td data-column="Desktop agent app">Your own computer</td></tr>
+        <tr><th data-column="" scope="row">Your logins</th><td data-column="Chat assistant">Not used</td><td data-column="Cloud browser agent">Typed into the remote browser</td><td data-column="Agent toolkit for programmers">Up to you</td><td data-column="Desktop agent app">Stay on your computer</td></tr>
+        <tr><th data-column="" scope="row">Needs coding</th><td data-column="Chat assistant">No</td><td data-column="Cloud browser agent">No</td><td data-column="Agent toolkit for programmers">Yes</td><td data-column="Desktop agent app">No</td></tr>
       </tbody>
     </table>
     <p>Sahkarmi is the fourth kind: a desktop app with a team of agents, which it calls AI coworkers. Each has a role, its own browser, a folder and a task queue.</p>

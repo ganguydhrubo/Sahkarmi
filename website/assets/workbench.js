@@ -1,13 +1,24 @@
-(() => {
+// Leave the first paint to the heading, answer and their inline styles.
+function afterTextPaint(callback) {
+  if (window.PerformanceObserver?.supportedEntryTypes?.includes("paint")) {
+    const observer=new PerformanceObserver(list=>{
+      if(!list.getEntriesByName("first-contentful-paint").length) return;
+      observer.disconnect();
+      callback();
+    });
+    observer.observe({type:"paint",buffered:true});
+  } else requestAnimationFrame(()=>requestAnimationFrame(callback));
+}
+afterTextPaint(() => {
   // Apply the later sheets together so intermediate themes never replace the answer.
   const sheets = [...document.querySelectorAll("link.reader-styles")];
   Promise.all(sheets.map(link => link.sheet || document.readyState === 'complete' ? true : new Promise(resolve => {
     link.onload = link.onerror = resolve;
     window.addEventListener('load', resolve, { once: true });
   }))).then(() => sheets.forEach(link => { link.media = "all"; }));
-})();
+});
 // Reading aids for long guides. No telemetry, network, timers or scroll-time layout reads.
-(() => {
+afterTextPaint(() => {
   const main = document.querySelector('main.wrap');
   if (!main || document.querySelector('.launch,.tm-hero,.top')) return;
   const headings = Array.from(main.querySelectorAll(':scope > h2')).filter(h => !h.hidden && h.textContent.trim());
@@ -59,4 +70,4 @@
     }
   }, {rootMargin:'-10% 0px -62% 0px'});
   headings.forEach(h=>watch.observe(h));
-})();
+});

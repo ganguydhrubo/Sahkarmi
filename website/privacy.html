@@ -262,14 +262,14 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
     <h2 id="stored">What the app stores on your computer</h2>
     <p>Everything below stays on your PC. Sahkarmi does not copy it anywhere. The files are ordinary files under your Windows user account, so anyone who can sign in to Windows as you can read them. Sahkarmi does not add its own encryption.</p>
-    <table>
+    <table data-stack>
       <thead><tr><th>Folder</th><th>What is in it</th></tr></thead>
       <tbody>
-        <tr><td><code>%APPDATA%\Sahkarmi</code></td><td>App settings, your coworkers and their instructions, chat history and message queues, approvals, schedules and routines, copies of attachments you add to a chat, the shared browser profile (cookies and website logins), and logs (<code>logs\sahkarmi.log</code>). If you connect Telegram, <code>telegram.json</code> holds your bot token and the paired chat. If you add a Composio key in Marketplace, Apps, the key is saved here too.</td></tr>
-        <tr><td><code>%USERPROFILE%\Sahkarmi\Coworkers</code></td><td>One working folder for each coworker.</td></tr>
-        <tr><td><code>%USERPROFILE%\Sahkarmi\Shared</code></td><td>Files shared by the whole team, including skills and playbooks in <code>Shared\Skills</code>.</td></tr>
-        <tr><td><code>%USERPROFILE%\Sahkarmi\Downloads</code></td><td>Files downloaded in the built-in browser.</td></tr>
-        <tr><td><code>%LOCALAPPDATA%\sahkarmi-updater</code></td><td>Downloaded app updates.</td></tr>
+        <tr><td data-column="Folder"><code>%APPDATA%\Sahkarmi</code></td><td data-column="What is in it">App settings, your coworkers and their instructions, chat history and message queues, approvals, schedules and routines, copies of attachments you add to a chat, the shared browser profile (cookies and website logins), and logs (<code>logs\sahkarmi.log</code>). If you connect Telegram, <code>telegram.json</code> holds your bot token and the paired chat. If you add a Composio key in Marketplace, Apps, the key is saved here too.</td></tr>
+        <tr><td data-column="Folder"><code>%USERPROFILE%\Sahkarmi\Coworkers</code></td><td data-column="What is in it">One working folder for each coworker.</td></tr>
+        <tr><td data-column="Folder"><code>%USERPROFILE%\Sahkarmi\Shared</code></td><td data-column="What is in it">Files shared by the whole team, including skills and playbooks in <code>Shared\Skills</code>.</td></tr>
+        <tr><td data-column="Folder"><code>%USERPROFILE%\Sahkarmi\Downloads</code></td><td data-column="What is in it">Files downloaded in the built-in browser.</td></tr>
+        <tr><td data-column="Folder"><code>%LOCALAPPDATA%\sahkarmi-updater</code></td><td data-column="What is in it">Downloaded app updates.</td></tr>
       </tbody>
     </table>
     <p>Attachments copied into Sahkarmi stay in its storage even after you move or delete the original file. All coworkers share one built-in browser profile, so a site you sign in to is signed in for every coworker.</p>
@@ -278,20 +278,20 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
     <h2 id="network">What leaves your computer</h2>
     <p>Sahkarmi does not open a port for other computers to connect to. It does connect out to these places:</p>
-    <table>
+    <table data-stack>
       <thead><tr><th>When</th><th>Where it goes</th><th>What is sent</th></tr></thead>
       <tbody>
-        <tr><td>A coworker works on a task</td><td>The AI provider you chose for that coworker</td><td>The messages, instructions and files the coworker needs. See <a href="#providers">AI providers</a>.</td></tr>
-        <tr><td>Checking for app updates</td><td>GitHub Releases (github.com)</td><td>A normal download request. Updates are downloaded from GitHub.</td></tr>
-        <tr><td>Installing or updating AI tools</td><td>The npm registry (registry.npmjs.org)</td><td>Download requests for AI tool runtimes such as OpenCode, Claude Code and Codex, and other agents you choose to connect.</td></tr>
-        <tr><td>Connecting Google Antigravity</td><td>Google</td><td>Download of Google's Antigravity agent after you accept Google's terms, then Google's own sign-in.</td></tr>
-        <tr><td>Downloading a voice model (Settings, Voice)</td><td>Hugging Face (huggingface.co)</td><td>A download request, only when you choose a model. After that, dictation runs on your PC and your voice does not leave it.</td></tr>
-        <tr><td>Using the built-in browser</td><td>The websites you or a coworker open</td><td>What any browser sends: your IP address, cookies for that site, and what you or the coworker type into the page.</td></tr>
-        <tr><td>Marketplace, Apps (optional)</td><td>Composio (composio.dev)</td><td>App logos load from logos.composio.dev when you open the Apps tab. If you add your own Composio key, coworker actions on your connected apps go through Composio under its terms.</td></tr>
-        <tr><td>Telegram chat (optional)</td><td>Telegram (api.telegram.org)</td><td>See <a href="#telegram">Telegram</a>.</td></tr>
-        <tr><td>You click an outside link</td><td>That website, in your normal browser</td><td>A normal page visit.</td></tr>
-        <tr><td>Anonymous usage data (from 0.39, on unless you switch it off)</td><td>A Google Apps Script web app run by the Sahkarmi Team</td><td>See <a href="#usage-data">Anonymous usage data</a>.</td></tr>
-        <tr><td>Daily user count (0.26 to 0.38: only if you said yes; from 0.39: on unless switched off)</td><td>A Google Apps Script web app run by the Sahkarmi Team</td><td>See <a href="#daily-count">Daily user count</a>.</td></tr>
+        <tr><td data-column="When">A coworker works on a task</td><td data-column="Where it goes">The AI provider you chose for that coworker</td><td data-column="What is sent">The messages, instructions and files the coworker needs. See <a href="#providers">AI providers</a>.</td></tr>
+        <tr><td data-column="When">Checking for app updates</td><td data-column="Where it goes">GitHub Releases (github.com)</td><td data-column="What is sent">A normal download request. Updates are downloaded from GitHub.</td></tr>
+        <tr><td data-column="When">Installing or updating AI tools</td><td data-column="Where it goes">The npm registry (registry.npmjs.org)</td><td data-column="What is sent">Download requests for AI tool runtimes such as OpenCode, Claude Code and Codex, and other agents you choose to connect.</td></tr>
+        <tr><td data-column="When">Connecting Google Antigravity</td><td data-column="Where it goes">Google</td><td data-column="What is sent">Download of Google's Antigravity agent after you accept Google's terms, then Google's own sign-in.</td></tr>
+        <tr><td data-column="When">Downloading a voice model (Settings, Voice)</td><td data-column="Where it goes">Hugging Face (huggingface.co)</td><td data-column="What is sent">A download request, only when you choose a model. After that, dictation runs on your PC and your voice does not leave it.</td></tr>
+        <tr><td data-column="When">Using the built-in browser</td><td data-column="Where it goes">The websites you or a coworker open</td><td data-column="What is sent">What any browser sends: your IP address, cookies for that site, and what you or the coworker type into the page.</td></tr>
+        <tr><td data-column="When">Marketplace, Apps (optional)</td><td data-column="Where it goes">Composio (composio.dev)</td><td data-column="What is sent">App logos load from logos.composio.dev when you open the Apps tab. If you add your own Composio key, coworker actions on your connected apps go through Composio under its terms.</td></tr>
+        <tr><td data-column="When">Telegram chat (optional)</td><td data-column="Where it goes">Telegram (api.telegram.org)</td><td data-column="What is sent">See <a href="#telegram">Telegram</a>.</td></tr>
+        <tr><td data-column="When">You click an outside link</td><td data-column="Where it goes">That website, in your normal browser</td><td data-column="What is sent">A normal page visit.</td></tr>
+        <tr><td data-column="When">Anonymous usage data (from 0.39, on unless you switch it off)</td><td data-column="Where it goes">A Google Apps Script web app run by the Sahkarmi Team</td><td data-column="What is sent">See <a href="#usage-data">Anonymous usage data</a>.</td></tr>
+        <tr><td data-column="When">Daily user count (0.26 to 0.38: only if you said yes; from 0.39: on unless switched off)</td><td data-column="Where it goes">A Google Apps Script web app run by the Sahkarmi Team</td><td data-column="What is sent">See <a href="#daily-count">Daily user count</a>.</td></tr>
       </tbody>
     </table>
     <p>Only the anonymous usage data, the daily user count and <a href="#app-health">app health</a> go to the Sahkarmi Team, all counts only and all switched off by the one switch in Settings, About. Nothing else in this list goes to the Sahkarmi Team, and the content of a crash is never sent.</p>

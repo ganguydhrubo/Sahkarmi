@@ -1,3 +1,4 @@
+import { freemem } from "node:os";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -36,6 +37,50 @@ async function connect(wsURL) {
   });
 }
 
+function measureLayout(){
+  const findings=[];
+  const root=document.documentElement;
+  const width=root.clientWidth;
+  const action='button,[role="button"],a.btn,a.button,a.tm-btn,a.go-section,a.try-open,.header-download,input[type="submit"],input[type="button"]';
+  const blocks='h1,h2,h3,h4,h5,h6,p,li,dd,dt,th,td,label,summary,figcaption,blockquote,pre,code,div,span,a,strong,b,small,output';
+  const describe=el=>[el.parentElement,el].map(node=>node.localName+(node.id?"#"+node.id:node.classList.length?"."+[...node.classList].join("."):"")).join(" > ");
+  for(const el of document.querySelectorAll(action+","+blocks+",main,section,aside,article,nav,header,footer,table,figure,form,fieldset,input,textarea,select")){
+    const r=el.getBoundingClientRect();
+    if(!r.width||!r.height||r.bottom<0||el.closest("[hidden],.screen-reader,.sr-only"))continue;
+    const button=el.matches(action);
+    const css=getComputedStyle(el);
+    if(css.visibility==="hidden" || css.display==="none" || r.width<2)continue;
+    const label=(el.innerText||el.value||"").trim().replace(/\s+/g," ");
+    const record=(type,lines)=>findings.push({type,where:describe(el),width:Math.round(r.width),lines,text:label.slice(0,85)});
+    if(r.width>width+1 && el.closest("main,header,footer,nav,aside") && !el.closest("[aria-hidden=true]")){
+      let p=el.parentElement;
+      while(p && p!==document.body && !/auto|scroll/.test(getComputedStyle(p).overflowX))p=p.parentElement;
+      if(!p||p===document.body)record("wide");
+    }
+    if(!label||(!button && (r.width>=140 || !el.matches(blocks)))) continue;
+    if(!button && !el.matches("p,li,th,td,dd,dt,h1,h2,h3,h4,h5,h6,label,summary,figcaption,blockquote,pre") &&
+      ![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+    const lines=[];
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    const range=document.createRange();
+    for(let node;node=walker.nextNode();){
+      if(!node.textContent.trim()||node.parentElement.closest('svg,script,style,[hidden],[aria-hidden=true],.sr-only,.screen-reader'))continue;
+      range.selectNodeContents(node);
+      for(const rect of range.getClientRects()){
+        if(rect.width<1 || rect.height<2)continue;
+        const center=(rect.top+rect.bottom)/2;
+        if(!lines.some(y=>Math.abs(y-center)<rect.height*.58))lines.push(center);
+      }
+    }
+    if(button&&lines.length>1)record("button",lines.length);
+    if(!button&&lines.length>3)record("narrow",lines.length);
+    if(button&&el.scrollWidth>el.clientWidth+2&&el.clientWidth)record("clipped",lines.length);
+  }
+  const heading=document.querySelector("h1");
+  const nav=document.querySelector("#site-nav");
+  return {url:location.pathname,width,scroll:root.scrollWidth,heading:heading?.innerText.slice(0,90),bar:nav?.offsetHeight,choices:nav?.querySelectorAll("[data-site-lang]").length,findings};
+}
+
 let browser;
 const result=[];
 const save = ()=>writeFileSync(join(out,mode+".json"),JSON.stringify(result,null,2)+"\n");
@@ -55,7 +100,7 @@ try {
   await send("Page.enable");
   await send("Network.enable");
   await send("Network.setBlockedURLs",{urls:["https://*","http://localhost:*"]});
-  await send("Page.addScriptToEvaluateOnNewDocument",{source:'window.shift=0;new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.shift+=e.value}).observe({type:"layout-shift",buffered:true});'});
+  await send("Page.addScriptToEvaluateOnNewDocument",{source:'window.shift=0;window.sources=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput){window.shift+=e.value;window.sources.push(...e.sources.map(s=>[s.node?.nodeName,s.node?.className,Math.round(s.previousRect.top),Math.round(s.currentRect.top)]))}}).observe({type:"layout-shift",buffered:true});'});
   async function size(width,height=900) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<768});
   }
@@ -75,11 +120,12 @@ try {
     await send("Emulation.setCPUThrottlingRate",{rate:4});
     for(const url of args.length?args:["/",...pages.map(([p])=>p)]){
       for(let run=1;run<=3;run++){
+        while(freemem()<3*2**30)await pause(10000);
         // Let the previous page release its requests before the next cold visit.
         await send("Page.navigate",{url:"about:blank"});
         await pause(350);
         await visit(url,false);
-        const data=await evaluate('new Promise(resolve=>new PerformanceObserver(list=>{if(list.getEntries().some(e=>e.name==="first-contentful-paint"))setTimeout(()=>resolve({fcp:performance.getEntriesByName("first-contentful-paint")[0].startTime,cls:window.shift,ttfb:Math.round(performance.getEntriesByType("navigation")[0].responseStart),htmlEnd:Math.round(performance.getEntriesByType("navigation")[0].responseEnd),bytes:performance.getEntriesByType("navigation")[0].encodedBodySize,css:performance.getEntriesByType("resource").filter(r=>r.name.endsWith(".css")).map(r=>[r.name.split("/").pop(),Math.round(r.responseEnd)])}),500)}).observe({type:"paint",buffered:true}))');
+        const data=await evaluate('new Promise(resolve=>new PerformanceObserver(list=>{if(list.getEntries().some(e=>e.name==="first-contentful-paint"))setTimeout(()=>resolve({fcp:performance.getEntriesByName("first-contentful-paint")[0].startTime,cls:window.shift,sources:window.sources,ttfb:Math.round(performance.getEntriesByType("navigation")[0].responseStart),htmlEnd:Math.round(performance.getEntriesByType("navigation")[0].responseEnd),bytes:performance.getEntriesByType("navigation")[0].encodedBodySize,css:performance.getEntriesByType("resource").filter(r=>r.name.endsWith(".css")).map(r=>[r.name.split("/").pop(),Math.round(r.responseEnd)])}),500)}).observe({type:"paint",buffered:true}))');
         result.push({url,run,...data});save();
       }
       console.log(url,result.slice(-3).map(r=>r.fcp).join(" "));
@@ -155,6 +201,27 @@ try {
         await shot((embedded?"embedded":"app")+"-"+w);
       }
     }
+  } else if(mode==="layout"){
+    const widths=(process.env.SITE_WIDTHS||"320,375,1366").split(",").map(Number);
+    for(const url of args.length?args:sitemap){
+      const status=(await fetch(origin+url)).status;
+      await size(widths[0],heightFor(widths[0]));
+      await visit(url);
+      await evaluate('document.fonts.ready.then(()=>true)');
+      await pause(url==="/"?900:90);
+      await evaluate('document.documentElement.appendChild(Object.assign(document.createElement("style"),{textContent:"main *{content-visibility:visible!important}"}));true');
+      for(const width of widths){
+        await size(width,heightFor(width));
+        await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
+        const row=await evaluate("("+measureLayout.toString()+")()");
+        result.push({...row,status,requested:width});
+        if(status!==200||!row.bar||row.choices!==17||!row.heading||row.width!==width||row.scroll>width+1||row.findings.length)process.exitCode=1;
+      }
+      save();
+      if(result.length%15===0)console.log(result.length,"sizes checked");
+    }
+    function heightFor(width){return width===375?667:width===320?640:900}
+    console.log(result.length,"combinations",result.filter(r=>r.scroll>r.requested+1).length,"overflow",result.reduce((n,r)=>n+r.findings.length,0),"findings");
   } else if (mode==="anchors") {
     await size(1366);
     const links=["/computer-use.html#skydive","/computer-use.html#sahkarmi-screen-tasks","/compare/#by-job","/use-cases.html#office-automation","/guides/what-is-an-ai-agent.html#agent-harness",...["browser-task-agent","workflow-automation-specialist","executive-assistant"].map(n=>"/coworkers/"+n+".html#worked-example")];

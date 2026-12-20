@@ -303,11 +303,11 @@ body[data-edition=aira] .top{position:relative;inset:auto}
         <li>A one-page note: tax payable, ITC you can claim now, ITC on hold, and the open questions for you or your CA.</li>
       </ul>
     <h3>A 2B mismatch sheet (made-up sample)</h3>
-    <table class="sample"><thead><tr><th>Supplier</th><th>Invoice</th><th>Tax in books</th><th>Tax in 2B</th><th>What it says</th></tr></thead><tbody>
-      <tr><td>Mehta Traders</td><td>MT/418</td><td>₹3,600</td><td>₹3,600</td><td>Matched</td></tr>
-      <tr><td>Shree Paints</td><td>SP-2207</td><td>₹1,980</td><td>Not found</td><td>In books, not in 2B. Ask the supplier</td></tr>
-      <tr><td>Om Hardware</td><td>OH/91</td><td>₹2,700</td><td>₹2,070</td><td>Value differs by ₹630. Check the bill</td></tr>
-      <tr><td>Anand Steel</td><td>AS/1120</td><td>Not found</td><td>₹5,400</td><td>In 2B, not booked. Find the bill</td></tr>
+    <table data-stack class="sample"><thead><tr><th>Supplier</th><th>Invoice</th><th>Tax in books</th><th>Tax in 2B</th><th>What it says</th></tr></thead><tbody>
+      <tr><td data-column="Supplier">Mehta Traders</td><td data-column="Invoice">MT/418</td><td data-column="Tax in books">₹3,600</td><td data-column="Tax in 2B">₹3,600</td><td data-column="What it says">Matched</td></tr>
+      <tr><td data-column="Supplier">Shree Paints</td><td data-column="Invoice">SP-2207</td><td data-column="Tax in books">₹1,980</td><td data-column="Tax in 2B">Not found</td><td data-column="What it says">In books, not in 2B. Ask the supplier</td></tr>
+      <tr><td data-column="Supplier">Om Hardware</td><td data-column="Invoice">OH/91</td><td data-column="Tax in books">₹2,700</td><td data-column="Tax in 2B">₹2,070</td><td data-column="What it says">Value differs by ₹630. Check the bill</td></tr>
+      <tr><td data-column="Supplier">Anand Steel</td><td data-column="Invoice">AS/1120</td><td data-column="Tax in books">Not found</td><td data-column="Tax in 2B">₹5,400</td><td data-column="What it says">In 2B, not booked. Find the bill</td></tr>
     </tbody></table>
     <h3>More you can ask</h3>
     <ul class="asks">
