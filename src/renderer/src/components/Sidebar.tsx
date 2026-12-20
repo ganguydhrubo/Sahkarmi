@@ -1085,10 +1085,9 @@ export function Sidebar(props: SidebarProps) {
   const ago = (at: number): string => {
     const minutes = Math.max(0, Math.round((minute() - at) / 60_000));
     try {
-      return new Intl.RelativeTimeFormat(speechLocale(language()), { numeric: "auto" }).format(
-        -minutes,
-        "minute",
-      );
+      // Under a minute reads "now" in each language's own words, never "this minute" (B6).
+      const words = new Intl.RelativeTimeFormat(speechLocale(language()), { numeric: "auto" });
+      return minutes === 0 ? words.format(0, "second") : words.format(-minutes, "minute");
     } catch {
       return `${minutes} min`;
     }
@@ -2563,7 +2562,7 @@ function SimpleNavigation(props: NavigationProps) {
       <button
         type="button"
         class="simple-rail-place"
-        classList={{ "rail-nav-active": hubOf(props.view) === hub }}
+        classList={{ "rail-nav-active": !props.helpOpen && hubOf(props.view) === hub }}
         data-hub={hub}
         onPointerEnter={() => props.onPrefetchView?.(hub)}
         onFocus={() => props.onPrefetchView?.(hub)}
@@ -2586,7 +2585,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": props.view === "home" }}
+            classList={{ "rail-nav-active": !props.helpOpen && props.view === "home" }}
             title={t("navHome")}
             aria-current={props.view === "home" ? "page" : undefined}
             onClick={() => go("home")}
@@ -2600,7 +2599,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": props.view === "coworker" }}
+            classList={{ "rail-nav-active": !props.helpOpen && props.view === "coworker" }}
             title={t("navCoworkers")}
             aria-current={props.view === "coworker" ? "page" : undefined}
             onClick={() => props.onShowTeam()}
@@ -2614,7 +2613,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": props.view === "approvals" }}
+            classList={{ "rail-nav-active": !props.helpOpen && props.view === "approvals" }}
             title={t("approvals")}
             data-tour="approvals"
             aria-current={props.view === "approvals" ? "page" : undefined}
@@ -2654,7 +2653,7 @@ function SimpleNavigation(props: NavigationProps) {
         <button
           type="button"
           class="simple-rail-place rail-all-features"
-          classList={{ "rail-nav-active": viaAllFeatures(props.view) }}
+          classList={{ "rail-nav-active": !props.helpOpen && viaAllFeatures(props.view) }}
           title={t("navAllFeatures")}
           aria-current={
             props.view === "features" ? "page" : viaAllFeatures(props.view) ? "true" : undefined

@@ -32,10 +32,11 @@ describe("morning brief: what to do today", () => {
       next: { title: "Stock check", at: new Date(2026, 11, 18, 17, 0).toISOString() },
     };
     const today = morningBriefToday(brief, () => "5:00 PM", now);
-    expect(today.map((line) => line.open)).toEqual(["approvals", "schedules", "schedules"]);
+    // The next run is the card's Next line already: never repeated under For today (B3).
+    expect(today.map((line) => line.open)).toEqual(["approvals", "schedules"]);
     expect(today[0]?.text).toContain("2");
     expect(today[1]?.text).toContain("Invoice reminder");
-    expect(today[2]?.text).toContain("Stock check");
+    expect(today.some((line) => line.text.includes("Stock check"))).toBe(false);
     // Every line of the brief opens a place.
     expect(morningBriefLines(brief, () => "5:00 PM").every((line) => line.open)).toBe(true);
     // Nothing waiting, nothing failed, next run tomorrow: nothing to do today.

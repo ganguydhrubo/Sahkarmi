@@ -414,7 +414,9 @@
   height: 28px;
 }
 
+/* Start stays at the right end, also when it wraps to its own line (768 px; B5). */
 .home-start {
+  margin-inline-start: auto;
   min-width: 132px;
   min-height: 52px;
   border-radius: 999px;
@@ -3198,10 +3200,11 @@
   font-size: var(--fs-sm);
 }
 
+/* Text and × on one centre line, no empty band under the text (B2). */
 .milestone-line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
+  align-items: center;
   gap: 12px;
   margin: 0 0 12px;
   padding: 8px 12px;

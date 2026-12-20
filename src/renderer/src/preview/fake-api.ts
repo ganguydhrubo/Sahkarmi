@@ -333,12 +333,55 @@ function fallback(path: string): unknown {
   return wrap(fn as unknown as Loose, path);
 }
 
+/**
+ * ?long=1 (point 15a): every user-written field the app shows back (names, titles, goals,
+ * messages, notes…) becomes one 120-character unbroken string, for the overflow sweep
+ * (scripts/long-text-sweep.mjs). The desktop app never loads this file.
+ */
+const LONG = new URLSearchParams(location.search).get("long") === "1";
+const LONG_TEXT = `Kundenservice${"Weiterleitungsassistent".repeat(5)}`.slice(0, 120);
+const LONG_FIELDS = new Set([
+  "name",
+  "title",
+  "objective",
+  "description",
+  "text",
+  "preview",
+  "role",
+  "summary",
+  "goal",
+  "label",
+  "note",
+  "subject",
+  "prompt",
+  "instructions",
+]);
+
+function longer<T>(value: T, depth = 0): T {
+  if (!LONG || depth > 8 || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => longer(item, depth + 1)) as T;
+  const out: Loose = {};
+  for (const [key, item] of Object.entries(value as Loose)) {
+    out[key] =
+      typeof item === "string" && LONG_FIELDS.has(key) && item.length > 0
+        ? LONG_TEXT
+        : longer(item, depth + 1);
+  }
+  return out as T;
+}
+
 function wrap(target: Loose, path: string): unknown {
   return new Proxy(target, {
     get(obj, key, receiver) {
       if (typeof key === "symbol") return Reflect.get(obj, key, receiver);
       if (key in obj) {
         const value = obj[key];
+        if (LONG && typeof value === "function") {
+          return (...args: unknown[]) => {
+            const result = (value as (...a: unknown[]) => unknown).apply(obj, args);
+            return result instanceof Promise ? result.then((done) => longer(done)) : result;
+          };
+        }
         return value && typeof value === "object" && !Array.isArray(value)
           ? wrap(value as Loose, `${path}.${key}`)
           : value;

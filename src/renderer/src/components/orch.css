@@ -355,10 +355,11 @@
   color: #fff;
 }
 
+/* Outlined: the loudest thing on the page was a solid red button (reviewer, B8). */
 .orch-controls .orch-cancel {
-  border-color: var(--danger);
-  background: var(--danger);
-  color: #fff;
+  border-color: rgb(var(--danger-rgb) / 0.45);
+  background: transparent;
+  color: var(--danger);
 }
 
 .orch-wait {
@@ -894,4 +895,20 @@
   max-width: none;
   margin-inline: 0;
   padding: 20px 24px 40px;
+}
+
+/* A narrow window (768 px with the menu open): the project list sits above the details, so the
+   details keep the full width (point 15a sweep: the controls and team cards ran off the page). */
+@media (max-width: 900px) {
+  .orch-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .orch-instances {
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  }
+
+  .orch-controls {
+    flex-wrap: wrap;
+  }
 }

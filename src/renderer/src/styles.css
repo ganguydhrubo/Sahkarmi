@@ -6342,6 +6342,8 @@ textarea {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
+  /* A long unbroken name or path wraps instead of widening its card (point 15a sweep). */
+  overflow-wrap: anywhere;
   padding: 20px 24px 40px;
 }
 
