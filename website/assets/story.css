@@ -265,3 +265,16 @@ footer .foot-base>span:first-child a{text-decoration:underline;text-underline-of
 }}
 @media (max-width:620px){.try-wait .try-go{inset:auto auto 4% 50%;min-height:38px;padding:8px 14px;font-size:13px}}
 .end-facts,.end-note{margin-top:12px;font-size:13px;color:var(--soft)}.end-facts a,.end-note a{color:var(--copy);text-underline-offset:3px}.end-note{max-width:620px;margin-inline:auto}
+/* The live download globe (home chapter). The drawing is a canvas run by world-map.js. */
+.story-art.world-map{position:relative;display:block;min-height:0;padding:0;overflow:visible;border:0;background:radial-gradient(circle at 50% 50%,#17305e66 0,transparent 66%)}
+.world-map canvas{display:block;width:100%;aspect-ratio:1;cursor:grab;touch-action:pan-y}
+.world-map canvas.turning{cursor:grabbing}
+.world-tip{position:absolute;z-index:2;transform:translate(-50%,-135%);padding:6px 10px;border-radius:10px;border:1px solid var(--rule);background:var(--ink);font-size:13px;color:var(--copy);white-space:nowrap;pointer-events:none}
+.world-tip.below{transform:translate(-50%,35%)}
+.story-pair .world-on{display:inline-flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13px;font-weight:650;color:#3ddc84}
+.world-on i{width:8px;height:8px;border-radius:50%;background:#3ddc84}
+.story-pair .world-live{min-height:1.5em;margin:0 0 16px;font-size:15px;color:var(--accent)}
+.world-live:not(.on){visibility:hidden}.world-live b{margin-inline-start:6px;color:var(--copy)}
+.earth-controls{display:flex;gap:8px}
+.earth-controls [data-spin][aria-pressed=true]>span+span,.earth-controls [data-spin]:not([aria-pressed=true])>span:first-child{display:none}
+.story-art.world-map:hover{transform:none}.story-art.world-map:before{content:none}
