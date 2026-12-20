@@ -18,7 +18,7 @@ const footer = home
 
 const css = `/* The shared footer (written by scripts/site-footer-all.mjs from the home page's footer). */
 body[data-read] footer.site-footer{margin-top:64px;padding:56px 0 40px;border-top:1px solid var(--line);font:450 14px/1.5 var(--studio)}
-body[data-read] footer.site-footer .wrap{width:min(1180px,90%);margin-inline:auto}
+body[data-read] footer.site-footer .wrap{width:min(1180px,max(90%,min(92%,497px)));margin-inline:auto}
 .site-footer .foot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
 body[data-read] .site-footer h3{margin:0 0 14px;font:650 13px/1.4 var(--studio);letter-spacing:0;color:var(--text)}
 .site-footer ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}

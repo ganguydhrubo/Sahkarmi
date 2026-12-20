@@ -208,7 +208,7 @@ body.launch .file-shelf{font-family:var(--studio)}
 body[data-read]{font:430 16px/1.7 var(--studio);letter-spacing:-.009em;--text:#141d30;--text-2:#455269;--muted:#57647a;--saffron-ink:#9b420e;--bg:#faf9f6;--bg-2:white;--bg-3:#f3f3ef;--line:#e3e4e3;--line-2:#d8dbe2;--paper-brand:#223965;background:var(--bg);color:var(--text)}
 body[data-read]:before{display:none}
 body[data-read]:not(.launch)>header:not(.top){border-bottom:1px solid var(--line);background:#fff;box-shadow:none;backdrop-filter:none}
-body[data-read]:not(.launch)>header:not(.top) .wrap{width:min(1180px,92%);min-height:68px}
+body[data-read]:not(.launch)>header:not(.top) .wrap{width:min(1180px,max(90%,min(92%,497px)));min-height:68px}
 body[data-read]:not(.launch)>header:not(.top) .brand{font:710 21px/1 var(--studio);letter-spacing:-.052em;gap:7px}
 body[data-read]:not(.launch)>header:not(.top) nav a{font:550 14px/1.5 var(--studio);letter-spacing:-.02em}
 body[data-read]:not(.launch)>header:not(.top) nav a[href*="download"]{display:inline-flex;background:#151f34;color:#fff;text-decoration:none;padding:9px 16px;border-radius:10px}
@@ -445,7 +445,7 @@ body[data-read]:not(.launch)>header:not(.top):not(.site-header) :is(.brand,nav a
 body[data-read]:not(.launch)>header:not(.top):not(.site-header) nav a[href*="download"]{background:var(--text);color:var(--bg)}
 /* The shared footer (written by scripts/site-footer-all.mjs from the home page's footer). */
 body[data-read] footer.site-footer{margin-top:64px;padding:56px 0 40px;border-top:1px solid var(--line);font:450 14px/1.5 var(--studio)}
-body[data-read] footer.site-footer .wrap{width:min(1180px,90%);margin-inline:auto}
+body[data-read] footer.site-footer .wrap{width:min(1180px,max(90%,min(92%,497px)));margin-inline:auto}
 .site-footer .foot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 24px;padding-bottom:32px}
 body[data-read] .site-footer h3{margin:0 0 14px;font:650 13px/1.4 var(--studio);letter-spacing:0;color:var(--text)}
 .site-footer ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}

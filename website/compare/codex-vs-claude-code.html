@@ -34,7 +34,7 @@
 [data-edition] :is(h1,h2,h3){font-weight:650;letter-spacing:-.038em}
 body[data-read]{font:430 16px/1.7 var(--studio);letter-spacing:-.009em;--text:#141d30;--text-2:#455269;--muted:#57647a;--saffron-ink:#9b420e;--bg:#faf9f6;--bg-2:white;--bg-3:#f3f3ef;--line:#e3e4e3;--line-2:#d8dbe2;--paper-brand:#223965;background:var(--bg);color:var(--text)}
 body[data-read]:not(.launch)>header:not(.top){border-bottom:1px solid var(--line);background:#fff;box-shadow:none;backdrop-filter:none}
-body[data-read]:not(.launch)>header:not(.top) .wrap{width:min(1180px,92%);min-height:68px}
+body[data-read]:not(.launch)>header:not(.top) .wrap{width:min(1180px,max(90%,min(92%,497px)));min-height:68px}
 body[data-read]:not(.launch)>header:not(.top) .brand{font:710 21px/1 var(--studio);letter-spacing:-.052em;gap:7px}
 body[data-read]:not(.launch)>header:not(.top) nav a{font:550 14px/1.5 var(--studio);letter-spacing:-.02em}
 body[data-read]:not(.launch)>header:not(.top) nav a[href*="download"]{display:inline-flex;background:#151f34;color:#fff;text-decoration:none;padding:9px 16px;border-radius:10px}
@@ -54,8 +54,8 @@ body[data-read]:is([data-edition=guide],[data-edition=role],[data-edition=compar
 *{box-sizing:border-box}body{margin:0}a{color:var(--saffron-ink)}p,li{color:var(--text-2)}.wrap{margin-inline:auto}img{max-width:100%}
 header .wrap,.brand,header nav{display:flex;align-items:center;gap:14px}.brand{color:inherit;text-decoration:none}.brand svg{width:38px;height:38px}header nav{margin-inline-start:auto}
 @media(max-width:600px){header nav .nav-wide{display:none}}
-body:not(.launch) main.wrap{width:min(870px,91%);padding-block:clamp(24px,4vw,58px) 72px}
-body:not(.launch) main.wrap:is(.wide,:has(.cards)){width:min(1080px,91%)}
+body:not(.launch) main.wrap{--w:min(1180px,max(90%,min(92%,497px)));width:var(--w);padding-block:clamp(24px,4vw,58px) 72px;padding-inline-end:max(0px,calc(var(--w) - 870px))}
+body:not(.launch) main.wrap:is(.wide,:has(.cards)){padding-inline-end:max(0px,calc(var(--w) - 1080px))}
 main.wrap h1{font-size:clamp(36px,4.1vw,58px);line-height:1.08;letter-spacing:-.035em;margin-block:14px 18px;max-inline-size:30ch;text-wrap:pretty}
 main.wrap .lead{line-height:1.55;font-size:clamp(18px,1.62vw,21px);color:var(--text-2);max-width:76ch}
 main.wrap>.crumbs{margin:0 0 26px;line-height:1.5;color:var(--muted);font-size:15px}
@@ -130,7 +130,7 @@ main.wrap .eyebrow{letter-spacing:.075em;color:var(--saffron-ink);font-size:14px
 #site-nav{display:block;position:relative;isolation:isolate;inset:auto;z-index:80;margin:0;padding:0;background:#0b0f18;color:#fff;border:0;border-bottom:1px solid #ffffff19;font:510 13px/1.4 Studio,"Segoe UI",Arial,sans-serif;letter-spacing:0;text-align:start;box-shadow:none;animation:none}
 #site-nav *{box-sizing:border-box}
 #site-nav :is(.wrap,.brand,.header-actions,.nav-groups,.site-lang-btn,.header-support,.ng-btn,.header-download,.menu-toggle){display:flex;align-items:center;gap:8px}
-#site-nav .wrap{width:min(92%,1240px);margin:auto;min-height:72px;padding:0;justify-content:space-between}
+#site-nav .wrap{width:min(1180px,max(90%,min(92%,497px)));margin:auto;min-height:72px;padding:0;justify-content:space-between}
 #site-nav :is(button,a){background:none;color:inherit;border:0;box-shadow:none;font:inherit;text-transform:none;letter-spacing:inherit;text-decoration:none;cursor:pointer;margin:0;min-height:0;border-radius:9px;padding:9px 10px;white-space:nowrap}
 #site-nav :is(button,a):hover{background:#ffffff19}
 #site-nav :focus-visible{outline:3px solid #72b4ff;outline-offset:2px}
@@ -154,7 +154,7 @@ main.wrap .eyebrow{letter-spacing:.075em;color:var(--saffron-ink);font-size:14px
 #site-nav :is(.btn::before,.btn::after){display:none}
 #site-nav[dir=rtl] .ng-panel{inset-inline:0 auto}
 @media(max-width:1050px){
- #site-nav .wrap{min-height:62px;width:94%}
+ #site-nav .wrap{min-height:62px}
  #site-nav .header-support,#site-nav .nav-groups:not(.open){display:none}
  #site-nav #menu{display:flex}
  #site-nav .nav-groups.open{position:absolute;inset:100% 0 auto;display:grid;grid-template-columns:1fr;max-height:calc(100dvh - 68px);overflow:auto;background:#101727;padding:12px}

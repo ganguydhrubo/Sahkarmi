@@ -143,8 +143,8 @@ body:not(.launch)>header:not(.top) nav{display:flex;flex-wrap:wrap;justify-conte
 body:not(.launch)>header:not(.top) nav a{text-decoration:none;display:inline-flex;align-items:center;min-height:40px;font-size:16px;line-height:1.35}
 body:not(.launch)>header:not(.top) nav a:not(.btn){color:var(--text)}
 body:not(.launch)>header:not(.top) nav a:hover{text-decoration:underline;text-underline-offset:6px}
-body:not(.launch) main.wrap{width:min(870px,91%);padding-block:clamp(24px,4vw,58px) 72px}
-body:not(.launch) main.wrap:is(.wide,:has(.cards)){width:min(1080px,91%)}
+body:not(.launch) main.wrap{--w:min(1180px,max(90%,min(92%,497px)));width:var(--w);padding-block:clamp(24px,4vw,58px) 72px;padding-inline-end:max(0px,calc(var(--w) - 870px))}
+body:not(.launch) main.wrap:is(.wide,:has(.cards)){padding-inline-end:max(0px,calc(var(--w) - 1080px))}
 main.wrap :is(h1,h2,h3,.lead,.eyebrow,.crumbs,.box,.toc,.card,section){animation:none;filter:none;opacity:1;transform:none}
 main.wrap h1{font-size:clamp(36px,4.1vw,58px);line-height:1.08;letter-spacing:-.035em;margin-block:14px 18px;max-inline-size:30ch;text-wrap:pretty}
 main.wrap .lead{line-height:1.55;font-size:clamp(18px,1.62vw,21px);color:var(--text-2);max-width:76ch}
@@ -173,7 +173,7 @@ main.wrap .read-map summary{cursor:pointer;font-weight:700;color:var(--text);lin
 .read-map a{display:block;color:var(--text-2);font-size:15px;line-height:1.28;padding:10px 12px;text-decoration:none;border-radius:9px;min-height:38px}
 .read-map a[aria-current],.read-map a:hover{color:var(--saffron-ink);background:var(--paper-soft,var(--bg-3))}
 @media(min-width:1490px){
- main.wrap .read-map{position:fixed;inset-inline-start:14px;top:100px;max-height:calc(100vh - 135px);width:calc((100vw - 1080px)/2 - 32px);max-width:240px;overflow:auto;z-index:3;scrollbar-width:thin;margin:0;padding:7px}
+ main.wrap:not(.wide):not(:has(.cards)) .read-map{position:fixed;inset-inline-end:calc((100vw - 1180px)/2);top:100px;max-height:calc(100vh - 135px);width:270px;overflow:auto;z-index:3;scrollbar-width:thin;margin:0;padding:7px}
  .read-map summary{padding-inline:10px}
 }
 body:not(.launch) :is(.tm-band,.sec){padding-block:clamp(45px,6vw,88px)}

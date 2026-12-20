@@ -1,7 +1,7 @@
 /* Sahkarmi for Teams page. Colours come from guide.css, so it follows light and dark. */
 .tm { --tm-indigo: #1e2a5a; --tm-card: var(--bg-2); }
 .tm main { display: block; }
-.tm-wrap { width: min(1160px, 100% - 2 * clamp(16px, 4vw, 40px)); margin-inline: auto; }
+.tm-wrap { width: min(1180px,max(90%,min(92%,497px))); margin-inline: auto; }
 .tm h1, .tm h2, .tm h3 { font-family: "Baloo 2", "Mukta", system-ui, sans-serif; color: var(--text); letter-spacing: -0.01em; }
 .tm h1 { font-size: clamp(36px, 5.4vw, 62px); line-height: 1.04; margin: 0 0 18px; }
 .tm h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.1; margin: 0 0 12px; }

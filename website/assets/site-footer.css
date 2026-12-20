@@ -2,7 +2,7 @@
    and type so it looks the same everywhere. Markup comes from scripts/site-footer-all.mjs. */
 footer.site-footer.solo{all:revert;display:block;margin:64px 0 0;padding:56px 0 40px;border-top:1px solid #303b50;background:#0b0f18;color:#bdc9dc;font:450 14px/1.5 Studio,"Studio Fallback",Inter,"Segoe UI",Arial,sans-serif;text-align:start}
 .site-footer.solo *{box-sizing:border-box}
-.site-footer.solo .wrap{width:min(1180px,90%);max-width:none;margin:0 auto;padding:0;display:block}
+.site-footer.solo .wrap{width:min(1180px,max(90%,min(92%,497px)));max-width:none;margin:0 auto;padding:0;display:block}
 .site-footer.solo .foot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 24px;padding:0 0 32px;margin:0}
 html body footer.site-footer.solo h3{margin:0 0 14px;font-size:13px;font-weight:650;line-height:1.4;font-family:inherit;letter-spacing:0;color:#f7f9ff;text-transform:none}
 .site-footer.solo ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
