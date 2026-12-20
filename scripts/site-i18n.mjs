@@ -30,12 +30,23 @@ const PART_SIZE = 190;
 const html = readFileSync("website/index.html", "utf8");
 
 function source() {
-  const block = readFileSync("website/assets/home-runtime.js","utf8").match(/const STRINGS = (\{[\s\S]*?\n {4}\});/);
+  const block = readFileSync("website/assets/home-runtime.js", "utf8").match(
+    /const STRINGS = (\{[\s\S]*?\n {4}\});/,
+  );
   if (!block) throw new Error("STRINGS not found in home-runtime.js");
   const all = vm.runInNewContext(`(${block[1]})`);
-  const extra = {noLogin:"No account required"};
-  for (const [, key, text] of html.matchAll(/data-t="([a-zA-Z0-9_-]+)">([^<]*)</g)) extra[key] = text;
-  return { strings: {...all.en,phoneAnnounce:"New in 0.37, coworkers can describe what they learned and suggest a next message."}, hindi: JSON.parse(readFileSync("website/assets/i18n/hi.json")).strings, extra };
+  const extra = { noLogin: "No account required" };
+  for (const [, key, text] of html.matchAll(/data-t="([a-zA-Z0-9_-]+)">([^<]*)</g))
+    extra[key] = text;
+  return {
+    strings: {
+      ...all.en,
+      phoneAnnounce:
+        "New in 0.37, coworkers can describe what they learned and suggest a next message.",
+    },
+    hindi: JSON.parse(readFileSync("website/assets/i18n/hi.json")).strings,
+    extra,
+  };
 }
 
 // Things a translation must keep exactly: numbers, {placeholders} and product names.

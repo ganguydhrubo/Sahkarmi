@@ -11,28 +11,51 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
 const ws = new WebSocket(version.webSocketDebuggerUrl);
 await new Promise((r) => (ws.onopen = r));
-let seq = 0; const waiting = new Map(); const frames = [];
+let seq = 0;
+const waiting = new Map();
+const frames = [];
 let sessionId;
 ws.onmessage = (e) => {
   const m = JSON.parse(e.data);
-  if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); return; }
+  if (m.id && waiting.has(m.id)) {
+    waiting.get(m.id)(m);
+    waiting.delete(m.id);
+    return;
+  }
   if (m.method === "Page.screencastFrame") {
     frames.push({ at: m.params.metadata.timestamp, data: m.params.data });
-    ws.send(JSON.stringify({ id: ++seq, method: "Page.screencastFrameAck", params: { sessionId: m.params.sessionId }, sessionId }));
+    ws.send(
+      JSON.stringify({
+        id: ++seq,
+        method: "Page.screencastFrameAck",
+        params: { sessionId: m.params.sessionId },
+        sessionId,
+      }),
+    );
   }
 };
-const send = (method, params = {}, session = sessionId) => new Promise((res, rej) => {
-  const id = ++seq;
-  waiting.set(id, (m) => (m.error ? rej(new Error(method + ": " + m.error.message)) : res(m.result)));
-  ws.send(JSON.stringify({ id, method, params, sessionId: session }));
-});
+const send = (method, params = {}, session = sessionId) =>
+  new Promise((res, rej) => {
+    const id = ++seq;
+    waiting.set(id, (m) =>
+      m.error ? rej(new Error(method + ": " + m.error.message)) : res(m.result),
+    );
+    ws.send(JSON.stringify({ id, method, params, sessionId: session }));
+  });
 const { targetId } = await send("Target.createTarget", { url: "about:blank" }, undefined);
 ({ sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }, undefined));
 await send("Page.enable");
-await send("Emulation.setDeviceMetricsOverride", { width: 1240, height: 792, deviceScaleFactor: 1, mobile: false });
+await send("Emulation.setDeviceMetricsOverride", {
+  width: 1240,
+  height: 792,
+  deviceScaleFactor: 1,
+  mobile: false,
+});
 await send("Page.navigate", { url: "http://127.0.0.1:4267/app-preview/?theme=light&lang=en" });
 await pause(8000);
-const run = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result.value;
+const run = async (expression) =>
+  (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result
+    .value;
 
 // A pointer the viewer can follow (a headless browser draws none).
 await run(`(() => {
@@ -53,8 +76,10 @@ await run(`(() => {
 
 await send("Page.startScreencast", { format: "jpeg", quality: 82, everyNthFrame: 1 });
 const step = async (label, wait) => {
-  console.log(" ", label, await run(`filmGo(${JSON.stringify(label)})`)); await pause(850);
-  await run(`filmClick(${JSON.stringify(label)})`); await pause(wait);
+  console.log(" ", label, await run(`filmGo(${JSON.stringify(label)})`));
+  await pause(850);
+  await run(`filmClick(${JSON.stringify(label)})`);
+  await pause(wait);
 };
 await pause(1200);
 // 1. The owner types a task on Home.
