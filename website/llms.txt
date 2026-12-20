@@ -135,3 +135,12 @@ Checked on 5 December 2026 against each product's own pages. Licence note for th
 - Bug reports: https://github.com/ganguydhrubo/sahakarmi/issues
 - Security reports: private vulnerability reporting on the GitHub repository (see SECURITY.md)
 - [Sahkarmi for Teams](https://sahkarmi.site/teams.html): help for businesses that want Sahkarmi on every desk (choosing the jobs, set-up on Windows and Mac, training). Contact: sahkarmi.site@gmail.com
+
+## Choosing and testing agents
+
+- [Which desktop AI agent fits your work?](https://sahkarmi.site/guides/desktop-ai-agent.html)
+- [What is MCP and how do AI tools use it?](https://sahkarmi.site/guides/what-is-mcp.html)
+- [What is computer use in an AI agent?](https://sahkarmi.site/guides/what-is-computer-use.html)
+- [How can an AI agent prepare an Excel report?](https://sahkarmi.site/guides/excel-report.html)
+- [Codex vs Claude Code for a repository change](https://sahkarmi.site/compare/codex-vs-claude-code.html)
+- [Cursor vs Claude Code for everyday development](https://sahkarmi.site/compare/cursor-vs-claude-code.html)

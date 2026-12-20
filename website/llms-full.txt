@@ -136,6 +136,15 @@ Checked on 5 December 2026 against each product's own pages. Licence note for th
 - Security reports: private vulnerability reporting on the GitHub repository (see SECURITY.md)
 - [Sahkarmi for Teams](https://sahkarmi.site/teams.html): help for businesses that want Sahkarmi on every desk (choosing the jobs, set-up on Windows and Mac, training). Contact: sahkarmi.site@gmail.com
 
+## Choosing and testing agents
+
+- [Which desktop AI agent fits your work?](https://sahkarmi.site/guides/desktop-ai-agent.html)
+- [What is MCP and how do AI tools use it?](https://sahkarmi.site/guides/what-is-mcp.html)
+- [What is computer use in an AI agent?](https://sahkarmi.site/guides/what-is-computer-use.html)
+- [How can an AI agent prepare an Excel report?](https://sahkarmi.site/guides/excel-report.html)
+- [Codex vs Claude Code for a repository change](https://sahkarmi.site/compare/codex-vs-claude-code.html)
+- [Cursor vs Claude Code for everyday development](https://sahkarmi.site/compare/cursor-vs-claude-code.html)
+
 ## Public page directory
 
 ### [Your AI team. On your desktop.](https://sahkarmi.site/)
@@ -553,3 +562,27 @@ Desko lets anyone make a character pack and drop it on the Dress-up page. Learn 
 ### [Your data stays with you.](https://sahkarmi.site/desko/privacy/)
 
 What the Desko app and website collect: no account and no usage tracking in the app, chats kept on your PC, and anonymous download and visit counts on the site.
+
+### [Which desktop AI agent fits your work?](https://sahkarmi.site/guides/desktop-ai-agent.html)
+
+A desktop AI agent uses tools on your computer to carry out a task, such as matching quotes or checking a report. Choose one by testing where it reads files, what leaves the device and which actions you can review before they happen.
+
+### [What is MCP and how do AI tools use it?](https://sahkarmi.site/guides/what-is-mcp.html)
+
+Model Context Protocol, or MCP, is a standard way for an AI application to connect to tools and information supplied by a server. A desktop assistant can use that connection to look up a record, while the server determines which operations it offers.
+
+### [What is computer use in an AI agent?](https://sahkarmi.site/guides/what-is-computer-use.html)
+
+Computer use lets an AI agent observe an application and interact with its visible controls using actions such as clicks and typing. A useful agent checks the screen after each step and asks for help when the next action is ambiguous or consequential.
+
+### [How can an AI agent prepare an Excel report?](https://sahkarmi.site/guides/excel-report.html)
+
+An AI agent can turn spreadsheet rows into a draft Excel report by checking column names, grouping transactions and flagging exceptions. Give it a copy of the workbook, specify how to treat refunds and verify the total against the original rows before sharing.
+
+### [Codex vs Claude Code for a repository change](https://sahkarmi.site/compare/codex-vs-claude-code.html)
+
+Codex and Claude Code can both help you change a repository, run checks and review the result. Try Codex if delegating a separate cloud task matters to you, or start with Claude Code if you want to work through commands in an interactive terminal session.
+
+### [Cursor vs Claude Code for everyday development](https://sahkarmi.site/compare/cursor-vs-claude-code.html)
+
+Cursor now goes by Grok Build, so check the current product name when comparing downloads or account options. If you know Cursor through its editor, compare that visual review workflow with a Claude Code terminal session using the same small change and acceptance criteria.

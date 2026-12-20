@@ -40,3 +40,6 @@ Current step commit subject is “Answer mapped queries directly on existing pag
 
 Step 5b committed as 914bba6e. Step 5c updates crawl rules, structured authors, price and shared release metadata, plus llms.txt and a complete plain answer directory rebuilt by the release injector. No publication took place. Next are the six gaps.
 Current step commit subject is “Publish plain answers in the local build and align author data”.
+
+Step 5c committed as 922e690c. Step 5d adds four guides and two comparisons with examples, review tests, metadata, FAQs and breadcrumbs. The sitemap and both text files include all six. Next is the owner posting list.
+Current step commit subject is “Add six worked guides and comparisons for uncovered searches”.
