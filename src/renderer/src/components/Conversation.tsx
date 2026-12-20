@@ -139,7 +139,7 @@ import { SecureInputCard } from "./SecureInputCard";
 import { SharedFilesView } from "./SharedFilesView";
 import { SidebarToggleIcon } from "./Sidebar";
 import { SideQuestion } from "./SideQuestion";
-import { StatusDot, statusLabel } from "./StatusDot";
+import { StatusDot } from "./StatusDot";
 import { TaskQueueStrip } from "./TaskQueueStrip";
 import { TeachPanel } from "./TeachPanel";
 import { Tip } from "./Tip";
@@ -2739,7 +2739,19 @@ export function Conversation(props: ConversationProps) {
               <span class="conversation-title-copy">
                 <h1>{displayName(bot(), props.bots)}</h1>
                 <span>
-                  {[roleLine(bot()), statusLabel(props.status)].filter(Boolean).join(" · ")}
+                  {/* The rail's translated words (the English-only activity word showed in Bangla; R2.4). */}
+                  {[
+                    roleLine(bot()),
+                    props.status === "waiting"
+                      ? t("railNeedsYou")
+                      : props.status === "working"
+                        ? t("statusWorking")
+                        : props.status === "error"
+                          ? t("statusError")
+                          : t("statusIdle"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               </span>
             </button>
