@@ -134,7 +134,7 @@ jobs:
           shasum -a 256 "${dmgs[0]}" "${zips[0]}" > SHA256SUMS-macos.txt
 
       - name: SBOM
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: dist/mac-arm64/Sahkarmi.app
           format: spdx-json
@@ -279,7 +279,7 @@ jobs:
           "$hash  $($installer.Name)" | Out-File dist/SHA256SUMS-windows.txt -Encoding ascii
 
       - name: SBOM
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: dist/win-unpacked
           format: spdx-json
