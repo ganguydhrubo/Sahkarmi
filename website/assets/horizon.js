@@ -45,20 +45,7 @@
 /* Sahkarmi | A light field drawn at the size of its container. No third-party timeline. */
 (() => {
  const $ = s => document.querySelector(s);
- const canvas=$('.flight'), hero=$('.hero-campaign'), demo=$('.try-frame'), lab=$('#task-sample'), map=$('.world-map');
- const quiet=matchMedia('(prefers-reduced-motion: reduce)'), limited=!!navigator.connection?.saveData;
- const screen=matchMedia('(min-width: 901px) and (min-height: 720px)');
- const ctx=canvas?.getContext('2d');
- const cut=n=>Math.max(0,Math.min(1,n)),ease=t=>t*t*(3-2*t);
- const one=(el,tag,v)=>{if(el.style[tag]!==v)el.style[tag]=v};
- const rail=[...document.querySelectorAll('.job-switch button')], sheets=[...document.querySelectorAll('.job-panel')];
- function select(n){
-   if(n===rail.findIndex(b=>b.getAttribute('aria-pressed')==='true'))return;
-   rail.forEach((el,i)=>{el.setAttribute('aria-pressed',String(i===n));sheets[i].hidden=n!==i});
- }
- const manual=()=>{pinned=true};
- lab.addEventListener('pointerdown',manual);lab.addEventListener('keydown',manual);
- rail.forEach((b,i)=>b.addEventListener('click',()=>{pinned=true;select(i)}));
+ const sheets=[...document.querySelectorAll(".job-panel")];
  const slider=$('#ship');
  function update(){
    const cost=+slider.value,sum=450+cost, gap=Math.abs(sum-475);
@@ -87,84 +74,5 @@
    clearTimeout(resetID);ok.hidden=false;label.hidden=true;
    resetID=setTimeout(()=>{ok.hidden=true;label.hidden=false},1800)
  });
- // The line field is drawn once per size. The compositor moves its surface on scroll.
- function field(){
-   if(!ctx)return;
-   const w=canvas.clientWidth,h=canvas.clientHeight;
-   if(!w||!h)return;
-   const ratio=Math.min(devicePixelRatio||1,1.6,1900/w);
-   const ww=Math.round(w*ratio),hh=Math.round(h*ratio);
-   if(canvas.width===ww&&canvas.height===hh)return;
-   canvas.width=ww;canvas.height=hh;ctx.setTransform(ratio,0,0,ratio,0,0);
-   let seed=4523;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-   const mobile=w<720;
-   for(let side of [0,1]){
-     ctx.save();
-     if(side){ctx.translate(w,0);ctx.scale(-1,1)}
-     const rgb=side?'255,110,40':'72,125,255', light=side?'255,220,147':'180,223,255';
-     const p=(u,t)=>{
-       const tilt=side?-.025:.045, bend=Math.cos((u*.95+t*.26)*Math.PI*1.55+tilt);
-       const x=w*(u*.56-.068);
-       const y=h*(.795+tilt-.58*Math.exp(-((u-.056)*(u-.056))/.065)+.129*Math.sin(u*5.6+side*.54)+.284*(t-.5)*bend+.108*Math.sin(6*u+t*1.8+side*.57)+.18*u);
-       return [x,mobile?h*.29+y*.43:y];
-     };
-     for(let i=0;i<=68;i++){
-       const t=i/68;
-       const g=ctx.createLinearGradient(0,0,w*.48,0);
-       const a=.1+.52*Math.pow(1-t,2),l=i%16===0?light:rgb;
-       g.addColorStop(0,'rgba('+l+','+a+')');g.addColorStop(.36,'rgba('+l+','+(a*.75)+')');
-       g.addColorStop(.83,'rgba('+l+','+(a*.12)+')');g.addColorStop(1,'rgba('+l+',0)');
-       ctx.strokeStyle=g;ctx.lineWidth=i===0?1.5:.67;
-       ctx.beginPath();for(let m=0;m<=90;m++)ctx.lineTo(...p(m/90,t));ctx.stroke();
-     }
-     for(let j=0;j<500;j++){
-       let u=random()*.93,t=random(),[x,y]=p(u,t);
-       y+=(random()-.5)*h*(j%4===0?.62:.21);
-       const r=.3+random()**4*1.3;
-       ctx.fillStyle='rgba('+(j%4===1?light:rgb)+','+(random()*.82*(1-u))+')';
-       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
-     }
-     ctx.restore()
-   }
- }
- let id=0,pinned=false,seen=new Set(),lastW=0;
- const reduced=()=>limited||quiet.matches;
- const request=()=>{if(!document.hidden&&!id)id=requestAnimationFrame(sweep)};
- function sweep(){
-   id=0;
-   const hr=hero.getBoundingClientRect(),dr=demo.getBoundingClientRect(),wr=map.getBoundingClientRect(),lr=lab.getBoundingClientRect(),vh=innerHeight;
-   if(lastW!==innerWidth){lastW=innerWidth;field()}
-   if(reduced()){for(const x of [demo,map,canvas])x.style.transform='';return}
-   if(hr.bottom>0){
-     const n=ease(cut((70-hr.top)/hr.height));
-     one(canvas,'transform','translate3d(0,'+(n*76).toFixed(1)+'px,0) scale('+(1+n*.075).toFixed(3)+')')
-   }
-   if(dr.bottom>0&&dr.top<vh+150){
-     const t=ease(cut((dr.top-146)/Math.max(360,vh*.65)));
-     one(demo,'transform',t&&!demo.matches(':focus-within')?'perspective(1600px) rotateX('+(t*9).toFixed(2)+'deg) scale('+(1-t*.063).toFixed(4)+')':'');
-   }
-   if(wr.top<vh+150&&wr.bottom>0){
-     const n=ease(cut((wr.top-vh*.14)/(vh*.77)));
-     one(map,'transform',n?'translate3d(0,'+(n*26).toFixed(1)+'px,0) scale('+(1-n*.159).toFixed(3)+')':'')
-   }
-   if(lr.top>vh||lr.bottom<0)pinned=false;
-   if(screen.matches&&!pinned&&lr.top<vh&&lr.bottom>0&&lr.height>vh&&!lab.contains(document.activeElement)){
-      const r=cut((82-lr.top)/(lr.height-vh+82));select(Math.min(2,Math.floor(r*3)));
-   }
- }
- if('IntersectionObserver' in window){
-   const observer=new IntersectionObserver(entries=>{for(const e of entries)e.isIntersecting?seen.add(e.target):seen.delete(e.target);request()},{rootMargin:'130px'});
-   [hero,demo,lab,map].forEach(el=>observer.observe(el));
-   const stage=new IntersectionObserver(entries=>{for(const e of entries){
-     if(!e.isIntersecting)continue;stage.unobserve(e.target);
-     if(!reduced()&&e.target.animate)e.target.animate([{opacity:.45,transform:'translate3d(0,26px,0)'},{opacity:1,transform:'none'}],{duration:580,easing:'cubic-bezier(.22,.8,.25,1)'});
-   }},{threshold:.075});
-   document.querySelectorAll('.result-stage,.jobs,.file-head,.station,.world-copy,.connect,.proof-row,.explore>summary').forEach(el=>stage.observe(el))
- }else seen.add(hero);
- addEventListener('scroll',()=>{if(seen.size&&!reduced())request()},{passive:true});
- addEventListener('resize',request);document.addEventListener('visibilitychange',request);
- if('ResizeObserver'in window)new ResizeObserver(()=>{field();request()}).observe(hero);
- demo.addEventListener('focusin',request);demo.addEventListener('focusout',request);
- const mode=()=>{document.body.classList.toggle('can-stage',!reduced());request()};
- quiet.addEventListener?.('change',mode);mode();document.fonts?.ready.then(request);
+
 })();

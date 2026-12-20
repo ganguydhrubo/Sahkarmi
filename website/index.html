@@ -7,7 +7,7 @@
   <meta name="description" content="Free AI agents that use your Windows PC or Mac: a team of AI coworkers that browse websites, use desktop apps, research and write, and ask before they post or pay." />
   <link rel="canonical" href="https://sahkarmi.site/" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <meta name="theme-color" content="#FBF7F0" />
+  <meta name="theme-color" content="#0b0f18" />
   <meta name="sahkarmi-download-notify" content="" />
   <script src="/assets/download-notify.js" defer></script>
   <meta name="color-scheme" content="dark light" />
@@ -45,127 +45,91 @@
 
 
   <style id="first-view">
-@font-face{font-family:Studio;src:url(/assets/fonts/inter-roman.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Studio;src:url(/assets/fonts/inter-roman.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#0b0f18;--pane:#131b2a;--rule:#303b50;--copy:#f7f9ff;--soft:#bdc9dc;--accent:#ffa463;--gap:clamp(18px,3vw,40px);--radius:18px;--large:clamp(32px,4.1vw,58px);--unit:8px;--studio:Studio,"Segoe UI",Arial,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;--studio:Studio,'Segoe UI',Arial,sans-serif;font:400 16px/1.5 var(--studio);color:#172039;background:#faf9f6}
-[hidden],.ng-panel,.brand small,.nav-groups:not(.open),.cine-title-card,.letterbox,.sound,.screen-reader{display:none}
-.skip{position:absolute;top:-60px}
-.launch .site-header{background:#0a0d15;border-block-end:1px solid #ffffff18}
-.site-header .wrap,.brand,.header-actions,.site-lang-btn,.menu-toggle,.hero-cta,.crew-sign,.crew-line,.sky-actions,.small-links,.hero .btn,.hero .watch-link{display:flex;align-items:center}
-.site-header .wrap{width:92%;max-width:1240px;min-height:62px;margin:auto}
-.launch .site-header :is(.brand,a,button){color:white;text-decoration:none;font:550 13px var(--studio)}
-.launch .site-header .brand b{font:730 17px var(--studio);letter-spacing:-.05em}
-.brand{gap:6px}.brand svg{width:32px;height:32px}
-.header-actions{margin-inline-start:auto;gap:6px}
-.site-header button{background:none;border:1px solid #fff3;border-radius:10px;padding:8px;gap:5px}
-.launch .site-header .header-download{background:white;color:#111722;border-radius:10px;padding:10px;font-weight:600}
-.header-support{display:none}
-@media(min-width:960px){
- .site-header .wrap{min-height:72px}.nav-groups:not(.open){display:flex;align-items:center;gap:8px;margin:auto}
- .menu-toggle{display:none}.site-header .ng-btn{border:none}.header-support{display:flex;align-items:center;gap:6px}
+body{margin:0;color:var(--copy);background:var(--ink);font:450 16px/1.55 var(--studio);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+a{color:var(--accent);text-underline-offset:.22em}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+button{cursor:pointer;color:inherit;font:inherit;background:var(--pane);border:1px solid var(--rule);border-radius:var(--radius);padding:9px 15px}
+img,video{max-width:100%;height:auto}
+svg{width:21px;height:21px;flex:none}
+.skip:not(:focus),.screen-reader{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.chapter,footer>.wrap{width:min(90%,1180px);margin:auto;padding-block:clamp(36px,6vw,88px)}
+h1,h2,h3,p{margin:0}
+h1,h2{font-weight:660;letter-spacing:-.055em;line-height:1.045;text-wrap:balance}
+h2{font-size:var(--large)}
+p{color:var(--soft)}
+.hero{position:relative;isolation:isolate;padding-block:clamp(58px,7vw,106px) clamp(42px,5vw,75px)}
+.hero:before{content:"";position:absolute;z-index:-1;inset:0 -5% -8%;background:radial-gradient(ellipse 41% 62% at 66% 40%,#183365a1,transparent),radial-gradient(ellipse 27% 55% at 89% 61%,#9a421c54,transparent)}
+.opening{display:grid;grid-template-columns:1.03fr 1fr;gap:0 var(--gap);align-items:end}
+.hero-copy{align-self:end}
+.hero-kicker,.eyebrow,.job-label{display:block;font-size:14px;font-weight:580;color:var(--soft);margin-bottom:20px}
+.hero-kicker:before,.eyebrow:before,.job-label:before{content:"";display:inline-block;width:7px;height:7px;margin-inline-end:9px;background:var(--accent);border-radius:50%;vertical-align:2px}
+h1{font-size:clamp(48px,5.1vw,72px);letter-spacing:-.067em}
+h1 span{display:block}
+.accent,.task-mate b,.quote-lines>div+div strong{color:var(--accent)}
+.search-answer{font-size:clamp(16px,1.37vw,19px);max-width:48ch;letter-spacing:-.016em;margin:22px 0 26px}
+.sky-actions,.btn,.watch-link,.small-links,.task-chrome,.task-mate,.task-team,.task-footline,.task-decision{display:flex;align-items:center;gap:10px}
+.sky-actions,.small-links{flex-wrap:wrap;gap:14px}
+.btn,.watch-link{width:fit-content;min-height:50px;font:620 15px/1.3 var(--studio);text-decoration:none;padding:14px 19px;color:var(--copy);border:1px solid var(--rule);border-radius:var(--radius);background:#192132}
+.btn-primary{color:#17100a;background:var(--accent);border-color:var(--accent)}
+.small-links{font-size:13px;gap:10px 18px;margin-top:18px}
+.small-links a{color:var(--soft);text-decoration:none}
+.small-links :is(svg,img),.hero-cta svg+svg,.on-mac .hero-cta svg:first-child{display:none}
+.on-mac .hero-cta svg+svg{display:block}
+.other-downloads{align-self:start;margin-bottom:23px}
+.task-window{position:relative;overflow:hidden;width:100%;max-width:550px;justify-self:end;grid-row:1/3;grid-column:2;border-radius:var(--radius);background:linear-gradient(120deg,#1b2539,#101726 66%);box-shadow:0 28px 60px -18px #0009,0 0 0 6px #ffffff08;border:1px solid #ffffff38;line-height:1.38;font-size:15px;color:var(--soft)}
+.task-chrome,.task-footline{padding:10px 20px;font-size:13px}
+.task-chrome{min-height:53px;font-weight:650;background:#ffffff04;border-bottom:1px solid var(--rule);color:white}
+.task-chrome span{font-size:12px;font-weight:450;color:var(--soft);padding-left:10px;border-left:1px solid #ffffff38}
+#scene-toggle{padding:0;width:32px;height:32px;margin-left:auto;font-size:13px;background:#192335;border-color:#48556a}
+.task-body{padding:22px 25px 0}
+.task-request{position:relative;width:fit-content;margin-left:auto;border-radius:var(--radius) var(--radius) 4px var(--radius);padding:12px 17px;color:#fcfdff;background:#293f64;font-weight:510}
+.task-request i{position:absolute;right:11px;top:24%;width:2px;height:52%;background:#ffc398;opacity:0}
+.task-mate{margin:19px 0;gap:15px}
+.task-mate strong,.task-mate p,.quote-lines strong{color:#fff}
+.task-mate p{margin-top:4px;font-size:18px;letter-spacing:-.025em}
+.task-mate img{height:auto;margin:-7px 0 -7px -6px}
+.quote-lines{font-variant-numeric:tabular-nums;border:1px solid var(--rule);border-radius:var(--radius);background:#0d1421}
+.quote-lines>div{position:relative;display:grid;grid-template-columns:1fr 2fr auto;align-items:center;padding:11px 18px}
+.quote-lines>div+div{border-top:1px solid var(--rule)}
+.quote-lines strong{font-size:18px}
+.task-decision{margin-left:auto;color:#111824;background:var(--accent);padding:10px 14px;border-radius:var(--radius);font-size:14px;white-space:nowrap}
+.task-footline{border-top:1px solid var(--rule);justify-content:space-between;min-height:54px}
+.task-team{gap:3px}
+.task-timer{display:block;height:3px;background:var(--accent);transform-origin:left}
+@media(max-width:1000px){
+ .opening{grid-template-columns:1fr 1.06fr}.task-body{padding:15px 16px 0}.task-mate{gap:8px}.task-mate img{width:52px}.task-mate p{font-size:15px}.task-window{font-size:14px}.sky-actions{gap:8px}.sky-actions a{font-size:14px;padding:11px 13px}.task-decision{font-size:12px;padding:8px}
 }
-body.launch #main .hero.hero-campaign{isolation:isolate;position:relative;overflow:clip;display:block;min-height:0;background:#090c14;color:white;padding:clamp(42px,4.7vw,82px) 0}
-.launch #main .hero .hero-copy>*,.launch #main .hero h1 span{animation:none}
-.sky{position:absolute;inset:0;z-index:-1}
-.hero .hero-grid{width:92%;max-width:1040px;margin:auto;text-align:center}
-.hero h1{font:640 clamp(36px,6.65vw,106px)/1.03 var(--studio);letter-spacing:-.065em;margin:20px 0}
-.hero h1 span{display:block}.hero h1 .accent{color:#ffb781}
-.hero p{margin:0 auto 18px;max-width:650px;color:#dfe5f3}
-.hero a{text-decoration:none;color:inherit}
-.crew-sign,.sky-actions,.small-links{justify-content:center;gap:12px;font-size:13px;flex-wrap:wrap}
-.crew-line img{width:36px;height:auto;margin-inline-end:-6px}
-.hero .btn,.hero .watch-link{min-height:48px;padding:12px 16px;font:620 15px var(--studio);background:#242836;border:1px solid #ffffff35;border-radius:12px;gap:10px}
-.hero #hero-download{background:#ff9652;color:#121522}
-.hero svg{width:20px;height:20px}.os-there,.small-links svg{display:none}
-.hero .small-links{margin:14px auto 0;font-size:12px}
-.try-view{position:relative;aspect-ratio:1240/760;overflow:hidden}.try-view iframe{position:absolute;inset:0;border:none}
-.launch #try{background:#090c14;color:white}
-.launch #main>:is(.connect,.proof-row,.pathways,.stats-band,.explore,#world,.go,#community,#faq,#download,#search-paths),.launch footer{content-visibility:auto;contain-intrinsic-size:auto 140px}
-@media(max-width:650px){.hero h1{font-size:10.6vw}.hero p{font-size:15px}.crew-sign{font-size:11px}}
+@media(max-width:810px){
+ .opening{display:flex;flex-direction:column;align-items:center}.hero-copy,.other-downloads{align-self:center;text-align:center}.hero{padding:34px 0 14px}.sky-actions,.small-links{justify-content:center}.search-answer{margin:16px auto 20px}.task-window{margin-top:28px}.hero-kicker{margin-bottom:12px}.other-downloads{margin-bottom:0}
+}
+@media(max-width:540px){
+ .chapter{width:92%}.hero{padding-top:21px}.hero-kicker{font-size:12px;margin-bottom:9px}
+ h1{font-size:clamp(32px,10vw,43px);line-height:1.02}
+ .search-answer{font-size:14px;line-height:1.43;max-width:97%;margin:12px auto 15px;text-wrap:pretty}
+ .sky-actions a{font-size:13px;min-height:43px;padding:9px 12px;gap:7px;border-radius:14px}.sky-actions svg{width:15px;height:15px}
+ .task-window{margin-top:22px;font-size:13px}.task-chrome,.task-footline{font-size:12px;padding:5px 13px;min-height:38px}
+ .task-body{padding:11px 12px 0}.task-request{padding:8px 13px}.task-mate{margin:11px 0;gap:9px;font-size:12px}.task-mate img{width:46px;margin:0}.task-mate p{font-size:14px;margin-top:2px}
+ .quote-lines>div{padding:6px 13px}.quote-lines strong{font-size:15px}.task-team img{width:25px}.small-links{font-size:12px}.task-decision{font-size:11px}.task-chrome img{width:17px}
+}
+@media(max-width:360px){.sky-actions a{font-size:12px;padding-inline:8px}.task-mate img{width:35px}.task-mate{gap:5px}.task-mate p{font-size:13px}.task-body{padding-inline:9px}}
 
-.hero .hero-copy{display:flex;flex-direction:column;align-items:center}.hero .hero-copy .search-answer{font:450 clamp(14px,1.15vw,17px)/1.5 var(--studio);margin:0 auto 15px;max-width:650px;text-wrap:pretty}
-.hero .hero-copy p.lead{font:420 clamp(16px,1.32vw,20px)/1.55 var(--studio);letter-spacing:-.022em;max-width:min(625px,91%);margin:0 auto 28px;text-wrap:balance}
-.hero .hero-copy .sky-actions a{min-height:53px;padding:14px 22px;font:620 15px/1.35 var(--studio);letter-spacing:-.016em}
-.hero .hero-copy h1{font-size:clamp(60px,6.65vw,106px);line-height:1.012;letter-spacing:-.072em;margin:21px auto 25px}.hero h1 .accent{padding:.02em .085em .12em;line-height:1.04;margin-bottom:-.11em}
-@media(max-width:650px){.hero .hero-copy h1{font-size:clamp(36px,10.6vw,63px);letter-spacing:-.065em;margin:19px auto 18px}.hero .hero-copy .sky-actions{flex-direction:column;width:100%}.hero .hero-copy .sky-actions a{font-size:14px;min-height:46px;padding:11px 15px}.hero .hero-grid{width:94%}.hero .hero-copy p.lead{font-size:15px;max-width:92%;margin-bottom:22px}.crew-line img{width:31px}}
-
-/* Keep the opening text and actions in place while the sky loads. */
-html[data-paper] body.launch #main .hero.hero-campaign{padding:clamp(28px,3.2vw,54px) 0 clamp(20px,2.6vw,42px)}
-body.launch #main .hero .hero-copy p.search-answer{font:440 clamp(16px,1.32vw,20px)/1.52 var(--studio);color:#dce3f2;max-width:min(610px,96%);letter-spacing:-.017em;margin:0 auto 24px;text-wrap:balance}
-.launch .work-flight{display:none}
-@media(min-width:1100px){
- .launch .work-flight{position:absolute;display:flex;align-items:center;inset-block-start:44%;width:clamp(137px,14vw,232px);pointer-events:none;direction:ltr}
- .work-flight.input{left:6%;transform:rotate(-7deg)}
- .work-flight.result{right:6%;transform:rotate(6deg)}
- .work-flight img{width:54%;height:auto;filter:drop-shadow(0 7px 28px #348cff55)}
- .work-flight .slip{flex:0 0 49%;padding:9% 7%;border:1px solid #abc9ff59;border-radius:12px;background:linear-gradient(135deg,#233451ee,#121d35ee);box-shadow:-5px -5px #202e4e,-9px -9px #23345266;display:grid;gap:7px}
- .work-flight .slip i{display:block;height:4px;border-radius:3px;background:#94baff}
- .work-flight .slip i:nth-child(2){width:66%}.work-flight .slip i:nth-child(3){width:82%}
- .work-flight.result .slip{box-shadow:0 12px 36px #ff8e371c;border-color:#ffbe8599;position:relative;background:linear-gradient(145deg,#442b28ee,#1c1928ee)}
- .work-flight.result i{background:#ffc48c}
- .work-flight.result b{position:absolute;top:-15px;right:-12px;border:3px solid #201d2a;background:#ffc988;color:#322113;font:750 20px/30px var(--studio);height:36px;width:36px;border-radius:50%;text-align:center}
+.hero:before{inset-inline:-4%}
+.task-mate .task-decision{color:#17100a;justify-content:center;min-width:108px}
+.task-request span:after{content:"";display:inline-block;width:2px;height:1em;background:var(--accent);vertical-align:-2px;margin-left:2px}
+.task-request i{display:none}
+@media(max-width:540px){
+ .hero{padding-top:16px}
+ .task-window{margin-top:17px}.task-mate{margin:9px 0}
+ .task-mate .task-decision{min-width:78px}
+ .sky-actions a{padding-inline:10px}
 }
-@media(prefers-reduced-motion:no-preference){
- .work-flight img{animation:drift-in 5s ease-in-out infinite alternate}
- .work-flight.result img{animation-delay:-3s}
- @keyframes drift-in{from{transform:translateY(-5px) rotate(-4deg)}to{transform:translateY(4px) rotate(3deg)}}
-}
-@media(max-width:650px){
- body.launch #main .hero .hero-copy p.search-answer{font-size:15px;margin-bottom:19px}
- body.launch #main .hero .sky-actions{flex-direction:row;gap:8px;align-items:center;flex-wrap:wrap}
- body.launch #main .hero .hero-cta{margin:0;width:auto;max-width:100%}
- body.launch #main .hero #hero-download,body.launch #main .hero .watch-link{padding:10px 12px;min-height:48px;font-size:14px;gap:7px}
- .hero .hero-copy .small-links{line-height:1.45;gap:0 13px;margin-top:9px}
- .hero .hero-copy .small-links a{display:inline-flex;align-items:center;min-height:38px}
-}
-
-body.launch #main .crew-sign{gap:11px}
-body.launch #main .crew-sign .hero-kicker{font:530 13px/1.42 var(--studio);letter-spacing:-.01em}
-body.launch #main .crew-line .fly{height:37px;width:37px;margin:0}
-body.launch #main .crew-line .fly+.fly{margin-left:-6px}
-body.launch #main .hero .small-links a{display:inline-flex;align-items:center;gap:4px;min-height:38px}
-body.launch #main .hero .small-links a img{filter:brightness(0) invert(1)}
-body.launch #main .hero .hero-copy .small-links{font:470 13px/1.45 var(--studio);gap:3px 22px;margin-top:13px}
-@media(max-width:650px){
- body.launch #main .crew-sign .hero-kicker{font-size:11px}
- body.launch #main .crew-line .fly{height:31px;width:31px}
- body.launch #main .hero .hero-copy .small-links{font-size:12px;gap:0 13px;margin-top:9px}
-}
-@media(max-width:410px){
- html:lang(en) body.launch #main .hero .hero-copy p.search-answer{min-block-size:3lh}
- html:lang(en) body.launch #main .hero .sky-actions{flex-direction:column}
- html:lang(en) body.launch #main .hero .hero-copy .small-links{max-width:310px}
-}
-@media(max-width:355px){html:lang(en) body.launch #main .hero .hero-copy p.search-answer{min-block-size:4lh}}
-body .search-facts{margin:24px auto;padding:0;color:#172036;text-align:start}
-body .search-facts h2,body[data-read] main .search-facts h2{margin:0 0 12px;padding:0;border:0;font:620 15px/1.35 var(--studio);color:inherit;letter-spacing:-.02em}
-body .search-facts ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:0;padding:0;gap:1px;border-radius:16px;overflow:hidden;background:#dce1ea;border:1px solid #dce1ea}
-body .search-facts li{padding:14px 18px;background:#f6f8fc;color:#42516a;font:430 13px/1.5 var(--studio);overflow-wrap:anywhere}
-.search-facts strong{display:block;font-weight:660;color:#14213d;margin-bottom:4px}
-body .search-facts a{color:inherit;text-decoration-color:#8099b9;text-underline-offset:3px}
-body .search-facts a:hover{color:#2767be}
-body.launch #main .search-facts{background:#090c14;color:#fff;margin:0;padding:0 max(4%,(100% - 1176px)/2) 24px}
-body.launch #main .search-facts ul{background:#2e384c;border-color:#2e384c}
-body.launch #main .search-facts li{background:#111725;color:#c5ccda}
-body.launch #main .search-facts strong{color:#ffbd8a}
-body.launch #main .search-facts a:hover{color:#fff}
-@media(min-width:1160px){body.launch .search-facts ul{grid-template-columns:repeat(6,1fr)}}
-@media(max-width:690px){body .search-facts ul{grid-template-columns:repeat(2,1fr)}body .search-facts li{padding:10px 12px;font-size:12px}}
-@media(max-width:490px){body[data-read] .search-facts ul{grid-template-columns:1fr}}
-
-body.launch #main .search-facts{padding-block:18px 24px}
-body.launch #main .search-facts ul{padding:0;margin:0}
-body.launch #main .search-facts h2{font:600 14px/1.4 var(--studio);margin:0 0 12px;letter-spacing:-.01em}
-body.launch #main .search-facts h2::after{display:none}
-@media(max-width:365px){body.launch #main .search-facts ul{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.task-request span:after{display:none}}
 </style>
-  <link rel="stylesheet" href="/assets/home-base.css" media="print" class="home-styles" /><noscript><link rel="stylesheet" href="/assets/home-base.css" /></noscript>
-  <noscript><link rel="stylesheet" href="/assets/cinema.css" /></noscript>
-  <link rel="stylesheet" href="/assets/structure.css" media="print" class="home-styles" /><noscript><link rel="stylesheet" href="/assets/structure.css" /></noscript>
-  <link rel="stylesheet" href="/assets/workbench.css" media="print" class="home-styles" /><noscript><link rel="stylesheet" href="/assets/workbench.css" /></noscript>
-  <script src="/assets/workbench.js" defer></script>
-  <link rel="stylesheet" href="/assets/horizon.css" media="print" class="home-styles" /><noscript><link rel="stylesheet" href="/assets/horizon.css" /></noscript>
-  <link rel="stylesheet" href="/assets/studio.css" media="print" class="home-styles" /><noscript><link rel="stylesheet" href="/assets/studio.css" /></noscript>
+<link rel="stylesheet" href="/assets/story.css" media="print" class="home-styles"/><noscript><link rel="stylesheet" href="/assets/story.css"/><style>.try-wait span,.job-switch,.copy-hold{display:none}.job-panel[hidden]{display:block!important}</style></noscript>
 <style id="nav-style">
 /* Shared bar. Scope the controls so guide and product styles stay local. */
 #site-nav{display:block;position:relative;isolation:isolate;inset:auto;z-index:80;margin:0;padding:0;background:#0b0f18;color:#fff;border:0;border-bottom:1px solid #ffffff19;font:510 13px/1.4 Studio,"Segoe UI",Arial,sans-serif;letter-spacing:0;text-align:start;box-shadow:none;animation:none}
@@ -212,12 +176,6 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 </head>
 <body class="launch" data-edition="home">
   <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
-  <div class="cine-progress" aria-hidden="true"></div>
-  <div class="cine-grain" aria-hidden="true"></div>
-  <div class="letterbox letterbox-top" aria-hidden="true"></div>
-  <div class="letterbox letterbox-bottom" aria-hidden="true"></div>
-  <p class="cine-title-card" aria-hidden="true"><span data-i18n="cineCard">One working day in India</span></p>
-
   <header class="site-header" id="site-nav">
     <div class="wrap">
       <a class="brand" href="/" aria-label="Sahkarmi home">
@@ -339,16 +297,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
   </header>
 
   <main id="main">
-    <!-- Hero -->
-    <section class="hero hero-campaign">
-      <div class="work-flight input" aria-hidden="true"><div class="slip"><i></i><i></i><i></i></div><img width="200" height="200" alt="Startup coworker collecting quotes" src="/assets/sky-startup.svg"></div>
-      <div class="work-flight result" aria-hidden="true"><img width="200" height="200" alt="Publisher coworker with a finished report" src="/assets/sky-publisher.svg"><div class="slip"><i></i><i></i><i></i><b>✓</b></div></div>
-      <div class="sky" aria-hidden="true"><canvas class="flight" aria-hidden="true"></canvas><div class="haze"></div></div>
-<div class="wrap hero-grid">
-        <div class="hero-copy">
-
-          <div class="crew-sign"><div class="crew-line" aria-hidden="true"><img class="fly captain" src="/assets/sky-startup.svg" width="56" height="56" alt="Startup coworker" aria-hidden="true"/><img class="fly writer" src="/assets/sky-publisher.svg" width="56" height="56" alt="Publisher coworker" aria-hidden="true"/><img class="fly helper" src="/assets/sky-whatsapp.svg" width="56" height="56" alt="Whatsapp coworker" aria-hidden="true"/></div><span class="hero-kicker" data-i18n="heroKicker">Free desktop app for Windows and Mac</span></div>
-          <h1><span data-i18n="h1a">Your AI team.</span> <span class="accent" data-i18n="h1b">On your desktop.</span></h1>
+<section class="hero chapter"><div class="opening"><div class="hero-copy"><span class="hero-kicker" data-i18n="heroKicker">Free desktop app for Windows and Mac</span><h1><span data-i18n="h1a">Your AI team.</span> <span class="accent" data-i18n="h1b">On your desktop.</span></h1>
     <p class="search-answer" data-i18n="lead">Sahkarmi is a free desktop app for Windows and Mac. Its AI coworkers compare quotes, check spreadsheets and draft replies for you.</p>
           <div class="sky-actions"><div class="cta-row hero-cta">
             <a class="btn btn-primary btn-glow btn-xl" id="hero-download" data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">
@@ -361,7 +310,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
 
           <a class="watch-link" href="#try"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span data-t="watch1">Try the demo</span></a>
-          </div><p class="small-links"><a class="other-os" id="hero-other" href="#card-mac">
+          </div></div><div class="task-window" dir="ltr" role="group" aria-label="Example of a quote comparison and approval"><div class="task-chrome"><img src="/assets/favicon.svg" width="21" height="21" aria-hidden="true" alt="Sahkarmi"/>Sahkarmi <span>Sample task</span><button type="button" aria-label="Pause example" id="scene-toggle" hidden>Ⅱ</button></div><div class="task-body"><div class="task-request"><span>Compare both quotes with delivery.</span><i></i></div><div class="task-mate"><img src="/assets/crew/startup-guide.webp" width="80" height="80" aria-hidden="true" alt="startup coworker" class="task-analyst"/><div><strong>Maya</strong> <span>· Quote review</span><p>B costs <b>$15 less</b> with delivery.</p></div></div><div class="quote-lines"><div><span>A</span><span>$450 + $40</span><strong>$490</strong></div><div><span>B</span><span>$475 + $0</span><strong>$475</strong></div></div><div class="task-mate approval"><img src="/assets/crew/mailer-guide.webp" width="64" height="64" aria-hidden="true" alt="mailer coworker" class="task-mail"/><div><strong>Emma</strong> <span>· Draft ready</span><p>Send the reply to B?</p></div><b class="task-decision">Approved ✓</b></div></div><div class="task-footline"><div class="task-team"><img src="/assets/crew/startup-guide.webp" width="34" height="34" aria-hidden="true" alt="startup coworker" class=""/><img src="/assets/crew/outreach-guide.webp" width="34" height="34" aria-hidden="true" alt="outreach coworker" class=""/><img src="/assets/crew/publisher-guide.webp" width="34" height="34" aria-hidden="true" alt="publisher coworker" class=""/><img src="/assets/crew/whatsapp-guide.webp" width="34" height="34" aria-hidden="true" alt="whatsapp coworker" class=""/><img src="/assets/crew/mailer-guide.webp" width="34" height="34" aria-hidden="true" alt="mailer coworker" class=""/></div><span class="task-state">Reply sent · Demo</span></div><i class="task-timer"></i></div><div class="other-downloads"><p class="small-links"><a class="other-os" id="hero-other" href="#card-mac">
               <svg class="os-logo os-here" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><svg class="os-logo os-there" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>
               <span id="other-label" data-i18n="downloadMac">Download for Mac</span>
             </a><a class="release-hub" target="_blank" rel="noopener noreferrer" href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest"><img loading="lazy" decoding="async" width="18" height="18" src="/assets/apps/github.svg" aria-hidden="true" alt="GitHub"/> GitHub Releases <span aria-hidden="true">↗</span></a><a class="source-link" target="_blank" rel="noopener noreferrer" href="https://github.com/ganguydhrubo/Sahkarmi"><span data-t="git1">Source on</span> GitHub <span aria-hidden="true">↗</span></a></p><div class="to-pc" id="to-pc" hidden>
@@ -375,24 +324,11 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 
 
 
-        </div>
-
-
-      </div>
-    </section>
-    <section class="search-facts" aria-label="Facts about Sahkarmi"><h2>Facts about Sahkarmi</h2><ul><li><strong>Sahkarmi</strong> AI coworkers for files, websites and desktop apps.</li>
-<li><strong>Made by</strong> <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/">Dhrubojyoti Gangopadhyay</a></li>
-<li><strong>Free AI built in</strong> <a href="/pricing.html">Free for noncommercial use and qualifying small businesses.</a></li>
-<li><strong>17 interface languages</strong> Windows 10 or 11 and macOS 12 or later.</li>
-<li><strong>Latest version: <span data-release-version>0.41.0</span></strong> No Sahkarmi account required.</li>
-<li><strong>Get Sahkarmi</strong> <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">Microsoft Store</a>, <a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest">GitHub Releases</a> or <a href="/download.html">Mac download</a>.</li></ul></section>
-
-    <!-- On this page -->
-    <!-- Live app preview: the real app screen with sample data -->
-    <section id="try" class="try-band" aria-labelledby="try-h">
+        </div></div></section>
+<section id="try" class="try-band chapter" aria-labelledby="try-h">
       <span id="see" class="anchor-alias" aria-hidden="true"></span>
       <div class="wrap">
-        <div class="try-head screen-reader">
+        <div class="try-head">
           <span class="eyebrow" data-t="try1">Live preview</span>
           <h2 id="try-h" data-t="try2">Try the real app, right here</h2>
           <p data-t="try3">This is the Sahkarmi app screen itself, not a video. Click a coworker, open Approvals, look inside Settings, type a job.</p>
@@ -406,7 +342,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
           </div>
           <div class="try-view">
             <iframe data-src="/app-preview/" title="Live preview of the Sahkarmi app with sample data"></iframe>
-            <div class="try-wait" aria-hidden="true"><span data-t="try7">Opening the app preview…</span></div>
+            <div class="try-wait" aria-hidden="true"><img src="/assets/preview-cover.webp" aria-hidden="true" alt="Sahkarmi sample workspace with approvals and coworkers" width="1240" height="760" loading="lazy"/><span data-t="try7">Opening the app preview…</span></div>
           </div>
         </div>
         <details class="dialects"><summary><span data-t="try8">Works in 17 languages.</span></summary><div class="try-langs">
@@ -442,10 +378,13 @@ body[data-edition=aira] .top{position:relative;inset:auto}
         <p class="try-dl"><a class="btn btn-primary" href="#download"><span data-i18n="navDownload">Download</span></a></p>
         <p class="try-honest" data-t="try26">The business, names and numbers in the preview are made up. On your computer the same screen works on your real files, with your approval before anything risky.</p>
       </div>
-    </section>
-
-    <div class="connect wrap"><div><span data-t="bringAI">Use your own AI</span></div><nav aria-label="AI setup guides"><a href="/guides/chatgpt-codex-ai-coworkers.html">ChatGPT · Codex <span aria-hidden="true">↗</span></a><a href="/guides/claude-plan-ai-coworkers.html">Claude <span aria-hidden="true">↗</span></a><a href="/guides/gemini-plan-ai-coworkers.html">Gemini <span aria-hidden="true">↗</span></a><a href="/guides/ollama-lm-studio-ai-agent.html">Ollama <span aria-hidden="true">↗</span></a></nav></div>
-<section id="task-sample" class="job-stage"><div class="wrap job-pair"><div class="jobs"><span class="job-label"><span data-t="doNow">Try a task</span></span><h2 data-i18n="howH2">Ask. They work. You approve.</h2><div class="job-switch" role="group" aria-label="Sample tasks">
+    <section class="search-facts" aria-label="Facts about Sahkarmi"><h2>Facts about Sahkarmi</h2><ul><li><strong>Sahkarmi</strong> AI coworkers for files, websites and desktop apps.</li>
+<li><strong>Made by</strong> <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/">Dhrubojyoti Gangopadhyay</a></li>
+<li><strong>Free AI built in</strong> <a href="/pricing.html">Free for noncommercial use and qualifying small businesses.</a></li>
+<li><strong>17 interface languages</strong> Windows 10 or 11 and macOS 12 or later.</li>
+<li><strong>Latest version: <span data-release-version>0.41.0</span></strong> No Sahkarmi account required.</li>
+<li><strong>Get Sahkarmi</strong> <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">Microsoft Store</a>, <a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest">GitHub Releases</a> or <a href="/download.html">Mac download</a>.</li></ul></section></section>
+<section id="task-sample" class="job-stage chapter"><div class="wrap job-pair"><div class="jobs"><span class="job-label"><span data-t="doNow">Try a task</span></span><h2 data-i18n="howH2">Ask. They work. You approve.</h2><p>Change the delivery fee. See which supplier wins before you approve a reply.</p><div class="job-switch" role="group" aria-label="Sample tasks">
 <button type="button" aria-pressed="true" aria-controls="job-0"><b aria-hidden="true">01</b><span data-t="compareB">Compare quotes</span><i aria-hidden="true">↗</i></button><button type="button" aria-pressed="false" aria-controls="job-1"><b aria-hidden="true">02</b><span data-t="reportB">Sales report</span><i aria-hidden="true">↗</i></button><button type="button" aria-pressed="false" aria-controls="job-2"><b aria-hidden="true">03</b><span data-t="replyB">Draft a reply</span><i aria-hidden="true">↗</i></button>
 </div>
 <a class="job-link" href="/computer-use.html"><span data-i18n="navHow">How it works</span> &nbsp;→</a>
@@ -458,47 +397,99 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 <div>Q1<i style="width:46%"></i>$920</div><div>Q2<i style="width:62%"></i>$1,240</div><div>Q3<i style="width:81%"></i>$1,620</div></div>
 <div class="job-result"><span data-t="totalB">Total</span><b>$3,780</b></div></div>
 <div id="job-2" class="job-panel" hidden><div class="job-brief"><img loading="lazy" decoding="async" class="" src="/assets/sky-publisher.svg" width="56" height="56" alt="Publisher coworker" aria-hidden="true"/><div><span data-t="runC">Ask the supplier to confirm delivery. Save a draft.</span></div></div><blockquote><span data-t="letterB">Thanks for the quote. Can you confirm the delivery date?</span></blockquote><div class="job-result">✉ &nbsp; <span data-t="reviewB">Review before sending</span></div></div>
-<div class="copy-hold"><button type="button" class="copy-job"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5v-.5A1.5 1.5 0 0 0 13.5 3h-9A1.5 1.5 0 0 0 3 4.5v10A1.5 1.5 0 0 0 4.5 16H5"/></svg><span data-t="copyJob">Copy task</span><span role="status" hidden><span data-t="doneJob">Copied</span></span></button></div></div></div></div></section>
-<section id="world" class="world-band" aria-labelledby="world-h">
+<div class="copy-hold"><button type="button" class="copy-job"><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5v-.5A1.5 1.5 0 0 0 13.5 3h-9A1.5 1.5 0 0 0 3 4.5v10A1.5 1.5 0 0 0 4.5 16H5"/></svg><span data-t="copyJob">Copy task</span><span role="status" hidden><span data-t="doneJob">Copied</span></span></button></div></div></div></div><details class="explore" id="collection-3"><summary><span class="idx" aria-hidden="true">03</span><span data-i18n="navFeatures">Features</span></summary><div class="chapter-content"><section id="about" aria-labelledby="about-h">
       <div class="wrap">
-        <div class="world-in">
-          <div class="world-head">
-            <div class="world-copy">
-              <p class="world-eyebrow"><i></i> <span data-i18n="navDownload">Download</span></p>
-              <h2 id="world-h" data-t="world2">Sahkarmi around the world</h2>
-              <p class="world-lead" id="world-info" data-t="world3">Each light marks an approximate city where someone clicked a download link.</p>
-            </div>
-            <div class="earth-controls" dir="ltr" hidden>
-<button type="button" data-turn="-1" aria-label="Rotate west" aria-controls="earth">←</button>
-<button type="button" data-spin aria-controls="earth"><span class="spinning">Ⅱ &nbsp;<span data-t="atlasPause">Pause</span></span><span class="stationary">▷ &nbsp;<span data-t="atlasPlay">Rotate</span></span></button>
-<button type="button" data-turn="1" aria-label="Rotate east" aria-controls="earth">→</button></div>
-<p class="world-on" hidden><i aria-hidden="true"></i><span data-t="world6">Live</span></p>
-          </div>
-          <div class="world-map">
-            <div class="earth-fallback" aria-hidden="true"></div><canvas id="earth" role="img" aria-labelledby="world-h" aria-describedby="world-info"></canvas>
-            <span class="world-tip" hidden></span>
-            <p class="world-live" aria-live="polite"><i aria-hidden="true"></i><span data-t="world4">Just now</span><b class="world-live-city"></b></p>
-          </div>
+        <div class="section-head reveal">
+          <p class="eyebrow" data-i18n="aboutEyebrow">What Sahkarmi is</p>
+          <h2 id="about-h" data-i18n="aboutH2">Not another chat window. A team that gets work done, with you in charge.</h2>
+          <p class="lead" data-i18n="aboutLead">Sahkarmi (सहकर्मी, “coworker”) gives you named coworkers, each with a role, a folder, a memory and a queue of tasks. You give them work in plain language. They read files, browse the web in their own tab, hand work to each other, and stop to ask you before anything that spends money or talks to a customer.</p>
+        </div>
+        <ul class="grid reveal">
+          <li class="card"><span class="tag" data-i18n="whoTag">Who it is for</span><h3 data-i18n="who1">People who already pay for an AI</h3><p data-i18n="who1P">If you use Claude Code, Codex (ChatGPT) or Google Antigravity, Sahkarmi reuses that sign-in and gives it a workspace, a browser, schedules and approvals.</p></li>
+          <li class="card"><span class="tag" data-i18n="whoTag2">Who it is for</span><h3 data-i18n="who2">Small businesses and solo operators</h3><p data-i18n="who2P">The default team covers accounts, sales, support, research, content, code, operations and security. Rename them, give them your own instructions, add more.</p></li>
+          <li class="card"><span class="tag" data-i18n="whoTag3">Who it is for</span><h3 data-i18n="who3">Anyone who wants AI without a cloud account</h3><p data-i18n="who3P">The app works on first launch with free models and no login. Your chats and files never leave your PC except to the AI provider you choose.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- How it differs -->
+    <section id="compare" aria-labelledby="compare-h">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-i18n="cmpEyebrow">How it differs</p>
+          <h2 id="compare-h" data-i18n="cmpH2">What you get here that a chat app or a cloud agent does not</h2>
+          <p class="lead" data-i18n="cmpLead">Chat apps talk. Sahkarmi gets the work done.</p>
+        </div>
+        <div class="table-wrap reveal">
+          <table>
+            <thead>
+              <tr><th scope="col" data-i18n="thWhat">What</th><th scope="col" data-i18n="thChat">Chat apps</th><th scope="col" data-i18n="thCloud">Cloud agents</th><th scope="col">Sahkarmi</th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-i18n="r1">Where it runs</td><td data-i18n="r1a">Provider's servers</td><td data-i18n="r1b">Vendor's cloud</td><td class="yes" data-i18n="r1c">Your own computer; data stays local</td></tr>
+              <tr><td data-i18n="r2">Account needed</td><td data-i18n="r2a">Yes</td><td data-i18n="r2b">Yes, usually paid</td><td class="yes" data-i18n="r2c">No account for the free models; your own sign-ins are optional</td></tr>
+              <tr><td data-i18n="r3">Acts on your behalf</td><td data-i18n="r3a">Rarely</td><td data-i18n="r3b">Yes, in the cloud</td><td class="yes" data-i18n="r3c">Yes, with files, commands and a built-in browser on your PC</td></tr>
+              <tr><td data-i18n="r4">Human control</td><td data-i18n="r4a">You copy and paste</td><td data-i18n="r4b">Varies</td><td class="yes" data-i18n="r4c">Approvals inbox, Take over browser, pause and stop any task</td></tr>
+              <tr><td data-i18n="r5">Several AIs at once</td><td data-i18n="r5a">One vendor</td><td data-i18n="r5b">One vendor</td><td class="yes" data-i18n="r5c">Free models, Claude, ChatGPT and Google Antigravity side by side, per coworker</td></tr>
+              <tr><td data-i18n="r6">Source available</td><td data-i18n="r6a">Rarely</td><td data-i18n="r6b">Rarely</td><td class="yes" data-i18n="r6c">Big Time Public License 2.0.0, built in public on GitHub</td></tr>
+              <tr><td data-i18n="r7">Your language</td><td data-i18n="r7a">Replies only</td><td data-i18n="r7b">Replies only</td><td class="yes" data-i18n="r7c">Interface in 17 languages, from Hindi and Bengali to Arabic, Spanish, Japanese and Chinese</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
 
-    <div class="wrap proof-row"><div class="team-art" aria-hidden="true">
-          <img loading="lazy" decoding="async" src="/assets/team-at-work.svg" width="740" height="542" alt="Three Sahkarmi AI coworkers reviewing a chart at a laptop" />
-        </div><ul class="proof">
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--saffron-ink)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span data-i18n="p1">Runs on your PC</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--turmeric)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="p2">Asks before it pays or sends</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--leaf-ink)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9 12h6M12 9v6"/></svg><span data-i18n="p3">Free for noncommercial use and qualifying small businesses</span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--saffron-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg><span data-i18n="p4">Works with ChatGPT, Claude, Gemini or the free built-in AI</span></li>
-          </ul></div>
+    <!-- How it works -->
+    <section id="how" aria-labelledby="how-h">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-i18n="howEyebrow">How it works</p>
+          <h2 id="how-h" data-i18n="howH2">Ask. They work. You approve.</h2>
+        </div>
+        <ol class="grid steps reveal">
+          <li class="card"><span class="num" aria-hidden="true">1</span><h3 data-i18n="how1">Pick a coworker and give a task</h3><p data-i18n="how1P">Message Asha, Vikram or any coworker in English, Hindi or Bengali. Attach files, or switch on Run on schedule for hourly, daily or weekly work.</p></li>
+          <li class="card"><span class="num" aria-hidden="true">2</span><h3 data-i18n="how2">They work where you can see it</h3><p data-i18n="how2P">Every step shows in the thread: files read, commands run, pages opened in the coworker's own browser tab. Pause, cancel or stop at any time.</p></li>
+          <li class="card"><span class="num" aria-hidden="true">3</span><h3 data-i18n="how3">You decide the risky bits</h3><p data-i18n="how3P">Before a payment, a customer message, a post or a form, the coworker files a request in Approvals and waits. For logins and OTPs you press Take over and type them yourself.</p></li>
+        </ol>
+      </div>
+    </section>
 
-<!-- Teamwork: the business as one living network -->
-    <nav class="pathways wrap" aria-label="Explore Sahkarmi">
-<a href="/ai-agent-for-windows.html">Windows ↗</a><a href="/ai-agent-for-mac.html">Mac ↗</a>
-<a href="/use-cases.html"><span data-t="nav28">Use cases</span> ↗</a><a href="/alternatives.html"><span data-t="nav38">Alternatives</span> ↗</a>
-<a href="/teams.html"><span data-t="nav51">For teams</span> ↗</a>
-<a href="/download.html"><span data-t="allFiles">View all downloads</span> ↗</a>
-</nav><details class="explore" id="collection-1"><summary><span class="idx" aria-hidden="true">01</span><span data-t="ch3">What you get</span></summary><div class="chapter-content"><nav class="chapters" aria-label="On this page">
+    <!-- Features -->
+    <section id="features" aria-labelledby="feat-h">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-i18n="featEyebrow">Features</p>
+          <h2 id="feat-h" data-i18n="featH2">Everything you get. Free.</h2>
+          <p class="lead" data-i18n="featLead">Every feature here is in the app you download today.</p>
+        </div>
+        <ul class="grid reveal">
+          <li class="card"><h3 data-i18n="f1">Nine coworkers to start</h3><p data-i18n="f1P">Mitra (orchestrator), Asha (accounts), Vikram (sales), Meera (support), Arjun (research), Kavya (content), Dev (code), Tara (ops) and Kabir (security). Rename, edit or delete any of them, with an 8-second undo.</p></li>
+          <li class="card"><h3 data-i18n="f2">A browser per coworker</h3><p data-i18n="f2P">A built-in Chromium tab with a Take over button. While you are in control, the coworker's browser tools pause; hand back when you are done.</p></li>
+          <li class="card"><h3 data-i18n="f3">Approvals inbox</h3><p data-i18n="f3P">Approve or reject with a note. Your decision goes back to the coworker as a message, so nothing is blocked while you are away.</p></li>
+          <li class="card"><h3 data-i18n="f4">Task queue, schedules and routines</h3><p data-i18n="f4P">See what is queued, running and done. Run a task once, hourly, daily, on weekdays or weekly, and keep routines you reuse.</p></li>
+          <li class="card"><h3 data-i18n="f5">Shared files and memory</h3><p data-i18n="f5P">One Shared folder the whole team can read and write, each coworker's own folder, and a memory page you can inspect.</p></li>
+          <li class="card"><h3 data-i18n="f6">Search everything</h3><p data-i18n="f6P">Ctrl+K finds coworkers and any message in the workspace and jumps straight to it. Ctrl+1 to 9 open coworkers, Ctrl+N makes one.</p></li>
+          <li class="card"><h3 data-i18n="f7">Free AI built in, your sign-ins reused</h3><p data-i18n="f7P">The bundled OpenCode runtime brings free models with no login. Claude Code, Codex (ChatGPT) and Google Antigravity connect with your existing accounts; tokens are never copied.</p></li>
+          <li class="card"><h3 data-i18n="f8">Backup model</h3><p data-i18n="f8P">If a paid provider answers nothing or hits its quota, the coworker moves to the free model, tells you why, and sends your message again.</p></li>
+          <li class="card"><h3 data-i18n="f9">Your language, your size</h3><p data-i18n="f9P">Interface in 17 languages, with Arabic and Hebrew reading right to left. System and Dark themes, Compact and Normal sizes, Enter or Ctrl+Enter to send.</p></li>
+          <li class="card"><h3 data-i18n="f10">Knowledge Bases</h3><p data-i18n="f10P">Your PDFs, Word, Excel, PowerPoint and text files indexed on this computer. Coworkers answer from them and cite the page, slide or sheet as [S1]. Optional 30 MB model for search by meaning, also on your PC.</p></li>
+          <li class="card"><h3 data-i18n="f11">Team runs</h3><p data-i18n="f11P">One goal for the whole team on the Multi-Agent page: tasks go to coworkers through their normal queues, approvals apply, and a run resumes after a restart from the last finished step.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Team -->
+    <figure class="scene" id="scene-evening">
+      <img src="/assets/cinema/scene-saree-1920.webp" srcset="/assets/cinema/scene-saree-960.webp 960w, /assets/cinema/scene-saree-1920.webp 1920w" sizes="100vw" width="1920" height="1072" loading="lazy" decoding="async" alt="The owner of a handloom saree shop stands at his shop door in the evening light and looks at his phone with a small smile." />
+      <span class="scene-note" data-i18n="cineAi">Picture made with AI</span>
+      <figcaption>
+        <span class="scene-time" data-i18n="sc3Time">5:00 PM</span>
+        <span class="scene-line" data-i18n="sc3Line">One look at the phone is enough.</span>
+        <span class="scene-sub" data-i18n="sc3Sub">See the day's work from your phone and give the next job by message. The work happens on your own PC.</span>
+      </figcaption>
+    </figure>
+
+    </div></details><details class="explore" id="collection-1"><summary><span class="idx" aria-hidden="true">01</span><span data-t="ch3">What you get</span></summary><div class="chapter-content"><nav class="chapters" aria-label="On this page">
       <div class="wrap">
         <span class="chapters-label" data-t="ch1">On this page</span>
         <a href="#try" data-sections="try teamwork videos"><i>1</i><span data-t="ch2">Try it</span></a>
@@ -529,7 +520,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
           <p data-t="brain3">You, your AI coworkers, the apps you already use and your customers, joined by one shared memory. Watch one job travel through it.</p>
         </div>
         <div class="brain" data-brain>
-          <canvas aria-hidden="true"></canvas>
+
           <div class="bn bn-you" data-node="you"><span class="bn-face"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg></span><b data-t="brain4">You</b></div>
           <div class="bn bn-cust" data-node="cust"><span class="bn-face"><i>R</i><i>S</i><i>M</i></span><b data-t="brain5">Your customers</b></div>
           <div class="bn bn-core" data-node="core"><span class="bn-face"><img loading="lazy" src="/assets/favicon.svg" width="44" height="44" alt="Sahkarmi" /></span><b data-t="brain6">Shared memory</b></div>
@@ -639,9 +630,133 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     </section>
 
     <!-- Phone & Host (0.33) -->
-    </div></details>
-    <details class="explore" id="collection-2"><summary><span class="idx" aria-hidden="true">02</span><span data-t="ch4">Phone and tools</span></summary><div class="chapter-content"><div class="wrap also-tools"><a class="desko-chip" href="/desko/" aria-label="Introducing Desko, a free AI buddy for your desktop"><img loading="lazy" src="/desko/img/icon.webp" width="30" height="30" alt="The Desko logo" decoding="async" /><span data-i18n="deskoChip">New: Meet Desko, a free AI buddy for your desktop</span><b aria-hidden="true">→</b></a>
-          <a class="aira-chip" href="/aira" aria-label="Introducing Aira, an AI agent for Android phones"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/aira/aira-logo-still-96.webp" type="image/webp" /><img loading="lazy" src="/assets/aira/aira-logo-spin-64.webp" width="30" height="30" alt="The Aira logo" decoding="async" /></picture><span data-i18n="airaChip">New: Meet Aira, your Android AI agent</span><b aria-hidden="true">→</b></a></div>
+    </div></details></section>
+<section class="chapter feature" id="choose"><div class="story-pair"><div><span class="eyebrow">Model choice</span><h2 data-i18n="aiH2">15 AIs. Free ones built in. Yours when you want.</h2><p>Start with a built-in model, connect a plan you already use, or choose a model on your computer.</p><a href="/pricing.html">Compare costs ↗</a></div><div class="story-art" dir="ltr"><img src="/assets/crew/outreach-guide.webp" width="110" height="110" aria-hidden="true" alt="outreach coworker" class="guide"/><div class="model-list"><span>Free models <b>✓</b></span><span>Connected account</span><span>Local model</span></div></div></div><div class="connect wrap"><div><span data-t="bringAI">Use your own AI</span></div><nav aria-label="AI setup guides"><a href="/guides/chatgpt-codex-ai-coworkers.html">ChatGPT · Codex <span aria-hidden="true">↗</span></a><a href="/guides/claude-plan-ai-coworkers.html">Claude <span aria-hidden="true">↗</span></a><a href="/guides/gemini-plan-ai-coworkers.html">Gemini <span aria-hidden="true">↗</span></a><a href="/guides/ollama-lm-studio-ai-agent.html">Ollama <span aria-hidden="true">↗</span></a></nav></div><details class="explore" id="collection-4"><summary><span class="idx" aria-hidden="true">04</span><span data-t="nav7">Ready-made team</span></summary><div class="chapter-content"><section id="team" aria-labelledby="team-h">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-i18n="teamEyebrow">The default team</p>
+          <h2 id="team-h" data-i18n="teamH2">Nine roles on day one. Make them yours.</h2>
+          <p class="lead" data-i18n="teamLead">Each coworker starts with standing instructions for Indian business context: INR with lakh and crore, IST, GST, DD/MM/YYYY dates, and replies in the language you write in.</p>
+        </div>
+        <ul class="grid team-grid reveal">
+          <li class="card team-card"><span class="avatar avatar-face"><img src="/assets/crew/startup-still.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Sahkarmi 3D coworker robot" /></span><div><h3>Maya</h3><p data-i18n="mitraP">Orchestrator: splits big jobs across the team and reports back.</p></div></li>
+          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-accounts" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#ffbe76"/><stop offset="70%" stop-color="#f97316"/><stop offset="100%" stop-color="#c2410c"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#f59e0b"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M26 5H74L96 27V73L74 95H26L4 73V27L26 5Z" fill="url(#tf-accounts)" stroke="#c2410c" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#38bdf8"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#38bdf8"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Emma</h3><p data-i18n="ashaP">Accounts: invoices, payables, reconciliation and GST paperwork.</p></div></li>
+          <li class="card team-card"><span class="avatar avatar-face"><img src="/assets/crew/outreach-still.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Sahkarmi 3D coworker robot" /></span><div><h3>Omar</h3><p data-i18n="vikramP">Sales: leads, follow-ups, quotes and price lists.</p></div></li>
+          <li class="card team-card"><span class="avatar avatar-face"><img src="/assets/crew/whatsapp-still.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Sahkarmi 3D coworker robot" /></span><div><h3>Sofia</h3><p data-i18n="meeraP">Support: draft replies to customer questions and complaints.</p></div></li>
+          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-research" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#d8b4fe"/><stop offset="70%" stop-color="#9333ea"/><stop offset="100%" stop-color="#7e22ce"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#a855f7"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M25 6H75C87 6 94 13 94 25V75C94 87 87 94 75 94H25C13 94 6 87 6 75V25C6 13 13 6 25 6Z" fill="url(#tf-research)" stroke="#7e22ce" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#e879f9" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#e879f9"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#e879f9"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Kenji</h3><p data-i18n="arjunP">Research: suppliers, competitors, prices and rules, with sources.</p></div></li>
+          <li class="card team-card"><span class="avatar avatar-face"><img src="/assets/crew/publisher-still.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Sahkarmi 3D coworker robot" /></span><div><h3>Chloe</h3><p data-i18n="kavyaP">Content: posts, product descriptions and catalogues.</p></div></li>
+          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-code" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#86efac"/><stop offset="70%" stop-color="#16a34a"/><stop offset="100%" stop-color="#15803d"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#22c55e"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M31 4H69C84 4 92 13 92 28V72C92 87 84 96 69 96H31C16 96 8 87 8 72V28C8 13 16 4 31 4Z" fill="url(#tf-code)" stroke="#15803d" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#2dd4bf"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#2dd4bf"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Wei</h3><p data-i18n="devP">Code: scripts, spreadsheets, small tools and fixes.</p></div></li>
+          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-ops" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#a5f3fc"/><stop offset="70%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#0e7490"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#0891b2"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M50 3C58 18 82 35 91 56C101 80 84 96 50 96S-1 80 9 56C18 35 42 18 50 3Z" fill="url(#tf-ops)" stroke="#0e7490" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#67e8f9" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#67e8f9"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#67e8f9"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Anna</h3><p data-i18n="taraP">Ops: checklists, scheduling and day-to-day coordination.</p></div></li>
+          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-security" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#93c5fd"/><stop offset="70%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1d4ed8"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#3b82f6"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M25 6H75C87 6 94 13 94 25V75C94 87 87 94 75 94H25C13 94 6 87 6 75V25C6 13 13 6 25 6Z" fill="url(#tf-security)" stroke="#1d4ed8" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#67e8f9" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#67e8f9"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#67e8f9"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Ji-woo</h3><p data-i18n="kabirP">Security: reviews risky requests and keeps an eye on permissions.</p></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3D coworkers -->
+    <section id="crew" aria-labelledby="crew-h">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-i18n="crewEyebrow">Meet the crew</p>
+          <h2 id="crew-h" data-i18n="crewH2">Five coworker buddies, always on duty.</h2>
+          <p class="lead" data-i18n="crewLead">Tap a coworker to say hello. Each one is a real 3D character that floats, blinks and bounces with joy.</p>
+        </div>
+        <div class="crew-stage" id="crew-stage">
+          <img src="/assets/crew/startup-still.webp" alt="startup coworker" loading="lazy" width="320" height="320" data-buddy="startup"/><img src="/assets/crew/publisher-still.webp" alt="publisher coworker" loading="lazy" width="320" height="320" data-buddy="publisher"/><img src="/assets/crew/outreach-still.webp" alt="outreach coworker" loading="lazy" width="320" height="320" data-buddy="outreach"/><img src="/assets/crew/mailer-still.webp" alt="mailer coworker" loading="lazy" width="320" height="320" data-buddy="mailer"/><img src="/assets/crew/whatsapp-still.webp" alt="whatsapp coworker" loading="lazy" width="320" height="320" data-buddy="whatsapp"/>
+        </div>
+        <ul class="crew-chips">
+          <li><button type="button" class="crew-chip" data-crew="startup" style="--c:#2aa8ff"><i></i><b>Startup</b><span data-i18n="crewStartupP">Plans your launch and builds the first version.</span></button></li>
+          <li><button type="button" class="crew-chip" data-crew="publisher" style="--c:#ff3fa8"><i></i><b>Publisher</b><span data-i18n="crewPublisherP">Writes posts and publishes them after you approve.</span></button></li>
+          <li><button type="button" class="crew-chip" data-crew="outreach" style="--c:#7a3cff"><i></i><b>Outreach</b><span data-i18n="crewOutreachP">Finds leads and sends friendly first messages.</span></button></li>
+          <li><button type="button" class="crew-chip" data-crew="mailer" style="--c:#ff8c00"><i></i><b>Mailer</b><span data-i18n="crewMailerP">Drafts and sends your emails and follow-ups.</span></button></li>
+          <li><button type="button" class="crew-chip" data-crew="whatsapp" style="--c:#22e06a"><i></i><b>WhatsApp</b><span data-i18n="crewWhatsappP">Answers customer chats on WhatsApp.</span></button></li>
+        </ul>
+        <div class="crew-bar">
+          <span data-i18n="crewHint">Tip: tap any robot in the picture to make it bounce.</span>
+          <button type="button" class="btn btn-secondary btn-small crew-walk" id="crew-walk" aria-pressed="false"><span data-i18n="crewWalk">Fly</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI providers -->
+    <section id="providers" aria-labelledby="ai-h">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-i18n="aiEyebrow">AI providers</p>
+          <h2 id="ai-h" data-i18n="aiH2">15 AIs. Free ones built in. Yours when you want.</h2>
+          <p class="lead" data-i18n="aiLead">Sahkarmi finds the AI tools installed on your computer and reuses their existing login. It never copies your tokens, and your password is only ever typed on the provider's own page.</p>
+        </div>
+        <div class="table-wrap reveal">
+          <table>
+            <thead><tr><th scope="col" data-i18n="thProvider">Provider</th><th scope="col" data-i18n="thHow">How Sahkarmi uses it</th><th scope="col" data-i18n="thCost">Cost</th></tr></thead>
+            <tbody>
+              <tr><td><strong>OpenCode</strong> <span data-i18n="pOpenTag">(built in)</span></td><td data-i18n="pOpen">Bundled in the installer. Free models, no login. OpenCode sets usage limits on its free models; when one is used up, the app tells you and you can connect another provider or try later.</td><td data-i18n="pOpenC">Free</td></tr>
+              <tr><td><strong>Claude</strong></td><td data-i18n="pCla">Your installed Claude Code and its login.</td><td data-i18n="pClaC">Your Claude plan</td></tr>
+              <tr><td><strong>ChatGPT (Codex)</strong></td><td data-i18n="pCod">Your installed Codex CLI and its ChatGPT login.</td><td data-i18n="pCodC">Your ChatGPT plan</td></tr>
+              <tr><td><strong>Google Antigravity</strong></td><td data-i18n="pGem">Google's own Antigravity agent, downloaded by Sahkarmi when you click Connect (Google's terms apply). One click opens Log in with Google; a Google AI Studio API key also works.</td><td data-i18n="pGemC">Your Google plan</td></tr>
+              <tr><td><strong data-i18n="pMoreT">11 more AI agents</strong></td><td data-i18n="pMore">GitHub Copilot, Cursor, Qwen Code, Kimi Code, Cline, Grok, Mistral Vibe, Kiro, Goose, Factory Droid and Qoder. Sahkarmi installs each one for you when you press Connect.</td><td data-i18n="pMoreC">Your plan; Copilot and Kiro have free tiers</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note" data-i18n="aiNote">Paid plans are billed by those providers, not by Sahkarmi. Sahkarmi has no pricing, no account and no subscription.</p>
+      </div>
+    </section>
+
+    <!-- For teams -->
+    <section id="for-teams" class="teams-band" aria-labelledby="teams-h">
+      <div class="wrap teams-band-in">
+        <div class="teams-band-copy">
+          <p class="teams-band-eyebrow" data-t="teams1">For businesses</p>
+          <h2 id="teams-h" data-t="teams2">Running a business? Put an AI team on every desk.</h2>
+          <p class="teams-band-lead" data-t="teams3">We help you choose the first jobs, set Sahkarmi up on your office computers and show your people how to use it. The app stays free.</p>
+          <div class="teams-band-cta">
+            <a class="btn btn-primary" href="/teams.html"><span data-t="teams4">See Sahkarmi for Teams</span></a>
+            <a class="teams-band-mail" href="mailto:sahkarmi.site@gmail.com?subject=Sahkarmi%20for%20Teams" data-t="teams5">sahkarmi.site@gmail.com</a>
+          </div>
+        </div>
+        <ul class="teams-band-list">
+          <li><b data-t="teams6">Accounts and CA firms</b><span data-t="teams7">Bills matched, reminders drafted</span></li>
+          <li><b data-t="teams8">Sales and support teams</b><span data-t="teams9">Follow-ups and replies, ready for your yes</span></li>
+          <li><b data-t="teams10">Agencies and studios</b><span data-t="teams11">Weekly client reports and posts</span></li>
+          <li><b data-t="teams12">Clinics, schools and hotels</b><span data-t="teams13">Bookings and fee reminders on time</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Download -->
+    </div></details></section>
+<section class="chapter feature" id="control"><div class="story-pair"><div><span class="eyebrow">Permissions</span><h2 data-i18n="privH2">Your PC. Your data. Your rules.</h2><p>Choose the folders a coworker can use. A cloud model receives the information you send to it.</p><a href="/privacy.html">Read the privacy policy ↗</a></div><div class="story-art" dir="ltr"><div class="file-art"><span>Quotes</span><b>✓ &nbsp; Access granted</b><span>Personal</span><b>Locked</b></div><img src="/assets/crew/publisher-guide.webp" width="108" height="108" aria-hidden="true" alt="publisher coworker" class="guide"/></div></div><details class="explore" id="collection-5"><summary><span class="idx" aria-hidden="true">05</span><span data-i18n="navPrivacy">Privacy</span></summary><div class="chapter-content"><figure class="scene" id="scene-night">
+      <img src="/assets/cinema/scene-home-1920.webp" srcset="/assets/cinema/scene-home-960.webp 960w, /assets/cinema/scene-home-1920.webp 1920w" sizes="100vw" width="1920" height="1072" loading="lazy" decoding="async" alt="A family sits together on a charpai on their terrace at dusk, sharing chai, with small clay lamps glowing along the wall." />
+      <span class="scene-note" data-i18n="cineAi">Picture made with AI</span>
+      <figcaption>
+        <span class="scene-time" data-i18n="sc4Time">8:00 PM</span>
+        <span class="scene-line" data-i18n="sc4Line">Home on time.</span>
+        <span class="scene-sub" data-i18n="sc4Sub">Nothing is sent, paid or deleted without your yes. Your data stays on your own PC, and your evening stays with your family.</span>
+      </figcaption>
+    </figure>
+
+    <section id="privacy" aria-labelledby="priv-h">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-i18n="privEyebrow">Privacy, security and permissions</p>
+          <h2 id="priv-h" data-i18n="privH2">Your PC. Your data. Your rules.</h2>
+        </div>
+        <ul class="grid reveal">
+          <li class="card"><h3 data-i18n="pv1">No account, no cloud service</h3><p data-i18n="pv1P">Coworkers, chats, files, usage history and the activity log are stored on your computer under your user profile. Sahkarmi has no cloud service. From version 0.39 it sends anonymous usage counts by default (never your chats, files, addresses or keys); one switch in Settings > About turns this off. The only other outbound traffic of its own is the update check against GitHub Releases.</p></li>
+          <li class="card"><h3 data-i18n="pv2">What goes to an AI provider</h3><p data-i18n="pv2P">When a coworker thinks, the text and files it needs are sent to the provider you chose for that coworker (OpenCode's free models, Claude, ChatGPT or Google) under that provider's terms. None of that text or those files goes to Sahkarmi.</p></li>
+          <li class="card"><h3 data-i18n="pv3">What coworkers can do on your PC</h3><p data-i18n="pv3P">Coworkers can read and write files, run commands, use the network and drive their browser tab. The Permissions page in Settings sets how much they may do on their own.</p></li>
+          <li class="card"><h3 data-i18n="pv4">Approvals are instructions, not a wall</h3><p data-i18n="pv4P">Coworkers are told to stop before payments, customer messages, publishing and form submissions. Today that depends on the model following instructions. Never share card details or OTPs with a coworker; type them yourself with Take over.</p></li>
+          <li class="card"><h3 data-i18n="pv5">Source available, verifiable builds</h3><p data-i18n="pv5P">Big Time Public License 2.0.0; the source code is public to read. Every release is built by GitHub Actions from a tagged commit, with SHA-256 checksums, an SBOM and a build provenance attestation attached.</p></li>
+          <li class="card"><h3 data-i18n="pv6">Report a vulnerability privately</h3><p data-i18n="pv6P">Use GitHub's private vulnerability reporting on the repository (Security, then Report a vulnerability). The security policy explains what to include and the current security model.</p></li>
+        </ul>
+        <p class="note" data-i18n="privDl">This website notes each click on a Download button (installer version, browser, operating system, languages and time zone) so the team can see how many people download Sahkarmi. It uses no cookies and stores no IP address, and it sends nothing when your browser asks not to be tracked.</p>
+        <p class="note"><a href="/privacy.html" data-i18n="privFull">Read the full privacy policy</a> · <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="privLink">Privacy notes</a> · <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" data-i18n="secLink">Security policy</a> · <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="licLink">License</a></p>
+      </div>
+    </section>
+
+    <!-- Final call -->
+    </div></details></section>
+<section class="chapter feature" id="away"><div class="story-pair"><div><span class="eyebrow">Phone and tools</span><h2 data-i18n="phH2">Your PC, in your pocket.</h2><p>Pair your phone to review work while your computer stays on. Aira can also work directly on Android.</p><a href="/aira">Meet Aira ↗</a></div><div class="story-art" dir="ltr"><div class="phone-art"><b>Sahkarmi</b><p>1 approval</p><strong>Send the supplier reply?</strong><span>Review draft →</span></div><img src="/assets/crew/whatsapp-guide.webp" width="118" height="118" aria-hidden="true" alt="whatsapp coworker" class="guide"/></div></div><details class="explore" id="collection-2"><summary><span class="idx" aria-hidden="true">02</span><span data-t="ch4">Phone and tools</span></summary><div class="chapter-content"><div class="wrap also-tools"><a class="desko-chip" href="/desko/" aria-label="Introducing Desko, a free AI buddy for your desktop"><img loading="lazy" src="/desko/img/icon.webp" width="30" height="30" alt="The Desko logo" decoding="async" /><span data-i18n="deskoChip">New: Meet Desko, a free AI buddy for your desktop</span><b aria-hidden="true">→</b></a>
+          <a class="aira-chip" href="/aira" aria-label="Introducing Aira, an AI agent for Android phones"><img loading="lazy" src="/assets/aira/aira-logo-still-96.webp" width="44" height="44" alt="Aira"/><span data-i18n="airaChip">New: Meet Aira, your Android AI agent</span><b aria-hidden="true">→</b></a></div>
     <section id="phone" class="phone-band" aria-labelledby="phone-h">
       <div class="phone-glow" aria-hidden="true"></div>
       <div class="wrap phone-grid">
@@ -846,196 +961,10 @@ body[data-edition=aira] .top{position:relative;inset:auto}
     </section>
 
     <!-- What it is -->
-    </div></details>
-    <details class="explore" id="collection-3"><summary><span class="idx" aria-hidden="true">03</span><span data-i18n="navFeatures">Features</span></summary><div class="chapter-content"><section id="about" aria-labelledby="about-h">
+    </div></details></section>
+<section id="download" class="chapter" aria-labelledby="dl-h">
       <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-i18n="aboutEyebrow">What Sahkarmi is</p>
-          <h2 id="about-h" data-i18n="aboutH2">Not another chat window. A team that gets work done, with you in charge.</h2>
-          <p class="lead" data-i18n="aboutLead">Sahkarmi (सहकर्मी, “coworker”) gives you named coworkers, each with a role, a folder, a memory and a queue of tasks. You give them work in plain language. They read files, browse the web in their own tab, hand work to each other, and stop to ask you before anything that spends money or talks to a customer.</p>
-        </div>
-        <ul class="grid reveal">
-          <li class="card"><span class="tag" data-i18n="whoTag">Who it is for</span><h3 data-i18n="who1">People who already pay for an AI</h3><p data-i18n="who1P">If you use Claude Code, Codex (ChatGPT) or Google Antigravity, Sahkarmi reuses that sign-in and gives it a workspace, a browser, schedules and approvals.</p></li>
-          <li class="card"><span class="tag" data-i18n="whoTag2">Who it is for</span><h3 data-i18n="who2">Small businesses and solo operators</h3><p data-i18n="who2P">The default team covers accounts, sales, support, research, content, code, operations and security. Rename them, give them your own instructions, add more.</p></li>
-          <li class="card"><span class="tag" data-i18n="whoTag3">Who it is for</span><h3 data-i18n="who3">Anyone who wants AI without a cloud account</h3><p data-i18n="who3P">The app works on first launch with free models and no login. Your chats and files never leave your PC except to the AI provider you choose.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- How it differs -->
-    <section id="compare" aria-labelledby="compare-h">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-i18n="cmpEyebrow">How it differs</p>
-          <h2 id="compare-h" data-i18n="cmpH2">What you get here that a chat app or a cloud agent does not</h2>
-          <p class="lead" data-i18n="cmpLead">Chat apps talk. Sahkarmi gets the work done.</p>
-        </div>
-        <div class="table-wrap reveal">
-          <table>
-            <thead>
-              <tr><th scope="col" data-i18n="thWhat">What</th><th scope="col" data-i18n="thChat">Chat apps</th><th scope="col" data-i18n="thCloud">Cloud agents</th><th scope="col">Sahkarmi</th></tr>
-            </thead>
-            <tbody>
-              <tr><td data-i18n="r1">Where it runs</td><td data-i18n="r1a">Provider's servers</td><td data-i18n="r1b">Vendor's cloud</td><td class="yes" data-i18n="r1c">Your own computer; data stays local</td></tr>
-              <tr><td data-i18n="r2">Account needed</td><td data-i18n="r2a">Yes</td><td data-i18n="r2b">Yes, usually paid</td><td class="yes" data-i18n="r2c">No account for the free models; your own sign-ins are optional</td></tr>
-              <tr><td data-i18n="r3">Acts on your behalf</td><td data-i18n="r3a">Rarely</td><td data-i18n="r3b">Yes, in the cloud</td><td class="yes" data-i18n="r3c">Yes, with files, commands and a built-in browser on your PC</td></tr>
-              <tr><td data-i18n="r4">Human control</td><td data-i18n="r4a">You copy and paste</td><td data-i18n="r4b">Varies</td><td class="yes" data-i18n="r4c">Approvals inbox, Take over browser, pause and stop any task</td></tr>
-              <tr><td data-i18n="r5">Several AIs at once</td><td data-i18n="r5a">One vendor</td><td data-i18n="r5b">One vendor</td><td class="yes" data-i18n="r5c">Free models, Claude, ChatGPT and Google Antigravity side by side, per coworker</td></tr>
-              <tr><td data-i18n="r6">Source available</td><td data-i18n="r6a">Rarely</td><td data-i18n="r6b">Rarely</td><td class="yes" data-i18n="r6c">Big Time Public License 2.0.0, built in public on GitHub</td></tr>
-              <tr><td data-i18n="r7">Your language</td><td data-i18n="r7a">Replies only</td><td data-i18n="r7b">Replies only</td><td class="yes" data-i18n="r7c">Interface in 17 languages, from Hindi and Bengali to Arabic, Spanish, Japanese and Chinese</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- How it works -->
-    <section id="how" aria-labelledby="how-h">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-i18n="howEyebrow">How it works</p>
-          <h2 id="how-h" data-i18n="howH2">Ask. They work. You approve.</h2>
-        </div>
-        <ol class="grid steps reveal">
-          <li class="card"><span class="num" aria-hidden="true">1</span><h3 data-i18n="how1">Pick a coworker and give a task</h3><p data-i18n="how1P">Message Asha, Vikram or any coworker in English, Hindi or Bengali. Attach files, or switch on Run on schedule for hourly, daily or weekly work.</p></li>
-          <li class="card"><span class="num" aria-hidden="true">2</span><h3 data-i18n="how2">They work where you can see it</h3><p data-i18n="how2P">Every step shows in the thread: files read, commands run, pages opened in the coworker's own browser tab. Pause, cancel or stop at any time.</p></li>
-          <li class="card"><span class="num" aria-hidden="true">3</span><h3 data-i18n="how3">You decide the risky bits</h3><p data-i18n="how3P">Before a payment, a customer message, a post or a form, the coworker files a request in Approvals and waits. For logins and OTPs you press Take over and type them yourself.</p></li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- Features -->
-    <section id="features" aria-labelledby="feat-h">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-i18n="featEyebrow">Features</p>
-          <h2 id="feat-h" data-i18n="featH2">Everything you get. Free.</h2>
-          <p class="lead" data-i18n="featLead">Every feature here is in the app you download today.</p>
-        </div>
-        <ul class="grid reveal">
-          <li class="card"><h3 data-i18n="f1">Nine coworkers to start</h3><p data-i18n="f1P">Mitra (orchestrator), Asha (accounts), Vikram (sales), Meera (support), Arjun (research), Kavya (content), Dev (code), Tara (ops) and Kabir (security). Rename, edit or delete any of them, with an 8-second undo.</p></li>
-          <li class="card"><h3 data-i18n="f2">A browser per coworker</h3><p data-i18n="f2P">A built-in Chromium tab with a Take over button. While you are in control, the coworker's browser tools pause; hand back when you are done.</p></li>
-          <li class="card"><h3 data-i18n="f3">Approvals inbox</h3><p data-i18n="f3P">Approve or reject with a note. Your decision goes back to the coworker as a message, so nothing is blocked while you are away.</p></li>
-          <li class="card"><h3 data-i18n="f4">Task queue, schedules and routines</h3><p data-i18n="f4P">See what is queued, running and done. Run a task once, hourly, daily, on weekdays or weekly, and keep routines you reuse.</p></li>
-          <li class="card"><h3 data-i18n="f5">Shared files and memory</h3><p data-i18n="f5P">One Shared folder the whole team can read and write, each coworker's own folder, and a memory page you can inspect.</p></li>
-          <li class="card"><h3 data-i18n="f6">Search everything</h3><p data-i18n="f6P">Ctrl+K finds coworkers and any message in the workspace and jumps straight to it. Ctrl+1 to 9 open coworkers, Ctrl+N makes one.</p></li>
-          <li class="card"><h3 data-i18n="f7">Free AI built in, your sign-ins reused</h3><p data-i18n="f7P">The bundled OpenCode runtime brings free models with no login. Claude Code, Codex (ChatGPT) and Google Antigravity connect with your existing accounts; tokens are never copied.</p></li>
-          <li class="card"><h3 data-i18n="f8">Backup model</h3><p data-i18n="f8P">If a paid provider answers nothing or hits its quota, the coworker moves to the free model, tells you why, and sends your message again.</p></li>
-          <li class="card"><h3 data-i18n="f9">Your language, your size</h3><p data-i18n="f9P">Interface in 17 languages, with Arabic and Hebrew reading right to left. System and Dark themes, Compact and Normal sizes, Enter or Ctrl+Enter to send.</p></li>
-          <li class="card"><h3 data-i18n="f10">Knowledge Bases</h3><p data-i18n="f10P">Your PDFs, Word, Excel, PowerPoint and text files indexed on this computer. Coworkers answer from them and cite the page, slide or sheet as [S1]. Optional 30 MB model for search by meaning, also on your PC.</p></li>
-          <li class="card"><h3 data-i18n="f11">Team runs</h3><p data-i18n="f11P">One goal for the whole team on the Multi-Agent page: tasks go to coworkers through their normal queues, approvals apply, and a run resumes after a restart from the last finished step.</p></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Team -->
-    <figure class="scene" id="scene-evening">
-      <img src="/assets/cinema/scene-saree-1920.webp" srcset="/assets/cinema/scene-saree-960.webp 960w, /assets/cinema/scene-saree-1920.webp 1920w" sizes="100vw" width="1920" height="1072" loading="lazy" decoding="async" alt="The owner of a handloom saree shop stands at his shop door in the evening light and looks at his phone with a small smile." />
-      <span class="scene-note" data-i18n="cineAi">Picture made with AI</span>
-      <figcaption>
-        <span class="scene-time" data-i18n="sc3Time">5:00 PM</span>
-        <span class="scene-line" data-i18n="sc3Line">One look at the phone is enough.</span>
-        <span class="scene-sub" data-i18n="sc3Sub">See the day's work from your phone and give the next job by message. The work happens on your own PC.</span>
-      </figcaption>
-    </figure>
-
-    </div></details>
-    <details class="explore" id="collection-4"><summary><span class="idx" aria-hidden="true">04</span><span data-t="nav7">Ready-made team</span></summary><div class="chapter-content"><section id="team" aria-labelledby="team-h">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-i18n="teamEyebrow">The default team</p>
-          <h2 id="team-h" data-i18n="teamH2">Nine roles on day one. Make them yours.</h2>
-          <p class="lead" data-i18n="teamLead">Each coworker starts with standing instructions for Indian business context: INR with lakh and crore, IST, GST, DD/MM/YYYY dates, and replies in the language you write in.</p>
-        </div>
-        <ul class="grid team-grid reveal">
-          <li class="card team-card"><span class="avatar avatar-face"><img src="/assets/crew/startup-still.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Sahkarmi 3D coworker robot" /></span><div><h3>Maya</h3><p data-i18n="mitraP">Orchestrator: splits big jobs across the team and reports back.</p></div></li>
-          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-accounts" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#ffbe76"/><stop offset="70%" stop-color="#f97316"/><stop offset="100%" stop-color="#c2410c"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#f59e0b"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M26 5H74L96 27V73L74 95H26L4 73V27L26 5Z" fill="url(#tf-accounts)" stroke="#c2410c" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#38bdf8"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#38bdf8"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Emma</h3><p data-i18n="ashaP">Accounts: invoices, payables, reconciliation and GST paperwork.</p></div></li>
-          <li class="card team-card"><span class="avatar avatar-face"><img src="/assets/crew/outreach-still.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Sahkarmi 3D coworker robot" /></span><div><h3>Omar</h3><p data-i18n="vikramP">Sales: leads, follow-ups, quotes and price lists.</p></div></li>
-          <li class="card team-card"><span class="avatar avatar-face"><img src="/assets/crew/whatsapp-still.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Sahkarmi 3D coworker robot" /></span><div><h3>Sofia</h3><p data-i18n="meeraP">Support: draft replies to customer questions and complaints.</p></div></li>
-          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-research" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#d8b4fe"/><stop offset="70%" stop-color="#9333ea"/><stop offset="100%" stop-color="#7e22ce"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#a855f7"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M25 6H75C87 6 94 13 94 25V75C94 87 87 94 75 94H25C13 94 6 87 6 75V25C6 13 13 6 25 6Z" fill="url(#tf-research)" stroke="#7e22ce" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#e879f9" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#e879f9"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#e879f9"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Kenji</h3><p data-i18n="arjunP">Research: suppliers, competitors, prices and rules, with sources.</p></div></li>
-          <li class="card team-card"><span class="avatar avatar-face"><img src="/assets/crew/publisher-still.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Sahkarmi 3D coworker robot" /></span><div><h3>Chloe</h3><p data-i18n="kavyaP">Content: posts, product descriptions and catalogues.</p></div></li>
-          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-code" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#86efac"/><stop offset="70%" stop-color="#16a34a"/><stop offset="100%" stop-color="#15803d"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#22c55e"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M31 4H69C84 4 92 13 92 28V72C92 87 84 96 69 96H31C16 96 8 87 8 72V28C8 13 16 4 31 4Z" fill="url(#tf-code)" stroke="#15803d" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#2dd4bf"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#2dd4bf"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Wei</h3><p data-i18n="devP">Code: scripts, spreadsheets, small tools and fixes.</p></div></li>
-          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-ops" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#a5f3fc"/><stop offset="70%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#0e7490"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#0891b2"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M50 3C58 18 82 35 91 56C101 80 84 96 50 96S-1 80 9 56C18 35 42 18 50 3Z" fill="url(#tf-ops)" stroke="#0e7490" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#67e8f9" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#67e8f9"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#67e8f9"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Anna</h3><p data-i18n="taraP">Ops: checklists, scheduling and day-to-day coordination.</p></div></li>
-          <li class="card team-card"><span class="avatar avatar-face"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tf-security" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff" stop-opacity="0.8"/><stop offset="30%" stop-color="#93c5fd"/><stop offset="70%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1d4ed8"/></radialGradient></defs><path d="M50 14V4" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.2" fill="#3b82f6"/><rect x="14" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><rect x="80.5" y="44" width="5.5" height="15" rx="2.5" fill="#334155"/><path d="M25 6H75C87 6 94 13 94 25V75C94 87 87 94 75 94H25C13 94 6 87 6 75V25C6 13 13 6 25 6Z" fill="url(#tf-security)" stroke="#1d4ed8" stroke-width="1.2"/><ellipse cx="38" cy="26" rx="13" ry="6.5" transform="rotate(-20 38 26)" fill="#fff" opacity="0.45"/><rect x="28" y="38" width="44" height="24" rx="12" fill="#0f172a" stroke="#67e8f9" stroke-width="1.4"/><ellipse cx="40.5" cy="49" rx="4.5" ry="6" fill="#67e8f9"/><circle cx="38.5" cy="47" r="1.8" fill="#fff"/><ellipse cx="59.5" cy="49" rx="4.5" ry="6" fill="#67e8f9"/><circle cx="57.5" cy="47" r="1.8" fill="#fff"/><path d="M46 56Q50 60 54 56" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></span><div><h3>Ji-woo</h3><p data-i18n="kabirP">Security: reviews risky requests and keeps an eye on permissions.</p></div></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- 3D coworkers -->
-    <section id="crew" aria-labelledby="crew-h">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-i18n="crewEyebrow">Meet the crew</p>
-          <h2 id="crew-h" data-i18n="crewH2">Five coworker buddies, always on duty.</h2>
-          <p class="lead" data-i18n="crewLead">Tap a coworker to say hello. Each one is a real 3D character that floats, blinks and bounces with joy.</p>
-        </div>
-        <div class="crew-stage" id="crew-stage">
-          <img src="/assets/3d/crew-poster.webp" width="1200" height="513" loading="lazy" decoding="async" alt="The five Sahkarmi brand faces, floating robot heads on glowing pedestals: Startup, Publisher, Outreach, Mailer and WhatsApp">
-        </div>
-        <ul class="crew-chips">
-          <li><button type="button" class="crew-chip" data-crew="startup" style="--c:#2aa8ff"><i></i><b>Startup</b><span data-i18n="crewStartupP">Plans your launch and builds the first version.</span></button></li>
-          <li><button type="button" class="crew-chip" data-crew="publisher" style="--c:#ff3fa8"><i></i><b>Publisher</b><span data-i18n="crewPublisherP">Writes posts and publishes them after you approve.</span></button></li>
-          <li><button type="button" class="crew-chip" data-crew="outreach" style="--c:#7a3cff"><i></i><b>Outreach</b><span data-i18n="crewOutreachP">Finds leads and sends friendly first messages.</span></button></li>
-          <li><button type="button" class="crew-chip" data-crew="mailer" style="--c:#ff8c00"><i></i><b>Mailer</b><span data-i18n="crewMailerP">Drafts and sends your emails and follow-ups.</span></button></li>
-          <li><button type="button" class="crew-chip" data-crew="whatsapp" style="--c:#22e06a"><i></i><b>WhatsApp</b><span data-i18n="crewWhatsappP">Answers customer chats on WhatsApp.</span></button></li>
-        </ul>
-        <div class="crew-bar">
-          <span data-i18n="crewHint">Tip: tap any robot in the picture to make it bounce.</span>
-          <button type="button" class="btn btn-secondary btn-small crew-walk" id="crew-walk" aria-pressed="false"><span data-i18n="crewWalk">Fly</span></button>
-        </div>
-      </div>
-    </section>
-
-    <!-- AI providers -->
-    <section id="providers" aria-labelledby="ai-h">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-i18n="aiEyebrow">AI providers</p>
-          <h2 id="ai-h" data-i18n="aiH2">15 AIs. Free ones built in. Yours when you want.</h2>
-          <p class="lead" data-i18n="aiLead">Sahkarmi finds the AI tools installed on your computer and reuses their existing login. It never copies your tokens, and your password is only ever typed on the provider's own page.</p>
-        </div>
-        <div class="table-wrap reveal">
-          <table>
-            <thead><tr><th scope="col" data-i18n="thProvider">Provider</th><th scope="col" data-i18n="thHow">How Sahkarmi uses it</th><th scope="col" data-i18n="thCost">Cost</th></tr></thead>
-            <tbody>
-              <tr><td><strong>OpenCode</strong> <span data-i18n="pOpenTag">(built in)</span></td><td data-i18n="pOpen">Bundled in the installer. Free models, no login. OpenCode sets usage limits on its free models; when one is used up, the app tells you and you can connect another provider or try later.</td><td data-i18n="pOpenC">Free</td></tr>
-              <tr><td><strong>Claude</strong></td><td data-i18n="pCla">Your installed Claude Code and its login.</td><td data-i18n="pClaC">Your Claude plan</td></tr>
-              <tr><td><strong>ChatGPT (Codex)</strong></td><td data-i18n="pCod">Your installed Codex CLI and its ChatGPT login.</td><td data-i18n="pCodC">Your ChatGPT plan</td></tr>
-              <tr><td><strong>Google Antigravity</strong></td><td data-i18n="pGem">Google's own Antigravity agent, downloaded by Sahkarmi when you click Connect (Google's terms apply). One click opens Log in with Google; a Google AI Studio API key also works.</td><td data-i18n="pGemC">Your Google plan</td></tr>
-              <tr><td><strong data-i18n="pMoreT">11 more AI agents</strong></td><td data-i18n="pMore">GitHub Copilot, Cursor, Qwen Code, Kimi Code, Cline, Grok, Mistral Vibe, Kiro, Goose, Factory Droid and Qoder. Sahkarmi installs each one for you when you press Connect.</td><td data-i18n="pMoreC">Your plan; Copilot and Kiro have free tiers</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="note" data-i18n="aiNote">Paid plans are billed by those providers, not by Sahkarmi. Sahkarmi has no pricing, no account and no subscription.</p>
-      </div>
-    </section>
-
-    <!-- For teams -->
-    <section id="for-teams" class="teams-band" aria-labelledby="teams-h">
-      <div class="wrap teams-band-in">
-        <div class="teams-band-copy">
-          <p class="teams-band-eyebrow" data-t="teams1">For businesses</p>
-          <h2 id="teams-h" data-t="teams2">Running a business? Put an AI team on every desk.</h2>
-          <p class="teams-band-lead" data-t="teams3">We help you choose the first jobs, set Sahkarmi up on your office computers and show your people how to use it. The app stays free.</p>
-          <div class="teams-band-cta">
-            <a class="btn btn-primary" href="/teams.html"><span data-t="teams4">See Sahkarmi for Teams</span></a>
-            <a class="teams-band-mail" href="mailto:sahkarmi.site@gmail.com?subject=Sahkarmi%20for%20Teams" data-t="teams5">sahkarmi.site@gmail.com</a>
-          </div>
-        </div>
-        <ul class="teams-band-list">
-          <li><b data-t="teams6">Accounts and CA firms</b><span data-t="teams7">Bills matched, reminders drafted</span></li>
-          <li><b data-t="teams8">Sales and support teams</b><span data-t="teams9">Follow-ups and replies, ready for your yes</span></li>
-          <li><b data-t="teams10">Agencies and studios</b><span data-t="teams11">Weekly client reports and posts</span></li>
-          <li><b data-t="teams12">Clinics, schools and hotels</b><span data-t="teams13">Bookings and fee reminders on time</span></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Download -->
-    </div></details>
-    <section id="download" aria-labelledby="dl-h">
-      <div class="wrap">
-        <div class="get-it-from" aria-label="Get it from"><h3>Get it from</h3><ul>
+        <div class="closing"><div class="task-team"><img src="/assets/crew/startup-guide.webp" width="34" height="34" aria-hidden="true" alt="startup coworker" class=""/><img src="/assets/crew/outreach-guide.webp" width="34" height="34" aria-hidden="true" alt="outreach coworker" class=""/><img src="/assets/crew/publisher-guide.webp" width="34" height="34" aria-hidden="true" alt="publisher coworker" class=""/><img src="/assets/crew/whatsapp-guide.webp" width="34" height="34" aria-hidden="true" alt="whatsapp coworker" class=""/><img src="/assets/crew/mailer-guide.webp" width="34" height="34" aria-hidden="true" alt="mailer coworker" class=""/></div><h2>Ready for your first task?</h2><a href="/download.html">All download options ↗</a></div><div class="get-it-from" aria-label="Get it from"><h3>Get it from</h3><ul>
 <li><strong>Windows</strong><a href="https://apps.microsoft.com/detail/9PD6BP3NGVST">Microsoft Store</a></li>
 <li><strong>Windows x64</strong><a data-platform-tile="win" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">Get the .exe</a></li>
 <li><strong>winget · Store</strong><div class="install-line"><code>winget install --id 9PD6BP3NGVST --source msstore</code><button type="button" data-copy="winget install --id 9PD6BP3NGVST --source msstore" aria-live="polite" title="Copy winget · Store command">Copy</button></div></li>
@@ -1142,87 +1071,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
           <a data-platform="mac-x64" href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.dmg">Mac installer for Intel</a>
         </p>
       </div>
-    </section>
-
-    <!-- Privacy, security, licence -->
-    <details class="explore" id="collection-5"><summary><span class="idx" aria-hidden="true">05</span><span data-i18n="navPrivacy">Privacy</span></summary><div class="chapter-content"><figure class="scene" id="scene-night">
-      <img src="/assets/cinema/scene-home-1920.webp" srcset="/assets/cinema/scene-home-960.webp 960w, /assets/cinema/scene-home-1920.webp 1920w" sizes="100vw" width="1920" height="1072" loading="lazy" decoding="async" alt="A family sits together on a charpai on their terrace at dusk, sharing chai, with small clay lamps glowing along the wall." />
-      <span class="scene-note" data-i18n="cineAi">Picture made with AI</span>
-      <figcaption>
-        <span class="scene-time" data-i18n="sc4Time">8:00 PM</span>
-        <span class="scene-line" data-i18n="sc4Line">Home on time.</span>
-        <span class="scene-sub" data-i18n="sc4Sub">Nothing is sent, paid or deleted without your yes. Your data stays on your own PC, and your evening stays with your family.</span>
-      </figcaption>
-    </figure>
-
-    <section id="privacy" aria-labelledby="priv-h">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-i18n="privEyebrow">Privacy, security and permissions</p>
-          <h2 id="priv-h" data-i18n="privH2">Your PC. Your data. Your rules.</h2>
-        </div>
-        <ul class="grid reveal">
-          <li class="card"><h3 data-i18n="pv1">No account, no cloud service</h3><p data-i18n="pv1P">Coworkers, chats, files, usage history and the activity log are stored on your computer under your user profile. Sahkarmi has no cloud service. From version 0.39 it sends anonymous usage counts by default (never your chats, files, addresses or keys); one switch in Settings > About turns this off. The only other outbound traffic of its own is the update check against GitHub Releases.</p></li>
-          <li class="card"><h3 data-i18n="pv2">What goes to an AI provider</h3><p data-i18n="pv2P">When a coworker thinks, the text and files it needs are sent to the provider you chose for that coworker (OpenCode's free models, Claude, ChatGPT or Google) under that provider's terms. None of that text or those files goes to Sahkarmi.</p></li>
-          <li class="card"><h3 data-i18n="pv3">What coworkers can do on your PC</h3><p data-i18n="pv3P">Coworkers can read and write files, run commands, use the network and drive their browser tab. The Permissions page in Settings sets how much they may do on their own.</p></li>
-          <li class="card"><h3 data-i18n="pv4">Approvals are instructions, not a wall</h3><p data-i18n="pv4P">Coworkers are told to stop before payments, customer messages, publishing and form submissions. Today that depends on the model following instructions. Never share card details or OTPs with a coworker; type them yourself with Take over.</p></li>
-          <li class="card"><h3 data-i18n="pv5">Source available, verifiable builds</h3><p data-i18n="pv5P">Big Time Public License 2.0.0; the source code is public to read. Every release is built by GitHub Actions from a tagged commit, with SHA-256 checksums, an SBOM and a build provenance attestation attached.</p></li>
-          <li class="card"><h3 data-i18n="pv6">Report a vulnerability privately</h3><p data-i18n="pv6P">Use GitHub's private vulnerability reporting on the repository (Security, then Report a vulnerability). The security policy explains what to include and the current security model.</p></li>
-        </ul>
-        <p class="note" data-i18n="privDl">This website notes each click on a Download button (installer version, browser, operating system, languages and time zone) so the team can see how many people download Sahkarmi. It uses no cookies and stores no IP address, and it sends nothing when your browser asks not to be tracked.</p>
-        <p class="note"><a href="/privacy.html" data-i18n="privFull">Read the full privacy policy</a> · <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="privLink">Privacy notes</a> · <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" data-i18n="secLink">Security policy</a> · <a href="https://github.com/ganguydhrubo/sahakarmi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="licLink">License</a></p>
-      </div>
-    </section>
-
-    <!-- Final call -->
-    </div></details>
-    <details class="explore" id="collection-6"><summary><span class="idx" aria-hidden="true">06</span><span data-t="nav48">Support Sahkarmi</span></summary><div class="chapter-content"><section id="support" aria-labelledby="support-h">
-      <div class="wrap">
-        <div class="support-card reveal">
-          <div>
-            <p class="eyebrow" data-i18n="spEyebrow">Support Sahkarmi</p>
-            <h2 id="support-h" data-i18n="spH">Sahkarmi is free. Help it stay strong.</h2>
-            <p data-i18n="spP">Everything in the app is open to everyone, whether you support it or not. If it saved you some work, you can help us build the next part.</p>
-            <ul>
-              <li><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="sp1">More languages</span></li>
-              <li><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="sp2">Stronger approval checks before anything is sent or posted</span></li>
-              <li><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="sp3">Regular fixes and updates</span></li>
-            </ul>
-            <a class="btn btn-primary" href="https://github.com/sponsors/ganguydhrubo" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="spBtn">Support Sahkarmi</span></a>
-            <p class="sup-note" data-i18n="spNote">On GitHub Sponsors. Any way you like, once or every month.</p>
-          </div>
-          <div class="support-free">
-            <h3 data-i18n="spFreeH">Other ways to help</h3>
-            <a href="https://github.com/ganguydhrubo/sahakarmi" target="_blank" rel="noopener noreferrer"><span class="sf-ico sf-star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.500L2.5 9.500l6.6-.900z"/></svg></span><span class="sf-text" data-i18n="spStar">Give a star on GitHub</span><svg class="sf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-            <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer"><span class="sf-ico sf-store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5 11 3.400v7.900H3zM12.2 3.2 21 2v9.300h-8.800zM3 12.5h8v7.900l-8-1.100zM12.2 12.5H21V22l-8.8-1.200z"/></svg></span><span class="sf-text" data-i18n="spReview">Write a review on Microsoft Store</span><svg class="sf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-            <a href="https://wa.me/?text=Sahkarmi%20is%20a%20free%20AI%20team%20for%20Windows%20and%20Mac.%20https%3A%2F%2Fsahkarmi.site" target="_blank" rel="noopener noreferrer"><span class="sf-ico sf-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.200l-6.7-3.700a3 3 0 0 0 0-1.800l6.7-3.700A3 3 0 1 0 15 6a3 3 0 0 0 .1.800L8.4 10.500a3 3 0 1 0 0 3.800l6.7 3.700A3 3 0 1 0 18 16z"/></svg></span><span class="sf-text" data-i18n="spShare">Tell a friend on WhatsApp</span><svg class="sf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="go" aria-labelledby="go-h">
-      <div class="aurora soft" aria-hidden="true"><i></i><i></i><i></i></div>
-      <video class="go-film" muted loop playsinline preload="none" data-poster="/assets/cinema/dusk-poster.webp" aria-hidden="true" tabindex="-1">
-        <source src="/assets/cinema/dusk-480.mp4" type="video/mp4" media="(max-width: 760px)" />
-        <source src="/assets/cinema/dusk.mp4" type="video/mp4" />
-      </video>
-      <div class="go-veil" aria-hidden="true"></div>
-      <div class="wrap go-inner reveal">
-        <p class="eyebrow" data-i18n="goEyebrow">Ready when you are</p>
-        <h2 id="go-h" data-i18n="goH2">Your AI team is ready to start.</h2>
-        <p class="lead" data-i18n="goLead">Download free. Up and running in minutes. No account, no card.</p>
-        <a class="btn btn-primary btn-glow btn-xl" data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span data-i18n="goBtn">Download free for Windows</span>
-        </a>
-        <div class="go-store"><span data-i18n="goStore">or get it free from the Microsoft Store</span><a class="ms-badge" href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="/assets/ms-store-badge.svg" width="190" height="52" alt="Download from the Microsoft Store" /></a></div>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    </div></details>
-    <section id="faq" aria-labelledby="faq-h">
+    <details class="explore"><summary>Questions and answers</summary><div class="chapter-content"><section id="faq" aria-labelledby="faq-h">
       <div class="wrap">
         <div class="section-head reveal">
           <p class="eyebrow" data-i18n="faqEyebrow">Questions</p>
@@ -1287,10 +1136,49 @@ body[data-edition=aira] .top{position:relative;inset:auto}
           </details>
         </div>
       </div>
+    </section></div></details><details class="explore" id="collection-6"><summary><span class="idx" aria-hidden="true">06</span><span data-t="nav48">Support Sahkarmi</span></summary><div class="chapter-content"><section id="support" aria-labelledby="support-h">
+      <div class="wrap">
+        <div class="support-card reveal">
+          <div>
+            <p class="eyebrow" data-i18n="spEyebrow">Support Sahkarmi</p>
+            <h2 id="support-h" data-i18n="spH">Sahkarmi is free. Help it stay strong.</h2>
+            <p data-i18n="spP">Everything in the app is open to everyone, whether you support it or not. If it saved you some work, you can help us build the next part.</p>
+            <ul>
+              <li><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="sp1">More languages</span></li>
+              <li><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="sp2">Stronger approval checks before anything is sent or posted</span></li>
+              <li><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="sp3">Regular fixes and updates</span></li>
+            </ul>
+            <a class="btn btn-primary" href="https://github.com/sponsors/ganguydhrubo" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="spBtn">Support Sahkarmi</span></a>
+            <p class="sup-note" data-i18n="spNote">On GitHub Sponsors. Any way you like, once or every month.</p>
+          </div>
+          <div class="support-free">
+            <h3 data-i18n="spFreeH">Other ways to help</h3>
+            <a href="https://github.com/ganguydhrubo/sahakarmi" target="_blank" rel="noopener noreferrer"><span class="sf-ico sf-star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.500L2.5 9.500l6.6-.900z"/></svg></span><span class="sf-text" data-i18n="spStar">Give a star on GitHub</span><svg class="sf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+            <a href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer"><span class="sf-ico sf-store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5 11 3.400v7.900H3zM12.2 3.2 21 2v9.300h-8.800zM3 12.5h8v7.900l-8-1.100zM12.2 12.5H21V22l-8.8-1.200z"/></svg></span><span class="sf-text" data-i18n="spReview">Write a review on Microsoft Store</span><svg class="sf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+            <a href="https://wa.me/?text=Sahkarmi%20is%20a%20free%20AI%20team%20for%20Windows%20and%20Mac.%20https%3A%2F%2Fsahkarmi.site" target="_blank" rel="noopener noreferrer"><span class="sf-ico sf-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.200l-6.7-3.700a3 3 0 0 0 0-1.800l6.7-3.700A3 3 0 1 0 15 6a3 3 0 0 0 .1.800L8.4 10.500a3 3 0 1 0 0 3.800l6.7 3.700A3 3 0 1 0 18 16z"/></svg></span><span class="sf-text" data-i18n="spShare">Tell a friend on WhatsApp</span><svg class="sf-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- Community -->
-    <section id="community" aria-labelledby="community-h">
+    <section class="go" aria-labelledby="go-h">
+      <div class="aurora soft" aria-hidden="true"><i></i><i></i><i></i></div>
+
+      <div class="go-veil" aria-hidden="true"></div>
+      <div class="wrap go-inner reveal">
+        <p class="eyebrow" data-i18n="goEyebrow">Ready when you are</p>
+        <h2 id="go-h" data-i18n="goH2">Your AI team is ready to start.</h2>
+        <p class="lead" data-i18n="goLead">Download free. Up and running in minutes. No account, no card.</p>
+        <a class="btn btn-primary btn-glow btn-xl" data-download href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span data-i18n="goBtn">Download free for Windows</span>
+        </a>
+        <div class="go-store"><span data-i18n="goStore">or get it free from the Microsoft Store</span><a class="ms-badge" href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="/assets/ms-store-badge.svg" width="190" height="52" alt="Download from the Microsoft Store" /></a></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    </div></details><details class="explore"><summary>Community and download activity</summary><div class="chapter-content"><section id="community" aria-labelledby="community-h">
       <div class="wrap community reveal">
         <div>
           <p class="eyebrow" data-i18n="comEyebrow">Community and feedback</p>
@@ -1335,13 +1223,46 @@ body[data-edition=aira] .top{position:relative;inset:auto}
           </li>
         </ul>
       </div>
-    </section>
-  <section id="search-paths" class="search-paths" aria-label="Explore Sahkarmi"><h2>Explore Sahkarmi by task</h2><p><strong>Choose a computer</strong> Meet the Sahkarmi coworkers and check the requirements for <a href="/ai-agent-for-windows.html">Windows</a> or <a href="/ai-agent-for-mac.html">Mac</a>. Then <a href="/download.html">pick the right installer</a> for your computer.</p>
+    </section><section id="world" class="world-band" aria-labelledby="world-h">
+      <div class="wrap">
+        <div class="world-in">
+          <div class="world-head">
+            <div class="world-copy">
+              <p class="world-eyebrow"><i></i> <span data-i18n="navDownload">Download</span></p>
+              <h2 id="world-h" data-t="world2">Sahkarmi around the world</h2>
+              <p class="world-lead" id="world-info" data-t="world3">Each light marks an approximate city where someone clicked a download link.</p>
+            </div>
+            <div class="earth-controls" dir="ltr" hidden>
+<button type="button" data-turn="-1" aria-label="Rotate west" aria-controls="earth">←</button>
+<button type="button" data-spin aria-controls="earth"><span class="spinning">Ⅱ &nbsp;<span data-t="atlasPause">Pause</span></span><span class="stationary">▷ &nbsp;<span data-t="atlasPlay">Rotate</span></span></button>
+<button type="button" data-turn="1" aria-label="Rotate east" aria-controls="earth">→</button></div>
+<p class="world-on" hidden><i aria-hidden="true"></i><span data-t="world6">Live</span></p>
+          </div>
+          <div class="world-map">
+            <div class="earth-fallback" aria-hidden="true"></div><canvas id="earth" role="img" aria-labelledby="world-h" aria-describedby="world-info"></canvas>
+            <span class="world-tip" hidden></span>
+            <p class="world-live" aria-live="polite"><i aria-hidden="true"></i><span data-t="world4">Just now</span><b class="world-live-city"></b></p>
+          </div>
+        </div>
+      </div>
+    </section><div class="wrap proof-row"><div class="team-art" aria-hidden="true">
+          <img loading="lazy" decoding="async" src="/assets/team-at-work.svg" width="740" height="542" alt="Three Sahkarmi AI coworkers reviewing a chart at a laptop" />
+        </div><ul class="proof">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--saffron-ink)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span data-i18n="p1">Runs on your PC</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--turmeric)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="p2">Asks before it pays or sends</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--leaf-ink)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9 12h6M12 9v6"/></svg><span data-i18n="p3">Free for noncommercial use and qualifying small businesses</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--saffron-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg><span data-i18n="p4">Works with ChatGPT, Claude, Gemini or the free built-in AI</span></li>
+          </ul></div></div></details><details class="explore"><summary>Explore every guide</summary><div class="chapter-content"><nav class="pathways wrap" aria-label="Explore Sahkarmi">
+<a href="/ai-agent-for-windows.html">Windows ↗</a><a href="/ai-agent-for-mac.html">Mac ↗</a>
+<a href="/use-cases.html"><span data-t="nav28">Use cases</span> ↗</a><a href="/alternatives.html"><span data-t="nav38">Alternatives</span> ↗</a>
+<a href="/teams.html"><span data-t="nav51">For teams</span> ↗</a>
+<a href="/download.html"><span data-t="allFiles">View all downloads</span> ↗</a>
+</nav><section id="search-paths" class="search-paths" aria-label="Explore Sahkarmi"><h2>Explore Sahkarmi by task</h2><p><strong>Choose a computer</strong> Meet the Sahkarmi coworkers and check the requirements for <a href="/ai-agent-for-windows.html">Windows</a> or <a href="/ai-agent-for-mac.html">Mac</a>. Then <a href="/download.html">pick the right installer</a> for your computer.</p>
 <p><strong>Start with one job</strong> See how <a href="/computer-use.html">computer use</a> works before asking the <a href="/coworkers/browser-task-agent.html">browser coworker</a> to collect statements. For a weekly report, try the <a href="/coworkers/workflow-automation-specialist.html">workflow specialist</a> and <a href="/use-cases.html">check the totals</a>. The <a href="/coworkers/executive-assistant.html">executive assistant</a> can turn replies into a morning brief.</p>
 <p><strong>Connect your tools</strong> Learn <a href="/guides/what-is-an-ai-agent.html">how an AI agent uses tools</a> and <a href="/skills-mcp-apps.html">where MCP fits</a>. If you use ChatGPT, see <a href="/guides/chatgpt-codex-ai-coworkers.html">how to connect Codex</a> to an office coworker.</p>
 <p><strong>Compare workspaces</strong> Compare <a href="/compare/chatgpt-agent-alternative.html">ChatGPT agent</a>, <a href="/compare/chatgpt-dots-alternative.html">ChatGPT Dots</a> and <a href="/compare/claude-cowork-alternative.html">Claude Cowork</a> for recurring tasks. For software projects, <a href="/compare/">choose by job</a> or <a href="/compare/devin-alternative.html">compare Devin with Sahkarmi</a>.</p>
 <p><strong>Decide where work runs</strong> See where <a href="/compare/manus-alternative.html">Manus</a>, <a href="/compare/meta-muse-alternative.html">Meta Muse</a> and <a href="/compare/grok-bot-alternative.html">Grok Bot</a> handle your work. Compare setup for <a href="/compare/openclaw-alternative.html">OpenClaw</a> and <a href="/compare/hermes-agent-alternative.html">Hermes Agent</a> before choosing a local workflow.</p>
-<p><strong>Work with others</strong> Start with <a href="/ai-for-small-business.html">one small business task</a> and decide <a href="/teams.html">how your team will share the work</a> and who will review it.</p></section>
+<p><strong>Work with others</strong> Start with <a href="/ai-for-small-business.html">one small business task</a> and decide <a href="/teams.html">how your team will share the work</a> and who will review it.</p></section></div></details></section>
 </main>
 
   <div class="dl-started" id="dl-started" role="dialog" aria-modal="false" aria-labelledby="dls-h" hidden>
@@ -1411,19 +1332,6 @@ body[data-edition=aira] .top{position:relative;inset:auto}
   </footer>
 
   <button type="button" class="sound" aria-pressed="false" data-src="/assets/cinema/theme.mp3"><span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sound-label" data-i18n="cineSound">Music</span></button>
-  <script type="importmap">{ "imports": { "three": "/assets/3d/three.module.min.js" } }</script>
-  <script>
-    (function () {
-      var crew = document.getElementById('crew');
-      var load = function () { var tag = document.createElement('script'); tag.type = 'module'; tag.src = '/assets/crew.js'; document.body.appendChild(tag); };
-      if (!crew || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      if (!('IntersectionObserver' in window)) { load(); return; }
-      var watch = new IntersectionObserver(function (entries) {
-        if (entries.some(function (entry) { return entry.isIntersecting; })) { watch.disconnect(); load(); }
-      }, { rootMargin: '120px 0px' });
-      watch.observe(crew);
-    })();
-  </script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",

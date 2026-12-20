@@ -17,3 +17,9 @@ Step 1 committed as 0208cd42.
 ## Step 2 · Measure twelve live sites and settle the story
 
 RESEARCH.md records eight product sites and four competitors, method, blocked pages, substitutions, measured transfers and paints. See study.json. Next is the seven-chapter homepage with a quote comparison and a real preview.
+
+Step 2 committed as f1634f73.
+
+## Step 3 · Tell one desktop task story in seven chapters
+
+Built an 11-second quote example with five existing characters, a pause button and still reduced-motion state. The app now has a locally captured WebP cover. Moved the six facts below it and kept the detailed reference sections in disclosures. The home body retained every original word. Extended the palette to guide, role, comparison and team pages. In story/checks.json the example ends at 657.45 px on the 375 × 667 screen and 636.95 px at 1366 × 768. Both frames rendered and the shipping control worked. Reduced motion returned zero running animations. The main sample at 375 used 4× slowdown. A screenshot caught the narrow Copy controls, fixed after capture. Website checks 953 passed, zero failed. Savings and release fixtures passed. Next is speed and first-view weight.

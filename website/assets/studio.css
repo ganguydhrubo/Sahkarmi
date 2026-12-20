@@ -404,3 +404,35 @@ body.launch #world .world-live:not(.on){visibility:hidden}
 
 body.launch #main .tile-market .tile-num{background:none!important;-webkit-text-fill-color:currentColor!important}
 body[data-edition=desko] .wordmark span:first-child{color:#c65b16}
+
+/* The reading pages use the same ink and orange as the opening task. */
+@view-transition{navigation:auto}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation:none!important}}
+body:is([data-edition=guide],[data-edition=role],[data-edition=compare],[data-edition=teams]){
+ --bg:#0b0f18;--bg-2:#131b2a;--bg-3:#1b263b;--text:#f7f9ff;--text-2:#c5d0e2;--type:var(--text);--muted:#b1bed3;--saffron-ink:#ffa463;--leaf:#89dfac;--line:#303b50;--line-2:#46536a;--paper-brand:#fff;--tm-indigo:#273c68;--danger:#ffb2a4;
+ background:var(--bg);color:var(--text);color-scheme:dark
+}
+body:is([data-edition=guide],[data-edition=role],[data-edition=compare],[data-edition=teams])::before{display:none}
+body:is([data-edition=guide],[data-edition=role],[data-edition=compare],[data-edition=teams]) :is(main,footer){
+ & :is(h1,h2,h3,h4,b,strong,summary,th){color:var(--text)}
+ & :is(p,li,dd,dt,td,figcaption,small,.search-answer,.search-author,.trail,.lead,.crumbs,.note){color:var(--text-2)}
+ & a:not(.btn,.tm-btn,.card-link){color:var(--saffron-ink)}
+ & :is(.btn,.tm-btn) {color:var(--text);background:var(--bg-3);border-color:var(--line-2)}
+ & :is(.btn-primary,.tm-btn-main,.btn-primary strong){background:#ffa463;color:#17100a}
+ & :is(.cards>li,.card,.box,.sample,.scene,.toc a,.get-it-from,.get-it-from li,.search-facts li,.cta,.read-map,.read-map nav,.search-paths,.pill,.tag,.dl-ways,.dl-ways>*,.step,.steps li,.tm-roster,.tm-card,.tm-faq details,code,pre,th,td,tbody tr,details,.platform){background:var(--bg-2);border-color:var(--line)}
+ & :is(.search-facts ul,.get-it-from ul){background:var(--line);border-color:var(--line)}
+ & :is(.search-facts strong,.eyebrow,.tm-eyebrow,.status){color:var(--saffron-ink)}
+ & :is(.install-line button,.copy-command,.winget button){background:var(--bg-3);color:var(--text)}
+ & :is(.btn,.card,.get-it-from,.box){border-radius:18px}
+ & :is(.card,a,button){transition:transform .18s}
+}
+body:is([data-edition=guide],[data-edition=role],[data-edition=compare],[data-edition=teams]) footer{background:#0b0f18;color:#bdc9dc}
+
+body:is([data-edition=guide],[data-edition=role],[data-edition=compare]) main.wrap{
+ & :is(.work-example,.beside,.maker,.ways li,.copy,.work-example blockquote,.work-example table,.search-facts,.dl-hero,.file-options li,.example,.free-models,.compare-note){background:var(--bg-2)!important;border-color:var(--line)}
+ & :is(.get-it-from h2,.search-facts h2,.copy code,.release-hub,.release-hub span,.file-options h3){color:var(--text)!important}
+ & .release-hub{background:var(--bg-2)}
+}
+body[data-edition=teams] main .tm-way:first-child :is(small,b){color:#111b2d}
+
+body[data-read] main .work-example :is(blockquote,caption){color:var(--text)}
