@@ -134,3 +134,30 @@ footer a,.resource-links a,.file-foot a,.platforms a{margin-inline-end:10px}
 .install-line button,.winget button,.copy-job{white-space:nowrap;flex:none}
 .install-line code,.winget code{min-width:0}
 @media(max-width:360px){.task-request span{font-size:12px}.task-request{padding-inline:8px}}
+/* Model choice (home, C1): the card is a small app panel; the tabs are radio buttons, so it works
+   with scripts off. Only opacity and transform move. */
+.choose-card{display:grid;align-content:center;gap:16px;min-height:0;padding:22px clamp(16px,2.4vw,28px);text-align:start}
+.pick-input{position:absolute;opacity:0;pointer-events:none}
+.pick-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:calc(var(--radius) - 6px);background:var(--ink);border:1px solid var(--rule)}
+.pick-tabs label{display:grid;place-items:center;min-height:44px;padding:6px 8px;border-radius:calc(var(--radius) - 9px);font-size:14px;font-weight:600;line-height:1.2;text-align:center;color:var(--soft);cursor:pointer;transition:background-color .2s,color .2s}
+.pick-tabs label:hover{color:var(--copy)}
+#pick-free:checked~.pick-tabs [for=pick-free],#pick-plan:checked~.pick-tabs [for=pick-plan],#pick-local:checked~.pick-tabs [for=pick-local]{background:var(--accent);color:var(--ink)}
+#pick-free:focus-visible~.pick-tabs [for=pick-free],#pick-plan:focus-visible~.pick-tabs [for=pick-plan],#pick-local:focus-visible~.pick-tabs [for=pick-local]{outline:2px solid var(--copy);outline-offset:2px}
+.pick-task{display:flex;gap:10px;align-items:baseline;margin:0;padding:12px 14px;border-radius:calc(var(--radius) - 6px);background:#ffffff0d;font-size:15px;color:var(--copy)}
+.pick-task span{flex:none;font-size:12px;font-weight:700;color:var(--accent)}
+.pick-panes{display:grid}
+.pick-pane{grid-area:1/1;display:grid;gap:14px;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s,transform .35s,visibility .35s}
+#pick-free:checked~.pick-panes .pane-free,#pick-plan:checked~.pick-panes .pane-plan,#pick-local:checked~.pick-panes .pane-local{opacity:1;visibility:visible;transform:none}
+.pick-reply{display:flex;gap:12px;align-items:flex-start}
+.pick-reply img{flex:none;width:56px;height:56px;max-width:none;filter:drop-shadow(0 8px 10px #0006)}
+.pick-reply b{font-size:14px;color:var(--copy)}
+.pick-reply p{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--soft)}
+.pick-meta{display:grid;grid-template-columns:1fr auto;gap:12px;margin:0;padding:14px;border-radius:calc(var(--radius) - 6px);border:1px solid var(--rule);background:var(--ink)}
+.pick-meta div{display:grid;gap:2px}
+.pick-meta dt{font-size:12px;color:var(--soft)}
+.pick-meta dd{margin:0;font-size:15px;font-weight:600;color:var(--copy)}
+.pick-meta .pick-cost{font-size:28px;line-height:1;text-align:end;color:var(--accent);font-variant-numeric:tabular-nums}
+.pick-meta div:last-child{text-align:end}
+.pick-note{margin:0;font-size:14px;color:var(--soft)}
+@media (max-width:620px){.choose-card{min-height:0}.pick-tabs label{font-size:13px;min-height:48px}.pick-meta .pick-cost{font-size:24px}}
+@media (prefers-reduced-motion:reduce){.pick-pane,.pick-tabs label{transition:none}}
