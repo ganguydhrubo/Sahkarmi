@@ -5,6 +5,16 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-20
+
+### Fixed
+
+- Mac: the Sahkarmi logo no longer sits under the red, yellow and green window buttons beside the
+  icon column.
+- Mac: voice downloads no longer say there is not enough free space when there is (an Intel Mac
+  with 103 GB free was refused); Sahkarmi now also asks macOS's own disk tool.
+- First Mac version of the 0.42 design; Windows gets the same build (no change in use).
+
 ## [0.42.0] - 2026-12-20
 
 ### Added
