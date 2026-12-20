@@ -1,0 +1,1262 @@
+[
+  {
+    "url": "/download.html",
+    "width": 1366,
+    "checked": 253,
+    "findings": []
+  },
+  {
+    "url": "/download.html",
+    "width": 375,
+    "checked": 247,
+    "findings": []
+  },
+  {
+    "url": "/",
+    "width": 375,
+    "checked": 839,
+    "findings": []
+  },
+  {
+    "url": "/",
+    "width": 1366,
+    "checked": 934,
+    "findings": []
+  },
+  {
+    "url": "/install.html",
+    "width": 375,
+    "checked": 312,
+    "findings": []
+  },
+  {
+    "url": "/install.html",
+    "width": 1366,
+    "checked": 324,
+    "findings": []
+  },
+  {
+    "url": "/docs.html",
+    "width": 375,
+    "checked": 243,
+    "findings": []
+  },
+  {
+    "url": "/docs.html",
+    "width": 1366,
+    "checked": 249,
+    "findings": []
+  },
+  {
+    "url": "/savings.html",
+    "width": 375,
+    "checked": 562,
+    "findings": []
+  },
+  {
+    "url": "/savings.html",
+    "width": 1366,
+    "checked": 573,
+    "findings": []
+  },
+  {
+    "url": "/changelog.html",
+    "width": 375,
+    "checked": 1270,
+    "findings": []
+  },
+  {
+    "url": "/changelog.html",
+    "width": 1366,
+    "checked": 1276,
+    "findings": []
+  },
+  {
+    "url": "/privacy.html",
+    "width": 375,
+    "checked": 222,
+    "findings": []
+  },
+  {
+    "url": "/privacy.html",
+    "width": 1366,
+    "checked": 233,
+    "findings": []
+  },
+  {
+    "url": "/goodbye.html",
+    "width": 375,
+    "checked": 17,
+    "findings": []
+  },
+  {
+    "url": "/goodbye.html",
+    "width": 1366,
+    "checked": 23,
+    "findings": []
+  },
+  {
+    "url": "/terms.html",
+    "width": 375,
+    "checked": 74,
+    "findings": []
+  },
+  {
+    "url": "/terms.html",
+    "width": 1366,
+    "checked": 80,
+    "findings": []
+  },
+  {
+    "url": "/computer-use.html",
+    "width": 375,
+    "checked": 130,
+    "findings": []
+  },
+  {
+    "url": "/computer-use.html",
+    "width": 1366,
+    "checked": 136,
+    "findings": []
+  },
+  {
+    "url": "/teams.html",
+    "width": 375,
+    "checked": 131,
+    "findings": []
+  },
+  {
+    "url": "/pricing.html",
+    "width": 375,
+    "checked": 132,
+    "findings": []
+  },
+  {
+    "url": "/teams.html",
+    "width": 1366,
+    "checked": 137,
+    "findings": []
+  },
+  {
+    "url": "/pricing.html",
+    "width": 1366,
+    "checked": 143,
+    "findings": []
+  },
+  {
+    "url": "/ai-for-small-business.html",
+    "width": 375,
+    "checked": 144,
+    "findings": []
+  },
+  {
+    "url": "/ai-agent-with-built-in-browser.html",
+    "width": 375,
+    "checked": 123,
+    "findings": []
+  },
+  {
+    "url": "/ai-for-small-business.html",
+    "width": 1366,
+    "checked": 150,
+    "findings": []
+  },
+  {
+    "url": "/ai-agent-with-built-in-browser.html",
+    "width": 1366,
+    "checked": 131,
+    "findings": []
+  },
+  {
+    "url": "/whatsapp-ai-agent.html",
+    "width": 375,
+    "checked": 106,
+    "findings": []
+  },
+  {
+    "url": "/whatsapp-ai-agent.html",
+    "width": 1366,
+    "checked": 112,
+    "findings": []
+  },
+  {
+    "url": "/skills-mcp-apps.html",
+    "width": 375,
+    "checked": 122,
+    "findings": []
+  },
+  {
+    "url": "/skills-mcp-apps.html",
+    "width": 1366,
+    "checked": 130,
+    "findings": []
+  },
+  {
+    "url": "/use-cases.html",
+    "width": 375,
+    "checked": 295,
+    "findings": []
+  },
+  {
+    "url": "/use-cases.html",
+    "width": 1366,
+    "checked": 301,
+    "findings": []
+  },
+  {
+    "url": "/open-source-ai-agent.html",
+    "width": 375,
+    "checked": 136,
+    "findings": []
+  },
+  {
+    "url": "/open-source-ai-agent.html",
+    "width": 1366,
+    "checked": 146,
+    "findings": []
+  },
+  {
+    "url": "/ai-agent-for-mac.html",
+    "width": 375,
+    "checked": 145,
+    "findings": []
+  },
+  {
+    "url": "/ai-agent-for-mac.html",
+    "width": 1366,
+    "checked": 151,
+    "findings": []
+  },
+  {
+    "url": "/ai-agent-for-windows.html",
+    "width": 375,
+    "checked": 136,
+    "findings": []
+  },
+  {
+    "url": "/ai-agent-for-windows.html",
+    "width": 1366,
+    "checked": 142,
+    "findings": []
+  },
+  {
+    "url": "/alternatives.html",
+    "width": 375,
+    "checked": 236,
+    "findings": []
+  },
+  {
+    "url": "/alternatives.html",
+    "width": 1366,
+    "checked": 251,
+    "findings": []
+  },
+  {
+    "url": "/aira",
+    "width": 375,
+    "checked": 222,
+    "findings": []
+  },
+  {
+    "url": "/aira",
+    "width": 1366,
+    "checked": 227,
+    "findings": []
+  },
+  {
+    "url": "/compare/",
+    "width": 375,
+    "checked": 179,
+    "findings": []
+  },
+  {
+    "url": "/compare/",
+    "width": 1366,
+    "checked": 187,
+    "findings": []
+  },
+  {
+    "url": "/compare/manus-alternative.html",
+    "width": 375,
+    "checked": 169,
+    "findings": []
+  },
+  {
+    "url": "/compare/manus-alternative.html",
+    "width": 1366,
+    "checked": 178,
+    "findings": []
+  },
+  {
+    "url": "/compare/chatgpt-agent-alternative.html",
+    "width": 375,
+    "checked": 172,
+    "findings": []
+  },
+  {
+    "url": "/compare/chatgpt-agent-alternative.html",
+    "width": 1366,
+    "checked": 181,
+    "findings": []
+  },
+  {
+    "url": "/compare/claude-cowork-alternative.html",
+    "width": 375,
+    "checked": 165,
+    "findings": []
+  },
+  {
+    "url": "/compare/claude-cowork-alternative.html",
+    "width": 1366,
+    "checked": 174,
+    "findings": []
+  },
+  {
+    "url": "/compare/openclaw-alternative.html",
+    "width": 375,
+    "checked": 158,
+    "findings": []
+  },
+  {
+    "url": "/compare/openclaw-alternative.html",
+    "width": 1366,
+    "checked": 167,
+    "findings": []
+  },
+  {
+    "url": "/compare/chatgpt-dots-alternative.html",
+    "width": 375,
+    "checked": 156,
+    "findings": []
+  },
+  {
+    "url": "/compare/chatgpt-dots-alternative.html",
+    "width": 1366,
+    "checked": 165,
+    "findings": []
+  },
+  {
+    "url": "/compare/grok-bot-alternative.html",
+    "width": 375,
+    "checked": 158,
+    "findings": []
+  },
+  {
+    "url": "/compare/grok-bot-alternative.html",
+    "width": 1366,
+    "checked": 167,
+    "findings": []
+  },
+  {
+    "url": "/compare/meta-muse-alternative.html",
+    "width": 375,
+    "checked": 149,
+    "findings": []
+  },
+  {
+    "url": "/compare/meta-muse-alternative.html",
+    "width": 1366,
+    "checked": 158,
+    "findings": []
+  },
+  {
+    "url": "/compare/hermes-agent-alternative.html",
+    "width": 375,
+    "checked": 156,
+    "findings": []
+  },
+  {
+    "url": "/compare/hermes-agent-alternative.html",
+    "width": 1366,
+    "checked": 165,
+    "findings": []
+  },
+  {
+    "url": "/compare/devin-alternative.html",
+    "width": 375,
+    "checked": 151,
+    "findings": []
+  },
+  {
+    "url": "/compare/devin-alternative.html",
+    "width": 1366,
+    "checked": 160,
+    "findings": []
+  },
+  {
+    "url": "/guides/",
+    "width": 375,
+    "checked": 146,
+    "findings": []
+  },
+  {
+    "url": "/guides/",
+    "width": 1366,
+    "checked": 155,
+    "findings": []
+  },
+  {
+    "url": "/guides/is-sahkarmi-open-source.html",
+    "width": 375,
+    "checked": 123,
+    "findings": []
+  },
+  {
+    "url": "/guides/is-sahkarmi-open-source.html",
+    "width": 1366,
+    "checked": 131,
+    "findings": []
+  },
+  {
+    "url": "/guides/claude-plan-ai-coworkers.html",
+    "width": 375,
+    "checked": 107,
+    "findings": []
+  },
+  {
+    "url": "/guides/claude-plan-ai-coworkers.html",
+    "width": 1366,
+    "checked": 113,
+    "findings": []
+  },
+  {
+    "url": "/guides/chatgpt-codex-ai-coworkers.html",
+    "width": 375,
+    "checked": 104,
+    "findings": []
+  },
+  {
+    "url": "/guides/chatgpt-codex-ai-coworkers.html",
+    "width": 1366,
+    "checked": 110,
+    "findings": []
+  },
+  {
+    "url": "/guides/opencode-free-models-app.html",
+    "width": 375,
+    "checked": 113,
+    "findings": []
+  },
+  {
+    "url": "/guides/opencode-free-models-app.html",
+    "width": 1366,
+    "checked": 121,
+    "findings": []
+  },
+  {
+    "url": "/guides/ollama-lm-studio-ai-agent.html",
+    "width": 375,
+    "checked": 111,
+    "findings": []
+  },
+  {
+    "url": "/guides/ollama-lm-studio-ai-agent.html",
+    "width": 1366,
+    "checked": 117,
+    "findings": []
+  },
+  {
+    "url": "/guides/gemini-plan-ai-coworkers.html",
+    "width": 375,
+    "checked": 109,
+    "findings": []
+  },
+  {
+    "url": "/guides/gemini-plan-ai-coworkers.html",
+    "width": 1366,
+    "checked": 115,
+    "findings": []
+  },
+  {
+    "url": "/guides/what-is-an-ai-agent.html",
+    "width": 375,
+    "checked": 165,
+    "findings": []
+  },
+  {
+    "url": "/guides/what-is-an-ai-agent.html",
+    "width": 1366,
+    "checked": 177,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/",
+    "width": 375,
+    "checked": 451,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/",
+    "width": 1366,
+    "checked": 457,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/finance.html",
+    "width": 375,
+    "checked": 117,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/finance.html",
+    "width": 1366,
+    "checked": 123,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/sales.html",
+    "width": 375,
+    "checked": 119,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/sales.html",
+    "width": 1366,
+    "checked": 125,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/marketing.html",
+    "width": 375,
+    "checked": 121,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/marketing.html",
+    "width": 1366,
+    "checked": 127,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/writing.html",
+    "width": 375,
+    "checked": 119,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/writing.html",
+    "width": 1366,
+    "checked": 125,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/research.html",
+    "width": 375,
+    "checked": 115,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/research.html",
+    "width": 1366,
+    "checked": 121,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/hr.html",
+    "width": 375,
+    "checked": 111,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/hr.html",
+    "width": 1366,
+    "checked": 117,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/operations.html",
+    "width": 375,
+    "checked": 115,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/operations.html",
+    "width": 1366,
+    "checked": 121,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/ecommerce.html",
+    "width": 375,
+    "checked": 119,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/ecommerce.html",
+    "width": 1366,
+    "checked": 125,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/engineering.html",
+    "width": 375,
+    "checked": 119,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/engineering.html",
+    "width": 1366,
+    "checked": 125,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/design.html",
+    "width": 375,
+    "checked": 117,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/design.html",
+    "width": 1366,
+    "checked": 123,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/web.html",
+    "width": 375,
+    "checked": 113,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/web.html",
+    "width": 1366,
+    "checked": 119,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/legal.html",
+    "width": 375,
+    "checked": 107,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/legal.html",
+    "width": 1366,
+    "checked": 113,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/education.html",
+    "width": 375,
+    "checked": 107,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/education.html",
+    "width": 1366,
+    "checked": 113,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/productivity.html",
+    "width": 375,
+    "checked": 109,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/productivity.html",
+    "width": 1366,
+    "checked": 115,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/industry.html",
+    "width": 375,
+    "checked": 109,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/industry.html",
+    "width": 1366,
+    "checked": 115,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/gst-accountant.html",
+    "width": 375,
+    "checked": 169,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/gst-accountant.html",
+    "width": 1366,
+    "checked": 180,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/sales-follow-up.html",
+    "width": 375,
+    "checked": 153,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/sales-follow-up.html",
+    "width": 1366,
+    "checked": 163,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/customer-support.html",
+    "width": 375,
+    "checked": 151,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/customer-support.html",
+    "width": 1366,
+    "checked": 161,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/payment-reminders.html",
+    "width": 375,
+    "checked": 166,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/payment-reminders.html",
+    "width": 1366,
+    "checked": 178,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/marketplace-seller.html",
+    "width": 375,
+    "checked": 157,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/marketplace-seller.html",
+    "width": 1366,
+    "checked": 167,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/translator.html",
+    "width": 375,
+    "checked": 141,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/translator.html",
+    "width": 1366,
+    "checked": 151,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/bookkeeper.html",
+    "width": 375,
+    "checked": 161,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/bookkeeper.html",
+    "width": 1366,
+    "checked": 172,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/sales-invoicing.html",
+    "width": 375,
+    "checked": 166,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/sales-invoicing.html",
+    "width": 1366,
+    "checked": 177,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/bank-reconciliation.html",
+    "width": 375,
+    "checked": 151,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/bank-reconciliation.html",
+    "width": 1366,
+    "checked": 159,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/mis-reporting.html",
+    "width": 375,
+    "checked": 161,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/mis-reporting.html",
+    "width": 1366,
+    "checked": 171,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/lead-researcher.html",
+    "width": 375,
+    "checked": 156,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/lead-researcher.html",
+    "width": 1366,
+    "checked": 167,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/proposal-quotation-writer.html",
+    "width": 375,
+    "checked": 158,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/proposal-quotation-writer.html",
+    "width": 1366,
+    "checked": 169,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/social-media-manager.html",
+    "width": 375,
+    "checked": 156,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/social-media-manager.html",
+    "width": 1366,
+    "checked": 166,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/seo-specialist.html",
+    "width": 375,
+    "checked": 155,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/seo-specialist.html",
+    "width": 1366,
+    "checked": 165,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/resume-writer.html",
+    "width": 375,
+    "checked": 142,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/resume-writer.html",
+    "width": 1366,
+    "checked": 150,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/web-research-assistant.html",
+    "width": 375,
+    "checked": 143,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/web-research-assistant.html",
+    "width": 1366,
+    "checked": 153,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/spreadsheet-analyst.html",
+    "width": 375,
+    "checked": 156,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/spreadsheet-analyst.html",
+    "width": 1366,
+    "checked": 166,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/recruitment-coordinator.html",
+    "width": 375,
+    "checked": 158,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/recruitment-coordinator.html",
+    "width": 1366,
+    "checked": 168,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/hr-documentation.html",
+    "width": 375,
+    "checked": 155,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/hr-documentation.html",
+    "width": 1366,
+    "checked": 164,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/workflow-automation-specialist.html",
+    "width": 375,
+    "checked": 143,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/workflow-automation-specialist.html",
+    "width": 1366,
+    "checked": 152,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/browser-task-agent.html",
+    "width": 375,
+    "checked": 150,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/browser-task-agent.html",
+    "width": 1366,
+    "checked": 159,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/executive-assistant.html",
+    "width": 375,
+    "checked": 152,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/executive-assistant.html",
+    "width": 1366,
+    "checked": 161,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/ca-practice-assistant.html",
+    "width": 375,
+    "checked": 159,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/ca-practice-assistant.html",
+    "width": 1366,
+    "checked": 169,
+    "findings": []
+  },
+  {
+    "url": "/videos/",
+    "width": 375,
+    "checked": 81,
+    "findings": []
+  },
+  {
+    "url": "/videos/",
+    "width": 1366,
+    "checked": 98,
+    "findings": []
+  },
+  {
+    "url": "/videos/launch.html",
+    "width": 375,
+    "checked": 66,
+    "findings": []
+  },
+  {
+    "url": "/videos/launch.html",
+    "width": 1366,
+    "checked": 72,
+    "findings": []
+  },
+  {
+    "url": "/videos/gmail-whatsapp.html",
+    "width": 375,
+    "checked": 67,
+    "findings": []
+  },
+  {
+    "url": "/videos/gmail-whatsapp.html",
+    "width": 1366,
+    "checked": 73,
+    "findings": []
+  },
+  {
+    "url": "/videos/creator.html",
+    "width": 375,
+    "checked": 68,
+    "findings": []
+  },
+  {
+    "url": "/videos/creator.html",
+    "width": 1366,
+    "checked": 74,
+    "findings": []
+  },
+  {
+    "url": "/videos/hr.html",
+    "width": 375,
+    "checked": 69,
+    "findings": []
+  },
+  {
+    "url": "/videos/hr.html",
+    "width": 1366,
+    "checked": 75,
+    "findings": []
+  },
+  {
+    "url": "/videos/accountant.html",
+    "width": 375,
+    "checked": 69,
+    "findings": []
+  },
+  {
+    "url": "/videos/accountant.html",
+    "width": 1366,
+    "checked": 75,
+    "findings": []
+  },
+  {
+    "url": "/videos/office-admin.html",
+    "width": 375,
+    "checked": 68,
+    "findings": []
+  },
+  {
+    "url": "/videos/office-admin.html",
+    "width": 1366,
+    "checked": 74,
+    "findings": []
+  },
+  {
+    "url": "/videos/sales.html",
+    "width": 375,
+    "checked": 68,
+    "findings": []
+  },
+  {
+    "url": "/videos/sales.html",
+    "width": 1366,
+    "checked": 74,
+    "findings": []
+  },
+  {
+    "url": "/videos/vendor.html",
+    "width": 375,
+    "checked": 67,
+    "findings": []
+  },
+  {
+    "url": "/videos/vendor.html",
+    "width": 1366,
+    "checked": 73,
+    "findings": []
+  },
+  {
+    "url": "/videos/online-seller.html",
+    "width": 375,
+    "checked": 68,
+    "findings": []
+  },
+  {
+    "url": "/videos/online-seller.html",
+    "width": 1366,
+    "checked": 74,
+    "findings": []
+  },
+  {
+    "url": "/videos/job-hunt.html",
+    "width": 375,
+    "checked": 68,
+    "findings": []
+  },
+  {
+    "url": "/videos/job-hunt.html",
+    "width": 1366,
+    "checked": 74,
+    "findings": []
+  },
+  {
+    "url": "/videos/coaching-school.html",
+    "width": 375,
+    "checked": 68,
+    "findings": []
+  },
+  {
+    "url": "/videos/coaching-school.html",
+    "width": 1366,
+    "checked": 74,
+    "findings": []
+  },
+  {
+    "url": "/videos/property-agent.html",
+    "width": 375,
+    "checked": 68,
+    "findings": []
+  },
+  {
+    "url": "/videos/property-agent.html",
+    "width": 1366,
+    "checked": 74,
+    "findings": []
+  },
+  {
+    "url": "/videos/hotel-homestay.html",
+    "width": 375,
+    "checked": 69,
+    "findings": []
+  },
+  {
+    "url": "/videos/hotel-homestay.html",
+    "width": 1366,
+    "checked": 75,
+    "findings": []
+  },
+  {
+    "url": "/videos/clinic-front-desk.html",
+    "width": 375,
+    "checked": 69,
+    "findings": []
+  },
+  {
+    "url": "/videos/clinic-front-desk.html",
+    "width": 1366,
+    "checked": 75,
+    "findings": []
+  },
+  {
+    "url": "/videos/government-tender.html",
+    "width": 375,
+    "checked": 69,
+    "findings": []
+  },
+  {
+    "url": "/videos/government-tender.html",
+    "width": 1366,
+    "checked": 75,
+    "findings": []
+  },
+  {
+    "url": "/desko/",
+    "width": 375,
+    "checked": 87,
+    "findings": []
+  },
+  {
+    "url": "/desko/",
+    "width": 1366,
+    "checked": 88,
+    "findings": []
+  },
+  {
+    "url": "/desko/faq/",
+    "width": 375,
+    "checked": 62,
+    "findings": []
+  },
+  {
+    "url": "/desko/faq/",
+    "width": 1366,
+    "checked": 17,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/",
+    "width": 375,
+    "checked": 30,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/",
+    "width": 1366,
+    "checked": 15,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/ai-pet-on-windows-desktop/",
+    "width": 375,
+    "checked": 39,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/ai-pet-on-windows-desktop/",
+    "width": 1366,
+    "checked": 15,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/connect-chatgpt-to-desktop-app/",
+    "width": 375,
+    "checked": 39,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/connect-chatgpt-to-desktop-app/",
+    "width": 1366,
+    "checked": 15,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/let-ai-open-apps-safely/",
+    "width": 375,
+    "checked": 37,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/let-ai-open-apps-safely/",
+    "width": 1366,
+    "checked": 15,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/use-voice-with-desktop-ai/",
+    "width": 375,
+    "checked": 35,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/use-voice-with-desktop-ai/",
+    "width": 1366,
+    "checked": 15,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/make-your-own-desktop-pet-character/",
+    "width": 375,
+    "checked": 37,
+    "findings": []
+  },
+  {
+    "url": "/desko/guides/make-your-own-desktop-pet-character/",
+    "width": 1366,
+    "checked": 15,
+    "findings": []
+  },
+  {
+    "url": "/desko/privacy/",
+    "width": 375,
+    "checked": 41,
+    "findings": []
+  },
+  {
+    "url": "/desko/privacy/",
+    "width": 1366,
+    "checked": 19,
+    "findings": []
+  },
+  {
+    "url": "/aira-preview/",
+    "width": 375,
+    "checked": 14,
+    "findings": []
+  },
+  {
+    "url": "/aira-preview/",
+    "width": 1366,
+    "checked": 15,
+    "findings": []
+  }
+]

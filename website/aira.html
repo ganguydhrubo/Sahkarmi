@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en" data-theme="dark" class="no-js">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Aira: Free, open-source AI agent for Android phones</title>
-  <meta name="description" content="Aira is a free, open-source AI assistant for Android. Say what you need and it works your apps and the web on a hidden background screen until the job is done. No Aira servers; use your own AI model." />
+  <title>Aira AI agent for Android phones | Sahkarmi</title>
+  <meta name="description" content="Aira is a free, open-source AI agent for Android 11 or later that works with your apps and the web." />
   <link rel="canonical" href="https://sahkarmi.site/aira" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -23,41 +23,35 @@
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:url" content="https://sahkarmi.site/aira" />
-  <meta property="og:title" content="Aira: Free, open-source AI agent for Android phones" />
-  <meta property="og:description" content="Say what you need, and Aira works your apps and the web on a hidden background screen until it is done. Free, open source, no Aira servers." />
+  <meta property="og:title" content="Aira AI agent for Android phones | Sahkarmi" />
+  <meta property="og:description" content="Aira is a free, open-source AI agent for Android 11 or later that works with your apps and the web." />
   <meta property="og:image" content="https://sahkarmi.site/assets/aira/aira-og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="The Aira logo, a glossy white letter A with an orange ball, beside the words: Aira, an AI agent for your Android phone" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Aira: Free, open-source AI agent for Android phones" />
-  <meta name="twitter:description" content="Say what you need, and Aira works your apps and the web on a hidden background screen until it is done. Free, open source, no Aira servers." />
+  <meta name="twitter:title" content="Aira AI agent for Android phones | Sahkarmi" />
+  <meta name="twitter:description" content="Aira is a free, open-source AI agent for Android 11 or later that works with your apps and the web." />
   <meta name="twitter:image" content="https://sahkarmi.site/assets/aira/aira-og.jpg" />
-  <link rel="preload" href="/assets/fonts/baloo-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/assets/fonts/mukta-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/assets/aira/aira-logo-still-512.webp" as="image" type="image/webp" fetchpriority="high" />
   <meta name="sahkarmi-download-notify" content="" />
   <script src="/assets/download-notify.js" defer></script>
-  <script>document.documentElement.className = "js";</script>
-  <style>
-    @font-face { font-family: "Baloo 2"; font-weight: 800; font-style: normal; font-display: swap; src: url("/assets/fonts/baloo-2-latin-800-normal.woff2") format("woff2"); }
-    @font-face { font-family: "Mukta"; font-weight: 400; font-style: normal; font-display: swap; src: url("/assets/fonts/mukta-latin-400-normal.woff2") format("woff2"); }
-    @font-face { font-family: "Mukta"; font-weight: 600; font-style: normal; font-display: swap; src: url("/assets/fonts/mukta-latin-600-normal.woff2") format("woff2"); }
 
+  <link rel="preload" href="/assets/fonts/inter-reading.woff2" as="font" type="font/woff2" crossorigin />
+  <style>
     :root {
       --bg: #14110f;
       --bg-2: #1b1714;
       --bg-3: #231e1a;
       --cream: #ffedd7;
       --dim: #cbb9a4;
-      --mute: #9c8c7a;
+      --mute: #d2c2b3;
       --line: rgba(255, 237, 215, 0.14);
       --line-2: rgba(255, 237, 215, 0.28);
       --orange: #ff8a2a;
       --orange-ink: #ffa45c;
       --pad: clamp(20px, 5vw, 72px);
-      --display: "Baloo 2", "Arial Black", system-ui, sans-serif;
-      --body: "Mukta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --display: Reading, "Arial Black", system-ui, sans-serif;
+      --body: Reading, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color-scheme: dark;
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -136,7 +130,7 @@
     /* ---------------------------------------------------------------- statement */
     .say { padding: clamp(80px, 14vw, 200px) 0; }
     .say p.big { max-width: 22em; margin-top: 22px; font: 800 clamp(30px, 5.4vw, 76px)/1.04 var(--display); letter-spacing: -0.01em; text-wrap: pretty; }
-    .say .w { opacity: 0.16; transition: opacity 0.35s linear; }
+    .say .w { opacity: 1; transition: opacity 0.35s linear; }
     .say .w.on { opacity: 1; }
 
     /* ---------------------------------------------------------------- sections */
@@ -161,7 +155,7 @@
     .bar.s { width: 62%; } .bar.x { width: 40%; }
     .pip { position: absolute; right: 8px; bottom: 10px; width: 34%; aspect-ratio: 9 / 16; border-radius: 9px; border: 1px solid var(--orange); background: rgba(255, 138, 42, 0.16); display: grid; place-items: center; }
     .pip::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: pulse 1.6s ease-in-out infinite; }
-    .job { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding: 8px; border-radius: 9px; background: rgba(20, 17, 15, 0.55); font: 600 11px/1.25 var(--body); color: var(--dim); animation: job 9s ease-in-out infinite both; }
+    .job { display: flex; align-items: center; gap: 8px; margin-top: 9px; padding: 8px; border-radius: 9px; background: rgba(20, 17, 15, 0.55); font: 600 11px/1.25 var(--body); color: var(--dim);  }
     .job::before { content: "✓"; display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--orange); color: #14110f; font-size: 10px; }
     .job:nth-child(3) { animation-delay: 1.4s; } .job:nth-child(4) { animation-delay: 2.8s; } .job:nth-child(5) { animation-delay: 4.2s; }
     @keyframes job { 0%, 4% { opacity: 0.15; } 12%, 86% { opacity: 1; } 96%, 100% { opacity: 0.15; } }
@@ -194,7 +188,7 @@
     /* steps */
     .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .step { padding: clamp(22px, 2.6vw, 34px); border-radius: 22px; background: var(--bg-2); border: 1px solid var(--line); }
-    .step .num { display: block; font: 800 clamp(72px, 9vw, 132px)/0.8 var(--display); color: transparent; -webkit-text-stroke: 1.5px var(--orange); }
+    .step .num { display: block; font: 800 clamp(72px, 9vw, 132px)/0.8 var(--display); color: var(--orange); }
     .step h3 { margin-top: 22px; font: 800 clamp(24px, 2.4vw, 32px)/1.05 var(--display); text-transform: uppercase; }
     .step p { margin-top: 10px; color: var(--dim); font-size: 17px; }
     .step a { color: var(--orange-ink); text-underline-offset: 3px; }
@@ -269,7 +263,7 @@
 
     /* reveal on scroll: only when script runs and motion is welcome */
     @media (prefers-reduced-motion: no-preference) {
-      .js .rv { opacity: 0; translate: 0 26px; transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: var(--d, 0ms); }
+      .js .rv { opacity: 1; }
       .js .rv.in { opacity: 1; translate: 0 0; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -278,7 +272,108 @@
       .say .w { opacity: 1; }
     }
   </style>
-  <link rel="stylesheet" href="/assets/aira-page.css" />
+  <style id="phone-first"> .stage.live { width: min(100%, 460px); aspect-ratio: auto; perspective: none; display: grid; justify-items: center; padding: 26px 0 0; }
+.stage.live .ring { inset: auto; width: 440px; height: 440px; top: 90px; left: 50%; margin-left: -220px; opacity: 0.7; }
+.stage.live .ring.r2 { width: 330px; height: 330px; top: 145px; margin-left: -165px; }
+.stage.live .logo { inset: auto; top: 2px; left: calc(50% - 232px); width: 84px; height: 84px; z-index: 3; }
+.stage.live .logo img { filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5)); }
+.phone { position: relative; z-index: 2; width: min(100%, 318px); aspect-ratio: 318 / 660; padding: 9px; border-radius: 44px; background: linear-gradient(160deg, #3a332d, #15120f 40%, #2a2420); border: 1px solid rgba(255, 237, 215, 0.22); box-shadow: 0 40px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.6) inset, 0 0 70px rgba(255, 138, 42, 0.16); scroll-margin-top: 90px;
+}
+.phone iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 36px; background: #fdfdfd; }
+.phone-cam { position: absolute; top: 17px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #0b0a09; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.06); z-index: 3; pointer-events: none; }
+.try-box { position: relative; z-index: 2; width: min(100%, 420px); margin-top: 16px; text-align: center; }
+.try-note { margin: 0 0 10px; color: var(--dim); font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+.try-note i { width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.2); flex: none; }
+.try-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.try-chips button { font: 600 14px/1 var(--body); color: var(--cream); cursor: pointer; padding: 10px 14px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line-2); transition: border-color 0.2s, transform 0.2s;
+}
+.try-chips button:hover { border-color: var(--orange); transform: translateY(-1px); }
+.try-chips button:focus-visible, .dl-main:focus-visible, .also a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; } .btn svg[fill="currentColor"] { width: 22px; height: 22px; } .also { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 0; color: var(--mute); font-size: 14px; }
+.also span { font: 600 12px/1 var(--body); letter-spacing: 0.12em; text-transform: uppercase; }
+.also a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 8px; border-radius: 999px; text-decoration: none; color: var(--cream); background: var(--bg-2); border: 1px solid var(--line); font-weight: 600; }
+.also a:hover { border-color: var(--orange); }
+.also a:last-child { padding-left: 12px; color: var(--orange-ink); }
+.also img { background: #fff; border-radius: 50%; padding: 1px; }
+.mk { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; font: 800 12px/1 var(--display); font-style: normal; color: #fff; }
+.mk-itch { background: #fa5c5c; }
+.mk-obt { background: #9b58dc; }
+.mk-osp { background: #2e9e5b; }
+.mk-ape { background: #2f7df6; } .dl-main { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: clamp(14px, 3vw, 26px); margin: 0 0 16px; padding: clamp(18px, 3vw, 30px); border-radius: 24px; text-decoration: none; color: #14110f; background: linear-gradient(120deg, var(--orange), #ffb066); box-shadow: 0 24px 60px rgba(255, 138, 42, 0.22); transition: transform 0.2s;
+}
+.dl-main:hover { transform: translateY(-3px); }
+.dl-main-ic { width: clamp(54px, 9vw, 78px); height: clamp(54px, 9vw, 78px); border-radius: 20px; background: #14110f; color: #3ddc84; display: grid; place-items: center; }
+.dl-main-ic svg { width: 62%; height: 62%; }
+.dl-main-txt { display: grid; gap: 2px; min-width: 0; }
+.dl-main-txt small { font: 600 13px/1.3 var(--body); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+.dl-main-txt b { font: 800 clamp(26px, 4.4vw, 40px)/1.05 var(--display); }
+.dl-main-txt i { font-style: normal; font-size: 15px; opacity: 0.85; }
+.dl-main-go { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #14110f; color: var(--orange); font: 800 24px/1 var(--display); }
+.download-link { position: relative; }
+.dl-mark { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 6px; font: 800 22px/1 var(--display); color: #fff; }
+.dl-gh { background: #fff; }
+.dl-gh img { display: block; }
+.download-link::after { content: "↗"; position: absolute; top: 18px; right: 20px; color: var(--mute); font-size: 18px; transition: color 0.2s, transform 0.2s; }
+.download-link:hover::after { color: var(--orange); transform: translate(2px, -2px); } .aira-bar { display: none; }
+@media (max-width: 900px) { .hero { min-height: 0; padding-bottom: 28px; } .stage.live { order: 0; width: 100%; margin: 26px 0 0; padding-top: 22px; } .stage.live .logo { display: none; } .stage.live .ring { display: none; } .phone { width: min(84vw, 318px); } .aira-bar { position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 999px; background: rgba(27, 23, 20, 0.94); border: 1px solid var(--line-2); backdrop-filter: blur(10px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5); transform: translateY(140%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); } .aira-bar.show { transform: none; } .aira-bar span { display: grid; line-height: 1.15; } .aira-bar b { font: 800 18px/1.1 var(--display); color: var(--cream); } .aira-bar small { color: var(--mute); font-size: 12.5px; } .aira-bar .btn { min-height: 46px; padding: 0 20px; } body { padding-bottom: 76px; }
+}
+@media (max-width: 520px) { .dl-main { grid-template-columns: auto 1fr; } .dl-main-go { display: none; } .also a:last-child { padding-left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .aira-bar, .dl-main, .try-chips button { transition: none; } } .dl-logo { background: none; border-radius: 12px; overflow: hidden; }
+.dl-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.also img.store-ic { background: none; border-radius: 5px; padding: 0; }
+@media (min-width: 900px) { .download-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } } .idea { max-width: 860px; margin: clamp(26px, 4vw, 44px) 0 0; padding: clamp(18px, 3vw, 28px); border-radius: 22px; background: var(--bg-2); border: 1px solid var(--line); border-left: 4px solid var(--orange); }
+.idea h3 { margin: 0 0 8px; font: 800 clamp(20px, 2.4vw, 26px)/1.2 var(--display); color: var(--cream); }
+.idea p { margin: 0; color: var(--dim); font-size: clamp(16px, 1.5vw, 18px); line-height: 1.6; } .stage.live .logo { display: none; }
+.stage.live { padding-top: 0; } .hero h1 { font-size: clamp(40px, 6.1vw, 92px); line-height: 0.94; }
+.zero { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 26px); margin-top: clamp(18px, 2.6vw, 30px); max-width: 640px; } .zero-lens { position: relative; flex: none; width: clamp(92px, 11vw, 136px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.05) 46%, rgba(255, 138, 42, 0.16) 100%); border: clamp(5px, 0.7vw, 8px) solid var(--orange); box-shadow: 0 0 0 1px rgba(255, 237, 215, 0.25) inset, 0 18px 46px rgba(255, 138, 42, 0.34), 0 0 70px rgba(255, 138, 42, 0.22); margin: 0 clamp(14px, 2vw, 22px) clamp(14px, 2vw, 22px) 0;
+}
+.zero-lens::after { content: ""; position: absolute; left: 84%; top: 84%; width: 46%; height: clamp(10px, 1.3vw, 16px); border-radius: 0 999px 999px 0; background: linear-gradient(#ffb066, var(--orange) 55%, #c9631a); transform-origin: 0 50%; transform: rotate(45deg) translateY(-50%); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+.zero-lens::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%) -160% 0 / 260% 100% no-repeat; animation: glint 4.5s ease-in-out infinite;
+}
+@keyframes glint { 0%, 55% { background-position: -160% 0; } 85%, 100% { background-position: 160% 0; } }
+.zero-lens b { position: relative; font: 800 clamp(64px, 8.4vw, 104px)/1 var(--display); color: var(--cream); text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 34px rgba(255, 138, 42, 0.55); translate: 0 -2%; }
+.zero-txt { margin: 0; color: var(--dim); font-size: clamp(15.5px, 1.35vw, 18px); line-height: 1.5; }
+.zero-txt strong { display: block; font: 800 clamp(30px, 3.6vw, 48px)/1 var(--display); color: var(--orange); text-transform: uppercase; letter-spacing: -0.005em; margin-bottom: 6px; }
+.hero .sub { margin-top: clamp(14px, 2vw, 22px); }
+@media (max-width: 520px) { .zero { align-items: flex-start; } .zero-lens { width: 84px; margin: 2px 12px 12px 0; } .zero-lens b { font-size: 58px; }
+}
+@media (prefers-reduced-motion: reduce) { .zero-lens::before { animation: none; } } .mark { gap: 8px; }
+.mark-3d { position: relative; width: 46px; height: 46px; display: grid; place-items: center; flex: none; }
+.mark-3d::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 138, 42, 0.5), transparent 68%); filter: blur(6px); opacity: 0.55; transition: opacity 0.3s; }
+.mark-3d img, .mark .mark-3d img { position: relative; width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); }
+.mark:hover .mark-3d::before, .mark-3d.kick::before { opacity: 1; }
+.mark-3d.kick { animation: mark-kick 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes mark-kick { 0% { transform: perspective(300px) rotateY(0) scale(1); } 45% { transform: perspective(300px) rotateY(360deg) scale(1.28); } 100% { transform: perspective(300px) rotateY(720deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mark-3d.kick { animation: none; } }
+.dl-wide { grid-column: 1 / -1; }
+.dl-wide-txt { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width: 620px) { .dl-wide .download-link { flex-direction: row; align-items: center; gap: 20px; } .dl-wide .dl-mark { margin-bottom: 0; flex: none; }
+}
+.dl-wide-txt strong { color: var(--cream); } body[data-edition=aira] .top{position:static;padding:0;margin:16px 0;background:none;border:0;backdrop-filter:none}
+.top .wrap{width:100%;height:auto;flex-wrap:wrap;gap:4px;padding:0}
+.top nav{flex-wrap:wrap;gap:2px 9px}
+.top .mark{font-size:16px}
+.top .mark-3d,.top .mark .mark-3d img{width:26px;height:26px}
+.top nav a:not(.get){display:inline-flex;font-size:13px;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:4px}
+.top nav a.get{display:none}
+body[data-edition=aira] .hero{min-height:auto;padding:clamp(28px,4vw,60px) 0}
+body[data-edition=aira] main .hero h1{font-size:clamp(34px,5vw,66px);text-transform:none}
+.hero .sub{margin-top:16px}
+.hero .cta{margin-top:20px}
+.hero .zero{margin-top:32px}
+body[data-edition=aira] main :is(.ask small,.dl-main-txt small,.dl-main-txt i,.say .w,.rv,.job,h2){opacity:1;animation:none;transition:none}
+@media(max-width:560px){.hero .cta{display:grid}.hero .cta .btn{min-height:48px}}
+@font-face{font-family:Reading;src:url("/assets/fonts/inter-reading.woff2") format("woff2");font-display:swap;font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+[data-edition]{--studio:Reading,Studio,Inter,"Segoe UI","Mukta Hindi",Arial,sans-serif;--deep:#0a0e17;--type:#141d30;--warm:#ff9552;--ash:#586474;--cloud:#faf9f6;--paper-action:#ff9148;font-family:var(--studio);-webkit-font-smoothing:antialiased}
+[data-edition] :is(h1,h2,h3,h4,.brand,.btn,button,summary){font-family:var(--studio)}
+[data-edition] :is(button,a,summary,input):focus-visible{outline:3px solid #3694ff;outline-offset:4px}
+[data-edition] :is(h1,h2,h3){font-weight:650;letter-spacing:-.038em}
+body[data-edition=teams] .tm-hero h1,body[data-edition=aira] main .hero h1{font-family:var(--studio);letter-spacing:-.053em;line-height:1.07;text-wrap:balance}
+body[data-edition=teams] .tm-hero .tm-lead,body[data-edition=aira] main .hero .sub{font-family:var(--studio);letter-spacing:-.018em;line-height:1.55}
+body[data-edition=teams] .tm-roster,body[data-edition=aira] .stage.live{border-radius:24px;box-shadow:0 26px 64px -23px #22397044}/* The byline is small and quiet, as on the guide pages. */
+.hero .search-author,.search-author{margin:16px 0 0;font-size:13px;line-height:1.5;font-weight:450;color:#b9ad9f}.search-author a{color:inherit}
+</style>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -287,12 +382,25 @@
       "@type": "WebPage",
       "@id": "https://sahkarmi.site/aira#page",
       "url": "https://sahkarmi.site/aira",
-      "name": "Aira: Free, open-source AI agent for Android phones",
-      "description": "Aira is a free, open-source AI assistant for Android. Say what you need and it works your apps and the web on a hidden background screen until the job is done. No Aira servers; use your own AI model.",
+      "name": "Aira AI agent for Android phones | Sahkarmi",
+      "description": "Aira is a free, open-source AI agent for Android 11 or later that works with your apps and the web.",
       "inLanguage": "en",
-      "isPartOf": { "@id": "https://sahkarmi.site/#website" },
-      "about": { "@id": "https://sahkarmi.site/aira#app" },
-      "primaryImageOfPage": "https://sahkarmi.site/assets/aira/aira-og.jpg"
+      "isPartOf": {
+        "@id": "https://sahkarmi.site/#website"
+      },
+      "about": {
+        "@id": "https://sahkarmi.site/aira#app"
+      },
+      "primaryImageOfPage": "https://sahkarmi.site/assets/aira/aira-og.jpg",
+      "author": {
+        "@type": "Person",
+        "name": "Dhrubojyoti Gangopadhyay",
+        "url": "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/",
+        "sameAs": [
+          "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/"
+        ]
+      },
+      "dateModified": "2026-12-20"
     },
     {
       "@type": "SoftwareApplication",
@@ -309,7 +417,11 @@
       "downloadUrl": "https://github.com/ganguydhrubo/Aira/releases/latest",
       "installUrl": "https://github.com/ganguydhrubo/Aira/releases/latest",
       "sameAs": "https://github.com/ganguydhrubo/Aira",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
       "featureList": [
         "Works your apps on a hidden background screen",
         "Works with any app by looking at the screen",
@@ -325,7 +437,7 @@
         "name": "Dhrubojyoti Gangopadhyay",
         "alternateName": "Dhrubo",
         "jobTitle": "Founder and Applied AI Engineer",
-        "url": "https://dhruboai.agency/vibecv",
+        "url": "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/",
         "sameAs": [
           "https://github.com/ganguydhrubo",
           "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/",
@@ -340,32 +452,271 @@
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Sahkarmi", "item": "https://sahkarmi.site/" },
-        { "@type": "ListItem", "position": 2, "name": "Aira", "item": "https://sahkarmi.site/aira" }
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Sahkarmi",
+          "item": "https://sahkarmi.site/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Aira",
+          "item": "https://sahkarmi.site/aira"
+        }
       ]
     },
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "Is Aira free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Aira is free and open source under the Apache-2.0 licence. You pay only your own AI model provider, if any." } },
-        { "@type": "Question", "name": "Does Aira send my data to its own server?", "acceptedAnswer": { "@type": "Answer", "text": "No. There is no Aira server. What you say and what is on your screen go only to the model provider you choose." } },
-        { "@type": "Question", "name": "Which phones does Aira work on?", "acceptedAnswer": { "@type": "Answer", "text": "Android phones. Chat, web and files need Android 11 or later. Operating phone apps needs Android 12 or later, and Android 14 or later is recommended." } },
-        { "@type": "Question", "name": "Does Aira need root?", "acceptedAnswer": { "@type": "Answer", "text": "No. Phone control is set up once with wireless debugging, using the wizard in Settings." } },
-        { "@type": "Question", "name": "Is Aira safe with payments and logins?", "acceptedAnswer": { "@type": "Answer", "text": "Aira hands logins, verification codes and payments back to you. In Ask mode, the default, it also checks with you before spending money." } },
-        { "@type": "Question", "name": "How do I get updates for Aira?", "acceptedAnswer": { "@type": "Answer", "text": "Use Obtainium for automatic updates, download the newest APK from GitHub Releases, or use About, Check for updates inside the app." } }
+        {
+          "@type": "Question",
+          "name": "Is Aira free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Aira is free and open source under the Apache-2.0 licence. You pay only your own AI model provider, if any."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Aira send my data to its own server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. There is no Aira server. What you say and what is on your screen go only to the model provider you choose."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which phones does Aira work on?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Android phones. Chat, web and files need Android 11 or later. Operating phone apps needs Android 12 or later, and Android 14 or later is recommended."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Aira need root?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Phone control is set up once with wireless debugging, using the wizard in Settings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Aira safe with payments and logins?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aira hands logins, verification codes and payments back to you. In Ask mode, the default, it also checks with you before spending money."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get updates for Aira?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use Obtainium for automatic updates, download the newest APK from GitHub Releases, or use About, Check for updates inside the app."
+          }
+        }
       ]
     }
   ]
 }
-  </script>
-  <link rel="stylesheet" href="/assets/workbench.css" />
+</script>
+  <link rel="stylesheet" href="/assets/workbench.css" media="print" class="reader-styles" /><noscript><link rel="stylesheet" href="/assets/workbench.css" /></noscript>
   <script src="/assets/workbench.js" defer></script>
+  <link rel="stylesheet" href="/assets/studio.css" media="print" class="reader-styles" /><noscript><link rel="stylesheet" href="/assets/studio.css" /></noscript>
+<style id="nav-style">
+/* Shared bar. Scope the controls so guide and product styles stay local. */
+#site-nav{display:block;position:relative;isolation:isolate;inset:auto;z-index:80;margin:0;padding:0;background:#0b0f18;color:#fff;border:0;border-bottom:1px solid #ffffff19;font:510 13px/1.4 Studio,"Segoe UI",Arial,sans-serif;letter-spacing:0;text-align:start;box-shadow:none;animation:none}
+#site-nav *{box-sizing:border-box}
+#site-nav :is(.wrap,.brand,.header-actions,.nav-groups,.site-lang-btn,.header-support,.ng-btn,.header-download,.menu-toggle){display:flex;align-items:center;gap:8px}
+#site-nav .wrap{width:min(1180px,max(90%,min(92%,497px)));margin:auto;min-height:72px;padding:0;justify-content:space-between}
+#site-nav :is(button,a){background:none;color:inherit;border:0;box-shadow:none;font:inherit;text-transform:none;letter-spacing:inherit;text-decoration:none;cursor:pointer;margin:0;min-height:0;border-radius:9px;padding:9px 10px;white-space:nowrap}
+#site-nav :is(button,a):hover{background:#ffffff19}
+#site-nav :focus-visible{outline:3px solid #72b4ff;outline-offset:2px}
+#site-nav .brand{padding:0;gap:6px}
+#site-nav .brand b{font:720 21px/1 Studio,"Segoe UI",Arial,sans-serif;letter-spacing:-.05em}
+#site-nav .brand svg{width:35px;height:35px}
+#site-nav .brand small,#site-nav [hidden],#site-nav #menu{display:none}
+#site-nav .nav-groups{position:static;gap:3px;margin:auto;flex-wrap:nowrap;padding:0;background:transparent;border:0}
+#site-nav .ng,#site-nav .site-lang{position:relative}
+#site-nav .ng-panel,#site-nav .site-lang-list{display:none;position:absolute;inset:calc(100% + 4px) auto auto 0;z-index:90;width:min(325px,90vw);max-height:75vh;overflow:auto;margin:0;padding:8px;list-style:none;border-radius:15px;background:#fff;color:#162039;box-shadow:0 12px 38px #07101e36;border:1px solid #dde3ed}
+#site-nav .ng.open>.ng-panel,#site-nav .site-lang-list:not([hidden]){display:grid;grid-template-columns:1fr;gap:2px}
+#site-nav .ng-panel a,#site-nav .site-lang-list button{display:block;width:100%;padding:9px 10px;text-align:start;font:550 14px/1.4 Studio,"Segoe UI",Arial,sans-serif;white-space:normal;color:#142443;background:none}
+#site-nav .ng-panel small{display:block;color:#53617b;font-size:13px;font-weight:420}
+#site-nav .ng-panel a:hover,#site-nav .site-lang-list button:hover,#site-nav .site-lang-list button[aria-current]{background:#eef3fb}
+#site-nav .site-lang-list{inset-inline:auto 0;width:174px}
+#site-nav .site-lang-list li{list-style:none;padding:0;margin:0}
+#site-nav .header-actions{gap:6px;margin:0}
+#site-nav .header-download{background:#fff;color:#101727;padding:11px 16px;font-weight:650}
+#site-nav .header-download:hover{background:#ffb479}
+#site-nav .site-lang-btn,#site-nav #menu{border:1px solid #ffffff35;gap:5px;padding:9px}
+#site-nav :is(.btn::before,.btn::after){display:none}
+#site-nav[dir=rtl] .ng-panel{inset-inline:0 auto}
+@media(max-width:1050px){
+ #site-nav .wrap{min-height:62px}
+ #site-nav .header-support,#site-nav .nav-groups:not(.open){display:none}
+ #site-nav #menu{display:flex}
+ #site-nav .nav-groups.open{position:absolute;inset:100% 0 auto;display:grid;grid-template-columns:1fr;max-height:calc(100dvh - 68px);overflow:auto;background:#101727;padding:12px}
+ #site-nav .ng-panel{position:static;width:100%;max-height:none}
+ #site-nav .ng-btn{width:100%;justify-content:space-between}
+ #site-nav .brand b{font-size:17px}#site-nav .brand svg{width:29px;height:29px}
+ #site-nav .header-download{font-size:12px;padding:9px}
+}
+@media(max-width:380px){#site-nav .site-lang-btn svg:first-child{display:none}#site-nav .wrap,#site-nav .header-actions{gap:4px}#site-nav .brand{gap:2px}#site-nav #menu,#site-nav .site-lang-btn{padding:7px}}
+@media(max-width:359px){#site-nav .header-download{display:none}}
+body[data-edition=aira] .top{position:relative;inset:auto}
+</style>
+  <script defer src="/assets/navigation.js"></script>
+  <script defer src="/assets/site-lang.js"></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
+<body data-edition="aira">
+  <header class="site-header" id="site-nav">
     <div class="wrap">
-      <a class="mark" href="#top" aria-label="Aira, top of page"><span class="mark-3d" id="mark-3d"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/aira/aira-logo-still-96.webp" type="image/webp" /><img src="/assets/aira/aira-logo-spin-64.webp" width="64" height="64" alt="" decoding="async" /></picture></span>AIRA</a>
+      <a class="brand" href="/" aria-label="Sahkarmi home">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><defs>
+    <clipPath id="site-sahkarmi-left"><rect x="14" y="30" width="58" height="74" rx="29"/></clipPath>
+    <linearGradient id="site-indigo" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#455f9a"/><stop offset=".54" stop-color="#1E2A5A"/><stop offset="1" stop-color="#141f48"/>
+    </linearGradient>
+    <linearGradient id="site-orange" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#ffad50"/><stop offset=".54" stop-color="#E8772E"/><stop offset="1" stop-color="#d45719"/>
+    </linearGradient>
+    <linearGradient id="site-overlap" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#b75b28"/><stop offset=".55" stop-color="#8E3F1E"/><stop offset="1" stop-color="#6e3029"/>
+    </linearGradient>
+    <linearGradient id="site-gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="30" width="58" height="74" rx="29" fill="url(#site-indigo)"/>
+  <rect x="48" y="16" width="58" height="74" rx="29" fill="url(#site-orange)"/>
+  <rect x="48" y="16" width="58" height="74" rx="29" fill="url(#site-overlap)" clip-path="url(#site-sahkarmi-left)"/>
+  <ellipse cx="77" cy="30" rx="19" ry="9" fill="url(#site-gloss)" opacity=".64"/>
+  <ellipse cx="39" cy="44" rx="15" ry="7" fill="url(#site-gloss)" opacity=".5"/>
+</svg>
+
+        <span><b>Sahkarmi</b><small lang="hi">सहकर्मी</small></span>
+      </a>
+      <nav class="nav nav-groups" id="nav" aria-label="Main navigation">
+        <div class="ng">
+          <button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng-product"><span data-t="nav1">Product</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="ng-panel" id="ng-product">
+            <a href="/desko/"><b>Desko</b></a><a href="/aira"><b>Aira</b></a>
+            <a href="/#try"><b data-t="nav2">Try the app</b><small data-t="nav3">The real app screen, live on this page</small></a>
+            <a href="/#new"><b data-i18n="navNew">What's new</b><small data-t="nav4">Everything a real team does, built in</small></a>
+            <a href="/#features"><b data-i18n="navFeatures">Features</b><small data-t="nav5">The full list, all free</small></a>
+            <a href="/#how"><b data-i18n="navHow">How it works</b><small data-t="nav6">Ask. They work. You approve.</small></a>
+            <a href="/#team"><b data-t="nav7">Ready-made team</b><small data-t="nav8">Nine roles on day one</small></a>
+            <a href="/#providers"><b data-t="nav9">15 AIs</b><small data-t="nav10">Free ones built in, yours when you want</small></a>
+            <a href="/#world"><b data-t="world1">Around the world</b></a>
+            <a href="/#apps"><b data-t="nav11">Apps it works in</b><small data-t="nav12">Gmail, Sheets, Slack and many more</small></a>
+            <a href="/teams.html#brief"><b>Contact the team</b></a><a href="/teams.html"><b data-t="nav13">For teams</b><small data-t="nav14">Sahkarmi on every desk in your office</small></a>
+          </div>
+        </div>
+        <div class="ng">
+          <button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng-tools"><span data-t="nav15">Phone and tools</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="ng-panel" id="ng-tools">
+            <a href="/#phone"><b data-i18n="navPhone">Phone</b><small data-t="nav16">Your PC, in your pocket</small></a>
+            <a href="/#telegram"><b data-t="nav17">Telegram</b><small data-t="nav18">Give jobs and approve from Telegram</small></a>
+            <a href="/#plug"><b data-t="nav19">Plug in any tool</b><small data-t="nav20">Skills, MCP servers and workflow files</small></a>
+            <a href="/#knowledge"><b data-i18n="navKnowledge">Documents</b><small data-t="nav21">A team that knows your files</small></a>
+            <a href="/#learns"><b data-t="nav22">It learns</b><small data-t="nav23">Remembers how you like the work done</small></a>
+            <a href="/aira"><b data-t="nav24">Aira for Android</b><small data-t="nav25">The AI agent for your phone</small></a>
+          </div>
+        </div>
+        <div class="ng">
+          <button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng-learn"><span data-t="nav26">Learn</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="ng-panel" id="ng-learn">
+            <a href="/computer-use.html"><b>Computer use</b></a><a href="/compare/"><b>Compare AI agents</b></a><a href="/videos/"><b data-i18n="navVideos">Videos</b><small data-t="nav27">Short films of real jobs</small></a>
+            <a href="/use-cases.html"><b data-t="nav28">Use cases</b><small data-t="nav29">Jobs people give their AI team</small></a>
+            <a href="/coworkers/"><b data-t="nav30">Coworkers</b><small data-t="nav31">Ready-made coworkers by trade</small></a>
+            <a href="/docs.html"><b data-t="nav32">Docs</b><small data-t="nav33">Set up and use Sahkarmi</small></a>
+            <a href="/install.html"><b data-t="nav34">Install steps</b><small data-t="nav35">Windows and Mac, step by step</small></a>
+            <a href="/savings.html"><b data-t="nav36">Savings calculator</b><small data-t="nav37">What an AI team saves you</small></a>
+            <a href="/alternatives.html"><b data-t="nav38">Alternatives</b><small data-t="nav39">How Sahkarmi compares</small></a>
+            <a href="/changelog.html"><b data-t="nav40">Changelog</b><small data-t="nav41">What changed in each version</small></a>
+          </div>
+        </div>
+        <div class="ng">
+          <button type="button" class="ng-btn" aria-expanded="false" aria-controls="ng-trust"><span data-t="nav42">Trust and help</span> <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="ng-panel" id="ng-trust">
+            <a href="https://github.com/ganguydhrubo/Sahkarmi"><b>GitHub</b></a><a href="/#privacy"><b data-i18n="navPrivacy">Privacy</b><small data-t="nav43">Your PC. Your data. Your rules.</small></a>
+            <a href="/#compare"><b data-t="nav44">Why not a chat app</b><small data-t="nav45">What you get here that others do not give</small></a>
+            <a href="/#faq"><b data-i18n="navFaq">FAQ</b><small data-t="nav46">Short answers to common questions</small></a>
+            <a href="/#community"><b data-i18n="navCommunity">Community</b><small data-t="nav47">Tell us what to build next</small></a>
+            <a href="/#support"><b data-t="nav48">Support Sahkarmi</b><small data-t="nav49">It is free. Help it stay strong.</small></a>
+            <a href="/#download"><b data-i18n="navDownload">Download</b><small data-t="nav50">Windows and Mac</small></a>
+          </div>
+        </div>
+        <a class="nav-teams" href="/pricing.html"><span data-t="costLabel">Pricing</span></a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-small header-download" href="/download.html"><span data-i18n="mini">Download</span></a>
+        <a class="header-support" href="/#support"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 21s-8.5-5.3-8.5-11.4A4.9 4.9 0 0 1 12 6.5a4.9 4.9 0 0 1 8.5 3.1C20.5 15.7 12 21 12 21z"/></svg><span data-i18n="supNav">Support</span></a>
+        <div class="lang" role="group" aria-label="Navigation and home page language" hidden>
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="hi" aria-pressed="false" lang="hi">हिं</button>
+        </div>
+        <div class="site-lang" id="site-lang">
+          <button type="button" class="site-lang-btn" aria-expanded="false" aria-controls="site-lang-list" aria-label="Language">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>
+            <b id="site-lang-code">EN</b>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="site-lang-list" id="site-lang-list" hidden>
+            <li><button type="button" data-site-lang="en" lang="en">English</button></li>
+            <li><button type="button" data-site-lang="hi" lang="hi">हिन्दी</button></li>
+            <li><button type="button" data-site-lang="bn" lang="bn">বাংলা</button></li>
+            <li><button type="button" data-site-lang="es" lang="es">Español</button></li>
+            <li><button type="button" data-site-lang="fr" lang="fr">Français</button></li>
+            <li><button type="button" data-site-lang="de" lang="de">Deutsch</button></li>
+            <li><button type="button" data-site-lang="pt" lang="pt">Português</button></li>
+            <li><button type="button" data-site-lang="it" lang="it">Italiano</button></li>
+            <li><button type="button" data-site-lang="nl" lang="nl">Nederlands</button></li>
+            <li><button type="button" data-site-lang="pl" lang="pl">Polski</button></li>
+            <li><button type="button" data-site-lang="tr" lang="tr">Türkçe</button></li>
+            <li><button type="button" data-site-lang="ru" lang="ru">Русский</button></li>
+            <li><button type="button" data-site-lang="ar" lang="ar">العربية</button></li>
+            <li><button type="button" data-site-lang="he" lang="he">עברית</button></li>
+            <li><button type="button" data-site-lang="ja" lang="ja">日本語</button></li>
+            <li><button type="button" data-site-lang="ko" lang="ko">한국어</button></li>
+            <li><button type="button" data-site-lang="zh" lang="zh">简体中文</button></li>
+          </ul>
+        </div>
+        <button type="button" class="menu-toggle" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="tag"><b>New</b> · Free, open-source AI agent for Android phones</p>
+          <h1>Aira: an AI agent for your <em>Android phone</em></h1>
+          <p class="sub">Aira is a free, open-source AI agent for Android 11 or later that works with your apps and the web. It can work on a hidden background screen so you can keep using your phone, and you choose which AI model to connect.</p>
+          <div class="cta">
+            <a class="btn go" href="https://github.com/ganguydhrubo/Aira/releases/latest/download/Aira.apk" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.500H16V21a1.5 1.5 0 0 1-3 0v-2.500h-2V21a1.5 1.5 0 0 1-3 0v-2.500h-.500A1.5 1.5 0 0 1 6 17V9Zm-2.5 0A1.5 1.5 0 0 1 5 10.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 3.5 9Zm17 0a1.5 1.5 0 0 1 1.5 1.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 20.5 9ZM15.2 3.300l1-1.600a.400.4 0 0 0-.700-.400l-1 1.700a6.5 6.5 0 0 0-5 0l-1-1.700a.400.4 0 0 0-.700.400l1 1.600A5.4 5.4 0 0 0 6 8h12a5.4 5.4 0 0 0-2.8-4.700ZM9.5 6.200a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Zm5 0a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Z"/></svg>Download for Android</a>
+            <a class="btn" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ganguydhrubo/Aira" rel="noopener">Get auto-updates with Obtainium</a>
+          </div>
+          <p class="search-author">By <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/">Dhrubojyoti Gangopadhyay</a>, founder of Sahkarmi. Updated 20 December 2026.</p><div class="zero">
+            <span class="zero-lens" aria-hidden="true"><b>0</b></span>
+            <p class="zero-txt"><strong>Zero cost.</strong> <span>Free to download, free every month. No subscription and no Aira server. You pay only your own AI model, and only if you choose a paid one.</span></p>
+          </div>
+          <p class="also"><span>Also on</span>
+            <a href="https://github.com/ganguydhrubo/Aira/releases/latest" rel="noopener"><img src="/assets/apps/github.svg" width="20" height="20" alt="" />GitHub</a>
+            <a href="https://sahkarmisite.itch.io/aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/itch.svg" width="20" height="20" loading="lazy" decoding="async" alt="" />itch.io</a>
+            <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ganguydhrubo/Aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/obtainium.png" width="20" height="20" loading="lazy" decoding="async" alt="" />Obtainium</a>
+            <a href="https://sahkarmi-aira.en.uptodown.com/android" rel="noopener"><img class="store-ic" src="/assets/aira/stores/uptodown.png" width="20" height="20" loading="lazy" decoding="async" alt="" />Uptodown</a>
+            <a href="https://arkstore.jrs8205.com/app/?id=ganguydhrubo/Aira&amp;p=com.ganguydhrubo.aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/arkstore.webp" width="20" height="20" loading="lazy" decoding="async" alt="" />ARK-Store</a>
+            <a href="#downloads">All options</a>
+          </p>
+  <div class="top">
+    <div class="wrap">
+      <a class="mark" href="#top" aria-label="Aira, top of page"><span class="mark-3d" id="mark-3d"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/assets/aira/aira-logo-still-96.webp" type="image/webp" /><img src="/assets/aira/aira-logo-still-96.webp" width="64" height="64" alt="" decoding="async" /></picture></span>AIRA</a>
       <nav aria-label="On this page">
         <a href="#why">Why</a>
         <a href="#can">What it does</a>
@@ -376,31 +727,8 @@
         <a class="get" href="https://github.com/ganguydhrubo/Aira/releases/latest/download/Aira.apk" rel="noopener">Download</a>
       </nav>
     </div>
-  </header>
+  </div>
 
-  <main id="main">
-    <section class="hero" id="top">
-      <div class="wrap hero-grid">
-        <div>
-          <p class="tag"><b>New</b> · Free, open-source AI agent for Android phones</p>
-          <h1>Aira: an AI agent for your <em>Android phone</em></h1>
-          <div class="zero">
-            <span class="zero-lens" aria-hidden="true"><b>0</b></span>
-            <p class="zero-txt"><strong>Zero cost.</strong> <span>Free to download, free every month. No subscription and no Aira server. You pay only your own AI model, and only if you choose a paid one.</span></p>
-          </div>
-          <p class="sub">Say what you need, and it works your apps and the web until it's done. It works on a hidden background screen, so you can keep using your phone.</p>
-          <div class="cta">
-            <a class="btn go" href="https://github.com/ganguydhrubo/Aira/releases/latest/download/Aira.apk" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.500H16V21a1.5 1.5 0 0 1-3 0v-2.500h-2V21a1.5 1.5 0 0 1-3 0v-2.500h-.500A1.5 1.5 0 0 1 6 17V9Zm-2.5 0A1.5 1.5 0 0 1 5 10.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 3.5 9Zm17 0a1.5 1.5 0 0 1 1.5 1.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 20.5 9ZM15.2 3.300l1-1.600a.400.4 0 0 0-.700-.400l-1 1.700a6.5 6.5 0 0 0-5 0l-1-1.700a.400.4 0 0 0-.700.400l1 1.600A5.4 5.4 0 0 0 6 8h12a5.4 5.4 0 0 0-2.8-4.700ZM9.5 6.200a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Zm5 0a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Z"/></svg>Download for Android</a>
-            <a class="btn" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ganguydhrubo/Aira" rel="noopener">Get auto-updates with Obtainium</a>
-          </div>
-          <p class="also"><span>Also on</span>
-            <a href="https://github.com/ganguydhrubo/Aira/releases/latest" rel="noopener"><img src="/assets/apps/github.svg" width="20" height="20" alt="" />GitHub</a>
-            <a href="https://sahkarmisite.itch.io/aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/itch.svg" width="20" height="20" loading="lazy" decoding="async" alt="" />itch.io</a>
-            <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ganguydhrubo/Aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/obtainium.png" width="20" height="20" loading="lazy" decoding="async" alt="" />Obtainium</a>
-            <a href="https://sahkarmi-aira.en.uptodown.com/android" rel="noopener"><img class="store-ic" src="/assets/aira/stores/uptodown.png" width="20" height="20" loading="lazy" decoding="async" alt="" />Uptodown</a>
-            <a href="https://arkstore.jrs8205.com/app/?id=ganguydhrubo/Aira&amp;p=com.ganguydhrubo.aira" rel="noopener"><img class="store-ic" src="/assets/aira/stores/arkstore.webp" width="20" height="20" loading="lazy" decoding="async" alt="" />ARK-Store</a>
-            <a href="#downloads">All options</a>
-          </p>
           <ul class="facts" aria-label="Key facts">
             <li>Free</li>
             <li>Apache-2.0</li>
@@ -411,10 +739,10 @@
         <div class="stage live" id="stage">
           <span class="ring" aria-hidden="true"></span>
           <span class="ring r2" aria-hidden="true"></span>
-          <div class="logo" id="logo" aria-hidden="true"><img src="/assets/aira/aira-logo-still-512.webp" width="512" height="512" alt="" fetchpriority="high" decoding="async" /></div>
+          <div class="logo" id="logo" aria-hidden="true"><img src="/assets/aira/aira-logo-still-512.webp" width="512" height="512" alt="" loading="lazy" decoding="async" /></div>
           <div class="phone" id="try">
             <span class="phone-cam" aria-hidden="true"></span>
-            <iframe src="/aira-preview/" title="Live preview of the Aira app with sample steps" loading="eager"></iframe>
+            <noscript><a href="/aira-preview/">Open the Aira sample</a></noscript><iframe data-src="/aira-preview/" title="Live preview of the Aira app with sample steps" loading="lazy"></iframe>
           </div>
           <div class="try-box">
             <p class="try-note"><i aria-hidden="true"></i>Live preview. Tap around: sample steps, no AI runs on this page.</p>
@@ -589,7 +917,7 @@
             <div><strong>Dhrubo</strong><span>Dhrubojyoti Gangopadhyay, the same founder as Sahkarmi</span></div>
           </div>
           <div class="links">
-            <a href="https://dhruboai.agency/vibecv" target="_blank" rel="noopener">About Dhrubo</a>
+            <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/" target="_blank" rel="noopener">About Dhrubo</a>
             <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
             <a href="https://t.me/druboG" target="_blank" rel="noopener noreferrer">Telegram @druboG</a>
             <a href="mailto:gangulydhrubo@gmail.com">Email</a>
@@ -622,95 +950,72 @@
     <a class="btn go" href="https://github.com/ganguydhrubo/Aira/releases/latest/download/Aira.apk" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 9h12v8a1.5 1.5 0 0 1-1.5 1.500H16V21a1.5 1.5 0 0 1-3 0v-2.500h-2V21a1.5 1.5 0 0 1-3 0v-2.500h-.500A1.5 1.5 0 0 1 6 17V9Zm-2.5 0A1.5 1.5 0 0 1 5 10.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 3.5 9Zm17 0a1.5 1.5 0 0 1 1.5 1.500v4.500a1.5 1.5 0 0 1-3 0v-4.500A1.5 1.5 0 0 1 20.5 9ZM15.2 3.300l1-1.600a.400.4 0 0 0-.700-.400l-1 1.700a6.5 6.5 0 0 0-5 0l-1-1.700a.400.4 0 0 0-.700.400l1 1.600A5.4 5.4 0 0 0 6 8h12a5.4 5.4 0 0 0-2.8-4.700ZM9.5 6.200a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Zm5 0a.700.7 0 1 1 0-1.4.700.7 0 0 1 0 1.400Z"/></svg>Download</a>
   </div>
 
-  <footer>
-    <div class="wrap">
-      <span>© 2026 Sahkarmi Team · Aira is free under Apache License 2.0</span>
-      <nav aria-label="More">
-        <a href="/">sahkarmi.site</a>
-        <a href="https://github.com/ganguydhrubo/Aira" rel="noopener">GitHub</a>
-        <a href="https://github.com/ganguydhrubo/Aira/releases/latest" rel="noopener">Releases</a>
-        <a href="/privacy.html">Privacy</a>
-        <a href="https://t.me/druboG" target="_blank" rel="noopener noreferrer">Telegram</a>
-      </nav>
-    </div>
-  </footer>
+  <link rel="stylesheet" href="/assets/site-footer.css" />
+<footer class="site-footer solo">
+<div class="wrap">
+<nav class="foot-grid" aria-label="Site map">
+<div><h3>Get Sahkarmi</h3><ul>
+<li><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe">Download for Windows</a></li>
+<li><a href="/#card-mac">Download for Mac</a></li>
+<li><a href="https://apps.microsoft.com/detail/9PD6BP3NGVST" target="_blank" rel="noopener noreferrer">Microsoft Store</a></li>
+<li><a href="/#card-cli">winget and Scoop</a></li>
+<li><a href="/install.html#mac">Homebrew</a></li>
+<li><a href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a></li>
+<li><a href="https://sahkarmisite.itch.io/sahkarmi" target="_blank" rel="noopener noreferrer">itch.io</a></li>
+<li><a href="/download.html">Download page</a></li>
+<li><a href="/install.html">Install guide</a></li>
+</ul></div>
+<div><h3>Product</h3><ul>
+<li><a href="/computer-use.html">AI that uses your computer</a></li>
+<li><a href="/ai-agent-for-windows.html">AI agent for Windows</a></li>
+<li><a href="/ai-agent-for-mac.html">AI agent for Mac</a></li>
+<li><a href="/ai-agent-with-built-in-browser.html">AI agent with a built-in browser</a></li>
+<li><a href="/skills-mcp-apps.html">Skills, MCP servers and apps</a></li>
+<li><a href="/open-source-ai-agent.html">Source-available AI agent</a></li>
+<li><a href="/pricing.html">Pricing</a></li>
+<li><a href="/savings.html">Savings calculator</a></li>
+<li><a href="/changelog.html">Changelog</a></li>
+</ul></div>
+<div><h3>Coworkers</h3><ul>
+<li><a href="/coworkers/">All AI coworkers</a></li>
+<li><a href="/use-cases.html">Use cases</a></li>
+<li><a href="/ai-for-small-business.html">AI for small business</a></li>
+<li><a href="/whatsapp-ai-agent.html">WhatsApp AI agent</a></li>
+<li><a href="/coworkers/gst-accountant.html">AI GST accountant</a></li>
+<li><a href="/coworkers/bookkeeper.html">AI bookkeeper</a></li>
+<li><a href="/coworkers/finance.html">AI for finance and accounts</a></li>
+<li><a href="/coworkers/sales.html">AI for sales</a></li>
+<li><a href="/coworkers/hr.html">AI for HR and hiring</a></li>
+</ul></div>
+<div><h3>Learn</h3><ul>
+<li><a href="/docs.html">Get started</a></li>
+<li><a href="/guides/what-is-an-ai-agent.html">What is an AI agent?</a></li>
+<li><a href="/guides/">Guides</a></li>
+<li><a href="/videos/">Videos</a></li>
+<li><a href="/compare/">Compare</a></li>
+<li><a href="/alternatives.html">Alternatives</a></li>
+<li><a href="/aira">Aira for Android</a></li>
+<li><a href="/desko/">Desko, the AI desktop pet</a></li>
+</ul></div>
+<div><h3>Talk to a human:</h3><ul>
+<li><a class="foot-icon" href="mailto:sahkarmi.site@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>sahkarmi.site@gmail.com</a></li>
+<li><a class="foot-icon" href="https://t.me/druboG" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/assets/story-icons.svg#mark15"/></svg>Telegram</a></li>
+<li><a class="foot-icon" href="https://discord.com/invite/unk83wqPUD" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/assets/story-icons.svg#mark16"/></svg>Discord</a></li>
+</ul>
+<h3 class="foot-follow">Follow Sahkarmi</h3>
+<p class="foot-social">
+<a href="https://github.com/ganguydhrubo/Sahkarmi" target="_blank" rel="noopener noreferrer" aria-label="Sahkarmi on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+<a href="https://www.linkedin.com/company/sahkarmi/" target="_blank" rel="noopener noreferrer" aria-label="Sahkarmi on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
+<a href="https://www.youtube.com/@sahkarmiai" target="_blank" rel="noopener noreferrer" aria-label="Sahkarmi on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
+<a href="https://www.instagram.com/sahkarmiai" target="_blank" rel="noopener noreferrer" aria-label="Sahkarmi on Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></a>
+<a href="https://www.facebook.com/sahakarmi" target="_blank" rel="noopener noreferrer" aria-label="Sahkarmi on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a>
+</p></div>
+</nav>
+<div class="foot-base"><span>&copy; 2026 Sahkarmi Team · Source available, Big Time Public License 2.0.0 · <span>Made in India.</span> · Founder: <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/" target="_blank" rel="noopener">Dhrubojyoti Gangopadhyay (Dhrubo)</a></span><span><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of use</a></span></div>
+</div>
+</footer>
 
-  <script>
-    (() => {
-      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // Things rise into place as they come into view. Scrolling itself is never touched.
-      const items = document.querySelectorAll(".rv");
-      if (calm || !("IntersectionObserver" in window)) {
-        for (const el of items) el.classList.add("in");
-      } else {
-        const seen = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) { entry.target.classList.add("in"); seen.unobserve(entry.target); }
-          }
-        }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
-        for (const el of items) seen.observe(el);
-      }
-      if (calm) return;
-
-      // The opening statement lights up word by word as it is read.
-      const say = document.getElementById("say");
-      const words = say.textContent.trim().split(/\s+/);
-      say.setAttribute("aria-label", say.textContent.trim());
-      say.innerHTML = words.map((word) => `<span class="w" aria-hidden="true">${word}</span>`).join(" ");
-      const spans = say.querySelectorAll(".w");
-      let queued = false;
-      const paint = () => {
-        queued = false;
-        const box = say.getBoundingClientRect();
-        const view = innerHeight;
-        const progress = Math.min(1, Math.max(0, (view * 0.82 - box.top) / (box.height + view * 0.3)));
-        const lit = Math.round(progress * spans.length);
-        spans.forEach((span, index) => span.classList.toggle("on", index < lit));
-      };
-      addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(paint); } }, { passive: true });
-      addEventListener("resize", paint, { passive: true });
-      paint();
-      const top = document.querySelector(".top");
-      addEventListener("scroll", () => top.classList.toggle("stuck", scrollY > 24), { passive: true });
-
-      // The spinning 3D logo loads after the still picture, so the first paint stays fast.
-      const logo = document.getElementById("logo");
-      const start = () => {
-        const apple = /Apple/.test(navigator.vendor || "");
-        const probe = document.createElement("video");
-        if (!apple && probe.canPlayType('video/webm; codecs="vp9"')) {
-          const video = document.createElement("video");
-          Object.assign(video, { muted: true, loop: true, playsInline: true, autoplay: true, preload: "auto", width: 512, height: 512 });
-          video.setAttribute("muted", "");
-          video.setAttribute("playsinline", "");
-          video.setAttribute("aria-hidden", "true");
-          video.setAttribute("tabindex", "-1");
-          video.src = "/assets/aira/aira-logo-spin.webm";
-          video.addEventListener("playing", () => logo.replaceChildren(video), { once: true });
-          video.play().catch(() => {});
-        } else {
-          const spin = new Image(512, 512);
-          spin.alt = "";
-          spin.onload = () => logo.replaceChildren(spin);
-          spin.src = "/assets/aira/aira-logo-spin-320.webp";
-        }
-      };
-      if (document.readyState === "complete") setTimeout(start, 300);
-      else addEventListener("load", () => setTimeout(start, 300), { once: true });
-
-      // On a computer the logo leans a little towards the pointer.
-      const stage = document.getElementById("stage");
-      if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        addEventListener("pointermove", (event) => {
-          const x = event.clientX / innerWidth - 0.5;
-          const y = event.clientY / innerHeight - 0.5;
-          logo.style.setProperty("--ry", `${(x * 16).toFixed(1)}deg`);
-          logo.style.setProperty("--rx", `${(-y * 12).toFixed(1)}deg`);
-        }, { passive: true });
-      }
-    })();
-  </script>
   <script src="/assets/aira-page.js" defer></script>
 </body>
 </html>

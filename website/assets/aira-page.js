@@ -3,7 +3,17 @@
   const frame = document.querySelector(".phone iframe");
   if (frame) {
     // The preview is on the same site, so the page may ask it to run a sample job or open a screen.
-    const tell = (message) => frame.contentWindow?.postMessage(message, location.origin);
+    const load=()=>{if(!frame.src)frame.src=frame.dataset.src};
+    if("IntersectionObserver" in window){
+      new IntersectionObserver(([entry],watch)=>{
+        if(entry.isIntersecting){load();watch.disconnect()}
+      },{rootMargin:"120px"}).observe(frame);
+    }else load();
+    const tell = message => {
+      const send=()=>frame.contentWindow?.postMessage(message,location.origin);
+      if(frame.contentDocument?.URL?.includes("/aira-preview/") && frame.contentDocument.readyState==="complete")send();
+      else {frame.addEventListener("load",send,{once:true});load()}
+    };
     for (const button of document.querySelectorAll("[data-aira-job], [data-aira-open]")) {
       button.addEventListener("click", () => {
         tell(button.dataset.airaJob ? { job: button.dataset.airaJob } : { open: button.dataset.airaOpen });

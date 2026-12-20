@@ -1,0 +1,603 @@
+[
+  {
+    "url": "/",
+    "run": 2,
+    "cls": 0.003111324397771129,
+    "shifts": [
+      [
+        1881.7000000001863,
+        0.003023136108107865,
+        [
+          "div.task-body",
+          "div.task-footline",
+          "div.other-downloads"
+        ]
+      ],
+      [
+        2048.4000000003725,
+        0.00006599998351648763,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2372.9000000003725,
+        0.000012472399482417712,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2404.100000000559,
+        0.0000023035708532540323,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2458.5,
+        0.000001076298432492899,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2511.4000000003725,
+        0.0000025032461280604075,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2560.2999999998137,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2611,
+        0.0000013831165376831824,
+        [
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1176,
+    "largest": "p.search-answer",
+    "elapsed": 2620,
+    "fcp": 1176,
+    "html": 41222,
+    "status": 200,
+    "requests": 20,
+    "bytes": 228644,
+    "scripts": 33223,
+    "tap": 46,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "navigation.js",
+      "start-home.js",
+      "structure.js",
+      "horizon.js",
+      "home-runtime.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/",
+    "run": 1,
+    "cls": 0.0031113243977711293,
+    "shifts": [
+      [
+        1895.7000000001863,
+        0.003023136108107865,
+        [
+          "div.task-body",
+          "div.task-footline",
+          "div.other-downloads"
+        ]
+      ],
+      [
+        2062.5,
+        0.00006599998351648763,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2405.5,
+        0.000014775970335671744,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2476.5,
+        0.000001076298432492899,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2527.899999999441,
+        0.0000025032461280604075,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2574.7999999998137,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2629.399999999441,
+        0.0000013831165376831824,
+        [
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1160,
+    "largest": "p.search-answer",
+    "elapsed": 2645,
+    "fcp": 1160,
+    "html": 41222,
+    "status": 200,
+    "requests": 21,
+    "bytes": 234750,
+    "scripts": 33223,
+    "tap": 52,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "navigation.js",
+      "start-home.js",
+      "structure.js",
+      "horizon.js",
+      "home-runtime.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/",
+    "run": 3,
+    "cls": 0.003132597119730989,
+    "shifts": [
+      [
+        1361.7000000001863,
+        0.003023136108107865,
+        [
+          "div.task-body",
+          "div.task-footline",
+          "div.other-downloads"
+        ]
+      ],
+      [
+        1499.5,
+        0.00006599998351648763,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1619.0999999996275,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1652.8999999994412,
+        0.0000036038952038223762,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1702.5999999996275,
+        0.000002508116256714222,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1763.3999999994412,
+        0.000002342531882484545,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1860.7000000001863,
+        0.000003871752279782148,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1921.5,
+        0.000001076298432492899,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        1972.5,
+        0.0000025032461280604075,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2023.2000000001863,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2075.2000000001863,
+        0.0000013831165376831824,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2120,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2170.399999999441,
+        0.000001071428303839085,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2238.7000000001863,
+        0.000002508116256714222,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2287.2999999998137,
+        0.0000024448045842146394,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2338.7000000001863,
+        0.0000024496747128684533,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2386.5,
+        0.0000013831165376831824,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2435.0999999996275,
+        0.000002342531882484545,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2501.2000000001863,
+        0.000002186687765562496,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2536,
+        0.000001071428303839085,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2584.2000000001863,
+        0.0000033652588997854895,
+        [
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 432,
+    "largest": "p.search-answer",
+    "elapsed": 2637,
+    "fcp": 432,
+    "html": 41222,
+    "status": 200,
+    "requests": 19,
+    "bytes": 228172,
+    "scripts": 33223,
+    "tap": 30,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "navigation.js",
+      "start-home.js",
+      "structure.js",
+      "horizon.js",
+      "home-runtime.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/aira",
+    "run": 1,
+    "cls": 0.00008855354931230038,
+    "shifts": [
+      [
+        1701.5,
+        0.00008855354931230038,
+        [
+          "svg.[object SVGAnimatedString]"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1248,
+    "largest": "p.sub",
+    "elapsed": 2986,
+    "fcp": 1248,
+    "html": 19335,
+    "status": 200,
+    "requests": 17,
+    "bytes": 190084,
+    "scripts": 10726,
+    "tap": 29,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "aira-page.js"
+    ]
+  },
+  {
+    "url": "/aira",
+    "run": 2,
+    "cls": 0.00008855354931230038,
+    "shifts": [
+      [
+        2385.2000000001863,
+        0.00008855354931230038,
+        [
+          "svg.[object SVGAnimatedString]"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1336,
+    "largest": "p.sub",
+    "elapsed": 2636,
+    "fcp": 1336,
+    "html": 19335,
+    "status": 200,
+    "requests": 17,
+    "bytes": 103928,
+    "scripts": 10726,
+    "tap": 35,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "aira-page.js"
+    ]
+  },
+  {
+    "url": "/aira",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 1580,
+    "largest": "p.sub",
+    "elapsed": 2897,
+    "fcp": 1580,
+    "html": 19335,
+    "status": 200,
+    "requests": 17,
+    "bytes": 103928,
+    "scripts": 10726,
+    "tap": 64,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "aira-page.js"
+    ]
+  },
+  {
+    "url": "/pricing.html",
+    "run": 1,
+    "cls": 0.09465907451072064,
+    "shifts": [
+      [
+        2553.5,
+        0.09465907451072064,
+        [
+          "p.lead",
+          "p.box",
+          "h1.",
+          "p.crumbs",
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 1220,
+    "largest": "p.lead",
+    "elapsed": 3550,
+    "fcp": 1220,
+    "html": 9694,
+    "status": 200,
+    "requests": 12,
+    "bytes": 138120,
+    "scripts": 9382,
+    "tap": 116,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/pricing.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 1220,
+    "largest": "p.lead",
+    "elapsed": 3723,
+    "fcp": 1220,
+    "html": 9694,
+    "status": 200,
+    "requests": 12,
+    "bytes": 138120,
+    "scripts": 9382,
+    "tap": 118,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/pricing.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 488,
+    "largest": "p.lead",
+    "elapsed": 2618,
+    "fcp": 488,
+    "html": 9694,
+    "status": 200,
+    "requests": 11,
+    "bytes": 89646,
+    "scripts": 9382,
+    "tap": 43,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "download-notify.js",
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js"
+    ]
+  },
+  {
+    "url": "/teams.html",
+    "run": 1,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 1008,
+    "largest": "p.search-answer",
+    "elapsed": 2610,
+    "fcp": 1008,
+    "html": 10407,
+    "status": 200,
+    "requests": 18,
+    "bytes": 142708,
+    "scripts": 5564,
+    "tap": 63,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "teams.js"
+    ]
+  },
+  {
+    "url": "/teams.html",
+    "run": 2,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 852,
+    "largest": "p.search-answer",
+    "elapsed": 2640,
+    "fcp": 852,
+    "html": 10407,
+    "status": 200,
+    "requests": 18,
+    "bytes": 142708,
+    "scripts": 5564,
+    "tap": 51,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "teams.js"
+    ]
+  },
+  {
+    "url": "/teams.html",
+    "run": 3,
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 484,
+    "largest": "p.search-answer",
+    "elapsed": 2636,
+    "fcp": 484,
+    "html": 10407,
+    "status": 200,
+    "requests": 18,
+    "bytes": 142708,
+    "scripts": 5564,
+    "tap": 28,
+    "opened": true,
+    "remote": [],
+    "scriptPaths": [
+      "workbench.js",
+      "navigation.js",
+      "site-lang.js",
+      "teams.js"
+    ]
+  }
+]

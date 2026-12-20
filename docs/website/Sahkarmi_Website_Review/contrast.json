@@ -1,0 +1,247 @@
+[
+  {
+    "url": "/",
+    "width": 375,
+    "checked": 817,
+    "findings": [
+      {
+        "image": false,
+        "where": "span > b",
+        "text": "Personal",
+        "size": 15,
+        "alpha": 0.62,
+        "ratio": 7.332,
+        "background": [
+          11,
+          15,
+          24
+        ],
+        "foreground": "247,249,255,1"
+      },
+      {
+        "image": false,
+        "where": "span > small",
+        "text": "Not shared",
+        "size": 12,
+        "alpha": 0.62,
+        "ratio": 4.965,
+        "background": [
+          11,
+          15,
+          24
+        ],
+        "foreground": "189,201,220,1"
+      },
+      {
+        "image": false,
+        "where": "span.st > span",
+        "text": "Locked",
+        "size": 13,
+        "alpha": 0.62,
+        "ratio": 4.965,
+        "background": [
+          11,
+          15,
+          24
+        ],
+        "foreground": "189,201,220,1"
+      },
+      {
+        "image": false,
+        "where": "span.pc-face > i.tick",
+        "text": "✓",
+        "size": 13,
+        "alpha": 0,
+        "ratio": 1,
+        "background": [
+          255,
+          164,
+          99
+        ],
+        "foreground": "23,16,10,1"
+      },
+      {
+        "image": false,
+        "where": "span.ask-lines > span",
+        "text": "Show quarterly sales and add up the revenue.",
+        "size": 15,
+        "alpha": 0,
+        "ratio": 1,
+        "background": [
+          19,
+          27,
+          42
+        ],
+        "foreground": "247,249,255,1"
+      },
+      {
+        "image": false,
+        "where": "span.ask-lines > span",
+        "text": "Ask the supplier to confirm delivery. Save a draft.",
+        "size": 15,
+        "alpha": 0,
+        "ratio": 1,
+        "background": [
+          19,
+          27,
+          42
+        ],
+        "foreground": "247,249,255,1"
+      }
+    ]
+  },
+  {
+    "url": "/",
+    "width": 1366,
+    "checked": 867,
+    "findings": [
+      {
+        "image": false,
+        "where": "span > b",
+        "text": "Personal",
+        "size": 15,
+        "alpha": 0.62,
+        "ratio": 7.332,
+        "background": [
+          11,
+          15,
+          24
+        ],
+        "foreground": "247,249,255,1"
+      },
+      {
+        "image": false,
+        "where": "span > small",
+        "text": "Not shared",
+        "size": 12,
+        "alpha": 0.62,
+        "ratio": 4.965,
+        "background": [
+          11,
+          15,
+          24
+        ],
+        "foreground": "189,201,220,1"
+      },
+      {
+        "image": false,
+        "where": "span.st > span",
+        "text": "Locked",
+        "size": 13,
+        "alpha": 0.62,
+        "ratio": 4.965,
+        "background": [
+          11,
+          15,
+          24
+        ],
+        "foreground": "189,201,220,1"
+      },
+      {
+        "image": false,
+        "where": "span.pc-face > i.tick",
+        "text": "✓",
+        "size": 13,
+        "alpha": 0,
+        "ratio": 1,
+        "background": [
+          255,
+          164,
+          99
+        ],
+        "foreground": "23,16,10,1"
+      },
+      {
+        "image": false,
+        "where": "span.ask-lines > span",
+        "text": "Show quarterly sales and add up the revenue.",
+        "size": 17,
+        "alpha": 0,
+        "ratio": 1,
+        "background": [
+          19,
+          27,
+          42
+        ],
+        "foreground": "247,249,255,1"
+      },
+      {
+        "image": false,
+        "where": "span.ask-lines > span",
+        "text": "Ask the supplier to confirm delivery. Save a draft.",
+        "size": 17,
+        "alpha": 0,
+        "ratio": 1,
+        "background": [
+          19,
+          27,
+          42
+        ],
+        "foreground": "247,249,255,1"
+      }
+    ]
+  },
+  {
+    "url": "/aira",
+    "width": 375,
+    "checked": 225,
+    "findings": [
+      {
+        "image": true,
+        "where": "p.zero-txt > span",
+        "text": "Free to download, free every month. No subscription and no Aira server. You pay only your own AI mod",
+        "size": 15.5,
+        "alpha": 1,
+        "ratio": 1.235,
+        "background": [
+          255,
+          138,
+          42
+        ],
+        "foreground": "203,185,164,1"
+      }
+    ]
+  },
+  {
+    "url": "/aira",
+    "width": 1366,
+    "checked": 230,
+    "findings": []
+  },
+  {
+    "url": "/pricing.html",
+    "width": 375,
+    "checked": 135,
+    "findings": []
+  },
+  {
+    "url": "/pricing.html",
+    "width": 1366,
+    "checked": 146,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/account-manager.html",
+    "width": 375,
+    "checked": 133,
+    "findings": []
+  },
+  {
+    "url": "/coworkers/account-manager.html",
+    "width": 1366,
+    "checked": 133,
+    "findings": []
+  },
+  {
+    "url": "/guides/claude-plan-ai-coworkers.html",
+    "width": 375,
+    "checked": 107,
+    "findings": []
+  },
+  {
+    "url": "/guides/claude-plan-ai-coworkers.html",
+    "width": 1366,
+    "checked": 113,
+    "findings": []
+  }
+]

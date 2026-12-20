@@ -1,0 +1,8 @@
+site-audit-*/
+generation-*/
+baseline-*/
+scratch/
+contrast-first.json
+contrast-initial.json
+contrast-probe.json
+contrast-dark.json

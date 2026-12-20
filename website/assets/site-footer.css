@@ -1,0 +1,22 @@
+/* The shared footer on pages with their own design (Aira, Desko, Teams). It carries its own colours
+   and type so it looks the same everywhere. Markup comes from scripts/site-footer-all.mjs. */
+footer.site-footer.solo{all:revert;display:block;margin:64px 0 0;padding:56px 0 40px;border-top:1px solid #303b50;background:#0b0f18;color:#bdc9dc;font:450 14px/1.5 Studio,"Studio Fallback",Inter,"Segoe UI",Arial,sans-serif;text-align:start}
+.site-footer.solo *{box-sizing:border-box}
+.site-footer.solo .wrap{width:min(1180px,max(90%,min(92%,497px)));max-width:none;margin:0 auto;padding:0;display:block}
+.site-footer.solo .foot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px 24px;padding:0 0 32px;margin:0}
+html body footer.site-footer.solo h3{margin:0 0 14px;font-size:13px;font-weight:650;line-height:1.4;font-family:inherit;letter-spacing:0;color:#f7f9ff;text-transform:none}
+.site-footer.solo ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.site-footer.solo li{margin:0;padding:0;font-size:14px}
+html body footer.site-footer.solo a{margin:0;padding:0;font-weight:450;font-size:inherit;color:#bdc9dc;text-decoration:none;background:none;border:0}
+html body footer.site-footer.solo a:hover{color:#ffa463}
+.site-footer.solo .foot-icon{display:inline-flex;gap:8px;align-items:center}
+.site-footer.solo .foot-icon svg{width:17px;height:17px;flex:none}
+html body footer.site-footer.solo .foot-follow{margin-top:24px}
+.site-footer.solo .foot-social{display:flex;flex-wrap:wrap;gap:7px;margin:0}
+html body footer.site-footer.solo .foot-social a{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;border:1px solid #303b50;background:#131b2a;color:#f7f9ff}
+.site-footer.solo .foot-social svg{width:18px;height:18px}
+.site-footer.solo .foot-base{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;margin:0;padding:22px 0 0;border-top:1px solid #303b50;font-size:13px}
+.site-footer.solo .foot-base>span:last-child{display:flex;gap:20px}
+.site-footer.solo .foot-base>span:first-child a{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:980px){.site-footer.solo .foot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:620px){.site-footer.solo .foot-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}.site-footer.solo ul{gap:14px}.site-footer.solo .foot-grid>div:last-child{grid-column:1/-1}}

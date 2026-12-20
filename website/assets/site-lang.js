@@ -1,8 +1,13 @@
-// Home page in 17 languages. English and Hindi are inside the page; every other language is one
+// Home page in 17 languages. English is in the HTML. Each other language is one
 // small file in /assets/i18n/ that loads only when a visitor picks it. Search engines read the
 // English page as before: nothing here changes the page until a person chooses a language.
 (() => {
-  if (typeof STRINGS === "undefined" || typeof applyLanguage !== "function") return;
+  const home = document.body.matches(".launch");
+  const scope = home ? document.documentElement : document.querySelector("#site-nav");
+  if (!scope) return;
+  const labels = [...scope.querySelectorAll("[data-i18n]")];
+  const originals = new Map(labels.map(el=>[el,el.textContent]));
+  const translations = {};
   const CODES = ["en", "hi", "bn", "es", "fr", "de", "pt", "it", "nl", "pl", "tr", "ru", "ar", "he", "ja", "ko", "zh"];
   const RTL = new Set(["ar", "he"]);
   const KEY = "sahkarmi-site-lang";
@@ -14,7 +19,7 @@
   const choices = [...list.querySelectorAll("[data-site-lang]")];
 
   // The new sections keep their English words here, so English can always be put back.
-  const tagged = [...document.querySelectorAll("[data-t]")];
+  const tagged = [...scope.querySelectorAll("[data-t]")];
   const english = new Map(tagged.map((el) => [el, el.textContent]));
   const extras = { en: null };
 
@@ -25,18 +30,20 @@
     const file = await response.json();
     extras[code] = file.extra ?? {};
     // English fills any line a language file does not have.
-    if (file.strings) STRINGS[code] = Object.assign({}, STRINGS.en, file.strings);
+    translations[code] = file.strings ?? {};
+    if (home && file.strings) STRINGS[code] = Object.assign({}, STRINGS.en, file.strings);
   };
 
   const show = (code) => {
-    applyLanguage(code);
+    if (home) applyLanguage(code);
+    else for (const el of labels) el.textContent = translations[code]?.[el.dataset.i18n] ?? originals.get(el);
     const words = extras[code];
     for (const el of tagged) {
       const text = words?.[el.dataset.t];
       el.textContent = text ?? english.get(el);
     }
-    document.documentElement.lang = code;
-    document.documentElement.dir = RTL.has(code) ? "rtl" : "ltr";
+    scope.lang = code;
+    scope.dir = RTL.has(code) ? "rtl" : "ltr";
     label.textContent = code.toUpperCase();
     for (const item of choices) {
       if (item.dataset.siteLang === code) item.setAttribute("aria-current", "true");
@@ -89,13 +96,14 @@
   let wanted = new URLSearchParams(location.search).get("lang");
   if (!wanted) {
     try {
-      wanted = localStorage.getItem(KEY);
+      wanted = localStorage.getItem(KEY) || localStorage.getItem("sahkarmi-lang");
     } catch (_) {
       /* private mode */
     }
   }
-  const current = document.documentElement.lang || "en";
-  if (wanted && CODES.includes(wanted) && wanted !== "en") void choose(wanted);
+  if (!wanted && home && navigator.language.startsWith("hi")) wanted="hi";
+  const current = scope.lang || "en";
+  if (wanted && CODES.includes(wanted)) void choose(wanted);
   else {
     label.textContent = current.toUpperCase();
     for (const item of choices) {

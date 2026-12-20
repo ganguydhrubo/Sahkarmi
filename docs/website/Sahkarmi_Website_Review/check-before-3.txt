@@ -1,0 +1,970 @@
+PASS  home page returns 200  (200)
+PASS  title present and 30–70 chars  (61: Sahkarmi — free AI coworkers and agents for your own computer)
+PASS  meta description 70–170 chars  (163)
+PASS  exactly one canonical, pointing at the production home page  (https://sahkarmi.site/)
+PASS  home page is indexable  (index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1)
+PASS  html lang set
+PASS  viewport meta present
+PASS  og:title present
+PASS  og:description present
+PASS  og:url present
+PASS  og:image present
+PASS  og:type present
+PASS  og:site_name present
+PASS  og:image is an absolute https URL on the site  (https://sahkarmi.site/assets/og.jpg)
+PASS  og:image size declared as 1200x630
+PASS  twitter:card present
+PASS  twitter:title present
+PASS  twitter:description present
+PASS  twitter:image present
+PASS  one JSON-LD block (no duplicate injection)  (1)
+PASS  JSON-LD parses
+PASS  JSON-LD has one Organization
+PASS  JSON-LD has one WebSite
+PASS  JSON-LD has one SoftwareApplication
+PASS  JSON-LD has one FAQPage
+PASS  Organization sameAs has the official LinkedIn and Facebook pages
+PASS  Organization url is canonical
+PASS  no invented ratings or reviews
+PASS  SoftwareApplication offer is free
+PASS  JSON-LD URL resolves: https://sahkarmi.site/assets/icon-512.png  (200)
+PASS  JSON-LD URL resolves: https://sahkarmi.site/ai-agent-for-mac.html  (200)
+PASS  JSON-LD URL resolves: https://sahkarmi.site/install.html  (200)
+PASS  JSON-LD URL resolves: https://sahkarmi.site/assets/app-042/conversation.png  (200)
+PASS  JSON-LD URL resolves: https://sahkarmi.site/assets/poster.jpg  (200)
+PASS  JSON-LD URL resolves: https://sahkarmi.site/assets/sahkarmi-explainer.mp4  (200)
+PASS  FAQPage matches the visible FAQ exactly  (14 vs 14)
+PASS  linkedin button present once with exact URL  (1)
+PASS  linkedin opens safely in a new tab
+PASS  facebook button present once with exact URL  (1)
+PASS  facebook opens safely in a new tab
+PASS  LinkedIn button has its visible label
+PASS  Facebook button has its visible label
+PASS  external link is noopener: https://github.com/ganguydhrubo/Sahkarmi/releases/latest
+PASS  external link is noopener: https://github.com/ganguydhrubo/Sahkarmi
+PASS  external link is noopener: /app-preview/
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi/blob/main/PRIVACY.md
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi/blob/main/SECURITY.md
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi/blob/main/LICENSE
+PASS  external link is noopener: https://github.com/ganguydhrubo/Sahkarmi/releases/latest
+PASS  external link is noopener: https://apps.microsoft.com/detail/9PD6BP3NGVST
+PASS  external link is noopener: https://github.com/ganguydhrubo/Sahkarmi/blob/main/LICENSE
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi/releases/latest
+PASS  external link is noopener: https://sahkarmisite.itch.io/sahkarmi
+PASS  external link is noopener: https://t.me/druboG
+PASS  external link is noopener: https://apps.microsoft.com/detail/9PD6BP3NGVST
+PASS  external link is noopener: https://github.com/ganguydhrubo/Sahkarmi
+PASS  external link is noopener: https://t.me/druboG
+PASS  external link is noopener: https://github.com/sponsors/ganguydhrubo
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi
+PASS  external link is noopener: https://apps.microsoft.com/detail/9PD6BP3NGVST
+PASS  external link is noopener: https://wa.me/?text=Sahkarmi%20is%20a%20free%20AI%20team%20for%20Windows%20and%20Mac.%20https%3A%2F%2Fsahkarmi.site
+PASS  external link is noopener: https://apps.microsoft.com/detail/9PD6BP3NGVST
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi/issues/new
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi/blob/main/CONTRIBUTING.md
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi/releases
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi
+PASS  external link is noopener: https://www.instagram.com/sahkarmiai
+PASS  external link is noopener: https://www.linkedin.com/company/sahkarmi/
+PASS  external link is noopener: https://www.facebook.com/sahakarmi
+PASS  external link is noopener: https://www.youtube.com/@sahkarmiai
+PASS  external link is noopener: https://apps.microsoft.com/detail/9PD6BP3NGVST
+PASS  external link is noopener: https://github.com/sponsors/ganguydhrubo
+PASS  external link is noopener: https://github.com/ganguydhrubo/sahakarmi
+PASS  external link is noopener: https://t.me/druboG
+PASS  external link is noopener: https://discord.com/invite/unk83wqPUD
+PASS  external link is noopener: https://sahkarmisite.itch.io/sahkarmi
+PASS  external link is noopener: https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/
+PASS  download links found  (14)
+PASS  no Linux download links while that build is paused
+PASS  index.html has the mac-arm64 tile
+PASS  index.html has the mac-x64 tile
+PASS  index.html shows the Homebrew command
+PASS  install.html has the mac-arm64 tile
+PASS  install.html has the mac-x64 tile
+PASS  install.html shows the Homebrew command
+PASS  ai-agent-for-mac.html has the mac-arm64 tile
+PASS  ai-agent-for-mac.html has the mac-x64 tile
+PASS  ai-agent-for-mac.html shows the Homebrew command
+PASS  index.html .dmg links point to the GitHub release files
+PASS  direct win installer link: Sahkarmi-0.41.0-x64.exe  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe)
+PASS  direct win installer link: Sahkarmi-0.41.0-x64.exe  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe)
+PASS  direct win installer link: Sahkarmi-0.41.0-x64.exe  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe)
+PASS  direct mac-arm64 installer link: Sahkarmi-0.41.0-arm64.dmg  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-arm64.dmg)
+PASS  direct mac-x64 installer link: Sahkarmi-0.41.0-x64.dmg  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.dmg)
+PASS  direct win installer link: Sahkarmi-0.41.0-x64.exe  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe)
+PASS  direct mac-arm64 installer link: Sahkarmi-0.41.0-arm64.dmg  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-arm64.dmg)
+PASS  direct mac-x64 installer link: Sahkarmi-0.41.0-x64.dmg  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.dmg)
+PASS  direct win installer link: Sahkarmi-0.41.0-x64.exe  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe)
+PASS  direct mac-arm64 installer link: Sahkarmi-0.41.0-arm64.dmg  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-arm64.dmg)
+PASS  direct mac-x64 installer link: Sahkarmi-0.41.0-x64.dmg  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.dmg)
+PASS  direct win installer link: Sahkarmi-0.41.0-x64.exe  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe)
+PASS  direct win installer link: Sahkarmi-0.41.0-x64.exe  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe)
+PASS  direct win installer link: Sahkarmi-0.41.0-x64.exe  (https://github.com/ganguydhrubo/Sahkarmi/releases/download/v0.41.0/Sahkarmi-0.41.0-x64.exe)
+PASS  local reference exists: /assets/download-notify.js  (200)
+PASS  local reference exists: /favicon.ico  (200)
+PASS  local reference exists: /assets/favicon.svg  (200)
+PASS  local reference exists: /assets/icon-96.png  (200)
+PASS  local reference exists: /assets/apple-touch-icon.png  (200)
+PASS  local reference exists: /site.webmanifest  (200)
+PASS  local reference exists: /assets/fonts/inter-reading.woff2  (200)
+PASS  local reference exists: /assets/story.css  (200)
+PASS  local reference exists: /assets/navigation.js  (200)
+PASS  local reference exists: /desko/  (200)
+PASS  local reference exists: /aira  (200)
+PASS  local reference exists: /teams.html#brief  (200)
+PASS  local reference exists: /teams.html  (200)
+PASS  local reference exists: /computer-use.html  (200)
+PASS  local reference exists: /compare/  (200)
+PASS  local reference exists: /videos/  (200)
+PASS  local reference exists: /use-cases.html  (200)
+PASS  local reference exists: /coworkers/  (200)
+PASS  local reference exists: /docs.html  (200)
+PASS  local reference exists: /install.html  (200)
+PASS  local reference exists: /savings.html  (200)
+PASS  local reference exists: /alternatives.html  (200)
+PASS  local reference exists: /changelog.html  (200)
+PASS  local reference exists: /pricing.html  (200)
+PASS  local reference exists: /assets/crew/startup-guide.webp  (200)
+PASS  local reference exists: /assets/crew/mailer-guide.webp  (200)
+PASS  local reference exists: /assets/crew/outreach-guide.webp  (200)
+PASS  local reference exists: /assets/crew/publisher-guide.webp  (200)
+PASS  local reference exists: /assets/crew/whatsapp-guide.webp  (200)
+PASS  local reference exists: /assets/apps/github.svg  (200)
+PASS  local reference exists: /app-preview/  (200)
+PASS  local reference exists: /assets/preview-cover.webp  (200)
+PASS  local reference exists: /download.html  (200)
+PASS  local reference exists: /assets/sky-startup.svg  (200)
+PASS  local reference exists: /assets/sky-whatsapp.svg  (200)
+PASS  local reference exists: /assets/sky-publisher.svg  (200)
+PASS  local reference exists: /assets/cinema/scene-saree-1920.webp  (200)
+PASS  local reference exists: /assets/cinema/scene-saree-960.webp  (200)
+PASS  local reference exists: /assets/crew/startup-still.webp  (200)
+PASS  local reference exists: /assets/crew/outreach-still.webp  (200)
+PASS  local reference exists: /assets/crew/mailer-still.webp  (200)
+PASS  local reference exists: /assets/crew/whatsapp-still.webp  (200)
+PASS  local reference exists: /assets/crew/publisher-still.webp  (200)
+PASS  local reference exists: /assets/apps/gmail.svg  (200)
+PASS  local reference exists: /assets/apps/googlesheets.svg  (200)
+PASS  local reference exists: /assets/apps/whatsapp.svg  (200)
+PASS  local reference exists: /assets/apps/excel.svg  (200)
+PASS  local reference exists: /assets/apps/instagram.svg  (200)
+PASS  local reference exists: /assets/apps/googledrive.svg  (200)
+PASS  local reference exists: /assets/apps/slack.svg  (200)
+PASS  local reference exists: /assets/apps/shopify.svg  (200)
+PASS  local reference exists: /assets/apps/notion.svg  (200)
+PASS  local reference exists: /assets/apps/googlecalendar.svg  (200)
+PASS  local reference exists: /assets/cinema/scene-shop-1920.webp  (200)
+PASS  local reference exists: /assets/cinema/scene-shop-960.webp  (200)
+PASS  local reference exists: /videos/launch.html  (200)
+PASS  local reference exists: /assets/videos/launch.webp  (200)
+PASS  local reference exists: /videos/gmail-whatsapp.html  (200)
+PASS  local reference exists: /assets/videos/gmail-whatsapp.webp  (200)
+PASS  local reference exists: /videos/creator.html  (200)
+PASS  local reference exists: /assets/videos/creator.webp  (200)
+PASS  local reference exists: /videos/hr.html  (200)
+PASS  local reference exists: /assets/videos/hr.webp  (200)
+PASS  local reference exists: /videos/accountant.html  (200)
+PASS  local reference exists: /assets/videos/accountant.webp  (200)
+PASS  local reference exists: /assets/apps/hubspot.svg  (200)
+PASS  local reference exists: /assets/apps/linkedin.svg  (200)
+PASS  local reference exists: /assets/apps/youtube.svg  (200)
+PASS  local reference exists: /assets/apps/trello.svg  (200)
+PASS  local reference exists: /assets/apps/outlook.svg  (200)
+PASS  local reference exists: /assets/apps/airtable.svg  (200)
+PASS  local reference exists: /assets/apps/salesforce.svg  (200)
+PASS  local reference exists: /assets/apps/zoom.svg  (200)
+PASS  local reference exists: /assets/apps/jira.svg  (200)
+PASS  local reference exists: /assets/apps/asana.svg  (200)
+PASS  local reference exists: /assets/apps/discord.svg  (200)
+PASS  local reference exists: /assets/apps/googledocs.svg  (200)
+PASS  local reference exists: /assets/apps/microsoft_teams.svg  (200)
+PASS  local reference exists: /assets/apps/clickup.svg  (200)
+PASS  local reference exists: /assets/apps/monday.svg  (200)
+PASS  local reference exists: /assets/apps/linear.svg  (200)
+PASS  local reference exists: /assets/apps/pipedrive.svg  (200)
+PASS  local reference exists: /assets/apps/reddit.svg  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark0  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark1  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark2  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark3  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark4  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark5  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark6  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark7  (200)
+PASS  local reference exists: /guides/chatgpt-codex-ai-coworkers.html  (200)
+PASS  local reference exists: /guides/claude-plan-ai-coworkers.html  (200)
+PASS  local reference exists: /guides/gemini-plan-ai-coworkers.html  (200)
+PASS  local reference exists: /guides/ollama-lm-studio-ai-agent.html  (200)
+PASS  local reference exists: /privacy.html  (200)
+PASS  local reference exists: /assets/cinema/scene-home-1920.webp  (200)
+PASS  local reference exists: /assets/cinema/scene-home-960.webp  (200)
+PASS  local reference exists: /desko/img/icon.webp  (200)
+PASS  local reference exists: /assets/aira/aira-logo-still-96.webp  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark8  (200)
+PASS  local reference exists: /assets/cinema/scene-office-1920.webp  (200)
+PASS  local reference exists: /assets/cinema/scene-office-960.webp  (200)
+PASS  local reference exists: /aira.html  (200)
+PASS  local reference exists: /install.html#windows  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark9  (200)
+PASS  local reference exists: /install.html#mac  (200)
+PASS  local reference exists: /ai-agent-for-mac.html  (200)
+PASS  local reference exists: /assets/ms-store-badge.svg  (200)
+PASS  local reference exists: /install.html#terminal  (200)
+PASS  local reference exists: /install.html#verify  (200)
+PASS  local reference exists: /install.html#troubleshooting  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark10  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark11  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark12  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark13  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark14  (200)
+PASS  local reference exists: /assets/team-at-work.svg  (200)
+PASS  local reference exists: /ai-agent-for-windows.html  (200)
+PASS  local reference exists: /coworkers/browser-task-agent.html  (200)
+PASS  local reference exists: /coworkers/workflow-automation-specialist.html  (200)
+PASS  local reference exists: /coworkers/executive-assistant.html  (200)
+PASS  local reference exists: /guides/what-is-an-ai-agent.html  (200)
+PASS  local reference exists: /skills-mcp-apps.html  (200)
+PASS  local reference exists: /compare/chatgpt-agent-alternative.html  (200)
+PASS  local reference exists: /compare/chatgpt-dots-alternative.html  (200)
+PASS  local reference exists: /compare/claude-cowork-alternative.html  (200)
+PASS  local reference exists: /compare/devin-alternative.html  (200)
+PASS  local reference exists: /compare/manus-alternative.html  (200)
+PASS  local reference exists: /compare/meta-muse-alternative.html  (200)
+PASS  local reference exists: /compare/grok-bot-alternative.html  (200)
+PASS  local reference exists: /compare/openclaw-alternative.html  (200)
+PASS  local reference exists: /compare/hermes-agent-alternative.html  (200)
+PASS  local reference exists: /ai-for-small-business.html  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark15  (200)
+PASS  local reference exists: /assets/story-icons.svg#mark16  (200)
+PASS  local reference exists: /guides/  (200)
+PASS  local reference exists: /whatsapp-ai-agent.html  (200)
+PASS  local reference exists: /ai-agent-with-built-in-browser.html  (200)
+PASS  local reference exists: /open-source-ai-agent.html  (200)
+PASS  local reference exists: /coworkers/gst-accountant.html  (200)
+PASS  local reference exists: /coworkers/bookkeeper.html  (200)
+PASS  local reference exists: /coworkers/finance.html  (200)
+PASS  local reference exists: /coworkers/sales.html  (200)
+PASS  local reference exists: /coworkers/hr.html  (200)
+PASS  local reference exists: /terms.html  (200)
+PASS  local reference exists: /assets/cinema/theme.mp3  (200)
+PASS  local reference exists: /assets/start-home.js  (200)
+PASS  /install.html returns 200  (200)
+PASS  /install.html title present and 30–70 chars  (56)
+PASS  /install.html has its own canonical
+PASS  /install.html has one h1
+PASS  /install.html description present and at most 170 chars  (160)
+PASS  /install.html is in the sitemap
+PASS  /install.html .dmg links point to the GitHub release files
+PASS  /install.html JSON-LD parses
+PASS  /install.html JSON-LD parses
+PASS  /docs.html returns 200  (200)
+PASS  /docs.html title present and 30–70 chars  (59)
+PASS  /docs.html has its own canonical
+PASS  /docs.html has one h1
+PASS  /docs.html description present and at most 170 chars  (162)
+PASS  /docs.html is in the sitemap
+PASS  /docs.html JSON-LD parses
+PASS  /docs.html JSON-LD parses
+PASS  /savings.html returns 200  (200)
+PASS  /savings.html title present and 30–70 chars  (47)
+PASS  /savings.html has its own canonical
+PASS  /savings.html has one h1
+PASS  /savings.html description present and at most 170 chars  (158)
+PASS  /savings.html is in the sitemap
+PASS  /savings.html JSON-LD parses
+PASS  /savings.html JSON-LD parses
+PASS  /changelog.html returns 200  (200)
+PASS  /changelog.html title present and 30–70 chars  (51)
+PASS  /changelog.html has its own canonical
+PASS  /changelog.html has one h1
+PASS  /changelog.html description present and at most 170 chars  (146)
+PASS  /changelog.html is in the sitemap
+PASS  /changelog.html JSON-LD parses
+PASS  /changelog.html JSON-LD parses
+PASS  /privacy.html returns 200  (200)
+PASS  /privacy.html title present and 30–70 chars  (47)
+PASS  /privacy.html has its own canonical
+PASS  /privacy.html has one h1
+PASS  /privacy.html description present and at most 170 chars  (158)
+PASS  /privacy.html is in the sitemap
+PASS  /privacy.html JSON-LD parses
+PASS  /privacy.html JSON-LD parses
+PASS  /terms.html returns 200  (200)
+PASS  /terms.html title present and 30–70 chars  (48)
+PASS  /terms.html has its own canonical
+PASS  /terms.html has one h1
+PASS  /terms.html description present and at most 170 chars  (156)
+PASS  /terms.html is in the sitemap
+PASS  /terms.html JSON-LD parses
+PASS  /terms.html JSON-LD parses
+PASS  /computer-use.html returns 200  (200)
+PASS  /computer-use.html title present and 30–70 chars  (49)
+PASS  /computer-use.html has its own canonical
+PASS  /computer-use.html has one h1
+PASS  /computer-use.html description present and at most 170 chars  (133)
+PASS  /computer-use.html is in the sitemap
+PASS  /computer-use.html JSON-LD parses
+PASS  /use-cases.html returns 200  (200)
+PASS  /use-cases.html title present and 30–70 chars  (58)
+PASS  /use-cases.html has its own canonical
+PASS  /use-cases.html has one h1
+PASS  /use-cases.html description present and at most 170 chars  (147)
+PASS  /use-cases.html is in the sitemap
+PASS  /use-cases.html JSON-LD parses
+PASS  /teams.html returns 200  (200)
+PASS  /teams.html title present and 30–70 chars  (49)
+PASS  /teams.html has its own canonical
+PASS  /teams.html has one h1
+PASS  /teams.html description present and at most 170 chars  (122)
+PASS  /teams.html is in the sitemap
+PASS  /teams.html JSON-LD parses
+PASS  /open-source-ai-agent.html returns 200  (200)
+PASS  /open-source-ai-agent.html title present and 30–70 chars  (44)
+PASS  /open-source-ai-agent.html has its own canonical
+PASS  /open-source-ai-agent.html has one h1
+PASS  /open-source-ai-agent.html description present and at most 170 chars  (131)
+PASS  /open-source-ai-agent.html is in the sitemap
+PASS  /open-source-ai-agent.html JSON-LD parses
+PASS  /ai-agent-for-windows.html returns 200  (200)
+PASS  /ai-agent-for-windows.html title present and 30–70 chars  (41)
+PASS  /ai-agent-for-windows.html has its own canonical
+PASS  /ai-agent-for-windows.html has one h1
+PASS  /ai-agent-for-windows.html description present and at most 170 chars  (107)
+PASS  /ai-agent-for-windows.html is in the sitemap
+PASS  /ai-agent-for-windows.html JSON-LD parses
+PASS  /ai-agent-for-mac.html returns 200  (200)
+PASS  /ai-agent-for-mac.html title present and 30–70 chars  (54)
+PASS  /ai-agent-for-mac.html has its own canonical
+PASS  /ai-agent-for-mac.html has one h1
+PASS  /ai-agent-for-mac.html description present and at most 170 chars  (90)
+PASS  /ai-agent-for-mac.html is in the sitemap
+PASS  /ai-agent-for-mac.html .dmg links point to the GitHub release files
+PASS  /ai-agent-for-mac.html JSON-LD parses
+PASS  /alternatives.html returns 200  (200)
+PASS  /alternatives.html title present and 30–70 chars  (62)
+PASS  /alternatives.html has its own canonical
+PASS  /alternatives.html has one h1
+PASS  /alternatives.html description present and at most 170 chars  (151)
+PASS  /alternatives.html is in the sitemap
+PASS  /alternatives.html JSON-LD parses
+PASS  /download.html returns 200  (200)
+PASS  /download.html title present and 30–70 chars  (52)
+PASS  /download.html has its own canonical
+PASS  /download.html has one h1
+PASS  /download.html description present and at most 170 chars  (160)
+PASS  /download.html is in the sitemap
+PASS  /download.html .dmg links point to the GitHub release files
+PASS  /download.html JSON-LD parses
+PASS  /compare/ returns 200  (200)
+PASS  /compare/ title present and 30–70 chars  (46)
+PASS  /compare/ has its own canonical
+PASS  /compare/ has one h1
+PASS  /compare/ description present and at most 170 chars  (150)
+PASS  /compare/ is in the sitemap
+PASS  /compare/ JSON-LD parses
+PASS  /compare/manus-alternative.html returns 200  (200)
+PASS  /compare/manus-alternative.html title present and 30–70 chars  (46)
+PASS  /compare/manus-alternative.html has its own canonical
+PASS  /compare/manus-alternative.html has one h1
+PASS  /compare/manus-alternative.html description present and at most 170 chars  (117)
+PASS  /compare/manus-alternative.html is in the sitemap
+PASS  /compare/manus-alternative.html JSON-LD parses
+PASS  /compare/chatgpt-agent-alternative.html returns 200  (200)
+PASS  /compare/chatgpt-agent-alternative.html title present and 30–70 chars  (53)
+PASS  /compare/chatgpt-agent-alternative.html has its own canonical
+PASS  /compare/chatgpt-agent-alternative.html has one h1
+PASS  /compare/chatgpt-agent-alternative.html description present and at most 170 chars  (128)
+PASS  /compare/chatgpt-agent-alternative.html is in the sitemap
+PASS  /compare/chatgpt-agent-alternative.html JSON-LD parses
+PASS  /compare/claude-cowork-alternative.html returns 200  (200)
+PASS  /compare/claude-cowork-alternative.html title present and 30–70 chars  (56)
+PASS  /compare/claude-cowork-alternative.html has its own canonical
+PASS  /compare/claude-cowork-alternative.html has one h1
+PASS  /compare/claude-cowork-alternative.html description present and at most 170 chars  (118)
+PASS  /compare/claude-cowork-alternative.html is in the sitemap
+PASS  /compare/claude-cowork-alternative.html JSON-LD parses
+PASS  /compare/openclaw-alternative.html returns 200  (200)
+PASS  /compare/openclaw-alternative.html title present and 30–70 chars  (52)
+PASS  /compare/openclaw-alternative.html has its own canonical
+PASS  /compare/openclaw-alternative.html has one h1
+PASS  /compare/openclaw-alternative.html description present and at most 170 chars  (128)
+PASS  /compare/openclaw-alternative.html is in the sitemap
+PASS  /compare/openclaw-alternative.html JSON-LD parses
+PASS  /compare/chatgpt-dots-alternative.html returns 200  (200)
+PASS  /compare/chatgpt-dots-alternative.html title present and 30–70 chars  (52)
+PASS  /compare/chatgpt-dots-alternative.html has its own canonical
+PASS  /compare/chatgpt-dots-alternative.html has one h1
+PASS  /compare/chatgpt-dots-alternative.html description present and at most 170 chars  (147)
+PASS  /compare/chatgpt-dots-alternative.html is in the sitemap
+PASS  /compare/chatgpt-dots-alternative.html JSON-LD parses
+PASS  /compare/grok-bot-alternative.html returns 200  (200)
+PASS  /compare/grok-bot-alternative.html title present and 30–70 chars  (46)
+PASS  /compare/grok-bot-alternative.html has its own canonical
+PASS  /compare/grok-bot-alternative.html has one h1
+PASS  /compare/grok-bot-alternative.html description present and at most 170 chars  (150)
+PASS  /compare/grok-bot-alternative.html is in the sitemap
+PASS  /compare/grok-bot-alternative.html JSON-LD parses
+PASS  /compare/meta-muse-alternative.html returns 200  (200)
+PASS  /compare/meta-muse-alternative.html title present and 30–70 chars  (46)
+PASS  /compare/meta-muse-alternative.html has its own canonical
+PASS  /compare/meta-muse-alternative.html has one h1
+PASS  /compare/meta-muse-alternative.html description present and at most 170 chars  (147)
+PASS  /compare/meta-muse-alternative.html is in the sitemap
+PASS  /compare/meta-muse-alternative.html JSON-LD parses
+PASS  /compare/hermes-agent-alternative.html returns 200  (200)
+PASS  /compare/hermes-agent-alternative.html title present and 30–70 chars  (51)
+PASS  /compare/hermes-agent-alternative.html has its own canonical
+PASS  /compare/hermes-agent-alternative.html has one h1
+PASS  /compare/hermes-agent-alternative.html description present and at most 170 chars  (111)
+PASS  /compare/hermes-agent-alternative.html is in the sitemap
+PASS  /compare/hermes-agent-alternative.html JSON-LD parses
+PASS  /compare/devin-alternative.html returns 200  (200)
+PASS  /compare/devin-alternative.html title present and 30–70 chars  (56)
+PASS  /compare/devin-alternative.html has its own canonical
+PASS  /compare/devin-alternative.html has one h1
+PASS  /compare/devin-alternative.html description present and at most 170 chars  (107)
+PASS  /compare/devin-alternative.html is in the sitemap
+PASS  /compare/devin-alternative.html JSON-LD parses
+PASS  /guides/ returns 200  (200)
+PASS  /guides/ title present and 30–70 chars  (53)
+PASS  /guides/ has its own canonical
+PASS  /guides/ has one h1
+PASS  /guides/ description present and at most 170 chars  (141)
+PASS  /guides/ is in the sitemap
+PASS  /guides/ JSON-LD parses
+PASS  /guides/is-sahkarmi-open-source.html returns 200  (200)
+PASS  /guides/is-sahkarmi-open-source.html title present and 30–70 chars  (51)
+PASS  /guides/is-sahkarmi-open-source.html has its own canonical
+PASS  /guides/is-sahkarmi-open-source.html has one h1
+PASS  /guides/is-sahkarmi-open-source.html description present and at most 170 chars  (167)
+PASS  /guides/is-sahkarmi-open-source.html is in the sitemap
+PASS  /guides/is-sahkarmi-open-source.html JSON-LD parses
+PASS  /guides/claude-plan-ai-coworkers.html returns 200  (200)
+PASS  /guides/claude-plan-ai-coworkers.html title present and 30–70 chars  (48)
+PASS  /guides/claude-plan-ai-coworkers.html has its own canonical
+PASS  /guides/claude-plan-ai-coworkers.html has one h1
+PASS  /guides/claude-plan-ai-coworkers.html description present and at most 170 chars  (119)
+PASS  /guides/claude-plan-ai-coworkers.html is in the sitemap
+PASS  /guides/claude-plan-ai-coworkers.html JSON-LD parses
+PASS  /guides/chatgpt-codex-ai-coworkers.html returns 200  (200)
+PASS  /guides/chatgpt-codex-ai-coworkers.html title present and 30–70 chars  (58)
+PASS  /guides/chatgpt-codex-ai-coworkers.html has its own canonical
+PASS  /guides/chatgpt-codex-ai-coworkers.html has one h1
+PASS  /guides/chatgpt-codex-ai-coworkers.html description present and at most 170 chars  (102)
+PASS  /guides/chatgpt-codex-ai-coworkers.html is in the sitemap
+PASS  /guides/chatgpt-codex-ai-coworkers.html JSON-LD parses
+PASS  /guides/opencode-free-models-app.html returns 200  (200)
+PASS  /guides/opencode-free-models-app.html title present and 30–70 chars  (48)
+PASS  /guides/opencode-free-models-app.html has its own canonical
+PASS  /guides/opencode-free-models-app.html has one h1
+PASS  /guides/opencode-free-models-app.html description present and at most 170 chars  (123)
+PASS  /guides/opencode-free-models-app.html is in the sitemap
+PASS  /guides/opencode-free-models-app.html JSON-LD parses
+PASS  /guides/ollama-lm-studio-ai-agent.html returns 200  (200)
+PASS  /guides/ollama-lm-studio-ai-agent.html title present and 30–70 chars  (51)
+PASS  /guides/ollama-lm-studio-ai-agent.html has its own canonical
+PASS  /guides/ollama-lm-studio-ai-agent.html has one h1
+PASS  /guides/ollama-lm-studio-ai-agent.html description present and at most 170 chars  (98)
+PASS  /guides/ollama-lm-studio-ai-agent.html is in the sitemap
+PASS  /guides/ollama-lm-studio-ai-agent.html JSON-LD parses
+PASS  /guides/gemini-plan-ai-coworkers.html returns 200  (200)
+PASS  /guides/gemini-plan-ai-coworkers.html title present and 30–70 chars  (47)
+PASS  /guides/gemini-plan-ai-coworkers.html has its own canonical
+PASS  /guides/gemini-plan-ai-coworkers.html has one h1
+PASS  /guides/gemini-plan-ai-coworkers.html description present and at most 170 chars  (103)
+PASS  /guides/gemini-plan-ai-coworkers.html is in the sitemap
+PASS  /guides/gemini-plan-ai-coworkers.html JSON-LD parses
+PASS  /guides/what-is-an-ai-agent.html returns 200  (200)
+PASS  /guides/what-is-an-ai-agent.html title present and 30–70 chars  (50)
+PASS  /guides/what-is-an-ai-agent.html has its own canonical
+PASS  /guides/what-is-an-ai-agent.html has one h1
+PASS  /guides/what-is-an-ai-agent.html description present and at most 170 chars  (156)
+PASS  /guides/what-is-an-ai-agent.html is in the sitemap
+PASS  /guides/what-is-an-ai-agent.html JSON-LD parses
+PASS  /pricing.html returns 200  (200)
+PASS  /pricing.html title present and 30–70 chars  (50)
+PASS  /pricing.html has its own canonical
+PASS  /pricing.html has one h1
+PASS  /pricing.html description present and at most 170 chars  (120)
+PASS  /pricing.html is in the sitemap
+PASS  /pricing.html JSON-LD parses
+PASS  /ai-for-small-business.html returns 200  (200)
+PASS  /ai-for-small-business.html title present and 30–70 chars  (51)
+PASS  /ai-for-small-business.html has its own canonical
+PASS  /ai-for-small-business.html has one h1
+PASS  /ai-for-small-business.html description present and at most 170 chars  (109)
+PASS  /ai-for-small-business.html is in the sitemap
+PASS  /ai-for-small-business.html JSON-LD parses
+PASS  /ai-agent-with-built-in-browser.html returns 200  (200)
+PASS  /ai-agent-with-built-in-browser.html title present and 30–70 chars  (43)
+PASS  /ai-agent-with-built-in-browser.html has its own canonical
+PASS  /ai-agent-with-built-in-browser.html has one h1
+PASS  /ai-agent-with-built-in-browser.html description present and at most 170 chars  (96)
+PASS  /ai-agent-with-built-in-browser.html is in the sitemap
+PASS  /ai-agent-with-built-in-browser.html JSON-LD parses
+PASS  /whatsapp-ai-agent.html returns 200  (200)
+PASS  /whatsapp-ai-agent.html title present and 30–70 chars  (50)
+PASS  /whatsapp-ai-agent.html has its own canonical
+PASS  /whatsapp-ai-agent.html has one h1
+PASS  /whatsapp-ai-agent.html description present and at most 170 chars  (119)
+PASS  /whatsapp-ai-agent.html is in the sitemap
+PASS  /whatsapp-ai-agent.html JSON-LD parses
+PASS  /skills-mcp-apps.html returns 200  (200)
+PASS  /skills-mcp-apps.html title present and 30–70 chars  (47)
+PASS  /skills-mcp-apps.html has its own canonical
+PASS  /skills-mcp-apps.html has one h1
+PASS  /skills-mcp-apps.html description present and at most 170 chars  (109)
+PASS  /skills-mcp-apps.html is in the sitemap
+PASS  /skills-mcp-apps.html JSON-LD parses
+PASS  /coworkers/ returns 200  (200)
+PASS  /coworkers/ title present and 30–70 chars  (56)
+PASS  /coworkers/ has its own canonical
+PASS  /coworkers/ has one h1
+PASS  /coworkers/ description present and at most 170 chars  (143)
+PASS  /coworkers/ is in the sitemap
+PASS  /coworkers/ JSON-LD parses
+PASS  /coworkers/finance.html returns 200  (200)
+PASS  /coworkers/finance.html title present and 30–70 chars  (58)
+PASS  /coworkers/finance.html has its own canonical
+PASS  /coworkers/finance.html has one h1
+PASS  /coworkers/finance.html description present and at most 170 chars  (137)
+PASS  /coworkers/finance.html is in the sitemap
+PASS  /coworkers/finance.html JSON-LD parses
+PASS  /coworkers/sales.html returns 200  (200)
+PASS  /coworkers/sales.html title present and 30–70 chars  (57)
+PASS  /coworkers/sales.html has its own canonical
+PASS  /coworkers/sales.html has one h1
+PASS  /coworkers/sales.html description present and at most 170 chars  (136)
+PASS  /coworkers/sales.html is in the sitemap
+PASS  /coworkers/sales.html JSON-LD parses
+PASS  /coworkers/marketing.html returns 200  (200)
+PASS  /coworkers/marketing.html title present and 30–70 chars  (58)
+PASS  /coworkers/marketing.html has its own canonical
+PASS  /coworkers/marketing.html has one h1
+PASS  /coworkers/marketing.html description present and at most 170 chars  (137)
+PASS  /coworkers/marketing.html is in the sitemap
+PASS  /coworkers/marketing.html JSON-LD parses
+PASS  /coworkers/writing.html returns 200  (200)
+PASS  /coworkers/writing.html title present and 30–70 chars  (59)
+PASS  /coworkers/writing.html has its own canonical
+PASS  /coworkers/writing.html has one h1
+PASS  /coworkers/writing.html description present and at most 170 chars  (138)
+PASS  /coworkers/writing.html is in the sitemap
+PASS  /coworkers/writing.html JSON-LD parses
+PASS  /coworkers/research.html returns 200  (200)
+PASS  /coworkers/research.html title present and 30–70 chars  (55)
+PASS  /coworkers/research.html has its own canonical
+PASS  /coworkers/research.html has one h1
+PASS  /coworkers/research.html description present and at most 170 chars  (150)
+PASS  /coworkers/research.html is in the sitemap
+PASS  /coworkers/research.html JSON-LD parses
+PASS  /coworkers/hr.html returns 200  (200)
+PASS  /coworkers/hr.html title present and 30–70 chars  (51)
+PASS  /coworkers/hr.html has its own canonical
+PASS  /coworkers/hr.html has one h1
+PASS  /coworkers/hr.html description present and at most 170 chars  (156)
+PASS  /coworkers/hr.html is in the sitemap
+PASS  /coworkers/hr.html JSON-LD parses
+PASS  /coworkers/operations.html returns 200  (200)
+PASS  /coworkers/operations.html title present and 30–70 chars  (61)
+PASS  /coworkers/operations.html has its own canonical
+PASS  /coworkers/operations.html has one h1
+PASS  /coworkers/operations.html description present and at most 170 chars  (140)
+PASS  /coworkers/operations.html is in the sitemap
+PASS  /coworkers/operations.html JSON-LD parses
+PASS  /coworkers/ecommerce.html returns 200  (200)
+PASS  /coworkers/ecommerce.html title present and 30–70 chars  (59)
+PASS  /coworkers/ecommerce.html has its own canonical
+PASS  /coworkers/ecommerce.html has one h1
+PASS  /coworkers/ecommerce.html description present and at most 170 chars  (169)
+PASS  /coworkers/ecommerce.html is in the sitemap
+PASS  /coworkers/ecommerce.html JSON-LD parses
+PASS  /coworkers/engineering.html returns 200  (200)
+PASS  /coworkers/engineering.html title present and 30–70 chars  (53)
+PASS  /coworkers/engineering.html has its own canonical
+PASS  /coworkers/engineering.html has one h1
+PASS  /coworkers/engineering.html description present and at most 170 chars  (153)
+PASS  /coworkers/engineering.html is in the sitemap
+PASS  /coworkers/engineering.html JSON-LD parses
+PASS  /coworkers/design.html returns 200  (200)
+PASS  /coworkers/design.html title present and 30–70 chars  (54)
+PASS  /coworkers/design.html has its own canonical
+PASS  /coworkers/design.html has one h1
+PASS  /coworkers/design.html description present and at most 170 chars  (168)
+PASS  /coworkers/design.html is in the sitemap
+PASS  /coworkers/design.html JSON-LD parses
+PASS  /coworkers/web.html returns 200  (200)
+PASS  /coworkers/web.html title present and 30–70 chars  (44)
+PASS  /coworkers/web.html has its own canonical
+PASS  /coworkers/web.html has one h1
+PASS  /coworkers/web.html description present and at most 170 chars  (129)
+PASS  /coworkers/web.html is in the sitemap
+PASS  /coworkers/web.html JSON-LD parses
+PASS  /coworkers/legal.html returns 200  (200)
+PASS  /coworkers/legal.html title present and 30–70 chars  (57)
+PASS  /coworkers/legal.html has its own canonical
+PASS  /coworkers/legal.html has one h1
+PASS  /coworkers/legal.html description present and at most 170 chars  (136)
+PASS  /coworkers/legal.html is in the sitemap
+PASS  /coworkers/legal.html JSON-LD parses
+PASS  /coworkers/education.html returns 200  (200)
+PASS  /coworkers/education.html title present and 30–70 chars  (59)
+PASS  /coworkers/education.html has its own canonical
+PASS  /coworkers/education.html has one h1
+PASS  /coworkers/education.html description present and at most 170 chars  (162)
+PASS  /coworkers/education.html is in the sitemap
+PASS  /coworkers/education.html JSON-LD parses
+PASS  /coworkers/productivity.html returns 200  (200)
+PASS  /coworkers/productivity.html title present and 30–70 chars  (57)
+PASS  /coworkers/productivity.html has its own canonical
+PASS  /coworkers/productivity.html has one h1
+PASS  /coworkers/productivity.html description present and at most 170 chars  (156)
+PASS  /coworkers/productivity.html is in the sitemap
+PASS  /coworkers/productivity.html JSON-LD parses
+PASS  /coworkers/industry.html returns 200  (200)
+PASS  /coworkers/industry.html title present and 30–70 chars  (56)
+PASS  /coworkers/industry.html has its own canonical
+PASS  /coworkers/industry.html has one h1
+PASS  /coworkers/industry.html description present and at most 170 chars  (158)
+PASS  /coworkers/industry.html is in the sitemap
+PASS  /coworkers/industry.html JSON-LD parses
+PASS  /coworkers/gst-accountant.html returns 200  (200)
+PASS  /coworkers/gst-accountant.html title present and 30–70 chars  (58)
+PASS  /coworkers/gst-accountant.html has its own canonical
+PASS  /coworkers/gst-accountant.html has one h1
+PASS  /coworkers/gst-accountant.html description present and at most 170 chars  (107)
+PASS  /coworkers/gst-accountant.html is in the sitemap
+PASS  /coworkers/gst-accountant.html JSON-LD parses
+PASS  /coworkers/sales-follow-up.html returns 200  (200)
+PASS  /coworkers/sales-follow-up.html title present and 30–70 chars  (59)
+PASS  /coworkers/sales-follow-up.html has its own canonical
+PASS  /coworkers/sales-follow-up.html has one h1
+PASS  /coworkers/sales-follow-up.html description present and at most 170 chars  (100)
+PASS  /coworkers/sales-follow-up.html is in the sitemap
+PASS  /coworkers/sales-follow-up.html JSON-LD parses
+PASS  /coworkers/customer-support.html returns 200  (200)
+PASS  /coworkers/customer-support.html title present and 30–70 chars  (54)
+PASS  /coworkers/customer-support.html has its own canonical
+PASS  /coworkers/customer-support.html has one h1
+PASS  /coworkers/customer-support.html description present and at most 170 chars  (138)
+PASS  /coworkers/customer-support.html is in the sitemap
+PASS  /coworkers/customer-support.html JSON-LD parses
+PASS  /coworkers/payment-reminders.html returns 200  (200)
+PASS  /coworkers/payment-reminders.html title present and 30–70 chars  (52)
+PASS  /coworkers/payment-reminders.html has its own canonical
+PASS  /coworkers/payment-reminders.html has one h1
+PASS  /coworkers/payment-reminders.html description present and at most 170 chars  (148)
+PASS  /coworkers/payment-reminders.html is in the sitemap
+PASS  /coworkers/payment-reminders.html JSON-LD parses
+PASS  /coworkers/marketplace-seller.html returns 200  (200)
+PASS  /coworkers/marketplace-seller.html title present and 30–70 chars  (58)
+PASS  /coworkers/marketplace-seller.html has its own canonical
+PASS  /coworkers/marketplace-seller.html has one h1
+PASS  /coworkers/marketplace-seller.html description present and at most 170 chars  (155)
+PASS  /coworkers/marketplace-seller.html is in the sitemap
+PASS  /coworkers/marketplace-seller.html JSON-LD parses
+PASS  /coworkers/translator.html returns 200  (200)
+PASS  /coworkers/translator.html title present and 30–70 chars  (62)
+PASS  /coworkers/translator.html has its own canonical
+PASS  /coworkers/translator.html has one h1
+PASS  /coworkers/translator.html description present and at most 170 chars  (108)
+PASS  /coworkers/translator.html is in the sitemap
+PASS  /coworkers/translator.html JSON-LD parses
+PASS  /coworkers/bookkeeper.html returns 200  (200)
+PASS  /coworkers/bookkeeper.html title present and 30–70 chars  (58)
+PASS  /coworkers/bookkeeper.html has its own canonical
+PASS  /coworkers/bookkeeper.html has one h1
+PASS  /coworkers/bookkeeper.html description present and at most 170 chars  (110)
+PASS  /coworkers/bookkeeper.html is in the sitemap
+PASS  /coworkers/bookkeeper.html JSON-LD parses
+PASS  /coworkers/sales-invoicing.html returns 200  (200)
+PASS  /coworkers/sales-invoicing.html title present and 30–70 chars  (50)
+PASS  /coworkers/sales-invoicing.html has its own canonical
+PASS  /coworkers/sales-invoicing.html has one h1
+PASS  /coworkers/sales-invoicing.html description present and at most 170 chars  (113)
+PASS  /coworkers/sales-invoicing.html is in the sitemap
+PASS  /coworkers/sales-invoicing.html JSON-LD parses
+PASS  /coworkers/bank-reconciliation.html returns 200  (200)
+PASS  /coworkers/bank-reconciliation.html title present and 30–70 chars  (63)
+PASS  /coworkers/bank-reconciliation.html has its own canonical
+PASS  /coworkers/bank-reconciliation.html has one h1
+PASS  /coworkers/bank-reconciliation.html description present and at most 170 chars  (124)
+PASS  /coworkers/bank-reconciliation.html is in the sitemap
+PASS  /coworkers/bank-reconciliation.html JSON-LD parses
+PASS  /coworkers/mis-reporting.html returns 200  (200)
+PASS  /coworkers/mis-reporting.html title present and 30–70 chars  (70)
+PASS  /coworkers/mis-reporting.html has its own canonical
+PASS  /coworkers/mis-reporting.html has one h1
+PASS  /coworkers/mis-reporting.html description present and at most 170 chars  (138)
+PASS  /coworkers/mis-reporting.html is in the sitemap
+PASS  /coworkers/mis-reporting.html JSON-LD parses
+PASS  /coworkers/lead-researcher.html returns 200  (200)
+PASS  /coworkers/lead-researcher.html title present and 30–70 chars  (52)
+PASS  /coworkers/lead-researcher.html has its own canonical
+PASS  /coworkers/lead-researcher.html has one h1
+PASS  /coworkers/lead-researcher.html description present and at most 170 chars  (129)
+PASS  /coworkers/lead-researcher.html is in the sitemap
+PASS  /coworkers/lead-researcher.html JSON-LD parses
+PASS  /coworkers/proposal-quotation-writer.html returns 200  (200)
+PASS  /coworkers/proposal-quotation-writer.html title present and 30–70 chars  (63)
+PASS  /coworkers/proposal-quotation-writer.html has its own canonical
+PASS  /coworkers/proposal-quotation-writer.html has one h1
+PASS  /coworkers/proposal-quotation-writer.html description present and at most 170 chars  (134)
+PASS  /coworkers/proposal-quotation-writer.html is in the sitemap
+PASS  /coworkers/proposal-quotation-writer.html JSON-LD parses
+PASS  /coworkers/social-media-manager.html returns 200  (200)
+PASS  /coworkers/social-media-manager.html title present and 30–70 chars  (64)
+PASS  /coworkers/social-media-manager.html has its own canonical
+PASS  /coworkers/social-media-manager.html has one h1
+PASS  /coworkers/social-media-manager.html description present and at most 170 chars  (139)
+PASS  /coworkers/social-media-manager.html is in the sitemap
+PASS  /coworkers/social-media-manager.html JSON-LD parses
+PASS  /coworkers/seo-specialist.html returns 200  (200)
+PASS  /coworkers/seo-specialist.html title present and 30–70 chars  (58)
+PASS  /coworkers/seo-specialist.html has its own canonical
+PASS  /coworkers/seo-specialist.html has one h1
+PASS  /coworkers/seo-specialist.html description present and at most 170 chars  (141)
+PASS  /coworkers/seo-specialist.html is in the sitemap
+PASS  /coworkers/seo-specialist.html JSON-LD parses
+PASS  /coworkers/resume-writer.html returns 200  (200)
+PASS  /coworkers/resume-writer.html title present and 30–70 chars  (64)
+PASS  /coworkers/resume-writer.html has its own canonical
+PASS  /coworkers/resume-writer.html has one h1
+PASS  /coworkers/resume-writer.html description present and at most 170 chars  (141)
+PASS  /coworkers/resume-writer.html is in the sitemap
+PASS  /coworkers/resume-writer.html JSON-LD parses
+PASS  /coworkers/web-research-assistant.html returns 200  (200)
+PASS  /coworkers/web-research-assistant.html title present and 30–70 chars  (54)
+PASS  /coworkers/web-research-assistant.html has its own canonical
+PASS  /coworkers/web-research-assistant.html has one h1
+PASS  /coworkers/web-research-assistant.html description present and at most 170 chars  (126)
+PASS  /coworkers/web-research-assistant.html is in the sitemap
+PASS  /coworkers/web-research-assistant.html JSON-LD parses
+PASS  /coworkers/spreadsheet-analyst.html returns 200  (200)
+PASS  /coworkers/spreadsheet-analyst.html title present and 30–70 chars  (63)
+PASS  /coworkers/spreadsheet-analyst.html has its own canonical
+PASS  /coworkers/spreadsheet-analyst.html has one h1
+PASS  /coworkers/spreadsheet-analyst.html description present and at most 170 chars  (133)
+PASS  /coworkers/spreadsheet-analyst.html is in the sitemap
+PASS  /coworkers/spreadsheet-analyst.html JSON-LD parses
+PASS  /coworkers/recruitment-coordinator.html returns 200  (200)
+PASS  /coworkers/recruitment-coordinator.html title present and 30–70 chars  (67)
+PASS  /coworkers/recruitment-coordinator.html has its own canonical
+PASS  /coworkers/recruitment-coordinator.html has one h1
+PASS  /coworkers/recruitment-coordinator.html description present and at most 170 chars  (120)
+PASS  /coworkers/recruitment-coordinator.html is in the sitemap
+PASS  /coworkers/recruitment-coordinator.html JSON-LD parses
+PASS  /coworkers/hr-documentation.html returns 200  (200)
+PASS  /coworkers/hr-documentation.html title present and 30–70 chars  (50)
+PASS  /coworkers/hr-documentation.html has its own canonical
+PASS  /coworkers/hr-documentation.html has one h1
+PASS  /coworkers/hr-documentation.html description present and at most 170 chars  (115)
+PASS  /coworkers/hr-documentation.html is in the sitemap
+PASS  /coworkers/hr-documentation.html JSON-LD parses
+PASS  /coworkers/workflow-automation-specialist.html returns 200  (200)
+PASS  /coworkers/workflow-automation-specialist.html title present and 30–70 chars  (62)
+PASS  /coworkers/workflow-automation-specialist.html has its own canonical
+PASS  /coworkers/workflow-automation-specialist.html has one h1
+PASS  /coworkers/workflow-automation-specialist.html description present and at most 170 chars  (136)
+PASS  /coworkers/workflow-automation-specialist.html is in the sitemap
+PASS  /coworkers/workflow-automation-specialist.html JSON-LD parses
+PASS  /coworkers/browser-task-agent.html returns 200  (200)
+PASS  /coworkers/browser-task-agent.html title present and 30–70 chars  (52)
+PASS  /coworkers/browser-task-agent.html has its own canonical
+PASS  /coworkers/browser-task-agent.html has one h1
+PASS  /coworkers/browser-task-agent.html description present and at most 170 chars  (116)
+PASS  /coworkers/browser-task-agent.html is in the sitemap
+PASS  /coworkers/browser-task-agent.html JSON-LD parses
+PASS  /coworkers/executive-assistant.html returns 200  (200)
+PASS  /coworkers/executive-assistant.html title present and 30–70 chars  (52)
+PASS  /coworkers/executive-assistant.html has its own canonical
+PASS  /coworkers/executive-assistant.html has one h1
+PASS  /coworkers/executive-assistant.html description present and at most 170 chars  (116)
+PASS  /coworkers/executive-assistant.html is in the sitemap
+PASS  /coworkers/executive-assistant.html JSON-LD parses
+PASS  /coworkers/ca-practice-assistant.html returns 200  (200)
+PASS  /coworkers/ca-practice-assistant.html title present and 30–70 chars  (65)
+PASS  /coworkers/ca-practice-assistant.html has its own canonical
+PASS  /coworkers/ca-practice-assistant.html has one h1
+PASS  /coworkers/ca-practice-assistant.html description present and at most 170 chars  (160)
+PASS  /coworkers/ca-practice-assistant.html is in the sitemap
+PASS  /coworkers/ca-practice-assistant.html JSON-LD parses
+PASS  /videos/ returns 200  (200)
+PASS  /videos/ title present and 30–70 chars  (46)
+PASS  /videos/ has its own canonical
+PASS  /videos/ has one h1
+PASS  /videos/ description present and at most 170 chars  (140)
+PASS  /videos/ is in the sitemap
+PASS  /videos/ JSON-LD parses
+PASS  /videos/launch.html returns 200  (200)
+PASS  /videos/launch.html title present and 30–70 chars  (67)
+PASS  /videos/launch.html has its own canonical
+PASS  /videos/launch.html has one h1
+PASS  /videos/launch.html description present and at most 170 chars  (136)
+PASS  /videos/launch.html is in the sitemap
+PASS  /videos/launch.html JSON-LD parses
+PASS  /videos/gmail-whatsapp.html returns 200  (200)
+PASS  /videos/gmail-whatsapp.html title present and 30–70 chars  (65)
+PASS  /videos/gmail-whatsapp.html has its own canonical
+PASS  /videos/gmail-whatsapp.html has one h1
+PASS  /videos/gmail-whatsapp.html description present and at most 170 chars  (155)
+PASS  /videos/gmail-whatsapp.html is in the sitemap
+PASS  /videos/gmail-whatsapp.html JSON-LD parses
+PASS  /videos/creator.html returns 200  (200)
+PASS  /videos/creator.html title present and 30–70 chars  (66)
+PASS  /videos/creator.html has its own canonical
+PASS  /videos/creator.html has one h1
+PASS  /videos/creator.html description present and at most 170 chars  (138)
+PASS  /videos/creator.html is in the sitemap
+PASS  /videos/creator.html JSON-LD parses
+PASS  /videos/hr.html returns 200  (200)
+PASS  /videos/hr.html title present and 30–70 chars  (64)
+PASS  /videos/hr.html has its own canonical
+PASS  /videos/hr.html has one h1
+PASS  /videos/hr.html description present and at most 170 chars  (148)
+PASS  /videos/hr.html is in the sitemap
+PASS  /videos/hr.html JSON-LD parses
+PASS  /videos/accountant.html returns 200  (200)
+PASS  /videos/accountant.html title present and 30–70 chars  (67)
+PASS  /videos/accountant.html has its own canonical
+PASS  /videos/accountant.html has one h1
+PASS  /videos/accountant.html description present and at most 170 chars  (154)
+PASS  /videos/accountant.html is in the sitemap
+PASS  /videos/accountant.html JSON-LD parses
+PASS  /videos/office-admin.html returns 200  (200)
+PASS  /videos/office-admin.html title present and 30–70 chars  (67)
+PASS  /videos/office-admin.html has its own canonical
+PASS  /videos/office-admin.html has one h1
+PASS  /videos/office-admin.html description present and at most 170 chars  (136)
+PASS  /videos/office-admin.html is in the sitemap
+PASS  /videos/office-admin.html JSON-LD parses
+PASS  /videos/sales.html returns 200  (200)
+PASS  /videos/sales.html title present and 30–70 chars  (65)
+PASS  /videos/sales.html has its own canonical
+PASS  /videos/sales.html has one h1
+PASS  /videos/sales.html description present and at most 170 chars  (155)
+PASS  /videos/sales.html is in the sitemap
+PASS  /videos/sales.html JSON-LD parses
+PASS  /videos/vendor.html returns 200  (200)
+PASS  /videos/vendor.html title present and 30–70 chars  (68)
+PASS  /videos/vendor.html has its own canonical
+PASS  /videos/vendor.html has one h1
+PASS  /videos/vendor.html description present and at most 170 chars  (153)
+PASS  /videos/vendor.html is in the sitemap
+PASS  /videos/vendor.html JSON-LD parses
+PASS  /videos/online-seller.html returns 200  (200)
+PASS  /videos/online-seller.html title present and 30–70 chars  (65)
+PASS  /videos/online-seller.html has its own canonical
+PASS  /videos/online-seller.html has one h1
+PASS  /videos/online-seller.html description present and at most 170 chars  (151)
+PASS  /videos/online-seller.html is in the sitemap
+PASS  /videos/online-seller.html JSON-LD parses
+PASS  /videos/job-hunt.html returns 200  (200)
+PASS  /videos/job-hunt.html title present and 30–70 chars  (65)
+PASS  /videos/job-hunt.html has its own canonical
+PASS  /videos/job-hunt.html has one h1
+PASS  /videos/job-hunt.html description present and at most 170 chars  (148)
+PASS  /videos/job-hunt.html is in the sitemap
+PASS  /videos/job-hunt.html JSON-LD parses
+PASS  /videos/coaching-school.html returns 200  (200)
+PASS  /videos/coaching-school.html title present and 30–70 chars  (67)
+PASS  /videos/coaching-school.html has its own canonical
+PASS  /videos/coaching-school.html has one h1
+PASS  /videos/coaching-school.html description present and at most 170 chars  (134)
+PASS  /videos/coaching-school.html is in the sitemap
+PASS  /videos/coaching-school.html JSON-LD parses
+PASS  /videos/property-agent.html returns 200  (200)
+PASS  /videos/property-agent.html title present and 30–70 chars  (60)
+PASS  /videos/property-agent.html has its own canonical
+PASS  /videos/property-agent.html has one h1
+PASS  /videos/property-agent.html description present and at most 170 chars  (151)
+PASS  /videos/property-agent.html is in the sitemap
+PASS  /videos/property-agent.html JSON-LD parses
+PASS  /videos/hotel-homestay.html returns 200  (200)
+PASS  /videos/hotel-homestay.html title present and 30–70 chars  (63)
+PASS  /videos/hotel-homestay.html has its own canonical
+PASS  /videos/hotel-homestay.html has one h1
+PASS  /videos/hotel-homestay.html description present and at most 170 chars  (137)
+PASS  /videos/hotel-homestay.html is in the sitemap
+PASS  /videos/hotel-homestay.html JSON-LD parses
+PASS  /videos/clinic-front-desk.html returns 200  (200)
+PASS  /videos/clinic-front-desk.html title present and 30–70 chars  (63)
+PASS  /videos/clinic-front-desk.html has its own canonical
+PASS  /videos/clinic-front-desk.html has one h1
+PASS  /videos/clinic-front-desk.html description present and at most 170 chars  (132)
+PASS  /videos/clinic-front-desk.html is in the sitemap
+PASS  /videos/clinic-front-desk.html JSON-LD parses
+PASS  /videos/government-tender.html returns 200  (200)
+PASS  /videos/government-tender.html title present and 30–70 chars  (62)
+PASS  /videos/government-tender.html has its own canonical
+PASS  /videos/government-tender.html has one h1
+PASS  /videos/government-tender.html description present and at most 170 chars  (139)
+PASS  /videos/government-tender.html is in the sitemap
+PASS  /videos/government-tender.html JSON-LD parses
+PASS  /aira returns 200  (200)
+PASS  /aira title present and 30–70 chars  (43)
+PASS  /aira description present and at most 210 chars  (99)
+PASS  /aira has exactly one canonical, the clean URL  (https://sahkarmi.site/aira)
+PASS  /aira is indexable
+PASS  /aira has one h1
+PASS  /aira is in the sitemap once, and /aira.html is not
+PASS  /aira og:title present
+PASS  /aira og:description present
+PASS  /aira og:url present
+PASS  /aira og:image present
+PASS  /aira og:type present
+PASS  /aira og:url is the clean URL
+PASS  /aira twitter:card present
+PASS  /aira JSON-LD has one SoftwareApplication
+PASS  /aira JSON-LD has one FAQPage
+PASS  /aira JSON-LD has one BreadcrumbList
+PASS  /aira app is free, on Android, and links to the latest release
+PASS  /aira has no invented ratings or reviews
+PASS  /aira FAQPage matches the visible FAQ exactly  (6 vs 6)
+PASS  /aira never links to a fixed Aira version
+PASS  /aira images declare width and height and have alt
+PASS  /aira uses no third-party font or script host
+PASS  /aira reference exists: /assets/favicon.svg  (200)
+PASS  /aira reference exists: /assets/aira/aira-logo-still-180.png  (200)
+PASS  /aira reference exists: /assets/aira/aira-og.jpg  (200)
+PASS  /aira reference exists: /assets/download-notify.js  (200)
+PASS  /aira reference exists: /assets/fonts/inter-reading.woff2  (200)
+PASS  /aira reference exists: /assets/workbench.css  (200)
+PASS  /aira reference exists: /assets/workbench.js  (200)
+PASS  /aira reference exists: /assets/studio.css  (200)
+PASS  /aira reference exists: /assets/navigation.js  (200)
+PASS  /aira reference exists: /assets/site-lang.js  (200)
+PASS  /aira reference exists: /assets/apps/github.svg  (200)
+PASS  /aira reference exists: /assets/aira/stores/itch.svg  (200)
+PASS  /aira reference exists: /assets/aira/stores/obtainium.png  (200)
+PASS  /aira reference exists: /assets/aira/stores/uptodown.png  (200)
+PASS  /aira reference exists: /assets/aira/stores/arkstore.webp  (200)
+PASS  /aira reference exists: /assets/aira/aira-logo-still-96.webp  (200)
+PASS  /aira reference exists: /assets/aira/aira-logo-still-512.webp  (200)
+PASS  /aira reference exists: /assets/aira/stores/osps.svg  (200)
+PASS  /aira reference exists: /assets/aira/stores/appsenjoy.svg  (200)
+PASS  /aira reference exists: /assets/aira/aira-app-icon-512.webp  (200)
+PASS  /aira reference exists: /assets/aira-page.js  (200)
+PASS  home page links to /aira with an accessible name
+PASS  home page has no old Telegram link
+PASS  /aira has no old Telegram link
+PASS  /alternatives.html has no old Telegram link
+PASS  /llms.txt has no old Telegram link
+PASS  images declare width and height
+PASS  images have alt text
+PASS  one h1
+PASS  no third-party font CDN
+PASS  every data-i18n key has English and Hindi text
+PASS  English strings match the static HTML
+PASS  robots.txt returns 200  (200)
+PASS  robots.txt lists the sitemap
+PASS  robots.txt does not block the site
+PASS  sitemap.xml returns 200  (200)
+PASS  sitemap is a urlset with canonical URLs only  (https://sahkarmi.site/, https://sahkarmi.site/download.html, https://sahkarmi.site/install.html, https://sahkarmi.site/docs.html, https://sahkarmi.site/savings.html, https://sahkarmi.site/changelog.html, https://sahkarmi.site/privacy.html, https://sahkarmi.site/goodbye.html, https://sahkarmi.site/terms.html, https://sahkarmi.site/computer-use.html, https://sahkarmi.site/teams.html, https://sahkarmi.site/pricing.html, https://sahkarmi.site/ai-for-small-business.html, https://sahkarmi.site/ai-agent-with-built-in-browser.html, https://sahkarmi.site/whatsapp-ai-agent.html, https://sahkarmi.site/skills-mcp-apps.html, https://sahkarmi.site/use-cases.html, https://sahkarmi.site/open-source-ai-agent.html, https://sahkarmi.site/ai-agent-for-mac.html, https://sahkarmi.site/ai-agent-for-windows.html, https://sahkarmi.site/alternatives.html, https://sahkarmi.site/aira, https://sahkarmi.site/compare/, https://sahkarmi.site/compare/manus-alternative.html, https://sahkarmi.site/compare/chatgpt-agent-alternative.html, https://sahkarmi.site/compare/claude-cowork-alternative.html, https://sahkarmi.site/compare/openclaw-alternative.html, https://sahkarmi.site/compare/chatgpt-dots-alternative.html, https://sahkarmi.site/compare/grok-bot-alternative.html, https://sahkarmi.site/compare/meta-muse-alternative.html, https://sahkarmi.site/compare/hermes-agent-alternative.html, https://sahkarmi.site/compare/devin-alternative.html, https://sahkarmi.site/guides/, https://sahkarmi.site/guides/is-sahkarmi-open-source.html, https://sahkarmi.site/guides/claude-plan-ai-coworkers.html, https://sahkarmi.site/guides/chatgpt-codex-ai-coworkers.html, https://sahkarmi.site/guides/opencode-free-models-app.html, https://sahkarmi.site/guides/ollama-lm-studio-ai-agent.html, https://sahkarmi.site/guides/gemini-plan-ai-coworkers.html, https://sahkarmi.site/guides/what-is-an-ai-agent.html, https://sahkarmi.site/coworkers/, https://sahkarmi.site/coworkers/finance.html, https://sahkarmi.site/coworkers/sales.html, https://sahkarmi.site/coworkers/marketing.html, https://sahkarmi.site/coworkers/writing.html, https://sahkarmi.site/coworkers/research.html, https://sahkarmi.site/coworkers/hr.html, https://sahkarmi.site/coworkers/operations.html, https://sahkarmi.site/coworkers/ecommerce.html, https://sahkarmi.site/coworkers/engineering.html, https://sahkarmi.site/coworkers/design.html, https://sahkarmi.site/coworkers/web.html, https://sahkarmi.site/coworkers/legal.html, https://sahkarmi.site/coworkers/education.html, https://sahkarmi.site/coworkers/productivity.html, https://sahkarmi.site/coworkers/industry.html, https://sahkarmi.site/coworkers/gst-accountant.html, https://sahkarmi.site/coworkers/sales-follow-up.html, https://sahkarmi.site/coworkers/customer-support.html, https://sahkarmi.site/coworkers/payment-reminders.html, https://sahkarmi.site/coworkers/marketplace-seller.html, https://sahkarmi.site/coworkers/translator.html, https://sahkarmi.site/coworkers/bookkeeper.html, https://sahkarmi.site/coworkers/sales-invoicing.html, https://sahkarmi.site/coworkers/bank-reconciliation.html, https://sahkarmi.site/coworkers/mis-reporting.html, https://sahkarmi.site/coworkers/lead-researcher.html, https://sahkarmi.site/coworkers/proposal-quotation-writer.html, https://sahkarmi.site/coworkers/social-media-manager.html, https://sahkarmi.site/coworkers/seo-specialist.html, https://sahkarmi.site/coworkers/resume-writer.html, https://sahkarmi.site/coworkers/web-research-assistant.html, https://sahkarmi.site/coworkers/spreadsheet-analyst.html, https://sahkarmi.site/coworkers/recruitment-coordinator.html, https://sahkarmi.site/coworkers/hr-documentation.html, https://sahkarmi.site/coworkers/workflow-automation-specialist.html, https://sahkarmi.site/coworkers/browser-task-agent.html, https://sahkarmi.site/coworkers/executive-assistant.html, https://sahkarmi.site/coworkers/ca-practice-assistant.html, https://sahkarmi.site/videos/, https://sahkarmi.site/videos/launch.html, https://sahkarmi.site/videos/gmail-whatsapp.html, https://sahkarmi.site/videos/creator.html, https://sahkarmi.site/videos/hr.html, https://sahkarmi.site/videos/accountant.html, https://sahkarmi.site/videos/office-admin.html, https://sahkarmi.site/videos/sales.html, https://sahkarmi.site/videos/vendor.html, https://sahkarmi.site/videos/online-seller.html, https://sahkarmi.site/videos/job-hunt.html, https://sahkarmi.site/videos/coaching-school.html, https://sahkarmi.site/videos/property-agent.html, https://sahkarmi.site/videos/hotel-homestay.html, https://sahkarmi.site/videos/clinic-front-desk.html, https://sahkarmi.site/videos/government-tender.html, https://sahkarmi.site/desko/, https://sahkarmi.site/desko/faq/, https://sahkarmi.site/desko/guides/, https://sahkarmi.site/desko/guides/ai-pet-on-windows-desktop/, https://sahkarmi.site/desko/guides/connect-chatgpt-to-desktop-app/, https://sahkarmi.site/desko/guides/let-ai-open-apps-safely/, https://sahkarmi.site/desko/guides/use-voice-with-desktop-ai/, https://sahkarmi.site/desko/guides/make-your-own-desktop-pet-character/, https://sahkarmi.site/desko/privacy/, https://sahkarmi.site/guides/desktop-ai-agent.html, https://sahkarmi.site/guides/what-is-mcp.html, https://sahkarmi.site/guides/what-is-computer-use.html, https://sahkarmi.site/guides/excel-report.html, https://sahkarmi.site/compare/codex-vs-claude-code.html, https://sahkarmi.site/compare/cursor-vs-claude-code.html)
+PASS  sitemap lists the canonical home page
+PASS  llms.txt returns 200 and starts with a title  (200)
+PASS  unknown URL returns 404  (404)
+PASS  404 page is noindex
+
+968 passed, 0 failed — local files
