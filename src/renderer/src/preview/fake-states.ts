@@ -321,6 +321,47 @@ export function previewStates(params: URLSearchParams): Loose {
       check: async () => waiting,
     };
   }
+  // Muse Code not on this computer (owner's point 3): ?muse=missing offers Install and connect,
+  // muse=installing and muse=failed show the install under way and a failed one, muse=store is
+  // the Store build (no install, the manual road only).
+  if (muse === "missing" || muse === "installing" || muse === "failed" || muse === "store") {
+    const status = {
+      phase: "ready",
+      cliVersion: null,
+      auth: null,
+      providers: [
+        { id: "opencode", state: "available", version: "1.0.0", message: null },
+        { id: "muse", state: "not-installed", version: null, message: null },
+        { id: "codex", state: "not-installed", version: null, message: null },
+        { id: "claude", state: "not-installed", version: null, message: null },
+      ],
+      capabilities: { chat: "ready", browser: "ready", computerUse: "ready" },
+      message: null,
+      fullAccess: false,
+    };
+    states.agentPatch = { getStatus: async () => status, probeProviders: async () => status };
+    states.getAppInfo = async () => ({ name: "Sahkarmi", version: "0.42.0", platform: "win32" });
+    const setup = {
+      provider: "muse",
+      phase: muse === "installing" ? "installing" : muse === "failed" ? "failed" : "idle",
+      message:
+        muse === "installing"
+          ? "Running Meta's installer for Muse Code…"
+          : muse === "failed"
+            ? "Meta's installer did not finish in five minutes."
+            : null,
+      url: null,
+      userCode: null,
+      installable: muse !== "store" && muse !== "installing",
+      progress: null,
+    };
+    states.providerSetup = {
+      list: async () => [setup],
+      onEvent: () => () => undefined,
+      connect: async () => setup,
+      check: async () => setup,
+    };
+  }
   // Muse Glimmer pictures: a Mac with Apple silicon and 32 GB, or a 16 GB Windows laptop.
   const hw = params.get("hw");
   if (hw === "mac32" || hw === "win16") {

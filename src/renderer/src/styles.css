@@ -5049,6 +5049,9 @@ textarea {
   line-height: 1;
   padding: 0 6px;
   text-align: center;
+  /* "12" in the compact rail's corner broke into "1" over "2" (owner's 4x check, 20 Dec). */
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .rail-tagline {
@@ -9429,7 +9432,8 @@ ol.md-list {
   background: transparent;
   cursor: pointer;
 }
-.usage-ring svg {
+/* Only the ring itself: the AI's logo inside stays centred (it sat on the ring's corner). */
+.usage-ring > svg {
   position: absolute;
   inset: 0;
   transform: rotate(-90deg);

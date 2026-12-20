@@ -21,6 +21,15 @@ const storage: Storage = {
 };
 Object.defineProperty(window, "localStorage", { configurable: true, value: storage });
 
+// ?milestone=hundred-jobs: Home shows that milestone line (owner's point 2 picture).
+const milestone = new URLSearchParams(location.search).get("milestone");
+if (milestone) {
+  memory.set(
+    "sahkarmi.milestones",
+    JSON.stringify({ jobs: 100, since: "2026-12-11T09:00:00Z", shown: [milestone], pending: milestone }),
+  );
+}
+
 // Start timing for the pictures (?time=1): when the main area first paints Home's title, and
 // the first frame with the frame drawn but the main area still empty (a blank flash).
 if (new URLSearchParams(location.search).get("time") === "1") {

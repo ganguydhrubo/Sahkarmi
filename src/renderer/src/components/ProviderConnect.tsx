@@ -8,6 +8,7 @@ import {
   providerFeatureId,
   SIGN_OUT_IN_OWN_APP,
 } from "../../../shared/ipc";
+import { MUSE_NOT_INSTALLED, MUSE_SHIM_ONLY } from "../../../shared/muse-install";
 import { PROVIDER_CATALOG, type ProviderCatalogEntry } from "../../../shared/provider-catalog";
 import { t } from "../i18n";
 import { AiAccounts } from "./AiAccounts";
@@ -300,8 +301,15 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
         </Show>
         <Show when={state() && state()?.phase !== "idle" && state()?.phase !== "connected"}>
           <div class="provider-connect-progress" role="status">
+            {/* Muse's "not installed" lines are the card above; an install that failed says why. */}
             <Show
-              when={state()?.message && !(id === "muse" && status(id)?.state === "not-installed")}
+              when={
+                state()?.message &&
+                !(
+                  id === "muse" &&
+                  (state()?.message === MUSE_NOT_INSTALLED || state()?.message === MUSE_SHIM_ONLY)
+                )
+              }
             >
               <p>{state()?.message}</p>
             </Show>

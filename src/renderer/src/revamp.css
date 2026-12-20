@@ -5955,16 +5955,18 @@ time,
   align-items: center;
   gap: 4px;
   margin: 0;
-  padding: 6px 10px 8px;
+  padding: 6px 8px 8px;
 }
 
-/* The ring's words give way first (they shorten); the icons never shrink or get cut. */
+/* The ring's words give way first (they shorten); the icons never shrink or get cut. No side
+   padding here: with it "ChatGPT" was cut to "Cha…" at the 256 px rail (20 Dec). */
 .app-frame-column-nav .column-nav-footer > .usage-rings,
 .app-frame-column-nav .column-nav-footer > :first-child:not(.simple-rail-place, .simple-rail-more) {
   min-width: 0;
   flex: 1 1 auto;
   margin-inline-end: auto;
   overflow: hidden;
+  padding-inline: 0;
 }
 
 .app-frame-column-nav .column-nav-footer .simple-rail-place {
@@ -6002,7 +6004,7 @@ time,
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .usage-ring-label > * {
@@ -6091,10 +6093,22 @@ time,
   white-space: nowrap;
 }
 
+/* The icon is 26 px wide: the badge starts at its middle and grows outward, above the icon, so
+   "12" and "99+" are never cut or cover the shield (owner's point 8 at 4x, 20 Dec). */
 .app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .rail-badge {
   position: absolute;
-  top: 0;
-  inset-inline-end: 0;
+  top: -6px;
+  inset-inline-start: 45%;
+  width: max-content;
+  margin: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+.app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .simple-rail-place {
+  overflow: visible;
 }
 
 /* The same character twice in a team: a tinted ring tells them apart. */

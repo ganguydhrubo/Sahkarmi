@@ -3,6 +3,7 @@ import { access, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, join, win32 } from "node:path";
 import { promisify } from "node:util";
+import { MUSE_NOT_INSTALLED, MUSE_SHIM_ONLY } from "../shared/muse-install";
 import { type AcpCliInfo, CodexCliError } from "./cli";
 import { envForProvider } from "./secret-store";
 
@@ -193,10 +194,7 @@ export function shimTarget(text: string | null, folder: string): string | null {
   return /\.exe$/i.test(path) ? path : null;
 }
 
-export const MUSE_NOT_INSTALLED =
-  "Muse Code is not installed on this computer. Install it yourself from Meta's page (dev.meta.ai/docs/muse-code), then click Connect again.";
-export const MUSE_SHIM_ONLY =
-  "Muse Code is installed here only as a script launcher, which Sahkarmi cannot start safely on Windows. Install it with Meta's own installer from dev.meta.ai/docs/muse-code (it puts muse.exe on your path), then click Connect again.";
+export { MUSE_NOT_INSTALLED, MUSE_SHIM_ONLY };
 
 /** The program and its version, or a plain message when it cannot be started. */
 export async function resolveMuseCli(options: MuseLookupOptions = {}): Promise<AcpCliInfo> {

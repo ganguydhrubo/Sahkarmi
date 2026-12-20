@@ -351,6 +351,11 @@ function TasksIcon() {
   );
 }
 
+/** A count badge stays a short pill: 99 and over reads "99+" (owner's point 8, 20 Dec). */
+export function badgeCount(count: number): string {
+  return count > 99 ? "99+" : String(count);
+}
+
 /** "Update ready → Restart" at the foot of the sidebar; wired to the normal update actions. */
 /**
  * Library and Insights have no rail item of their own: All features is the way in, so it stays
@@ -2612,7 +2617,7 @@ function SimpleNavigation(props: NavigationProps) {
             <span>{t("approvals")}</span>
             <Show when={props.pendingApprovals > 0}>
               <span class="rail-badge">
-                {props.pendingApprovals}
+                {badgeCount(props.pendingApprovals)}
                 <span class="sr-only"> {t("pending")}</span>
               </span>
             </Show>
@@ -2907,7 +2912,7 @@ function ClassicNavigation(props: NavigationProps) {
                 {item.icon()}
                 <Show when={item.view === "approvals" && props.pendingApprovals > 0}>
                   <span class="rail-badge">
-                    {props.pendingApprovals}
+                    {badgeCount(props.pendingApprovals)}
                     <span class="sr-only"> {t("pending")}</span>
                   </span>
                 </Show>
