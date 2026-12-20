@@ -204,13 +204,13 @@ describe("Meta Muse route 2 through AgentService", () => {
     );
     // Still on Muse, and the answer came from the second account.
     expect(bot?.model).toBe("muse:default");
-    const conversation = await current.readConversation("chief");
-    expect(
-      conversation.messages.some(
+    // The reply is saved after the delivery ends; a slow runner reads the chat before it lands.
+    await eventually(async () =>
+      (await current.readConversation("chief")).messages.some(
         (message) =>
           message.author === "assistant" && message.text.includes("Hello from Muse (second@"),
       ),
-    ).toBe(true);
+    );
 
     // The Usage page: Meta's token numbers for both turns and the limit, with no account in it.
     await eventually(() =>
