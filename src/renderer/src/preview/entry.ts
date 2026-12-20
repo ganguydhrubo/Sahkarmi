@@ -30,7 +30,12 @@ const milestone = new URLSearchParams(location.search).get("milestone");
 if (milestone) {
   memory.set(
     "sahkarmi.milestones",
-    JSON.stringify({ jobs: 100, since: "2026-12-11T09:00:00Z", shown: [milestone], pending: milestone }),
+    JSON.stringify({
+      jobs: 100,
+      since: "2026-12-11T09:00:00Z",
+      shown: [milestone],
+      pending: milestone,
+    }),
   );
 }
 

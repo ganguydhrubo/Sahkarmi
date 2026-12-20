@@ -1161,17 +1161,11 @@ export function Sidebar(props: SidebarProps) {
         // The work line already carries the plan step when there is one; a lead shows its plan.
         const plan = railPlans().get(bot.id);
         // A lead shows its team plan in place of its own step, so the line is never cut short.
-        const parts = [
-          plan
-            ? leadLineText(plan)
-            : liveLine() || planLine(),
-        ].filter(Boolean);
+        const parts = [plan ? leadLineText(plan) : liveLine() || planLine()].filter(Boolean);
         return line(parts.length ? parts : [statusLabel(now)], "work");
       }
       const plan = railPlans().get(bot.id);
-      const leadLine = plan
-        ? leadLineText(plan)
-        : "";
+      const leadLine = plan ? leadLineText(plan) : "";
       if (now === "waiting") return line([t("railNeedsYou"), planLine() || bot.preview], "need");
       if (now === "error") return line([t("railCouldnt"), planLine() || bot.preview], "fail");
       if (leadLine) return line([leadLine], "work");

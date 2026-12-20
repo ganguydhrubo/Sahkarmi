@@ -10,17 +10,17 @@ import {
 } from "solid-js";
 import type { LiveRealtimeEvent, LiveRealtimeOption, VoiceModelInfo } from "../../../shared/ipc";
 import "./handson-live.css";
-import type { BotProfile } from "../data";
-import { LANGUAGE_OPTIONS, t } from "../i18n";
-import { instantCommand } from "../live-instant";
-import { liveIntent } from "../live-intent";
-import { RealtimeAudio } from "../live-realtime-audio";
 import {
   betterHearingFor,
   EARLY_SUPPORT,
   voiceModelForLanguage,
 } from "../../../shared/voice-languages";
+import type { BotProfile } from "../data";
+import { LANGUAGE_OPTIONS, t } from "../i18n";
 import { lightLook } from "../light-way";
+import { instantCommand } from "../live-instant";
+import { liveIntent } from "../live-intent";
+import { RealtimeAudio } from "../live-realtime-audio";
 import { earlierVoiceChoice, pickLiveDictation, sizeLabel, voiceLanguageRows } from "../live-voice";
 import { LocalDictation } from "../local-dictation";
 import { language } from "../preferences";
@@ -1417,7 +1417,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         <div class="handson-live-row">
           <label class="handson-live-field">
             <span>{lt("lvListenIn")}</span>
-            <select value={chosenRow()} onChange={(event) => void pickRow(event.currentTarget.value)}>
+            <select
+              value={chosenRow()}
+              onChange={(event) => void pickRow(event.currentTarget.value)}
+            >
               <Show when={earlierChoice()}>
                 {(earlier) => (
                   <option value={`model:${earlier().id}`}>

@@ -3,8 +3,8 @@ import { createStore } from "solid-js/store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AgentModelOption,
-  ApprovalRequest,
   AgentStatus,
+  ApprovalRequest,
   AttachmentImportEvent,
   AttachmentSummary,
   BrowserTab,

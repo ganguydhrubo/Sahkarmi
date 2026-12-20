@@ -1,6 +1,6 @@
 import { createSignal, For, type JSX, onMount, Show } from "solid-js";
-import { betterHearingFor, EARLY_SUPPORT } from "../../../shared/voice-languages";
 import type { VoiceModelInfo } from "../../../shared/ipc";
+import { betterHearingFor, EARLY_SUPPORT } from "../../../shared/voice-languages";
 import { type MessageKey, t } from "../i18n";
 import { lightLook } from "../light-way";
 import { voiceLanguageRows } from "../live-voice";
@@ -125,9 +125,7 @@ export function VoiceSettings() {
       .map((row, index, all) => ({
         ...row,
         // The filled Download goes to the first row that still needs one.
-        primary:
-          !row.model.installed &&
-          all.findIndex((other) => !other.model.installed) === index,
+        primary: !row.model.installed && all.findIndex((other) => !other.model.installed) === index,
       }));
   };
   /** A model in use from an earlier version (a 0.41 Tamil or many-language one). */
@@ -366,27 +364,27 @@ export function VoiceSettings() {
                     <Show when={better()}>
                       {(model) => (
                         <p class="voice-model-note">
-                        <button
-                          type="button"
-                          class="link-button"
-                          onClick={() =>
-                            run(async () => {
-                              if (model().installed) {
-                                await updateVoiceSettings({
-                                  dictationModel: model().id,
-                                  dictationLanguage: row.code,
-                                });
-                                return;
-                              }
-                              const ask = await (
-                                await import("../voice-download")
-                              ).installVoiceModel(model().id, model().sizeBytes);
-                              if (ask) setError(ask);
-                            })
-                          }
-                        >
-                          {lt("lvBetterHearing", { size: formatSize(model().sizeBytes) })}
-                        </button>
+                          <button
+                            type="button"
+                            class="link-button"
+                            onClick={() =>
+                              run(async () => {
+                                if (model().installed) {
+                                  await updateVoiceSettings({
+                                    dictationModel: model().id,
+                                    dictationLanguage: row.code,
+                                  });
+                                  return;
+                                }
+                                const ask = await (
+                                  await import("../voice-download")
+                                ).installVoiceModel(model().id, model().sizeBytes);
+                                if (ask) setError(ask);
+                              })
+                            }
+                          >
+                            {lt("lvBetterHearing", { size: formatSize(model().sizeBytes) })}
+                          </button>
                         </p>
                       )}
                     </Show>

@@ -83,7 +83,7 @@ export function MuseRowNote(props: {
           fallback={
             <div class="muse-installing" role="status">
               <p>{props.state?.message}</p>
-              <span class="muse-bar" aria-label={t("connectInstalling")} />
+              <span class="muse-bar" role="progressbar" aria-label={t("connectInstalling")} />
             </div>
           }
         >

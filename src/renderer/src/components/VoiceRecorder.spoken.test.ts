@@ -14,9 +14,25 @@ describe("voice typing languages", () => {
   });
 
   it("offers exactly the app's 17 languages: no Hinglish row (owner's point 14)", () => {
-    expect(SPOKEN_CHOICES.map((choice) => choice.code).sort()).toEqual(
-      ["ar", "bn", "de", "en", "es", "fr", "he", "hi", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
-    );
+    expect(SPOKEN_CHOICES.map((choice) => choice.code).sort()).toEqual([
+      "ar",
+      "bn",
+      "de",
+      "en",
+      "es",
+      "fr",
+      "he",
+      "hi",
+      "it",
+      "ja",
+      "ko",
+      "nl",
+      "pl",
+      "pt",
+      "ru",
+      "tr",
+      "zh",
+    ]);
   });
 
   it("with the app in English, speaks Hindi (Hinglish) in India and English elsewhere", () => {

@@ -35,8 +35,16 @@ const MODELS = [
   model("german-fast", ["de"], 131.7e6),
   model("spanish-fast", ["es"], 131.7e6),
   model("russian-fast", ["ru"], 224.7e6),
-  model("whisper-base", ["it", "pt", "ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr"], 160.6e6),
-  model("whisper-small", ["ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr", "it", "pt"], 375.5e6),
+  model(
+    "whisper-base",
+    ["it", "pt", "ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr"],
+    160.6e6,
+  ),
+  model(
+    "whisper-small",
+    ["ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr", "it", "pt"],
+    375.5e6,
+  ),
   model("whisper-turbo", ["auto"], 1036.7e6),
 ];
 
@@ -60,10 +68,28 @@ describe("Open Dive voice model choice (owner's point 14)", () => {
 
   it("lists exactly the app's 17 languages, no Indian extras, no many-language row", () => {
     const rows = voiceLanguageRows(MODELS);
-    expect(rows.map((row) => row.code).sort()).toEqual(
-      ["ar", "bn", "de", "en", "es", "fr", "he", "hi", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "zh"],
-    );
-    expect(rows.some((row) => row.model.id === "whisper-turbo" || row.model.id === "indic-ta")).toBe(false);
+    expect(rows.map((row) => row.code).sort()).toEqual([
+      "ar",
+      "bn",
+      "de",
+      "en",
+      "es",
+      "fr",
+      "he",
+      "hi",
+      "it",
+      "ja",
+      "ko",
+      "nl",
+      "pl",
+      "pt",
+      "ru",
+      "tr",
+      "zh",
+    ]);
+    expect(
+      rows.some((row) => row.model.id === "whisper-turbo" || row.model.id === "indic-ta"),
+    ).toBe(false);
     // Shared Whisper and the 17 rows' own models are never shown as an "earlier" choice.
     const installed = MODELS.map((m) => ({ ...m, installed: true }));
     expect(earlierVoiceChoice(installed, "whisper-small")).toBeNull();

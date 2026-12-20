@@ -414,15 +414,44 @@ function whisperModel(
         sha256: decoder[0],
         size: decoder[1],
       },
-      { path: "tokens.txt", url: `${repo}/${size}-tokens.txt`, sha256: WHISPER_TOKENS_SHA, size: 816_730 },
+      {
+        path: "tokens.txt",
+        url: `${repo}/${size}-tokens.txt`,
+        sha256: WHISPER_TOKENS_SHA,
+        size: 816_730,
+      },
     ],
   };
 }
 
 /** Languages Whisper small hears for the app; Italian and Portuguese use it for "Better hearing". */
-export const WHISPER_SMALL_LANGUAGES = ["ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr", "it", "pt"];
+export const WHISPER_SMALL_LANGUAGES = [
+  "ar",
+  "fr",
+  "he",
+  "ja",
+  "ko",
+  "zh",
+  "nl",
+  "pl",
+  "tr",
+  "it",
+  "pt",
+];
 /** Whisper base: Italian and Portuguese, and every Whisper-small language on the Light level. */
-export const WHISPER_BASE_LANGUAGES = ["it", "pt", "ar", "fr", "he", "ja", "ko", "zh", "nl", "pl", "tr"];
+export const WHISPER_BASE_LANGUAGES = [
+  "it",
+  "pt",
+  "ar",
+  "fr",
+  "he",
+  "ja",
+  "ko",
+  "zh",
+  "nl",
+  "pl",
+  "tr",
+];
 
 const languageModels: DictationModel[] = [
   ctcModel(

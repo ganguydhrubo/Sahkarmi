@@ -18,8 +18,8 @@ import { AgentAvatar } from "./AgentAvatar";
 import { TeamLimitNote } from "./AiBackupHealth";
 import { PerformanceView } from "./PerformanceView";
 import { ProviderModelPicker } from "./ProviderModelPicker";
-import { WorkflowExportMenu } from "./WorkflowExportMenu";
 import { checkText, stepCheckFailedText } from "./team-check-text";
+import { WorkflowExportMenu } from "./WorkflowExportMenu";
 import "./orch.css";
 
 const TEAM_MODEL_KEY = "sahkarmi.team.model";
@@ -743,9 +743,7 @@ export function OrchestratorView(props: {
                                   </Show>
                                 </div>
                                 <span class="orch-status" data-status={shownStatus()}>
-                                  {checkFailed()
-                                    ? stepCheckFailedText()
-                                    : statusLabel(task.status)}
+                                  {checkFailed() ? stepCheckFailedText() : statusLabel(task.status)}
                                 </span>
                                 <Show
                                   when={

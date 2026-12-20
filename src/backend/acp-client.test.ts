@@ -223,7 +223,9 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
       expect(service.getStatus().providers?.find((p) => p.id === "opencode")?.state).toBe(
         "available",
       );
-      expect(new Set(service.listBots().map((bot) => bot.model))).toEqual(new Set(["opencode-free"]));
+      expect(new Set(service.listBots().map((bot) => bot.model))).toEqual(
+        new Set(["opencode-free"]),
+      );
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(await openCodeStarts()).toBe(0);
     });

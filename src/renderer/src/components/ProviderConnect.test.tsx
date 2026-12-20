@@ -60,7 +60,9 @@ describe("Meta Muse row while Muse Code is missing (owner's point 3)", () => {
       }),
     );
     const { container } = render(() => <ProviderConnect agentStatus={STATUS} />);
-    await waitFor(() => expect(screen.getByText("Running Meta's installer for Muse Code…")).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText("Running Meta's installer for Muse Code…")).toBeTruthy(),
+    );
     // In the Muse card itself (one left edge), with the app's own moving bar; the manual road
     // and the install button wait until the installer is done.
     expect(container.querySelector(".muse-missing .muse-bar")).not.toBeNull();
@@ -69,7 +71,9 @@ describe("Meta Muse row while Muse Code is missing (owner's point 3)", () => {
   });
 
   it("says why an install failed, but not the 'not installed' line the card already says", async () => {
-    install(museSetup({ phase: "failed", message: "Meta's installer did not finish in five minutes." }));
+    install(
+      museSetup({ phase: "failed", message: "Meta's installer did not finish in five minutes." }),
+    );
     const first = render(() => <ProviderConnect agentStatus={STATUS} />);
     await waitFor(() =>
       expect(screen.getByText("Meta's installer did not finish in five minutes.")).toBeTruthy(),
@@ -93,7 +97,9 @@ describe("Meta Muse row while Muse Code is missing (owner's point 3)", () => {
     const { container } = render(() => <ProviderConnect agentStatus={STATUS} />);
     await waitFor(() => expect(container.querySelector(".muse-missing")).not.toBeNull());
     const row = container.querySelector(".muse-missing")?.closest(".provider-row") as HTMLElement;
-    const primaries = [...row.querySelectorAll(".button-primary")].map((b) => b.textContent?.trim());
+    const primaries = [...row.querySelectorAll(".button-primary")].map((b) =>
+      b.textContent?.trim(),
+    );
     expect(primaries).toEqual(["Install and connect"]);
   });
 });

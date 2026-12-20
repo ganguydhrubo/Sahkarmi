@@ -7,7 +7,9 @@ const native = /[०-९০-৯٠-٩۰-۹]/;
 describe("Latin digits in every app language (reviewer, 20 Dec)", () => {
   it("writes Bangla, Hindi and Arabic times and numbers with Latin digits", () => {
     for (const locale of ["bn-IN", "hi-IN", "ar-SA", "ar-EG"]) {
-      const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(at);
+      const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(
+        at,
+      );
       expect(time).not.toMatch(native);
       expect(time).toMatch(/9|09/);
       expect(at.toLocaleTimeString(locale)).not.toMatch(native);

@@ -30,11 +30,35 @@ const STOPS = [
   ["all-features", ["All features"]],
   ["knowledge", ["All features", "Knowledge"]],
   ["memory", ["All features", "Memory"]],
-  ["files", ["All features", "js:[...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Shared files'.replace(/'/g, ''))?.querySelector('button, a')?.click() ?? [...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Shared files')?.click()"]],
-  ["usage", ["All features", "js:[...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Model usage'.replace(/'/g, ''))?.querySelector('button, a')?.click() ?? [...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Model usage')?.click()"]],
+  [
+    "files",
+    [
+      "All features",
+      "js:[...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Shared files'.replace(/'/g, ''))?.querySelector('button, a')?.click() ?? [...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Shared files')?.click()",
+    ],
+  ],
+  [
+    "usage",
+    [
+      "All features",
+      "js:[...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Model usage'.replace(/'/g, ''))?.querySelector('button, a')?.click() ?? [...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Model usage')?.click()",
+    ],
+  ],
   ["activity", ["All features", "Activity"]],
-  ["business", ["All features", "js:[...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Business'.replace(/'/g, ''))?.querySelector('button, a')?.click() ?? [...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Business')?.click()"]],
-  ["marketplace", ["All features", "js:[...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Marketplace'.replace(/'/g, ''))?.querySelector('button, a')?.click() ?? [...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Marketplace')?.click()"]],
+  [
+    "business",
+    [
+      "All features",
+      "js:[...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Business'.replace(/'/g, ''))?.querySelector('button, a')?.click() ?? [...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Business')?.click()",
+    ],
+  ],
+  [
+    "marketplace",
+    [
+      "All features",
+      "js:[...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Marketplace'.replace(/'/g, ''))?.querySelector('button, a')?.click() ?? [...document.querySelectorAll('.features-item')].find((item) => (item.querySelector('strong')?.textContent ?? '').trim() === 'Marketplace')?.click()",
+    ],
+  ],
   ["settings", ["Settings"]],
 ];
 
@@ -92,14 +116,21 @@ for (const [width, height] of WIDTHS) {
     await send("Page.navigate", { url: `${base}?rich=1&long=1` }, sessionId);
     await wait(7000);
     const evaluate = async (expression) =>
-      (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId))
-        .result?.result?.value;
+      (
+        await send(
+          "Runtime.evaluate",
+          { expression, awaitPromise: true, returnByValue: true },
+          sessionId,
+        )
+      ).result?.result?.value;
     let reached = true;
     for (const step of clicks) {
       if (step.startsWith("js:")) {
         await evaluate(step.slice(3));
       } else {
-        const ok = await evaluate(`(() => { const want = ${JSON.stringify(step)}; const els = [...document.querySelectorAll("button, a, [role=tab], [role=menuitem]")].filter((e) => e.getClientRects().length); const hit = els.find((e) => (e.textContent || "").trim() === want) || els.find((e) => (e.getAttribute("title") || e.getAttribute("aria-label") || "") === want) || els.find((e) => (e.textContent || "").trim().startsWith(want)); if (!hit) return false; hit.click(); return true; })()`);
+        const ok = await evaluate(
+          `(() => { const want = ${JSON.stringify(step)}; const els = [...document.querySelectorAll("button, a, [role=tab], [role=menuitem]")].filter((e) => e.getClientRects().length); const hit = els.find((e) => (e.textContent || "").trim() === want) || els.find((e) => (e.getAttribute("title") || e.getAttribute("aria-label") || "") === want) || els.find((e) => (e.textContent || "").trim().startsWith(want)); if (!hit) return false; hit.click(); return true; })()`,
+        );
         if (!ok) reached = false;
       }
       await wait(1500);
@@ -111,5 +142,7 @@ for (const [width, height] of WIDTHS) {
     await send("Target.closeTarget", { targetId });
   }
 }
-console.log(failures ? `FAIL: ${failures} page(s) scroll sideways` : "PASS: nothing scrolls sideways");
+console.log(
+  failures ? `FAIL: ${failures} page(s) scroll sideways` : "PASS: nothing scrolls sideways",
+);
 process.exit(failures ? 1 : 0);

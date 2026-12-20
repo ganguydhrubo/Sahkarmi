@@ -13,7 +13,9 @@ for (const name of ["DateTimeFormat", "NumberFormat", "RelativeTimeFormat"] as c
     return new Base(locales, latin(options));
   } as unknown as typeof Base & { supportedLocalesOf: unknown };
   Latin.prototype = Base.prototype;
-  Latin.supportedLocalesOf = (Base as unknown as { supportedLocalesOf: unknown }).supportedLocalesOf;
+  Latin.supportedLocalesOf = (
+    Base as unknown as { supportedLocalesOf: unknown }
+  ).supportedLocalesOf;
   (Intl as unknown as Record<string, unknown>)[name] = Latin;
 }
 

@@ -308,10 +308,7 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
         </Show>
         <Show
           when={
-            state() &&
-            state()?.phase !== "idle" &&
-            state()?.phase !== "connected" &&
-            !museMissing()
+            state() && state()?.phase !== "idle" && state()?.phase !== "connected" && !museMissing()
           }
         >
           <div class="provider-connect-progress" role="status">

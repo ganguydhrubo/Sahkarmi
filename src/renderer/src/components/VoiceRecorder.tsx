@@ -9,9 +9,9 @@ import {
   Show,
 } from "solid-js";
 import type { DraftAttachment } from "../../../shared/ipc";
+import { voiceModelForLanguage } from "../../../shared/voice-languages";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
-import { voiceModelForLanguage } from "../../../shared/voice-languages";
 import { LocalDictation } from "../local-dictation";
 import { language, speechLocale } from "../preferences";
 import { noteUsageEvent } from "../usage-count";

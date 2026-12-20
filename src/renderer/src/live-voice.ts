@@ -25,10 +25,7 @@ export interface VoiceLanguageRow {
   model: VoiceModelInfo;
 }
 
-export function voiceLanguageRows(
-  models: VoiceModelInfo[],
-  light = false,
-): VoiceLanguageRow[] {
+export function voiceLanguageRows(models: VoiceModelInfo[], light = false): VoiceLanguageRow[] {
   return APP_VOICE_LANGUAGES.flatMap((code) => {
     const model = models.find((candidate) => candidate.id === voiceModelForLanguage(code, light));
     return model ? [{ code, model }] : [];
@@ -45,7 +42,8 @@ export function earlierVoiceChoice(
   if (!current || current.type !== "dictation") return null;
   const rowModels = new Set(APP_VOICE_LANGUAGES.map((code) => voiceModelForLanguage(code, light)));
   // Whisper small or base chosen on another level still hears its languages: not "earlier".
-  return rowModels.has(current.id) || current.id.startsWith("whisper-") && current.id !== "whisper-turbo"
+  return rowModels.has(current.id) ||
+    (current.id.startsWith("whisper-") && current.id !== "whisper-turbo")
     ? null
     : current;
 }
