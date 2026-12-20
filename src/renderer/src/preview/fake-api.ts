@@ -401,8 +401,11 @@ export function installPreviewApi(): void {
     orchestratorPatch,
     approvalList,
     browserPatch,
+    wakingFreeAi,
     ...states
   } = previewStates(new URLSearchParams(location.search));
+  // ?waking=1: the team is on the free AI, so its chats show the waking line.
+  if (wakingFreeAi) for (const bot of bots) bot.model = "opencode-free";
   const agent: Loose = { ...(seeded.agent as Loose), ...((agentPatch as Loose) ?? {}) };
   if (plans) {
     const read = agent.readConversation as (botId: string) => Promise<Loose>;

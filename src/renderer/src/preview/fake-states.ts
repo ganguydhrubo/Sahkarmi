@@ -366,6 +366,20 @@ export function previewStates(params: URLSearchParams): Loose {
       check: async () => setup,
     };
   }
+  // Point 19 picture: ?waking=1, the free AI starting for a chat (its row says "checking").
+  if (params.get("waking") === "1") {
+    const status = {
+      phase: "ready",
+      cliVersion: null,
+      auth: null,
+      providers: [{ id: "opencode", state: "checking", version: "1.0.0", message: null }],
+      capabilities: { chat: "ready", browser: "ready", computerUse: "ready" },
+      message: null,
+      fullAccess: false,
+    };
+    states.agentPatch = { getStatus: async () => status };
+    states.wakingFreeAi = true;
+  }
   // Muse Glimmer pictures: a Mac with Apple silicon and 32 GB, or a 16 GB Windows laptop.
   const hw = params.get("hw");
   if (hw === "mac32" || hw === "win16") {
@@ -401,7 +415,12 @@ export function previewStates(params: URLSearchParams): Loose {
   // Voice lists (owner's point 14): ?voices=1 lists the catalog's models as the app does; vm= is
   // the model in use and vl= the language it is told. A 0.41 Tamil model is on this computer.
   if (params.get("voices") === "1") {
-    const installed = new Set(["english-fast", "indic-ta", params.get("vm") ?? ""]);
+    // vi= lists the models on this computer (vi= empty: none, the first-use chooser).
+    const installed = new Set(
+      params.has("vi")
+        ? (params.get("vi") ?? "").split(",").filter(Boolean)
+        : ["english-fast", "indic-ta", params.get("vm") ?? ""],
+    );
     const dictation = (id: string, languages: string[], sizeBytes: number, name = id) => ({
       id,
       type: "dictation",

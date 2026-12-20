@@ -8,7 +8,7 @@
 // Needs a Chrome started with --remote-debugging-port and the website preview being served.
 // Exit code 0 when nothing scrolls sideways, 1 otherwise (each finding printed).
 
-const [port = "9400", base = "http://127.0.0.1:8765/preview.html"] = process.argv.slice(2);
+const [port = "9400", base = "http://127.0.0.1:8765/preview.html", only] = process.argv.slice(2);
 const WIDTHS = [
   [1440, 900],
   [1040, 760],
@@ -79,6 +79,8 @@ const CHECK = `(() => {
 
 let failures = 0;
 for (const [width, height] of WIDTHS) {
+  // An optional third argument limits the run to one width (e.g. 768) for a quick re-check.
+  if (only && String(width) !== only) continue;
   for (const [name, clicks] of STOPS) {
     const { targetId } = (await send("Target.createTarget", { url: "about:blank" })).result;
     const { sessionId } = (await send("Target.attachToTarget", { targetId, flatten: true })).result;
