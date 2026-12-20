@@ -121,3 +121,7 @@ guides at 1366 and 375.
     owner decides.
 11. On pricing, the merged opening says "no subscription" twice (once from each old paragraph).
 12. The full 26-page table of `site-speed-table.mjs` was not rerun; the table above has 10 pages.
+
+## Later on 20 December (after this file was written)
+
+Head aa1c2652. Added: one five-column footer on every page with install routes and social links (scripts/site-footer-all.mjs, website/assets/site-footer.css); the music button removed; the new card text in all 17 languages; only the Store winget command on the install page; every repository link on ganguydhrubo/Sahkarmi; a 15-second film of the real app in the home preview frame (scripts/site-app-film.mjs), with the live app opening on a tap. Site check 985 passed, 0 failed; search audit 0 problems. Two site checks were adjusted: social links may appear twice on home (community section and footer), and icon references on Aira are checked by file. Not confirmed by picture: the footer on the Desko pages. Downloads still give 0.41.0.
