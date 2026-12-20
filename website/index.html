@@ -39,7 +39,7 @@
 <meta name="twitter:image:alt" content="Sahkarmi logo with the line: Your AI team. Made in India." />
 <link rel="preload" href="/assets/fonts/inter-reading.woff2" as="font" type="font/woff2" crossorigin />
 <style id="first-view">
-@font-face{font-family:"Studio Fallback";src:local("Arial");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}
+@font-face{font-family:"Studio Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}
 @font-face{font-family:Studio;src:url(/assets/fonts/inter-reading.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--ink:#0b0f18;--pane:#131b2a;--rule:#303b50;--copy:#f7f9ff;--soft:#bdc9dc;--accent:#ffa463;--gap:clamp(18px,3vw,40px);--radius:18px;--large:clamp(32px,4.1vw,58px);--unit:8px;--studio:Studio,"Studio Fallback","Segoe UI",Arial,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
@@ -79,7 +79,7 @@ h1 span{display:block}
 .hero-cta{gap:10px}.hero-cta .btn{padding-inline:17px;white-space:nowrap}
 .hero-cta .btn-primary{box-shadow:0 12px 32px -12px #ffa463b0}
 .other-downloads{align-self:start;margin-bottom:23px}
-.task-window{position:relative;overflow:hidden;width:100%;max-width:550px;justify-self:end;grid-row:1/3;grid-column:2;border-radius:var(--radius);background:linear-gradient(120deg,#1b2539,#101726 66%);box-shadow:0 28px 60px -18px #0009,0 0 0 6px #ffffff08;border:1px solid #ffffff38;line-height:1.38;font-size:15px;color:var(--soft)}
+.task-window{position:relative;overflow:hidden;width:100%;max-width:550px;justify-self:end;align-self:start;grid-row:1/3;grid-column:2;border-radius:var(--radius);background:linear-gradient(120deg,#1b2539,#101726 66%);box-shadow:0 28px 60px -18px #0009,0 0 0 6px #ffffff08;border:1px solid #ffffff38;line-height:1.38;font-size:15px;color:var(--soft)}
 .task-chrome,.task-footline{padding:10px 20px;font-size:13px}
 .task-chrome{min-height:53px;font-weight:650;background:#ffffff04;border-bottom:1px solid var(--rule);color:white}
 .task-chrome span{font-size:12px;font-weight:450;color:var(--soft);padding-left:10px;border-left:1px solid #ffffff38}
@@ -1272,8 +1272,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
         },
         "slogan": "Your AI team. Made in India.",
         "founder": {
-          "sameAs": ["https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/"],
-          "@type": "Person",
+"@type": "Person",
           "@id": "https://dhruboai.agency/#founder",
           "name": "Dhrubojyoti Gangopadhyay",
           "alternateName": "Dhrubo",

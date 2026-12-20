@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const face =
-  '@font-face{font-family:"Studio Fallback";src:local("Arial");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}';
+  '@font-face{font-family:"Studio Fallback";src:local("Arial"),local("Liberation Sans"),local("Arimo");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}';
 const files = ["website/assets/studio.css"];
 const walk = (dir) => {
   for (const item of readdirSync(dir, { withFileTypes: true })) {
