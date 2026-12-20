@@ -251,6 +251,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     },
     refreshModels: () => ipcRenderer.invoke(IPC_CHANNELS.agentRefreshModels),
     probeProviders: () => ipcRenderer.invoke(IPC_CHANNELS.agentProbeProviders),
+    warmFreeAi: () => ipcRenderer.invoke(IPC_CHANNELS.agentWarmFreeAi),
     searchMessages: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentSearchMessages, input),
     importData: (data) =>
       ipcRenderer.invoke(IPC_CHANNELS.agentImportAttachments, { paths: [], data }),

@@ -2293,6 +2293,7 @@ const gap: Record<string, string> = {
   skillsReviewFlagged: "표시됨:",
   skillsReviewWhy:
     "이 스킬은 위험한 일을 요청하므로, 직접 읽기 전까지 동료는 신뢰하지 않는 것으로 다룹니다.",
+  freeAiWaking: "무료 AI를 시작하는 중…",
 };
 
 export default gap;

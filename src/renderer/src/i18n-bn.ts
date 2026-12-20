@@ -108,6 +108,7 @@ export const bn: Dictionary = {
   paused: "থামানো",
   taskQueue: "কাজের সারি",
   queueEmpty: "এখনও কোনো কাজ নেই",
+  freeAiWaking: "ফ্রি AI চালু হচ্ছে…",
   showAll: "সব দেখান",
   showLess: "কম দেখান",
   toolRunning: "চলছে",

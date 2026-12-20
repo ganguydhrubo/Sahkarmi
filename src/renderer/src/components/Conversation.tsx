@@ -3241,6 +3241,19 @@ export function Conversation(props: ConversationProps) {
             />
           )}
         </Show>
+        {/* Point 19: the free AI starts when it is needed; while it wakes, one calm line (a message
+            sent now waits for it and is sent once, never an error). */}
+        <Show
+          when={
+            props.bot &&
+            providerForModel(props.bot.model) === "opencode" &&
+            props.agentStatus.providers?.find((row) => row.id === "opencode")?.state === "checking"
+          }
+        >
+          <p class="free-ai-waking" role="status">
+            {t("freeAiWaking")}
+          </p>
+        </Show>
         {/* A decision waiting for the owner stays docked above the message box: the chat keeps
             growing above it while the coworker works, so the buttons never move under the pointer. */}
         <div class="approval-dock">

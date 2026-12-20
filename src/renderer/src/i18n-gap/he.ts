@@ -2270,6 +2270,7 @@ const gap: Record<string, string> = {
   skillsReviewFlagged: "סומן:",
   skillsReviewWhy:
     "העמיתים מתייחסים למיומנות הזו כלא אמינה עד שתקראו אותה: היא מבקשת לעשות משהו מסוכן.",
+  freeAiWaking: "ה־AI החינמי מתעורר…",
 };
 
 export default gap;

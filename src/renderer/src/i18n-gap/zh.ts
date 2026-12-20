@@ -2199,6 +2199,7 @@ const gap: Record<string, string> = {
   skillsReviewBadge: "需要审核",
   skillsReviewFlagged: "已标记：",
   skillsReviewWhy: "在你阅读之前，同事会把这个技能视为不可信：它要求做有风险的事。",
+  freeAiWaking: "正在启动免费 AI…",
 };
 
 export default gap;

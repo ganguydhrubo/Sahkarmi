@@ -194,3 +194,11 @@
   max-width: none;
   margin: 0 0 8px;
 }
+
+/* Point 19: the free AI waking for this chat; calm, never an error. */
+.free-ai-waking {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-align: center;
+}

@@ -108,6 +108,7 @@ const en = {
   paused: "Paused",
   taskQueue: "Task queue",
   queueEmpty: "No tasks yet.",
+  freeAiWaking: "Waking the free AI…",
   showAll: "Show all",
   showLess: "Show fewer",
   toolRunning: "Running",

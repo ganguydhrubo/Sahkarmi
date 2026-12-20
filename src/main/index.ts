@@ -1041,6 +1041,7 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.agentGetUsage, () => service.getUsage());
   handleTrusted(IPC_CHANNELS.agentListModels, () => service.listModels());
   handleTrusted(IPC_CHANNELS.agentProbeProviders, () => service.probeProviders());
+  handleTrusted(IPC_CHANNELS.agentWarmFreeAi, () => service.warmFreeAi());
   handleTrusted(IPC_CHANNELS.agentRefreshModels, async () => {
     await service.refreshModels(true);
     return service.listModels();
