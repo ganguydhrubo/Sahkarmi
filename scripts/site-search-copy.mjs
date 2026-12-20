@@ -134,7 +134,7 @@ export function direct(url,html){
   const [title,answer]=row;
   const desc=answer.split(". ")[0]+".";
   const heading=title.endsWith("?")?title:title+" | Sahkarmi";
-  const credit='<p class="search-author">Updated 20 December 2026 · By <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/">Dhrubojyoti Gangopadhyay</a>, founder of Sahkarmi.</p>';
+  const credit='<p class="search-author">By <a href="https://www.linkedin.com/in/dhrubojyoti-gangopadhyay/">Dhrubojyoti Gangopadhyay</a>, founder of Sahkarmi. Updated 20 December 2026.</p>';
   html=html.replace(/<title>.*?<\/title>/,"<title>"+heading+"</title>")
     .replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]+"/g,"$1"+desc+'"')
     .replace(/(<meta (?:name|property)="(?:twitter:title|og:title)" content=")[^"]+"/g,"$1"+heading+'"')

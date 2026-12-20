@@ -46,3 +46,15 @@ Current step commit subject is “Add six worked guides and comparisons for unco
 
 Step 5d committed as 74e1cc9d. Step 5e added the one-page list of 15 offsite options. Nothing submitted. Next is the single closing check and two-width pictures.
 Current step commit subject is “List fifteen owner posting options”.
+
+Step 5e committed as e56c8494.
+
+## Step 6 · Local closing review complete
+
+All five search parts are committed. The 40 queries have 34 existing targets and six new pages. The offsite plan is a list only. No posts, push, deployment, package installation or changes to the app repository. Public version remains 0.41.0. Preview at http://127.0.0.1:4267/. See [WEBSITE_REPORT.md](WEBSITE_REPORT.md) for per-page changes, word counts, checks and limitations.
+
+The closing run passed 968 file checks plus savings, all 16 locales and release fixtures through rollback. Search initially flagged author order and the generator could not find the home film markers. Restored the markers, corrected author order and refreshed generated initial styles. Repeated only those two failed checks. Search passed across 110 pages with zero problems. Both generators rebuilt 267 files twice with zero differences. All 48 changed pages have pictures at 375 and 1366 in pictures/ with no horizontal overflow. Those shots predate the final author order, inline font and comment fixes. Both requested home corrections are visible.
+
+Outstanding evidence and limits supersede earlier next-step notes. The six topics were chosen from live search results without verified volume. No new speed sweep after search. The raw home size, Aira and pricing timings missed goals and one pricing visit shifted. Contrast evidence predates redesign. No real-device, production, ranking or field speed verification. No extra widths or frame sheets in the shortened closing pass. Full-size picture review and any publication remain with the owner and reviewer. No release authorized.
+
+Step 6 commit subject is “Verify search and regeneration and record the two-width review”.
