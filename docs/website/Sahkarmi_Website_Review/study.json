@@ -1,0 +1,879 @@
+[
+  {
+    "host": "linear.app",
+    "cls": 0.0022108326458959424,
+    "shifts": [
+      [
+        11681.299999999814,
+        0.0022108326458959424,
+        [
+          "span.QI8oKG_titleLine _1pOi_G_titleLine _1pOi_G_enter",
+          "undefined.undefined",
+          "a.S36ykG_root S36ykG_variant-secondary S36ykG_size-small S36ykG_variant I_mUeq_root",
+          "li.TZTsQG_rightSideWrapper",
+          "span.vJC9Aa_cta"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 8868,
+    "largest": "div.SPbJba_grain SPbJba_grainSubtle YX15kq_grainOverlay YX15kq_grainImage _1pOi_G_windowGrain",
+    "elapsed": 12006,
+    "fcp": 6752,
+    "html": 0,
+    "status": 200,
+    "requests": 328,
+    "bytes": 1806927,
+    "scripts": 132304,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 7,
+      "top": [
+        "img.sx-16rqkct sx-h8yej3 sx-5yr21d",
+        "img.sx-16rqkct sx-h8yej3 sx-5yr21d",
+        "img.sx-16rqkct sx-h8yej3 sx-5yr21d",
+        "img.sx-16rqkct sx-h8yej3 sx-5yr21d"
+      ],
+      "media": [],
+      "motion": [
+        "vJC9Aa_frameSettle"
+      ],
+      "headingCount": 7
+    }
+  },
+  {
+    "host": "stripe.com",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 6928,
+    "largest": "img.",
+    "elapsed": 12003,
+    "fcp": 6928,
+    "html": 462431,
+    "status": 200,
+    "requests": 49,
+    "bytes": 1211701,
+    "scripts": 0,
+    "first": {
+      "sections": 8,
+      "top": [
+        "img."
+      ],
+      "media": [],
+      "motion": [
+        "detect-scroll"
+      ],
+      "headingCount": 5
+    },
+    "last": {
+      "sections": 13,
+      "top": [
+        "img."
+      ],
+      "media": [],
+      "motion": [
+        "detect-scroll"
+      ],
+      "headingCount": 7
+    }
+  },
+  {
+    "host": "vercel.com",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "elapsed": 12003,
+    "html": 617812,
+    "status": 200,
+    "requests": 64,
+    "bytes": 2438154,
+    "scripts": 314572,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    }
+  },
+  {
+    "host": "raycast.com",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 9516,
+    "largest": "h1.",
+    "elapsed": 12047,
+    "fcp": 6544,
+    "html": 323167,
+    "status": 200,
+    "requests": 101,
+    "bytes": 1940708,
+    "scripts": 302133,
+    "first": {
+      "sections": 0,
+      "top": [
+        "img."
+      ],
+      "media": [],
+      "motion": [
+        "H3BVAa_fade-in-up",
+        "Z-xxZq_enter",
+        "Z-xxZq_sweep"
+      ],
+      "headingCount": 3
+    },
+    "last": {
+      "sections": 0,
+      "top": [
+        "img."
+      ],
+      "media": [],
+      "motion": [
+        "H3BVAa_fade-in-up",
+        "Z-xxZq_sweep"
+      ],
+      "headingCount": 10
+    }
+  },
+  {
+    "host": "cursor.com",
+    "cls": 0.8391329073094638,
+    "shifts": [
+      [
+        6783.899999999441,
+        0.8391329073094638,
+        [
+          "main."
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 6828,
+    "largest": "img.absolute inset-0 object-cover wallpaper-brightness-dark",
+    "elapsed": 12015,
+    "fcp": 6008,
+    "html": 252759,
+    "status": 200,
+    "requests": 57,
+    "bytes": 2250180,
+    "scripts": 748078,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 13,
+      "top": [
+        "video.video-smooth h-full w-auto tra",
+        "video.block motion-reduce:hidden ani playing"
+      ],
+      "media": [
+        "video",
+        "video"
+      ],
+      "motion": [
+        "site-banner-fade-in",
+        "sheet-slide-up"
+      ],
+      "headingCount": 8
+    }
+  },
+  {
+    "host": "framer.com",
+    "cls": 0.029536715899921104,
+    "shifts": [
+      [
+        7363.700000000186,
+        0.029384408245652287,
+        [
+          "div.framer-lssikq",
+          "div.framer-1pywkpi",
+          "div.framer-bnoqqs",
+          "div.framer-1ypji05"
+        ]
+      ],
+      [
+        7936,
+        0.00015230765426881764,
+        [
+          "div.framer-FEAtP framer-s7ootn framer-v-s7ootn",
+          "a.framer-16mrjhl framer-enysp5",
+          "div.framer-vdE3y framer-YHkO7 framer-U3906 framer-1j0fhlb framer-v-wb24o"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 6212,
+    "largest": "img.",
+    "elapsed": 12008,
+    "fcp": 5588,
+    "html": 0,
+    "status": 200,
+    "requests": 53,
+    "bytes": 2666140,
+    "scripts": 341200,
+    "first": {
+      "sections": 1,
+      "top": [
+        "img."
+      ],
+      "media": [],
+      "motion": [],
+      "headingCount": 1
+    },
+    "last": {
+      "sections": 2,
+      "top": [
+        "img."
+      ],
+      "media": [],
+      "motion": [],
+      "headingCount": 3
+    }
+  },
+  {
+    "host": "notion.com",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "elapsed": 12012,
+    "html": 0,
+    "status": 200,
+    "requests": 102,
+    "bytes": 2692880,
+    "scripts": 0,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    }
+  },
+  {
+    "host": "apple.com/macbook-air/",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "elapsed": 12009,
+    "html": 466313,
+    "status": 200,
+    "requests": 45,
+    "bytes": 2212003,
+    "scripts": 311989,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    }
+  },
+  {
+    "host": "arc.net",
+    "cls": 0.004262507520602518,
+    "shifts": [
+      [
+        8081.300000000745,
+        0.00024395832443598292,
+        [
+          "button.hero-read"
+        ]
+      ],
+      [
+        8381.400000000373,
+        0.001741274789891411,
+        [
+          "undefined.undefined",
+          "p.hero-count"
+        ]
+      ],
+      [
+        9194.600000000559,
+        0.0022772744062751235,
+        [
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 6188,
+    "largest": "h1.hero-title",
+    "elapsed": 12006,
+    "fcp": 6188,
+    "html": 138351,
+    "status": 200,
+    "requests": 90,
+    "bytes": 1977309,
+    "scripts": 167973,
+    "first": {
+      "sections": 11,
+      "top": [
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature"
+      ],
+      "media": [],
+      "motion": [],
+      "headingCount": 4
+    },
+    "last": {
+      "sections": 11,
+      "top": [
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature",
+        "img.hero-scatter-signature"
+      ],
+      "media": [],
+      "motion": [],
+      "headingCount": 4
+    }
+  },
+  {
+    "host": "manus.im",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "elapsed": 12017,
+    "html": 188496,
+    "status": 200,
+    "requests": 94,
+    "bytes": 2580760,
+    "scripts": 366963,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    }
+  },
+  {
+    "host": "openai.com/index/introducing-chatgpt-agent/",
+    "cls": 0.00000928681342914586,
+    "shifts": [
+      [
+        3733,
+        0.00000928681342914586,
+        [
+          "svg.[object SVGAnimatedString]"
+        ]
+      ]
+    ],
+    "events": [],
+    "elapsed": 5438,
+    "fcp": 3735.6850000005215,
+    "html": 10578,
+    "status": 403,
+    "requests": 8,
+    "bytes": 536301,
+    "scripts": 328454,
+    "first": {
+      "sections": 0,
+      "top": [
+        "iframe."
+      ],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 0,
+      "top": [
+        "iframe."
+      ],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    }
+  },
+  {
+    "host": "claude.com/product/cowork",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "elapsed": 12010,
+    "html": 0,
+    "status": 200,
+    "requests": 71,
+    "bytes": 2304643,
+    "scripts": 406790,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 3,
+      "top": [],
+      "media": [
+        "video"
+      ],
+      "motion": [],
+      "headingCount": 3
+    }
+  },
+  {
+    "host": "www.perplexity.ai/comet",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "elapsed": 12006,
+    "html": 186903,
+    "status": 200,
+    "requests": 47,
+    "bytes": 2957759,
+    "scripts": 570568,
+    "first": {
+      "sections": 4,
+      "top": [
+        "img.block h-[18px] w-auto",
+        "img._planetImage_fgs1w_94 block si"
+      ],
+      "media": [
+        "canvas"
+      ],
+      "motion": [],
+      "headingCount": 4
+    },
+    "last": {
+      "sections": 7,
+      "top": [
+        "img.block h-[18px] w-auto",
+        "img._planetImage_fgs1w_94 block si"
+      ],
+      "media": [
+        "canvas"
+      ],
+      "motion": [],
+      "headingCount": 7
+    }
+  },
+  {
+    "host": "lovable.dev",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "elapsed": 5869,
+    "html": 6214,
+    "status": 403,
+    "requests": 3,
+    "bytes": 8886,
+    "scripts": 0,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    }
+  },
+  {
+    "host": "openclaw.ai",
+    "cls": 0.019450954058203282,
+    "shifts": [
+      [
+        3695.9000000003725,
+        0.019450954058203282,
+        [
+          "span.",
+          "div.examples",
+          "span.hero-meta-picks",
+          "span.",
+          "span."
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 2372,
+    "largest": "pre.",
+    "elapsed": 12008,
+    "fcp": 2028,
+    "html": 221390,
+    "status": 200,
+    "requests": 26,
+    "bytes": 726870,
+    "scripts": 215694,
+    "first": {
+      "sections": 15,
+      "top": [
+        "img.brand-logo-light-text",
+        "img.brand-logo-light-text",
+        "img.hero-mark"
+      ],
+      "media": [],
+      "motion": [
+        "drawer-enter"
+      ],
+      "headingCount": 14
+    },
+    "last": {
+      "sections": 15,
+      "top": [
+        "img.brand-logo-light-text",
+        "img.brand-logo-light-text",
+        "img.hero-mark"
+      ],
+      "media": [],
+      "motion": [
+        "drawer-enter"
+      ],
+      "headingCount": 14
+    }
+  },
+  {
+    "host": "www.browser-use.com",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 5548,
+    "largest": "h1.",
+    "elapsed": 12010,
+    "fcp": 5268,
+    "html": 192895,
+    "status": 200,
+    "requests": 68,
+    "bytes": 1339384,
+    "scripts": 214856,
+    "first": {
+      "sections": 7,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 12
+    },
+    "last": {
+      "sections": 7,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 12
+    }
+  },
+  {
+    "host": "obsidian.md",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 3380,
+    "largest": "p.text-3xl sm:text-4xl text-muted mb-6 max-w-xl text-pretty mx-auto sm:mx-0",
+    "elapsed": 12015,
+    "fcp": 3380,
+    "html": 97052,
+    "status": 200,
+    "requests": 13,
+    "bytes": 743258,
+    "scripts": 175023,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 5
+    },
+    "last": {
+      "sections": 0,
+      "top": [],
+      "media": [
+        "canvas",
+        "canvas"
+      ],
+      "motion": [],
+      "headingCount": 5
+    }
+  },
+  {
+    "host": "www.alfredapp.com",
+    "cls": 0.005736294146779683,
+    "shifts": [
+      [
+        8390.5,
+        0.005736294146779683,
+        [
+          "undefined.undefined",
+          "undefined.undefined",
+          "li.",
+          "li.",
+          "li."
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 4688,
+    "largest": "img.",
+    "elapsed": 12005,
+    "fcp": 4616,
+    "html": 18107,
+    "status": 200,
+    "requests": 68,
+    "bytes": 1924141,
+    "scripts": 205321,
+    "first": {
+      "sections": 7,
+      "top": [
+        "img."
+      ],
+      "media": [],
+      "motion": [
+        "add-shadow"
+      ],
+      "headingCount": 11
+    },
+    "last": {
+      "sections": 7,
+      "top": [
+        "img."
+      ],
+      "media": [],
+      "motion": [
+        "add-shadow"
+      ],
+      "headingCount": 11
+    }
+  },
+  {
+    "host": "www.sublimetext.com",
+    "cls": 0.0044965117036888,
+    "shifts": [
+      [
+        2722.9000000003725,
+        0.0005805828823399825,
+        [
+          "undefined.undefined"
+        ]
+      ],
+      [
+        2962.300000000745,
+        0.003915928821348817,
+        [
+          "undefined.undefined",
+          "undefined.undefined",
+          "undefined.undefined",
+          "undefined.undefined",
+          "undefined.undefined"
+        ]
+      ]
+    ],
+    "events": [],
+    "lcp": 2604,
+    "largest": "div.",
+    "elapsed": 12018,
+    "fcp": 2004,
+    "html": 31110,
+    "status": 200,
+    "requests": 23,
+    "bytes": 536288,
+    "scripts": 7577,
+    "first": {
+      "sections": 8,
+      "top": [
+        "img.",
+        "img.plat_windows",
+        "canvas."
+      ],
+      "media": [
+        "canvas"
+      ],
+      "motion": [],
+      "headingCount": 3
+    },
+    "last": {
+      "sections": 8,
+      "top": [
+        "img.",
+        "img.plat_windows",
+        "canvas."
+      ],
+      "media": [
+        "canvas"
+      ],
+      "motion": [],
+      "headingCount": 3
+    }
+  },
+  {
+    "host": "claude.com/product/cowork",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "elapsed": 32097,
+    "html": 0,
+    "status": 200,
+    "requests": 71,
+    "bytes": 5325318,
+    "scripts": 2695256,
+    "first": {
+      "sections": 3,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 3
+    },
+    "last": {
+      "sections": 14,
+      "top": [],
+      "media": [
+        "video"
+      ],
+      "motion": [
+        "NavBar-module-scss-module__s3E3Dq__navSlideDown"
+      ],
+      "headingCount": 25
+    }
+  },
+  {
+    "host": "www.perplexity.ai/comet",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 24084,
+    "largest": "img._planetImage_fgs1w_94 block size-full select-none",
+    "elapsed": 28234,
+    "fcp": 24084,
+    "html": 186903,
+    "status": 200,
+    "requests": 84,
+    "bytes": 4871438,
+    "scripts": 1861584,
+    "first": {
+      "sections": 6,
+      "top": [
+        "img.block h-[18px] w-auto"
+      ],
+      "media": [
+        "canvas"
+      ],
+      "motion": [],
+      "headingCount": 6
+    },
+    "last": {
+      "sections": 7,
+      "top": [
+        "img.block h-[18px] w-auto",
+        "img._planetImage_fgs1w_94 block si",
+        "img._planetImage_fgs1w_94 block si",
+        "img.",
+        "img.",
+        "img._planetImage_fgs1w_94 block si",
+        "iframe."
+      ],
+      "media": [
+        "canvas"
+      ],
+      "motion": [
+        "_planetDrift_fgs1w_1",
+        "_planetFloat_fgs1w_1",
+        "_planetRock_fgs1w_1",
+        "_planetBreathe_fgs1w_1",
+        "_collageFloat_1g5sm_1",
+        "_collageEnter_1g5sm_1"
+      ],
+      "headingCount": 7
+    }
+  },
+  {
+    "host": "manus.im",
+    "cls": 0,
+    "shifts": [],
+    "events": [],
+    "lcp": 14452,
+    "largest": "img.absolute inset-0 block size-full object-cover pointer-events-none",
+    "elapsed": 16021,
+    "fcp": 14452,
+    "html": 188496,
+    "status": 200,
+    "requests": 95,
+    "bytes": 2689227,
+    "scripts": 475456,
+    "first": {
+      "sections": 0,
+      "top": [],
+      "media": [],
+      "motion": [],
+      "headingCount": 0
+    },
+    "last": {
+      "sections": 1,
+      "top": [
+        "img.absolute inset-0 block size-fu"
+      ],
+      "media": [],
+      "motion": [],
+      "headingCount": 2
+    }
+  }
+]

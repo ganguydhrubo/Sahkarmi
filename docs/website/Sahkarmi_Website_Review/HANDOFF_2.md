@@ -11,3 +11,9 @@ Step 0 committed as 43303dc0.
 ## Step 1 · Restore Aira reading contrast and check rendered text
 
 The shared light background had overridden Aira's dark palette. Android actions now precede cost details and the page links sit in the introduction. Static screenshots at 375 and 1366 show the heading without scripts. Checked https://raw.githubusercontent.com/ganguydhrubo/Aira/main/LICENSE (Apache 2.0). Kept the claim. Removed text fades from guides, Desko and examples. See contrast-step1.json for the 104 URLs and Aira sample at both widths, including targeted reruns. The audit samples rendered text in the initial state after two seconds. It cannot prove every hover, clipped line, pseudo-element, embedded state or point in a gradient. The website check passed with 958 tests after retiring three animated asset references. Next is written product research before redesign.
+
+Step 1 committed as 0208cd42.
+
+## Step 2 · Measure twelve live sites and settle the story
+
+RESEARCH.md records eight product sites and four competitors, method, blocked pages, substitutions, measured transfers and paints. See study.json. Next is the seven-chapter homepage with a quote comparison and a real preview.
