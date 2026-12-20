@@ -388,7 +388,9 @@ export function OrchestratorView(props: {
                 <Show when={effortChoices().length > 1}>
                   <label class="composer-effort" title={t("teamEffortHint")}>
                     <span class="composer-effort-label">{t("teamEffortLabel")}</span>
+                    {/* Inside the pill, as in the chat: not the page's boxed select (point 15). */}
                     <select
+                      class="own-look"
                       value={chosenEffort() ?? ""}
                       aria-label={t("teamEffortLabel")}
                       onChange={(event) => {
