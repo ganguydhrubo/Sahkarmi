@@ -157,7 +157,7 @@ footer a,.resource-links a,.file-foot a,.platforms a{margin-inline-end:10px}
 .pick-meta dd{margin:0;font-size:15px;font-weight:600;color:var(--copy)}
 .pick-meta .pick-cost{font-size:28px;line-height:1;text-align:end;color:var(--accent);font-variant-numeric:tabular-nums}
 .pick-meta div:last-child{text-align:end}
-.story-pair .pick-note{margin:0;font-size:14px;color:var(--soft)}
+.story-pair .pick-note{margin:0;font-size:14px;color:var(--soft)}.story-pair>div>.pick-note{margin:-6px 0 16px}
 @media (max-width:620px){.perm-row{gap:9px;padding-inline:11px}.perm-row .st{font-size:12px}.choose-card{min-height:0}.pick-tabs label{font-size:13px;min-height:48px}.pick-meta .pick-cost{font-size:24px}}
 @media (prefers-reduced-motion:reduce){.pick-pane,.pick-tabs label{transition:none}}
 /* Chapter moments (home): each card is a small piece of the app. The state lives in a checkbox or
@@ -167,7 +167,7 @@ footer a,.resource-links a,.file-foot a,.platforms a{margin-inline-end:10px}
 .app-still figcaption{margin-top:9px;font-size:13px;color:var(--soft)}
 #team .story-art,#away .story-art{order:-1}
 .story-pair .moment p{margin:0;max-width:none}
-.moment{display:grid;align-self:stretch;align-content:center;gap:14px;min-height:0;padding:24px clamp(16px,2.4vw,28px);text-align:start}
+.moment{display:grid;align-self:stretch;align-content:center;justify-content:normal;gap:14px;min-height:0;padding:24px clamp(16px,2.4vw,28px);text-align:start}
 .st{display:inline-grid}.st>span{grid-area:1/1;transition:opacity .3s,transform .3s,visibility .3s}
 .flip:checked~* .off,.flip:not(:checked)~* .on{opacity:0;visibility:hidden;transform:translateY(6px)}
 .who{display:flex;gap:12px;align-items:center}
@@ -212,8 +212,8 @@ footer a,.resource-links a,.file-foot a,.platforms a{margin-inline-end:10px}
 .aira-link:before{content:"";width:7px;height:7px;border-radius:50%;background:#3ddc84}.aira-link b{color:var(--accent);font-weight:620}
 .team-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:98px}
 .tm{cursor:pointer}
-.tm-face{display:grid;justify-items:center;gap:2px;padding:12px 6px 10px;border-radius:calc(var(--radius) - 6px);border:1px solid var(--rule);background:var(--ink);text-align:center;transition:transform .2s}
-.tm-face img{width:48px;height:48px;max-width:none;filter:none}
+.tm-face{display:grid;justify-items:center;gap:2px;padding:14px 6px 12px;border-radius:calc(var(--radius) - 6px);border:1px solid var(--rule);background:var(--ink);text-align:center;transition:transform .2s}
+.tm-face img{width:58px;height:58px;max-width:none;filter:none}
 .tm-face b{font-size:14px;color:var(--copy)}.tm-face small{font-size:12px;color:var(--soft)}
 .tm:hover .tm-face{transform:translateY(-2px)}
 .tm input:checked~.tm-face{border-color:var(--accent);background:#2c231e}
@@ -234,4 +234,4 @@ footer a,.resource-links a,.file-foot a,.platforms a{margin-inline-end:10px}
 .explore>summary small{display:block;margin-top:3px;font-size:14px;font-weight:450;color:var(--soft)}
 .ways-body{padding-bottom:24px}
 @media (max-width:760px){#team .story-art,#away .story-art{order:0}}
-@media (max-width:620px){.phone-card{grid-template-columns:minmax(0,1fr)}.phone{justify-self:center;width:min(100%,280px)}.team-tabs{gap:6px;padding-bottom:112px}.tm-face{padding-inline:2px}.tm-pane{min-height:100px;font-size:14px}.btn-big{min-height:58px;padding:15px 22px;font-size:17px}.end-cta .btn-primary{flex-basis:100%;justify-content:center}.end-cta .btn-gh{flex:1;justify-content:center}.ask-box{font-size:15px;padding:14px 16px}}
+@media (max-width:620px){.phone-card{grid-template-columns:minmax(0,1fr)}.phone{justify-self:center;width:min(100%,280px)}.team-tabs{gap:6px;padding-bottom:112px}.tm-face{padding-inline:2px}.tm-face img{width:48px;height:48px}.tm-pane{min-height:100px;font-size:14px}.btn-big{min-height:58px;padding:15px 22px;font-size:17px}.end-cta .btn-primary{flex-basis:100%;justify-content:center}.end-cta .btn-gh{flex:1;justify-content:center}.ask-box{font-size:15px;padding:14px 16px}}
