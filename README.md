@@ -321,7 +321,7 @@ From version 0.39, Sahkarmi is licensed under the [Big Time Public License 2.0.0
 | Personal use, study, hobby and research | ✅ Free |
 | Charities, schools, public research, health, safety and government bodies | ✅ Free |
 | A business with **fewer than 20 people**, **under USD 1 million** revenue last tax year and **under USD 1 million** investment in the last five years | ✅ Free |
-| A larger business | 💼 Paid licence: write to [sahkarmi.site@gmail.com](mailto:sahkarmi.site@gmail.com) |
+| A larger business | 💼 Paid licence: write to [dhrubo@sahkarmi.site](mailto:dhrubo@sahkarmi.site) |
 
 The exact terms are in [LICENSE](LICENSE); this table is a summary. Versions 0.38 and earlier stay under the
 Apache License 2.0. Copyright and bundled software: [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

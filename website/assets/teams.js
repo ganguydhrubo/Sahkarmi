@@ -1,6 +1,6 @@
 // Sahkarmi for Teams page: the "kind of business" tabs and the copy-address button.
 (() => {
-  const ADDRESS = "sahkarmi.site@gmail.com";
+  const ADDRESS = "dhrubo@sahkarmi.site";
 
   // Tabs
   const tabs = [...document.querySelectorAll('.tm-who [role="tab"]')];

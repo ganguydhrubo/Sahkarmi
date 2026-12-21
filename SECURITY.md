@@ -9,7 +9,7 @@ release. Older versions do not get backported fixes, so please update first.
 
 Please do **not** open a public issue for a security problem.
 
-Email **sahkarmi.site@gmail.com** with the subject "Security". Private vulnerability reporting
+Email **dhrubo@sahkarmi.site** with the subject "Security". Private vulnerability reporting
 is not turned on for this GitHub repository, so email is the private channel. Do not post
 technical details anywhere public until a fix is out.
 

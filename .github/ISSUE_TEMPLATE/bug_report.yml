@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time to report this. Before you paste anything, remove passwords, API keys, tokens, private files, chat contents and any other personal or sensitive details.
-        Found a security hole? Do not file it here. Email sahkarmi.site@gmail.com so it can be fixed before it is public.
+        Found a security hole? Do not file it here. Email dhrubo@sahkarmi.site so it can be fixed before it is public.
   - type: input
     id: version
     attributes:

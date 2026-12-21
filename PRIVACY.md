@@ -127,4 +127,4 @@ known gap: some Codex permission requests are granted for the session without as
 ## Questions
 
 Open a [GitHub issue](https://github.com/ganguydhrubo/sahakarmi/issues) or email
-sahkarmi.site@gmail.com. Report security problems as described in [SECURITY.md](SECURITY.md).
+dhrubo@sahkarmi.site. Report security problems as described in [SECURITY.md](SECURITY.md).

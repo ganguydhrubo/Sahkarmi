@@ -80,6 +80,21 @@ h1 span{display:block}
 .hero-cta .btn-primary{box-shadow:0 12px 32px -12px #ffa463b0}
 .on-mac .btn-store{display:none}
 .other-downloads{align-self:start;margin-bottom:23px}
+.family{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:16px 0 0;font-size:13px;color:var(--soft)}
+.family a{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:4px 13px 4px 5px;border:1px solid var(--rule);border-radius:999px;color:var(--copy);text-decoration:none;font-weight:600}
+.family a:hover{border-color:var(--accent)}
+.family a small{font-size:12px;font-weight:500;color:var(--soft)}
+.family img{width:28px;height:28px;flex:none;border-radius:50%;animation:fam-float 3.6s ease-in-out infinite}
+.family a{position:relative;overflow:hidden;transition:transform .2s}
+.family a:hover{transform:translateY(-2px)}
+.family a::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);transform:translateX(-110%);animation:fam-sheen 7s ease-in-out 1.5s infinite;pointer-events:none}
+.family a+a::after{animation-delay:2.3s}
+.family a+a img{animation:fam-hop 4.2s ease-in-out .8s infinite}
+@keyframes fam-float{50%{transform:translateY(-2px) scale(1.07)}}
+@keyframes fam-hop{0%,68%,100%{transform:none}78%{transform:translateY(-4px)}88%{transform:scale(1.07,.92)}}
+@keyframes fam-sheen{0%,72%{transform:translateX(-110%)}92%,100%{transform:translateX(110%)}}
+@media(prefers-reduced-motion:reduce){.family img,.family a::after{animation:none!important}.family a{transition:none}}
+@media(max-width:900px){.family{justify-content:center}.family span{flex-basis:100%;text-align:center}}
 .task-window{position:relative;overflow:hidden;width:100%;max-width:550px;justify-self:end;align-self:start;grid-row:1/3;grid-column:2;border-radius:var(--radius);background:linear-gradient(120deg,#1b2539,#101726 66%);box-shadow:0 28px 60px -18px #0009,0 0 0 6px #ffffff08;border:1px solid #ffffff38;line-height:1.38;font-size:15px;color:var(--soft)}
 .task-chrome,.task-footline{padding:10px 20px;font-size:13px}
 .task-chrome{min-height:53px;font-weight:650;background:#ffffff04;border-bottom:1px solid var(--rule);color:white}
@@ -306,7 +321,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 <a class="btn btn-gh" target="_blank" rel="noopener noreferrer" href="https://github.com/ganguydhrubo/Sahkarmi" aria-label="Sahkarmi source on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gh"/></svg>GitHub</a>
 <script>if(document.documentElement.classList.contains("on-mac")){var a=document.getElementById("download-label"),b=document.getElementById("other-label"),t=a.textContent,p=a.parentNode,o=b.parentNode;a.textContent=b.textContent;b.textContent=t;o.href=p.href;p.href="#card-mac"}</script>
 <p class="hero-free"><a href="/pricing.html" data-i18n="heroFreeLine">Free for personal use and small businesses. No account, no card.</a></p><ul class="hero-trust"><li data-i18n="p1">Runs on your PC</li><li data-i18n="p2">Asks before it pays or sends</li></ul>
-</div></div><div class="task-window" dir="ltr" role="group" aria-label="Example of a quote comparison and approval"><div class="task-chrome"><img src="/assets/favicon.svg" width="21" height="21" aria-hidden="true" alt="Sahkarmi"/>Sahkarmi <span>Sample task</span><button type="button" aria-label="Pause example" id="scene-toggle" hidden>Ⅱ</button></div><div class="task-body"><div class="task-request"><span>Compare both quotes with delivery.</span><i></i></div><div class="task-mate"><img src="/assets/crew/startup-guide.webp" width="80" height="80" aria-hidden="true" alt="startup coworker" class="task-analyst"/><div><strong>Maya</strong> <span>· Quote review</span><p>B costs <b>$15 less</b> with delivery.</p></div></div><div class="quote-lines"><div><span>A</span><span>$450 + $40</span><strong>$490</strong></div><div><span>B</span><span>$475 + $0</span><strong>$475</strong></div></div><div class="task-mate approval"><img src="/assets/crew/mailer-guide.webp" width="64" height="64" aria-hidden="true" alt="mailer coworker" class="task-mail"/><div><strong>Emma</strong> <span>· Draft ready</span><p>Send the reply to B?</p></div><b class="task-decision" data-i18n="phApprove">Approve</b></div></div><div class="task-footline"><div class="task-team"><img src="/assets/crew/startup-guide.webp" width="34" height="34" aria-hidden="true" alt="startup coworker"/><img src="/assets/crew/outreach-guide.webp" width="34" height="34" aria-hidden="true" alt="outreach coworker"/><img src="/assets/crew/publisher-guide.webp" width="34" height="34" aria-hidden="true" alt="publisher coworker"/><img src="/assets/crew/whatsapp-guide.webp" width="34" height="34" aria-hidden="true" alt="whatsapp coworker"/><img src="/assets/crew/mailer-guide.webp" width="34" height="34" aria-hidden="true" alt="mailer coworker"/></div><span class="task-state">Reply sent · Demo</span></div><i class="task-timer"></i></div><div class="other-downloads"><p class="small-links"><a href="#try"><span aria-hidden="true">▶</span> <span data-t="watch1">Try the demo</span></a><a target="_blank" rel="noopener noreferrer" href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest">GitHub Releases <span aria-hidden="true">↗</span></a></p><div class="to-pc" id="to-pc" hidden>
+</div></div><div class="task-window" dir="ltr" role="group" aria-label="Example of a quote comparison and approval"><div class="task-chrome"><img src="/assets/favicon.svg" width="21" height="21" aria-hidden="true" alt="Sahkarmi"/>Sahkarmi <span>Sample task</span><button type="button" aria-label="Pause example" id="scene-toggle" hidden>Ⅱ</button></div><div class="task-body"><div class="task-request"><span>Compare both quotes with delivery.</span><i></i></div><div class="task-mate"><img src="/assets/crew/startup-guide.webp" width="80" height="80" aria-hidden="true" alt="startup coworker" class="task-analyst"/><div><strong>Maya</strong> <span>· Quote review</span><p>B costs <b>$15 less</b> with delivery.</p></div></div><div class="quote-lines"><div><span>A</span><span>$450 + $40</span><strong>$490</strong></div><div><span>B</span><span>$475 + $0</span><strong>$475</strong></div></div><div class="task-mate approval"><img src="/assets/crew/mailer-guide.webp" width="64" height="64" aria-hidden="true" alt="mailer coworker" class="task-mail"/><div><strong>Emma</strong> <span>· Draft ready</span><p>Send the reply to B?</p></div><b class="task-decision" data-i18n="phApprove">Approve</b></div></div><div class="task-footline"><div class="task-team"><img src="/assets/crew/startup-guide.webp" width="34" height="34" aria-hidden="true" alt="startup coworker"/><img src="/assets/crew/outreach-guide.webp" width="34" height="34" aria-hidden="true" alt="outreach coworker"/><img src="/assets/crew/publisher-guide.webp" width="34" height="34" aria-hidden="true" alt="publisher coworker"/><img src="/assets/crew/whatsapp-guide.webp" width="34" height="34" aria-hidden="true" alt="whatsapp coworker"/><img src="/assets/crew/mailer-guide.webp" width="34" height="34" aria-hidden="true" alt="mailer coworker"/></div><span class="task-state">Reply sent · Demo</span></div><i class="task-timer"></i></div><div class="other-downloads"><p class="small-links"><a href="#try"><span aria-hidden="true">▶</span> <span data-t="watch1">Try the demo</span></a><a target="_blank" rel="noopener noreferrer" href="https://github.com/ganguydhrubo/Sahkarmi/releases/latest">GitHub Releases <span aria-hidden="true">↗</span></a></p><p class="family"><span>Also from Sahkarmi</span><a href="/aira"><img src="/assets/aira/aira-logo-still-96.webp" width="28" height="28" alt="Aira logo" loading="lazy"/>Aira <small>AI agent for Android</small></a><a href="/desko/"><img src="/desko/img/icon.webp" width="28" height="28" alt="Desko logo" loading="lazy"/>Desko <small>AI desktop pet</small></a></p><div class="to-pc" id="to-pc" hidden>
 <p data-i18n="toPcTitle">On your phone? Sahkarmi installs on a Windows PC or a Mac.</p>
 <div class="to-pc-actions">
 <button type="button" class="btn btn-primary" id="to-pc-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg><span id="to-pc-share-label" data-i18n="toPcShare">Send the link to my PC</span></button>
@@ -680,7 +695,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 <p data-t="teams3">We help you choose the first jobs, set Sahkarmi up on your office computers and show your people how to use it. The app stays free.</p>
 <div>
 <a class="btn btn-primary" href="/teams.html"><span data-t="teams4">See Sahkarmi for Teams</span></a>
-<a href="mailto:sahkarmi.site@gmail.com?subject=Sahkarmi%20for%20Teams" data-t="teams5">sahkarmi.site@gmail.com</a>
+<a href="mailto:dhrubo@sahkarmi.site?subject=Sahkarmi%20for%20Teams" data-t="teams5">dhrubo@sahkarmi.site</a>
 </div>
 </div>
 <ul>
@@ -1239,7 +1254,7 @@ body[data-edition=aira] .top{position:relative;inset:auto}
 <li><a href="/desko/">Desko, the AI desktop pet</a></li>
 </ul></div>
 <div><h3 data-i18n="talk">Talk to a human:</h3><ul>
-<li><a class="foot-icon" href="mailto:sahkarmi.site@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>sahkarmi.site@gmail.com</a></li>
+<li><a class="foot-icon" href="mailto:dhrubo@sahkarmi.site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>dhrubo@sahkarmi.site</a></li>
 <li><a class="foot-icon" href="https://t.me/druboG" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/assets/story-icons.svg#mark15"/></svg>Telegram</a></li>
 <li><a class="foot-icon" href="https://discord.com/invite/unk83wqPUD" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="/assets/story-icons.svg#mark16"/></svg>Discord</a></li>
 </ul>
@@ -1290,11 +1305,11 @@ body[data-edition=aira] .top{position:relative;inset:auto}
             "https://www.facebook.com/DhruboZ"
           ]
         },
-        "email": "sahkarmi.site@gmail.com",
+        "email": "dhrubo@sahkarmi.site",
         "contactPoint": {
           "@type": "ContactPoint",
           "contactType": "customer support",
-          "email": "sahkarmi.site@gmail.com",
+          "email": "dhrubo@sahkarmi.site",
           "availableLanguage": ["en", "hi", "bn"]
         },
         "sameAs": [
