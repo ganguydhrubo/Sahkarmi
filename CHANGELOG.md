@@ -164,7 +164,7 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 - **New licence from this version**: Sahkarmi 0.39 and later use the Big Time Public License
   2.0.0. The source stays public to read. The app stays free for personal use and for businesses
-  under 20 people; larger companies need a paid licence (write to sahkarmi.site@gmail.com).
+  under 20 people; larger companies need a paid licence (write to dhrubo@sahkarmi.site).
   Versions 0.38 and earlier stay under the Apache License 2.0.
 
 ### Added

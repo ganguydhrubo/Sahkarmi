@@ -27,7 +27,7 @@ discussions if they are turned on), and anywhere someone speaks for Sahkarmi in 
 
 ## Reporting
 
-Email sahkarmi.site@gmail.com, or contact the maintainer, Dhrubo Ganguly, through
+Email dhrubo@sahkarmi.site, or contact the maintainer, Dhrubo Ganguly, through
 <https://github.com/ganguydhrubo>. Please do not report in a public issue. Add links or
 screenshots if you can. Only the maintainer reads reports, and your name is kept private.
 
