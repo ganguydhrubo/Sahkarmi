@@ -640,6 +640,12 @@ export const workspaceBn: WorkspaceDictionary = {
   connectButton: "কানেক্ট করুন",
   connectSignInEnded: "আপনার সাইন-ইন শেষ হয়ে গেছে। চালিয়ে যেতে আবার সাইন ইন করুন।",
   connectSignInAgain: "আবার সাইন ইন করুন",
+  undoTitle: "এই সহকর্মীর পরিবর্তন ফেরান",
+  undoHint:
+    "শেষ কাজে নিজের ফোল্ডারে যে ফাইল বদলেছে, বানিয়েছে বা মুছেছে, সেগুলো আগের মতো করে দেয়। ফোল্ডারের বাইরের পরিবর্তন এর মধ্যে পড়ে না।",
+  undoButton: "ফেরান",
+  undoDone: "{count}টি ফাইল আগের মতো হয়ে গেছে।",
+  undoNothing: "ফেরানোর কিছু নেই।",
   plusConnectApps: "অ্যাপ যুক্ত করুন",
   dragToMove: "সরাতে টেনে আনুন",
   checkinTitle: "নিজে থেকে খোঁজ নেবে",

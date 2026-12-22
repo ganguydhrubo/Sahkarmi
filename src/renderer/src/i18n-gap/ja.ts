@@ -651,6 +651,12 @@ const gap: Record<string, string> = {
   connectSignInEnded:
     "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
   connectSignInAgain: "もう一度サインイン",
+  undoTitle: "この同僚の変更を元に戻す",
+  undoHint:
+    "直近の作業で自分のフォルダー内で変更・作成・削除したファイルを元に戻します。フォルダー外の変更は対象外です。",
+  undoButton: "元に戻す",
+  undoDone: "{count} 件のファイルを元に戻しました。",
+  undoNothing: "元に戻すものはありません。",
   plusConnectApps: "アプリを接続",
   dragToMove: "ドラッグして移動",
   checkinTitle: "自分から様子を確認",

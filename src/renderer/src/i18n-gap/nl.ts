@@ -663,6 +663,12 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Je aanmelding is verlopen. Meld je opnieuw aan om door te gaan.",
   connectSignInAgain: "Opnieuw aanmelden",
+  undoTitle: "Wijzigingen van deze collega ongedaan maken",
+  undoHint:
+    "Zet de bestanden terug die hij bij zijn laatste taak in zijn mappen wijzigde, maakte of verwijderde. Wijzigingen buiten zijn mappen vallen hier niet onder.",
+  undoButton: "Ongedaan maken",
+  undoDone: "{count} bestanden zijn weer zoals eerst.",
+  undoNothing: "Niets om ongedaan te maken.",
   plusConnectApps: "Apps koppelen",
   dragToMove: "Sleep om te verplaatsen",
   checkinTitle: "Meldt zich vanzelf",

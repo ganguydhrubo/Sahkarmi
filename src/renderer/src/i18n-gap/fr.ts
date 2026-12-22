@@ -671,6 +671,12 @@ const gap: Record<string, string> = {
   connectButton: "Connecter",
   connectSignInEnded: "Votre connexion a expiré. Reconnectez-vous pour continuer.",
   connectSignInAgain: "Se reconnecter",
+  undoTitle: "Annuler les modifications de ce collègue",
+  undoHint:
+    "Remet les fichiers qu'il a modifiés, créés ou supprimés dans ses dossiers lors de sa dernière tâche. Les modifications hors de ses dossiers ne sont pas couvertes.",
+  undoButton: "Annuler",
+  undoDone: "{count} fichiers sont revenus comme avant.",
+  undoNothing: "Rien à annuler.",
   plusConnectApps: "Connecter des apps",
   dragToMove: "Faites glisser pour déplacer",
   checkinTitle: "Fait le point tout seul",

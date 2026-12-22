@@ -2199,6 +2199,12 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.apisActivity, (id: unknown) => apis.activity(requireString(id, "id")));
   handleTrusted(IPC_CHANNELS.apisRevoke, (id: unknown) => apis.revoke(requireString(id, "id")));
 
+  // A11 G2 layer 2: the newest turn of this coworker with kept copies is put back.
+  handleTrusted(IPC_CHANNELS.undoLastChanges, async (botId: unknown) => {
+    const id = requireString(botId, "botId");
+    const [latest] = await service.undoableTurns(id);
+    return latest ? service.undoTurn(id, latest) : 0;
+  });
   // C0b: what would help with a message, matched on this PC (no model call, nothing sent).
   handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
     if (!isObject(input) || typeof input.text !== "string") return null;

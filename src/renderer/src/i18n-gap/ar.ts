@@ -631,6 +631,12 @@ const gap: Record<string, string> = {
   connectButton: "اتصال",
   connectSignInEnded: "انتهى تسجيل دخولك. سجّل الدخول مرة أخرى للمتابعة.",
   connectSignInAgain: "سجّل الدخول مرة أخرى",
+  undoTitle: "تراجع عن تغييرات هذا الزميل",
+  undoHint:
+    "يعيد الملفات التي غيّرها أو أنشأها أو حذفها في مجلداته خلال آخر مهمة. التغييرات خارج مجلداته غير مشمولة.",
+  undoButton: "تراجع",
+  undoDone: "عادت {count} ملفات كما كانت.",
+  undoNothing: "لا شيء للتراجع عنه.",
   plusConnectApps: "اربط التطبيقات",
   dragToMove: "اسحب للنقل",
   checkinTitle: "يتفقّد العمل بنفسه",

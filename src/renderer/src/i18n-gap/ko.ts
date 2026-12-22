@@ -630,6 +630,12 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  undoTitle: "이 동료의 변경 되돌리기",
+  undoHint:
+    "마지막 작업에서 자기 폴더 안에서 바꾸거나 만들거나 지운 파일을 원래대로 돌려놓습니다. 폴더 밖의 변경은 포함되지 않습니다.",
+  undoButton: "되돌리기",
+  undoDone: "파일 {count}개가 원래대로 돌아왔습니다.",
+  undoNothing: "되돌릴 것이 없습니다.",
   plusConnectApps: "앱 연결",
   dragToMove: "끌어서 이동",
   checkinTitle: "스스로 확인하기",

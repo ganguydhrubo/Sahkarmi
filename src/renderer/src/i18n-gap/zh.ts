@@ -601,6 +601,12 @@ const gap: Record<string, string> = {
   connectButton: "连接",
   connectSignInEnded: "您的登录已失效。请重新登录以继续。",
   connectSignInAgain: "重新登录",
+  undoTitle: "撤销这位同事的更改",
+  undoHint:
+    "把它在最近一次任务中于自己文件夹内更改、创建或删除的文件恢复原样。文件夹以外的更改不在此列。",
+  undoButton: "撤销",
+  undoDone: "已恢复 {count} 个文件。",
+  undoNothing: "没有可撤销的内容。",
   plusConnectApps: "连接应用",
   dragToMove: "拖动以移动",
   checkinTitle: "主动汇报",

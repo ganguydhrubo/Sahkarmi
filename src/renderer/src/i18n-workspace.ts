@@ -667,6 +667,12 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  undoTitle: "Undo this coworker's changes",
+  undoHint:
+    "Puts back the files it changed, made or deleted in its folders during its latest task. Changes outside its folders are not covered.",
+  undoButton: "Undo",
+  undoDone: "{count} files are back as they were.",
+  undoNothing: "Nothing to undo.",
   plusConnectApps: "Connect apps",
   dragToMove: "Drag to move",
   checkinTitle: "Check in on its own",

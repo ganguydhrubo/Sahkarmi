@@ -619,6 +619,12 @@ const gap: Record<string, string> = {
   connectButton: "התחברות",
   connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
   connectSignInAgain: "התחבר שוב",
+  undoTitle: "בטל את השינויים של העמית",
+  undoHint:
+    "מחזיר את הקבצים ששינה, יצר או מחק בתיקיות שלו במשימה האחרונה. שינויים מחוץ לתיקיות שלו אינם נכללים.",
+  undoButton: "בטל",
+  undoDone: "{count} קבצים חזרו למצבם הקודם.",
+  undoNothing: "אין מה לבטל.",
   plusConnectApps: "חבר אפליקציות",
   dragToMove: "גרור כדי להזיז",
   checkinTitle: "מתעדכן בעצמו",

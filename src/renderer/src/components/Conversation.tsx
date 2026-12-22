@@ -221,6 +221,33 @@ function paneCovered(area: Element): boolean {
  * C3: a check-in is the app's own question to the coworker, so the question never shows; the
  * answer shows only when something needs the person.
  */
+/** A11 G2: put back what this coworker changed in its latest turn (files in its folders). */
+function UndoChanges(props: { botId: string }) {
+  const [result, setResult] = createSignal<string | null>(null);
+  return (
+    <div class="agent-settings-notifications">
+      <div>
+        <strong>{t("undoTitle")}</strong>
+        <span>{result() ?? t("undoHint")}</span>
+      </div>
+      <button
+        type="button"
+        class="button-secondary"
+        onClick={() => {
+          void window.sahkarmi.undo
+            ?.lastChanges(props.botId)
+            .then((files) =>
+              setResult(files > 0 ? t("undoDone", { count: String(files) }) : t("undoNothing")),
+            )
+            .catch(() => setResult(t("undoNothing")));
+        }}
+      >
+        {t("undoButton")}
+      </button>
+    </div>
+  );
+}
+
 /** C3: how often this coworker checks in on its own (off at the start). */
 function CheckInSetting(props: { botId: string }) {
   const [level, setLevel] = createSignal<"off" | "quiet" | "normal" | "active">("off");
@@ -4805,6 +4832,9 @@ export function Conversation(props: ConversationProps) {
             </div>
             <Show when={window.sahkarmi.checkin && props.bot}>
               {(bot) => <CheckInSetting botId={bot().id} />}
+            </Show>
+            <Show when={window.sahkarmi.undo && props.bot}>
+              {(bot) => <UndoChanges botId={bot().id} />}
             </Show>
             {/* A-07: the destructive part comes last. */}
             <Show when={props.onDeleteBot && props.bot}>

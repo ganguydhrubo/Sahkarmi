@@ -669,6 +669,12 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Deine Anmeldung ist abgelaufen. Melde dich erneut an, um weiterzumachen.",
   connectSignInAgain: "Erneut anmelden",
+  undoTitle: "Änderungen dieses Kollegen rückgängig machen",
+  undoHint:
+    "Stellt die Dateien wieder her, die er bei seiner letzten Aufgabe in seinen Ordnern geändert, angelegt oder gelöscht hat. Änderungen außerhalb seiner Ordner sind nicht abgedeckt.",
+  undoButton: "Rückgängig",
+  undoDone: "{count} Dateien sind wieder wie vorher.",
+  undoNothing: "Nichts rückgängig zu machen.",
   plusConnectApps: "Apps verbinden",
   dragToMove: "Zum Verschieben ziehen",
   checkinTitle: "Meldet sich von selbst",

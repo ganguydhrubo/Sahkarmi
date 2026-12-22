@@ -659,6 +659,12 @@ const gap: Record<string, string> = {
   connectButton: "Connetti",
   connectSignInEnded: "Il tuo accesso è scaduto. Accedi di nuovo per continuare.",
   connectSignInAgain: "Accedi di nuovo",
+  undoTitle: "Annulla le modifiche di questo collega",
+  undoHint:
+    "Rimette i file che ha cambiato, creato o cancellato nelle sue cartelle durante l'ultima attività. Le modifiche fuori dalle sue cartelle non sono coperte.",
+  undoButton: "Annulla",
+  undoDone: "{count} file sono tornati come prima.",
+  undoNothing: "Niente da annullare.",
   plusConnectApps: "Collega app",
   dragToMove: "Trascina per spostare",
   checkinTitle: "Fa il punto da solo",

@@ -660,6 +660,12 @@ const gap: Record<string, string> = {
   connectButton: "Połącz",
   connectSignInEnded: "Twoje logowanie wygasło. Zaloguj się ponownie, aby kontynuować.",
   connectSignInAgain: "Zaloguj się ponownie",
+  undoTitle: "Cofnij zmiany tego współpracownika",
+  undoHint:
+    "Przywraca pliki, które zmienił, utworzył lub usunął w swoich folderach podczas ostatniego zadania. Zmiany poza jego folderami nie są objęte.",
+  undoButton: "Cofnij",
+  undoDone: "Przywrócono {count} pliki.",
+  undoNothing: "Nie ma czego cofać.",
   plusConnectApps: "Połącz aplikacje",
   dragToMove: "Przeciągnij, aby przenieść",
   checkinTitle: "Sam sprawdza postępy",

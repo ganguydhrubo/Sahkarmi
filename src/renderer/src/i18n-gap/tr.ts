@@ -659,6 +659,12 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  undoTitle: "Bu iş arkadaşının değişikliklerini geri al",
+  undoHint:
+    "Son görevinde kendi klasörlerinde değiştirdiği, oluşturduğu veya sildiği dosyaları eski hâline getirir. Klasörlerinin dışındaki değişiklikler kapsanmaz.",
+  undoButton: "Geri al",
+  undoDone: "{count} dosya eski hâline döndü.",
+  undoNothing: "Geri alınacak bir şey yok.",
   plusConnectApps: "Uygulama bağla",
   dragToMove: "Taşımak için sürükleyin",
   checkinTitle: "Kendiliğinden durum bildirir",

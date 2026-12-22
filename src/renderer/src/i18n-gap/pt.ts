@@ -657,6 +657,12 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Seu login expirou. Entre novamente para continuar.",
   connectSignInAgain: "Entrar novamente",
+  undoTitle: "Desfazer as alterações deste colega",
+  undoHint:
+    "Devolve os arquivos que ele alterou, criou ou apagou nas suas pastas na última tarefa. Alterações fora das pastas dele não estão incluídas.",
+  undoButton: "Desfazer",
+  undoDone: "{count} arquivos voltaram ao que eram.",
+  undoNothing: "Nada para desfazer.",
   plusConnectApps: "Conectar apps",
   dragToMove: "Arraste para mover",
   checkinTitle: "Dá notícias sozinho",
