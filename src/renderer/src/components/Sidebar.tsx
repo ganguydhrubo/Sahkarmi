@@ -75,6 +75,7 @@ import {
 } from "./sidebar/icons";
 import { UsageRings } from "./UsageRings";
 
+const DeleteWorkspaceDialog = lazy(() => import("./DeleteWorkspaceDialog"));
 /** The workspace owner controls load when first opened, not at start-up. */
 const WorkspaceTeamDialog = lazy(() =>
   import("./WorkspaceTeamDialog").then((module) => ({ default: module.WorkspaceTeamDialog })),
@@ -695,6 +696,8 @@ export function Sidebar(props: SidebarProps) {
   const [removeError, setRemoveError] = createSignal<string | null>(null);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = createSignal(false);
   const [teamDialogOpen, setTeamDialogOpen] = createSignal(false);
+  /** A12: the workspace whose Delete was pressed on its own row in the switcher. */
+  const [deletingWorkspace, setDeletingWorkspace] = createSignal<string | null>(null);
   const isCeo = (botId: string) => activeWorkspace()?.ceoBotId === botId;
   /**
    * A team needs someone to share out the work. An empty workspace says its first coworker
@@ -1483,8 +1486,10 @@ export function Sidebar(props: SidebarProps) {
     }
   }
 
-  function startWorkspaceEditor(mode: "create" | "rename") {
-    const workspace = activeWorkspace();
+  function startWorkspaceEditor(mode: "create" | "rename", workspaceId?: string) {
+    const workspace = workspaceId
+      ? props.workspaces.workspaces.find((item) => item.id === workspaceId)
+      : activeWorkspace();
     setWorkspaceError(null);
     setWorkspaceName(mode === "rename" ? (workspace?.name ?? "") : "");
     setWorkspaceEditor(
@@ -1574,21 +1579,49 @@ export function Sidebar(props: SidebarProps) {
           <div class="workspace-menu" role="menu" aria-label={t("workspace")}>
             <For each={props.workspaces.workspaces}>
               {(workspace) => (
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={workspace.id === props.workspaces.activeWorkspaceId}
-                  class="workspace-menu-item"
-                  onClick={() => {
-                    props.onSelectWorkspace(workspace.id);
-                    setWorkspaceMenuOpen(false);
-                  }}
-                >
-                  <span class="workspace-initial" aria-hidden="true">
-                    {workspace.name.slice(0, 1).toUpperCase()}
-                  </span>
-                  {workspace.name}
-                </button>
+                <div class="workspace-menu-row">
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={workspace.id === props.workspaces.activeWorkspaceId}
+                    class="workspace-menu-item"
+                    onClick={() => {
+                      props.onSelectWorkspace(workspace.id);
+                      setWorkspaceMenuOpen(false);
+                    }}
+                  >
+                    <span class="workspace-initial" aria-hidden="true">
+                      {workspace.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    {workspace.name}
+                  </button>
+                  {/* A12: each workspace's own Rename and Delete, where people look for them. */}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    class="workspace-row-action own-look"
+                    aria-label={`${t("renameWorkspace")}: ${workspace.name}`}
+                    title={t("renameWorkspace")}
+                    onClick={() => startWorkspaceEditor("rename", workspace.id)}
+                  >
+                    <EditIcon />
+                  </button>
+                  <Show when={props.onDeleteWorkspace}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="workspace-row-action own-look"
+                      aria-label={`${t("deleteWorkspace")}: ${workspace.name}`}
+                      title={t("deleteWorkspace")}
+                      onClick={() => {
+                        setWorkspaceMenuOpen(false);
+                        setDeletingWorkspace(workspace.id);
+                      }}
+                    >
+                      <DeleteIcon />
+                    </button>
+                  </Show>
+                </div>
               )}
             </For>
             <div class="bot-context-separator" />
@@ -2389,6 +2422,19 @@ export function Sidebar(props: SidebarProps) {
             requestAnimationFrame(() => folderInput?.focus());
           }}
         />
+      </Show>
+      <Show when={deletingWorkspace()}>
+        {(workspaceId) => (
+          <Suspense>
+            <DeleteWorkspaceDialog
+              workspaceId={workspaceId()}
+              workspaces={props.workspaces}
+              onClose={() => setDeletingWorkspace(null)}
+              returnFocus={() => document.querySelector<HTMLElement>(".workspace-button")}
+              onDelete={(input) => props.onDeleteWorkspace?.(input) ?? Promise.resolve()}
+            />
+          </Suspense>
+        )}
       </Show>
       <Show when={teamDialogOpen()}>
         <Suspense>

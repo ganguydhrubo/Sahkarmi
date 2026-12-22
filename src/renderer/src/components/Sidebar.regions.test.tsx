@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-lib
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { WorkspaceState } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { t } from "../i18n";
 import { preloadSidebarDialogs, Sidebar, SidebarToggleIcon } from "./Sidebar";
 
 type SidebarArgs = Parameters<typeof Sidebar>[0];
@@ -517,5 +518,39 @@ describe("the living team rail (owner, 18 Dec)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop Mina Draft" }));
     expect(onStopBot).toHaveBeenCalledWith("c-mina");
     expect(onStopBot).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("each workspace's own Rename and Delete (A12)", () => {
+  it("deletes a workspace from its row in the switcher, moving its coworkers", async () => {
+    const onDeleteWorkspace = vi.fn(async () => undefined);
+    mount({
+      onDeleteWorkspace,
+      workspaces: {
+        ...teams,
+        workspaces: [...teams.workspaces, { id: "ws-b", name: "Other", createdAt: "" }],
+      },
+    });
+    fireEvent.click(document.querySelector(".workspace-button") as HTMLElement);
+    fireEvent.click(screen.getByRole("menuitem", { name: `${t("deleteWorkspace")}: Other` }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: t("deleteWorkspace") }));
+    fireEvent.click(within(dialog).getByRole("button", { name: t("deleteWorkspaceConfirm") }));
+    await waitFor(() =>
+      expect(onDeleteWorkspace).toHaveBeenCalledWith({
+        workspaceId: "ws-b",
+        moveCoworkersTo: "ws-a",
+      }),
+    );
+  });
+
+  it("says why the last workspace cannot be deleted, and renames from the row", async () => {
+    const onDeleteWorkspace = vi.fn(async () => undefined);
+    mount({ onDeleteWorkspace });
+    fireEvent.click(document.querySelector(".workspace-button") as HTMLElement);
+    expect(screen.getByRole("menuitem", { name: `${t("renameWorkspace")}: Studio` })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: `${t("deleteWorkspace")}: Studio` }));
+    expect(await screen.findByText(t("deleteWorkspaceOnlyOne"))).toBeInTheDocument();
+    expect(onDeleteWorkspace).not.toHaveBeenCalled();
   });
 });

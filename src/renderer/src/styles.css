@@ -4555,6 +4555,38 @@ textarea {
   padding: 4px;
 }
 
+/* A12: each workspace row carries its own Rename and Delete. */
+.workspace-menu-row {
+  display: flex;
+  align-items: center;
+}
+
+.workspace-menu-row > .workspace-menu-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.workspace-row-action {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+}
+
+.workspace-row-action:hover {
+  background: var(--paper-active);
+}
+
+.workspace-row-action svg {
+  width: 16px;
+  height: 16px;
+}
+
 .workspace-menu-item {
   display: flex;
   align-items: center;
