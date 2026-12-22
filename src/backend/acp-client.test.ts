@@ -116,6 +116,28 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     expect(log).toContainEqual({ method: "permission-answered", optionId: "once" });
   });
 
+  it("compresses a long chat by itself between turns for an AI that reports no context use (A11 G1)", async () => {
+    const before = AgentService.AUTO_COMPRESS_CHARS;
+    AgentService.AUTO_COMPRESS_CHARS = 3;
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "opencode");
+      const events: Array<{ type: string; code?: string }> = [];
+      service.on("event", (event) => events.push(event as { type: string; code?: string }));
+      await service.initialize();
+      await service.sendMessage({ botId: "asha-accounts", text: "plain answer please" });
+      await waitFor(() =>
+        events.some((event) => event.type === "notice" && event.code === "chat_compressed"),
+      );
+      // Same window: the answer is still on screen.
+      const chat = await service.readConversation("asha-accounts");
+      expect(chat.messages.some((message) => message.text.includes("Done."))).toBe(true);
+    } finally {
+      AgentService.AUTO_COMPRESS_CHARS = before;
+    }
+  });
+
   it("sends the coworker's effort to an OpenCode model that has levels, nearest lower when missing", async () => {
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
     const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);

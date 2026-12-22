@@ -611,6 +611,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * Codex and Claude stay up: they are small here and report the plan limits shown in the rail.
    */
   static PROVIDER_IDLE_MS = 15 * 60_000;
+  /**
+   * A11 G1: an AI that reports no context use is compressed when its own chat reaches about
+   * this many characters (about 100,000 tokens, 80 % of a 128k window) at a quiet moment.
+   */
+  static AUTO_COMPRESS_CHARS = 400_000;
   static UNUSED_PROVIDER_IDLE_MS = 60_000;
   readonly #quietWatches = new Map<AgentProvider, IdleWatch>();
   #preferredProvider: AgentProvider;
@@ -7241,6 +7246,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       isAutomaticRun(delivery.delivery.origin, delivery.delivery.text) &&
       isQuietReply(finalText);
     this.#emit({ type: "turn-completed", botId, threadId, turnId, status, quiet });
+    void this.#compressIfLong(botId, threadId).catch(() => undefined);
     this.#emitConversation(current);
 
     await this.#applyPendingRuntime(botId);
@@ -7511,6 +7517,26 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * plan, steps, files, latest messages), the owner keeps seeing the whole earlier chat, and the
    * same message goes again once. A second failure is a real one and is shown as it is.
    */
+  /**
+   * After a turn: an AI that does not report how full its context is (Claude, the ACP agents) is
+   * compressed before the wall, when its own chat has grown long and nothing waits for it.
+   * Codex reports its use and compacts itself (#updateContextBudget).
+   */
+  async #compressIfLong(botId: string, threadId: string): Promise<void> {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    if (!bot || bot.threadId !== threadId || providerForBot(bot) === "codex") return;
+    if (this.#mailbox.nextQueued(botId) || this.#hasStartedWork(botId)) return;
+    const snapshot = this.#snapshots.get(botId);
+    if (!snapshot || snapshot.threadId !== threadId) return;
+    // Only this chat's own messages count (earlier chats shown on screen are kept apart).
+    const earlier = new Set(this.#aiSwitch.earlier(botId).map((item) => item.message.id));
+    const size = snapshot.messages
+      .filter((message) => !earlier.has(message.id))
+      .reduce((sum, message) => sum + message.text.length + (message.tool?.output?.length ?? 0), 0);
+    if (size < AgentService.AUTO_COMPRESS_CHARS) return;
+    await this.compressChat(botId);
+  }
+
   /**
    * A11 G1: "Compress chat", for every AI. For the person nothing moves: same window, same
    * coworker, every earlier message still on screen. Only the AI's hidden chat is renewed; its
