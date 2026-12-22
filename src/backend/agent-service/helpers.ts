@@ -57,7 +57,11 @@ export function normalizeAccountUsage(result: AccountRateLimitsReadResult): Acco
 
 /** Codex's note that skill descriptions were trimmed: nothing the owner can act on. */
 export function isNonActionableCodexWarning(text: string): boolean {
-  return text.startsWith("Skill descriptions were shortened to fit");
+  return (
+    text.startsWith("Skill descriptions were shortened to fit") ||
+    // A setting another Codex version wrote; Codex goes on without it (A13 point 22).
+    /^Codex is ignoring \d+ unrecognized configuration settings?/.test(text)
+  );
 }
 
 /** Codex refuses to use an archived thread until it is unarchived. */
