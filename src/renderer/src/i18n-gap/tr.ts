@@ -659,6 +659,12 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  waitMemory:
+    "Bu mesaj boş bellek bekliyor ve bellek boşalır boşalmaz kendiliğinden başlayacak. Şu an {working} iş arkadaşı çalışıyor. Diğer uygulamaları kapatmak yardımcı olur.",
+  waitMemoryLimit:
+    "Bu mesaj bekliyor: Sahkarmi belirlediğiniz bellek sınırına yakın. Bellek boşalır boşalmaz kendiliğinden başlayacak. Sınırı Settings > Features bölümünden yükseltebilirsiniz.",
+  waitBusy:
+    "Zaten {working} iş arkadaşı çalışıyor, bu yüzden bu mesaj sırasını bekliyor ve biri bitirir bitirmez başlayacak. Sayıyı Settings > Features bölümünden değiştirebilirsiniz.",
   connectDisconnect: "Bağlantıyı kes",
   connectDisconnectClaude:
     "Claude'un Sahkarmi ile bağlantısı kesilsin mi? Çalışma arkadaşlarınız, sohbetleriniz ve dosyalarınız kalır. Claude kullanan çalışma arkadaşları, Claude'u yeniden bağlayana (bu veya başka bir hesapla) ya da başka bir model seçene kadar bekler.",

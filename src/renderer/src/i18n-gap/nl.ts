@@ -663,6 +663,12 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Je aanmelding is verlopen. Meld je opnieuw aan om door te gaan.",
   connectSignInAgain: "Opnieuw aanmelden",
+  waitMemory:
+    "Dit bericht wacht op vrij geheugen en start vanzelf zodra er geheugen vrijkomt. Er werken nu {working} collega's. Andere apps sluiten helpt.",
+  waitMemoryLimit:
+    "Dit bericht wacht: Sahkarmi zit dicht bij de geheugenlimiet die je hebt ingesteld. Het start vanzelf zodra er geheugen vrijkomt. Je kunt de limiet verhogen in Settings > Features.",
+  waitBusy:
+    "Er werken al {working} collega's, dus dit bericht wacht op zijn beurt en start zodra er een klaar is. Je kunt het aantal wijzigen in Settings > Features.",
   connectDisconnect: "Loskoppelen",
   connectDisconnectClaude:
     "Claude loskoppelen van Sahkarmi? Je collega's, chats en bestanden blijven. Collega's op Claude wachten tot je Claude opnieuw verbindt (met dit of een ander account) of een ander model kiest.",

@@ -2547,7 +2547,10 @@ describe.sequential("AgentService", () => {
           (event) =>
             event.type === "notice" &&
             event.code === "waiting_for_turn_slot" &&
-            /waits for free memory/.test(event.message),
+            /waits for free memory/.test(event.message) &&
+            // The window says it in the person's language from this, with the number working.
+            event.wait?.reason === "memory" &&
+            event.wait.working >= 1,
         ),
       );
       expect(service.listQueue("asha-accounts").deliveries[0]?.status).toBe("queued");

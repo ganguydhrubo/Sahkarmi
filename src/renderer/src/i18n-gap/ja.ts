@@ -651,6 +651,12 @@ const gap: Record<string, string> = {
   connectSignInEnded:
     "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
   connectSignInAgain: "もう一度サインイン",
+  waitMemory:
+    "このメッセージは空きメモリを待っており、空き次第自動で始まります。今 {working} 人の同僚が作業中です。他のアプリを閉じると早くなります。",
+  waitMemoryLimit:
+    "このメッセージは待機中です：Sahkarmi が設定したメモリ上限に近づいています。メモリが空き次第自動で始まります。上限は Settings > Features で上げられます。",
+  waitBusy:
+    "すでに {working} 人の同僚が作業中のため、このメッセージは順番を待ち、誰かが終わり次第始まります。人数は Settings > Features で変えられます。",
   connectDisconnect: "切断",
   connectDisconnectClaude:
     "Sahkarmi から Claude を切断しますか? 同僚、チャット、ファイルはそのまま残ります。Claude を使う同僚は、Claude を再接続する (同じまたは別のアカウントで) か、別のモデルを選ぶまで待機します。",

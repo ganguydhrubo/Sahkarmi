@@ -630,6 +630,12 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  waitMemory:
+    "이 메시지는 여유 메모리를 기다리며, 메모리가 비면 자동으로 시작됩니다. 지금 동료 {working}명이 일하고 있습니다. 다른 앱을 닫으면 도움이 됩니다.",
+  waitMemoryLimit:
+    "이 메시지는 대기 중입니다: Sahkarmi가 설정한 메모리 한도에 가깝습니다. 메모리가 비면 자동으로 시작됩니다. 한도는 Settings > Features에서 올릴 수 있습니다.",
+  waitBusy:
+    "이미 동료 {working}명이 일하고 있어 이 메시지는 차례를 기다리며, 한 명이 끝나면 바로 시작됩니다. 인원은 Settings > Features에서 바꿀 수 있습니다.",
   connectDisconnect: "연결 끊기",
   connectDisconnectClaude:
     "Sahkarmi에서 Claude 연결을 끊을까요? 동료, 채팅, 파일은 그대로예요. Claude를 쓰는 동료는 Claude를 다시 연결하거나(이 계정 또는 다른 계정) 다른 모델을 고를 때까지 기다려요.",

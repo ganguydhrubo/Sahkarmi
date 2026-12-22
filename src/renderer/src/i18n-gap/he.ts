@@ -619,6 +619,12 @@ const gap: Record<string, string> = {
   connectButton: "התחברות",
   connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
   connectSignInAgain: "התחבר שוב",
+  waitMemory:
+    "ההודעה הזו ממתינה לזיכרון פנוי ותתחיל לבד ברגע שיתפנה. כרגע עובדים {working} עמיתים. סגירת אפליקציות אחרות עוזרת.",
+  waitMemoryLimit:
+    "ההודעה הזו ממתינה: Sahkarmi קרוב למגבלת הזיכרון שהגדרת. היא תתחיל לבד ברגע שיתפנה זיכרון. אפשר להעלות את המגבלה ב-Settings > Features.",
+  waitBusy:
+    "{working} עמיתים כבר עובדים, לכן ההודעה ממתינה לתורה ותתחיל ברגע שאחד מהם יסיים. אפשר לשנות את המספר ב-Settings > Features.",
   connectDisconnect: "ניתוק",
   connectDisconnectClaude:
     "לנתק את Claude מ־Sahkarmi? העמיתים, הצ׳אטים והקבצים שלכם נשארים. עמיתים על Claude ימתינו עד שתחברו שוב את Claude (עם החשבון הזה או אחר) או תבחרו מודל אחר.",

@@ -601,6 +601,12 @@ const gap: Record<string, string> = {
   connectButton: "连接",
   connectSignInEnded: "您的登录已失效。请重新登录以继续。",
   connectSignInAgain: "重新登录",
+  waitMemory:
+    "这条消息正在等待空闲内存，内存一空出就会自动开始。现在有 {working} 位同事在工作。关闭其他应用会有帮助。",
+  waitMemoryLimit:
+    "这条消息正在等待：Sahkarmi 接近你设定的内存上限。内存一空出就会自动开始。你可以在 Settings > Features 中提高上限。",
+  waitBusy:
+    "已有 {working} 位同事在工作，所以这条消息在排队，一有人完成就会开始。你可以在 Settings > Features 中更改人数。",
   connectDisconnect: "断开连接",
   connectDisconnectClaude:
     "要从 Sahkarmi 断开 Claude 吗？您的同事、聊天和文件都会保留。使用 Claude 的同事会等待，直到您重新连接 Claude（用这个或其他账号）或选择其他模型。",

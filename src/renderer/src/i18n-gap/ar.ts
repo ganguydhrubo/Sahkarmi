@@ -631,6 +631,12 @@ const gap: Record<string, string> = {
   connectButton: "اتصال",
   connectSignInEnded: "انتهى تسجيل دخولك. سجّل الدخول مرة أخرى للمتابعة.",
   connectSignInAgain: "سجّل الدخول مرة أخرى",
+  waitMemory:
+    "هذه الرسالة تنتظر ذاكرة فارغة وتبدأ وحدها فور توفرها. يعمل الآن {working} من الزملاء. إغلاق التطبيقات الأخرى يساعد.",
+  waitMemoryLimit:
+    "هذه الرسالة تنتظر: Sahkarmi قريب من حد الذاكرة الذي حددته. تبدأ وحدها فور توفر الذاكرة. يمكنك رفع الحد في Settings > Features.",
+  waitBusy:
+    "يعمل {working} من الزملاء الآن، لذا تنتظر هذه الرسالة دورها وتبدأ فور انتهاء أحدهم. يمكنك تغيير العدد في Settings > Features.",
   connectDisconnect: "قطع الاتصال",
   connectDisconnectClaude:
     "قطع اتصال Claude بـ Sahkarmi؟ يبقى زملاؤك ومحادثاتك وملفاتك. الزملاء على Claude ينتظرون حتى تربط Claude مجددًا (بهذا الحساب أو بغيره) أو تختار نموذجًا آخر.",

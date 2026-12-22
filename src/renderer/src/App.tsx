@@ -344,6 +344,11 @@ const EMPTY_TAKEOVER: BrowserTakeoverState = { humanInControl: false, requests: 
 
 /** Chat notes that say a message waits for a turn slot; removed when the turn starts. */
 const WAIT_NOTE_PREFIX = "wait-";
+const WAIT_KEYS = {
+  memory: "waitMemory",
+  "memory-limit": "waitMemoryLimit",
+  busy: "waitBusy",
+} as const;
 /** A note that only tells (the team took the job): never a red "Couldn't finish". */
 const INFO_NOTE_PREFIX = "info-";
 
@@ -1079,7 +1084,11 @@ export function App() {
       }
       case "notice": {
         const waiting = event.code === "waiting_for_turn_slot";
-        appendUiError(event.botId, event.message, noteTitle(), waiting ? WAIT_NOTE_PREFIX : "ui-");
+        // Why it waits, in the person's language (A9 point 1: never wait in silence).
+        const text = event.wait
+          ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
+          : event.message;
+        appendUiError(event.botId, text, noteTitle(), waiting ? WAIT_NOTE_PREFIX : "ui-");
         if (event.code === "ai_switched") showBackupNote(event.botId, event.message);
         return;
       }

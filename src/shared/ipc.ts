@@ -2585,7 +2585,14 @@ export type AgentEvent =
   /** The Board's own notes changed: a card was made, moved, reviewed or given to someone else. */
   | { type: "board-changed"; state: BoardState }
   /** Something worth a line in the chat that is not a failure. */
-  | { type: "notice"; botId: string; code: string; message: string }
+  | {
+      type: "notice";
+      botId: string;
+      code: string;
+      message: string;
+      /** A message waits to start: why, and how many coworkers work now (shown translated). */
+      wait?: { reason: "memory" | "memory-limit" | "busy"; working: number };
+    }
   /**
    * A coworker really stored something for next time: a new skill or a new team memory. Sent
    * only for a first save (never for an update), so undoing it cannot lose older work.

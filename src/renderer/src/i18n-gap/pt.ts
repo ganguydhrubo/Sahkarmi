@@ -657,6 +657,12 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Seu login expirou. Entre novamente para continuar.",
   connectSignInAgain: "Entrar novamente",
+  waitMemory:
+    "Esta mensagem espera memória livre e começa sozinha assim que houver. Agora trabalham {working} colegas. Fechar outros apps ajuda.",
+  waitMemoryLimit:
+    "Esta mensagem espera: o Sahkarmi está perto do limite de memória que você definiu. Ela começa sozinha assim que a memória liberar. Você pode aumentar o limite em Settings > Features.",
+  waitBusy:
+    "Já trabalham {working} colegas, então esta mensagem espera sua vez e começa assim que um terminar. Você pode mudar o número em Settings > Features.",
   connectDisconnect: "Desconectar",
   connectDisconnectClaude:
     "Desconectar o Claude do Sahkarmi? Seus colegas, chats e arquivos continuam. Colegas no Claude esperam até você conectar o Claude de novo (com esta ou outra conta) ou escolher outro modelo.",

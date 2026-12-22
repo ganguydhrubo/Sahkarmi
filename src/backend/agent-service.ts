@@ -6059,10 +6059,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const auto = this.#engineSettings().concurrencyMode === "auto";
     // How many are really working (the step for this computer may cap below the owner's number).
     const limit = this.#busyBotIds().size;
+    const overLimit = reason === "memory" && this.#engineSettings().memoryLimitMb > 0;
     this.#emit({
       type: "notice",
       botId,
       code: "waiting_for_turn_slot",
+      wait: {
+        reason: reason === "busy" ? "busy" : overLimit ? "memory-limit" : "memory",
+        working: limit,
+      },
       message:
         reason === "memory"
           ? this.#engineSettings().memoryLimitMb > 0

@@ -669,6 +669,12 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Deine Anmeldung ist abgelaufen. Melde dich erneut an, um weiterzumachen.",
   connectSignInAgain: "Erneut anmelden",
+  waitMemory:
+    "Diese Nachricht wartet auf freien Speicher und startet von selbst, sobald welcher frei wird. Gerade arbeiten {working} Kollegen. Andere Apps zu schließen hilft.",
+  waitMemoryLimit:
+    "Diese Nachricht wartet: Sahkarmi ist nahe an deinem Speicherlimit. Sie startet von selbst, sobald Speicher frei wird. Das Limit kannst du in Settings > Features erhöhen.",
+  waitBusy:
+    "Schon {working} Kollegen arbeiten, daher wartet diese Nachricht, bis sie dran ist, und startet, sobald einer fertig ist. Die Zahl kannst du in Settings > Features ändern.",
   connectDisconnect: "Trennen",
   connectDisconnectClaude:
     "Claude von Sahkarmi trennen? Deine Kollegen, Chats und Dateien bleiben. Kollegen mit Claude warten, bis du Claude wieder verbindest (mit diesem oder einem anderen Konto) oder ein anderes Modell wählst.",
