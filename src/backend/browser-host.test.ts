@@ -228,6 +228,8 @@ const {
   delay,
   isAllowedMainUrl,
   isInputPoint,
+  idleSleepAfter,
+  isEmptyPage,
   isPersistableBrowserUrl,
   isSnapshotElement,
   normalizeBrowserUrl,
@@ -1622,5 +1624,15 @@ describe("element screenshots and window fitting", () => {
     expect(livePage({ webContents: page(true) })).toBeNull();
     expect(livePage(null)).toBeNull();
     expect(livePage({ webContents: page(false) })?.getTitle()).toBe("YT");
+  });
+});
+
+describe("empty pages sleep soon (A13 point 9)", () => {
+  it("puts an unused empty page to sleep after a minute, other pages after the usual time", () => {
+    expect(isEmptyPage("about:blank")).toBe(true);
+    expect(isEmptyPage("")).toBe(true);
+    expect(isEmptyPage("https://example.com/")).toBe(false);
+    expect(idleSleepAfter("about:blank", 15 * 60_000)).toBe(60_000);
+    expect(idleSleepAfter("https://example.com/", 15 * 60_000)).toBe(15 * 60_000);
   });
 });

@@ -174,6 +174,23 @@ const TYPING_ACTIONS = new Set<BrowserAction["type"]>(["type", "key", "paste", "
  * all (the owner or a coworker has unsaved input there, or it is an error page), otherwise the
  * milliseconds left until the tab may be reloaded again.
  */
+/** A page with nothing on it: a new tab nobody went anywhere with. */
+export function isEmptyPage(url: string | null | undefined): boolean {
+  const address = (url ?? "").trim().toLowerCase();
+  return address === "" || address === "about:blank" || address.startsWith("chrome://newtab");
+}
+
+/**
+ * How long an awake page may stay unused before it sleeps. An empty page holds a whole page
+ * process (about 100 MB) for nothing: one minute (A13 point 9: three empty "New tab" pages were
+ * awake on the owner's laptop). Any other page: the usual time.
+ */
+export function idleSleepAfter(url: string | null | undefined, usualMs: number): number {
+  return isEmptyPage(url) ? Math.min(usualMs, EMPTY_PAGE_SLEEP_MS) : usualMs;
+}
+
+const EMPTY_PAGE_SLEEP_MS = 60_000;
+
 export function staleReloadDelay(
   tab: {
     stale: boolean;
@@ -1191,7 +1208,7 @@ export class BrowserHost implements CoworkerBrowser {
       if (this.#visible && this.#attachedView === view) continue;
       if (tab.busy > 0 || tab.ownerTyped || tab.coworkerTyped) continue;
       if (livePage(view)?.isCurrentlyAudible()) continue;
-      if (now - tab.lastUsed < BrowserHost.IDLE_SLEEP_MS) {
+      if (now - tab.lastUsed < idleSleepAfter(currentTabUrl(tab), BrowserHost.IDLE_SLEEP_MS)) {
         candidates.push(tab);
         continue;
       }
