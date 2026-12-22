@@ -659,6 +659,8 @@ const gap: Record<string, string> = {
   connectError: "No se pudo iniciar",
   connectSignIn: "Hay que iniciar sesión",
   connectButton: "Conectar",
+  connectSignInEnded: "Tu sesión ha terminado. Inicia sesión de nuevo para continuar.",
+  connectSignInAgain: "Iniciar sesión de nuevo",
   connectDisconnect: "Desconectar",
   connectDisconnectClaude:
     "¿Desconectar Claude de Sahkarmi? Tus compañeros, chats y archivos se quedan. Los compañeros con Claude esperan hasta que vuelvas a conectar Claude (con esta u otra cuenta) o elijas otro modelo.",

@@ -629,6 +629,8 @@ const gap: Record<string, string> = {
   connectError: "تعذّر البدء",
   connectSignIn: "يلزم تسجيل الدخول",
   connectButton: "اتصال",
+  connectSignInEnded: "انتهى تسجيل دخولك. سجّل الدخول مرة أخرى للمتابعة.",
+  connectSignInAgain: "سجّل الدخول مرة أخرى",
   connectDisconnect: "قطع الاتصال",
   connectDisconnectClaude:
     "قطع اتصال Claude بـ Sahkarmi؟ يبقى زملاؤك ومحادثاتك وملفاتك. الزملاء على Claude ينتظرون حتى تربط Claude مجددًا (بهذا الحساب أو بغيره) أو تختار نموذجًا آخر.",

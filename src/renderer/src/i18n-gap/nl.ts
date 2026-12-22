@@ -661,6 +661,8 @@ const gap: Record<string, string> = {
   connectError: "Kon niet starten",
   connectSignIn: "Inloggen nodig",
   connectButton: "Verbinden",
+  connectSignInEnded: "Je aanmelding is verlopen. Meld je opnieuw aan om door te gaan.",
+  connectSignInAgain: "Opnieuw aanmelden",
   connectDisconnect: "Loskoppelen",
   connectDisconnectClaude:
     "Claude loskoppelen van Sahkarmi? Je collega's, chats en bestanden blijven. Collega's op Claude wachten tot je Claude opnieuw verbindt (met dit of een ander account) of een ander model kiest.",

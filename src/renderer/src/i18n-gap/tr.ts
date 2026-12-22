@@ -657,6 +657,8 @@ const gap: Record<string, string> = {
   connectError: "Başlatılamadı",
   connectSignIn: "Giriş gerekli",
   connectButton: "Bağlan",
+  connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
+  connectSignInAgain: "Yeniden oturum aç",
   connectDisconnect: "Bağlantıyı kes",
   connectDisconnectClaude:
     "Claude'un Sahkarmi ile bağlantısı kesilsin mi? Çalışma arkadaşlarınız, sohbetleriniz ve dosyalarınız kalır. Claude kullanan çalışma arkadaşları, Claude'u yeniden bağlayana (bu veya başka bir hesapla) ya da başka bir model seçene kadar bekler.",

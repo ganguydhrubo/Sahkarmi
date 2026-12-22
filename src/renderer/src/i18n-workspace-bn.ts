@@ -638,6 +638,8 @@ export const workspaceBn: WorkspaceDictionary = {
   connectError: "চালু করা যায়নি",
   connectSignIn: "সাইন ইন দরকার",
   connectButton: "কানেক্ট করুন",
+  connectSignInEnded: "আপনার সাইন-ইন শেষ হয়ে গেছে। চালিয়ে যেতে আবার সাইন ইন করুন।",
+  connectSignInAgain: "আবার সাইন ইন করুন",
   connectDisconnect: "ডিসকানেক্ট করুন",
   connectDisconnectClaude:
     "Sahkarmi থেকে Claude ডিসকানেক্ট করবেন? আপনার সহকর্মী, চ্যাট আর ফাইল যেমন আছে থাকবে। Claude-এর সহকর্মীরা অপেক্ষা করবে, যতক্ষণ না আপনি আবার Claude (এই বা অন্য অ্যাকাউন্টে) যোগ করেন বা অন্য মডেল বাছেন।",

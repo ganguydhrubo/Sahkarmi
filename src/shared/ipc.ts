@@ -567,6 +567,8 @@ export interface AgentProviderStatus {
   email?: string | null;
   /** When a provider whose limit ran out will be tried again. */
   limitedUntil?: string | null;
+  /** Why it needs a sign-in, shown in the person's language: its stored sign-in stopped working. */
+  reason?: "sign-in-ended" | null;
 }
 
 export interface AppSetupState {

@@ -599,6 +599,8 @@ const gap: Record<string, string> = {
   connectError: "无法启动",
   connectSignIn: "需要登录",
   connectButton: "连接",
+  connectSignInEnded: "您的登录已失效。请重新登录以继续。",
+  connectSignInAgain: "重新登录",
   connectDisconnect: "断开连接",
   connectDisconnectClaude:
     "要从 Sahkarmi 断开 Claude 吗？您的同事、聊天和文件都会保留。使用 Claude 的同事会等待，直到您重新连接 Claude（用这个或其他账号）或选择其他模型。",

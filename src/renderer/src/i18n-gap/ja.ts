@@ -648,6 +648,9 @@ const gap: Record<string, string> = {
   connectError: "起動できませんでした",
   connectSignIn: "サインインが必要",
   connectButton: "接続",
+  connectSignInEnded:
+    "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
+  connectSignInAgain: "もう一度サインイン",
   connectDisconnect: "切断",
   connectDisconnectClaude:
     "Sahkarmi から Claude を切断しますか? 同僚、チャット、ファイルはそのまま残ります。Claude を使う同僚は、Claude を再接続する (同じまたは別のアカウントで) か、別のモデルを選ぶまで待機します。",

@@ -641,6 +641,8 @@ export const workspaceHi: WorkspaceDictionary = {
   connectError: "शुरू नहीं हो पाया",
   connectSignIn: "साइन इन ज़रूरी",
   connectButton: "कनेक्ट करें",
+  connectSignInEnded: "आपका साइन-इन खत्म हो गया है। जारी रखने के लिए फिर से साइन इन करें।",
+  connectSignInAgain: "फिर से साइन इन करें",
   connectDisconnect: "डिस्कनेक्ट करें",
   connectDisconnectClaude:
     "Claude को Sahkarmi से डिस्कनेक्ट करें? आपके सहकर्मी, चैट और फ़ाइलें वैसे ही रहेंगी। Claude वाले सहकर्मी तब तक रुकेंगे जब तक आप Claude को फिर से (इसी या दूसरे अकाउंट से) न जोड़ें या दूसरा मॉडल न चुनें।",

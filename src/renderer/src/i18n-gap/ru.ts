@@ -655,6 +655,8 @@ const gap: Record<string, string> = {
   connectError: "Не удалось запустить",
   connectSignIn: "Нужен вход",
   connectButton: "Подключить",
+  connectSignInEnded: "Срок вашего входа истёк. Войдите снова, чтобы продолжить.",
+  connectSignInAgain: "Войти снова",
   connectDisconnect: "Отключить",
   connectDisconnectClaude:
     "Отключить Claude от Sahkarmi? Ваши сотрудники, чаты и файлы останутся. Сотрудники на Claude будут ждать, пока вы снова не подключите Claude (этой или другой учётной записью) или не выберете другую модель.",

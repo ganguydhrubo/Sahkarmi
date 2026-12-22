@@ -657,6 +657,8 @@ const gap: Record<string, string> = {
   connectError: "Impossibile avviare",
   connectSignIn: "Accesso necessario",
   connectButton: "Connetti",
+  connectSignInEnded: "Il tuo accesso è scaduto. Accedi di nuovo per continuare.",
+  connectSignInAgain: "Accedi di nuovo",
   connectDisconnect: "Disconnetti",
   connectDisconnectClaude:
     "Disconnettere Claude da Sahkarmi? Colleghi, chat e file restano. I colleghi su Claude aspettano finché non riconnetti Claude (con questo o un altro account) o scegli un altro modello.",

@@ -111,6 +111,8 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
     const busy = () => BUSY.includes(state()?.phase ?? "idle");
     const isOn = () => connected(id);
     const museMissing = () => id === "muse" && !isOn() && status(id)?.state === "not-installed";
+    const signInEnded = () =>
+      status(id)?.state === "sign-in-required" && status(id)?.reason === "sign-in-ended";
     const subtitle = () => {
       const email = status(id)?.email;
       if (isOn()) return email ?? t("connectConnectedHere");
@@ -166,7 +168,13 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
                 >
                   <Show
                     when={busy()}
-                    fallback={museMissing() ? t("connectCheck") : t("connectButton")}
+                    fallback={
+                      museMissing()
+                        ? t("connectCheck")
+                        : signInEnded()
+                          ? t("connectSignInAgain")
+                          : t("connectButton")
+                    }
                   >
                     <span class="provider-spinner" aria-hidden="true" />
                     {t("connectWorking")}
@@ -293,6 +301,10 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
           </Show>
         </Show>
 
+        {/* One plain line and one button (Sign in again above); never a loop of tries. */}
+        <Show when={!busy() && signInEnded()}>
+          <p class="settings-meta provider-connect-reason">{t("connectSignInEnded")}</p>
+        </Show>
         <Show
           when={
             !isOn() &&

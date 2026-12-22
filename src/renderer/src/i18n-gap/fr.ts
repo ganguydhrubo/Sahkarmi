@@ -669,6 +669,8 @@ const gap: Record<string, string> = {
   connectError: "Démarrage impossible",
   connectSignIn: "Connexion nécessaire",
   connectButton: "Connecter",
+  connectSignInEnded: "Votre connexion a expiré. Reconnectez-vous pour continuer.",
+  connectSignInAgain: "Se reconnecter",
   connectDisconnect: "Déconnecter",
   connectDisconnectClaude:
     "Déconnecter Claude de Sahkarmi ? Vos collègues, chats et fichiers restent. Les collègues sur Claude attendent que vous reconnectiez Claude (avec ce compte ou un autre) ou que vous choisissiez un autre modèle.",

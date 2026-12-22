@@ -665,6 +665,8 @@ export const workspaceEn = {
   connectError: "Could not start",
   connectSignIn: "Sign-in needed",
   connectButton: "Connect",
+  connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
+  connectSignInAgain: "Sign in again",
   connectDisconnect: "Disconnect",
   connectDisconnectClaude:
     "Disconnect Claude from Sahkarmi? Your coworkers, chats and files stay. Coworkers on Claude wait until you connect Claude again (with this or another account) or pick another model.",

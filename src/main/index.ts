@@ -4371,7 +4371,7 @@ if (!hasSingleInstanceLock) {
       providerSetup = new ProviderSetup({
         toolsDirectory,
         runtimeDirectory,
-        recheck: (provider) => service.ensureProvider(provider),
+        recheck: (provider) => service.recheckProvider(provider),
         openUrl: (url) => void shell.openExternal(url),
         secrets: secretStore ?? undefined,
         log: (line) => appLog.write("info", line),

@@ -617,6 +617,8 @@ const gap: Record<string, string> = {
   connectError: "לא ניתן להפעיל",
   connectSignIn: "נדרשת התחברות",
   connectButton: "התחברות",
+  connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
+  connectSignInAgain: "התחבר שוב",
   connectDisconnect: "ניתוק",
   connectDisconnectClaude:
     "לנתק את Claude מ־Sahkarmi? העמיתים, הצ׳אטים והקבצים שלכם נשארים. עמיתים על Claude ימתינו עד שתחברו שוב את Claude (עם החשבון הזה או אחר) או תבחרו מודל אחר.",

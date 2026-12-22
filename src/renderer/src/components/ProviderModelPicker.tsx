@@ -170,6 +170,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
         ? `${status.version} (${toolName(provider)})`
         : `${toolName(provider)} ready`;
     }
+    if (status.reason === "sign-in-ended") return t("connectSignInEnded");
     return status.message || (STATE_TEXT[status.state] ?? "Checking");
   };
 

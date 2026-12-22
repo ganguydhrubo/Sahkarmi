@@ -103,3 +103,28 @@ describe("Meta Muse row while Muse Code is missing (owner's point 3)", () => {
     expect(primaries).toEqual(["Install and connect"]);
   });
 });
+
+describe("an AI whose sign-in ended (A6 f)", () => {
+  it("says so once in plain words and offers one Sign in again button", async () => {
+    const status = {
+      ...STATUS,
+      providers: [
+        {
+          id: "codex",
+          state: "sign-in-required",
+          version: "1.0.0",
+          message: "Your sign-in has ended. Press Sign in again.",
+          reason: "sign-in-ended",
+        },
+      ],
+    } as unknown as AgentStatus;
+    install({ ...museSetup({}), provider: "codex" });
+    render(() => <ProviderConnect agentStatus={status} />);
+    await waitFor(() =>
+      expect(
+        screen.getAllByText("Your sign-in has ended. Sign in again to continue."),
+      ).toHaveLength(1),
+    );
+    expect(screen.getAllByRole("button", { name: "Sign in again" })).toHaveLength(1);
+  });
+});

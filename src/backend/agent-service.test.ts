@@ -2086,6 +2086,40 @@ describe.sequential("AgentService", () => {
     expect(after?.model.startsWith("gpt-")).toBe(true);
   });
 
+  it("stops trying an AI whose sign-in was revoked until the owner signs in again", async () => {
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1,2,3";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE =
+      "Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    const codexState = () => service?.getStatus().providers?.find((p) => p.id === "codex")?.state;
+
+    await service.sendMessage({ botId: "chief", text: "Make the sales report" });
+    await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "failed");
+    await eventually(() => codexState() === "sign-in-required");
+    // A reason code: the window says it in the person's language.
+    expect(service.getStatus().providers?.find((p) => p.id === "codex")?.reason).toBe(
+      "sign-in-ended",
+    );
+
+    // No more tries: a new message waits, and a background refresh starts nothing.
+    await service
+      .sendMessage({ botId: "chief", text: "And the stock list" })
+      .catch(() => undefined);
+    await service.refreshModels(true);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const starts = (await codexTraffic()).filter((message) => message.method === "turn/start");
+    expect(starts).toHaveLength(1);
+    expect(codexState()).toBe("sign-in-required");
+
+    // The owner signs in again (Connect): the AI is checked fresh and works.
+    delete process.env.SAHKARMI_FAKE_FAIL_TURNS;
+    await service.recheckProvider("codex");
+    expect(codexState()).toBe("available");
+    expect(service.getStatus().providers?.find((p) => p.id === "codex")?.reason).toBeUndefined();
+  });
+
   it("does not take billing.ts in an error for a used-up plan", async () => {
     process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
     process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "Failed to edit src/billing.ts: old_string not found";

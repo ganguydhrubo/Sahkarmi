@@ -628,6 +628,8 @@ const gap: Record<string, string> = {
   connectError: "시작하지 못함",
   connectSignIn: "로그인 필요",
   connectButton: "연결",
+  connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
+  connectSignInAgain: "다시 로그인",
   connectDisconnect: "연결 끊기",
   connectDisconnectClaude:
     "Sahkarmi에서 Claude 연결을 끊을까요? 동료, 채팅, 파일은 그대로예요. Claude를 쓰는 동료는 Claude를 다시 연결하거나(이 계정 또는 다른 계정) 다른 모델을 고를 때까지 기다려요.",

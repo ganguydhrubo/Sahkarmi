@@ -658,6 +658,8 @@ const gap: Record<string, string> = {
   connectError: "Nie udało się uruchomić",
   connectSignIn: "Wymaga logowania",
   connectButton: "Połącz",
+  connectSignInEnded: "Twoje logowanie wygasło. Zaloguj się ponownie, aby kontynuować.",
+  connectSignInAgain: "Zaloguj się ponownie",
   connectDisconnect: "Rozłącz",
   connectDisconnectClaude:
     "Odłączyć Claude od Sahkarmi? Twoi współpracownicy, czaty i pliki zostaną. Współpracownicy korzystający z Claude poczekają, aż znów połączysz Claude (tym lub innym kontem) albo wybierzesz inny model.",

@@ -622,6 +622,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #models = structuredClone(FALLBACK_MODELS);
   readonly #providerCatalogs = new Map<AgentProvider, AgentModelOption[]>();
   readonly #signedOutCheckAt = new Map<AgentProvider, number>();
+  /**
+   * AIs whose sign-in ended while in use (a revoked or expired token). Their CLI still reads an
+   * account, so each start looked fine and each turn failed: 28 starts and 139 failures in one
+   * owner's log. Until the owner signs in again they stay "sign-in-required" and nothing runs.
+   */
+  readonly #signInEnded = new Set<AgentProvider>();
   readonly #signInNoticeAt = new Map<string, number>();
   readonly #modelRefresh = new ModelRefreshLoop(() => this.#refreshModelsAndCli());
   readonly #memoryStore: AgentMemoryStore;
@@ -2831,6 +2837,34 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#adoptProvider(provider, { force: true });
   }
 
+  /**
+   * The owner pressed Connect, saved a key or finished a sign-in: check this AI again from the
+   * start. An AI whose sign-in had ended is started fresh, so it reads the new sign-in.
+   */
+  async recheckProvider(provider: AgentProvider): Promise<void> {
+    this.#signedOutCheckAt.delete(provider);
+    if (this.#signInEnded.delete(provider) && this.#clients.has(provider)) {
+      await this.#restartProvider(provider);
+    }
+    await this.ensureProvider(provider);
+  }
+
+  /** The AI said its sign-in has ended: say so once and wait for the owner, no more tries. */
+  #endSignIn(provider: AgentProvider): void {
+    if (this.#signInEnded.has(provider)) return;
+    this.#signInEnded.add(provider);
+    this.emit("log", `${provider} sign-in ended; waiting until the owner signs in again`);
+    this.#setStatus({
+      providers: updateProviderStatus(this.#status.providers, provider, {
+        state: "sign-in-required",
+        version: this.#cli.get(provider)?.version ?? null,
+        message: SIGN_IN_AGAIN_HINT,
+        reason: "sign-in-ended",
+        email: null,
+      }),
+    });
+  }
+
   async ensureProvider(provider: AgentProvider): Promise<void> {
     if (this.#clients.has(provider)) return;
     let start = this.#providerStarts.get(provider);
@@ -3901,6 +3935,20 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ): Promise<boolean> {
     let client: AgentClient | null = null;
     let cli: CodexCliInfo | ClaudeCliInfo | AcpCliInfo | null = null;
+    if (this.#signInEnded.has(provider)) {
+      // Its stored sign-in no longer works: starting it again only fails again.
+      setProviderStatus(providerStatuses, provider, {
+        state: "sign-in-required",
+        version: this.#cli.get(provider)?.version ?? null,
+        message: SIGN_IN_AGAIN_HINT,
+        reason: "sign-in-ended",
+        email: null,
+      });
+      failures.push(SIGN_IN_AGAIN_HINT);
+      if (launch)
+        void launch.then(({ client: launched }) => launched.stop()).catch(() => undefined);
+      return true;
+    }
     try {
       const started = await (launch ?? this.#launchClient(provider));
       ({ client, cli } = started);
@@ -3954,6 +4002,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } catch (error) {
       if (client) await client.stop().catch(() => undefined);
       const message = error instanceof Error ? error.message : String(error);
+      if (turnErrorReason(message) === "sign-in") {
+        this.#signInEnded.add(provider);
+        setProviderStatus(providerStatuses, provider, {
+          state: "sign-in-required",
+          version: cli?.version ?? null,
+          message: SIGN_IN_AGAIN_HINT,
+          reason: "sign-in-ended",
+          email: null,
+        });
+        failures.push(SIGN_IN_AGAIN_HINT);
+        return true;
+      }
       failures.push(message);
       setProviderStatus(providerStatuses, provider, providerFailureStatus(error, cli?.version));
       if (!(error instanceof CodexCliError)) this.#emitError(`${provider}_start_failed`, error);
@@ -7042,6 +7102,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         : outcome === "interrupted"
           ? (this.#stopCauses.get(turnId) ?? "interrupted-other")
           : null;
+    if (failReason === "sign-in" && bot) this.#endSignIn(providerForBot(bot));
     this.#stopCauses.delete(turnId);
     this.#lastTurnError.delete(botId);
     const finalText = latest?.text ?? "";
@@ -8637,6 +8698,9 @@ function skillInstructions(sharedRoot: string, allowSkill: SkillFilter = () => t
     "Team memory: save lasting facts, decisions and owner preferences with sahkarmi.save_memory (same key updates it); find them with sahkarmi.search_memory or sahkarmi.list_memories. Related memories may already be in the owner's message as <team_memory>.",
   ];
 }
+
+/** One plain line when a sign-in stopped working; the AI's card shows Sign in again beside it. */
+const SIGN_IN_AGAIN_HINT = "Your sign-in has ended. Press Sign in again.";
 
 const SIGN_IN_HINTS: Record<AgentProvider, string> = {
   codex: "Run `codex login` to use ChatGPT (Codex).",
