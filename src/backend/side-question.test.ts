@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { HomeRunner } from "./home-understand";
 import {
   answerSideQuestion,
+  nextMessagePrompt,
   type SideQuestionInput,
   sideQuestionPrompt,
   tidyAnswer,
+  tidySuggestion,
 } from "./side-question";
 
 const input: SideQuestionInput = {
@@ -88,5 +90,35 @@ describe("answerSideQuestion", () => {
 describe("tidyAnswer", () => {
   it("is null for an empty reply", () => {
     expect(tidyAnswer("  \n ")).toBeNull();
+  });
+});
+
+describe("a suggested reply is never an approval or a go-ahead (A13 point 36)", () => {
+  it("drops approvals and go-aheads in English, Hindi and Bangla, keeps ordinary next steps", () => {
+    for (const line of [
+      "I approve the design, now start changing the main app",
+      "Yes, go ahead",
+      "Approved, proceed",
+      "OK do it",
+      "हाँ, आगे बढ़ो",
+      "मंज़ूर है, शुरू करो",
+      "হ্যাঁ, শুরু করো",
+      "অনুমোদন দিলাম",
+    ]) {
+      expect(tidySuggestion(line)).toBeNull();
+    }
+    expect(tidySuggestion("Make the summary shorter")).toBe("Make the summary shorter");
+    expect(tidySuggestion("Add GST to each price")).toBe("Add GST to each price");
+  });
+
+  it("asks the model for no approval or go-ahead", () => {
+    const prompt = nextMessagePrompt({
+      coworkerName: "Asha",
+      coworkerRole: "",
+      recent: [{ from: "coworker", text: "Here is the design." }],
+      language: "en",
+    });
+    expect(prompt).toContain("never an approval");
+    expect(prompt).not.toMatch(/\(approve,/);
   });
 });

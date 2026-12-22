@@ -114,11 +114,18 @@ export function nextMessagePrompt(input: NextMessageInput): string {
     "Reply with plain text only, on one line. Do not use any tool.",
     `A small-business owner is talking to their AI coworker ${input.coworkerName}${input.coworkerRole ? ` (${input.coworkerRole})` : ""}. The coworker has just answered.`,
     `Write the ONE message the owner would most likely want to send next, as the owner would type it: at most 12 words, no quotes, in the language the owner wrote in${input.language ? ` (when that is not clear, in ${input.language})` : ""}.`,
-    "It must be a useful next step for the work in the chat (approve, change something, ask for the next part), never small talk. If no useful next step is clear, reply with the single word NONE.",
+    "It must be a useful next step for the work in the chat (change something, ask a question, ask for the next part), never small talk, and never an approval or a go-ahead (no approve, yes, go ahead, start, proceed): only the owner gives those. If no useful next step is clear, reply with the single word NONE.",
     "A message marked [… shortened here] is complete in the real chat; it was only shortened for you. Never say that something was cut off.",
     `--- the chat so far ---\n${recent.join("\n")}`,
   ].join("\n");
 }
+
+/**
+ * An approval or a go-ahead, in English, Hindi or Bangla: never offered as a suggestion, so a
+ * press of Tab can never approve something the owner did not decide (A13 point 36).
+ */
+const GO_AHEAD =
+  /\b(?:approve[ds]?|approval|go ahead|proceed|confirm(?:ed)?|yes,?\s+(?:do|go|start)|ok(?:ay)?,?\s+do it|start (?:changing|now|it)|i agree)\b|(?:हाँ|हां|मंज़ूर|मंजूर|आगे बढ़ो|शुरू करो|হ্যাঁ|অনুমোদন|শুরু করো|এগিয়ে যাও)/i;
 
 /** One short line the owner can accept, or null when the reply is not usable. */
 export function tidySuggestion(raw: string): string | null {
@@ -129,6 +136,7 @@ export function tidySuggestion(raw: string): string | null {
     .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, "")
     .trim();
   if (!line || /^none[.!]?$/i.test(line)) return null;
+  if (GO_AHEAD.test(line)) return null;
   // A long answer is the AI talking, not a message to send.
   if (line.length > MAX_SUGGESTION || line.split(/\s+/).length > 20) return null;
   return line;
