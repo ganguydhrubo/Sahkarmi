@@ -2690,6 +2690,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (rest.length > 0) await this.#connect("starting", rest);
     }
     this.#modelRefresh.start();
+    this.#keepLastKnown();
   }
 
   /**

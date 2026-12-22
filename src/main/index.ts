@@ -4629,7 +4629,11 @@ if (!hasSingleInstanceLock) {
         onCardDone: (task) => notifyBoardTaskDone(task),
       });
       registerBoardHandlers(board);
-      const agentInitialization = new AgentInitializationGate(() => service.initialize());
+      const agentInitialization = new AgentInitializationGate(async () => {
+        await service.initialize();
+        // A new install starts on Least asking (A11 G2, A14); existing setups keep theirs.
+        if (permissions.isFresh) await permissions.setAskStyle("least").catch(() => undefined);
+      });
       registerIpcHandlers(
         service,
         mailboxStore,

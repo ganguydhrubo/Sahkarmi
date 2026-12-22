@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -410,6 +410,7 @@ describe.sequential("PermissionService", () => {
   it("asks the owner, records the outcome and never logs secrets", async () => {
     const service = new PermissionService(root);
     await service.initialize();
+    await service.setAskStyle("balanced");
     const asked: string[] = [];
     service.setAsker(async (pending) => {
       asked.push(pending.action);
@@ -482,6 +483,7 @@ describe.sequential("PermissionService", () => {
   it("gives the owner's card the whole command with its line breaks, secrets still hidden", async () => {
     const service = new PermissionService(root);
     await service.initialize();
+    await service.setAskStyle("balanced");
     const seen: Array<{ action: string; detail?: string }> = [];
     service.setAsker(async (pending) => {
       seen.push({ action: pending.action, detail: pending.detail });
@@ -599,5 +601,29 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
   it("Balanced keeps today's rules (deleting outside the folders asks)", () => {
     const balanced = policy({ askStyle: "balanced", autoMode: true });
     expect(decide(balanced, request("file_delete", ["/elsewhere/x"]), ROOTS).effective).toBe("ask");
+  });
+});
+
+describe("the default answer to 'How much should coworkers ask?' (A14)", () => {
+  it("a new install starts on Least; an existing setup without the field stays Balanced", async () => {
+    const fresh = await mkdtemp(join(tmpdir(), "sahkarmi-ask-"));
+    try {
+      const service = new PermissionService(join(fresh, "new"));
+      await service.initialize();
+      // The app starts a new install on Least (main/index.ts reads isFresh).
+      expect(service.isFresh).toBe(true);
+      const existing = join(fresh, "old");
+      await mkdir(existing, { recursive: true });
+      await writeFile(
+        join(existing, "permissions.json"),
+        JSON.stringify({ version: 1, levels: DEFAULT_PERMISSION_LEVELS, grants: [] }),
+      );
+      const kept = new PermissionService(existing);
+      await kept.initialize();
+      expect(kept.isFresh).toBe(false);
+      expect(kept.get().askStyle).toBe("balanced");
+    } finally {
+      await rm(fresh, { recursive: true, force: true });
+    }
   });
 });

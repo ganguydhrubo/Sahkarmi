@@ -129,11 +129,17 @@ export class PermissionService {
     this.#now = now;
   }
 
+  #fresh = false;
+  /** True when no permissions file existed: a new install (the app then starts it on Least). */
+  get isFresh(): boolean {
+    return this.#fresh;
+  }
+
   async initialize(): Promise<void> {
-    const stored = await this.#policyFile.read(
-      () => ({ version: 1, levels: { ...DEFAULT_PERMISSION_LEVELS }, grants: [] }),
-      isPolicyFileState,
-    );
+    const stored = await this.#policyFile.read(() => {
+      this.#fresh = true;
+      return { version: 1, levels: { ...DEFAULT_PERMISSION_LEVELS }, grants: [] };
+    }, isPolicyFileState);
     this.#policy = {
       levels: sanitizeLevels(stored.levels),
       grants: stored.grants.filter((grant) => PERMISSION_CATEGORIES.includes(grant.category)),
