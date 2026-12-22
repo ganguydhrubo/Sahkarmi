@@ -3345,6 +3345,21 @@ export function Conversation(props: ConversationProps) {
               botId={bot().id}
               botName={bot().name}
               onStopTask={() => props.onStop()}
+              team={props.bots.map((other) => ({
+                id: other.id,
+                name: other.name,
+                role: other.role,
+              }))}
+              onGiveWork={async (botId, text) => {
+                await window.sahkarmi.agent.sendMessage({ botId, text, start: "voice" });
+                return true;
+              }}
+              onStopCoworker={async (botId) => {
+                const chat = await window.sahkarmi.agent.readConversation(botId);
+                if (chat.activeTurnId) {
+                  await window.sahkarmi.agent.interrupt({ botId, turnId: chat.activeTurnId });
+                }
+              }}
               busy={Boolean(props.activeTurnId)}
               messages={props.messages}
               turnId={props.activeTurnId}

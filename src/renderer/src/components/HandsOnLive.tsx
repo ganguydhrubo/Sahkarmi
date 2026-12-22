@@ -31,6 +31,7 @@ import {
 } from "../live-voice";
 import { LocalDictation } from "../local-dictation";
 import { language } from "../preferences";
+import type { SpokenBot } from "../spoken-request";
 import {
   cleanVoiceError,
   loadVoiceState,
@@ -100,6 +101,12 @@ export interface HandsOnLiveProps {
   botName: string;
   /** Stops the coworker's current task (spoken "stop", "cancel", "wait"…). */
   onStopTask: () => void;
+  /** The team, so Open Dive can give work to any coworker by name (B0). */
+  team?: SpokenBot[];
+  /** Sends words to another coworker; true when it was accepted. */
+  onGiveWork?: (botId: string, text: string) => Promise<boolean>;
+  /** Stops what another coworker is doing. */
+  onStopCoworker?: (botId: string) => Promise<void>;
   /** The coworker is working on a task now. */
   busy: boolean;
   /** The coworker's latest finished reply, to read aloud. */
@@ -711,6 +718,40 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         return;
       }
       // Anything else is a new phrase: the question is dropped and the phrase handled as usual.
+    }
+    // "Tell Riya to make the sales report", "stop Amit's task": work for another coworker, by
+    // name in any of the three scripts. Two Riyas: a question, never a guess (B0).
+    if (props.team?.length && props.onGiveWork) {
+      const { understandSpoken } = await import("../spoken-request");
+      const request = await understandSpoken(said, props.team).catch(() => null);
+      const nameOf = (id: string) => props.team?.find((bot) => bot.id === id)?.name ?? "";
+      if (request?.kind === "work") {
+        const sent = await props.onGiveWork(request.botId, request.text).catch(() => false);
+        setHeard(
+          `${said} — ${lt(sent ? "lvSentTo" : "lvNotSent", { name: nameOf(request.botId) })}`,
+        );
+        setPhase("listening");
+        return;
+      }
+      if (request?.kind === "stop-task") {
+        await props.onStopCoworker?.(request.botId).catch(() => undefined);
+        setHeard(`${said} — ${lt("lvStoppedFor", { name: nameOf(request.botId) })}`);
+        setPhase("listening");
+        return;
+      }
+      if (request?.kind === "which") {
+        const choices = request.choices
+          .map((bot) => (bot.role ? `${bot.name} (${bot.role})` : bot.name))
+          .join(" / ");
+        setHeard(`${said} — ${lt("lvWhichOne", { choices })}`);
+        setPhase("listening");
+        return;
+      }
+      if (request?.kind === "no-such-coworker") {
+        setHeard(`${said} — ${lt("lvNoSuchCoworker", { name: request.name })}`);
+        setPhase("listening");
+        return;
+      }
     }
     // "Open Settings", "go to the Board": Sahkarmi's own places open at once, by command (never a
     // click inside Sahkarmi), and the card says where it went. When the app in front has a control

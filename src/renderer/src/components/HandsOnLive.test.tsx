@@ -433,6 +433,9 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
   function startCall(props: {
     secureWaiting?: boolean;
     onSend: (text: string, ids: string[]) => Promise<boolean>;
+    team?: Array<{ id: string; name: string; role?: string }>;
+    onGiveWork?: (botId: string, text: string) => Promise<boolean>;
+    onStopCoworker?: (botId: string) => Promise<void>;
   }) {
     localStorage.setItem("sahkarmi.callTried", "1");
     const live = {
@@ -465,6 +468,9 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
         onSend={(text, ids) => props.onSend(text, ids)}
         onClose={() => undefined}
         secureWaiting={props.secureWaiting}
+        team={props.team}
+        onGiveWork={props.onGiveWork}
+        onStopCoworker={props.onStopCoworker}
       />
     ));
     return live;
@@ -483,6 +489,39 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
       expect(onSend).toHaveBeenCalledWith("Now login with the shop mail please", expect.anything()),
     );
     expect(screen.queryByText(/Did you mean/)).toBeNull();
+  });
+
+  it("gives work to a coworker by name, stops another's task, and asks when two names fit (B0)", async () => {
+    const onSend = vi.fn(async (_text: string, _ids: string[]) => true);
+    const onGiveWork = vi.fn(async (_botId: string, _text: string) => true);
+    const onStopCoworker = vi.fn(async (_botId: string) => undefined);
+    const live = startCall({
+      onSend,
+      onGiveWork,
+      onStopCoworker,
+      team: [
+        { id: "asha", name: "Asha", role: "Support" },
+        { id: "priya-s", name: "Priya", role: "Sales" },
+        { id: "priya-a", name: "Priya Roy", role: "Accounts" },
+      ],
+    });
+    (await screen.findByRole("button", { name: "Start Open Dive" })).click();
+    await waitFor(() => expect(live.authorize).toHaveBeenCalled());
+
+    await dictation.onText("Tell Asha to send the bill to Mehta");
+    await waitFor(() => expect(onGiveWork).toHaveBeenCalledWith("asha", "send the bill to Mehta"));
+    expect(await screen.findByText(/Sent to Asha/)).toBeInTheDocument();
+
+    await dictation.onText("আশার কাজ বন্ধ করো");
+    await waitFor(() => expect(onStopCoworker).toHaveBeenCalledWith("asha"));
+
+    await dictation.onText("Priya ko bolo quote bhejo");
+    expect(
+      await screen.findByText(/Which one: Priya \(Sales\) \/ Priya Roy \(Accounts\)/),
+    ).toBeInTheDocument();
+    expect(onGiveWork).toHaveBeenCalledTimes(1);
+    // None of these went to this chat's own coworker.
+    expect(onSend).not.toHaveBeenCalled();
   });
 
   it("uses, shows and sends nothing it hears while a sign-in field waits", async () => {
