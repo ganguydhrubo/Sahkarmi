@@ -97,6 +97,7 @@ export const COUNT_FEATURES = [
   "voice-recorder",
   "live-dictation",
   "model-suggestions",
+  "app-suggestions",
   "lean-runtime",
   "intelligence-core",
   "intelligence-adaptive",

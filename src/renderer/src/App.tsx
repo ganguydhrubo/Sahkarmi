@@ -3296,6 +3296,7 @@ export function App() {
                         const botId = activeBot()?.id;
                         if (botId) void undoLearned(botId, messageId);
                       }}
+                      suggestOn={featureOn("app-suggestions")}
                       onActOnSuggestion={async (found) => {
                         // The flows that exist today, each with its own safety steps (C0b).
                         if (found.kind === "app") {

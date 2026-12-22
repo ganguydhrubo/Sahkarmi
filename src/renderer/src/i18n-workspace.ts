@@ -667,6 +667,7 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  plusConnectApps: "Connect apps",
   dragToMove: "Drag to move",
   checkinTitle: "Check in on its own",
   checkinHint:

@@ -630,6 +630,7 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  plusConnectApps: "앱 연결",
   dragToMove: "끌어서 이동",
   checkinTitle: "스스로 확인하기",
   checkinHint:

@@ -619,6 +619,7 @@ const gap: Record<string, string> = {
   connectButton: "התחברות",
   connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
   connectSignInAgain: "התחבר שוב",
+  plusConnectApps: "חבר אפליקציות",
   dragToMove: "גרור כדי להזיז",
   checkinTitle: "מתעדכן בעצמו",
   checkinHint:

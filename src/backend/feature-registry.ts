@@ -267,6 +267,15 @@ export const BUILT_IN_FEATURES: FeatureDefinition[] = [
     false,
   ),
   feature(
+    "app-suggestions",
+    "Suggest apps and tools",
+    "After a message, suggest the one app, tool, skill pack or ready coworker that would help, with one button. Matched on this PC; nothing is sent.",
+    "core",
+    [],
+    true,
+    true,
+  ),
+  feature(
     "model-suggestions",
     "Model suggestions",
     "Suggest a model per task profile. Never switches to a paid model by itself.",

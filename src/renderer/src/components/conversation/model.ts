@@ -112,6 +112,8 @@ export interface ConversationProps {
   onUndoLearned?: (messageId: string) => void;
   /** The fix button on a failure note: open settings, or start a new chat. */
   onFixFailure?: (reason: import("../../../../shared/turn-failure").TurnErrorReason) => void;
+  /** C0b: false when the owner switched app suggestions off (Settings > Features). */
+  suggestOn?: boolean;
   /** C0b: opens the normal flow for a suggestion (sign-in page, install, key card, Marketplace). */
   onActOnSuggestion?: (
     suggestion: import("../../../../backend/suggest/matcher").Suggestion,

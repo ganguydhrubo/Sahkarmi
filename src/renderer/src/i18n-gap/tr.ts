@@ -659,6 +659,7 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  plusConnectApps: "Uygulama bağla",
   dragToMove: "Taşımak için sürükleyin",
   checkinTitle: "Kendiliğinden durum bildirir",
   checkinHint:

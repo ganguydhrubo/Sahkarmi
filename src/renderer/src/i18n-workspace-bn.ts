@@ -640,6 +640,7 @@ export const workspaceBn: WorkspaceDictionary = {
   connectButton: "কানেক্ট করুন",
   connectSignInEnded: "আপনার সাইন-ইন শেষ হয়ে গেছে। চালিয়ে যেতে আবার সাইন ইন করুন।",
   connectSignInAgain: "আবার সাইন ইন করুন",
+  plusConnectApps: "অ্যাপ যুক্ত করুন",
   dragToMove: "সরাতে টেনে আনুন",
   checkinTitle: "নিজে থেকে খোঁজ নেবে",
   checkinHint:

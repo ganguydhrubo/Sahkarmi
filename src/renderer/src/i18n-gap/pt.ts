@@ -657,6 +657,7 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Seu login expirou. Entre novamente para continuar.",
   connectSignInAgain: "Entrar novamente",
+  plusConnectApps: "Conectar apps",
   dragToMove: "Arraste para mover",
   checkinTitle: "Dá notícias sozinho",
   checkinHint:

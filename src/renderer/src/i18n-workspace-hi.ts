@@ -643,6 +643,7 @@ export const workspaceHi: WorkspaceDictionary = {
   connectButton: "कनेक्ट करें",
   connectSignInEnded: "आपका साइन-इन खत्म हो गया है। जारी रखने के लिए फिर से साइन इन करें।",
   connectSignInAgain: "फिर से साइन इन करें",
+  plusConnectApps: "ऐप जोड़ें",
   dragToMove: "हटाने के लिए खींचें",
   checkinTitle: "खुद से हाल-चाल लेगा",
   checkinHint:

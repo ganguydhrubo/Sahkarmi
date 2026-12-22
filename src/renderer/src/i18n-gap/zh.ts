@@ -601,6 +601,7 @@ const gap: Record<string, string> = {
   connectButton: "连接",
   connectSignInEnded: "您的登录已失效。请重新登录以继续。",
   connectSignInAgain: "重新登录",
+  plusConnectApps: "连接应用",
   dragToMove: "拖动以移动",
   checkinTitle: "主动汇报",
   checkinHint:

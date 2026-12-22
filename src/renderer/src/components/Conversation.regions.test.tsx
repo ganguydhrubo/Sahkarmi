@@ -1005,6 +1005,7 @@ describe("Composer", () => {
       t("plusAddFile"),
       t("plusSchedule"),
       t("plusChooseAi"),
+      t("plusConnectApps"),
       t("navOrchestrator"),
     ]);
     expect(within(menu).getByText(t("plusHint"))).toBeInTheDocument();

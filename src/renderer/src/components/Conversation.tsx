@@ -2571,7 +2571,7 @@ export function Conversation(props: ConversationProps) {
   /** C0b: at most one suggestion on screen, for the coworker it was made for. */
   const [helpOffer, setHelpOffer] = createSignal<{ botId: string; found: Suggestion } | null>(null);
   async function offerSuggestion(botId: string, text: string) {
-    if (!window.sahkarmi.suggest) return;
+    if (!window.sahkarmi.suggest || props.suggestOn === false) return;
     const { mutedSuggestions } = await import("./SuggestionChip");
     const found = await window.sahkarmi.suggest
       .forMessage({ text, muted: mutedSuggestions() })
@@ -3811,6 +3811,17 @@ export function Conversation(props: ConversationProps) {
                         icon: "ai",
                         pressed: extrasOpen(),
                         run: toggleExtras,
+                      },
+                      {
+                        // C0b: the 1,650 apps, findable without waiting for a suggestion.
+                        label: t("plusConnectApps"),
+                        icon: "team",
+                        run: () => {
+                          const go = allCommands().find(
+                            (command) => command.id === "go:marketplace",
+                          );
+                          if (go) runCommand(go);
+                        },
                       },
                       {
                         label: t("navOrchestrator"),
