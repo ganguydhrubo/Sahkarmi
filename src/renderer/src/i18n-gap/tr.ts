@@ -659,6 +659,13 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  checkinTitle: "Kendiliğinden durum bildirir",
+  checkinHint:
+    "Günde birkaç kez, sabah 9 ile akşam 9 arasında işine bakar ve yalnızca size bir şey gerektiğinde yazar. Kendi başına asla göndermez, ödeme yapmaz veya silmez.",
+  checkinOff: "Kapalı",
+  checkinQuiet: "Sakin (günde bir kez)",
+  checkinNormal: "Normal (günde iki kez)",
+  checkinActive: "Etkin (günde dört kez)",
   aiSwitchedOn: "{from} sınırına ulaştı. {to} devraldı.",
   aiSwitchedResend:
     "{from} sınırına ulaştı. Buradan sonra {to} devam ediyor. Son mesajınızı bir kez daha gönderin.",

@@ -667,6 +667,13 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  checkinTitle: "Check in on its own",
+  checkinHint:
+    "A few times a day, between 9 AM and 9 PM, it looks at its work and writes only when something needs you. It never sends, pays or deletes by itself.",
+  checkinOff: "Off",
+  checkinQuiet: "Quiet (once a day)",
+  checkinNormal: "Normal (twice a day)",
+  checkinActive: "Active (four times a day)",
   aiSwitchedOn: "{from} reached its limit. {to} has taken over.",
   aiSwitchedResend:
     "{from} reached its limit. {to} takes over from here. Please send your last message once more.",

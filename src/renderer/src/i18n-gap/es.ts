@@ -661,6 +661,13 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Tu sesión ha terminado. Inicia sesión de nuevo para continuar.",
   connectSignInAgain: "Iniciar sesión de nuevo",
+  checkinTitle: "Se reporta por su cuenta",
+  checkinHint:
+    "Unas veces al día, entre las 9 y las 21 h, revisa su trabajo y escribe solo si algo te necesita. Nunca envía, paga ni borra por su cuenta.",
+  checkinOff: "Apagado",
+  checkinQuiet: "Tranquilo (una vez al día)",
+  checkinNormal: "Normal (dos veces al día)",
+  checkinActive: "Activo (cuatro veces al día)",
   aiSwitchedOn: "{from} llegó a su límite. {to} tomó el relevo.",
   aiSwitchedResend:
     "{from} llegó a su límite. {to} sigue desde aquí. Envía tu último mensaje una vez más.",

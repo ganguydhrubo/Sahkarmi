@@ -630,6 +630,13 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  checkinTitle: "스스로 확인하기",
+  checkinHint:
+    "하루에 몇 번, 오전 9시에서 오후 9시 사이에 자기 일을 살펴보고 당신이 필요할 때만 글을 남깁니다. 스스로 보내거나 결제하거나 삭제하지 않습니다.",
+  checkinOff: "끄기",
+  checkinQuiet: "조용히 (하루 한 번)",
+  checkinNormal: "보통 (하루 두 번)",
+  checkinActive: "적극적 (하루 네 번)",
   aiSwitchedOn: "{from}이(가) 한도에 도달했습니다. {to}이(가) 이어받았습니다.",
   aiSwitchedResend:
     "{from}이(가) 한도에 도달했습니다. 이제 {to}이(가) 이어서 합니다. 마지막 메시지를 한 번 더 보내 주세요.",

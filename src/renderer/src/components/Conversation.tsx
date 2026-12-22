@@ -15,6 +15,7 @@ import {
   Switch,
   untrack,
 } from "solid-js";
+import { isQuietCheckIn } from "../../../shared/checkin";
 import type {
   AgentModelId,
   AgentReasoningEffort,
@@ -214,6 +215,64 @@ function paneCovered(area: Element): boolean {
   }
   return false;
 }
+
+/**
+ * C3: a check-in is the app's own question to the coworker, so the question never shows; the
+ * answer shows only when something needs the person.
+ */
+/** C3: how often this coworker checks in on its own (off at the start). */
+function CheckInSetting(props: { botId: string }) {
+  const [level, setLevel] = createSignal<"off" | "quiet" | "normal" | "active">("off");
+  createEffect(
+    on(
+      () => props.botId,
+      (botId) => {
+        void window.sahkarmi.checkin
+          ?.get(botId)
+          .then(setLevel)
+          .catch(() => undefined);
+      },
+    ),
+  );
+  return (
+    <label class="agent-settings-notifications">
+      <div>
+        <strong>{t("checkinTitle")}</strong>
+        <span>{t("checkinHint")}</span>
+      </div>
+      <select
+        value={level()}
+        onChange={(event) => {
+          const next = event.currentTarget.value as "off" | "quiet" | "normal" | "active";
+          setLevel(next);
+          void window.sahkarmi.checkin?.set(props.botId, next).catch(() => undefined);
+        }}
+      >
+        <option value="off">{t("checkinOff")}</option>
+        <option value="quiet">{t("checkinQuiet")}</option>
+        <option value="normal">{t("checkinNormal")}</option>
+        <option value="active">{t("checkinActive")}</option>
+      </select>
+    </label>
+  );
+}
+
+function withoutQuietCheckIns(messages: BotMessage[]): BotMessage[] {
+  if (!messages.some((message) => message.body.startsWith(CHECKIN_MARK))) return messages;
+  const shown: BotMessage[] = [];
+  let afterCheckIn = false;
+  for (const message of messages) {
+    if (message.author === "you" && message.body.startsWith(CHECKIN_MARK)) {
+      afterCheckIn = true;
+      continue;
+    }
+    if (afterCheckIn && message.author === "bot" && isQuietCheckIn(message.body)) continue;
+    if (message.author === "you") afterCheckIn = false;
+    shown.push(message);
+  }
+  return shown;
+}
+const CHECKIN_MARK = "[Check-in from Sahkarmi]";
 
 /** How long a dialog over the page waits for a fresh still picture of it. */
 const PANE_STILL_WAIT_MS = 150;
@@ -1340,7 +1399,9 @@ export function Conversation(props: ConversationProps) {
     Math.min(hiddenBefore()[props.bot?.id ?? ""] ?? 0, props.messages.length),
   );
   const shownMessages = createMemo(() =>
-    hiddenCount() === 0 ? props.messages : props.messages.slice(hiddenCount()),
+    withoutQuietCheckIns(
+      hiddenCount() === 0 ? props.messages : props.messages.slice(hiddenCount()),
+    ),
   );
   // A request sent again after it failed shows once, with how many attempts it took.
   const retries = createMemo(() => foldRetries(shownMessages()));
@@ -4704,6 +4765,9 @@ export function Conversation(props: ConversationProps) {
                 <span />
               </button>
             </div>
+            <Show when={window.sahkarmi.checkin && props.bot}>
+              {(bot) => <CheckInSetting botId={bot().id} />}
+            </Show>
             {/* A-07: the destructive part comes last. */}
             <Show when={props.onDeleteBot && props.bot}>
               {(bot) => (

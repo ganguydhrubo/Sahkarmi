@@ -219,6 +219,7 @@ import { AiRuntimeService } from "./ai-runtime-service";
 import { AppLog } from "./app-log";
 import { BackgroundTray, shouldHideToTray } from "./background-tray";
 import { measureAndNoteCaches, renameNotedCaches } from "./cache-trim";
+import { CheckInService } from "./checkin-service";
 import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
@@ -4486,6 +4487,19 @@ if (!hasSingleInstanceLock) {
         }
       });
       registerVoiceHandlers(voiceService, voiceReady);
+      // C3: coworkers that check in on their own (off unless the owner switches one on).
+      const checkins = new CheckInService({
+        userDataPath: app.getPath("userData"),
+        send: (botId, text) => service.sendMessage({ botId, text, origin: "system" }),
+      });
+      checkins.start();
+      handleTrusted(IPC_CHANNELS.checkinGet, (botId: unknown) =>
+        checkins.level(requireString(botId, "botId")),
+      );
+      handleTrusted(IPC_CHANNELS.checkinSet, (input: unknown) => {
+        if (!isObject(input)) throw new Error("Invalid check-in setting.");
+        return checkins.setLevel(requireString(input.botId, "botId"), input.level);
+      });
       const orchestratorStore = new OrchestratorStore(app.getPath("userData"));
       await orchestratorStore.initialize();
       // The Intelligence Core watches finished work (Settings > Features > Intelligence). It opens

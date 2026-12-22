@@ -651,6 +651,13 @@ const gap: Record<string, string> = {
   connectSignInEnded:
     "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
   connectSignInAgain: "もう一度サインイン",
+  checkinTitle: "自分から様子を確認",
+  checkinHint:
+    "1日に数回、朝9時から夜9時の間に自分の仕事を確認し、あなたが必要なときだけ書きます。自分で送信・支払い・削除はしません。",
+  checkinOff: "オフ",
+  checkinQuiet: "控えめ（1日1回）",
+  checkinNormal: "普通（1日2回）",
+  checkinActive: "積極的（1日4回）",
   aiSwitchedOn: "{from} が上限に達しました。{to} が引き継ぎました。",
   aiSwitchedResend:
     "{from} が上限に達しました。ここからは {to} が引き継ぎます。最後のメッセージをもう一度送ってください。",

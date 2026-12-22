@@ -601,6 +601,13 @@ const gap: Record<string, string> = {
   connectButton: "连接",
   connectSignInEnded: "您的登录已失效。请重新登录以继续。",
   connectSignInAgain: "重新登录",
+  checkinTitle: "主动汇报",
+  checkinHint:
+    "每天几次，在早上 9 点到晚上 9 点之间查看自己的工作，只有需要你时才会写给你。它绝不会自行发送、付款或删除。",
+  checkinOff: "关闭",
+  checkinQuiet: "安静（每天一次）",
+  checkinNormal: "普通（每天两次）",
+  checkinActive: "活跃（每天四次）",
   aiSwitchedOn: "{from} 已达到上限，{to} 已接手。",
   aiSwitchedResend: "{from} 已达到上限，接下来由 {to} 接手。请再发一次你的最后一条消息。",
   offerUseAi: "用 {ai} 继续",

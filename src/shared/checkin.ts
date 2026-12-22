@@ -1,3 +1,5 @@
+import { isQuietReply, NOTHING_TO_REPORT } from "./quiet-runs";
+
 /**
  * C3, a coworker checks in on its own. A switch per coworker, off at the start. When it is on,
  * the coworker looks at its open work, schedules and approvals a few times a day, between 9 AM
@@ -16,8 +18,8 @@ export const CHECKIN_HOURS: Record<Exclude<CheckInLevel, "off">, readonly number
 export const FIRST_CHECKIN_HOUR = 9;
 export const LAST_CHECKIN_HOUR = 21;
 
-/** The reply that means "nothing needs the person": it is not shown and not notified. */
-export const CHECKIN_NOTHING = "NOTHING_TO_REPORT";
+/** The quiet-run marker (quiet-runs.ts): no "Finished working" notification, nothing shown. */
+export const CHECKIN_NOTHING = NOTHING_TO_REPORT;
 
 /** A local-time slot key ("2026-12-22T16"), so each slot runs once. */
 export function slotKey(at: Date, hour: number): string {
@@ -57,5 +59,5 @@ export function checkInPrompt(): string {
 
 /** True when a reply to a check-in has nothing for the person. */
 export function isQuietCheckIn(reply: string): boolean {
-  return reply.trim().replace(/[.!]+$/, "") === CHECKIN_NOTHING;
+  return isQuietReply(reply);
 }

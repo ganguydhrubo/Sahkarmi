@@ -643,6 +643,13 @@ export const workspaceHi: WorkspaceDictionary = {
   connectButton: "कनेक्ट करें",
   connectSignInEnded: "आपका साइन-इन खत्म हो गया है। जारी रखने के लिए फिर से साइन इन करें।",
   connectSignInAgain: "फिर से साइन इन करें",
+  checkinTitle: "खुद से हाल-चाल लेगा",
+  checkinHint:
+    "दिन में कुछ बार, सुबह 9 से रात 9 बजे के बीच, अपना काम देखता है और आपकी ज़रूरत होने पर ही लिखता है। खुद से कभी भेजता, भुगतान करता या मिटाता नहीं।",
+  checkinOff: "बंद",
+  checkinQuiet: "शांत (दिन में एक बार)",
+  checkinNormal: "सामान्य (दिन में दो बार)",
+  checkinActive: "सक्रिय (दिन में चार बार)",
   aiSwitchedOn: "{from} की सीमा पूरी हो गई। {to} ने काम संभाल लिया है।",
   aiSwitchedResend: "{from} की सीमा पूरी हो गई। अब से {to} काम करेगा। अपना आख़िरी संदेश एक बार फिर भेजें।",
   offerUseAi: "{ai} से जारी रखें",

@@ -656,6 +656,22 @@ describe("Message list", () => {
     expect(document.querySelectorAll(".message-fix")).toHaveLength(1);
   });
 
+  it("hides check-in questions, and the answers that have nothing for the person (C3)", () => {
+    mount({
+      messages: [
+        note("m1", "you", "[Check-in from Sahkarmi] Look at your open work."),
+        note("m2", "bot", "NOTHING_TO_REPORT"),
+        note("m3", "you", "[Check-in from Sahkarmi] Look at your open work."),
+        note("m4", "bot", "The Mehta invoice is 5 days late. Send a reminder?"),
+      ],
+    });
+    expect(screen.queryByText(/Check-in from Sahkarmi/)).toBeNull();
+    expect(screen.queryByText("NOTHING_TO_REPORT")).toBeNull();
+    expect(
+      screen.getByText("The Mehta invoice is 5 days late. Send a reminder?"),
+    ).toBeInTheDocument();
+  });
+
   it("every failure reason shows its plain line and exactly one fix button", async () => {
     const { TURN_ERROR_REASONS } = await import("../../../shared/turn-failure");
     for (const reason of TURN_ERROR_REASONS) {

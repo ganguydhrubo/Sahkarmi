@@ -603,6 +603,10 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   systemNotice: {
     show: (input) => ipcRenderer.invoke(IPC_CHANNELS.systemNoticeShow, input),
   },
+  checkin: {
+    get: (botId) => ipcRenderer.invoke(IPC_CHANNELS.checkinGet, botId),
+    set: (botId, level) => ipcRenderer.invoke(IPC_CHANNELS.checkinSet, { botId, level }),
+  },
   email: {
     status: () => ipcRenderer.invoke(IPC_CHANNELS.emailStatus),
     save: (input) => ipcRenderer.invoke(IPC_CHANNELS.emailSave, input),

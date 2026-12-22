@@ -311,6 +311,8 @@ export const IPC_CHANNELS = {
   emailStatus: "email:status",
   phoneSendBrief: "phone:send-brief",
   systemNoticeShow: "system-notice:show",
+  checkinGet: "checkin:get",
+  checkinSet: "checkin:set",
   emailSave: "email:save",
   emailSetCoworker: "email:set-coworker",
   emailRemove: "email:remove",
@@ -3271,6 +3273,14 @@ export interface SahkarmiDesktopApi {
   telegram: TelegramDesktopApi;
   /** A short system notice in the owner's words (the renderer holds the languages). */
   systemNotice: { show: (input: { title: string; body: string }) => Promise<void> };
+  /** C3: a coworker's own check-ins (off, quiet, normal, active). Absent in older builds. */
+  checkin?: {
+    get: (botId: string) => Promise<import("./checkin").CheckInLevel>;
+    set: (
+      botId: string,
+      level: import("./checkin").CheckInLevel,
+    ) => Promise<import("./checkin").CheckInLevel>;
+  };
   email: EmailDesktopApi;
   /** Sahkarmi Host: use this PC from a phone. Absent in older builds and some tests. */
   host?: HostDesktopApi;

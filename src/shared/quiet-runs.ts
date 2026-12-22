@@ -12,7 +12,8 @@ export const QUIET_RUN_INSTRUCTION = `When a scheduled task or routine step find
 /** A message the app sent on the owner's behalf for a schedule or routine. */
 export function isAutomaticRun(origin: string | undefined, text: string): boolean {
   if (origin === "schedule" || origin === "routine") return true;
-  return /^\[(?:Scheduled task\]|Routine ")/.test(text.trimStart());
+  // A coworker's own check-in (C3) is automatic too.
+  return /^\[(?:Scheduled task\]|Routine "|Check-in from Sahkarmi\])/.test(text.trimStart());
 }
 
 /** The reply ends with the marker line. */

@@ -619,6 +619,13 @@ const gap: Record<string, string> = {
   connectButton: "התחברות",
   connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
   connectSignInAgain: "התחבר שוב",
+  checkinTitle: "מתעדכן בעצמו",
+  checkinHint:
+    "כמה פעמים ביום, בין 9 בבוקר ל-9 בערב, הוא בודק את העבודה שלו וכותב רק כשמשהו צריך אותך. הוא אף פעם לא שולח, משלם או מוחק בעצמו.",
+  checkinOff: "כבוי",
+  checkinQuiet: "שקט (פעם ביום)",
+  checkinNormal: "רגיל (פעמיים ביום)",
+  checkinActive: "פעיל (ארבע פעמים ביום)",
   aiSwitchedOn: "{from} הגיע למגבלה. {to} המשיך במקומו.",
   aiSwitchedResend: "{from} הגיע למגבלה. מעכשיו {to} ממשיך. שלח את ההודעה האחרונה שוב.",
   offerUseAi: "המשך עם {ai}",
