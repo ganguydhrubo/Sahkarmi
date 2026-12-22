@@ -1359,7 +1359,7 @@ export function App() {
   }
 
   /** Creates a real coworker from a Marketplace entry, with its remit already set. */
-  async function addMarketplaceAgent(agent: MarketplaceAgent): Promise<void> {
+  async function addMarketplaceAgent(agent: MarketplaceAgent): Promise<string> {
     const stored = await window.sahkarmi.agent.createBot(
       workspaces().activeWorkspaceId || undefined,
     );
@@ -1373,6 +1373,21 @@ export function App() {
     setBotList((current) => [profile, ...current.filter((item) => item.id !== profile.id)]);
     setLiveMessages((current) => ({ ...current, [profile.id]: [] }));
     setConversationLoaded((current) => ({ ...current, [profile.id]: true }));
+    return profile.id;
+  }
+
+  /**
+   * C1: the three suggested coworkers are made, and the first starts a small real job at once
+   * with the person's own line, so a result shows within the first minute.
+   */
+  async function createTeamFromLine(team: MarketplaceAgent[], line: string): Promise<void> {
+    const ids: string[] = [];
+    for (const agent of team) ids.push(await addMarketplaceAgent(agent));
+    const first = ids[0];
+    if (!first) return;
+    const { firstJobText } = await import("./components/TeamFromLine");
+    await sendMessageToBot(first, firstJobText(line), [], null, false, false, { start: "typed" });
+    selectBot(first);
   }
 
   /** The Tasks view lists recent work across the whole team, so it loads every queue. */
@@ -2740,6 +2755,7 @@ export function App() {
                       );
                     }}
                     onOpenCoworker={selectBot}
+                    onCreateTeam={createTeamFromLine}
                     queues={queues()}
                     approvals={approvals()}
                     schedules={schedules()}
@@ -2970,7 +2986,9 @@ export function App() {
                 <Match when={view() === "marketplace"}>
                   <MarketplaceView
                     bots={workspaceBots()}
-                    onAddAgent={addMarketplaceAgent}
+                    onAddAgent={async (agent) => {
+                      await addMarketplaceAgent(agent);
+                    }}
                     onUpdateAgent={(botId, agent) =>
                       import("../../shared/agent-catalog").then(({ coworkerFromTemplate }) =>
                         updateBot(botId, coworkerFromTemplate(agent)),

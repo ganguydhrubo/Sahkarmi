@@ -130,6 +130,7 @@ function storedJobsChoice(): boolean | null {
 /** Recent work reads the Board's cards; it loads with Home on its own, off the first script. */
 const HomeRecentWork = lazy(() => import("./HomeRecentWork"));
 const FirstHomeIntro = lazy(() => import("./FirstHomeIntro"));
+const TeamFromLine = lazy(() => import("./TeamFromLine"));
 
 /** The release notes load on their own (they are not part of the first script). */
 const WhatsNewCard = lazy(() =>
@@ -154,6 +155,11 @@ function seasonOn(): boolean {
 
 export function HomeView(props: {
   workspaceName?: string;
+  /** C1: makes a team from one line and starts its first job (a new person's Home only). */
+  onCreateTeam?: (
+    team: import("../../../shared/agent-catalog/types").AgentTemplate[],
+    line: string,
+  ) => Promise<void>;
   onStartTour?: () => void;
   bots: BotProfile[];
   /** The workspace's CEO, when there is one: jobs with no clear owner go to it. */
@@ -219,6 +225,24 @@ export function HomeView(props: {
    * only while no coworker has worked yet (an owner with chats already knows the way).
    */
   const [firstDone, setFirstDone] = createSignal(firstJobDone());
+  // C1: the "your work in one line" card, until the person used it or said Not now.
+  const [teamLineDone, setTeamLineDone] = createSignal(
+    (() => {
+      try {
+        return window.localStorage.getItem("sahkarmi:team-from-line-done") === "1";
+      } catch {
+        return false;
+      }
+    })(),
+  );
+  const closeTeamLine = () => {
+    setTeamLineDone(true);
+    try {
+      window.localStorage.setItem("sahkarmi:team-from-line-done", "1");
+    } catch {
+      // A convenience: without it the card shows again next time.
+    }
+  };
   const guiding = () =>
     !firstDone() && props.bots.length > 0 && !props.bots.some((bot) => bot.threadId);
   const guideStep = () => (text().trim() ? 3 : 1);
@@ -609,6 +633,15 @@ export function HomeView(props: {
               workspaceName={props.workspaceName ?? "Sahkarmi"}
               onStartTour={() => props.onStartTour?.()}
             />
+            <Show when={props.onCreateTeam && !teamLineDone()}>
+              <TeamFromLine
+                onCreate={async (team, line) => {
+                  await props.onCreateTeam?.(team, line);
+                  closeTeamLine();
+                }}
+                onDismiss={closeTeamLine}
+              />
+            </Show>
           </Show>
           <Show when={seasonOn()}>
             <Suspense>

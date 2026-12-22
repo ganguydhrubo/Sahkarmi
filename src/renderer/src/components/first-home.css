@@ -88,3 +88,39 @@
   animation: none;
   opacity: 0;
 }
+
+/* C1: "your work in one line" on a new person's Home. */
+.team-from-line {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  max-width: 560px;
+}
+
+.team-from-line form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.team-from-line label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+.team-from-line input {
+  min-width: 0;
+}
+
+.team-from-line-list {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.team-from-line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
