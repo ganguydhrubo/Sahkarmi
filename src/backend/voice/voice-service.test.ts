@@ -95,7 +95,50 @@ describe("spoken replies", () => {
     const text = speakableText(
       "## Done\n\n- **Saved** the [report](https://x.example/r)\n```js\nconsole.log(1)\n```\nSee `file.txt`.",
     );
-    expect(text).toBe("Done Saved the report See file.txt.");
+    expect(text).toBe("Done. Saved the report. The details are in the chat.");
+  });
+
+  it("never reads paths, ids, commands, tables or raw errors aloud (owner, 22 Dec)", () => {
+    const technical = [
+      "Saved it to C:\\Users\\Asha\\Documents\\Sales\\report.xlsx",
+      "The file is in /home/asha/work/q3/report.pdf",
+      "Run `npm install --save-dev vitest` first.",
+      "Task 3f2b6c1e-8a4d-4f0b-9c7e-1d2a3b4c5d6e is done.",
+      "Commit a3f9c21d0b is on the branch.",
+      "| Item | Price |\n|---|---|\n| Rice | 50 |",
+      "Error: ENOENT: no such file or directory, open 'x'\n    at Object.openSync (node:fs:573:3)",
+    ];
+    for (const reply of technical) {
+      const spoken = speakableText(reply);
+      expect(spoken).not.toMatch(/[\\/]|[0-9a-f]{8,}|npm|ENOENT|\||openSync/i);
+    }
+  });
+
+  it("reads one or two short sentences and points to the chat for the rest", () => {
+    const spoken = speakableText(
+      "The report is ready. It has 12 items. I also checked the prices. Three were old, so I fixed them. The total is now correct.",
+    );
+    expect(spoken).toBe("The report is ready. It has 12 items. The details are in the chat.");
+    expect(speakableText("আপনার রিপোর্ট তৈরি। এতে ১২টি জিনিস আছে। দাম মিলিয়ে দেখেছি।", "bn")).toBe(
+      "আপনার রিপোর্ট তৈরি। এতে ১২টি জিনিস আছে। বাকিটা চ্যাটে আছে।",
+    );
+    expect(speakableText("Done.")).toBe("Done.");
+  });
+
+  it("keeps dates and year spans", () => {
+    expect(speakableText("The meeting is on 22/12/2026 at 5 PM.")).toBe(
+      "The meeting is on 22/12/2026 at 5 PM.",
+    );
+    expect(speakableText("Sales for 2024/25 are up.")).toBe("Sales for 2024/25 are up.");
+  });
+
+  it("reads the whole message when the person pressed Read aloud, still without paths", () => {
+    const message =
+      "The report is ready. It has 12 items. I also checked the prices. Three were old, so I fixed them. Saved in C:\\Users\\Asha\\report.xlsx";
+    const whole = speakableText(message, "en", true);
+    expect(whole).toContain("Three were old, so I fixed them.");
+    expect(whole).not.toMatch(/[\\/]/);
+    expect(speakableText(message)).not.toContain("Three were old");
   });
 });
 

@@ -73,12 +73,12 @@ export function stopSpeaking(): void {
  * so the caller can explain what to download. The WAV is decoded in memory and played through Web
  * Audio, so no media URL is needed under the app's content security policy.
  */
-export async function speakText(id: string, text: string): Promise<boolean> {
+export async function speakText(id: string, text: string, whole = false): Promise<boolean> {
   stopSpeaking();
   const request = speakRequest;
   setSpeakingId(id);
   try {
-    const wav = await window.sahkarmi.voice.speak(text, voiceLanguage());
+    const wav = await window.sahkarmi.voice.speak(text, voiceLanguage(), whole);
     if (request !== speakRequest) return true;
     if (!wav) {
       setSpeakingId(null);

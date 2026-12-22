@@ -3218,9 +3218,13 @@ function registerVoiceHandlers(voice: VoiceService, ready: Promise<unknown>): vo
     }
     return voice.transcribe(value);
   });
-  handleTrusted(IPC_CHANNELS.voiceSpeak, (value: unknown, language: unknown) => {
+  handleTrusted(IPC_CHANNELS.voiceSpeak, (value: unknown, language: unknown, whole: unknown) => {
     if (typeof value !== "string") throw new Error("Nothing to read aloud.");
-    return voice.speak(value, typeof language === "string" ? language.slice(0, 12) : "");
+    return voice.speak(
+      value,
+      typeof language === "string" ? language.slice(0, 12) : "",
+      whole === true,
+    );
   });
 }
 

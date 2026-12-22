@@ -4146,7 +4146,8 @@ export interface VoiceDesktopApi {
   transcribe: (samples: Float32Array) => Promise<{ text: string; modelId: string }>;
   /** Returns a WAV file, or null when no voice for the text is installed. */
   /** `language` picks the voice for Latin-script text (German, Spanish…); other scripts are detected. */
-  speak: (text: string, language?: string) => Promise<Uint8Array | null>;
+  /** whole: the person asked for this message (Read aloud), so all of it is read, not the short form. */
+  speak: (text: string, language?: string, whole?: boolean) => Promise<Uint8Array | null>;
   onEvent: (listener: (state: VoiceState) => void) => () => void;
 }
 

@@ -34,7 +34,31 @@ export const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
   speed: 1,
 };
 
-const MAX_SPOKEN_CHARS = 1_500;
+/** A spoken reply is one or two short sentences; the rest stays in the chat (owner, 22 Dec). */
+const MAX_SPOKEN_SENTENCES = 2;
+const MAX_SPOKEN_CHARS = 240;
+/** Read aloud on one message: all of it, up to the earlier limit. */
+const MAX_WHOLE_CHARS = 1_500;
+/** Said after a shortened reply, in the language it was spoken in. */
+const DETAILS_IN_CHAT: Record<string, string> = {
+  en: "The details are in the chat.",
+  hi: "बाकी चैट में है।",
+  bn: "বাকিটা চ্যাটে আছে।",
+  ar: "التفاصيل في المحادثة.",
+  de: "Die Einzelheiten stehen im Chat.",
+  es: "Los detalles están en el chat.",
+  fr: "Les détails sont dans le chat.",
+  he: "הפרטים נמצאים בצ'אט.",
+  it: "I dettagli sono nella chat.",
+  ja: "詳しくはチャットにあります。",
+  ko: "자세한 내용은 채팅에 있습니다.",
+  nl: "De details staan in de chat.",
+  pl: "Szczegóły są w czacie.",
+  pt: "Os detalhes estão no chat.",
+  ru: "Подробности в чате.",
+  tr: "Ayrıntılar sohbette.",
+  zh: "详细内容在聊天里。",
+};
 const NO_ENGINE_HERE =
   "Voice typing models do not work on this computer yet. Voice notes work here.";
 
@@ -116,18 +140,68 @@ export function spokenLanguage(text: string, hint = ""): string {
 const LATIN_LANGUAGES = new Set(["en", "de", "es", "fr", "it", "nl", "pl", "pt", "tr"]);
 
 /** Turns a chat reply into something worth hearing: no code, links or markdown marks. */
-export function speakableText(markdown: string): string {
-  return markdown
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/https?:\/\/\S+/g, " ")
-    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, "")
-    .replace(/[*_~|]+/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, MAX_SPOKEN_CHARS);
+/**
+ * What is read aloud: never code, paths, ids, tables or raw errors. A spoken reply is one or two
+ * short sentences; `whole` (the person pressed Read aloud) reads all of the message.
+ */
+export function speakableText(markdown: string, languageHint = "", whole = false): string {
+  let cut = false;
+  const drop = (pattern: RegExp, text: string, keep = " ") =>
+    text.replace(pattern, () => {
+      cut = true;
+      return keep;
+    });
+  let text = drop(/```[\s\S]*?```/g, markdown);
+  // Tables, raw error lines and stack traces are for reading, never for hearing.
+  text = drop(/^\s*\|.*\|\s*$/gm, text, "");
+  text = drop(/^\s*(?:\w*Error\b|Traceback\b|Exception\b|at \S+ \(.*\)$).*$/gm, text, "");
+  // A plain file name in code marks is said ("report.xlsx"); a command or path is not.
+  text = text.replace(/`([^`]+)`/g, (_whole, inner: string) => {
+    if (/^[\w\- ]+\.[a-z0-9]{1,5}$/i.test(inner)) return inner;
+    cut = true;
+    return " ";
+  });
+  text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  text = drop(/https?:\/\/\S+/g, text);
+  // Paths (C:\…, /home/…, ~/…, a/b/c) and ids (uuids, commit hashes).
+  // A date (22/12/2026) or a year span (2024/25) is digits only and is kept.
+  text = text.replace(/\S*\\\S*|(?:^|\s)~?\/\S+|\S+\/\S+\/\S*/g, (token) => {
+    if (/^\s*[\d/.,-]+$/.test(token)) return token;
+    cut = true;
+    return " ";
+  });
+  text = drop(
+    /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,}\b/gi,
+    text,
+  );
+  // Each line its own sentence, so a heading and a list are not read as one run-on line.
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/, "")
+        .replace(/[*_~|#]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
+    .filter(Boolean)
+    .map((line) => (/[.!?।॥。！？:]$/.test(line) ? line : `${line}.`));
+  const sentences = lines
+    .join(" ")
+    .split(/(?<=[.!?।॥。！？])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => /[\p{L}\p{N}]/u.test(sentence));
+  const most = whole ? MAX_WHOLE_CHARS : MAX_SPOKEN_CHARS;
+  let spoken = (whole ? sentences : sentences.slice(0, MAX_SPOKEN_SENTENCES)).join(" ");
+  if (!whole && sentences.length > MAX_SPOKEN_SENTENCES) cut = true;
+  if (spoken.length > most) {
+    spoken = `${spoken.slice(0, most).replace(/\s+\S*$/, "")}…`;
+    cut = true;
+  }
+  if (!cut) return spoken;
+  const more =
+    DETAILS_IN_CHAT[spokenLanguage(spoken || markdown, languageHint)] ?? DETAILS_IN_CHAT.en;
+  return spoken ? `${spoken} ${more}` : more;
 }
 
 /** Indian scripts have no capitals; end the sentence the way the script does. */
@@ -599,8 +673,8 @@ export class VoiceService extends EventEmitter {
   // ---------------------------------------------------------------- text-to-speech
 
   /** Reads text aloud with the installed voice that fits its script; null when none fits. */
-  async speak(raw: string, languageHint = ""): Promise<Uint8Array | null> {
-    const text = speakableText(raw);
+  async speak(raw: string, languageHint = "", whole = false): Promise<Uint8Array | null> {
+    const text = speakableText(raw, languageHint, whole);
     if (!text) return null;
     const language = spokenLanguage(text, languageHint);
     // The computer's own voice first: it starts at once (a model voice can take seconds a line).

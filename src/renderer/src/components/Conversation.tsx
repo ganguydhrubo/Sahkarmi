@@ -2583,7 +2583,7 @@ export function Conversation(props: ConversationProps) {
       return;
     }
     try {
-      if (!(await speakText(message.id, message.body))) setComposerError(t("voiceNoVoice"));
+      if (!(await speakText(message.id, message.body, true))) setComposerError(t("voiceNoVoice"));
     } catch (error) {
       setComposerError(error instanceof Error ? error.message : String(error));
     }
