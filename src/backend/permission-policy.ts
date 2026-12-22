@@ -107,6 +107,19 @@ export function decide(
   // anything; one that could read a key file could send it anywhere.
   const guarded = protectedPathReason(request);
   if (guarded) return { effective: "ask", level, reason: guarded, grant: null };
+  // Deleting outside the coworker's own folders (or somewhere unknown) is always the owner's
+  // call, in auto mode too (A10 #3). Inside them it follows the level.
+  if (
+    request.category === "file_delete" &&
+    (request.paths.length === 0 || !request.paths.every((path) => insideAny(path, workspaceRoots)))
+  ) {
+    return {
+      effective: "ask",
+      level,
+      reason: "Deleting outside the coworker's own folders always asks the owner.",
+      grant: null,
+    };
+  }
   if (request.taint) {
     return {
       effective: "ask",
