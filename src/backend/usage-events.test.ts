@@ -76,6 +76,7 @@ const EXAMPLES: Record<UsageEventName, Record<string, string | number | boolean 
   limit_reached: { limit: "usage", next: "switched-ai" },
   unclean_exit: { process: "app", reason: "not-closed-properly" },
   crash: { process: "gpu", reason: "crashed" },
+  freeze: { process: "main", seconds: 4, tasks: 2 },
   resources: { cpuAvg: 3, cpuPeak: 41, ramAvgMb: 512, ramPeakMb: 901, startMs: 2400 },
   task_rated: { good: true, kind: "content" },
   auto_run: { what: "schedule", ok: true },

@@ -222,6 +222,7 @@ import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
 import { DryRunDesktopHost } from "./dry-run-desktop-host";
+import { FreezeOffer } from "./freeze-offer";
 import { applyGpuGuard } from "./gpu-guard";
 import { HelperStore, helperFileName, helperPlatform, testManifest } from "./handson-helper";
 import { type HardwareProfile, measureHardware, readComputer } from "./hardware-profile";
@@ -243,6 +244,7 @@ import { cleanUpRuntimes, markRuntimeStarted } from "./runtime-cleanup";
 import { createScreenTextReader, type ScreenTextReader, screenTextNote } from "./screen-text";
 import { ScreenWatch } from "./screen-watch";
 import { readSetupState, writeSetupState } from "./setup-store";
+import { StallWatch, setStallWatch } from "./stall-watch";
 import {
   APP_SCHEME,
   ATTACHMENT_SCHEME,
@@ -456,6 +458,35 @@ let browserHost: CoworkerBrowser | null = null;
 /** Pages asking the owner for the microphone, camera, screen or notifications. */
 let browserPermissions: BrowserPermissionDesk | null = null;
 let agentService: AgentService | null = null;
+
+/**
+ * Notes when the main process itself stops answering (Windows "app hang"), and what it was
+ * doing: an IPC channel name, never content (stall-watch.ts). A stall of 1 s or more is logged;
+ * one of 2 s or more is also a "freeze" usage event.
+ */
+function startStallWatch(): void {
+  // Only a help for finding freezes: it must never stop the app from starting.
+  try {
+    const logFile = typeof appLog.path === "string" ? appLog.path : undefined;
+    const watch = new StallWatch({
+      stallMs: 1_000,
+      logFile,
+      onStall: ({ ms, doing }) => {
+        appLog.write("warn", `main process did not answer for ${ms} ms while ${doing}`);
+        if (ms < 2_000) return;
+        usageEvents?.record("freeze", {
+          process: "main",
+          seconds: Math.min(Math.round(ms / 1000), 3600),
+          tasks: Math.min(agentService?.workingCount() ?? 0, 1000),
+        });
+      },
+    });
+    watch.start();
+    setStallWatch(watch);
+  } catch (error) {
+    appLog.write("warn", "stall watch unavailable", String(error));
+  }
+}
 let mailboxStore: MailboxStore | null = null;
 let updateService: UpdateService | null = null;
 let aiRuntimeService: AiRuntimeService | null = null;
@@ -2804,8 +2835,43 @@ function createWindow(): BrowserWindow {
       void crashRecovery.showRecovery();
     }
   });
-  window.on("unresponsive", () => appLog.write("warn", "window not responding"));
-  window.on("responsive", () => appLog.write("info", "window responding again"));
+  // A hung window: after 10 s the person chooses Wait or Restart window (freeze-offer.ts). A
+  // restart ends only the page; the crash recovery above loads it again and tasks keep running.
+  const freeze = new FreezeOffer({
+    language: () => usageEvents?.language() ?? "en",
+    ask: async (words) => {
+      const { response } = await dialog.showMessageBox(window, {
+        type: "warning",
+        title: "Sahkarmi",
+        message: words.title,
+        detail: words.detail,
+        buttons: [words.wait, words.restart],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+      });
+      return response === 1 ? "restart" : "wait";
+    },
+    restartWindow: () => {
+      if (!window.isDestroyed()) window.webContents.forcefullyCrashRenderer();
+    },
+    onFreeze: (seconds) => {
+      appLog.write("info", `window did not answer for ${seconds} s`);
+      usageEvents?.record("freeze", {
+        process: "window",
+        seconds: Math.min(seconds, 3600),
+        tasks: Math.min(agentService?.workingCount() ?? 0, 1000),
+      });
+    },
+  });
+  window.on("unresponsive", () => {
+    appLog.write("warn", "window not responding");
+    freeze.unresponsive();
+  });
+  window.on("responsive", () => {
+    appLog.write("info", "window responding again");
+    freeze.responsive();
+  });
 
   return window;
 }
@@ -3679,6 +3745,7 @@ if (!hasSingleInstanceLock) {
     .whenReady()
     .then(async () => {
       traceStart("app ready");
+      startStallWatch();
       const timings = new StartupTimings();
       // tasklist takes a few hundred ms: it runs while everything else starts. An update still
       // installing keeps the window hidden (mainWindowHold) and the app quits further down.

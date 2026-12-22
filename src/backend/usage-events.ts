@@ -372,6 +372,8 @@ export const USAGE_EVENT_RULES = {
   },
   unclean_exit: { process: word(USAGE_PROCESSES), reason: word(USAGE_EXIT_REASONS) },
   crash: { process: word(USAGE_PROCESSES), reason: word(USAGE_EXIT_REASONS) },
+  /** The main process or the window did not answer (A2): how long, and how many tasks ran. */
+  freeze: { process: word(["main", "window"]), seconds: int(3600), tasks: int(1000) },
   resources: {
     cpuAvg: int(6400),
     cpuPeak: int(6400),

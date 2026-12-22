@@ -5998,6 +5998,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return Math.max(1, Math.min(own, STEP_PLANS[nextStep(this.#step)].aiTools));
   }
 
+  /** How many coworkers are working right now (a freeze report says how busy the app was). */
+  workingCount(): number {
+    let count = 0;
+    for (const snapshot of this.#snapshots.values()) if (snapshot.activeTurnId) count += 1;
+    return count;
+  }
+
   /** How many coworkers may work at once right now (Settings shows it beside the owner's number). */
   turnCapNow(): number {
     return this.#turnLimit();
