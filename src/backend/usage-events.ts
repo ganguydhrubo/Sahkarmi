@@ -6,6 +6,7 @@
 // list of fields, and every field is one of: a whole number within a limit, true/false, a version
 // number, or a word from a fixed list. A value that does not fit is dropped; an event with a field
 // that is not on its list is dropped whole. There is no field that takes free text.
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AGENT_PROVIDERS } from "../shared/ipc";
 import { OWN_AI_PRESETS } from "../shared/own-ai-presets";
@@ -547,6 +548,7 @@ const MAX_BATCH = 100;
 const OS_BUILD = /^[0-9][0-9.]{0,31}$/;
 
 export class UsageEvents {
+  readonly #path: string;
   readonly #file: JsonFile<EventState>;
   readonly #options: UsageEventsOptions;
   #state: EventState | null = null;
@@ -557,7 +559,8 @@ export class UsageEvents {
   #samples = { count: 0, cpuSum: 0, cpuPeak: 0, ramSum: 0, ramPeak: 0 };
 
   constructor(userDataPath: string, options: UsageEventsOptions) {
-    this.#file = new JsonFile(join(userDataPath, "usage-events.json"), { recoverCorrupt: true });
+    this.#path = join(userDataPath, "usage-events.json");
+    this.#file = new JsonFile(this.#path, { recoverCorrupt: true });
     this.#options = options;
   }
 
@@ -740,6 +743,25 @@ export class UsageEvents {
       void response.body?.cancel().catch(() => undefined);
     } catch {
       // Dropped: usage data is never worth a retry loop.
+    }
+  }
+
+  /**
+   * Windows is signing out or shutting down (session-end): there is no time for an async write,
+   * so the proper close is saved at once. 11 of 19 "unclean exits" from one owner's laptop were
+   * shutdowns where the async write never ran.
+   */
+  closedNowSync(): void {
+    if (!this.#state) return;
+    this.#state = { ...this.#state, running: false };
+    try {
+      writeFileSync(
+        this.#path,
+        `${JSON.stringify(this.#state, null, 2)}
+`,
+      );
+    } catch {
+      // Usage data must never get in the way of a shutdown.
     }
   }
 

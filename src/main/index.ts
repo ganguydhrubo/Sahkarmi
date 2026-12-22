@@ -2680,6 +2680,8 @@ function createWindow(): BrowserWindow {
   // Windows is signing out or shutting down: never hold it up by hiding to the tray.
   window.on("session-end", () => {
     isQuitting = true;
+    // The process may end before any async save; without this the next start counted a crash.
+    usageEvents?.closedNowSync();
   });
   window.on("closed", () => {
     if (mainWindow === window) mainWindow = null;

@@ -408,6 +408,37 @@ describe("usage events: the off switch", () => {
   });
 });
 
+describe("usage events: Windows shuts down", () => {
+  it("remembers a shutdown as a proper close, so the next start reports no unclean exit", async () => {
+    const root = await folder();
+    const sent: string[] = [];
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as { events: Array<{ name: string }> };
+      sent.push(...body.events.map((event) => event.name));
+      return new Response("{}");
+    });
+    const options = {
+      installId: () => "3f2b6c1e-8a4d-4f0b-9c7e-1d2a3b4c5d6e",
+      enabled: () => true,
+      common: COMMON,
+      fetch,
+      now: () => NOW,
+      flushEveryMs: 3_600_000,
+    };
+    const first = new UsageEvents(root, options);
+    await first.initialize();
+    // session-end: no time for anything async, the process may be gone the next moment.
+    first.closedNowSync();
+    const second = new UsageEvents(root, options);
+    await second.initialize();
+    await second.flush();
+    expect(sent).toContain("app_opened");
+    expect(sent).not.toContain("unclean_exit");
+    await first.close();
+    await second.close();
+  });
+});
+
 describe("usage events: what a capture server receives", () => {
   async function capture(): Promise<{ url: string; bodies: Array<Record<string, unknown>> }> {
     const bodies: Array<Record<string, unknown>> = [];
