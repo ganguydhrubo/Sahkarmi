@@ -643,6 +643,8 @@ export const workspaceHi: WorkspaceDictionary = {
   connectButton: "कनेक्ट करें",
   connectSignInEnded: "आपका साइन-इन खत्म हो गया है। जारी रखने के लिए फिर से साइन इन करें।",
   connectSignInAgain: "फिर से साइन इन करें",
+  offerUseAi: "{ai} से जारी रखें",
+  offerSignInAi: "{ai} में साइन इन करें",
   waitMemory:
     "यह संदेश खाली मेमोरी का इंतज़ार कर रहा है और मेमोरी खाली होते ही अपने आप शुरू होगा। अभी {working} सहकर्मी काम कर रहे हैं। दूसरे ऐप बंद करने से मदद मिलती है।",
   waitMemoryLimit:

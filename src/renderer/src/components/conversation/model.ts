@@ -112,6 +112,11 @@ export interface ConversationProps {
   onUndoLearned?: (messageId: string) => void;
   /** The fix button on a failure note: open settings, or start a new chat. */
   onFixFailure?: (reason: import("../../../../shared/turn-failure").TurnErrorReason) => void;
+  /** C0: moves the coworker to another AI already on this PC (its default model). */
+  onSwitchAi?: (
+    botId: string,
+    provider: import("../../../../shared/ipc").AgentProviderId,
+  ) => Promise<void>;
   onDeleteBot?: (botId: string) => void;
   onDeclineTakeover?: () => void;
   onSendQueuedNow?: (deliveryId: string) => void;

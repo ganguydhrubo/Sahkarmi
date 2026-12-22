@@ -619,6 +619,8 @@ const gap: Record<string, string> = {
   connectButton: "התחברות",
   connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
   connectSignInAgain: "התחבר שוב",
+  offerUseAi: "המשך עם {ai}",
+  offerSignInAi: "התחבר ל-{ai}",
   waitMemory:
     "ההודעה הזו ממתינה לזיכרון פנוי ותתחיל לבד ברגע שיתפנה. כרגע עובדים {working} עמיתים. סגירת אפליקציות אחרות עוזרת.",
   waitMemoryLimit:

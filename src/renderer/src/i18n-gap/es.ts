@@ -661,6 +661,8 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Tu sesión ha terminado. Inicia sesión de nuevo para continuar.",
   connectSignInAgain: "Iniciar sesión de nuevo",
+  offerUseAi: "Usar {ai} y continuar",
+  offerSignInAi: "Iniciar sesión en {ai}",
   waitMemory:
     "Este mensaje espera memoria libre y empieza solo en cuanto se libere. Ahora trabajan {working} compañeros. Cerrar otras apps ayuda.",
   waitMemoryLimit:

@@ -659,6 +659,8 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  offerUseAi: "{ai} ile devam et",
+  offerSignInAi: "{ai} hesabına giriş yap",
   waitMemory:
     "Bu mesaj boş bellek bekliyor ve bellek boşalır boşalmaz kendiliğinden başlayacak. Şu an {working} iş arkadaşı çalışıyor. Diğer uygulamaları kapatmak yardımcı olur.",
   waitMemoryLimit:

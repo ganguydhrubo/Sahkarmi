@@ -651,6 +651,8 @@ const gap: Record<string, string> = {
   connectSignInEnded:
     "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
   connectSignInAgain: "もう一度サインイン",
+  offerUseAi: "{ai} で続ける",
+  offerSignInAi: "{ai} にサインイン",
   waitMemory:
     "このメッセージは空きメモリを待っており、空き次第自動で始まります。今 {working} 人の同僚が作業中です。他のアプリを閉じると早くなります。",
   waitMemoryLimit:

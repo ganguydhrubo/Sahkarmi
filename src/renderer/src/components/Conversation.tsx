@@ -43,6 +43,7 @@ import { localSiteAddress, previewKindOf } from "../../../shared/preview";
 import { parseQuickReplies } from "../../../shared/quick-replies";
 import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
 import { deriveActivity, isActivePhase } from "../activity";
+import { type AiOffer, aiOfferFor } from "../ai-offer";
 import { copySelectionAsPlainText, copyText } from "../clipboard";
 import { allCommands, type Command, openPalette, registerCommands, runCommand } from "../commands";
 import { CREW, stableCrewMember } from "../crew";
@@ -122,7 +123,6 @@ import {
 import { ThinkingDisclosure } from "./conversation/thinking";
 import { foldFinishedTurns } from "./conversation/turn-fold";
 import { InterruptedTaskCard } from "./InterruptedTaskCard";
-
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./PanelResizer";
 import { PinnedMessages } from "./PinnedMessages";
 import { PlanCard } from "./PlanCard";
@@ -371,6 +371,9 @@ function MessageBody(props: {
   onResend?: (body: string) => void;
   onUndoLearned?: (messageId: string) => void;
   onFix?: (reason: NonNullable<BotMessage["fix"]>) => void;
+  /** C0: an AI already on this PC that can carry on after a limit (replaces "Open AI & models"). */
+  offer?: AiOffer;
+  onOffer?: () => void;
   onQuickReply?: (choice: string) => void;
 }) {
   const [expanded, setExpanded] = createSignal(false);
@@ -501,16 +504,33 @@ function MessageBody(props: {
             </button>
           </Show>
           <Show when={props.message.fix && props.onFix}>
-            <button
-              type="button"
-              class="message-resend message-fix"
-              onClick={() => {
-                const reason = props.message.fix;
-                if (reason) props.onFix?.(reason);
-              }}
+            <Show
+              when={LIMIT_FIXES.has(props.message.fix ?? "ai-error") && props.offer}
+              fallback={
+                <button
+                  type="button"
+                  class="message-resend message-fix"
+                  onClick={() => {
+                    const reason = props.message.fix;
+                    if (reason) props.onFix?.(reason);
+                  }}
+                >
+                  {t(FIX_LABELS[props.message.fix ?? "ai-error"])}
+                </button>
+              }
             >
-              {t(FIX_LABELS[props.message.fix ?? "ai-error"])}
-            </button>
+              {(offer) => (
+                <button
+                  type="button"
+                  class="message-resend message-fix"
+                  onClick={() => props.onOffer?.()}
+                >
+                  {t(offer().kind === "ready" ? "offerUseAi" : "offerSignInAi", {
+                    ai: PROVIDER_LABELS[offer().provider],
+                  })}
+                </button>
+              )}
+            </Show>
           </Show>
           <Show
             when={
@@ -968,6 +988,8 @@ const FIX_LABELS: Record<NonNullable<BotMessage["fix"]>, MessageKey> = {
   "tool-server": "fixOpenMcp",
 };
 const RESEND_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["network", "ai-silent", "ai-error"]);
+/** Failures where another AI on this PC can carry on (C0). */
+const LIMIT_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["free-limit", "usage-limit"]);
 
 export function Conversation(props: ConversationProps) {
   const titleAura = statusAura(() => props.status);
@@ -3170,6 +3192,39 @@ export function Conversation(props: ConversationProps) {
                               }
                               onResend={(body) => void submitMessage(body)}
                               onUndoLearned={props.onUndoLearned}
+                              offer={
+                                props.bot && providerForModel(props.bot.model) === "opencode"
+                                  ? aiOfferFor(
+                                      props.agentStatus.providers,
+                                      providerForModel(props.bot.model),
+                                    )
+                                  : null
+                              }
+                              onOffer={() => {
+                                const botId = props.bot?.id;
+                                const offer =
+                                  props.bot && providerForModel(props.bot.model) === "opencode"
+                                    ? aiOfferFor(
+                                        props.agentStatus.providers,
+                                        providerForModel(props.bot.model),
+                                      )
+                                    : null;
+                                if (!botId || !offer) return;
+                                if (offer.kind === "sign-in") {
+                                  void window.sahkarmi.providerSetup
+                                    ?.connect(offer.provider)
+                                    .catch(() => undefined);
+                                  return;
+                                }
+                                // The task waited; it carries on with the chosen AI at once.
+                                const last = props.messages.findLast(
+                                  (item) => item.author === "you" && item.body.trim(),
+                                );
+                                void props
+                                  .onSwitchAi?.(botId, offer.provider)
+                                  .then(() => (last ? submitMessage(last.body) : undefined))
+                                  .catch(() => undefined);
+                              }}
                               onFix={(reason) => {
                                 if (RESEND_FIXES.has(reason)) {
                                   const last = props.messages.findLast(

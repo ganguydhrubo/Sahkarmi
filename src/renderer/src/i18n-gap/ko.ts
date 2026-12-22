@@ -630,6 +630,8 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  offerUseAi: "{ai}로 계속하기",
+  offerSignInAi: "{ai}에 로그인",
   waitMemory:
     "이 메시지는 여유 메모리를 기다리며, 메모리가 비면 자동으로 시작됩니다. 지금 동료 {working}명이 일하고 있습니다. 다른 앱을 닫으면 도움이 됩니다.",
   waitMemoryLimit:

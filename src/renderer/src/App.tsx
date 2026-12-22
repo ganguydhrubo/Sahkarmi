@@ -47,7 +47,7 @@ import type {
   UpdateStatus,
   WorkspaceState,
 } from "../../shared/ipc";
-import { providerForModel } from "../../shared/ipc";
+import { DEFAULT_MODEL_FOR_PROVIDER, providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
 import { vocab } from "./activity-vocab";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
@@ -3266,6 +3266,9 @@ export function App() {
                         const botId = activeBot()?.id;
                         if (botId) void undoLearned(botId, messageId);
                       }}
+                      onSwitchAi={(botId, provider) =>
+                        updateBot(botId, { model: DEFAULT_MODEL_FOR_PROVIDER[provider] })
+                      }
                       onFixFailure={(reason) => {
                         const botId = activeBot()?.id;
                         if (reason === "chat-too-long") {

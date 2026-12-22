@@ -601,6 +601,8 @@ const gap: Record<string, string> = {
   connectButton: "连接",
   connectSignInEnded: "您的登录已失效。请重新登录以继续。",
   connectSignInAgain: "重新登录",
+  offerUseAi: "用 {ai} 继续",
+  offerSignInAi: "登录 {ai}",
   waitMemory:
     "这条消息正在等待空闲内存，内存一空出就会自动开始。现在有 {working} 位同事在工作。关闭其他应用会有帮助。",
   waitMemoryLimit:

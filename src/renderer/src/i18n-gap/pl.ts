@@ -660,6 +660,8 @@ const gap: Record<string, string> = {
   connectButton: "Połącz",
   connectSignInEnded: "Twoje logowanie wygasło. Zaloguj się ponownie, aby kontynuować.",
   connectSignInAgain: "Zaloguj się ponownie",
+  offerUseAi: "Kontynuuj z {ai}",
+  offerSignInAi: "Zaloguj się do {ai}",
   waitMemory:
     "Ta wiadomość czeka na wolną pamięć i zacznie się sama, gdy tylko się zwolni. Teraz pracuje {working} współpracowników. Zamknięcie innych aplikacji pomaga.",
   waitMemoryLimit:

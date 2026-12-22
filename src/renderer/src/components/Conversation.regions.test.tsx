@@ -628,6 +628,34 @@ describe("Message list", () => {
     expect(onFixFailure).toHaveBeenCalledWith("free-limit");
   });
 
+  it("offers an AI already signed in on this PC when the free AI is used up, and carries on (C0)", async () => {
+    const onSwitchAi = vi.fn(async (_botId: string, _provider: string) => undefined);
+    const view = mount({
+      bot: { ...asha, model: "opencode-free" },
+      onSwitchAi,
+      onFixFailure: vi.fn(),
+      messages: [
+        note("m1", "you", "Write the GST summary"),
+        note("m2", "bot", "The free AI has reached its limit.", {
+          status: "Error",
+          fix: "free-limit",
+        }),
+      ],
+    });
+    // readyStatus: ChatGPT (Codex) and Claude are both installed and signed in.
+    fireEvent.click(screen.getByRole("button", { name: "Use ChatGPT (Codex) and continue" }));
+    await waitFor(() => expect(onSwitchAi).toHaveBeenCalledWith(asha.id, "codex"));
+    await waitFor(() =>
+      expect(view.onSendMessage).toHaveBeenCalledWith(
+        "Write the GST summary",
+        [],
+        null,
+        expect.anything(),
+      ),
+    );
+    expect(document.querySelectorAll(".message-fix")).toHaveLength(1);
+  });
+
   it("every failure reason shows its plain line and exactly one fix button", async () => {
     const { TURN_ERROR_REASONS } = await import("../../../shared/turn-failure");
     for (const reason of TURN_ERROR_REASONS) {

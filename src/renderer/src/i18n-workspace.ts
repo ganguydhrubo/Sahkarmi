@@ -667,6 +667,8 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  offerUseAi: "Use {ai} and continue",
+  offerSignInAi: "Sign in to {ai}",
   waitMemory:
     "This message waits for free memory and starts by itself as soon as memory frees up. {working} coworkers are working now. Closing other apps helps.",
   waitMemoryLimit:

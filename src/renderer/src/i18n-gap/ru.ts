@@ -657,6 +657,8 @@ const gap: Record<string, string> = {
   connectButton: "Подключить",
   connectSignInEnded: "Срок вашего входа истёк. Войдите снова, чтобы продолжить.",
   connectSignInAgain: "Войти снова",
+  offerUseAi: "Продолжить с {ai}",
+  offerSignInAi: "Войти в {ai}",
   waitMemory:
     "Это сообщение ждёт свободной памяти и начнётся само, как только она освободится. Сейчас работают коллег: {working}. Закрытие других приложений помогает.",
   waitMemoryLimit:
