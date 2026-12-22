@@ -80,8 +80,14 @@ What is sent, to the same address as before (the project's Google Apps Script re
   8. **tool_used**: the kind of tool (command, file, browser, web, coworker, approval, tool) and
      whether it worked
   9. **limit_reached**: usage or credits, and whether you then tried again or changed the AI
-  10. **unclean_exit** and **crash**: which part of the app and a reason code
-  11. **resources**, once a day: average and peak processor % and memory MB of the app (rounded),
+  10. **unclean_exit** and **crash**: which part of the app and a reason code; for a crash also
+      the process's exit code (a number) and a short name for it, such as "access-violation"
+  11. **freeze**: the app or its window did not answer: which of the two, for how many seconds,
+      and how many tasks were running
+  12. **handson_opened** and **handson_first_action** (Open Dive): opened from the chat or the
+      shortcut, on this computer or with your own key, and whether the first action was an
+      instant command or a coworker step
+  13. **resources**, once a day: average and peak processor % and memory MB of the app (rounded),
       and the app's start time
 
 What is **never** sent: chat text, prompts, replies, file names, folder paths, web addresses,

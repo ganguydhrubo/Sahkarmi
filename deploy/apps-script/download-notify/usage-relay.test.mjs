@@ -158,7 +158,7 @@ const EXAMPLES = {
   tool_used: { tool: "browser", ok: true },
   limit_reached: { limit: "usage", next: "switched-ai" },
   unclean_exit: { process: "app", reason: "not-closed-properly" },
-  crash: { process: "gpu", reason: "crashed" },
+  crash: { process: "gpu", reason: "crashed", code: 3221225477, sig: "access-violation" },
   freeze: { process: "main", seconds: 4, tasks: 2 },
   handson_opened: { via: "shortcut", mode: "local" },
   handson_first_action: { kind: "instant" },

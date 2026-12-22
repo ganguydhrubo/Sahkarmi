@@ -38,6 +38,27 @@ const bool = (optional = false): Rule => ({ kind: "bool", optional });
 const slug = (): Rule => ({ kind: "slug", optional: true });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Short names for the Windows exit codes a crash usually has. */
+const CRASH_CODES: Record<number, string> = {
+  3221225477: "access-violation",
+  3221225725: "stack-overflow",
+  3221226356: "heap-corruption",
+  3221225501: "illegal-instruction",
+  3221226505: "buffer-overrun",
+  3758096392: "out-of-memory",
+  2147483651: "breakpoint",
+};
+export const CRASH_SIGNATURES = [...new Set(Object.values(CRASH_CODES)), "signal", "other"];
+
+/** The crash event's code and signature from a process's exit code; nothing when unknown. */
+export function crashCode(exitCode: unknown): { code?: number; sig?: string } {
+  if (typeof exitCode !== "number" || !Number.isInteger(exitCode) || exitCode === 0) return {};
+  const code = exitCode >>> 0;
+  // On a Mac a crash is a small signal number (SIGSEGV 11, SIGABRT 6…).
+  const sig = CRASH_CODES[code] ?? (code < 128 ? "signal" : "other");
+  return { code, sig };
+}
 const TOKENS_MAX = 2_000_000_000;
 
 export const USAGE_PROVIDERS: readonly string[] = [...AGENT_PROVIDERS, "own-ai", "other"];
@@ -371,7 +392,13 @@ export const USAGE_EVENT_RULES = {
     next: word(["retried", "switched-ai", "none"]),
   },
   unclean_exit: { process: word(USAGE_PROCESSES), reason: word(USAGE_EXIT_REASONS) },
-  crash: { process: word(USAGE_PROCESSES), reason: word(USAGE_EXIT_REASONS) },
+  crash: {
+    process: word(USAGE_PROCESSES),
+    reason: word(USAGE_EXIT_REASONS),
+    /** The process's exit code (unsigned) and a short name for the well-known ones (A4). */
+    code: int(4_294_967_295, true),
+    sig: word(CRASH_SIGNATURES, true),
+  },
   /** The main process or the window did not answer (A2): how long, and how many tasks ran. */
   freeze: { process: word(["main", "window"]), seconds: int(3600), tasks: int(1000) },
   resources: {

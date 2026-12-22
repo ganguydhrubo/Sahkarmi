@@ -8,6 +8,7 @@ import {
   attachmentKind,
   cleanSlug,
   countBand,
+  crashCode,
   dayBand,
   isoWeek,
   minuteBand,
@@ -75,7 +76,7 @@ const EXAMPLES: Record<UsageEventName, Record<string, string | number | boolean 
   tool_used: { tool: "browser", ok: true },
   limit_reached: { limit: "usage", next: "switched-ai" },
   unclean_exit: { process: "app", reason: "not-closed-properly" },
-  crash: { process: "gpu", reason: "crashed" },
+  crash: { process: "gpu", reason: "crashed", code: 3221225477, sig: "access-violation" },
   freeze: { process: "main", seconds: 4, tasks: 2 },
   resources: { cpuAvg: 3, cpuPeak: 41, ramAvgMb: 512, ramPeakMb: 901, startMs: 2400 },
   task_rated: { good: true, kind: "content" },
@@ -638,5 +639,16 @@ describe("Counts for the new places", () => {
     expect(USAGE_FEATURES).toContain("first-result");
     expect(USAGE_ACTIONS).toContain("next-step");
     expect(USAGE_FEATURES).not.toContain("sample-sales.csv");
+  });
+});
+
+describe("usage events: crash details (A4)", () => {
+  it("names the well-known Windows exit codes and keeps unknown ones as a number", () => {
+    expect(crashCode(-1073741819)).toEqual({ code: 0xc0000005, sig: "access-violation" });
+    expect(crashCode(0xc00000fd)).toEqual({ code: 0xc00000fd, sig: "stack-overflow" });
+    expect(crashCode(11)).toEqual({ code: 11, sig: "signal" });
+    expect(crashCode(0x1234abcd)).toEqual({ code: 0x1234abcd, sig: "other" });
+    expect(crashCode(0)).toEqual({});
+    expect(crashCode("x")).toEqual({});
   });
 });

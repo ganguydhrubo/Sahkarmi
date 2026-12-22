@@ -644,6 +644,11 @@ var USE_HANDSON_VIA = { chat: 1, shortcut: 1 };
 var USE_HANDSON_MODES = { local: 1, "own-key": 1 };
 var USE_HANDSON_FIRST = { instant: 1, coworker: 1 };
 var USE_FREEZE_PROCESSES = { main: 1, window: 1 };
+// Mirrors CRASH_SIGNATURES in src/backend/usage-events.ts.
+var USE_CRASH_SIGS = {
+  "access-violation": 1, "stack-overflow": 1, "heap-corruption": 1, "illegal-instruction": 1,
+  "buffer-overrun": 1, "out-of-memory": 1, breakpoint: 1, signal: 1, other: 1,
+};
 var USE_STEPS = { language: 1, provider: 1, permissions: 1 };
 var USE_STEP_STATES = { shown: 1, finished: 1, skipped: 1, abandoned: 1 };
 var USE_PLANS = { free: 1, plan: 1, "own-key": 1 };
@@ -984,7 +989,12 @@ function recordUsageEvents(props, data, sink) {
           if (USE_PROCESSES[ev.process]) {
             p.process = ev.process;
             p.reason = USE_REASONS[ev.reason] ? ev.reason : "other";
-            addCapped(use, ev.name === "crash" ? "crashes" : "uncleanExits", p.process + " " + p.reason, 1);
+            // 0.43 and later: the exit code and a short name for it (A4).
+            var crashCode = healthCount(ev.code, 4294967295);
+            if (crashCode) p.code = crashCode;
+            var crashSig = useWord(USE_CRASH_SIGS, ev.sig);
+            if (crashSig) p.sig = crashSig;
+            addCapped(use, ev.name === "crash" ? "crashes" : "uncleanExits", p.process + " " + p.reason + (crashSig ? " " + crashSig : ""), 1);
           }
           break;
         case "resources":

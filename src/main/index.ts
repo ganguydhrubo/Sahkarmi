@@ -119,6 +119,7 @@ import { TelegramBridge } from "../backend/telegram-bridge";
 import { UsageDepth } from "../backend/usage-depth";
 import {
   attachmentKind,
+  crashCode,
   isLimitText,
   USAGE_OWN_AI_COMPANIES,
   UsageEvents,
@@ -2813,7 +2814,11 @@ function createWindow(): BrowserWindow {
     liveControl?.mainWindowGone();
     if (details.reason !== "clean-exit" && details.reason !== "killed") {
       usageSignals?.note("crash", "window");
-      usageEvents?.record("crash", { process: "window", reason: exitReason(details.reason) });
+      usageEvents?.record("crash", {
+        process: "window",
+        reason: exitReason(details.reason),
+        ...crashCode(details.exitCode),
+      });
     }
     if (details.reason === "clean-exit" || window.isDestroyed()) return;
     if (crashRecovery.stopped()) {
@@ -5510,6 +5515,7 @@ function startDailyUsageCount(): void {
         usageEvents?.record("crash", {
           process: details.type === "GPU" ? "gpu" : "helper",
           reason: exitReason(details.reason),
+          ...crashCode(details.exitCode),
         });
       });
       app.on("before-quit", () => void signals.flush());
