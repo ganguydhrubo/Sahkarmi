@@ -924,7 +924,13 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         ? `<sahkarmi_coworker_instructions>\n${session.instructions}\n</sahkarmi_coworker_instructions>\n\n`
         : "";
     session.instructionsSent = true;
-    prompt.push({ type: "text", text: `${instructions}${text}` });
+    // The file links below are file:// addresses. Some agents turn file:///C:/x into \C:\x,
+    // which Windows refuses (19 times with Gemini in one owner's log), so each file is also
+    // named by its own path, which every agent can open.
+    const files = links.length
+      ? `\n\n${ATTACHED_FILES_LINE}\n${links.map((path) => `- ${path}`).join("\n")}`
+      : "";
+    prompt.push({ type: "text", text: `${instructions}${text}${files}` });
     for (const [index, path] of links.entries()) {
       prompt.push({ type: "resource_link", uri: pathToFileURL(path).href, name: basename(path) });
       // An attached picture goes in as image input where the agent accepts it (ACP prompt
@@ -1789,6 +1795,9 @@ export function readModelOptions(result: unknown): AcpModelOption[] {
       name: String(model.name ?? model.modelId),
     }));
 }
+
+/** Heads the list of attached files in the prompt; the agent opens them by these paths. */
+const ATTACHED_FILES_LINE = "Attached files (open them by these exact paths):";
 
 function readInput(params: unknown): { text: string; links: string[] } {
   const items =

@@ -754,6 +754,48 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     }
   });
 
+  it("names a handed-over file by its own path, so an agent never gets /C:/… (A9 point 3)", async () => {
+    const client = createOpenCodeClient(
+      { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
+      join(root, "transcripts"),
+    );
+    client.start();
+    try {
+      const opened = await client.request<{ thread: { id: string } }>("thread/start", {
+        cwd: root,
+      });
+      // Spaces, Bangla letters and a long name, as the owner's Shared\Transfers files have.
+      const file = join(
+        root,
+        "Shared",
+        "Transfers",
+        "msg 1",
+        "বিক্রির রিপোর্ট ডিসেম্বর final v2.xlsx",
+      );
+      await client.request("turn/start", {
+        threadId: opened.thread.id,
+        input: [
+          { type: "text", text: "Check this file" },
+          { type: "mention", name: "report", path: file },
+        ],
+      });
+      await waitFor(async () =>
+        (await readLog()).some((entry) => entry.method === "session/prompt"),
+      );
+      const prompt = (await readLog()).find((entry) => entry.method === "session/prompt");
+      if (!prompt) throw new Error("no session/prompt");
+      const parts = (
+        prompt.params as { prompt: Array<{ type: string; text?: string; uri?: string }> }
+      ).prompt;
+      const text = parts.find((part) => part.type === "text")?.text ?? "";
+      expect(text).toContain(file);
+      expect(text).not.toMatch(/\/[A-Za-z]:\//);
+      expect(parts.find((part) => part.type === "resource_link")?.uri).toMatch(/^file:\/\//);
+    } finally {
+      await client.stop();
+    }
+  });
+
   it("leaves out an MCP server that breaks a turn and reopens the same chat without it", async () => {
     const client = createOpenCodeClient(
       { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
