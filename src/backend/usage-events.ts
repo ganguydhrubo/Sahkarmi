@@ -6,7 +6,7 @@
 // list of fields, and every field is one of: a whole number within a limit, true/false, a version
 // number, or a word from a fixed list. A value that does not fit is dropped; an event with a field
 // that is not on its list is dropped whole. There is no field that takes free text.
-import { writeFileSync } from "node:fs";
+import { renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AGENT_PROVIDERS } from "../shared/ipc";
 import { OWN_AI_PRESETS } from "../shared/own-ai-presets";
@@ -755,11 +755,10 @@ export class UsageEvents {
     if (!this.#state) return;
     this.#state = { ...this.#state, running: false };
     try {
-      writeFileSync(
-        this.#path,
-        `${JSON.stringify(this.#state, null, 2)}
-`,
-      );
+      // A temporary file, then a rename: a process ended mid-write never leaves half a file.
+      const temporary = `${this.#path}.${process.pid}.closing.tmp`;
+      writeFileSync(temporary, `${JSON.stringify(this.#state, null, 2)}\n`);
+      renameSync(temporary, this.#path);
     } catch {
       // Usage data must never get in the way of a shutdown.
     }
