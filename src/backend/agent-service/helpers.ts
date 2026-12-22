@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type {
   AccountUsage,
   AccountUsageLimit,
@@ -140,4 +141,22 @@ export function toolAnswer(success: boolean, text: string): ToolAnswer {
 
 export function isStringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+/**
+ * A file path as an AI sent it, made into one this computer opens. Gemini turns file:///C:/x
+ * into /C:/x, which Windows refuses (A13 point 19: 13 times in four days, files in
+ * Shared/Transfers). A file:// address is read as one; anything else is left as it came.
+ */
+export function agentPath(path: string, platform: NodeJS.Platform = process.platform): string {
+  const trimmed = path.trim();
+  if (/^file:\/\//i.test(trimmed)) {
+    try {
+      return fileURLToPath(trimmed, { windows: platform === "win32" });
+    } catch {
+      return trimmed;
+    }
+  }
+  if (platform === "win32" && /^[\\/][A-Za-z]:[\\/]/.test(trimmed)) return trimmed.slice(1);
+  return trimmed;
 }

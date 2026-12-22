@@ -96,6 +96,7 @@ import {
   type ModelListResponse,
 } from "./agent-service/defaults";
 import {
+  agentPath,
   finiteNumberOrNull,
   isArchivedThreadError,
   isDynamicToolCall,
@@ -5730,8 +5731,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const refusal = messageRefusal(sender, target, ceoBotId);
       if (refusal) throw new Error(`${target.name}: ${refusal}`);
     }
-    const paths = args.paths ?? [];
-    if (!isStringList(paths)) throw new Error("paths must be an array of local file paths.");
+    const given = args.paths ?? [];
+    if (!isStringList(given)) throw new Error("paths must be an array of local file paths.");
+    const paths = given.map((path) => agentPath(path));
     const colleague = this.#colleagueFolderIn(senderBotId, paths);
     if (colleague) throw new Error(`Those files are in ${colleague}'s private folder.`);
     const replyTo = args.replyToMessageId;
