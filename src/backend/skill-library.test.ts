@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MARKETPLACE_AGENTS, MARKETPLACE_SKILLS } from "../shared/marketplace";
 import {
   installedSkillNames,
+  isLearnedSkillFile,
   LearnedSkills,
   learnedSkillId,
   learnedSkillNames,
@@ -142,5 +143,22 @@ describe("LearnedSkills", () => {
     const text = (await skills.read("bank-reconciliation")) ?? "";
     expect(text).toContain("Version: 6");
     for (let i = 0; i < 6; i += 1) expect(text).toContain(`change ${i}`);
+  });
+});
+
+describe("a learned skill is never a file of the answer (A13 point 37)", () => {
+  it("knows a learned-skill note by its first line, and leaves other files alone", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "sahkarmi-skill-file-"));
+    try {
+      const note = join(folder, "local-html-preview.md");
+      const report = join(folder, "report.md");
+      await writeFile(note, "<!-- sahkarmi-learned-skill: v1 -->\n# Show a page\n");
+      await writeFile(report, "# Sales report\n");
+      expect(await isLearnedSkillFile(note)).toBe(true);
+      expect(await isLearnedSkillFile(report)).toBe(false);
+      expect(await isLearnedSkillFile(join(folder, "missing.md"))).toBe(false);
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
   });
 });

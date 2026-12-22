@@ -265,7 +265,12 @@ import type { ResourceAssignmentStore } from "./resource-assignments";
 import type { RoutineApprovalResult } from "./routine-store";
 import type { NewRunEvent } from "./run-events";
 import { capToolSchemas } from "./schema-depth";
-import { installedSkillNames, LearnedSkills, learnedSkillNames } from "./skill-library";
+import {
+  installedSkillNames,
+  isLearnedSkillFile,
+  LearnedSkills,
+  learnedSkillNames,
+} from "./skill-library";
 import { startFirst } from "./start-order";
 import {
   describeSource,
@@ -8225,9 +8230,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     try {
       files = await deliverableFiles({
         roots: [bot.workspacePath, this.#store.sharedRoot],
-        excludeRoots: [join(this.#store.sharedRoot, "Transfers")],
+        excludeRoots: [
+          join(this.#store.sharedRoot, "Transfers"),
+          join(this.#store.sharedRoot, "Skills"),
+        ],
         since,
       });
+      // A coworker's own learned skill is a note for itself, never the answer (A13 point 37).
+      const kept: string[] = [];
+      for (const path of files) if (!(await isLearnedSkillFile(path))) kept.push(path);
+      files = kept;
     } catch {
       return;
     }

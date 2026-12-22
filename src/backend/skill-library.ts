@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { findMarketplaceSkill, MARKETPLACE_SKILLS } from "../shared/marketplace";
 import { renameWithRetry } from "./json-file";
@@ -78,6 +78,22 @@ export class SkillLibrary {
 /** First line of every skill a coworker wrote, so only those files are ever changed or removed. */
 const LEARNED_MARKER = "<!-- sahkarmi-learned-skill:";
 const LEARNED_FOLDER = "Learned";
+
+/** True for a note a coworker wrote for itself (save_skill): never a file of an answer. */
+export async function isLearnedSkillFile(path: string): Promise<boolean> {
+  try {
+    const handle = await open(path, "r");
+    try {
+      const head = Buffer.alloc(64);
+      const { bytesRead } = await handle.read(head, 0, head.length, 0);
+      return head.subarray(0, bytesRead).toString("utf8").trimStart().startsWith(LEARNED_MARKER);
+    } finally {
+      await handle.close();
+    }
+  } catch {
+    return false;
+  }
+}
 export const MAX_LEARNED_SKILLS = 200;
 
 export interface LearnedSkill {
