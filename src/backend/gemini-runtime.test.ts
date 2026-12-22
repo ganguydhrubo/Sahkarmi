@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BotSummary } from "../shared/ipc";
 import type { GeminiAccountSource } from "./gemini-accounts";
-import { GeminiRotation, IdleWatch, pickPrewarmBots } from "./gemini-runtime";
+import { GeminiRotation, geminiIdleDelay, IdleWatch, pickPrewarmBots } from "./gemini-runtime";
 
 function bot(id: string, model: string, threadId: string | null, updatedAt: string): BotSummary {
   return { id, model, threadId, updatedAt } as unknown as BotSummary;
@@ -125,5 +125,13 @@ describe("GeminiRotation", () => {
     expect(await rotation.plan("bot", "b")).toEqual({ kind: "none" });
     now = 16 * 60_000;
     expect(await rotation.plan("bot", "b")).toEqual({ kind: "switch", accountId: "default" });
+  });
+});
+
+describe("Google's server goes to sleep like the other AIs (A13 point 9)", () => {
+  it("stops after a minute when no coworker uses Gemini, else after its time made shorter when memory is short", () => {
+    expect(geminiIdleDelay(false, (ms) => ms)).toBe(60_000);
+    expect(geminiIdleDelay(true, (ms) => ms)).toBe(30 * 60_000);
+    expect(geminiIdleDelay(true, (ms) => Math.min(ms, 2 * 60_000))).toBe(2 * 60_000);
   });
 });

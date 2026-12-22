@@ -201,7 +201,7 @@ import {
   SAHKARMI_DESKTOP_NAMESPACE,
 } from "./desktop/desktop-tools";
 import type { GeminiAccountSource } from "./gemini-accounts";
-import { GeminiRotation, IdleWatch, pickPrewarmBots } from "./gemini-runtime";
+import { GeminiRotation, geminiIdleDelay, IdleWatch, pickPrewarmBots } from "./gemini-runtime";
 import { HiddenMessageStore } from "./hidden-messages";
 import { understandFirstPrompt } from "./home-brain";
 import type { ComposioClient } from "./integrations/composio-client";
@@ -594,6 +594,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #geminiIdle = new IdleWatch({
     isBusy: () => this.#providerBusy("antigravity") || this.#providerStarts.has("antigravity"),
     onIdle: () => this.#sleepProvider("antigravity"),
+    delayMs: () =>
+      geminiIdleDelay(
+        this.#store.list().some((bot) => providerForBot(bot) === "antigravity"),
+        (usualMs) => idleCloseMs(usualMs),
+        AgentService.UNUSED_PROVIDER_IDLE_MS,
+      ),
   });
   /**
    * OpenCode and the other agent servers each hold hundreds of MB. One nobody uses stops soon after

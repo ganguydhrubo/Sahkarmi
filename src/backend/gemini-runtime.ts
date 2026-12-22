@@ -23,6 +23,19 @@ export const geminiIdleMs = (): number => {
 };
 
 /**
+ * How long Google's server (about 700 MB in six processes) stays up with nothing to do, like the
+ * other AIs (A13 point 9): a minute when no coworker uses Gemini, otherwise its usual time made
+ * shorter when memory is short.
+ */
+export function geminiIdleDelay(
+  usedByCoworker: boolean,
+  shorten: (usualMs: number) => number,
+  unusedMs = 60_000,
+): number {
+  return usedByCoworker ? shorten(geminiIdleMs()) : unusedMs;
+}
+
+/**
  * The Gemini coworkers whose conversations are reopened in the background once the server is up,
  * so their next message skips that step: the most recently used ones that already have a
  * conversation (a coworker that never ran keeps no thread, so moving it to another AI stays free).
