@@ -21,7 +21,14 @@ import { lightLook } from "../light-way";
 import { instantCommand } from "../live-instant";
 import { liveIntent } from "../live-intent";
 import { RealtimeAudio } from "../live-realtime-audio";
-import { earlierVoiceChoice, pickLiveDictation, sizeLabel, voiceLanguageRows } from "../live-voice";
+import {
+  earlierVoiceChoice,
+  pickLiveDictation,
+  setSpokenLanguage,
+  sizeLabel,
+  spokenLanguage,
+  voiceLanguageRows,
+} from "../live-voice";
 import { LocalDictation } from "../local-dictation";
 import { language } from "../preferences";
 import {
@@ -321,19 +328,42 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       .map((id) => all.find((candidate) => candidate.id === id))
       .filter((candidate): candidate is VoiceModelInfo => Boolean(candidate));
   });
-  /** The model on this computer cannot hear the app's language: say so and offer the right one. */
+  /**
+   * The model on this computer cannot hear the language the person speaks (their own answer,
+   * else the app's language): the one that can. The app's language is only a guess, so the
+   * Call asks once instead of warning (owner's screenshot, 22 Dec: Bangla voice, English app).
+   */
   const betterVoice = createMemo(() => {
     const current = model();
     const state = voiceState();
     if (!current?.installed || !state) return null;
-    const code = language().toLowerCase().split("-")[0] ?? "";
+    const code = (spokenLanguage() ?? language()).toLowerCase().split("-")[0] ?? "";
     const hears = (candidate: VoiceModelInfo) =>
       candidate.languages.some(
         (heard) => heard === "auto" || heard === code || (heard === "hi-en" && code === "hi"),
       );
     if (hears(current)) return null;
-    return pickLiveDictation(state.models, null, language(), lightLook());
+    const better = pickLiveDictation(state.models, null, code, lightLook());
+    return better && better.id !== current.id ? better : null;
   });
+  /** The language a model hears, to remember as the person's answer. */
+  const languageOf = (candidate: VoiceModelInfo) => {
+    const [code] = candidate.languages;
+    if (code === "hi-en") return "hi";
+    return code && code !== "auto" ? code : voiceLanguage();
+  };
+  /** The once-asked question: the voice on this computer, or the one for the app's language. */
+  const speakAgain = createMemo(() => {
+    const better = betterVoice();
+    const current = model();
+    if (!better || !current || spokenLanguage()) return [];
+    return [current, better];
+  });
+  /** The person's answer to "What will you speak?": remembered, and that voice is used. */
+  async function answerSpeak(candidate: VoiceModelInfo) {
+    setSpokenLanguage(languageOf(candidate));
+    await pick(candidate.id);
+  }
 
   async function download(id = model()?.id) {
     if (!id) return;
@@ -388,6 +418,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     const id = voiceModelForLanguage(value, lightLook());
     if (!id) return;
     await updateVoiceSettings({ dictationLanguage: value }).catch(() => undefined);
+    setSpokenLanguage(value);
     await pick(id);
   }
 
@@ -1252,8 +1283,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       <header class="handson-card-head">
         <AgentAvatar bot={props.bot} />
         <strong class="handson-card-name">{props.botName}</strong>
-        <span class="handson-card-pill" data-state="off">
-          {lt("lvStopped")}
+        {/* The talk ended, not the task: say the same as the chat's header (owner, 22 Dec). */}
+        <span class="handson-card-pill" data-state={props.busy ? "thinking" : "off"}>
+          {props.busy ? lt("lvThinking") : lt("lvStopped")}
         </span>
         <button
           type="button"
@@ -1270,13 +1302,22 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       </header>
       <p class="handson-card-line">
         <span class="handson-card-wave" aria-hidden="true" />
-        {lt("lvEnded")}
+        {props.busy ? lt("lvEndedBusy") : lt("lvEnded")}
       </p>
       <p class="handson-card-quiet">{lt("lvEndedLine")}</p>
       <div class="handson-card-actions">
         <button type="button" class="handson-card-primary own-look" onClick={() => void start()}>
           {lt("lvRestart")}
         </button>
+        <Show when={props.busy}>
+          <button
+            type="button"
+            class="handson-card-link own-look"
+            onClick={() => props.onStopTask()}
+          >
+            {lt("lvStopTask")}
+          </button>
+        </Show>
         <button type="button" class="handson-card-link own-look" onClick={focusChat}>
           {lt("lvOpenChat")}
         </button>
@@ -1377,17 +1418,23 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           </Show>
         </p>
       </Show>
-      <Show when={phase() === "off" && !usingRealtime() && firstVoice() && speakChoices().length}>
+      <Show
+        when={
+          phase() === "off" &&
+          !usingRealtime() &&
+          (firstVoice() ? speakChoices() : speakAgain()).length
+        }
+      >
         <fieldset class="handson-live-speak">
           <legend>{lt("lvWhatSpeak")}</legend>
-          <For each={speakChoices()}>
+          <For each={firstVoice() ? speakChoices() : speakAgain()}>
             {(candidate) => (
               <label>
                 <input
                   type="radio"
                   name="call-speak"
-                  checked={model()?.id === candidate.id}
-                  onChange={() => void pick(candidate.id)}
+                  checked={!firstVoice() ? false : model()?.id === candidate.id}
+                  onChange={() => void answerSpeak(candidate)}
                 />
                 {/* The name only: the size has its own place beside it (it showed twice). */}
                 <span>{modelLabel(candidate).split(" · ")[0]}</span>
@@ -1396,22 +1443,6 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             )}
           </For>
         </fieldset>
-      </Show>
-      <Show when={phase() === "off" && !usingRealtime() && betterVoice()}>
-        {(better) => (
-          <p class="handson-live-warn" role="status">
-            {lt("lvWrongLanguage", {
-              heard: heardLanguage(),
-              app: languageLabel(language().split("-")[0] ?? ""),
-            })}{" "}
-            <button type="button" class="link-button" onClick={() => void pick(better().id)}>
-              {lt("lvUseVoice", {
-                name: modelLabel(better()),
-                size: sizeLabel(better().sizeBytes),
-              })}
-            </button>
-          </p>
-        )}
       </Show>
       <Show when={phase() === "off" && !usingRealtime() && !firstVoice()}>
         <div class="handson-live-row">

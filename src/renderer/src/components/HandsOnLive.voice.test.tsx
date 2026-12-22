@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
 import type { VoiceModelInfo, VoiceState } from "../../../shared/ipc";
+import { setSpokenLanguage } from "../live-voice";
 import { setLanguage } from "../preferences";
 import { HandsOnLive } from "./HandsOnLive";
 
@@ -93,15 +94,34 @@ describe("Call: the voice that hears the person", () => {
     }
   });
 
-  it("says before the call when the voice on this computer cannot hear the app's language", async () => {
+  it("asks once what the person speaks when the voice here does not hear the app's language", async () => {
     setLanguage("bn");
+    setSpokenLanguage(null);
     try {
       const view = showOff(voices("english-fast"));
-      await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/শুধু/));
-      expect(screen.getByRole("status")).toHaveTextContent(/বাংলা/);
-      expect(screen.queryAllByRole("radio")).toHaveLength(0);
+      // A question, not a warning: the app's language is only a guess (owner, 22 Dec).
+      await waitFor(() => expect(screen.getAllByRole("radio")).toHaveLength(2));
+      const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+      expect(radios.some((radio) => radio.checked)).toBe(false);
+      const labels = radios.map((radio) => radio.closest("label")?.textContent ?? "");
+      expect(labels[0]).toContain("ইংরেজি");
+      expect(labels[1]).toContain("বাংলা");
+      // Each size once (it read "175 MB (175 MB)").
+      for (const label of labels) expect(label.match(/MB/g)).toHaveLength(1);
+      expect(screen.queryByRole("status")).toBeNull();
+
+      fireEvent.click(radios[0] as HTMLInputElement);
+      await waitFor(() => expect(screen.queryAllByRole("radio")).toHaveLength(0));
+      expect(window.localStorage.getItem("sahkarmi:spoken-language")).toBe("en");
       view.unmount();
+
+      // Asked once: the next Call does not ask again.
+      const again = showOff(voices("english-fast"));
+      await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0));
+      expect(screen.queryAllByRole("radio")).toHaveLength(0);
+      again.unmount();
     } finally {
+      setSpokenLanguage(null);
       setLanguage("en");
     }
   });

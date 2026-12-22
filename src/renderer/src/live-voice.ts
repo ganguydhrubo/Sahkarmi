@@ -1,3 +1,4 @@
+import { createSignal } from "solid-js";
 import type { VoiceModelInfo } from "../../shared/ipc";
 import { APP_VOICE_LANGUAGES, voiceModelForLanguage } from "../../shared/voice-languages";
 
@@ -52,4 +53,31 @@ export function earlierVoiceChoice(
 export function sizeLabel(bytes: number): string {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
   return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+}
+
+const SPOKEN_LANGUAGE_KEY = "sahkarmi:spoken-language";
+
+function storedSpokenLanguage(): string | null {
+  try {
+    return window.localStorage.getItem(SPOKEN_LANGUAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** The language the person said they speak to the voice (asked once); null until asked. */
+const [spokenLanguage, setSpokenLanguageSignal] = createSignal<string | null>(
+  storedSpokenLanguage(),
+);
+
+export { spokenLanguage };
+
+/** null forgets the answer, so the next Call asks again. */
+export function setSpokenLanguage(code: string | null): void {
+  setSpokenLanguageSignal(code);
+  try {
+    window.localStorage.setItem(SPOKEN_LANGUAGE_KEY, code ?? "");
+  } catch {
+    // A convenience; without it the Call asks again.
+  }
 }

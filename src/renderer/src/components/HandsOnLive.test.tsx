@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@solidjs/testing-library";
+import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import type { VoiceModelInfo, VoiceState } from "../../../shared/ipc";
 import { HandsOnLive } from "./HandsOnLive";
@@ -298,12 +299,14 @@ describe("Hands-on Live: Stop while it is still starting", () => {
         onEvent: vi.fn(() => () => undefined),
       },
     } as unknown as typeof window.sahkarmi;
+    const [busy, setBusy] = createSignal(false);
+    const stopTask = vi.fn();
     render(() => (
       <HandsOnLive
         botId="maya"
         botName="Maya"
-        onStopTask={() => undefined}
-        busy={false}
+        onStopTask={stopTask}
+        busy={busy()}
         latestReply={null}
         onSend={vi.fn(async () => true)}
         onClose={() => undefined}
@@ -324,6 +327,15 @@ describe("Hands-on Live: Stop while it is still starting", () => {
     // The design's ended card: what was released, and Restart.
     expect(screen.getByText("Session ended")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Restart" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop task" })).toBeNull();
+
+    // The talk ended but the task runs on: the card says so, as the chat's header does.
+    setBusy(true);
+    expect(screen.queryByText("Session ended")).toBeNull();
+    expect(screen.queryByText("Stopped")).toBeNull();
+    expect(screen.getByText("Talk ended. The task is still running.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Stop task" }));
+    expect(stopTask).toHaveBeenCalledTimes(1);
   });
 });
 
