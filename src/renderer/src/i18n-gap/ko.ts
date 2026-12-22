@@ -630,6 +630,9 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  aiSwitchedOn: "{from}이(가) 한도에 도달했습니다. {to}이(가) 이어받았습니다.",
+  aiSwitchedResend:
+    "{from}이(가) 한도에 도달했습니다. 이제 {to}이(가) 이어서 합니다. 마지막 메시지를 한 번 더 보내 주세요.",
   offerUseAi: "{ai}로 계속하기",
   offerSignInAi: "{ai}에 로그인",
   waitMemory:

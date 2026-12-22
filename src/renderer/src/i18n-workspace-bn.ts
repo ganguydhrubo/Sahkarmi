@@ -640,6 +640,8 @@ export const workspaceBn: WorkspaceDictionary = {
   connectButton: "কানেক্ট করুন",
   connectSignInEnded: "আপনার সাইন-ইন শেষ হয়ে গেছে। চালিয়ে যেতে আবার সাইন ইন করুন।",
   connectSignInAgain: "আবার সাইন ইন করুন",
+  aiSwitchedOn: "{from}-এর সীমা শেষ। {to} কাজ চালিয়ে যাচ্ছে।",
+  aiSwitchedResend: "{from}-এর সীমা শেষ। এখন থেকে {to} কাজ করবে। শেষ মেসেজটা আর একবার পাঠান।",
   offerUseAi: "{ai} দিয়ে চালিয়ে যান",
   offerSignInAi: "{ai}-এ সাইন ইন করুন",
   waitMemory:

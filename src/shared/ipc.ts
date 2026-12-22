@@ -2592,6 +2592,8 @@ export type AgentEvent =
       message: string;
       /** A message waits to start: why, and how many coworkers work now (shown translated). */
       wait?: { reason: "memory" | "memory-limit" | "busy"; working: number };
+      /** An AI reached its limit and another took over (C2); `resend`: send the last message again. */
+      switched?: { from: AgentProviderId; to: AgentProviderId; resend: boolean };
     }
   /**
    * A coworker really stored something for next time: a new skill or a new team memory. Sent

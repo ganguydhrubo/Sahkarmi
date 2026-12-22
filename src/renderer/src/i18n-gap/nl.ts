@@ -663,6 +663,9 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Je aanmelding is verlopen. Meld je opnieuw aan om door te gaan.",
   connectSignInAgain: "Opnieuw aanmelden",
+  aiSwitchedOn: "{from} heeft zijn limiet bereikt. {to} heeft het overgenomen.",
+  aiSwitchedResend:
+    "{from} heeft zijn limiet bereikt. {to} neemt het vanaf hier over. Stuur je laatste bericht nog één keer.",
   offerUseAi: "Doorgaan met {ai}",
   offerSignInAi: "Aanmelden bij {ai}",
   waitMemory:

@@ -2226,6 +2226,12 @@ describe.sequential("AgentService", () => {
     expect(notice && "message" in notice ? notice.message : "").toBe(
       "ChatGPT's limit is used up, so Claude is carrying on from where it stopped.",
     );
+    // The window says it in the person's language from this (C2).
+    expect(notice && "switched" in notice ? notice.switched : null).toEqual({
+      from: "codex",
+      to: "claude",
+      resend: false,
+    });
     // The coworker is on Claude now and the same message was queued again for it.
     await eventually(
       () => service?.listBots().find((bot) => bot.id === "chief")?.model === "claude-opus-5",

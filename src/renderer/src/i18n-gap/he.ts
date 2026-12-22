@@ -619,6 +619,8 @@ const gap: Record<string, string> = {
   connectButton: "התחברות",
   connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
   connectSignInAgain: "התחבר שוב",
+  aiSwitchedOn: "{from} הגיע למגבלה. {to} המשיך במקומו.",
+  aiSwitchedResend: "{from} הגיע למגבלה. מעכשיו {to} ממשיך. שלח את ההודעה האחרונה שוב.",
   offerUseAi: "המשך עם {ai}",
   offerSignInAi: "התחבר ל-{ai}",
   waitMemory:

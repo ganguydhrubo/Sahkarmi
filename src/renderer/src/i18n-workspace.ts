@@ -667,6 +667,9 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  aiSwitchedOn: "{from} reached its limit. {to} has taken over.",
+  aiSwitchedResend:
+    "{from} reached its limit. {to} takes over from here. Please send your last message once more.",
   offerUseAi: "Use {ai} and continue",
   offerSignInAi: "Sign in to {ai}",
   waitMemory:

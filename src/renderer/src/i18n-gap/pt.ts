@@ -657,6 +657,9 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Seu login expirou. Entre novamente para continuar.",
   connectSignInAgain: "Entrar novamente",
+  aiSwitchedOn: "{from} chegou ao limite. {to} assumiu.",
+  aiSwitchedResend:
+    "{from} chegou ao limite. {to} assume daqui em diante. Envie sua última mensagem mais uma vez.",
   offerUseAi: "Continuar com {ai}",
   offerSignInAi: "Entrar no {ai}",
   waitMemory:

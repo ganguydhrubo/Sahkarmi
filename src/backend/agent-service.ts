@@ -8288,7 +8288,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return false;
     }
     if (stayUntil)
-      this.#emit({ type: "notice", botId, code: "ai_switched", message: notice(bot.name) });
+      this.#emit({
+        type: "notice",
+        botId,
+        code: "ai_switched",
+        message: notice(bot.name),
+        switched: { from: providerForBot(bot), to: providerForModel(model), resend: false },
+      });
     else this.#emitError("fallback_model", notice(bot.name), botId);
     return true;
   }
@@ -8397,6 +8403,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       botId,
       code: "ai_switched",
       message: `${sentenceStart(friendlyAiName(from))}'s limit is used up, so ${friendlyAiName(target)} takes over from here with a note of the work so far. Please send your last message once more.`,
+      switched: { from, to: target, resend: true },
     });
     return true;
   }
@@ -8425,6 +8432,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       botId,
       code: "ai_switched",
       message: `${sentenceStart(friendlyAiName(from))}'s limit is used up, so ${friendlyAiName(target)} is carrying on from where it stopped.`,
+      switched: { from, to: target, resend: false },
     });
   }
 

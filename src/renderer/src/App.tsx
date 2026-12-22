@@ -47,7 +47,7 @@ import type {
   UpdateStatus,
   WorkspaceState,
 } from "../../shared/ipc";
-import { DEFAULT_MODEL_FOR_PROVIDER, providerForModel } from "../../shared/ipc";
+import { DEFAULT_MODEL_FOR_PROVIDER, PROVIDER_LABELS, providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
 import { vocab } from "./activity-vocab";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
@@ -344,6 +344,13 @@ const EMPTY_TAKEOVER: BrowserTakeoverState = { humanInControl: false, requests: 
 
 /** Chat notes that say a message waits for a turn slot; removed when the turn starts. */
 const WAIT_NOTE_PREFIX = "wait-";
+/** An AI's everyday name in a sentence ("ChatGPT reached its limit"). */
+const aiName = (provider: AgentProviderId) =>
+  provider === "codex"
+    ? "ChatGPT"
+    : provider === "antigravity"
+      ? "Gemini"
+      : PROVIDER_LABELS[provider];
 const WAIT_KEYS = {
   memory: "waitMemory",
   "memory-limit": "waitMemoryLimit",
@@ -1084,12 +1091,17 @@ export function App() {
       }
       case "notice": {
         const waiting = event.code === "waiting_for_turn_slot";
-        // Why it waits, in the person's language (A9 point 1: never wait in silence).
+        // Why it waits, or which AI took over, in the person's language (A9 point 1, C2).
         const text = event.wait
           ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
-          : event.message;
+          : event.switched
+            ? t(event.switched.resend ? "aiSwitchedResend" : "aiSwitchedOn", {
+                from: aiName(event.switched.from),
+                to: aiName(event.switched.to),
+              })
+            : event.message;
         appendUiError(event.botId, text, noteTitle(), waiting ? WAIT_NOTE_PREFIX : "ui-");
-        if (event.code === "ai_switched") showBackupNote(event.botId, event.message);
+        if (event.code === "ai_switched") showBackupNote(event.botId, text);
         return;
       }
       case "error": {
