@@ -290,6 +290,7 @@ import {
   decideContinuation,
   isContinuationText,
 } from "./turn-continuation";
+import { UndoStore } from "./undo-store";
 import type { UsageService } from "./usage-service";
 import { hideSecrets } from "./workflow-export";
 
@@ -4594,6 +4595,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const guarded = botId ? await this.#taintGate(full, roots, options.command === true) : null;
     if (guarded) return guarded;
     const verdict = await this.#permissions.authorize(full, roots);
+    // A11 G2 layer 2: the earlier copy of each file is kept before the change happens.
+    if (
+      verdict.allowed &&
+      botId &&
+      request.paths.length &&
+      (request.category === "file_modify" ||
+        request.category === "file_delete" ||
+        request.category === "file_create")
+    ) {
+      const turnId = this.#snapshots.get(botId)?.activeTurnId ?? "no-turn";
+      await this.#undo.backup(botId, turnId, request.paths, roots).catch(() => 0);
+    }
     // Reading a file outside the coworker's folders brings outside content into this turn.
     if (verdict.allowed && botId && request.category === "file_read" && request.paths.length) {
       const outside = request.paths.find((path) => !insideAny(path, roots));
@@ -6590,6 +6603,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #autoResume: () => boolean = () => false;
+  #undoStore: UndoStore | null = null;
+  get #undo(): UndoStore {
+    this.#undoStore ??= new UndoStore(this.#store.userDataPath);
+    return this.#undoStore;
+  }
 
   /** "Run again" on a task interrupted when Sahkarmi closed: the same message, sent anew. */
   async rerunInterrupted(botId: string, deliveryId: string, automatic = false): Promise<void> {
@@ -7360,6 +7378,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
     this.emit("log", `${botId} stopped before its next step; continuing (${count})`);
     this.#emitQueue(botId);
+  }
+
+  /** The turns of this coworker whose file changes can be undone, newest first (A11 G2). */
+  undoableTurns(botId: string): Promise<string[]> {
+    return this.#undo.turns(botId);
+  }
+
+  /** Puts one turn's files back as they were; returns how many files. */
+  undoTurn(botId: string, turnId: string): Promise<number> {
+    return this.#undo.undo(botId, turnId);
   }
 
   /** Lets the app switch the automatic resume of interrupted work off (A13 point 7). */

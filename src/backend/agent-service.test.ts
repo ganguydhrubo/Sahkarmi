@@ -703,6 +703,42 @@ describe.sequential("AgentService", () => {
     expect(service.listApprovals()).toHaveLength(0);
   });
 
+  it("keeps the earlier copy of a file before a coworker changes it, and undoes the turn (A11 G2)", async () => {
+    const { store, mailbox } = openStores();
+    await store.initialize();
+    const bot = store.list().find((candidate) => candidate.id === "kavya-content");
+    const draft = join(bot?.workspacePath ?? "", "draft.md");
+    await mkdir(bot?.workspacePath ?? "", { recursive: true });
+    await writeFile(draft, "the owner's first draft");
+    process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
+      method: "item/fileChange/requestApproval",
+      params: { itemId: "patch-1" },
+      item: { id: "patch-1", type: "fileChange", changes: [{ path: draft, kind: "update" }] },
+    });
+    const permissions = new PermissionService(join(workDir, "user-data"));
+    service = new AgentService(
+      store,
+      mailbox,
+      quietBrowser(),
+      null,
+      30_000,
+      "codex",
+      new ApprovalStore(join(workDir, "user-data")),
+      permissions,
+    );
+    await service.initialize();
+    await service.sendMessage({ botId: "kavya-content", text: "Improve the draft" });
+    await eventually(async () =>
+      (await codexTraffic()).some((message) => message.id === "agent-server-custom"),
+    );
+    // The change is allowed without a question, then happens.
+    await writeFile(draft, "changed by the coworker");
+    const turns = await service.undoableTurns("kavya-content");
+    expect(turns).toHaveLength(1);
+    expect(await service.undoTurn("kavya-content", turns[0] as string)).toBe(1);
+    expect(await readFile(draft, "utf8")).toBe("the owner's first draft");
+  });
+
   it("blocks a risky browser click until the owner approves it", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi_browser",
