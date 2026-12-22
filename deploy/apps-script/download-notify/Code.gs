@@ -637,7 +637,13 @@ var USE_EVENTS = {
   came_back: 1, app_active: 1, app_closed: 1, question_answered: 1, question_skipped: 1,
   pro_interest: 1, pro_vote: 1, pro_price: 1, pro_button: 1, note_seen: 1, note_clicked: 1,
   waitlist_joined: 1,
+  // 0.43 and later: Open Dive (the app had these since 0.41; the relay dropped them) and freezes.
+  handson_opened: 1, handson_first_action: 1, freeze: 1,
 };
+var USE_HANDSON_VIA = { chat: 1, shortcut: 1 };
+var USE_HANDSON_MODES = { local: 1, "own-key": 1 };
+var USE_HANDSON_FIRST = { instant: 1, coworker: 1 };
+var USE_FREEZE_PROCESSES = { main: 1, window: 1 };
 var USE_STEPS = { language: 1, provider: 1, permissions: 1 };
 var USE_STEP_STATES = { shown: 1, finished: 1, skipped: 1, abandoned: 1 };
 var USE_PLANS = { free: 1, plan: 1, "own-key": 1 };
@@ -1111,6 +1117,26 @@ function recordUsageEvents(props, data, sink) {
         case "note_clicked":
           if ((word = useWord(USE_NOTE_IDS, ev.id))) {
             addCapped(use, "notes", (p.id = word) + (ev.name === "note_seen" ? " seen" : " clicked"), 1);
+          }
+          break;
+        case "handson_opened":
+          if ((word = useWord(USE_HANDSON_VIA, ev.via))) {
+            p.via = word;
+            p.mode = useWord(USE_HANDSON_MODES, ev.mode) || "local";
+            addCapped(use, "handson", "opened " + p.via + " " + p.mode, 1);
+          }
+          break;
+        case "handson_first_action":
+          if ((word = useWord(USE_HANDSON_FIRST, ev.kind))) {
+            addCapped(use, "handson", "first " + (p.kind = word), 1);
+          }
+          break;
+        case "freeze":
+          if ((word = useWord(USE_FREEZE_PROCESSES, ev.process))) {
+            p.process = word;
+            p.seconds = healthCount(ev.seconds, 3600);
+            p.tasks = healthCount(ev.tasks, 1000);
+            addCapped(use, "freezes", word + " " + (p.seconds >= 10 ? "10s+" : p.seconds >= 2 ? "2-9s" : "1s"), 1);
           }
           break;
         // app_opened, first_task_shown and waitlist_joined carry no fields: the "events" tally is enough.
