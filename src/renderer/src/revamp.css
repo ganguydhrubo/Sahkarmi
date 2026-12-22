@@ -4615,10 +4615,11 @@ time,
   gap: 2px;
 }
 
+/* No justify-content: flex rows start anyway, and the icon-only grid buttons below must keep
+   their track full width, or the icon sits left in its tinted box (owner, 22 Dec). */
 :is(.column-nav, .column-nav-footer) .simple-rail-place {
   display: flex;
   min-height: 40px;
-  justify-content: flex-start;
   gap: 12px;
   padding: 8px 12px;
   border-radius: 10px;
