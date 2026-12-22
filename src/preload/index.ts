@@ -603,6 +603,9 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   systemNotice: {
     show: (input) => ipcRenderer.invoke(IPC_CHANNELS.systemNoticeShow, input),
   },
+  suggest: {
+    forMessage: (input) => ipcRenderer.invoke(IPC_CHANNELS.suggestForMessage, input),
+  },
   checkin: {
     get: (botId) => ipcRenderer.invoke(IPC_CHANNELS.checkinGet, botId),
     set: (botId, level) => ipcRenderer.invoke(IPC_CHANNELS.checkinSet, { botId, level }),

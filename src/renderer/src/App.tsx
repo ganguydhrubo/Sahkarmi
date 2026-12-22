@@ -3296,6 +3296,21 @@ export function App() {
                         const botId = activeBot()?.id;
                         if (botId) void undoLearned(botId, messageId);
                       }}
+                      onActOnSuggestion={async (found) => {
+                        // The flows that exist today, each with its own safety steps (C0b).
+                        if (found.kind === "app") {
+                          await window.sahkarmi.composio.connect(found.id).catch(() => undefined);
+                        } else if (found.kind === "coworker") {
+                          const { AGENT_CATALOG } = await import("../../shared/agent-catalog");
+                          const agent = AGENT_CATALOG.find((item) => item.id === found.id);
+                          if (agent) await addMarketplaceAgent(agent);
+                        } else if (found.kind === "mcp") {
+                          rememberSettingsSection("mcp");
+                          setView("settings");
+                        } else {
+                          setView("marketplace");
+                        }
+                      }}
                       onSwitchAi={async (botId, provider) => {
                         await updateBot(botId, { model: DEFAULT_MODEL_FOR_PROVIDER[provider] });
                         // Remembered: next time the free AI is used up, this AI takes over by

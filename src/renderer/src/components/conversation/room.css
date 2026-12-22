@@ -214,3 +214,22 @@
   object-position: top left;
   background: var(--bg-deep);
 }
+
+/* C0b: one suggestion above the message box. */
+.suggestion-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  font-size: var(--fs-sm);
+}
+
+.suggestion-chip > span {
+  flex: 1 1 220px;
+  min-width: 0;
+}

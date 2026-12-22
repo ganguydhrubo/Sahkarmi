@@ -112,6 +112,10 @@ export interface ConversationProps {
   onUndoLearned?: (messageId: string) => void;
   /** The fix button on a failure note: open settings, or start a new chat. */
   onFixFailure?: (reason: import("../../../../shared/turn-failure").TurnErrorReason) => void;
+  /** C0b: opens the normal flow for a suggestion (sign-in page, install, key card, Marketplace). */
+  onActOnSuggestion?: (
+    suggestion: import("../../../../backend/suggest/matcher").Suggestion,
+  ) => Promise<void>;
   /** C0: moves the coworker to another AI already on this PC (its default model). */
   onSwitchAi?: (
     botId: string,

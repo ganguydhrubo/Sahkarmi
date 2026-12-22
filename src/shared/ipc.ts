@@ -311,6 +311,7 @@ export const IPC_CHANNELS = {
   emailStatus: "email:status",
   phoneSendBrief: "phone:send-brief",
   systemNoticeShow: "system-notice:show",
+  suggestForMessage: "suggest:for-message",
   checkinGet: "checkin:get",
   checkinSet: "checkin:set",
   emailSave: "email:save",
@@ -3273,6 +3274,13 @@ export interface SahkarmiDesktopApi {
   telegram: TelegramDesktopApi;
   /** A short system notice in the owner's words (the renderer holds the languages). */
   systemNotice: { show: (input: { title: string; body: string }) => Promise<void> };
+  /** C0b: the one app, pack, tool, API or coworker that would help with a message, or null. */
+  suggest?: {
+    forMessage: (input: {
+      text: string;
+      muted: string[];
+    }) => Promise<import("../backend/suggest/matcher").Suggestion | null>;
+  };
   /** C3: a coworker's own check-ins (off, quiet, normal, active). Absent in older builds. */
   checkin?: {
     get: (botId: string) => Promise<import("./checkin").CheckInLevel>;

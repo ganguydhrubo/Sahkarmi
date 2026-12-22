@@ -2199,6 +2199,24 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.apisActivity, (id: unknown) => apis.activity(requireString(id, "id")));
   handleTrusted(IPC_CHANNELS.apisRevoke, (id: unknown) => apis.revoke(requireString(id, "id")));
 
+  // C0b: what would help with a message, matched on this PC (no model call, nothing sent).
+  handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
+    if (!isObject(input) || typeof input.text !== "string") return null;
+    const text = input.text.slice(0, 4_000);
+    const muted = new Set(
+      Array.isArray(input.muted) ? input.muted.filter((id) => typeof id === "string") : [],
+    );
+    const apps = await composio.listApps(false).catch(() => []);
+    const have = new Set<string>([
+      ...apps.filter((app) => app.connectedAccountId).map((app) => app.id),
+      ...service
+        .listBots()
+        .map((bot) => bot.template?.id)
+        .filter((id): id is string => Boolean(id)),
+    ]);
+    const { suggestFor } = await import("../backend/suggest/matcher");
+    return suggestFor(text, { have, muted });
+  });
   handleTrusted(IPC_CHANNELS.composioGetStatus, () => composio.getStatus());
   handleTrusted(IPC_CHANNELS.composioSetApiKey, (input: unknown) => {
     const key = isObject(input) && typeof input.key === "string" ? input.key : "";

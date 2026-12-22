@@ -15,6 +15,7 @@ import {
   Switch,
   untrack,
 } from "solid-js";
+import type { Suggestion } from "../../../backend/suggest/matcher";
 import { isQuietCheckIn } from "../../../shared/checkin";
 import type {
   AgentModelId,
@@ -274,6 +275,7 @@ function withoutQuietCheckIns(messages: BotMessage[]): BotMessage[] {
 }
 const CHECKIN_MARK = "[Check-in from Sahkarmi]";
 
+const SuggestionChip = lazy(() => import("./SuggestionChip"));
 /** How long a dialog over the page waits for a fresh still picture of it. */
 const PANE_STILL_WAIT_MS = 150;
 /** A page whose address, title and loading state did not change is pictured again only this often. */
@@ -2566,6 +2568,17 @@ export function Conversation(props: ConversationProps) {
   }
 
   /** Sends the draft (or `override`, a one-off text such as a quick reply) or schedules it. */
+  /** C0b: at most one suggestion on screen, for the coworker it was made for. */
+  const [helpOffer, setHelpOffer] = createSignal<{ botId: string; found: Suggestion } | null>(null);
+  async function offerSuggestion(botId: string, text: string) {
+    if (!window.sahkarmi.suggest) return;
+    const { mutedSuggestions } = await import("./SuggestionChip");
+    const found = await window.sahkarmi.suggest
+      .forMessage({ text, muted: mutedSuggestions() })
+      .catch(() => null);
+    if (found && props.bot?.id === botId) setHelpOffer({ botId, found });
+  }
+
   async function submitMessage(override?: string) {
     const botId = props.bot?.id;
     if (!botId || submitting() || onboardingModelRequired()) return;
@@ -2617,6 +2630,8 @@ export function Conversation(props: ConversationProps) {
     if (sent) {
       jumpToLatest();
       finishOnboarding(botId);
+      // C0b: what would help with what was just asked, matched on this PC, off the send path.
+      if (override === undefined) void offerSuggestion(botId, text);
       return;
     }
     if (override !== undefined) return;
@@ -3489,6 +3504,18 @@ export function Conversation(props: ConversationProps) {
               folded={personNeeded()}
               secureWaiting={Boolean(props.secureInputs?.length)}
             />
+          )}
+        </Show>
+        <Show when={helpOffer()?.botId === props.bot?.id ? helpOffer() : null}>
+          {(shown) => (
+            <Suspense>
+              <SuggestionChip
+                suggestion={shown().found}
+                onAct={(found) => props.onActOnSuggestion?.(found) ?? Promise.resolve()}
+                onCarryOn={(text) => void submitMessage(text)}
+                onClose={() => setHelpOffer(null)}
+              />
+            </Suspense>
           )}
         </Show>
         {/* Point 19: the free AI starts when it is needed; while it wakes, one calm line (a message
