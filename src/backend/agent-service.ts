@@ -263,6 +263,7 @@ import {
 import type { ResourceAssignmentStore } from "./resource-assignments";
 import type { RoutineApprovalResult } from "./routine-store";
 import type { NewRunEvent } from "./run-events";
+import { capToolSchemas } from "./schema-depth";
 import { installedSkillNames, LearnedSkills, learnedSkillNames } from "./skill-library";
 import { startFirst } from "./start-order";
 import {
@@ -4330,7 +4331,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     ];
     const apis = (await this.#apis?.availableTo(botId).catch(() => [])) ?? [];
     if (apis.length) tools.push(apiDynamicTools(apis.map((api) => api.name)));
-    if (!this.#composioClient) return tools;
+    if (!this.#composioClient) return capToolSchemas(tools);
     try {
       const allowApp = this.#appFilter(botId);
       const composioTools = await this.#composioClient.getDynamicTools(allowApp ?? undefined);
@@ -4346,7 +4347,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } catch {
       // Continue with base tools if Composio discovery fails
     }
-    return tools;
+    // Some AIs refuse a schema nested deeper than 10 levels (A13 point 20).
+    return capToolSchemas(tools);
   }
 
   /** The owner's app assignments for this coworker; null when every app is for everyone. */
