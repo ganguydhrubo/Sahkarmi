@@ -1,4 +1,5 @@
 import { ipcMain } from "electron";
+import { watchDoing } from "./stall-watch";
 import { isTrustedRendererUrl } from "./trusted-renderer";
 
 const UNTRUSTED_MESSAGE = "Rejected IPC request from an untrusted renderer.";
@@ -15,6 +16,7 @@ export function handleTrusted<Arguments extends unknown[], Result>(
     if (!isTrustedRendererUrl(senderUrl)) {
       throw new Error(UNTRUSTED_MESSAGE);
     }
-    return handler(...(args as Arguments));
+    // A stall inside a handler is reported with this channel's name (stall-watch.ts).
+    return watchDoing(`ipc:${channel}`, () => handler(...(args as Arguments)));
   });
 }
