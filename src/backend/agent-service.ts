@@ -3526,7 +3526,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#aiSwitch.setPending(botId, null);
     if (oldThreadId) {
       await this.#store.clearThread(botId);
-      this.#threadToBot.delete(oldThreadId);
+      // The old chat still belongs to this coworker: an AI server that calls a team tool on it
+      // must still find who is asking (A13 point 14: "The sending Sahkarmi agent is unknown").
       this.#loadedThreads.delete(oldThreadId);
       this.#sentMemories.forget(oldThreadId);
       this.#contextBudgets.delete(oldThreadId);
@@ -7447,7 +7448,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const oldThreadId = bot.threadId;
     await this.#aiSwitch.remember(botId, oldThreadId, snapshot.messages);
     await this.#store.clearThread(botId);
-    this.#threadToBot.delete(oldThreadId);
+    // The old chat still belongs to this coworker: an AI server that calls a team tool on it
+    // must still find who is asking (A13 point 14: "The sending Sahkarmi agent is unknown").
     this.#loadedThreads.delete(oldThreadId);
     this.#freshReads.delete(botId);
     this.#sentMemories.forget(oldThreadId);
@@ -7484,7 +7486,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#rememberBeforeSwitch(bot, provider, "too-long");
     if (live?.messages.length) await this.#aiSwitch.remember(botId, oldThreadId, live.messages);
     await this.#store.clearThread(botId);
-    this.#threadToBot.delete(oldThreadId);
+    // The old chat still belongs to this coworker: an AI server that calls a team tool on it
+    // must still find who is asking (A13 point 14: "The sending Sahkarmi agent is unknown").
     this.#loadedThreads.delete(oldThreadId);
     this.#freshReads.delete(botId);
     this.#sentMemories.forget(oldThreadId);

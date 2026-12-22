@@ -87,6 +87,7 @@ const STUB_SWITCHES = [
   "SAHKARMI_FAKE_FAIL_TURNS",
   "SAHKARMI_FAKE_FAIL_MESSAGE",
   "SAHKARMI_FAKE_FAIL_INFO",
+  "SAHKARMI_FAKE_TOOL_CALL_FILE",
 ] as const;
 
 /**
@@ -2164,8 +2165,12 @@ describe.sequential("AgentService", () => {
       "claude-opus-5",
     );
     // What it learns now is kept for the next start.
-    await eventually(async () =>
-      (await readFile(join(userData, "providers-last-known.json"), "utf8")).includes('"codex"'),
+    // The saved file is rewritten from what is known now (the old failure text is gone).
+    await eventually(
+      async () =>
+        !(await readFile(join(userData, "providers-last-known.json"), "utf8")).includes(
+          "old failure",
+        ),
     );
   });
 
@@ -2294,6 +2299,40 @@ describe.sequential("AgentService", () => {
     expect(events.some((event) => event.type === "error" && event.code === "fallback_model")).toBe(
       false,
     );
+  });
+
+  it("still knows the coworker when its old chat calls a team tool after a clean chat (A13 point 14)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Posted today's offer.";
+    const callFile = join(workDir, "tool-call.json");
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = callFile;
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    service.configureLeanRepeats(() => true);
+    await service.initialize();
+    const job = "[Scheduled task] Write and post today's offer";
+    const done = () =>
+      service?.listQueue("chief").deliveries.every((item) => item.status === "completed");
+    await service.sendMessage({ botId: "chief", text: job, origin: "schedule" });
+    await eventually(() => service?.listRepeatJobs()[0]?.runs === 1 && done());
+    const oldThread = (await codexTraffic()).find((message) => message.method === "turn/start")
+      ?.params as { threadId: string };
+    // Day 2 runs in a clean chat; the AI's server still calls a team tool on the old chat.
+    await writeFile(
+      callFile,
+      JSON.stringify({
+        namespace: "sahkarmi",
+        tool: "list_agents",
+        arguments: {},
+        threadId: oldThread.threadId,
+      }),
+    );
+    await service.sendMessage({ botId: "chief", text: job, origin: "schedule" });
+    await eventually(async () =>
+      (await codexTraffic()).some((message) => message.id === "agent-tool-file"),
+    );
+    const reply = (await codexTraffic()).find((message) => message.id === "agent-tool-file");
+    expect(JSON.stringify(reply)).not.toContain("is unknown");
+    expect(JSON.stringify(reply)).toContain("success");
   });
 
   it("starts a repeated scheduled job in a clean chat with its saved route", async () => {
@@ -3723,6 +3762,12 @@ function startTurn(request) {
   if (env.SAHKARMI_FAKE_PLAN) tell("turn/plan/updated", { explanation: "Three steps", plan: JSON.parse(env.SAHKARMI_FAKE_PLAN) });
   for (const release of state.heldReads.splice(0)) release();
 
+  // A tool call on any turn, read from a file the test writes then (taken once).
+  if (env.SAHKARMI_FAKE_TOOL_CALL_FILE && fs.existsSync(env.SAHKARMI_FAKE_TOOL_CALL_FILE)) {
+    const call = JSON.parse(fs.readFileSync(env.SAHKARMI_FAKE_TOOL_CALL_FILE, "utf8"));
+    fs.rmSync(env.SAHKARMI_FAKE_TOOL_CALL_FILE);
+    after(30, () => send({ id: "agent-tool-file", method: "item/tool/call", params: { threadId, turnId, callId: "call-file", ...call } }));
+  }
   if (firstTurn && env.SAHKARMI_FAKE_TOOL_CALL) {
     const call = JSON.parse(env.SAHKARMI_FAKE_TOOL_CALL);
     after(30, () => send({ id: "agent-tool-custom", method: "item/tool/call", params: { threadId, turnId, callId: "call-custom", ...call } }));
