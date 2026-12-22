@@ -720,6 +720,42 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     expect((await readLog()).filter((entry) => entry.method === "session/new").length).toBe(news);
   });
 
+  it("says plainly when the AI cannot take Sahkarmi's tools, never failing silently (A10 #2)", async () => {
+    process.env.SAHKARMI_FAKE_NO_HTTP_MCP = "1";
+    const client = createOpenCodeClient(
+      { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
+      join(root, "transcripts"),
+    );
+    const notices: unknown[] = [];
+    client.on("notification", (notification) => {
+      if (notification.method === "sahkarmi/notice") notices.push(notification.params);
+    });
+    client.start();
+    try {
+      const opened = await client.request<{ thread: { id: string } }>("thread/start", {
+        cwd: root,
+        dynamicTools: [
+          { type: "namespace", name: "sahkarmi", tools: [{ name: "list_agents", parameters: {} }] },
+        ],
+      });
+      expect(opened.thread.id).toBeTruthy();
+      void client
+        .request("turn/start", {
+          threadId: opened.thread.id,
+          input: [{ type: "text", text: "hello" }],
+        })
+        .catch(() => undefined);
+      await waitFor(() => notices.length > 0);
+      expect(JSON.stringify(notices[0])).toContain("cannot use Sahkarmi's own tools");
+      // Sahkarmi offered no tool server it knows the AI cannot reach.
+      const sessions = (await readLog()).filter((entry) => entry.method === "session/new");
+      expect(JSON.stringify(sessions.at(-1))).not.toContain("/mcp/");
+    } finally {
+      delete process.env.SAHKARMI_FAKE_NO_HTTP_MCP;
+      await client.stop();
+    }
+  });
+
   it("keeps working without an MCP server that breaks the session, and says so in the chat", async () => {
     const client = createOpenCodeClient(
       { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
@@ -1311,7 +1347,7 @@ async function handle(message) {
     const delay = agent === "opencode" ? Number(process.env.SAHKARMI_FAKE_SLOW_INIT_MS || 0) : 0;
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     log({ method: "initialize-answered", agent, at: Date.now() });
-    return write({ id, result: { protocolVersion: 1, agentCapabilities: { loadSession: process.env.SAHKARMI_FAKE_LOAD_SESSION === "1", mcpCapabilities: { http: true } } } });
+    return write({ id, result: { protocolVersion: 1, agentCapabilities: { loadSession: process.env.SAHKARMI_FAKE_LOAD_SESSION === "1", mcpCapabilities: { http: process.env.SAHKARMI_FAKE_NO_HTTP_MCP !== "1" } } } });
   }
   if (method === "session/load") {
     const known = fs.existsSync(process.env.SAHKARMI_FAKE_ACP_LOG + ".sessions") ? fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG + ".sessions", "utf8").split(String.fromCharCode(10)) : [];
