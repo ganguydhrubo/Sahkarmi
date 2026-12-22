@@ -2203,6 +2203,9 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.apisRevoke, (id: unknown) => apis.revoke(requireString(id, "id")));
 
   // A11 G2 layer 2: the newest turn of this coworker with kept copies is put back.
+  handleTrusted(IPC_CHANNELS.chatCompress, (botId: unknown) =>
+    service.compressChat(requireString(botId, "botId")),
+  );
   handleTrusted(IPC_CHANNELS.undoLastChanges, async (botId: unknown) => {
     const id = requireString(botId, "botId");
     const [latest] = await service.undoableTurns(id);

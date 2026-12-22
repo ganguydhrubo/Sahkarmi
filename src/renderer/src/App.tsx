@@ -1099,7 +1099,9 @@ export function App() {
                 from: aiName(event.switched.from),
                 to: aiName(event.switched.to),
               })
-            : event.message;
+            : event.code === "chat_compressed"
+              ? t("chatCompressed")
+              : event.message;
         appendUiError(event.botId, text, noteTitle(), waiting ? WAIT_NOTE_PREFIX : "ui-");
         if (event.code === "ai_switched") showBackupNote(event.botId, text);
         return;

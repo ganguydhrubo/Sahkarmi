@@ -661,6 +661,12 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Tu sesión ha terminado. Inicia sesión de nuevo para continuar.",
   connectSignInAgain: "Iniciar sesión de nuevo",
+  compressTitle: "Compactar este chat",
+  compressHint:
+    "El compañero recibe una nota breve del trabajo hecho y sigue. Todos los mensajes se quedan aquí.",
+  compressButton: "Compactar",
+  chatCompressed: "Los mensajes anteriores se resumieron para que el compañero pueda seguir.",
+  compressNothing: "Todavía no hay nada que compactar.",
   toolsMissing:
     "Esta IA no puede usar las herramientas de navegador, equipo y escritorio de Sahkarmi. Aún puede hablar y hacer su propio trabajo.",
   askStyleTitle: "¿Cuánto deben preguntar los compañeros?",

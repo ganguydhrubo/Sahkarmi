@@ -660,6 +660,12 @@ const gap: Record<string, string> = {
   connectButton: "Połącz",
   connectSignInEnded: "Twoje logowanie wygasło. Zaloguj się ponownie, aby kontynuować.",
   connectSignInAgain: "Zaloguj się ponownie",
+  compressTitle: "Skróć tę rozmowę",
+  compressHint:
+    "Współpracownik dostaje krótką notatkę z dotychczasowej pracy i kontynuuje. Wszystkie wiadomości zostają tutaj.",
+  compressButton: "Skróć",
+  chatCompressed: "Wcześniejsze wiadomości streszczono, aby współpracownik mógł kontynuować.",
+  compressNothing: "Na razie nie ma czego skracać.",
   toolsMissing:
     "Ta AI nie może używać narzędzi przeglądarki, zespołu i pulpitu Sahkarmi. Nadal może rozmawiać i wykonywać własną pracę.",
   askStyleTitle: "Jak często współpracownicy mają pytać?",

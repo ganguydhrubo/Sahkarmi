@@ -659,6 +659,12 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  compressTitle: "Bu sohbeti sıkıştır",
+  compressHint:
+    "İş arkadaşı şimdiye kadarki işin kısa bir notunu alır ve devam eder. Tüm mesajlar burada kalır.",
+  compressButton: "Sıkıştır",
+  chatCompressed: "İş arkadaşı devam edebilsin diye önceki mesajlar özetlendi.",
+  compressNothing: "Henüz sıkıştırılacak bir şey yok.",
   toolsMissing:
     "Bu yapay zekâ Sahkarmi'nin tarayıcı, ekip ve masaüstü araçlarını kullanamaz. Yine de konuşabilir ve kendi işini yapabilir.",
   askStyleTitle: "İş arkadaşları ne kadar sorsun?",

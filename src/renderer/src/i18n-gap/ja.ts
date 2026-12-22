@@ -651,6 +651,12 @@ const gap: Record<string, string> = {
   connectSignInEnded:
     "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
   connectSignInAgain: "もう一度サインイン",
+  compressTitle: "このチャットを圧縮",
+  compressHint:
+    "同僚はこれまでの作業の短いメモを受け取って続けます。メッセージはすべてここに残ります。",
+  compressButton: "圧縮",
+  chatCompressed: "同僚が続けられるよう、これまでのメッセージを要約しました。",
+  compressNothing: "まだ圧縮するものはありません。",
   toolsMissing:
     "この AI は Sahkarmi のブラウザー、チーム、デスクトップのツールを使えません。会話や自分の作業はできます。",
   askStyleTitle: "同僚はどのくらい確認しますか？",

@@ -667,6 +667,12 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  compressTitle: "Compress this chat",
+  compressHint:
+    "The coworker gets a short note of the work so far and carries on. Every message stays here.",
+  compressButton: "Compress",
+  chatCompressed: "Earlier messages were summarised so the coworker can keep going.",
+  compressNothing: "Nothing to compress yet.",
   toolsMissing:
     "This AI cannot use Sahkarmi's browser, team and desktop tools. It can still talk and do its own work.",
   askStyleTitle: "How much should coworkers ask?",

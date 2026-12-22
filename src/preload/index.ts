@@ -610,6 +610,9 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   undo: {
     lastChanges: (botId) => ipcRenderer.invoke(IPC_CHANNELS.undoLastChanges, botId),
   },
+  chat: {
+    compress: (botId) => ipcRenderer.invoke(IPC_CHANNELS.chatCompress, botId),
+  },
   checkin: {
     get: (botId) => ipcRenderer.invoke(IPC_CHANNELS.checkinGet, botId),
     set: (botId, level) => ipcRenderer.invoke(IPC_CHANNELS.checkinSet, { botId, level }),

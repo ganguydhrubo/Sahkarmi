@@ -619,6 +619,11 @@ const gap: Record<string, string> = {
   connectButton: "התחברות",
   connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
   connectSignInAgain: "התחבר שוב",
+  compressTitle: "כווץ את השיחה",
+  compressHint: "העמית מקבל הערה קצרה על העבודה עד עכשיו וממשיך. כל ההודעות נשארות כאן.",
+  compressButton: "כווץ",
+  chatCompressed: "ההודעות הקודמות סוכמו כדי שהעמית יוכל להמשיך.",
+  compressNothing: "עדיין אין מה לכווץ.",
   toolsMissing:
     "הבינה המלאכותית הזו לא יכולה להשתמש בכלי הדפדפן, הצוות ושולחן העבודה של Sahkarmi. היא עדיין יכולה לדבר ולעשות את עבודתה.",
   askStyleTitle: "כמה העמיתים צריכים לשאול?",

@@ -221,6 +221,33 @@ function paneCovered(area: Element): boolean {
  * C3: a check-in is the app's own question to the coworker, so the question never shows; the
  * answer shows only when something needs the person.
  */
+/** A11 G1: shorten the AI's own chat on demand; every message stays in this window. */
+function CompressChat(props: { botId: string }) {
+  const [result, setResult] = createSignal<string | null>(null);
+  return (
+    <div class="agent-settings-notifications">
+      <div>
+        <strong>{t("compressTitle")}</strong>
+        <span>{result() ?? t("compressHint")}</span>
+      </div>
+      <button
+        type="button"
+        class="button-secondary"
+        onClick={() => {
+          void window.sahkarmi.chat
+            ?.compress(props.botId)
+            .then((done) => setResult(done ? t("chatCompressed") : t("compressNothing")))
+            .catch((error: unknown) =>
+              setResult(error instanceof Error ? error.message : String(error)),
+            );
+        }}
+      >
+        {t("compressButton")}
+      </button>
+    </div>
+  );
+}
+
 /** A11 G2: put back what this coworker changed in its latest turn (files in its folders). */
 function UndoChanges(props: { botId: string }) {
   const [result, setResult] = createSignal<string | null>(null);
@@ -4835,6 +4862,9 @@ export function Conversation(props: ConversationProps) {
             </Show>
             <Show when={window.sahkarmi.undo && props.bot}>
               {(bot) => <UndoChanges botId={bot().id} />}
+            </Show>
+            <Show when={window.sahkarmi.chat && props.bot}>
+              {(bot) => <CompressChat botId={bot().id} />}
             </Show>
             {/* A-07: the destructive part comes last. */}
             <Show when={props.onDeleteBot && props.bot}>

@@ -643,6 +643,12 @@ export const workspaceHi: WorkspaceDictionary = {
   connectButton: "कनेक्ट करें",
   connectSignInEnded: "आपका साइन-इन खत्म हो गया है। जारी रखने के लिए फिर से साइन इन करें।",
   connectSignInAgain: "फिर से साइन इन करें",
+  compressTitle: "इस चैट को छोटा करें",
+  compressHint:
+    "सहकर्मी को अब तक के काम का छोटा नोट मिलता है और वह काम जारी रखता है। सारे संदेश यहीं रहते हैं।",
+  compressButton: "छोटा करें",
+  chatCompressed: "पहले के संदेशों का सार बना दिया गया, ताकि सहकर्मी काम जारी रख सके।",
+  compressNothing: "अभी छोटा करने को कुछ नहीं है।",
   toolsMissing:
     "यह AI Sahkarmi के ब्राउज़र, टीम और डेस्कटॉप टूल इस्तेमाल नहीं कर सकता। बात कर सकता है और अपना काम कर सकता है।",
   askStyleTitle: "सहकर्मी कितना पूछें?",

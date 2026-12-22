@@ -631,6 +631,11 @@ const gap: Record<string, string> = {
   connectButton: "اتصال",
   connectSignInEnded: "انتهى تسجيل دخولك. سجّل الدخول مرة أخرى للمتابعة.",
   connectSignInAgain: "سجّل الدخول مرة أخرى",
+  compressTitle: "اختصر هذه المحادثة",
+  compressHint: "يحصل الزميل على ملاحظة قصيرة بالعمل حتى الآن ويتابع. تبقى كل الرسائل هنا.",
+  compressButton: "اختصر",
+  chatCompressed: "تم تلخيص الرسائل السابقة ليتمكن الزميل من المتابعة.",
+  compressNothing: "لا شيء لاختصاره بعد.",
   toolsMissing:
     "لا يمكن لهذا الذكاء الاصطناعي استخدام أدوات المتصفح والفريق وسطح المكتب في Sahkarmi. لا يزال يمكنه التحدث وأداء عمله.",
   askStyleTitle: "كم يجب أن يسأل الزملاء؟",

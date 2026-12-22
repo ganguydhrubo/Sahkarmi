@@ -663,6 +663,12 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Je aanmelding is verlopen. Meld je opnieuw aan om door te gaan.",
   connectSignInAgain: "Opnieuw aanmelden",
+  compressTitle: "Deze chat inkorten",
+  compressHint:
+    "De collega krijgt een korte notitie van het werk tot nu toe en gaat door. Alle berichten blijven hier.",
+  compressButton: "Inkorten",
+  chatCompressed: "Eerdere berichten zijn samengevat zodat de collega verder kan.",
+  compressNothing: "Nog niets om in te korten.",
   toolsMissing:
     "Deze AI kan de browser-, team- en bureaubladtools van Sahkarmi niet gebruiken. Hij kan wel praten en zijn eigen werk doen.",
   askStyleTitle: "Hoeveel moeten collega's vragen?",

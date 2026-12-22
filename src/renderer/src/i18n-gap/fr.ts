@@ -671,6 +671,12 @@ const gap: Record<string, string> = {
   connectButton: "Connecter",
   connectSignInEnded: "Votre connexion a expiré. Reconnectez-vous pour continuer.",
   connectSignInAgain: "Se reconnecter",
+  compressTitle: "Condenser cette conversation",
+  compressHint:
+    "Le collègue reçoit une courte note du travail fait et continue. Tous les messages restent ici.",
+  compressButton: "Condenser",
+  chatCompressed: "Les messages précédents ont été résumés pour que le collègue puisse continuer.",
+  compressNothing: "Rien à condenser pour l'instant.",
   toolsMissing:
     "Cette IA ne peut pas utiliser les outils navigateur, équipe et bureau de Sahkarmi. Elle peut quand même répondre et faire son propre travail.",
   askStyleTitle: "Combien les collègues doivent-ils demander ?",

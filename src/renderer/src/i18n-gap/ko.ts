@@ -630,6 +630,12 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  compressTitle: "이 채팅 압축",
+  compressHint:
+    "동료가 지금까지의 작업을 짧게 정리한 메모를 받고 이어서 합니다. 모든 메시지는 여기에 남습니다.",
+  compressButton: "압축",
+  chatCompressed: "동료가 계속할 수 있도록 이전 메시지를 요약했습니다.",
+  compressNothing: "아직 압축할 것이 없습니다.",
   toolsMissing:
     "이 AI는 Sahkarmi의 브라우저, 팀, 데스크톱 도구를 쓸 수 없습니다. 대화와 자체 작업은 할 수 있습니다.",
   askStyleTitle: "동료가 얼마나 물어볼까요?",

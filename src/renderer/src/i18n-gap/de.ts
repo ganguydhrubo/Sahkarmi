@@ -669,6 +669,13 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Deine Anmeldung ist abgelaufen. Melde dich erneut an, um weiterzumachen.",
   connectSignInAgain: "Erneut anmelden",
+  compressTitle: "Diesen Chat verdichten",
+  compressHint:
+    "Der Kollege bekommt eine kurze Notiz der bisherigen Arbeit und macht weiter. Alle Nachrichten bleiben hier.",
+  compressButton: "Verdichten",
+  chatCompressed:
+    "Frühere Nachrichten wurden zusammengefasst, damit der Kollege weitermachen kann.",
+  compressNothing: "Noch nichts zu verdichten.",
   toolsMissing:
     "Diese KI kann die Browser-, Team- und Desktop-Werkzeuge von Sahkarmi nicht nutzen. Sie kann trotzdem antworten und eigene Arbeit erledigen.",
   askStyleTitle: "Wie viel sollen Kollegen fragen?",

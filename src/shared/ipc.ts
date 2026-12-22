@@ -314,6 +314,7 @@ export const IPC_CHANNELS = {
   systemNoticeShow: "system-notice:show",
   suggestForMessage: "suggest:for-message",
   undoLastChanges: "undo:last-changes",
+  chatCompress: "chat:compress",
   checkinGet: "checkin:get",
   checkinSet: "checkin:set",
   emailSave: "email:save",
@@ -3288,6 +3289,8 @@ export interface SahkarmiDesktopApi {
   systemNotice: { show: (input: { title: string; body: string }) => Promise<void> };
   /** A11 G2: puts back the files of this coworker's latest turn; how many files, 0 when none. */
   undo?: { lastChanges: (botId: string) => Promise<number> };
+  /** A11 G1: renews the AI's hidden chat with a hand-over note; the window keeps every message. */
+  chat?: { compress: (botId: string) => Promise<boolean> };
   /** C0b: the one app, pack, tool, API or coworker that would help with a message, or null. */
   suggest?: {
     forMessage: (input: {
