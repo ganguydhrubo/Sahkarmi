@@ -6,7 +6,19 @@ import { dirname, join } from "node:path";
 
 const OUTPUT = "THIRD_PARTY_NOTICES.txt";
 // Build-time packages whose files end up inside the app screen or next to it.
-const BUNDLED_DEV = ["@fontsource/hind-siliguri", "@fontsource/mukta", "electron"];
+// Window-only libraries are devDependencies since A7b (the window bundle carries them, so the
+// package does not copy them twice), but they still ship and keep their licences here.
+const BUNDLED_DEV = [
+  "@fontsource/hind-siliguri",
+  "@fontsource/mukta",
+  "electron",
+  "mermaid",
+  "katex",
+  "@dschz/solid-flow",
+  "@fontsource-variable/inter",
+  "fuzzysort",
+  "solid-js",
+];
 // Code copied into the repo once, not installed: each folder holds a package.json and a licence.
 const VENDORED = ["vendor/tailwindcss"];
 // Licences that allow shipping inside an app sold under its own licence (no copyleft on the app).

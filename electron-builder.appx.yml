@@ -35,6 +35,32 @@ files:
   - "!node_modules/langsmith/**/*.d.ts"
   - "!node_modules/langsmith/**/*.d.cts"
   - "!node_modules/langsmith/**/*.map"
+  # Source maps (126 MB) are a developer's; the app never reads them (A7b).
+  - "!**/*.map"
+# Chromium's own language files only for the app's 17 languages (A7b: 55 files shipped before).
+electronLanguages:
+  - en-US
+  - ar
+  - bn
+  - de
+  - es
+  - fr
+  - he
+  - hi
+  - it
+  - ja
+  - ko
+  - nl
+  - pl
+  - pt-BR
+  - pt-PT
+  - ru
+  - tr
+  - zh-CN
+  - zh-TW
+# The Chromium licence ships once, under resources/licenses (scripts/after-pack.cjs).
+afterPack: ./scripts/after-pack.cjs
+
 extraResources:
   - from: node_modules/electron/dist/LICENSE
     to: licenses/Electron-LICENSE
