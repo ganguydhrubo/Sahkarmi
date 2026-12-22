@@ -2371,6 +2371,31 @@ describe.sequential("AgentService", () => {
     expect(JSON.stringify(reply)).toContain("success");
   });
 
+  it("compresses a chat in the same window: the next message carries the note (A11 G1)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "The price list has 12 items.";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Make the Diwali price list" });
+    await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "completed");
+
+    expect(await service.compressChat("chief")).toBe(true);
+    // Nothing moves for the person: the earlier reply is still on screen.
+    const after = await service.readConversation("chief");
+    expect(after.messages.some((message) => message.text.includes("12 items"))).toBe(true);
+
+    await service.sendMessage({ botId: "chief", text: "Now add GST" });
+    await eventually(() =>
+      service?.listQueue("chief").deliveries.every((item) => item.status === "completed"),
+    );
+    const turns = (await codexTraffic()).filter((message) => message.method === "turn/start");
+    const second = turns[1]?.params as { threadId: string; input: Array<{ text?: string }> };
+    const first = turns[0]?.params as { threadId: string } | undefined;
+    expect(second.threadId).not.toBe(first?.threadId);
+    expect(String(second.input[0]?.text)).toContain("Hand-over note from Sahkarmi");
+    expect(String(second.input[0]?.text)).toContain("Now add GST");
+  });
+
   it("starts a repeated scheduled job in a clean chat with its saved route", async () => {
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Posted today's offer on the shop page.";
     process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({

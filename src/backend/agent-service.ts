@@ -7511,6 +7511,46 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * plan, steps, files, latest messages), the owner keeps seeing the whole earlier chat, and the
    * same message goes again once. A second failure is a real one and is shown as it is.
    */
+  /**
+   * A11 G1: "Compress chat", for every AI. For the person nothing moves: same window, same
+   * coworker, every earlier message still on screen. Only the AI's hidden chat is renewed; its
+   * next message carries the hand-over note (goal, steps, files, latest messages). Not while
+   * the coworker works. Returns false when there is nothing to compress.
+   */
+  async compressChat(botId: string): Promise<boolean> {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    if (!bot?.threadId) return false;
+    if (this.#hasStartedWork(botId) || this.#snapshots.get(botId)?.activeTurnId) {
+      throw new Error("This coworker is working. Compress the chat when it has finished.");
+    }
+    const provider = providerForBot(bot);
+    const oldThreadId = bot.threadId;
+    const live = this.#snapshots.get(botId);
+    await this.#rememberBeforeSwitch(bot, provider, "too-long");
+    if (live?.messages.length) await this.#aiSwitch.remember(botId, oldThreadId, live.messages);
+    await this.#store.clearThread(botId);
+    this.#loadedThreads.delete(oldThreadId);
+    this.#freshReads.delete(botId);
+    this.#sentMemories.forget(oldThreadId);
+    this.#contextBudgets.delete(oldThreadId);
+    this.#snapshots.set(botId, {
+      botId,
+      threadId: null,
+      activeTurnId: null,
+      revision: (live?.revision ?? 0) + 1,
+      messages: [],
+    });
+    this.emit("log", `chat of ${botId} compressed on ${provider} (was ${oldThreadId})`);
+    this.#emit({ type: "bots-changed", bots: this.#store.list() });
+    this.#emit({
+      type: "notice",
+      botId,
+      code: "chat_compressed",
+      message: "Earlier messages were summarised so the coworker can keep going.",
+    });
+    return true;
+  }
+
   async #rescueLongChat(botId: string, delivery: DeliveryContext): Promise<boolean> {
     if (!this.#canResend(delivery) || this.#longChatRescued.has(delivery.delivery.id)) {
       return false;
