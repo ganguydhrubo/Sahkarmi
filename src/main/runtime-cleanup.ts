@@ -11,6 +11,8 @@ const STAGING_MAX_AGE_MS = 60 * 60_000;
 
 export interface CleanupResult {
   removed: string[];
+  /** Half-written save files left by an unclean end (named apart from AI tool copies). */
+  saves: string[];
   failed: string[];
   /** Space freed by the removed copies. */
   bytes?: number;
@@ -68,12 +70,12 @@ export async function cleanUpRuntimes(
   temp = tmpdir(),
   now = Date.now(),
 ): Promise<CleanupResult> {
-  const result: CleanupResult = { removed: [], failed: [], bytes: 0 };
-  const remove = async (path: string) => {
+  const result: CleanupResult = { removed: [], saves: [], failed: [], bytes: 0 };
+  const remove = async (path: string, list: string[] = result.removed) => {
     const size = await folderSize(path);
     try {
       await rm(path, { recursive: true, force: true, maxRetries: 2, retryDelay: 200 });
-      result.removed.push(path);
+      list.push(path);
       result.bytes = (result.bytes ?? 0) + size.bytes;
     } catch {
       // In use (a tool still running): the next start tries again.
@@ -117,7 +119,7 @@ export async function cleanUpRuntimes(
     if (!/\.json\.\d+\.[0-9a-f-]{36}\.tmp$/i.test(entry)) continue;
     const path = join(userData, entry);
     const info = await stat(path).catch(() => null);
-    if (info?.isFile() && now - info.mtimeMs > STAGING_MAX_AGE_MS) await remove(path);
+    if (info?.isFile() && now - info.mtimeMs > STAGING_MAX_AGE_MS) await remove(path, result.saves);
   }
   for (const entry of await readdir(temp).catch(() => [] as string[])) {
     if (!STAGING.test(entry)) continue;

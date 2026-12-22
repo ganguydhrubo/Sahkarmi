@@ -47,7 +47,10 @@ describe("cleanUpRuntimes", () => {
     await utimes(join(temp, "sahkarmi-runtime-old"), old, old);
     await utimes(join(temp, "sahkarmi-export-old"), old, old);
 
-    await cleanUpRuntimes(userData, temp);
+    const result = await cleanUpRuntimes(userData, temp);
+    // Half-written saves are named as such, not as AI tool copies (A13 point 27).
+    expect(result.saves).toEqual([staleSave]);
+    expect(result.removed).not.toContain(staleSave);
 
     const left = (path: string) => existsSync(join(runtime, path));
     expect(left("claude/2.1.318")).toBe(true);

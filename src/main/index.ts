@@ -3823,8 +3823,9 @@ if (!hasSingleInstanceLock) {
       await restoreSavedApiKeys();
       // Never blocks startup: only copies nobody uses are removed, so it can run alongside.
       void cleanUpRuntimes(app.getPath("userData"))
-        .then(({ removed }) => {
+        .then(({ removed, saves }) => {
           if (removed.length) appLog.write("info", "removed unused AI tool copies", removed);
+          if (saves.length) appLog.write("info", "removed half-written save files", saves);
         })
         .catch(() => undefined);
       await useOwnClaudeAccount(app.getPath("userData")).catch((error) =>
