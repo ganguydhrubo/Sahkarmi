@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentProviderStatus } from "../../shared/ipc";
-import { aiOfferFor } from "./ai-offer";
+import { aiOfferFor, orderAfterChoice } from "./ai-offer";
 
 const row = (id: string, state: string) =>
   ({ id, state, version: "1", message: null }) as unknown as AgentProviderStatus;
@@ -31,5 +31,19 @@ describe("C0: an AI to carry on when the free AI's limit is reached", () => {
     ).toBeNull();
     expect(aiOfferFor([row("codex", "available")], "codex")).toBeNull();
     expect(aiOfferFor(undefined, "opencode")).toBeNull();
+  });
+});
+
+describe("C0: the choice is remembered as the free AI's backup", () => {
+  it("puts the chosen AI right after the free AI, or first, once", () => {
+    expect(orderAfterChoice([], "codex")).toEqual(["codex"]);
+    expect(orderAfterChoice(["claude"], "codex")).toEqual(["codex", "claude"]);
+    expect(orderAfterChoice(["claude", "opencode", "antigravity"], "codex")).toEqual([
+      "claude",
+      "opencode",
+      "codex",
+      "antigravity",
+    ]);
+    expect(orderAfterChoice(["codex", "opencode"], "codex")).toEqual(["opencode", "codex"]);
   });
 });

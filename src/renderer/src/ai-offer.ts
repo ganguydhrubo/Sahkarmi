@@ -35,3 +35,17 @@ export function aiOfferFor(
   if (signIn) return { kind: "sign-in", provider: signIn };
   return null;
 }
+
+/**
+ * The person chose `provider` when the free AI was used up: it becomes the free AI's backup, so
+ * next time the app moves there by itself and says so in one line (C0 point 6).
+ */
+export function orderAfterChoice(
+  order: readonly AgentProviderId[],
+  provider: AgentProviderId,
+): AgentProviderId[] {
+  const rest = order.filter((id) => id !== provider);
+  const free = rest.indexOf("opencode");
+  if (free === -1) return [provider, ...rest];
+  return [...rest.slice(0, free + 1), provider, ...rest.slice(free + 1)];
+}

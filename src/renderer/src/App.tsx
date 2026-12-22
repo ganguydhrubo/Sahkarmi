@@ -3266,9 +3266,16 @@ export function App() {
                         const botId = activeBot()?.id;
                         if (botId) void undoLearned(botId, messageId);
                       }}
-                      onSwitchAi={(botId, provider) =>
-                        updateBot(botId, { model: DEFAULT_MODEL_FOR_PROVIDER[provider] })
-                      }
+                      onSwitchAi={async (botId, provider) => {
+                        await updateBot(botId, { model: DEFAULT_MODEL_FOR_PROVIDER[provider] });
+                        // Remembered: next time the free AI is used up, this AI takes over by
+                        // itself and the chat says so in one line (C0).
+                        const { orderAfterChoice } = await import("./ai-offer");
+                        const settings = await window.sahkarmi.orchestrator.getEngineSettings();
+                        await window.sahkarmi.orchestrator.setEngineSettings({
+                          backupOrder: orderAfterChoice(settings.backupOrder ?? [], provider),
+                        });
+                      }}
                       onFixFailure={(reason) => {
                         const botId = activeBot()?.id;
                         if (reason === "chat-too-long") {
