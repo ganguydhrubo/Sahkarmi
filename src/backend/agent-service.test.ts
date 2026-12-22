@@ -2713,6 +2713,35 @@ describe.sequential("AgentService", () => {
     expect(service.listQueue("chief").deliveries).toHaveLength(1);
   });
 
+  it("carries an interrupted task on by itself after a restart, once (A13 point 7)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Carried on";
+    const { store, mailbox } = openStores();
+    await store.initialize();
+    await mailbox.initialize();
+    await store.getOrCreate("chief");
+    const receipt = await mailbox.enqueue({
+      sender: { kind: "user" },
+      recipientBotIds: ["chief"],
+      text: "Make the stock list",
+    });
+    const deliveryId = receipt.deliveries[0]?.id ?? "";
+    // The PC ended Sahkarmi while this was running (not the owner's Stop).
+    await mailbox.markStarting(deliveryId);
+    await mailbox.markRunning(deliveryId, "turn-lost");
+    service = new AgentService(store, mailbox, quietBrowser());
+    service.configureAutoResume(() => true);
+    await service.initialize();
+
+    await eventually(() =>
+      service?.listQueue("chief").deliveries.some((item) => item.status === "completed"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const deliveries = service.listQueue("chief").deliveries;
+    expect(deliveries.filter((item) => item.text === "Make the stock list")).toHaveLength(2);
+    // Nothing is left for the owner to press.
+    expect(deliveries.find((item) => item.id === deliveryId)?.offerRerun).toBeFalsy();
+  });
+
   it("offers the owner's interrupted task to run again, and runs it once", async () => {
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Ran again";
     const { store, mailbox } = openStores();

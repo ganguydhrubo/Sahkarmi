@@ -4115,6 +4115,8 @@ if (!hasSingleInstanceLock) {
       const features = new FeatureRegistry(app.getPath("userData"));
       mcpServers.setFeatureCheck((id) => features.isEnabled(id));
       service.configureContinuation(() => features.isEnabled("auto-continue"));
+      // A13 point 7: work cut off by a restart or by the PC carries on by itself, once.
+      service.configureAutoResume(() => features.isEnabled("auto-continue"));
       service.configureLeanRepeats(() => features.isEnabled("lean-repeat-runs"));
       const budgets = new BudgetStore(app.getPath("userData"));
       await budgets.initialize().catch((error) => {

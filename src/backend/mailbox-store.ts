@@ -397,6 +397,13 @@ export class MailboxStore {
     await rm(join(this.#draftsRoot, id), { recursive: true, force: true });
   }
 
+  /** True when the message was enqueued under an idempotency key that starts with `prefix`. */
+  enqueuedWithKey(messageId: string, prefix: string): boolean {
+    return Object.entries(this.#state.idempotency).some(
+      ([key, id]) => id === messageId && key.startsWith(prefix),
+    );
+  }
+
   async enqueue(input: EnqueueInput): Promise<QueuedMessageReceipt> {
     const key = input.idempotencyKey;
     if (key && Object.hasOwn(this.#state.idempotency, key)) {

@@ -6510,13 +6510,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         !isContinuationText(delivery.text)
       ) {
         await this.#mailbox.setOfferRerun(delivery.id, true).catch(() => undefined);
+        // Cut off by a restart or by the PC (never by the owner's Stop): it carries on by
+        // itself, once; a rerun that is cut off again waits for the owner (A13 point 7).
+        if (
+          this.#autoResume() &&
+          !this.#mailbox.enqueuedWithKey(delivery.messageId, AUTO_RESUME_KEY)
+        ) {
+          await this.rerunInterrupted(bot.id, delivery.id, true).catch(() => undefined);
+        }
       }
       this.#emitQueue(bot.id);
     }
   }
 
+  #autoResume: () => boolean = () => false;
+
   /** "Run again" on a task interrupted when Sahkarmi closed: the same message, sent anew. */
-  async rerunInterrupted(botId: string, deliveryId: string): Promise<void> {
+  async rerunInterrupted(botId: string, deliveryId: string, automatic = false): Promise<void> {
     const context = this.#mailbox.getDelivery(deliveryId);
     if (!context || context.delivery.recipientBotId !== botId || !context.delivery.offerRerun) {
       return;
@@ -6530,6 +6540,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       text: context.delivery.text,
       sourcePaths: context.managedAttachments.map((attachment) => attachment.path),
       replyToMessageId: context.delivery.replyToMessageId,
+      ...(automatic ? { idempotencyKey: `${AUTO_RESUME_KEY}${deliveryId}` } : {}),
     });
     if (this.#mailbox.listQueue(botId).paused) await this.#mailbox.setPaused(botId, false);
     const snapshot = this.#ensureSnapshot(
@@ -7283,6 +7294,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
     this.emit("log", `${botId} stopped before its next step; continuing (${count})`);
     this.#emitQueue(botId);
+  }
+
+  /** Lets the app switch the automatic resume of interrupted work off (A13 point 7). */
+  configureAutoResume(enabled: () => boolean): void {
+    this.#autoResume = enabled;
   }
 
   /** Lets the app switch automatic continuation off (Settings > Features). */
@@ -8744,6 +8760,8 @@ function authFor(provider: AgentProvider, email: string | null): AgentStatus["au
   return { kind: provider, email };
 }
 
+/** Key prefix of a task resumed by itself after a restart: it is resumed only once (A13 point 7). */
+const AUTO_RESUME_KEY = "auto-resume-";
 /** How often a background refresh checks a signed-out provider again (Connect checks at once). */
 const SIGNED_OUT_RECHECK_MS = 3 * 60_000;
 /** Reading a chat from the AI being left may not hold a model change back for long. */
