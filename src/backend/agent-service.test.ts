@@ -2120,6 +2120,55 @@ describe.sequential("AgentService", () => {
     expect(service.getStatus().providers?.find((p) => p.id === "codex")?.reason).toBeUndefined();
   });
 
+  it("shows the last known AIs and models at once at start, then checks behind (A13 point 1)", async () => {
+    const userData = join(workDir, "user-data");
+    await mkdir(userData, { recursive: true });
+    await writeFile(
+      join(userData, "providers-last-known.json"),
+      JSON.stringify({
+        v: 1,
+        providers: [
+          { id: "claude", state: "available", version: "2.0", message: null },
+          { id: "qwen", state: "error", version: null, message: "old failure" },
+        ],
+        models: [
+          {
+            id: "claude-opus-5",
+            name: "Claude Opus 5",
+            description: "",
+            defaultReasoningEffort: "medium",
+            supportedReasoningEfforts: ["medium"],
+          },
+        ],
+      }),
+    );
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const first: AgentEvent[] = [];
+    service.on("event", (event) => {
+      if (first.length < 2 && (event.type === "status" || event.type === "models-changed")) {
+        first.push(event);
+      }
+    });
+    await service.initialize();
+    const status = first.find((event) => event.type === "status");
+    const models = first.find((event) => event.type === "models-changed");
+    expect(
+      status?.type === "status" && status.status.providers?.find((p) => p.id === "claude")?.state,
+    ).toBe("available");
+    // An old failure is not shown as if it were now: it is being checked.
+    expect(
+      status?.type === "status" && status.status.providers?.find((p) => p.id === "qwen")?.state,
+    ).toBe("checking");
+    expect(models?.type === "models-changed" && models.models.map((m) => m.id)).toContain(
+      "claude-opus-5",
+    );
+    // What it learns now is kept for the next start.
+    await eventually(async () =>
+      (await readFile(join(userData, "providers-last-known.json"), "utf8")).includes('"codex"'),
+    );
+  });
+
   it("does not take billing.ts in an error for a used-up plan", async () => {
     process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
     process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "Failed to edit src/billing.ts: old_string not found";

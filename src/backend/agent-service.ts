@@ -2630,6 +2630,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   async initialize(): Promise<void> {
+    await this.#showLastKnown();
     await this.#loadDeliverables();
     await this.#aiSwitch.load();
     await this.#hidden.load();
@@ -2680,6 +2681,60 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (rest.length > 0) await this.#connect("starting", rest);
     }
     this.#modelRefresh.start();
+  }
+
+  /**
+   * A13 point 1: the AIs and models known at the last run show at once at start (an AI that was
+   * ready stays shown ready; anything else shows "checking"), and the fresh check replaces them
+   * quietly. Saved, a little after each change, to providers-last-known.json.
+   */
+  async #showLastKnown(): Promise<void> {
+    let saved: { providers?: AgentProviderStatus[]; models?: AgentModelOption[] };
+    try {
+      saved = JSON.parse(await readFile(this.#lastKnownPath(), "utf8"));
+    } catch {
+      return;
+    }
+    const providers = (Array.isArray(saved.providers) ? saved.providers : [])
+      .filter((row) => row && AGENT_PROVIDERS.includes(row.id))
+      .map(
+        (row): AgentProviderStatus => ({
+          id: row.id,
+          state: row.state === "available" ? "available" : "checking",
+          version: typeof row.version === "string" ? row.version : null,
+          message: null,
+        }),
+      );
+    const models = (Array.isArray(saved.models) ? saved.models : []).filter(
+      (model) => model && typeof model.id === "string" && typeof model.name === "string",
+    );
+    if (providers.length) this.#setStatus({ providers });
+    if (models.length) {
+      // The built-in fallbacks are known already; the saved list adds what was learned live.
+      const known = new Set(this.#models.map((model) => model.id));
+      this.#models = [...this.#models, ...models.filter((model) => !known.has(model.id))];
+      this.#emit({ type: "models-changed", models: this.listModels() });
+    }
+  }
+
+  #lastKnownPath(): string {
+    return join(this.#store.userDataPath, "providers-last-known.json");
+  }
+
+  #lastKnownTimer: NodeJS.Timeout | null = null;
+  #keepLastKnown(): void {
+    if (this.#lastKnownTimer) return;
+    this.#lastKnownTimer = setTimeout(() => {
+      this.#lastKnownTimer = null;
+      const providers = (this.#status.providers ?? []).filter((row) => row.state !== "checking");
+      if (providers.length === 0 && this.#models.length === 0) return;
+      const path = this.#lastKnownPath();
+      const body = JSON.stringify({ v: 1, providers, models: this.#models });
+      void writeFile(`${path}.tmp`, body)
+        .then(() => rename(`${path}.tmp`, path))
+        .catch(() => undefined);
+    }, LAST_KNOWN_SAVE_MS);
+    this.#lastKnownTimer.unref?.();
   }
 
   /** Lets the app switch fair turns on (Settings > Features). */
@@ -8616,6 +8671,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #emit(event: AgentEvent): void {
+    if (event.type === "status" || event.type === "models-changed") this.#keepLastKnown();
     this.emit("event", event);
   }
 }
@@ -8760,6 +8816,8 @@ function authFor(provider: AgentProvider, email: string | null): AgentStatus["au
   return { kind: provider, email };
 }
 
+/** How soon after a change the last known AIs and models are saved. */
+const LAST_KNOWN_SAVE_MS = 1_000;
 /** Key prefix of a task resumed by itself after a restart: it is resumed only once (A13 point 7). */
 const AUTO_RESUME_KEY = "auto-resume-";
 /** How often a background refresh checks a signed-out provider again (Connect checks at once). */
