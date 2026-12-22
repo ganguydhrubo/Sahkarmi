@@ -601,6 +601,8 @@ const gap: Record<string, string> = {
   connectButton: "连接",
   connectSignInEnded: "您的登录已失效。请重新登录以继续。",
   connectSignInAgain: "重新登录",
+  noteContinuePlan: "Sahkarmi 请同事继续完成计划中未完成的步骤。",
+  noteContinueNext: "Sahkarmi 请同事继续下一步。",
   compressTitle: "压缩此聊天",
   compressHint: "同事会收到一份目前工作的简短笔记并继续。所有消息都保留在这里。",
   compressButton: "压缩",

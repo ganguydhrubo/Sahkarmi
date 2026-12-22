@@ -3,7 +3,7 @@ import { t } from "./i18n";
 
 /** Notes the app sends a coworker for the owner (approval results, browser hand-back). */
 const SYSTEM_NOTE =
-  /^\[(Approval (APPROVED|REJECTED)|Browser handed back|Browser takeover declined|Secure input (entered|declined))\]/;
+  /^\[(Approval (APPROVED|REJECTED)|Browser handed back|Browser takeover declined|Secure input (entered|declined)|Continue)\]/;
 
 export function isSystemNote(message: BotMessage): boolean {
   return message.author === "you" && SYSTEM_NOTE.test(message.body);
@@ -31,6 +31,13 @@ export function systemNoteText(body: string): string | null {
       { title },
     );
     return note ? `${line}\n${t("noteYourNote", { note: note.trim() })}` : line;
+  }
+  // The app's own "carry on" note to the coworker (A13 point 34): never shown as the owner's
+  // words or with the instructions meant for the AI.
+  if (body.startsWith("[Continue] ")) {
+    return body.startsWith("[Continue] Your plan still has open steps")
+      ? t("noteContinuePlan")
+      : t("noteContinueNext");
   }
   if (body.startsWith("[Browser handed back]")) return t("noteBrowserBack");
   if (body.startsWith("[Browser takeover declined]")) return t("noteBrowserDeclined");

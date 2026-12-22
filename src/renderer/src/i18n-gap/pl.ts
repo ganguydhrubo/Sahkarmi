@@ -660,6 +660,8 @@ const gap: Record<string, string> = {
   connectButton: "Połącz",
   connectSignInEnded: "Twoje logowanie wygasło. Zaloguj się ponownie, aby kontynuować.",
   connectSignInAgain: "Zaloguj się ponownie",
+  noteContinuePlan: "Sahkarmi poprosił współpracownika o kontynuowanie otwartych kroków planu.",
+  noteContinueNext: "Sahkarmi poprosił współpracownika o przejście do następnego kroku.",
   compressTitle: "Skróć tę rozmowę",
   compressHint:
     "Współpracownik dostaje krótką notatkę z dotychczasowej pracy i kontynuuje. Wszystkie wiadomości zostają tutaj.",

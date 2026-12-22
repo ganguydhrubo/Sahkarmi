@@ -640,6 +640,8 @@ export const workspaceBn: WorkspaceDictionary = {
   connectButton: "কানেক্ট করুন",
   connectSignInEnded: "আপনার সাইন-ইন শেষ হয়ে গেছে। চালিয়ে যেতে আবার সাইন ইন করুন।",
   connectSignInAgain: "আবার সাইন ইন করুন",
+  noteContinuePlan: "Sahkarmi সহকর্মীকে পরিকল্পনার বাকি ধাপগুলো চালিয়ে যেতে বলল।",
+  noteContinueNext: "Sahkarmi সহকর্মীকে পরের ধাপে কাজ চালিয়ে যেতে বলল।",
   compressTitle: "এই চ্যাট ছোট করুন",
   compressHint: "সহকর্মী এতক্ষণের কাজের একটা ছোট নোট পায় আর কাজ চালিয়ে যায়। সব মেসেজ এখানেই থাকে।",
   compressButton: "ছোট করুন",

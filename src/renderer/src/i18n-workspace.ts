@@ -667,6 +667,8 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  noteContinuePlan: "Sahkarmi asked the coworker to carry on with the open steps of its plan.",
+  noteContinueNext: "Sahkarmi asked the coworker to carry on with its next step.",
   compressTitle: "Compress this chat",
   compressHint:
     "The coworker gets a short note of the work so far and carries on. Every message stays here.",

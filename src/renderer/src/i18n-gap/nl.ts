@@ -663,6 +663,8 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Je aanmelding is verlopen. Meld je opnieuw aan om door te gaan.",
   connectSignInAgain: "Opnieuw aanmelden",
+  noteContinuePlan: "Sahkarmi vroeg de collega door te gaan met de open stappen van zijn plan.",
+  noteContinueNext: "Sahkarmi vroeg de collega door te gaan met de volgende stap.",
   compressTitle: "Deze chat inkorten",
   compressHint:
     "De collega krijgt een korte notitie van het werk tot nu toe en gaat door. Alle berichten blijven hier.",

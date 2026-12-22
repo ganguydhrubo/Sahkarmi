@@ -659,6 +659,8 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  noteContinuePlan: "Sahkarmi, iş arkadaşından planının kalan adımlarına devam etmesini istedi.",
+  noteContinueNext: "Sahkarmi, iş arkadaşından sonraki adımına devam etmesini istedi.",
   compressTitle: "Bu sohbeti sıkıştır",
   compressHint:
     "İş arkadaşı şimdiye kadarki işin kısa bir notunu alır ve devam eder. Tüm mesajlar burada kalır.",

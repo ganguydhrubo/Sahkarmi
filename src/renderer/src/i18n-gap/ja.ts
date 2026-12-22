@@ -651,6 +651,8 @@ const gap: Record<string, string> = {
   connectSignInEnded:
     "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
   connectSignInAgain: "もう一度サインイン",
+  noteContinuePlan: "Sahkarmi が同僚に、計画の残りの手順を続けるよう頼みました。",
+  noteContinueNext: "Sahkarmi が同僚に、次の手順を続けるよう頼みました。",
   compressTitle: "このチャットを圧縮",
   compressHint:
     "同僚はこれまでの作業の短いメモを受け取って続けます。メッセージはすべてここに残ります。",
