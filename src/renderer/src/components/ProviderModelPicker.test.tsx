@@ -312,9 +312,9 @@ describe("ProviderModelPicker popover", () => {
     ));
     await open();
     expect(screen.getByRole("tab", { name: "Claude: Claude Code ready" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("tab", { name: "Google Antigravity: Google Antigravity is unavailable." }),
-    ).toHaveClass("provider-model-rail-button-unavailable");
+    // Not checked yet is "Checking", never "unavailable" (A13 point 1).
+    expect(screen.getByRole("tab", { name: /^Google Antigravity: Checking/ })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /is unavailable/ })).toBeNull();
   });
 
   it("shows checking while the agent starts", async () => {

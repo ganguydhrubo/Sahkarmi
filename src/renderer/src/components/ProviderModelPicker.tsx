@@ -153,12 +153,9 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
     if (props.modelOptions.some((item) => providerForModel(item.id) === provider)) {
       return { id: provider, state: "available", version: null, message: null };
     }
-    return {
-      id: provider,
-      state: "error",
-      version: null,
-      message: `${providerName(provider)} is unavailable.`,
-    };
+    // Not reported yet means not checked yet, not broken: "Checking", never "unavailable"
+    // (A13 point 1: AIs looked unavailable for minutes after every start).
+    return { id: provider, state: "checking", version: null, message: null };
   };
 
   const isAvailable = (provider: AgentProviderId) => statusOf(provider).state === "available";
