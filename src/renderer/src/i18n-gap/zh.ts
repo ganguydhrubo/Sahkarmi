@@ -601,6 +601,11 @@ const gap: Record<string, string> = {
   connectButton: "连接",
   connectSignInEnded: "您的登录已失效。请重新登录以继续。",
   connectSignInAgain: "重新登录",
+  askStyleTitle: "同事应该多常询问？",
+  askStyleLeast: "最少：仅在付款、发送、发布、表单、账户更改和业务操作时",
+  askStyleBalanced: "平衡：额外保护时也询问",
+  askStyleEvery: "每次都询问",
+  askStyleHint: "选择最少时，同事文件夹中的文件可以用撤销恢复。",
   undoTitle: "撤销这位同事的更改",
   undoHint:
     "把它在最近一次任务中于自己文件夹内更改、创建或删除的文件恢复原样。文件夹以外的更改不在此列。",

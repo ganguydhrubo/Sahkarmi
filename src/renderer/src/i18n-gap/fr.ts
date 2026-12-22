@@ -671,6 +671,13 @@ const gap: Record<string, string> = {
   connectButton: "Connecter",
   connectSignInEnded: "Votre connexion a expiré. Reconnectez-vous pour continuer.",
   connectSignInAgain: "Se reconnecter",
+  askStyleTitle: "Combien les collègues doivent-ils demander ?",
+  askStyleLeast:
+    "Le moins : seulement pour payer, envoyer, publier, les formulaires, les changements de compte et les actions commerciales",
+  askStyleBalanced: "Équilibré : aussi pour les protections en plus",
+  askStyleEvery: "Demander à chaque fois",
+  askStyleHint:
+    "Avec « Le moins », les fichiers des dossiers d'un collègue se récupèrent avec Annuler.",
   undoTitle: "Annuler les modifications de ce collègue",
   undoHint:
     "Remet les fichiers qu'il a modifiés, créés ou supprimés dans ses dossiers lors de sa dernière tâche. Les modifications hors de ses dossiers ne sont pas couvertes.",

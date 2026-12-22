@@ -659,6 +659,13 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  askStyleTitle: "İş arkadaşları ne kadar sorsun?",
+  askStyleLeast:
+    "En az: yalnızca ödeme, gönderme, paylaşma, formlar, hesap değişiklikleri ve ticari işlemler için",
+  askStyleBalanced: "Dengeli: ek korumalar için de",
+  askStyleEvery: "Her seferinde sor",
+  askStyleHint:
+    "En az seçiliyken, iş arkadaşının klasörlerindeki dosyalar Geri al ile eski hâline getirilebilir.",
   undoTitle: "Bu iş arkadaşının değişikliklerini geri al",
   undoHint:
     "Son görevinde kendi klasörlerinde değiştirdiği, oluşturduğu veya sildiği dosyaları eski hâline getirir. Klasörlerinin dışındaki değişiklikler kapsanmaz.",

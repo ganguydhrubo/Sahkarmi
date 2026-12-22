@@ -545,3 +545,59 @@ describe("Ask me less", () => {
     expect(everydayOnThisComputer(ask("shell", "git push origin main"))).toBe(false);
   });
 });
+
+describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
+  const least = () => policy({ askStyle: "least" });
+  const every = () => policy({ askStyle: "every" });
+
+  it("Least: normal work never asks, deleting outside the folders included (undo protects)", () => {
+    for (const category of ["file_read", "file_modify", "file_create", "downloads"] as const) {
+      expect(decide(least(), request(category, ["/elsewhere/a.txt"]), ROOTS).effective).toBe(
+        "allow",
+      );
+    }
+    expect(decide(least(), request("file_delete", ["/elsewhere/old.txt"]), ROOTS).effective).toBe(
+      "allow",
+    );
+    expect(
+      decide(least(), { ...request("shell"), action: "npm install && npm run build" }, ROOTS)
+        .effective,
+    ).toBe("allow");
+  });
+
+  it("Least: still asks for money, messages, posting, forms, and commands that wipe or format", () => {
+    for (const sensitive of [
+      "payments",
+      "external_messages",
+      "publication",
+      "official_forms",
+    ] as const) {
+      expect(decide(least(), request(sensitive), ROOTS).effective).toBe("ask");
+    }
+    for (const action of [
+      "format D: /q",
+      "diskpart clean",
+      "rmdir /s /q C:Users",
+      "rm -rf /",
+      "reg delete HKLMSoftwareX /f",
+    ]) {
+      expect(decide(least(), { ...request("shell"), action }, ROOTS).effective).toBe("ask");
+    }
+  });
+
+  it("Ask every time asks for everything; Block stays Block", () => {
+    expect(
+      decide(every(), request("file_read", ["/data/coworkers/asha/a.txt"]), ROOTS).effective,
+    ).toBe("ask");
+    const blocked = policy({
+      askStyle: "every",
+      levels: { ...DEFAULT_PERMISSION_LEVELS, shell: "deny" },
+    });
+    expect(decide(blocked, request("shell"), ROOTS).effective).toBe("deny");
+  });
+
+  it("Balanced keeps today's rules (deleting outside the folders asks)", () => {
+    const balanced = policy({ askStyle: "balanced", autoMode: true });
+    expect(decide(balanced, request("file_delete", ["/elsewhere/x"]), ROOTS).effective).toBe("ask");
+  });
+});

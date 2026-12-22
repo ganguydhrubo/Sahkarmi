@@ -651,6 +651,11 @@ const gap: Record<string, string> = {
   connectSignInEnded:
     "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
   connectSignInAgain: "もう一度サインイン",
+  askStyleTitle: "同僚はどのくらい確認しますか？",
+  askStyleLeast: "最小：支払い・送信・投稿・書類・アカウント変更・業務操作のときだけ",
+  askStyleBalanced: "バランス：追加の保護でも確認",
+  askStyleEvery: "毎回確認する",
+  askStyleHint: "最小のときは、同僚のフォルダー内のファイルを「元に戻す」で戻せます。",
   undoTitle: "この同僚の変更を元に戻す",
   undoHint:
     "直近の作業で自分のフォルダー内で変更・作成・削除したファイルを元に戻します。フォルダー外の変更は対象外です。",

@@ -113,6 +113,28 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
           </label>
         )}
       </Show>
+      <Show when={window.sahkarmi.permissions.setAskStyle}>
+        {/* A11 G2: one simple choice; the categories below stay under it as the fine control. */}
+        <label class="settings-field">
+          <span>{t("askStyleTitle")}</span>
+          <select
+            value={policy()?.askStyle ?? "balanced"}
+            onChange={(event) =>
+              void run(
+                () =>
+                  window.sahkarmi.permissions.setAskStyle?.(
+                    event.currentTarget.value as "least" | "balanced" | "every",
+                  ) ?? window.sahkarmi.permissions.get(),
+              )
+            }
+          >
+            <option value="least">{t("askStyleLeast")}</option>
+            <option value="balanced">{t("askStyleBalanced")}</option>
+            <option value="every">{t("askStyleEvery")}</option>
+          </select>
+          <small>{t("askStyleHint")}</small>
+        </label>
+      </Show>
       <p class="settings-meta">{t("permIntro")}</p>
       <Show when={error()}>
         <p class="center-view-error" role="alert">

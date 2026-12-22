@@ -657,6 +657,12 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Seu login expirou. Entre novamente para continuar.",
   connectSignInAgain: "Entrar novamente",
+  askStyleTitle: "Quanto os colegas devem perguntar?",
+  askStyleLeast:
+    "O mínimo: só para pagar, enviar, publicar, formulários, mudanças de conta e ações de negócio",
+  askStyleBalanced: "Equilibrado: também para as proteções extras",
+  askStyleEvery: "Perguntar sempre",
+  askStyleHint: "Com o mínimo, os arquivos nas pastas de um colega voltam com Desfazer.",
   undoTitle: "Desfazer as alterações deste colega",
   undoHint:
     "Devolve os arquivos que ele alterou, criou ou apagou nas suas pastas na última tarefa. Alterações fora das pastas dele não estão incluídas.",

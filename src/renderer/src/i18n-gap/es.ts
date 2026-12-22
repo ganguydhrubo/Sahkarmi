@@ -661,6 +661,13 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Tu sesión ha terminado. Inicia sesión de nuevo para continuar.",
   connectSignInAgain: "Iniciar sesión de nuevo",
+  askStyleTitle: "¿Cuánto deben preguntar los compañeros?",
+  askStyleLeast:
+    "Lo mínimo: solo para pagar, enviar, publicar, formularios, cambios de cuenta y acciones de negocio",
+  askStyleBalanced: "Equilibrado: también para las protecciones extra",
+  askStyleEvery: "Preguntar siempre",
+  askStyleHint:
+    "Con lo mínimo, los archivos de las carpetas de un compañero se pueden recuperar con Deshacer.",
   undoTitle: "Deshacer los cambios de este compañero",
   undoHint:
     "Devuelve los archivos que cambió, creó o borró en sus carpetas durante su última tarea. Los cambios fuera de sus carpetas no se cubren.",

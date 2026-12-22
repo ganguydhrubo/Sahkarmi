@@ -667,6 +667,12 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  askStyleTitle: "How much should coworkers ask?",
+  askStyleLeast:
+    "Least: only for paying, sending, posting, forms, account changes and business actions",
+  askStyleBalanced: "Balanced: also for the extra protections",
+  askStyleEvery: "Ask every time",
+  askStyleHint: "With Least, files in a coworker's folders can be put back with Undo.",
   undoTitle: "Undo this coworker's changes",
   undoHint:
     "Puts back the files it changed, made or deleted in its folders during its latest task. Changes outside its folders are not covered.",

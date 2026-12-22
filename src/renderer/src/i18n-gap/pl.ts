@@ -660,6 +660,12 @@ const gap: Record<string, string> = {
   connectButton: "Połącz",
   connectSignInEnded: "Twoje logowanie wygasło. Zaloguj się ponownie, aby kontynuować.",
   connectSignInAgain: "Zaloguj się ponownie",
+  askStyleTitle: "Jak często współpracownicy mają pytać?",
+  askStyleLeast:
+    "Najmniej: tylko przy płatnościach, wysyłaniu, publikowaniu, formularzach, zmianach konta i działaniach biznesowych",
+  askStyleBalanced: "Wyważony: także przy dodatkowych zabezpieczeniach",
+  askStyleEvery: "Pytaj za każdym razem",
+  askStyleHint: "Przy „Najmniej” pliki w folderach współpracownika można przywrócić przez Cofnij.",
   undoTitle: "Cofnij zmiany tego współpracownika",
   undoHint:
     "Przywraca pliki, które zmienił, utworzył lub usunął w swoich folderach podczas ostatniego zadania. Zmiany poza jego folderami nie są objęte.",

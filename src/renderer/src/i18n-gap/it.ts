@@ -659,6 +659,12 @@ const gap: Record<string, string> = {
   connectButton: "Connetti",
   connectSignInEnded: "Il tuo accesso è scaduto. Accedi di nuovo per continuare.",
   connectSignInAgain: "Accedi di nuovo",
+  askStyleTitle: "Quanto devono chiedere i colleghi?",
+  askStyleLeast:
+    "Il minimo: solo per pagare, inviare, pubblicare, moduli, modifiche all'account e azioni commerciali",
+  askStyleBalanced: "Equilibrato: anche per le protezioni extra",
+  askStyleEvery: "Chiedi ogni volta",
+  askStyleHint: "Con il minimo, i file nelle cartelle di un collega si ripristinano con Annulla.",
   undoTitle: "Annulla le modifiche di questo collega",
   undoHint:
     "Rimette i file che ha cambiato, creato o cancellato nelle sue cartelle durante l'ultima attività. Le modifiche fuori dalle sue cartelle non sono coperte.",

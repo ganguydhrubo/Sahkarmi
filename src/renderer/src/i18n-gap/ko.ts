@@ -630,6 +630,11 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  askStyleTitle: "동료가 얼마나 물어볼까요?",
+  askStyleLeast: "최소: 결제, 보내기, 게시, 양식, 계정 변경, 업무 작업만",
+  askStyleBalanced: "균형: 추가 보호에서도",
+  askStyleEvery: "매번 묻기",
+  askStyleHint: "최소에서는 동료 폴더의 파일을 되돌리기로 복구할 수 있습니다.",
   undoTitle: "이 동료의 변경 되돌리기",
   undoHint:
     "마지막 작업에서 자기 폴더 안에서 바꾸거나 만들거나 지운 파일을 원래대로 돌려놓습니다. 폴더 밖의 변경은 포함되지 않습니다.",

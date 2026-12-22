@@ -26,6 +26,7 @@ import {
 import { isRecord } from "./protocol";
 
 interface PolicyFileState {
+  askStyle?: "least" | "balanced" | "every";
   version: 1;
   levels: Record<string, string>;
   grants: PermissionGrant[];
@@ -138,6 +139,9 @@ export class PermissionService {
       grants: stored.grants.filter((grant) => PERMISSION_CATEGORIES.includes(grant.category)),
       autoMode: stored.autoMode === true,
       askLess: stored.askLess === true,
+      // Absent (every 0.42 file): Balanced, so people keep the settings they chose (A11 G2).
+      askStyle:
+        stored.askStyle === "least" || stored.askStyle === "every" ? stored.askStyle : "balanced",
       desktopEngine: stored.desktopEngine === "handson" ? "handson" : "standard",
     };
     this.#allowCounts = sanitizeCounts(stored.allowCounts);
@@ -162,6 +166,7 @@ export class PermissionService {
       grants: this.#policy.grants.map((grant) => ({ ...grant })),
       autoMode: this.#policy.autoMode,
       askLess: this.#policy.askLess === true,
+      askStyle: this.#policy.askStyle ?? "balanced",
       desktopEngine: this.#policy.desktopEngine ?? "standard",
       handsOnAvailable: this.#handsOnAvailable,
       ...(this.#handsOnHelper ? { handsOnHelper: { ...this.#handsOnHelper } } : {}),
@@ -190,6 +195,14 @@ export class PermissionService {
   async setDesktopEngine(engine: DesktopEngine): Promise<PermissionPolicyState> {
     if (engine !== "standard" && engine !== "handson") throw new Error("Unknown desktop engine.");
     this.#policy.desktopEngine = engine;
+    await this.#persistPolicy();
+    return this.get();
+  }
+
+  /** A11 G2: "How much should coworkers ask?" */
+  async setAskStyle(style: unknown): Promise<PermissionPolicyState> {
+    this.#policy.askStyle =
+      style === "least" || style === "every" || style === "balanced" ? style : "balanced";
     await this.#persistPolicy();
     return this.get();
   }

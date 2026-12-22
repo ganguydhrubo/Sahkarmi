@@ -669,6 +669,13 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Deine Anmeldung ist abgelaufen. Melde dich erneut an, um weiterzumachen.",
   connectSignInAgain: "Erneut anmelden",
+  askStyleTitle: "Wie viel sollen Kollegen fragen?",
+  askStyleLeast:
+    "Am wenigsten: nur bei Zahlen, Senden, Veröffentlichen, Formularen, Kontoänderungen und Geschäftsaktionen",
+  askStyleBalanced: "Ausgewogen: auch bei den zusätzlichen Schutzregeln",
+  askStyleEvery: "Jedes Mal fragen",
+  askStyleHint:
+    "Bei „Am wenigsten“ lassen sich Dateien in den Ordnern eines Kollegen mit Rückgängig wiederherstellen.",
   undoTitle: "Änderungen dieses Kollegen rückgängig machen",
   undoHint:
     "Stellt die Dateien wieder her, die er bei seiner letzten Aufgabe in seinen Ordnern geändert, angelegt oder gelöscht hat. Änderungen außerhalb seiner Ordner sind nicht abgedeckt.",

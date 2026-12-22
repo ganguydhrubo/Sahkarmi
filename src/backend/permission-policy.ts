@@ -92,6 +92,10 @@ export interface PermissionDecision {
 }
 
 /** The effective decision for one request. Pure: the caller consumes grants it returns. */
+/** Commands that wipe, format or change the system: asked even in Least (A11 G2 layer 1). */
+const DANGEROUS_COMMAND =
+  /\b(?:format\s+[a-z]:|diskpart|cipher\s+\/w|bcdedit|reg\s+delete|vssadmin\s+delete|Set-MpPreference|Disable-WindowsOptionalFeature)|\b(?:rmdir|rd)\s+\/s\b|\bdel\s+\/[sq]\b|\brm\s+-[a-z]*r[a-z]*\s+(?:\/|~|[a-z]:)|Remove-Item\b[^\n]*-Recurse\b|\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n|]*\|\s*(?:sh|bash|iex|Invoke-Expression)\b/i;
+
 export function decide(
   policy: PermissionPolicyState,
   request: PermissionRequest,
@@ -107,8 +111,25 @@ export function decide(
   // anything; one that could read a key file could send it anywhere.
   const guarded = protectedPathReason(request);
   if (guarded) return { effective: "ask", level, reason: guarded, grant: null };
-  // Deleting outside the coworker's own folders (or somewhere unknown) is always the owner's
-  // call, in auto mode too (A10 #3). Inside them it follows the level.
+  const style = policy.askStyle ?? "balanced";
+  if (style === "every") {
+    return { effective: "ask", level, reason: "You chose to be asked every time.", grant: null };
+  }
+  if (style === "least" && !isSensitive(request.category)) {
+    // Least: work goes on, undo protects files in the coworker's folders. Only a command that
+    // could wipe or format something, or change the system, still asks (A11 G2 layer 1).
+    if (request.category === "shell" && DANGEROUS_COMMAND.test(request.action)) {
+      return {
+        effective: "ask",
+        level,
+        reason: "This command could wipe or format something that undo cannot bring back.",
+        grant: null,
+      };
+    }
+    return { effective: "allow", level, reason: "Least asking.", grant: null };
+  }
+  // Balanced: deleting outside the coworker's own folders (or somewhere unknown) is the owner's
+  // call, in auto mode too (A10 #3, an optional protection that Least leaves off).
   if (
     request.category === "file_delete" &&
     (request.paths.length === 0 || !request.paths.every((path) => insideAny(path, workspaceRoots)))

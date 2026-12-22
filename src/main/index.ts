@@ -1667,6 +1667,9 @@ function registerIpcHandlers(
   );
   handleTrusted(IPC_CHANNELS.permissionsAudit, () => permissions.audit());
   handleTrusted(IPC_CHANNELS.permissionsClearAudit, () => permissions.clearAudit());
+  handleTrusted(IPC_CHANNELS.permissionsSetAskStyle, (style: unknown) =>
+    permissions.setAskStyle(style),
+  );
   handleTrusted(IPC_CHANNELS.permissionsSetAutoMode, (enabled: unknown) => {
     if (typeof enabled !== "boolean") throw new Error("Invalid auto mode request.");
     return permissions.setAutoMode(enabled);

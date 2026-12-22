@@ -663,6 +663,13 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Je aanmelding is verlopen. Meld je opnieuw aan om door te gaan.",
   connectSignInAgain: "Opnieuw aanmelden",
+  askStyleTitle: "Hoeveel moeten collega's vragen?",
+  askStyleLeast:
+    "Minst: alleen bij betalen, versturen, publiceren, formulieren, accountwijzigingen en zakelijke acties",
+  askStyleBalanced: "Gebalanceerd: ook bij de extra beveiligingen",
+  askStyleEvery: "Elke keer vragen",
+  askStyleHint:
+    "Bij Minst kun je bestanden in de mappen van een collega terugzetten met Ongedaan maken.",
   undoTitle: "Wijzigingen van deze collega ongedaan maken",
   undoHint:
     "Zet de bestanden terug die hij bij zijn laatste taak in zijn mappen wijzigde, maakte of verwijderde. Wijzigingen buiten zijn mappen vallen hier niet onder.",
