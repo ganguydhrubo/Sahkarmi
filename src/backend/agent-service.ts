@@ -6618,6 +6618,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   #autoResume: () => boolean = () => false;
+  /** Deliveries already sent again after an approved step was dropped (once each). */
+  readonly #approvedResent = new Set<string>();
   #undoStore: UndoStore | null = null;
   get #undo(): UndoStore {
     this.#undoStore ??= new UndoStore(this.#store.userDataPath);
@@ -7296,6 +7298,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       await this.#rescueLongChat(botId, delivery);
     } else if (isQuotaError(reason)) {
       await this.#recoverFromLimit(botId, delivery, reason);
+    } else if (/allowed but no execution step arrived/i.test(reason)) {
+      // The owner said yes and the AI dropped the step (A13 point 21): run it again once.
+      if (!this.#approvedResent.has(delivery.delivery.id) && this.#canResend(delivery)) {
+        const nextId = await this.#resend(botId, delivery, { delayMs: 500 });
+        this.#approvedResent.add(nextId);
+      }
     } else if (reason.includes(MCP_SERVER_SKIPPED_HINT)) {
       if (!this.#mcpSkipResent.has(delivery.delivery.id) && this.#canResend(delivery)) {
         const nextId = await this.#resend(botId, delivery, { delayMs: 500 });

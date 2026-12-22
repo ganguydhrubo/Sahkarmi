@@ -2210,6 +2210,25 @@ describe.sequential("AgentService", () => {
     );
   });
 
+  it("runs an approved step again once when the AI dropped it after the yes (A13 point 21)", async () => {
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE =
+      "Permission prompt was allowed but no execution step arrived; closing as failed";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Save the invoice to Shared" });
+    await eventually(
+      async () =>
+        (await codexTraffic()).filter((message) => message.method === "turn/start").length >= 2,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    // Once only: the second turn is not repeated again.
+    expect(
+      (await codexTraffic()).filter((message) => message.method === "turn/start"),
+    ).toHaveLength(2);
+  });
+
   it("does not take billing.ts in an error for a used-up plan", async () => {
     process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
     process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "Failed to edit src/billing.ts: old_string not found";
