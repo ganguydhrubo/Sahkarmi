@@ -630,6 +630,7 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  dragToMove: "끌어서 이동",
   checkinTitle: "스스로 확인하기",
   checkinHint:
     "하루에 몇 번, 오전 9시에서 오후 9시 사이에 자기 일을 살펴보고 당신이 필요할 때만 글을 남깁니다. 스스로 보내거나 결제하거나 삭제하지 않습니다.",

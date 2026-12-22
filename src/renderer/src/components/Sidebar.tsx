@@ -44,6 +44,7 @@ import { language, showOffice, speechLocale } from "../preferences";
 import {
   DONE_FOR_MS,
   moveRailRow,
+  moveRailRowBy,
   noteRailState,
   railDoneAt,
   railManualOrder,
@@ -1115,6 +1116,8 @@ export function Sidebar(props: SidebarProps) {
    * The team list's order (owner, 18 Dec): who needs the owner first, then who is working, then
    * everyone else in their usual order. Only real states move a row.
    */
+  const needsYouCount = () =>
+    props.bots.filter((bot) => (props.statuses[bot.id] ?? "idle") === "waiting").length;
   const railRank = (bot: BotProfile) => {
     const status = props.statuses[bot.id] ?? "idle";
     return status === "waiting" ? 0 : status === "error" ? 1 : status === "working" ? 2 : 3;
@@ -1130,7 +1133,9 @@ export function Sidebar(props: SidebarProps) {
         (a, b) =>
           // Pinned coworkers stay on top, in the order they were pinned.
           (a.pin < 0 ? 1e6 : a.pin) - (b.pin < 0 ? 1e6 : b.pin) ||
-          railRank(a.bot) - railRank(b.bot) ||
+          // Once the owner has set an order, rows stay put; "needs you" shows as a dot and a
+          // count above the list instead of moving the row (A12).
+          (railManualOrder().length > 0 ? 0 : railRank(a.bot) - railRank(b.bot)) ||
           a.index - b.index,
       )
       .map((entry) => entry.bot);
@@ -1238,7 +1243,7 @@ export function Sidebar(props: SidebarProps) {
             "bot-row-menu-open": contextMenu()?.botId === bot.id,
           }}
           style={depth > 0 ? { "padding-left": `${8 + depth * 14}px` } : undefined}
-          draggable={Boolean(props.onSetBotFolder)}
+          draggable={true}
           aria-pressed={selected()}
           aria-label={`${name()}, ${bot.role || t("newCoworker")}, ${statusLabel(status())}`}
           title={`${name()} · ${railLine().text}`}
@@ -1270,6 +1275,10 @@ export function Sidebar(props: SidebarProps) {
           }}
           onDragEnd={clearDrag}
         >
+          {/* A12: a visible handle, so people find that rows can be dragged. */}
+          <span class="bot-row-grip" aria-hidden="true" title={t("dragToMove")}>
+            ⠿
+          </span>
           <span class="bot-row-avatar" classList={{ [`rail-face-${status()}`]: true }}>
             <AvatarAura state={aura()}>
               <AgentAvatar bot={bot} />
@@ -1689,6 +1698,13 @@ export function Sidebar(props: SidebarProps) {
               {" "}
               · {teamCount()}
             </span>
+            {/* A12: with the owner's own order, waiting rows stay put; the count is up here. */}
+            <Show when={railManualOrder().length > 0 && needsYouCount() > 0}>
+              <span class="column-team-needs" role="status">
+                <span class="column-team-needs-dot" aria-hidden="true" />
+                {t("railNeedsYou")} · {needsYouCount()}
+              </span>
+            </Show>
           </p>
           <button
             type="button"
@@ -2143,6 +2159,37 @@ export function Sidebar(props: SidebarProps) {
                             ? t("railUnpin")
                             : t("railPin")}
                         </span>
+                      </button>
+                      {/* A12: moving a coworker without finding the drag. */}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() =>
+                          closeThen((botId) =>
+                            moveRailRowBy(
+                              railOrder(props.bots).map((item) => item.id),
+                              botId,
+                              "up",
+                            ),
+                          )
+                        }
+                      >
+                        <span>{t("moveUp")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() =>
+                          closeThen((botId) =>
+                            moveRailRowBy(
+                              railOrder(props.bots).map((item) => item.id),
+                              botId,
+                              "down",
+                            ),
+                          )
+                        }
+                      >
+                        <span>{t("moveDown")}</span>
                       </button>
                       <Show when={props.onMarkUnread}>
                         <button

@@ -667,6 +667,7 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  dragToMove: "Drag to move",
   checkinTitle: "Check in on its own",
   checkinHint:
     "A few times a day, between 9 AM and 9 PM, it looks at its work and writes only when something needs you. It never sends, pays or deletes by itself.",

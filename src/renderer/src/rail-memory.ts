@@ -105,6 +105,26 @@ export function moveRailRow(current: readonly string[], dragged: string, target:
   }
 }
 
+/** Move up / Move down (A12): one step, in the order the list shows now, and kept. */
+export function moveRailRowBy(
+  current: readonly string[],
+  id: string,
+  direction: "up" | "down",
+): void {
+  const at = current.indexOf(id);
+  const to = direction === "up" ? at - 1 : at + 1;
+  if (at < 0 || to < 0 || to >= current.length) return;
+  const ids = [...current];
+  ids.splice(at, 1);
+  ids.splice(to, 0, id);
+  setOrder(ids);
+  try {
+    window.localStorage.setItem(ORDER_KEY, JSON.stringify(ids));
+  } catch {
+    // The order still holds until Sahkarmi closes.
+  }
+}
+
 /** Tests only. */
 export function resetRailMemory(): void {
   last = {};

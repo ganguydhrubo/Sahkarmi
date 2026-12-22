@@ -659,6 +659,7 @@ const gap: Record<string, string> = {
   connectButton: "Connetti",
   connectSignInEnded: "Il tuo accesso è scaduto. Accedi di nuovo per continuare.",
   connectSignInAgain: "Accedi di nuovo",
+  dragToMove: "Trascina per spostare",
   checkinTitle: "Fa il punto da solo",
   checkinHint:
     "Qualche volta al giorno, tra le 9 e le 21, guarda il suo lavoro e scrive solo se qualcosa ha bisogno di te. Non invia, non paga e non cancella mai da solo.",

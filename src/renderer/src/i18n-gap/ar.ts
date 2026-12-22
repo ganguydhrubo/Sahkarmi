@@ -631,6 +631,7 @@ const gap: Record<string, string> = {
   connectButton: "اتصال",
   connectSignInEnded: "انتهى تسجيل دخولك. سجّل الدخول مرة أخرى للمتابعة.",
   connectSignInAgain: "سجّل الدخول مرة أخرى",
+  dragToMove: "اسحب للنقل",
   checkinTitle: "يتفقّد العمل بنفسه",
   checkinHint:
     "بضع مرات يوميًا بين 9 صباحًا و9 مساءً، يراجع عمله ولا يكتب إلا عندما يحتاج الأمر إليك. لا يرسل ولا يدفع ولا يحذف من تلقاء نفسه.",

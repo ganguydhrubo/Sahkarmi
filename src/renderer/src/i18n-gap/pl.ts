@@ -660,6 +660,7 @@ const gap: Record<string, string> = {
   connectButton: "Połącz",
   connectSignInEnded: "Twoje logowanie wygasło. Zaloguj się ponownie, aby kontynuować.",
   connectSignInAgain: "Zaloguj się ponownie",
+  dragToMove: "Przeciągnij, aby przenieść",
   checkinTitle: "Sam sprawdza postępy",
   checkinHint:
     "Kilka razy dziennie, między 9 a 21, przegląda swoją pracę i pisze tylko wtedy, gdy coś wymaga Ciebie. Nigdy sam nie wysyła, nie płaci ani nie usuwa.",

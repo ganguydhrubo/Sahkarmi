@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceState } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
+import { resetRailMemory } from "../rail-memory";
 import { preloadSidebarDialogs, Sidebar, SidebarToggleIcon } from "./Sidebar";
 
 type SidebarArgs = Parameters<typeof Sidebar>[0];
@@ -302,7 +303,13 @@ describe("coworker actions menu", () => {
     mount();
     fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(items).toEqual(["Edit coworker", "Pin to top", "Delete coworker"]);
+    expect(items).toEqual([
+      "Edit coworker",
+      "Pin to top",
+      t("moveUp"),
+      t("moveDown"),
+      "Delete coworker",
+    ]);
   });
 
   it("marks a chat unread", () => {
@@ -552,5 +559,40 @@ describe("each workspace's own Rename and Delete (A12)", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: `${t("deleteWorkspace")}: Studio` }));
     expect(await screen.findByText(t("deleteWorkspaceOnlyOne"))).toBeInTheDocument();
     expect(onDeleteWorkspace).not.toHaveBeenCalled();
+  });
+});
+
+describe("moving a coworker up or down (A12)", () => {
+  const names = () =>
+    screen
+      .getAllByRole("button")
+      .filter((button) => button.classList.contains("team-row"))
+      .map((button) => button.getAttribute("aria-label")?.split(",")[0]);
+
+  beforeEach(() => {
+    resetRailMemory();
+    window.localStorage.removeItem("sahkarmi:team-order");
+  });
+  afterEach(() => {
+    resetRailMemory();
+    window.localStorage.removeItem("sahkarmi:team-order");
+  });
+
+  it("moves a coworker with Move up / Move down, and then a waiting row stays put", async () => {
+    const view = mount();
+    const before = names();
+    const last = before.at(-1) as string;
+    const expected = [...before.slice(0, -2), last, before.at(-2)];
+    fireEvent.contextMenu(row(new RegExp(last)), { clientX: 10, clientY: 10 });
+    fireEvent.click(screen.getByRole("menuitem", { name: t("moveUp") }));
+    await waitFor(() => expect(names()).toEqual(expected));
+    expect(JSON.parse(window.localStorage.getItem("sahkarmi:team-order") ?? "[]")).toHaveLength(3);
+    view.result.unmount();
+
+    // The row now at the bottom needs the owner: it does not jump up; a count shows instead.
+    const bottom = crew.find((bot) => bot.name === expected.at(-1));
+    mount({ statuses: { [bottom?.id ?? ""]: "waiting" }, navigation: <nav /> });
+    expect(names()).toEqual(expected);
+    expect(screen.getByRole("status").textContent).toContain("1");
   });
 });

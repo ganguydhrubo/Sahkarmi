@@ -4555,6 +4555,37 @@ textarea {
   padding: 4px;
 }
 
+/* A12: the coworker row's drag handle, and the "needs you" count above a fixed order. */
+.bot-row-grip {
+  flex: none;
+  width: 10px;
+  color: var(--text-muted);
+  cursor: grab;
+  opacity: 0;
+}
+
+.bot-row:hover .bot-row-grip,
+.bot-row:focus-visible .bot-row-grip {
+  opacity: 1;
+}
+
+.column-team-needs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 8px;
+  color: var(--paper-mark-strong, #b85a1c);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.column-team-needs-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 /* A12: each workspace row carries its own Rename and Delete. */
 .workspace-menu-row {
   display: flex;
