@@ -1,0 +1,64 @@
+// @vitest-environment node
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { UNDO_MAX_AGE_MS, UndoStore } from "./undo-store";
+
+let root = "";
+let work = "";
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "sahkarmi-undo-"));
+  work = join(root, "coworkers", "asha");
+  await mkdir(work, { recursive: true });
+});
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe("undo a coworker's changes (A11 G2 layer 2)", () => {
+  it("puts changed and deleted files back and removes files the turn created", async () => {
+    const store = new UndoStore(join(root, "user-data"));
+    const report = join(work, "report.txt");
+    const old = join(work, "old.txt");
+    const made = join(work, "new.txt");
+    await writeFile(report, "first version");
+    await writeFile(old, "keep me");
+
+    await store.backup("asha", "turn-1", [report, old, made], [work]);
+    // The coworker changes one file, deletes one and makes one.
+    await writeFile(report, "changed by the coworker");
+    await rm(old);
+    await writeFile(made, "made by the coworker");
+    // A second change to the same file in the same turn keeps the first copy.
+    await store.backup("asha", "turn-1", [report], [work]);
+    await writeFile(report, "changed twice");
+
+    expect(await store.turns("asha")).toEqual(["turn-1"]);
+    expect(await store.undo("asha", "turn-1")).toBe(3);
+    expect(await readFile(report, "utf8")).toBe("first version");
+    expect(await readFile(old, "utf8")).toBe("keep me");
+    expect(existsSync(made)).toBe(false);
+    expect(await store.turns("asha")).toEqual([]);
+  });
+
+  it("never keeps or touches files outside the coworker's folders", async () => {
+    const store = new UndoStore(join(root, "user-data"));
+    const outside = join(root, "elsewhere.txt");
+    await writeFile(outside, "not mine");
+    expect(await store.backup("asha", "turn-1", [outside], [work])).toBe(0);
+    expect(await store.turns("asha")).toEqual([]);
+  });
+
+  it("drops copies older than 7 days", async () => {
+    let now = Date.now();
+    const store = new UndoStore(join(root, "user-data"), () => now);
+    const file = join(work, "a.txt");
+    await writeFile(file, "x");
+    await store.backup("asha", "turn-old", [file], [work]);
+    now += UNDO_MAX_AGE_MS + 1;
+    await store.prune();
+    expect(await store.turns("asha")).toEqual([]);
+  });
+});
