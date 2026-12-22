@@ -185,7 +185,10 @@ export function speakableText(markdown: string, languageHint = "", whole = false
         .trim(),
     )
     .filter(Boolean)
-    .map((line) => (/[.!?।॥。！？:]$/.test(line) ? line : `${line}.`));
+    // A line that runs into the next one ends as a sentence; the last one is left as written.
+    .map((line, index, all) =>
+      index === all.length - 1 || /[.!?।॥。！？:]$/.test(line) ? line : `${line}.`,
+    );
   const sentences = lines
     .join(" ")
     .split(/(?<=[.!?।॥。！？])\s+/)
@@ -198,10 +201,11 @@ export function speakableText(markdown: string, languageHint = "", whole = false
     spoken = `${spoken.slice(0, most).replace(/\s+\S*$/, "")}…`;
     cut = true;
   }
-  if (!cut) return spoken;
-  const more =
-    DETAILS_IN_CHAT[spokenLanguage(spoken || markdown, languageHint)] ?? DETAILS_IN_CHAT.en;
-  return spoken ? `${spoken} ${more}` : more;
+  // Nothing left to say (only code, a table or an error): nothing is read.
+  if (!cut || !spoken) return spoken;
+  const more = DETAILS_IN_CHAT[spokenLanguage(spoken, languageHint)] ?? DETAILS_IN_CHAT.en;
+  const ended = /[.!?।॥。！？…]$/.test(spoken) ? spoken : `${spoken}.`;
+  return `${ended} ${more}`;
 }
 
 /** Indian scripts have no capitals; end the sentence the way the script does. */
