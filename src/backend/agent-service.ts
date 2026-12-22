@@ -8454,6 +8454,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #fallBackToFreeModel(botId: string, delivery: DeliveryContext, reason: string): Promise<boolean> {
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     if (!bot || providerForBot(bot) === "opencode") return Promise.resolve(false);
+    // The free AI's server needs several hundred MB more: on a PC short of memory it fails or
+    // stops too, and the task ends. Stay on the coworker's own AI then (A13 point 8).
+    if (readMemory().pressure !== "ok") return Promise.resolve(false);
     const free = this.#status.providers?.find((provider) => provider.id === "opencode");
     if (free?.state !== "available") return Promise.resolve(false);
     const from = PROVIDER_LABELS[providerForBot(bot)];

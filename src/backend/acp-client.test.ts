@@ -20,6 +20,7 @@ import { BotStore } from "./bot-store";
 import type { BrowserHost } from "./browser-host";
 import { GeminiAccountStore } from "./gemini-accounts";
 import { MailboxStore } from "./mailbox-store";
+import { setMemoryProbe } from "./memory-pressure";
 import { PermissionService } from "./permission-service";
 
 let root: string;
@@ -318,6 +319,42 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     expect(
       service.listQueue("meera-support").deliveries.map((delivery) => delivery.status),
     ).toEqual(["interrupted", "completed"]);
+  });
+
+  it("does not call a quiet AI dead while the PC is short of memory (A13 point 8)", async () => {
+    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
+    let freeMb = 300;
+    setMemoryProbe({ free: () => freeMb * 1024 * 1024, total: () => 16 * 1024 * 1024 * 1024 });
+    const client = createOpenCodeClient(
+      { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
+      join(root, "transcripts"),
+    );
+    const finished: Array<{ status: string }> = [];
+    client.on("notification", (notification) => {
+      const params = notification.params as { turn?: { status: string } };
+      if (notification.method === "turn/completed" && params.turn) finished.push(params.turn);
+    });
+    client.start();
+    try {
+      const opened = await client.request<{ thread: { id: string } }>("thread/start", {
+        cwd: root,
+      });
+      await client.request("turn/start", {
+        threadId: opened.thread.id,
+        input: [{ type: "text", text: "stay silent" }],
+      });
+      // Three silence windows pass with memory critical: a slow start is normal then.
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      expect(finished).toEqual([]);
+      // Memory is back: the usual rule applies again.
+      freeMb = 6_000;
+      await waitFor(() => finished.length === 1);
+      expect(finished[0]?.status).toBe("failed");
+    } finally {
+      setMemoryProbe(null);
+      delete process.env.SAHKARMI_ACP_SILENT_TURN_MS;
+      await client.stop();
+    }
   });
 
   it("fails a turn in which the agent never says anything, with a readable reason", async () => {

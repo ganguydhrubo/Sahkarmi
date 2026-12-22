@@ -13,6 +13,7 @@ import type { AgentProvider } from "./agent-client";
 import { inlineImage } from "./attachment-text";
 import { refreshFreshPathSoon, withFreshPath } from "./mcp/windows-env";
 import { acpMcpServers, readCustomMcpServers } from "./mcp-servers";
+import { readMemory } from "./memory-pressure";
 import {
   type AccountReadResult,
   type AppServerNotification,
@@ -103,6 +104,8 @@ interface ActiveTurn {
   textBreakPending?: boolean;
   /** Fires when the agent has sent nothing at all for SILENT_TURN_MS (see #armSilenceWatch). */
   silenceTimer?: ReturnType<typeof setTimeout>;
+  /** Silence windows waited out because memory was low (A13 point 8). */
+  memoryWaits?: number;
   /** Fires FREE_LIMIT_PROBE_MS into a quiet free-model turn (see probeFreeLimit). */
   probeTimer?: ReturnType<typeof setTimeout>;
   /** Sahkarmi cancelled this turn itself; the agent may still stream a late answer. */
@@ -162,6 +165,8 @@ const STALE_DRAIN_MAX_MS = 120_000;
  * short. Tests shorten it through SAHKARMI_ACP_SILENT_TURN_MS.
  */
 const SILENT_TURN_MS = 60_000;
+/** Extra silence windows a turn may wait while the PC is short of memory. */
+const MAX_MEMORY_WAITS = 4;
 /** How long a free model that stopped answering is skipped before Sahkarmi tries it again. */
 const EXHAUSTED_FREE_MODEL_MS = 60 * 60 * 1_000;
 /** Marker in a silent-turn error that tells AgentService another free model is ready to try. */
@@ -1029,6 +1034,14 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
 
   #failSilentTurn(session: AcpSession, turn: ActiveTurn): void {
     if (session.activeTurn !== turn) return;
+    // A PC short of memory starts an AI slowly: silence is not failure then. The clock waits,
+    // up to five silence windows, before the usual rule applies (A13 point 8).
+    if (readMemory().pressure !== "ok" && (turn.memoryWaits ?? 0) < MAX_MEMORY_WAITS) {
+      turn.memoryWaits = (turn.memoryWaits ?? 0) + 1;
+      turn.silenceTimer = setTimeout(() => this.#failSilentTurn(session, turn), silentTurnMs());
+      turn.silenceTimer.unref?.();
+      return;
+    }
     turn.cancelledBySahkarmi = true;
     // A free model that goes silent has most likely hit its own usage limit: skip it for a
     // while so the next try (automatic, or the owner's "Send again") lands on another one.
