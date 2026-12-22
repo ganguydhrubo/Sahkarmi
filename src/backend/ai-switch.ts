@@ -1,3 +1,4 @@
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import {
   type AgentProviderId,
@@ -436,27 +437,69 @@ function keepable(message: ConversationMessage, id: string): ConversationMessage
  */
 export class AiSwitchStore {
   readonly #file: JsonFile<SwitchState>;
+  /** Each coworker's earlier chat in its own file (A13 point 26: one file grew to 18.8 MB and was
+   * rewritten whole, on the main process, at every save). */
+  readonly #earlierDir: string;
   #state: SwitchState = { pending: {}, earlier: {} };
   #loaded: Promise<void> | null = null;
   #writes: Promise<void> = Promise.resolve();
 
   constructor(userDataPath: string) {
     this.#file = new JsonFile<SwitchState>(join(userDataPath, "ai-switch.json"));
+    this.#earlierDir = join(userDataPath, "ai-switch-earlier");
   }
 
   load(): Promise<void> {
-    this.#loaded ??= this.#file
-      .read(() => ({ pending: {}, earlier: {} }), isState)
-      .then((state) => {
-        this.#state = state;
-      })
-      .catch(() => undefined);
+    this.#loaded ??= (async () => {
+      const state = await this.#file
+        .read(() => ({ pending: {}, earlier: {} }), isState)
+        .catch(() => ({ pending: {}, earlier: {} }) as SwitchState);
+      // 0.42 kept every coworker's earlier chat inside the one file: carried over once, each to
+      // its own file, then the main file is written without them. Nothing is lost.
+      const carried = Object.keys(state.earlier);
+      const earlier: Record<string, EarlierMessage[]> = { ...state.earlier };
+      const names = await readdir(this.#earlierDir).catch(() => [] as string[]);
+      for (const name of names) {
+        if (!name.endsWith(".json")) continue;
+        const botId = decodeURIComponent(name.slice(0, -".json".length));
+        if (botId in earlier) continue;
+        const kept = await readFile(join(this.#earlierDir, name), "utf8")
+          .then((text) => JSON.parse(text) as unknown)
+          .catch(() => null);
+        if (Array.isArray(kept)) earlier[botId] = kept as EarlierMessage[];
+      }
+      this.#state = { ...state, earlier };
+      if (carried.length > 0) {
+        for (const botId of carried) await this.#saveEarlier(botId);
+        await this.#save();
+      }
+    })();
     return this.#loaded;
   }
 
   #save(): Promise<void> {
-    const snapshot = structuredClone(this.#state);
+    // The main file holds only the small parts: notes waiting and covers.
+    const snapshot = structuredClone({ ...this.#state, earlier: {} });
     this.#writes = this.#writes.then(() => this.#file.write(snapshot)).catch(() => undefined);
+    return this.#writes;
+  }
+
+  /** Writes one coworker's earlier chat to its own file (atomically: temporary file, rename). */
+  #saveEarlier(botId: string): Promise<void> {
+    const kept = this.#state.earlier[botId] ?? [];
+    const path = join(this.#earlierDir, `${encodeURIComponent(botId)}.json`);
+    const body = JSON.stringify(kept);
+    this.#writes = this.#writes
+      .then(async () => {
+        await mkdir(this.#earlierDir, { recursive: true });
+        if (kept.length === 0) {
+          await rm(path, { force: true });
+          return;
+        }
+        await writeFile(`${path}.tmp`, body);
+        await rename(`${path}.tmp`, path);
+      })
+      .catch(() => undefined);
     return this.#writes;
   }
 
@@ -505,7 +548,7 @@ export class AiSwitchStore {
     }
     if (!added) return;
     this.#state.earlier[botId] = kept.slice(-MAX_EARLIER_MESSAGES);
-    await this.#save();
+    await this.#saveEarlier(botId);
   }
 
   /** Back on this chat, its own history shows these messages; the kept copies would be doubles. */
@@ -514,7 +557,7 @@ export class AiSwitchStore {
     const kept = this.#state.earlier[botId];
     if (!kept?.some((item) => item.threadId === threadId)) return;
     this.#state.earlier[botId] = kept.filter((item) => item.threadId !== threadId);
-    await this.#save();
+    await this.#saveEarlier(botId);
   }
 
   covers(): Readonly<Record<string, CoverRecord>> {
@@ -543,6 +586,7 @@ export class AiSwitchStore {
     delete this.#state.pending[botId];
     delete this.#state.earlier[botId];
     if (this.#state.covers) delete this.#state.covers[botId];
+    await this.#saveEarlier(botId);
     await this.#save();
   }
 }

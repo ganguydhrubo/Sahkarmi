@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -286,6 +286,46 @@ describe("what is kept on disk for a move", () => {
     // The owner's own message stays with the mailbox; the reply is kept under the old chat's id.
     expect(again.earlier("chief").map((item) => item.message.id)).toEqual([`thread-1:${reply.id}`]);
     expect(again.earlier("chief")[0].threadId).toBe("thread-1");
+  });
+
+  it("keeps each coworker's earlier chat in its own file, so a save never rewrites everyone's (A13 point 26)", async () => {
+    const store = new AiSwitchStore(root);
+    await store.load();
+    await store.remember("chief", "thread-1", [message("assistant", "Chief's long reply")]);
+    await store.remember("asha", "thread-9", [message("assistant", "Asha's reply")]);
+    const main = await readFile(join(root, "ai-switch.json"), "utf8").catch(() => "");
+    expect(main).not.toContain("long reply");
+    const chief = await readFile(join(root, "ai-switch-earlier", "chief.json"), "utf8");
+    expect(chief).toContain("Chief's long reply");
+    expect(chief).not.toContain("Asha's reply");
+    const again = new AiSwitchStore(root);
+    await again.load();
+    expect(again.earlier("asha").map((item) => item.message.text)).toEqual(["Asha's reply"]);
+  });
+
+  it("carries an old single file over without losing anything (A13 point 26)", async () => {
+    const old = new AiSwitchStore(root);
+    await old.load();
+    const reply = message("assistant", "Kept from 0.42");
+    await writeFile(
+      join(root, "ai-switch.json"),
+      JSON.stringify({
+        pending: {},
+        earlier: { chief: [{ threadId: "t-old", message: { ...reply, id: "t-old:x" } }] },
+      }),
+    );
+    const store = new AiSwitchStore(root);
+    await store.load();
+    expect(store.earlier("chief").map((item) => item.message.text)).toEqual(["Kept from 0.42"]);
+    await store.setPending("chief", null);
+    await store.remember("chief", "t-new", [message("assistant", "New")]);
+    const again = new AiSwitchStore(root);
+    await again.load();
+    expect(again.earlier("chief").map((item) => item.message.text)).toEqual([
+      "Kept from 0.42",
+      "New",
+    ]);
+    expect(await readFile(join(root, "ai-switch.json"), "utf8")).not.toContain("Kept from 0.42");
   });
 
   it("does not keep a message twice over several moves", async () => {
