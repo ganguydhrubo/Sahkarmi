@@ -7386,6 +7386,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#undo.turns(botId);
   }
 
+  /** Drops undo copies older than 7 days, then the oldest above 1 GB (once at start). */
+  pruneUndo(): Promise<void> {
+    return this.#undo.prune();
+  }
+
   /** Puts one turn's files back as they were; returns how many files. */
   undoTurn(botId: string, turnId: string): Promise<number> {
     return this.#undo.undo(botId, turnId);
