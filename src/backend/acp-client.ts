@@ -782,6 +782,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
   }
 
+  /** How many loaded model lists in a row did not have a chosen model (A13 point 2). */
+  readonly #modelMisses = new Map<string, number>();
+
   async #applyModel(session: AcpSession, model: string | null): Promise<void> {
     if (!model) return;
     // Sessions get the wire id ("default"), the catalog lists the full one ("copilot:default").
@@ -795,13 +798,28 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     );
     if (model === session.model && value === session.modelValue) return;
     if (!value) {
-      if (explicit || model === "opencode-free")
-        throw new Error(
-          `The selected model ${model} is no longer reported by ${this.#config.label}. Choose another model.`,
+      if (explicit || model === "opencode-free") {
+        // A list not loaded yet, or one fresh list without it, is not proof (A13 point 2: a
+        // working Gemini model was called gone six times). Gone only when a loaded list misses
+        // it twice in a row; until then the turn runs on the AI's current model.
+        const misses =
+          session.modelOptions.length > 0 ? (this.#modelMisses.get(model) ?? 0) + 1 : 0;
+        this.#modelMisses.set(model, misses);
+        if (misses >= 2) {
+          throw new Error(
+            `The selected model ${model} is no longer reported by ${this.#config.label}. Choose another model.`,
+          );
+        }
+        this.emit(
+          "diagnostic",
+          `${this.#config.label}: ${model} not in the model list yet; using the current model this time`,
         );
+        return;
+      }
       session.model = model;
       return;
     }
+    this.#modelMisses.delete(model);
     try {
       const changed = await this.#call("session/set_config_option", {
         sessionId: session.acpSessionId,

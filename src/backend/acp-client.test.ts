@@ -321,6 +321,43 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     ).toEqual(["interrupted", "completed"]);
   });
 
+  it("calls a model gone only when the list misses it twice, not on the first try (A13 point 2)", async () => {
+    const client = createOpenCodeClient(
+      { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
+      join(root, "transcripts"),
+    );
+    const finished: Array<{ status: string; error?: { message?: string } }> = [];
+    client.on("notification", (notification) => {
+      const params = notification.params as { turn?: { status: string } };
+      if (notification.method === "turn/completed" && params.turn) finished.push(params.turn);
+    });
+    client.start();
+    try {
+      const opened = await client.request<{ thread: { id: string } }>("thread/start", {
+        cwd: root,
+      });
+      const turn = (text: string) =>
+        client
+          .request("turn/start", {
+            threadId: opened.thread.id,
+            model: "opencode:not-in-the-list-yet",
+            input: [{ type: "text", text }],
+          })
+          .then(
+            () => null,
+            (error: Error) => error.message,
+          );
+      // First miss: the turn runs on the current model.
+      expect(await turn("plain answer please")).toBeNull();
+      await waitFor(() => finished.length === 1);
+      expect(finished[0]?.status).toBe("completed");
+      // Second miss in a row: now it is gone, and the person is told.
+      expect(await turn("plain answer please")).toContain("no longer reported");
+    } finally {
+      await client.stop();
+    }
+  });
+
   it("does not call a quiet AI dead while the PC is short of memory (A13 point 8)", async () => {
     process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
     let freeMb = 300;
