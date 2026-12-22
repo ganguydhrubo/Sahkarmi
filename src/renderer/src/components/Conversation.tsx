@@ -187,6 +187,36 @@ const BROWSER_COMPACT_STORAGE_KEY = "sahkarmi:browser-compact";
  * otherwise at most this often. Every 2.5 s, whatever the page did, cost the app CPU for nothing.
  */
 const BROWSER_PREVIEW_REFRESH_MS = 10_000;
+/**
+ * Floating surfaces that can lie over the browser page: dialogs (with their backdrop), menus,
+ * pickers and tooltips. Found on the page, so every pop-up counts, whoever built it.
+ */
+const PANE_COVER =
+  '.dlg-backdrop, .sk-surface, [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"]';
+
+/** True when a pop-up lies over `area`. A dimming backdrop covers the whole window. */
+function paneCovered(area: Element): boolean {
+  const box = area.getBoundingClientRect();
+  for (const element of document.querySelectorAll(PANE_COVER)) {
+    if (area.contains(element)) continue;
+    if (element.classList.contains("dlg-backdrop")) return true;
+    const cover = element.getBoundingClientRect();
+    if (
+      cover.width > 0 &&
+      cover.height > 0 &&
+      cover.left < box.right &&
+      cover.right > box.left &&
+      cover.top < box.bottom &&
+      cover.bottom > box.top
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** How long a dialog over the page waits for a fresh still picture of it. */
+const PANE_STILL_WAIT_MS = 150;
 /** A page whose address, title and loading state did not change is pictured again only this often. */
 const BROWSER_PREVIEW_UNCHANGED_MS = 30_000;
 /** Pages other than the active one get a fresh picture every this many refreshes. */
@@ -1340,6 +1370,11 @@ export function Conversation(props: ConversationProps) {
   const screenOpen = () => activeRightPanel() === "browser";
   /** The full browser panel is on screen (not shrunk to the compact preview card). */
   const browserLive = () => screenOpen() && !browserCompact();
+  /** A dialog or menu lies over the page: a still picture stands in for the live view. */
+  const [paneHidden, setPaneHidden] = createSignal(false);
+  const [paneStill, setPaneStill] = createSignal<string | null>(null);
+  /** The live page is drawn in the panel (open, full size and not covered). */
+  const browserShown = () => browserLive() && !paneHidden();
   const settingsOpen = () => activeRightPanel() === "settings";
   const filesOpen = () => activeRightPanel() === "files";
   const scheduleOpen = () => activeRightPanel() === "schedule";
@@ -2177,8 +2212,80 @@ export function Conversation(props: ConversationProps) {
     browserMotionEnd = undefined;
   }
 
+  // The native page is painted above the whole window, so a dialog or menu over it would be
+  // cut. While one is open over the page, show a still picture and hide the live view; the
+  // coworkers keep using the page meanwhile. On close the effect below places it again.
+  const [coverChange, setCoverChange] = createSignal(0);
+  createEffect(() => {
+    if (!browserLive()) return;
+    // Only while the page is on screen: a pop-up opening or closing anywhere is checked.
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of [...record.addedNodes, ...record.removedNodes]) {
+          if (
+            node instanceof Element &&
+            (node.matches(PANE_COVER) || node.querySelector(PANE_COVER))
+          ) {
+            setCoverChange((count) => count + 1);
+            return;
+          }
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    onCleanup(() => observer.disconnect());
+  });
+  // Another coworker's page: its picture is taken fresh.
   createEffect(
-    on([() => props.bot?.id, browserLive], ([botId, live]) => {
+    on(
+      () => props.bot?.id,
+      () => {
+        setPaneHidden(false);
+        setPaneStill(null);
+      },
+      { defer: true },
+    ),
+  );
+  createEffect(() => {
+    coverChange();
+    const live = browserLive();
+    const botId = props.bot?.id;
+    if (!live) {
+      setPaneHidden(false);
+      setPaneStill(null);
+      return;
+    }
+    let cancelled = false;
+    const frame = requestAnimationFrame(() => {
+      if (cancelled || !browserSurface) return;
+      if (!paneCovered(browserSurface)) {
+        setPaneHidden(false);
+        setPaneStill(null);
+        return;
+      }
+      if (paneHidden()) return;
+      const tabId = activeBrowserTab()?.id;
+      // A coworker's step can hold the page for a while: never let the dialog wait for it.
+      const picture = tabId
+        ? Promise.race([
+            Promise.resolve(window.sahkarmi.browser.preview(tabId)).catch(() => null),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), PANE_STILL_WAIT_MS)),
+          ])
+        : Promise.resolve(null);
+      void picture.then((image) => {
+        if (cancelled || props.bot?.id !== botId) return;
+        setPaneStill(image ?? (tabId ? browserPreviews()[tabId] : undefined) ?? null);
+        setPaneHidden(true);
+      });
+    });
+    onCleanup(() => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    });
+  });
+
+  createEffect(
+    on([() => props.bot?.id, browserShown], ([botId, live]) => {
       browserGeneration += 1;
       const generation = browserGeneration;
       stopBrowserFollow();
@@ -2188,7 +2295,7 @@ export function Conversation(props: ConversationProps) {
         return;
       }
       const current = () =>
-        generation === browserGeneration && props.bot?.id === botId && browserLive();
+        generation === browserGeneration && props.bot?.id === botId && browserShown();
 
       /** Sends the surface's place to the main process; true when it moved. */
       const place = (): boolean => {
@@ -4140,6 +4247,11 @@ export function Conversation(props: ConversationProps) {
           >
             <Show when={browserTabs().length === 0}>
               <BrowserStartMenu onAction={runBrowserStartAction} />
+            </Show>
+            <Show when={paneHidden()}>
+              <Show when={paneStill()} fallback={<div class="browser-still" aria-hidden="true" />}>
+                {(image) => <img class="browser-still" src={image()} alt="" aria-hidden="true" />}
+              </Show>
             </Show>
           </div>
         </aside>

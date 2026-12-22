@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library";
+import { createSignal, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -14,6 +15,7 @@ import { runCommand } from "../commands";
 import type { BotMessage, BotProfile } from "../data";
 import { t } from "../i18n";
 import { Conversation } from "./Conversation";
+import { Dialog } from "./ui/Dialog";
 
 type ConversationArgs = Parameters<typeof Conversation>[0];
 
@@ -286,6 +288,55 @@ describe("Conversation header", () => {
     fireEvent.click(hide);
     expect(screen.queryByRole("complementary", { name: "Browser" })).not.toBeInTheDocument();
     expect(bridge.browser.setVisible).toHaveBeenLastCalledWith({ visible: false });
+  });
+
+  it("hides the live page under a dialog, shows a still picture, and brings it back on close", async () => {
+    (bridge.browser as { preview: unknown }).preview = vi.fn(
+      async () => "data:image/jpeg;base64,c3RpbGw=",
+    );
+    mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
+    fireEvent.click(screen.getByRole("button", { name: t("showBrowser") }));
+    const visibility = vi.mocked(bridge.browser.setVisible);
+    await waitFor(() =>
+      expect(visibility).toHaveBeenLastCalledWith(expect.objectContaining({ visible: true })),
+    );
+
+    const [open, setOpen] = createSignal(true);
+    const [second, setSecond] = createSignal(false);
+    render(() => (
+      <Show when={open()}>
+        <Dialog title="Team options" onClose={() => setOpen(false)}>
+          <p>Body</p>
+          <Show when={second()}>
+            <Dialog title="Are you sure?" onClose={() => setSecond(false)}>
+              <p>Confirm</p>
+            </Dialog>
+          </Show>
+        </Dialog>
+      </Show>
+    ));
+    await waitFor(() => expect(visibility).toHaveBeenLastCalledWith({ visible: false }));
+    const still = await waitFor(() => {
+      const image = document.querySelector<HTMLImageElement>(".browser-surface .browser-still");
+      if (!image) throw new Error("no still picture");
+      return image;
+    });
+    expect(still.getAttribute("src")).toBe("data:image/jpeg;base64,c3RpbGw=");
+
+    // A second dialog on top, then Esc on it: the page stays hidden under the first one.
+    setSecond(true);
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Are you sure?" }), { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Are you sure?" })).not.toBeInTheDocument(),
+    );
+    expect(visibility).toHaveBeenLastCalledWith({ visible: false });
+
+    visibility.mockClear();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Team options" }), { key: "Escape" });
+    await waitFor(() =>
+      expect(visibility).toHaveBeenLastCalledWith(expect.objectContaining({ visible: true })),
+    );
+    expect(document.querySelector(".browser-surface .browser-still")).toBeNull();
   });
 
   it("puts the browser over the whole window in full screen; Esc or the button restores it", () => {
