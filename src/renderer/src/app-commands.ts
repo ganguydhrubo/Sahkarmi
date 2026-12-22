@@ -23,28 +23,42 @@ export const GO_TO_VIEWS: Array<{
   /** Also offered by "/" in the message box. */
   chat?: boolean;
 }> = [
-  { view: "home", label: "navHome", aliases: ["start", "new job"] },
+  { view: "home", label: "navHome", aliases: ["start", "new job", "হোম", "होम"] },
   { view: "features", label: "navAllFeatures", aliases: ["features", "everything", "all"] },
   { view: "work", label: "hubWork", aliases: ["work hub"] },
   { view: "automate", label: "hubAutomate", aliases: ["automate hub"] },
   { view: "library", label: "hubLibrary", aliases: ["library hub"] },
   { view: "insights", label: "hubInsights", aliases: ["insights hub", "reports"] },
-  { view: "coworker", label: "navCoworkers", aliases: ["team", "chat"] },
-  { view: "tasks", label: "navTasks" },
-  { view: "board", label: "navBoard", aliases: ["kanban", "cards"] },
+  {
+    view: "coworker",
+    label: "navCoworkers",
+    aliases: ["team", "chat", "টিম", "टीम", "সহকর্মী", "सहकर्मी"],
+  },
+  { view: "tasks", label: "navTasks", aliases: ["টাস্ক", "टास्क"] },
+  { view: "board", label: "navBoard", aliases: ["kanban", "cards", "বোর্ড", "बोर्ड"] },
   {
     view: "orchestrator",
     label: "navOrchestrator",
     aliases: ["team run", "team project"],
     chat: true,
   },
-  { view: "approvals", label: "approvals", aliases: ["allow", "permission", "waiting"] },
+  {
+    view: "approvals",
+    label: "approvals",
+    // Spoken in Bangla and Hindi, the English word is common too (Open Dive, B0).
+    aliases: ["allow", "permission", "waiting", "অ্যাপ্রুভাল", "অনুমোদন", "अप्रूवल", "मंज़ूरी"],
+  },
   { view: "activity", label: "navActivity", aliases: ["log", "history"] },
   { view: "office", label: "navOffice", aliases: ["pixel"] },
   { view: "memory", label: "navMemory" },
   { view: "knowledge", label: "navKnowledge", feature: "knowledge-base", aliases: ["documents"] },
   { view: "files", label: "sharedFiles", feature: "shared-files", aliases: ["folder"] },
-  { view: "schedules", label: "navSchedules", feature: "schedules", aliases: ["calendar"] },
+  {
+    view: "schedules",
+    label: "navSchedules",
+    feature: "schedules",
+    aliases: ["calendar", "শিডিউল", "সময়সূচি", "शेड्यूल", "समय सारणी"],
+  },
   { view: "routines", label: "navRoutines", feature: "schedules", aliases: ["automation"] },
   { view: "workflows", label: "navWorkflows", aliases: ["automation", "canvas"] },
   { view: "usage", label: "navUsage", feature: "model-usage", aliases: ["tokens", "cost"] },
