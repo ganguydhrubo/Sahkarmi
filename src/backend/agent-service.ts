@@ -80,6 +80,7 @@ import type { AccessSubject } from "../shared/resource-access";
 import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/turn-failure";
 import { createAcpAgentClient, resolveAcpAgentCli } from "./acp-agents";
 import {
+  AcpAgentClient,
   FREE_LIMIT_REACHED_HINT,
   MCP_SERVER_SKIPPED_HINT,
   NEXT_FREE_MODEL_HINT,
@@ -4059,11 +4060,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.emit("log", `antigravity ready ${Date.now() - started.launchedAt} ms after launch`);
         void this.#prewarmGemini();
       }
+      // A11 G5.3: say at once when this AI cannot use Sahkarmi's own tools.
+      const tools = client instanceof AcpAgentClient ? client.acceptsToolServers : null;
       setProviderStatus(providerStatuses, provider, {
         state: "available",
         version: cli.version,
         message: null,
         email: account.account.email ?? null,
+        ...(tools === false ? { sahkarmiTools: false } : {}),
       });
     } catch (error) {
       if (client) await client.stop().catch(() => undefined);

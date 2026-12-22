@@ -794,6 +794,27 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     expect((await readLog()).filter((entry) => entry.method === "session/new").length).toBe(news);
   });
 
+  it("marks an AI that cannot use Sahkarmi's tools in its status when it connects (A11 G5.3)", async () => {
+    const check = async (noHttp: boolean) => {
+      if (noHttp) process.env.SAHKARMI_FAKE_NO_HTTP_MCP = "1";
+      try {
+        const store = new BotStore(join(root, "user-data"), join(root, "home"));
+        const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+        service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "opencode");
+        await service.initialize();
+        await service.ensureProvider("opencode").catch(() => undefined);
+        const row = service.getStatus().providers?.find((item) => item.id === "opencode");
+        await service.stop();
+        service = null;
+        return row?.sahkarmiTools;
+      } finally {
+        delete process.env.SAHKARMI_FAKE_NO_HTTP_MCP;
+      }
+    };
+    expect(await check(true)).toBe(false);
+    expect(await check(false)).toBeUndefined();
+  });
+
   it("says plainly when the AI cannot take Sahkarmi's tools, never failing silently (A10 #2)", async () => {
     process.env.SAHKARMI_FAKE_NO_HTTP_MCP = "1";
     const client = createOpenCodeClient(

@@ -667,6 +667,8 @@ export const workspaceEn = {
   connectButton: "Connect",
   connectSignInEnded: "Your sign-in has ended. Sign in again to continue.",
   connectSignInAgain: "Sign in again",
+  toolsMissing:
+    "This AI cannot use Sahkarmi's browser, team and desktop tools. It can still talk and do its own work.",
   askStyleTitle: "How much should coworkers ask?",
   askStyleLeast:
     "Least: only for paying, sending, posting, forms, account changes and business actions",

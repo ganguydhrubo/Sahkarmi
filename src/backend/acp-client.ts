@@ -596,6 +596,20 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   }
 
   /** Tool routes held now (for tests). */
+  /**
+   * Whether this AI takes Sahkarmi's own tools (browser, team, desktop) as tool servers over
+   * local HTTP; null until it has started (A11 G5.3).
+   */
+  get acceptsToolServers(): boolean | null {
+    if (!isRecord(this.#agentCapabilities) || Object.keys(this.#agentCapabilities).length === 0) {
+      return null;
+    }
+    return (
+      isRecord(this.#agentCapabilities.mcpCapabilities) &&
+      this.#agentCapabilities.mcpCapabilities.http === true
+    );
+  }
+
   get mcpRouteCount(): number {
     return this.#mcpRoutes.size;
   }

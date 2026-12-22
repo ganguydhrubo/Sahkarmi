@@ -601,6 +601,7 @@ const gap: Record<string, string> = {
   connectButton: "连接",
   connectSignInEnded: "您的登录已失效。请重新登录以继续。",
   connectSignInAgain: "重新登录",
+  toolsMissing: "此 AI 无法使用 Sahkarmi 的浏览器、团队和桌面工具。它仍可以对话并完成自己的工作。",
   askStyleTitle: "同事应该多常询问？",
   askStyleLeast: "最少：仅在付款、发送、发布、表单、账户更改和业务操作时",
   askStyleBalanced: "平衡：额外保护时也询问",

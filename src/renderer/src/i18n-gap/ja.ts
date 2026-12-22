@@ -651,6 +651,8 @@ const gap: Record<string, string> = {
   connectSignInEnded:
     "サインインの有効期限が切れました。続けるには、もう一度サインインしてください。",
   connectSignInAgain: "もう一度サインイン",
+  toolsMissing:
+    "この AI は Sahkarmi のブラウザー、チーム、デスクトップのツールを使えません。会話や自分の作業はできます。",
   askStyleTitle: "同僚はどのくらい確認しますか？",
   askStyleLeast: "最小：支払い・送信・投稿・書類・アカウント変更・業務操作のときだけ",
   askStyleBalanced: "バランス：追加の保護でも確認",

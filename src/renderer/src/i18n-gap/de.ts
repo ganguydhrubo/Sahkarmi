@@ -669,6 +669,8 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Deine Anmeldung ist abgelaufen. Melde dich erneut an, um weiterzumachen.",
   connectSignInAgain: "Erneut anmelden",
+  toolsMissing:
+    "Diese KI kann die Browser-, Team- und Desktop-Werkzeuge von Sahkarmi nicht nutzen. Sie kann trotzdem antworten und eigene Arbeit erledigen.",
   askStyleTitle: "Wie viel sollen Kollegen fragen?",
   askStyleLeast:
     "Am wenigsten: nur bei Zahlen, Senden, Veröffentlichen, Formularen, Kontoänderungen und Geschäftsaktionen",

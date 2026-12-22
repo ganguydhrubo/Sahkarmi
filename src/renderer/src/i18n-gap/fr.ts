@@ -671,6 +671,8 @@ const gap: Record<string, string> = {
   connectButton: "Connecter",
   connectSignInEnded: "Votre connexion a expiré. Reconnectez-vous pour continuer.",
   connectSignInAgain: "Se reconnecter",
+  toolsMissing:
+    "Cette IA ne peut pas utiliser les outils navigateur, équipe et bureau de Sahkarmi. Elle peut quand même répondre et faire son propre travail.",
   askStyleTitle: "Combien les collègues doivent-ils demander ?",
   askStyleLeast:
     "Le moins : seulement pour payer, envoyer, publier, les formulaires, les changements de compte et les actions commerciales",

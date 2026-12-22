@@ -659,6 +659,8 @@ const gap: Record<string, string> = {
   connectButton: "Connetti",
   connectSignInEnded: "Il tuo accesso è scaduto. Accedi di nuovo per continuare.",
   connectSignInAgain: "Accedi di nuovo",
+  toolsMissing:
+    "Questa IA non può usare gli strumenti browser, squadra e desktop di Sahkarmi. Può comunque rispondere e fare il proprio lavoro.",
   askStyleTitle: "Quanto devono chiedere i colleghi?",
   askStyleLeast:
     "Il minimo: solo per pagare, inviare, pubblicare, moduli, modifiche all'account e azioni commerciali",

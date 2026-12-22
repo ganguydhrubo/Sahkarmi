@@ -663,6 +663,8 @@ const gap: Record<string, string> = {
   connectButton: "Verbinden",
   connectSignInEnded: "Je aanmelding is verlopen. Meld je opnieuw aan om door te gaan.",
   connectSignInAgain: "Opnieuw aanmelden",
+  toolsMissing:
+    "Deze AI kan de browser-, team- en bureaubladtools van Sahkarmi niet gebruiken. Hij kan wel praten en zijn eigen werk doen.",
   askStyleTitle: "Hoeveel moeten collega's vragen?",
   askStyleLeast:
     "Minst: alleen bij betalen, versturen, publiceren, formulieren, accountwijzigingen en zakelijke acties",

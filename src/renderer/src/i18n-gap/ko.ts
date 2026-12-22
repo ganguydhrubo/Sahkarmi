@@ -630,6 +630,8 @@ const gap: Record<string, string> = {
   connectButton: "연결",
   connectSignInEnded: "로그인이 만료되었습니다. 계속하려면 다시 로그인하세요.",
   connectSignInAgain: "다시 로그인",
+  toolsMissing:
+    "이 AI는 Sahkarmi의 브라우저, 팀, 데스크톱 도구를 쓸 수 없습니다. 대화와 자체 작업은 할 수 있습니다.",
   askStyleTitle: "동료가 얼마나 물어볼까요?",
   askStyleLeast: "최소: 결제, 보내기, 게시, 양식, 계정 변경, 업무 작업만",
   askStyleBalanced: "균형: 추가 보호에서도",

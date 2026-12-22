@@ -660,6 +660,8 @@ const gap: Record<string, string> = {
   connectButton: "Połącz",
   connectSignInEnded: "Twoje logowanie wygasło. Zaloguj się ponownie, aby kontynuować.",
   connectSignInAgain: "Zaloguj się ponownie",
+  toolsMissing:
+    "Ta AI nie może używać narzędzi przeglądarki, zespołu i pulpitu Sahkarmi. Nadal może rozmawiać i wykonywać własną pracę.",
   askStyleTitle: "Jak często współpracownicy mają pytać?",
   askStyleLeast:
     "Najmniej: tylko przy płatnościach, wysyłaniu, publikowaniu, formularzach, zmianach konta i działaniach biznesowych",

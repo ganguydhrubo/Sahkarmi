@@ -659,6 +659,8 @@ const gap: Record<string, string> = {
   connectButton: "Bağlan",
   connectSignInEnded: "Oturum açmanızın süresi doldu. Devam etmek için yeniden oturum açın.",
   connectSignInAgain: "Yeniden oturum aç",
+  toolsMissing:
+    "Bu yapay zekâ Sahkarmi'nin tarayıcı, ekip ve masaüstü araçlarını kullanamaz. Yine de konuşabilir ve kendi işini yapabilir.",
   askStyleTitle: "İş arkadaşları ne kadar sorsun?",
   askStyleLeast:
     "En az: yalnızca ödeme, gönderme, paylaşma, formlar, hesap değişiklikleri ve ticari işlemler için",

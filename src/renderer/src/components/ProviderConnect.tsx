@@ -301,6 +301,10 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
           </Show>
         </Show>
 
+        {/* A11 G5.3: an AI that cannot use the browser, team and desktop tools says so once. */}
+        <Show when={status(id)?.sahkarmiTools === false}>
+          <p class="settings-meta provider-connect-reason">{t("toolsMissing")}</p>
+        </Show>
         {/* One plain line and one button (Sign in again above); never a loop of tries. */}
         <Show when={!busy() && signInEnded()}>
           <p class="settings-meta provider-connect-reason">{t("connectSignInEnded")}</p>

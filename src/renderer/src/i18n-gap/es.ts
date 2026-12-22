@@ -661,6 +661,8 @@ const gap: Record<string, string> = {
   connectButton: "Conectar",
   connectSignInEnded: "Tu sesión ha terminado. Inicia sesión de nuevo para continuar.",
   connectSignInAgain: "Iniciar sesión de nuevo",
+  toolsMissing:
+    "Esta IA no puede usar las herramientas de navegador, equipo y escritorio de Sahkarmi. Aún puede hablar y hacer su propio trabajo.",
   askStyleTitle: "¿Cuánto deben preguntar los compañeros?",
   askStyleLeast:
     "Lo mínimo: solo para pagar, enviar, publicar, formularios, cambios de cuenta y acciones de negocio",

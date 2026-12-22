@@ -640,6 +640,8 @@ export const workspaceBn: WorkspaceDictionary = {
   connectButton: "কানেক্ট করুন",
   connectSignInEnded: "আপনার সাইন-ইন শেষ হয়ে গেছে। চালিয়ে যেতে আবার সাইন ইন করুন।",
   connectSignInAgain: "আবার সাইন ইন করুন",
+  toolsMissing:
+    "এই AI Sahkarmi-র ব্রাউজার, টিম আর ডেস্কটপ টুল ব্যবহার করতে পারে না। কথা বলা আর নিজের কাজ করতে পারে।",
   askStyleTitle: "সহকর্মীরা কতটা জিজ্ঞেস করবে?",
   askStyleLeast: "সবচেয়ে কম: শুধু টাকা দেওয়া, পাঠানো, পোস্ট, ফর্ম, অ্যাকাউন্ট বদল আর ব্যবসার কাজে",
   askStyleBalanced: "মাঝামাঝি: বাড়তি সুরক্ষাতেও",

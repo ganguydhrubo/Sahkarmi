@@ -619,6 +619,8 @@ const gap: Record<string, string> = {
   connectButton: "התחברות",
   connectSignInEnded: "ההתחברות שלך הסתיימה. התחבר שוב כדי להמשיך.",
   connectSignInAgain: "התחבר שוב",
+  toolsMissing:
+    "הבינה המלאכותית הזו לא יכולה להשתמש בכלי הדפדפן, הצוות ושולחן העבודה של Sahkarmi. היא עדיין יכולה לדבר ולעשות את עבודתה.",
   askStyleTitle: "כמה העמיתים צריכים לשאול?",
   askStyleLeast: "הכי מעט: רק לתשלום, שליחה, פרסום, טפסים, שינויי חשבון ופעולות עסקיות",
   askStyleBalanced: "מאוזן: גם להגנות הנוספות",
