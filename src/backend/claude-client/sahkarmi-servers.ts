@@ -1,6 +1,7 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { ROUTINE_TOOL_DESCRIPTION, WEEK_DAYS } from "../agent-service/team-tools";
 import {
   APPROVAL_DETAILS_HELP,
   APPROVAL_TITLE_HELP,
@@ -216,6 +217,34 @@ function teamServer(bridge: ToolBridge) {
           replyToMessageId: z.string().nullable().optional(),
         },
         forward("send_message"),
+      ),
+      tool(
+        "create_or_update_routine",
+        ROUTINE_TOOL_DESCRIPTION,
+        {
+          name: z.string().min(1).max(80),
+          instruction: z
+            .string()
+            .min(1)
+            .max(20_000)
+            .describe("What each run does, written as a complete task."),
+          schedule: z
+            .enum(["daily", "weekdays", "weekly", "hourly", "interval", "manual"])
+            .describe("manual runs only when the owner clicks Run now."),
+          time: z
+            .string()
+            .regex(/^[0-9]{2}:[0-9]{2}$/)
+            .optional()
+            .describe("24-hour HH:MM."),
+          day: z.enum(WEEK_DAYS).optional(),
+          everyMinutes: z.number().int().min(5).max(10_080).optional(),
+          coworkerId: z
+            .string()
+            .optional()
+            .describe("Who runs it; you by default. Ids come from list_agents."),
+          enabled: z.boolean().optional().describe("Defaults to true."),
+        },
+        forward("create_or_update_routine"),
       ),
       tool(
         "create_coworker",

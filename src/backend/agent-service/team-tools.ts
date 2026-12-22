@@ -25,7 +25,7 @@ import {
 
 const APPROVAL_KINDS = ["payment", "message", "submission", "data", "other"] as const;
 const MEMORY_KINDS = ["architecture", "preference", "decision", "fact"] as const;
-const WEEK_DAYS = [
+export const WEEK_DAYS = [
   "sunday",
   "monday",
   "tuesday",
@@ -48,6 +48,9 @@ const closedObject = <P extends Record<string, unknown>, R extends readonly stri
 
 const tool = <S>(name: string, description: string, inputSchema: S) =>
   ({ type: "function", name, description, inputSchema }) as const;
+
+export const ROUTINE_TOOL_DESCRIPTION =
+  "Create or change a routine that runs on a schedule. Use it whenever the owner agrees to a recurring task: writing a file schedules nothing. The same name for the same coworker updates that routine. Times are the owner's local time.";
 
 export const SAHKARMI_DYNAMIC_TOOLS = {
   type: "namespace",
@@ -202,7 +205,7 @@ export const SAHKARMI_DYNAMIC_TOOLS = {
     ),
     tool(
       "create_or_update_routine",
-      "Create or change a routine that runs on a schedule. Use it whenever the owner agrees to a recurring task: writing a file schedules nothing. The same name for the same coworker updates that routine. Times are the owner's local time.",
+      ROUTINE_TOOL_DESCRIPTION,
       closedObject(
         {
           name: { type: "string", minLength: 1, maxLength: 80 },

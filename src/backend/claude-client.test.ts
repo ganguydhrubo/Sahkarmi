@@ -1777,6 +1777,7 @@ describe("Claude client: Sahkarmi's MCP tools", () => {
     expect((await team.listTools()).tools.map((entry) => entry.name).sort()).toEqual(
       [
         "create_coworker",
+        "create_or_update_routine",
         "decide_approval",
         "delegate_approval_authority",
         "list_agents",
