@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PermissionPolicyState } from "../shared/ipc";
+import { PROTECTIONS, type Protection } from "../shared/ipc";
 import {
   allowedLevels,
   classifyAcpTool,
@@ -585,6 +586,33 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
     ]) {
       expect(decide(least(), { ...request("shell"), action }, ROOTS).effective).toBe("ask");
     }
+  });
+
+  it("More protection: each switch asks for its own kind and nothing else, and all start off", () => {
+    const shell = (action: string) => ({ ...request("shell"), action });
+    const outside = { ...shell("node build.js"), taint: { source: "a web page" } };
+    const cases = [
+      ["system", request("file_modify", ["C:\\Windows\\System32\\drivers\\etc\\hosts"])],
+      ["system", shell('copy a.dll "C:\\Program Files\\App\\"')],
+      ["delete-outside", request("file_delete", ["/elsewhere/old.txt"])],
+      ["install-all", shell("winget install Git.Git")],
+      ["install-all", shell("msiexec /i setup.msi")],
+      ["after-outside", outside],
+    ] as const;
+    for (const [one, step] of cases) {
+      const others = PROTECTIONS.filter((item) => item !== one);
+      const ask = (protections: Protection[]) =>
+        decide(policy({ askStyle: "least", protections }), step, ROOTS).effective;
+      expect([ask([]), ask(others), ask([one])], one).toEqual(["allow", "allow", "ask"]);
+    }
+    const all = policy({ askStyle: "least", protections: [...PROTECTIONS] });
+    // Building software stays a task without questions, also with everything on.
+    for (const action of ["npm install", "winget install Git.Git --scope user", "pip install x"]) {
+      expect(decide(all, shell(action), ROOTS).effective, action).toBe("allow");
+    }
+    expect(decide(all, request("file_modify", ["/data/shared/usr/a.txt"]), ROOTS).effective).toBe(
+      "allow",
+    );
   });
 
   it("Ask every time asks for everything; Block stays Block", () => {

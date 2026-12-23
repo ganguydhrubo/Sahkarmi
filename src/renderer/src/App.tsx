@@ -3568,6 +3568,10 @@ export function App() {
                                 ownModel={isOwnAiModel(bot().model)}
                                 providers={agentStatus().providers ?? []}
                                 nameOf={aiName}
+                                onChoose={() => {
+                                  rememberSettingsSection("ai");
+                                  setView("settings");
+                                }}
                                 onAnswerWith={(provider) =>
                                   void window.sahkarmi.agent
                                     .answerWith?.({ botId: bot().id, provider })

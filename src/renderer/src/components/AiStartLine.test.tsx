@@ -47,6 +47,29 @@ describe("AiStartLine (A17)", () => {
     expect(host.textContent).toBe("Claude is signing in…");
   });
 
+  it("with no other AI ready it says so and opens the choice (C1)", () => {
+    const onChoose = vi.fn();
+    dispose = render(
+      () => (
+        <AiStartLine
+          waiting
+          provider="opencode"
+          ownModel={false}
+          providers={[row("opencode", "checking")]}
+          nameOf={() => "Free AI"}
+          onAnswerWith={vi.fn()}
+          onChoose={onChoose}
+        />
+      ),
+      host,
+    );
+    expect(host.querySelector("button")).toBeNull();
+    vi.advanceTimersByTime(21_000);
+    expect(host.textContent).toContain("You can connect another AI and go on.");
+    host.querySelector("button")?.click();
+    expect(onChoose).toHaveBeenCalledTimes(1);
+  });
+
   it("offers a ready AI after 20 seconds, and moves nothing until it is pressed", () => {
     const answerWith = show([row("claude", "checking"), row("codex", "available")]);
     vi.advanceTimersByTime(19_000);

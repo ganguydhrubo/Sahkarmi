@@ -6,6 +6,7 @@ import {
   type PermissionGrant,
   type PermissionLevel,
   type PermissionPolicyState,
+  type Protection,
   SENSITIVE_PERMISSION_CATEGORIES,
 } from "../shared/ipc";
 
@@ -100,6 +101,47 @@ export interface PermissionDecision {
 const DANGEROUS_COMMAND =
   /\b(?:format\s+[a-z]:|diskpart|cipher\s+\/w|bcdedit|reg\s+delete|vssadmin\s+delete|Set-MpPreference|Disable-WindowsOptionalFeature)|\b(?:rmdir|rd)\s+\/s\b|\bdel\s+\/[sq]\b|\brm\s+-[a-z]*r[a-z]*\s+(?:\/|~|[a-z]:)|Remove-Item\b[^\n]*-Recurse\b|\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n|]*\|\s*(?:sh|bash|iex|Invoke-Expression)\b/i;
 
+/** The computer's own folders, on Windows, Mac and Linux. */
+const SYSTEM_PATH =
+  /^(?:[a-z]:)?[\\/](?:windows|program files(?: \(x86\))?|programdata|system|library|usr|etc|bin|sbin)(?:[\\/]|$)/i;
+const SYSTEM_IN_COMMAND =
+  /(?:[a-z]:[\\/](?:windows|program files|programdata)|%(?:windir|systemroot|programfiles)%|\$env:(?:windir|systemroot|programfiles))|(?:^|[\s"'=])\/(?:etc|usr|bin|sbin|system|library)\//i;
+/** Installs for everybody on the computer; one for this user only is ordinary work. */
+const INSTALL_FOR_ALL =
+  /\b(?:msiexec\b(?![^\n]*MSIINSTALLPERUSER=1)|choco(?:latey)?\s+(?:install|upgrade)|winget\s+(?:install|upgrade)(?![^\n]*--scope[= ]user)|scoop\s+install\s[^\n]*(?:-g|--global)\b|Install-(?:Module|Package)\b[^\n]*AllUsers|sudo\s|(?:apt|apt-get|dnf|yum|pacman|zypper)\s+(?:-S|install|upgrade))/i;
+
+/** Why one of the owner's extra switches asks about this step, or null. */
+function extraProtection(
+  on: readonly Protection[],
+  request: PermissionRequest,
+  roots: string[],
+): string | null {
+  if (on.length === 0) return null;
+  const command = request.category === "shell" ? `${request.action}\n${request.detail ?? ""}` : "";
+  const changes = WRITE_CATEGORIES.has(request.category);
+  if (
+    on.includes("system") &&
+    ((changes && request.paths.some((path) => SYSTEM_PATH.test(path))) ||
+      SYSTEM_IN_COMMAND.test(command))
+  ) {
+    return "This touches the computer's own folders; you chose to be asked.";
+  }
+  if (
+    on.includes("delete-outside") &&
+    request.category === "file_delete" &&
+    (request.paths.length === 0 || !request.paths.every((path) => insideAny(path, roots)))
+  ) {
+    return "This deletes outside the coworker's folders; you chose to be asked.";
+  }
+  if (on.includes("install-all") && INSTALL_FOR_ALL.test(command)) {
+    return "This installs for the whole computer; you chose to be asked.";
+  }
+  if (on.includes("after-outside") && request.taint) {
+    return `It read ${request.taint.source} in this task; asking the owner once.`;
+  }
+  return null;
+}
+
 export function decide(
   policy: PermissionPolicyState,
   request: PermissionRequest,
@@ -120,6 +162,10 @@ export function decide(
   if (style === "every") {
     return { effective: "ask", level, reason: "You chose to be asked every time.", grant: null };
   }
+  // The owner's own extra switches; none is on by itself (A11 G2).
+  const extra = isSensitive(request.category)
+    ? null
+    : extraProtection(policy.protections ?? [], request, workspaceRoots);
   if (style === "least" && !isSensitive(request.category)) {
     // Least: work goes on, undo protects files in the coworker's folders. Only a command that
     // could wipe or format something, or change the system, still asks (A11 G2 layer 1).
@@ -131,6 +177,7 @@ export function decide(
         grant: null,
       };
     }
+    if (extra) return withGrant(policy, request, now, level, extra);
     return { effective: "allow", level, reason: "Least asking.", grant: null };
   }
   // Balanced: deleting outside the coworker's own folders (or somewhere unknown) is the owner's
@@ -154,6 +201,7 @@ export function decide(
       grant: null,
     };
   }
+  if (extra) return withGrant(policy, request, now, level, extra);
   if (policy.autoMode && !isSensitive(request.category)) {
     return { effective: "allow", level, reason: "Auto mode.", grant: null };
   }

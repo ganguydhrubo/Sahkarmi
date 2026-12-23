@@ -1847,6 +1847,10 @@ function registerIpcHandlers(
   );
   handleTrusted(IPC_CHANNELS.permissionsAudit, () => permissions.audit());
   handleTrusted(IPC_CHANNELS.permissionsClearAudit, () => permissions.clearAudit());
+  handleTrusted(IPC_CHANNELS.permissionsSetProtection, (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid protection.");
+    return permissions.setProtection(input.which, input.enabled === true);
+  });
   handleTrusted(IPC_CHANNELS.permissionsSetAskStyle, (style: unknown) =>
     permissions.setAskStyle(style),
   );
@@ -5212,7 +5216,7 @@ if (!hasSingleInstanceLock) {
       const rulesReady = rules
         .initialize()
         .catch((error) => appLog.write("error", "automatic rules unreadable", String(error)));
-      app.on("before-quit", () => rules.dispose());
+      app.on("will-quit", () => rules.dispose());
       handleTrusted(IPC_CHANNELS.rulesList, async (workspaceId: unknown) => {
         await rulesReady;
         return rules.list(typeof workspaceId === "string" ? workspaceId : undefined);

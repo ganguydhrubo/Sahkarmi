@@ -4969,6 +4969,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return threadId;
   }
 
+  /**
+   * A11 G2 layer 3, off by default: Codex's own fence, where the system gives a real one. Windows
+   * has none that could be tested, so there the switch is not offered and nothing is claimed.
+   */
+  #fenced(): boolean {
+    return (
+      process.platform !== "win32" &&
+      this.#permissions?.get().protections?.includes("fence") === true
+    );
+  }
+
   /** What thread/start and thread/resume both send: model, folders, policy, rules and tools. */
   async #threadParams(
     bot: BotSummary,
@@ -4981,7 +4992,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       cwd: bot.workspacePath,
       runtimeWorkspaceRoots: this.#workspaceRoots(bot.id),
       approvalPolicy: this.#codexApprovalPolicy,
-      sandbox: "danger-full-access",
+      sandbox: this.#fenced() ? "workspace-write" : "danger-full-access",
       developerInstructions,
       dynamicTools: await this.#buildDynamicTools(bot.id),
       ...this.#mcpParams(client, bot.id),
@@ -7336,7 +7347,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           cwd: bot.workspacePath,
           runtimeWorkspaceRoots: this.#workspaceRoots(bot.id),
           approvalPolicy: this.#codexApprovalPolicy,
-          sandboxPolicy: { type: "dangerFullAccess" },
+          sandboxPolicy: this.#fenced()
+            ? {
+                ...{ type: "workspaceWrite", networkAccess: true },
+                writableRoots: this.#workspaceRoots(bot.id),
+              }
+            : { type: "dangerFullAccess" },
         },
       );
       if (prompt.handoverSent) await this.#aiSwitch.setPending(botId, null);

@@ -10,6 +10,7 @@ import {
   type PermissionGrant,
   type PermissionLevel,
   type PermissionPolicyState,
+  PROTECTIONS,
   SENSITIVE_PERMISSION_CATEGORIES,
 } from "../shared/ipc";
 import { JsonFile } from "./json-file";
@@ -27,6 +28,7 @@ import { isRecord } from "./protocol";
 
 interface PolicyFileState {
   askStyle?: "least" | "balanced" | "every";
+  protections?: unknown;
   version: 1;
   levels: Record<string, string>;
   grants: PermissionGrant[];
@@ -148,6 +150,9 @@ export class PermissionService {
       // Absent (every 0.42 file): Balanced, so people keep the settings they chose (A11 G2).
       askStyle:
         stored.askStyle === "least" || stored.askStyle === "every" ? stored.askStyle : "balanced",
+      protections: PROTECTIONS.filter(
+        (one) => Array.isArray(stored.protections) && stored.protections.includes(one),
+      ),
       desktopEngine: stored.desktopEngine === "handson" ? "handson" : "standard",
     };
     this.#allowCounts = sanitizeCounts(stored.allowCounts);
@@ -173,6 +178,7 @@ export class PermissionService {
       autoMode: this.#policy.autoMode,
       askLess: this.#policy.askLess === true,
       askStyle: this.#policy.askStyle ?? "balanced",
+      protections: [...(this.#policy.protections ?? [])],
       desktopEngine: this.#policy.desktopEngine ?? "standard",
       handsOnAvailable: this.#handsOnAvailable,
       ...(this.#handsOnHelper ? { handsOnHelper: { ...this.#handsOnHelper } } : {}),
@@ -209,6 +215,18 @@ export class PermissionService {
   async setAskStyle(style: unknown): Promise<PermissionPolicyState> {
     this.#policy.askStyle =
       style === "least" || style === "every" || style === "balanced" ? style : "balanced";
+    await this.#persistPolicy();
+    return this.get();
+  }
+
+  /** One of the switches under "More protection (optional)". */
+  async setProtection(which: unknown, enabled: boolean): Promise<PermissionPolicyState> {
+    const one = PROTECTIONS.find((item) => item === which);
+    if (!one) throw new Error("Unknown protection.");
+    const on = new Set(this.#policy.protections ?? []);
+    if (enabled) on.add(one);
+    else on.delete(one);
+    this.#policy.protections = PROTECTIONS.filter((item) => on.has(item));
     await this.#persistPolicy();
     return this.get();
   }

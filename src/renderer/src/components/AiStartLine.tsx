@@ -1,6 +1,7 @@
 import { createEffect, createSignal, onCleanup, Show } from "solid-js";
 import type { AgentProviderId, AgentProviderStatus } from "../../../shared/ipc";
 import { t } from "../i18n";
+import { protectionWord } from "./protection-words";
 import "./memory-line.css";
 
 /** After this long another AI that is ready is offered, once per message, never by itself. */
@@ -34,6 +35,8 @@ export function AiStartLine(props: {
   providers: readonly AgentProviderStatus[];
   nameOf: (provider: AgentProviderId) => string;
   onAnswerWith: (provider: AgentProviderId) => void;
+  /** Opens the AI settings, when no other AI is ready. */
+  onChoose?: () => void;
 }) {
   const [waitedMs, setWaitedMs] = createSignal(0);
   createEffect(() => {
@@ -49,6 +52,12 @@ export function AiStartLine(props: {
     waitedMs() >= SLOW_START_MS
       ? readyInstead(props.provider, props.ownModel, props.providers)
       : null;
+  // Not for his own model: there he chose that nothing leaves this PC.
+  const stuck = () =>
+    waitedMs() >= SLOW_START_MS &&
+    !instead() &&
+    !props.ownModel &&
+    !MAY_BE_LOCAL.includes(props.provider);
   const line = () => {
     const status = row();
     if (status?.startStage === "sign-in") return t("aiStartSignIn", { ai: name() });
@@ -64,7 +73,22 @@ export function AiStartLine(props: {
   return (
     <Show when={props.waiting}>
       <div class="memory-line" role="status">
-        <Show when={instead()} fallback={line()}>
+        <Show
+          when={instead()}
+          fallback={
+            <>
+              {line()}
+              {/* C1: no other AI is ready, so the way on is to connect one. */}
+              <Show when={stuck() && props.onChoose}>
+                {" "}
+                {protectionWord("connect")}{" "}
+                <button type="button" class="link-button" onClick={() => props.onChoose?.()}>
+                  {protectionWord("choose")}
+                </button>
+              </Show>
+            </>
+          }
+        >
           {(other) => (
             <>
               {t("aiStartSlow", { ai: name(), other: props.nameOf(other()) })}{" "}

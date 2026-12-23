@@ -7,6 +7,7 @@ import {
   type PermissionCategory,
   type PermissionLevel,
   type PermissionPolicyState,
+  PROTECTIONS,
   SENSITIVE_PERMISSION_CATEGORIES,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
@@ -15,6 +16,7 @@ import { type MessageKey, t, tCount } from "../i18n";
 import { speechLocale } from "../preferences";
 import { pressFailed } from "../press-failed";
 import { showToast } from "../toast";
+import { protectionWord } from "./protection-words";
 
 const CATEGORY_KEYS: Record<PermissionCategory, MessageKey> = {
   research: "permResearch",
@@ -145,6 +147,44 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
       <Show when={policy()}>
         {(state) => (
           <>
+            <Show when={window.sahkarmi.permissions.setProtection}>
+              <details class="permission-advanced">
+                <summary>{protectionWord("title")}</summary>
+                <p class="settings-meta">{protectionWord("hint")}</p>
+                <For
+                  each={PROTECTIONS.filter(
+                    // Only where the system gives a real fence.
+                    (one) =>
+                      one !== "fence" ||
+                      ["darwin", "linux"].includes(document.documentElement.dataset.platform ?? ""),
+                  )}
+                >
+                  {(one) => (
+                    <label class="settings-check">
+                      <input
+                        type="checkbox"
+                        checked={state().protections?.includes(one) ?? false}
+                        onChange={(event) => {
+                          const enabled = event.currentTarget.checked;
+                          void runShown(
+                            (current) => ({
+                              ...current,
+                              protections: PROTECTIONS.filter((item) =>
+                                item === one ? enabled : current.protections?.includes(item),
+                              ),
+                            }),
+                            async () =>
+                              (await window.sahkarmi.permissions.setProtection?.(one, enabled)) ??
+                              state(),
+                          );
+                        }}
+                      />
+                      <span>{protectionWord(one)}</span>
+                    </label>
+                  )}
+                </For>
+              </details>
+            </Show>
             {/* A14 row 15: the one choice above is enough for most people. */}
             <details class="permission-advanced">
               <summary>{t("permAdvanced")}</summary>

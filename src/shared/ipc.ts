@@ -207,6 +207,7 @@ export const IPC_CHANNELS = {
   permissionsClearAudit: "permissions:clear-audit",
   permissionsSetAutoMode: "permissions:set-auto-mode",
   permissionsSetAskStyle: "permissions:set-ask-style",
+  permissionsSetProtection: "permissions:set-protection",
   permissionsSetDesktopEngine: "permissions:set-desktop-engine",
   permissionsHandsOnInstall: "permissions:handson-install",
   permissionsHandsOnRemove: "permissions:handson-remove",
@@ -1472,6 +1473,12 @@ export interface ProviderSetupDesktopApi {
   onEvent: (listener: (state: ProviderSetupState) => void) => () => void;
 }
 
+/** Extra questions, each its own switch and all off (A11 G2). "fence" is layer 3, Mac and Linux. */
+export const PROTECTIONS = [
+  ...(["system", "delete-outside", "install-all", "after-outside", "fence"] as const),
+] as const;
+export type Protection = (typeof PROTECTIONS)[number];
+
 export interface PermissionPolicyState {
   levels: Record<PermissionCategory, PermissionLevel>;
   grants: PermissionGrant[];
@@ -1493,6 +1500,8 @@ export interface PermissionPolicyState {
    * (today's rules); "every" asks for everything. Absent: "balanced" (existing settings kept).
    */
   askStyle?: "least" | "balanced" | "every";
+  /** "More protection (optional)": only what the owner switched on himself. */
+  protections?: Protection[];
   /** Which engine moves the mouse when a coworker controls this PC (Windows). */
   desktopEngine?: DesktopEngine;
   /** True when the Hands-on helper is on this computer, so the choice is offered. */
@@ -3072,6 +3081,7 @@ export interface PermissionsDesktopApi {
   setAutoMode: (enabled: boolean) => Promise<PermissionPolicyState>;
   /** A11 G2: "least", "balanced" or "every". Absent in older builds. */
   setAskStyle?: (style: "least" | "balanced" | "every") => Promise<PermissionPolicyState>;
+  setProtection?: (which: Protection, enabled: boolean) => Promise<PermissionPolicyState>;
   setDesktopEngine: (engine: DesktopEngine) => Promise<PermissionPolicyState>;
   /** After three "Allow" answers for this coworker and kind of step (never risky kinds). */
   alwaysOffered: (botId: string, category: PermissionCategory) => Promise<boolean>;

@@ -287,6 +287,9 @@ const h = vi.hoisted(() => {
     list() {
       return [];
     }
+    allShared() {
+      return [this.sharedRoot];
+    }
   }
 
   class FakeMailbox {
@@ -478,6 +481,13 @@ async function waitFor(check: () => boolean, label: string): Promise<void> {
 }
 
 /** Loads the entry file afresh for one platform/situation and waits for start-up to settle. */
+/** As in a real quit: open databases are closed, or their files could not be removed. */
+function closeLastApp(): void {
+  for (const [event, listener] of callsTo("app.on")) {
+    if (event === "will-quit") (listener as Fn)();
+  }
+}
+
 async function startApp(options: {
   platform: NodeJS.Platform;
   packaged?: boolean;
@@ -485,6 +495,7 @@ async function startApp(options: {
   failStart?: boolean;
   waitFor?: "renderer" | "error" | "none";
 }): Promise<void> {
+  closeLastApp();
   h.calls.length = 0;
   h.handlers.clear();
   h.windows.length = 0;
@@ -547,6 +558,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  closeLastApp();
   if (PLATFORM) Object.defineProperty(process, "platform", PLATFORM);
   for (const key of Object.keys(process.env)) {
     if (!(key in SAVED_ENV)) delete process.env[key];
