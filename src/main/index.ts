@@ -4994,6 +4994,7 @@ if (!hasSingleInstanceLock) {
           memory: () => readMemory(),
           getRun: (runId) => orchestratorStore.getRun(runId),
           runtimes: async () => (await appMemory.status()).groups,
+          pastUsual: (slow) => service.notePastUsual(slow),
         },
       });
       intelligenceService = intelligence;
@@ -5410,7 +5411,10 @@ if (!hasSingleInstanceLock) {
       const agentInitialization = new AgentInitializationGate(async () => {
         await service.initialize();
         // A new install starts on Least asking (A11 G2, A14); existing setups keep theirs.
-        if (permissions.isFresh) await permissions.setAskStyle("least").catch(() => undefined);
+        if (permissions.isFresh) {
+          await engineSettings.fitNewInstall().catch(() => undefined);
+          await permissions.setAskStyle("least").catch(() => undefined);
+        }
         // Old undo copies go (7 days, 1 GB), off the start path.
         void service.pruneUndo().catch(() => undefined);
       });

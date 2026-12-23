@@ -806,6 +806,41 @@ describe("when a task ends (C0c point 3)", () => {
   });
 });
 
+describe("a task far past its usual time (C0c point 5)", () => {
+  const JOB = "Make the daily sales report";
+
+  it("is said once with the usual time, and never for a new kind of work or a finished task", async () => {
+    const app = new FakeApp();
+    const told: unknown[] = [];
+    const service = new IntelligenceService({
+      ...{ directory: null, enabled: () => true, adaptive: () => true, now: () => app.clock },
+      ...{ beginDelayMs: 5, pastUsualFloorMs: 1 },
+      ports: { ...app.ports(), pastUsual: (slow) => told.push(slow) },
+    });
+    services.push(service);
+    const begin = async (turnId: string, text: string, laterMinutes: number) => {
+      app.deliveries.set(turnId, {
+        ...[...app.deliveries.values()][0],
+        id: turnId,
+        text,
+        turnId,
+      } as QueueDelivery);
+      service.handleEvent({ type: "turn-started", botId: "dev", threadId: "t", turnId });
+      app.clock += laterMinutes * 60_000;
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      await service.settle();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    };
+    for (let i = 0; i < 8; i += 1) app.turn(service, "dev", JOB, { reply: "Done.", minutes: 4 });
+    await service.settle();
+    await begin("slow-1", JOB, 30);
+    expect(told).toEqual([{ botId: "dev", turnId: "slow-1", minutes: 30, usual: 4 }]);
+    // Still inside its usual time.
+    await begin("fine-1", JOB, 3);
+    expect(told).toHaveLength(1);
+  });
+});
+
 describe("playbooks (C0d)", () => {
   const PAGE = (name: string) => ({
     name: "Open page",

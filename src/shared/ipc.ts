@@ -2816,6 +2816,8 @@ export type AgentEvent =
       tokenLimit?: { limit: number; stopped: boolean };
       /** A rule of the owner stopped a step; the chat offers "Allow once" and "off" (A19). */
       ruleStop?: { id: string; name: string; action: import("./automatic-rules").RuleAction };
+      /** Far past the usual time of work like this; `step` is the plan step it is at (C0c). */
+      slow?: { minutes: number; usual: number; step: string | null };
       /** Tools of the owner this chat works without, and the AIs that can use them. */
       toolsLeft?: { why: ToolsLeftWhy; names: string[]; ai: AgentProviderId; can: string[] };
       /** A message waits to start: why, and how many coworkers work now (shown translated). */

@@ -81,6 +81,11 @@ export function readMemory(): MemoryReading {
   return { freeMb, totalMb, pressure: RANK[own] > RANK[system] ? own : system };
 }
 
+/** A PC sold with 8 GB or less (some of it is often taken by the graphics). Unknown is not small. */
+export function isSmallPc(totalMb: number): boolean {
+  return totalMb > 0 && totalMb <= 8_300;
+}
+
 /** What Sahkarmi may still take under the owner's own limit; without one there is no end. */
 export function roomUnderLimitMb(): number {
   const current = budget();
@@ -109,11 +114,12 @@ export function hasRoomFor(costMb: number): boolean {
 /**
  * How long an unused AI program (several hundred MB) stays open before it is closed. It starts
  * again in about two seconds when next needed, so on a PC that is short of memory it goes
- * sooner: 2 minutes when memory is low, 5 when less than 30% of RAM is free, else the usual time.
+ * sooner: 2 minutes when memory is low, 5 when less than 30% of RAM is free or the PC has 8 GB or
+ * less, else the usual time.
  */
 export function idleCloseMs(usualMs: number, reading: MemoryReading = readMemory()): number {
   if (reading.pressure !== "ok") return Math.min(usualMs, 2 * 60_000);
-  if (reading.totalMb > 0 && reading.freeMb / reading.totalMb < 0.3) {
+  if (isSmallPc(reading.totalMb) || reading.freeMb / reading.totalMb < 0.3) {
     return Math.min(usualMs, 5 * 60_000);
   }
   return usualMs;

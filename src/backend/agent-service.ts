@@ -260,6 +260,7 @@ import type { ComposioClient } from "./integrations/composio-client";
 import { isActionSensitive } from "./integrations/composio-policy";
 import { ComposioSecurityGuard } from "./integrations/composio-security";
 import { lessonLines } from "./intelligence/lesson-book";
+import { SameErrors } from "./intelligence/same-error";
 import { classifyTask } from "./intelligence/task-classifier";
 import { renameWithRetry } from "./json-file";
 import type { KnowledgeApi } from "./knowledge/knowledge-api";
@@ -696,6 +697,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * coworker is paused only to read the message, then carries on with the same task.
    */
   readonly #steerInto = new Map<string, string>();
+  readonly #sameErrors = new SameErrors();
+  readonly #advised = new WeakSet<DynamicToolResult>();
   /** Messages from Home: the coworker's AI says what it understood before it works. */
   readonly #understandFirst = new Set<string>();
   /** Ready jobs on sample data, by delivery, until their turn is written. */
@@ -5666,7 +5669,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         }
         case "item/tool/call": {
           if (!isDynamicToolCall(params)) throw new Error("Invalid dynamic tool request.");
-          client.respond(request.id, await this.#answerToolCall(provider, params));
+          const answer = await this.#answerToolCall(provider, params).catch((error) => {
+            // The second time it goes back as an answer with the other way in it, not as a fault.
+            const failed = toolAnswer(false, String(error));
+            const advised = this.#withOtherWay(params, failed);
+            if (advised === failed) throw error;
+            return advised;
+          });
+          client.respond(request.id, this.#withOtherWay(params, answer));
           return;
         }
         case "item/tool/requestUserInput":
@@ -5694,6 +5704,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
       this.#emitError("server_request_failed", error);
     }
+  }
+
+  /** The same error twice in one task: the answer says to take another way (C0c point 5). */
+  #withOtherWay(params: DynamicToolCallParams, answer: DynamicToolResult): DynamicToolResult {
+    if (answer.success || this.#advised.has(answer)) return answer;
+    const advice = this.#sameErrors.note(
+      `${params.threadId}|${params.turnId}`,
+      toolText(answer).text,
+    );
+    if (!advice) return answer;
+    const advised: DynamicToolResult = {
+      ...answer,
+      contentItems: [...answer.contentItems, { type: "inputText", text: advice }],
+    };
+    this.#advised.add(advised);
+    return advised;
   }
 
   /** One `item/tool/call`, routed by its namespace. */
@@ -9085,6 +9111,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       timeoutMs: 24 * 60 * 60_000,
     });
     return (typeof answer === "string" ? answer : answer.decision) === "approved";
+  }
+
+  /** A task far past its usual time: one calm line with what it is doing, never a stop (C0c). */
+  notePastUsual(slow: { botId: string; turnId: string; minutes: number; usual: number }): void {
+    const { botId, turnId, minutes, usual } = slow;
+    const snapshot = this.#snapshots.get(botId);
+    // Waiting for a yes is the owner's time, not slow work; its card already says so.
+    if (snapshot?.activeTurnId !== turnId || this.#waitingOnOwner(botId)) return;
+    const plan = snapshot.plan?.turnId === turnId ? snapshot.plan : null;
+    const step = plan?.steps.find((item) => item.status === "in_progress")?.text ?? null;
+    this.#emit({
+      ...{ type: "notice", botId, code: "past_usual" },
+      message: `This takes longer than usual: ${minutes} minutes, usually about ${usual}. It is still working.`,
+      slow: { minutes, usual, step },
+    });
   }
 
   attachRules(before: AutomaticRules["before"]): void {

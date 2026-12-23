@@ -130,6 +130,8 @@ export interface IntelligencePorts {
   aiBlocked?(model: BotSummary["model"]): string | null;
   /** Sahkarmi's process tree by program, measured (the AI runtimes separately). */
   runtimes?(): Promise<ResourceUsageGroup[] | null>;
+  /** A task is far past the usual time of work like it (C0c point 5). Told once per task. */
+  pastUsual?(slow: { botId: string; turnId: string; minutes: number; usual: number }): void;
 }
 
 export interface IntelligenceOptions {
@@ -145,6 +147,8 @@ export interface IntelligenceOptions {
   maxQueue?: number;
   /** Delay before a started turn is recorded (its queued message is matched by then). */
   beginDelayMs?: number;
+  /** A task is never called slow before this (tests make it short). */
+  pastUsualFloorMs?: number;
 }
 
 interface WeekEvent {
@@ -178,6 +182,8 @@ interface LiveTurn {
   lastError: string | null;
   outcomeId: string | null;
   beginTimer: ReturnType<typeof setTimeout> | null;
+  /** The measured usual time of work like this; undefined while there is no history. */
+  usual?: { medianMs: number; p90Ms: number };
 }
 
 type QueuedEvent =
@@ -381,7 +387,10 @@ export class IntelligenceService {
       }
       case "begin": {
         const live = this.#live.get(item.key);
-        if (live && !live.outcomeId) this.#begin(live);
+        if (live && !live.outcomeId) {
+          this.#begin(live);
+          this.#watchTime(live);
+        }
         return;
       }
       case "error": {
@@ -416,6 +425,26 @@ export class IntelligenceService {
         await this.#applyTeamVerdict(item.runId, item.task);
         return;
     }
+  }
+
+  /** One look when the task is far past its usual time: twice the slow tenth, 5 minutes or more. */
+  #watchTime(live: LiveTurn): void {
+    const usual = live.usual;
+    if (!usual || !this.#ports.pastUsual || this.mode() === "off") return;
+    const far = Math.max(2 * usual.p90Ms, this.#options.pastUsualFloorMs ?? 5 * 60_000);
+    const wait = Math.max(0, live.startedAt + far - this.#now());
+    // Longer than a timer can hold is longer than any task.
+    if (wait > 86_400_000) return;
+    live.beginTimer = setTimeout(() => {
+      live.beginTimer = null;
+      if (this.#disposed || !this.#live.has(live.key)) return;
+      this.#ports.pastUsual?.({
+        ...{ botId: live.botId, turnId: live.turnId },
+        minutes: Math.max(1, Math.round((this.#now() - live.startedAt) / 60_000)),
+        usual: Math.max(1, Math.round(usual.medianMs / 60_000)),
+      });
+    }, wait);
+    live.beginTimer.unref?.();
   }
 
   #trimLive(): void {
@@ -785,6 +814,7 @@ export class IntelligenceService {
       learned: false,
     };
     const inserted = this.#meter.measure("db:insert-outcome", () => db.insertOutcome(row));
+    if (duration.source === "history" && !row.excluded) live.usual = duration;
     live.outcomeId = inserted ? row.id : (db.outcomeBySource(row.sourceKey)?.id ?? null);
   }
 

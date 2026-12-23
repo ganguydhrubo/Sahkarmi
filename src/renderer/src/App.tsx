@@ -1273,32 +1273,42 @@ export function App() {
           ? aiWord(event.tokenLimit.stopped ? "task-limit" : "period-limit", {
               n: event.tokenLimit.limit.toLocaleString(language()),
             })
-          : event.toolsLeft
-            ? toolWord(event.toolsLeft.why, {
-                ai: aiName(event.toolsLeft.ai),
-                names: event.toolsLeft.names,
-                can: event.toolsLeft.can,
-              })
-            : event.code === "ai_kept_here"
-              ? aiWord("kept-here")
-              : event.wait
-                ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
-                : event.switched
-                  ? t(event.switched.resend ? "aiSwitchedResend" : "aiSwitchedOn", {
-                      from: aiName(event.switched.from),
-                      to: aiName(event.switched.to),
-                    })
-                  : event.code === "chat_compressed"
-                    ? t("chatCompressed")
-                    : event.code === "task_continues"
-                      ? t("taskContinues")
-                      : event.rerouted
-                        ? t("scheduleRerouted", {
-                            from: event.rerouted.from,
-                            to: event.rerouted.to,
-                            times: String(event.rerouted.times),
-                          })
-                        : event.message;
+          : event.slow
+            ? [
+                morningWord("slow", {
+                  minutes: event.slow.minutes.toLocaleString(language()),
+                  usual: event.slow.usual.toLocaleString(language()),
+                }),
+                event.slow.step ? morningWord("slow-step", { step: event.slow.step }) : "",
+              ]
+                .join(" ")
+                .trim()
+            : event.toolsLeft
+              ? toolWord(event.toolsLeft.why, {
+                  ai: aiName(event.toolsLeft.ai),
+                  names: event.toolsLeft.names,
+                  can: event.toolsLeft.can,
+                })
+              : event.code === "ai_kept_here"
+                ? aiWord("kept-here")
+                : event.wait
+                  ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
+                  : event.switched
+                    ? t(event.switched.resend ? "aiSwitchedResend" : "aiSwitchedOn", {
+                        from: aiName(event.switched.from),
+                        to: aiName(event.switched.to),
+                      })
+                    : event.code === "chat_compressed"
+                      ? t("chatCompressed")
+                      : event.code === "task_continues"
+                        ? t("taskContinues")
+                        : event.rerouted
+                          ? t("scheduleRerouted", {
+                              from: event.rerouted.from,
+                              to: event.rerouted.to,
+                              times: String(event.rerouted.times),
+                            })
+                          : event.message;
         const rerouted = event.rerouted;
         if (rerouted) {
           const undo = () =>

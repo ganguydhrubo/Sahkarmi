@@ -19,6 +19,12 @@ describe("closing unused AI programs", () => {
     );
   });
 
+  it("closes sooner on a PC with 8 GB, however much is free", () => {
+    expect(idleCloseMs(QUARTER_HOUR, { freeMb: 6000, totalMb: 8192, pressure: "ok" })).toBe(
+      5 * 60_000,
+    );
+  });
+
   it("never waits longer than the usual time", () => {
     expect(idleCloseMs(60_000, { freeMb: 900, totalMb: 8000, pressure: "critical" })).toBe(60_000);
   });

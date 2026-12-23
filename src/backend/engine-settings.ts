@@ -12,7 +12,11 @@ import {
   MIN_MEMORY_LIMIT_MB,
 } from "../shared/ipc";
 import { JsonFile } from "./json-file";
+import { isSmallPc } from "./memory-pressure";
 import { isRecord } from "./protocol";
+
+/** Coworkers at once on a new install with 8 GB or less. */
+const SMALL_PC_TURNS = 4;
 
 function clamp(value: unknown, limits: { min: number; max: number }, fallback: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
@@ -119,6 +123,16 @@ export class EngineSettingsStore {
       .read(() => ({ ...DEFAULT_ENGINE_SETTINGS }), isStored)
       .catch(() => ({ ...DEFAULT_ENGINE_SETTINGS }));
     this.#current = normaliseEngineSettings(stored);
+  }
+
+  /**
+   * A new person's first start (C0): on a PC with 8 GB or less fewer coworkers work at once. It is
+   * written down like the owner's own number, so Settings shows it and it can be changed there.
+   */
+  async fitNewInstall(totalMb = totalmem() / (1024 * 1024)): Promise<void> {
+    if (!isSmallPc(totalMb)) return;
+    if (this.#current.maxConcurrentTurns !== DEFAULT_ENGINE_SETTINGS.maxConcurrentTurns) return;
+    await this.update({ maxConcurrentTurns: SMALL_PC_TURNS });
   }
 
   get(): EngineSettings {

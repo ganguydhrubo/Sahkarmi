@@ -49,6 +49,20 @@ describe("engine settings", () => {
     expect(again.get()).toEqual({ maxConcurrentTurns: 2, watchdogMinutes: 45, ...MEMORY_DEFAULTS });
   });
 
+  it("starts a new install on an 8 GB PC with fewer coworkers at once, and leaves others alone", async () => {
+    const root = await mkdtemp(join(tmpdir(), "sahkarmi-engine-settings-"));
+    roots.push(root);
+    const store = new EngineSettingsStore(root);
+    await store.initialize();
+    await store.fitNewInstall(16_000);
+    expect(store.get().maxConcurrentTurns).toBe(12);
+    await store.fitNewInstall(8_100);
+    expect(store.get().maxConcurrentTurns).toBe(4);
+    await store.update({ maxConcurrentTurns: 9 });
+    await store.fitNewInstall(8_100);
+    expect(store.get().maxConcurrentTurns).toBe(9);
+  });
+
   it("keeps the memory limit at Automatic (0) or between 1 GB and the PC's RAM", () => {
     expect(normaliseEngineSettings({ memoryLimitMb: -5 }).memoryLimitMb).toBe(0);
     expect(normaliseEngineSettings({ memoryLimitMb: 100 }).memoryLimitMb).toBe(1024);

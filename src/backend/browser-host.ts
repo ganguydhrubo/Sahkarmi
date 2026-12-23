@@ -98,7 +98,7 @@ import { permissionKinds, siteOf } from "./browser-permission-desk";
 import { profileFolderName, profilePartition } from "./browser-profiles";
 import { persistentBrowserUrl } from "./browser-state";
 import { attachContextMenu } from "./context-menu";
-import { readMemory } from "./memory-pressure";
+import { isSmallPc, readMemory } from "./memory-pressure";
 import type { DynamicToolCallParams, DynamicToolResult } from "./protocol";
 import { isRecord } from "./protocol";
 import {
@@ -195,13 +195,19 @@ export function isEmptyPage(url: string | null | undefined): boolean {
 /**
  * How long an awake page may stay unused before it sleeps. An empty page holds a whole page
  * process (about 100 MB) for nothing: one minute (A13 point 9: three empty "New tab" pages were
- * awake on the owner's laptop). Any other page: the usual time.
+ * awake on the owner's laptop). Any other page: the usual time, five minutes on an 8 GB PC (C0).
  */
-export function idleSleepAfter(url: string | null | undefined, usualMs: number): number {
-  return isEmptyPage(url) ? Math.min(usualMs, EMPTY_PAGE_SLEEP_MS) : usualMs;
+export function idleSleepAfter(
+  url: string | null | undefined,
+  usualMs: number,
+  smallPc = false,
+): number {
+  if (isEmptyPage(url)) return Math.min(usualMs, EMPTY_PAGE_SLEEP_MS);
+  return smallPc ? Math.min(usualMs, SMALL_PC_SLEEP_MS) : usualMs;
 }
 
 const EMPTY_PAGE_SLEEP_MS = 60_000;
+const SMALL_PC_SLEEP_MS = 5 * 60_000;
 
 export function staleReloadDelay(
   tab: {
@@ -1348,7 +1354,8 @@ export class BrowserHost implements CoworkerBrowser {
   #sleepIdleTabs(): void {
     const now = Date.now();
     this.#quietHiddenPages(now);
-    const pressure = readMemory().pressure;
+    const { pressure, totalMb } = readMemory();
+    const smallPc = isSmallPc(totalMb);
     const maxAwake =
       pressure === "ok" ? BrowserHost.MAX_AWAKE_TABS : BrowserHost.PRESSURE_AWAKE_TABS[pressure];
     const idleFloor =
@@ -1363,7 +1370,8 @@ export class BrowserHost implements CoworkerBrowser {
       if (!view) continue;
       awake += 1;
       if (this.#mustStayAwake(tab)) continue;
-      if (now - tab.lastUsed < idleSleepAfter(currentTabUrl(tab), BrowserHost.IDLE_SLEEP_MS)) {
+      const after = idleSleepAfter(currentTabUrl(tab), BrowserHost.IDLE_SLEEP_MS, smallPc);
+      if (now - tab.lastUsed < after) {
         candidates.push(tab);
         continue;
       }

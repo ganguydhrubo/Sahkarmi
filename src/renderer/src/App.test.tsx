@@ -3493,6 +3493,16 @@ describe("app wiring around the chat", () => {
     await screen.findByText(/This worked last time: sending it again/);
   });
 
+  it("says calmly that a task runs far past its usual time, with the step it is at (C0c)", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      ...{ type: "notice", botId: "chief", code: "past_usual", message: "raw" },
+      slow: { minutes: 25, usual: 8, step: "Checking the totals" },
+    });
+    await screen.findByText(/25 min so far, usually about 8.*Now: Checking the totals/);
+  });
+
   it("says which rule stopped what, and allows it once by one press (A19)", async () => {
     const answerStop = vi.fn(async () => undefined);
     mountApp();

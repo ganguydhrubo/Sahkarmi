@@ -1776,5 +1776,6 @@ describe("empty pages sleep soon (A13 point 9)", () => {
     expect(isEmptyPage("https://example.com/")).toBe(false);
     expect(idleSleepAfter("about:blank", 15 * 60_000)).toBe(60_000);
     expect(idleSleepAfter("https://example.com/", 15 * 60_000)).toBe(15 * 60_000);
+    expect(idleSleepAfter("https://example.com/", 15 * 60_000, true)).toBe(5 * 60_000);
   });
 });

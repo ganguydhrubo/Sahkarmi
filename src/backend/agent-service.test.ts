@@ -5792,6 +5792,26 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
     ).rejects.toThrow("This prompt is no longer active.");
   });
 
+  it("tells a coworker to take another way when a step fails the same way twice (C0c point 5)", async () => {
+    const call = JSON.stringify({
+      ...{ namespace: "sahkarmi", tool: "send_message" },
+      arguments: { recipientBotId: "nobody-here", text: "hello" },
+    });
+    process.env.SAHKARMI_FAKE_TOOL_CALL = call;
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = join(workDir, "again.json");
+    await writeFile(process.env.SAHKARMI_FAKE_TOOL_CALL_FILE, call);
+    const { target } = await readyService();
+    await target.sendMessage({ botId: "chief", text: "Say hello" });
+    const replies = async () =>
+      (await codexTraffic()).filter(
+        (line) => String(line.id).startsWith("agent-tool-") && !("method" in line),
+      );
+    await eventually(async () => (await replies()).length === 2);
+    const [first, second] = (await replies()).map((line) => JSON.stringify(line));
+    expect(first).not.toMatch(/another allowed way/);
+    expect(second).toMatch(/another allowed way/);
+  });
+
   it("answers the clock request and refuses a server request it does not know", async () => {
     process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
       method: "currentTime/read",
