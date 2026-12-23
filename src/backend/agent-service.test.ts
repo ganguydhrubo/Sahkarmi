@@ -86,6 +86,7 @@ const STUB_SWITCHES = [
   "SAHKARMI_FAKE_EXIT_ONCE_FILE",
   "SAHKARMI_FAKE_EXIT_WHEN_FILE",
   "SAHKARMI_FAKE_FAIL_TURNS",
+  "SAHKARMI_FAKE_REFUSE_STARTS",
   "SAHKARMI_FAKE_FAIL_MESSAGE",
   "SAHKARMI_FAKE_FAIL_INFO",
   "SAHKARMI_FAKE_TOOL_CALL_FILE",
@@ -4026,7 +4027,13 @@ const BUILT_IN_MODELS = [
   offered("gpt-5.6-sol", "GPT-5.6 Sol", "high", ["medium", "high", "xhigh"]),
 ];
 
+let refusedStarts = 0;
 function startTurn(request) {
+  if (refusedStarts < number("SAHKARMI_FAKE_REFUSE_STARTS", 0)) {
+    refusedStarts += 1;
+    refuse(request.id, -32603, "Internal error");
+    return;
+  }
   const threadId = request.params.threadId;
   state.count += 1;
   const turnNumber = state.count;
@@ -4571,6 +4578,28 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     await service.sendMessage({ botId: "chief", text: "Now the reminder" });
     await eventually(() => service?.listQueue("chief").deliveries.length === 6);
   }, 20_000);
+
+  it.each([1, 5])(
+    "tries a message the AI refused to start once more (A9 point 5; %i refusals)",
+    async (refusals) => {
+      process.env.SAHKARMI_FAKE_REFUSE_STARTS = String(refusals);
+      process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done";
+      const { store, mailbox } = openStores();
+      service = new AgentService(store, mailbox, quietBrowser());
+      const errors: string[] = [];
+      service.on("event", (event) => {
+        if (event.type === "error") errors.push(event.code);
+      });
+      await service.initialize();
+      await service.sendMessage({ botId: "chief", text: "Check the invoices" });
+      const last = refusals === 1 ? "completed" : "failed";
+      await eventually(() => service?.listQueue("chief").deliveries[0]?.status === last);
+      expect(service.listQueue("chief").deliveries).toHaveLength(1);
+      expect(errors.includes("delivery_start_failed")).toBe(refusals > 1);
+      const starts = (await codexTraffic()).filter((message) => message.method === "turn/start");
+      expect(starts).toHaveLength(2);
+    },
+  );
 
   it("carries on once after the AI broke off a task that had begun, never from zero (A9 point 4)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({

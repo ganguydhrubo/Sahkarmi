@@ -413,6 +413,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #answerHere = new Set<string>();
   /** Coworkers returning to their own AI after another one answered for it. */
   readonly #goingBack = new Set<string>();
+  /** Messages whose start failed briefly and was tried once more (A9 point 5). */
+  readonly #startedAgain = new Set<string>();
   /** How long each AI took to start last time on this PC. */
   readonly #startMs = new Map<AgentProvider, number>();
   #crowdShown = "null";
@@ -6881,6 +6883,24 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         `${PROVIDER_LABELS[provider]} needs a sign-in. The message waits in the queue and starts once you are signed in.`,
         botId,
       );
+      return;
+    }
+    // The AI refused the start with a brief fault ("Internal error"): nothing ran, so the same
+    // message goes back to the queue and is tried once more, in a chat opened afresh.
+    const brief = isTransientError(message) || /\binternal error\b/i.test(message);
+    if (brief && !this.#startedAgain.has(delivery.id) && this.#mailbox.getDelivery(delivery.id)) {
+      if (this.#startedAgain.size >= MAX_REMEMBERED_FALLBACKS) this.#startedAgain.clear();
+      this.#startedAgain.add(delivery.id);
+      if (bot?.threadId) this.#loadedThreads.delete(bot.threadId);
+      this.#heldDrains.add(botId);
+      await this.#mailbox.markQueuedAgain(delivery.id, message).catch(() => undefined);
+      this.#emitQueue(botId);
+      this.emit("log", `${botId}: the AI did not start the message (${message}); trying once more`);
+      const timer = setTimeout(() => {
+        this.#heldDrains.delete(botId);
+        this.#scheduleDrain(botId);
+      }, transientRetryDelaysMs[0] ?? 2_000);
+      timer.unref?.();
       return;
     }
     await this.#mailbox.markTerminal(delivery.id, "failed", message).catch(() => undefined);
