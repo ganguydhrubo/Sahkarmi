@@ -133,6 +133,7 @@ export class ComposioSecurityGuard {
           ? `Why: it is working on what you asked for: "${clip(redactSecrets(asked), 160)}"`
           : "Why: this changes something outside Sahkarmi, so it needs your OK first.",
         changes.length ? `Changed since your last yes:\n${changes.join("\n")}` : null,
+        covers.account ? `Account: ${covers.account}` : null,
         "What will happen: this happens for real, straight away, and only once.",
         shared.length ? `What is shared with ${toolkit}:\n${shared.join("\n")}` : null,
         `Nothing happens until you choose. If you reject, ${who} will not do this.`,

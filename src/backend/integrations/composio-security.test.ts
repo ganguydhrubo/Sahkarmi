@@ -254,6 +254,7 @@ describe("ComposioSecurityGuard", () => {
       );
     const { approvalId = "" } = await post("shop-page");
     const asked = store.get(approvalId);
+    expect(asked?.details).toContain("Account: shop-page");
     if (asked) Object.assign(asked, { status: "approved", decidedAt: new Date().toISOString() });
     const other = await post("private-page", { approval_id: approvalId });
     expect(other).toMatchObject({ requiresApproval: true });

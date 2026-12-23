@@ -46,6 +46,8 @@ import { KnowledgeService } from "./knowledge/knowledge-service";
 import { MailboxStore } from "./mailbox-store";
 import { McpServerStore } from "./mcp-servers";
 import { setMemoryProbe } from "./memory-pressure";
+import { outsideCommand } from "./outside-actions";
+import { jobMark } from "./outside-ledger";
 import { PermissionService } from "./permission-service";
 import { ProofStore } from "./proof-store";
 import { RoutineStore } from "./routine-store";
@@ -92,6 +94,7 @@ const STUB_SWITCHES = [
   "SAHKARMI_FAKE_EXIT_ONCE_FILE",
   "SAHKARMI_FAKE_EXIT_WHEN_FILE",
   "SAHKARMI_FAKE_RESTART_DELAY",
+  "SAHKARMI_FAKE_COMPACTION_DELAY",
   "SAHKARMI_FAKE_FAIL_TURNS",
   "SAHKARMI_FAKE_REFUSE_STARTS",
   "SAHKARMI_FAKE_FAIL_MESSAGE",
@@ -433,6 +436,38 @@ describe.sequential("AgentService", () => {
     ).toBe(false);
     expect(permissions.audit()[0]).toMatchObject({ category: "shell", decision: "rejected" });
   });
+
+  it.each([
+    ["item/commandExecution/requestApproval", "decline", true],
+    ["execCommandApproval", "denied", true],
+    // The first push of a job is no repeat, though its step was noted before the question.
+    ["item/commandExecution/requestApproval", "accept", false],
+  ])(
+    "does not run a push again that may have gone through (%s, %s)",
+    async (method, answer, before) => {
+      const command = "git push origin main";
+      process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
+        method,
+        params: { itemId: "cmd-1", command },
+        item: { type: "commandExecution", id: "cmd-1", command, status: "inProgress" },
+      });
+      const { store, mailbox } = openStores();
+      service = new AgentService(store, mailbox, quietBrowser());
+      const proofs = new ProofStore(":memory:");
+      const call = outsideCommand(command);
+      if (!call) throw new Error("a push counts as an outside action");
+      const job = jobMark("Publish the site");
+      if (before) proofs.begin({ botId: "chief", turnId: "broken-off", job, ...call });
+      proofs.endTurn("broken-off", false, { botId: "chief", job, automatic: false });
+      service.attachProofs(proofs, () => true);
+      await service.initialize();
+      await service.sendMessage({ botId: "chief", text: "Publish the site" });
+      const reply = async () =>
+        (await codexTraffic()).find((message) => message.id === "agent-server-custom");
+      await eventually(async () => Boolean(await reply()));
+      expect((await reply())?.result).toEqual({ decision: answer });
+    },
+  );
 
   it("passes the owner's note on a paused command to the coworker", async () => {
     process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
@@ -4533,7 +4568,7 @@ function startTurn(request) {
     const ask = JSON.parse(env.SAHKARMI_FAKE_SERVER_REQUEST);
     if (ask.item) tell("item/started", { item: ask.item });
     const askDelay = number("SAHKARMI_FAKE_SERVER_REQUEST_DELAY", 30);
-    after(askDelay, () => send({ id: "agent-server-custom", method: ask.method, params: { threadId, turnId, ...ask.params } }));
+    after(askDelay, () => send({ id: "agent-server-custom", method: ask.method, params: { threadId, conversationId: threadId, turnId, ...ask.params } }));
     if (env.SAHKARMI_FAKE_SERVER_REQUEST_AGAIN) {
       const second = JSON.parse(env.SAHKARMI_FAKE_SERVER_REQUEST_AGAIN);
       const secondDelay = number("SAHKARMI_FAKE_SERVER_REQUEST_AGAIN_DELAY", askDelay + 20);
@@ -4604,6 +4639,11 @@ function compactThread(request) {
   state.count += 1;
   const turnId = "compact-turn-" + state.count;
   const item = { id: "compact-item-" + turnId, type: "contextCompaction" };
+  const slow = number("SAHKARMI_FAKE_COMPACTION_DELAY", 0);
+  if (slow && !request.waited) {
+    after(slow, () => compactThread({ ...request, waited: true }));
+    return;
+  }
   answer(request.id, {});
   send({ method: "turn/started", params: { threadId, turn: { id: turnId } } });
   send({ method: "item/started", params: { threadId, turnId, item } });
@@ -5613,6 +5653,18 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
     expect(order.filter((method) => method === "thread/compact/start")).toHaveLength(1);
     // The compaction's own turn is not shown as a coworker turn.
     expect(seen.filter((event) => event.type === "turn-started")).toHaveLength(2);
+  });
+
+  it("does not close a quiet chat while it is being shortened", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "DONE";
+    process.env.SAHKARMI_FAKE_CONTEXT_USAGE = "82000";
+    process.env.SAHKARMI_FAKE_COMPACTION_DELAY = "1500";
+    const { target } = await readyService();
+    await target.sendMessage({ botId: "chief", text: "Read the whole ledger" });
+    await eventually(async () => (await sent("thread/compact/start")).length === 1);
+    const later = Date.now() + 24 * 3_600_000;
+    await target.releaseQuietThreads(later);
+    expect(await sent("thread/unsubscribe")).toEqual([]);
   });
 
   it("leaves a chat under 80 % of its context alone", async () => {
