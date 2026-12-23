@@ -1632,7 +1632,7 @@ export function Sidebar(props: SidebarProps) {
           class="rail-brand"
           ref={(element) => (brand = element)}
           title={t("milestoneSince", {
-            since: new Intl.DateTimeFormat(undefined, {
+            since: new Intl.DateTimeFormat(speechLocale(), {
               day: "numeric",
               month: "long",
               year: "numeric",

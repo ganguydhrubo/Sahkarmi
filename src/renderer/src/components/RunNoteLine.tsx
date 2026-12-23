@@ -1,14 +1,17 @@
 import { Show } from "solid-js";
 import type { RunNote } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { speechLocale } from "../preferences";
 
 function when(iso: string | undefined): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
-    date,
-  );
+  return new Intl.DateTimeFormat(speechLocale(), {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
 }
 
 /** The plain sentence for why a scheduled task or routine ran late, waited or did not start. */
@@ -21,7 +24,10 @@ export function runNoteText(note: RunNote): string {
     case "busy":
       return t("runNoteBusy", { at: when(note.at) });
     default:
-      return t("runNoteFailed", { at: when(note.at), detail: note.detail ?? "" });
+      return t("runNoteFailed", {
+        at: when(note.at),
+        detail: note.detail ? errorText(note.detail) : "",
+      });
   }
 }
 

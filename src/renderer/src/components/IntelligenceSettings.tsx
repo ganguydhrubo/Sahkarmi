@@ -17,7 +17,7 @@ import type {
 import type { OrchestratorRun } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
-import { language } from "../preferences";
+import { language, speechLocale } from "../preferences";
 import LearnedWeek from "./LearnedWeek";
 
 /**
@@ -618,7 +618,8 @@ export function IntelligenceSettings() {
                     {gradeTag(row.verification, row.status === "running")}
                     <strong>{row.botName}</strong>
                     <span class="settings-meta">
-                      {row.category} · {row.origin} · {new Date(row.startedAt).toLocaleString()}
+                      {row.category} · {row.origin} ·{" "}
+                      {new Date(row.startedAt).toLocaleString(speechLocale())}
                     </span>
                   </div>
                   <p class="intel-summary">{row.summary || "—"}</p>

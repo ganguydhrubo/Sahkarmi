@@ -649,7 +649,7 @@ export function VoiceRecorder(props: {
                         class="voice-inbox-link own-look"
                         onClick={() => void start()}
                       >
-                        {t("updateRetry")}
+                        {t("voiceTryAgain")}
                       </button>
                     </>
                   }
@@ -790,7 +790,7 @@ export function VoiceRecorder(props: {
                 </Show>
                 <Show when={phase() === "error"}>
                   <button type="button" class="dlg-btn" onClick={() => void start()}>
-                    {t("updateRetry")}
+                    {t("voiceTryAgain")}
                   </button>
                 </Show>
                 <Show when={active() && mode() === "dictate"}>
@@ -864,15 +864,22 @@ export function VoiceRecorder(props: {
               })()}
             </Show>
             <Show when={mode() !== "setup"}>
-              <div class="voice-panel-head">
-                <span class={`voice-phase voice-phase-${phase()}`} role="status" aria-live="polite">
-                  {t(PHASE_KEYS[phase()])}
-                </span>
-                <span class="voice-timer">
-                  {formatDuration(state().durationMs ?? state().elapsedMs)} /{" "}
-                  {formatDuration(MAX_RECORDING_MS)}
-                </span>
-              </div>
+              {/* With a reason below, "could not record" and 0:00 would only say it twice (A20). */}
+              <Show when={!(phase() === "error" && state().error)}>
+                <div class="voice-panel-head">
+                  <span
+                    class={`voice-phase voice-phase-${phase()}`}
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {t(PHASE_KEYS[phase()])}
+                  </span>
+                  <span class="voice-timer">
+                    {formatDuration(state().durationMs ?? state().elapsedMs)} /{" "}
+                    {formatDuration(MAX_RECORDING_MS)}
+                  </span>
+                </div>
+              </Show>
               <Show when={active()}>
                 <div class="voice-level" aria-hidden="true">
                   <span style={{ transform: `scaleX(${Math.max(0.04, state().level)})` }} />

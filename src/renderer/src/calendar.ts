@@ -10,7 +10,7 @@ export interface CalendarEntry {
   title: string;
   botId: string | null;
   kind: "task" | "routine";
-  /** upcoming = will run; ran = a scheduled task was queued (no result is tracked for those). */
+  /** upcoming = will run; ran = a scheduled task was queued; failed = it could not start. */
   state: "upcoming" | "ran" | "running" | "done" | "failed";
 }
 
@@ -84,7 +84,8 @@ export function calendarEntries(
         title: task.text,
         botId: task.botId,
         kind: "task",
-        state: "ran",
+        // A run that could not start is not "Ran" (A20: nothing cheerful on a fault).
+        state: task.lastNote?.kind === "failed" ? "failed" : "ran",
       });
     }
   }

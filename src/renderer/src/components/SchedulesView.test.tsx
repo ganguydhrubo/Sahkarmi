@@ -61,6 +61,17 @@ describe("schedule calendar", () => {
     expect(past.map((entry) => entry.state)).toEqual(["failed"]);
   });
 
+  it('never calls a task that could not start today "Ran" (A20)', () => {
+    const at = new Date(2026, 9, 21, 7, 0).toISOString();
+    const { start, end } = calendarRange("week", NOW);
+    const states = (lastNote: ScheduledTask["lastNote"]) =>
+      calendarEntries([task("a", "07:00", { lastRunAt: at, lastNote })], [], [], start, end, NOW)
+        .filter((entry) => entry.at < NOW)
+        .map((entry) => entry.state);
+    expect(states({ kind: "failed", at, detail: "The AI did not start." })).toEqual(["failed"]);
+    expect(states(null)).toEqual(["ran"]);
+  });
+
   it("shows the week as days with a dot per run, lists the chosen day and switches a task", async () => {
     const busy = ["09:00", "10:00", "11:00", "12:00", "13:00"].map((time, index) =>
       task(`t${index}`, time),

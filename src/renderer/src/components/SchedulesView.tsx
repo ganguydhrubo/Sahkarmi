@@ -293,7 +293,12 @@ function ScheduleDay(props: {
             </Show>
             <Show when={!task && entry?.kind === "routine"}> · {t("calendarRoutine")}</Show>
             <Show when={done()}>
-              {(state) => <> · {t(STATE_LABELS[state() as keyof typeof STATE_LABELS])}</>}
+              {(state) => (
+                <span classList={{ "run-note-failed": state() === "failed" }}>
+                  {" · "}
+                  {t(STATE_LABELS[state() as keyof typeof STATE_LABELS])}
+                </span>
+              )}
             </Show>
           </small>
         </span>

@@ -250,7 +250,6 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
     },
   };
   // Faults that live on a screen of their own: the command that opens it, and what happens there.
-  const api = window.sahkarmi as unknown as Record<string, Record<string, unknown>>;
   const now = () => new Date().toISOString();
   const before = (ms: number) => new Date(Date.now() - ms).toISOString();
   const decided = (status: ApprovalStatus) => async () => {
@@ -313,7 +312,7 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
       play: async () => {
         press(".browser-toggle[aria-expanded=false]");
         const tabs = await window.sahkarmi.browser.listTabs();
-        const failed = tabs.map((tab) => ({ ...tab, failed: true }));
+        const failed = tabs.map((tab) => ({ ...tab, failed: true, ownerBotId: "asha-accounts" }));
         emit({ type: "browser-changed", tabs: failed, activeTabId: tabs[0]?.id ?? null });
       },
     },
@@ -333,6 +332,7 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
     "skill-unreadable": { at: "settings:skills", play: () => undefined },
   };
   const prepare = (name: string) => {
+    const api = window.sahkarmi as unknown as Record<string, Record<string, unknown>>;
     if (name === "mail-broken")
       api.email = {
         status: async () => ({

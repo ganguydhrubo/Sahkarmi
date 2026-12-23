@@ -15,6 +15,7 @@ import { Dialog } from "../components/ui/Dialog";
 import type { BotProfile } from "../data";
 import { type MessageKey, t, tCount } from "../i18n";
 import { learnWord } from "../learn-words";
+import { speechLocale } from "../preferences";
 import { BOX_KINDS } from "./canvas-model";
 
 const api = () => window.sahkarmi.workflows;
@@ -484,7 +485,7 @@ export function VersionsSection(props: {
                   <li class="wf-version-row">
                     <span>
                       {version.name}
-                      <small> · {new Date(version.savedAt).toLocaleString()}</small>
+                      <small> · {new Date(version.savedAt).toLocaleString(speechLocale())}</small>
                     </span>
                     <button
                       type="button"

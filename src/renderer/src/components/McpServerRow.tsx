@@ -7,6 +7,7 @@ import type {
   McpServerSummary,
 } from "../../../shared/ipc";
 import { type MessageKey, t } from "../i18n";
+import { speechLocale } from "../preferences";
 import { AssignButton } from "./AssignAccess";
 
 const DIAGNOSIS: Record<McpDiagnosisCode, MessageKey> = {
@@ -163,7 +164,7 @@ export function McpServerRow(props: Props) {
                     })
                   : t("mcpxTestOkNone")}{" "}
                 {t("mcpxLastChecked", {
-                  time: new Date(current().lastCheckedAt).toLocaleString(),
+                  time: new Date(current().lastCheckedAt).toLocaleString(speechLocale()),
                 })}
               </small>
               <Show when={(current().tools?.length ?? 0) > 0}>

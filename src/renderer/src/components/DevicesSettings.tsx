@@ -2,6 +2,7 @@ import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import type { DeviceInfo, DeviceProblem, DevicesState } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { speechLocale } from "../preferences";
 
 function message(cause: unknown): string {
   return errorText(cause);
@@ -30,7 +31,7 @@ const EVENT_LABEL: Record<string, MessageKey> = {
   fixed: "devEvFixed",
 };
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "");
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(speechLocale()) : "");
 
 function DeviceRow(props: { device: DeviceInfo }) {
   const driver = () => {
