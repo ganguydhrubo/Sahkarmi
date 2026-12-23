@@ -1,6 +1,8 @@
 /** Part F1 offer texts in the 17 languages; loads with the offer line only (not at start-up). */
 export const OFFER_TEXT: Record<string, Record<string, string>> = {
   en: {
+    offerUsualLine: "You usually do this next: {title}",
+    offerUsualAction: "Start",
     offerScheduleLine: "You asked for this a few times this week. Do it every day by itself?",
     offerScheduleAction: "Set it up",
     offerWorkflowLine:
@@ -21,6 +23,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Not now",
   },
   bn: {
+    offerUsualLine: "এর পরে আপনি সাধারণত এটি করেন: {title}",
+    offerUsualAction: "শুরু করুন",
     offerScheduleLine: "এই সপ্তাহে এটি কয়েকবার চেয়েছেন। প্রতিদিন নিজে থেকে করা হোক?",
     offerScheduleAction: "সাজিয়ে দিন",
     offerWorkflowLine:
@@ -39,6 +43,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "এখন নয়",
   },
   hi: {
+    offerUsualLine: "इसके बाद आप आमतौर पर यह करते हैं: {title}",
+    offerUsualAction: "शुरू करें",
     offerScheduleLine: "इस हफ़्ते आपने यह कुछ बार माँगा। हर दिन अपने आप करें?",
     offerScheduleAction: "सेट करें",
     offerWorkflowLine:
@@ -57,6 +63,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "अभी नहीं",
   },
   ar: {
+    offerUsualLine: "عادةً تفعل هذا بعد ذلك: {title}",
+    offerUsualAction: "ابدأ",
     offerScheduleLine: "طلبت هذا عدة مرات هذا الأسبوع. هل يتم كل يوم تلقائيًا؟",
     offerScheduleAction: "إعداد",
     offerWorkflowLine: "استخدمت هذه المهمة عدة زملاء بالتناوب. هل تفتح سير العمل لحفظ هذه الخطوات؟",
@@ -74,6 +82,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "ليس الآن",
   },
   de: {
+    offerUsualLine: "Danach machst du meistens: {title}",
+    offerUsualAction: "Starten",
     offerScheduleLine: "Das hast du diese Woche mehrmals gefragt. Jeden Tag von selbst erledigen?",
     offerScheduleAction: "Einrichten",
     offerWorkflowLine:
@@ -94,6 +104,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Nicht jetzt",
   },
   es: {
+    offerUsualLine: "Después sueles hacer esto: {title}",
+    offerUsualAction: "Empezar",
     offerScheduleLine: "Lo pediste varias veces esta semana. ¿Hacerlo cada día solo?",
     offerScheduleAction: "Configurar",
     offerWorkflowLine:
@@ -115,6 +127,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Ahora no",
   },
   fr: {
+    offerUsualLine: "Ensuite, vous faites souvent : {title}",
+    offerUsualAction: "Démarrer",
     offerScheduleLine:
       "Vous l’avez demandé plusieurs fois cette semaine. Le faire chaque jour tout seul ?",
     offerScheduleAction: "Configurer",
@@ -136,6 +150,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Pas maintenant",
   },
   he: {
+    offerUsualLine: "בדרך כלל זה הצעד הבא: {title}",
+    offerUsualAction: "התחלה",
     offerScheduleLine: "ביקשת את זה כמה פעמים השבוע. לעשות את זה כל יום מעצמו?",
     offerScheduleAction: "הגדר",
     offerWorkflowLine: "המשימה עברה בין כמה עמיתים. לפתוח זרימות עבודה כדי לשמור את השלבים?",
@@ -153,6 +169,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "לא עכשיו",
   },
   it: {
+    offerUsualLine: "Di solito poi fai questo: {title}",
+    offerUsualAction: "Avvia",
     offerScheduleLine: "L’hai chiesto più volte questa settimana. Farlo ogni giorno da solo?",
     offerScheduleAction: "Imposta",
     offerWorkflowLine:
@@ -173,6 +191,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Non ora",
   },
   ja: {
+    offerUsualLine: "いつも次に行う仕事: {title}",
+    offerUsualAction: "始める",
     offerScheduleLine: "今週何度か頼んでいます。毎日自動で行いますか？",
     offerScheduleAction: "設定する",
     offerWorkflowLine:
@@ -192,6 +212,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "今はしない",
   },
   ko: {
+    offerUsualLine: "보통 다음으로 하는 일: {title}",
+    offerUsualAction: "시작",
     offerScheduleLine: "이번 주에 여러 번 요청했어요. 매일 자동으로 할까요?",
     offerScheduleAction: "설정",
     offerWorkflowLine:
@@ -210,6 +232,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "나중에",
   },
   nl: {
+    offerUsualLine: "Hierna doe je meestal dit: {title}",
+    offerUsualAction: "Starten",
     offerScheduleLine: "Je vroeg dit deze week een paar keer. Elke dag vanzelf doen?",
     offerScheduleAction: "Instellen",
     offerWorkflowLine:
@@ -229,6 +253,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Niet nu",
   },
   pl: {
+    offerUsualLine: "Potem zwykle robisz to: {title}",
+    offerUsualAction: "Rozpocznij",
     offerScheduleLine: "Prosiłeś o to kilka razy w tym tygodniu. Robić to codziennie samo?",
     offerScheduleAction: "Ustaw",
     offerWorkflowLine:
@@ -248,6 +274,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Nie teraz",
   },
   pt: {
+    offerUsualLine: "Depois você costuma fazer isto: {title}",
+    offerUsualAction: "Começar",
     offerScheduleLine: "Você pediu isso algumas vezes esta semana. Fazer todo dia sozinho?",
     offerScheduleAction: "Configurar",
     offerWorkflowLine:
@@ -268,6 +296,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Agora não",
   },
   ru: {
+    offerUsualLine: "Обычно дальше вы делаете это: {title}",
+    offerUsualAction: "Начать",
     offerScheduleLine: "Вы просили это несколько раз на этой неделе. Делать каждый день само?",
     offerScheduleAction: "Настроить",
     offerWorkflowLine:
@@ -287,6 +317,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Не сейчас",
   },
   tr: {
+    offerUsualLine: "Bundan sonra genelde bunu yaparsınız: {title}",
+    offerUsualAction: "Başlat",
     offerScheduleLine: "Bunu bu hafta birkaç kez istediniz. Her gün kendiliğinden yapılsın mı?",
     offerScheduleAction: "Ayarla",
     offerWorkflowLine:
@@ -306,6 +338,8 @@ export const OFFER_TEXT: Record<string, Record<string, string>> = {
     offerNotNow: "Şimdi değil",
   },
   zh: {
+    offerUsualLine: "接下来你通常会做：{title}",
+    offerUsualAction: "开始",
     offerScheduleLine: "这周你已多次要求这件事。每天自动完成吗？",
     offerScheduleAction: "设置",
     offerWorkflowLine: "这项工作由几位同事轮流完成。打开工作流来保存这些步骤？",

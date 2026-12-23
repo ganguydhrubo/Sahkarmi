@@ -1,7 +1,7 @@
 import type { ScheduleCadence, ScheduledTask, Weekday } from "../../shared/ipc";
 
 /**
- * "Do this every day?" after a task that worked. One offer per coworker per day at most, never
+ * "Do this every day?" after a job done by hand on three days (C0c point 3). One offer per coworker per day at most, never
  * for a job that already repeats, and never again once the owner says "Don't offer again".
  */
 const NEVER_KEY = "sahkarmi.routineOffer.never";
@@ -73,11 +73,13 @@ export function shouldOfferRoutine(input: {
   botId: string;
   text: string;
   schedules: ScheduledTask[];
+  /** On how many days the person asked for this by hand; the third makes it a habit. */
+  days: number;
   now?: Date;
 }): boolean {
   const now = input.now ?? new Date();
   const text = input.text.trim();
-  if (routineOfferOff()) return false;
+  if (routineOfferOff() || input.days < 3) return false;
   // Not on the first jobs ever: a new owner should see the result, not three cards under it.
   if (earlyJobs()) return false;
   // A real job, not "ok" or "thanks", and not a pasted document.

@@ -14,6 +14,7 @@ import {
   untrack,
 } from "solid-js";
 import { createMutable } from "solid-js/store";
+import type { AfterTask } from "../../shared/intelligence";
 import type {
   AccountUsage,
   AgentEvent,
@@ -263,6 +264,8 @@ const UpdateControl = lazy(() =>
   import("./components/UpdateControl").then((module) => ({ default: module.UpdateControl })),
 );
 // Part F1: one next-step offer after a finished task; the rules load only then.
+const NOTHING_LEARNED: AfterTask = { next: null, days: 0 };
+
 const NextStepOffer = lazy(() =>
   import("./components/NextStepOffer").then((module) => ({ default: module.NextStepOffer })),
 );
@@ -1043,12 +1046,20 @@ export function App() {
         }
         if (!event.quiet && startedAt) addReceipt(botId, event.turnId, startedAt);
         if (!event.quiet) announceJobDone();
+        // What the person's own history says: the usual next job, and is this a daily one by now?
+        const learned: Promise<AfterTask> = event.quiet
+          ? Promise.resolve(NOTHING_LEARNED)
+          : (window.sahkarmi.intelligence
+              ?.afterTask?.({ botId, turnId: event.turnId })
+              ?.catch(() => NOTHING_LEARNED) ?? Promise.resolve(NOTHING_LEARNED));
         if (!event.quiet && nextStepsOn()) {
           const away = Boolean(
             startedAt && Date.now() - startedAt > 120_000 && !document.hasFocus(),
           );
           void import("./next-steps").then((steps) => steps.noteFinished());
-          setOfferFor({ botId, taskId: event.turnId, away });
+          void learned.then(({ next }) =>
+            setOfferFor({ botId, taskId: event.turnId, away, usual: next }),
+          );
         }
         const bot = botList().find((candidate) => candidate.id === botId);
         const watching = activeBot()?.id === botId && document.hasFocus();
@@ -1068,18 +1079,16 @@ export function App() {
           setFirstNext(botId);
           return;
         }
-        if (
-          ask &&
-          featureOn("schedules") &&
-          shouldOfferRoutine({ botId, text: ask, schedules: schedules() })
-        ) {
+        if (!ask || !featureOn("schedules")) return;
+        void learned.then(({ days }) => {
+          if (!shouldOfferRoutine({ botId, text: ask, schedules: schedules(), days })) return;
           noteRoutineOfferShown(botId);
           void window.sahkarmi.telegram
             ?.status()
             .then((status) => setPhoneReady(status.paired))
             .catch(() => setPhoneReady(false));
           setRoutineOffers((current) => ({ ...current, [botId]: { botId, text: ask } }));
-        }
+        });
         return;
       }
       case "prompt":
@@ -2260,6 +2269,7 @@ export function App() {
     botId: string;
     taskId: string;
     away: boolean;
+    usual: AfterTask["next"];
   } | null>(null);
   // What the offers learn from: a team run starting, the Board or the Office being opened.
   let teamLeads = new Set<string>();
@@ -3195,6 +3205,11 @@ export function App() {
                                         errorShown={() => Boolean(uiErrors()[target.botId]?.length)}
                                         live={liveOn}
                                         phonePaired={phoneReady}
+                                        usual={target.usual}
+                                        onStartUsual={(job) => {
+                                          setOfferFor(null);
+                                          void sendMessageToBot(job.botId, job.text, []);
+                                        }}
                                         onAccept={(id) => acceptOffer(id, target.botId)}
                                       />
                                     </Suspense>

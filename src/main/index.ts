@@ -6016,6 +6016,13 @@ function registerIntelligenceIpc(intelligence: IntelligenceService): void {
       note: typeof input.note === "string" ? input.note : null,
     });
   });
+  handleTrusted(IPC_CHANNELS.intelligenceAfterTask, (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid request.");
+    return intelligence.afterTask({
+      botId: requireString(input.botId, "botId"),
+      turnId: requireString(input.turnId, "turnId"),
+    });
+  });
   handleTrusted(IPC_CHANNELS.intelligenceRateTurn, (input: unknown) => {
     if (isObject(input)) {
       intelligence.rateTurn({

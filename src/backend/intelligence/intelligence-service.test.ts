@@ -724,3 +724,25 @@ describe("the right coworker for the job (C0c point 4)", () => {
     expect(service.rerouteScheduled({ botId: "dev", text: JOB })).toBeNull();
   });
 });
+
+describe("when a task ends (C0c point 3)", () => {
+  it("offers the usual next job in the person's own words, after three times", async () => {
+    const app = new FakeApp();
+    const { service } = make(app);
+    for (let day = 0; day < 3; day += 1) {
+      app.turn(service, "dev", "Make the daily sales report", { reply: "Done." });
+      app.turn(service, "tara", "Sync the numbers to the Sheet", { reply: "Done." });
+      app.clock += 86_400_000;
+    }
+    const { turnId } = app.turn(service, "dev", "Make the daily sales report", { reply: "Done." });
+    expect(await service.afterTask({ botId: "dev", turnId })).toEqual({
+      next: {
+        key: "numbers sheet sync the",
+        text: "Sync the numbers to the Sheet",
+        title: "Sync the numbers to the Sheet",
+        botId: "tara",
+      },
+      days: 4,
+    });
+  });
+});

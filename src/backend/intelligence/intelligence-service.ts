@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type {
+  AfterTask,
   IntelligenceDecision,
   IntelligenceExperience,
   IntelligenceMode,
@@ -40,6 +41,7 @@ import {
 } from "./decision-engine";
 import { errorSignature } from "./error-signature";
 import { ExperienceMemory } from "./experience-memory";
+import { jobWords, repeatDays, usualNext } from "./habits";
 import { IntelligenceDb, type OutcomeRow } from "./intelligence-db";
 import {
   adviceFor,
@@ -1462,6 +1464,31 @@ export class IntelligenceService {
     const name =
       this.#ports.listBots().find((bot) => bot.id === outcome.botId)?.name ?? outcome.botId;
     return updated ? toView(updated, name) : null;
+  }
+
+  /** A task of the person ended: what usually comes next, and is it a daily job by now? */
+  async afterTask(input: { botId: string; turnId: string }): Promise<AfterTask> {
+    const nothing: AfterTask = { next: null, days: 0 };
+    if (this.mode() === "off") return nothing;
+    await this.settle();
+    const done = this.#open()?.outcomeBySource(`turn:${input.botId}:${input.turnId}`);
+    if (done?.origin !== "chat" || done.status !== "succeeded") return nothing;
+    const now = this.#now();
+    const history = this.#historyFor(done.workspaceId);
+    const days = repeatDays(history, done.summary, now);
+    const found = usualNext(history, done, now);
+    if (!found || !this.#ports.listBots().some((bot) => bot.id === found.job.botId)) {
+      return { next: null, days };
+    }
+    const { job } = found;
+    const turnId = job.sourceKey.slice(`turn:${job.botId}:`.length);
+    const words = this.#ports.deliveryForTurn(turnId)?.text;
+    // A job whose full words are gone is not started from its cut summary.
+    const text = words ?? (job.summary.endsWith("…") ? null : job.summary);
+    if (!text) return { next: null, days };
+    const title = job.summary.length > 60 ? `${job.summary.slice(0, 59)}…` : job.summary;
+    const key = [...jobWords(job.summary)].sort().slice(0, 8).join(" ");
+    return { next: { key, text, title, botId: job.botId }, days };
   }
 
   /** A thumb on a finished task or on the coworker's answer in the chat. */

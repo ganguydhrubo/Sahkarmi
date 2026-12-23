@@ -46,6 +46,8 @@ export interface NextStepSignals {
 export interface OfferMemory {
   /** Per offer: silenced until (ms), how many "Not now", accepted. */
   offers: Partial<Record<OfferId, { until?: number; dismissed?: number; accepted?: boolean }>>;
+  /** The same for "you usually do this next", by job. */
+  usual?: Record<string, { until?: number; dismissed?: number }>;
   /** Offers shown today: the day (yyyy-mm-dd) and the count. */
   day: string;
   shownToday: number;
@@ -112,12 +114,37 @@ const RULES: [OfferId, (s: NextStepSignals) => boolean][] = [
   ],
 ];
 
+function quiet(s: NextStepSignals, memory: OfferMemory): boolean {
+  if (s.live || s.typing || s.approvalWaiting || s.errorShown) return true;
+  if (memory.day === dayOf(s.now) && memory.shownToday >= MAX_A_DAY) return true;
+  return Boolean(s.taskId && memory.tasks.includes(s.taskId));
+}
+
+const USUAL_SILENCE_MS = 30 * DAY_MS;
+
+/** May "you usually do this next" show for this job? Closed twice: not for 30 days. */
+export function mayOfferUsual(s: NextStepSignals, memory: OfferMemory, key: string): boolean {
+  return !quiet(s, memory) && (memory.usual?.[key]?.until ?? 0) <= s.now;
+}
+
+/** A yes keeps it coming; the second "Not now" in a row silences it for 30 days. */
+export function noteUsualAnswer(
+  memory: OfferMemory,
+  key: string,
+  answer: "accepted" | "not-now",
+  now: number,
+): OfferMemory {
+  const { [key]: state, ...others } = memory.usual ?? {};
+  if (answer === "accepted") return { ...memory, usual: others };
+  const dismissed = (state?.dismissed ?? 0) + 1;
+  const next = dismissed >= 2 ? { until: now + USUAL_SILENCE_MS } : { dismissed };
+  const kept = Object.entries(others).slice(-40);
+  return { ...memory, usual: { ...Object.fromEntries(kept), [key]: next } };
+}
+
 /** The one offer to show now, or none. Pure: the caller records what was shown. */
 export function chooseOffer(s: NextStepSignals, memory: OfferMemory): OfferId | null {
-  if (s.live || s.typing || s.approvalWaiting || s.errorShown) return null;
-  const today = dayOf(s.now);
-  if (memory.day === today && memory.shownToday >= MAX_A_DAY) return null;
-  if (s.taskId && memory.tasks.includes(s.taskId)) return null;
+  if (quiet(s, memory)) return null;
   for (const [id, fires] of RULES) {
     const state = memory.offers[id];
     if (state?.accepted || (state?.dismissed ?? 0) >= 2) continue;

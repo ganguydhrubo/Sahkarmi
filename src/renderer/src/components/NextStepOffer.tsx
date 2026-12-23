@@ -1,12 +1,15 @@
 import { createSignal, Show } from "solid-js";
 import "./next-step-offer.css";
+import type { AfterTask } from "../../../shared/intelligence";
 import type { ApprovalRequest, CoworkerStatus } from "../../../shared/ipc";
 import type { BotMessage } from "../data";
 import {
   chooseOffer,
   currentSignals,
+  mayOfferUsual,
   noteAnswer,
   noteShown,
+  noteUsualAnswer,
   type OfferId,
   readMemory,
   writeMemory,
@@ -38,6 +41,9 @@ export function NextStepOffer(props: {
   errorShown: () => boolean;
   live: () => boolean;
   phonePaired: () => boolean;
+  /** The job that usually comes next, from the person's own history (C0c point 3). */
+  usual?: AfterTask["next"];
+  onStartUsual?: (job: NonNullable<AfterTask["next"]>) => void;
   onAccept: (id: OfferId) => void;
   onShown?: (id: OfferId) => void;
 }) {
@@ -68,7 +74,21 @@ export function NextStepOffer(props: {
   const say = (key: string) =>
     (OFFER_TEXT[language()] ?? OFFER_TEXT.en)?.[key] ?? OFFER_TEXT.en?.[key] ?? "";
   let memory = readMemory();
-  const first = chooseOffer(now, memory);
+  const [usual, setUsual] = createSignal(
+    props.usual && mayOfferUsual(now, memory, props.usual.key) ? props.usual : null,
+  );
+  if (usual()) {
+    memory = noteShown(memory, now.taskId, now.now);
+    writeMemory(memory);
+  }
+  const answerUsual = (value: "accepted" | "not-now") => {
+    const job = usual();
+    if (!job) return;
+    writeMemory(noteUsualAnswer(readMemory(), job.key, value, Date.now()));
+    setUsual(null);
+    if (value === "accepted") props.onStartUsual?.(job);
+  };
+  const first = usual() ? null : chooseOffer(now, memory);
   if (first) {
     memory = noteShown(memory, now.taskId, now.now);
     writeMemory(memory);
@@ -84,30 +104,44 @@ export function NextStepOffer(props: {
     setOffer(null);
     if (value === "accepted") props.onAccept(id);
   };
+  const line = (text: string, action: string, onYes: () => void, onNo: () => void) => (
+    <aside class="next-step-offer" role="note">
+      <span class="next-step-offer-mark" aria-hidden="true">
+        ✦
+      </span>
+      <p>{text}</p>
+      <button type="button" class="next-step-offer-go own-look" onClick={onYes}>
+        {action}
+      </button>
+      <button type="button" class="next-step-offer-later own-look" onClick={onNo}>
+        {say("offerNotNow")}
+      </button>
+    </aside>
+  );
   return (
-    <Show when={offer()}>
-      {(id) => (
-        <aside class="next-step-offer" role="note">
-          <span class="next-step-offer-mark" aria-hidden="true">
-            ✦
-          </span>
-          <p>{say(TEXT[id()].line)}</p>
-          <button
-            type="button"
-            class="next-step-offer-go own-look"
-            onClick={() => answer(id(), "accepted")}
-          >
-            {say(TEXT[id()].action)}
-          </button>
-          <button
-            type="button"
-            class="next-step-offer-later own-look"
-            onClick={() => answer(id(), "not-now")}
-          >
-            {say("offerNotNow")}
-          </button>
-        </aside>
-      )}
+    <Show
+      when={usual()}
+      fallback={
+        <Show when={offer()}>
+          {(id) =>
+            line(
+              say(TEXT[id()].line),
+              say(TEXT[id()].action),
+              () => answer(id(), "accepted"),
+              () => answer(id(), "not-now"),
+            )
+          }
+        </Show>
+      }
+    >
+      {(job) =>
+        line(
+          say("offerUsualLine").replace("{title}", job().title),
+          say("offerUsualAction"),
+          () => answerUsual("accepted"),
+          () => answerUsual("not-now"),
+        )
+      }
     </Show>
   );
 }

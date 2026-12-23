@@ -3,9 +3,11 @@ import {
   chooseOffer,
   emptyMemory,
   MAX_A_DAY,
+  mayOfferUsual,
   type NextStepSignals,
   noteAnswer,
   noteShown,
+  noteUsualAnswer,
   requestKey,
   SILENCE_MS,
 } from "./next-steps";
@@ -110,6 +112,19 @@ describe("next-step offers", () => {
     expect(chooseOffer(signals({ working: 3, now: NOW + 100 * DAY }), memory)).toBeNull();
     const taken = noteAnswer(emptyMemory(), "board-results", "accepted", NOW);
     expect(chooseOffer(signals({ waitingResults: 5, now: NOW + 100 * DAY }), taken)).toBeNull();
+  });
+
+  it("silences the usual next job for 30 days after two closes, and a yes starts the count again", () => {
+    let memory = noteUsualAnswer(emptyMemory(), "sheet", "not-now", NOW);
+    expect(mayOfferUsual(signals(), memory, "sheet")).toBe(true);
+    memory = noteUsualAnswer(memory, "sheet", "accepted", NOW);
+    memory = noteUsualAnswer(memory, "sheet", "not-now", NOW);
+    expect(mayOfferUsual(signals(), memory, "sheet")).toBe(true);
+    memory = noteUsualAnswer(memory, "sheet", "not-now", NOW);
+    expect(mayOfferUsual(signals(), memory, "sheet")).toBe(false);
+    expect(mayOfferUsual(signals(), memory, "other")).toBe(true);
+    expect(mayOfferUsual(signals({ now: NOW + 31 * 86_400_000 }), memory, "sheet")).toBe(true);
+    expect(mayOfferUsual(signals({ typing: true }), memory, "other")).toBe(false);
   });
 
   it("keeps only the first words of a request, never the request", () => {

@@ -30,28 +30,54 @@ describe("routine offer rules", () => {
   const ask = "Make a sales summary from today's orders";
 
   it("offers after a real job, once per coworker per day", () => {
-    expect(shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], now })).toBe(true);
-    noteRoutineOfferShown("emma", now);
-    expect(shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], now })).toBe(false);
-    expect(shouldOfferRoutine({ botId: "omar", text: ask, schedules: [], now })).toBe(true);
-    const tomorrow = new Date(2026, 11, 11, 9, 0);
-    expect(shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], now: tomorrow })).toBe(
+    expect(shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], days: 3, now })).toBe(
       true,
     );
+    noteRoutineOfferShown("emma", now);
+    expect(shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], days: 3, now })).toBe(
+      false,
+    );
+    expect(shouldOfferRoutine({ botId: "omar", text: ask, schedules: [], days: 3, now })).toBe(
+      true,
+    );
+    const tomorrow = new Date(2026, 11, 11, 9, 0);
+    expect(
+      shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], days: 3, now: tomorrow }),
+    ).toBe(true);
   });
 
   it("not for short words, scheduled runs, jobs that already repeat, or after Don't offer again", () => {
-    expect(shouldOfferRoutine({ botId: "emma", text: "ok thanks", schedules: [], now })).toBe(
-      false,
-    );
     expect(
-      shouldOfferRoutine({ botId: "emma", text: `[Scheduled task] ${ask}`, schedules: [], now }),
+      shouldOfferRoutine({ botId: "emma", text: "ok thanks", schedules: [], days: 3, now }),
     ).toBe(false);
     expect(
-      shouldOfferRoutine({ botId: "emma", text: ask, schedules: [task({ text: ask })], now }),
+      shouldOfferRoutine({
+        botId: "emma",
+        text: `[Scheduled task] ${ask}`,
+        schedules: [],
+        days: 3,
+        now,
+      }),
+    ).toBe(false);
+    expect(
+      shouldOfferRoutine({
+        botId: "emma",
+        text: ask,
+        schedules: [task({ text: ask })],
+        days: 3,
+        now,
+      }),
     ).toBe(false);
     turnRoutineOfferOff();
-    expect(shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], now })).toBe(false);
+    expect(shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], days: 3, now })).toBe(
+      false,
+    );
+  });
+
+  it("waits for the third day the job is asked for by hand", () => {
+    expect(shouldOfferRoutine({ botId: "emma", text: ask, schedules: [], days: 2, now })).toBe(
+      false,
+    );
   });
 
   it("starts at the next quarter hour, weekly on today's weekday", () => {

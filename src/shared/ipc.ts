@@ -286,6 +286,7 @@ export const IPC_CHANNELS = {
   intelligenceDeleteExperience: "intelligence:delete-experience",
   intelligenceSetFeedback: "intelligence:set-feedback",
   intelligenceRateTurn: "intelligence:rate-turn",
+  intelligenceAfterTask: "intelligence:after-task",
   intelligenceKeepSchedule: "intelligence:keep-schedule",
   intelligenceSetExcluded: "intelligence:set-excluded",
   intelligenceResources: "intelligence:resources",

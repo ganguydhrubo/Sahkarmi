@@ -335,6 +335,14 @@ export interface IntelligenceFeedbackInput {
   note?: string | null;
 }
 
+/** What the person's own history says when a task ends (C0c point 3). */
+export interface AfterTask {
+  /** The job that usually comes next, in the person's own words. */
+  next: { key: string; text: string; title: string; botId: string } | null;
+  /** On how many days in the last 30 the job that ended was asked for by hand. */
+  days: number;
+}
+
 /** The thumbs given to finished work, by "botId:turnId". */
 export type TaskRatings = Record<string, "good" | "bad">;
 
@@ -368,6 +376,7 @@ export interface IntelligenceDesktopApi {
     turnId: string;
     feedback: "good" | "bad" | null;
   }) => Promise<TaskRatings>;
+  afterTask: (input: { botId: string; turnId: string }) => Promise<AfterTask>;
   /** Undo of a scheduled job given to another coworker: its own coworker does it again. */
   keepSchedule: (scheduleId: string) => Promise<void>;
   setExcluded: (input: {
