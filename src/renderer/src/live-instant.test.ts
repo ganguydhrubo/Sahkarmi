@@ -27,6 +27,15 @@ describe("Hands-on Live instant commands", () => {
     expect(instantCommand("Save पर क्लिक करो")).toEqual({ kind: "click", name: "save" });
   });
 
+  it("knows volume and going to another window, in many languages", () => {
+    expect(instantCommand("Volume up")).toEqual({ kind: "volume", direction: "up" });
+    expect(instantCommand("আওয়াজ কমাও")).toEqual({ kind: "volume", direction: "down" });
+    expect(instantCommand("음소거")).toEqual({ kind: "volume", direction: "mute" });
+    expect(instantCommand("next window")).toEqual({ kind: "window", name: null });
+    expect(instantCommand("Switch to Excel")).toEqual({ kind: "window", name: "excel" });
+    expect(instantCommand("Excel पर जाओ")).toEqual({ kind: "window", name: "excel" });
+  });
+
   it("leaves real instructions and long names to the coworker", () => {
     expect(instantCommand("Open Notepad and write a poem about the sea")).toBeNull();
     expect(instantCommand("Click the blue button at the bottom left of the window")).toBeNull();

@@ -44,7 +44,7 @@ export const SUPPORTED_LANGUAGES: LanguageCode[] = [
 const THEME_KEY = "sahkarmi:theme";
 const TRADE_KEY = "sahkarmi:trade";
 
-const LANGUAGE_KEY = "sahkarmi:language";
+export const LANGUAGE_KEY = "sahkarmi:language";
 const UI_SIZE_KEY = "sahkarmi:ui-size";
 const SEND_KEY_KEY = "sahkarmi:send-key";
 const HOME_READER_KEY = "sahkarmi:home-reader";

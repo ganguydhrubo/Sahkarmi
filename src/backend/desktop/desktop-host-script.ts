@@ -626,10 +626,21 @@ public static class SahkarmiDesktopHost {
     SendMessageTimeout(target, 0 /* WM_NULL */, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 250, out ignored);
   }
 
+  static bool OnlyVolume(System.Collections.ArrayList chords) {
+    foreach (var chordValue in chords) {
+      foreach (var keyValue in (System.Collections.ArrayList)chordValue) {
+        int vk = Convert.ToInt32(((Dictionary<string, object>)keyValue)["vk"]);
+        if (vk < 0xAD || vk > 0xAF) return false;
+      }
+    }
+    return true;
+  }
+
   static void Keys(Dictionary<string, object> r, Dictionary<string, object> reply) {
     var chords = r.ContainsKey("chords") ? r["chords"] as System.Collections.ArrayList : null;
     if (chords == null || chords.Count == 0) throw new Exception("No keys given.");
-    GuardTyping(Bool(r, "passwordSafe", false));
+    // Volume keys go to Windows itself, whatever is in front.
+    if (!OnlyVolume(chords)) GuardTyping(Bool(r, "passwordSafe", false));
     int repeat = Math.Max(1, Math.Min(50, Int(r, "repeat", 1)));
     for (int n = 0; n < repeat; n++) {
       foreach (var chordValue in chords) {

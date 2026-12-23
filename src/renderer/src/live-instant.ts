@@ -13,7 +13,133 @@ export type InstantCommand =
   | { kind: "back" }
   | { kind: "open"; target: string }
   | { kind: "show"; name: string }
-  | { kind: "click"; name: string };
+  | { kind: "click"; name: string }
+  | { kind: "volume"; direction: "up" | "down" | "mute" }
+  | { kind: "window"; name: string | null };
+
+const VOLUME: Record<"up" | "down" | "mute", string[]> = {
+  up: [
+    "volume up",
+    "louder",
+    "turn it up",
+    "turn up the volume",
+    "volume badhao",
+    "awaaz badhao",
+    "वॉल्यूम बढ़ाओ",
+    "आवाज़ बढ़ाओ",
+    "volume barao",
+    "ভলিউম বাড়াও",
+    "শব্দ বাড়াও",
+    "আওয়াজ বাড়াও",
+    "sube el volumen",
+    "más alto",
+    "monte le son",
+    "plus fort",
+    "lauter",
+    "alza il volume",
+    "più forte",
+    "aumenta o volume",
+    "mais alto",
+    "harder",
+    "volume omhoog",
+    "głośniej",
+    "громче",
+    "sesi aç",
+    "ارفع الصوت",
+    "תגביר",
+    "音量を上げて",
+    "소리 키워",
+    "音量调大",
+    "大声点",
+  ],
+  down: [
+    "volume down",
+    "quieter",
+    "turn it down",
+    "turn down the volume",
+    "volume kam karo",
+    "awaaz kam karo",
+    "वॉल्यूम कम करो",
+    "आवाज़ कम करो",
+    "volume komao",
+    "ভলিউম কমাও",
+    "শব্দ কমাও",
+    "আওয়াজ কমাও",
+    "baja el volumen",
+    "más bajo",
+    "baisse le son",
+    "moins fort",
+    "leiser",
+    "abbassa il volume",
+    "più piano",
+    "abaixa o volume",
+    "mais baixo",
+    "zachter",
+    "volume omlaag",
+    "ciszej",
+    "тише",
+    "sesi kıs",
+    "اخفض الصوت",
+    "תנמיך",
+    "音量を下げて",
+    "소리 줄여",
+    "音量调小",
+    "小声点",
+  ],
+  mute: [
+    "mute",
+    "mute the sound",
+    "mute the pc",
+    "sound off",
+    "आवाज़ बंद करो",
+    "awaaz band karo",
+    "শব্দ বন্ধ করো",
+    "আওয়াজ বন্ধ করো",
+    "silencio",
+    "silencia el sonido",
+    "coupe le son",
+    "ton aus",
+    "stumm",
+    "togli l'audio",
+    "sem som",
+    "geluid uit",
+    "wycisz",
+    "выключи звук",
+    "sesi kapat",
+    "اكتم الصوت",
+    "השתק",
+    "ミュート",
+    "音を消して",
+    "음소거",
+    "静音",
+  ],
+};
+
+const NEXT_WINDOW = [
+  "next window",
+  "switch window",
+  "other window",
+  "previous window",
+  "अगली विंडो",
+  "agli window",
+  "পরের উইন্ডো",
+  "porer window",
+  "otra ventana",
+  "siguiente ventana",
+  "fenêtre suivante",
+  "nächstes fenster",
+  "finestra successiva",
+  "próxima janela",
+  "volgend venster",
+  "następne okno",
+  "следующее окно",
+  "sonraki pencere",
+  "النافذة التالية",
+  "החלון הבא",
+  "次のウィンドウ",
+  "다음 창",
+  "下一个窗口",
+];
 
 const SCROLL_DOWN = [
   "scroll down",
@@ -204,7 +330,30 @@ const BACK = [
 ];
 
 /** "<verb> <name>" or "<name> <verb>" patterns; the name keeps its original letters. */
-const NAMED: { kind: "open" | "show" | "click"; before?: string[]; after?: string[] }[] = [
+const NAMED: {
+  kind: "open" | "show" | "click" | "window";
+  before?: string[];
+  after?: string[];
+}[] = [
+  {
+    kind: "window",
+    before: [
+      "switch to",
+      "bring up",
+      "cambia a",
+      "passe à",
+      "wechsle zu",
+      "passa a",
+      "muda para",
+      "ga naar",
+      "przełącz na",
+      "переключись на",
+      "بدّل إلى",
+      "עבור אל",
+      "切换到",
+    ],
+    after: ["पर जाओ", "par jao", "এ যাও", "তে যাও", "e jao", "a geç", "に切り替えて", "로 전환"],
+  },
   {
     kind: "open",
     before: [
@@ -375,7 +524,7 @@ function named(phrase: string): InstantCommand | null {
   return null;
 }
 
-function withName(kind: "open" | "show" | "click", name: string): InstantCommand {
+function withName(kind: "open" | "show" | "click" | "window", name: string): InstantCommand {
   return kind === "open" ? { kind, target: name } : { kind, name };
 }
 
@@ -392,5 +541,11 @@ export function instantCommand(text: string): InstantCommand | null {
   if (NEXT_TAB.includes(phrase)) return { kind: "tab", direction: "next" };
   if (PREVIOUS_TAB.includes(phrase)) return { kind: "tab", direction: "previous" };
   if (BACK.includes(phrase)) return { kind: "back" };
+  if (NEXT_WINDOW.includes(phrase)) return { kind: "window", name: null };
+  for (const direction of ["up", "down", "mute"] as const) {
+    if (VOLUME[direction].some((said) => normalisePhrase(said) === phrase)) {
+      return { kind: "volume", direction };
+    }
+  }
   return named(phrase);
 }

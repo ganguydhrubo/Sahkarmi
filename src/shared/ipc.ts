@@ -200,6 +200,15 @@ export const IPC_CHANNELS = {
   liveHubCommand: "live:hub-command",
   liveHubState: "live:hub-state",
   liveCommandRun: "live:command-run",
+  liveContextSet: "live:context-set",
+  liveContextGet: "live:context-get",
+  liveContextEvent: "live:context",
+  liveAppCall: "live:app-call",
+  liveAppCallRun: "live:app-call-run",
+  liveAppCallAnswer: "live:app-call-answer",
+  liveApprovalShown: "live:approval-shown",
+  livePopupFit: "live:popup-fit",
+  livePopupClose: "live:popup-close",
   handsOnShortcutGet: "handson:shortcut-get",
   handsOnShortcutSet: "handson:shortcut-set",
   liveRealtimeOptions: "live:realtime-options",
@@ -1499,7 +1508,10 @@ export interface LiveDesktopApi {
   onHubState: (listener: (state: LiveHubState) => void) => () => void;
   /** A command from any window (chat, panel, shortcut); one id runs once. */
   command: (command: LiveCommand) => Promise<boolean>;
-  /** Main window only: commands for the Live session it runs. */
+  /**
+   * Commands meant for this window: "start" and "open-chat" go to the main window (it knows the
+   * team), the others to the pop-up that runs the session.
+   */
   onCommand: (listener: (command: LiveCommand) => void) => () => void;
   /**
    * An instant command (scroll, tab, back, open, show or click by exact name) for this Live
@@ -1517,6 +1529,20 @@ export interface LiveDesktopApi {
     sessionId: string,
     name: string,
   ) => Promise<{ app: string; found: boolean } | null>;
+  /** Main window: what the pop-up needs to know now (B0); null when it is closed. */
+  setContext?: (context: LiveContext) => Promise<void>;
+  /** Pop-up: the latest of it, then every change. */
+  context?: () => Promise<LiveContext | null>;
+  onContext?: (listener: (context: LiveContext) => void) => () => void;
+  /** Pop-up: asks the main window to find, run, undo or describe one of the app's commands. */
+  app?: (call: LiveAppCall) => Promise<unknown>;
+  onAppCall?: (listener: (id: string, call: LiveAppCall) => void) => () => void;
+  appAnswer?: (id: string, result: unknown, showWindow: boolean) => Promise<void>;
+  /** Pop-up: the request it shows now, so a spoken yes can only mean that one. */
+  approvalShown?: (approvalId: string | null) => Promise<void>;
+  /** Pop-up: the height its content needs; the window grows for it, within its limits. */
+  fitPopup?: (height: number) => Promise<void>;
+  closePopup?: () => Promise<void>;
   /** Measured latencies, for the log (end of speech to the first action). */
   timing: (kind: string, ms: number) => Promise<void>;
   shortcut: () => Promise<HandsOnShortcutState>;
@@ -1554,13 +1580,52 @@ export interface LiveCommand {
   botId?: string;
 }
 
+/** A coworker as the main window has it, with its portrait; the pop-up only shows it. */
+export interface LivePerson {
+  id: string;
+  name: string;
+}
+
+/** What the Open Dive pop-up knows of the app: sent by the main window, never changed there. */
+export interface LiveContext {
+  /** Goes up for each "start": a new number starts listening. */
+  nonce: number;
+  /** The coworker for work on this PC: the one chosen, else the last one used. */
+  bot: LivePerson | null;
+  /** Whether the person chose that coworker ("Talk to this coworker"). */
+  chosen: boolean;
+  team: { id: string; name: string; role?: string }[];
+  busy: boolean;
+  turnId: string | null;
+  /** The running turn's steps, slim: only what the card and its timing need. */
+  steps: { turnId?: string; tool?: { name: string }; author?: string; body?: string }[];
+  latestReply: { id: string; body: string } | null;
+  /** The request to show (one at a time), how many wait, and who asks. */
+  approval: ApprovalRequest | null;
+  approvalBot: LivePerson | null;
+  waiting: number;
+  secureWaiting: boolean;
+  /** A command that waited for the owner's OK has an answer now. */
+  line: { id: number; text: string; undo: string | null } | null;
+}
+
+export type LiveAppCall =
+  | { fn: "place"; said: string }
+  | { fn: "find"; query: string }
+  | { fn: "run"; id: string; args?: Record<string, string>; sessionId?: string }
+  | { fn: "undo"; token: string }
+  | { fn: "describe" };
+
 export type LiveInstantCommand =
   | { kind: "scroll"; direction: "down" | "up" }
   | { kind: "tab"; direction: "next" | "previous" }
   | { kind: "back" }
   | { kind: "open"; target: string }
   | { kind: "show"; name: string }
-  | { kind: "click"; name: string };
+  | { kind: "click"; name: string }
+  | { kind: "volume"; direction: "up" | "down" | "mute" }
+  /** To the window whose app has this name, or (null) to the one used before this. */
+  | { kind: "window"; name: string | null };
 
 export interface HandsOnShortcutState {
   accelerator: string;

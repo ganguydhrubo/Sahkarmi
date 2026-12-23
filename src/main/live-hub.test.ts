@@ -28,7 +28,7 @@ describe("Live hub: one owner of Live's state", () => {
     expect(hub.state.seq).toBe(3);
   });
 
-  it("runs each command once, refuses Stop when nothing is on, and starts with the last coworker", () => {
+  it("runs each command once, refuses Stop when nothing is on, and starts with no coworker chosen (B0)", () => {
     const { hub, commands } = make();
     expect(hub.command({ id: "c1", type: "stop" })).toBe(false);
     hub.report("s1", { phase: "preparing", botId: "maya" });
@@ -38,7 +38,7 @@ describe("Live hub: one owner of Live's state", () => {
     expect(hub.command({ id: "c3", type: "start" })).toBe(true);
     expect(commands).toEqual([
       { id: "c2", type: "stop" },
-      { id: "c3", type: "start", botId: "maya" },
+      { id: "c3", type: "start" },
     ]);
   });
 

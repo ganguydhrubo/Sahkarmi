@@ -741,6 +741,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #composioSecurity: ComposioSecurityGuard | null = null;
   /** Windows desktop control (sahkarmi_desktop tools); null until main hands over the host. */
   #desktop: DesktopControlService | null = null;
+  #clickPointer: ((x: number, y: number) => Promise<void>) | null = null;
   #liveScreen: ((botId: string) => Promise<string | null>) | null = null;
 
   constructor(
@@ -1014,6 +1015,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#desktop.runInstant(botId, providerForBot(bot), bot.threadId ?? "", command);
   }
 
+  /** Open Dive opened: the screen helper starts before the first words. */
+  warmDesktop(): void {
+    void this.#desktop?.warm().catch(() => undefined);
+  }
+
+  /** Open Dive's click ring, drawn by the main process. */
+  setClickPointer(show: ((x: number, y: number) => Promise<void>) | null): void {
+    this.#clickPointer = show;
+  }
+
   /** Ask-when-unsure: the app in front and whether it has one control by this name. */
   async liveFrontControl(name: string): Promise<{ app: string; found: boolean } | null> {
     if (!this.#desktop) return null;
@@ -1102,6 +1113,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#emit({ type: "notice", botId, code: "desktop_control", message }),
       botName: (botId) => this.#store.list().find((bot) => bot.id === botId)?.name ?? "A coworker",
       screenAfter: (botId) => this.#liveScreen?.(botId) ?? Promise.resolve(null),
+      pointAt: (x, y) => this.#clickPointer?.(x, y) ?? Promise.resolve(),
     });
     this.#setStatus({ capabilities: { ...this.#status.capabilities, computerUse: "ready" } });
   }

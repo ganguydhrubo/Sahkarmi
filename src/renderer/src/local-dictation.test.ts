@@ -55,6 +55,25 @@ describe("SpeechSegmenter", () => {
     expect(segmenter.flush()).not.toBeNull();
   });
 
+  it("ends a whole command after a short pause, and only that phrase", () => {
+    const segmenter = new SpeechSegmenter({ pauseMs: 1_500 });
+    const feed = (block: Float32Array, times: number) => {
+      let cut = 0;
+      for (let index = 0; index < times; index += 1) cut += segmenter.push(block).length;
+      return cut;
+    };
+    const loud = new Float32Array(1_600).fill(0.3);
+    const quiet = new Float32Array(1_600);
+    expect(feed(loud, 8)).toBe(0);
+    segmenter.hurry();
+    expect(feed(quiet, 4)).toBe(0);
+    expect(feed(quiet, 2)).toBe(1);
+    expect(segmenter.endedAfterMs).toBeLessThan(600);
+    expect(feed(loud, 8)).toBe(0);
+    expect(feed(quiet, 10)).toBe(0);
+    expect(feed(quiet, 6)).toBe(1);
+  });
+
   it("drops a short click", () => {
     const segmenter = new SpeechSegmenter();
     const click = new Float32Array(400).fill(0.3);
@@ -86,7 +105,10 @@ describe("LocalDictation for Hands-on Live", () => {
     const dictation = new LocalDictation(
       {
         onSpeechStart: started,
-        onPartial: (text) => partials.push(text),
+        onPartial: (text) => {
+          partials.push(text);
+          return false;
+        },
         onText: (text) => texts.push(text),
         onError: () => undefined,
       },

@@ -2,6 +2,8 @@ import { Menu, type NativeImage, Tray } from "electron";
 
 export interface BackgroundTrayActions {
   open: () => void;
+  /** Opens the Open Dive pop-up without the main window; absent where it cannot run. */
+  openDive?: () => void;
   /** Pause (true) or resume (false) every coworker, schedule and routine. */
   setPaused: (paused: boolean) => void;
   isPaused: () => boolean;
@@ -59,6 +61,9 @@ export class BackgroundTray {
       Menu.buildFromTemplate([
         ...(status ? ([{ label: status, enabled: false }, { type: "separator" }] as const) : []),
         { label: "Open Sahkarmi", click: () => this.#actions.open() },
+        ...(this.#actions.openDive
+          ? [{ label: "Open Dive", click: () => this.#actions.openDive?.() }]
+          : []),
         {
           label: "Pause all coworkers",
           type: "checkbox",

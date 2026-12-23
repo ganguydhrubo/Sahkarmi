@@ -32,10 +32,12 @@ export interface DesktopControlDeps {
   botName: (botId: string) => string;
   now?: () => number;
   /**
-   * During Hands-on Live: the screen's words after a step, only when the screen changed since
-   * the last time this coworker was told (null otherwise).
+   * During Hands-on Live: the screen's words after a step; "" when nothing changed since this
+   * coworker was last told, null when the screen could not be read.
    */
   screenAfter?: (botId: string) => Promise<string | null>;
+  /** During Open Dive: shows the owner where the next click lands (never in the AI's pictures). */
+  pointAt?: (x: number, y: number) => Promise<void>;
 }
 
 /** Steps a "steps" list may hold: routine ones, each checked like a single step. */
@@ -62,6 +64,10 @@ const ACTION_STEPS = new Set([
 
 /** Another coworker waits this long after the last desktop step before it may take over. */
 const EXCLUSIVE_MS = 20_000;
+/** In Open Dive, after this many steps in a row that change nothing the coworker stops and asks. */
+const IDLE_STEPS = 3;
+const IDLE_NOTE =
+  "The last 3 steps changed nothing on the screen. Stop here: do not try again. Say in one short line what you tried and ask the owner what to do.";
 /**
  * A chat gets one "is using your desktop" line, and another only after this long without a
  * desktop step there. Three minutes repeated it during one long task (a slow upload, a model
@@ -114,6 +120,8 @@ export class DesktopControlService {
   #holder: { botId: string; at: number } | null = null;
   /** Coworkers in a Hands-on Live session (their approval lasts until Live ends). */
   readonly #liveBots = new Set<string>();
+  /** Steps in a row that changed nothing on the screen, in the coworker's running turn (Live). */
+  readonly #idle = new Map<string, { turnId: string; count: number }>();
   /** How often each coworker was stopped: a running list of steps ends at a change. */
   readonly #stopped = new Map<string, number>();
 
@@ -172,7 +180,17 @@ export class DesktopControlService {
     this.#approved.delete(botId);
     this.#sendTrustedAt.delete(botId);
     this.#typed.delete(botId);
+    this.#idle.delete(botId);
     if (this.#holder?.botId === botId) this.#holder = null;
+  }
+
+  /**
+   * Open Dive opened: the screen helper starts now, before the first words, so the first step
+   * does not wait for it. Reads window titles only; nothing is touched and nothing is kept.
+   */
+  async warm(): Promise<void> {
+    if (this.#deps.level() === "deny") return;
+    await this.#deps.host.request({ op: "list_windows", includeMinimized: false });
   }
 
   /**
@@ -192,7 +210,9 @@ export class DesktopControlService {
       | { kind: "tab"; direction: "next" | "previous" }
       | { kind: "back" }
       | { kind: "open"; target: string }
-      | { kind: "show" | "click"; name: string },
+      | { kind: "show" | "click"; name: string }
+      | { kind: "volume"; direction: "up" | "down" | "mute" }
+      | { kind: "window"; name: string | null },
     platform: NodeJS.Platform = process.platform,
   ): Promise<{ done: boolean; reason: string }> {
     if (!this.#liveBots.has(botId)) return { done: false, reason: "No call is on." };
@@ -219,6 +239,37 @@ export class DesktopControlService {
         return result(
           await tool("key", { keys: command.direction === "next" ? "ctrl+tab" : "ctrl+shift+tab" }),
         );
+      case "volume":
+        // Five presses are ten steps of a hundred: enough to hear, easy to undo.
+        return result(
+          await tool("key", {
+            keys: `volume${command.direction}`,
+            ...(command.direction === "mute" ? {} : { repeat: 5 }),
+          }),
+        );
+      case "window": {
+        const listing = await this.#deps.host.request({
+          op: "list_windows",
+          includeMinimized: command.name !== null,
+        });
+        const others = ((listing.windows as Record<string, unknown>[] | undefined) ?? []).filter(
+          (window) => window.sahkarmi !== true && window.handle !== listing.foreground,
+        );
+        const wanted = command.name?.trim().toLocaleLowerCase();
+        const matches = wanted
+          ? others.filter(
+              (window) =>
+                appNameOf(String(window.title ?? ""))
+                  .toLocaleLowerCase()
+                  .includes(wanted) || String(window.process ?? "").toLocaleLowerCase() === wanted,
+            )
+          : // The windows come front to back: the next one is the one used before this.
+            others.slice(0, 1);
+        if (matches.length !== 1) {
+          return { done: false, reason: matches.length === 0 ? "none" : "several" };
+        }
+        return result(await tool("focus_window", { handle: String(matches[0]?.handle) }));
+      }
       case "back":
         return result(await tool("key", { keys: mac ? "cmd+[" : "alt+left" }));
       case "open":
@@ -296,6 +347,7 @@ export class DesktopControlService {
    * with this name, read the same way an instant click finds it. Read-only: nothing is clicked.
    */
   async frontControl(name: string): Promise<{ app: string; found: boolean } | null> {
+    if (this.#deps.level() === "deny") return null;
     const listing = await this.#deps.host.request({ op: "list_windows", includeMinimized: false });
     const windows = (listing.windows as Record<string, unknown>[] | undefined) ?? [];
     const front = windows.find((window) => window.handle === listing.foreground);
@@ -423,6 +475,12 @@ export class DesktopControlService {
     const refusal = await this.#gate(botId, provider, params.threadId, call);
     if (refusal) return text(refusal, false);
 
+    const idle = this.#idle.get(botId);
+    if (idle && idle.turnId !== params.turnId) this.#idle.delete(botId);
+    else if (idle && idle.count >= IDLE_STEPS && ACTION_STEPS.has(call.tool)) {
+      return text(IDLE_NOTE, false);
+    }
+
     const now = this.#now();
     const holder = this.#holder;
     if (holder && holder.botId !== botId && now - holder.at < EXCLUSIVE_MS) {
@@ -447,7 +505,17 @@ export class DesktopControlService {
       // During Live, a step that changes the screen comes back with what the screen now reads.
       if (ACTION_STEPS.has(call.tool) && this.#liveBots.has(botId) && this.#deps.screenAfter) {
         const now = await this.#deps.screenAfter(botId).catch(() => null);
-        if (now) result.contentItems.push({ type: "inputText", text: now });
+        if (now) {
+          result.contentItems.push({ type: "inputText", text: now });
+          this.#idle.delete(botId);
+        } else if (now === "" && params.turnId !== "live") {
+          const count = (this.#idle.get(botId)?.count ?? 0) + 1;
+          this.#idle.set(botId, { turnId: params.turnId, count });
+          if (count >= IDLE_STEPS) {
+            result.success = false;
+            result.contentItems.push({ type: "inputText", text: IDLE_NOTE });
+          }
+        }
       }
       return result;
     } catch (error) {
@@ -535,6 +603,12 @@ export class DesktopControlService {
     return null;
   }
 
+  /** The owner sees where it will click; a ring that cannot show never holds the click up. */
+  async #pointAt(botId: string, x: number, y: number): Promise<void> {
+    if (!this.#liveBots.has(botId) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    await this.#deps.pointAt?.(x, y).catch(() => undefined);
+  }
+
   async #run(botId: string, call: DesktopCall): Promise<DynamicToolResult> {
     const host = this.#deps.host;
     if (call.findElement) {
@@ -556,6 +630,7 @@ export class DesktopControlService {
           `${showNote(reply)} ${String(element?.type ?? "control")} "${String(element?.name ?? "")}"${windowNote(reply.window)}. Nothing was clicked.`,
         );
       }
+      await this.#pointAt(botId, x, y);
       const reply = await host.request({ ...call.request, x, y });
       return text(
         `Clicked ${String(element?.type ?? "control")} "${String(element?.name ?? "")}" at (${x}, ${y})${windowNote(reply.window)}.`,
@@ -614,6 +689,8 @@ export class DesktopControlService {
         return text(`Typed ${Number(reply.typed) || 0} characters${how}.`);
       }
       default: {
+        if (call.tool === "click")
+          await this.#pointAt(botId, Number(call.request.x), Number(call.request.y));
         const reply = await host.request(call.request);
         return text(`Done: ${call.summary}${windowNote(reply.window)}.`);
       }

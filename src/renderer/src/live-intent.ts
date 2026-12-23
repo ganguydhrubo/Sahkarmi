@@ -6,6 +6,8 @@
 export type LiveIntent =
   | { kind: "end-live" }
   | { kind: "stop" }
+  /** "Wait", "hold on": the voice stops, the task goes on (a half sentence never cancels it). */
+  | { kind: "wait" }
   | { kind: "yes" }
   | { kind: "no" }
   | { kind: "say"; text: string };
@@ -34,15 +36,53 @@ const END_LIVE = [
   "কল কাটো",
 ];
 
+const WAIT = [
+  "pause",
+  "wait",
+  "hold on",
+  "one second",
+  "one minute",
+  "wait a minute",
+  "ek minute",
+  "एक मिनट",
+  "एक सेकंड",
+  "ठहरो",
+  "দাঁড়াও",
+  "এক মিনিট",
+  "একটু দাঁড়াও",
+  "espera",
+  "un momento",
+  "attends",
+  "un instant",
+  "warte",
+  "moment",
+  "aspetta",
+  "un attimo",
+  "wacht",
+  "even wachten",
+  "czekaj",
+  "chwila",
+  "подожди",
+  "минутку",
+  "bekle",
+  "bir dakika",
+  "انتظر",
+  "لحظة",
+  "חכה",
+  "רגע",
+  "待って",
+  "ちょっと待って",
+  "잠깐",
+  "잠깐만",
+  "等一下",
+];
+
 const STOP = [
   // en
   "stop",
   "stop it",
   "cancel",
   "abort",
-  "pause",
-  "wait",
-  "hold on",
   "stop that",
   // hi
   "रुको",
@@ -58,55 +98,41 @@ const STOP = [
   "থামুন",
   "বন্ধ করো",
   "বাতিল",
-  "দাঁড়াও",
   "thamo",
   // world
   "para",
   "detente",
   "cancela",
-  "espera", // es
   "arrête",
   "arrete",
   "annule",
-  "attends", // fr
   "stopp",
   "halt",
   "abbrechen",
-  "warte", // de
   "pare",
   "cancele", // pt
   "ferma",
   "fermati",
   "annulla",
-  "aspetta", // it
   "annuleer",
-  "wacht", // nl
   "anuluj",
-  "czekaj", // pl
   "стоп",
   "отмена",
   "хватит",
-  "подожди", // ru
   "dur",
   "iptal",
-  "bekle", // tr
   "توقف",
   "إلغاء",
-  "انتظر", // ar
   "עצור",
   "בטל",
-  "חכה", // he
   "止めて",
   "ストップ",
   "キャンセル",
-  "待って", // ja
   "멈춰",
   "취소",
-  "잠깐", // ko
   "停",
   "停止",
   "取消",
-  "等一下", // zh
 ];
 
 const YES = [
@@ -220,6 +246,7 @@ export function liveIntent(text: string): LiveIntent {
   if (words === 0) return { kind: "say", text: "" };
   if (words <= MAX_COMMAND_WORDS) {
     if (END_LIVE.includes(phrase)) return { kind: "end-live" };
+    if (WAIT.includes(phrase)) return { kind: "wait" };
     if (STOP.includes(phrase)) return { kind: "stop" };
     if (YES.includes(phrase)) return { kind: "yes" };
     if (NO.includes(phrase)) return { kind: "no" };

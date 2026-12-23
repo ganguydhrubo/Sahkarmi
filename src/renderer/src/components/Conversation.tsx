@@ -183,9 +183,6 @@ function writePreviewFiles(value: Record<string, string>): void {
     // Remembered until the app closes.
   }
 }
-const HandsOnLive = lazy(() =>
-  import("./HandsOnLive").then((module) => ({ default: module.HandsOnLive })),
-);
 
 /** After this long with no update from the provider, the chat says so. */
 const PROVIDER_SILENCE_MS = 60_000;
@@ -1380,43 +1377,14 @@ export function Conversation(props: ConversationProps) {
   const [browserCompact, setBrowserCompactSignal] = createSignal(readBrowserCompact());
   /** Width to go back to after "Expand browser"; null while not expanded. */
   const [browserFullscreen, setBrowserFullscreen] = createSignal(false);
-  // Sahkarmi Hands-on Live: local voice on Windows and Mac (where the voice engine runs). Its panel
-  // and styles load the first time Live is opened, so they cost nothing at start.
+  // Open Dive runs in its own pop-up window, on Windows and Mac (where the voice engine runs).
   /** A request, a sign-in field or a question waits for the person. */
   const personNeeded = () =>
     Boolean(props.pendingApprovals?.length || props.secureInputs?.length || props.prompt);
-  const [liveOpen, setLiveOpen] = createSignal(false);
   const liveSupported = () => {
     const platform = document.documentElement.dataset.platform;
     return Boolean(window.sahkarmi.live) && (platform === "win32" || platform === "darwin");
   };
-  // The Hands-on shortcut asked to start Live in this chat.
-  createEffect(
-    on(
-      () => props.liveStart,
-      (start) => {
-        if (start && props.bot && start.botId === props.bot.id) setLiveOpen(true);
-      },
-    ),
-  );
-  const latestFinishedReply = createMemo(() => {
-    if (props.activeTurnId) return null;
-    for (let index = props.messages.length - 1; index >= 0; index -= 1) {
-      const message = props.messages[index];
-      if (!message || message.author === "you") return null;
-      if (message.author === "bot" && !message.streaming && !message.tool && message.body.trim()) {
-        return { id: message.id, body: message.body };
-      }
-    }
-    return null;
-  });
-  createEffect(
-    on(
-      () => props.bot?.id,
-      () => setLiveOpen(false),
-      { defer: true },
-    ),
-  );
   createEffect(
     on(
       () => props.bot?.id,
@@ -3137,17 +3105,15 @@ export function Conversation(props: ConversationProps) {
               <CompressIcon />
             </button>
           </Show>
-          <Show when={liveSupported()}>
+          <Show when={liveSupported() && props.bot && props.onOpenDive}>
             <button
               type="button"
               class="header-panel-toggle browser-toggle handson-live-toggle"
-              classList={{ "browser-toggle-open": liveOpen() }}
-              aria-pressed={liveOpen()}
-              aria-label={`${t("lvTitle")}: ${t("topHandsOnHint")}`}
-              title={`${t("lvTitle")}: ${t("topHandsOnHint")}`}
-              onClick={() => setLiveOpen((open) => !open)}
+              aria-label={t("diveTalkTo")}
+              title={`${t("diveTalkTo")} (${t("lvTitle")})`}
+              onClick={() => props.bot && props.onOpenDive?.(props.bot.id)}
             >
-              {/* The name is on the top-bar button 40 px above; here only the microphone (owner). */}
+              {/* One session, in the pop-up: this only points it at this coworker (B0). */}
               <LiveMicIcon />
             </button>
           </Show>
@@ -3635,44 +3601,6 @@ export function Conversation(props: ConversationProps) {
 
       <div class="composer-wrap">
         {props.memoryLine}
-        {/* Hands-on Live sits in the reading column, just above the message box. */}
-        <Show when={liveOpen() && props.bot}>
-          {(bot) => (
-            <HandsOnLive
-              bot={bot()}
-              botId={bot().id}
-              botName={bot().name}
-              onStopTask={() => props.onStop()}
-              team={props.bots.map((other) => ({
-                id: other.id,
-                name: other.name,
-                role: other.role,
-              }))}
-              onGiveWork={async (botId, text) => {
-                await window.sahkarmi.agent.sendMessage({ botId, text, start: "voice" });
-                return true;
-              }}
-              onStopCoworker={async (botId) => {
-                const chat = await window.sahkarmi.agent.readConversation(botId);
-                if (chat.activeTurnId) {
-                  await window.sahkarmi.agent.interrupt({ botId, turnId: chat.activeTurnId });
-                }
-              }}
-              busy={Boolean(props.activeTurnId)}
-              messages={props.messages}
-              turnId={props.activeTurnId}
-              autostart={props.liveStart?.botId === bot().id ? props.liveStart.nonce : 0}
-              latestReply={latestFinishedReply()}
-              onSend={(text, attachmentIds) =>
-                props.onSendMessage(text, attachmentIds, null, { start: "voice" })
-              }
-              onClose={() => setLiveOpen(false)}
-              approvalShowing={Boolean(props.pendingApprovals?.length)}
-              folded={personNeeded()}
-              secureWaiting={Boolean(props.secureInputs?.length)}
-            />
-          )}
-        </Show>
         <Show when={helpOffer()?.botId === props.bot?.id ? helpOffer() : null}>
           {(shown) => (
             <Suspense>

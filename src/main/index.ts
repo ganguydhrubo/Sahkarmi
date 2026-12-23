@@ -226,6 +226,7 @@ import { measureAndNoteCaches, renameNotedCaches } from "./cache-trim";
 import { CheckInService } from "./checkin-service";
 import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
+import { ClickPointer } from "./click-pointer";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
 import { DryRunDesktopHost } from "./dry-run-desktop-host";
 import { FreezeOffer } from "./freeze-offer";
@@ -1800,9 +1801,7 @@ function registerIpcHandlers(
   let realtime: RealtimeSession | null = null;
   let realtimeFrames: NodeJS.Timeout | null = null;
   const sendRealtime = (event: LiveRealtimeEvent) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send(IPC_CHANNELS.liveRealtimeEvent, event);
-    }
+    liveControl?.send(IPC_CHANNELS.liveRealtimeEvent, event);
   };
   const stopRealtime = () => {
     if (realtimeFrames) clearInterval(realtimeFrames);
@@ -1836,7 +1835,8 @@ function registerIpcHandlers(
   service.setLiveScreenReader(async (botId) => {
     if (!liveSession || liveSession.botId !== botId) return null;
     const now = await screenNow();
-    if (lastScreenTold.get(botId) === now) return null;
+    // Read, and nothing changed: "" (the coworker stops after three such steps).
+    if (lastScreenTold.get(botId) === now) return "";
     lastScreenTold.set(botId, now);
     return `Screen now:\n${now}`;
   });
@@ -1980,7 +1980,7 @@ function registerIpcHandlers(
       return { approved: false, reason: "no-session" };
     }
     const approved = await service.requestCommandApproval({
-      botId: session.botId,
+      botId: requireString(session.botId || liveControl?.currentBotId(), "botId"),
       title: requireString(input.title, "title"),
       details: typeof input.details === "string" ? input.details : "",
       critical: input.critical === true,
@@ -1997,6 +1997,7 @@ function registerIpcHandlers(
     userDataPath: app.getPath("userData"),
     appUrl: process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`,
     mainWindow: () => mainWindow,
+    onPopupGone: (botId) => stopLive(botId),
     log: (level, message, detail) => appLog.write(level, message, detail),
   })
     .then((control) => {
@@ -2004,7 +2005,11 @@ function registerIpcHandlers(
       app.once("will-quit", () => control.dispose());
     })
     .catch((error) => appLog.write("warn", "Call shortcut and panel unavailable", String(error)));
-  handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => {
+  const clickPointer = new ClickPointer();
+  service.setClickPointer((x, y) => clickPointer.show(x, y));
+  const stopLive = (botId: unknown) => {
+    clickPointer.close();
+    const held = liveSession?.botId;
     liveSession = null;
     stopWarm?.();
     stopWarm = null;
@@ -2015,26 +2020,44 @@ function registerIpcHandlers(
     screenWatch?.stop();
     void screenText?.dispose();
     if (typeof botId === "string" && botId) service.endHandsOnLive(botId);
+    // The session may have moved to another coworker since: that authority ends too.
+    if (held && held !== botId) service.endHandsOnLive(held);
     return liveStatus();
-  });
+  };
+  handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => stopLive(botId));
   // One approval for the whole Live session (answered by voice or on the card). The session is
   // what voice answers are bound to (voice-approval.ts).
   let liveSession: LiveVoiceSession | null = null;
   let stopWarm: (() => void) | null = null;
   handleTrusted(IPC_CHANNELS.liveAuthorize, async (botId: unknown, sessionId: unknown) => {
-    const session = {
-      id: requireString(sessionId, "sessionId"),
-      botId: requireString(botId, "botId"),
-      startedAt: Date.now(),
-    };
+    const id = requireString(sessionId, "sessionId");
+    // Open Dive starts with no coworker: the app's own commands need no hold on this PC. The
+    // first work on the PC names one, and only then is that asked (B0).
+    if (typeof botId !== "string") throw new Error("Invalid botId.");
+    const before = liveSession?.id === id ? liveSession : null;
+    if (before?.botId && before.botId !== botId) service.endHandsOnLive(before.botId);
+    const session = { id, botId, startedAt: before?.startedAt ?? Date.now() };
     liveSession = session;
+    // The screen helper and the AI start now, before the first words need them (B1).
+    service.warmDesktop();
+    if (!botId) {
+      stopWarm?.();
+      const likely = liveControl?.currentBotId();
+      stopWarm = likely ? service.keepWarmForLive(likely) : null;
+      noteUsage("handson_opened", {
+        via: liveControl?.openedVia() ?? "chat",
+        mode: realtime ? "own-key" : "local",
+      });
+      return { allowed: true, reason: "" };
+    }
     const verdict = await service.beginHandsOnLive(session.botId);
     // Stopped (or replaced) while the approval waited: nothing is granted after Stop.
     if (liveSession !== session) {
       if (verdict.allowed) service.endHandsOnLive(session.botId);
       return { ...verdict, allowed: false, reason: "The call was ended." };
     }
-    if (!verdict.allowed) liveSession = null;
+    // Refused: the session goes on for the app's own commands, without this PC.
+    if (!verdict.allowed) liveSession = before ? { ...session, botId: "" } : null;
     if (verdict.allowed) {
       // The coworker's AI stays warm for the whole Live session (no cold start per phrase).
       stopWarm?.();
@@ -2042,16 +2065,19 @@ function registerIpcHandlers(
       if (app.isPackaged || process.env.SAHKARMI_LIVE_NO_WARM !== "1") {
         stopWarm = service.keepWarmForLive(session.botId);
       }
-      noteUsage("handson_opened", {
-        via: liveControl?.openedVia() ?? "chat",
-        mode: realtime ? "own-key" : "local",
-      });
+      if (!before) {
+        noteUsage("handson_opened", {
+          via: liveControl?.openedVia() ?? "chat",
+          mode: realtime ? "own-key" : "local",
+        });
+      }
     }
     return verdict;
   });
   // Instant commands run only for the approved Live session's own coworker.
   handleTrusted(IPC_CHANNELS.liveInstant, async (sessionId: unknown, input: unknown) => {
-    if (!liveSession || liveSession.id !== sessionId) return { done: false, reason: "no-session" };
+    if (!liveSession?.botId || liveSession.id !== sessionId)
+      return { done: false, reason: "no-session" };
     const command = parseInstantCommand(input);
     if (!command) return { done: false, reason: "Unknown command." };
     return service.runLiveInstant(liveSession.botId, command);
@@ -2084,6 +2110,8 @@ function registerIpcHandlers(
       requireString(input.sessionId, "sessionId"),
       // Never later than now: a voice answer cannot reach forward in time.
       Math.min(heardAt, Date.now()),
+      input.approve === true,
+      liveControl?.shownApproval() ?? null,
     );
     if (!("approval" in pick)) return { decided: false, reason: pick.reason };
     const approve = input.approve === true;
@@ -2820,20 +2848,13 @@ function createWindow(): BrowserWindow {
     if (mainWindow === window) mainWindow = null;
     liveControl?.mainWindowGone();
   });
-  // The small Hands-on panel shows while Live runs and this window is not in front.
-  for (const event of ["focus", "blur", "minimize", "restore", "show", "hide"] as const) {
-    window.on(event as "focus", () => liveControl?.mainWindowFocusChanged());
-  }
-  // A reload ends the Live session the page ran; the hub shows it as over, never stuck.
-  window.webContents.on("did-start-navigation", (details) => {
-    if (details.isMainFrame && !details.isSameDocument) liveControl?.mainWindowGone();
-  });
 
   // The app window may use the microphone (voice notes, after the owner presses record) and the
   // clipboard (copy buttons), nothing else. Coworker browser tabs use their own session, which
   // denies everything.
   const allowed = (contents: Electron.WebContents | null, permission: string, types?: string[]) =>
-    contents === window.webContents &&
+    (contents === window.webContents || liveControl?.isPopup(contents) === true) &&
+    contents !== null &&
     isTrustedRendererUrl(contents.getURL()) &&
     (permission === "clipboard-sanitized-write" ||
       (permission === "media" && (types ?? ["audio"]).every((type) => type === "audio")));
@@ -2912,7 +2933,6 @@ function createWindow(): BrowserWindow {
   // A repeated crash ends at a small recovery page instead of a blank window.
   window.webContents.on("render-process-gone", (_event, details) => {
     appLog.write("error", "window page stopped", details);
-    liveControl?.mainWindowGone();
     if (details.reason !== "clean-exit" && details.reason !== "killed") {
       usageSignals?.note("crash", "window");
       usageEvents?.record("crash", {
@@ -3259,6 +3279,7 @@ function showBackgroundTray(): void {
     const icon = windowIcon() ?? nativeImage.createEmpty();
     backgroundTray = new BackgroundTray(icon, {
       open: () => openMainWindow(),
+      openDive: () => liveControl?.open(),
       setPaused: (paused) => void setAllCoworkersPaused(paused),
       isPaused: () => allPaused,
       quit: () => app.quit(),
@@ -4590,6 +4611,7 @@ if (!hasSingleInstanceLock) {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send(IPC_CHANNELS.voiceEvent, state);
         }
+        liveControl?.send(IPC_CHANNELS.voiceEvent, state);
       });
       registerVoiceHandlers(voiceService, voiceReady);
       // C3: coworkers that check in on their own (off unless the owner switches one on).
@@ -6175,6 +6197,14 @@ function parseInstantCommand(input: unknown): LiveInstantCommand | null {
         : null;
     case "back":
       return { kind: "back" };
+    case "volume":
+      return input.direction === "up" || input.direction === "down" || input.direction === "mute"
+        ? { kind: "volume", direction: input.direction }
+        : null;
+    case "window":
+      return input.name === null || text(input.name)
+        ? { kind: "window", name: text(input.name) }
+        : null;
     case "open": {
       const target = text(input.target);
       return target ? { kind: "open", target } : null;

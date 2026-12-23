@@ -24,6 +24,7 @@ export const handsOnEn = {
   engineDismissAll: "Hide all",
   lvLive: "Open Dive",
   lvTitle: "Open Dive",
+  diveTalkTo: "Talk to this coworker",
   topWhere: "Where you are",
   topHandsOn: "Open Dive",
   topHandsOnHint: "Talk to a coworker while it sees your screen",

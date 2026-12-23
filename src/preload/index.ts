@@ -5,7 +5,9 @@ import {
   type AttachmentImportEvent,
   type ImportAttachmentsInput,
   IPC_CHANNELS,
+  type LiveAppCall,
   type LiveCommand,
+  type LiveContext,
   type LiveHubState,
   type LiveRealtimeEvent,
   type ProviderSetupState,
@@ -164,6 +166,26 @@ const sahkarmiApi: SahkarmiDesktopApi = {
       ipcRenderer.on(IPC_CHANNELS.liveCommandRun, forward);
       return () => ipcRenderer.removeListener(IPC_CHANNELS.liveCommandRun, forward);
     },
+    setContext: (context) => ipcRenderer.invoke(IPC_CHANNELS.liveContextSet, context),
+    context: () => ipcRenderer.invoke(IPC_CHANNELS.liveContextGet),
+    onContext: (listener) => {
+      const forward = (_event: Electron.IpcRendererEvent, context: LiveContext) =>
+        listener(context);
+      ipcRenderer.on(IPC_CHANNELS.liveContextEvent, forward);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.liveContextEvent, forward);
+    },
+    app: (call) => ipcRenderer.invoke(IPC_CHANNELS.liveAppCall, call),
+    onAppCall: (listener) => {
+      const forward = (_event: Electron.IpcRendererEvent, id: string, call: LiveAppCall) =>
+        listener(id, call);
+      ipcRenderer.on(IPC_CHANNELS.liveAppCallRun, forward);
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.liveAppCallRun, forward);
+    },
+    appAnswer: (id, result, showWindow) =>
+      ipcRenderer.invoke(IPC_CHANNELS.liveAppCallAnswer, id, result, showWindow),
+    approvalShown: (approvalId) => ipcRenderer.invoke(IPC_CHANNELS.liveApprovalShown, approvalId),
+    fitPopup: (height) => ipcRenderer.invoke(IPC_CHANNELS.livePopupFit, height),
+    closePopup: () => ipcRenderer.invoke(IPC_CHANNELS.livePopupClose),
     instant: (sessionId, command) =>
       ipcRenderer.invoke(IPC_CHANNELS.liveInstant, sessionId, command),
     frontControl: (sessionId, name) =>

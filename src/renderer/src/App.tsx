@@ -98,6 +98,7 @@ import {
   settleWelcomeForExistingUser,
   welcomeEligible,
 } from "./onboarding";
+import { createOpenDiveHost } from "./open-dive-host";
 import { listOwnerAsks, needsYouTotal } from "./owner-asks";
 import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
@@ -1504,16 +1505,17 @@ export function App() {
     setView("settings");
   }
 
-  // Hands-on from any app: the shortcut starts Live with the last coworker (or the open one).
-  const [liveStart, setLiveStart] = createSignal<{ botId: string; nonce: number } | null>(null);
-  onCleanup(
-    window.sahkarmi.live?.onCommand?.((command) => {
-      const botId = command.botId || activeBotId() || botList()[0]?.id;
-      if (!botId || (command.type !== "start" && command.type !== "open-chat")) return;
-      selectBot(botId);
-      if (command.type === "start") setLiveStart({ botId, nonce: Date.now() });
-    }) ?? (() => undefined),
-  );
+  // Open Dive runs in its own pop-up window; this window tells it what it must know (B0).
+  const openDive = createOpenDiveHost({
+    bots: botList,
+    activeBotId,
+    messages: (botId) => liveMessages()[botId] ?? [],
+    activeTurn: (botId) => activeTurns()[botId],
+    approvals: () => pendingApprovals(),
+    waiting: () => needsYou(),
+    secureWaiting: () => secureInputs().length > 0,
+    openChat: selectBot,
+  });
 
   function selectBot(botId: string) {
     setCoworkerCards(false);
@@ -2598,10 +2600,7 @@ export function App() {
         void updateBot(botId, { notifications: !muted }).catch(() => undefined);
       },
       createCoworker: () => setNamingCoworker(true),
-      startLive: () =>
-        void window.sahkarmi.live
-          ?.command?.({ id: crypto.randomUUID(), type: "start" })
-          .catch(() => undefined),
+      startLive: () => openDive.open(),
       toggleSidebar: () => setSidebarCollapsed(!leftPanelCollapsed()),
       startTour,
       openHelp: () => {
@@ -2708,10 +2707,7 @@ export function App() {
                   selectBot(botId);
                   focusComposer();
                 }}
-                onHandsOn={(botId) => {
-                  selectBot(botId);
-                  setLiveStart({ botId, nonce: Date.now() });
-                }}
+                onHandsOn={(botId) => openDive.open(botId)}
                 onCreateBot={() => setNamingCoworker(true)}
                 onEditBot={editBot}
                 onMarkUnread={markUnread}
@@ -2784,11 +2780,7 @@ export function App() {
                   if (next === "coworker") setCoworkerCards(true);
                   setView(next);
                 }}
-                onHandsOn={() =>
-                  void window.sahkarmi.live
-                    ?.command?.({ id: crypto.randomUUID(), type: "start" })
-                    .catch(() => undefined)
-                }
+                onHandsOn={() => openDive.open()}
               />
               <Show when={currentHub()}>
                 {(hub) => (
@@ -3006,11 +2998,7 @@ export function App() {
                       rememberSettingsSection(section);
                       setView("settings");
                     }}
-                    startLive={() =>
-                      void window.sahkarmi.live
-                        ?.command?.({ id: crypto.randomUUID(), type: "start" })
-                        .catch(() => undefined)
-                    }
+                    startLive={() => openDive.open()}
                   />
                 </Match>
                 <Match when={view() === "approvals"}>
@@ -3248,7 +3236,7 @@ export function App() {
                         </>
                       }
                       onDraftRequestUsed={() => setDraftRequest(null)}
-                      liveStart={liveStart()}
+                      onOpenDive={(botId) => openDive.open(botId)}
                       isLead={
                         activeBot()?.id ===
                         workspaces().workspaces.find(

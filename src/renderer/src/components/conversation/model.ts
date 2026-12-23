@@ -33,8 +33,8 @@ export interface ConversationProps {
   /** Why this coworker's task waits when the PC is full, given by App. */
   memoryLine?: JSX.Element;
   onDraftRequestUsed?: () => void;
-  /** The Hands-on shortcut asked to start Live with this coworker (a new nonce each time). */
-  liveStart?: { botId: string; nonce: number } | null;
+  /** "Talk to this coworker": opens the Open Dive pop-up pointed at this coworker (B0). */
+  onOpenDive?: (botId: string) => void;
   /** This coworker leads the workspace (CEO): its empty chat also offers a team example. */
   isLead?: boolean;
   agentStatus: AgentStatus;

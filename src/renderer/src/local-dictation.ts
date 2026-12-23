@@ -13,12 +13,18 @@ export interface SegmenterOptions {
   leadMs?: number;
 }
 
+/** Silence that ends a phrase whose words are already a whole command. */
+const HURRY_SAMPLES = Math.round(0.45 * DICTATION_SAMPLE_RATE);
+
 /**
  * Splits microphone audio into spoken phrases using loudness. The quiet level adapts to the room,
  * so a fan or a busy street does not count as speech.
  */
 export class SpeechSegmenter {
   readonly #pause: number;
+  /** A whole command was heard: this short pause ends the phrase (hurry). */
+  #hurry = false;
+  #endedAfterMs = 0;
   readonly #max: number;
   readonly #minSpeech: number;
   readonly #lead: number;
@@ -59,11 +65,22 @@ export class SpeechSegmenter {
       this.#trimLead();
     }
 
-    if (this.#inPhrase && (this.#silence >= this.#pause || this.#length >= this.#max)) {
+    const pause = this.#hurry ? Math.min(this.#pause, HURRY_SAMPLES) : this.#pause;
+    if (this.#inPhrase && (this.#silence >= pause || this.#length >= this.#max)) {
       const phrase = this.#take();
       if (phrase) phrases.push(phrase);
     }
     return phrases;
+  }
+
+  /** The words so far are a whole command: a short pause is enough to end this phrase. */
+  hurry(): void {
+    this.#hurry = this.#inPhrase;
+  }
+
+  /** How long the silence was that ended the last phrase. */
+  get endedAfterMs(): number {
+    return this.#endedAfterMs;
   }
 
   /** True while a phrase is being spoken (its pause has not come yet). */
@@ -105,7 +122,9 @@ export class SpeechSegmenter {
     this.#chunks = [];
     this.#length = 0;
     this.#speech = 0;
+    this.#endedAfterMs = (this.#silence / DICTATION_SAMPLE_RATE) * 1_000;
     this.#silence = 0;
+    this.#hurry = false;
     this.#inPhrase = false;
     return enough ? phrase : null;
   }
@@ -119,8 +138,11 @@ export interface LocalDictationCallbacks {
   onBusy?: (busy: boolean) => void;
   /** The owner just started speaking (Live: a spoken reply stops at once). */
   onSpeechStart?: () => void;
-  /** Text of the phrase so far, while the owner is still speaking (Live). */
-  onPartial?: (text: string) => void;
+  /**
+   * Text of the phrase so far, while the owner is still speaking (Live). True when the words are
+   * already a whole command: then a short pause ends the phrase instead of the usual one.
+   */
+  onPartial?: (text: string) => boolean | undefined;
   /** Microphone loudness 0–1, about ten times a second. */
   onLevel?: (level: number) => void;
 }
@@ -181,7 +203,7 @@ export class LocalDictation {
     }
     for (const phrase of this.#segmenter.push(samples)) {
       // The phrase is cut after a pause: the speech itself ended that long ago.
-      this.#transcribe(phrase, performance.now() - (this.#options.pauseMs ?? 700));
+      this.#transcribe(phrase, performance.now() - this.#segmenter.endedAfterMs);
     }
     const speaking = this.#segmenter.speaking;
     if (speaking && !this.#wasSpeaking) this.#callbacks.onSpeechStart?.();
@@ -202,7 +224,9 @@ export class LocalDictation {
     void window.sahkarmi.voice
       .transcribe(audio)
       .then((result) => {
-        if (result.text && this.#segmenter.speaking) this.#callbacks.onPartial?.(result.text);
+        if (result.text && this.#segmenter.speaking && this.#callbacks.onPartial?.(result.text)) {
+          this.#segmenter.hurry();
+        }
       })
       .catch(() => undefined)
       .finally(() => {

@@ -3,17 +3,17 @@ import { join } from "node:path";
 import { app, BrowserWindow, nativeTheme, type Rectangle, screen } from "electron";
 
 /**
- * The small Open Dive panel that stays on top of other apps while Live runs: the coworker's
- * name, the microphone, what it heard, what it is doing, Stop and "Open chat". It is only a view
- * of the Live session in the main window (state from the Live hub), never a second session.
- * Made on first use, closed when Live ends, so people who never use it pay no memory. It is
- * left out of screen captures, so it never appears in the pictures sent to the AI.
+ * The Open Dive pop-up (B0): a small window of its own on top of every app, opened from the top
+ * bar, the shortcut, the tray or a chat. The one voice session runs in it, so changing screen or
+ * coworker, or minimising Sahkarmi, never ends it. What it needs from the app comes from the main
+ * window (LiveContext). Made on first use and closed with its X, so people who never use it pay
+ * no memory. It is left out of screen captures, so it never appears in the pictures sent to the AI.
  * People can resize it within limits; its size and place are kept for next time (owner, 19 Dec).
  */
 const WIDTH = 340;
-const HEIGHT = 132;
+const HEIGHT = 240;
 export const PANEL_MIN = { width: 300, height: 120 };
-export const PANEL_MAX = { width: 560, height: 420 };
+export const PANEL_MAX = { width: 560, height: 640 };
 const BOUNDS_FILE = "open-dive-panel.json";
 
 /** A remembered place, kept inside the limits and on the visible part of a screen. */
@@ -42,6 +42,25 @@ export function clampPanelBounds(saved: Partial<Rectangle> | null, area: Rectang
   };
 }
 
+/**
+ * The place for the height the content needs: never shorter than the person's own height, never
+ * past the limits or the screen. It grows upwards when there is no room below.
+ */
+export function fitPanelBounds(
+  now: Rectangle,
+  ownHeight: number,
+  needed: number,
+  area: Rectangle,
+): Rectangle {
+  const height = Math.min(
+    Math.max(Math.ceil(needed), ownHeight, PANEL_MIN.height),
+    PANEL_MAX.height,
+    area.height,
+  );
+  const y = Math.max(area.y, Math.min(now.y, area.y + area.height - height));
+  return { ...now, height, y };
+}
+
 function boundsPath(): string {
   return join(app.getPath("userData"), BOUNDS_FILE);
 }
@@ -53,6 +72,17 @@ function savedBounds(): Partial<Rectangle> | null {
   } catch {
     return null;
   }
+}
+
+const ownHeights = new WeakMap<BrowserWindow, number>();
+
+/** The content asks for its height (longer while something is asked, short again after). */
+export function fitPanel(panel: BrowserWindow, needed: number): void {
+  if (!Number.isFinite(needed) || needed <= 0) return;
+  const now = panel.getBounds();
+  const area = screen.getDisplayMatching(now).workArea;
+  const next = fitPanelBounds(now, ownHeights.get(panel) ?? HEIGHT, needed, area);
+  if (next.height !== now.height || next.y !== now.y) panel.setBounds(next);
 }
 
 export function createHandsOnPanel(url: string): BrowserWindow {
@@ -85,6 +115,8 @@ export function createHandsOnPanel(url: string): BrowserWindow {
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
+      // It listens while another app is in front: never slowed down.
+      backgroundThrottling: false,
     },
   });
   // Above ordinary windows (also full-screen ones on a Mac), never in screen captures.
@@ -94,10 +126,14 @@ export function createHandsOnPanel(url: string): BrowserWindow {
   panel.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   panel.webContents.on("will-navigate", (event) => event.preventDefault());
   panel.once("ready-to-show", () => panel.showInactive());
+  // Only the person's own resize changes the height kept for next time (see fitPanel).
+  ownHeights.set(panel, bounds.height);
+  panel.on("resized", () => ownHeights.set(panel, panel.getBounds().height));
   // Keep its size and place for next time (written when it closes, not on every move).
   panel.on("close", () => {
     try {
-      writeFileSync(boundsPath(), JSON.stringify(panel.getBounds()));
+      const height = ownHeights.get(panel) ?? bounds.height;
+      writeFileSync(boundsPath(), JSON.stringify({ ...panel.getBounds(), height }));
     } catch {
       // Next time it opens at the default place.
     }

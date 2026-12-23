@@ -705,8 +705,11 @@
   height: 20px;
 }
 
-.conversation-header-actions .handson-live-toggle:not([aria-pressed="true"]) {
-  display: none;
+/* The place a spoken command opened lights up once, so the person sees where it went (B0). */
+:root[data-voice-opened] .app-top-crumbs {
+  border-radius: var(--radius-sm);
+  outline: 2px solid rgb(var(--primary-rgb) / 0.6);
+  outline-offset: 4px;
 }
 
 /* One reading column (owner, 18 Dec): the task line, the approval card and its tip sit in the

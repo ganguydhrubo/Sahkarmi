@@ -426,7 +426,8 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     // Button answer: Sahkarmi's own place opens by command; nothing is clicked.
     await dictation.onText("Open Settings");
     (await screen.findByRole("button", { name: "In Sahkarmi" })).click();
-    await waitFor(() => expect(appVoice.runAppCommand).toHaveBeenCalledWith("nav:settings"));
+    await waitFor(() => expect(appVoice.runAppCommand).toHaveBeenCalledTimes(1));
+    expect((appVoice.runAppCommand.mock.calls[0] as unknown[])[0]).toBe("nav:settings");
     expect(live.instant).toHaveBeenCalledTimes(1);
   });
 
@@ -436,6 +437,8 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     team?: Array<{ id: string; name: string; role?: string }>;
     onGiveWork?: (botId: string, text: string) => Promise<boolean>;
     onStopCoworker?: (botId: string) => Promise<void>;
+    chosen?: boolean;
+    autostart?: number;
   }) {
     localStorage.setItem("sahkarmi.callTried", "1");
     const live = {
@@ -471,6 +474,8 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
         team={props.team}
         onGiveWork={props.onGiveWork}
         onStopCoworker={props.onStopCoworker}
+        chosen={props.chosen}
+        autostart={props.autostart}
       />
     ));
     return live;
@@ -536,5 +541,24 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     expect(onSend).not.toHaveBeenCalled();
     expect(document.body.textContent).not.toContain("example dot com");
     expect(document.body.textContent).not.toContain("secret");
+  });
+
+  it("asks nothing for the app's own commands when no coworker is chosen, and once for the PC (B0)", async () => {
+    const onSend = vi.fn(async () => true);
+    appVoice.runAppCommand.mockClear();
+    const live = startCall({ onSend, chosen: false, autostart: 1 });
+    // One press opened it: it listens by itself.
+    await waitFor(() => expect(live.authorize).toHaveBeenCalledTimes(1));
+    expect((live.authorize.mock.calls[0] as unknown[])[0]).toBe("");
+    await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
+    await dictation.onText("open settings");
+    await waitFor(() => expect(appVoice.runAppCommand).toHaveBeenCalledTimes(1));
+    expect(live.authorize).toHaveBeenCalledTimes(1);
+    await dictation.onText("sort this sheet by date please");
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    await dictation.onText("and make the header row bold");
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(2));
+    expect(live.authorize).toHaveBeenCalledTimes(2);
+    expect((live.authorize.mock.calls[1] as unknown[])[0]).toBe("maya");
   });
 });

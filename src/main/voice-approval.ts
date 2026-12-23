@@ -1,4 +1,4 @@
-import type { ApprovalRequest } from "../shared/ipc";
+import type { ApprovalRequest, PermissionCategory } from "../shared/ipc";
 
 /**
  * Which waiting approval a spoken "yes" or "no" in Hands-on Live answers, if any. A voice answer
@@ -8,11 +8,40 @@ import type { ApprovalRequest } from "../shared/ipc";
  * - only requests already showing when the owner started speaking (a card that pops up
  *   mid-word is never answered by that word);
  * - only when exactly one such request waits; with several, the owner taps the one they mean.
+ * The Open Dive pop-up shows one request at a time and says which: then only that one is answered,
+ * of any coworker, and only when it was showing before the owner began to speak.
+ * Paying, sending, posting, deleting, installing, commands and passwords never take a spoken yes
+ * (owner, 22 Dec); a spoken no always counts.
  */
 export interface LiveVoiceSession {
   id: string;
   botId: string;
   startedAt: number;
+}
+
+/** The request the pop-up shows now, and since when. */
+export interface ShownApproval {
+  id: string;
+  at: number;
+}
+
+/** Kinds of step a spoken yes may allow; anything not listed needs a click or the phone. */
+const VOICE_SAFE: ReadonlySet<PermissionCategory> = new Set([
+  "research",
+  "file_read",
+  "file_create",
+  "file_modify",
+  "browser_navigation",
+  "browser_interaction",
+  "desktop_control",
+  "downloads",
+]);
+
+export function voiceMayAllow(approval: ApprovalRequest): boolean {
+  if (approval.noVoice || approval.ownerOnly || approval.bindsAccount) return false;
+  if (["payment", "message", "submission"].includes(approval.category)) return false;
+  if (approval.permissionCategory) return VOICE_SAFE.has(approval.permissionCategory);
+  return approval.riskLevel !== "high";
 }
 
 export type VoiceApprovalPick =
@@ -24,19 +53,21 @@ export function pickVoiceApproval(
   session: LiveVoiceSession | null,
   sessionId: string,
   heardAt: number,
+  approve = true,
+  shown: ShownApproval | null = null,
 ): VoiceApprovalPick {
   if (!session || session.id !== sessionId) return { reason: "no-session" };
   const waiting = approvals.filter((approval) => {
-    if (approval.status !== "pending" || approval.botId !== session.botId) return false;
+    if (approval.status !== "pending") return false;
     const created = Date.parse(approval.createdAt);
     if (!Number.isFinite(created)) return false;
     if (approval.expiresAt && Date.parse(approval.expiresAt) <= heardAt) return false;
-    return created >= session.startedAt && created <= heardAt;
+    if (shown) return approval.id === shown.id && shown.at <= heardAt;
+    return approval.botId === session.botId && created >= session.startedAt && created <= heardAt;
   });
   if (waiting.length === 0) return { reason: "none" };
   if (waiting.length > 1) return { reason: "several" };
   const [approval] = waiting;
-  // A critical step takes no spoken yes (or no): phone or the Allow button only.
-  if (approval?.noVoice) return { reason: "phone-or-button" };
+  if (approval && approve && !voiceMayAllow(approval)) return { reason: "phone-or-button" };
   return approval ? { approval } : { reason: "none" };
 }

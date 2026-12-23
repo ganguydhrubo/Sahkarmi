@@ -1,5 +1,6 @@
-/* The small Open Dive panel window: the panel fills it and can be dragged. A 4 px edge all
-   round is not a drag area, so Windows shows the resize arrows on every side (owner, 19 Dec). */
+/* The Open Dive pop-up window (B0): its card fills it and the window can be dragged anywhere
+   that is not a control. A 4 px edge all round is not a drag area, so Windows shows the resize
+   arrows on every side (owner, 19 Dec). */
 html:has(.handson-panel),
 body:has(.handson-panel) {
   height: 100%;
@@ -14,12 +15,9 @@ body:has(.handson-panel) {
 }
 
 .handson-panel {
-  display: grid;
-  gap: 4px;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
-  padding: 10px 12px;
+  overflow: hidden auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface-1);
@@ -29,85 +27,24 @@ body:has(.handson-panel) {
   box-sizing: border-box;
 }
 
-.handson-panel button {
+.handson-panel :is(button, select, input, label, textarea, a, summary, .approval-card) {
   -webkit-app-region: no-drag;
 }
 
-.handson-panel-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.handson-panel-head strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.handson-panel-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-muted);
-}
-
-.handson-panel[data-phase="listening"] .handson-panel-dot,
-.handson-panel[data-phase="hearing"] .handson-panel-dot {
-  background: var(--success, #2e9e5b);
-}
-
-.handson-panel[data-phase="thinking"] .handson-panel-dot,
-.handson-panel[data-phase="speaking"] .handson-panel-dot {
-  background: var(--accent, #e8772e);
-}
-
-.handson-panel-phase {
-  flex: 1;
-  overflow: hidden;
-  color: var(--text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.handson-panel-end {
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.handson-panel-line {
-  overflow: hidden;
+.handson-panel-wait {
   margin: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.handson-panel-doing {
+  padding: 16px;
   color: var(--text-secondary);
 }
 
-.handson-panel-actions {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+.handson-panel .handson-live {
+  margin: 0;
+  border: 0;
+  background: transparent;
 }
 
-.handson-panel-actions button {
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2, transparent);
-  color: var(--text-primary);
-  font-size: var(--fs-xs);
-}
-
-.handson-panel-actions .handson-panel-stop {
-  border-color: var(--danger, #d64545);
-  color: var(--danger, #d64545);
+.handson-panel .approval-list {
+  margin: 0;
+  padding: 0 12px 12px;
+  list-style: none;
 }

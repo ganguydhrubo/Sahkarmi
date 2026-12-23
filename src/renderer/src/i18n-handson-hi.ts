@@ -24,6 +24,7 @@ export const handsOnHi: HandsOnDictionary = {
   engineDismissAll: "सब हटाएँ",
   lvLive: "Open Dive",
   lvTitle: "Open Dive",
+  diveTalkTo: "इस सहकर्मी से बात करें",
   topWhere: "आप कहाँ हैं",
   topHandsOn: "Open Dive",
   topHandsOnHint: "सहकर्मी से बात करें, वह आपकी स्क्रीन देखता है",

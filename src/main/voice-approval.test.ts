@@ -55,7 +55,7 @@ describe("voice approvals are bound to the exact request", () => {
     });
   });
 
-  it("takes no spoken yes or no for a critical card: phone or Allow only", () => {
+  it("takes no spoken yes for a critical card (phone or Allow only), but always a spoken no", () => {
     const pick = pickVoiceApproval(
       [approval("c", "maya", T0 + 1_000, { noVoice: true })],
       session,
@@ -63,5 +63,47 @@ describe("voice approvals are bound to the exact request", () => {
       T0 + 5_000,
     );
     expect(pick).toEqual({ reason: "phone-or-button" });
+    const no = pickVoiceApproval(
+      [approval("c", "maya", T0 + 1_000, { noVoice: true })],
+      session,
+      "live-1",
+      T0 + 5_000,
+      false,
+    );
+    expect(no).toMatchObject({ approval: { id: "c" } });
+  });
+
+  it("never lets a voice pay, send, post, delete, install or run commands (owner, 22 Dec)", () => {
+    for (const permissionCategory of [
+      "payments",
+      "external_messages",
+      "publication",
+      "file_delete",
+      "shell",
+      "account_settings",
+      "official_forms",
+      "business_actions",
+      "app_updates",
+    ] as const) {
+      const pick = pickVoiceApproval(
+        [approval("c", "maya", T0 + 1_000, { permissionCategory })],
+        session,
+        "live-1",
+        T0 + 5_000,
+      );
+      expect(pick, permissionCategory).toEqual({ reason: "phone-or-button" });
+    }
+    const pay = approval("p", "maya", T0 + 1_000, { category: "payment" });
+    expect(pickVoiceApproval([pay], session, "live-1", T0 + 5_000)).toEqual({
+      reason: "phone-or-button",
+    });
+  });
+
+  it("answers only the request the pop-up shows, of any coworker, shown before the words", () => {
+    const waiting = [approval("a", "maya", T0 - 60_000), approval("b", "ravi", T0 + 1_000)];
+    const say = (at: number, shownAt: number) =>
+      pickVoiceApproval(waiting, session, "live-1", at, true, { id: "a", at: shownAt });
+    expect(say(T0 + 5_000, T0 + 2_000)).toMatchObject({ approval: { id: "a" } });
+    expect(say(T0 + 5_000, T0 + 6_000)).toEqual({ reason: "none" });
   });
 });

@@ -33,3 +33,20 @@
 .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place > span:not(.rail-badge)  # menu follows the room (owner, 19 Dec): the same rule now under .left-rail.rail-places-compact, set by rail-room.ts
 .simple-rail-place:hover  # owner, 19 Dec: hover is now a lighter peach on rows that are not open (.simple-rail-place:hover:not(.rail-nav-active)); the old grey is gone
 .usage-ring svg  # owner round, 20 Dec: now .usage-ring > svg; the old rule also pinned the AI logo inside the ring to its corner
+.conversation-header-actions .handson-live-toggle:not([aria-pressed="true"])  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel button  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-actions  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-actions .handson-panel-stop  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-actions button  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-doing  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-dot  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-end  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-head  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-head strong  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-line  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel-phase  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel[data-phase="hearing"] .handson-panel-dot  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel[data-phase="listening"] .handson-panel-dot  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel[data-phase="speaking"] .handson-panel-dot  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+.handson-panel[data-phase="thinking"] .handson-panel-dot  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
+media (max-height: 780px)  # A13 points 3 to 5 (1caf2997): the menu shows two places in a row, so the short-window rule for it is gone

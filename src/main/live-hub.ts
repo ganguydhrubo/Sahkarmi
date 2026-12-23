@@ -1,7 +1,7 @@
 /**
- * The one owner of Hands-on Live's state. The Live session itself runs in the main window (its
- * microphone and speaker); it reports every change here, and the hub is what the chat, the small
- * Hands-on panel and anything else show. Each change carries the session id and a rising number,
+ * The one owner of Open Dive's state. The session itself runs in the pop-up window (its
+ * microphone and speaker); it reports every change here, and the hub is what the main window,
+ * the shortcut and anything else show. Each change carries the session id and a rising number,
  * so a window can drop older or foreign changes; a window that opens asks for the whole state.
  * Commands from any window (Stop, mute, end) pass through here once, by id, so a double click or
  * a shortcut plus a button never acts twice.
@@ -37,7 +37,7 @@ export type LiveCommandType = "start" | "stop" | "end" | "mute" | "unmute" | "op
 export interface LiveCommand {
   id: string;
   type: LiveCommandType;
-  /** "start" only: the coworker to start with (else the last one used). */
+  /** "start" only: the coworker chosen ("Talk to this coworker"); none is fine. */
   botId?: string;
 }
 
@@ -55,8 +55,6 @@ const OFF: Omit<LiveHubState, "seq"> = {
 export class LiveHub {
   #state: LiveHubState = { seq: 0, ...OFF };
   readonly #seen = new Set<string>();
-  /** The coworker Live last ran with: the shortcut starts there. */
-  #lastBotId: string | null = null;
   readonly #onChange: (state: LiveHubState) => void;
   readonly #onCommand: (command: LiveCommand) => void;
 
@@ -70,10 +68,6 @@ export class LiveHub {
 
   get state(): LiveHubState {
     return { ...this.#state };
-  }
-
-  get lastBotId(): string | null {
-    return this.#lastBotId;
   }
 
   /**
@@ -94,7 +88,6 @@ export class LiveHub {
       this.#state = { seq: this.#state.seq, ...OFF, sessionId };
     }
     const next = { ...this.#state, ...stripUndefined(change), seq: this.#state.seq + 1 };
-    if (next.botId) this.#lastBotId = next.botId;
     this.#state = next;
     this.#onChange(this.state);
     return true;
@@ -117,12 +110,8 @@ export class LiveHub {
     }
     // Nothing to stop or mute when Live is off; "start" is the only command then.
     if (command.type !== "start" && this.#state.phase === "off") return false;
-    this.#onCommand({
-      ...command,
-      ...(command.type === "start" && !command.botId && this.#lastBotId
-        ? { botId: this.#lastBotId }
-        : {}),
-    });
+    // "start" without a coworker stays so: Open Dive belongs to no coworker (B0).
+    this.#onCommand(command);
     return true;
   }
 }

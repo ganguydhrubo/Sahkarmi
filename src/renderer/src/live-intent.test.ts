@@ -37,6 +37,13 @@ describe("Hands-on Live spoken commands", () => {
     expect(liveIntent("লাইভ বন্ধ করো।").kind).toBe("end-live");
   });
 
+  it("hears a pause word as a pause, never as an order to cancel the task (B1)", () => {
+    for (const phrase of ["Wait", "Hold on.", "one second", "एक मिनट", "দাঁড়াও", "espera", "等一下"]) {
+      expect(liveIntent(phrase).kind, phrase).toBe("wait");
+    }
+    expect(liveIntent("wait for the file and then open it").kind).toBe("say");
+  });
+
   it("treats longer instructions as instructions, even when they contain a command word", () => {
     expect(liveIntent("stop the music in Spotify please now")).toEqual({
       kind: "say",

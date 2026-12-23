@@ -66,6 +66,9 @@ const MAC_KEY_CODES: Record<number, number> = {
   220: 42, // \
   221: 30, // ]
   222: 39, // '
+  173: 74, // mute
+  174: 73, // volume down
+  175: 72, // volume up
 };
 const LETTER_CODES: Record<string, number> = {
   A: 0,

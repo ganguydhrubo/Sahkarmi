@@ -595,6 +595,87 @@ describe("Hands-on Live instant commands", () => {
   });
 });
 
+describe("Open Dive: volume, windows, the click ring and no useless loops (B1)", () => {
+  const windows = {
+    windows: [
+      { handle: "0x10", title: "Untitled - Notepad", process: "notepad" },
+      { handle: "0x20", title: "Sahkarmi", sahkarmi: true },
+      { handle: "0x30", title: "Budget.xlsx - Excel", process: "EXCEL" },
+      { handle: "0x40", title: "A - Word", process: "WINWORD" },
+      { handle: "0x50", title: "B - Word", process: "WINWORD" },
+    ],
+    foreground: "0x10",
+  };
+  const live = async (screenAfter?: () => Promise<string | null>) => {
+    const { host, requests } = fakeHost({ list_windows: windows });
+    const pointAt = vi.fn(async () => undefined);
+    const service = new DesktopControlService({
+      host,
+      level: () => "auto",
+      authorize: async () => ({ allowed: true, reason: "" }),
+      notify: () => undefined,
+      botName: () => "Asha",
+      screenAfter,
+      pointAt,
+    });
+    await service.beginLive({ botId: "asha", provider: "codex", threadId: "thread-asha" });
+    return { service, requests, pointAt };
+  };
+
+  it("turns the volume and goes to a window by its app's name, never guessing between two", async () => {
+    const { service, requests } = await live();
+    const say = (command: Parameters<typeof service.runInstant>[3]) =>
+      service.runInstant("asha", "codex", "t", command);
+    expect((await say({ kind: "volume", direction: "down" })).done).toBe(true);
+    expect(requests.at(-1)).toMatchObject({ op: "key", chords: [[{ vk: 0xae }]], repeat: 5 });
+    await say({ kind: "window", name: "excel" });
+    expect(requests.at(-1)).toMatchObject({ handle: "0x30" });
+    await say({ kind: "window", name: null });
+    expect(requests.at(-1)).toMatchObject({ handle: "0x30" });
+    expect(await say({ kind: "window", name: "word" })).toEqual({ done: false, reason: "several" });
+    expect(await say({ kind: "window", name: "paint" })).toEqual({ done: false, reason: "none" });
+  });
+
+  it("shows the ring where it will click, before the click", async () => {
+    const { service, requests, pointAt } = await live();
+    pointAt.mockImplementation(async () => {
+      expect(requests.some((request) => request.op === "click")).toBe(false);
+      return undefined;
+    });
+    await service.handleDynamicTool(call("click", { x: 10, y: 20 }), "codex");
+    expect(pointAt).toHaveBeenCalledWith(10, 20);
+    expect(requests.at(-1)).toMatchObject({ op: "click" });
+  });
+
+  it("stops after three steps that change nothing, until the owner speaks again", async () => {
+    let screen: string | null = "";
+    const { service, requests } = await live(async () => screen);
+    const click = (turnId: string) =>
+      service.handleDynamicTool({ ...call("click", { x: 1, y: 2 }), turnId }, "codex");
+    expect((await click("t1")).success).toBe(true);
+    expect((await click("t1")).success).toBe(true);
+    const third = await click("t1");
+    expect(third.success).toBe(false);
+    expect(JSON.stringify(third)).toContain("ask the owner");
+    const before = requests.length;
+    expect((await click("t1")).success).toBe(false);
+    expect(requests).toHaveLength(before);
+    expect((await click("t2")).success).toBe(true);
+    // A screen that could not be read is no proof of anything.
+    screen = null;
+    for (let step = 0; step < 5; step += 1) {
+      expect((await click("t3")).success).toBe(true);
+    }
+  });
+
+  it("reads nothing of the app in front while control of this PC is off", async () => {
+    const { service, requests } = setup({ level: "deny" });
+    expect(await service.frontControl("Save")).toBeNull();
+    await service.warm();
+    expect(requests).toHaveLength(0);
+  });
+});
+
 describe("Several safe steps in one call, and the screen after each step during Live", () => {
   const front = {
     windows: [{ handle: "0x10", title: "Untitled - Notepad", x: 0, y: 0, width: 800, height: 600 }],

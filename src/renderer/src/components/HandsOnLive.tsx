@@ -7,6 +7,7 @@ import {
   onCleanup,
   onMount,
   Show,
+  untrack,
 } from "solid-js";
 import type { LiveRealtimeEvent, LiveRealtimeOption, VoiceModelInfo } from "../../../shared/ipc";
 import "./handson-live.css";
@@ -43,6 +44,7 @@ import {
   voiceState,
 } from "../voice-store";
 import { AgentAvatar } from "./AgentAvatar";
+import DiveHelperOffer from "./DiveHelperOffer";
 import { lt } from "./live-text";
 
 const CALL_TRIED = "sahkarmi.callTried";
@@ -96,7 +98,28 @@ type LivePhase =
   | "thinking"
   | "speaking";
 
+/** The app's own commands, run where the app is: in this window, or asked of the main one. */
+export interface AppByVoice {
+  place: (said: string) => Promise<{ id: string; place: string } | null>;
+  find: (query: string) => Promise<unknown>;
+  describe: () => Promise<string>;
+  run: (
+    id: string,
+    args?: Record<string, string>,
+    sessionId?: string,
+  ) => Promise<{ done: boolean; line: string; undo?: () => unknown }>;
+}
+
 export interface HandsOnLiveProps {
+  /** Shown in the pop-up window (B0): it fills the window and belongs to no coworker. */
+  popup?: boolean;
+  /** The person chose this coworker; else the session has none and this one does work on the PC. */
+  chosen?: boolean;
+  app?: AppByVoice;
+  /** The answer of a command that waited for the owner's OK (from the main window). */
+  appLine?: { id: number; text: string; undo?: () => unknown } | null;
+  /** Shows the coworker's chat; without it the message box here takes the focus. */
+  onOpenChat?: () => void;
   botId: string;
   botName: string;
   /** Stops the coworker's current task (spoken "stop", "cancel", "wait"…). */
@@ -183,16 +206,43 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       8_000,
     );
   }
+  const appByVoice = async (): Promise<AppByVoice> => {
+    if (props.app) return props.app;
+    const voice = await import("../app-voice");
+    return {
+      place: voice.spokenPlace,
+      find: (query) => voice.findAppCommands(query),
+      describe: async () => voice.describeAppState(),
+      run: (id, args = {}, session) =>
+        voice.runAppCommand(id, args, session ? askOwner : undefined, showAppLine),
+    };
+  };
+  createEffect(
+    on(
+      () => props.appLine?.id,
+      () => {
+        const line = props.appLine;
+        if (line) showAppLine({ done: true, line: line.text, undo: line.undo });
+      },
+    ),
+  );
+  const chosen = () => props.chosen !== false;
+  /** Whose name the session carries: the chosen coworker, else Open Dive itself. */
+  const title = () => (chosen() ? props.botName : t("lvTitle"));
+  /** The coworker this session may use the PC through now; null until the first work on it. */
+  let heldFor: string | null = null;
+  /** Work on this PC began in this session: the faster helper may be offered now. */
+  const [pcWork, setPcWork] = createSignal(false);
   /** One app command of the live model: found, run or described here, answered to main. */
   async function answerApp(event: Extract<LiveRealtimeEvent, { type: "app" }>) {
-    const { describeAppState, findAppCommands, runAppCommand } = await import("../app-voice");
+    const app = await appByVoice();
     let text: string;
     try {
       if (event.tool === "find_commands") {
         const query = typeof event.args.query === "string" ? event.args.query : "";
-        text = JSON.stringify(await findAppCommands(query));
+        text = JSON.stringify(await app.find(query));
       } else if (event.tool === "describe_app_state") {
-        text = describeAppState();
+        text = await app.describe();
       } else {
         const id = typeof event.args.id === "string" ? event.args.id : "";
         let args: Record<string, string> = {};
@@ -206,7 +256,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         } catch {
           // No words given: a command that needs some says so.
         }
-        const outcome = await runAppCommand(id, args, askOwner, showAppLine);
+        const outcome = await app.run(id, args, sessionId);
         if (outcome.done) {
           clearTimeout(appLineTimer);
           setAppLine({ text: outcome.line, undo: outcome.undo });
@@ -490,15 +540,17 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             setPhase("hearing");
           },
           onPartial: (text) => {
-            if (props.secureWaiting) return;
+            if (props.secureWaiting) return false;
             setPartial(text);
             void runEarly(text);
+            // "Stop", "open approvals": whole already, so it need not wait out the long pause.
+            return liveIntent(text).kind !== "say" || instantCommand(text) !== null;
           },
           onText: (text, endedAt) => void send(text, endedAt),
           onLevel: setLevel,
           onError: (message) => setProblem(message),
         },
-        { pauseMs: 1_500, partialEveryMs: 1_100 },
+        { pauseMs: 1_500, partialEveryMs: 700 },
       );
       await dictation.start();
       if (stale(run)) return abandon();
@@ -638,6 +690,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       if (props.busy) props.onStopTask();
       return;
     }
+    if (intent.kind === "wait") {
+      realtimeAudio?.interrupt();
+      return;
+    }
     if (intent.kind === "yes" || intent.kind === "no") {
       if (await decideByVoice(intent.kind === "yes")) {
         setHeard(`${said} — ${lt(intent.kind === "yes" ? "lvApprovedVoice" : "lvDeclinedVoice")}`);
@@ -646,18 +702,45 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   }
 
   async function authorizeSession(run: number) {
-    // One OK for the whole session; the microphone already listens, so "yes" answers it.
-    setPhase("authorizing");
+    // One OK for the whole session; the microphone already listens, so "yes" answers it. With no
+    // coworker chosen nothing is asked: the app's own commands need no hold on this PC. A
+    // provider's live model sees and acts itself, so it always needs one.
+    const botId = chosen() || usingRealtime() ? props.botId : "";
+    if (botId) setPhase("authorizing");
     const authority = await window.sahkarmi.live
-      ?.authorize(props.botId, sessionId)
+      ?.authorize(botId, sessionId)
       .catch((error: unknown) => ({ allowed: false, reason: cleanVoiceError(error) }));
     if (stale(run) || phase() === "off") return;
+    heldFor = authority?.allowed && botId ? botId : null;
     if (authority && !authority.allowed) {
       setProblem(authority.reason);
       await stop();
       return;
     }
     setPhase(props.busy ? "thinking" : "listening");
+  }
+
+  /**
+   * The first work on this PC in a session without a coworker, or after the person turned to
+   * another one: asks for that coworker's hold on the PC, once.
+   */
+  async function holdPc(): Promise<boolean> {
+    setPcWork(true);
+    if (heldFor === props.botId || !sessionId) return true;
+    const run = startRun;
+    const botId = props.botId;
+    setPhase("authorizing");
+    const authority = await window.sahkarmi.live
+      ?.authorize(botId, sessionId)
+      .catch((error: unknown) => ({ allowed: false, reason: cleanVoiceError(error) }));
+    if (stale(run) || phase() === "off") return false;
+    setPhase(props.busy ? "thinking" : "listening");
+    if (authority && !authority.allowed) {
+      setProblem(authority.reason);
+      return false;
+    }
+    heldFor = botId;
+    return true;
   }
 
   /** A spoken phrase: a command (stop, yes, no, end Live) or words for the coworker. */
@@ -685,6 +768,13 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       stopSpeaking();
       if (props.busy) props.onStopTask();
       setPhase("listening");
+      return;
+    }
+    if (intent.kind === "wait") {
+      // The voice stops and listens; the task goes on. Only "stop" or "cancel" ends a task.
+      stopSpeaking();
+      setHeard(props.busy ? `${said} — ${lt("lvStillWorking")}` : said);
+      setPhase(props.busy ? "thinking" : "listening");
       return;
     }
     if (intent.kind === "yes" || intent.kind === "no") {
@@ -756,8 +846,8 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     // "Open Settings", "go to the Board": Sahkarmi's own places open at once, by command (never a
     // click inside Sahkarmi), and the card says where it went. When the app in front has a control
     // by the same name, the card asks which one is meant instead of guessing.
-    const voice = await import("../app-voice");
-    const place = await voice.spokenPlace(said).catch(() => null);
+    const voice = await appByVoice();
+    const place = await voice.place(said).catch(() => null);
     if (place && place.id !== "nav:back" && sessionId) {
       const front = await window.sahkarmi.live
         ?.frontControl?.(sessionId, place.place)
@@ -769,7 +859,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         return;
       }
     }
-    const opened = place ? await voice.runAppCommand(place.id).catch(() => null) : null;
+    const opened = place ? await voice.run(place.id).catch(() => null) : null;
     if (opened?.done) {
       setHeard(`${said} — ${opened.line}`);
       setPhase("listening");
@@ -779,6 +869,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     // coworker as words. One already run early from the words so far is not run twice.
     const instant = instantCommand(said);
     if (instant && sessionId) {
+      if (!(await holdPc())) return;
       const key = JSON.stringify(instant);
       const done =
         key === earlyCommand ||
@@ -802,6 +893,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     }
     setHeld(null);
     setHeard(said);
+    if (!(await holdPc())) return;
     firstStepFrom = endedAt;
     startedFrom = endedAt;
     wordsFrom = endedAt;
@@ -820,7 +912,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
    */
   async function runEarly(words: string) {
     const instant = instantCommand(words);
-    if (!instant || !EARLY.has(instant.kind) || !sessionId) return;
+    if (!instant || !EARLY.has(instant.kind) || !sessionId || !heldFor) return;
     const key = JSON.stringify(instant);
     if (earlyCommand === key) return;
     earlyCommand = key;
@@ -838,13 +930,11 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   ) {
     setAsking(null);
     if (where === "sahkarmi") {
-      const opened = await (await import("../app-voice"))
-        .runAppCommand(question.id)
-        .catch(() => null);
+      const opened = await (await appByVoice()).run(question.id).catch(() => null);
       setHeard(
         opened?.done ? `${said || question.place} — ${opened.line}` : said || question.place,
       );
-    } else if (sessionId) {
+    } else if (sessionId && (await holdPc())) {
       // Through the same desktop checks as any coworker step (an approval when it matters).
       const result = await window.sahkarmi.live
         ?.instant?.(sessionId, { kind: "click", name: question.place })
@@ -896,6 +986,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       void window.sahkarmi.live?.report?.(sessionId, { phase: "off" })?.catch(() => undefined);
     }
     setMicPaused(false);
+    heldFor = null;
     // Live ends: the session's authority over this PC goes with it.
     await window.sahkarmi.live?.stop(props.botId).catch(() => undefined);
     setPhase("off");
@@ -903,6 +994,17 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     setLevel(0);
   }
 
+  // Turned to another coworker: its earlier reply is not news, and is not read out.
+  createEffect(
+    on(
+      () => props.botId,
+      () => {
+        spokenReplyId = props.latestReply?.id ?? null;
+        replyBeforeTask = spokenReplyId;
+      },
+      { defer: true },
+    ),
+  );
   // The coworker finished: read the reply aloud (once), then listen again.
   createEffect(
     on(
@@ -1008,7 +1110,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     const change = {
       phase: current,
       botId: props.botId,
-      botName: props.botName,
+      botName: title(),
       heard: partial() || heard(),
       doing: current === "speaking" ? modelSaid().slice(0, 120) : doingNow(),
       micPaused: micPaused(),
@@ -1033,15 +1135,15 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     }
   });
   onCleanup(() => stopCommands?.());
-  // The Hands-on shortcut started Live in this chat.
-  createEffect(
-    on(
-      () => props.autostart,
-      (nonce) => {
-        if (nonce && phase() === "off") void start();
-      },
-    ),
-  );
+  // Opened with one press: it listens at once, as soon as the voice on this computer is known
+  // to be ready. Without a voice yet, the setup shows and starting is the person's own press.
+  let startedNonce = 0;
+  createEffect(() => {
+    const nonce = props.autostart ?? 0;
+    if (!nonce || nonce === startedNonce || !voiceState()) return;
+    startedNonce = nonce;
+    if (untrack(phase) === "off" && untrack(ready)) void untrack(start);
+  });
   onCleanup(() => void stop());
 
   // A session that was on and has ended shows "Session ended" until Restart or Close.
@@ -1074,7 +1176,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     micPaused() && phase() !== "off" ? lt("lvMuted") : phaseText() || lt("lvStopped");
   const sendLiveCommand = (type: "mute" | "unmute") =>
     void window.sahkarmi.live?.command?.({ id: crypto.randomUUID(), type }).catch(() => undefined);
-  const focusChat = () => document.querySelector<HTMLElement>(".composer-editor-surface")?.focus();
+  const focusChat = () =>
+    props.onOpenChat
+      ? props.onOpenChat()
+      : document.querySelector<HTMLElement>(".composer-editor-surface")?.focus();
 
   /**
    * Live is on (the design's floating card): portrait, name and one state pill with End Live;
@@ -1085,8 +1190,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const ActiveCard = () => (
     <div class="handson-card">
       <header class="handson-card-head">
-        <AgentAvatar bot={props.bot} />
-        <strong class="handson-card-name">{props.botName}</strong>
+        <Show when={chosen()}>
+          <AgentAvatar bot={props.bot} />
+        </Show>
+        <strong class="handson-card-name">{title()}</strong>
         <span class="handson-card-pill" role="status" data-state={phase()}>
           <span
             class="handson-live-meter"
@@ -1191,6 +1298,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           </div>
         )}
       </Show>
+      <Show when={pcWork()}>
+        <DiveHelperOffer />
+      </Show>
       <Show when={asking()}>
         {(question) => (
           <div class="handson-card-ask" aria-live="polite">
@@ -1249,7 +1359,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         </p>
       </Show>
       <p class="handson-card-quiet">
-        {lt("lvScreen", { name: props.botName })}. {lt("lvSnapshots")}
+        <Show when={chosen()} fallback={lt("lvPcBy", { name: props.botName })}>
+          {lt("lvScreen", { name: props.botName })}. {lt("lvSnapshots")}
+        </Show>
       </p>
       <div class="handson-card-actions">
         <button
@@ -1322,8 +1434,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   const EndedCard = () => (
     <div class="handson-card">
       <header class="handson-card-head">
-        <AgentAvatar bot={props.bot} />
-        <strong class="handson-card-name">{props.botName}</strong>
+        <Show when={chosen()}>
+          <AgentAvatar bot={props.bot} />
+        </Show>
+        <strong class="handson-card-name">{title()}</strong>
         {/* The talk ended, not the task: say the same as the chat's header (owner, 22 Dec). */}
         <span class="handson-card-pill" data-state={props.busy ? "thinking" : "off"}>
           {props.busy ? lt("lvThinking") : lt("lvStopped")}
@@ -1380,7 +1494,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   return (
     <section
       class="handson-live"
-      classList={{ "handson-live-active": phase() !== "off" }}
+      classList={{
+        "handson-live-active": phase() !== "off",
+        "handson-live-popup": props.popup === true,
+      }}
       aria-label={t("lvTitle")}
     >
       <Show when={phase() !== "off"}>
@@ -1420,7 +1537,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       </Show>
 
       <Show when={phase() === "off"}>
-        <p class="handson-live-hint">{lt("lvHint", { name: props.botName })}</p>
+        <p class="handson-live-hint">
+          {chosen() ? lt("lvHint", { name: props.botName }) : lt("lvHintApp")}
+        </p>
       </Show>
       <Show when={phase() === "off" && !ended() && problem()}>
         {(text) => (
