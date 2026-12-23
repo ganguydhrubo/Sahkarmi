@@ -50,6 +50,7 @@ import { BrowserProfileStore } from "../backend/browser-profiles";
 import { browserPagesFromAudit } from "../backend/browser-state";
 import { BudgetStore } from "../backend/budget-store";
 import { BusinessStore } from "../backend/business-store";
+import { mailId } from "../backend/channels/email-channel";
 import { imapMailbox } from "../backend/channels/imap-mailbox";
 import { mailDesk } from "../backend/channels/mail-desk";
 import {
@@ -105,6 +106,7 @@ import { PermissionService } from "../backend/permission-service";
 import { PinStore } from "../backend/pin-store";
 import { readPreview } from "../backend/preview-reader";
 import { readProcesses } from "../backend/process-reader";
+import { ProofStore } from "../backend/proof-store";
 import { ProviderSetup } from "../backend/provider-setup";
 import { ResourceAssignmentStore } from "../backend/resource-assignments";
 import { designRoutine } from "../backend/routine-designer";
@@ -515,6 +517,11 @@ let routineStore: RoutineStore | null = null;
 let routineWebhooks: RoutineWebhooks | null = null;
 /** What the app does for coworkers through their one "desk" tool; each part adds its actions. */
 const desk = new Desk();
+/** Files that only show themselves; anything else is shown in its folder, never started. */
+const OPENS_AS_DOCUMENT =
+  /\.(pdf|docx|xlsx|pptx|odt|ods|odp|csv|tsv|txt|md|json|xml|png|jpe?g|gif|webp|bmp|mp3|wav|m4a|mp4|mov|webm)$/i;
+/** Mails that were being sent when the app closed: looked up in the Sent folder once. */
+let lookForMails: (() => Promise<void>) | null = null;
 let workflowEngine: WorkflowEngine | null = null;
 let workflowStore: WorkflowGraphStore | null = null;
 /** An End box's note also goes to the owner's own Telegram chat when that is paired. */
@@ -4284,6 +4291,7 @@ if (!hasSingleInstanceLock) {
         approvals,
         nameFor: (botId) => service.listBots().find((bot) => bot.id === botId)?.name,
         onApprovalCreated: (approval) => service.apiApprovalCreated(approval),
+        around: (botId, tool, args, run) => service.aroundOutside(botId, tool, args, run),
       });
       service.setApiIntegrations(apis);
       if (desktopControlSupported()) {
@@ -4853,6 +4861,43 @@ if (!hasSingleInstanceLock) {
       service.on("event", (event) => rules.handleEvent(event));
       service.attachRules((input) => rules.before(input));
       service.attachDesk(desk);
+      try {
+        const proofs = new ProofStore(join(app.getPath("userData"), "proofs.sqlite"));
+        const leftOpen = proofs.closeLeftOpen();
+        service.attachProofs(proofs, () => features.isEnabled("proof-of-work"));
+        app.on("will-quit", () => proofs.close());
+        handleTrusted(IPC_CHANNELS.proofList, () => proofs.summaries());
+        handleTrusted(IPC_CHANNELS.proofGet, (key: unknown) =>
+          proofs.get(requireString(key, "key")),
+        );
+        handleTrusted(IPC_CHANNELS.proofOpen, async (input: unknown) => {
+          if (!isObject(input)) throw new Error("Invalid request.");
+          const path = requireString(input.path, "path");
+          // Only a file this proof names, and nothing that would run when opened.
+          if (!proofs.get(requireString(input.key, "key"))?.files.includes(path)) {
+            throw new Error("Not a file of this proof.");
+          }
+          if (!OPENS_AS_DOCUMENT.test(path)) {
+            shell.showItemInFolder(path);
+            return;
+          }
+          const error = await shell.openPath(path);
+          if (error) throw new Error(error);
+        });
+        lookForMails = async () => {
+          for (const action of leftOpen.splice(0)) {
+            const settings =
+              action.name === "mail_send" ? phoneChannels?.email?.settingsFor(action.botId) : null;
+            if (!settings) continue;
+            const went = await imapMailbox(settings)
+              .wasSent(mailId(action.id, settings.address))
+              .catch(() => false);
+            if (went) proofs.end(action.id, "done");
+          }
+        };
+      } catch (error) {
+        appLog.write("error", "Proofs of finished work unavailable", String(error));
+      }
       const rulesReady = rules
         .initialize()
         .catch((error) => appLog.write("error", "automatic rules unreadable", String(error)));
@@ -5138,6 +5183,7 @@ if (!hasSingleInstanceLock) {
           }),
         (mail) => workflowEngine?.waitsForMail(mail) ?? false,
       );
+      void lookForMails?.();
       // C5: coworkers the owner let in may read, sort and draft in that mailbox.
       desk.add(
         mailDesk({
@@ -5145,10 +5191,23 @@ if (!hasSingleInstanceLock) {
             const settings = phoneChannels?.email?.settingsFor(botId);
             return settings ? imapMailbox(settings) : null;
           },
-          send: async (mail) => {
+          send: async (mail, botId) => {
             const email = phoneChannels?.email;
             if (!email) throw new Error("Email is not connected.");
-            await email.sendTo(mail);
+            await service.sendNoted(botId, mail, async (id) => {
+              try {
+                await email.sendTo({ ...mail, id });
+              } catch (error) {
+                // The line broke after the server took it, perhaps: the Sent folder knows.
+                const settings = email.settingsFor(botId);
+                const went = settings
+                  ? await imapMailbox(settings)
+                      .wasSent(mailId(id, settings.address))
+                      .catch(() => false)
+                  : false;
+                if (!went) throw error;
+              }
+            });
           },
           askToSend: ({ botId }, mail) =>
             service.askToSend({

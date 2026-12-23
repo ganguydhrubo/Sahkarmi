@@ -13,6 +13,7 @@ import type {
   ApprovalCategory,
   ApprovalRequest,
 } from "../../shared/ipc";
+import { coverChanges, coverOf } from "../approval-cover";
 import type { ApprovalStore } from "../approval-store";
 import { JsonFile } from "../json-file";
 import { isRecord } from "../protocol";
@@ -111,11 +112,41 @@ export interface ApiIntegrationServiceOptions {
   fetch?: HttpFetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** Notes an outside write before it is made, or says why it must not be made (F1, F13). */
+  around?: <T extends { success: boolean }>(
+    botId: string,
+    tool: string,
+    args: unknown,
+    run: (id: string | null) => Promise<T>,
+  ) => Promise<T | { refusal: string }>;
   /**
    * One tap: try a plain key on the known services, test a ready API at once and switch it on
    * for all coworkers when every test passes. The app turns this on; tests leave it off.
    */
   autoConnect?: boolean;
+}
+
+const USED = (ticket: string) =>
+  `Approval ${ticket} was already used once. Ask again if this must happen again.`;
+
+/** What a call sends, for the owner's card and for the check against it. */
+const content = (request: ApiRequest) => ({
+  path: request.path,
+  query: request.query,
+  body: request.body,
+});
+
+/** Services that take an id for a write, so the same write sent twice counts once. */
+const REPEAT_HEADERS: Record<string, string> = {
+  "api.stripe.com": "Idempotency-Key",
+  "connect.squareup.com": "Idempotency-Key",
+  "api-m.paypal.com": "PayPal-Request-Id",
+  "api-m.sandbox.paypal.com": "PayPal-Request-Id",
+};
+
+function withRepeatGuard(request: ApiRequest, baseUrl: string, id: string | null): ApiRequest {
+  const header = id ? REPEAT_HEADERS[new URL(baseUrl).host] : undefined;
+  return header && id ? { ...request, headers: { ...request.headers, [header]: id } } : request;
 }
 
 export interface ApiToolResult {
@@ -133,7 +164,6 @@ export class ApiIntegrationService {
   readonly #file: JsonFile<StoredFile>;
   readonly #options: ApiIntegrationServiceOptions;
   readonly #limiter: RateLimiter;
-  readonly #usedTickets = new Set<string>();
   #items: StoredIntegration[] = [];
   #loaded: Promise<void> | null = null;
   #writes: Promise<void> = Promise.resolve();
@@ -678,7 +708,14 @@ export class ApiIntegrationService {
       if (!ticket) return this.#pause(item, bot, request, label, mark);
       const problem = this.#ticketProblem(ticket, bot.id, mark);
       if (problem) return { success: false, text: problem };
-      this.#usedTickets.add(ticket);
+      const approved = this.#options.approvals.get(ticket);
+      const changes = approved?.covers
+        ? coverChanges(approved.covers, coverOf(content(request)))
+        : ["This approval is from an older version of the app."];
+      if (changes.length > 0) return this.#pause(item, bot, request, label, mark, changes);
+      if (!(await this.#options.approvals.use(ticket))) {
+        return { success: false, text: USED(ticket) };
+      }
     }
 
     const wait = this.#limiter.take(item.id);
@@ -694,14 +731,29 @@ export class ApiIntegrationService {
         success: false,
         text: `The key for ${item.name} cannot be read on this PC. Ask the owner to add it again.`,
       };
-    const response = await sendApiRequest({
-      baseUrl: item.baseUrl,
-      auth: item.auth,
-      key,
-      request,
-      fetch: this.#options.fetch,
-      sleep: this.#options.sleep,
-    });
+    const { baseUrl, auth } = item;
+    const send = async (id: string | null) => {
+      const answer = await sendApiRequest({
+        baseUrl,
+        auth,
+        key,
+        request: withRepeatGuard(request, baseUrl, id),
+        fetch: this.#options.fetch,
+        sleep: this.#options.sleep,
+      });
+      return { success: answer.ok, text: `${answer.status ?? ""} ${answer.error ?? ""}`, answer };
+    };
+    const noted =
+      risky && this.#options.around
+        ? await this.#options.around(
+            bot.id,
+            `${request.method === "DELETE" ? "delete" : "send"} ${item.name} ${label}`,
+            content(request),
+            send,
+          )
+        : await send(null);
+    if ("refusal" in noted) return { success: false, text: noted.refusal };
+    const response = noted.answer;
     item.calls += 1;
     if (!response.ok) item.errors += 1;
     item.lastUsedAt = this.#iso();
@@ -738,10 +790,12 @@ export class ApiIntegrationService {
     request: ApiRequest,
     label: string,
     mark: string,
+    changes: readonly string[] = [],
   ): Promise<ApiToolResult> {
     const approvals = this.#options.approvals;
     if (!approvals) return { success: false, text: "Approvals are unavailable." };
     const who = this.#options.nameFor?.(bot.id) ?? "A coworker";
+    const covers = coverOf(content(request));
     let shared = "";
     try {
       shared = JSON.stringify({ query: request.query, body: request.body }, null, 2).slice(
@@ -757,6 +811,7 @@ export class ApiIntegrationService {
       category: approvalCategory(`${label} ${request.path}`),
       details: [
         `${who} wants to use your ${item.name} connection to ${plainAction(request.method)}.`,
+        ...(changes.length ? [`Changed since your last yes:\n${changes.join("\n")}`] : []),
         "What will happen: it happens for real, straight away, and only once.",
         `Nothing happens until you choose. If you reject, ${who} will not do this.`,
       ].join("\n"),
@@ -766,7 +821,8 @@ export class ApiIntegrationService {
         `${request.method} ${item.baseUrl}${request.path.startsWith("/") ? "" : "/"}${request.path}`,
         shared,
       ].join("\n"),
-      amount: null,
+      amount: [covers.amount, covers.currency].filter(Boolean).join(" ") || null,
+      covers,
     });
     this.#options.onApprovalCreated?.(approval);
     return {
@@ -786,8 +842,7 @@ export class ApiIntegrationService {
       return `Approval ${ticket} is still waiting for the owner. Do not retry until you are told it was approved.`;
     if (approval.status !== "approved")
       return `The owner did not approve ${ticket}. Do not make this call.`;
-    if (this.#usedTickets.has(ticket))
-      return `Approval ${ticket} was already used once. Ask again if this must happen again.`;
+    if (approval.usedAt) return USED(ticket);
     const decidedAt = approval.decidedAt ? Date.parse(approval.decidedAt) : Number.NaN;
     if (!Number.isFinite(decidedAt) || this.#now() - decidedAt > APPROVAL_MAX_AGE_MS) {
       return `Approval ${ticket} is too old. Ask again.`;

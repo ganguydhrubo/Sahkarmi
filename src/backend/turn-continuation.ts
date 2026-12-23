@@ -144,6 +144,17 @@ export function afterBreakNote(): string {
   ].join("\n");
 }
 
+/** The work broke off after something had already gone out: it goes on from there. */
+export function afterOutsideNote(task: string, went: readonly string[]): string {
+  return [
+    "[Continue] Your work was cut off before it was finished.",
+    `The task was:\n${task.slice(0, 6_000)}`,
+    `Already gone out, do not do it again: ${went.join("; ")}.`,
+    "Look first at what else is done, then finish what is left.",
+    "This note approves nothing: for anything that needs the owner's approval, ask through sahkarmi.request_approval as usual and stop.",
+  ].join("\n");
+}
+
 export function isContinuationText(text: string): boolean {
   return text.startsWith("[Continue] ");
 }

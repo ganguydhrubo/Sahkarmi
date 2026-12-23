@@ -46,6 +46,7 @@ import { KnowledgeService } from "./knowledge/knowledge-service";
 import { MailboxStore } from "./mailbox-store";
 import { setMemoryProbe } from "./memory-pressure";
 import { PermissionService } from "./permission-service";
+import { ProofStore } from "./proof-store";
 import { RoutineStore } from "./routine-store";
 import type { NewRunEvent } from "./run-events";
 import { LearnedSkills } from "./skill-library";
@@ -3146,6 +3147,89 @@ describe.sequential("AgentService", () => {
     expect(deliveries.filter((item) => item.text === "Make the stock list")).toHaveLength(2);
     // Nothing is left for the owner to press.
     expect(deliveries.find((item) => item.id === deliveryId)?.offerRerun).toBeFalsy();
+  });
+
+  it.each(["unknown", "done"] as const)(
+    "does not send twice when the app closed after an outside write that is %s (F1 point 4)",
+    async (state) => {
+      process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "The rest is ready.";
+      const { store, mailbox } = openStores();
+      await store.initialize();
+      await mailbox.initialize();
+      await store.getOrCreate("chief");
+      const task = "Send the reminder to the first customer";
+      const receipt = await mailbox.enqueue({
+        sender: { kind: "user" },
+        recipientBotIds: ["chief"],
+        text: task,
+      });
+      const deliveryId = receipt.deliveries[0]?.id ?? "";
+      await mailbox.markStarting(deliveryId);
+      await mailbox.markRunning(deliveryId, "turn-lost");
+      const proofs = new ProofStore(":memory:");
+      const id = proofs.begin({
+        botId: "chief",
+        turnId: "turn-lost",
+        job: "j",
+        kind: "app",
+        name: "gmail_send_email",
+        target: "a@example.com",
+        print: "p",
+      });
+      if (state === "done") proofs.end(id, "done");
+      service = new AgentService(store, mailbox, quietBrowser());
+      service.configureAutoResume(() => true);
+      service.attachProofs(proofs, () => true);
+      await service.initialize();
+      const copies = () =>
+        service?.listQueue("chief").deliveries.filter((item) => item.text === task) ?? [];
+      const lost = () => copies().find((item) => item.id === deliveryId);
+
+      if (state === "done") {
+        // The work goes on from there; the message itself is not sent a second time.
+        await eventually(() =>
+          service
+            ?.listQueue("chief")
+            .deliveries.some(
+              (item) => item.text.startsWith("[Continue] ") && item.status === "completed",
+            ),
+        );
+        const note = service.listQueue("chief").deliveries.find((item) => item.id !== deliveryId);
+        expect(note?.text).toContain("gmail_send_email (a@example.com)");
+        expect(copies()).toHaveLength(1);
+        expect(lost()?.offerRerun).toBeFalsy();
+        return;
+      }
+      await eventually(() => lost()?.offerRerun === true);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(copies()).toHaveLength(1);
+      expect(lost()?.maybeDone).toMatchObject([
+        { name: "gmail_send_email", target: "a@example.com" },
+      ]);
+      expect(proofs.get("turn-lost")?.ending).toBe("unknown");
+      expect((await codexTraffic()).some((message) => message.method === "turn/start")).toBe(false);
+      // Only the owner's own word runs it again.
+      await service.rerunInterrupted("chief", deliveryId);
+      await eventually(() => copies().some((item) => item.status === "completed"));
+      expect(copies()).toHaveLength(2);
+      expect(proofs.ofTurn("turn-lost")[0]?.status).toBe("failed");
+    },
+  );
+
+  it("ends with a gap when the reply says saved and the file is not there (F1)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "The list is saved as `sales-list.xlsx`.";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const proofs = new ProofStore(":memory:");
+    service.attachProofs(proofs, () => true);
+    const events: AgentEvent[] = [];
+    service.on("event", (event) => events.push(event));
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Export the sales list" });
+    await eventually(() => events.some((event) => event.type === "proof-saved"));
+    expect(events.find((event) => event.type === "proof-saved")).toMatchObject({
+      proof: { botId: "chief", ending: "gap" },
+    });
   });
 
   it("offers the owner's interrupted task to run again, and runs it once", async () => {

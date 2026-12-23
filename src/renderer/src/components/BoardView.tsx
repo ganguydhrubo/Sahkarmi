@@ -4,10 +4,12 @@ import {
   createResource,
   createSignal,
   For,
+  lazy,
   on,
   onCleanup,
   onMount,
   Show,
+  Suspense,
 } from "solid-js";
 import {
   BOARD_COLUMNS,
@@ -32,6 +34,7 @@ import { type MessageKey, t } from "../i18n";
 import { friendlyTaskText } from "../message-display";
 import { PeekApproval, PeekMessage } from "../office/OfficePeek";
 import type { OwnerAsk } from "../owner-asks";
+import { endingFor } from "../proofs";
 import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { BoardSurface, boardCode, COLUMN_LABELS, formatSpan, WAIT_LABELS } from "./BoardSurface";
@@ -300,6 +303,11 @@ interface CardUpdate {
 }
 
 /** What the coworker wrote for this card and the files it made, read from its chat. */
+const TaskProof = lazy(() => import("./TaskProof"));
+
+/** The newest turn of the one who does the work (a reviewer's turn proves nothing about it). */
+const lastTurn = (card: BoardCard) => card.turns.findLast((turn) => turn.botId === card.botId);
+
 async function loadUpdates(turns: BoardCard["turns"]): Promise<CardUpdate[]> {
   const byBot = new Map<string, Set<string>>();
   for (const turn of turns) {
@@ -528,6 +536,17 @@ function BoardCardPanel(props: {
 
         <Show when={props.card.kind !== "approval"}>
           <h3>{t("boardPanelUpdates")}</h3>
+          <Show when={lastTurn(props.card)}>
+            {(turn) => (
+              <Show when={endingFor(turn().turnId)}>
+                {(ending) => (
+                  <Suspense>
+                    <TaskProof turnId={turn().turnId} ending={ending()} />
+                  </Suspense>
+                )}
+              </Show>
+            )}
+          </Show>
           <Show when={props.card.notes.length > 0}>
             <ul class="board-panel-list">
               <For each={props.card.notes}>{(note) => <li>{note}</li>}</For>

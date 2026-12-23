@@ -50,12 +50,14 @@ export interface Mailbox {
   folders(): Promise<string[]>;
   move(ids: string[], folder: string): Promise<number>;
   draft(mail: DraftMail): Promise<void>;
+  /** Whether the mail with this id lies in the Sent folder. */
+  wasSent(messageId: string): Promise<boolean>;
 }
 
 export interface MailDeskPorts {
   /** The mailbox when it is connected and this coworker may use it, else null. */
   mailbox: (botId: string) => Mailbox | null;
-  send: (mail: DraftMail) => Promise<void>;
+  send: (mail: DraftMail, botId: string) => Promise<void>;
   /** Shows the owner the whole mail. Only the owner's own yes gives true. */
   askToSend: (call: DeskCall, mail: DraftMail) => Promise<boolean>;
   /** Tells the coworker how it ended (the tool answered long before). */
@@ -181,7 +183,7 @@ export function mailDesk(ports: MailDeskPorts): DeskGroup {
               return;
             }
             try {
-              await ports.send(mail);
+              await ports.send(mail, call.botId);
             } catch (error) {
               // Never sent again by itself: the server may have taken it before the line broke.
               await ports.tell(

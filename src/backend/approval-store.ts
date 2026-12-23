@@ -4,6 +4,7 @@ import {
   APPROVAL_CATEGORIES,
   type ApprovalAuthorityGrant,
   type ApprovalCategory,
+  type ApprovalCover,
   type ApprovalProvenance,
   type ApprovalRequest,
   type ApprovalRiskLevel,
@@ -37,6 +38,7 @@ export interface CreateApprovalInput {
   ownerOnly?: boolean;
   noVoice?: boolean;
   bindsAccount?: ApprovalRequest["bindsAccount"];
+  covers?: ApprovalCover;
   provenance?: ApprovalProvenance;
 }
 
@@ -216,7 +218,8 @@ export class ApprovalStore {
         candidate.kind !== "permission" &&
         input.kind !== "permission" &&
         candidate.title === title &&
-        candidate.details === details,
+        candidate.details === details &&
+        candidate.covers?.fingerprint === input.covers?.fingerprint,
     );
     if (repeat) return { ...repeat };
     const approval: ApprovalRequest = {
@@ -245,6 +248,7 @@ export class ApprovalStore {
       ...(input.ownerOnly ? { ownerOnly: true } : {}),
       ...(input.noVoice ? { noVoice: true } : {}),
       ...(input.bindsAccount ? { bindsAccount: { ...input.bindsAccount } } : {}),
+      ...(input.covers ? { covers: structuredClone(input.covers) } : {}),
       ...provenanceField(input.provenance),
       notifiedAt: null,
       deliveryError: null,
@@ -275,6 +279,15 @@ export class ApprovalStore {
     approval.decidedBy = input.decidedBy?.trim().slice(0, 120) || "desktop";
     await this.#persist();
     return { ...approval };
+  }
+
+  /** Saved before the call runs. False: this yes was used already. */
+  async use(approvalId: string): Promise<boolean> {
+    const approval = this.#state.approvals.find((candidate) => candidate.id === approvalId);
+    if (approval?.status !== "approved" || approval.usedAt) return false;
+    approval.usedAt = new Date().toISOString();
+    await this.#persist();
+    return true;
   }
 
   async setRouting(approvalId: string, botId: string | null): Promise<void> {

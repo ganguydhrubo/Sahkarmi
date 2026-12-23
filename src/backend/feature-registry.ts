@@ -50,6 +50,15 @@ export const BUILT_IN_FEATURES: FeatureDefinition[] = [
     false,
   ),
   feature(
+    "proof-of-work",
+    "Proof before done",
+    "When a coworker finishes, Sahkarmi looks for itself: is the file there and does it open, did the app confirm, are the figures in what was read. Each result says checked, not checked, with a gap, or not known, and shows the proof.",
+    "core",
+    [],
+    true,
+    true,
+  ),
+  feature(
     "taint-guard",
     "Check after reading outside content",
     "After a coworker reads a web page, an app's reply or a file from outside its folders, the first command, outgoing message or key-file read in that reply asks you once, even if you pre-approved it. One question per reply at most. Off: decided by your permission settings alone, as before.",

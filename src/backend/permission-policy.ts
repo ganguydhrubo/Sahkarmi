@@ -70,6 +70,8 @@ export interface PermissionRequest {
    * the folded technical detail on the owner's card. Set by PermissionService.
    */
   detail?: string;
+  /** The arguments of a tool call: the owner's yes covers these and no others. */
+  args?: Record<string, unknown>;
   /** Absolute paths the action touches, when known. */
   paths: string[];
   /** Why, in the coworker's own words, when its runtime gives a reason. */

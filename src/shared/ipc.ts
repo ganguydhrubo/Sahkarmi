@@ -4,6 +4,7 @@ import type { BoardDesktopApi, BoardState } from "./board";
 import type { HelperView } from "./helpers";
 import type { IntelligenceDesktopApi } from "./intelligence";
 import type { PacksApi } from "./pack";
+import type { Proof, ProofSummary, UnknownAction } from "./proof";
 import type { PracticeJob } from "./ready-jobs";
 import type { ResourceAccess, ResourceKind } from "./resource-access";
 import type { TeachStep } from "./teach";
@@ -353,6 +354,9 @@ export const IPC_CHANNELS = {
   undoLastChanges: "undo:last-changes",
   undoFiles: "undo:files",
   undoTurn: "undo:turn",
+  proofList: "proof:list",
+  proofGet: "proof:get",
+  proofOpen: "proof:open",
   agentStartAnyway: "agent:start-anyway",
   agentAnswerWith: "agent:answer-with",
   chatCompress: "chat:compress",
@@ -1193,6 +1197,19 @@ export type ApprovalStatus = "pending" | "approved" | "rejected" | "expired";
 export const APPROVAL_RISK_LEVELS = ["low", "medium", "high"] as const;
 export type ApprovalRiskLevel = (typeof APPROVAL_RISK_LEVELS)[number];
 
+/** What a yes covers, taken from the call itself; any difference asks again. */
+export interface ApprovalCover {
+  account: string | null;
+  receivers: string[];
+  /** Decimal text. */
+  amount: string | null;
+  currency: string | null;
+  /** The site, app or file. */
+  target: string | null;
+  /** A short mark of the whole content. */
+  fingerprint: string;
+}
+
 export interface ApprovalRequest {
   id: string;
   botId: string;
@@ -1231,6 +1248,9 @@ export interface ApprovalRequest {
    * phone or with the Allow button. A recording or a web page can say "yes, allow".
    */
   noVoice?: boolean;
+  covers?: ApprovalCover;
+  /** The one call this yes allowed has begun; it never counts a second time, even after a restart. */
+  usedAt?: string;
   /** Set on a request to bind this account; approving it binds it. */
   bindsAccount?: PublishingAccount;
   /** When Telegram accepted the notification for this request. */
@@ -2298,6 +2318,8 @@ export interface QueueDelivery {
   hops?: number;
   retriedAs?: string;
   offerRerun?: boolean;
+  /** Outside actions of an interrupted task that may or may not have happened (F1 point 4). */
+  maybeDone?: UnknownAction[];
   text: string;
   attachments: AttachmentSummary[];
   replyToMessageId: string | null;
@@ -2721,6 +2743,8 @@ export type AgentEvent =
   | { type: "suggestion-asked"; botId: string; found: Suggestion }
   /** A11 G3: a coworker's helpers, one line each in its chat. */
   | { type: "helpers-changed"; botId: string; runId: string; helpers: HelperView[] }
+  /** F1: how a finished piece of work ended. */
+  | { type: "proof-saved"; proof: ProofSummary }
   /** Something worth a line in the chat that is not a failure. */
   | {
       type: "notice";
@@ -3466,6 +3490,13 @@ export interface SahkarmiDesktopApi {
   telegram: TelegramDesktopApi;
   /** A short system notice in the owner's words (the renderer holds the languages). */
   systemNotice: { show: (input: { title: string; body: string }) => Promise<void> };
+  /** F1: how finished work ended, and what was checked. */
+  proof?: {
+    list: () => Promise<ProofSummary[]>;
+    get: (key: string) => Promise<Proof | null>;
+    /** Opens one of the proof's own files. */
+    open: (input: { key: string; path: string }) => Promise<void>;
+  };
   /** A11 G2: puts back the files of this coworker's latest turn; how many files, 0 when none. */
   undo?: {
     lastChanges: (botId: string) => Promise<number>;

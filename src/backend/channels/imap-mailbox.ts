@@ -181,6 +181,14 @@ export function imapMailbox(settings: MailServerSettings): Mailbox {
         }
         return moved;
       }),
+    wasSent: (messageId) =>
+      using(async (client) => {
+        const sent = (await client.list()).find((box) => box.specialUse === "\\Sent");
+        if (!sent) return false;
+        await client.mailboxOpen(sent.path, { readOnly: true });
+        const found = await client.search({ header: { "message-id": messageId } }, { uid: true });
+        return Boolean(found && found.length > 0);
+      }),
     draft: (mail) =>
       using(async (client) => {
         const drafts = (await client.list()).find((box) => box.specialUse === "\\Drafts");

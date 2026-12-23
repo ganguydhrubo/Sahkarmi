@@ -7,6 +7,7 @@ import type {
   MailTransportFactory,
   OutgoingMail,
 } from "./email-channel";
+import { mailId } from "./email-channel";
 import { mailWords } from "./imap-mailbox";
 
 /** How often the inbox is looked at even without an IDLE notice. */
@@ -201,6 +202,7 @@ class ImapSmtp implements MailTransport {
         subject: mail.subject,
         text: mail.text,
         headers: { [MARK]: "1" },
+        ...(mail.id ? { messageId: `<${mailId(mail.id, this.#settings.address)}>` } : {}),
         ...(mail.inReplyTo ? { inReplyTo: `<${mail.inReplyTo}>` } : {}),
         ...(mail.references?.length
           ? { references: mail.references.map((id) => `<${id}>`).join(" ") }

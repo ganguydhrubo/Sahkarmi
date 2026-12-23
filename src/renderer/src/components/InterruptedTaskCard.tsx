@@ -1,6 +1,8 @@
-import { createMemo, createSignal, Show } from "solid-js";
+import { createMemo, createSignal, lazy, Show, Suspense } from "solid-js";
 import type { QueueSnapshot } from "../../../shared/ipc";
 import { t } from "../i18n";
+
+const ProofText = lazy(() => import("./ProofText"));
 
 /**
  * Tasks interrupted when Sahkarmi closed (or the AI stopped) are offered again, one card each:
@@ -31,6 +33,11 @@ export function InterruptedTaskCard(props: {
   // Several interrupted tasks are one card: the latest, with how many more and one way to clear
   // them all, so the chat never fills up with the same card.
   const latest = () => offers().at(-1);
+  /** The step nobody knows about, in the tool's own words. */
+  const maybe = () => {
+    const actions = latest()?.maybeDone ?? [];
+    return actions.map((one) => (one.target ? `${one.name}: ${one.target}` : one.name)).join(", ");
+  };
   const more = () => Math.max(0, offers().length - 1);
   const dismissAll = async () => {
     if (busy()) return;
@@ -53,8 +60,26 @@ export function InterruptedTaskCard(props: {
       {(delivery) => (
         <section class="interrupted-card" role="status">
           <div class="interrupted-card-text">
-            <strong>{t("engineInterruptedTitle")}</strong>
-            <span>{t("engineInterruptedBody", { name: props.botName })}</span>
+            <Show
+              when={maybe()}
+              fallback={
+                <>
+                  <strong>{t("engineInterruptedTitle")}</strong>
+                  <span>{t("engineInterruptedBody", { name: props.botName })}</span>
+                </>
+              }
+            >
+              {(what) => (
+                <Suspense>
+                  <strong>
+                    <ProofText word="maybeTitle" />
+                  </strong>
+                  <span>
+                    <ProofText word="maybeBody" what={what()} />
+                  </span>
+                </Suspense>
+              )}
+            </Show>
             <Show when={delivery().text.trim()}>
               <q class="interrupted-card-quote">
                 {delivery().text.length > 160
@@ -75,14 +100,27 @@ export function InterruptedTaskCard(props: {
               disabled={busy() !== null}
               onClick={() => void act(delivery().id, true)}
             >
-              {t("engineRunAgain")}
+              <Show when={maybe()} fallback={t("engineRunAgain")}>
+                <Suspense>
+                  <ProofText word="runAgain" />
+                </Suspense>
+              </Show>
             </button>
             <button
               type="button"
               disabled={busy() !== null}
-              onClick={() => void (more() > 0 ? dismissAll() : act(delivery().id, false))}
+              onClick={() =>
+                void (more() > 0 && !maybe() ? dismissAll() : act(delivery().id, false))
+              }
             >
-              {more() > 0 ? t("engineDismissAll") : t("engineDismiss")}
+              <Show
+                when={maybe()}
+                fallback={more() > 0 ? t("engineDismissAll") : t("engineDismiss")}
+              >
+                <Suspense>
+                  <ProofText word="itWent" />
+                </Suspense>
+              </Show>
             </button>
           </div>
         </section>

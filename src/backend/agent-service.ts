@@ -83,6 +83,7 @@ import {
 } from "../shared/ipc";
 import { localFilePath, samePathKey } from "../shared/local-file";
 import type { MemoryCrowd } from "../shared/memory-crowd";
+import type { Proof } from "../shared/proof";
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import { type PracticeJob, readyJob, readyJobGuide } from "../shared/ready-jobs";
@@ -148,6 +149,7 @@ import { API_TOOL_NAMESPACE, type ApiIntegrationService } from "./api-integratio
 import { API_TOOL_DEFINITIONS, API_TOOLS_DESCRIPTION } from "./api-integrations/api-tools";
 import type { AppMemoryMonitor, ProcessRow } from "./app-memory";
 import { CodexAppServerClient } from "./app-server-client";
+import { coverOf, fingerprint } from "./approval-cover";
 import type { ApprovalStore } from "./approval-store";
 import { approvalRequestProblem, describePermissionRequest } from "./approval-wording";
 import {
@@ -258,6 +260,8 @@ import { idleCloseMs, readMemory, roomUnderLimitMb } from "./memory-pressure";
 import { ModelRefreshLoop, mergeProviderCatalog } from "./model-catalog";
 import { resolveMuseCli } from "./muse-cli";
 import { MuseClient } from "./muse-client";
+import { type OutsideCall, outsideClick, outsideCommand, outsideTool } from "./outside-actions";
+import { jobMark, OutsideLedger } from "./outside-ledger";
 import {
   classifyAcpTool,
   classifyBrowserAction,
@@ -268,6 +272,7 @@ import {
 } from "./permission-policy";
 import { DEFERRED_APPROVAL_REASON, type PermissionService } from "./permission-service";
 import { allowedInPractice, PRACTICE_REFUSAL, practiceTool } from "./practice-run";
+import { asUnknown, type OutsideAction, type ProofStore } from "./proof-store";
 import {
   type AccountRateLimitsReadResult,
   type AccountReadResult,
@@ -333,6 +338,7 @@ import { toolCallFromItem } from "./tool-calls";
 import { capContentItems, capToolText } from "./tool-result-cap";
 import {
   afterBreakNote,
+  afterOutsideNote,
   brokenFilesNote,
   type ContinuationState,
   continuationNote,
@@ -340,6 +346,7 @@ import {
   isContinuationText,
 } from "./turn-continuation";
 import { TurnCosts } from "./turn-costs";
+import { proveTurn } from "./turn-proof";
 import { type UndoResult, UndoStore } from "./undo-store";
 import type { UsageService } from "./usage-service";
 import { approvalLines } from "./work-notes";
@@ -785,6 +792,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #apis: ApiIntegrationService | null = null;
   #mcpServers: McpServerStore | null = null;
   #composioSecurity: ComposioSecurityGuard | null = null;
+  /** Outside writes, noted before they are made, and the proof of finished work (F1, F13). */
+  #outside: OutsideLedger | null = null;
+  #proves: () => boolean = () => false;
   /** Windows desktop control (sahkarmi_desktop tools); null until main hands over the host. */
   #desktop: DesktopControlService | null = null;
   #clickPointer: ((x: number, y: number) => Promise<void>) | null = null;
@@ -1183,6 +1193,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#composioSecurity = new ComposioSecurityGuard(client, this.#approvals, {
       nameFor: (botId) => this.#store.list().find((bot) => bot.id === botId)?.name,
       ownerAsked: (botId) => this.#ownerAsked(botId),
+      around: (botId, tool, args, run) => this.#outsideTool(botId, tool, args, run),
       onApprovalCreated: (approval) => {
         void this.#routeApproval(approval).finally(() => {
           if (this.#approvals) {
@@ -3340,7 +3351,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   listQueue(botId: string): QueueSnapshot {
-    const queue = this.#mailbox.listQueue(botId);
+    const queue = this.#withUnknown(this.#mailbox.listQueue(botId));
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     const waitsFor =
       bot && !queue.paused && this.#aiMayStart(providerForBot(bot))
@@ -3349,6 +3360,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return waitsFor && queue.deliveries.some((delivery) => delivery.status === "queued")
       ? { ...queue, waitsFor }
       : queue;
+  }
+
+  /** An interrupted task that may have sent something says what, so the owner can answer. */
+  #withUnknown(queue: QueueSnapshot): QueueSnapshot {
+    const store = this.#outside?.store;
+    if (!store || !queue.deliveries.some((delivery) => delivery.offerRerun)) return queue;
+    return {
+      ...queue,
+      deliveries: queue.deliveries.map((delivery) => {
+        if (!delivery.offerRerun || !delivery.turnId) return delivery;
+        const maybeDone = store
+          .ofTurn(delivery.turnId)
+          .filter((action) => action.status === "unknown")
+          .map(asUnknown);
+        return maybeDone.length > 0 ? { ...delivery, maybeDone } : delivery;
+      }),
+    };
   }
 
   async cancelQueuedMessage(botId: string, deliveryId: string): Promise<void> {
@@ -5209,6 +5237,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       permissionCategory: request.category,
       ...this.#approvalContext(request.botId),
       ...(provenance ? { provenance } : {}),
+      ...(request.args ? { covers: coverOf(request.args) } : {}),
       // The tool call is parked on the same timeout, so the deadline shown to the owner in
       // Telegram is the real one.
       expiresAt: new Date(Date.now() + permissionTimeoutMs).toISOString(),
@@ -5284,6 +5313,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return rule ? { ...classified, category: rule.category, paths: rule.paths } : classified;
   }
 
+  /** A tool server's write, or a command that writes to a server, that could happen twice. */
+  #repeatRefusal(
+    botId: string | undefined,
+    toolName: string,
+    input: Record<string, unknown>,
+  ): string | null {
+    if (!botId || !this.#outside) return null;
+    if (toolName === "Bash") {
+      const call = outsideCommand(getString(input, "command") ?? "");
+      return call ? this.#outside.refusal(botId, call) : null;
+    }
+    const [, server = "", tool] = toolName.split("__");
+    if (!tool || server.startsWith("sahkarmi")) return null;
+    const call = outsideTool(tool, input);
+    return call ? this.#outside.refusal(botId, call, input) : null;
+  }
+
   /** `sahkarmi/permission`: raised by the Claude and ACP adapters before a tool call runs. */
   async #permissionFromAdapter(
     client: AgentClient,
@@ -5298,10 +5344,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         input,
         classifyClaudeTool(toolName, input),
       );
-      const verdict = await this.#authorize(client.provider, threadId, classified, {
-        command: CLAUDE_COMMAND_TOOLS.has(toolName),
-      });
       const botId = threadId ? this.#threadToBot.get(threadId) : undefined;
+      const refusal = this.#repeatRefusal(botId, toolName, input);
+      if (refusal) return { allowed: false, reason: refusal };
+      const verdict = await this.#authorize(
+        client.provider,
+        threadId,
+        toolName.startsWith("mcp__") ? { ...classified, args: input } : classified,
+        { command: CLAUDE_COMMAND_TOOLS.has(toolName) },
+      );
       if (verdict.allowed && botId) {
         if (toolName === "WebFetch" || toolName === "WebSearch") {
           const url = getString(input, "url");
@@ -5490,7 +5541,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         if (BROWSER_READ_TOOLS.has(params.tool)) {
           this.#markTaint(botId, webSource(this.#browserTabUrl(params)));
         }
-        const result = await this.#browser.handleDynamicTool(owned);
+        const click = this.#outsideClickOf(owned);
+        const again = click ? this.#outside?.refusal(botId, click) : null;
+        if (again) return toolAnswer(false, again);
+        const act = () => this.#browser.handleDynamicTool(owned);
+        const result =
+          click && this.#outside
+            ? await this.#outside.run(botId, click, act, toolText)
+            : await act();
         if (params.tool !== "open" || !result.success) return result;
         const opened = openedTabId(result);
         if (opened) this.#lastBrowserTab.set(botId, opened);
@@ -5562,8 +5620,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       call.input,
       classifyClaudeTool(fullName, call.input),
     );
+    const refusal = this.#repeatRefusal(botId, fullName, call.input);
+    if (refusal && botId) {
+      client.respond(request.id, decline);
+      void this.#notifyBot(botId, `[Sahkarmi] ${refusal}`, { steer: true });
+      return;
+    }
     const verdict = await this.#authorize(client.provider, threadId, {
       ...classified,
+      args: call.input,
       action: `Use the "${call.tool}" tool of the ${call.server} tool server`,
     });
     if (verdict.allowed && botId) {
@@ -7320,7 +7385,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         }
       }
       await this.#mailbox.markTerminal(delivery.id, outcome, reason);
-      if (
+      const outside = delivery.turnId
+        ? (this.#outside?.endTurn(delivery.turnId, outcome === "completed") ?? [])
+        : [];
+      const unknown = outside.filter((action) => action.status === "unknown");
+      const went = outside.filter((action) => action.status === "done");
+      if (outcome === "interrupted" && delivery.turnId && unknown.length > 0) {
+        await this.#askWhetherDone(bot.id, delivery.turnId, delivery.id, unknown);
+      } else if (
         outcome === "interrupted" &&
         delivery.sender.kind === "user" &&
         delivery.origin !== "team-run" &&
@@ -7334,7 +7406,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#autoResume() &&
           !this.#mailbox.enqueuedWithKey(delivery.messageId, AUTO_RESUME_KEY)
         ) {
-          await this.rerunInterrupted(bot.id, delivery.id, true).catch(() => undefined);
+          // Something already went out: the work goes on from there, the message is not sent anew.
+          await (went.length > 0
+            ? this.#goOnAfter(bot.id, delivery, went)
+            : this.rerunInterrupted(bot.id, delivery.id, true)
+          ).catch(() => undefined);
         }
       }
       this.#emitQueue(bot.id);
@@ -7350,6 +7426,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#undoStore;
   }
 
+  async #goOnAfter(botId: string, delivery: QueueDelivery, went: OutsideAction[]): Promise<void> {
+    await this.#mailbox.setOfferRerun(delivery.id, false);
+    await this.#mailbox.enqueue({
+      sender: { kind: "user" },
+      recipientBotIds: [botId],
+      text: afterOutsideNote(
+        delivery.text,
+        went.map((action) => (action.target ? `${action.name} (${action.target})` : action.name)),
+      ),
+      idempotencyKey: `${AUTO_RESUME_KEY}${delivery.id}`,
+    });
+    if (this.#mailbox.listQueue(botId).paused) await this.#mailbox.setPaused(botId, false);
+    this.#emitQueue(botId);
+    this.#scheduleDrain(botId);
+  }
+
   /** "Run again" on a task interrupted when Sahkarmi closed: the same message, sent anew. */
   async rerunInterrupted(botId: string, deliveryId: string, automatic = false): Promise<void> {
     const context = this.#mailbox.getDelivery(deliveryId);
@@ -7357,6 +7449,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return;
     }
     await this.#mailbox.setOfferRerun(deliveryId, false);
+    // The owner chose to run it: what nobody knew about counts as not done.
+    if (!automatic) this.#settleOutside(botId, context.delivery.turnId, "failed");
     await this.#store.getOrCreate(botId);
     await this.#mailbox.enqueue({
       sender: { kind: "user" },
@@ -7382,7 +7476,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const context = this.#mailbox.getDelivery(deliveryId);
     if (!context || context.delivery.recipientBotId !== botId) return;
     await this.#mailbox.setOfferRerun(deliveryId, false);
+    this.#settleOutside(botId, context.delivery.turnId, "done");
     this.#emitQueue(botId);
+  }
+
+  #settleOutside(botId: string, turnId: string | null, status: "done" | "failed"): void {
+    const store = this.#outside?.store;
+    if (!store || !turnId || !store.ofTurn(turnId).some((action) => action.status === "unknown")) {
+      return;
+    }
+    store.settle(turnId, status);
+    const proof = store.get(turnId);
+    // The owner's word closes the question; it is not a proof.
+    if (proof) this.#saveProof(store, { ...proof, botId, ending: "unchecked", lines: [] });
   }
 
   /** Puts a delivery's current state on its message in the chat. */
@@ -7960,7 +8066,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
     }
 
-    if (outcome === "failed" && delivery) await this.#recoverFailedTurn(botId, turnId, delivery);
+    const outside = this.#outside?.endTurn(turnId, outcome === "completed") ?? [];
+    const unknown = outside.filter((action) => action.status === "unknown");
+    if (outcome !== "completed" && delivery && unknown.length > 0) {
+      // Whether it went out is not known, so nothing is sent again by itself.
+      await this.#askWhetherDone(botId, turnId, delivery.delivery.id, unknown);
+    } else if (outcome === "failed" && delivery) {
+      await this.#recoverFailedTurn(botId, turnId, delivery);
+    }
 
     const failReason: TurnFailReason | null =
       outcome === "failed"
@@ -7995,6 +8108,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       isAutomaticRun(delivery.delivery.origin, delivery.delivery.text) &&
       isQuietReply(finalText);
     void this.#undo.seal(botId, turnId).catch(() => undefined);
+    if (outcome === "completed" && delivery && !quiet) {
+      await this.#prove(botId, turnId, delivery.delivery.text, finalText, snapshot, outside);
+    }
     this.#emit({ type: "turn-completed", botId, threadId, turnId, status, quiet });
     void this.#compressIfLong(botId, threadId).catch(() => undefined);
     this.#emitConversation(current);
@@ -8670,6 +8786,171 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /** Finished turns go to the local Performance record (never off this PC). */
+  /** Keeps the proof of finished work and the list of outside writes (F1, F13). */
+  attachProofs(store: ProofStore, proves: () => boolean): void {
+    this.#proves = proves;
+    this.#outside = new OutsideLedger(store, {
+      turnOf: (botId) => {
+        const turnId = this.#snapshots.get(botId)?.activeTurnId;
+        return turnId ? { turnId, job: this.#jobOf(botId, turnId) } : null;
+      },
+      yesOf: (botId) => {
+        const turnId = this.#snapshots.get(botId)?.activeTurnId;
+        const text = turnId ? this.#mailbox.findDeliveryByTurn(turnId)?.delivery.text : undefined;
+        const id = /^\[Approval APPROVED\][^\n]*\(approval id ([\w-]+)\)/.exec(text ?? "")?.[1];
+        const approval = id ? this.#approvals?.get(id) : null;
+        return approval?.status === "approved" ? approval : null;
+      },
+    });
+  }
+
+  /** The instruction the running turn works on: the owner's words, else the job's own text. */
+  #jobOf(botId: string, turnId: string): string {
+    const delivery = this.#mailbox.findDeliveryByTurn(turnId)?.delivery;
+    const origin = delivery?.origin ?? "owner";
+    return jobMark(
+      delivery && origin !== "owner" && origin !== "system"
+        ? delivery.text
+        : this.#ownerAsked(botId),
+    );
+  }
+
+  /** An outside write of a connected app: refused when it could happen twice, else noted. */
+  async #outsideTool<T extends { success: boolean }>(
+    botId: string,
+    tool: string,
+    args: unknown,
+    run: (id: string | null) => Promise<T>,
+  ): Promise<T | { refusal: string }> {
+    const call = this.#outside ? outsideTool(tool, args) : null;
+    if (!call || !this.#outside) return run(null);
+    const refusal = this.#outside.refusal(botId, call, args);
+    if (refusal) return { refusal };
+    return this.#outside.run(botId, call, run, (result) => ({
+      success: result.success,
+      text: JSON.stringify(result).slice(0, 4_000),
+    }));
+  }
+
+  /** For the web APIs, which main runs. */
+  aroundOutside<T extends { success: boolean }>(
+    botId: string,
+    tool: string,
+    args: unknown,
+    run: (id: string | null) => Promise<T>,
+  ): Promise<T | { refusal: string }> {
+    return this.#outsideTool(botId, tool, args, run);
+  }
+
+  /** A mail the owner just said yes to with its whole text before them: noted, never refused. */
+  sendNoted(botId: string, mail: { to: string }, send: (id: string) => Promise<void>) {
+    const call = outsideTool("mail_send", mail);
+    if (!this.#outside || !call) return send(randomUUID());
+    return this.#outside.run(botId, call, send, () => ({ success: true, text: "" }));
+  }
+
+  #outsideClickOf(params: DynamicToolCallParams): OutsideCall | null {
+    if (params.tool !== "act" || !isRecord(params.arguments)) return null;
+    const action = getRecord(params.arguments, "action") ?? {};
+    const type = getString(action, "type") ?? "";
+    const tabId = getString(params.arguments, "tabId") ?? "";
+    const target =
+      typeof this.#browser.describeTarget === "function"
+        ? this.#browser.describeTarget(tabId, getString(action, "ref"))
+        : { label: "", url: "" };
+    const text =
+      getString(action, "text") ?? this.#typedOnTab.get(`${params.botId ?? ""}\n${tabId}`);
+    return outsideClick(
+      classifyBrowserAction(type, target.label, target.url, action.submit === true),
+      { type, label: target.label, url: target.url, ...(text ? { text } : {}) },
+    );
+  }
+
+  /** Tools the AI's own program runs (connected tool servers, commands): seen from outside only. */
+  #noteOutside(botId: string, item: ThreadItem, completed: boolean): void {
+    if (!this.#outside || typeof item.id !== "string") return;
+    const tool = toolCallFromItem(item, completed);
+    if (!tool) return;
+    const ended = tool.status === "running" ? null : tool.status === "completed";
+    if (ended !== null) {
+      this.#outside.seen(item.id, botId, null, ended, tool.output ?? "");
+      return;
+    }
+    const server = getString(item, "server") ?? getString(item, "namespace") ?? "";
+    const name = getString(item, "tool") ?? getString(item, "name") ?? "";
+    // The app's own tools are noted where they run.
+    if (/^sahkarmi|^composio$|^api/i.test(server) || /^mcp__sahkarmi/i.test(name)) return;
+    const call =
+      item.type === "commandExecution"
+        ? outsideCommand(tool.input ?? "")
+        : server || name.startsWith("mcp__")
+          ? outsideTool(name.split("__").at(-1) ?? name, item.arguments ?? item.input)
+          : null;
+    if (call) this.#outside.seen(item.id, botId, call, null);
+  }
+
+  /** The proof of a finished turn: kept, and told to the window. */
+  async #prove(
+    botId: string,
+    turnId: string,
+    request: string,
+    reply: string,
+    snapshot: ConversationSnapshot,
+    outside: OutsideAction[],
+  ): Promise<void> {
+    const store = this.#outside?.store;
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    if (!store || !bot || !this.#proves()) return;
+    try {
+      const made = this.#madeFiles.get(botId);
+      const proof = await proveTurn({
+        turnId,
+        botId,
+        request,
+        reply,
+        tools: snapshot.messages.flatMap((message) =>
+          message.turnId === turnId && message.tool ? [message.tool] : [],
+        ),
+        made: made?.turnId === turnId ? made.paths : [],
+        roots: [bot.workspacePath, this.#store.sharedRoot],
+        outside,
+      });
+      if (proof) this.#saveProof(store, proof);
+    } catch (error) {
+      this.emit("log", `no proof for ${turnId}: ${String(error)}`);
+    }
+  }
+
+  #saveProof(store: ProofStore, proof: Proof): void {
+    const { key, botId, ending } = store.save(proof);
+    this.#emit({ type: "proof-saved", proof: { key, botId, ending } });
+  }
+
+  /** Outside writes without an answer: the owner is asked once, and nothing is sent again. */
+  async #askWhetherDone(
+    botId: string,
+    turnId: string,
+    deliveryId: string,
+    unknown: OutsideAction[],
+  ): Promise<void> {
+    const store = this.#outside?.store;
+    if (store && this.#proves()) {
+      this.#saveProof(store, {
+        key: turnId,
+        botId,
+        ending: "unknown",
+        lines: unknown.map((action) => ({
+          kind: "app-unknown",
+          detail: action.target ? `${action.name} (${action.target})` : action.name,
+        })),
+        files: [],
+        at: new Date().toISOString(),
+      });
+    }
+    await this.#mailbox.setOfferRerun(deliveryId, true).catch(() => undefined);
+    this.#emitQueue(botId);
+  }
+
   configureRunEvents(recorder: ((event: NewRunEvent) => void) | null): void {
     this.#runEvents = recorder;
   }
@@ -8980,6 +9261,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const itemId = typeof item.id === "string" ? item.id : null;
     if (!itemId) return;
     const snapshot = this.#ensureSnapshot(botId, threadId);
+    this.#noteOutside(botId, item, completed);
     const tool = toolCallFromItem(item, completed);
     if (!tool && item.type !== "agentMessage") return;
     let message = snapshot.messages.find((candidate) => candidate.id === itemId);
@@ -10487,6 +10769,14 @@ const BROWSER_READ_TOOLS = new Set(["snapshot", "act", "screenshot"]);
 /** What a helper may use of the browser: it opens and reads pages. */
 const HELPER_PAGE_TOOLS = new Set(["open", "snapshot", "screenshot", "list_tabs"]);
 
+const toolText = (result: DynamicToolResult) => ({
+  success: result.success,
+  text: result.contentItems
+    .map((item) => ("text" in item && typeof item.text === "string" ? item.text : ""))
+    .join("\n")
+    .slice(0, 4_000),
+});
+
 /** "mcp__notes__search" → "the notes tool server". */
 function mcpServerLabel(toolName: string): string {
   const server = toolName.split("__")[1]?.trim();
@@ -10552,7 +10842,17 @@ export function permissionKey(request: PermissionRequest): string {
       "click",
       browserButtonName(browser.label),
       pageWithoutQuery(browser.url),
+      // What was typed goes out with the click: another text is another message.
+      ...(request.category === "external_messages" || request.category === "payments"
+        ? [fingerprint(browser.text ?? "")]
+        : []),
     ].join("\n");
+  }
+  if (request.args !== undefined) {
+    // A tool's name is not enough: another receiver or amount is another action.
+    return [request.botId ?? "", request.category, request.action, fingerprint(request.args)].join(
+      "\n",
+    );
   }
   // The whole command: two commands that only differ after the 240th character are different.
   return [request.botId ?? "", request.category, request.detail ?? request.action].join("\n");

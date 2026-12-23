@@ -1,4 +1,5 @@
 import type { ApprovalRequest } from "../../shared/ipc";
+import { coverChanges, coverOf } from "../approval-cover";
 import type { ApprovalStore } from "../approval-store";
 import type { ComposioClient } from "./composio-client";
 import {
@@ -15,6 +16,9 @@ const ACTION_MARK = "composio-action:";
 const APPROVAL_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_ARGS_CHARS = 6_000;
 
+const USED = (ticket: string) =>
+  `Approval ${ticket} was already used once. Ask for a new approval if this must happen again.`;
+
 export interface ComposioSecurityGuardOptions {
   /** The coworker's display name for the approval card; the id is used when unknown. */
   nameFor?: (botId: string) => string | undefined;
@@ -23,6 +27,13 @@ export interface ComposioSecurityGuardOptions {
   /** Fired after an approval is filed, so the UI can refresh its list. */
   onApprovalCreated?: (approval: ApprovalRequest) => void;
   now?: () => number;
+  /** Notes an outside write before it is made, or says why it must not be made (F1, F13). */
+  around?: (
+    botId: string,
+    tool: string,
+    args: Record<string, unknown>,
+    run: () => Promise<ComposioExecuteResult>,
+  ) => Promise<ComposioExecuteResult | { refusal: string }>;
 }
 
 /**
@@ -35,7 +46,6 @@ export class ComposioSecurityGuard {
   readonly #client: ComposioClient;
   readonly #approvals: ApprovalStore | null;
   readonly #options: ComposioSecurityGuardOptions;
-  readonly #used = new Set<string>();
 
   constructor(
     client: ComposioClient,
@@ -62,11 +72,24 @@ export class ComposioSecurityGuard {
       if (problem) {
         return { success: false, requiresApproval: true, approvalId: ticket, error: problem };
       }
-      this.#used.add(ticket);
+      const approved = this.#approvals.get(ticket);
+      const changes = approved?.covers
+        ? coverChanges(approved.covers, coverOf(toolArgs))
+        : ["This approval is from an older version of the app."];
+      // Not what the owner saw: one new question that names the difference.
+      if (changes.length > 0) return this.#pause(slug, toolArgs, botId, changes);
+      if (!(await this.#approvals.use(ticket))) {
+        return { success: false, requiresApproval: true, approvalId: ticket, error: USED(ticket) };
+      }
     }
-    const result = connectedAccountId
-      ? await this.#client.executeAction(slug, toolArgs, connectedAccountId)
-      : await this.#client.executeAction(slug, toolArgs);
+    const run = () =>
+      connectedAccountId
+        ? this.#client.executeAction(slug, toolArgs, connectedAccountId)
+        : this.#client.executeAction(slug, toolArgs);
+    const result = this.#options.around
+      ? await this.#options.around(botId, slug, toolArgs, run)
+      : await run();
+    if ("refusal" in result) return { success: false, error: result.refusal };
     if (result.data !== undefined) result.data = scrubValue(result.data);
     if (result.error) result.error = redactSecrets(result.error);
     return result;
@@ -76,6 +99,7 @@ export class ComposioSecurityGuard {
     slug: string,
     args: Record<string, unknown>,
     botId: string,
+    changes: readonly string[] = [],
   ): Promise<ComposioExecuteResult> {
     if (!this.#approvals) throw new Error("Approvals are unavailable.");
     const { toolkit, name } = this.#client.describeAction(slug);
@@ -89,6 +113,7 @@ export class ComposioSecurityGuard {
     }
     const asked = this.#options.ownerAsked?.(botId);
     const shared = sharedSummary(args);
+    const covers = coverOf(args);
     const approval = await this.#approvals.create({
       botId,
       title: `${who} wants to ${action} on ${toolkit}`,
@@ -98,6 +123,7 @@ export class ComposioSecurityGuard {
         asked
           ? `Why: it is working on what you asked for: "${clip(redactSecrets(asked), 160)}"`
           : "Why: this changes something outside Sahkarmi, so it needs your OK first.",
+        changes.length ? `Changed since your last yes:\n${changes.join("\n")}` : null,
         "What will happen: this happens for real, straight away, and only once.",
         shared.length ? `What is shared with ${toolkit}:\n${shared.join("\n")}` : null,
         `Nothing happens until you choose. If you reject, ${who} will not do this.`,
@@ -106,14 +132,15 @@ export class ComposioSecurityGuard {
         .join("\n"),
       // The mark comes first: the store clips long technical text, and decisions depend on it.
       technical: [`${ACTION_MARK} ${slug}`, argsText].join("\n"),
-      amount: null,
+      amount: [covers.amount, covers.currency].filter(Boolean).join(" ") || null,
+      covers,
     });
     this.#options.onApprovalCreated?.(approval);
     return {
       success: false,
       requiresApproval: true,
       approvalId: approval.id,
-      error: `Paused: "${name}" on ${toolkit} needs the owner's approval (approval id ${approval.id}). Tell the owner in one or two lines what you want to do, then end your turn. When the owner approves you will get a message; then call this tool again with the same arguments plus approval_id "${approval.id}". Do not retry before that.`,
+      error: `Paused: "${name}" on ${toolkit} needs the owner's approval (approval id ${approval.id}).${changes.length ? ` The earlier yes was for something else (${changes.join("; ")}).` : ""} Tell the owner in one or two lines what you want to do, then end your turn. When the owner approves you will get a message; then call this tool again with the same arguments plus approval_id "${approval.id}". Do not retry before that.`,
     };
   }
 
@@ -134,9 +161,7 @@ export class ComposioSecurityGuard {
     if (approval.status !== "approved") {
       return `The owner rejected approval ${ticket}. Do not perform this action.`;
     }
-    if (this.#used.has(ticket)) {
-      return `Approval ${ticket} was already used once. Ask for a new approval if this must happen again.`;
-    }
+    if (approval.usedAt) return USED(ticket);
     const decidedAt = approval.decidedAt ? Date.parse(approval.decidedAt) : Number.NaN;
     const now = this.#options.now?.() ?? Date.now();
     if (Number.isFinite(decidedAt) && now - decidedAt > APPROVAL_MAX_AGE_MS) {

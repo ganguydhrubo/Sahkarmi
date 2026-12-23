@@ -673,6 +673,11 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     files: (input) => ipcRenderer.invoke(IPC_CHANNELS.undoFiles, input),
     turn: (input) => ipcRenderer.invoke(IPC_CHANNELS.undoTurn, input),
   },
+  proof: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.proofList),
+    get: (key) => ipcRenderer.invoke(IPC_CHANNELS.proofGet, key),
+    open: (input) => ipcRenderer.invoke(IPC_CHANNELS.proofOpen, input),
+  },
   chat: {
     compress: (botId) => ipcRenderer.invoke(IPC_CHANNELS.chatCompress, botId),
   },

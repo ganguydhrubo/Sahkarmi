@@ -1,0 +1,83 @@
+import type { PermissionCategory } from "../shared/ipc";
+import { coverOf, fingerprint } from "./approval-cover";
+import { isActionSensitive } from "./integrations/composio-policy";
+import type { OutsideAction } from "./proof-store";
+
+/** Which tool calls change something outside this PC: a send, a submit, a payment, a post, a delete. */
+export type OutsideCall = Pick<OutsideAction, "kind" | "name" | "target" | "print">;
+
+const OUTSIDE_CATEGORIES = new Set<PermissionCategory>([
+  "external_messages",
+  "publication",
+  "business_actions",
+  "payments",
+  "account_settings",
+  "official_forms",
+]);
+
+/** A command that writes to a server. */
+const OUTSIDE_COMMAND =
+  /\bgit\s+push\b|\bcurl\b[^\n|;]*(?:-X\s*["']?(?:POST|PUT|PATCH|DELETE)|\s--data\b|\s--data-\w+|\s-d\s|\s-F\s|--form\b)|\bInvoke-(?:RestMethod|WebRequest)\b[^\n;]*-Method\s+["']?(?:Post|Put|Patch|Delete)|\bgh\s+(?:pr|issue|release|gist)\s+(?:create|merge|comment|edit|close|delete|review)\b|\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bSend-MailMessage\b/i;
+
+/** The words of a tool's name decide: "sheets_append_rows", "createEvent", "send-message". */
+export function writesOutside(tool: string): boolean {
+  return isActionSensitive(
+    tool
+      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+      .replace(/[^A-Za-z0-9]+/g, "_")
+      .toUpperCase(),
+  );
+}
+
+export function outsideTool(tool: string, args: unknown): OutsideCall | null {
+  if (!writesOutside(tool)) return null;
+  const cover = coverOf(args);
+  return {
+    kind: "app",
+    name: tool,
+    target: [cover.receivers.slice(0, 3).join(", "), cover.amount, cover.currency, cover.target]
+      .filter(Boolean)
+      .join(" "),
+    print: fingerprint([tool, args]),
+  };
+}
+
+export function outsideCommand(command: string): OutsideCall | null {
+  const found = OUTSIDE_COMMAND.exec(command);
+  if (!found) return null;
+  return {
+    kind: "command",
+    name: found[0].slice(0, 60),
+    target: /\bhttps?:\/\/([^\s/"']+)/i.exec(command)?.[1] ?? "",
+    print: fingerprint(["command", command]),
+  };
+}
+
+export function outsideClick(
+  category: PermissionCategory,
+  browser: { type: string; label: string; url: string; text?: string },
+): OutsideCall | null {
+  if (!OUTSIDE_CATEGORIES.has(category) || browser.type === "open") return null;
+  let page = browser.url;
+  try {
+    const url = new URL(browser.url);
+    page = `${url.host}${url.pathname}`;
+  } catch {
+    // Not an address: kept as it is.
+  }
+  return {
+    kind: "browser",
+    name: browser.label || browser.type,
+    target: page.slice(0, 120),
+    print: fingerprint([browser.type, browser.label.toLowerCase(), page, browser.text ?? ""]),
+  };
+}
+
+/** The call ended without a clear answer: it may have gone through. */
+const NO_ANSWER =
+  /tim(?:e|ed)[ -]?out|deadline exceeded|may or may not|ECONNRESET|EPIPE|ETIMEDOUT|socket hang ?up|connection (?:was )?(?:reset|closed|lost|aborted)|network error|fetch failed|\b50[234]\b|gateway/i;
+
+export function outcomeOf(success: boolean, answer: string): "done" | "failed" | "unknown" {
+  if (success) return "done";
+  return NO_ANSWER.test(answer) ? "unknown" : "failed";
+}

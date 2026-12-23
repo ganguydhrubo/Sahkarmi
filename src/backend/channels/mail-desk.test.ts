@@ -29,6 +29,7 @@ function world(answer: () => Promise<boolean> = async () => true) {
     folders: vi.fn(async () => ["INBOX", "Orders", "[Gmail]/Trash"]),
     move: vi.fn(async (ids: string[]) => ids.length),
     draft: vi.fn(async (mail: DraftMail) => void drafts.push(mail)),
+    wasSent: async () => false,
   } satisfies Mailbox;
   const askToSend = vi.fn(async (_call: unknown, _mail: DraftMail) => answer());
   const send = vi.fn(async (mail: DraftMail) => void sent.push(mail));

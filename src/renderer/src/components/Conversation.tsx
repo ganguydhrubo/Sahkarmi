@@ -63,6 +63,7 @@ import {
   withoutIds,
 } from "../message-display";
 import { language, nextSuggestion, sendKey } from "../preferences";
+import { endingFor } from "../proofs";
 import { readOpenScreen, saveOpenScreen } from "../screen-restore";
 import { proOfferOn, siteNotesApi } from "../site-notes-store";
 import { starterPrompts } from "../starter-prompts";
@@ -165,6 +166,9 @@ import { Dialog } from "./ui/Dialog";
 import { Anchored } from "./ui/floating";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
+
+/** How a task ended loads with the first finished one (F1). */
+const TaskProof = lazy(() => import("./TaskProof"));
 
 /** Hands-on Live loads on its own (not part of the first script) the first time it is opened. */
 const PreviewPane = lazy(() => import("./PreviewPane"));
@@ -3619,9 +3623,21 @@ export function Conversation(props: ConversationProps) {
                       </p>
                       <Show when={props.bot?.id}>
                         {(botId) => (
-                          <TaskChanges
-                            turn={{ botId: botId(), turnId: message.id.replace(/^receipt-/, "") }}
-                          />
+                          <>
+                            <Show when={endingFor(message.id.replace(/^receipt-/, ""))}>
+                              {(ending) => (
+                                <Suspense>
+                                  <TaskProof
+                                    turnId={message.id.replace(/^receipt-/, "")}
+                                    ending={ending()}
+                                  />
+                                </Suspense>
+                              )}
+                            </Show>
+                            <TaskChanges
+                              turn={{ botId: botId(), turnId: message.id.replace(/^receipt-/, "") }}
+                            />
+                          </>
                         )}
                       </Show>
                     </Match>

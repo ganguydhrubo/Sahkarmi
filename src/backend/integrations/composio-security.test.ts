@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ApprovalRequest } from "../../shared/ipc";
+import { coverOf } from "../approval-cover";
 import type { ApprovalStore } from "../approval-store";
 import type { ComposioClient } from "./composio-client";
 import {
@@ -102,8 +103,16 @@ function approval(overrides: Partial<ApprovalRequest>): ApprovalRequest {
 
 function harness(approvals: ApprovalRequest[] = []) {
   const created: ApprovalRequest[] = [];
+  const all = () => [...approvals, ...created];
   const store = {
-    list: () => [...approvals, ...created],
+    list: all,
+    get: (id: string) => all().find((item) => item.id === id) ?? null,
+    use: async (id: string) => {
+      const found = all().find((item) => item.id === id);
+      if (!found || found.usedAt) return false;
+      found.usedAt = new Date().toISOString();
+      return true;
+    },
     create: vi.fn(
       async (input: {
         botId: string;
@@ -111,6 +120,7 @@ function harness(approvals: ApprovalRequest[] = []) {
         details: string;
         technical?: string;
         category: string;
+        covers?: ApprovalRequest["covers"];
       }) => {
         const record = approval({
           id: `appr-${created.length + 1}`,
@@ -119,6 +129,7 @@ function harness(approvals: ApprovalRequest[] = []) {
           details: input.details,
           technical: input.technical,
           category: input.category as ApprovalRequest["category"],
+          covers: input.covers,
           status: "pending",
           decidedAt: null,
         });
@@ -187,7 +198,9 @@ describe("ComposioSecurityGuard", () => {
   });
 
   it("runs an approved action exactly once, without the approval id in the arguments", async () => {
-    const { guard, executeAction } = harness([approval({ id: "ok-1" })]);
+    const { guard, executeAction } = harness([
+      approval({ id: "ok-1", covers: coverOf({ to: "x" }) }),
+    ]);
     const first = await guard.executeWithSafetyCheck(
       "GMAIL_SEND_EMAIL",
       { to: "x", approval_id: "ok-1" },
@@ -204,6 +217,28 @@ describe("ComposioSecurityGuard", () => {
     expect(again.success).toBe(false);
     expect(again.error).toMatch(/already used/);
     expect(executeAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again, naming the difference, when the call is not the one the owner saw", async () => {
+    const shown = { to: "a@example.com", body: "hi" };
+    const { guard, executeAction, created } = harness([
+      approval({ id: "ok-1", covers: coverOf(shown) }),
+    ]);
+    const other = await guard.executeWithSafetyCheck(
+      "GMAIL_SEND_EMAIL",
+      { to: "b@example.com", body: "hi", approval_id: "ok-1" },
+      "kavya-content",
+    );
+    expect(other).toMatchObject({ success: false, requiresApproval: true, approvalId: "appr-1" });
+    expect(created[0].details).toContain("Receiver: a@example.com → b@example.com");
+    expect(executeAction).not.toHaveBeenCalled();
+    // The first yes still stands for what it was given for.
+    const right = await guard.executeWithSafetyCheck(
+      "GMAIL_SEND_EMAIL",
+      { ...shown, approval_id: "ok-1" },
+      "kavya-content",
+    );
+    expect(right.success).toBe(true);
   });
 
   it("refuses approvals that are pending, rejected, someone else's, for another action, stale or unknown", async () => {

@@ -50,7 +50,12 @@ export interface OutgoingMail {
   text: string;
   inReplyTo?: string;
   references?: string[];
+  /** Our own id for this mail, so it can be found again in the Sent folder. */
+  id?: string;
 }
+
+export const mailId = (id: string, address: string): string =>
+  `${id}@${address.split("@")[1] ?? "mail.local"}`;
 
 export interface MailServerSettings {
   address: string;
