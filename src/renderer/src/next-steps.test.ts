@@ -134,3 +134,49 @@ describe("next-step offers", () => {
     });
   });
 });
+
+describe("the offers of 0.43 (A19 point 7)", () => {
+  const only = (extra: Partial<NextStepSignals>) => chooseOffer(signals(extra), emptyMemory());
+  const days = (count: number) => Array.from({ length: count }, (_, i) => NOW - i * DAY);
+  const files = (...names: string[]) => names.map((name) => ({ name, at: NOW }));
+  const typed = (count: number, extra = {}) =>
+    Array.from({ length: count }, (_, i) => ({ key: `job ${i}`, long: true, at: NOW, ...extra }));
+
+  it("each comes at its own moment", () => {
+    expect(only({ chatLength: 150 })).toBe("chat-long");
+    expect(only({ switched: days(2), coworkers: 3 })).toBe("team-ai");
+    expect(only({ refused: days(3) })).toBe("rule-guard");
+    expect(only({ attachments: files("a.pdf", "b.pdf", "c.xlsx") })).toBe("money-leaks");
+    expect(only({ requests: typed(1, { big: true }) })).toBe("goal-big");
+    expect(only({ attachments: files("a.xlsx", "b.csv") })).toBe("dashboard");
+    expect(only({ requests: typed(3, { long: false, mail: true }) })).toBe("mail-connect");
+    expect(only({ requests: typed(6) })).toBe("dive-voice");
+    expect(only({ finished: 10 })).toBe("checkin");
+  });
+
+  it("not one step earlier, not when it was opened, not when it is switched off", () => {
+    expect(only({ chatLength: 149, refused: days(2), switched: days(1), finished: 9 })).toBeNull();
+    // Three refusals, but one is older than a week.
+    expect(only({ refused: [NOW, NOW - DAY, NOW - 9 * DAY] })).toBeNull();
+    expect(only({ refused: days(3), opened: { routines: NOW } })).toBeNull();
+    expect(chooseOffer(signals({ refused: days(3) }), emptyMemory(), () => false)).toBeNull();
+  });
+
+  it("the rare ones wait for their turn: one at a time, each answered once", () => {
+    const seen: string[] = [];
+    let memory = emptyMemory();
+    const much = signals({ finished: 60, coworkers: 4 });
+    for (let id = chooseOffer(much, memory); id; id = chooseOffer(much, memory)) {
+      seen.push(id);
+      memory = noteAnswer(memory, id, "accepted", NOW);
+    }
+    expect(seen).toEqual(["checkin", "share-coworker", "value-page", "performance"]);
+  });
+
+  it("knows a request about mail in any language, and keeps no words of it", () => {
+    for (const text of ["Write an email", "ই-মেইল পাঠাও", "メールを書いて", "to anna@example.com"]) {
+      expect(requestKey(text).mail, text).toBe(true);
+    }
+    expect(requestKey("Make a price list").mail).toBeUndefined();
+  });
+});

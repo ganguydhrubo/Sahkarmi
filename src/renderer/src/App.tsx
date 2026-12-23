@@ -125,6 +125,7 @@ import {
   shouldOfferRoutine,
   turnRoutineOfferOff,
 } from "./routine-offer";
+import { ruleStopWord } from "./rule-stop-words";
 import { readOpenScreen, saveOpenScreen } from "./screen-restore";
 import { rememberSettingsSection } from "./settings-section";
 import { setSuggestionPlaces } from "./suggestion-actions";
@@ -1234,6 +1235,17 @@ export function App() {
       }
       case "notice": {
         const waiting = event.code === "waiting_for_turn_slot";
+        if (event.ruleStop) {
+          const { id, name, action } = event.ruleStop;
+          addChatNote(event.botId, {
+            id: `rule-stop-${id}-${Date.now()}`,
+            author: "bot",
+            body: ruleStopWord("stopped", { rule: name, what: ruleStopWord(action) }),
+            time: formatTime(new Date().toISOString()),
+            ruleStop: { id },
+          });
+          return;
+        }
         // Why it waits, or which AI took over, in the person's language (A9 point 1, C2).
         const text = event.tokenLimit
           ? aiWord(event.tokenLimit.stopped ? "task-limit" : "period-limit", {
@@ -1279,7 +1291,10 @@ export function App() {
           noteTitle(),
           waiting ? WAIT_NOTE_PREFIX : INFO_NOTE_PREFIX,
         );
-        if (event.code === "ai_switched") showBackupNote(event.botId, text);
+        if (event.code === "ai_switched") {
+          showBackupNote(event.botId, text);
+          void import("./next-steps").then((steps) => steps.noteTimes("switched"));
+        }
         return;
       }
       case "error": {
@@ -2177,6 +2192,9 @@ export function App() {
   ) {
     const asked = approvals().find((approval) => approval.id === approvalId);
     await window.sahkarmi.approvals.decide({ approvalId, decision, note: note.trim() || null });
+    if (decision === "rejected") {
+      void import("./next-steps").then((steps) => steps.noteTimes("refused"));
+    }
     // The answered card leaves one quiet line in the chat where the work goes on.
     if (asked?.botId) {
       addChatNote(asked.botId, {
@@ -2352,6 +2370,35 @@ export function App() {
     }));
   }
 
+  /** A19 point 6: the owner lets a stopped step through once, or turns the rule off. */
+  async function answerRuleStop(botId: string, messageId: string, answer: "once" | "off") {
+    const note = uiErrors()[botId]?.find((item) => item.id === messageId);
+    const id = note?.ruleStop?.id;
+    if (!id || note.ruleStop?.answered) return;
+    const mark = (answered: boolean) =>
+      setUiErrors((current) => ({
+        ...current,
+        [botId]: (current[botId] ?? []).map((item) =>
+          item.id === messageId ? { ...item, ruleStop: { id, answered } } : item,
+        ),
+      }));
+    // Marked at once, so a second press does not allow a second step.
+    mark(true);
+    try {
+      await window.sahkarmi.rules.answerStop?.(id, botId, answer);
+      addChatNote(botId, {
+        id: `rule-answer-${messageId}`,
+        author: "bot",
+        body: ruleStopWord(answer === "off" ? "is-off" : "allowed"),
+        time: formatTime(new Date().toISOString()),
+        receipt: true,
+      });
+    } catch (error) {
+      mark(false);
+      appendUiError(botId, error, vocab().ERROR_TITLES.answer);
+    }
+  }
+
   /** The coworker started working: its "this message waits" note is no longer true. */
   function clearWaitNotes(botId: string) {
     const notes = uiErrors()[botId];
@@ -2517,7 +2564,32 @@ export function App() {
     } else if (id === "skill-repeat") {
       rememberSettingsSection("skills");
       setView("settings");
-    }
+    } else if (id === "chat-long") {
+      void window.sahkarmi.chat
+        ?.compress(botId)
+        .then((done) => showToast({ text: t(done ? "chatCompressed" : "compressNothing") }))
+        .catch(() => showToast({ text: t("toastSaveFailed"), tone: "error" }));
+    } else if (id === "team-ai") setTeamAis({});
+    else if (id === "rule-guard") setView("routines");
+    else if (id === "money-leaks") setView("money");
+    else if (id === "value-page") {
+      setMoneyTab("value");
+      setView("money");
+    } else if (id === "performance") setView("performance");
+    else if (id === "goal-big") setView("orchestrator");
+    else if (id === "mail-connect") {
+      rememberSettingsSection("telegram");
+      setView("settings");
+    } else if (id === "dashboard") {
+      void import("./components/moment-words").then((words) =>
+        sendMessageToBot(botId, words.momentWord("ask-dashboard"), []),
+      );
+    } else if (id === "dive-voice") {
+      void window.sahkarmi.live
+        ?.command?.({ id: crypto.randomUUID(), type: "start" })
+        .catch(() => undefined);
+    } else if (id === "checkin") editBot(botId);
+    else if (id === "share-coworker") setPackSheet({ source: { kind: "coworker", botId } });
   }
   /** Schedules made from a routine offer, by coworker and text, so a retry never doubles one. */
   const offerSchedules = new Map<string, string>();
@@ -3546,7 +3618,15 @@ export function App() {
                                         statuses={coworkerStatuses}
                                         messages={() => liveMessages()[target.botId] ?? []}
                                         approvals={approvals}
-                                        errorShown={() => Boolean(uiErrors()[target.botId]?.length)}
+                                        botName={
+                                          botList().find((bot) => bot.id === target.botId)?.name ??
+                                          ""
+                                        }
+                                        coworkers={workspaceBots().length}
+                                        // A receipt or a learned line is no error: it held every offer back.
+                                        errorShown={() =>
+                                          coworkerStatuses()[target.botId] === "error"
+                                        }
                                         live={liveOn}
                                         phonePaired={phoneReady}
                                         usual={target.usual}
@@ -3717,6 +3797,10 @@ export function App() {
                       }
                       onSelectAgent={selectBot}
                       onUpdateBot={updateBot}
+                      onRuleStop={(messageId, answer) => {
+                        const bot = activeBot();
+                        if (bot) void answerRuleStop(bot.id, messageId, answer);
+                      }}
                       onUndoLearned={(messageId, accept) => {
                         const botId = activeBot()?.id;
                         if (botId) void undoLearned(botId, messageId, accept);

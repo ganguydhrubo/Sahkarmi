@@ -10,6 +10,7 @@ import {
   moreFromTags,
 } from "../shared/agent-memory";
 import { aiKind, mayMove } from "../shared/ai-fit";
+import type { RuleAction } from "../shared/automatic-rules";
 import {
   type ComputerStep,
   STEP_PLANS,
@@ -6692,6 +6693,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           botId,
           turnId: this.#snapshots.get(botId)?.activeTurnId ?? "no-turn",
           category: guarded,
+          question: true,
         })
       : null;
     if (rule?.kind === "refuse") return toolAnswer(false, rule.reason);
@@ -9071,6 +9073,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   attachRules(before: AutomaticRules["before"]): void {
     this.#rulesBefore = before;
+  }
+
+  /** A rule of the owner stopped a step: one line in the chat with "Allow once" and "off". */
+  noteRuleStop(botId: string, rule: { id: string; name: string; action: RuleAction }): void {
+    const { id, name, action } = rule;
+    this.#emit({
+      ...{ type: "notice", botId, code: "rule_stopped" },
+      message: `Your rule "${name}" stopped this step.`,
+      ruleStop: { id, name, action },
+    });
   }
 
   /** One line in the chat and a short note with Undo: a scheduled job went to someone else. */

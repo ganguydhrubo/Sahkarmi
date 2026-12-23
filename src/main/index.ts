@@ -5023,6 +5023,10 @@ if (!hasSingleInstanceLock) {
         },
         check: runRuleCheck,
         watch: createFolderWatcher(),
+        stopped: ({ id, name, when }, botId) => {
+          if (when.kind === "before")
+            service.noteRuleStop(botId, { id, name, action: when.action });
+        },
         log: (message) => appLog.write("warn", message),
       });
       service.on("event", (event) => rules.handleEvent(event));
@@ -5190,6 +5194,17 @@ if (!hasSingleInstanceLock) {
       handleTrusted(IPC_CHANNELS.rulesSave, async (rule: unknown) => {
         await rulesReady;
         return rules.save(rule);
+      });
+      handleTrusted(IPC_CHANNELS.rulesAnswerStop, async (input: unknown) => {
+        if (!isObject(input) || (input.answer !== "once" && input.answer !== "off")) {
+          throw new Error("Invalid request.");
+        }
+        await rulesReady;
+        await rules.answerStop(
+          requireString(input.id, "id"),
+          requireString(input.botId, "botId"),
+          input.answer,
+        );
       });
       handleTrusted(IPC_CHANNELS.rulesDelete, (id: unknown) =>
         rules.remove(requireString(id, "id")),

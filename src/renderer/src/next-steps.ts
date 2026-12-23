@@ -14,13 +14,45 @@ export type OfferId =
   | "library-file"
   | "board-results"
   | "phone-away"
-  | "skill-repeat";
+  | "skill-repeat"
+  // 0.43 (A19 point 7): every feature is offered at the moment it helps.
+  | "chat-long"
+  | "team-ai"
+  | "rule-guard"
+  | "money-leaks"
+  | "mail-connect"
+  | "goal-big"
+  | "dashboard"
+  | "dive-voice"
+  | "checkin"
+  | "share-coworker"
+  | "value-page"
+  | "performance";
+
+export interface RequestNote {
+  key: string;
+  long: boolean;
+  at: number;
+  /** A big job by its length, and one about mail. Only the fact is kept, not the words. */
+  big?: boolean;
+  mail?: boolean;
+}
 
 /** What the app knows right now. Counts and short keys only; no message text is kept. */
 export interface NextStepSignals {
   now: number;
   /** Keys of the owner's requests (first words, lower case) with when they were sent. */
-  requests: { key: string; long: boolean; at: number }[];
+  requests: RequestNote[];
+  /** Tasks finished well since the app was first used here. */
+  finished?: number;
+  /** When the owner said no to an approval, and when an AI was changed because of a limit. */
+  refused?: number[];
+  switched?: number[];
+  /** Places opened at least once. */
+  opened?: Record<string, number>;
+  /** Messages in this chat. */
+  chatLength?: number;
+  coworkers?: number;
   /** Team runs (a lead giving parts to others) seen this week. */
   teamRuns: number;
   /** Coworkers working right now. */
@@ -68,14 +100,24 @@ function dayOf(now: number): string {
   return new Date(now).toISOString().slice(0, 10);
 }
 
+/** An address, or the word for mail in the app's languages. */
+const MAIL =
+  /[^\s@]+@[^\s@]+\.[a-z]{2,}|\be-?mails?\b|\bgmail\b|\boutlook\b|ईमेल|ই-?মেইল|ইমেল|بريد|correo|courriel|דוא"?ל|メール|이메일|почт|письм|邮件/iu;
+const TABLE_FILE = /\.(xlsx?|xlsm|csv|tsv|ods)$/i;
+const PAPER_FILE = /\.(xlsx?|xlsm|csv|tsv|ods|pdf)$/i;
+
 /** The first words of a request, so the same kind of request is recognised without keeping it. */
-export function requestKey(text: string): { key: string; long: boolean } {
+export function requestKey(text: string): Omit<RequestNote, "at"> {
   const words = text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)
     .filter(Boolean);
-  return { key: words.slice(0, 5).join(" "), long: words.length >= 12 };
+  return {
+    ...{ key: words.slice(0, 5).join(" "), long: words.length >= 12 },
+    ...(words.length >= 60 ? { big: true } : {}),
+    ...(MAIL.test(text) ? { mail: true } : {}),
+  };
 }
 
 /** Each rule: whether its signal is real now. In order of how much it helps. */
@@ -112,7 +154,31 @@ const RULES: [OfferId, (s: NextStepSignals) => boolean][] = [
       return new Set(long.map((request) => request.key)).size < long.length;
     },
   ],
+  ["chat-long", (s) => (s.chatLength ?? 0) >= 150],
+  ["team-ai", (s) => lately(s, s.switched) >= 2 && (s.coworkers ?? 0) >= 2],
+  ["rule-guard", (s) => lately(s, s.refused) >= 3 && !s.opened?.routines],
+  [
+    "money-leaks",
+    (s) => !s.opened?.money && filesOf(s, PAPER_FILE) >= 3 && filesOf(s, TABLE_FILE) >= 1,
+  ],
+  ["goal-big", (s) => s.requests.some((one) => one.big && s.now - one.at < DAY_MS)],
+  ["dashboard", (s) => filesOf(s, TABLE_FILE) >= 2],
+  ["mail-connect", (s) => s.requests.filter((one) => one.mail).length >= 3],
+  ["dive-voice", (s) => s.requests.filter((one) => one.long).length >= 6 && !s.opened?.live],
+  ["checkin", (s) => (s.finished ?? 0) >= 10],
+  ["share-coworker", (s) => (s.finished ?? 0) >= 25],
+  ["value-page", (s) => (s.finished ?? 0) >= 40 && !s.opened?.money],
+  [
+    "performance",
+    (s) => (s.finished ?? 0) >= 30 && (s.coworkers ?? 0) >= 3 && !s.opened?.performance,
+  ],
 ];
+
+const lately = (s: NextStepSignals, times: number[] = []) =>
+  times.filter((at) => s.now - at < WEEK_MS).length;
+const filesOf = (s: NextStepSignals, kind: RegExp) =>
+  new Set(s.attachments.map((file) => file.name.toLowerCase()).filter((name) => kind.test(name)))
+    .size;
 
 function quiet(s: NextStepSignals, memory: OfferMemory): boolean {
   if (s.live || s.typing || s.approvalWaiting || s.errorShown) return true;
@@ -143,13 +209,18 @@ export function noteUsualAnswer(
 }
 
 /** The one offer to show now, or none. Pure: the caller records what was shown. */
-export function chooseOffer(s: NextStepSignals, memory: OfferMemory): OfferId | null {
+export function chooseOffer(
+  s: NextStepSignals,
+  memory: OfferMemory,
+  /** False for an offer whose feature is switched off here. */
+  possible: (id: OfferId) => boolean = () => true,
+): OfferId | null {
   if (quiet(s, memory)) return null;
   for (const [id, fires] of RULES) {
     const state = memory.offers[id];
     if (state?.accepted || (state?.dismissed ?? 0) >= 2) continue;
     if (state?.until && state.until > s.now) continue;
-    if (fires(s)) return id;
+    if (fires(s) && possible(id)) return id;
   }
   return null;
 }
@@ -202,7 +273,10 @@ export function writeMemory(memory: OfferMemory): void {
  * team runs, places opened, results finished since the Board was last opened.
  */
 interface SignalLog {
-  requests: { key: string; long: boolean; at: number }[];
+  requests: RequestNote[];
+  finished?: number;
+  refused?: number[];
+  switched?: number[];
   teamRuns: number[];
   /** Places opened (any view, "live" for a Call), with when; "board" and "office" feed rules. */
   opened: Record<string, number>;
@@ -238,10 +312,16 @@ function writeLog(log: SignalLog): void {
 }
 
 export function noteRequest(text: string, now = Date.now()): void {
-  const { key, long } = requestKey(text);
-  if (!key) return;
+  const note = requestKey(text);
+  if (!note.key) return;
   const log = readLog();
-  writeLog({ ...log, requests: [...log.requests, { key, long, at: now }] });
+  writeLog({ ...log, requests: [...log.requests, { ...note, at: now }] });
+}
+
+/** The owner said no to an approval, or an AI was changed because of its limit. */
+export function noteTimes(what: "refused" | "switched", now = Date.now()): void {
+  const log = readLog();
+  writeLog({ ...log, [what]: [...(log[what] ?? []), now].slice(-20) });
 }
 
 export function noteTeamRun(now = Date.now()): void {
@@ -260,7 +340,11 @@ export function noteOpened(place: string, now = Date.now()): void {
 
 export function noteFinished(): void {
   const log = readLog();
-  writeLog({ ...log, finishedSinceBoard: log.finishedSinceBoard + 1 });
+  writeLog({
+    ...log,
+    finishedSinceBoard: log.finishedSinceBoard + 1,
+    finished: (log.finished ?? 0) + 1,
+  });
 }
 
 /** The signals from the log plus what the window knows right now. */
@@ -274,6 +358,8 @@ export function currentSignals(
   return {
     ...now,
     requests: log.requests,
+    ...{ finished: log.finished ?? 0, refused: log.refused ?? [], switched: log.switched ?? [] },
+    opened: log.opened,
     teamRuns: log.teamRuns.filter((at) => now.now - at < WEEK_MS).length,
     waitingResults: log.finishedSinceBoard,
     boardOpened: Boolean(log.opened.board),

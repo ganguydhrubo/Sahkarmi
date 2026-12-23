@@ -174,3 +174,48 @@ describe("the check command", () => {
     await new Promise((resolve) => setTimeout(resolve, 500));
   });
 });
+
+describe("rules never stop ordinary work (A19 point 6)", () => {
+  const block = (over: Record<string, unknown> = {}) =>
+    rule({ when: { kind: "before", action: "delete" }, act: { kind: "block" }, ...over });
+  const remove = (turnId = "u1", more: { question?: boolean } = {}) =>
+    rules.before({ botId: "riya", turnId, category: "file_delete", ...more });
+
+  it("no rule is there after an install", async () => {
+    expect(rules.list()).toEqual([]);
+    for (const category of ["external_messages", "file_delete", "shell"] as const) {
+      expect(await rules.before({ botId: "riya", turnId: "u1", category })).toBeNull();
+    }
+  });
+
+  it("says once in the chat which rule stopped it", async () => {
+    const stopped = vi.fn();
+    (host as unknown as RuleHost).stopped = stopped;
+    await rules.save(block({ name: "Never delete" }));
+    expect(await remove()).toMatchObject({ kind: "refuse" });
+    await remove();
+    expect(stopped).toHaveBeenCalledTimes(1);
+    expect(stopped).toHaveBeenCalledWith(expect.objectContaining({ name: "Never delete" }), "riya");
+  });
+
+  it("allow once lets exactly one step through and tells the coworker to go on", async () => {
+    await rules.save(block());
+    await remove();
+    await rules.answerStop("r1", "riya", "once");
+    expect(host.tell).toHaveBeenCalledWith("riya", expect.stringContaining("one time"));
+    // The question before the step does not use it up; the step does; another coworker has none.
+    expect(await remove("u2", { question: true })).toBeNull();
+    expect(
+      await rules.before({ botId: "asha", turnId: "u2", category: "file_delete" }),
+    ).not.toBeNull();
+    expect(await remove("u2")).toBeNull();
+    expect(await remove("u2")).toMatchObject({ kind: "refuse" });
+  });
+
+  it("the rule can be turned off from the chat", async () => {
+    await rules.save(block());
+    await rules.answerStop("r1", "riya", "off");
+    expect(rules.list()[0]?.enabled).toBe(false);
+    expect(await remove()).toBeNull();
+  });
+});

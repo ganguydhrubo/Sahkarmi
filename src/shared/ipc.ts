@@ -181,6 +181,7 @@ export const IPC_CHANNELS = {
   rulesList: "rules:list",
   rulesSave: "rules:save",
   rulesDelete: "rules:delete",
+  rulesAnswerStop: "rules:answer-stop",
   routinesList: "routines:list",
   routinesSave: "routines:save",
   routinesDelete: "routines:delete",
@@ -2801,6 +2802,8 @@ export type AgentEvent =
       message: string;
       /** The owner's own limit of AI tokens stopped or holds the work (shown translated). */
       tokenLimit?: { limit: number; stopped: boolean };
+      /** A rule of the owner stopped a step; the chat offers "Allow once" and "off" (A19). */
+      ruleStop?: { id: string; name: string; action: import("./automatic-rules").RuleAction };
       /** Tools of the owner this chat works without, and the AIs that can use them. */
       toolsLeft?: { why: ToolsLeftWhy; names: string[]; ai: AgentProviderId; can: string[] };
       /** A message waits to start: why, and how many coworkers work now (shown translated). */
@@ -3177,6 +3180,8 @@ export interface AutomaticRulesApi {
   list: (workspaceId?: string) => Promise<AutomaticRule[]>;
   save: (rule: AutomaticRule) => Promise<AutomaticRule[]>;
   delete: (id: string) => Promise<void>;
+  /** The owner's click under "Your rule stopped this": one step may pass, or the rule is off. */
+  answerStop?: (id: string, botId: string, answer: "once" | "off") => Promise<void>;
 }
 
 export interface RoutinesDesktopApi {

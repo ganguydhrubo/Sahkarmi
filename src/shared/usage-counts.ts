@@ -193,7 +193,7 @@ export const LIVE_ENDS = [
   "other",
 ] as const;
 export const MOMENT_ACTIONS = ["shown", "closed", "clicked"] as const;
-/** Part F1: the seven next-step offers (kind words only) and what the owner did with one. */
+/** Part F1: the next-step offers (kind words only) and what the owner did with one. */
 export const OFFER_KINDS = [
   "schedule-repeat",
   "workflow-team",
@@ -202,6 +202,18 @@ export const OFFER_KINDS = [
   "board-results",
   "phone-away",
   "skill-repeat",
+  "chat-long",
+  "team-ai",
+  "rule-guard",
+  "money-leaks",
+  "mail-connect",
+  "goal-big",
+  "dashboard",
+  "dive-voice",
+  "checkin",
+  "share-coworker",
+  "value-page",
+  "performance",
 ] as const;
 export const OFFER_ANSWERS = ["shown", "yes", "not-now"] as const;
 

@@ -116,6 +116,7 @@ export interface ConversationProps {
     note: string,
   ) => Promise<void>;
   onUndoLearned?: (messageId: string, accept?: boolean) => void;
+  onRuleStop?: (messageId: string, answer: "once" | "off") => void;
   /** The fix button on a failure note: open settings, or start a new chat. */
   onFixFailure?: (reason: import("../../../../shared/turn-failure").TurnErrorReason) => void;
   /** C0b: false when the owner switched app suggestions off (Settings > Features). */

@@ -48,6 +48,8 @@ export interface BotMessage {
   fix?: import("../../shared/turn-failure").TurnErrorReason;
   /** The raw error text, shown only under "Show details". */
   details?: string;
+  /** A rule of the owner stopped a step: "Allow once" and "Turn this rule off" (A19). */
+  ruleStop?: { id: string; answered?: boolean };
   learned?: {
     source: "skill" | "memory" | "rule";
     id: string;

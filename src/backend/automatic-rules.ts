@@ -13,6 +13,8 @@ import type { CheckResult } from "./rule-check";
 
 /** One rule never starts more than this many times in an hour, so two rules cannot chase. */
 const MAX_PER_HOUR = 20;
+/** An "allow once" that is not used by then is over. */
+const ALLOWED_ONCE_MS = 15 * 60_000;
 
 export interface RuleHost {
   workspaceOf: (botId: string) => string | null;
@@ -25,6 +27,8 @@ export interface RuleHost {
   notify: (rule: AutomaticRule, detail: string | null) => void;
   check: (command: string, cwd: string, file: string | null) => Promise<CheckResult>;
   watch: WatchFolder;
+  /** A rule stopped a step: the chat says which rule and what, with a way on (A19 point 6). */
+  stopped?: (rule: AutomaticRule, botId: string) => void;
   log?: (message: string) => void;
 }
 
@@ -41,6 +45,10 @@ export class AutomaticRules {
   /** Coworkers whose next task was started by a rule: its end starts no rule. */
   readonly #ownTasks = new Map<string, number>();
   #approvals: Set<string> | null = null;
+  /** "Allow once" of the owner: one step of one coworker that this rule lets through. */
+  readonly #allowed = new Map<string, number>();
+  /** Stops already said in the chat, by coworker, turn and rule. */
+  readonly #said = new Set<string>();
 
   constructor(userData: string, host: RuleHost) {
     this.#file = new JsonFile(join(userData, "automatic-rules.json"), { recoverCorrupt: true });
@@ -96,6 +104,8 @@ export class AutomaticRules {
     turnId: string;
     category: PermissionCategory;
     paths?: readonly string[];
+    /** Only the question to the owner, not the step itself: an "allow once" is not used up. */
+    question?: boolean;
   }): Promise<RuleAnswer | null> {
     let ask: RuleAnswer | null = null;
     for (const rule of this.#matching(input.botId, "before")) {
@@ -103,9 +113,18 @@ export class AutomaticRules {
       const categories: readonly PermissionCategory[] = RULE_ACTIONS[rule.when.action];
       if (!categories.includes(input.category)) continue;
       const by = `The owner's rule "${rule.name}"`;
+      const once = `${rule.id}\n${input.botId}`;
+      if ((this.#allowed.get(once) ?? 0) > Date.now()) {
+        if (!input.question) this.#allowed.delete(once);
+        continue;
+      }
       if (rule.act.kind === "block") {
         this.#note(rule, "stopped");
-        return { kind: "refuse", reason: `${by} does not allow this. Do not try another way.` };
+        this.#sayStopped(rule, input);
+        return {
+          kind: "refuse",
+          reason: `${by} does not allow this. Do not try another way. The owner sees this in the chat and can allow it once; finish what you can without it.`,
+        };
       }
       if (rule.act.kind === "tell") {
         const key = `${input.botId}\n${input.turnId}`;
@@ -125,6 +144,7 @@ export class AutomaticRules {
       if (rule.act.kind === "check") {
         const result = await this.#check(rule, input.botId, input.paths?.[0] ?? null);
         if (!result.ok) {
+          this.#sayStopped(rule, input);
           return {
             kind: "refuse",
             reason: `${by} checked this and it did not pass:\n${result.output || "(no words)"}`,
@@ -137,6 +157,29 @@ export class AutomaticRules {
       }
     }
     return ask;
+  }
+
+  #sayStopped(rule: AutomaticRule, input: { botId: string; turnId: string }): void {
+    const key = `${input.botId}\n${input.turnId}\n${rule.id}`;
+    if (this.#said.has(key)) return;
+    if (this.#said.size > 200) this.#said.clear();
+    this.#said.add(key);
+    this.#host.stopped?.(structuredClone(rule), input.botId);
+  }
+
+  /** The owner's answer to a stop, given by a click in the chat. */
+  async answerStop(id: string, botId: string, answer: "once" | "off"): Promise<void> {
+    const rule = this.#rules.find((item) => item.id === id);
+    if (!rule) return;
+    if (answer === "off") {
+      rule.enabled = false;
+      await this.#store();
+    } else this.#allowed.set(`${id}\n${botId}`, Date.now() + ALLOWED_ONCE_MS);
+    this.#said.clear();
+    const how = answer === "off" ? "turned this rule off" : "allows it this one time";
+    await this.#tell(rule, botId, [
+      `The owner ${how}. Do the one step it stopped now, then finish the task.`,
+    ]);
   }
 
   handleEvent(event: AgentEvent): void {

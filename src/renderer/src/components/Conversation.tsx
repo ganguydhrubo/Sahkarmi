@@ -511,6 +511,7 @@ function MessageBody(props: {
   onOpenSite?: (url: string) => void;
   onResend?: (body: string) => void;
   onUndoLearned?: (messageId: string, accept?: boolean) => void;
+  onRuleStop?: (messageId: string, answer: "once" | "off") => void;
   onFix?: (reason: NonNullable<BotMessage["fix"]>) => void;
   /** C0: an AI already on this PC that can carry on after a limit (replaces "Open AI & models"). */
   offer?: AiOffer;
@@ -638,9 +639,18 @@ function MessageBody(props: {
       <Show when={(props.attempts ?? 1) > 1}>
         <p class="message-attempts">{t("msgAttempts", { count: String(props.attempts) })}</p>
       </Show>
-      <Show when={props.message.status}>
+      <Show
+        when={
+          props.message.status ||
+          // These two carry buttons without a title: they were never drawn before (A19).
+          (props.message.learned?.source === "rule" && canUndoLearned()) ||
+          (props.message.ruleStop && !props.message.ruleStop.answered)
+        }
+      >
         <div class="message-status">
-          <span />
+          <Show when={props.message.status}>
+            <span />
+          </Show>
           {props.message.status}
           <Show when={canResend()}>
             <button
@@ -712,6 +722,19 @@ function MessageBody(props: {
             >
               {memoryWord("yes")}
             </button>
+          </Show>
+          <Show when={props.message.ruleStop && !props.message.ruleStop.answered}>
+            <For each={["once", "off"] as const}>
+              {(answer) => (
+                <button
+                  type="button"
+                  class="message-resend"
+                  onClick={() => props.onRuleStop?.(props.message.id, answer)}
+                >
+                  {ruleStopWord(answer)}
+                </button>
+              )}
+            </For>
           </Show>
           <Show when={canUndoLearned()}>
             <button
@@ -791,6 +814,7 @@ export function addressToUrl(value: string): string {
 import { displayName, roleLine } from "../display-name";
 import { lastWorkStopped } from "../last-work";
 import { REVEAL_MESSAGE_EVENT } from "../reveal-message";
+import { ruleStopWord } from "../rule-stop-words";
 
 export { REVEAL_MESSAGE_EVENT };
 
@@ -3523,6 +3547,7 @@ export function Conversation(props: ConversationProps) {
                               }
                               onResend={(body) => void submitMessage(body)}
                               onUndoLearned={props.onUndoLearned}
+                              onRuleStop={props.onRuleStop}
                               offer={
                                 props.bot && providerForModel(props.bot.model) === "opencode"
                                   ? aiOfferFor(

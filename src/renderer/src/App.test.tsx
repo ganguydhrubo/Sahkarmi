@@ -3442,6 +3442,64 @@ describe("app wiring around the chat", () => {
     await screen.findByText("disk gone");
   });
 
+  it("work done with steps leaves a receipt and no red mark; a failure clears when seen (A19)", async () => {
+    mountApp();
+    await chiefOpen();
+    chiefTurnStarted("turn-steps");
+    const step = {
+      ...chatLine("step-1", "assistant", ""),
+      ...{ kind: "tool", turnId: "turn-steps" },
+      tool: { name: "ls", kind: "command", status: "completed", input: "ls", output: "ok" },
+    } as ConversationMessage;
+    pushChat(chat("chief", 1, [step], { activeTurnId: "turn-steps" }));
+    // The chat reaches the window in the next frame.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    chiefTurnFinished("turn-steps");
+    pushChat(
+      chat("chief", 2, [step, chatLine("end", "assistant", "All done", { turnId: "turn-steps" })]),
+    );
+    await screen.findByText("All done");
+    await screen.findByText(/Worked for|1 step/);
+    const label = (name: RegExp) => rowFor(name).getAttribute("aria-label") ?? "";
+    expect(label(/Chief/)).not.toMatch(/Couldn't finish|Needs attention/);
+
+    agentEvent({ type: "error", botId: "sales-outbound", code: "x", message: "It broke" });
+    await waitFor(() => expect(rowFor(/Sales Outbound/).textContent).toMatch(/Couldn't finish/));
+    await fireEvent.click(rowFor(/Sales Outbound/));
+    await waitFor(() =>
+      expect(rowFor(/Sales Outbound/).textContent).not.toMatch(/Couldn't finish/),
+    );
+  });
+
+  it("says which rule stopped what, and allows it once by one press (A19)", async () => {
+    const answerStop = vi.fn(async () => undefined);
+    mountApp();
+    Object.assign(window.sahkarmi, { rules: { ...window.sahkarmi.rules, answerStop } });
+    await chiefOpen();
+    agentEvent({
+      ...{ type: "notice", botId: "chief", code: "rule_stopped", message: "stopped" },
+      ruleStop: { id: "r1", name: "Never delete", action: "delete" },
+    });
+    await screen.findByText(/Never delete.*deleting a file/);
+    expect(screen.getByRole("button", { name: "Turn this rule off" })).toBeInTheDocument();
+    await tap("Allow once");
+    await screen.findByText("Allowed once.");
+    expect(answerStop).toHaveBeenCalledExactlyOnceWith("r1", "chief", "once");
+    expect(screen.queryByRole("button", { name: "Allow once" })).toBeNull();
+  });
+
+  it("a new business rule can be taken or refused in the chat", async () => {
+    mountApp();
+    await chiefOpen();
+    agentEvent({
+      ...{ type: "learned", botId: "chief", source: "rule", id: "m1", workspaceId: "w1" },
+      text: "10% off for old customers",
+    } as AgentEvent);
+    const line = await screen.findByText(/10% off for old customers/);
+    const buttons = line.closest("article")?.querySelectorAll(".message-status button");
+    expect(buttons?.length).toBe(2);
+  });
+
   it("pops a toast when a backup AI answers in a closed chat, and opens that chat from it", async () => {
     mountApp();
     await chiefOpen();

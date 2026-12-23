@@ -3,6 +3,7 @@ import "./next-step-offer.css";
 import type { AfterTask } from "../../../shared/intelligence";
 import type { ApprovalRequest, CoworkerStatus } from "../../../shared/ipc";
 import type { BotMessage } from "../data";
+import { featureOn } from "../features";
 import {
   chooseOffer,
   currentSignals,
@@ -15,9 +16,10 @@ import {
   writeMemory,
 } from "../next-steps";
 import { language } from "../preferences";
+import { momentWord } from "./moment-words";
 import { OFFER_TEXT } from "./next-step-offer-text";
 
-const TEXT: Record<OfferId, { line: string; action: string }> = {
+const TEXT: Partial<Record<OfferId, { line: string; action: string }>> = {
   "schedule-repeat": { line: "offerScheduleLine", action: "offerScheduleAction" },
   "workflow-team": { line: "offerWorkflowLine", action: "offerWorkflowAction" },
   "office-busy": { line: "offerOfficeLine", action: "offerOfficeAction" },
@@ -27,12 +29,30 @@ const TEXT: Record<OfferId, { line: string; action: string }> = {
   "skill-repeat": { line: "offerSkillLine", action: "offerSkillAction" },
 };
 
+/** Offers that lead to a feature the owner can switch off. */
+const NEEDS: Partial<Record<OfferId, string>> = {
+  "money-leaks": "money-leaks",
+  "value-page": "value-page",
+  "rule-guard": "schedules",
+};
+
+/** The line and the button of an offer: the first seven from their own file, the rest new. */
+function wordsOf(id: OfferId, name: string, say: (key: string) => string) {
+  const text = TEXT[id];
+  if (text) return { line: say(text.line), action: say(text.action) };
+  const key = id as Parameters<typeof momentWord>[0];
+  const action = id === "dashboard" ? "make" : id === "chat-long" ? "compress" : "show";
+  return { line: momentWord(key, name), action: momentWord(action) };
+}
+
 /**
  * One quiet line above the message box (Part F1): the one offer that fits now, with its action
  * and "Not now". Chosen once when it mounts (after a finished task), so it never jumps while read.
  */
 export function NextStepOffer(props: {
   botId: string;
+  botName?: string;
+  coworkers?: number;
   taskId: string;
   away: boolean;
   statuses: () => Record<string, CoworkerStatus | undefined>;
@@ -70,6 +90,8 @@ export function NextStepOffer(props: {
       .some((approval) => approval.status === "pending" && approval.botId === props.botId),
     errorShown: props.errorShown(),
     taskId: props.taskId,
+    chatLength: props.messages().length,
+    coworkers: props.coworkers ?? 1,
   });
   const say = (key: string) =>
     (OFFER_TEXT[language()] ?? OFFER_TEXT.en)?.[key] ?? OFFER_TEXT.en?.[key] ?? "";
@@ -88,7 +110,12 @@ export function NextStepOffer(props: {
     setUsual(null);
     if (value === "accepted") props.onStartUsual?.(job);
   };
-  const first = usual() ? null : chooseOffer(now, memory);
+  const first = usual()
+    ? null
+    : chooseOffer(now, memory, (id) => {
+        const need = NEEDS[id];
+        return !need || featureOn(need);
+      });
   if (first) {
     memory = noteShown(memory, now.taskId, now.now);
     writeMemory(memory);
@@ -125,8 +152,8 @@ export function NextStepOffer(props: {
         <Show when={offer()}>
           {(id) =>
             line(
-              say(TEXT[id()].line),
-              say(TEXT[id()].action),
+              wordsOf(id(), props.botName ?? "", say).line,
+              wordsOf(id(), props.botName ?? "", say).action,
               () => answer(id(), "accepted"),
               () => answer(id(), "not-now"),
             )
