@@ -1,4 +1,5 @@
 import type { QueueSnapshot } from "../../shared/ipc";
+import { isTeammateReply } from "../../shared/teammate-reply";
 import { deriveActivity } from "./activity";
 import { primaryLine } from "./components/ActivityIndicator";
 import { type WorkKind, workKind } from "./components/WorkBadge";
@@ -57,10 +58,14 @@ export function teamWork(input: {
       primaryLine(activity)
         .replace(/[\s.…]+$/u, "")
         .trim();
-    const giver = running?.sender.kind === "bot" ? names.get(running.sender.botId) : undefined;
+    // A teammate's answer is not a job it gave (A13 point 13).
+    const from =
+      running?.sender.kind === "bot" && !isTeammateReply(running, input.queues)
+        ? running.sender.botId
+        : undefined;
+    const giver = from ? names.get(from) : undefined;
     const line =
       doing && giver ? input.forTemplate.replace("{doing}", doing).replace("{name}", giver) : doing;
-    const from = running?.sender.kind === "bot" ? running.sender.botId : undefined;
     work[botId] = {
       kind: workKind(activity.phase, activity.category) ?? "thinking",
       line,

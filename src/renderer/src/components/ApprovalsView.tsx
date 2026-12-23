@@ -3,6 +3,7 @@ import type { ApprovalRequest, PermissionPolicyState } from "../../../shared/ipc
 import { PHONE_COMMANDS } from "../../../shared/phone-commands";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
+import { needsYouTotal, type OwnerAsk } from "../owner-asks";
 import { ApprovalCard, type ApprovalDecide } from "./ApprovalCard";
 import { EmptyState } from "./EmptyState";
 import { CoworkerPeek } from "./Peek";
@@ -52,6 +53,8 @@ function PhoneCommands() {
 
 export interface ApprovalsViewProps {
   approvals: ApprovalRequest[];
+  /** Sign-ins, take-overs and questions: answered in the coworker's chat. */
+  asks?: OwnerAsk[];
   bots: BotProfile[];
   onDecide: ApprovalDecide;
   onOpenCoworker: (botId: string) => void;
@@ -130,6 +133,7 @@ export function ApprovalsView(props: ApprovalsViewProps) {
   const pending = createMemo(() =>
     props.approvals.filter((approval) => approval.status === "pending"),
   );
+  const total = () => needsYouTotal(props.approvals, props.asks ?? []);
   const decided = createMemo(() =>
     props.approvals.filter((approval) => approval.status !== "pending"),
   );
@@ -156,9 +160,9 @@ export function ApprovalsView(props: ApprovalsViewProps) {
     <section class="center-view approvals-view" aria-labelledby="approvals-heading">
       <header class="center-view-header window-drag">
         <h1 id="approvals-heading">{t("approvals")}</h1>
-        <Show when={pending().length > 0}>
-          <span class="center-view-badge center-view-badge-alert" data-count={pending().length}>
-            {pending().length}
+        <Show when={total() > 0}>
+          <span class="center-view-badge center-view-badge-alert" data-count={total()}>
+            {total()}
           </span>
         </Show>
       </header>
@@ -177,8 +181,8 @@ export function ApprovalsView(props: ApprovalsViewProps) {
                 onClick={() => setTab(id)}
               >
                 {t(label)}
-                <Show when={id === "waiting" && pending().length > 0}>
-                  <span class="approvals-tab-count">{pending().length}</span>
+                <Show when={id === "waiting" && total() > 0}>
+                  <span class="approvals-tab-count">{total()}</span>
                 </Show>
               </button>
             )}
@@ -188,7 +192,7 @@ export function ApprovalsView(props: ApprovalsViewProps) {
           <Switch>
             <Match when={tab() === "waiting"}>
               <Show
-                when={pending().length > 0}
+                when={total() > 0}
                 fallback={
                   <EmptyState
                     lead={t("emptyApprovalsLead")}
@@ -198,6 +202,23 @@ export function ApprovalsView(props: ApprovalsViewProps) {
                 }
               >
                 <ul class="approval-list">
+                  <For each={props.asks ?? []}>
+                    {(ask) => (
+                      <li class="approval-card approval-ask">
+                        <span class="approval-ask-text">
+                          <strong>{props.bots.find((bot) => bot.id === ask.botId)?.name}</strong>
+                          <span>{ask.title}</span>
+                        </span>
+                        <button
+                          type="button"
+                          class="button-primary"
+                          onClick={() => props.onOpenCoworker(ask.botId)}
+                        >
+                          {t("boardOpenChat")}
+                        </button>
+                      </li>
+                    )}
+                  </For>
                   <For each={pending()}>{card}</For>
                 </ul>
               </Show>

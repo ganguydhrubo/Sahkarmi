@@ -49,6 +49,7 @@ import type {
 } from "../../shared/ipc";
 import { DEFAULT_MODEL_FOR_PROVIDER, PROVIDER_LABELS, providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
+import { isTeammateReply } from "../../shared/teammate-reply";
 import { vocab } from "./activity-vocab";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
 import { registerAppCommands } from "./app-commands";
@@ -90,6 +91,7 @@ import {
   settleWelcomeForExistingUser,
   welcomeEligible,
 } from "./onboarding";
+import { listOwnerAsks, needsYouTotal } from "./owner-asks";
 import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, nextStepsOn, showOffice } from "./preferences";
@@ -575,7 +577,7 @@ export function App() {
     const brief = buildMorningBrief({
       schedules: schedules(),
       runs: routines().runs,
-      waiting: pendingApprovals().length,
+      waiting: needsYou(),
     });
     const time = (iso: string) =>
       new Intl.DateTimeFormat(language(), {
@@ -2132,6 +2134,15 @@ export function App() {
   const pendingApprovals = createMemo(() =>
     approvals().filter((approval) => approval.status === "pending"),
   );
+  const asks = createMemo(() =>
+    listOwnerAsks({
+      secureInputs: secureInputs(),
+      takeovers: takeover().requests,
+      prompts: prompts(),
+    }),
+  );
+  /** The one "Needs you" number: the side list, Home, the Board and Approvals all show it. */
+  const needsYou = () => needsYouTotal(approvals(), asks());
   const coworkerStatuses = createMemo(() => {
     const asking = new Set<string>([
       ...pendingApprovals().map((approval) => approval.botId),
@@ -2157,7 +2168,8 @@ export function App() {
             !latest || delivery.createdAt > latest.createdAt ? delivery : latest,
           undefined,
         );
-        const failed = newest?.status === "failed";
+        // A teammate's answer that could not be read does not undo this coworker's own work.
+        const failed = newest?.status === "failed" && !isTeammateReply(newest, queues());
         // Only real problems count; a note that only tells (the team took the job, a wait) does not.
         const problems = (uiErrors()[bot.id] ?? []).filter(
           (note) => !note.id.startsWith(INFO_NOTE_PREFIX) && !note.id.startsWith(WAIT_NOTE_PREFIX),
@@ -2341,7 +2353,7 @@ export function App() {
       }
       layout={layout}
       view={view()}
-      pendingApprovals={pendingApprovals().length}
+      pendingApprovals={needsYou()}
       onSelectView={(next) => {
         setView(next);
       }}
@@ -2601,7 +2613,7 @@ export function App() {
                 workspaces={workspaces()}
                 statuses={botView.statuses}
                 unread={botView.unread}
-                pendingApprovals={pendingApprovals().length}
+                pendingApprovals={needsYou()}
                 onSelectBot={selectBot}
                 onPrefetchBot={warmChat}
                 onStopBot={stopBotTurn}
@@ -2679,7 +2691,7 @@ export function App() {
                     ? displayName(activeBot() as BotProfile, workspaceBots())
                     : undefined
                 }
-                waiting={pendingApprovals().length}
+                waiting={needsYou()}
                 onOpenPlace={(next) => {
                   if (next === "coworker") setCoworkerCards(true);
                   setView(next);
@@ -2743,7 +2755,7 @@ export function App() {
                         (workspace) => workspace.id === workspaces().activeWorkspaceId,
                       )?.ceoBotId ?? null
                     }
-                    pendingApprovals={pendingApprovals().length}
+                    pendingApprovals={needsYou()}
                     busyBotIds={Object.entries(coworkerStatuses())
                       .filter(([, status]) => status === "working")
                       .map(([botId]) => botId)}
@@ -2801,7 +2813,7 @@ export function App() {
                             const brief = buildMorningBrief({
                               schedules: schedules(),
                               runs: routines().runs,
-                              waiting: pendingApprovals().length,
+                              waiting: needsYou(),
                             });
                             return showMorningBrief(
                               brief,
@@ -2853,6 +2865,7 @@ export function App() {
                     bots={workspaceBots()}
                     queues={queues()}
                     approvals={approvals()}
+                    asks={asks()}
                     leadBotId={
                       workspaces().workspaces.find(
                         (workspace) => workspace.id === workspaces().activeWorkspaceId,
@@ -2913,6 +2926,7 @@ export function App() {
                 <Match when={view() === "approvals"}>
                   <ApprovalsView
                     approvals={approvals()}
+                    asks={asks()}
                     bots={botList()}
                     onDecide={decideApproval}
                     onOpenCoworker={selectBot}

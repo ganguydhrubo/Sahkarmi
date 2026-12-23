@@ -247,6 +247,8 @@ export interface BoardInputs {
   queues: Record<string, QueueSnapshot | undefined>;
   runs: OrchestratorRun[];
   approvals: ApprovalRequest[];
+  /** Sign-ins, take-overs and questions that wait for the owner; they are not approvals. */
+  asks?: ReadonlyArray<{ id: string; botId: string; title: string; createdAt: string }>;
   state: BoardState;
   now: number;
 }
@@ -492,13 +494,24 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
   }
 
   // 4. Approvals that belong to no card above get a card of their own.
-  for (const approval of pending) {
-    if (usedApprovals.has(approval.id) || !bots.has(approval.botId)) continue;
+  const alone = [
+    ...pending
+      .filter((approval) => !usedApprovals.has(approval.id))
+      .map((approval) => ({ ...approval, text: approval.details, approvalId: approval.id })),
+    ...(inputs.asks ?? []).map((ask) => ({
+      ...ask,
+      createdAt: ask.createdAt || new Date(now).toISOString(),
+      text: ask.title,
+      approvalId: null,
+    })),
+  ];
+  for (const approval of alone) {
+    if (!bots.has(approval.botId)) continue;
     cards.push({
       key: `approval:${approval.id}`,
       kind: "approval",
       title: approval.title,
-      text: approval.details,
+      text: approval.text,
       botId: approval.botId,
       column: "needs-ok",
       derivedColumn: "needs-ok",
@@ -508,8 +521,8 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
       running: false,
       blockedBy: [],
       waiting: true,
-      waitReason: "approval",
-      approvalId: approval.id,
+      waitReason: approval.approvalId ? "approval" : null,
+      approvalId: approval.approvalId,
       acceptanceCriteria: [],
       review: null,
       reviewerBotId: null,

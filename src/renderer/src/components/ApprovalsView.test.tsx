@@ -181,6 +181,26 @@ describe("Approvals tabs", () => {
   });
 });
 
+describe("Approvals and sign-ins together (A13 point 11)", () => {
+  it("lists a sign-in that waits, counts it, and goes to that chat", async () => {
+    const { ApprovalsView } = await import("./ApprovalsView");
+    const onOpenCoworker = vi.fn();
+    const view = render(() => (
+      <ApprovalsView
+        approvals={[approval]}
+        asks={[{ id: "secure:1", botId: "chief", title: "Enter your password", createdAt: "" }]}
+        bots={[{ id: "chief", name: "Chief", role: "Lead" } as never]}
+        onDecide={async () => undefined}
+        onOpenCoworker={onOpenCoworker}
+      />
+    ));
+    expect(view.container.querySelector(".center-view-badge")?.textContent).toContain("2");
+    const row = screen.getByText("Enter your password").closest("li") as HTMLElement;
+    fireEvent.click(row.querySelector("button") as HTMLElement);
+    expect(onOpenCoworker).toHaveBeenCalledWith("chief");
+  });
+});
+
 describe("Approvals peek", () => {
   it("opens a quick look at the coworker; Open chat still goes to the chat", async () => {
     const { ApprovalsView } = await import("./ApprovalsView");

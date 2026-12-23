@@ -591,7 +591,11 @@ describe("moving a coworker up or down (A12)", () => {
 
     // The row now at the bottom needs the owner: it does not jump up; a count shows instead.
     const bottom = crew.find((bot) => bot.name === expected.at(-1));
-    mount({ statuses: { [bottom?.id ?? ""]: "waiting" }, navigation: <nav /> });
+    mount({
+      statuses: { [bottom?.id ?? ""]: "waiting" },
+      pendingApprovals: 1,
+      navigation: <nav />,
+    });
     expect(names()).toEqual(expected);
     expect(screen.getByRole("status").textContent).toContain("1");
   });

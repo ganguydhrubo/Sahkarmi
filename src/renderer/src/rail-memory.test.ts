@@ -40,6 +40,17 @@ describe("rail memory", () => {
     expect(railDoneAt().has("a")).toBe(false);
   });
 
+  it("counts Done from when the work ended, not from the app's start (A13 point 12)", () => {
+    const now = 10_000_000;
+    noteRailState({ a: "working" }, {}, now);
+    noteRailState({ a: "idle" }, {}, now + 1000, { a: now - 5 * 60 * 60_000 });
+    expect(railDoneAt().get("a")).toBe(now - 5 * 60 * 60_000);
+    // Work seen from its start ends when it ends, whatever the chat's saved time says.
+    noteRailState({ a: "working" }, {}, now + 2000);
+    noteRailState({ a: "idle" }, {}, now + 900_000, { a: now + 2000 });
+    expect(railDoneAt().get("a")).toBe(now + 900_000);
+  });
+
   it("keeps the owner's own order when a row is dropped on another", () => {
     moveRailRow(["a", "b", "c"], "c", "a");
     expect(railManualOrder()).toEqual(["c", "a", "b"]);

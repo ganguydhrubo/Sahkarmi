@@ -652,18 +652,27 @@ export function Sidebar(props: SidebarProps) {
   });
 
   /** The peek card beside the column: which coworker, and where (owner, 18 Dec). */
-  const [peek, setPeek] = createSignal<{ botId: string; top: number; left: number } | null>(null);
+  const [peek, setPeek] = createSignal<{
+    botId: string;
+    place: { top?: string; bottom?: string; left: string; width: string };
+  } | null>(null);
   let peekTimer: ReturnType<typeof setTimeout> | undefined;
   const peekLater = (botId: string, row: HTMLElement) => {
     if (peekTimer) clearTimeout(peekTimer);
     if (dragBotId() || !oneColumn()) return;
     peekTimer = setTimeout(() => {
       const box = row.getBoundingClientRect();
-      const rtl = document.documentElement.dir === "rtl";
+      // Under the row and as wide as the list, or above it: never over the chat (A13 point 18).
+      const room = window.innerHeight - box.bottom > 200;
       setPeek({
         botId,
-        top: Math.min(box.top, window.innerHeight - 220),
-        left: rtl ? box.left - 300 : box.right + 8,
+        place: {
+          ...(room
+            ? { top: `${box.bottom + 4}px` }
+            : { bottom: `${window.innerHeight - box.top + 4}px` }),
+          left: `${box.left}px`,
+          width: `${box.width}px`,
+        },
       });
     }, 650);
   };
@@ -1076,7 +1085,13 @@ export function Sidebar(props: SidebarProps) {
           props.statuses,
           Object.entries(props.work ?? {}).map(([id, job]) => [id, job?.from, job?.line]),
         ]),
-      () => noteRailState({ ...props.statuses }, { ...(props.work ?? {}) }),
+      () =>
+        noteRailState(
+          { ...props.statuses },
+          { ...(props.work ?? {}) },
+          Date.now(),
+          Object.fromEntries(props.bots.map((bot) => [bot.id, Date.parse(bot.updatedAt ?? "")])),
+        ),
     ),
   );
   /** A clock for "Done 2 min ago": ticks once a minute only while such a line shows. */
@@ -1116,8 +1131,7 @@ export function Sidebar(props: SidebarProps) {
    * The team list's order (owner, 18 Dec): who needs the owner first, then who is working, then
    * everyone else in their usual order. Only real states move a row.
    */
-  const needsYouCount = () =>
-    props.bots.filter((bot) => (props.statuses[bot.id] ?? "idle") === "waiting").length;
+  const needsYouCount = () => props.pendingApprovals;
   const railRank = (bot: BotProfile) => {
     const status = props.statuses[bot.id] ?? "idle";
     return status === "waiting" ? 0 : status === "error" ? 1 : status === "working" ? 2 : 3;
@@ -2035,16 +2049,14 @@ export function Sidebar(props: SidebarProps) {
                   "";
                 return (
                   <Portal>
-                    <div
-                      class="rail-peek"
-                      role="tooltip"
-                      style={{ top: `${open().top}px`, left: `${open().left}px` }}
-                    >
+                    <div class="rail-peek" role="tooltip" style={open().place}>
                       <div class="rail-peek-head">
                         <AgentAvatar bot={shown()} />
                         <span>
                           <strong>{displayName(shown(), props.bots)}</strong>
-                          <small>{shown().role || t("railFree")}</small>
+                          <small>
+                            {shown().role || (status() === "idle" ? t("railFree") : "")}
+                          </small>
                         </span>
                         <span class={`rail-peek-state rail-peek-${status()}`}>
                           {statusLabel(status())}

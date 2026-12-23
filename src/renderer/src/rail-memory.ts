@@ -32,12 +32,16 @@ export const railTimeline = timeline;
 export const railPlans = plans;
 
 let last: Record<string, { status: CoworkerStatus; from?: string; line: string }> = {};
+/** Coworkers already "working" at the first look: the app found that work, it did not see it start. */
+const foundWorking = new Set<string>();
 
 /** Called whenever the statuses or the work lines change; records only what changed. */
 export function noteRailState(
   statuses: Record<string, CoworkerStatus | undefined>,
   work: Record<string, TeamWork | undefined>,
   now = Date.now(),
+  /** When each chat last changed: work picked up at start and found finished ended then. */
+  lastChange: Record<string, number> = {},
 ): void {
   const next: typeof last = {};
   const entries: TimelineEntry[] = [];
@@ -48,13 +52,15 @@ export function noteRailState(
     const job = work[botId];
     next[botId] = { status, from: job?.from, line: job?.line ?? "" };
     const before = last[botId];
+    if (!before && status === "working") foundWorking.add(botId);
     if (status === "working" && job?.from && before?.from !== job.from) {
       entries.push({ at: now, kind: "gave", lead: job.from, botId, line: job.line });
       const plan = planCounts.get(job.from) ?? { parts: 0, done: 0 };
       planCounts.set(job.from, { ...plan, parts: plan.parts + 1 });
     }
     if (before?.status === "working" && status === "idle") {
-      finished.set(botId, now);
+      const changed = foundWorking.has(botId) ? lastChange[botId] : undefined;
+      finished.set(botId, changed && now - changed > 60_000 ? changed : now);
       if (before.from) {
         entries.push({ at: now, kind: "done", lead: before.from, botId, line: before.line });
         const plan = planCounts.get(before.from) ?? { parts: 1, done: 0 };
@@ -62,6 +68,7 @@ export function noteRailState(
       }
     }
     if (status === "working" && finished.has(botId)) finished.delete(botId);
+    if (status === "idle") foundWorking.delete(botId);
   }
   // A lead whose parts are all done and nobody works for any more starts a fresh count next time.
   for (const [lead, plan] of planCounts) {
@@ -128,6 +135,7 @@ export function moveRailRowBy(
 /** Tests only. */
 export function resetRailMemory(): void {
   last = {};
+  foundWorking.clear();
   setDoneAt(new Map());
   setTimeline([]);
   setPlans(new Map());

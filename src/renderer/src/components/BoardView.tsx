@@ -30,6 +30,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { friendlyTaskText } from "../message-display";
 import { PeekApproval, PeekMessage } from "../office/OfficePeek";
+import type { OwnerAsk } from "../owner-asks";
 import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { BoardSurface, boardCode, COLUMN_LABELS, formatSpan, WAIT_LABELS } from "./BoardSurface";
@@ -51,6 +52,8 @@ export interface BoardViewProps {
   bots: BotProfile[];
   queues: Record<string, QueueSnapshot>;
   approvals: ApprovalRequest[];
+  /** Sign-ins, take-overs and questions that wait for the owner. */
+  asks?: OwnerAsk[];
   /** The team lead, when the workspace has one: it can split a big job into steps. */
   leadBotId: string | null;
   defaultBotId: string;
@@ -122,6 +125,7 @@ export function BoardView(props: BoardViewProps) {
       queues: props.queues,
       runs: runs(),
       approvals: props.approvals,
+      asks: props.asks,
       state: state(),
       now: now(),
     }).map((card) =>

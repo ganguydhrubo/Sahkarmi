@@ -35,6 +35,20 @@ describe("teamWork", () => {
     expect(work.acc.kind).not.toBeNull();
   });
 
+  it("a teammate's answer is not a job it gave (A13 point 13)", () => {
+    const given = queue("acc", { kind: "bot", botId: "ceo" });
+    const answer = queue("ceo", { kind: "bot", botId: "acc" });
+    Object.assign(given.deliveries[0], { status: "completed", createdAt: "2026-12-23T01:00:00Z" });
+    Object.assign(answer.deliveries[0], { createdAt: "2026-12-23T01:05:00Z" });
+    const work = teamWork({
+      ...base,
+      workingBotIds: ["ceo"],
+      queues: { acc: given, ceo: answer },
+    });
+    expect(work.ceo.from).toBeUndefined();
+    expect(work.ceo.line).not.toContain("Mitra");
+  });
+
   it("adds no name when the owner gave the job", () => {
     const work = teamWork({
       ...base,
