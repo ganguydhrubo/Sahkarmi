@@ -31,6 +31,10 @@ it("finds a tool and a skill with one search on the All tab (A14 row 14)", async
   const box = screen.getByRole("searchbox");
   await fireEvent.input(box, { target: { value: "github" } });
   expect(await screen.findByRole("heading", { name: /GitHub/ })).toBeInTheDocument();
+  // The technical forms wait on their own tab.
+  expect(screen.queryByText(/Paste MCP settings/)).toBeNull();
+  await fireEvent.click(screen.getByRole("tab", { name: "Tools" }));
+  expect(await screen.findByText(/Paste MCP settings/)).toBeInTheDocument();
   await fireEvent.click(screen.getByRole("tab", { name: "Skills" }));
   expect(screen.queryByRole("heading", { name: /GitHub/, level: 4 })).toBeNull();
 });

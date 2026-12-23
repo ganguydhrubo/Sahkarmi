@@ -56,3 +56,8 @@
   font-size: var(--fs-xl, 20px);
   font-weight: 700;
 }
+
+/* The All tab of Connections: one kind under another. */
+.marketplace-view .center-view-body > .marketplace-section-head {
+  margin-top: var(--space-5);
+}

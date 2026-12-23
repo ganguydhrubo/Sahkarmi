@@ -251,7 +251,7 @@ textarea {
   flex-direction: column;
   align-items: stretch;
   width: min(100%, 580px);
-  text-align: left;
+  text-align: start;
   -webkit-app-region: no-drag;
 }
 
@@ -904,7 +904,7 @@ textarea {
   border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
-  text-align: left;
+  text-align: start;
   transition:
     background 140ms ease,
     border-color 140ms ease,
@@ -989,7 +989,7 @@ textarea {
   background: transparent;
   color: rgb(var(--ink-rgb) / 0.88);
   font-size: var(--fs-sm);
-  text-align: left;
+  text-align: start;
   transition:
     background 100ms ease,
     color 100ms ease;
@@ -1451,7 +1451,7 @@ textarea {
   background: transparent;
   color: rgb(var(--ink-rgb) / 0.48);
   font-size: var(--fs-2xs);
-  text-align: left;
+  text-align: start;
 }
 
 .browser-tab-title {
@@ -1888,7 +1888,7 @@ textarea {
   font: inherit;
   font-size: var(--fs-sm);
   line-height: 18px;
-  text-align: right;
+  text-align: end;
   text-align-last: right;
   appearance: none;
   cursor: pointer;
@@ -1897,7 +1897,7 @@ textarea {
 .agent-settings-model-row select option {
   background: var(--surface-2);
   color: var(--sahkarmi-white);
-  text-align: left;
+  text-align: start;
 }
 
 .agent-settings-model-description {
@@ -1949,7 +1949,7 @@ textarea {
   background-position:
     calc(100% - 10px) 14px,
     calc(100% - 6px) 14px;
-  text-align: right;
+  text-align: end;
   text-align-last: right;
   box-shadow: none;
 }
@@ -2048,7 +2048,7 @@ textarea {
   border-radius: var(--radius-xs);
   background: transparent;
   color: inherit;
-  text-align: left;
+  text-align: start;
   transition: background 140ms ease;
   cursor: pointer;
 }
@@ -2387,7 +2387,7 @@ textarea {
   border-radius: var(--radius-sm);
   background: transparent;
   color: rgb(var(--ink-rgb) / 0.9);
-  text-align: left;
+  text-align: start;
   transition:
     background-color 130ms ease,
     color 130ms ease;
@@ -2738,7 +2738,7 @@ textarea {
   background: transparent;
   color: rgb(var(--ink-rgb) / 0.86);
   font-size: var(--fs-xs);
-  text-align: left;
+  text-align: start;
 }
 
 .message-more-menu button:hover,
@@ -3013,7 +3013,7 @@ textarea {
   font-size: inherit;
   font-weight: 400;
   line-height: inherit;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   transition:
     background 120ms ease,
@@ -3089,7 +3089,7 @@ textarea {
   border: 1px solid var(--sahkarmi-line-strong);
   border-radius: var(--radius-md);
   background: var(--surface-2);
-  text-align: left;
+  text-align: start;
   box-shadow: 0 14px 34px rgb(var(--shade-rgb) / 0.42);
   transform: translateX(-50%);
 }
@@ -3104,7 +3104,7 @@ textarea {
   background: transparent;
   color: var(--sahkarmi-white);
   font-size: var(--fs-xs);
-  text-align: left;
+  text-align: start;
 }
 
 .exchange-agent-menu-item:hover {
@@ -3398,7 +3398,7 @@ textarea {
   background: rgb(var(--ink-rgb) / 0.035);
   color: rgb(var(--ink-rgb) / 0.78);
   font-size: var(--fs-sm);
-  text-align: left;
+  text-align: start;
 }
 
 .choice-option:last-child {
@@ -3737,7 +3737,7 @@ textarea {
   border-radius: var(--radius-sm);
   background: transparent;
   color: rgb(var(--ink-rgb) / 0.92);
-  text-align: left;
+  text-align: start;
 }
 
 .mention-picker-option:hover,
@@ -3895,7 +3895,7 @@ textarea {
   padding: 8px 4px 2px;
   color: rgb(var(--ink-rgb) / 0.52);
   font-size: var(--fs-2xs);
-  text-align: left;
+  text-align: start;
 }
 
 .message-attachments {
@@ -4198,7 +4198,7 @@ textarea {
   border: 0;
   background: transparent;
   color: inherit;
-  text-align: left;
+  text-align: start;
 }
 
 .attachment-preview-button:disabled {
@@ -4491,7 +4491,7 @@ textarea {
   background: var(--surface-1);
   color: var(--text-primary);
   padding: 8px 8px;
-  text-align: left;
+  text-align: start;
 }
 
 .workspace-button:hover {
@@ -4888,7 +4888,7 @@ textarea {
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .folder-toggle:focus-visible {
@@ -5097,7 +5097,7 @@ textarea {
   color: var(--text-secondary);
   font-weight: 500;
   padding: 8px 12px;
-  text-align: left;
+  text-align: start;
 }
 
 .rail-nav-item:hover {
@@ -6523,7 +6523,7 @@ textarea {
   background: transparent;
   color: inherit;
   padding: 0;
-  text-align: left;
+  text-align: start;
 }
 
 .approval-coworker span {
@@ -6684,7 +6684,7 @@ textarea {
   color: var(--text-primary);
   font-size: var(--fs-md);
   padding: 0;
-  text-align: left;
+  text-align: start;
 }
 
 .files-icon {
@@ -6701,7 +6701,7 @@ textarea {
 }
 
 .files-actions {
-  text-align: right;
+  text-align: end;
 }
 
 .files-actions button {
@@ -7070,7 +7070,7 @@ textarea {
   }
 }
 [dir="rtl"] .about-card .about-chip-text span {
-  text-align: right;
+  text-align: end;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7231,7 +7231,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   font-weight: 600;
   background: transparent;
   color: var(--text-secondary);
-  text-align: left;
+  text-align: start;
   padding: 8px 12px;
   font-size: var(--fs-md);
 }
@@ -7785,7 +7785,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   border-bottom: 1px solid var(--sahkarmi-line);
   padding: 12px 12px;
   color: var(--text-primary);
-  text-align: left;
+  text-align: start;
   vertical-align: middle;
 }
 
@@ -8038,7 +8038,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   padding: 8px 4px;
   color: var(--text-primary);
   font-size: var(--fs-md);
-  text-align: left;
+  text-align: start;
 }
 
 .permission-table thead th {
@@ -9279,7 +9279,7 @@ ol.md-list {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: inherit;
-  text-align: left;
+  text-align: start;
 }
 .task-row:hover {
   border-color: var(--accent);
@@ -9954,7 +9954,7 @@ ol.md-list {
   align-items: flex-start;
   gap: 2px;
   width: 100%;
-  text-align: left;
+  text-align: start;
   padding: 8px 12px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -10433,7 +10433,7 @@ fieldset.memory-filters {
   font-size: var(--fs-sm);
   font-weight: 500;
   padding: 5px 14px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition:
     background 140ms ease,
@@ -10897,7 +10897,7 @@ fieldset.memory-filters {
   border: 1px solid var(--sahkarmi-line);
   border-radius: var(--radius-md);
   background: var(--surface-1);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -11011,7 +11011,7 @@ fieldset.memory-filters {
 .apis-activity td {
   padding: 4px 8px;
   border-bottom: 1px solid var(--sahkarmi-line);
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
@@ -11697,7 +11697,7 @@ fieldset.memory-filters {
   font-size: var(--fs-lg);
   font-weight: 600;
   padding: 12px 16px;
-  text-align: left;
+  text-align: start;
   transition: background-color 120ms ease;
 }
 
@@ -11742,7 +11742,7 @@ fieldset.memory-filters {
   padding: 8px 12px;
   color: rgb(var(--ink-rgb) / 0.86);
   font-size: var(--fs-xs);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -11887,7 +11887,7 @@ fieldset.memory-filters {
   color: var(--text-muted);
   font-size: var(--fs-sm);
   line-height: 1.45;
-  text-align: left;
+  text-align: start;
 }
 
 /* ---------- Settings > Skills and MCP servers ---------- */
@@ -12595,7 +12595,7 @@ fieldset.memory-filters {
   border: 1px solid var(--sahkarmi-line);
   border-radius: var(--radius-lg);
   background: var(--surface-1);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -12798,7 +12798,7 @@ fieldset.memory-filters {
 .knowledge-table td {
   padding: 8px 12px;
   border-bottom: 1px solid var(--sahkarmi-line);
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   white-space: nowrap;
 }
@@ -12823,7 +12823,7 @@ fieldset.memory-filters {
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -14268,7 +14268,7 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   color: var(--text-secondary);
   font-size: var(--fs-sm);
   line-height: 1.5;
-  text-align: left;
+  text-align: start;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -14403,7 +14403,7 @@ button.button-primary[disabled] {
 button.orch-instance {
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

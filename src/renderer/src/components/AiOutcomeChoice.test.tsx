@@ -1,3 +1,4 @@
+import { render, screen } from "@solidjs/testing-library";
 import { describe, expect, it } from "vitest";
 
 describe("choiceFacts", () => {
@@ -23,4 +24,20 @@ describe("choiceFacts", () => {
     expect(choiceFacts(null, performance, null)).toBe("");
     expect(choiceFacts("opencode-free", { ...performance, byModel: [] }, null)).toBe("");
   });
+});
+
+it("names the exact AI when none of the three choices is on (R2 item 7)", async () => {
+  const { AiOutcomeChoice } = await import("./AiOutcomeChoice");
+  window.sahkarmi = {} as never;
+  render(() => (
+    <AiOutcomeChoice
+      value={"some-model" as never}
+      modelOptions={[{ id: "some-model", name: "Some Model 5" } as never]}
+      agentStatus={{ providers: [] } as never}
+      onChange={() => undefined}
+    />
+  ));
+  expect(screen.getByRole("button", { name: /Some Model 5/ }).textContent).toContain(
+    "Some Model 5",
+  );
 });

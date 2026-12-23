@@ -324,7 +324,7 @@
   font: inherit;
   font-size: 11.5px;
   line-height: 1.35;
-  text-align: left;
+  text-align: start;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -651,7 +651,7 @@
   color: var(--wfc-ink);
   cursor: pointer;
   font: inherit;
-  text-align: left;
+  text-align: start;
 }
 
 .wfc-add-menu li button.wfc-add-active {

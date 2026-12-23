@@ -386,7 +386,7 @@ export function MarketplaceView(props: {
                 classList={{ "marketplace-tab-active": tab() === "tools" }}
                 onClick={() => setTab("tools")}
               >
-                {t("marketTools")}
+                {t("mcpxTools")}
               </button>
             </Show>
             <button
@@ -542,9 +542,9 @@ export function MarketplaceView(props: {
         </Show>
 
         <Show when={shows("tools")}>
-          <Heading text={t("marketTools")} />
+          <Heading text={t("mcpxTools")} />
           <Suspense>
-            <McpSettings query={query()} />
+            <McpSettings query={query()} brief={tab() === "all"} />
           </Suspense>
         </Show>
 

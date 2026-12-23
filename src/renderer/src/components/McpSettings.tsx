@@ -82,7 +82,8 @@ function draftOf(server: McpServerSummary): Draft {
   };
 }
 
-export function McpSettings(props: { query?: string } = {}) {
+/** `brief` (the All tab of Connections) leaves out the paste box, the link and the form. */
+export function McpSettings(props: { query?: string; brief?: boolean } = {}) {
   const [servers, setServerList] = createSignal<McpServerSummary[]>([]);
   /** Every answer that should be a list is treated as one, even when the main process sent none. */
   const setServers = (list: McpServerSummary[] | null | undefined) =>
@@ -221,29 +222,31 @@ export function McpSettings(props: { query?: string } = {}) {
       {/* Said before a tool is attached: which AIs cannot take it (A19 point 2). */}
       <For each={limits()}>{(line) => <p class="settings-meta">{line}</p>}</For>
 
-      <label class="extension-field">
-        <span>{t("mcpPasteLabel")}</span>
-        <textarea
-          ref={pasteBox}
-          rows={6}
-          spellcheck={false}
-          placeholder={
-            '{\n  "mcpServers": {\n    "github": {\n      "command": "npx",\n      "args": ["-y", "@modelcontextprotocol/server-github"]\n    }\n  }\n}'
-          }
-          value={json()}
-          onInput={(event) => setJson(event.currentTarget.value)}
-        />
-      </label>
-      <div class="settings-buttons">
-        <button
-          ref={importButton}
-          type="button"
-          disabled={busy() || !json().trim()}
-          onClick={() => importText(json())}
-        >
-          {t("mcpImport")}
-        </button>
-      </div>
+      <Show when={!props.brief}>
+        <label class="extension-field">
+          <span>{t("mcpPasteLabel")}</span>
+          <textarea
+            ref={pasteBox}
+            rows={6}
+            spellcheck={false}
+            placeholder={
+              '{\n  "mcpServers": {\n    "github": {\n      "command": "npx",\n      "args": ["-y", "@modelcontextprotocol/server-github"]\n    }\n  }\n}'
+            }
+            value={json()}
+            onInput={(event) => setJson(event.currentTarget.value)}
+          />
+        </label>
+        <div class="settings-buttons">
+          <button
+            ref={importButton}
+            type="button"
+            disabled={busy() || !json().trim()}
+            onClick={() => importText(json())}
+          >
+            {t("mcpImport")}
+          </button>
+        </div>
+      </Show>
       <Show when={conflict()}>
         {(current) => (
           <Dialog
@@ -295,31 +298,33 @@ export function McpSettings(props: { query?: string } = {}) {
         />
       </Show>
 
-      <McpGithubConnect
-        busy={busy()}
-        run={(action) => void run(action)}
-        onLegacyJson={setJson}
-        onServers={(list, name) => {
-          setServers(list);
-          // Test right away, so the owner sees at once whether it works (audit §11.7).
-          const added = list.find((server) => server.name === name);
-          if (added) test(added);
-        }}
-        {...(guided()
-          ? {
-              onInstall: (analysis, candidate, name, env) =>
-                showPlan(() =>
-                  window.sahkarmi.mcp.planInstall(analysis.id, candidate.id, name, env),
-                ),
-              onSkillRoute: (analysis) =>
-                showPlan(() => window.sahkarmi.mcp.planSkill(analysis.id)),
-              onAdapter: (analysis, name) =>
-                void run(async () =>
-                  setServers(await window.sahkarmi.mcp.addAdapter(analysis.id, name)),
-                ),
-            }
-          : {})}
-      />
+      <Show when={!props.brief}>
+        <McpGithubConnect
+          busy={busy()}
+          run={(action) => void run(action)}
+          onLegacyJson={setJson}
+          onServers={(list, name) => {
+            setServers(list);
+            // Test right away, so the owner sees at once whether it works (audit §11.7).
+            const added = list.find((server) => server.name === name);
+            if (added) test(added);
+          }}
+          {...(guided()
+            ? {
+                onInstall: (analysis, candidate, name, env) =>
+                  showPlan(() =>
+                    window.sahkarmi.mcp.planInstall(analysis.id, candidate.id, name, env),
+                  ),
+                onSkillRoute: (analysis) =>
+                  showPlan(() => window.sahkarmi.mcp.planSkill(analysis.id)),
+                onAdapter: (analysis, name) =>
+                  void run(async () =>
+                    setServers(await window.sahkarmi.mcp.addAdapter(analysis.id, name)),
+                  ),
+              }
+            : {})}
+        />
+      </Show>
 
       <Show when={plan()} keyed>
         {(current) => (
@@ -335,11 +340,13 @@ export function McpSettings(props: { query?: string } = {}) {
       <Show
         when={draft()}
         fallback={
-          <div class="settings-buttons">
-            <button type="button" disabled={busy()} onClick={() => setDraft({ ...EMPTY })}>
-              {t("mcpAddByHand")}
-            </button>
-          </div>
+          <Show when={!props.brief}>
+            <div class="settings-buttons">
+              <button type="button" disabled={busy()} onClick={() => setDraft({ ...EMPTY })}>
+                {t("mcpAddByHand")}
+              </button>
+            </div>
+          </Show>
         }
       >
         {(current) => (

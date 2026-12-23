@@ -89,7 +89,7 @@
   border-radius: 16px;
   background: var(--bg-surface);
   color: var(--text-primary);
-  text-align: left;
+  text-align: start;
   transition:
     box-shadow 160ms ease,
     transform 160ms ease,
@@ -603,7 +603,7 @@
   background: var(--bg-deep);
   color: var(--text-primary);
   font-size: var(--fs-sm);
-  text-align: left;
+  text-align: start;
 }
 
 .center-view .wf-run-row[aria-pressed="true"] {

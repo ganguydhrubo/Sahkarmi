@@ -116,6 +116,12 @@ export function AiOutcomeChoice(props: {
   onMount(() => document.addEventListener("pointerdown", closeOutside));
   onCleanup(() => document.removeEventListener("pointerdown", closeOutside));
   const current = () => CHOICES.find((choice) => models()[choice.id] === props.value);
+  /** The choice, or the exact AI picked by name: a chip states, it does not ask (R2 item 7). */
+  const shown = () => {
+    const choice = current();
+    if (choice) return t(choice.label);
+    return props.modelOptions.find((option) => option.id === props.value)?.name ?? "";
+  };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape closes the menu from any of its buttons
     <div
@@ -133,11 +139,11 @@ export function AiOutcomeChoice(props: {
         class="ai-outcome-current own-look"
         aria-haspopup="true"
         aria-expanded={open()}
-        aria-label={`${t("aiChoiceLabel")}: ${current() ? t(current()?.label ?? "aiFree") : ""}`}
+        aria-label={`${t("aiChoiceLabel")}: ${shown()}`}
         disabled={props.disabled}
         onClick={() => setOpen((value) => !value)}
       >
-        {current() ? t(current()?.label ?? "aiFree") : t("aiChoiceLabel")}
+        {shown() || t("aiChoiceLabel")}
         <span aria-hidden="true">▾</span>
       </button>
       <Show when={open()}>

@@ -155,7 +155,7 @@
   border-radius: var(--radius-sm);
   background: var(--surface-1);
   color: var(--text-primary);
-  text-align: left;
+  text-align: start;
 }
 
 .orch-run.orch-run-active {
