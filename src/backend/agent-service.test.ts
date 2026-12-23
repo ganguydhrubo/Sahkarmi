@@ -1826,6 +1826,26 @@ describe.sequential("AgentService", () => {
     expect(JSON.stringify(turnStart)).not.toContain("<team_memory>");
   });
 
+  it("puts the lessons from earlier work after the message", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const asked: string[] = [];
+    service.attachLessons((input) => {
+      asked.push(`${input.botId}:${input.text}`);
+      return ["List the folder first."];
+    });
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "Fill in the sales sheet" });
+    await eventually(async () =>
+      (await codexTraffic()).some((message) => message.method === "turn/start"),
+    );
+    const turnStart = (await codexTraffic()).find((message) => message.method === "turn/start");
+    expect(asked).toEqual(["asha-accounts:Fill in the sales sheet"]);
+    expect(JSON.stringify(turnStart)).toContain(
+      "Fill in the sales sheet\\n\\n[Sahkarmi: what went wrong before in work like this]\\n- List the folder first.",
+    );
+  });
+
   it("refuses knowledge tools while the Knowledge Bases feature is off", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi",

@@ -40,6 +40,18 @@ import { errorSignature } from "./error-signature";
 import { ExperienceMemory } from "./experience-memory";
 import { IntelligenceDb, type OutcomeRow } from "./intelligence-db";
 import {
+  adviceFor,
+  afterTask,
+  isDropped,
+  isWaitingNotError,
+  LESSON_ADVICE,
+  LESSON_CHARS,
+  LESSON_COUNT,
+  type LessonTrials,
+  parseTrials,
+  trialKey,
+} from "./lesson-book";
+import {
   emptyLogistic,
   type LogisticState,
   learnLogistic,
@@ -176,6 +188,8 @@ export class IntelligenceService {
   readonly #history = new Map<string, OutcomeRow[]>();
   readonly #models = new Map<string, LogisticState>();
   readonly #dirtyModels = new Set<string>();
+  /** The lessons given with a message, until its task ends (delivery id → lesson keys). */
+  readonly #lessonsGiven = new Map<string, string[]>();
   #processed = 0;
 
   constructor(options: IntelligenceOptions) {
@@ -355,6 +369,109 @@ export class IntelligenceService {
     }
   }
 
+  // ------------------------------------------------------------------ lessons (C0c point 2)
+
+  /**
+   * Up to three short lessons for this coworker and this message, about 300 characters in all.
+   * Only the owner's own words and Sahkarmi's fixed advice; never text from an error or a page.
+   */
+  lessonsFor(input: { botId: string; text: string; deliveryId: string }): string[] {
+    if (this.mode() === "off") return [];
+    const db = this.#open();
+    const memory = this.#memory;
+    const bot = this.#ports.listBots().find((candidate) => candidate.id === input.botId);
+    if (!db || !memory || !bot) return [];
+    try {
+      return this.#meter.measure("lessons", () => {
+        const now = this.#now();
+        const picked: string[] = [];
+        const keys: string[] = [];
+        let room = LESSON_CHARS;
+        const take = (text: string): boolean => {
+          if (picked.length >= LESSON_COUNT || text.length > room) return false;
+          picked.push(text);
+          room -= text.length;
+          return true;
+        };
+        for (const note of memory.similar(bot.workspaceId, input.text, {
+          trustedOnly: true,
+          limit: 20,
+        })) {
+          if (note.trust !== "owner" || (note.botId && note.botId !== bot.id)) continue;
+          if (take(note.text)) this.#countUse(db, note.id, bot.workspaceId, note.uses);
+        }
+        const recent = db.outcomes(bot.workspaceId, {
+          botId: bot.id,
+          since: now - 14 * DAY_MS,
+          limit: 50,
+        });
+        const category = classifyTask(input.text).category;
+        const seen = new Map<string, { hits: number; weight: number }>();
+        for (const row of recent) {
+          const advice = adviceFor(row.errorSignature);
+          if (!advice) continue;
+          const count = seen.get(advice.key) ?? { hits: 0, weight: 0 };
+          count.hits += 1;
+          count.weight += row.category === category ? 2 : 1;
+          seen.set(advice.key, count);
+        }
+        const trials = this.#trials(db, bot.workspaceId);
+        const notes = memory.list(bot.workspaceId, { kind: "lesson", limit: 200 });
+        // A lesson that works makes its own error rare: it stays while its trial goes on.
+        const ranked = LESSON_ADVICE.map((advice) => ({ advice, ...seen.get(advice.key) }))
+          .filter(({ advice, hits }) => (hits ?? 0) >= 2 || trials[trialKey(bot.id, advice.key)])
+          .sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
+        for (const { advice, hits } of ranked) {
+          const key = trialKey(bot.id, advice.key);
+          if (isDropped(trials[key], now) || isDropped(trials[trialKey("*", advice.key)], now)) {
+            continue;
+          }
+          const note = notes.find((row) => row.text === advice.text);
+          if (!note || !take(advice.text)) continue;
+          if (!trials[key] || trials[key].droppedAt !== undefined) {
+            trials[key] = { before: (hits ?? 0) / Math.max(1, recent.length), tasks: 0, hits: 0 };
+          }
+          keys.push(advice.key);
+          this.#countUse(db, note.id, bot.workspaceId, note.uses);
+        }
+        if (keys.length > 0) {
+          db.savePolicy(`lessons:${bot.workspaceId}`, trials, now);
+          this.#lessonsGiven.set(input.deliveryId, keys);
+          while (this.#lessonsGiven.size > 200)
+            this.#lessonsGiven.delete(this.#lessonsGiven.keys().next().value as string);
+        }
+        return picked;
+      });
+    } catch (error) {
+      this.#fail("lessons", error);
+      return [];
+    }
+  }
+
+  #trials(db: IntelligenceDb, workspaceId: string): LessonTrials {
+    return parseTrials(db.policy(`lessons:${workspaceId}`));
+  }
+
+  #countUse(db: IntelligenceDb, id: string, workspaceId: string, uses: number): void {
+    db.updateExperience(id, workspaceId, { uses: uses + 1, lastUsedAt: this.#now() });
+  }
+
+  /** A task that had lessons ended: did the same errors come back? */
+  #judgeLessons(db: IntelligenceDb, outcome: OutcomeRow): void {
+    const keys = outcome.deliveryId ? this.#lessonsGiven.get(outcome.deliveryId) : undefined;
+    if (!keys || !outcome.deliveryId) return;
+    this.#lessonsGiven.delete(outcome.deliveryId);
+    const now = this.#now();
+    const trials = this.#trials(db, outcome.workspaceId);
+    const hit = adviceFor(outcome.errorSignature)?.key;
+    for (const key of keys) {
+      const id = trialKey(outcome.botId, key);
+      const trial = trials[id];
+      if (trial) trials[id] = afterTask(trial, hit === key, now);
+    }
+    db.savePolicy(`lessons:${outcome.workspaceId}`, trials, now);
+  }
+
   // ------------------------------------------------------------------ recording
 
   /** Records the start of a turn with the predictions made BEFORE it ran. */
@@ -462,12 +579,13 @@ export class IntelligenceService {
       }
     }
     const grade = gradeVerification({ status, reply, evidence, toolCalls, toolErrors });
-    const errorText =
+    const said =
       status === "failed"
         ? (live.lastError ?? this.#ports.deliveryForTurn(live.turnId)?.error ?? null)
         : toolErrors > 0
           ? toolError
           : null;
+    const errorText = isWaitingNotError(said) ? null : said;
     const durationMs = live.known ? Math.max(0, endedAt - outcome.startedAt) : null;
     db.updateOutcome(outcome.id, {
       endedAt,
@@ -506,8 +624,11 @@ export class IntelligenceService {
     }
     const messages = snapshot?.messages.filter((message) => message.turnId === turnId) ?? [];
     const tools = messages.filter((message) => message.itemType === "toolCall" || message.tool);
+    // "Waiting for the owner's approval" is a state, not an error (C0c point 1).
     const failedTools = tools.filter(
-      (message) => message.tool?.status === "failed" || message.status === "failed",
+      (message) =>
+        (message.tool?.status === "failed" || message.status === "failed") &&
+        !isWaitingNotError(message.tool?.output),
     );
     const reply = messages
       .filter(
@@ -604,6 +725,7 @@ export class IntelligenceService {
         }
       }
       db.updateOutcome(outcome.id, { learned: true });
+      this.#judgeLessons(db, outcome);
       this.#noteExperience(outcome);
     });
   }
@@ -638,15 +760,38 @@ export class IntelligenceService {
         })
         .filter((row) => row.errorSignature === outcome.errorSignature).length;
       if (repeats >= 2) {
-        memory.add({
-          workspaceId: outcome.workspaceId,
-          kind: "lesson",
-          trust: "observed",
-          category: outcome.category,
-          botId: outcome.botId,
-          outcomeId: outcome.id,
-          text: `${botName} hit the same error ${repeats} times in 14 days: ${outcome.errorSignature}`,
-        });
+        // One entry for each lesson. The older kind put the count in its text, so every repeat
+        // made a new one (332 on the owner's PC).
+        const advice = adviceFor(outcome.errorSignature);
+        for (const old of memory.list(outcome.workspaceId, { kind: "lesson", limit: 500 })) {
+          if (
+            old.botId === outcome.botId &&
+            old.trust !== "owner" &&
+            /hit the same error \d+ times in 14 days: /.test(old.text) &&
+            old.text.endsWith(outcome.errorSignature)
+          ) {
+            memory.delete(outcome.workspaceId, old.id);
+          }
+        }
+        const dropped =
+          advice !== null &&
+          [outcome.botId, "*"].some((who) =>
+            isDropped(
+              this.#trials(db, outcome.workspaceId)[trialKey(who, advice.key)],
+              this.#now(),
+            ),
+          );
+        if (!dropped)
+          memory.add({
+            workspaceId: outcome.workspaceId,
+            kind: "lesson",
+            trust: "observed",
+            category: outcome.category,
+            // Fixed advice is one entry for the workspace; each coworker has its own trial.
+            botId: advice ? null : outcome.botId,
+            outcomeId: outcome.id,
+            text: advice?.text ?? `${botName} keeps hitting this error: ${outcome.errorSignature}`,
+          });
       }
     }
   }
@@ -1132,8 +1277,23 @@ export class IntelligenceService {
   }
 
   deleteExperience(input: { workspaceId?: string | null; id: string }): boolean {
-    const memory = this.#open() ? this.#memory : null;
-    return memory?.delete(this.#workspace(input.workspaceId ?? null), input.id) ?? false;
+    const db = this.#open();
+    const memory = db ? this.#memory : null;
+    if (!db || !memory) return false;
+    const workspaceId = this.#workspace(input.workspaceId ?? null);
+    const row = memory.list(workspaceId, { limit: 500 }).find((entry) => entry.id === input.id);
+    const advice = LESSON_ADVICE.find((entry) => entry.text === row?.text);
+    if (advice) {
+      // Deleted by the person: it is not used, and not written again next week.
+      const trials = this.#trials(db, workspaceId);
+      const key = trialKey("*", advice.key);
+      trials[key] = {
+        ...(trials[key] ?? { before: 0, tasks: 0, hits: 0 }),
+        droppedAt: this.#now(),
+      };
+      db.savePolicy(`lessons:${workspaceId}`, trials, this.#now());
+    }
+    return memory.delete(workspaceId, input.id);
   }
 
   /** The owner's 👍 / 👎 on a recorded outcome; the strongest evidence there is. */

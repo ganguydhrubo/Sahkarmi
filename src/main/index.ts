@@ -4590,6 +4590,7 @@ if (!hasSingleInstanceLock) {
       });
       intelligenceService = intelligence;
       service.on("event", (event) => intelligence.handleEvent(event));
+      service.attachLessons((input) => intelligence.lessonsFor(input));
       registerIntelligenceIpc(intelligence);
       const orchestrator = new AdaptiveOrchestrator(
         orchestratorStore,

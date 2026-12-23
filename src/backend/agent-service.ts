@@ -213,6 +213,7 @@ import { understandFirstPrompt } from "./home-brain";
 import type { ComposioClient } from "./integrations/composio-client";
 import { isActionSensitive } from "./integrations/composio-policy";
 import { ComposioSecurityGuard } from "./integrations/composio-security";
+import { lessonLines } from "./intelligence/lesson-book";
 import type { KnowledgeApi } from "./knowledge/knowledge-api";
 import { citationLabel } from "./knowledge/knowledge-search";
 import type { LoginVault } from "./login-vault";
@@ -303,6 +304,9 @@ import {
 import { UndoStore } from "./undo-store";
 import type { UsageService } from "./usage-service";
 import { hideSecrets } from "./workflow-export";
+
+/** Short lessons from earlier work for one message (Intelligence Core). Never throws. */
+type LessonsPort = (input: { botId: string; text: string; deliveryId: string }) => string[];
 
 interface StartedClient {
   client: AgentClient;
@@ -666,6 +670,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #knowledgeAutoContext: () => boolean = () => true;
   #knowledgeEnabled: () => boolean = () => true;
   #memoryAutoContext: () => boolean = () => true;
+  #lessonsFor: LessonsPort | null = null;
   #routineHost: RoutineHost | null = null;
   #composioClient: ComposioClient | null = null;
   #apis: ApiIntegrationService | null = null;
@@ -6521,6 +6526,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
     }
 
+    // What went wrong before in work like this (C0c point 2): also for routines and teammates.
+    if (delivery.text && !isContinuationText(delivery.text) && !delivery.text.startsWith("[")) {
+      const lessons = this.#lessonsFor?.({
+        botId: bot.id,
+        text: delivery.text,
+        deliveryId: delivery.id,
+      });
+      if (lessons?.length) text = `${text}\n\n${lessonLines(lessons).join("\n")}`;
+    }
+
     const handover = this.#aiSwitch.pending(bot.id);
     const handoverSent = handover !== null && handover.to === provider;
     if (handover && handoverSent) text = withHandover(handover.note, text);
@@ -7735,6 +7750,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } catch (error) {
       this.emit("log", `repeated job of ${botId} not recorded: ${String(error)}`);
     }
+  }
+
+  /** Gives each task the lessons from earlier work like it (C0c point 2). */
+  attachLessons(lessonsFor: LessonsPort): void {
+    this.#lessonsFor = lessonsFor;
   }
 
   /** Lets the app switch related team memories in each owner message off (Settings > Features). */
