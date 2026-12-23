@@ -10,6 +10,7 @@ import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
+import { createLoad, Loaded } from "../load";
 import { speechLocale } from "../preferences";
 import { EmptyAction, focusField } from "./EmptyState";
 import "./hub.css";
@@ -51,18 +52,15 @@ export function BusinessView(props: { bots: BotProfile[] }) {
   const [draft, setDraft] = createSignal<SaveBusinessTargetInput | null>(null);
   const [error, setError] = createSignal<string | null>(null);
 
-  onMount(async () => {
-    try {
-      const [list, known] = await Promise.all([
-        window.sahkarmi.business.listTargets(),
-        window.sahkarmi.business.integrations(),
-      ]);
-      setTargets(list);
-      setIntegrations(known);
-    } catch (cause) {
-      setError(errorText(cause));
-    }
+  const reading = createLoad(async () => {
+    const [list, known] = await Promise.all([
+      window.sahkarmi.business.listTargets(),
+      window.sahkarmi.business.integrations(),
+    ]);
+    setTargets(list);
+    setIntegrations(known);
   });
+  onMount(() => void reading.run());
 
   async function save(event: SubmitEvent) {
     event.preventDefault();
@@ -230,16 +228,18 @@ export function BusinessView(props: { bots: BotProfile[] }) {
             when={targets().length > 0}
             fallback={
               <Show when={!draft()}>
-                {/* One quiet card; its action opens the form (the field it used to focus only
+                <Loaded load={reading}>
+                  {/* One quiet card; its action opens the form (the field it used to focus only
                     exists once the form is open). */}
-                <EmptyAction
-                  text={t("targetsEmpty")}
-                  label={t("emptyActAddTarget")}
-                  onAction={() => {
-                    setDraft({ ...EMPTY });
-                    requestAnimationFrame(() => focusField(".target-form input"));
-                  }}
-                />
+                  <EmptyAction
+                    text={t("targetsEmpty")}
+                    label={t("emptyActAddTarget")}
+                    onAction={() => {
+                      setDraft({ ...EMPTY });
+                      requestAnimationFrame(() => focusField(".target-form input"));
+                    }}
+                  />
+                </Loaded>
               </Show>
             }
           >

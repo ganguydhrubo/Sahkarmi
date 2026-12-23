@@ -31,6 +31,7 @@ import type {
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { createLoad, Loaded } from "../load";
 import { friendlyTaskText } from "../message-display";
 import { PeekApproval, PeekMessage } from "../office/OfficePeek";
 import type { OwnerAsk } from "../owner-asks";
@@ -90,7 +91,10 @@ export function BoardView(props: BoardViewProps) {
   const [selected, setSelected] = createSignal<string | null>(null);
   const [notice, setNotice] = createSignal<string | null>(null);
   const [creating, setCreating] = createSignal(false);
-  const [loaded, setLoaded] = createSignal(false);
+  const reading = createLoad(async () => {
+    const next = await api()?.get();
+    if (next) setState(next);
+  });
 
   let runsTimer: ReturnType<typeof setTimeout> | undefined;
   const loadRuns = () =>
@@ -100,14 +104,12 @@ export function BoardView(props: BoardViewProps) {
       .catch(() => undefined);
 
   onMount(() => {
-    void (api()?.get() ?? Promise.resolve(emptyBoardState()))
-      .then((next) => setState(next))
-      .catch(() => setNotice(t("boardLoadFailed")))
-      .finally(() => setLoaded(true));
+    void reading.run();
     loadRuns();
     const unsubscribe = window.sahkarmi.agent?.onEvent?.((event: AgentEvent) => {
       if (event.type === "board-changed") {
         setState(event.state);
+        reading.arrived();
       } else if (
         event.type === "orchestrator-run-updated" ||
         event.type === "orchestrator-task-updated"
@@ -203,66 +205,68 @@ export function BoardView(props: BoardViewProps) {
         <p class="board-tagline">{t("boardTagline")}</p>
       </header>
       <div class="board-view-body">
-        <Show
-          when={!loaded() || cards().length > 0 || props.bots.length === 0}
-          fallback={
-            <div class="board-welcome">
-              <div class="board-welcome-art" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
-              <h2>{t("boardWelcomeTitle")}</h2>
-              <p>{t("boardWelcomeBody")}</p>
-              <button type="button" class="board-primary" onClick={() => setCreating(true)}>
-                <span aria-hidden="true">+</span> {t("boardNewTask")}
-              </button>
-            </div>
-          }
-        >
+        <Loaded load={reading}>
           <Show
-            when={props.bots.length > 0}
-            fallback={<p class="board-welcome-line">{t("boardNoCoworkers")}</p>}
+            when={cards().length > 0 || props.bots.length === 0}
+            fallback={
+              <div class="board-welcome">
+                <div class="board-welcome-art" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <h2>{t("boardWelcomeTitle")}</h2>
+                <p>{t("boardWelcomeBody")}</p>
+                <button type="button" class="board-primary" onClick={() => setCreating(true)}>
+                  <span aria-hidden="true">+</span> {t("boardNewTask")}
+                </button>
+              </div>
+            }
           >
-            <BoardSurface
-              cards={cards()}
-              bots={props.bots}
-              now={now()}
-              coworkerReview={state().coworkerReview}
-              selectedKey={selected()}
-              notice={notice()}
-              onDismissNotice={() => setNotice(null)}
-              onMove={(card, column) => void move(card, column)}
-              onReassign={(card, botId) => void reassign(card, botId)}
-              onOpenCard={(card) => setSelected(card.key)}
-              onToggleReview={(enabled) => void toggleReview(enabled)}
-              onNewTask={() => setCreating(true)}
-              panel={
-                <Show when={selectedCard()}>
-                  {(card) => (
-                    <BoardCardPanel
-                      card={card()}
-                      bots={props.bots}
-                      now={now()}
-                      onClose={() => setSelected(null)}
-                      onMove={(column) => void move(card(), column)}
-                      onOpenCoworker={props.onOpenCoworker}
-                      onOpenApprovals={props.onOpenApprovals}
-                      approval={props.approvals.find(
-                        (approval) =>
-                          approval.id === card().approvalId && approval.status === "pending",
-                      )}
-                      onDecide={props.onDecide}
-                      onSendMessage={props.onSendMessage}
-                      run={runs().find((run) => run.id === card().runId)}
-                      onOpenGoal={props.onOpenGoal}
-                    />
-                  )}
-                </Show>
-              }
-            />
+            <Show
+              when={props.bots.length > 0}
+              fallback={<p class="board-welcome-line">{t("boardNoCoworkers")}</p>}
+            >
+              <BoardSurface
+                cards={cards()}
+                bots={props.bots}
+                now={now()}
+                coworkerReview={state().coworkerReview}
+                selectedKey={selected()}
+                notice={notice()}
+                onDismissNotice={() => setNotice(null)}
+                onMove={(card, column) => void move(card, column)}
+                onReassign={(card, botId) => void reassign(card, botId)}
+                onOpenCard={(card) => setSelected(card.key)}
+                onToggleReview={(enabled) => void toggleReview(enabled)}
+                onNewTask={() => setCreating(true)}
+                panel={
+                  <Show when={selectedCard()}>
+                    {(card) => (
+                      <BoardCardPanel
+                        card={card()}
+                        bots={props.bots}
+                        now={now()}
+                        onClose={() => setSelected(null)}
+                        onMove={(column) => void move(card(), column)}
+                        onOpenCoworker={props.onOpenCoworker}
+                        onOpenApprovals={props.onOpenApprovals}
+                        approval={props.approvals.find(
+                          (approval) =>
+                            approval.id === card().approvalId && approval.status === "pending",
+                        )}
+                        onDecide={props.onDecide}
+                        onSendMessage={props.onSendMessage}
+                        run={runs().find((run) => run.id === card().runId)}
+                        onOpenGoal={props.onOpenGoal}
+                      />
+                    )}
+                  </Show>
+                }
+              />
+            </Show>
           </Show>
-        </Show>
+        </Loaded>
       </div>
       <Show when={creating()}>
         <NewTaskDialog

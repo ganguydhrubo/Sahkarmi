@@ -1,7 +1,8 @@
-import { createResource, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, on, Show } from "solid-js";
 import type { SharedFileEntry } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { createLoad, Loaded } from "../load";
 import { language, speechLocale } from "../preferences";
 import { wallWord } from "../wall-words";
 import { EmptyAction } from "./EmptyState";
@@ -19,12 +20,18 @@ function middlePath(path: string, max = 42): string {
 export function SharedFilesView(props: { compact?: boolean } = {}) {
   const [directory, setDirectory] = createSignal("");
   const [error, setError] = createSignal<string | null>(null);
-  const [listing, { mutate, refetch }] = createResource(directory, (path) =>
-    window.sahkarmi.files.list(path).catch((cause) => {
-      setError(errorText(cause));
-      return null;
-    }),
-  );
+  type Listing = Awaited<ReturnType<typeof window.sahkarmi.files.list>>;
+  const [listing, setListing] = createSignal<Listing | null>(null);
+  // Not a resource: that would hide the whole page, title and all, until the folder is read.
+  const reading = createLoad(async () => {
+    const path = directory();
+    const next = await window.sahkarmi.files.list(path).catch((cause) => {
+      if (path === directory()) setListing(null);
+      throw cause;
+    });
+    if (path === directory()) setListing(next);
+  });
+  createEffect(on(directory, () => void reading.run()));
   const crumbs = () => {
     const parts = (listing()?.directory ?? "").split("/").filter(Boolean);
     return parts.map((name, index) => ({ name, path: parts.slice(0, index + 1).join("/") }));
@@ -33,7 +40,8 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
   async function addFiles() {
     setError(null);
     try {
-      mutate(await window.sahkarmi.files.add(directory()));
+      setListing(await window.sahkarmi.files.add(directory()));
+      reading.arrived();
     } catch (cause) {
       setError(errorText(cause));
     }
@@ -127,7 +135,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
           <button
             type="button"
             class="files-refresh"
-            onClick={() => void refetch()}
+            onClick={() => void reading.run()}
             aria-label="Refresh"
           >
             ↻
@@ -141,13 +149,13 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
         <Show
           when={(listing()?.entries.length ?? 0) > 0}
           fallback={
-            <Show when={!listing.loading} fallback={<p class="center-view-empty">…</p>}>
+            <Loaded load={reading}>
               <EmptyAction
                 text={t("emptyFolder")}
                 label={t("openFolder")}
                 onAction={() => act(null, "reveal")}
               />
-            </Show>
+            </Loaded>
           }
         >
           <Show

@@ -171,7 +171,7 @@ describe("the money page", () => {
     const take = vi.fn(async () => ({ added: 1, known: 0, skipped: 0 }));
     show({ pick: vi.fn(async () => [table(true), table(false), scan]), take });
     await fireEvent.click(screen.getByRole("tab", { name: "Your files" }));
-    await fireEvent.click(screen.getByRole("button", { name: "Add files" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Add files" }));
     const heading = await screen.findByRole("heading", { name: "odd.csv" });
     expect(take).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/scan without text/)).toBeInTheDocument();

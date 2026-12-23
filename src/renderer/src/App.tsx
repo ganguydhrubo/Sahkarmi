@@ -94,6 +94,7 @@ import {
 } from "./last-work";
 import { askToLearn } from "./learn-ask";
 import { loadComputerStep } from "./light-way";
+import { createLoad, Loaded } from "./load";
 import { memoryWord } from "./memory-words";
 import { noteRoutineBySelf, watchMilestones } from "./milestones";
 import {
@@ -818,6 +819,15 @@ export function App() {
     }
   });
 
+  /** The lists some screens show whole: a screen never says "nothing here" of an unread one (A20). */
+  const reading = {
+    approvals: createLoad(async () => setApprovals(await window.sahkarmi.approvals.list())),
+    schedules: createLoad(async () => setSchedules(await window.sahkarmi.schedules.list())),
+    routines: createLoad(async () => {
+      if (window.sahkarmi.routines) setRoutines(await window.sahkarmi.routines.list());
+    }),
+  };
+
   /** Everything the window needs from the main process at start; each piece may fail alone. */
   async function loadEverything(): Promise<void> {
     const bridge = window.sahkarmi;
@@ -831,9 +841,7 @@ export function App() {
       }
     };
     quietly(() => bridge.team.listWorkspaces(), setWorkspaces);
-    quietly(() => bridge.approvals.list(), setApprovals);
-    quietly(() => bridge.schedules.list(), setSchedules);
-    if (bridge.routines) quietly(() => bridge.routines.list(), setRoutines);
+    for (const list of Object.values(reading)) void list.run();
     quietly(() => bridge.browser.getTakeover(), setTakeover);
     quietly(() => bridge.browser.listSecureInputs(), setSecureInputs);
     if (bridge.browser.permissionAsks)
@@ -1126,6 +1134,7 @@ export function App() {
         return;
       case "schedules-changed":
         setSchedules(event.schedules);
+        reading.schedules.arrived();
         return;
       case "routines-changed": {
         const before = new Set(
@@ -1134,6 +1143,7 @@ export function App() {
             .map((run) => run.id),
         );
         setRoutines(event.state);
+        reading.routines.arrived();
         if (
           event.state.runs.some(
             (run) =>
@@ -1148,6 +1158,7 @@ export function App() {
       }
       case "approvals-changed":
         setApprovals((current) => stableApprovals(current, event.approvals));
+        reading.approvals.arrived();
         return;
       case "open-requested": {
         const botId = event.botId;
@@ -3388,14 +3399,16 @@ export function App() {
                   />
                 </Match>
                 <Match when={view() === "approvals"}>
-                  <ApprovalsView
-                    approvals={approvals()}
-                    asks={asks()}
-                    bots={botList()}
-                    onDecide={decideApproval}
-                    onOpenCoworker={selectBot}
-                    onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
-                  />
+                  <Loaded load={reading.approvals}>
+                    <ApprovalsView
+                      approvals={approvals()}
+                      asks={asks()}
+                      bots={botList()}
+                      onDecide={decideApproval}
+                      onOpenCoworker={selectBot}
+                      onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
+                    />
+                  </Loaded>
                 </Match>
                 <Match when={view() === "office" && showOffice()}>
                   <OfficeView
@@ -3415,56 +3428,60 @@ export function App() {
                   <SharedFilesView />
                 </Match>
                 <Match when={view() === "schedules"}>
-                  <SchedulesView
-                    onOpenRoutines={() => setView("routines")}
-                    onCreate={async (input) => {
-                      await window.sahkarmi.schedules.create(input);
-                      setSchedules(await window.sahkarmi.schedules.list());
-                    }}
-                    schedules={schedules()}
-                    routines={routines().routines}
-                    runs={routines().runs}
-                    bots={botList()}
-                    onToggle={toggleScheduleShown}
-                    onDelete={(task) =>
-                      scheduleAction(() => window.sahkarmi.schedules.delete(task.id))
-                    }
-                    onRunNow={(task) =>
-                      scheduleAction(() => window.sahkarmi.schedules.runNow(task.id))
-                    }
-                    onTogglePhone={
-                      window.sahkarmi.schedules.setSendToPhone
-                        ? (task) =>
-                            scheduleAction(
-                              () =>
-                                window.sahkarmi.schedules.setSendToPhone?.(
-                                  task.id,
-                                  !task.sendResultToPhone,
-                                ) ?? Promise.resolve(),
-                            )
-                        : undefined
-                    }
-                    onOpenCoworker={selectBot}
-                  />
+                  <Loaded load={reading.schedules}>
+                    <SchedulesView
+                      onOpenRoutines={() => setView("routines")}
+                      onCreate={async (input) => {
+                        await window.sahkarmi.schedules.create(input);
+                        setSchedules(await window.sahkarmi.schedules.list());
+                      }}
+                      schedules={schedules()}
+                      routines={routines().routines}
+                      runs={routines().runs}
+                      bots={botList()}
+                      onToggle={toggleScheduleShown}
+                      onDelete={(task) =>
+                        scheduleAction(() => window.sahkarmi.schedules.delete(task.id))
+                      }
+                      onRunNow={(task) =>
+                        scheduleAction(() => window.sahkarmi.schedules.runNow(task.id))
+                      }
+                      onTogglePhone={
+                        window.sahkarmi.schedules.setSendToPhone
+                          ? (task) =>
+                              scheduleAction(
+                                () =>
+                                  window.sahkarmi.schedules.setSendToPhone?.(
+                                    task.id,
+                                    !task.sendResultToPhone,
+                                  ) ?? Promise.resolve(),
+                              )
+                          : undefined
+                      }
+                      onOpenCoworker={selectBot}
+                    />
+                  </Loaded>
                 </Match>
                 <Match when={view() === "routines"}>
-                  <RoutinesView
-                    workspaceId={workspaces().activeWorkspaceId}
-                    onShare={(id) => setPackSheet({ source: { kind: "routine", id } })}
-                    state={routines()}
-                    bots={botList()}
-                    onSave={(input) => routineAction(window.sahkarmi.routines.save(input))}
-                    onDelete={(routineId) =>
-                      routineAction(window.sahkarmi.routines.delete(routineId))
-                    }
-                    onSetEnabled={setRoutineEnabledShown}
-                    onRunNow={(routineId) =>
-                      routineAction(window.sahkarmi.routines.runNow(routineId))
-                    }
-                    onRerunFrom={(runId, stepId) =>
-                      routineAction(window.sahkarmi.routines.rerunFrom(runId, stepId))
-                    }
-                  />
+                  <Loaded load={reading.routines}>
+                    <RoutinesView
+                      workspaceId={workspaces().activeWorkspaceId}
+                      onShare={(id) => setPackSheet({ source: { kind: "routine", id } })}
+                      state={routines()}
+                      bots={botList()}
+                      onSave={(input) => routineAction(window.sahkarmi.routines.save(input))}
+                      onDelete={(routineId) =>
+                        routineAction(window.sahkarmi.routines.delete(routineId))
+                      }
+                      onSetEnabled={setRoutineEnabledShown}
+                      onRunNow={(routineId) =>
+                        routineAction(window.sahkarmi.routines.runNow(routineId))
+                      }
+                      onRerunFrom={(runId, stepId) =>
+                        routineAction(window.sahkarmi.routines.rerunFrom(runId, stepId))
+                      }
+                    />
+                  </Loaded>
                 </Match>
                 <Match when={view() === "usage"}>
                   <ModelUsageView bots={botList()} workspaceId={workspaces().activeWorkspaceId} />

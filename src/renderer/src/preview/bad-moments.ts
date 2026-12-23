@@ -1,5 +1,7 @@
 import type {
   AgentEvent,
+  AgentProviderStatus,
+  AgentStatus,
   ConversationMessage,
   ConversationSnapshot,
   QueueSnapshot,
@@ -107,6 +109,30 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
   const carriedOn = (name: string, input: string, output: string, text: string) => (bot: string) =>
     show(bot, [said(bot, {}), said(bot, step(name, input, output)), said(bot, answer(text))]);
 
+  /** Every AI on this PC in one state; the message box stays. */
+  const status = (phase: AgentStatus["phase"], state: AgentProviderStatus["state"]) =>
+    emit({
+      type: "status",
+      status: {
+        phase,
+        cliVersion: null,
+        auth: { kind: "unknown" },
+        providers: (["opencode", "codex", "claude", "antigravity"] as const).map((id) => ({
+          id,
+          state,
+          version: null,
+          message: null,
+        })),
+        capabilities: {
+          chat: phase === "ready" ? "ready" : "unavailable",
+          browser: "ready",
+          computerUse: "ready",
+        },
+        message: phase === "ready" ? null : "OpenCode stopped. Retrying (1/3)…",
+        fullAccess: true,
+      },
+    });
+
   const moments: Record<string, (botId: string) => void> = {
     ...Object.fromEntries(
       TURN_ERROR_REASONS.map((reason) => [
@@ -196,6 +222,10 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
         }),
       ]);
     },
+    "no-ai": () => status("ready", "not-installed"),
+    "signed-out": () => status("ready", "sign-in-required"),
+    "engine-restarting": () => status("restarting", "checking"),
+    "engine-blocked": () => status("blocked", "error"),
     "rule-stopped": (botId) => {
       show(botId, [said(botId, {})]);
       emit({
@@ -221,6 +251,7 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
     names: Object.keys(moments),
     /** The fault is over: a good answer came. Nothing of it may stay as a call to act. */
     over: (botId: string) => {
+      status("ready", "available");
       emit({ type: "memory-crowded", crowd: null });
       emit({ type: "queue-changed", snapshot: { botId, paused: false, deliveries: [] } });
       show(botId, [

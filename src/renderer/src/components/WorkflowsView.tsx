@@ -42,6 +42,7 @@ import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { learnAsked, learnTaken } from "../learn-ask";
 import { learnWord } from "../learn-words";
+import { createLoad, Loaded } from "../load";
 import { repairLines, repairWord } from "../repair-words";
 import { BOX_KINDS, latestSteps, miniLayout, TONE_COLOR } from "../workflow/canvas-model";
 import { BoxIcon } from "../workflow/icons";
@@ -311,7 +312,6 @@ function CadenceFields(props: {
 export function WorkflowsView(props: WorkflowsViewProps) {
   const api = () => window.sahkarmi.workflows;
   const [state, setState] = createSignal<WorkflowGraphsState>({ workflows: [], runs: [] });
-  const [loaded, setLoaded] = createSignal(false);
   const [history, setHistory] = createSignal<WorkflowHistory<Draft> | null>(null);
   const [openKey, setOpenKey] = createSignal("none");
   const [dirty, setDirty] = createSignal(false);
@@ -373,12 +373,12 @@ export function WorkflowsView(props: WorkflowsViewProps) {
     edges: draft()?.edges ?? [],
   }));
 
+  const reading = createLoad(async () => {
+    const next = await api()?.list();
+    if (next) setState(next);
+  });
   onMount(() => {
-    void api()
-      ?.list()
-      .then((next) => setState(next))
-      .catch((error) => setMessage({ kind: "error", text: errorText(error) }))
-      .finally(() => setLoaded(true));
+    void reading.run();
     const stop = window.sahkarmi.agent?.onEvent?.((event) => {
       if (event.type !== "workflow-graphs-changed") return;
       setState(event.state);
@@ -706,10 +706,10 @@ export function WorkflowsView(props: WorkflowsViewProps) {
               <Show
                 when={state().workflows.length > 0}
                 fallback={
-                  <Show when={loaded()}>
+                  <Loaded load={reading}>
                     {/* The ready-made ones are right below: one quiet line, no button. */}
                     <p class="wf-empty-line">{t("wfEmpty")}</p>
-                  </Show>
+                  </Loaded>
                 }
               >
                 <ul class="wf-cards">

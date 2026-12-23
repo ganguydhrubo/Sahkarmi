@@ -209,7 +209,7 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
         </Show>
       </div>
 
-      <Show when={!configured() && !keyOpen()}>
+      <Show when={!configured() && !keyOpen() && apps().length > 0}>
         <p class="apps-note">
           {t("appsKeyNotice", { count: number(apps().length) })}{" "}
           <button type="button" class="marketplace-link" onClick={openKeyCard}>
@@ -324,11 +324,13 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
         <Show
           when={matching().length > 0}
           fallback={
-            <p class="center-view-empty">
-              {props.query.trim()
-                ? t("appsNoResults", { query: props.query.trim() })
-                : t("noMatches")}
-            </p>
+            <Show when={!error() || apps().length > 0}>
+              <p class="center-view-empty">
+                {props.query.trim()
+                  ? t("appsNoResults", { query: props.query.trim() })
+                  : t("noMatches")}
+              </p>
+            </Show>
           }
         >
           <Show when={yours().length > 0}>

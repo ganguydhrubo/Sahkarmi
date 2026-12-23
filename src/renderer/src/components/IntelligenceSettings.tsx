@@ -204,9 +204,11 @@ export function IntelligenceSettings() {
       <section class="settings-card">
         <div class="intel-head">
           <h2>{t("intelStatusTitle")}</h2>
-          <span class={`intel-tag intel-mode-${status()?.mode ?? "off"}`}>
-            {t(modeKey().label)}
-          </span>
+          <Show when={status()}>
+            <span class={`intel-tag intel-mode-${status()?.mode ?? "off"}`}>
+              {t(modeKey().label)}
+            </span>
+          </Show>
           <button
             type="button"
             class="intel-refresh"
@@ -216,7 +218,10 @@ export function IntelligenceSettings() {
             {loading() ? t("intelLoading") : t("intelRefresh")}
           </button>
         </div>
-        <p class="settings-meta">{t(modeKey().hint)}</p>
+        {/* Not read yet, or it could not be: never "nothing is recorded" (A20). */}
+        <Show when={status()}>
+          <p class="settings-meta">{t(modeKey().hint)}</p>
+        </Show>
         <Show when={status()}>
           {(current) => (
             <>

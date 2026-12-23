@@ -57,7 +57,11 @@ export function MoneyLeaks(props: {
     () =>
       api()
         ?.sources(where)
-        .catch(() => []) ?? [],
+        // Not read is not "no files" (A20).
+        .catch((error) => {
+          setProblem(errorText(error));
+          return null;
+        }) ?? [],
   );
   const [limits, { mutate: setLimits }] = createResource(
     () =>
@@ -127,12 +131,29 @@ export function MoneyLeaks(props: {
 
   return (
     <div class="money-page">
-      <Show when={problem()}>{(text) => <p role="alert">{text()}</p>}</Show>
+      <Show when={problem()}>
+        {(text) => (
+          <div class="empty-action">
+            <p role="alert">{text()}</p>
+            <Show when={sources() === null || report() === null}>
+              <button
+                type="button"
+                onClick={() => {
+                  setProblem(null);
+                  void Promise.all([lookSources(), refetch()]);
+                }}
+              >
+                {t("voiceTryAgain")}
+              </button>
+            </Show>
+          </div>
+        )}
+      </Show>
       <Show when={note()}>{(text) => <p role="status">{text()}</p>}</Show>
       <Show
         when={(sources() ?? []).length > 0}
         fallback={
-          <Show when={!sources.loading}>
+          <Show when={!sources.loading && sources()}>
             <div class="settings-card money-empty">
               <p>{moneyWord("no-files")}</p>
               <button type="button" class="button-primary" onClick={() => props.onAddFiles()}>

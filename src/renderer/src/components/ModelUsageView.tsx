@@ -91,7 +91,14 @@ export function ModelUsageView(props: { bots: BotProfile[]; workspaceId?: string
             {error()}
           </p>
         </Show>
-        <Show when={overview()} fallback={<p class="center-view-empty">{t("usageLoading")}</p>}>
+        <Show
+          when={overview()}
+          fallback={
+            <Show when={!error()}>
+              <p class="center-view-empty">{t("usageLoading")}</p>
+            </Show>
+          }
+        >
           {(data) => (
             <>
               <Show when={data().alerts.length > 0}>

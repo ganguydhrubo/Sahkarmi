@@ -12,6 +12,7 @@ import { anchorBelow } from "../anchored-popover";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { createLoad, Loaded } from "../load";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
 import { Tip } from "./Tip";
@@ -118,8 +119,12 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
     }
   };
 
+  const first = createLoad(async () => {
+    const next = await api()?.list();
+    if (next) apply(next);
+  });
   onMount(() => {
-    void run(() => api()?.list());
+    void first.run();
     void api()
       ?.semanticStatus?.()
       .then((status) => setSemantic(status))
@@ -365,16 +370,18 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
           when={workspaceBases().length > 0}
           fallback={
             <Show when={!creating()}>
-              <EmptyState
-                lead={t("emptyKnowledgeLead")}
-                promise={t("emptyKnowledgePromise")}
-                body={t("knowledgeEmpty")}
-                action={
-                  <button type="button" class="button-primary" onClick={() => setCreating(true)}>
-                    {t("knowledgeNew")}
-                  </button>
-                }
-              />
+              <Loaded load={first}>
+                <EmptyState
+                  lead={t("emptyKnowledgeLead")}
+                  promise={t("emptyKnowledgePromise")}
+                  body={t("knowledgeEmpty")}
+                  action={
+                    <button type="button" class="button-primary" onClick={() => setCreating(true)}>
+                      {t("knowledgeNew")}
+                    </button>
+                  }
+                />
+              </Loaded>
             </Show>
           }
         >

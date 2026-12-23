@@ -16,6 +16,7 @@ import {
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
+import { createLoad, Loaded } from "../load";
 import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 import "./activity-view.css";
@@ -40,7 +41,8 @@ export function ActivityView(props: {
   const [category, setCategory] = createSignal<PermissionCategory | "">("");
   const [onlyBlocked, setOnlyBlocked] = createSignal(false);
 
-  const load = async () => setEntries(await window.sahkarmi.permissions.audit());
+  const reading = createLoad(async () => setEntries(await window.sahkarmi.permissions.audit()));
+  const load = () => reading.run();
   onMount(() => void load());
 
   const visible = createMemo(() =>
@@ -169,19 +171,21 @@ export function ActivityView(props: {
           <Show
             when={visible().length > 0}
             fallback={
-              <Show
-                when={category() || onlyBlocked()}
-                fallback={<p class="center-view-empty">{t("activityEmpty")}</p>}
-              >
-                <EmptyAction
-                  text={t("activityEmpty")}
-                  label={t("emptyActShowAll")}
-                  onAction={() => {
-                    setCategory("");
-                    setOnlyBlocked(false);
-                  }}
-                />
-              </Show>
+              <Loaded load={reading}>
+                <Show
+                  when={category() || onlyBlocked()}
+                  fallback={<p class="center-view-empty">{t("activityEmpty")}</p>}
+                >
+                  <EmptyAction
+                    text={t("activityEmpty")}
+                    label={t("emptyActShowAll")}
+                    onAction={() => {
+                      setCategory("");
+                      setOnlyBlocked(false);
+                    }}
+                  />
+                </Show>
+              </Loaded>
             }
           >
             {/* The design's rows: what the coworker did in plain words, who and when, the kind of

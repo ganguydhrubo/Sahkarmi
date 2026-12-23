@@ -53,7 +53,6 @@ export const boardEn = {
     "{name} is working on this right now. Wait until it has finished, or stop it in the chat first.",
   boardProblemGone: "This card no longer exists.",
   boardProblemSend: "Could not hand this over. Check that an AI is connected, then try again.",
-  boardLoadFailed: "Could not load the Board. Your work is safe. Please open the Board again.",
   boardWelcomeTitle: "Your team's work, on one page",
   boardWelcomeBody:
     "Give a task in plain words. You will see it move from To do to Done, and another coworker checks it before it is done.",

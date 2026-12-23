@@ -28,7 +28,10 @@ export function MoneyFiles(props: { workspaceId: string }) {
     () =>
       api()
         ?.sources(where)
-        .catch(() => []) ?? [],
+        .catch((error) => {
+          setProblem(errorText(error));
+          return [];
+        }) ?? [],
   );
   const [same, { mutate: setSame, refetch: lookSame }] = createResource(
     () =>

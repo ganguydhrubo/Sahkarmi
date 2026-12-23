@@ -1,5 +1,6 @@
-import { createSignal, For, Match, Show, Switch } from "solid-js";
+import { createSignal, For, Match, Show, Suspense, Switch } from "solid-js";
 import { t } from "../i18n";
+import { Loading } from "../load";
 import { cardWord } from "./card-words";
 import { type CoworkerChoice, MoneyCards } from "./MoneyCards";
 import { MoneyFiles } from "./MoneyFiles";
@@ -64,31 +65,33 @@ export default function MoneyView(props: {
         {/* Another workspace is another page: nothing of the first one stays. */}
         <Show when={props.workspaceId} keyed>
           {(workspaceId) => (
-            <Switch>
-              <Match when={tab() === "leaks"}>
-                <MoneyLeaks
-                  workspaceId={workspaceId}
-                  onAsk={props.onAsk}
-                  onAddFiles={() => setTab("files")}
-                />
-              </Match>
-              <Match when={tab() === "files"}>
-                <MoneyFiles workspaceId={workspaceId} />
-              </Match>
-              <Match when={tab() === "value"}>
-                <MoneyValue workspaceId={workspaceId} />
-              </Match>
-              <Match when={group()} keyed>
-                {(name) => (
-                  <MoneyCards
+            <Suspense fallback={<Loading />}>
+              <Switch>
+                <Match when={tab() === "leaks"}>
+                  <MoneyLeaks
                     workspaceId={workspaceId}
-                    group={name}
-                    coworkers={props.coworkers ?? []}
                     onAsk={props.onAsk}
+                    onAddFiles={() => setTab("files")}
                   />
-                )}
-              </Match>
-            </Switch>
+                </Match>
+                <Match when={tab() === "files"}>
+                  <MoneyFiles workspaceId={workspaceId} />
+                </Match>
+                <Match when={tab() === "value"}>
+                  <MoneyValue workspaceId={workspaceId} />
+                </Match>
+                <Match when={group()} keyed>
+                  {(name) => (
+                    <MoneyCards
+                      workspaceId={workspaceId}
+                      group={name}
+                      coworkers={props.coworkers ?? []}
+                      onAsk={props.onAsk}
+                    />
+                  )}
+                </Match>
+              </Switch>
+            </Suspense>
           )}
         </Show>
       </div>

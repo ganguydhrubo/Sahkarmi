@@ -612,6 +612,7 @@ describe("Board", () => {
   it("a task that could not finish offers Resume, once (A14 row 10)", async () => {
     const onSendMessage = vi.fn(async () => true);
     show({ onSendMessage });
+    await screen.findByText("Send reminders");
     fireEvent.click(within(cardItem("Send reminders")).getAllByRole("button")[0] as HTMLElement);
     const panel = await screen.findByRole("complementary");
     fireEvent.click(within(panel).getByRole("button", { name: "Resume" }));

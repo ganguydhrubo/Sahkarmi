@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, on, Show } from "solid-js";
+import { createEffect, createSignal, For, on, Show, Suspense } from "solid-js";
 import { addDays, localDay } from "../../../shared/agent-memory";
 import { type AgentProviderId, PROVIDER_LABELS } from "../../../shared/ipc";
 import {
@@ -9,6 +9,7 @@ import {
   type PerformanceTotal,
 } from "../../../shared/performance";
 import { t } from "../i18n";
+import { createLoad, Loaded } from "../load";
 import {
   PERFORMANCE_KEYS,
   type PerformanceKey,
@@ -94,21 +95,18 @@ export function PerformanceView(props: { page?: boolean; workspaceId: string }) 
   const [to, setTo] = createSignal(today);
   const [report, setReport] = createSignal<PerformanceReport | null>(null);
   let asked = 0;
-  const load = async () => {
+  const reading = createLoad(async () => {
     asked += 1;
     const mine = asked;
     if (!props.workspaceId || !from() || !to() || from() > to()) return;
-    try {
-      const next = await window.sahkarmi.orchestrator.performanceReport({
-        workspaceId: props.workspaceId,
-        from: from(),
-        to: to(),
-      });
-      if (mine === asked) setReport(next);
-    } catch (error) {
-      console.error("Unable to read the performance record:", error);
-    }
-  };
+    const next = await window.sahkarmi.orchestrator.performanceReport({
+      workspaceId: props.workspaceId,
+      from: from(),
+      to: to(),
+    });
+    if (mine === asked) setReport(next);
+  });
+  const load = () => reading.run();
   createEffect(
     on([() => props.workspaceId, from, to], () => {
       void load();
@@ -134,7 +132,11 @@ export function PerformanceView(props: { page?: boolean; workspaceId: string }) 
       </div>
       <p class="settings-meta">{t("performanceIntro")}</p>
       <Show when={props.workspaceId} keyed>
-        {(workspaceId) => <YourYear workspaceId={workspaceId} />}
+        {(workspaceId) => (
+          <Suspense>
+            <YourYear workspaceId={workspaceId} />
+          </Suspense>
+        )}
       </Show>
       <div class="performance-period">
         <For each={[1, 7, 30]}>
@@ -171,7 +173,11 @@ export function PerformanceView(props: { page?: boolean; workspaceId: string }) 
       </div>
       <Show
         when={(report()?.total.given ?? 0) > 0}
-        fallback={<p class="settings-meta">{t("performanceEmpty")}</p>}
+        fallback={
+          <Loaded load={reading}>
+            <p class="settings-meta">{t("performanceEmpty")}</p>
+          </Loaded>
+        }
       >
         <dl class="performance-totals">
           <For each={TOTALS}>

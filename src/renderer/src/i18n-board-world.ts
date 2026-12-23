@@ -58,7 +58,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemBusy: "{name} يعمل على هذه الآن. انتظر حتى ينتهي، أو أوقفها في المحادثة أولًا.",
     boardProblemGone: "هذه البطاقة لم تعد موجودة.",
     boardProblemSend: "تعذّر تسليم المهمة. تأكد من اتصال ذكاء اصطناعي ثم حاول مرة أخرى.",
-    boardLoadFailed: "تعذّرت قراءة ملاحظات اللوحة. عملك بأمان. يرجى فتح اللوحة مرة أخرى.",
     boardWelcomeTitle: "عمل فريقك في صفحة واحدة",
     boardWelcomeBody:
       'اكتب المهمة بكلمات بسيطة. ستراها تنتقل من "للتنفيذ" إلى "تم"، ويراجعها زميل آخر قبل أن تنتهي.',
@@ -149,8 +148,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "Diese Karte gibt es nicht mehr.",
     boardProblemSend:
       "Übergabe nicht möglich. Prüfe, ob eine KI verbunden ist, und versuche es noch einmal.",
-    boardLoadFailed:
-      "Die Notizen des Boards waren nicht lesbar. Deine Arbeit ist sicher. Bitte öffne das Board noch einmal.",
     boardWelcomeTitle: "Die Arbeit deines Teams auf einer Seite",
     boardWelcomeBody:
       "Gib eine Aufgabe in einfachen Worten. Du siehst, wie sie von „Zu erledigen“ nach „Fertig“ wandert, und ein anderer Kollege prüft sie vorher.",
@@ -242,8 +239,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "Esta tarjeta ya no existe.",
     boardProblemSend:
       "No se pudo entregar. Comprueba que hay una IA conectada e inténtalo de nuevo.",
-    boardLoadFailed:
-      "No se pudieron leer las notas del Tablero. Tu trabajo está a salvo. Abre el Tablero otra vez, por favor.",
     boardWelcomeTitle: "El trabajo de tu equipo, en una página",
     boardWelcomeBody:
       "Da una tarea con palabras sencillas. La verás pasar de Por hacer a Hecho, y otro compañero la revisa antes de terminar.",
@@ -336,8 +331,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "Cette carte n'existe plus.",
     boardProblemSend:
       "Impossible de confier la tâche. Vérifiez qu'une IA est connectée, puis réessayez.",
-    boardLoadFailed:
-      "Impossible de lire les notes du Tableau. Votre travail est en sécurité. Merci de rouvrir le Tableau.",
     boardWelcomeTitle: "Le travail de votre équipe, sur une page",
     boardWelcomeBody:
       "Donnez une tâche avec des mots simples. Vous la verrez passer de À faire à Terminé, et un autre collègue la vérifie avant la fin.",
@@ -425,8 +418,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemBusy: "{name} עובד על זה עכשיו. חכה שיסיים, או עצור אותו קודם בצ'אט.",
     boardProblemGone: "הכרטיס הזה כבר לא קיים.",
     boardProblemSend: "לא ניתן היה להעביר. בדוק שיש AI מחובר ונסה שוב.",
-    boardLoadFailed:
-      "לא ניתן היה לקרוא את הרשימות של הלוח. העבודה שלך בטוחה. נא לפתוח את הלוח שוב.",
     boardWelcomeTitle: "העבודה של הצוות שלך, בדף אחד",
     boardWelcomeBody:
       'תן משימה במילים פשוטות. תראה אותה עוברת מ"לביצוע" ל"בוצע", ועמית אחר בודק אותה לפני הסיום.',
@@ -517,8 +508,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "Questa scheda non c'è più.",
     boardProblemSend:
       "Non è stato possibile affidarla. Controlla che una IA sia collegata e riprova.",
-    boardLoadFailed:
-      "Non è stato possibile leggere le note della Bacheca. Il tuo lavoro è al sicuro. Riapri la Bacheca, per favore.",
     boardWelcomeTitle: "Il lavoro del tuo team, in una pagina",
     boardWelcomeBody:
       "Dai un'attività con parole semplici. La vedrai passare da Da fare a Fatto, e un altro collega la controlla prima della fine.",
@@ -609,8 +598,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "このカードはもうありません。",
     boardProblemSend:
       "引き継げませんでした。AIが接続されているか確認して、もう一度お試しください。",
-    boardLoadFailed:
-      "ボードのメモを読めませんでした。仕事は無事です。もう一度ボードを開いてください。",
     boardWelcomeTitle: "チームの仕事を1ページで",
     boardWelcomeBody:
       "やってほしいことをふつうの言葉で伝えてください。「やること」から「完了」まで進むのが見え、終わる前に別の同僚がチェックします。",
@@ -700,7 +687,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
       "{name}이(가) 지금 이 일을 하고 있습니다. 끝날 때까지 기다리거나 먼저 채팅에서 멈춰 주세요.",
     boardProblemGone: "이 카드는 더 이상 없습니다.",
     boardProblemSend: "넘기지 못했습니다. AI가 연결되어 있는지 확인하고 다시 시도해 주세요.",
-    boardLoadFailed: "보드의 메모를 읽지 못했습니다. 작업은 안전합니다. 보드를 다시 열어 주세요.",
     boardWelcomeTitle: "팀의 일을 한 페이지에서",
     boardWelcomeBody:
       "쉬운 말로 일을 맡기세요. 할 일에서 완료까지 가는 것이 보이고, 끝나기 전에 다른 동료가 검토합니다.",
@@ -792,8 +778,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "Deze kaart bestaat niet meer.",
     boardProblemSend:
       "Overdragen is niet gelukt. Controleer of er een AI is verbonden en probeer opnieuw.",
-    boardLoadFailed:
-      "De notities van het Bord konden niet worden gelezen. Je werk is veilig. Open het Bord opnieuw.",
     boardWelcomeTitle: "Het werk van je team, op één pagina",
     boardWelcomeBody:
       "Geef een taak in gewone woorden. Je ziet die van Te doen naar Klaar gaan, en een andere collega controleert ze eerst.",
@@ -885,8 +869,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "Tej karty już nie ma.",
     boardProblemSend:
       "Nie udało się przekazać. Sprawdź, czy AI jest podłączone, i spróbuj ponownie.",
-    boardLoadFailed:
-      "Nie udało się odczytać notatek Tablicy. Twoja praca jest bezpieczna. Otwórz Tablicę ponownie.",
     boardWelcomeTitle: "Praca Twojego zespołu na jednej stronie",
     boardWelcomeBody:
       "Podaj zadanie prostymi słowami. Zobaczysz, jak przechodzi od Do zrobienia do Gotowe, a przed końcem sprawdzi je inny współpracownik.",
@@ -976,8 +958,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "Este cartão não existe mais.",
     boardProblemSend:
       "Não foi possível passar a tarefa. Veja se há uma IA conectada e tente de novo.",
-    boardLoadFailed:
-      "Não foi possível ler as notas do Quadro. Seu trabalho está seguro. Abra o Quadro de novo, por favor.",
     boardWelcomeTitle: "O trabalho da sua equipe, em uma página",
     boardWelcomeBody:
       "Dê uma tarefa com palavras simples. Você a verá ir de A fazer até Concluído, e outro colega a revisa antes do fim.",
@@ -1068,8 +1048,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
       "{name} сейчас работает над этим. Дождитесь конца или сначала остановите в чате.",
     boardProblemGone: "Этой карточки больше нет.",
     boardProblemSend: "Не удалось передать. Проверьте, что ИИ подключён, и попробуйте снова.",
-    boardLoadFailed:
-      "Не удалось прочитать заметки Доски. Ваша работа в безопасности. Откройте Доску ещё раз.",
     boardWelcomeTitle: "Работа вашей команды на одной странице",
     boardWelcomeBody:
       "Дайте задачу простыми словами. Вы увидите, как она идёт от «Сделать» до «Готово», а перед завершением её проверит другой коллега.",
@@ -1161,7 +1139,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemGone: "Bu kart artık yok.",
     boardProblemSend:
       "Devredilemedi. Bir yapay zekânın bağlı olduğunu kontrol edip yeniden deneyin.",
-    boardLoadFailed: "Pano notları okunamadı. İşleriniz güvende. Lütfen Panoyu yeniden açın.",
     boardWelcomeTitle: "Ekibinizin işleri tek sayfada",
     boardWelcomeBody:
       "Görevi sade sözlerle verin. Yapılacak sütunundan Bitti sütununa geçişini görürsünüz; bitmeden önce başka bir çalışma arkadaşı inceler.",
@@ -1249,7 +1226,6 @@ export const boardWorld: Record<string, BoardDictionary> = {
     boardProblemBusy: "{name}正在处理这项工作。请等它完成，或先在聊天里停止。",
     boardProblemGone: "这张卡片已经不存在了。",
     boardProblemSend: "没能交出去。请确认已连接 AI，然后再试一次。",
-    boardLoadFailed: "没能读取看板的记录。你的工作是安全的，请重新打开看板。",
     boardWelcomeTitle: "团队的工作，一页看清",
     boardWelcomeBody:
       "用平常的话交代任务。你会看到它从“待办”走到“已完成”，完成前还有另一位同事检查。",

@@ -18,6 +18,7 @@ import {
 import type { AgentMemory, AgentMemoryCategory } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { createLoad, Loaded } from "../load";
 import { kindLabel, memoryWord } from "../memory-words";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
@@ -116,22 +117,19 @@ export function MemoryView(props: {
   let loadId = 0;
 
   /** This workspace's memories: the newest page, or the best matches for the search box. */
-  const loadMemories = async () => {
+  const reading = createLoad(async () => {
     const id = ++loadId;
-    try {
-      if (!window.sahkarmi?.memory || !props.workspaceId) return;
-      const result = await window.sahkarmi.memory.list({
-        workspaceId: props.workspaceId,
-        query: searchQuery().trim() || undefined,
-        limit: shown(),
-      });
-      if (id !== loadId) return;
-      setMemories(result.memories);
-      setTotal(result.total);
-    } catch (err) {
-      console.error("Failed to load memories:", err);
-    }
-  };
+    if (!window.sahkarmi?.memory || !props.workspaceId) return;
+    const result = await window.sahkarmi.memory.list({
+      workspaceId: props.workspaceId,
+      query: searchQuery().trim() || undefined,
+      limit: shown(),
+    });
+    if (id !== loadId) return;
+    setMemories(result.memories);
+    setTotal(result.total);
+  });
+  const loadMemories = () => reading.run();
 
   createEffect(
     on(
@@ -322,25 +320,27 @@ export function MemoryView(props: {
         <Show
           when={filteredMemories().length > 0}
           fallback={
-            <Show
-              when={!searchQuery().trim() && memories().length === 0}
-              fallback={
-                <p class="center-view-empty">
-                  {searchQuery().trim() ? t("memoryNoMatch") : t("memoryEmpty")}
-                </p>
-              }
-            >
-              <EmptyState
-                lead={t("emptyMemoryLead")}
-                promise={t("emptyMemoryPromise")}
-                body={t("memoryEmpty")}
-                action={
-                  <button type="button" class="button-primary" onClick={openNew}>
-                    {t("memoryAdd")}
-                  </button>
+            <Loaded load={reading}>
+              <Show
+                when={!searchQuery().trim() && memories().length === 0}
+                fallback={
+                  <p class="center-view-empty">
+                    {searchQuery().trim() ? t("memoryNoMatch") : t("memoryEmpty")}
+                  </p>
                 }
-              />
-            </Show>
+              >
+                <EmptyState
+                  lead={t("emptyMemoryLead")}
+                  promise={t("emptyMemoryPromise")}
+                  body={t("memoryEmpty")}
+                  action={
+                    <button type="button" class="button-primary" onClick={openNew}>
+                      {t("memoryAdd")}
+                    </button>
+                  }
+                />
+              </Show>
+            </Loaded>
           }
         >
           <ul class="memory-grid">

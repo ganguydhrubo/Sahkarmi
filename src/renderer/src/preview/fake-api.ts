@@ -8,6 +8,7 @@ import type {
   ConversationMessage,
   ConversationSnapshot,
 } from "../../../shared/ipc";
+import { allCommands } from "../commands";
 import { badMoments } from "./bad-moments";
 import { createFakeBoard } from "./fake-board";
 import { createFakeBrowser } from "./fake-browser";
@@ -327,9 +328,9 @@ function fallback(path: string): unknown {
       /^(list|installed|learned|audit|search|recent|history|performance)/i.test(name) ||
       /s$/.test(name)
     ) {
-      return Promise.resolve(emptyList());
+      return answered(Promise.resolve(emptyList()), path);
     }
-    return Promise.resolve(null);
+    return answered(Promise.resolve(null), path);
   };
   return wrap(fn as unknown as Loose, path);
 }
@@ -371,16 +372,46 @@ function longer<T>(value: T, depth = 0): T {
   return out as T;
 }
 
+/**
+ * How every screen looks with nothing in it, while it waits, and when its data cannot be read
+ * (A20 point 4): badMoments.state = "empty" | "slow" | "broken", then open a screen.
+ */
+let screenState: "empty" | "slow" | "broken" | null =
+  new URLSearchParams(location.search).get("state") === "empty" ? "empty" : null;
+
+function emptied<T>(value: T, depth = 0): T {
+  if (Array.isArray(value)) return [] as T;
+  if (depth > 3 || value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value as Loose).map(([key, item]) => [key, emptied(item, depth + 1)]),
+  ) as T;
+}
+
+/** What the app needs to be there at all: the team, the AIs and the language. */
+const ALWAYS =
+  /^\.agent\.(listBots|getStatus|readConversation|listModels)|Setup|AppInfo|workspaces/i;
+
+function answered(result: unknown, path: string): unknown {
+  if (!(result instanceof Promise) || !screenState || ALWAYS.test(path)) return result;
+  if (screenState === "slow") return new Promise(() => undefined);
+  if (screenState === "broken")
+    return Promise.reject(new Error("EACCES: permission denied, open 'C:/data/store.json'"));
+  return result.then((done) => emptied(done));
+}
+
 function wrap(target: Loose, path: string): unknown {
   return new Proxy(target, {
     get(obj, key, receiver) {
       if (typeof key === "symbol") return Reflect.get(obj, key, receiver);
       if (key in obj) {
         const value = obj[key];
-        if (LONG && typeof value === "function") {
+        if (typeof value === "function") {
           return (...args: unknown[]) => {
             const result = (value as (...a: unknown[]) => unknown).apply(obj, args);
-            return result instanceof Promise ? result.then((done) => longer(done)) : result;
+            return answered(
+              LONG && result instanceof Promise ? result.then((done) => longer(done)) : result,
+              `${path}.${key}`,
+            );
           };
         }
         return value && typeof value === "object" && !Array.isArray(value)
@@ -400,6 +431,14 @@ export function installPreviewApi(): void {
       ...badMoments(emit, (botId) => clone(chat(botId))),
       bots: bots.map((bot) => bot.id),
       open: (botId: string) => emit({ type: "open-requested", botId }),
+      set state(next: typeof screenState) {
+        screenState = next;
+      },
+      commands: () => allCommands().map((command) => command.id),
+      go: (id: string) =>
+        void allCommands()
+          .find((command) => command.id === id)
+          ?.run(),
     },
   });
   // States asked for in the address (an update, AI tool updates, AI limits) replace the seed.
