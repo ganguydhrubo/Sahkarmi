@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -36,11 +36,30 @@ describe("undo a coworker's changes (A11 G2 layer 2)", () => {
     await writeFile(report, "changed twice");
 
     expect(await store.turns("asha")).toEqual(["turn-1"]);
-    expect(await store.undo("asha", "turn-1")).toBe(3);
+    expect(await store.files("asha", "turn-1")).toEqual([report, old, made]);
+    expect(await store.undo("asha", "turn-1")).toEqual({ restored: 3, kept: 0 });
     expect(await readFile(report, "utf8")).toBe("first version");
     expect(await readFile(old, "utf8")).toBe("keep me");
     expect(existsSync(made)).toBe(false);
     expect(await store.turns("asha")).toEqual([]);
+  });
+
+  it("leaves a file alone that somebody changed after the turn", async () => {
+    const store = new UndoStore(join(root, "user-data"));
+    const mine = join(work, "mine.txt");
+    const theirs = join(work, "theirs.txt");
+    await writeFile(mine, "one");
+    await writeFile(theirs, "one");
+    await store.backup("asha", "turn-1", [mine, theirs], [work]);
+    await writeFile(mine, "two");
+    await writeFile(theirs, "two");
+    await store.seal("asha", "turn-1");
+    await writeFile(mine, "the person's own edit");
+    await utimes(mine, new Date(), new Date(Date.now() + 5_000));
+
+    expect(await store.undo("asha", "turn-1")).toEqual({ restored: 1, kept: 1 });
+    expect(await readFile(mine, "utf8")).toBe("the person's own edit");
+    expect(await readFile(theirs, "utf8")).toBe("one");
   });
 
   it("never keeps or touches files outside the coworker's folders", async () => {

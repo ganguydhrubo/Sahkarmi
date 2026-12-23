@@ -609,6 +609,19 @@ describe("Board", () => {
     );
   });
 
+  it("a task that could not finish offers Resume, once (A14 row 10)", async () => {
+    const onSendMessage = vi.fn(async () => true);
+    show({ onSendMessage });
+    fireEvent.click(within(cardItem("Send reminders")).getAllByRole("button")[0] as HTMLElement);
+    const panel = await screen.findByRole("complementary");
+    fireEvent.click(within(panel).getByRole("button", { name: "Resume" }));
+    expect(onSendMessage).toHaveBeenCalledWith(
+      "asha",
+      expect.stringMatching(/do nothing twice\.\n\nSend reminders$/),
+    );
+    await waitFor(() => expect(within(panel).queryByRole("button", { name: "Resume" })).toBeNull());
+  });
+
   it("the Office | Board switch opens the Office", async () => {
     const onOpenOffice = vi.fn();
     show({ onOpenOffice });

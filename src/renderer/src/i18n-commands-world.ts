@@ -37,7 +37,7 @@ export const commandsWorld: Record<string, CommandsDictionary> = {
   de: {
     searchShortcut: "Ctrl+K",
     cmdPaletteTitle: "Alles tun oder finden",
-    cmdPaletteHint: "Schreiben Sie, was Sie tun oder finden möchten",
+    cmdPaletteHint: "Schreib, was du tun oder finden möchtest",
     cmdHeading: "Tun",
     cmdSearchButton: "Suche und Befehle (Strg+K)",
     cmdGroupGoTo: "Gehe zu",

@@ -27,6 +27,7 @@ import type {
   QueueSnapshot,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { friendlyTaskText } from "../message-display";
 import { PeekApproval, PeekMessage } from "../office/OfficePeek";
@@ -345,6 +346,9 @@ function BoardCardPanel(props: {
   // Read again when the card's work moves on (a new turn, a new column), not on every tick.
   const turnsKey = () =>
     `${props.card.key}|${props.card.column}|${props.card.turns.map((turn) => turn.turnId).join(",")}`;
+  /** Resume was pressed on this stopped or failed task (A14 row 10). */
+  const [resumed, setResumed] = createSignal(false);
+  createEffect(on(turnsKey, () => setResumed(false)));
   const [updates] = createResource(turnsKey, () => loadUpdates(props.card.turns));
   let closeButton: HTMLButtonElement | undefined;
   createEffect(
@@ -420,7 +424,32 @@ function BoardCardPanel(props: {
               {props.card.waitReason ? t(WAIT_LABELS[props.card.waitReason]) : t("boardNeedsYou")}
             </p>
             <Show when={props.card.error}>
-              <p class="board-panel-small">{props.card.error}</p>
+              <p class="board-panel-small">{errorText(props.card.error)}</p>
+            </Show>
+            <Show
+              when={
+                (props.card.waitReason === "stopped" || props.card.waitReason === "failed") &&
+                !resumed() &&
+                bot(props.card.botId) &&
+                props.onSendMessage
+              }
+            >
+              {(send) => (
+                <button
+                  type="button"
+                  class="board-primary"
+                  onClick={() => {
+                    // Taken first: the button goes away as soon as it was pressed.
+                    const post = send();
+                    setResumed(true);
+                    void post(props.card.botId, `${t("resumeAsk")}\n\n${props.card.text}`)
+                      .then((sent) => setResumed(sent))
+                      .catch(() => setResumed(false));
+                  }}
+                >
+                  {t("resume")}
+                </button>
+              )}
             </Show>
             <Show
               when={props.approval && props.onDecide ? props.onDecide : null}

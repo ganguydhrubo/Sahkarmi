@@ -183,6 +183,10 @@ export const handsOnEn = {
   previewTab: "Preview",
   previewOpen: "Open preview",
   fileLinkMissing: '"{name}" is not on this computer any more, or it was moved.',
+  changesCount: "Changes: {count}",
+  undoKept: "Changed since, so left as they are: {count}",
+  resumeAsk:
+    "Go on with this task from where it stopped. First check what is already done, and do nothing twice.",
   learnedTitle: "What Sahkarmi has learned",
   homeAisReady: "AIs ready: {count}",
   homeAisChecking: "Checking: {count}…",

@@ -735,7 +735,10 @@ describe.sequential("AgentService", () => {
     await writeFile(draft, "changed by the coworker");
     const turns = await service.undoableTurns("kavya-content");
     expect(turns).toHaveLength(1);
-    expect(await service.undoTurn("kavya-content", turns[0] as string)).toBe(1);
+    expect(await service.undoTurn("kavya-content", turns[0] as string)).toEqual({
+      restored: 1,
+      kept: 0,
+    });
     expect(await readFile(draft, "utf8")).toBe("the owner's first draft");
   });
 

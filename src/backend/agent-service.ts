@@ -301,7 +301,7 @@ import {
   decideContinuation,
   isContinuationText,
 } from "./turn-continuation";
-import { UndoStore } from "./undo-store";
+import { type UndoResult, UndoStore } from "./undo-store";
 import type { UsageService } from "./usage-service";
 import { hideSecrets } from "./workflow-export";
 
@@ -7347,6 +7347,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       delivery !== null &&
       isAutomaticRun(delivery.delivery.origin, delivery.delivery.text) &&
       isQuietReply(finalText);
+    void this.#undo.seal(botId, turnId).catch(() => undefined);
     this.#emit({ type: "turn-completed", botId, threadId, turnId, status, quiet });
     void this.#compressIfLong(botId, threadId).catch(() => undefined);
     this.#emitConversation(current);
@@ -7509,8 +7510,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#undo.prune();
   }
 
-  /** Puts one turn's files back as they were; returns how many files. */
-  undoTurn(botId: string, turnId: string): Promise<number> {
+  undoFiles(botId: string, turnId: string): Promise<string[]> {
+    return this.#undo.files(botId, turnId);
+  }
+
+  /** Puts one turn's files back as they were, except those changed since. */
+  undoTurn(botId: string, turnId: string): Promise<UndoResult> {
     return this.#undo.undo(botId, turnId);
   }
 

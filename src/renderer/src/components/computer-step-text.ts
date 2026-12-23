@@ -97,7 +97,7 @@ export const STEP_TEXT: Record<string, StepText> = {
     cores: "dieser Computer hat {cores} Prozessorkerne",
     free: "beim Start war wenig Speicher frei ({free} GB)",
     fits: "dieser Computer hat {gb} GB Arbeitsspeicher und {cores} Kerne",
-    chosen: "Sie haben sie gewählt",
+    chosen: "Du hast sie gewählt",
     planLight:
       "Die KI eines Kollegen arbeitet zurzeit, die anderen warten, bis sie dran sind. Kein Vorwärmen, weniger Bewegung.",
     planStandard:
@@ -105,7 +105,7 @@ export const STEP_TEXT: Record<string, StepText> = {
     planStrong:
       "Die KI von vier Kollegen arbeitet gleichzeitig, die anderen warten, bis sie dran sind.",
     auto: "Automatisch (empfohlen)",
-    autoMore: "Schließen Sie andere Apps, dann können mehr Kollegen gleichzeitig arbeiten.",
+    autoMore: "Schließe andere Apps, dann können mehr Kollegen gleichzeitig arbeiten.",
     limitNow: "Die Stufe dieses Computers begrenzt es gerade auf {n}.",
   },
   es: {

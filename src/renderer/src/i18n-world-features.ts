@@ -264,7 +264,7 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devIntro:
       "Alles, was an diesem PC hängt: Drucker, Kameras, USB-Laufwerke, Bluetooth, Ton, Bildschirme und Netzwerk. Geräte, die nicht funktionieren, stehen oben, mit dem, was zu tun ist.",
     devSafe:
-      "Nur lesen. Sahkarmi installiert nie Treiber oder Firmware und braucht nie Adminrechte. Mitarbeiter können diese Liste lesen, wenn Sie sie nach einem Gerät fragen.",
+      "Nur lesen. Sahkarmi installiert nie Treiber oder Firmware und braucht nie Adminrechte. Mitarbeiter können diese Liste lesen, wenn du sie nach einem Gerät fragst.",
     devUnsupported: "Geräte funktioniert vorerst unter Windows.",
     devCheck: "Jetzt prüfen",
     devChecking: "Wird geprüft… (ein paar Sekunden)",
@@ -288,14 +288,13 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     devProbBlocked: "Treiber von Windows blockiert.",
     devProbNotWorking: "Funktioniert nicht.",
     devFixNoDriver:
-      "Öffnen Sie Windows Update → Advanced options → Optional updates oder holen Sie den Treiber von der Website des Herstellers.",
-    devFixDisabled:
-      "Öffnen Sie den Device Manager, klicken Sie es mit rechts an und wählen Sie Enable device.",
-    devFixRestart: "Starten Sie den PC neu.",
+      "Öffne Windows Update → Advanced options → Optional updates oder hole den Treiber von der Website des Herstellers.",
+    devFixDisabled: "Öffne den Device Manager, klicke es mit rechts an und wähle Enable device.",
+    devFixRestart: "Starte den PC neu.",
     devFixBlocked:
-      "Windows hat den Treiber aus Sicherheitsgründen blockiert. Holen Sie einen neueren Treiber von der Website des Herstellers.",
+      "Windows hat den Treiber aus Sicherheitsgründen blockiert. Hole einen neueren Treiber von der Website des Herstellers.",
     devFixNotWorking:
-      "Ziehen Sie es ab und stecken Sie es wieder ein. Hilft das nicht, starten Sie den PC neu und prüfen Sie Windows Update.",
+      "Zieh es ab und steck es wieder ein. Hilft das nicht, starte den PC neu und prüfe Windows Update.",
     devEvConnected: "Angeschlossen",
     devEvRemoved: "Entfernt",
     devEvProblem: "Funktioniert nicht mehr",
@@ -303,29 +302,29 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     helpQVault: "Wie melden sich Kollegen bei Websites an, ohne mein Passwort zu sehen?",
     helpQProfiles: "Wie halte ich die Website-Anmeldungen meiner Kunden getrennt?",
     helpAProfiles:
-      "Einstellungen → Browserprofile: Legen Sie für jeden Kunden oder jedes Unternehmen ein Profil an und wählen Sie, welchen Browser jeder Kollege verwendet. Kollegen in einem Profil teilen dessen Anmeldungen, Sie melden sich also nur einmal in einem ihrer Browser an. Anmeldungen anderer Kunden werden nie vermischt. Ein Kollege, den Sie keinem Profil zuordnen, behält wie bisher seinen eigenen Browser.",
+      "Einstellungen → Browserprofile: Lege für jeden Kunden oder jedes Unternehmen ein Profil an und wähle, welchen Browser jeder Kollege verwendet. Kollegen in einem Profil teilen dessen Anmeldungen, du meldest dich also nur einmal in einem ihrer Browser an. Anmeldungen anderer Kunden werden nie vermischt. Ein Kollege, den du keinem Profil zuordnest, behält wie bisher seinen eigenen Browser.",
     helpQOwnAi:
       "Kann ich ein Modell auf meinem eigenen PC oder meinen eigenen API-Schlüssel verwenden?",
     helpAOwnAi:
-      "Ja. Einstellungen → Eigene KI: Drücken Sie „KI auf diesem PC suchen“, um Ollama oder LM Studio zu finden, oder fügen Sie einen beliebigen OpenAI-kompatiblen Dienst (OpenRouter, Groq, DeepSeek, den Server Ihrer Firma) mit Ihrem Schlüssel hinzu. Öffnen Sie dann die Einstellungen eines Kollegen, wählen Sie OpenCode als KI und eines dieser Modelle. Schlüssel werden verschlüsselt gespeichert und nur an diesen PC oder über https:// gesendet.",
+      "Ja. Einstellungen → Eigene KI: Drücke „KI auf diesem PC suchen“, um Ollama oder LM Studio zu finden, oder füge einen beliebigen OpenAI-kompatiblen Dienst (OpenRouter, Groq, DeepSeek, den Server deiner Firma) mit deinem Schlüssel hinzu. Öffne dann die Einstellungen eines Kollegen, wähle OpenCode als KI und eines dieser Modelle. Schlüssel werden verschlüsselt gespeichert und nur an diesen PC oder über https:// gesendet.",
     helpQTelegramMore: "Was kann ich über Telegram tun?",
     helpATelegramMore:
-      "Schreiben Sie wie in der App oder senden Sie Fotos, Dateien und Sprachnachrichten: Der Kollege erhält sie. Antworten Sie auf eine seiner Nachrichten, um nach genau dieser Nachricht zu fragen. /stop beendet, was der Kollege gerade tut, /status zeigt, mit wem Sie sprechen und was auf Sie wartet, und die Schaltfläche / listet alle Befehle auf. Antworten enthalten fetten Text, Listen und Links.",
+      "Schreib wie in der App oder sende Fotos, Dateien und Sprachnachrichten: Der Kollege erhält sie. Antworte auf eine seiner Nachrichten, um nach genau dieser Nachricht zu fragen. /stop beendet, was der Kollege gerade tut, /status zeigt, mit wem du sprichst und was auf dich wartet, und die Schaltfläche / listet alle Befehle auf. Antworten enthalten fetten Text, Listen und Links.",
     helpQDiagrams: "Können Kollegen Diagramme zeichnen oder Formeln schreiben?",
     helpADiagrams:
-      "Ja. Bitten Sie um ein Flussdiagramm, eine Zeitleiste, ein Organigramm oder ein anderes Diagramm, und es erscheint als Bild in der Antwort. Mathematische Formeln werden sauber dargestellt, nicht als Code.",
+      "Ja. Bitte um ein Flussdiagramm, eine Zeitleiste, ein Organigramm oder ein anderes Diagramm, und es erscheint als Bild in der Antwort. Mathematische Formeln werden sauber dargestellt, nicht als Code.",
     helpQKeepsGoing: "Was ist, wenn ein Kollege mittendrin aufhört oder nicht aufhört?",
     helpAKeepsGoing:
-      "Wenn ein Kollege seine Antwort beendet, obwohl noch Schritte seiner Aufgabe offen sind, bittet Sahkarmi ihn weiterzumachen. Hat er 20 Sekunden nach dem Drücken von „Stopp“ nicht aufgehört, wird er für Sie gestoppt. Ein Tool (MCP-Server), dessen Verbindung abgebrochen ist, wird automatisch wieder verbunden.",
+      "Wenn ein Kollege seine Antwort beendet, obwohl noch Schritte seiner Aufgabe offen sind, bittet Sahkarmi ihn weiterzumachen. Hat er 20 Sekunden nach dem Drücken von „Stopp“ nicht aufgehört, wird er für dich gestoppt. Ein Tool (MCP-Server), dessen Verbindung abgebrochen ist, wird automatisch wieder verbunden.",
     helpQWaiting: "Warum wartet meine Nachricht in der Warteschlange?",
     helpAWaiting:
       "Die Warteschlange zeigt den Grund unter einer wartenden Nachricht: Die Liste ist pausiert, eine frühere Aufgabe läuft noch, oder die KI oder ein freier Arbeitsplatz ist noch nicht bereit. Sie startet von selbst, sobald es möglich ist.",
     ownAiOpen: "Lokales Modell oder eigenen Schlüssel hinzufügen",
     setVault: "Gespeicherte Logins",
     setDescVault:
-      "Logins, die Kollegen auf Anmeldeseiten nutzen können – nur ausgefüllt, wenn Sie klicken.",
+      "Logins, die Kollegen auf Anmeldeseiten nutzen können – nur ausgefüllt, wenn du klickst.",
     vaultIntro:
-      "Speichern Sie den Login einer Website einmal. Wenn ein Kollege die Anmeldeseite dieser Website erreicht und Sie fragt, bietet die Anfragekarte ihn an: Ein Klick trägt ihn in die Seite ein. Der Kollege sieht ihn nie, und er landet nie im Chat.",
+      "Speichere den Login einer Website einmal. Wenn ein Kollege die Anmeldeseite dieser Website erreicht und dich fragt, bietet die Anfragekarte ihn an: Ein Klick trägt ihn in die Seite ein. Der Kollege sieht ihn nie, und er landet nie im Chat.",
     vaultPrivacy:
       "Mit der eigenen Verschlüsselung deines Computers gesperrt: Nur dein Konto auf diesem Computer kann es öffnen. Nichts wird irgendwohin gesendet.",
     vaultUnavailable:
@@ -342,26 +341,25 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     vaultEdit: "Ändern",
     vaultDelete: "Löschen",
     vaultDeleteConfirm:
-      "Diesen gespeicherten Login löschen? Kollegen bitten Sie dann beim nächsten Mal, ihn einzutippen.",
+      "Diesen gespeicherten Login löschen? Kollegen bitten dich dann beim nächsten Mal, ihn einzutippen.",
     vaultImport: "Aus einer CSV-Datei importieren",
     vaultImportHint:
       "Chrome, Edge, Firefox, Bitwarden und 1Password können Logins alle als CSV exportieren.",
     vaultImportDone: "{added} hinzugefügt, {skipped} schon gespeichert oder übersprungen.",
-    vaultImportDelete:
-      "Löschen Sie die CSV-Datei danach: Sie enthält Ihre Passwörter als Klartext.",
+    vaultImportDelete: "Lösche die CSV-Datei danach: Sie enthält deine Passwörter als Klartext.",
     vaultEmpty: "Noch keine gespeicherten Logins.",
     vaultLocked: "Auf einem anderen PC gespeichert: kann hier nicht verwendet werden",
     vaultLastUsed: "Zuletzt verwendet {when}",
     vaultNeverUsed: "Noch nicht verwendet",
-    vaultFillFrom: "Aus Ihren gespeicherten Logins",
+    vaultFillFrom: "Aus deinen gespeicherten Logins",
     vaultFill: "Ausfüllen",
-    setOwnAi: "Ihre eigene KI",
+    setOwnAi: "Deine eigene KI",
     setDescOwnAi:
-      "Ein Modell auf diesem PC (Ollama, LM Studio) oder ein beliebiger Dienst mit Ihrem eigenen Schlüssel.",
+      "Ein Modell auf diesem PC (Ollama, LM Studio) oder ein beliebiger Dienst mit deinem eigenen Schlüssel.",
     ownAiIntro:
-      "Kollegen können ein Modell nutzen, das auf diesem PC läuft, oder einen beliebigen OpenAI-kompatiblen Dienst (OpenRouter, Groq, DeepSeek, Together, den Server Ihrer Firma) mit Ihrem eigenen Schlüssel. Es läuft über das in Sahkarmi eingebaute OpenCode, mit denselben Werkzeugen, Freigaben und Berechtigungen.",
+      "Kollegen können ein Modell nutzen, das auf diesem PC läuft, oder einen beliebigen OpenAI-kompatiblen Dienst (OpenRouter, Groq, DeepSeek, Together, den Server deiner Firma) mit deinem eigenen Schlüssel. Es läuft über das in Sahkarmi eingebaute OpenCode, mit denselben Werkzeugen, Freigaben und Berechtigungen.",
     ownAiHowTo:
-      "So nutzen Sie es: Öffnen Sie die Einstellungen eines Kollegen, wählen Sie OpenCode als KI und dann eines dieser Modelle.",
+      "So nutzt du es: Öffne die Einstellungen eines Kollegen, wähle OpenCode als KI und dann eines dieser Modelle.",
     ownAiDetect: "Nach KI auf diesem PC suchen",
     ownAiDetecting: "Suche läuft…",
     ownAiFoundNone: "Auf diesem PC läuft gerade weder Ollama noch LM Studio.",
@@ -397,9 +395,9 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     setBrowserProfiles: "Browser-Profile",
     setDescBrowserProfiles: "Getrennte Website-Logins für jeden Kunden oder jedes Geschäft.",
     bpIntro:
-      "Jeder Kollege hat einen eigenen Browser. Legen Sie ein Profil für einen Kunden oder ein Geschäft an und fügen Sie die Kollegen hinzu, die dafür arbeiten: Sie teilen die Website-Logins dieses Profils, und Logins anderer Kunden werden nie vermischt.",
+      "Jeder Kollege hat einen eigenen Browser. Lege ein Profil für einen Kunden oder ein Geschäft an und füge die Kollegen hinzu, die dafür arbeiten: Sie teilen die Website-Logins dieses Profils, und Logins anderer Kunden werden nie vermischt.",
     bpHowTo:
-      "Melden Sie sich einmal im Browser eines beliebigen Kollegen im Profil an; die anderen sind dann auch angemeldet.",
+      "Melde dich einmal im Browser eines beliebigen Kollegen im Profil an; die anderen sind dann auch angemeldet.",
     bpAdd: "Profil anlegen",
     bpName: "Profilname",
     bpNamePlaceholder: "Zum Beispiel: Sharma Traders",
@@ -416,8 +414,7 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     bpMembers: "{count} Mitarbeiter",
     bpChanged:
       "Seiten, die nicht genutzt werden, wechseln sofort; eine genutzte Seite wechselt beim nächsten Öffnen.",
-    waitPaused:
-      "Wartet, weil diese Liste pausiert ist. Drücken Sie auf Fortsetzen, um weiterzumachen.",
+    waitPaused: "Wartet, weil diese Liste pausiert ist. Drücke auf Fortsetzen, um weiterzumachen.",
     waitBusy: "Wartet, bis die laufende Aufgabe fertig ist. Dann startet die nächste von selbst.",
     waitSlot:
       "Wartet auf den Start: Es geht los, sobald die KI bereit und ein Arbeitsplatz frei ist (andere Kollegen sind vielleicht beschäftigt oder der Arbeitsspeicher ist knapp).",
@@ -437,43 +434,42 @@ export const worldFeatures: Record<string, WorldDictionary> = {
       "Ein anderes Programm auf diesem Computer (ein Skript, ein Tally-Export, n8n, AutoHotkey…) startet die Routine, indem es einen POST an eine private Adresse sendet. Was es sendet, wird zur Eingabe des ersten Schritts. Nur dieser Computer kann die Adresse erreichen (127.0.0.1), und dafür ist ihr geheimer Schlüssel nötig. Funktioniert, solange Sahkarmi geöffnet ist (oder im Infobereich läuft).",
     routineWebhookTitle: "Adresse für andere Apps",
     routineWebhookSaveFirst:
-      "Speichern Sie die Routine und schalten Sie sie ein, um ihre Adresse zu erhalten.",
-    routineWebhookOff: "Schalten Sie die Routine ein, um ihre Adresse zu nutzen.",
+      "Speichere die Routine und schalte sie ein, um ihre Adresse zu erhalten.",
+    routineWebhookOff: "Schalte die Routine ein, um ihre Adresse zu nutzen.",
     routineWebhookCopy: "Adresse kopieren",
     routineWebhookCopied: "Kopiert",
     routineWebhookNewKey: "Neuer Schlüssel",
     routineWebhookNewKeyConfirm:
-      "Einen neuen Schlüssel erstellen? Die alte Adresse funktioniert dann nicht mehr, also passen Sie die Apps an, die sie nutzen.",
+      "Einen neuen Schlüssel erstellen? Die alte Adresse funktioniert dann nicht mehr, also passe die Apps an, die sie nutzen.",
     routineWebhookExample: "Beispiel (PowerShell):",
     routineWebhookPrivate:
-      "Halten Sie diese Adresse geheim: Jeder, der sie auf diesem Computer hat, kann die Routine starten.",
+      "Halte diese Adresse geheim: Jeder, der sie auf diesem Computer hat, kann die Routine starten.",
     routineVersions: "Frühere Versionen",
     routineVersionsHide: "Frühere Versionen ausblenden",
     routineVersionsNone:
-      "Noch keine früheren Versionen. Jedes Mal, wenn Sie eine Änderung speichern, wird die Version davor hier aufbewahrt (die letzten 10).",
+      "Noch keine früheren Versionen. Jedes Mal, wenn du eine Änderung speicherst, wird die Version davor hier aufbewahrt (die letzten 10).",
     routineVersionSteps: "{count} Schritte",
     routineVersionRestore: "Wiederherstellen",
     routineVersionRestoreConfirm:
       "Diese frühere Version wiederherstellen? Die Routine in ihrem jetzigen Zustand wird ebenfalls als Version aufbewahrt.",
     routineVersionRestored: "Frühere Version wiederhergestellt.",
     setMyChrome: "Mein Chrome",
-    setDescMyChrome:
-      "Lassen Sie Kollegen Ihr eigenes Chrome nutzen, in dem Sie schon angemeldet sind.",
-    myChromeTitle: "Ihr eigenes Chrome nutzen",
+    setDescMyChrome: "Lass Kollegen dein eigenes Chrome nutzen, in dem du schon angemeldet bist.",
+    myChromeTitle: "Dein eigenes Chrome nutzen",
     myChromeLead:
-      "Kollegen öffnen ihr eigenes Sahkarmi-Fenster in Ihrem Chrome, sodass die Websites, bei denen Sie schon angemeldet sind, einfach funktionieren. Ihre anderen Fenster und Tabs werden nie gesehen oder angefasst.",
+      "Kollegen öffnen ihr eigenes Sahkarmi-Fenster in deinem Chrome, sodass die Websites, bei denen du schon angemeldet bist, einfach funktionieren. Deine anderen Fenster und Tabs werden nie gesehen oder angefasst.",
     myChromeSwitch: "Mein Chrome",
     myChromeOff: "Aus: Kollegen nutzen den eigenen Browser von Sahkarmi",
     myChromeWaiting: "An: wartet auf die Chrome-Erweiterung",
-    myChromeLinked: "An: mit Ihrem Chrome verbunden",
-    myChromeRestart: "Starten Sie Sahkarmi neu, um diese Änderung zu übernehmen.",
+    myChromeLinked: "An: mit deinem Chrome verbunden",
+    myChromeRestart: "Starte Sahkarmi neu, um diese Änderung zu übernehmen.",
     myChromeStep1: "Die Sahkarmi-Erweiterung zu Chrome hinzufügen",
     myChromeStep1Hint:
-      "Öffnen Sie in Chrome chrome://extensions, schalten Sie den Entwicklermodus ein (oben rechts), klicken Sie auf „Entpackte Erweiterung laden“ und wählen Sie diesen Ordner.",
+      "Öffne in Chrome chrome://extensions, schalte den Entwicklermodus ein (oben rechts), klicke auf „Entpackte Erweiterung laden“ und wähle diesen Ordner.",
     myChromeOpenFolder: "Erweiterungsordner öffnen",
     myChromeStep2: "Mit diesem Code verbinden",
     myChromeStep2Hint:
-      "Klicken Sie in der Chrome-Symbolleiste auf die Sahkarmi-Erweiterung und geben Sie diesen Code ein.",
+      "Klicke in der Chrome-Symbolleiste auf die Sahkarmi-Erweiterung und gib diesen Code ein.",
     myChromeCopy: "Code kopieren",
     myChromeCopied: "Kopiert",
     myChromeNewCode: "Neuer Code",
@@ -499,27 +495,22 @@ export const worldFeatures: Record<string, WorldDictionary> = {
     setCardLook: "Aussehen",
     setCardLanguage: "Sprache & Ton",
     setCardKeyboard: "Tastatur",
-    setDescGeneral: "Design, Sprache und wie Sahkarmi auf Ihre Tastatur reagiert.",
-    setDescVoice:
-      "Sprechen Sie mit Ihren Kollegen und hören Sie ihre Antworten. Alles läuft auf diesem PC.",
-    setDescTelegram:
-      "Schreiben Sie Ihren Kollegen und beantworten Sie ihre Anfragen vom Handy aus.",
-    setDescAi:
-      "Verbinden Sie Ihre KI-Konten und wählen Sie das passende Modell für jeden Kollegen.",
+    setDescGeneral: "Design, Sprache und wie Sahkarmi auf deine Tastatur reagiert.",
+    setDescVoice: "Sprich mit deinen Kollegen und hör ihre Antworten. Alles läuft auf diesem PC.",
+    setDescTelegram: "Schreib deinen Kollegen und beantworte ihre Anfragen vom Handy aus.",
+    setDescAi: "Verbinde deine KI-Konten und wähle das passende Modell für jeden Kollegen.",
     setDescPermissions:
-      "Legen Sie fest, was jeder Kollege auf diesem PC tun darf und was Ihr OK braucht.",
-    setDescSkills: "Wiederverwendbare Anleitungen, denen Ihre Kollegen folgen können.",
+      "Lege fest, was jeder Kollege auf diesem PC tun darf und was dein OK braucht.",
+    setDescSkills: "Wiederverwendbare Anleitungen, denen deine Kollegen folgen können.",
     setDescMcp: "Externe Werkzeuge über das Model Context Protocol anbinden.",
     setDescAssignments:
       "Jede API, App, Fähigkeit und jeder Server an einem Ort – und wer sie nutzen darf.",
     setDescFeatures:
       "Funktionen ein- oder ausschalten und festlegen, wie stark Kollegen diesen PC beanspruchen dürfen.",
-    setDescUpdates:
-      "Sahkarmi hält sich selbst aktuell. Suchen Sie jederzeit nach einer neuen Version.",
-    setDescData: "Ihre Daten bleiben auf diesem PC. Exportieren Sie jederzeit eine Kopie.",
-    setDescStorage:
-      "Sehen Sie, was Speicherplatz belegt, und löschen Sie, was Sie nicht mehr brauchen.",
-    setDescAbout: "Version, das Team hinter Sahkarmi und wie Sie uns erreichen.",
+    setDescUpdates: "Sahkarmi hält sich selbst aktuell. Suche jederzeit nach einer neuen Version.",
+    setDescData: "Deine Daten bleiben auf diesem PC. Exportiere jederzeit eine Kopie.",
+    setDescStorage: "Sieh, was Speicherplatz belegt, und lösche, was du nicht mehr brauchst.",
+    setDescAbout: "Version, das Team hinter Sahkarmi und wie du uns erreichst.",
     setSkills: "Fähigkeiten",
     setMcp: "MCP-Server",
     setStorage: "Speicher",

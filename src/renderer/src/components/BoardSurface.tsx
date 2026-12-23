@@ -5,6 +5,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
+import { TaskChanges } from "./TaskChanges";
 import { loadTaskRatings, TaskThumbs } from "./TaskThumbs";
 import { placeBeside } from "./ui/floating";
 import "./board.css";
@@ -488,7 +489,12 @@ export function BoardSurface(props: BoardSurfaceProps) {
                             />
                           </button>
                           <Show when={!props.mini && card.column === "done" && card.turns.at(-1)}>
-                            {(turn) => <TaskThumbs title={card.title} turn={turn()} />}
+                            {(turn) => (
+                              <>
+                                <TaskThumbs title={card.title} turn={turn()} />
+                                <TaskChanges turn={turn()} />
+                              </>
+                            )}
                           </Show>
                           <Show when={card.canMove || card.canReassign}>
                             <button

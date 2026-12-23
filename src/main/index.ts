@@ -2256,8 +2256,14 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.undoLastChanges, async (botId: unknown) => {
     const id = requireString(botId, "botId");
     const [latest] = await service.undoableTurns(id);
-    return latest ? service.undoTurn(id, latest) : 0;
+    return latest ? (await service.undoTurn(id, latest)).restored : 0;
   });
+  const oneTurn = (input: unknown): [string, string] => {
+    if (!isObject(input)) throw new Error("Invalid request.");
+    return [requireString(input.botId, "botId"), requireString(input.turnId, "turnId")];
+  };
+  handleTrusted(IPC_CHANNELS.undoFiles, (input: unknown) => service.undoFiles(...oneTurn(input)));
+  handleTrusted(IPC_CHANNELS.undoTurn, (input: unknown) => service.undoTurn(...oneTurn(input)));
   // C0b: what would help with a message, matched on this PC (no model call, nothing sent).
   handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
     if (!isObject(input) || typeof input.text !== "string") return null;

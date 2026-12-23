@@ -618,6 +618,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   },
   undo: {
     lastChanges: (botId) => ipcRenderer.invoke(IPC_CHANNELS.undoLastChanges, botId),
+    files: (input) => ipcRenderer.invoke(IPC_CHANNELS.undoFiles, input),
+    turn: (input) => ipcRenderer.invoke(IPC_CHANNELS.undoTurn, input),
   },
   chat: {
     compress: (botId) => ipcRenderer.invoke(IPC_CHANNELS.chatCompress, botId),

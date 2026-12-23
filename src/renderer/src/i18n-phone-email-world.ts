@@ -107,7 +107,7 @@ export const phoneEmailWorld: Record<string, PhoneEmailDictionary> = {
     emailSafety:
       "Gelesen werden nur Antworten von deiner eigenen Adresse auf Mails von Sahkarmi; andere Mails werden nie geöffnet. Freigaben brauchen den 6-stelligen Code aus der Mail. Zahlungen und Nachrichten an andere lassen sich nur am Computer freigeben. Das App-Passwort bleibt auf diesem Computer verschlossen.",
     emailOutlookNote:
-      "Outlook, Hotmail und Microsoft 365 erlauben dafür keine App-Passwörter mehr. Sie brauchen eine Microsoft-Anmeldung, die Sahkarmi noch nicht hat. Nutze bitte Gmail, Yahoo, Zoho oder ein anderes Postfach.",
+      "Outlook, Hotmail und Microsoft 365 erlauben dafür keine App-Passwörter mehr. Du brauchst eine Microsoft-Anmeldung, die Sahkarmi noch nicht hat. Nutze bitte Gmail, Yahoo, Zoho oder ein anderes Postfach.",
     emGuideShow:
       "Zeig mir Schritt für Schritt, wie ich das App-Passwort bekomme ({count} Schritte, etwa 2 Minuten)",
     emGuideWhy:

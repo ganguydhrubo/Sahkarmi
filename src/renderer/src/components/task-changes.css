@@ -1,0 +1,19 @@
+.task-changes {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.task-changes > summary {
+  width: max-content;
+  cursor: pointer;
+}
+
+.task-changes ul {
+  margin: 4px 0;
+  padding-inline-start: 18px;
+  overflow-wrap: anywhere;
+}
+
+.task-changes p {
+  margin: 0;
+}

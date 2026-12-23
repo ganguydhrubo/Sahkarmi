@@ -320,6 +320,8 @@ export const IPC_CHANNELS = {
   systemNoticeShow: "system-notice:show",
   suggestForMessage: "suggest:for-message",
   undoLastChanges: "undo:last-changes",
+  undoFiles: "undo:files",
+  undoTurn: "undo:turn",
   chatCompress: "chat:compress",
   checkinGet: "checkin:get",
   checkinSet: "checkin:set",
@@ -3328,7 +3330,16 @@ export interface SahkarmiDesktopApi {
   /** A short system notice in the owner's words (the renderer holds the languages). */
   systemNotice: { show: (input: { title: string; body: string }) => Promise<void> };
   /** A11 G2: puts back the files of this coworker's latest turn; how many files, 0 when none. */
-  undo?: { lastChanges: (botId: string) => Promise<number> };
+  undo?: {
+    lastChanges: (botId: string) => Promise<number>;
+    /** The files one task changed that can still be put back. */
+    files?: (input: { botId: string; turnId: string }) => Promise<string[]>;
+    /** Puts them back; `kept` files were changed by somebody since and stay. */
+    turn?: (input: {
+      botId: string;
+      turnId: string;
+    }) => Promise<{ restored: number; kept: number }>;
+  };
   /** A11 G1: renews the AI's hidden chat with a hand-over note; the window keeps every message. */
   chat?: { compress: (botId: string) => Promise<boolean> };
   /** C0b: the one app, pack, tool, API or coworker that would help with a message, or null. */

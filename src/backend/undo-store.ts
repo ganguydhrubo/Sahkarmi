@@ -18,7 +18,17 @@ interface Entry {
   /** The kept copy's name inside the turn folder; null: the file did not exist (created). */
   copy: string | null;
   bytes: number;
+  /** When the file was last written as the turn ended (null: gone). Absent: the turn never ended. */
+  after?: number | null;
 }
+
+/** Files put back, and files somebody changed after the turn, which are left alone. */
+export interface UndoResult {
+  restored: number;
+  kept: number;
+}
+
+const writtenAt = async (path: string) => (await stat(path).catch(() => null))?.mtimeMs ?? null;
 
 interface Manifest {
   botId: string;
@@ -104,12 +114,30 @@ export class UndoStore {
     return found.sort((left, right) => right.at - left.at).map((item) => item.turnId);
   }
 
-  /** Puts the turn's files back as they were (created files removed); returns how many. */
-  async undo(botId: string, turnId: string): Promise<number> {
+  /** The turn ended: from now on a newer change to one of its files is somebody else's work. */
+  async seal(botId: string, turnId: string): Promise<void> {
+    const manifest = await this.#manifest(botId, turnId);
+    if (manifest.entries.length === 0) return;
+    for (const entry of manifest.entries) entry.after = await writtenAt(entry.path);
+    await writeFile(join(this.#turnDir(botId, turnId), "manifest.json"), JSON.stringify(manifest));
+  }
+
+  /** The files of the turn that can be put back. */
+  async files(botId: string, turnId: string): Promise<string[]> {
+    return (await this.#manifest(botId, turnId)).entries.map((entry) => entry.path);
+  }
+
+  /** Puts the turn's files back as they were (created files removed), but never over newer work. */
+  async undo(botId: string, turnId: string): Promise<UndoResult> {
     const manifest = await this.#manifest(botId, turnId);
     const dir = this.#turnDir(botId, turnId);
     let restored = 0;
+    let kept = 0;
     for (const entry of [...manifest.entries].reverse()) {
+      if (entry.after !== undefined && (await writtenAt(entry.path)) !== entry.after) {
+        kept += 1;
+        continue;
+      }
       if (entry.copy === null) {
         await rm(entry.path, { force: true });
       } else {
@@ -119,7 +147,7 @@ export class UndoStore {
       restored += 1;
     }
     await rm(dir, { recursive: true, force: true });
-    return restored;
+    return { restored, kept };
   }
 
   /** Drops kept copies older than 7 days, then the oldest until 1 GB is left. */

@@ -154,6 +154,7 @@ import { SharedFilesView } from "./SharedFilesView";
 import { SidebarToggleIcon } from "./Sidebar";
 import { SideQuestion } from "./SideQuestion";
 import { StatusDot } from "./StatusDot";
+import { TaskChanges } from "./TaskChanges";
 import { TaskQueueStrip } from "./TaskQueueStrip";
 import { TeachPanel } from "./TeachPanel";
 import { Tip } from "./Tip";
@@ -3519,6 +3520,13 @@ export function Conversation(props: ConversationProps) {
                       <p class="turn-receipt" data-message-id={message.id}>
                         {message.body}
                       </p>
+                      <Show when={props.bot?.id}>
+                        {(botId) => (
+                          <TaskChanges
+                            turn={{ botId: botId(), turnId: message.id.replace(/^receipt-/, "") }}
+                          />
+                        )}
+                      </Show>
                     </Match>
                     <Match when={message.kind === "tool" && message.tool}>
                       <Show when={toolRun()}>
