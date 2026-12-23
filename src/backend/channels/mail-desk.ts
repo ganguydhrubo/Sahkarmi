@@ -58,8 +58,8 @@ export interface MailDeskPorts {
   /** The mailbox when it is connected and this coworker may use it, else null. */
   mailbox: (botId: string) => Mailbox | null;
   send: (mail: DraftMail, botId: string) => Promise<void>;
-  /** Shows the owner the whole mail. Only the owner's own yes gives true. */
-  askToSend: (call: DeskCall, mail: DraftMail) => Promise<boolean>;
+  /** Shows the owner every mail whole, on one card. Only the owner's own yes gives true. */
+  askToSend: (call: DeskCall, mails: DraftMail[]) => Promise<boolean>;
   /** Tells the coworker how it ended (the tool answered long before). */
   tell: (botId: string, text: string) => Promise<unknown>;
   log?: (message: string) => void;
@@ -71,6 +71,19 @@ const CLOSED_FOLDERS =
 const MAX_FOUND = 25;
 /** The approval card keeps 8,000 characters; the owner must see every word that goes out. */
 const MAX_ON_CARD = 7_000;
+/** Mails under one question. */
+const MAX_TOGETHER = 10;
+
+/** The one question for these mails: its title, and every word that goes out. */
+export function sendCard(mails: readonly DraftMail[]): { title: string; details: string } {
+  const whole = mails.map((mail) => `To: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}`);
+  return mails.length === 1
+    ? { title: `Send this email to ${mails[0]?.to}?`.slice(0, 200), details: whole[0] ?? "" }
+    : {
+        title: `Send these ${mails.length} emails?`,
+        details: whole.map((one, n) => `${n + 1} / ${mails.length}\n${one}`).join("\n\n―――\n\n"),
+      };
+}
 
 const text = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -120,7 +133,7 @@ export function mailDesk(ports: MailDeskPorts): DeskGroup {
       "mail_folders {}: the names of the folders.",
       'mail_move {"ids":["…"],"folder":"…"}: sorts mails into a folder that exists.',
       'mail_draft {"to":"","subject":"","text":"…","replyTo":"id"}: puts a draft in the owner\'s Drafts folder. With replyTo, to and subject may be left out.',
-      "mail_send (same fields as mail_draft): asks the owner with the whole mail on a card and sends it only after their yes. Use it only when the owner asked you to send; else make a draft.",
+      'mail_send (same fields as mail_draft): asks the owner with the whole mail on a card and sends it only after their yes. Several at once: {"mails":[{…},{…}]}, up to 10, one question for all. Use it only when the owner asked you to send; else make a draft.',
     ],
     actions: {
       mail_search: async ({ botId }, input) => {
@@ -165,40 +178,53 @@ export function mailDesk(ports: MailDeskPorts): DeskGroup {
         return `The draft to ${mail.to} is in the owner's Drafts folder. Nothing was sent.`;
       },
       mail_send: async (call, input) => {
-        const mail = await compose(call.botId, input);
-        if (mail.text.length > MAX_ON_CARD) {
+        // Several mails are one question, with every one of them whole on the card (A11 G2).
+        const wanted = Array.isArray(input.mails) ? input.mails : [input];
+        if (!wanted.length || wanted.length > MAX_TOGETHER) {
+          throw new Error(`Give 1 to ${MAX_TOGETHER} mails at once.`);
+        }
+        const mails: DraftMail[] = [];
+        for (const one of wanted) {
+          if (typeof one !== "object" || one === null) throw new Error("mails must be a list.");
+          mails.push(await compose(call.botId, one as Record<string, unknown>));
+        }
+        if (mails.reduce((sum, mail) => sum + mail.text.length + 400, 0) > MAX_ON_CARD + 400) {
           throw new Error(
-            "This mail is too long to show whole on the owner's card, so it cannot be sent this way. Use mail_draft.",
+            mails.length > 1
+              ? "These mails are too long to show whole on one card. Send fewer at once, or use mail_draft."
+              : "This mail is too long to show whole on the owner's card, so it cannot be sent this way. Use mail_draft.",
           );
         }
-        // The answer can take hours, so the tool does not wait. What is sent is this very mail.
+        const names = mails.map((mail) => mail.to).join(", ");
+        // The answer can take hours, so the tool does not wait. What is sent is these very mails.
         void ports
-          .askToSend(call, mail)
+          .askToSend(call, mails)
           .then(async (yes) => {
             if (!yes) {
               await ports.tell(
                 call.botId,
-                `[Sahkarmi] The owner did not approve the mail to ${mail.to}. It was not sent.`,
+                `[Sahkarmi] The owner did not approve the mail to ${names}. Nothing was sent.`,
               );
               return;
             }
-            try {
-              await ports.send(mail, call.botId);
-            } catch (error) {
-              // Never sent again by itself: the server may have taken it before the line broke.
-              await ports.tell(
-                call.botId,
-                `[Sahkarmi] The owner approved the mail to ${mail.to}, but the mail server gave an error (${error instanceof Error ? error.message.slice(0, 200) : "unknown"}). It may or may not have gone out. Ask the owner to look in the Sent folder. Do not send it again.`,
-              );
-              return;
+            const lines: string[] = [];
+            for (const mail of mails) {
+              try {
+                await ports.send(mail, call.botId);
+                lines.push(
+                  `The owner approved the mail to ${mail.to} ("${mail.subject}") and Sahkarmi sent it. Do not send it again.`,
+                );
+              } catch (error) {
+                // Never sent again by itself: the server may have taken it before the line broke.
+                lines.push(
+                  `The owner approved the mail to ${mail.to}, but the mail server gave an error (${error instanceof Error ? error.message.slice(0, 200) : "unknown"}). It may or may not have gone out. Ask the owner to look in the Sent folder. Do not send it again.`,
+                );
+              }
             }
-            await ports.tell(
-              call.botId,
-              `[Sahkarmi] The owner approved the mail to ${mail.to} ("${mail.subject}") and Sahkarmi sent it. Do not send it again.`,
-            );
+            await ports.tell(call.botId, `[Sahkarmi] ${lines.join("\n")}`);
           })
           .catch((error) => ports.log?.(`mail approval ended without an answer: ${String(error)}`));
-        return `The owner now sees the mail to ${mail.to} on a card. It is not sent yet. Say so in one line and end your turn; you will hear how it ended.`;
+        return `The owner now sees the mail to ${names} on a card. It is not sent yet. Say so in one line and end your turn; you will hear how it ended.`;
       },
     },
   };

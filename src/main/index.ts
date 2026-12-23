@@ -53,7 +53,7 @@ import { regionOf } from "../backend/business/region";
 import { BusinessStore } from "../backend/business-store";
 import { mailId } from "../backend/channels/email-channel";
 import { imapMailbox } from "../backend/channels/imap-mailbox";
-import { mailDesk } from "../backend/channels/mail-desk";
+import { mailDesk, sendCard } from "../backend/channels/mail-desk";
 import {
   resolveClaudeCli,
   resolveCodexCli,
@@ -5655,12 +5655,7 @@ if (!hasSingleInstanceLock) {
               }
             });
           },
-          askToSend: ({ botId }, mail) =>
-            service.askToSend({
-              botId,
-              title: `Send this email to ${mail.to}?`.slice(0, 200),
-              details: `To: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}`,
-            }),
+          askToSend: ({ botId }, mails) => service.askToSend({ botId, ...sendCard(mails) }),
           tell: (botId, text) => service.sendMessage({ botId, text, origin: "system" }),
           log: (message) => appLog.write("warn", message),
         }),

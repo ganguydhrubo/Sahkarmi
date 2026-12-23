@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Desk } from "../desk";
 import { htmlWords } from "./imap-mailbox";
-import { type DraftMail, type Mailbox, mailDesk, type OpenedMail } from "./mail-desk";
+import { type DraftMail, type Mailbox, mailDesk, type OpenedMail, sendCard } from "./mail-desk";
 
 const opened: OpenedMail = {
   id: "INBOX:7",
@@ -31,7 +31,7 @@ function world(answer: () => Promise<boolean> = async () => true) {
     draft: vi.fn(async (mail: DraftMail) => void drafts.push(mail)),
     wasSent: async () => false,
   } satisfies Mailbox;
-  const askToSend = vi.fn(async (_call: unknown, _mail: DraftMail) => answer());
+  const askToSend = vi.fn(async (_call: unknown, _mails: DraftMail[]) => answer());
   const send = vi.fn(async (mail: DraftMail) => void sent.push(mail));
   const desk = new Desk();
   desk.add(
@@ -81,20 +81,50 @@ describe("a coworker in the owner's mailbox (C5)", () => {
     expect(sent).toEqual([]);
     yes(true);
     await vi.waitFor(() => expect(told).toHaveLength(1));
-    expect(sent).toEqual([askToSend.mock.calls[0][1]]);
+    expect(sent).toEqual(askToSend.mock.calls[0][1]);
     expect(told[0]).toContain("Do not send it again");
   });
 
   it("sends nothing on a no, and never tries again after a server error", async () => {
     const no = world(async () => false);
     await no.use("mail_send", { to: "x@y.example", subject: "Hi", text: "Hello" });
-    await vi.waitFor(() => expect(no.told[0]).toContain("was not sent"));
+    await vi.waitFor(() => expect(no.told[0]).toContain("Nothing was sent"));
     expect(no.send).not.toHaveBeenCalled();
     const broken = world();
     broken.send.mockRejectedValue(new Error("line lost"));
     await broken.use("mail_send", { to: "x@y.example", subject: "Hi", text: "Hello" });
     await vi.waitFor(() => expect(broken.told[0]).toContain("may or may not"));
     expect(broken.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once for several mails, shows each whole, and sends exactly those (A11 G2)", async () => {
+    const mails = ["a", "b", "c"].map((name) => ({
+      to: `${name}@y.example`,
+      subject: `Bill ${name}`,
+      text: `Hello ${name}`,
+    }));
+    const { use, sent, told, askToSend, send } = world();
+    send.mockImplementationOnce(async (mail) => void sent.push(mail));
+    send.mockRejectedValueOnce(new Error("line lost"));
+    await use("mail_send", { mails });
+    await vi.waitFor(() => expect(told).toHaveLength(1));
+    expect(askToSend).toHaveBeenCalledTimes(1);
+    const card = sendCard(askToSend.mock.calls[0][1]);
+    expect(card.title).toBe("Send these 3 emails?");
+    for (const mail of mails) {
+      for (const part of Object.values(mail)) expect(card.details).toContain(part);
+    }
+    // The one that broke is told apart and not tried again; the others went out once.
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(sent.map((mail) => mail.to)).toEqual(["a@y.example", "c@y.example"]);
+    expect(told[0]).toMatch(/b@y\.example, but .*may or may not/);
+    // One bad address stops the whole question, so nothing is asked half.
+    await expect(use("mail_send", { mails: [mails[0], { to: "nobody" }] })).rejects.toThrow();
+    await expect(use("mail_send", { mails: Array(11).fill(mails[0]) })).rejects.toThrow("1 to 10");
+    await expect(
+      use("mail_send", { mails: Array(3).fill({ ...mails[0], text: "a".repeat(3_000) }) }),
+    ).rejects.toThrow("too long");
+    expect(askToSend).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a mail too long for the card, two receivers, and a hidden header line", async () => {
