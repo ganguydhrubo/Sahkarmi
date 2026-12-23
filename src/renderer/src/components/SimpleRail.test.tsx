@@ -63,6 +63,35 @@ describe("the Simple rail", () => {
     expect(names).not.toContain("Insights");
   });
 
+  it("shows every place in the open column, in the owner's order (A14 row 2)", () => {
+    setMenuStyle("simple");
+    render(() => (
+      <AppNavigation
+        layout="places"
+        view="connections"
+        pendingApprovals={2}
+        onSelectView={vi.fn()}
+        onShowTeam={vi.fn()}
+      />
+    ));
+    const places = [...document.querySelectorAll(".simple-rail-place")];
+    expect(places.map((place) => place.querySelector("span")?.textContent)).toEqual([
+      "Home",
+      "Coworkers",
+      "Work",
+      "Approvals",
+      "Automate",
+      "Insights",
+      "Connections",
+      "Library",
+    ]);
+    for (const place of places) expect(place.querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Connections" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   it("names each place once, with no More list repeating the hubs", () => {
     setMenuStyle("full");
     const { nav } = rail();

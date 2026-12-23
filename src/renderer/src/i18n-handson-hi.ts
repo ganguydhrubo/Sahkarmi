@@ -4,7 +4,8 @@ import type { HandsOnDictionary } from "./i18n-handson";
 export const handsOnHi: HandsOnDictionary = {
   navAllFeatures: "सभी फ़ीचर",
   menuStyleLabel: "मेन्यू का प्रकार",
-  menuStyleHint: "सरल: होम, सहकर्मी, काम, ऑटोमेट और सभी फ़ीचर। पूरा: मेन्यू में हर जगह।",
+  menuStyleHint:
+    "पतले मेन्यू के लिए, जब टीम की सूची छिपी हो। सरल: होम, सहकर्मी, काम, ऑटोमेट और सभी फ़ीचर। पूरा: मेन्यू में हर जगह।",
   menuSimple: "सरल",
   menuFull: "पूरा",
   welcomeTrySample: "एक नमूना फ़ाइल पर आज़माएँ",
@@ -177,6 +178,10 @@ export const handsOnHi: HandsOnDictionary = {
   previewTab: "प्रीव्यू",
   previewOpen: "प्रीव्यू खोलें",
   fileLinkMissing: '"{name}" अब इस कंप्यूटर पर नहीं है, या उसे कहीं और रख दिया गया है।',
+  teamOptFeaturesLine: "Sahkarmi के सभी फ़ीचर एक पेज पर।",
+  teamOptOpen: "खोलें",
+  workspacesCount: "वर्कस्पेस · {count}",
+  workspacesFind: "वर्कस्पेस खोजें",
   cwEmptyOffer: "{count} सहकर्मी जोड़े गए, पर कभी इस्तेमाल नहीं हुए।",
   cwEmptyDelete: "हटा दें",
   cwEmptyKeep: "रहने दें",

@@ -49,17 +49,23 @@ function model(
 
 /** The built-in models, shown until (or instead of) a provider's own list. */
 export const FALLBACK_MODELS: AgentModelOption[] = [
-  model("gpt-5.6-luna", "Luna", "Fast and efficient for everyday agent work.", "medium", UP_TO_MAX),
+  model(
+    "gpt-5.6-luna",
+    "GPT-5.6 Luna",
+    "Fast and efficient for everyday agent work.",
+    "medium",
+    UP_TO_MAX,
+  ),
   model(
     "gpt-5.6-terra",
-    "Terra",
+    "GPT-5.6 Terra",
     "Balanced speed and capability for involved tasks.",
     "medium",
     UP_TO_ULTRA,
   ),
   model(
     "gpt-5.6-sol",
-    "Sol",
+    "GPT-5.6 Sol",
     "Most capable for complex, long-running work.",
     "medium",
     UP_TO_ULTRA,

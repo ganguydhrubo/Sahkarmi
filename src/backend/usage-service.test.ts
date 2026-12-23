@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { AgentProviderStatus, UsageLimitWindow } from "../shared/ipc";
+import type { AgentProviderId, AgentProviderStatus, UsageLimitWindow } from "../shared/ipc";
 import { UsageService } from "./usage-service";
 
 let root: string;
@@ -17,6 +17,16 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
+});
+
+describe("warnings (A13 point 5)", () => {
+  it("warns about a signed-out AI only when a coworker uses it", () => {
+    const usage = new UsageService(root, clock);
+    const signedOut = (used: AgentProviderId[]) =>
+      usage.overview(PROVIDERS, {}, new Set(used)).alerts.map((alert) => alert.id);
+    expect(signedOut(["codex"])).toEqual([]);
+    expect(signedOut(["claude"])).toEqual(["claude:signed-out"]);
+  });
 });
 
 const PROVIDERS: AgentProviderStatus[] = [

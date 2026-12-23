@@ -44,7 +44,7 @@ export const helpNewEn = {
     "Just above the message box. It shows the exact command or action, then Allow once and Do not allow. It stays in one place while the coworker keeps writing, so the buttons do not move. Every waiting request is also in Approvals in the left menu.",
   helpQPlaces: "Where did things move in the new look?",
   helpAPlaces:
-    "The left menu has six places, in this order: Home, Coworkers, Work, Automate, Approvals and All features. Work and Automate have tabs in the top bar. Work has Board, Office, Team project, Workflows and Tasks; Automate has Schedules and Routines. All features lists every feature, such as Knowledge, Memory, Model usage and Activity. With a big team, the places fold into a row of icons. Help and Settings are at the foot of the menu, and Ctrl+K finds any place, setting or command by name.",
+    "The left menu has eight places, two in a row: Home, Coworkers, Work, Approvals, Automate, Insights, Connections and Library. Work and Automate have tabs in the top bar. Work has Board, Office, Team project, Workflows and Tasks; Automate has Schedules and Routines. All features, in the ⋯ menu beside the team, lists every feature. In a very small window, the places fold into a row of icons. Help and Settings are at the foot of the menu, and Ctrl+K finds any place, setting or command by name.",
   helpQDive: "What is Open Dive, and how do I start it?",
   helpADive:
     "With Open Dive you talk to a coworker while it sees your screen. Press Open Dive in the top bar, then speak or type. Ask what is on your screen, say “Open Approvals”, or ask it to click or type in the app in front of you; it asks first when it matters. Your screen goes to the coworker only during Open Dive. Press End when you are done.",

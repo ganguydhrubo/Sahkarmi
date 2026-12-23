@@ -12,42 +12,39 @@ const room = (over: Partial<RailRoom>): RailRoom => ({
 });
 
 describe("the left menu follows the room", () => {
-  it("keeps the places as a list while the team fits", () => {
-    expect(railPlacesCompact(room({ coworkers: 8, listHeight: 8 * 44 }))).toBe(false);
-  });
-
-  it("turns the places into icons from nine coworkers, whatever the room", () => {
-    expect(railPlacesCompact(room({ coworkers: 9, listHeight: 2000 }))).toBe(true);
-    expect(railPlacesCompact(room({ coworkers: 60, listHeight: 2000 }))).toBe(true);
+  it("keeps the words while at least three coworkers show, however big the team is", () => {
+    expect(railPlacesCompact(room({ coworkers: 8, listHeight: 3 * 44 }))).toBe(false);
+    expect(railPlacesCompact(room({ coworkers: 60, listHeight: 3 * 44 }))).toBe(false);
   });
 
   it("follows the person's pin over the room", () => {
     expect(railPlacesCompact(room({ coworkers: 26, pinned: "list" }))).toBe(false);
     expect(railPlacesCompact(room({ coworkers: 1, pinned: "icons" }))).toBe(true);
-    expect(railPlacesCompact(room({ coworkers: 1, windowHeight: 700, pinned: "list" }))).toBe(
+    expect(railPlacesCompact(room({ coworkers: 1, windowHeight: 600, pinned: "list" }))).toBe(
       false,
     );
   });
 
-  it("turns the places into icons when the team no longer fits", () => {
-    expect(railPlacesCompact(room({ coworkers: 8, listHeight: 7 * 44 }))).toBe(true);
+  it("turns the places into icons when fewer than three coworkers would show", () => {
+    expect(railPlacesCompact(room({ coworkers: 8, listHeight: 2 * 44 }))).toBe(true);
   });
 
-  it("asks only for the team when it is smaller than eight", () => {
-    expect(railPlacesCompact(room({ coworkers: 3, listHeight: 3 * 44 }))).toBe(false);
+  it("asks only for the team when it is smaller than three", () => {
+    expect(railPlacesCompact(room({ coworkers: 2, listHeight: 2 * 44 }))).toBe(false);
     expect(railPlacesCompact(room({ coworkers: 0, listHeight: 10 }))).toBe(false);
   });
 
   it("comes back as a list only with two rows to spare, so one more coworker never flips it", () => {
-    // Icons now (eight coworkers); as a list the team would show 9 rows: 8 + 2 spare not met.
-    const nine = 9 * 44 + 220;
-    expect(railPlacesCompact(room({ compact: true, coworkers: 8, listHeight: nine }))).toBe(true);
-    const ten = 10 * 44 + 220;
-    expect(railPlacesCompact(room({ compact: true, coworkers: 8, listHeight: ten }))).toBe(false);
+    // Icons now; with words the team would show 4 rows: 3 + 2 spare not met.
+    const four = 4 * 44 + 220;
+    expect(railPlacesCompact(room({ compact: true, coworkers: 8, listHeight: four }))).toBe(true);
+    const five = 5 * 44 + 220;
+    expect(railPlacesCompact(room({ compact: true, coworkers: 8, listHeight: five }))).toBe(false);
   });
 
-  it("is always icons on a short window, as before", () => {
-    expect(railPlacesCompact(room({ windowHeight: 768, coworkers: 1 }))).toBe(true);
+  it("is icons on a very short window, and has words on a 768 px one", () => {
+    expect(railPlacesCompact(room({ windowHeight: 600, coworkers: 1 }))).toBe(true);
+    expect(railPlacesCompact(room({ windowHeight: 768, coworkers: 8 }))).toBe(false);
   });
 
   it("keeps its state while nothing can be measured", () => {

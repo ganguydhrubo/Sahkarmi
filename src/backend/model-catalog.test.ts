@@ -1,9 +1,21 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isAgentModel, modelIdForProvider, modelWireId, providerForModel } from "../shared/ipc";
-import { ModelRefreshLoop, mergeProviderCatalog } from "./model-catalog";
+import { ModelRefreshLoop, mergeProviderCatalog, oneNameStyle } from "./model-catalog";
 
 afterEach(() => vi.useRealTimers());
+
+describe("one style of model names (A13 point 3)", () => {
+  it.each([
+    ["GPT-5.6-Luna", "gpt-5.6-luna", "GPT-5.6 Luna"],
+    ["Terra", "gpt-5.6-terra", "GPT-5.6 Terra"],
+    ["GPT-6.3-Astra", "gpt-6.3-astra", "GPT-6.3 Astra"],
+    ["GPT-6.1 Terra", "gpt-6.1-terra", "GPT-6.1 Terra"],
+    ["gpt-6", "gpt-6", "GPT-6"],
+    ["Claude Opus 5", "claude-opus-5", "Claude Opus 5"],
+    ["Future model", "vendor/future-model-v2", "Future model"],
+  ])("%s", (name, id, shown) => expect(oneNameStyle(name, id)).toBe(shown));
+});
 
 describe("provider model catalogs", () => {
   it("accepts new provider-reported IDs without an app release and keeps provider routing", () => {

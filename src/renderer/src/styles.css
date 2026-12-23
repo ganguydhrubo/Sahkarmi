@@ -2361,6 +2361,8 @@ textarea {
   cursor: default;
 }
 .provider-model-rail {
+  /* The rail is wide enough for its buttons: only the vertical bar may show (A13 point 4). */
+  overflow-x: hidden;
   overflow-y: auto;
   min-height: 0;
 }
@@ -4553,6 +4555,29 @@ textarea {
   background: var(--surface-1);
   box-shadow: var(--shadow-pop);
   padding: 4px;
+}
+
+.workspace-menu-list {
+  max-height: min(44vh, 360px);
+  overflow-y: auto;
+}
+
+.workspace-menu-count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  padding: 8px;
+}
+
+.workspace-menu-search {
+  height: 32px;
+  margin: 0 4px 4px;
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  padding: 0 8px;
 }
 
 /* A12: the coworker row's drag handle, and the "needs you" count above a fixed order. */

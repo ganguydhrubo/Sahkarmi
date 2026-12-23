@@ -37,16 +37,18 @@ describe("menu order by use (P2-6)", () => {
       "work",
       "coworkers",
       "approvals",
+      "connections",
     ]);
-    // Approvals pinned: stays fifth (its usual spot, after Automate) whatever the counts.
+    // Approvals pinned: stays fourth (its usual spot, after Work) whatever the counts.
     expect(orderPlaces(use, ["home", "approvals"], day("2026-12-10"))).toEqual([
       "home",
       "insights",
       "automate",
-      "library",
       "approvals",
+      "library",
       "work",
       "coworkers",
+      "connections",
     ]);
   });
 

@@ -111,6 +111,8 @@ export type CenterView =
   | "usage"
   | "business"
   | "marketplace"
+  // Apps, web APIs and skills in one place (A14 row 2; C0b builds its own page here).
+  | "connections"
   | "activity"
   | "office"
   | "intelligence"
@@ -235,6 +237,8 @@ interface SidebarProps {
   onSetBotMuted?: (botId: string, muted: boolean) => void;
   onSelectView: (view: CenterView) => void;
   onSelectWorkspace: (workspaceId: string) => void;
+  /** The page with every feature, from the team's ⋯ menu. */
+  onOpenAllFeatures?: () => void;
   onCreateWorkspace: (name: string) => Promise<void>;
   onRenameWorkspace: (workspaceId: string, name: string) => Promise<void>;
   onDeleteWorkspace?: (input: DeleteWorkspaceInput) => Promise<void>;
@@ -366,11 +370,11 @@ export function badgeCount(count: number): string {
 
 /** "Update ready → Restart" at the foot of the sidebar; wired to the normal update actions. */
 /**
- * Library and Insights have no rail item of their own: All features is the way in, so it stays
- * marked on every page of those hubs (reviewer, 19 Dec), and on All features itself.
+ * In the simple slim rail, Library, Insights and Connections have no item of their own: All
+ * features is the way in, so it stays marked there (reviewer, 19 Dec), and on its own page.
  */
 function viaAllFeatures(view: CenterView): boolean {
-  if (view === "features") return true;
+  if (view === "features" || view === "connections") return true;
   const hub = hubOf(view);
   return hub === "library" || hub === "insights";
 }
@@ -511,8 +515,9 @@ function OfficeIcon() {
 function SettingsIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
-      <circle cx="10" cy="10" r="2.6" />
-      <path d="M10 2.8v2M10 15.2v2M17.2 10h-2M4.8 10h-2M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4M15.1 15.1l-1.4-1.4M6.3 6.3 4.9 4.9" />
+      {/* A gear with teeth: the old round one with rays read as a sun (A14 row 1). */}
+      <circle cx="10" cy="9.5" r="2.4" />
+      <path d="M8.6 2.6h2.8l.4 2 1.6.9 1.9-.7 1.4 2.4-1.5 1.4v1.8l1.5 1.4-1.4 2.4-1.9-.7-1.6.9-.4 2H8.6l-.4-2-1.6-.9-1.9.7-1.4-2.4 1.5-1.4V8.6L3.3 7.2l1.4-2.4 1.9.7 1.6-.9Z" />
     </svg>
   );
 }
@@ -581,7 +586,7 @@ export function Sidebar(props: SidebarProps) {
   };
   const [placesCompact, setPlacesCompact] = createSignal(false);
   let railAside: HTMLElement | undefined;
-  let placesExtra = 220;
+  let placesExtra = 110;
   const measureRoom = () => {
     const list = railAside?.querySelector<HTMLElement>(".team-list");
     if (!railAside || !list) return;
@@ -705,6 +710,13 @@ export function Sidebar(props: SidebarProps) {
   const [removing, setRemoving] = createSignal(false);
   const [removeError, setRemoveError] = createSignal<string | null>(null);
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = createSignal(false);
+  const [workspaceSearch, setWorkspaceSearch] = createSignal("");
+  const shownWorkspaces = () => {
+    const words = workspaceSearch().trim().toLocaleLowerCase();
+    return props.workspaces.workspaces.filter((workspace) =>
+      workspace.name.toLocaleLowerCase().includes(words),
+    );
+  };
   const [teamDialogOpen, setTeamDialogOpen] = createSignal(false);
   /** A12: the workspace whose Delete was pressed on its own row in the switcher. */
   const [deletingWorkspace, setDeletingWorkspace] = createSignal<string | null>(null);
@@ -1586,6 +1598,7 @@ export function Sidebar(props: SidebarProps) {
           aria-label={`${t("workspace")}: ${activeWorkspace()?.name ?? ""}`}
           onClick={() => {
             setWorkspaceMenuOpen((open) => !open);
+            setWorkspaceSearch("");
             setWorkspaceEditor(null);
           }}
         >
@@ -1600,53 +1613,68 @@ export function Sidebar(props: SidebarProps) {
         </button>
         <Show when={workspaceMenuOpen()}>
           <div class="workspace-menu" role="menu" aria-label={t("workspace")}>
-            <For each={props.workspaces.workspaces}>
-              {(workspace) => (
-                <div class="workspace-menu-row">
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={workspace.id === props.workspaces.activeWorkspaceId}
-                    class="workspace-menu-item"
-                    onClick={() => {
-                      props.onSelectWorkspace(workspace.id);
-                      setWorkspaceMenuOpen(false);
-                    }}
-                  >
-                    <span class="workspace-initial" aria-hidden="true">
-                      {workspace.name.slice(0, 1).toUpperCase()}
-                    </span>
-                    {workspace.name}
-                  </button>
-                  {/* A12: each workspace's own Rename and Delete, where people look for them. */}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class="workspace-row-action own-look"
-                    aria-label={`${t("renameWorkspace")}: ${workspace.name}`}
-                    title={t("renameWorkspace")}
-                    onClick={() => startWorkspaceEditor("rename", workspace.id)}
-                  >
-                    <EditIcon />
-                  </button>
-                  <Show when={props.onDeleteWorkspace}>
+            <p class="workspace-menu-count">
+              {t("workspacesCount", { count: String(props.workspaces.workspaces.length) })}
+            </p>
+            <Show when={props.workspaces.workspaces.length > 8}>
+              <input
+                type="search"
+                class="workspace-menu-search"
+                value={workspaceSearch()}
+                placeholder={t("workspacesFind")}
+                aria-label={t("workspacesFind")}
+                onInput={(event) => setWorkspaceSearch(event.currentTarget.value)}
+              />
+            </Show>
+            <div class="workspace-menu-list">
+              <For each={shownWorkspaces()}>
+                {(workspace) => (
+                  <div class="workspace-menu-row">
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={workspace.id === props.workspaces.activeWorkspaceId}
+                      class="workspace-menu-item"
+                      onClick={() => {
+                        props.onSelectWorkspace(workspace.id);
+                        setWorkspaceMenuOpen(false);
+                      }}
+                    >
+                      <span class="workspace-initial" aria-hidden="true">
+                        {workspace.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      {workspace.name}
+                    </button>
+                    {/* A12: each workspace's own Rename and Delete, where people look for them. */}
                     <button
                       type="button"
                       role="menuitem"
                       class="workspace-row-action own-look"
-                      aria-label={`${t("deleteWorkspace")}: ${workspace.name}`}
-                      title={t("deleteWorkspace")}
-                      onClick={() => {
-                        setWorkspaceMenuOpen(false);
-                        setDeletingWorkspace(workspace.id);
-                      }}
+                      aria-label={`${t("renameWorkspace")}: ${workspace.name}`}
+                      title={t("renameWorkspace")}
+                      onClick={() => startWorkspaceEditor("rename", workspace.id)}
                     >
-                      <DeleteIcon />
+                      <EditIcon />
                     </button>
-                  </Show>
-                </div>
-              )}
-            </For>
+                    <Show when={props.onDeleteWorkspace}>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        class="workspace-row-action own-look"
+                        aria-label={`${t("deleteWorkspace")}: ${workspace.name}`}
+                        title={t("deleteWorkspace")}
+                        onClick={() => {
+                          setWorkspaceMenuOpen(false);
+                          setDeletingWorkspace(workspace.id);
+                        }}
+                      >
+                        <DeleteIcon />
+                      </button>
+                    </Show>
+                  </div>
+                )}
+              </For>
+            </div>
             <div class="bot-context-separator" />
             <Show
               when={workspaceEditor()}
@@ -2455,6 +2483,14 @@ export function Sidebar(props: SidebarProps) {
           menuPin={menuPin()}
           onMenuPin={setMenuPin}
           onClose={() => setTeamOptionsOpen(false)}
+          onAllFeatures={
+            props.onOpenAllFeatures
+              ? () => {
+                  setTeamOptionsOpen(false);
+                  props.onOpenAllFeatures?.();
+                }
+              : undefined
+          }
           onFind={() => {
             setTeamOptionsOpen(false);
             setSearchOnDemand(true);
@@ -2549,6 +2585,14 @@ function CoworkersIcon() {
     <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
       <circle cx="7.2" cy="7" r="2.6" />
       <path d="M2.6 16c.4-2.6 2.2-4.2 4.6-4.2s4.2 1.6 4.6 4.2M13.4 4.6a2.5 2.5 0 0 1 0 4.8M14.6 11.9c1.6.5 2.6 1.9 2.9 4.1" />
+    </svg>
+  );
+}
+
+function ConnectionsIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
+      <path d="M7.2 3v3.2M12.8 3v3.2M5 6.2h10v3.3a5 5 0 0 1-10 0V6.2ZM10 14.5V17" />
     </svg>
   );
 }
@@ -2728,6 +2772,20 @@ function SimpleNavigation(props: NavigationProps) {
             </Show>
           </button>
         );
+      case "connections":
+        return (
+          <button
+            type="button"
+            class="simple-rail-place"
+            classList={{ "rail-nav-active": !props.helpOpen && props.view === "connections" }}
+            title={t("setGroupConnections")}
+            aria-current={props.view === "connections" ? "page" : undefined}
+            onClick={() => go("connections")}
+          >
+            <ConnectionsIcon />
+            <span>{t("setGroupConnections")}</span>
+          </button>
+        );
       default:
         return hubButton(place);
     }
@@ -2736,7 +2794,7 @@ function SimpleNavigation(props: NavigationProps) {
   const places = () => (
     <div class="simple-rail-places">
       <For
-        each={railOrder().filter(
+        each={railOrder(props.layout === "places").filter(
           // The design lists Approvals as a place at all times (it shows how many wait).
           (place) =>
             place !== "approvals" ||
@@ -2748,7 +2806,8 @@ function SimpleNavigation(props: NavigationProps) {
       >
         {(place) => placeButton(place)}
       </For>
-      <Show when={menuStyle() === "simple"}>
+      {/* In the open column, All features is in the team's ⋯ menu (A14 row 2). */}
+      <Show when={menuStyle() === "simple" && props.layout !== "places"}>
         <button
           type="button"
           class="simple-rail-place rail-all-features"

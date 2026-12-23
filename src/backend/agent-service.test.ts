@@ -4583,7 +4583,7 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
       defaultReasoningEffort: "high",
     });
     models[0].name = "Changed by the caller";
-    expect(service.listModels()[0]?.name).toBe("Luna");
+    expect(service.listModels()[0]?.name).toBe("GPT-5.6 Luna");
   });
 
   it("gives each coworker its own full-access Codex thread carrying the browser and team tools", async () => {

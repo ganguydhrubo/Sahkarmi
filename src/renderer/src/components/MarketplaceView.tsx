@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onMount, Show, untrack } from "solid-js";
 import {
   AGENT_CATEGORIES,
   type AgentCapability,
@@ -100,8 +100,13 @@ export function MarketplaceView(props: {
   onUpdateAgent: (botId: string, agent: MarketplaceAgent) => Promise<void>;
   onOpenCoworker: (botId: string) => void;
   onConfigureCoworker: (botId: string) => void;
+  /** The Connections entry of the menu: apps, web APIs and skills, without the coworkers. */
+  connections?: boolean;
 }) {
-  const [tab, setTab] = createSignal<Tab>("agents");
+  const title = () => t(props.connections ? "setGroupConnections" : "navMarketplace");
+  const [tab, setTab] = createSignal<Tab>(
+    untrack(() => props.connections) ? (featureOn("integrations") ? "apps" : "apis") : "agents",
+  );
   const [query, setQuery] = createSignal("");
   const [filter, setFilter] = createSignal<Filter>("all");
   const [limit, setLimit] = createSignal(PAGE_SIZE);
@@ -301,20 +306,22 @@ export function MarketplaceView(props: {
   return (
     <section class="center-view marketplace-view" aria-labelledby="marketplace-heading">
       <header class="center-view-header window-drag">
-        <h1 id="marketplace-heading">{t("navMarketplace")}</h1>
+        <h1 id="marketplace-heading">{title()}</h1>
       </header>
       <div class="center-view-body">
         <div class="marketplace-toolbar">
-          <div class="marketplace-tabs" role="tablist" aria-label={t("navMarketplace")}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab() === "agents"}
-              classList={{ "marketplace-tab-active": tab() === "agents" }}
-              onClick={() => setTab("agents")}
-            >
-              {t("marketAgents")}
-            </button>
+          <div class="marketplace-tabs" role="tablist" aria-label={title()}>
+            <Show when={!props.connections}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab() === "agents"}
+                classList={{ "marketplace-tab-active": tab() === "agents" }}
+                onClick={() => setTab("agents")}
+              >
+                {t("marketAgents")}
+              </button>
+            </Show>
             <Show when={featureOn("integrations")}>
               <button
                 type="button"

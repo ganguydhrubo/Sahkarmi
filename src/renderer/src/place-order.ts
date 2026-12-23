@@ -14,10 +14,11 @@ export const RAIL_PLACES = [
   "home",
   "coworkers",
   "work",
-  "automate",
   "approvals",
-  "library",
+  "automate",
   "insights",
+  "connections",
+  "library",
 ] as const;
 export type RailPlace = (typeof RAIL_PLACES)[number];
 
@@ -68,7 +69,7 @@ export function readPlaceUse(): PlaceUse | null {
 
 /** The rail place a screen belongs to, or null for screens outside the rail (Settings, Search). */
 export function placeOf(view: CenterView): RailPlace | null {
-  if (view === "home" || view === "approvals") return view;
+  if (view === "home" || view === "approvals" || view === "connections") return view;
   if (view === "coworker") return "coworkers";
   const hub = hubOf(view);
   return hub && isPlace(hub) ? hub : null;
@@ -160,12 +161,13 @@ export function setMenuStyle(style: MenuStyle): void {
 }
 
 /**
- * The rail order to draw now. The simple menu keeps the four main places, any place the owner
+ * The rail order to draw now. The open column has room for every place, two in a row (A14 row 2);
+ * the menu style is for the slim rail. There, the simple menu keeps the four main places, any place the owner
  * pinned (in its spot) and Approvals; the rail shows Approvals only while something waits.
  */
-export function railOrder(): RailPlace[] {
+export function railOrder(column = false): RailPlace[] {
   const order = railByUse() ? orderPlaces(useAtStart, pinnedPlaces()) : [...RAIL_PLACES];
-  if (menuStyle() === "full") return order;
+  if (column || menuStyle() === "full") return order;
   return order.filter(
     (place) =>
       MAIN_PLACES.includes(place) || pinnedPlaces().includes(place) || place === "approvals",

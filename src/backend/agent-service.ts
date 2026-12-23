@@ -1073,7 +1073,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       plans[provider] =
         isRecord(account) && typeof account.planType === "string" ? account.planType : null;
     }
-    return this.#usage.overview(this.#status.providers ?? [], plans);
+    const inUse = new Set(this.#store.list().map((bot) => providerForBot(bot)));
+    return this.#usage.overview(this.#status.providers ?? [], plans, inUse);
   }
 
   /** Re-reads what can be re-read on demand (Codex and Claude plan limits); others report live. */

@@ -4,7 +4,8 @@ import type { HandsOnDictionary } from "./i18n-handson";
 export const handsOnBn: HandsOnDictionary = {
   navAllFeatures: "সব ফিচার",
   menuStyleLabel: "মেনুর ধরন",
-  menuStyleHint: "সহজ: হোম, সহকর্মী, কাজ, অটোমেট আর সব ফিচার। পুরো: মেনুতে সব জায়গা।",
+  menuStyleHint:
+    "সরু মেনুর জন্য, যখন টিমের তালিকা লুকানো থাকে। সহজ: হোম, সহকর্মী, কাজ, অটোমেট আর সব ফিচার। পুরো: মেনুতে সব জায়গা।",
   menuSimple: "সহজ",
   menuFull: "পুরো",
   welcomeTrySample: "একটা নমুনা ফাইলে চেষ্টা করুন",
@@ -177,6 +178,10 @@ export const handsOnBn: HandsOnDictionary = {
   previewTab: "প্রিভিউ",
   previewOpen: "প্রিভিউ খুলুন",
   fileLinkMissing: '"{name}" এই কম্পিউটারে আর নেই, অথবা সরানো হয়েছে।',
+  teamOptFeaturesLine: "Sahkarmi-র সব ফিচার এক পাতায়।",
+  teamOptOpen: "খুলুন",
+  workspacesCount: "ওয়ার্কস্পেস · {count}",
+  workspacesFind: "ওয়ার্কস্পেস খুঁজুন",
   cwEmptyOffer: "{count} জন সহকর্মী যোগ করা হয়েছে, কিন্তু কখনো ব্যবহার হয়নি।",
   cwEmptyDelete: "মুছে দিন",
   cwEmptyKeep: "রেখে দিন",

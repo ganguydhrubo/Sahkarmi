@@ -18,7 +18,7 @@ void loadHelpWords();
 /** Help for each real screen (a hub is never a screen: it opens one of its tabs). */
 const SCREEN_HELP: Record<Exclude<CenterView, HubId>, { title: MessageKey; body: MessageKey }> = {
   home: { title: "navHome", body: "helpAHome" },
-  features: { title: "navAllFeatures", body: "menuStyleHint" },
+  features: { title: "navAllFeatures", body: "teamOptFeaturesLine" },
   intelligence: { title: "setIntelligence", body: "setDescIntelligence" },
   coworker: { title: "team", body: "screenCoworker" },
   tasks: { title: "navTasks", body: "screenTasks" },
@@ -34,6 +34,7 @@ const SCREEN_HELP: Record<Exclude<CenterView, HubId>, { title: MessageKey; body:
   usage: { title: "navUsage", body: "screenUsage" },
   business: { title: "navBusiness", body: "screenBusiness" },
   marketplace: { title: "navMarketplace", body: "screenMarketplace" },
+  connections: { title: "setGroupConnections", body: "screenMarketplace" },
   activity: { title: "navActivity", body: "screenActivity" },
   office: { title: "navOffice", body: "screenOffice" },
   settings: { title: "settings", body: "screenSettings" },

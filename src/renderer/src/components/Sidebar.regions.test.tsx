@@ -578,6 +578,38 @@ describe("moving a coworker up or down (A12)", () => {
     window.localStorage.removeItem("sahkarmi:team-order");
   });
 
+  it("counts the workspaces and offers a search only for a long list (A14 row 5)", () => {
+    const list = (count: number) => ({
+      activeWorkspaceId: "w0",
+      workspaces: Array.from({ length: count }, (_, index) => ({
+        id: `w${index}`,
+        name: index === 12 ? "Kolkata Showroom" : `Office ${index}`,
+        createdAt: "",
+      })),
+    });
+    const few = mount({ workspaces: list(3) as never });
+    fireEvent.click(screen.getByRole("button", { name: /^Workspace: / }));
+    expect(screen.getByText("Workspaces · 3")).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox", { name: "Find a workspace" })).toBeNull();
+    few.result.unmount();
+    mount({ workspaces: list(13) as never });
+    fireEvent.click(screen.getByRole("button", { name: /^Workspace: / }));
+    fireEvent.input(screen.getByRole("searchbox", { name: "Find a workspace" }), {
+      target: { value: "kolkata" },
+    });
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(1);
+  });
+
+  it("opens All features from the team's menu (A14 row 2)", async () => {
+    const onOpenAllFeatures = vi.fn();
+    mount({ navigation: <nav />, onOpenAllFeatures });
+    fireEvent.click(screen.getByRole("button", { name: t("teamOptions") }));
+    const dialog = await screen.findByRole("dialog", { name: t("teamOptions") });
+    const row = within(dialog).getByText("All features").closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Open" }));
+    expect(onOpenAllFeatures).toHaveBeenCalled();
+  });
+
   it("moves a coworker with Move up / Move down, and then a waiting row stays put", async () => {
     const view = mount();
     const before = names();

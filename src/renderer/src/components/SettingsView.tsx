@@ -60,6 +60,7 @@ const PLACE_LABELS: Record<RailPlace, MessageKey> = {
   automate: "hubAutomate",
   library: "hubLibrary",
   insights: "hubInsights",
+  connections: "setGroupConnections",
 };
 
 import {

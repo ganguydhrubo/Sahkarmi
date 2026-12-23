@@ -225,6 +225,8 @@ export class UsageService {
   overview(
     providers: AgentProviderStatus[],
     plans: Partial<Record<AgentProviderId, string | null>> = {},
+    /** AIs that some coworker uses; a warning about any other AI helps nobody (A13 point 5). */
+    inUse?: ReadonlySet<AgentProviderId>,
   ): UsageOverview {
     this.#prune();
     const now = this.#now();
@@ -346,7 +348,10 @@ export class UsageService {
       providers: summaries,
       days: [...dayMap.values()].sort((left, right) => left.date.localeCompare(right.date)),
       bots: [...botMap.values()].sort((left, right) => right.tokens30d - left.tokens30d),
-      alerts: [...usageAlerts(summaries), ...recountAlerts(this.#state.recounted, now)],
+      alerts: [
+        ...usageAlerts(inUse ? summaries.filter((one) => inUse.has(one.provider)) : summaries),
+        ...recountAlerts(this.#state.recounted, now),
+      ],
       ledgerSince: dates[0] ?? null,
     };
   }

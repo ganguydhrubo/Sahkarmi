@@ -14,6 +14,8 @@ export default function TeamOptionsDialog(props: {
   menuPin: "icons" | "list" | null;
   onMenuPin: (next: "icons" | "list" | null) => void;
   onClose: () => void;
+  /** Opens the page with every feature; it has no entry of its own in the menu (A14 row 2). */
+  onAllFeatures?: () => void;
   onFind: () => void;
   onUnread: () => void;
   onChooseCeo: () => void;
@@ -54,6 +56,9 @@ export default function TeamOptionsDialog(props: {
         )}
         <Show when={props.canFolders}>
           {row("teamOptFolders", "teamOptFoldersLine", t("teamOptManage"), props.onFolders)}
+        </Show>
+        <Show when={props.onAllFeatures}>
+          {(open) => row("navAllFeatures", "teamOptFeaturesLine", t("teamOptOpen"), open())}
         </Show>
         {/* The left menu: follows the room unless the person pins icons or a list. */}
         {row(

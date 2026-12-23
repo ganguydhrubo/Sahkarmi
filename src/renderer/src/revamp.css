@@ -6914,7 +6914,7 @@ time,
 /* The short-window icon row, tidied (owner, 19 Dec): search and the six places are one row of
    36 px boxes with the same corner radius, on one centre line with even gaps; the open place is
    the same square; a count sits small on the box's top-right corner, clear of the icon. */
-@media (max-height: 780px) {
+@media (max-height: 620px) {
   .app-frame-column-nav .left-rail .column-nav {
     display: flex;
     align-items: center;
@@ -7070,4 +7070,84 @@ html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::af
   :is(.rail-face-mark, .aura-dot, .aura-diya, .aura-rangoli, .work-badge, .work-badge-glyph),
 [data-light] .home-brain-reading li::before {
   animation: none !important;
+}
+
+/* A14 rows 1 and 2: every place has an icon and a word, two in a row. A long word wraps. */
+.app-frame-column-nav .left-rail:not(.rail-places-compact) .column-nav .simple-rail-places {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin-inline: -4px;
+  padding-inline: 0;
+}
+
+.app-frame-column-nav .left-rail:not(.rail-places-compact) .simple-rail-places .simple-rail-place {
+  height: auto;
+  min-height: 34px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-block: 4px;
+  padding-inline: 6px 2px;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.app-frame-column-nav
+  .left-rail:not(.rail-places-compact)
+  .simple-rail-places
+  .simple-rail-place
+  .rail-nav-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* The foot: the AI usage on its own line, then Support, Help and Settings with their words. */
+.app-frame-column-nav .column-nav-footer {
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-inline: 4px;
+}
+
+.app-frame-column-nav .column-nav-footer > .usage-rings,
+.app-frame-column-nav .column-nav-footer > :first-child:not(.simple-rail-place, .simple-rail-more) {
+  flex-basis: 100%;
+}
+
+.app-frame-column-nav .column-nav-footer > .simple-rail-place {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  place-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 0 3px;
+}
+
+.app-frame-column-nav .column-nav-footer > .simple-rail-place > span:not(.rail-badge) {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+
+/* The count sits on the icon's corner, so the word keeps the whole width. */
+.app-frame-column-nav
+  .left-rail:not(.rail-places-compact)
+  .simple-rail-places
+  .simple-rail-place
+  .rail-badge {
+  position: absolute;
+  top: -1px;
+  inset-inline: 13px auto;
+  width: max-content;
+  min-width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0 3px;
+  font-size: 10px;
+  line-height: 15px;
 }

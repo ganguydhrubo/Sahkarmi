@@ -2653,6 +2653,7 @@ export function App() {
                 onSelectView={(next) => {
                   setView(next);
                 }}
+                onOpenAllFeatures={() => setView("features")}
                 onSelectWorkspace={(workspaceId) => {
                   void selectWorkspace(workspaceId).catch(() => undefined);
                 }}
@@ -3016,20 +3017,26 @@ export function App() {
                 <Match when={view() === "business"}>
                   <BusinessView bots={botList()} />
                 </Match>
-                <Match when={view() === "marketplace"}>
-                  <MarketplaceView
-                    bots={workspaceBots()}
-                    onAddAgent={async (agent) => {
-                      await addMarketplaceAgent(agent);
-                    }}
-                    onUpdateAgent={(botId, agent) =>
-                      import("../../shared/agent-catalog").then(({ coworkerFromTemplate }) =>
-                        updateBot(botId, coworkerFromTemplate(agent)),
-                      )
-                    }
-                    onOpenCoworker={selectBot}
-                    onConfigureCoworker={editBot}
-                  />
+                <Match when={view() === "marketplace" || view() === "connections"}>
+                  {/* Keyed: Marketplace and Connections each open on their own first tab. */}
+                  <Show when={view()} keyed>
+                    {(shown) => (
+                      <MarketplaceView
+                        connections={shown === "connections"}
+                        bots={workspaceBots()}
+                        onAddAgent={async (agent) => {
+                          await addMarketplaceAgent(agent);
+                        }}
+                        onUpdateAgent={(botId, agent) =>
+                          import("../../shared/agent-catalog").then(({ coworkerFromTemplate }) =>
+                            updateBot(botId, coworkerFromTemplate(agent)),
+                          )
+                        }
+                        onOpenCoworker={selectBot}
+                        onConfigureCoworker={editBot}
+                      />
+                    )}
+                  </Show>
                 </Match>
                 <Match when={view() === "activity"}>
                   <ActivityView

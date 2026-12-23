@@ -9,6 +9,24 @@ import {
 } from "../shared/ipc";
 import { isRecord } from "./protocol";
 
+/**
+ * One way to write GPT names (A13 point 3: "GPT-5.6-Luna", "Terra" and "GPT-6.1 Terra" stood in one
+ * list): "GPT-5.6 Luna". Any other name stays as its maker writes it.
+ */
+export function oneNameStyle(name: string, wireId: string): string {
+  const gpt = (text: string) => /^gpt-(\d+(?:\.\d+)*)(?:[-\s]+(.+))?$/i.exec(text.trim());
+  const named = gpt(name);
+  const byId = gpt(wireId.split("/").at(-1) ?? "");
+  const bare = byId?.[2] !== undefined && byId[2].toLowerCase() === name.trim().toLowerCase();
+  const parts = named ?? (bare ? byId : null);
+  if (!parts) return name;
+  const words = (parts[2] ?? "")
+    .split(/[-\s]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1));
+  return [`GPT-${parts[1]}`, ...words].join(" ");
+}
+
 export function mergeProviderCatalog(
   provider: AgentProviderId,
   response: unknown,
@@ -31,10 +49,12 @@ export function mergeProviderCatalog(
       : [];
     reported.push({
       id,
-      name:
+      name: oneNameStyle(
         typeof row.displayName === "string" && row.displayName.trim()
           ? row.displayName.trim().slice(0, 120)
           : row.model,
+        row.model,
+      ),
       description:
         fallback?.description ??
         `Reported by ${PROVIDER_LABELS[provider]}. Availability depends on your account.`,

@@ -3595,11 +3595,19 @@ describe("Simple rail hubs", () => {
 
   it("keeps the tour's places, without a More list", async () => {
     await simpleApp();
-    // The simple menu: four main places and All features; Approvals only while something
-    // waits (the tour skips a place that is not on screen).
+    // The open column shows every place; All features is in the team's ⋯ menu (A14 row 2).
     expect(document.querySelector('[data-tour="orchestrator"]')).not.toBeNull();
-    expect(within(rail()).getByRole("button", { name: "All features" })).toBeInTheDocument();
-    for (const name of ["Home", "Coworkers", "Work", "Automate"]) {
+    expect(within(rail()).queryByRole("button", { name: "All features" })).toBeNull();
+    for (const name of [
+      "Home",
+      "Coworkers",
+      "Work",
+      "Approvals",
+      "Automate",
+      "Insights",
+      "Connections",
+      "Library",
+    ]) {
       expect(within(rail()).getByRole("button", { name })).toBeInTheDocument();
     }
     setMenuStyle("full");
