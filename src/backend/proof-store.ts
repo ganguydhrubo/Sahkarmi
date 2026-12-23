@@ -146,6 +146,27 @@ export class ProofStore {
     return this.ofTurn(turnId);
   }
 
+  /** The newest write of these coworkers that is the same call, or went to the same receiver. */
+  lastOfOthers(
+    botIds: readonly string[],
+    { print, target }: { print: string; target: string },
+    since: string,
+  ): OutsideAction | null {
+    const others = new Set(botIds);
+    return (
+      this.#actions(
+        "at >= ? AND status != 'failed' AND (print = ? OR (target != '' AND target = ? COLLATE NOCASE)) ORDER BY rowid DESC LIMIT 50",
+        since,
+        print,
+        redact(target, 200),
+      ).find(
+        (action) =>
+          others.has(action.botId) &&
+          (action.print === print || /send|mail|message|reply/i.test(action.name)),
+      ) ?? null
+    );
+  }
+
   /** At the start of the app nothing can still be running. */
   closeLeftOpen(): OutsideAction[] {
     const open = this.#actions("status = 'started' ORDER BY rowid");

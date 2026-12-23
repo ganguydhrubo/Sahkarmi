@@ -3555,7 +3555,7 @@ describe("AgentService team, authority and accounts", () => {
     service = new AgentService(store, mailbox, quietBrowser(), null, 30_000, "codex", approvals);
     await service.initialize();
     const workspaceId = service.listWorkspaces().workspaces[0]?.id ?? "";
-    return { store, approvals, workspaceId, target: service };
+    return { store, mailbox, approvals, workspaceId, target: service };
   }
 
   it("runs a helper in a chat of its own, refuses it everything but looking, and brings its answer back", async () => {
@@ -3660,6 +3660,33 @@ describe("AgentService team, authority and accounts", () => {
     });
     await target.sendMessage({ botId: "asha-accounts", text: "Start" });
     await eventually(() => target.listQueue("arjun-research").deliveries.length === 1);
+  });
+
+  it("a job a colleague finished today is not done again: its result comes back (F6)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Cheapest is 118";
+    const text = "Compare the three supplier price lists";
+    const { target, mailbox } = await team({
+      tool: "send_message",
+      arguments: { recipientBotIds: ["vikram-sales"], text },
+    });
+    await mailbox.enqueue({
+      sender: { kind: "bot", botId: "mitra-lead" },
+      recipientBotIds: ["arjun-research"],
+      text,
+    });
+    // Any message wakes the queue; the job given by a colleague runs in it.
+    await target.sendMessage({ botId: "arjun-research", text: "Good morning" });
+    await eventually(
+      () =>
+        target
+          .listQueue("arjun-research")
+          .deliveries.filter((delivery) => delivery.status === "completed").length === 2,
+    );
+    await target.sendMessage({ botId: "asha-accounts", text: "Start" });
+    const answer = await toolAnswer();
+    expect(answer).toContain("finished exactly this job");
+    expect(answer).toContain("Cheapest is 118");
+    expect(target.listQueue("vikram-sales").deliveries).toHaveLength(0);
   });
 
   it("lists only the coworker's own workspace, naming the CEO", async () => {

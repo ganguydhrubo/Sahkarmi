@@ -253,7 +253,7 @@ export function MorningBriefCard(props: {
   return (
     <section class="habit-card morning-brief" aria-labelledby="morning-brief-title">
       <p class="habit-card-title" id="morning-brief-title">
-        {now().getHours() < 12 ? t("briefMorning") : t("briefDay")}
+        {props.brief.title ?? (now().getHours() < 12 ? t("briefMorning") : t("briefDay"))}
       </p>
       <ul class="morning-brief-lines">
         <For each={morningBriefLines(props.brief, time)}>

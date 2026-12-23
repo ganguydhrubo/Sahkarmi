@@ -19,6 +19,8 @@ export interface LedgerPorts {
    * it is part of a goal, which only prepares drafts (F2 point 5).
    */
   holds?: (botId: string) => "late" | "goal" | null;
+  /** The other coworkers of the same workspace (F6). */
+  colleaguesOf?: (botId: string) => Array<{ id: string; name: string }>;
   /** The question the owner said yes to when this turn began with that yes. */
   yesOf?: (botId: string) => { title: string; details: string; amount: string | null } | null;
 }
@@ -30,6 +32,8 @@ export interface LedgerPorts {
  */
 export class OutsideLedger {
   readonly #open = new Map<string, string>();
+  /** What a coworker was told once about a colleague: turn and call. */
+  readonly #told = new Set<string>();
 
   constructor(
     readonly store: ProofStore,
@@ -54,12 +58,37 @@ export class OutsideLedger {
           : "work for a goal prepares drafts only";
       return `Not sent: ${why}. Show the owner the text and the receiver with sahkarmi.request_approval and stop; it goes out only after that yes.`;
     }
+    const colleague = this.#byColleague(botId, now.turnId, call);
+    if (colleague) return colleague;
     const yes = args === undefined ? null : this.ports.yesOf?.(botId);
     const other = yes ? outsideTheYes(yes, coverOf(args)) : null;
     if (yes && other) {
       return `Not done: the owner's yes was for "${yes.title}", and this call has "${other}", which was not in it. Ask again with sahkarmi.request_approval and name exactly this.`;
     }
     return null;
+  }
+
+  /**
+   * F6: the same call, or a message to the same receiver, by another coworker in the last day. It
+   * is said once in a turn: a message about something else may follow it.
+   */
+  #byColleague(botId: string, turnId: string, call: OutsideCall): string | null {
+    const team = this.ports.colleaguesOf?.(botId) ?? [];
+    const key = `${turnId}\n${call.print}`;
+    if (team.length === 0 || this.#told.has(key)) return null;
+    const receiver = MESSAGE.test(call.name) ? call.target : "";
+    const other = this.store.lastOfOthers(
+      team.map((bot) => bot.id),
+      { print: call.print, target: receiver },
+      new Date(Date.now() - 86_400_000).toISOString(),
+    );
+    if (!other) return null;
+    this.#told.add(key);
+    if (this.#told.size > 500) this.#told.delete([...this.#told][0] ?? "");
+    const name = team.find((bot) => bot.id === other.botId)?.name ?? "A colleague";
+    return other.print === call.print
+      ? `Not done: ${name} did exactly this at ${other.at} ("${other.name}"). Go on with the next step, and say in your report that ${name} has it.`
+      : `Not sent yet: ${name} wrote to ${other.target} at ${other.at} ("${other.name}"). One subject gets one message from this team: ask ${name} or leave it to them. Only if yours is about something else, make the same call again.`;
   }
 
   async run<T>(

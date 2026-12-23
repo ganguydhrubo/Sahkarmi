@@ -9,6 +9,8 @@ export interface MorningBrief {
   next: { title: string; at: string } | null;
   /** Some of the unfinished work is the person's own task: the Board shows it. */
   stuckTask?: boolean;
+  lines?: BriefLine[];
+  title?: string;
   business?: string[];
 }
 
@@ -16,6 +18,9 @@ export interface MorningBrief {
 export interface WorkBrief {
   done: string[];
   stuck: string[];
+  /** The day in lines, from the records (F6); it stands for `done` and `stuck`. */
+  lines?: BriefLine[];
+  title?: string;
   /** The warnings and chances of today (F4, F12). */
   business?: string[];
 }
@@ -23,8 +28,11 @@ export interface WorkBrief {
 const DAY_MS = 24 * 60 * 60_000;
 const DISMISS_KEY = "sahkarmi.morningBrief.dismissed";
 
+/** From here on the card on Home sums up the day; until then it is the morning report. */
+export const isEvening = (now: Date): boolean => now.getHours() >= 17;
+
 function dayKey(now: Date): string {
-  return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  return `${isEvening(now) ? "evening " : ""}${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 }
 
 export function buildMorningBrief(input: {
@@ -37,8 +45,9 @@ export function buildMorningBrief(input: {
   const now = (input.now ?? new Date()).getTime();
   const recent = (value: string | null | undefined) =>
     !!value && now - Date.parse(value) <= DAY_MS && Date.parse(value) <= now;
-  const ran: string[] = [...(input.work?.done ?? [])];
-  const failed: string[] = [...(input.work?.stuck ?? [])];
+  const day = input.work?.lines;
+  const ran: string[] = day ? [] : [...(input.work?.done ?? [])];
+  const failed: string[] = day ? [] : [...(input.work?.stuck ?? [])];
   for (const task of input.schedules) {
     if (task.lastNote?.kind === "failed" && recent(task.lastNote.at)) failed.push(task.text);
     else if (recent(task.lastRunAt)) ran.push(task.text);
@@ -55,6 +64,7 @@ export function buildMorningBrief(input: {
     failed,
     waiting: input.waiting,
     ...(input.work?.stuck.length ? { stuckTask: true } : {}),
+    ...(day ? { lines: day, title: input.work?.title } : {}),
     ...(input.work?.business?.length ? { business: input.work.business } : {}),
     next: upcoming?.nextRunAt ? { title: upcoming.text, at: upcoming.nextRunAt } : null,
   };
@@ -66,7 +76,8 @@ export function showMorningBrief(
   hasRepeatingWork: boolean,
   now = new Date(),
 ): boolean {
-  if (!hasRepeatingWork && brief.waiting === 0 && !brief.stuckTask) return false;
+  const evening = isEvening(now) && (brief.lines?.length ?? 0) > 0;
+  if (!hasRepeatingWork && brief.waiting === 0 && !brief.stuckTask && !evening) return false;
   try {
     return localStorage.getItem(DISMISS_KEY) !== dayKey(now);
   } catch {
@@ -120,7 +131,7 @@ export function morningBriefToday(
   return today.slice(0, 3);
 }
 
-function names(list: string[]): string {
+export function names(list: string[]): string {
   return list
     .slice(0, 3)
     .map((name) => (name.length > 60 ? `${name.slice(0, 57)}…` : name))
@@ -130,7 +141,8 @@ function names(list: string[]): string {
 /** The four lines: what ran, what did not finish, what waits, what comes next. */
 export function morningBriefLines(brief: MorningBrief, time: (iso: string) => string): BriefLine[] {
   const lines: BriefLine[] = [];
-  if (brief.ran.length + brief.failed.length === 0)
+  if (brief.lines) lines.push(...brief.lines);
+  if (brief.ran.length + brief.failed.length + lines.length === 0)
     lines.push({ mark: "", text: t("briefNothing") });
   if (brief.ran.length > 0)
     lines.push({
@@ -174,7 +186,7 @@ export function morningBriefText(
   time: (iso: string) => string,
   now = new Date(),
 ): string {
-  const title = now.getHours() < 12 ? t("briefMorning") : t("briefDay");
+  const title = brief.title ?? (now.getHours() < 12 ? t("briefMorning") : t("briefDay"));
   const lines = morningBriefLines(brief, time).map((line) =>
     [line.mark, line.text, line.detail ? `(${line.detail})` : ""].filter(Boolean).join(" "),
   );

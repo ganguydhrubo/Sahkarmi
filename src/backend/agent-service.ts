@@ -235,6 +235,7 @@ import {
   desktopPromptLines,
   SAHKARMI_DESKTOP_NAMESPACE,
 } from "./desktop/desktop-tools";
+import { FileHolds, sameWork } from "./double-work";
 import type { GeminiAccountSource } from "./gemini-accounts";
 import {
   GeminiRotation,
@@ -796,6 +797,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #composioSecurity: ComposioSecurityGuard | null = null;
   /** Outside writes, noted before they are made, and the proof of finished work (F1, F13). */
   #outside: OutsideLedger | null = null;
+  readonly #fileHolds = new FileHolds();
   #proves: () => boolean = () => false;
   /** Windows desktop control (sahkarmi_desktop tools); null until main hands over the host. */
   #desktop: DesktopControlService | null = null;
@@ -4992,6 +4994,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         })
       : null;
     if (rule?.kind === "refuse") return { allowed: false, reason: rule.reason };
+    const writes =
+      request.paths.length > 0 &&
+      (request.category === "file_modify" ||
+        request.category === "file_delete" ||
+        request.category === "file_create");
+    if (botId && writes) {
+      // F6: one writer for each file. The second one waits, and is told when it takes too long.
+      const holder = await this.#fileHolds.whenFree(botId, request.paths, FILE_WAIT_MS);
+      if (holder) {
+        const name = this.#nameOf(holder.botId);
+        return {
+          allowed: false,
+          reason: `${name} is writing ${basename(holder.path)} right now, so it was not changed. Do your other steps first and try this one again later. If nothing else is left, end here and say that you wait for ${name}.`,
+        };
+      }
+    }
     if (!this.#permissions) return { allowed: true, reason: "No permission policy configured." };
     const full: PermissionRequest = {
       ...request,
@@ -5004,14 +5022,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (guarded) return guarded;
     const verdict = await this.#permissions.authorize(full, roots);
     // A11 G2 layer 2: the earlier copy of each file is kept before the change happens.
-    if (
-      verdict.allowed &&
-      botId &&
-      request.paths.length &&
-      (request.category === "file_modify" ||
-        request.category === "file_delete" ||
-        request.category === "file_create")
-    ) {
+    if (verdict.allowed && botId && writes) {
+      this.#fileHolds.take(botId, request.paths);
       const turnId = this.#snapshots.get(botId)?.activeTurnId ?? "no-turn";
       await this.#undo.backup(botId, turnId, request.paths, roots).catch(() => 0);
     }
@@ -6272,6 +6284,40 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#emitConversation(snapshot);
   }
 
+  #nameOf(botId: string): string {
+    return this.#store.list().find((bot) => bot.id === botId)?.name ?? "Another coworker";
+  }
+
+  /** F6: the same job is with somebody, or was finished today: who has it, with the result. */
+  async #alreadyGiven(
+    sender: BotSummary,
+    recipients: readonly string[],
+    text: string,
+    paths: readonly string[],
+  ): Promise<string | null> {
+    const team = this.#store.list().filter((bot) => bot.workspaceId === sender.workspaceId);
+    const deliveries = team.flatMap((bot) => this.#mailbox.listQueue(bot.id).deliveries);
+    const files = paths.map((path) => ({ name: basename(path) }));
+    for (const recipientId of recipients) {
+      const job = { senderId: sender.id, recipientId, text, files };
+      const other = sameWork(job, deliveries);
+      if (!other) continue;
+      const name = this.#nameOf(other.recipientBotId);
+      if (other.status !== "completed") {
+        return `Not sent: ${name} has exactly this job already and is not finished. Wait for that result; do not give it to anyone else.`;
+      }
+      const chat = await this.readConversation(other.recipientBotId).catch(() => null);
+      const result = chat?.messages
+        .filter(
+          (message) =>
+            message.turnId === other.turnId && message.author === "assistant" && !message.tool,
+        )
+        .at(-1)?.text;
+      return `Not sent: ${name} finished exactly this job at ${other.createdAt}. ${result ? `The result was:\n${result.slice(0, 4_000)}\n` : ""}Use it. If it has to be done again, say in the job what is different this time.`;
+    }
+    return null;
+  }
+
   /** sahkarmi.send_message: checked in full before anything is queued. */
   async #sendTeamMessage(
     senderBotId: string,
@@ -6310,6 +6356,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       throw new Error(
         `Stopped: this chain of coworker messages reached ${MAX_AGENT_HOPS} hops without the owner. Do not send more messages for it; finish with what you have and report to the owner.`,
       );
+    }
+    if (!replyTo) {
+      const twice = await this.#alreadyGiven(sender, recipients, args.text, paths);
+      if (twice) return toolAnswer(false, twice);
     }
     const receipt = await this.#mailbox.enqueue({
       sender: { kind: "bot", botId: senderBotId },
@@ -8094,6 +8144,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
     }
 
+    this.#fileHolds.release(botId);
     const outside =
       this.#outside?.endTurn(turnId, outcome === "completed", {
         botId,
@@ -8833,6 +8884,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         if (!delivery) return null;
         if (isTooLateRun(delivery.text)) return "late";
         return delivery.origin === "team-run" && isDraftsOnlyRun(delivery.text) ? "goal" : null;
+      },
+      colleaguesOf: (botId) => {
+        const bots = this.#store.list();
+        const own = bots.find((bot) => bot.id === botId)?.workspaceId;
+        return bots.filter((bot) => bot.workspaceId === own && bot.id !== botId);
       },
       yesOf: (botId) => {
         const turnId = this.#snapshots.get(botId)?.activeTurnId;
@@ -10656,6 +10712,8 @@ export function isTransientError(reason: string): boolean {
 
 /** Coworker-to-coworker messages in a row before the app stops the chain for the owner. */
 export const MAX_AGENT_HOPS = 6;
+/** How long a second writer waits for a file before it is told who has it. */
+const FILE_WAIT_MS = 90_000;
 /** How often the no-progress watchdog looks at running turns. */
 const WATCHDOG_TICK_MS = 60_000;
 
