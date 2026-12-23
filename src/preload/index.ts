@@ -535,6 +535,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     deleteExperience: (input) =>
       ipcRenderer.invoke(IPC_CHANNELS.intelligenceDeleteExperience, input),
     setFeedback: (input) => ipcRenderer.invoke(IPC_CHANNELS.intelligenceSetFeedback, input),
+    rateTurn: (input) => ipcRenderer.invoke(IPC_CHANNELS.intelligenceRateTurn, input),
     setExcluded: (input) => ipcRenderer.invoke(IPC_CHANNELS.intelligenceSetExcluded, input),
     resources: () => ipcRenderer.invoke(IPC_CHANNELS.intelligenceResources),
     rollbackModel: (input) => ipcRenderer.invoke(IPC_CHANNELS.intelligenceRollbackModel, input),

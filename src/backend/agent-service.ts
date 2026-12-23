@@ -3496,7 +3496,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       .slice(0, limit);
   }
 
-  async setMessageReaction(input: SetMessageReactionInput): Promise<void> {
+  /** Returns the turn whose answer was rated; null for a question answered with a thumb. */
+  async setMessageReaction(input: SetMessageReactionInput): Promise<string | null> {
     const bot = await this.#store.getOrCreate(input.botId);
     const has = (snapshot: ConversationSnapshot) =>
       snapshot.messages.some((message) => message.id === input.messageId);
@@ -3513,6 +3514,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (answer && !this.#hasStartedWork(bot.id)) {
       await this.sendMessage({ botId: bot.id, text: answer, replyToMessageId: input.messageId });
     }
+    if (answer) return null;
+    const rated = snapshot.messages.find((message) => message.id === input.messageId);
+    return rated?.author === "assistant" ? (rated.turnId ?? null) : null;
   }
 
   /**

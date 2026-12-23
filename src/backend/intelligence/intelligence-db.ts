@@ -356,6 +356,16 @@ export class IntelligenceDb {
     return row ? toOutcome(row) : null;
   }
 
+  /** The thumbs given to turns, newest work first: source key → good or bad. */
+  ratedSources(limit = 500): Array<[sourceKey: string, feedback: "good" | "bad"]> {
+    const rows = this.#db
+      .prepare(
+        "SELECT source_key, feedback FROM outcomes WHERE feedback IS NOT NULL ORDER BY started_at DESC LIMIT ?",
+      )
+      .all(limit) as Row[];
+    return rows.map((row) => [String(row.source_key), row.feedback === "good" ? "good" : "bad"]);
+  }
+
   outcomeByDelivery(deliveryId: string): OutcomeRow | null {
     const row = this.#db
       .prepare("SELECT * FROM outcomes WHERE delivery_id = ? ORDER BY started_at DESC LIMIT 1")

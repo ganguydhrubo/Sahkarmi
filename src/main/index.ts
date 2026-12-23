@@ -1135,12 +1135,20 @@ function registerIpcHandlers(
   });
   handleTrusted(IPC_CHANNELS.agentSetMessageReaction, async (input: unknown) => {
     const reaction = parseMessageReaction(input);
-    const result = await service.setMessageReaction(reaction);
-    if (reaction.emoji === "👍" || reaction.emoji === "👎") {
+    const turnId = await service.setMessageReaction(reaction);
+    const thumb = reaction.emoji === "👍" || reaction.emoji === "👎";
+    if (turnId && (thumb || !reaction.emoji)) {
+      // The thumb he already uses in the chat teaches too (C0c point 6).
+      intelligenceService?.rateTurn({
+        botId: reaction.botId,
+        turnId,
+        feedback: thumb ? (reaction.emoji === "👍" ? "good" : "bad") : null,
+      });
+    }
+    if (thumb) {
       const bot = service.listBots().find((candidate) => candidate.id === reaction.botId);
       noteUsage("task_rated", { good: reaction.emoji === "👍", kind: workKindOf(bot?.role) });
     }
-    return result;
   });
   handleTrusted(IPC_CHANNELS.agentHideMessage, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid message.");
@@ -5971,6 +5979,16 @@ function registerIntelligenceIpc(intelligence: IntelligenceService): void {
       feedback,
       note: typeof input.note === "string" ? input.note : null,
     });
+  });
+  handleTrusted(IPC_CHANNELS.intelligenceRateTurn, (input: unknown) => {
+    if (isObject(input)) {
+      intelligence.rateTurn({
+        botId: requireString(input.botId, "botId"),
+        turnId: requireString(input.turnId, "turnId"),
+        feedback: input.feedback === "good" || input.feedback === "bad" ? input.feedback : null,
+      });
+    }
+    return intelligence.ratings();
   });
   handleTrusted(IPC_CHANNELS.intelligenceSetExcluded, (input: unknown) => {
     if (!isObject(input) || typeof input.excluded !== "boolean") {

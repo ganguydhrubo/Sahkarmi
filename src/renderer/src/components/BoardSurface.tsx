@@ -5,6 +5,7 @@ import type { BotProfile } from "../data";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
+import { loadTaskRatings, TaskThumbs } from "./TaskThumbs";
 import { placeBeside } from "./ui/floating";
 import "./board.css";
 
@@ -102,6 +103,7 @@ export interface BoardSurfaceProps {
  * live preview in "What's new".
  */
 export function BoardSurface(props: BoardSurfaceProps) {
+  loadTaskRatings();
   const [coworker, setCoworker] = createSignal("all");
   const [status, setStatus] = createSignal<BoardColumnId | "all">("all");
   const [onlyMine, setOnlyMine] = createSignal(false);
@@ -485,6 +487,9 @@ export function BoardSurface(props: BoardSurfaceProps) {
                               style={{ "--board-progress": String(card.progress) }}
                             />
                           </button>
+                          <Show when={!props.mini && card.column === "done" && card.turns.at(-1)}>
+                            {(turn) => <TaskThumbs title={card.title} turn={turn()} />}
+                          </Show>
                           <Show when={card.canMove || card.canReassign}>
                             <button
                               type="button"

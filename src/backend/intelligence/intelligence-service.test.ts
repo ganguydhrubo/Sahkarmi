@@ -667,3 +667,20 @@ describe("honest grades (C0c point 6)", () => {
     expect(service.outcomes()[0]?.category).toBe("browser");
   });
 });
+
+describe("a thumb on a finished task (C0c point 6)", () => {
+  it("counts for that task, can be taken back, and is nothing for an unknown task", async () => {
+    const app = new FakeApp();
+    const { service, flags } = make(app);
+    const { turnId } = app.turn(service, "dev", "Write the letter", { reply: "Written." });
+    await service.settle();
+    service.rateTurn({ botId: "dev", turnId, feedback: "bad" });
+    service.rateTurn({ botId: "dev", turnId: "nope", feedback: "good" });
+    expect(service.ratings()).toEqual({ [`dev:${turnId}`]: "bad" });
+    expect(service.outcomes()[0]?.labelBasis).toBe("owner marked it bad");
+    service.rateTurn({ botId: "dev", turnId, feedback: null });
+    expect(service.ratings()).toEqual({});
+    flags.enabled = false;
+    expect(service.ratings()).toEqual({});
+  });
+});

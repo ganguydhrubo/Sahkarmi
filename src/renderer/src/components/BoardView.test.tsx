@@ -206,6 +206,26 @@ afterEach(() => {
 });
 
 describe("Board", () => {
+  it("has a small thumb up and down on finished tasks only, and a second click takes it back", async () => {
+    show();
+    let given = {};
+    const rateTurn = vi.fn(async (input?: { botId: string; turnId: string; feedback: unknown }) => {
+      if (input)
+        given = input.feedback ? { [`${input.botId}:${input.turnId}`]: input.feedback } : {};
+      return given;
+    });
+    Object.assign(window.sahkarmi as object, { intelligence: { rateTurn } });
+    const done = await waitFor(() => column(/^Done/));
+    const good = () => within(done).getByRole("button", { name: "Good: Call the customer" });
+    await waitFor(() => expect(good()).toHaveAttribute("aria-pressed", "false"));
+    expect(screen.getAllByTitle("Good")).toHaveLength(1);
+    fireEvent.click(good());
+    await waitFor(() => expect(good()).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.click(good());
+    await waitFor(() => expect(good()).toHaveAttribute("aria-pressed", "false"));
+    expect(rateTurn).toHaveBeenLastCalledWith(expect.objectContaining({ feedback: null }));
+  });
+
   it("shows the five columns with existing work in the right ones", async () => {
     show();
     await waitFor(() => expect(screen.getByText("File the GST return")).toBeInTheDocument());

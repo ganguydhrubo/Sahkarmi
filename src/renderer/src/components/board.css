@@ -611,6 +611,36 @@
   color: var(--text-primary);
 }
 
+/* The thumbs of a finished task: quiet until the pointer or the keyboard is on the card. */
+.task-thumbs {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0 8px 12px;
+}
+
+.task-thumb {
+  min-width: 26px;
+  min-height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.task-thumb:hover,
+.task-thumb:focus-visible {
+  background: var(--sahkarmi-active);
+  opacity: 1;
+}
+
+.task-thumb[aria-pressed="true"] {
+  filter: none;
+  opacity: 1;
+}
+
 .board-card-more svg {
   width: 16px;
   height: 16px;

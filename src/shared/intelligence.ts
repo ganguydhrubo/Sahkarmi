@@ -318,6 +318,9 @@ export interface IntelligenceFeedbackInput {
   note?: string | null;
 }
 
+/** The thumbs given to finished work, by "botId:turnId". */
+export type TaskRatings = Record<string, "good" | "bad">;
+
 export interface IntelligenceDesktopApi {
   status: (workspaceId?: string | null) => Promise<IntelligenceStatus>;
   performance: (workspaceId?: string | null) => Promise<IntelligencePerformanceRow[]>;
@@ -342,6 +345,12 @@ export interface IntelligenceDesktopApi {
   }) => Promise<IntelligenceExperience | null>;
   deleteExperience: (input: { workspaceId?: string | null; id: string }) => Promise<boolean>;
   setFeedback: (input: IntelligenceFeedbackInput) => Promise<IntelligenceOutcome | null>;
+  /** A thumb on a finished task; null takes it back. Without input only the thumbs so far. */
+  rateTurn: (input?: {
+    botId: string;
+    turnId: string;
+    feedback: "good" | "bad" | null;
+  }) => Promise<TaskRatings>;
   setExcluded: (input: {
     outcomeId: string;
     excluded: boolean;

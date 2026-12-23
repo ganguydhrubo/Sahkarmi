@@ -15,6 +15,7 @@ import type {
   IntelligenceRoutingImpact,
   IntelligenceStatus,
   OutcomeOrigin,
+  TaskRatings,
   VerificationGrade,
 } from "../../shared/intelligence";
 import type {
@@ -1357,6 +1358,25 @@ export class IntelligenceService {
     const name =
       this.#ports.listBots().find((bot) => bot.id === outcome.botId)?.name ?? outcome.botId;
     return updated ? toView(updated, name) : null;
+  }
+
+  /** A thumb on a finished task or on the coworker's answer in the chat. */
+  rateTurn(input: { botId: string; turnId: string; feedback: "good" | "bad" | null }): void {
+    if (this.mode() === "off") return;
+    const outcome = this.#open()?.outcomeBySource(`turn:${input.botId}:${input.turnId}`);
+    if (!outcome || outcome.feedback === input.feedback) return;
+    this.setFeedback({ outcomeId: outcome.id, feedback: input.feedback });
+  }
+
+  /** The thumbs given so far, by "botId:turnId". */
+  ratings(): TaskRatings {
+    if (this.mode() === "off") return {};
+    const rated = this.#open()?.ratedSources() ?? [];
+    return Object.fromEntries(
+      rated
+        .filter(([source]) => source.startsWith("turn:"))
+        .map(([source, feedback]) => [source.slice("turn:".length), feedback]),
+    );
   }
 
   /** Leave an outcome out of all learning (or bring it back). Reversible. */
