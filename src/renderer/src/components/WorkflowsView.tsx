@@ -9,7 +9,7 @@ import {
   Show,
   Switch,
 } from "solid-js";
-import type { ApprovalRequest, Weekday } from "../../../shared/ipc";
+import type { ApprovalRequest, Weekday, WorkStep } from "../../../shared/ipc";
 import {
   arrangeWorkflow,
   historyPush,
@@ -54,6 +54,7 @@ import { localeTag } from "./ScheduleControls";
 import { WorkSwitch } from "./WorkSwitch";
 import "./workflows.css";
 import { TimeField } from "./TimeField";
+import WorkNeeds from "./WorkNeeds";
 
 export interface WorkflowsViewProps {
   bots: BotProfile[];
@@ -138,6 +139,13 @@ const BOX_STATUS_TEXT: Record<WorkflowRunStep["status"], MessageKey> = {
 };
 
 const PAD = 40;
+
+/** The boxes that do work, with their words, for the "still missing" line. */
+function workSteps(nodes: WorkflowNode[]): WorkStep[] {
+  return nodes
+    .filter((node) => node.type === "coworker" && !node.disabled)
+    .map((node) => ({ id: node.id, text: node.text ?? "", botId: node.botId }));
+}
 
 function blankDraft(): Draft {
   return {
@@ -304,6 +312,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
   const [undoNote, setUndoNote] = createSignal<string | null>(null);
   const [addRequest, setAddRequest] = createSignal(0);
   const [panelOpen, setPanelOpen] = createSignal(true);
+  const [offerAgain, setOfferAgain] = createSignal(false);
   /** A past run picked in the side panel: its outcome is painted on the canvas. */
   const [shownRunId, setShownRunId] = createSignal<string | null>(null);
   let undoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -833,6 +842,28 @@ export function WorkflowsView(props: WorkflowsViewProps) {
               <p class="wf-message wf-message-error" role="alert">
                 {message()?.text}
               </p>
+            </Show>
+
+            <WorkNeeds
+              steps={workSteps(current().nodes)}
+              onReady={() => {
+                // The run that failed for it is offered once more, never started by itself.
+                if (latestRun()?.status === "failed") setOfferAgain(true);
+              }}
+            />
+            <Show when={offerAgain() && !running()}>
+              <div class="suggestion-chip" role="status">
+                <button
+                  type="button"
+                  class="button-secondary"
+                  onClick={() => {
+                    setOfferAgain(false);
+                    void run();
+                  }}
+                >
+                  {t("wfRunAgain")}
+                </button>
+              </div>
             </Show>
 
             <div class="wf-main">

@@ -58,6 +58,8 @@ export interface SuggestContext {
   category?: string;
   /** Words for kinds of work in the person's language (see `suggest-words`), by entry id. */
   words?: Readonly<Record<string, string>>;
+  /** Only what the work cannot be done without: an app, a tool, an API, or leave to use one. */
+  needsOnly?: boolean;
   /** The owner's own APIs, tools and skills. */
   own?: readonly OwnResource[];
 }
@@ -139,6 +141,7 @@ export function suggestFor(message: string, context: SuggestContext = {}): Sugge
   const best = bestWork(withOwn(own), message, {
     skip: (entry) =>
       Boolean(skip(entry.id)) ||
+      (context.needsOnly === true && (entry.kind === "coworker" || entry.kind === "pack")) ||
       // A ready coworker is no help to one that already does this kind of work.
       (entry.kind === "coworker" && Boolean(context.category) && entry.group === context.category),
     more: context.words,

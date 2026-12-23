@@ -1381,6 +1381,43 @@ export function Conversation(props: ConversationProps) {
   /** A request, a sign-in field or a question waits for the person. */
   const personNeeded = () =>
     Boolean(props.pendingApprovals?.length || props.secureInputs?.length || props.prompt);
+  /** Everything that waits for the person, in the order it is shown above the message box. */
+  const dockItems = createMemo(() => [
+    ...(props.secureInputs ?? []).map((secure) => ({
+      id: `secure:${secure.id}`,
+      secure,
+      approval: null,
+    })),
+    ...(props.onDecideApproval ? (props.pendingApprovals ?? []) : []).map((approval) => ({
+      id: `approval:${approval.id}`,
+      secure: null,
+      approval,
+    })),
+    ...(props.prompt ? [{ id: "prompt", secure: null, approval: null }] : []),
+  ]);
+  let dockElement: HTMLDivElement | undefined;
+  const [dockChoice, setDockChoice] = createSignal<string | null>(null);
+  const dockId = createMemo<string | null>((before) => {
+    const items = dockItems();
+    const has = (id: string | null | undefined) => items.some((item) => item.id === id);
+    const chosen = dockChoice();
+    if (has(chosen)) return chosen;
+    // Something typed in the open card is never swept away by a newer, more urgent one.
+    const typing = untrack(() =>
+      Boolean(
+        dockElement?.contains(document.activeElement) &&
+          document.activeElement?.matches("input, textarea"),
+      ),
+    );
+    if (typing && has(before)) return before ?? null;
+    return items[0]?.id ?? null;
+  }, null);
+  const dockItem = () => dockItems().find((item) => item.id === dockId());
+  function showNextInDock() {
+    const items = dockItems();
+    const at = items.findIndex((item) => item.id === dockId());
+    setDockChoice(items[(at + 1) % items.length]?.id ?? null);
+  }
   const liveSupported = () => {
     const platform = document.documentElement.dataset.platform;
     return Boolean(window.sahkarmi.live) && (platform === "win32" || platform === "darwin");
@@ -3603,19 +3640,26 @@ export function Conversation(props: ConversationProps) {
             now={activityNow()}
             activeSince={activeSince()}
           />
-          <Show when={props.prompt}>
-            {(prompt) => (
-              <PromptCard
-                questions={prompt().questions}
-                onSubmit={(answers) => props.onAnswerPrompt(answers)}
-              />
-            )}
-          </Show>
         </Show>
       </div>
 
       <div class="composer-wrap">
+        {/* What only informs: these lines, the suggestion and the tip show one at a time, the
+            first of them (A18; the rule is in room.css). */}
         {props.memoryLine}
+        {/* Point 19: the free AI starts when it is needed; while it wakes, one calm line (a message
+            sent now waits for it and is sent once, never an error). */}
+        <Show
+          when={
+            props.bot &&
+            providerForModel(props.bot.model) === "opencode" &&
+            props.agentStatus.providers?.find((row) => row.id === "opencode")?.state === "checking"
+          }
+        >
+          <p class="free-ai-waking" role="status">
+            {t("freeAiWaking")}
+          </p>
+        </Show>
         <Show when={helpOffer()?.botId === props.bot?.id ? helpOffer() : null}>
           {(shown) => (
             <Suspense>
@@ -3631,59 +3675,26 @@ export function Conversation(props: ConversationProps) {
             </Suspense>
           )}
         </Show>
-        {/* Point 19: the free AI starts when it is needed; while it wakes, one calm line (a message
-            sent now waits for it and is sent once, never an error). */}
-        <Show
-          when={
-            props.bot &&
-            providerForModel(props.bot.model) === "opencode" &&
-            props.agentStatus.providers?.find((row) => row.id === "opencode")?.state === "checking"
-          }
-        >
-          <p class="free-ai-waking" role="status">
-            {t("freeAiWaking")}
-          </p>
-        </Show>
         {/* A decision waiting for the owner stays docked above the message box: the chat keeps
             growing above it while the coworker works, so the buttons never move under the pointer. */}
-        <div class="approval-dock">
-          <Show when={props.pendingApprovals?.length && props.onDecideApproval}>
-            {/* One request at a time, whole above its buttons; the next comes up when this one is
-                answered. Twelve at once ran over the message box (owner's round, 20 Dec). */}
-            <ul class="approval-list inline-approvals" aria-label={t("approvals")}>
-              <For each={props.pendingApprovals?.slice(0, 1)}>
-                {(approval) => (
-                  <ApprovalCard
-                    approval={approval}
-                    bot={props.bot}
-                    onDecide={(id, decision, note) =>
-                      props.onDecideApproval?.(id, decision, note) ?? Promise.resolve()
-                    }
-                    onOpenCoworker={() => undefined}
-                    inline
-                  />
-                )}
-              </For>
-            </ul>
-            <Show when={(props.pendingApprovals?.length ?? 0) > 1}>
-              <p class="approval-more" role="status">
-                {t("taskMoreWaiting", { count: String((props.pendingApprovals?.length ?? 1) - 1) })}
-                <Show when={props.onOpenView}>
-                  {" · "}
-                  <button
-                    type="button"
-                    class="link-button"
-                    onClick={() => props.onOpenView?.("approvals")}
-                  >
-                    {t("showAll")}
-                  </button>
-                </Show>
-              </p>
-            </Show>
+        <div class="approval-dock" ref={dockElement}>
+          {/* One thing at a time (A18): a sign-in, then a request, then a question, then the rest. */}
+          <Show when={dockItem()?.approval} keyed>
+            {(approval) => (
+              <ul class="approval-list inline-approvals" aria-label={t("approvals")}>
+                <ApprovalCard
+                  approval={approval}
+                  bot={props.bot}
+                  onDecide={(id, decision, note) =>
+                    props.onDecideApproval?.(id, decision, note) ?? Promise.resolve()
+                  }
+                  onOpenCoworker={() => undefined}
+                  inline
+                />
+              </ul>
+            )}
           </Show>
-          {/* A sign-in field waits here, like a request: whole, above the message box, never
-              under the Call card or scrolled inside the thread (owner, 19 Dec). */}
-          <For each={props.secureInputs ?? []}>
+          <Show when={dockItem()?.secure} keyed>
             {(request) => (
               <SecureInputCard
                 request={request}
@@ -3697,8 +3708,33 @@ export function Conversation(props: ConversationProps) {
                 onShowPage={openBrowserPage}
               />
             )}
-          </For>
-          {props.dock}
+          </Show>
+          <Show when={dockItem()?.id === "prompt" ? props.prompt : null}>
+            {(prompt) => (
+              <PromptCard
+                questions={prompt().questions}
+                onSubmit={(answers) => props.onAnswerPrompt(answers)}
+              />
+            )}
+          </Show>
+          <Show when={dockItems().length > 1}>
+            <p class="approval-more" role="status">
+              <button type="button" class="link-button" onClick={showNextInDock}>
+                {t("taskMoreWaiting", { count: String(dockItems().length - 1) })}
+              </button>
+              <Show when={props.onOpenView && (props.pendingApprovals?.length ?? 0) > 1}>
+                {" · "}
+                <button
+                  type="button"
+                  class="link-button"
+                  onClick={() => props.onOpenView?.("approvals")}
+                >
+                  {t("showAll")}
+                </button>
+              </Show>
+            </p>
+          </Show>
+          <Show when={dockItems().length === 0}>{props.dock}</Show>
         </div>
         <Tip
           id="chat-follow-up"

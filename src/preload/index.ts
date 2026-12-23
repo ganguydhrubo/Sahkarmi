@@ -640,6 +640,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   },
   suggest: {
     forMessage: (input) => ipcRenderer.invoke(IPC_CHANNELS.suggestForMessage, input),
+    forSteps: (input) => ipcRenderer.invoke(IPC_CHANNELS.suggestForSteps, input),
   },
   undo: {
     lastChanges: (botId) => ipcRenderer.invoke(IPC_CHANNELS.undoLastChanges, botId),

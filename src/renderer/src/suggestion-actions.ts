@@ -5,6 +5,23 @@ import { askMarketplace } from "./marketplace-request";
 /** How long the sign-in page of an app may take before the person presses "carry on" himself. */
 const SIGN_IN_MS = 5 * 60_000;
 
+/** Where a suggestion can lead; the app window gives these once. */
+export interface SuggestionPlaces {
+  addCoworker: (agent: AgentTemplate) => Promise<unknown>;
+  openSettings: (section: string) => void;
+  openConnections: () => void;
+}
+
+let places: SuggestionPlaces = {
+  addCoworker: async () => undefined,
+  openSettings: () => undefined,
+  openConnections: () => undefined,
+};
+
+export function setSuggestionPlaces(given: SuggestionPlaces): void {
+  places = given;
+}
+
 /**
  * C0b points 4 and 11: what one press on a suggestion does. Always today's own flow with its own
  * safety steps. Resolves true only when the thing is ready, so the task can go on by itself.
@@ -12,11 +29,7 @@ const SIGN_IN_MS = 5 * 60_000;
 export async function actOnSuggestion(
   found: Suggestion,
   botId: string,
-  go: {
-    addCoworker: (agent: AgentTemplate) => Promise<unknown>;
-    openSettings: (section: string) => void;
-    openConnections: () => void;
-  },
+  go: SuggestionPlaces = places,
   everyMs = 2_500,
 ): Promise<boolean | undefined> {
   const api = window.sahkarmi;

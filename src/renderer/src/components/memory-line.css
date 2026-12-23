@@ -1,5 +1,5 @@
 .memory-line {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   color: var(--muted);
   font-size: var(--fs-xs);
   line-height: 1.5;

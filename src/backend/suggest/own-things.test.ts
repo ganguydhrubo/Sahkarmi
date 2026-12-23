@@ -58,6 +58,12 @@ describe("C0b point 11: any API and any tool, also the owner's own", () => {
     );
   });
 
+  it("names only what a step cannot be done without", () => {
+    const step = "Write a blog post and then post it to Slack";
+    expect(suggestFor(step, { needsOnly: true })?.id).toBe("slack");
+    expect(suggestFor("Write a blog post about shoes", { needsOnly: true })).toBeNull();
+  });
+
   it("does not see a name where there is none", () => {
     expect(suggestFor("Our API is down")).toBeNull();
     expect(suggestFor("Is this API free?")).toBeNull();

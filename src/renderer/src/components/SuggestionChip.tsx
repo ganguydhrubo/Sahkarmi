@@ -1,6 +1,7 @@
 import { createSignal, Show, untrack } from "solid-js";
 import type { Suggestion } from "../../../backend/suggest/matcher";
 import { type LanguageCode, language } from "../preferences";
+import "./suggestion.css";
 
 /**
  * C0b: one small chip under the message the person just sent: the app, tool, skill pack, web API
@@ -25,7 +26,7 @@ type Words = {
   carryOnMessage: string;
 };
 
-const WORDS: Record<LanguageCode, Words> = {
+export const WORDS: Record<LanguageCode, Words> = {
   en: {
     allow: "This coworker cannot use your {name} yet.",
     letUse: "Let it use this",

@@ -1,0 +1,28 @@
+/* C0b: one suggestion above the message box, or one line of what a workflow still needs. */
+.suggestion-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  font-size: var(--fs-sm);
+}
+
+.suggestion-chip > span:first-child:not(.work-need) {
+  flex: 1 1 14em;
+  min-width: 0;
+}
+
+.suggestion-chip.work-needs > span:first-child {
+  flex: 0 0 auto;
+}
+
+.work-need {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

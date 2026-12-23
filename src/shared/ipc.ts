@@ -329,6 +329,7 @@ export const IPC_CHANNELS = {
   phoneSendBrief: "phone:send-brief",
   systemNoticeShow: "system-notice:show",
   suggestForMessage: "suggest:for-message",
+  suggestForSteps: "suggest:for-steps",
   undoLastChanges: "undo:last-changes",
   undoFiles: "undo:files",
   undoTurn: "undo:turn",
@@ -3434,6 +3435,11 @@ export interface SahkarmiDesktopApi {
       botId?: string;
       language?: string;
     }) => Promise<import("../backend/suggest/matcher").Suggestion | null>;
+    /** What each step of a workflow or routine needs and does not have yet. */
+    forSteps: (input: {
+      steps: WorkStep[];
+      language: string;
+    }) => Promise<Array<{ id: string; found: import("../backend/suggest/matcher").Suggestion }>>;
   };
   /** C3: a coworker's own check-ins (off, quiet, normal, active). Absent in older builds. */
   checkin?: {
@@ -4265,6 +4271,13 @@ export interface AssignmentsDesktopApi {
   overview: () => Promise<ResourceOverviewItem[]>;
   /** Saves who may use one resource; null gives it back to everyone. */
   set: (kind: ResourceKind, id: string, access: ResourceAccess | null) => Promise<void>;
+}
+
+/** One step of a workflow or routine, as the "still missing" line reads it. */
+export interface WorkStep {
+  id: string;
+  text: string;
+  botId?: string;
 }
 
 export interface ApiIntegrationsDesktopApi {

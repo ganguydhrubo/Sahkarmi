@@ -24,10 +24,40 @@
   margin-block-end: 8px;
 }
 
-/* A request is read in full above its buttons, never under them (owner, 19 Dec): the dock does
-   not scroll on its own; only a long command scrolls, in its own box. */
+/* A18: what waits for the person never takes more than 40% of the window, so the chat and the
+   message box stay in view. A taller card scrolls inside itself; its buttons stay at the bottom. */
 .conversation-panel > .composer-wrap > .approval-dock {
-  overflow: visible;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.approval-dock .approval-actions,
+.approval-dock .prompt-submit {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--surface-1);
+}
+
+.approval-dock .prompt-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0 0 var(--space-2);
+}
+
+/* The quiet line stands on the same edges as the message box under it. */
+.composer-wrap > :is(.memory-line, .free-ai-waking, .suggestion-chip) {
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  margin-inline: auto;
+}
+
+/* A18: one quiet line at a time. The most important stands first in the page; the rest wait. */
+.composer-wrap
+  > :is(.memory-line, .free-ai-waking, .suggestion-chip, .feature-tip, .feature-tip-fold)
+  ~ :is(.memory-line, .free-ai-waking, .suggestion-chip, .feature-tip, .feature-tip-fold) {
+  display: none;
 }
 
 .approval-dock .approval-more {
@@ -213,23 +243,4 @@
   object-fit: cover;
   object-position: top left;
   background: var(--bg-deep);
-}
-
-/* C0b: one suggestion above the message box. */
-.suggestion-chip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-1);
-  font-size: var(--fs-sm);
-}
-
-.suggestion-chip > span {
-  flex: 1 1 220px;
-  min-width: 0;
 }

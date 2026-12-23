@@ -113,6 +113,7 @@ import {
 } from "./routine-offer";
 import { readOpenScreen, saveOpenScreen } from "./screen-restore";
 import { rememberSettingsSection } from "./settings-section";
+import { setSuggestionPlaces } from "./suggestion-actions";
 import { teamWork } from "./team-work";
 import { optimistic, showToast } from "./toast";
 import {
@@ -1474,6 +1475,15 @@ export function App() {
     setConversationLoaded((current) => ({ ...current, [profile.id]: true }));
     return profile.id;
   }
+
+  setSuggestionPlaces({
+    addCoworker: addMarketplaceAgent,
+    openSettings: (section) => {
+      rememberSettingsSection(section);
+      setView("settings");
+    },
+    openConnections: () => setView("connections"),
+  });
 
   /**
    * C1: the three suggested coworkers are made, and the first starts a small real job at once
@@ -3455,14 +3465,7 @@ export function App() {
                       suggestOn={featureOn("app-suggestions")}
                       onActOnSuggestion={async (found, botId) => {
                         const { actOnSuggestion } = await import("./suggestion-actions");
-                        return actOnSuggestion(found, botId, {
-                          addCoworker: addMarketplaceAgent,
-                          openSettings: (section) => {
-                            rememberSettingsSection(section);
-                            setView("settings");
-                          },
-                          openConnections: () => setView("connections"),
-                        });
+                        return actOnSuggestion(found, botId);
                       }}
                       onSwitchAi={async (botId, provider) => {
                         await updateBot(botId, { model: DEFAULT_MODEL_FOR_PROVIDER[provider] });

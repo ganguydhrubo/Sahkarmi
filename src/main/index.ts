@@ -115,7 +115,7 @@ import { answerSideQuestion, suggestNextMessage } from "../backend/side-question
 import { SiteNotesService } from "../backend/site-notes";
 import { LearnedSkills, SkillLibrary } from "../backend/skill-library";
 import { StartupTimings } from "../backend/startup-timings";
-import type { OwnResource } from "../backend/suggest/matcher";
+import type { OwnResource, Suggestion } from "../backend/suggest/matcher";
 import { shareWithTailscale, tailscaleStatus, unshareTailscale } from "../backend/tailscale";
 import { ensureTeamMember } from "../backend/team-members";
 import { TelegramBridge } from "../backend/telegram-bridge";
@@ -2335,37 +2335,73 @@ function registerIpcHandlers(
         };
       });
   };
-  handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
-    if (!isObject(input) || typeof input.text !== "string") return null;
-    const text = input.text.slice(0, 4_000);
-    const muted = new Set(
-      Array.isArray(input.muted) ? input.muted.filter((id) => typeof id === "string") : [],
-    );
-    const apps = await composio.listApps(false).catch(() => []);
-    const have = new Set<string>([
-      ...apps.filter((app) => app.connectedAccountId).map((app) => app.id),
-      ...service
-        .listBots()
-        .map((bot) => bot.template?.id)
-        .filter((id): id is string => Boolean(id)),
-    ]);
-    const bot = service.listBots().find((candidate) => candidate.id === input.botId);
-    const [{ suggestFor }, { workWords }, status, own] = await Promise.all([
+  /** One question for the matcher, with everything this PC knows (C0b). */
+  const suggestWith = async (
+    asks: Array<{ text: string; botId?: unknown }>,
+    options: { language: unknown; muted?: ReadonlySet<string>; needsOnly?: boolean },
+  ): Promise<Array<Suggestion | null>> => {
+    const [{ suggestFor }, { workWords }, status, apps] = await Promise.all([
       import("../backend/suggest/matcher"),
       import("../shared/suggest-words"),
       composio.getStatus().catch(() => null),
-      bot ? ownResources(bot) : [],
+      composio.listApps(false).catch(() => []),
     ]);
-    const found = suggestFor(text, {
-      have,
+    const bots = service.listBots();
+    const have = new Set<string>([
+      ...apps.filter((app) => app.connectedAccountId).map((app) => app.id),
+      ...bots.map((bot) => bot.template?.id).filter((id): id is string => Boolean(id)),
+    ]);
+    const owned = new Map<string, OwnResource[]>();
+    const answers: Array<Suggestion | null> = [];
+    for (const ask of asks) {
+      const text = ask.text.slice(0, 4_000);
+      const bot = bots.find((candidate) => candidate.id === ask.botId);
+      if (bot && !owned.has(bot.id)) owned.set(bot.id, await ownResources(bot));
+      const found = suggestFor(text, {
+        have,
+        muted: options.muted,
+        needsOnly: options.needsOnly,
+        own: bot ? owned.get(bot.id) : undefined,
+        about: bot ? `${bot.role} ${bot.description}` : undefined,
+        category: bot?.template ? findAgentTemplate(bot.template.id)?.category : undefined,
+        words: await workWords(
+          typeof options.language === "string" ? options.language : "en",
+          text,
+        ),
+      });
+      // Said before the click: apps need the one free Composio key first.
+      answers.push(
+        found?.kind === "app" && !status?.configured ? { ...found, needsKey: true } : found,
+      );
+    }
+    return answers;
+  };
+  handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
+    if (!isObject(input) || typeof input.text !== "string") return null;
+    const muted = new Set(
+      Array.isArray(input.muted) ? input.muted.filter((id) => typeof id === "string") : [],
+    );
+    const [found] = await suggestWith([{ text: input.text, botId: input.botId }], {
+      language: input.language,
       muted,
-      own,
-      about: bot ? `${bot.role} ${bot.description}` : undefined,
-      category: bot?.template ? findAgentTemplate(bot.template.id)?.category : undefined,
-      words: await workWords(typeof input.language === "string" ? input.language : "en", text),
     });
-    // Said before the click: apps need the one free Composio key first.
-    return found?.kind === "app" && !status?.configured ? { ...found, needsKey: true } : found;
+    return found ?? null;
+  });
+  handleTrusted(IPC_CHANNELS.suggestForSteps, async (input: unknown) => {
+    if (!isObject(input) || !Array.isArray(input.steps)) return [];
+    const steps = input.steps
+      .filter(isObject)
+      .slice(0, 60)
+      .map((step) => ({
+        id: String(step.id ?? ""),
+        text: String(step.text ?? ""),
+        botId: step.botId,
+      }));
+    const found = await suggestWith(steps, { language: input.language, needsOnly: true });
+    return steps.flatMap((step, index) => {
+      const need = found[index];
+      return need ? [{ id: step.id, found: need }] : [];
+    });
   });
   handleTrusted(IPC_CHANNELS.composioGetStatus, () => composio.getStatus());
   handleTrusted(IPC_CHANNELS.composioSetApiKey, (input: unknown) => {

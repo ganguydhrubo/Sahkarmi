@@ -1502,3 +1502,89 @@ describe("Compress chat in the header (A11 G1, A14 row 7)", () => {
     expect(document.querySelector<HTMLButtonElement>(".compress-toggle")?.disabled).toBe(true);
   });
 });
+
+describe("One thing at a time above the message box (A18)", () => {
+  const request = (id: string, title: string) =>
+    ({
+      id,
+      botId: asha.id,
+      title,
+      details: "It goes to the supplier.",
+      category: "send_message",
+      amount: null,
+      status: "pending",
+      createdAt: "2026-12-23T09:00:00.000Z",
+      decidedAt: null,
+      note: null,
+    }) as unknown as NonNullable<ConversationArgs["pendingApprovals"]>[number];
+  const signIn = {
+    id: "s1",
+    botId: asha.id,
+    kind: "password",
+    label: "Shop password",
+    origin: "https://shop.example",
+    tabId: "t1",
+    createdAt: "2026-12-23T09:00:00.000Z",
+  } as unknown as NonNullable<ConversationArgs["secureInputs"]>[number];
+  const question = {
+    type: "prompt",
+    requestId: 1,
+    botId: asha.id,
+    threadId: "thread-b-asha",
+    turnId: "turn-1",
+    questions: [
+      {
+        id: "q1",
+        header: "Quarter",
+        question: "Which quarter should I close?",
+        options: [{ label: "Q1", description: "" }],
+        isOther: true,
+        multiSelect: false,
+      },
+    ],
+  } as unknown as ConversationArgs["prompt"];
+  const dock = () => document.querySelector(".approval-dock") as HTMLElement;
+  const cards = () =>
+    dock().querySelectorAll(".approval-card, .secure-input-card, .prompt-card").length;
+
+  it("shows the sign-in first, says how many wait, and goes through them", () => {
+    mount({
+      pendingApprovals: [request("a1", "Send the order")],
+      secureInputs: [signIn],
+      prompt: question,
+      onDecideApproval: vi.fn(async () => undefined),
+    });
+    expect(cards()).toBe(1);
+    expect(dock()).toHaveTextContent("Shop password");
+    const more = () =>
+      within(dock()).getByRole("button", { name: t("taskMoreWaiting", { count: "2" }) });
+    fireEvent.click(more());
+    expect(cards()).toBe(1);
+    expect(dock()).toHaveTextContent("Send the order");
+    fireEvent.click(more());
+    expect(dock()).toHaveTextContent("Which quarter should I close?");
+  });
+
+  it("keeps the card the person is typing in when a more urgent one arrives", () => {
+    const view = mount({
+      pendingApprovals: [request("a1", "Send the order")],
+      onDecideApproval: vi.fn(async () => undefined),
+    });
+    const field = dock().querySelector("textarea, input") as HTMLElement;
+    field.focus();
+    view.setState("secureInputs", [signIn]);
+    expect(dock()).toHaveTextContent("Send the order");
+    field.blur();
+    view.setState("pendingApprovals", []);
+    expect(dock()).toHaveTextContent("Shop password");
+  });
+
+  it("puts every line that only informs beside the message box, where one shows at a time", () => {
+    mount({ memoryLine: (<div class="memory-line">Waiting for memory</div>) as never });
+    const wrap = document.querySelector(".composer-wrap") as HTMLElement;
+    expect(wrap.querySelector(":scope > .memory-line")).not.toBeNull();
+    for (const line of wrap.querySelectorAll(".feature-tip, .suggestion-chip, .free-ai-waking")) {
+      expect(line.parentElement).toBe(wrap);
+    }
+  });
+});

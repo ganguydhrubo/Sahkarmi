@@ -10,7 +10,7 @@
 .browser-more-button {
   flex: 0 0 auto;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -28,14 +28,14 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-bottom: 1px solid var(--sahkarmi-line);
 }
 
 .browser-more-search {
   height: 32px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--sahkarmi-line);
   border-radius: var(--radius-sm);
   background: transparent;
@@ -50,10 +50,10 @@
 
 .browser-more-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: baseline;
   width: 100%;
-  padding: 8px;
+  padding: var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -85,15 +85,15 @@
 .browser-more-heading,
 .browser-more-none {
   margin: 0;
-  padding: 8px;
+  padding: var(--space-2);
 }
 
 .browser-tidied {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   margin: 0;
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--sahkarmi-line);
 }
 

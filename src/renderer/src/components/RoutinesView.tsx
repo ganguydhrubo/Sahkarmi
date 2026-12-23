@@ -37,6 +37,7 @@ import {
 } from "./ScheduleControls";
 import { Tip } from "./Tip";
 import { WorkflowExportMenu } from "./WorkflowExportMenu";
+import WorkNeeds from "./WorkNeeds";
 import "../routines.css";
 
 const RUN_STATUS: Record<RoutineRun["status"], MessageKey> = {
@@ -1310,6 +1311,15 @@ export function RoutinesView(props: {
                 />
                 <span>{t("routineEnabled")}</span>
               </label>
+              <WorkNeeds
+                steps={current()
+                  .steps.filter(usesCoworker)
+                  .map((step) => ({
+                    id: step.id ?? "",
+                    text: step.instruction,
+                    botId: step.botId,
+                  }))}
+              />
               <div class="settings-buttons">
                 <button type="button" onClick={() => setDraft(null)}>
                   {t("routineCancel")}
