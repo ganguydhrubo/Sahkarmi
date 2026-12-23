@@ -26,6 +26,7 @@ import type {
   QueueDelivery,
   QueueSnapshot,
   ResourceUsageGroup,
+  ToolCallSummary,
 } from "../../shared/ipc";
 import { providerForModel } from "../../shared/ipc";
 import { VerificationRepairEngine } from "../verification-repair-engine";
@@ -74,6 +75,7 @@ import { ResourceMeter } from "./resource-meter";
 import { betaPosterior, quantile } from "./stats";
 import { classifyTask, type TaskCategory } from "./task-classifier";
 import { gradeVerification } from "./verification-grader";
+import { categoryFromTools, evidenceFromTools, openErrors } from "./work-evidence";
 
 /**
  * The Intelligence Core: one object the app talks to.
@@ -483,7 +485,7 @@ export class IntelligenceService {
     const delivery = this.#ports.deliveryForTurn(live.turnId);
     const text = delivery?.text ?? "";
     const origin = originOf(delivery);
-    const classification = classifyTask(text);
+    const classification = this.#classify(bot.workspaceId, text);
     const provider = safeProvider(bot.model);
     const queued = this.#queuedCount(bot.id);
     const memory = this.#memoryNow();
@@ -539,6 +541,15 @@ export class IntelligenceService {
     live.outcomeId = inserted ? row.id : (db.outcomeBySource(row.sourceKey)?.id ?? null);
   }
 
+  /** The kind of work: what the same job turned out to be last time, else its words. */
+  #classify(workspaceId: string, text: string): { category: TaskCategory } {
+    const same = summarise(text);
+    const before = same
+      ? this.#historyFor(workspaceId).find((row) => row.summary === same && row.toolCalls > 0)
+      : undefined;
+    return before ? { category: before.category as TaskCategory } : classifyTask(text);
+  }
+
   async #finish(live: LiveTurn, rawStatus: string, endedAt: number): Promise<void> {
     const db = this.#open();
     if (!db || !live.outcomeId) return;
@@ -551,7 +562,7 @@ export class IntelligenceService {
           ? "interrupted"
           : "failed";
     const bot = this.#ports.listBots().find((candidate) => candidate.id === outcome.botId);
-    const { reply, toolCalls, toolErrors, toolError } = await this.#readTurn(
+    const { reply, tools, toolCalls, toolErrors, toolError } = await this.#readTurn(
       outcome.botId,
       live.turnId,
     );
@@ -578,7 +589,21 @@ export class IntelligenceService {
         this.#fail("verify", error);
       }
     }
-    const grade = gradeVerification({ status, reply, evidence, toolCalls, toolErrors });
+    if (status === "succeeded") {
+      const request = this.#ports.deliveryForTurn(live.turnId)?.text ?? "";
+      evidence = [
+        ...evidence,
+        ...evidenceFromTools(tools, reply, request, new Date(this.#now()).toISOString()),
+      ];
+    }
+    const grade = gradeVerification({
+      status,
+      reply,
+      evidence,
+      toolCalls,
+      // An error the coworker got past does not count against the result.
+      toolErrors: openErrors(tools),
+    });
     const said =
       status === "failed"
         ? (live.lastError ?? this.#ports.deliveryForTurn(live.turnId)?.error ?? null)
@@ -591,6 +616,7 @@ export class IntelligenceService {
       endedAt,
       durationMs,
       status,
+      category: categoryFromTools(tools, outcome.category as TaskCategory) ?? outcome.category,
       verification: grade.grade,
       verificationReasons: grade.reasons,
       toolCalls,
@@ -610,6 +636,7 @@ export class IntelligenceService {
     turnId: string,
   ): Promise<{
     reply: string | null;
+    tools: ToolCallSummary[];
     toolCalls: number;
     toolErrors: number;
     toolError: string | null;
@@ -645,6 +672,10 @@ export class IntelligenceService {
       .slice(0, REPLY_CHARS);
     return {
       reply: reply || null,
+      tools: tools.flatMap(({ tool }) =>
+        // A step that waits for a yes is neither done nor failed.
+        tool && !isWaitingNotError(tool.output) ? [tool] : [],
+      ),
       toolCalls: tools.length,
       toolErrors: failedTools.length,
       toolError: failedTools[0]?.tool?.output?.slice(0, 500) ?? null,

@@ -633,3 +633,37 @@ describe("lessons before a task (C0c point 2)", () => {
     expect(ask(service, "x")).toEqual([]);
   });
 });
+
+describe("honest grades (C0c point 6)", () => {
+  const save = (app: FakeApp, turnId: string, name: string, status: "completed" | "failed") =>
+    app.messages.get("dev")?.push({
+      id: `${turnId}-${name}-${status}`,
+      turnId,
+      author: "assistant",
+      text: "",
+      createdAt: "",
+      status: "completed",
+      itemType: "toolCall",
+      tool: { name, kind: "browser", status, input: null, output: "Total 4821" },
+    } as ConversationMessage);
+
+  it("checks the answer against the page, forgets an error that was passed, and learns the kind of work", async () => {
+    const app = new FakeApp();
+    const { service } = make(app);
+    const { turnId } = app.turn(service, "dev", "Submit the code report on the website", {
+      reply: "Submitted. The total shown is 4821.",
+    });
+    save(app, turnId, "Use page", "failed");
+    save(app, turnId, "Read page", "completed");
+    await service.settle();
+    expect(service.outcomes()[0]).toMatchObject({
+      verification: "verified",
+      category: "browser",
+      toolErrors: 1,
+    });
+    // The same job next time starts with the kind it turned out to be.
+    app.turn(service, "dev", "Submit the code report on the website", { reply: "Done." });
+    await service.settle();
+    expect(service.outcomes()[0]?.category).toBe("browser");
+  });
+});
