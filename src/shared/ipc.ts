@@ -335,6 +335,7 @@ export const IPC_CHANNELS = {
   intelligenceSetFeedback: "intelligence:set-feedback",
   intelligenceRateTurn: "intelligence:rate-turn",
   intelligenceAfterTask: "intelligence:after-task",
+  intelligenceFirstJob: "intelligence:first-job",
   intelligenceKeepSchedule: "intelligence:keep-schedule",
   intelligenceSetExcluded: "intelligence:set-excluded",
   intelligenceResources: "intelligence:resources",

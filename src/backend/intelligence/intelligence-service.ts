@@ -48,7 +48,7 @@ import {
 } from "./decision-engine";
 import { errorSignature } from "./error-signature";
 import { ExperienceMemory } from "./experience-memory";
-import { alike, jobWords, repeatDays, usualNext } from "./habits";
+import { alike, jobWords, repeatDays, usualFirst, usualNext } from "./habits";
 import { IntelligenceDb, type OutcomeRow } from "./intelligence-db";
 import {
   adviceFor,
@@ -1784,15 +1784,29 @@ export class IntelligenceService {
     if (!found || !this.#ports.listBots().some((bot) => bot.id === found.job.botId)) {
       return { next: null, days };
     }
-    const { job } = found;
+    return { next: this.#asJob(found.job), days };
+  }
+
+  /** The job this person usually starts the day with, in the workspace that is open (C0). */
+  async firstJob(workspaceId: string): Promise<AfterTask["next"]> {
+    if (this.mode() === "off") return null;
+    await this.settle();
+    const bots = new Set(this.#ports.listBots().map((bot) => bot.id));
+    const history = this.#historyFor(workspaceId).filter((job) => bots.has(job.botId));
+    const found = usualFirst(history, this.#now());
+    return found ? this.#asJob(found.job) : null;
+  }
+
+  /** A job of the record as something that can be started again, in the person's own words. */
+  #asJob(job: { sourceKey: string; botId: string; summary: string }): AfterTask["next"] {
     const turnId = job.sourceKey.slice(`turn:${job.botId}:`.length);
     const words = this.#ports.deliveryForTurn(turnId)?.text;
     // A job whose full words are gone is not started from its cut summary.
     const text = words ?? (job.summary.endsWith("…") ? null : job.summary);
-    if (!text) return { next: null, days };
+    if (!text) return null;
     const title = job.summary.length > 60 ? `${job.summary.slice(0, 59)}…` : job.summary;
     const key = [...jobWords(job.summary)].sort().slice(0, 8).join(" ");
-    return { next: { key, text, title, botId: job.botId }, days };
+    return { key, text, title, botId: job.botId };
   }
 
   /** A thumb on a finished task or on the coworker's answer in the chat. */

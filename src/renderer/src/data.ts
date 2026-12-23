@@ -48,6 +48,8 @@ export interface BotMessage {
   fix?: import("../../shared/turn-failure").TurnErrorReason;
   /** The raw error text, shown only under "Show details". */
   details?: string;
+  /** Where this job usually stops for the owner's hands (C0c): one button opens it first. */
+  openFirst?: { site: string; url: string };
   /** A rule of the owner stopped a step: "Allow once" and "Turn this rule off" (A19). */
   ruleStop?: { id: string; answered?: boolean };
   learned?: {

@@ -1,3 +1,5 @@
+import { type RequestNote, requestKey } from "./request-key";
+
 /**
  * Next-step offers (Part F1): the app brings a feature to the owner at the moment it would help,
  * as one quiet line with one action and "Not now". Rules run on this computer from what the app
@@ -28,15 +30,6 @@ export type OfferId =
   | "share-coworker"
   | "value-page"
   | "performance";
-
-export interface RequestNote {
-  key: string;
-  long: boolean;
-  at: number;
-  /** A big job by its length, and one about mail. Only the fact is kept, not the words. */
-  big?: boolean;
-  mail?: boolean;
-}
 
 /** What the app knows right now. Counts and short keys only; no message text is kept. */
 export interface NextStepSignals {
@@ -100,25 +93,8 @@ function dayOf(now: number): string {
   return new Date(now).toISOString().slice(0, 10);
 }
 
-/** An address, or the word for mail in the app's languages. */
-const MAIL =
-  /[^\s@]+@[^\s@]+\.[a-z]{2,}|\be-?mails?\b|\bgmail\b|\boutlook\b|ईमेल|ই-?মেইল|ইমেল|بريد|correo|courriel|דוא"?ל|メール|이메일|почт|письм|邮件/iu;
 const TABLE_FILE = /\.(xlsx?|xlsm|csv|tsv|ods)$/i;
 const PAPER_FILE = /\.(xlsx?|xlsm|csv|tsv|ods|pdf)$/i;
-
-/** The first words of a request, so the same kind of request is recognised without keeping it. */
-export function requestKey(text: string): Omit<RequestNote, "at"> {
-  const words = text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-  return {
-    ...{ key: words.slice(0, 5).join(" "), long: words.length >= 12 },
-    ...(words.length >= 60 ? { big: true } : {}),
-    ...(MAIL.test(text) ? { mail: true } : {}),
-  };
-}
 
 /** Each rule: whether its signal is real now. In order of how much it helps. */
 const RULES: [OfferId, (s: NextStepSignals) => boolean][] = [

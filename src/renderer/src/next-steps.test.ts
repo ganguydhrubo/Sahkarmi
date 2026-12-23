@@ -8,9 +8,9 @@ import {
   noteAnswer,
   noteShown,
   noteUsualAnswer,
-  requestKey,
   SILENCE_MS,
 } from "./next-steps";
+import { requestKey } from "./request-key";
 
 const NOW = Date.UTC(2026, 11, 19, 10);
 const DAY = 86_400_000;

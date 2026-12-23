@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import { alike, jobWords, repeatDays, usualNext } from "./habits";
+import { alike, jobWords, repeatDays, usualFirst, usualNext } from "./habits";
 
 const DAY = 86_400_000;
 const MIN = 60_000;
@@ -73,5 +73,23 @@ describe("habits (C0c point 3)", () => {
       true,
     );
     expect(jobWords("売上報告を作成").size).toBeGreaterThan(0);
+  });
+});
+
+describe("the job a day usually starts with (C0)", () => {
+  const later = (daysAgo: number) => job("Answer the open mails", NOW - daysAgo * DAY + 60 * MIN);
+
+  it("is the first one of most days, not the most frequent one", () => {
+    const days = [1, 2, 3, 4].flatMap((day) => [report(day), later(day)]);
+    expect(usualFirst(days, NOW)).toMatchObject({ times: 4, job: { summary: report(1).summary } });
+    // Begun already today: nothing to offer.
+    expect(usualFirst([...days, report(0)], NOW + 5 * MIN)).toBeNull();
+  });
+
+  it("says nothing from two days, from mixed mornings, or from long ago", () => {
+    expect(usualFirst([report(1), report(2)], NOW)).toBeNull();
+    const mixed = [report(1), report(2), report(3), later(4), later(5), later(6)];
+    expect(usualFirst(mixed, NOW)).toBeNull();
+    expect(usualFirst([20, 21, 22].map(report), NOW)).toBeNull();
   });
 });

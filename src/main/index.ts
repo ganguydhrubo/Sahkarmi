@@ -6799,6 +6799,9 @@ function registerIntelligenceIpc(intelligence: IntelligenceService): void {
       note: typeof input.note === "string" ? input.note : null,
     });
   });
+  handleTrusted(IPC_CHANNELS.intelligenceFirstJob, (workspaceId: unknown) =>
+    intelligence.firstJob(requireString(workspaceId, "workspaceId")),
+  );
   handleTrusted(IPC_CHANNELS.intelligenceAfterTask, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid request.");
     return intelligence.afterTask({

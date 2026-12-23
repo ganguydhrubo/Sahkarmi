@@ -69,6 +69,31 @@ export function usualNext<T extends Job>(
   return null;
 }
 
+/** The job the person usually starts the day with, over the last 14 days, or null. */
+export function usualFirst<T extends Job>(
+  history: readonly T[],
+  now: number,
+): { job: T; times: number } | null {
+  const firsts = new Map<string, T>();
+  const today = new Date(now).toDateString();
+  for (const job of [...history].sort((a, b) => a.startedAt - b.startedAt)) {
+    const day = new Date(job.startedAt).toDateString();
+    if (!isJob(job) || now - job.startedAt > 14 * DAY_MS) continue;
+    if (!firsts.has(day)) firsts.set(day, job);
+  }
+  // Already begun today: there is nothing to put in front of the person.
+  const begun = firsts.get(today);
+  firsts.delete(today);
+  const jobs = [...firsts.values()].reverse();
+  for (const job of jobs) {
+    const words = jobWords(job.summary);
+    const times = jobs.filter((other) => alike(jobWords(other.summary), words)).length;
+    if (times < TIMES_NEEDED || times / jobs.length < SHARE_NEEDED) continue;
+    return begun && alike(jobWords(begun.summary), words) ? null : { job, times };
+  }
+  return null;
+}
+
 /** On how many different days in the last 30 the person asked for this job by hand. */
 export function repeatDays(history: readonly Job[], text: string, now: number): number {
   const words = jobWords(text);

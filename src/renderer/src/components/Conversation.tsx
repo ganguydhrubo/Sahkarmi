@@ -515,6 +515,7 @@ function MessageBody(props: {
   onOpenSite?: (url: string) => void;
   onResend?: (body: string) => void;
   onUndoLearned?: (messageId: string, accept?: boolean) => void;
+  onOpenFirst?: (url: string) => void;
   onRuleStop?: (messageId: string, answer: "once" | "off") => void;
   onFix?: (reason: NonNullable<BotMessage["fix"]>) => void;
   /** C0: an AI already on this PC that can carry on after a limit (replaces "Open AI & models"). */
@@ -727,6 +728,17 @@ function MessageBody(props: {
               {memoryWord("yes")}
             </button>
           </Show>
+          <Show when={props.message.openFirst}>
+            {(stop) => (
+              <button
+                type="button"
+                class="message-resend"
+                onClick={() => props.onOpenFirst?.(stop().url)}
+              >
+                {morningWord("open-site", { site: stop().site })}
+              </button>
+            )}
+          </Show>
           <Show when={props.message.ruleStop && !props.message.ruleStop.answered}>
             <For each={["once", "off"] as const}>
               {(answer) => (
@@ -817,6 +829,7 @@ export function addressToUrl(value: string): string {
 
 import { displayName, roleLine } from "../display-name";
 import { lastWorkStopped } from "../last-work";
+import { morningWord } from "../morning-words";
 import { pressFailed } from "../press-failed";
 import { REVEAL_MESSAGE_EVENT } from "../reveal-message";
 import { ruleStopWord } from "../rule-stop-words";
@@ -3553,6 +3566,7 @@ export function Conversation(props: ConversationProps) {
                               onResend={(body) => void submitMessage(body)}
                               onUndoLearned={props.onUndoLearned}
                               onRuleStop={props.onRuleStop}
+                              onOpenFirst={props.onOpenFirst}
                               offer={
                                 props.bot && providerForModel(props.bot.model) === "opencode"
                                   ? aiOfferFor(

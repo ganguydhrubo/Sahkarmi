@@ -60,6 +60,11 @@ import { HomeBoardSummary } from "./HomeBoardSummary";
 import LearnedWeek from "./LearnedWeek";
 import { ShareLine, SiteNotesCard } from "./SiteNotesCard";
 import { TodayShelf } from "./TodayShelf";
+
+const MorningThree = lazy(() =>
+  import("./MorningThree").then((module) => ({ default: module.MorningThree })),
+);
+
 import { VoiceRecorder } from "./VoiceRecorder";
 
 const FIRST_TASK_SHOWN_KEY = "sahkarmi:first-task-shown";
@@ -1216,6 +1221,16 @@ export function HomeView(props: {
               </Show>
               <TodayShelf onOpenActivity={() => (props.onOpenActivity ?? props.onOpenBoard)?.()}>
                 {props.brief}
+                <Suspense>
+                  <MorningThree
+                    workspaceId={props.bots[0]?.workspaceId ?? ""}
+                    botIds={props.bots.map((bot) => bot.id)}
+                    waiting={props.pendingApprovals}
+                    onOpenCoworker={props.onOpenCoworker}
+                    onOpenApprovals={props.onOpenApprovals}
+                    onStart={(botId, text) => void props.onSend(botId, text, [])}
+                  />
+                </Suspense>
                 <SiteNotesCard screen="home" />
                 <Show when={props.onOpenBoard}>
                   {(open) => <HomeBoardSummary onOpen={() => open()()} />}

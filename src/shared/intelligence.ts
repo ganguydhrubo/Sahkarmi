@@ -403,6 +403,8 @@ export interface IntelligenceDesktopApi {
     feedback: "good" | "bad" | null;
   }) => Promise<TaskRatings>;
   afterTask: (input: { botId: string; turnId: string }) => Promise<AfterTask>;
+  /** The job this person usually starts the day with, or null (also when it is begun today). */
+  firstJob?: (workspaceId: string) => Promise<AfterTask["next"]>;
   /** Undo of a scheduled job given to another coworker: its own coworker does it again. */
   keepSchedule: (scheduleId: string) => Promise<void>;
   setExcluded: (input: {

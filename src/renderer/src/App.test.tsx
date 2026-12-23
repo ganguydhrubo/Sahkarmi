@@ -3471,6 +3471,28 @@ describe("app wiring around the chat", () => {
     );
   });
 
+  it("says first where a job usually stops, and what fixed a failure last time (C0)", async () => {
+    const page = "https://portal.example/login";
+    const { stoppedAt } = await import("./moment-memory");
+    for (const day of ["2026-01-01", "2026-01-02"]) stoppedAt("chief", "Get the report", page, day);
+    mountApp();
+    await chiefOpen();
+    await typeAndSend("Get the report");
+    await screen.findByText(/usually stops at portal\.example/);
+    await tap("Open portal.example");
+    expect(vi.mocked(window.sahkarmi.browser.open)).toHaveBeenCalledWith(
+      expect.objectContaining({ url: "https://portal.example/", ownerBotId: "chief" }),
+    );
+    const failed = { type: "error", botId: "chief", code: "x", message: "slow" } as const;
+    agentEvent({ ...failed, reason: "ai-silent" });
+    await typeAndSend("Once more please");
+    await waitFor(() => expect(window.sahkarmi.agent.sendMessage).toHaveBeenCalledTimes(2));
+    chiefTurnStarted("turn-fix");
+    chiefTurnFinished("turn-fix");
+    agentEvent({ ...failed, reason: "ai-silent" });
+    await screen.findByText(/This worked last time: sending it again/);
+  });
+
   it("says which rule stopped what, and allows it once by one press (A19)", async () => {
     const answerStop = vi.fn(async () => undefined);
     mountApp();

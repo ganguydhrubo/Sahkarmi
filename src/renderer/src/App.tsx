@@ -15,6 +15,7 @@ import {
 } from "solid-js";
 import { createMutable } from "solid-js/store";
 import { isOwnAiModel } from "../../renderer/src/components/ProviderModelPicker";
+import { localDay } from "../../shared/agent-memory";
 import type { AfterTask } from "../../shared/intelligence";
 import type {
   AccountUsage,
@@ -96,6 +97,15 @@ import { loadComputerStep } from "./light-way";
 import { memoryWord } from "./memory-words";
 import { noteRoutineBySelf, watchMilestones } from "./milestones";
 import {
+  afterFix,
+  stoppedAt,
+  taskFailed,
+  triedFix,
+  usuallyStopsAt,
+  wentThrough,
+  whatFixedIt,
+} from "./moment-memory";
+import {
   briefPhoneDue,
   buildMorningBrief,
   dismissMorningBrief,
@@ -105,6 +115,7 @@ import {
   showMorningBrief,
   type WorkBrief,
 } from "./morning-brief";
+import { morningWord } from "./morning-words";
 import type { OfferId } from "./next-steps";
 import {
   dismissWelcome,
@@ -1094,6 +1105,11 @@ export function App() {
         setBrowserControlState(event.state);
         return;
       case "browser-takeover-changed":
+        for (const ask of event.state.requests) {
+          const request = lastRequests.get(ask.botId);
+          const page = browserTabs().find((tab) => tab.id === ask.tabId)?.url;
+          if (request && page) stoppedAt(ask.botId, request, page, localDay(new Date()));
+        }
         setTakeover(event.state);
         return;
       case "secure-inputs-changed":
@@ -1160,6 +1176,11 @@ export function App() {
         setActiveTurns((current) => ({ ...current, [botId]: null }));
         const startedAt = turnStarts.get(event.turnId);
         turnStarts.delete(event.turnId);
+        if (event.status !== "interrupted") afterFix(botId, event.status === "completed");
+        const request = lastRequests.get(botId);
+        if (event.status === "completed" && request) {
+          wentThrough(botId, request, localDay(new Date()));
+        }
         if (event.status !== "completed") {
           if (firstSample?.botId === botId && firstSample.turnId === event.turnId)
             firstSample = null;
@@ -1926,6 +1947,8 @@ export function App() {
     return sendMessageToBot(bot.id, body, attachmentDraftIds, replyToMessageId, true, false, extra);
   }
 
+  /** What each coworker was asked last, to know which job stopped or failed. */
+  const lastRequests = new Map<string, string>();
   async function sendMessageToBot(
     botId: string,
     body: string,
@@ -1937,6 +1960,10 @@ export function App() {
   ): Promise<boolean> {
     const text = body.trim();
     if (text) void import("./next-steps").then((steps) => steps.noteRequest(text));
+    if (text) {
+      triedFix(botId, "again");
+      lastRequests.set(botId, text);
+    }
     let pendingId: string | null = null;
     if (text) {
       sendSequence += 1;
@@ -1975,6 +2002,17 @@ export function App() {
       if (uiErrors()[botId]?.length) setUiErrors((current) => withoutBot(current, botId));
       // Goes in the same frame as the snapshot that brings the real message.
       scheduleConversationChange(botId, Number.POSITIVE_INFINITY, dropPending);
+      const stop = text ? usuallyStopsAt(botId, text, localDay(new Date())) : null;
+      if (stop) {
+        addChatNote(botId, {
+          id: `stops-${sendSequence}`,
+          author: "bot",
+          body: morningWord("stops", { site: stop.site }),
+          time: formatTime(new Date().toISOString()),
+          status: noteTitle(),
+          openFirst: stop,
+        });
+      }
       return true;
     } catch (error) {
       dropPending();
@@ -2310,6 +2348,11 @@ export function App() {
   ) {
     // A note the app wrote itself (waiting, another AI took over) is already in plain words.
     const said = status === noteTitle() ? { body: String(error) } : failureNote(error, fix);
+    // C0: the one fix that worked before for this, in this workspace.
+    const place = botList().find((bot) => bot.id === botId)?.workspaceId ?? "";
+    const worked = fix ? whatFixedIt(place, fix) : null;
+    if (fix) taskFailed(botId, place, fix);
+    if (worked) said.body += ` ${morningWord("worked", { what: morningWord(worked) })}`;
     const note: BotMessage = {
       id: `${idPrefix}${Date.now()}-${Math.random()}`,
       author: "bot",
@@ -3804,6 +3847,16 @@ export function App() {
                       }
                       onSelectAgent={selectBot}
                       onUpdateBot={updateBot}
+                      onOpenFirst={(url) => {
+                        const bot = activeBot();
+                        void window.sahkarmi.browser
+                          .open({
+                            url,
+                            ownerThreadId: bot?.threadId ?? null,
+                            ownerBotId: bot?.id ?? null,
+                          })
+                          .catch(pressFailed);
+                      }}
                       onRuleStop={(messageId, answer) => {
                         const bot = activeBot();
                         if (bot) void answerRuleStop(bot.id, messageId, answer);
@@ -3818,6 +3871,7 @@ export function App() {
                         return actOnSuggestion(found, botId);
                       }}
                       onSwitchAi={async (botId, provider) => {
+                        triedFix(botId, "other-ai");
                         await updateBot(botId, { model: DEFAULT_MODEL_FOR_PROVIDER[provider] });
                         // Remembered: next time the free AI is used up, this AI takes over by
                         // itself and the chat says so in one line (C0).
@@ -3831,6 +3885,7 @@ export function App() {
                         const botId = activeBot()?.id;
                         if (reason === "chat-too-long") {
                           if (!botId) return;
+                          triedFix(botId, "new-chat");
                           void window.sahkarmi.agent
                             .clearConversation?.(botId)
                             .then(() => clearReplyIndicators(botId))
@@ -3842,6 +3897,7 @@ export function App() {
                           setView("settings");
                           return;
                         }
+                        if (botId && reason === "sign-in") triedFix(botId, "connect");
                         openAiSettings();
                       }}
                       onSendMessage={sendMessage}
