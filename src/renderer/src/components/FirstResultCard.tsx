@@ -5,7 +5,12 @@ import "./first-home.css";
  * After the first result (the sample file job), the one next step: the owner's own file. Shown
  * once, in the same dock as the routine offer, never next to it.
  */
-export default function FirstResultCard(props: { onChooseFile: () => void; onClose: () => void }) {
+export default function FirstResultCard(props: {
+  /** After a ready job: its own line instead of the "first result" one. */
+  line?: string | null;
+  onChooseFile: () => void;
+  onClose: () => void;
+}) {
   return (
     <section
       class="routine-offer first-result-card"
@@ -16,7 +21,7 @@ export default function FirstResultCard(props: { onChooseFile: () => void; onClo
       aria-labelledby="first-result-title"
     >
       <p id="first-result-title">
-        <strong>{t("firstNextTitle")}</strong>
+        <strong>{props.line ?? t("firstNextTitle")}</strong>
       </p>
       <div class="routine-offer-actions">
         <button type="button" class="button-primary" onClick={() => props.onChooseFile()}>

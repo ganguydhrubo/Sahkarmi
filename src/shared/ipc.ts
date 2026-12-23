@@ -1,5 +1,6 @@
 import type { BoardDesktopApi, BoardState } from "./board";
 import type { IntelligenceDesktopApi } from "./intelligence";
+import type { PracticeJob } from "./ready-jobs";
 import type { ResourceAccess, ResourceKind } from "./resource-access";
 import type { TeachStep } from "./teach";
 import type { TurnErrorReason, TurnFailReason } from "./turn-failure";
@@ -2392,6 +2393,8 @@ export interface SendMessageInput {
   replyToMessageId?: string | null;
   steer?: boolean;
   understandFirst?: boolean;
+  /** A ready job on sample data: nothing outside this PC can be reached while it runs. */
+  practice?: PracticeJob;
   origin?: MessageOrigin;
   remote?: boolean;
   /** Which remote channel a remote message came through (anonymous usage data only). */

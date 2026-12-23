@@ -2756,6 +2756,29 @@ describe.sequential("AgentService", () => {
     );
   });
 
+  it("runs a ready job with its guide, and shows only the job's title", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "The list is ready: reorder-list.csv";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    const title = "What to reorder now";
+    await service.sendMessage({
+      botId: "chief",
+      text: title,
+      practice: { id: "reorder", language: "en" },
+    });
+    await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "completed");
+    const start = (await codexTraffic()).find((message) => message.method === "turn/start");
+    const sent = String(
+      (start?.params as { input?: Array<{ text?: string }> } | undefined)?.input?.[0]?.text ?? "",
+    );
+    expect(sent).toContain("Save the result as reorder-list.csv");
+    expect(sent).toContain(title);
+    const chat = await service.readConversation("chief");
+    expect(chat.messages.some((message) => message.text === title)).toBe(true);
+    expect(chat.messages.some((message) => message.text.includes("practice run"))).toBe(false);
+  });
+
   it("caps how many coworkers work at once; the next starts when one finishes", async () => {
     const { store, mailbox } = openStores();
     service = new AgentService(store, mailbox, quietBrowser());

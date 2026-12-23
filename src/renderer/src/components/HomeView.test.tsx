@@ -309,6 +309,16 @@ describe("Home", () => {
     expect(screen.queryByText("Your first task, in three steps")).not.toBeInTheDocument();
   });
 
+  it("offers three ready jobs for the chosen work, and runs one with one click", async () => {
+    const onRunReadyJob = vi.fn();
+    show({ onRunReadyJob, onTrySample: vi.fn(), sampleReady: true });
+    await fireEvent.click(await screen.findByRole("button", { name: "Teaching" }));
+    expect(screen.getAllByText("Try it on a sample")).toHaveLength(3);
+    expect(screen.queryByText("Try your first task on a sample")).not.toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: /Make a quiz/ }));
+    expect(onRunReadyJob.mock.calls[0][0]).toMatchObject({ id: "quiz", makes: "quiz.md" });
+  });
+
   it("offers the sample job to a new owner with the team lead, and shows why it did not start", async () => {
     const onTrySample = vi.fn();
     show({ onTrySample, sampleReady: true });

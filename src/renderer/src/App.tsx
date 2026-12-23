@@ -52,6 +52,7 @@ import type {
 import { DEFAULT_MODEL_FOR_PROVIDER, PROVIDER_LABELS, providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
 import type { MemoryCrowd } from "../../shared/memory-crowd";
+import type { PracticeJob, ReadyJob } from "../../shared/ready-jobs";
 import { isTeammateReply } from "../../shared/teammate-reply";
 import { vocab } from "./activity-vocab";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
@@ -130,6 +131,7 @@ import { countViewChange } from "./usage-counts";
 type SendExtra = {
   start?: "starter" | "typed" | "suggestion" | "voice";
   mode?: "quick" | "careful" | "free";
+  practice?: PracticeJob;
 };
 
 import { TopBar } from "./components/TopBar";
@@ -1134,6 +1136,7 @@ export function App() {
         if (ask) lastOwnerAsk.set(botId, ask);
         // The sample job finished: its one next step is the owner's own file (no routine offer).
         if (firstSample?.botId === botId && firstSample.turnId === event.turnId) {
+          setOwnDataLine(firstSample.own ?? null);
           firstSample = null;
           noteUsageEvent({
             name: "feature_used",
@@ -1842,6 +1845,7 @@ export function App() {
         ...(understandFirst ? { understandFirst: true } : {}),
         ...(extra?.start ? { start: extra.start } : {}),
         ...(extra?.mode ? { mode: extra.mode } : {}),
+        ...(extra?.practice ? { practice: extra.practice } : {}),
       });
       if (uiErrors()[botId]?.length) setUiErrors((current) => withoutBot(current, botId));
       // Goes in the same frame as the snapshot that brings the real message.
@@ -2336,6 +2340,8 @@ export function App() {
   // First result: a real job on a sample file that ships with the app, then one next step
   // (the owner's own file). The sample loads only when it is used.
   const [firstNext, setFirstNext] = createSignal<string | null>(null);
+  /** The line on that card after a ready job. */
+  const [ownDataLine, setOwnDataLine] = createSignal<string | null>(null);
   /** The finished task a next-step offer may sit under (Part F1). */
   const [offerFor, setOfferFor] = createSignal<{
     botId: string;
@@ -2381,7 +2387,7 @@ export function App() {
   /** Schedules made from a routine offer, by coworker and text, so a retry never doubles one. */
   const offerSchedules = new Map<string, string>();
   /** The sample job in flight: its coworker, and its turn once the turn has started. */
-  let firstSample: { botId: string; turnId: string | null } | null = null;
+  let firstSample: { botId: string; turnId: string | null; own?: string } | null = null;
   const [sampleBusy, setSampleBusy] = createSignal(false);
   /** Shown on the welcome card when the sample could not be prepared or sent. */
   const [sampleError, setSampleError] = createSignal<string | null>(null);
@@ -2391,15 +2397,60 @@ export function App() {
    * really handed over (a failed file or send leaves it in place to try again).
    */
   async function tryFirstSample(botId?: string) {
-    const bot = botId ? botList().find((candidate) => candidate.id === botId) : activeBot();
-    if (!bot || sampleBusy()) return;
+    const { default: csv } = await import("./assets/samples/sample-sales.csv?raw");
+    await runSample(async () => botId ?? activeBot()?.id, {
+      name: "sample-sales.csv",
+      csv,
+      text: t("firstSamplePrompt"),
+      open: Boolean(botId),
+    });
+  }
+
+  /** C1b: a ready job on its own sample file, by its coworker, who is made if missing. */
+  async function runReadyJob(job: ReadyJob) {
+    const { readyJobWords } = await import("./ready-job-words");
+    const words = readyJobWords(language());
+    await runSample(
+      async () => {
+        const present = workspaceBots().find((bot) => bot.template?.id === job.coworker);
+        if (present) return present.id;
+        const { AGENT_CATALOG } = await import("../../shared/agent-catalog");
+        const agent = AGENT_CATALOG.find((item) => item.id === job.coworker);
+        return agent ? addMarketplaceAgent(agent) : undefined;
+      },
+      {
+        name: job.sample.name,
+        csv: job.sample.text,
+        text: words.job(job.id),
+        open: true,
+        own: words.own,
+        practice: { id: job.id, language: language() },
+      },
+    );
+  }
+
+  async function runSample(
+    who: () => Promise<string | undefined>,
+    job: {
+      name: string;
+      csv: string;
+      text: string;
+      open: boolean;
+      own?: string;
+      practice?: PracticeJob;
+    },
+  ) {
+    if (sampleBusy()) return;
     setSampleBusy(true);
     setSampleError(null);
     try {
-      const { default: csv } = await import("./assets/samples/sample-sales.csv?raw");
       const drafts = await window.sahkarmi.agent
         .importData([
-          { name: "sample-sales.csv", mimeType: "text/csv", bytes: new TextEncoder().encode(csv) },
+          {
+            name: job.name,
+            mimeType: job.name.endsWith(".csv") ? "text/csv" : "text/plain",
+            bytes: new TextEncoder().encode(job.csv),
+          },
         ])
         .catch(() => []);
       if (drafts.length !== 1) {
@@ -2411,14 +2462,30 @@ export function App() {
         setSampleError(t("firstSampleFailed"));
         return;
       }
-      const sample = { botId: bot.id, turnId: null as string | null };
+      const botId = await who().catch(() => undefined);
+      if (!botId) {
+        void Promise.resolve(window.sahkarmi.agent.discardDraftAttachment(drafts[0].id)).catch(
+          () => undefined,
+        );
+        setSampleError(t("firstSampleFailed"));
+        return;
+      }
+      const sample = { botId, turnId: null as string | null, own: job.own };
       firstSample = sample;
       // A sample whose turn never starts (queued, then cancelled) lets go after 10 minutes, so
       // a later ordinary job is never taken for it.
       setTimeout(() => {
         if (firstSample === sample && sample.turnId === null) firstSample = null;
       }, 600_000);
-      const sent = await sendMessageToBot(bot.id, t("firstSamplePrompt"), [drafts[0].id]);
+      const sent = await sendMessageToBot(
+        botId,
+        job.text,
+        [drafts[0].id],
+        null,
+        false,
+        false,
+        job.practice ? { start: "starter", practice: job.practice } : undefined,
+      );
       if (!sent) {
         firstSample = null;
         void Promise.resolve(window.sahkarmi.agent.discardDraftAttachment(drafts[0].id)).catch(
@@ -2434,7 +2501,7 @@ export function App() {
         fields: { feature: "first-result", action: "started" },
       });
       // From Home: the answer arrives in that coworker's chat.
-      if (botId) selectBot(bot.id);
+      if (job.open) selectBot(botId);
     } finally {
       setSampleBusy(false);
     }
@@ -2898,6 +2965,7 @@ export function App() {
                     sampleBusy={sampleBusy()}
                     sampleError={sampleError()}
                     onTrySample={(botId) => void tryFirstSample(botId)}
+                    onRunReadyJob={(job) => void runReadyJob(job)}
                     onStartTeam={startTeamRun}
                     onOpenTeamProject={(goal) => {
                       setTeamGoal(goal);
@@ -3370,6 +3438,7 @@ export function App() {
                         >
                           <Suspense>
                             <FirstResultCard
+                              line={ownDataLine()}
                               onChooseFile={async () => {
                                 const attach = allCommands().find(
                                   (command) => command.id === "chat:attach",

@@ -22,6 +22,7 @@ import {
   type SetQueuePausedInput,
   type UpdateBotInput,
 } from "../../shared/ipc";
+import { readyJob } from "../../shared/ready-jobs";
 
 /**
  * Checks for what the window sends over IPC. Every function takes the raw value and returns the
@@ -68,6 +69,13 @@ export function parseSendMessage(input: unknown): SendMessageInput {
   };
   if (input.steer === true) message.steer = true;
   if (input.understandFirst === true) message.understandFirst = true;
+  if (input.practice !== undefined) {
+    const practice = isObject(input.practice) ? input.practice : {};
+    const id = requireString(practice.id, "practice.id");
+    const language = requireString(practice.language, "practice.language");
+    if (!readyJob(id) || !/^[a-z]{2}$/.test(language)) throw new Error("Unknown ready job.");
+    message.practice = { id, language };
+  }
   // For anonymous usage data only: fixed words, anything else is left out.
   if (input.mode === "quick" || input.mode === "careful" || input.mode === "free") {
     message.mode = input.mode;

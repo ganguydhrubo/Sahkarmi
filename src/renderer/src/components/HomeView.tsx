@@ -19,6 +19,7 @@ import type {
   QueueSnapshot,
   ScheduledTask,
 } from "../../../shared/ipc";
+import type { ReadyJob } from "../../../shared/ready-jobs";
 import { looksBig } from "../big-job";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
@@ -133,6 +134,7 @@ function storedJobsChoice(): boolean | null {
 /** Recent work reads the Board's cards; it loads with Home on its own, off the first script. */
 const HomeRecentWork = lazy(() => import("./HomeRecentWork"));
 const FirstHomeIntro = lazy(() => import("./FirstHomeIntro"));
+const ReadyJobs = lazy(() => import("./ReadyJobs"));
 const TeamFromLine = lazy(() => import("./TeamFromLine"));
 
 /** The release notes load on their own (they are not part of the first script). */
@@ -194,6 +196,8 @@ export function HomeView(props: {
   onOpenHeadsUp?: (kind: HeadsUpKind) => void;
   /** First result: runs the job on the sample sales sheet with this coworker (App owns it). */
   onTrySample?: (botId: string) => void;
+  /** Runs a ready job on its sample data (C1b); left out: the ready jobs are not shown. */
+  onRunReadyJob?: (job: ReadyJob) => void;
   /** An AI is connected, so the sample can run now. */
   sampleReady?: boolean;
   sampleBusy?: boolean;
@@ -541,6 +545,16 @@ export function HomeView(props: {
       // The choice still holds until the app closes.
     }
   }
+
+  const readyJobs = () => (
+    <Suspense>
+      <ReadyJobs
+        busy={Boolean(props.sampleBusy)}
+        error={props.sampleError ?? null}
+        onRun={(job) => props.onRunReadyJob?.(job)}
+      />
+    </Suspense>
+  );
 
   function pick(job: StarterJob) {
     setText(job.prompt);
@@ -985,7 +999,16 @@ export function HomeView(props: {
         <Show when={guiding()}>
           <div class="home-split">
             <div class="home-split-main">
-              <Show when={guiding() && props.onTrySample && props.sampleReady && fallbackBot()}>
+              <Show when={props.sampleReady && props.onRunReadyJob}>{readyJobs()}</Show>
+              <Show
+                when={
+                  guiding() &&
+                  props.onTrySample &&
+                  !props.onRunReadyJob &&
+                  props.sampleReady &&
+                  fallbackBot()
+                }
+              >
                 {(bot) => (
                   <section class="home-sample" aria-labelledby="home-sample-title">
                     <p class="home-sample-file">
@@ -1198,6 +1221,7 @@ export function HomeView(props: {
         </Show>
 
         <Show when={jobsOpen()}>
+          <Show when={!guiding() && props.sampleReady && props.onRunReadyJob}>{readyJobs()}</Show>
           <section class="home-starters home-power" aria-labelledby="home-power-title">
             <div class="home-starters-head">
               <h2 id="home-power-title">{t("homePowerTitle")}</h2>

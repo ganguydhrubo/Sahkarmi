@@ -84,6 +84,7 @@ import { localFilePath, samePathKey } from "../shared/local-file";
 import type { MemoryCrowd } from "../shared/memory-crowd";
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
+import { type PracticeJob, readyJob, readyJobGuide } from "../shared/ready-jobs";
 import type { AccessSubject } from "../shared/resource-access";
 import { type AiRecord, bestAi, type TeamAiFacts } from "../shared/team-ai";
 import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/turn-failure";
@@ -256,6 +257,7 @@ import {
   type PermissionRequest,
 } from "./permission-policy";
 import { DEFERRED_APPROVAL_REASON, type PermissionService } from "./permission-service";
+import { allowedInPractice, PRACTICE_REFUSAL, practiceTool } from "./practice-run";
 import {
   type AccountRateLimitsReadResult,
   type AccountReadResult,
@@ -649,6 +651,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #steerInto = new Map<string, string>();
   /** Messages from Home: the coworker's AI says what it understood before it works. */
   readonly #understandFirst = new Set<string>();
+  /** Ready jobs on sample data, by delivery, until their turn is written. */
+  readonly #practiceJobs = new Map<string, PracticeJob>();
+  /** Coworkers whose current turn is such a practice run (C1b): nothing leaves this PC. */
+  readonly #practising = new Set<string>();
   readonly #compactionTimers = new Map<string, NodeJS.Timeout>();
   #status: AgentStatus = structuredClone(INITIAL_STATUS);
   readonly #clients = new Map<AgentProvider, AgentClient>();
@@ -3383,6 +3389,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (this.#understandFirst.size >= MAX_REMEMBERED_FALLBACKS) this.#understandFirst.clear();
       this.#understandFirst.add(context.delivery.id);
     }
+    if (input.practice) this.#practiceJobs.set(context.delivery.id, input.practice);
     if (input.remote === true) {
       this.#remoteMessageIds.add(receipt.messageId);
       for (const oldest of this.#remoteMessageIds) {
@@ -4900,6 +4907,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         reason: `That is ${colleague}'s private folder. Ask them for what you need, or use the Shared folder.`,
       };
     }
+    if (botId && this.#practising.has(botId) && !allowedInPractice(request)) {
+      return { allowed: false, reason: PRACTICE_REFUSAL };
+    }
     if (!this.#permissions) return { allowed: true, reason: "No permission policy configured." };
     const full: PermissionRequest = { ...request, botId, provider };
     const roots = this.#workspaceRoots(botId);
@@ -5381,6 +5391,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     params: DynamicToolCallParams,
   ): Promise<DynamicToolResult> {
     const botId = this.#threadToBot.get(params.threadId);
+    if (botId && this.#practising.has(botId) && !practiceTool(params)) {
+      return toolAnswer(false, PRACTICE_REFUSAL);
+    }
     switch (params.namespace) {
       case SAHKARMI_BROWSER_NAMESPACE: {
         if (!botId) return toolAnswer(false, "This chat is not linked to a coworker's browser.");
@@ -7002,6 +7015,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const ceo = this.#ceoOf(bot);
       text = understandFirstPrompt(text, { canHandOver: !ceo || ceo.id === bot.id });
     }
+    const practice = this.#practiceJobs.get(delivery.id);
+    const practiceJob = practice && fromOwner ? readyJob(practice.id) : undefined;
+    if (practice && practiceJob) {
+      text = `${readyJobGuide(practiceJob, practice.language)}\n--- the job ---\n${text}`;
+      this.#practising.add(bot.id);
+    } else if (!this.#steerInto.has(delivery.id)) {
+      this.#practising.delete(bot.id);
+    }
+    this.#practiceJobs.delete(delivery.id);
     const steeredFrom = this.#steerInto.get(delivery.id);
     if (steeredFrom !== undefined) {
       this.#steerInto.delete(delivery.id);
