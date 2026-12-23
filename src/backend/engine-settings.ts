@@ -7,6 +7,7 @@ import {
   DEFAULT_ENGINE_SETTINGS,
   ENGINE_SETTINGS_LIMITS,
   type EngineSettings,
+  isAgentModel,
   isAgentProvider,
   MIN_MEMORY_LIMIT_MB,
 } from "../shared/ipc";
@@ -51,6 +52,7 @@ export function normaliseEngineSettings(
     // Only present once the owner has set one, so files from before it stay as they were.
     ...(order.length > 0 ? { backupOrder: order } : {}),
     ...stepChoice(input.computerStep, base.computerStep),
+    ...newCoworkerAi(input.newCoworkerAi, base.newCoworkerAi),
   };
 }
 
@@ -71,6 +73,15 @@ function stepChoice(
 ): Pick<EngineSettings, "computerStep"> {
   const choice = isStepChoice(value) ? value : fallback;
   return choice && choice !== "auto" ? { computerStep: choice } : {};
+}
+
+/** A model id, or "best", which is the default and is not written down. */
+function newCoworkerAi(
+  value: unknown,
+  fallback: EngineSettings["newCoworkerAi"],
+): Pick<EngineSettings, "newCoworkerAi"> {
+  const choice = value === "best" || isAgentModel(value) ? value : fallback;
+  return choice && choice !== "best" ? { newCoworkerAi: choice } : {};
 }
 
 /** "fixed" or "auto"; anything else keeps what was there ("fixed" when nothing was). */

@@ -110,6 +110,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "الكل",
     featuresGroupWorkspace: "مساحة العمل",
     intelTeamTitle: "أداء الفريق",
+    teamAis: "نماذج الذكاء لهذا الفريق",
     intelWaysTitle: "طرق العمل التي تعلمها",
     intelWaysHint:
       "تُكتب بعد مهمة نجحت سبق أن جاء مثلها. يقرؤها الزميل أولاً في المرة التالية. يمكنك تعديل أي منها أو حذفه.",
@@ -405,6 +406,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Alle",
     featuresGroupWorkspace: "Arbeitsbereich",
     intelTeamTitle: "Teamleistung",
+    teamAis: "KIs für dieses Team",
     intelWaysTitle: "Gelernte Arbeitswege",
     intelWaysHint:
       "Entsteht nach einer gelungenen Aufgabe, wenn es dieselbe Art schon gab. Beim nächsten Mal liest der Kollege das zuerst. Alles lässt sich ändern oder löschen.",
@@ -705,6 +707,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Todo",
     featuresGroupWorkspace: "Espacio de trabajo",
     intelTeamTitle: "Rendimiento del equipo",
+    teamAis: "IA de este equipo",
     intelWaysTitle: "Formas de trabajar aprendidas",
     intelWaysHint:
       "Se escriben tras una tarea que salió bien, si ya hubo una igual. La próxima vez el compañero las lee primero. Cambia o borra cualquiera.",
@@ -1005,6 +1008,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Tout",
     featuresGroupWorkspace: "Espace de travail",
     intelTeamTitle: "Performance de l'équipe",
+    teamAis: "IA de cette équipe",
     intelWaysTitle: "Façons de travailler apprises",
     intelWaysHint:
       "Écrites après une tâche réussie, quand une tâche du même type a déjà eu lieu. Le collègue les lit d'abord la fois suivante. Modifiez ou supprimez-les.",
@@ -1301,6 +1305,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "הכול",
     featuresGroupWorkspace: "סביבת עבודה",
     intelTeamTitle: "ביצועי הצוות",
+    teamAis: "ה-AI של הצוות הזה",
     intelWaysTitle: "דרכי עבודה שנלמדו",
     intelWaysHint:
       "נכתבות אחרי משימה שהצליחה, כשכבר הייתה כמוה. בפעם הבאה העמית קורא אותן קודם. אפשר לשנות או למחוק כל אחת.",
@@ -1593,6 +1598,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Tutto",
     featuresGroupWorkspace: "Area di lavoro",
     intelTeamTitle: "Rendimento del team",
+    teamAis: "IA di questo team",
     intelWaysTitle: "Modi di lavorare imparati",
     intelWaysHint:
       "Scritti dopo un'attività riuscita, se una simile c'era già stata. La volta dopo il collega li legge per primi. Puoi cambiarli o eliminarli.",
@@ -1890,6 +1896,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "すべて",
     featuresGroupWorkspace: "ワークスペース",
     intelTeamTitle: "チームの成果",
+    teamAis: "このチームのAI",
     intelWaysTitle: "覚えた進め方",
     intelWaysHint:
       "同じ種類のタスクが前にもあり、うまくいった後に書かれます。次回は担当がまずこれを読みます。変更も削除もできます。",
@@ -2185,6 +2192,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "전체",
     featuresGroupWorkspace: "작업 공간",
     intelTeamTitle: "팀 성과",
+    teamAis: "이 팀의 AI",
     intelWaysTitle: "배운 작업 방법",
     intelWaysHint:
       "같은 종류의 작업이 전에 있었고 잘 끝났을 때 기록됩니다. 다음에는 동료가 이것을 먼저 읽습니다. 언제든 바꾸거나 삭제할 수 있습니다.",
@@ -2478,6 +2486,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Alles",
     featuresGroupWorkspace: "Werkruimte",
     intelTeamTitle: "Teamprestaties",
+    teamAis: "AI's voor dit team",
     intelWaysTitle: "Geleerde werkwijzen",
     intelWaysHint:
       "Geschreven na een geslaagde taak, als dezelfde soort al eens kwam. De volgende keer leest de collega dit eerst. Wijzig of verwijder ze gerust.",
@@ -2777,6 +2786,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Wszystko",
     featuresGroupWorkspace: "Obszar roboczy",
     intelTeamTitle: "Wyniki zespołu",
+    teamAis: "AI dla tego zespołu",
     intelWaysTitle: "Poznane sposoby pracy",
     intelWaysHint:
       "Zapisywane po udanym zadaniu, gdy podobne już było. Następnym razem współpracownik czyta to najpierw. Każdy można zmienić lub usunąć.",
@@ -3075,6 +3085,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Tudo",
     featuresGroupWorkspace: "Espaço de trabalho",
     intelTeamTitle: "Desempenho da equipe",
+    teamAis: "IAs desta equipe",
     intelWaysTitle: "Formas de trabalhar aprendidas",
     intelWaysHint:
       "Escritas depois de uma tarefa que deu certo, quando já houve uma igual. Da próxima vez o colega lê isto primeiro. Altere ou apague qualquer uma.",
@@ -3375,6 +3386,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Все",
     featuresGroupWorkspace: "Рабочее пространство",
     intelTeamTitle: "Работа команды",
+    teamAis: "ИИ для этой команды",
     intelWaysTitle: "Изученные способы работы",
     intelWaysHint:
       "Записываются после удачной задачи, если такая уже была. В следующий раз коллега читает это первым. Любой можно изменить или удалить.",
@@ -3669,6 +3681,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "Tümü",
     featuresGroupWorkspace: "Çalışma alanı",
     intelTeamTitle: "Ekip performansı",
+    teamAis: "Bu ekibin yapay zekâları",
     intelWaysTitle: "Öğrenilen çalışma yolları",
     intelWaysHint:
       "Aynı tür bir görev daha önce geldiyse ve iş başarılı olduysa yazılır. Bir dahaki sefere çalışan önce bunu okur. Hepsini değiştirebilir veya silebilirsiniz.",
@@ -3961,6 +3974,7 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     featuresGroupAll: "全部",
     featuresGroupWorkspace: "工作区",
     intelTeamTitle: "团队表现",
+    teamAis: "这个团队的 AI",
     intelWaysTitle: "学到的工作方法",
     intelWaysHint: "同类任务以前做过并且这次成功后写下。下次同事会先读它。每一条都可以修改或删除。",
     intelWaysUsed: "已使用 {count} 次",

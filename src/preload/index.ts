@@ -234,8 +234,9 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     getUsage: () => ipcRenderer.invoke(IPC_CHANNELS.agentGetUsage),
     listModels: () => ipcRenderer.invoke(IPC_CHANNELS.agentListModels),
     listBots: () => ipcRenderer.invoke(IPC_CHANNELS.agentListBots),
-    createBot: (workspaceId, name) =>
-      ipcRenderer.invoke(IPC_CHANNELS.agentCreateBot, workspaceId, name),
+    createBot: (workspaceId, name, about) =>
+      ipcRenderer.invoke(IPC_CHANNELS.agentCreateBot, workspaceId, name, about),
+    teamAis: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.agentTeamAis, workspaceId),
     updateBot: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentUpdateBot, input),
     deleteBot: (botId) => ipcRenderer.invoke(IPC_CHANNELS.agentDeleteBot, botId),
     readConversation: (botId, options) =>

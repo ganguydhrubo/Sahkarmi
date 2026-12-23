@@ -246,6 +246,7 @@ interface SidebarProps {
   onCreateWorkspace: (name: string) => Promise<void>;
   onRenameWorkspace: (workspaceId: string, name: string) => Promise<void>;
   onDeleteWorkspace?: (input: DeleteWorkspaceInput) => Promise<void>;
+  onOpenTeamAis?: () => void;
   onSetWorkspaceCeo?: (workspaceId: string, botId: string | null) => Promise<void>;
   onCreateFolder?: (input: CreateFolderInput) => Promise<void>;
   onRenameFolder?: (folderId: string, name: string) => Promise<void>;
@@ -1741,6 +1742,19 @@ export function Sidebar(props: SidebarProps) {
                   >
                     <EditIcon /> {t("workspaceTeam")}
                   </button>
+                  <Show when={props.onOpenTeamAis}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="workspace-menu-item"
+                      onClick={() => {
+                        setWorkspaceMenuOpen(false);
+                        props.onOpenTeamAis?.();
+                      }}
+                    >
+                      <EditIcon /> {t("teamAis")}
+                    </button>
+                  </Show>
                 </>
               }
             >

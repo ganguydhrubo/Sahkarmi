@@ -307,6 +307,7 @@ export const IPC_CHANNELS = {
   intelligenceResetLearning: "intelligence:reset-learning",
   assignmentsOverview: "assignments:overview",
   assignmentsSet: "assignments:set",
+  agentTeamAis: "agent:team-ais",
   agentRerunInterrupted: "agent:rerun-interrupted",
   agentDismissInterrupted: "agent:dismiss-interrupted",
   memoryList: "memory:list",
@@ -2816,7 +2817,14 @@ export interface AgentDesktopApi {
   listModels: () => Promise<AgentModelOption[]>;
   refreshModels: () => Promise<AgentModelOption[]>;
   listBots: () => Promise<BotSummary[]>;
-  createBot: (workspaceId?: string, name?: string) => Promise<BotSummary>;
+  /** `about`: its role, so its AI can fit the work. */
+  createBot: (workspaceId?: string, name?: string, about?: string) => Promise<BotSummary>;
+  /** For the sheet "AIs for this team": what is ready, what fits in memory, what went well. */
+  teamAis?: (
+    workspaceId: string,
+  ) => Promise<
+    import("./team-ai").TeamAiFacts & { records: Record<string, import("./team-ai").AiRecord> }
+  >;
   updateBot: (input: UpdateBotInput) => Promise<BotSummary>;
   deleteBot: (botId: string) => Promise<void>;
   readConversation: (
@@ -3192,6 +3200,8 @@ export interface EngineSettings {
    * Empty (the default): only that one message is answered on the free model.
    */
   backupOrder?: AgentProviderId[];
+  /** The AI of coworkers made from now on: "best" (default) fits it to the role. */
+  newCoworkerAi?: "best" | AgentModelId;
 }
 
 export type ConcurrencyMode = "fixed" | "auto";

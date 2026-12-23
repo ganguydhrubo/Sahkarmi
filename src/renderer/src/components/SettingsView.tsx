@@ -86,6 +86,7 @@ import { IntelligenceSettings } from "./IntelligenceSettings";
 import { McpSettings } from "./McpSettings";
 import { ModelSuggestions } from "./ModelSuggestions";
 import { MyChromeSettings } from "./MyChromeSettings";
+import NewCoworkerAi from "./NewCoworkerAi";
 import { OwnAiSettings } from "./OwnAiSettings";
 import { PermissionsSettings } from "./PermissionsSettings";
 import { PhoneSettings } from "./PhoneSettings";
@@ -688,6 +689,7 @@ export function SettingsView(props: SettingsViewProps) {
                 }
               />
               <BackupOrder agentStatus={props.agentStatus} />
+              <NewCoworkerAi modelOptions={props.modelOptions} agentStatus={props.agentStatus} />
               <section class="settings-card">
                 <h2>{t("providers")}</h2>
                 <p>{t("connectIntro")}</p>

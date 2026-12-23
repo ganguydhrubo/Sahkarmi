@@ -273,6 +273,7 @@ const UpdateControl = lazy(() =>
 const PerformanceView = lazy(() =>
   import("./components/PerformanceView").then((module) => ({ default: module.PerformanceView })),
 );
+const TeamAiSheet = lazy(() => import("./components/TeamAiSheet"));
 const NewCoworkerDialog = lazy(() => import("./components/NewCoworkerDialog"));
 const NOTHING_LEARNED: AfterTask = { next: null, days: 0 };
 
@@ -1462,6 +1463,8 @@ export function App() {
   async function addMarketplaceAgent(agent: MarketplaceAgent): Promise<string> {
     const stored = await window.sahkarmi.agent.createBot(
       workspaces().activeWorkspaceId || undefined,
+      undefined,
+      `${agent.name}. ${agent.role ?? ""}`,
     );
     // The catalog loads with the Marketplace, not with the first screen.
     const { coworkerFromTemplate } = await import("../../shared/agent-catalog");
@@ -1497,7 +1500,13 @@ export function App() {
     const { firstJobText } = await import("./components/TeamFromLine");
     await sendMessageToBot(first, firstJobText(line), [], null, false, false, { start: "typed" });
     selectBot(first);
+    setTeamAis({ fresh: ids });
   }
+
+  /** The sheet "AIs for this team"; `fresh` are coworkers just made together (A12 point 3). */
+  const [teamAis, setTeamAis] = createSignal<{ fresh?: string[] } | null>(null);
+  const activeWorkspace = () =>
+    workspaces().workspaces.find((item) => item.id === workspaces().activeWorkspaceId);
 
   /** The Tasks view lists recent work across the whole team, so it loads every queue. */
   createEffect(() => {
@@ -2743,6 +2752,7 @@ export function App() {
                 onCreateWorkspace={createWorkspace}
                 onRenameWorkspace={renameWorkspace}
                 onDeleteWorkspace={deleteWorkspace}
+                onOpenTeamAis={() => setTeamAis({})}
                 onSetWorkspaceCeo={setWorkspaceCeo}
                 onCreateFolder={createFolder}
                 onRenameFolder={renameFolder}
@@ -3648,6 +3658,29 @@ export function App() {
             </Show>
             {/* One toast for the whole app (P1-9): deletes with Undo, failed saves, notices. */}
             <Toast />
+            <Show when={teamAis()}>
+              {(sheet) => (
+                <Suspense>
+                  <TeamAiSheet
+                    workspaceId={workspaces().activeWorkspaceId}
+                    workspaceName={activeWorkspace()?.name ?? ""}
+                    bots={botList()}
+                    leadBotId={activeWorkspace()?.ceoBotId ?? null}
+                    working={
+                      new Set(
+                        Object.entries(activeTurns()).flatMap(([id, turn]) => (turn ? id : [])),
+                      )
+                    }
+                    modelOptions={modelOptions()}
+                    agentStatus={agentStatus()}
+                    fresh={sheet().fresh}
+                    onSave={(botId, model) => updateBot(botId, { model })}
+                    onClose={() => setTeamAis(null)}
+                    returnFocus={() => document.querySelector<HTMLElement>(".workspace-button")}
+                  />
+                </Suspense>
+              )}
+            </Show>
             <Show when={namingCoworker()}>
               <Suspense>
                 <NewCoworkerDialog

@@ -1,0 +1,38 @@
+/* "AIs for this team": one row for each coworker, the picker at the end. */
+.team-ai-tabs,
+.team-ai-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+
+.team-ai-tabs [aria-selected="true"] {
+  border-color: var(--primary);
+}
+
+.team-ai-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-ai-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.team-ai-row-apps {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+
+.team-ai-who {
+  display: grid;
+  min-width: 0;
+}

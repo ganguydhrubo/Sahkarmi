@@ -23,6 +23,7 @@ import type {
 } from "../../shared/intelligence";
 import type {
   AgentEvent,
+  AgentProviderId,
   BotSummary,
   ConversationSnapshot,
   OrchestratorRun,
@@ -33,6 +34,7 @@ import type {
   ToolCallSummary,
 } from "../../shared/ipc";
 import { providerForModel } from "../../shared/ipc";
+import type { AiRecord } from "../../shared/team-ai";
 import { VerificationRepairEngine } from "../verification-repair-engine";
 import {
   type Candidate,
@@ -1228,6 +1230,24 @@ export class IntelligenceService {
       .sort((a, b) => b[1].total - a[1].total)
       .slice(0, 3)
       .map(([category, kind]) => `${category}: ${kind.good} of ${kind.total} went well`);
+  }
+
+  /** How work of this kind went on each AI (C0d layer 3), for the AIs of a team. */
+  aiRecord(about: string, workspaceIdInput?: string | null): AiRecord {
+    if (this.mode() === "off") return {};
+    const { category } = classifyTask(about);
+    if (category === "general") return {};
+    const record: AiRecord = {};
+    const since = this.#now() - 60 * DAY_MS;
+    for (const row of this.#historyFor(this.#workspace(workspaceIdInput ?? null))) {
+      const label = row.category === category && row.startedAt > since ? labelOf(row) : null;
+      if (!label || !row.provider) continue;
+      const seen = record[row.provider as AgentProviderId] ?? { good: 0, total: 0 };
+      seen.total += 1;
+      if (!label.failed) seen.good += 1;
+      record[row.provider as AgentProviderId] = seen;
+    }
+    return record;
   }
 
   /** Adaptive mode only: writes down that a repeating failure stopped the retries. */

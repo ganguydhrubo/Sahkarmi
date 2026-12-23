@@ -1097,19 +1097,37 @@ function registerIpcHandlers(
     await service.refreshModels(true);
     return service.listModels();
   });
-  handleTrusted(IPC_CHANNELS.agentListBots, () => service.listBots());
-  handleTrusted(IPC_CHANNELS.agentCreateBot, (workspaceId: unknown, name: unknown) =>
-    afterThing(
-      service.createBot(
-        workspaceId === undefined || workspaceId === null
-          ? undefined
-          : requireString(workspaceId, "workspaceId"),
-        name === undefined || name === null ? undefined : requireString(name, "name"),
+  handleTrusted(IPC_CHANNELS.agentTeamAis, (workspaceId: unknown) => {
+    const id = requireString(workspaceId, "workspaceId");
+    return {
+      ...service.teamAiFacts(),
+      records: Object.fromEntries(
+        service
+          .listBots()
+          .filter((bot) => bot.workspaceId === id)
+          .map((bot) => [
+            bot.id,
+            intelligenceService?.aiRecord(`${bot.role} ${bot.description}`, id) ?? {},
+          ]),
       ),
-      "coworker",
-      "added",
-      "custom",
-    ),
+    };
+  });
+  handleTrusted(IPC_CHANNELS.agentListBots, () => service.listBots());
+  handleTrusted(
+    IPC_CHANNELS.agentCreateBot,
+    (workspaceId: unknown, name: unknown, about: unknown) =>
+      afterThing(
+        service.createBot(
+          workspaceId === undefined || workspaceId === null
+            ? undefined
+            : requireString(workspaceId, "workspaceId"),
+          name === undefined || name === null ? undefined : requireString(name, "name"),
+          typeof about === "string" ? about.slice(0, 2_000) : undefined,
+        ),
+        "coworker",
+        "added",
+        "custom",
+      ),
   );
   /** A deleted coworker leaves nothing behind that still names it. */
   async function removeBotRecords(id: string): Promise<void> {
@@ -4751,6 +4769,7 @@ if (!hasSingleInstanceLock) {
         (input) => intelligence.lessonsFor(input),
         (botId) => intelligence.trackRecord(botId),
         (input) => intelligence.playbookFor(input),
+        (about) => intelligence.aiRecord(about),
       );
       registerIntelligenceIpc(intelligence);
       handleTrusted(IPC_CHANNELS.intelligenceKeepSchedule, async (scheduleId: unknown) => {

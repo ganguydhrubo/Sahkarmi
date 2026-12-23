@@ -57,6 +57,7 @@ import {
   ACP_AGENT_PROVIDERS,
   type AcpAgentProviderId,
   AGENT_PROVIDERS,
+  type AgentModelId,
   type AgentProviderState,
   APPROVAL_CATEGORIES,
   type AttachmentSummary,
@@ -84,6 +85,7 @@ import type { MemoryCrowd } from "../shared/memory-crowd";
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import type { AccessSubject } from "../shared/resource-access";
+import { type AiRecord, bestAi, type TeamAiFacts } from "../shared/team-ai";
 import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/turn-failure";
 import { createAcpAgentClient, resolveAcpAgentCli } from "./acp-agents";
 import {
@@ -734,6 +736,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #memoryAutoContext: () => boolean = () => true;
   #lessonsFor: LessonsPort | null = null;
   #playbookFor: LessonsPort | null = null;
+  #aiRecord: (about: string) => AiRecord = () => ({});
   #trackRecord: (botId: string) => string[] = () => [];
   #routineHost: RoutineHost | null = null;
   #composioClient: ComposioClient | null = null;
@@ -2494,9 +2497,40 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
   }
 
-  async createBot(workspaceId?: string, name?: string): Promise<BotSummary> {
+  /** What the sheet "AIs for this team" needs to know about this PC (A12 point 3). */
+  teamAiFacts(): TeamAiFacts {
+    const first = this.#defaultProvider();
+    const states = new Map(this.getStatus().providers?.map((item) => [item.id, item.state]));
+    const ready = AGENT_PROVIDERS.filter(
+      (provider) => states.get(provider) === "available" || this.#clients.has(provider),
+    );
+    return {
+      ais: [...new Set([first, ...ready])]
+        .filter((provider) => ready.includes(provider))
+        .map((provider) => ({
+          provider,
+          model: DEFAULT_MODEL_FOR_PROVIDER[provider],
+          costMb: this.#turnCosts.costOf(provider),
+        })),
+      roomMb: Math.max(0, this.#roomMb()),
+      limit: this.#turnLimit(),
+    };
+  }
+
+  /** The AI of a coworker made now: the one set in Settings, or what fits its role. */
+  #modelForNew(about = ""): AgentModelId {
+    const standing = DEFAULT_MODEL_FOR_PROVIDER[this.#defaultProvider()];
+    const own = this.#engineSettings().newCoworkerAi;
+    // Set by the person, so it stays; when that AI is not ready its own sign-in line says so.
+    if (own && own !== "best") return own;
+    if (!about.trim()) return standing;
+    const row = { botId: "", about, lead: false, model: standing, record: this.#aiRecord(about) };
+    return bestAi(row, this.teamAiFacts()) ?? standing;
+  }
+
+  async createBot(workspaceId?: string, name?: string, about?: string): Promise<BotSummary> {
     let bot = await this.#store.createBot(workspaceId, name);
-    const model = DEFAULT_MODEL_FOR_PROVIDER[this.#defaultProvider()];
+    const model = this.#modelForNew(about);
     if (bot.model !== model) {
       bot = await this.#store.updateBot({
         botId: bot.id,
@@ -6027,7 +6061,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const avatarShape = isAvatarShape(args.avatarShape) ? args.avatarShape : "blob";
     const avatarColor = isAvatarColor(args.avatarColor) ? args.avatarColor : "orange";
     const sender = this.#store.list().find((bot) => bot.id === senderBotId);
-    const created = await this.#store.createBot(sender?.workspaceId);
+    const created = await this.createBot(sender?.workspaceId, undefined, `${role} ${description}`);
     const bot = await this.#store.updateBot({
       botId: created.id,
       name,
@@ -8322,7 +8356,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     lessonsFor: LessonsPort,
     trackRecord: (botId: string) => string[] = () => [],
     playbookFor: LessonsPort | null = null,
+    aiRecord: (about: string) => AiRecord = () => ({}),
   ): void {
+    this.#aiRecord = aiRecord;
     this.#playbookFor = playbookFor;
     this.#lessonsFor = lessonsFor;
     this.#trackRecord = trackRecord;
