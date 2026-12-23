@@ -98,6 +98,7 @@ import {
   BrowserReloadIcon,
   CheckIcon,
   CloseIcon,
+  CompressIcon,
   ComputerIcon,
   CopyIcon,
   LinkIcon,
@@ -3117,6 +3118,24 @@ export function Conversation(props: ConversationProps) {
                 ]}
               />
             )}
+          </Show>
+          <Show when={props.bot && props.messages.length > 0 && window.sahkarmi.chat?.compress}>
+            <button
+              type="button"
+              class="header-panel-toggle browser-toggle compress-toggle"
+              disabled={Boolean(props.activeTurnId)}
+              aria-label={`${t("compressButton")}: ${t("compressHint")}`}
+              title={`${t("compressButton")}: ${t("compressHint")}`}
+              onClick={() => {
+                // Done: the chat's own line says so. Nothing to do or refused: said here.
+                void window.sahkarmi.chat
+                  ?.compress(props.bot?.id ?? "")
+                  .then((done) => setComposerError(done ? null : t("compressNothing")))
+                  .catch((error: unknown) => setComposerError(errorText(error)));
+              }}
+            >
+              <CompressIcon />
+            </button>
           </Show>
           <Show when={liveSupported()}>
             <button

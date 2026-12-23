@@ -1485,3 +1485,20 @@ describe("Inspector (right-hand panel)", () => {
     await waitFor(() => expect(tab("Schedule")).toHaveAttribute("aria-selected", "true"));
   });
 });
+
+describe("Compress chat in the header (A11 G1, A14 row 7)", () => {
+  it("compresses this chat with one press, and not while the coworker works", async () => {
+    const mina = teammate("b-mina", "Mina");
+    const compress = vi.fn(async () => true);
+    const bridge = installBridge() as unknown as { chat?: { compress: typeof compress } };
+    bridge.chat = { compress };
+    mount({ bot: mina, messages: [note("m1", "you", "Hello")] });
+    const button = document.querySelector<HTMLButtonElement>(".compress-toggle");
+    expect(button?.title).toContain("Compress");
+    if (button) fireEvent.click(button);
+    expect(compress).toHaveBeenCalledWith("b-mina");
+    cleanup();
+    mount({ bot: mina, messages: [note("m1", "you", "Hello")], activeTurnId: "t1" });
+    expect(document.querySelector<HTMLButtonElement>(".compress-toggle")?.disabled).toBe(true);
+  });
+});

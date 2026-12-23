@@ -117,6 +117,14 @@ export function ComputerIcon() {
 
 /** Hands-on Live in the chat header: a microphone, drawn like the other header icons. */
 /** Open Dive's one icon, the top bar's phone (owner: the phone stays), wherever it is offered. */
+export function CompressIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="size-[14px] fill-none stroke-current">
+      <path d="M4 12h16M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3" {...LINE} />
+    </svg>
+  );
+}
+
 export function LiveMicIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" class="size-[14px] fill-none stroke-current">
