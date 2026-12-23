@@ -1,3 +1,4 @@
+import type { AutomaticRule } from "./automatic-rules";
 import type { BoardDesktopApi, BoardState } from "./board";
 import type { IntelligenceDesktopApi } from "./intelligence";
 import type { PracticeJob } from "./ready-jobs";
@@ -159,6 +160,9 @@ export const IPC_CHANNELS = {
   schedulesDelete: "schedules:delete",
   schedulesRunNow: "schedules:run-now",
   schedulesSetSendToPhone: "schedules:set-send-to-phone",
+  rulesList: "rules:list",
+  rulesSave: "rules:save",
+  rulesDelete: "rules:delete",
   routinesList: "routines:list",
   routinesSave: "routines:save",
   routinesDelete: "routines:delete",
@@ -3027,6 +3031,13 @@ export interface ApprovalsDesktopApi {
   revokeAuthority: (grantId: string) => Promise<ApprovalAuthorityGrant[]>;
 }
 
+/** "When this happens, then do that" (A11 G4). */
+export interface AutomaticRulesApi {
+  list: (workspaceId?: string) => Promise<AutomaticRule[]>;
+  save: (rule: AutomaticRule) => Promise<AutomaticRule[]>;
+  delete: (id: string) => Promise<void>;
+}
+
 export interface RoutinesDesktopApi {
   list: () => Promise<RoutinesState>;
   save: (input: SaveRoutineInput) => Promise<RoutinesState>;
@@ -3411,6 +3422,7 @@ export interface SahkarmiDesktopApi {
   business: BusinessDesktopApi;
   marketplace: MarketplaceDesktopApi;
   schedules: SchedulesDesktopApi;
+  rules: AutomaticRulesApi;
   routines: RoutinesDesktopApi;
   files: FilesDesktopApi;
   update: UpdateDesktopApi;

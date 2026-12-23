@@ -3159,6 +3159,7 @@ export function App() {
                 </Match>
                 <Match when={view() === "routines"}>
                   <RoutinesView
+                    workspaceId={workspaces().activeWorkspaceId}
                     state={routines()}
                     bots={botList()}
                     onSave={(input) => routineAction(window.sahkarmi.routines.save(input))}

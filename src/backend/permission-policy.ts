@@ -82,6 +82,8 @@ export interface PermissionRequest {
    * A "deny" level and the protected-path rules still come first.
    */
   taint?: { source: string };
+  /** One of the owner's automatic rules asks before this kind of action (A11 G4). */
+  rule?: { reason: string };
 }
 
 export interface PermissionDecision {
@@ -111,6 +113,7 @@ export function decide(
   // anything; one that could read a key file could send it anywhere.
   const guarded = protectedPathReason(request);
   if (guarded) return { effective: "ask", level, reason: guarded, grant: null };
+  if (request.rule) return { effective: "ask", level, reason: request.rule.reason, grant: null };
   const style = policy.askStyle ?? "balanced";
   if (style === "every") {
     return { effective: "ask", level, reason: "You chose to be asked every time.", grant: null };

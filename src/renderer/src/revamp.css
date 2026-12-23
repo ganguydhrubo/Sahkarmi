@@ -6072,8 +6072,9 @@ time,
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
+  min-width: 0;
   margin: 0;
-  padding-inline: 8px;
+  padding-inline: 4px;
 }
 
 /* The search button joins the places' row as an icon (Ctrl+K still opens it). */
@@ -6101,7 +6102,10 @@ time,
 
 .app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .simple-rail-place {
   display: grid;
-  width: 36px;
+  /* Eight icons share a narrow column: they shrink together, so the rail never scrolls sideways. */
+  flex: 0 1 36px;
+  width: auto;
+  min-width: 0;
   place-items: center;
   padding: 0;
 }

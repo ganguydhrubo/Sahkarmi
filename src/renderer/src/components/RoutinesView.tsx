@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, lazy, Show, Suspense } from "solid-js";
 import { FREQUENT_INTERVAL_MINUTES, isFrequentCadence } from "../../../shared/cadence";
 import type {
   Routine,
@@ -86,6 +86,8 @@ interface Draft {
   folder: string;
   enabled: boolean;
 }
+
+const AutomaticRules = lazy(() => import("./AutomaticRules"));
 
 export function describeRoutineCadence(
   cadence: RoutineCadence | null,
@@ -214,6 +216,8 @@ export function RoutinesView(props: {
   onDelete: (routineId: string) => Promise<void>;
   onSetEnabled: (routineId: string, enabled: boolean) => Promise<void>;
   onRunNow: (routineId: string) => Promise<void>;
+  /** Whose automatic rules are shown under the routines (A11 G4). */
+  workspaceId?: string | null;
   onRerunFrom: (runId: string, stepId: string) => Promise<void>;
 }) {
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
@@ -1329,6 +1333,17 @@ export function RoutinesView(props: {
                 </button>
               </div>
             </form>
+          )}
+        </Show>
+        <Show when={!draft() && !describing() && !showTemplates() && props.workspaceId}>
+          {(workspaceId) => (
+            <Suspense>
+              <AutomaticRules
+                workspaceId={workspaceId()}
+                bots={props.bots}
+                routines={props.state.routines}
+              />
+            </Suspense>
           )}
         </Show>
       </div>

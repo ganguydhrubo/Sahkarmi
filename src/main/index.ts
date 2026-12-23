@@ -38,6 +38,7 @@ import { ApiIntegrationService } from "../backend/api-integrations/api-service";
 import { AppMemoryMonitor } from "../backend/app-memory";
 import { ApprovalStore } from "../backend/approval-store";
 import { isUnderRoots, localAttachmentPath } from "../backend/attachment-text";
+import { AutomaticRules } from "../backend/automatic-rules";
 import { BoardService } from "../backend/board-service";
 import { BoardStore } from "../backend/board-store";
 import { BotStore } from "../backend/bot-store";
@@ -68,6 +69,7 @@ import { HandsOnHost } from "../backend/desktop/handson-host";
 import { DeviceService, devicesForCoworker, windowsDeviceReader } from "../backend/devices";
 import { EngineSettingsStore } from "../backend/engine-settings";
 import { FeatureRegistry } from "../backend/feature-registry";
+import { createFolderWatcher } from "../backend/folder-watch";
 import { DEFAULT_GEMINI_ACCOUNT_ID, GeminiAccountStore } from "../backend/gemini-accounts";
 import { listHomeModels, openCodeHomeRunner, understandJob } from "../backend/home-understand";
 import { HostServer } from "../backend/host-server";
@@ -106,6 +108,7 @@ import { designRoutine } from "../backend/routine-designer";
 import { createRoutineExecutor } from "../backend/routine-executor";
 import { parseRoutineCadence, parseRoutineTrigger, RoutineStore } from "../backend/routine-store";
 import { RoutineWebhooks } from "../backend/routine-webhooks";
+import { runRuleCheck } from "../backend/rule-check";
 import { type NewRunEvent, RunEventStore } from "../backend/run-events";
 import { sendScheduleResultToPhone } from "../backend/schedule-phone";
 import { parseCadence, ScheduleStore } from "../backend/schedule-store";
@@ -4765,6 +4768,55 @@ if (!hasSingleInstanceLock) {
       });
       intelligenceService = intelligence;
       service.on("event", (event) => intelligence.handleEvent(event));
+      const rules = new AutomaticRules(app.getPath("userData"), {
+        workspaceOf: (botId) =>
+          service.listBots().find((bot) => bot.id === botId)?.workspaceId ?? null,
+        workFolderOf: (botId) =>
+          service.listBots().find((bot) => bot.id === botId)?.workspacePath ?? null,
+        leadOf: (workspaceId) => {
+          const team = service.listBots().filter((bot) => bot.workspaceId === workspaceId);
+          const ceo = service
+            .listWorkspaces()
+            .workspaces.find((workspace) => workspace.id === workspaceId)?.ceoBotId;
+          return (team.find((bot) => bot.id === ceo) ?? team[0])?.id ?? null;
+        },
+        tell: async (botId, text) => {
+          await service.sendMessage({ botId, text, origin: "system" });
+        },
+        runRoutine: async (id) => {
+          await routines.runNow(id);
+        },
+        runWorkflow: async (id) => {
+          if (!workflowEngine) throw new Error("Workflows are not ready yet.");
+          await workflowEngine.runNow(id);
+        },
+        notify: (rule, detail) => {
+          if (!Notification.isSupported()) return;
+          const notice = new Notification({ title: rule.name, body: detail ?? "Sahkarmi" });
+          notice.on("click", () => openMainWindow());
+          notice.show();
+        },
+        check: runRuleCheck,
+        watch: createFolderWatcher(),
+        log: (message) => appLog.write("warn", message),
+      });
+      service.on("event", (event) => rules.handleEvent(event));
+      service.attachRules((input) => rules.before(input));
+      const rulesReady = rules
+        .initialize()
+        .catch((error) => appLog.write("error", "automatic rules unreadable", String(error)));
+      app.on("before-quit", () => rules.dispose());
+      handleTrusted(IPC_CHANNELS.rulesList, async (workspaceId: unknown) => {
+        await rulesReady;
+        return rules.list(typeof workspaceId === "string" ? workspaceId : undefined);
+      });
+      handleTrusted(IPC_CHANNELS.rulesSave, async (rule: unknown) => {
+        await rulesReady;
+        return rules.save(rule);
+      });
+      handleTrusted(IPC_CHANNELS.rulesDelete, (id: unknown) =>
+        rules.remove(requireString(id, "id")),
+      );
       service.attachLessons(
         (input) => intelligence.lessonsFor(input),
         (botId) => intelligence.trackRecord(botId),

@@ -157,6 +157,7 @@ import {
   localAttachmentSummary,
   namedResultFiles,
 } from "./attachment-text";
+import type { AutomaticRules } from "./automatic-rules";
 import type { BotStore } from "./bot-store";
 import {
   BROWSER_DYNAMIC_TOOLS,
@@ -381,6 +382,13 @@ const FIRST_PROVIDER_STARTS = 2;
 const CHAT_OPEN_WAIT_MS = 4_000;
 
 /** Runs `work` for every item, at most `limit` at a time. */
+/** The kind of action an approval of this category is about, for automatic rules. */
+const APPROVAL_RULE_CATEGORY: Partial<Record<ApprovalCategory, PermissionCategory>> = {
+  payment: "payments",
+  message: "external_messages",
+  submission: "official_forms",
+};
+
 export async function runWithLimit<T>(
   items: readonly T[],
   limit: number,
@@ -742,6 +750,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #memoryAutoContext: () => boolean = () => true;
   #lessonsFor: LessonsPort | null = null;
   #playbookFor: LessonsPort | null = null;
+  /** The owner's automatic rules that stand before an action (A11 G4). */
+  #rulesBefore: AutomaticRules["before"] | null = null;
   #aiRecord: (about: string) => AiRecord = () => ({});
   #trackRecord: (botId: string) => string[] = () => [];
   #routineHost: RoutineHost | null = null;
@@ -4910,8 +4920,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (botId && this.#practising.has(botId) && !allowedInPractice(request)) {
       return { allowed: false, reason: PRACTICE_REFUSAL };
     }
+    const rule = botId
+      ? await this.#rulesBefore?.({
+          botId,
+          turnId: this.#snapshots.get(botId)?.activeTurnId ?? "no-turn",
+          category: request.category,
+          paths: request.paths,
+        })
+      : null;
+    if (rule?.kind === "refuse") return { allowed: false, reason: rule.reason };
     if (!this.#permissions) return { allowed: true, reason: "No permission policy configured." };
-    const full: PermissionRequest = { ...request, botId, provider };
+    const full: PermissionRequest = {
+      ...request,
+      botId,
+      provider,
+      ...(rule ? { rule: { reason: rule.reason } } : {}),
+    };
     const roots = this.#workspaceRoots(botId);
     const guarded = botId ? await this.#taintGate(full, roots, options.command === true) : null;
     if (guarded) return guarded;
@@ -6272,6 +6296,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const category = APPROVAL_CATEGORIES.includes(args.category as ApprovalCategory)
       ? (args.category as ApprovalCategory)
       : "other";
+    // The owner's checklist or block comes before the question reaches the owner.
+    const guarded = APPROVAL_RULE_CATEGORY[category];
+    const rule = guarded
+      ? await this.#rulesBefore?.({
+          botId,
+          turnId: this.#snapshots.get(botId)?.activeTurnId ?? "no-turn",
+          category: guarded,
+        })
+      : null;
+    if (rule?.kind === "refuse") return toolAnswer(false, rule.reason);
     const approval = await this.#approvals.create({
       botId,
       title: args.title,
@@ -8384,6 +8418,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#playbookFor = playbookFor;
     this.#lessonsFor = lessonsFor;
     this.#trackRecord = trackRecord;
+  }
+
+  attachRules(before: AutomaticRules["before"]): void {
+    this.#rulesBefore = before;
   }
 
   /** One line in the chat and a short note with Undo: a scheduled job went to someone else. */

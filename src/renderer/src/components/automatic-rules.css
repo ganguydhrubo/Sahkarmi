@@ -1,0 +1,45 @@
+.automatic-rules-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.automatic-rules-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.automatic-rules-list label,
+.automatic-rules-allow {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.automatic-rules-list strong,
+.automatic-rules-list small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.automatic-rules-ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.automatic-rules-form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 560px;
+}
+
+.automatic-rules-code {
+  font-family: ui-monospace, monospace;
+}
