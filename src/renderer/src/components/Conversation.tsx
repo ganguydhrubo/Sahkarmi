@@ -80,6 +80,7 @@ import {
   formatFileSize,
   revealLabel,
 } from "./conversation/attachments";
+import { type ChatFollow, followChat } from "./conversation/chat-follow";
 import { ExchangeSystemRow } from "./conversation/exchange";
 import { type InspectorTab, InspectorTabs } from "./conversation/InspectorTabs";
 import {
@@ -1833,8 +1834,8 @@ export function Conversation(props: ConversationProps) {
   const previewCaptures = new Map<string, { key: string; at: number }>();
   let browserSentBounds = "";
   let browserGeneration = 0;
-  let stickToLatest = true;
-  let lastScrollTop = 0;
+  /** Follows the newest message until the person moves up (chat-follow.ts). */
+  let follow: ChatFollow | undefined;
   let lastMessageCount = 0;
   let lastLoaded = false;
   const [awayFromLatest, setAwayFromLatest] = createSignal(false);
@@ -2036,40 +2037,40 @@ export function Conversation(props: ConversationProps) {
   }
 
   let scrollFrame: number | undefined;
-  const scrollWish = { instant: false, grew: false, streaming: false };
+  let messagesGrew = false;
 
-  /** Follows new messages only while the owner is at the bottom; scrolling up stops it. */
-  function trackScrollPosition(element: HTMLDivElement) {
-    const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
-    if (remaining <= 80) stickToLatest = true;
-    else if (element.scrollTop < lastScrollTop - 1) stickToLatest = false;
-    lastScrollTop = element.scrollTop;
-    const away = !stickToLatest && remaining > 80;
-    setAwayFromLatest(away);
-    if (!away) setUnseenWhileAway(false);
-  }
-
-  /**
-   * Scrolls to the newest message. Reads the layout once, then writes; returns the position it
-   * set, or null when already there. "auto" sets the position outright (no animation while
-   * text streams in, which would fight every frame).
-   */
-  function scrollToLatest(behavior: ScrollBehavior): number | null {
-    const element = scrollElement;
-    if (!element) return null;
-    const top = element.scrollHeight - element.clientHeight;
-    if (top - element.scrollTop <= 1) return null;
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (behavior === "auto" || reduceMotion) element.scrollTop = top;
-    else element.scrollTo({ top, behavior });
-    return top;
+  /** Sets up the scrolling box: who moves it, and staying at the end while content changes. */
+  function watchScroll(element: HTMLDivElement) {
+    scrollElement = element;
+    const chat = followChat(element, (away) => {
+      setAwayFromLatest(away);
+      if (!away) setUnseenWhileAway(false);
+    });
+    follow = chat;
+    onCleanup(() => chat.dispose());
+    if (typeof ResizeObserver === "undefined") return;
+    // Pictures, tables and cards get their height late: the end stays in view for those too.
+    const sizes = new ResizeObserver(() => {
+      if (chat.following) chat.keep();
+    });
+    sizes.observe(element);
+    for (const child of element.children) sizes.observe(child);
+    const rows = new MutationObserver((changes) => {
+      for (const change of changes) {
+        for (const node of change.addedNodes) if (node instanceof Element) sizes.observe(node);
+        for (const node of change.removedNodes) if (node instanceof Element) sizes.unobserve(node);
+      }
+    });
+    rows.observe(element, { childList: true });
+    onCleanup(() => {
+      sizes.disconnect();
+      rows.disconnect();
+    });
   }
 
   function jumpToLatest() {
-    stickToLatest = true;
-    setAwayFromLatest(false);
-    setUnseenWhileAway(false);
-    scrollToLatest("smooth");
+    follow?.pin();
+    updateScrollFade();
   }
 
   function updateScrollFade(element: HTMLDivElement | undefined = scrollElement) {
@@ -2098,6 +2099,7 @@ export function Conversation(props: ConversationProps) {
   onMount(() => {
     const reveal = (event: Event) => {
       const messageId = (event as CustomEvent<string>).detail;
+      follow?.release();
       const index = props.messages.findIndex((message) => message.id === messageId);
       if (index >= 0 && index < hiddenCount()) showEarlier(Math.max(0, index - 5));
     };
@@ -2204,7 +2206,7 @@ export function Conversation(props: ConversationProps) {
     const last = props.messages.at(-1);
     void last?.body;
     void last?.status;
-    const streaming = Boolean(last?.streaming);
+    void last?.streaming;
     void last?.exchange?.deliveries
       .map((delivery) => `${delivery.id}:${delivery.status}:${delivery.position}`)
       .join();
@@ -2213,38 +2215,21 @@ export function Conversation(props: ConversationProps) {
     const count = props.messages.length;
 
     untrack(() => {
-      let instant = (loaded && !lastLoaded) || lastMessageCount === 0;
-      if (botId !== scrollEffectBotId) {
+      if (botId !== scrollEffectBotId || (loaded && !lastLoaded) || lastMessageCount === 0) {
         scrollEffectBotId = botId;
-        instant = true;
-        stickToLatest = true;
-        setAwayFromLatest(false);
-        setUnseenWhileAway(false);
+        follow?.pin();
       }
-      const grew = count > lastMessageCount;
+      messagesGrew ||= count > lastMessageCount;
       lastMessageCount = count;
       lastLoaded = loaded;
       // One frame per batch of changes: a streamed reply updates many times between frames.
-      scrollWish.instant ||= instant;
-      scrollWish.grew ||= grew;
-      scrollWish.streaming = streaming;
       if (scrollFrame !== undefined) return;
       scrollFrame = requestAnimationFrame(() => {
         scrollFrame = undefined;
-        const wish = { ...scrollWish };
-        scrollWish.instant = false;
-        scrollWish.grew = false;
-        if (!scrollElement) return;
-        if (stickToLatest) {
-          const jump = wish.instant || wish.streaming;
-          const top = scrollToLatest(jump ? "auto" : "smooth");
-          if (top !== null && jump) {
-            // Pinned to the bottom: the fades follow from the position just set, no second read.
-            setFadeAtTop(top > 2);
-            setFadeAtBottom(false);
-            return;
-          }
-        } else if (wish.grew) setUnseenWhileAway(true);
+        const grew = messagesGrew;
+        messagesGrew = false;
+        follow?.keep();
+        if (grew && follow && !follow.following) setUnseenWhileAway(true);
         updateScrollFade();
       });
     });
@@ -2684,7 +2669,6 @@ export function Conversation(props: ConversationProps) {
     const text = override ?? expandComposerMentions(draft.text);
     const attachments = override === undefined ? draft.attachments : [];
     if (!text.trim() && attachments.length === 0) return;
-    stickToLatest = true;
     setSubmitting(true);
     setComposerError(null);
 
@@ -2726,7 +2710,6 @@ export function Conversation(props: ConversationProps) {
     setStartKind("typed");
     setSubmitting(false);
     if (sent) {
-      jumpToLatest();
       finishOnboarding(botId);
       // C0b: what would help with what was just asked, matched on this PC, off the send path.
       if (override === undefined) void offerSuggestion(botId, text);
@@ -2984,13 +2967,19 @@ export function Conversation(props: ConversationProps) {
   let earlierAsked = "";
   // The spot is kept only for this chat and only briefly: if nothing older arrives, a later
   // reply or another chat must not jump to it.
-  let keepFromBottom: { botId: string; fromBottom: number; until: number } | null = null;
+  let keepFromBottom: {
+    botId: string;
+    firstId: string | undefined;
+    fromBottom: number;
+    until: number;
+  } | null = null;
   function loadEarlier() {
     const element = scrollElement;
     const botId = props.bot?.id;
     if (element && botId) {
       keepFromBottom = {
         botId,
+        firstId: props.messages[0]?.id,
         fromBottom: element.scrollHeight - element.scrollTop,
         until: Date.now() + 5_000,
       };
@@ -2999,11 +2988,14 @@ export function Conversation(props: ConversationProps) {
   }
   createEffect(
     on(
-      () => props.messages.length,
-      () => {
+      () => props.messages[0]?.id,
+      (firstId) => {
         const element = scrollElement;
         const kept = keepFromBottom;
+        // Only when older messages really came in above; a new one at the end moves nothing.
+        if (kept && kept.botId === props.bot?.id && kept.firstId === firstId) return;
         keepFromBottom = null;
+        if (follow?.following) return;
         if (!element || !kept || kept.botId !== props.bot?.id || Date.now() > kept.until) return;
         const fromBottom = kept.fromBottom;
         requestAnimationFrame(() => {
@@ -3159,11 +3151,12 @@ export function Conversation(props: ConversationProps) {
         <TaskQueueStrip
           queue={props.queue}
           activeTurnId={props.activeTurnId}
-          onOpenTask={(messageId) =>
+          onOpenTask={(messageId) => {
+            follow?.release();
             document
               .querySelector(`[data-message-id="${CSS.escape(messageId)}"]`)
-              ?.scrollIntoView({ block: "center", behavior: "smooth" })
-          }
+              ?.scrollIntoView({ block: "center", behavior: "smooth" });
+          }}
           onPause={props.onPauseQueue}
           onResume={props.onResumeQueue}
           onCancel={props.onCancelQueuedMessage}
@@ -3184,11 +3177,11 @@ export function Conversation(props: ConversationProps) {
         class="conversation-scroll"
         classList={{ "scroll-fade-top": fadeAtTop(), "scroll-fade-bottom": fadeAtBottom() }}
         ref={(element) => {
-          scrollElement = element;
+          watchScroll(element);
         }}
         onScroll={(event) => {
           const element = event.currentTarget;
-          trackScrollPosition(element);
+          follow?.onScroll();
           updateScrollFade(element);
           const earlier = props.earlierCount ?? 0;
           const key = `${props.bot?.id ?? ""}:${earlier}`;
