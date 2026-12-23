@@ -7,6 +7,14 @@ export interface MorningBrief {
   failed: string[];
   waiting: number;
   next: { title: string; at: string } | null;
+  /** Some of the unfinished work is the person's own task: the Board shows it. */
+  stuckTask?: boolean;
+}
+
+/** The person's own tasks of the last day (work-brief.ts). */
+export interface WorkBrief {
+  done: string[];
+  stuck: string[];
 }
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -21,12 +29,13 @@ export function buildMorningBrief(input: {
   runs: RoutineRun[];
   waiting: number;
   now?: Date;
+  work?: WorkBrief | null;
 }): MorningBrief {
   const now = (input.now ?? new Date()).getTime();
   const recent = (value: string | null | undefined) =>
     !!value && now - Date.parse(value) <= DAY_MS && Date.parse(value) <= now;
-  const ran: string[] = [];
-  const failed: string[] = [];
+  const ran: string[] = [...(input.work?.done ?? [])];
+  const failed: string[] = [...(input.work?.stuck ?? [])];
   for (const task of input.schedules) {
     if (task.lastNote?.kind === "failed" && recent(task.lastNote.at)) failed.push(task.text);
     else if (recent(task.lastRunAt)) ran.push(task.text);
@@ -42,6 +51,7 @@ export function buildMorningBrief(input: {
     ran,
     failed,
     waiting: input.waiting,
+    ...(input.work?.stuck.length ? { stuckTask: true } : {}),
     next: upcoming?.nextRunAt ? { title: upcoming.text, at: upcoming.nextRunAt } : null,
   };
 }
@@ -52,7 +62,7 @@ export function showMorningBrief(
   hasRepeatingWork: boolean,
   now = new Date(),
 ): boolean {
-  if (!hasRepeatingWork && brief.waiting === 0) return false;
+  if (!hasRepeatingWork && brief.waiting === 0 && !brief.stuckTask) return false;
   try {
     return localStorage.getItem(DISMISS_KEY) !== dayKey(now);
   } catch {
@@ -78,7 +88,7 @@ export interface BriefLine {
   open?: BriefPlace;
 }
 
-export type BriefPlace = "activity" | "schedules" | "approvals";
+export type BriefPlace = "activity" | "schedules" | "approvals" | "board";
 
 /** Up to three things for the owner to do today, each one tap away. */
 export function morningBriefToday(
@@ -99,7 +109,7 @@ export function morningBriefToday(
     today.push({
       mark: "!",
       text: t("briefTodoFix", { name: names([failed]) }),
-      open: "schedules",
+      open: brief.stuckTask ? "board" : "schedules",
     });
   }
   // The next run is the card's "Next" line already: it is not repeated under For today (B3).
@@ -131,7 +141,7 @@ export function morningBriefLines(brief: MorningBrief, time: (iso: string) => st
       text: t("briefFailed", { count: String(brief.failed.length) }),
       detail: names(brief.failed),
       tone: "failed",
-      open: "schedules",
+      open: brief.stuckTask ? "board" : "schedules",
     });
   if (brief.waiting > 0)
     lines.push({

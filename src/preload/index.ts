@@ -677,6 +677,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   checkin: {
     get: (botId) => ipcRenderer.invoke(IPC_CHANNELS.checkinGet, botId),
     set: (botId, level) => ipcRenderer.invoke(IPC_CHANNELS.checkinSet, { botId, level }),
+    use: (botId) => ipcRenderer.invoke(IPC_CHANNELS.checkinUse, botId),
   },
   email: {
     status: () => ipcRenderer.invoke(IPC_CHANNELS.emailStatus),

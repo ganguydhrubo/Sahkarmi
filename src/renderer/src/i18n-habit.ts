@@ -26,7 +26,7 @@ export const habitEn = {
   schedulePhoneOff: "Result to phone: off",
   briefMorning: "Good morning. Here is your brief.",
   briefDay: "Your day so far",
-  briefRan: "Ran since yesterday: {count}",
+  briefRan: "Finished since yesterday: {count}",
   briefFailed: "Did not finish: {count}",
   briefWaiting: "Waiting for your OK: {count}",
   briefNothing: "Nothing ran since yesterday.",

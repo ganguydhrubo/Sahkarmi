@@ -267,7 +267,7 @@ describe("morning brief", () => {
       />
     ));
     expect(screen.getByText("Good morning. Here is your brief.")).toBeInTheDocument();
-    expect(screen.getByText("Ran since yesterday: 1")).toBeInTheDocument();
+    expect(screen.getByText("Finished since yesterday: 1")).toBeInTheDocument();
     expect(screen.getByText("Waiting for your OK: 1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Answer now" }));
     expect(onOpenApprovals).toHaveBeenCalled();

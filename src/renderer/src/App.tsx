@@ -92,6 +92,7 @@ import {
   morningBriefText,
   readBriefPhone,
   showMorningBrief,
+  type WorkBrief,
 } from "./morning-brief";
 import type { OfferId } from "./next-steps";
 import {
@@ -589,24 +590,44 @@ export function App() {
   }
   onCleanup(() => clearTimeout(backupNoteTimer));
   onCleanup(watchMilestones());
+  // C6: the report also names the person's own tasks: what is done, what is stuck.
+  const [workBrief, setWorkBrief] = createSignal<WorkBrief | null>(null);
+  const loadWorkBrief = () =>
+    import("./work-brief")
+      .then((module) =>
+        module.readWorkBrief({
+          botIds: workspaceBots().map((bot) => bot.id),
+          queues: queues(),
+          approvals: approvals(),
+        }),
+      )
+      .catch(() => null);
+  createEffect(() => {
+    if (view() !== "home" || briefHidden() || Object.keys(queues()).length === 0) return;
+    void untrack(loadWorkBrief).then(setWorkBrief);
+  });
   // The morning brief to the phone: checked each minute, sent once a day at the owner's time.
   const briefTimer = window.setInterval(() => {
     if (!briefPhoneDue(readBriefPhone())) return;
     const send = window.sahkarmi.email?.sendBrief;
     if (!send) return;
     markBriefSent();
-    const brief = buildMorningBrief({
-      schedules: schedules(),
-      runs: routines().runs,
-      waiting: needsYou(),
-    });
+    const build = (work: WorkBrief | null) =>
+      buildMorningBrief({
+        schedules: schedules(),
+        runs: routines().runs,
+        waiting: needsYou(),
+        work,
+      });
     const time = (iso: string) =>
       new Intl.DateTimeFormat(language(), {
         weekday: "short",
         hour: "numeric",
         minute: "2-digit",
       }).format(new Date(iso));
-    void send(morningBriefText(brief, time)).catch(() => undefined);
+    void loadWorkBrief()
+      .then((work) => send(morningBriefText(build(work), time)))
+      .catch(() => undefined);
   }, 60_000);
   onCleanup(() => window.clearInterval(briefTimer));
   const [workspaces, setWorkspaces] = createSignal<WorkspaceState>({
@@ -3005,6 +3026,7 @@ export function App() {
                               schedules: schedules(),
                               runs: routines().runs,
                               waiting: needsYou(),
+                              work: workBrief(),
                             });
                             return showMorningBrief(
                               brief,

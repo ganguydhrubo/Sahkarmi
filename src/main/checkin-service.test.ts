@@ -12,6 +12,41 @@ afterEach(() => {
 });
 
 describe("check-in service (C3)", () => {
+  it("counts what its own turn used, not the work before it", async () => {
+    dir = mkdtempSync(join(tmpdir(), "sahkarmi-checkin-"));
+    let tokens = 500;
+    const options = {
+      userDataPath: dir,
+      send: async () => ({ messageId: "m1", deliveries: [] }),
+      now: () => new Date(2026, 11, 22, 10, 5),
+      tokensOf: () => tokens,
+      settleMs: 0,
+    };
+    const service = new CheckInService(options);
+    service.setLevel("asha", "quiet");
+    await service.tick();
+    const end = (turnId: string) =>
+      service.handleEvent({
+        type: "turn-completed",
+        botId: "asha",
+        threadId: "t",
+        turnId,
+        status: "completed",
+      });
+    // The owner's own task was running first.
+    tokens = 9_000;
+    end("other");
+    service.handleEvent({
+      type: "queue-changed",
+      snapshot: { botId: "asha", deliveries: [{ messageId: "m1", turnId: "mine" }] },
+    } as never);
+    tokens = 9_700;
+    end("mine");
+    await vi.waitFor(() => expect(service.use("asha")).toEqual({ count: 1, tokens: 700 }));
+    expect(new CheckInService(options).use("asha")).toEqual({ count: 1, tokens: 700 });
+    expect(service.use("amit")).toEqual({ count: 0, tokens: null });
+  });
+
   it("is off until switched on, then writes to the coworker once per slot, and remembers it", async () => {
     dir = mkdtempSync(join(tmpdir(), "sahkarmi-checkin-"));
     let now = new Date(2026, 11, 22, 10, 5);

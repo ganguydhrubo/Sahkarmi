@@ -222,6 +222,12 @@ export class UsageService {
     this.#state.days[key] = bucket;
   }
 
+  /** Everything counted for one coworker so far (it only grows); null when no AI reported it. */
+  tokensOf(botId: string): number | null {
+    const own = Object.entries(this.#state.days).filter(([key]) => key.split("|")[2] === botId);
+    return own.length ? own.reduce((sum, [, bucket]) => sum + bucket.tokens, 0) : null;
+  }
+
   overview(
     providers: AgentProviderStatus[],
     plans: Partial<Record<AgentProviderId, string | null>> = {},

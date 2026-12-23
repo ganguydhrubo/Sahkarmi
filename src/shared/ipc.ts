@@ -355,6 +355,7 @@ export const IPC_CHANNELS = {
   chatCompress: "chat:compress",
   checkinGet: "checkin:get",
   checkinSet: "checkin:set",
+  checkinUse: "checkin:use",
   emailSave: "email:save",
   emailSetCoworker: "email:set-coworker",
   emailRemove: "email:remove",
@@ -3499,6 +3500,7 @@ export interface SahkarmiDesktopApi {
       botId: string,
       level: import("./checkin").CheckInLevel,
     ) => Promise<import("./checkin").CheckInLevel>;
+    use?: (botId: string) => Promise<import("./checkin").CheckInUse>;
   };
   email: EmailDesktopApi;
   /** Sahkarmi Host: use this PC from a phone. Absent in older builds and some tests. */

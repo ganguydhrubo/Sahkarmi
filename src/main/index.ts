@@ -4751,8 +4751,13 @@ if (!hasSingleInstanceLock) {
         userDataPath: app.getPath("userData"),
         send: (botId, text) => service.sendMessage({ botId, text, origin: "system" }),
         mayRun: () => memoryStep(readMemory()) === "free",
+        tokensOf: (botId) => usageService?.tokensOf(botId) ?? null,
       });
+      service.on("event", (event) => checkins.handleEvent(event));
       checkins.start();
+      handleTrusted(IPC_CHANNELS.checkinUse, (botId: unknown) =>
+        checkins.use(requireString(botId, "botId")),
+      );
       handleTrusted(IPC_CHANNELS.checkinGet, (botId: unknown) =>
         checkins.level(requireString(botId, "botId")),
       );

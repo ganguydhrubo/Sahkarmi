@@ -28,7 +28,7 @@ export const habitHi: HabitDictionary = {
   schedulePhoneOff: "नतीजा फ़ोन पर: बंद",
   briefMorning: "सुप्रभात। यह रहा आपका ब्रीफ़",
   briefDay: "आज अब तक",
-  briefRan: "कल से चले: {count}",
+  briefRan: "कल से पूरे हुए: {count}",
   briefFailed: "पूरे नहीं हुए: {count}",
   briefWaiting: "आपकी हाँ का इंतज़ार: {count}",
   briefNothing: "कल से कुछ नहीं चला।",

@@ -16,7 +16,7 @@ import {
   untrack,
 } from "solid-js";
 import type { Suggestion } from "../../../backend/suggest/matcher";
-import { isQuietCheckIn } from "../../../shared/checkin";
+import { type CheckInUse, isQuietCheckIn } from "../../../shared/checkin";
 import type {
   AgentModelId,
   AgentReasoningEffort,
@@ -80,6 +80,7 @@ import { BrowserMoreTabs, BrowserTidiedLine } from "./BrowserMoreTabs";
 import { BrowserPageList, type BrowserStartAction, BrowserStartMenu } from "./BrowserPages";
 import { ComposerEditor, expandComposerMentions } from "./ComposerEditor";
 import { ChoiceCard, PromptCard } from "./ConversationPrompts";
+import { checkInUseLine } from "./checkin-use-words";
 import {
   type AttachmentAction,
   AttachmentCards,
@@ -287,6 +288,7 @@ function UndoChanges(props: { botId: string }) {
 /** C3: how often this coworker checks in on its own (off at the start). */
 function CheckInSetting(props: { botId: string }) {
   const [level, setLevel] = createSignal<"off" | "quiet" | "normal" | "active">("off");
+  const [use, setUse] = createSignal<CheckInUse | null>(null);
   createEffect(
     on(
       () => props.botId,
@@ -294,6 +296,11 @@ function CheckInSetting(props: { botId: string }) {
         void window.sahkarmi.checkin
           ?.get(botId)
           .then(setLevel)
+          .catch(() => undefined);
+        setUse(null);
+        void window.sahkarmi.checkin
+          ?.use?.(botId)
+          .then(setUse)
           .catch(() => undefined);
       },
     ),
@@ -303,6 +310,9 @@ function CheckInSetting(props: { botId: string }) {
       <div>
         <strong>{t("checkinTitle")}</strong>
         <span>{t("checkinHint")}</span>
+        <Show when={(use()?.count ?? 0) > 0 && use()}>
+          {(seen) => <span>{checkInUseLine(language(), seen())}</span>}
+        </Show>
       </div>
       <select
         value={level()}

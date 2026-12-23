@@ -8,6 +8,12 @@ import { isQuietReply, NOTHING_TO_REPORT } from "./quiet-runs";
  */
 export type CheckInLevel = "off" | "quiet" | "normal" | "active";
 
+/** C3: what the check-ins of the last 30 days used. Tokens are null when the AI does not say. */
+export interface CheckInUse {
+  count: number;
+  tokens: number | null;
+}
+
 /** Local hours a check-in may start at, per level (at most four a day). */
 export const CHECKIN_HOURS: Record<Exclude<CheckInLevel, "off">, readonly number[]> = {
   quiet: [10],
