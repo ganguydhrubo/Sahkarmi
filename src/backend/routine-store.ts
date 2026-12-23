@@ -58,6 +58,8 @@ export interface RoutineExecutor {
     routineName: string;
     question: string;
     details: string;
+    /** Something goes out to another person: a spoken yes never counts. */
+    category?: "message";
   }): Promise<RoutineApprovalResult>;
   /** Output steps that post to Telegram. */
   sendTelegram?(text: string): Promise<void>;

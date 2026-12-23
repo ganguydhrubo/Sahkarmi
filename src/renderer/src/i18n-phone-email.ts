@@ -7,7 +7,7 @@ export const phoneEmailEn = {
   phoneEmail: "Email",
   phoneWifi: "Same Wi-Fi or Tailscale",
   emailIntro:
-    "Use your own mailbox, any provider. Sahkarmi signs in with an app password and reads only your replies to its own mails. Mail can take a few seconds to a minute.",
+    "Use your own mailbox, any provider. Sahkarmi signs in with an app password. Mail can take a few seconds to a minute.",
   emailProvider: "Mail provider",
   emailProviderOther: "Other (type the servers)",
   emailAddress: "Your email address",
@@ -25,8 +25,13 @@ export const phoneEmailEn = {
   emailNotConnected: "Not connected right now. Sahkarmi keeps trying.",
   emailCoworker: "Coworker who answers your mail",
   emailCoworkerAuto: "The CEO, or the first coworker",
+  emailReaders: "Who may use this mailbox",
+  emailReadersNone: "Nobody",
+  emailReadersAll: "Every coworker",
+  emailReadersNote:
+    "They can search, read and sort mail and write drafts. Before anything is sent, you see the whole mail and say yes.",
   emailSafety:
-    "Only replies from your own address to Sahkarmi's mails are read; other mail is never opened. Approvals need the 6-digit code from the mail. Payments and messages to other people can only be approved on your computer. The app password stays locked on this computer.",
+    "Only replies from your own address to Sahkarmi's mails are read; other mail is opened only if you allow it above, or if a workflow of yours starts from an email. Approvals need the 6-digit code from the mail. Payments and messages to other people can only be approved on your computer. The app password stays locked on this computer.",
   emailOutlookNote:
     "Outlook, Hotmail and Microsoft 365 no longer allow app passwords for this. They need a Microsoft sign-in that Sahkarmi does not have yet. Please use Gmail, Yahoo, Zoho or another mailbox.",
   emGuideShow: "Show me how ({count} steps, about 2 minutes)",

@@ -359,6 +359,9 @@ describe("starting from outside", () => {
     const team = fakeTeam({ asha: "Your order ships today." });
     const { store, engine, mails } = await setup(team);
     await store.save(reply({ mode: "email", subject: "order" }, true));
+    // Only a mail that fits a switched-on workflow is ever downloaded with its text.
+    expect(engine.waitsForMail({ ...mail, subject: "Hello" })).toBe(false);
+    expect(engine.waitsForMail(mail)).toBe(true);
     engine.mailArrived({ ...mail, subject: "Hello" });
     await engine.idle();
     expect(engine.state().runs).toHaveLength(0);

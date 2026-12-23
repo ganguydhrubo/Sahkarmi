@@ -54,6 +54,17 @@ describe("PhoneSettings", () => {
 });
 
 describe("EmailSettings", () => {
+  it("lets no coworker into the mailbox until the owner chooses one", async () => {
+    const on = { ...off, configured: true, connected: true, address: "me@home.example" };
+    const setReaders = vi.fn(async (readers: string) => ({ ...on, readers }));
+    install({ status: vi.fn(async () => on), setReaders });
+    render(() => <EmailSettings bots={[]} />);
+    const choice = (await screen.findByLabelText(/Who may use this mailbox/)) as HTMLSelectElement;
+    expect(choice.value).toBe("none");
+    fireEvent.change(choice, { target: { value: "all" } });
+    await waitFor(() => expect(setReaders).toHaveBeenCalledWith("all"));
+  });
+
   it("picks Gmail from the address and connects with its servers; the password leaves the screen", async () => {
     const email = install();
     render(() => <EmailSettings bots={[]} />);

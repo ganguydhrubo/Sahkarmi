@@ -1815,6 +1815,7 @@ describe("Claude client: Sahkarmi's MCP tools", () => {
         "create_or_update_routine",
         "decide_approval",
         "delegate_approval_authority",
+        "desk",
         "list_agents",
         "list_approvals",
         "list_devices",

@@ -50,6 +50,8 @@ import { BrowserProfileStore } from "../backend/browser-profiles";
 import { browserPagesFromAudit } from "../backend/browser-state";
 import { BudgetStore } from "../backend/budget-store";
 import { BusinessStore } from "../backend/business-store";
+import { imapMailbox } from "../backend/channels/imap-mailbox";
+import { mailDesk } from "../backend/channels/mail-desk";
 import {
   resolveClaudeCli,
   resolveCodexCli,
@@ -62,6 +64,7 @@ import { memoryStep } from "../backend/concurrency";
 import { attachContextMenu } from "../backend/context-menu";
 import { MAX_INSTRUCTIONS_CHARS } from "../backend/coworker-instructions";
 import { CustomSkills, parseSkillMarkdown } from "../backend/custom-skills";
+import { Desk } from "../backend/desk";
 import { DesktopHost, type DesktopHostLike } from "../backend/desktop/desktop-host";
 import { DesktopMacHost, type MacDesktopPermission } from "../backend/desktop/desktop-mac-host";
 import { desktopControlSupported } from "../backend/desktop/desktop-tools";
@@ -4837,6 +4840,8 @@ if (!hasSingleInstanceLock) {
       });
       service.on("event", (event) => rules.handleEvent(event));
       service.attachRules((input) => rules.before(input));
+      const desk = new Desk();
+      service.attachDesk(desk);
       const rulesReady = rules
         .initialize()
         .catch((error) => appLog.write("error", "automatic rules unreadable", String(error)));
@@ -5111,13 +5116,37 @@ if (!hasSingleInstanceLock) {
       });
       powerMonitor.on("resume", () => phoneChannels?.email?.wake());
       // "When an email arrives" workflows hear about each new mail (never the owner's commands).
-      phoneChannels.email?.setMailListener((mail) =>
-        workflowEngine?.mailArrived({
-          from: mail.from ?? "",
-          subject: mail.subject,
-          text: mail.text,
-          messageId: mail.messageId,
-          references: mail.references,
+      phoneChannels.email?.setMailListener(
+        (mail) =>
+          workflowEngine?.mailArrived({
+            from: mail.from ?? "",
+            subject: mail.subject,
+            text: mail.text,
+            messageId: mail.messageId,
+            references: mail.references,
+          }),
+        (mail) => workflowEngine?.waitsForMail(mail) ?? false,
+      );
+      // C5: coworkers the owner let in may read, sort and draft in that mailbox.
+      desk.add(
+        mailDesk({
+          mailbox: (botId) => {
+            const settings = phoneChannels?.email?.settingsFor(botId);
+            return settings ? imapMailbox(settings) : null;
+          },
+          send: async (mail) => {
+            const email = phoneChannels?.email;
+            if (!email) throw new Error("Email is not connected.");
+            await email.sendTo(mail);
+          },
+          askToSend: ({ botId }, mail) =>
+            service.askToSend({
+              botId,
+              title: `Send this email to ${mail.to}?`.slice(0, 200),
+              details: `To: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}`,
+            }),
+          tell: (botId, text) => service.sendMessage({ botId, text, origin: "system" }),
+          log: (message) => appLog.write("warn", message),
         }),
       );
       // Devices (Windows): read-only list, a quick check now and then, and a notice on a new problem.

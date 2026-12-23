@@ -11,6 +11,7 @@ export interface RoutineAgentPort extends DeliveryWaitPort {
     routineName: string;
     question: string;
     details: string;
+    category?: "message";
     timeoutMs: number;
   }): Promise<RoutineApprovalResult>;
 }

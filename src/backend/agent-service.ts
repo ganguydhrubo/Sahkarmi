@@ -217,6 +217,7 @@ import {
   saveInstructions,
 } from "./coworker-instructions";
 import { CustomSkills, customSkillLines, UNTRUSTED_SKILL_NOTE } from "./custom-skills";
+import type { Desk } from "./desk";
 import { DesktopControlService } from "./desktop/desktop-control";
 import type { DesktopHostLike } from "./desktop/desktop-host";
 import {
@@ -750,6 +751,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #knowledgeEnabled: () => boolean = () => true;
   #memoryAutoContext: () => boolean = () => true;
   #lessonsFor: LessonsPort | null = null;
+  #desk: Desk | null = null;
   #playbookFor: LessonsPort | null = null;
   /** The owner's automatic rules that stand before an action (A11 G4). */
   #rulesBefore: AutomaticRules["before"] | null = null;
@@ -1902,6 +1904,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     routineName: string;
     question: string;
     details: string;
+    /** "message": something goes out to another person, so a spoken yes never counts. */
+    category?: "message";
     timeoutMs: number;
   }): Promise<RoutineApprovalResult> {
     if (!this.#approvals) throw new Error("Approvals are unavailable.");
@@ -1909,7 +1913,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       botId: input.botId,
       title: input.question,
       details: input.details,
-      category: "other",
+      category: input.category ?? "other",
       kind: "permission",
       ownerOnly: true,
       workspaceId: this.#store.list().find((bot) => bot.id === input.botId)?.workspaceId,
@@ -6028,6 +6032,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         }
         return toolAnswer(!text.includes('"success":false'), text);
       }
+      case "desk": {
+        const bot = this.#store.list().find((candidate) => candidate.id === senderBotId);
+        if (!this.#desk || !bot) return toolAnswer(false, "The desk is not ready yet.");
+        try {
+          const answer = await this.#desk.call(
+            {
+              botId: senderBotId,
+              workspaceId: bot.workspaceId,
+              turnId: this.#snapshots.get(senderBotId)?.activeTurnId ?? null,
+            },
+            args?.action,
+            args?.input,
+          );
+          if (answer.taint) this.#markTaint(senderBotId, answer.taint);
+          return toolAnswer(true, capToolText(answer.text));
+        } catch (error) {
+          return toolAnswer(false, failure(error));
+        }
+      }
       case "update_plan":
         this.#showPlanFromTool(senderBotId, params.turnId, args ?? {});
         return toolAnswer(true, JSON.stringify({ success: true, shownToOwner: true }));
@@ -7113,6 +7136,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (playbook?.length) text = `${text}\n\n${playbook.join("\n")}`;
       const lessons = this.#lessonsFor?.(task);
       if (lessons?.length) text = `${text}\n\n${lessonLines(lessons).join("\n")}`;
+      const desk =
+        this.#desk?.hints({ botId: bot.id, workspaceId: bot.workspaceId }, delivery.text) ?? [];
+      if (desk.length) text = `${text}\n\n${desk.join("\n")}`;
       if (wantsDashboard(delivery.text)) text = `${text}\n\n${dashboardGuide()}`;
     }
 
@@ -8420,6 +8446,33 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#playbookFor = playbookFor;
     this.#lessonsFor = lessonsFor;
     this.#trackRecord = trackRecord;
+  }
+
+  attachDesk(desk: Desk): void {
+    this.#desk = desk;
+  }
+
+  /**
+   * The owner's yes for one outside message whose whole text is on the card. No earlier yes, no
+   * permission level and no voice stands in for it; a rule of the owner can still refuse it.
+   */
+  async askToSend(input: { botId: string; title: string; details: string }): Promise<boolean> {
+    const rule = await this.#rulesBefore?.({
+      botId: input.botId,
+      turnId: this.#snapshots.get(input.botId)?.activeTurnId ?? "no-turn",
+      category: "external_messages",
+    });
+    if (rule?.kind === "refuse") return false;
+    const name = this.#store.list().find((bot) => bot.id === input.botId)?.name ?? "Sahkarmi";
+    const answer = await this.requestRoutineApproval({
+      botId: input.botId,
+      routineName: name,
+      question: input.title,
+      details: input.details,
+      category: "message",
+      timeoutMs: 24 * 60 * 60_000,
+    });
+    return (typeof answer === "string" ? answer : answer.decision) === "approved";
   }
 
   attachRules(before: AutomaticRules["before"]): void {

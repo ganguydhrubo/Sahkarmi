@@ -359,6 +359,7 @@ export const IPC_CHANNELS = {
   checkinUse: "checkin:use",
   emailSave: "email:save",
   emailSetCoworker: "email:set-coworker",
+  emailSetReaders: "email:set-readers",
   emailRemove: "email:remove",
   telegramSetToken: "telegram:set-token",
   telegramSetCoworker: "telegram:set-coworker",
@@ -4029,6 +4030,9 @@ export interface ComposioConnectionStatus {
 
 /** Chatting with coworkers from Telegram, as Settings > Telegram shows it (never the token). */
 /** Email as the phone channel: the owner's own mailbox (see channels/email-channel.ts). */
+/** Who may read, sort and draft in the connected mailbox: "none", "all" or a coworker's id. */
+export type MailReaders = string;
+
 export interface EmailStatus {
   configured: boolean;
   connected: boolean;
@@ -4036,6 +4040,7 @@ export interface EmailStatus {
   imapHost: string | null;
   smtpHost: string | null;
   coworkerId: string | null;
+  readers?: MailReaders;
   /** When the owner's last reply to Sahkarmi arrived. */
   lastMailAt: string | null;
   error: string | null;
@@ -4058,6 +4063,7 @@ export interface EmailDesktopApi {
   status: () => Promise<EmailStatus>;
   save: (input: SaveEmailSettings) => Promise<EmailStatus>;
   setCoworker: (botId: string) => Promise<EmailStatus>;
+  setReaders?: (readers: MailReaders) => Promise<EmailStatus>;
   remove: () => Promise<EmailStatus>;
   /** The morning brief, sent to every phone channel connected (Telegram, email). */
   sendBrief?: (text: string) => Promise<string[]>;

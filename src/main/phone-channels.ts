@@ -103,6 +103,14 @@ export function setUpPhoneChannels(input: {
     if (typeof botId !== "string" || !botId) throw new Error("Choose a coworker.");
     return need().setCoworker(botId);
   });
+  handleTrusted(IPC_CHANNELS.emailSetReaders, (readers: unknown) => {
+    const known =
+      readers === "none" ||
+      readers === "all" ||
+      service.listBots().some((bot) => bot.id === readers);
+    if (typeof readers !== "string" || !known) throw new Error("Choose a coworker.");
+    return need().setReaders(readers);
+  });
   handleTrusted(IPC_CHANNELS.emailRemove, () =>
     afterThing(need().remove(), "email-channel", "removed"),
   );

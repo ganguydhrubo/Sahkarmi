@@ -1,5 +1,11 @@
 import { join } from "node:path";
-import type { AgentEvent, ApprovalRequest, EmailStatus, SaveEmailSettings } from "../../shared/ipc";
+import type {
+  AgentEvent,
+  ApprovalRequest,
+  EmailStatus,
+  MailReaders,
+  SaveEmailSettings,
+} from "../../shared/ipc";
 import { JsonFile } from "../json-file";
 import { isRecord } from "../protocol";
 import type { SecretCodec } from "../secret-store";
@@ -67,6 +73,8 @@ export interface MailTransport {
     afterUid: number | null;
     uidValidity: number | null;
     onMail: (mail: IncomingMail) => Promise<void>;
+    /** A workflow waits for a mail like this: its text is needed. */
+    wanted?: (mail: { from: string; subject: string }) => boolean;
     onClose: (error?: unknown) => void;
     /** A read of new mail failed (the connection itself is still up). */
     onError?: (error: Error) => void;
@@ -89,6 +97,8 @@ interface StoredEmail {
   smtpHost: string;
   smtpPort: number;
   coworkerId: string | null;
+  /** "none", "all" or one coworker: who may read and draft here. Absent: nobody. */
+  readers?: MailReaders;
   /** Message-IDs of mails Sahkarmi sent (newest last): a reply must answer one of these. */
   sent: string[];
   lastUid: number | null;
@@ -150,6 +160,7 @@ export class EmailChannel implements Channel {
   readonly #pending: PendingReply[] = [];
   readonly #notified = new Set<string>();
   #mailListener: ((mail: IncomingMail) => void) | null = null;
+  #mailWanted: ((mail: { from: string; subject: string }) => boolean) | null = null;
 
   constructor(options: EmailChannelOptions) {
     this.#file = new JsonFile(join(options.userDataPath, FILE), { recoverCorrupt: true });
@@ -177,6 +188,7 @@ export class EmailChannel implements Channel {
       imapHost: state?.imapHost ?? null,
       smtpHost: state?.smtpHost ?? null,
       coworkerId: state?.coworkerId ?? null,
+      readers: state?.readers ?? "none",
       lastMailAt: this.#lastMailAt,
       error: this.#error,
     };
@@ -221,6 +233,7 @@ export class EmailChannel implements Channel {
       smtpHost: settings.smtpHost,
       smtpPort: settings.smtpPort,
       coworkerId: input.coworkerId ?? this.#state?.coworkerId ?? null,
+      readers: sameBox ? (this.#state?.readers ?? "none") : "none",
       sent: sameBox ? (this.#state?.sent ?? []) : [],
       lastUid: sameBox ? (this.#state?.lastUid ?? null) : null,
       uidValidity: sameBox ? (this.#state?.uidValidity ?? null) : null,
@@ -287,7 +300,7 @@ export class EmailChannel implements Channel {
           "",
           "3. Payments and messages to other people: approve these only on your computer.",
           "",
-          "Only your replies to Sahkarmi mails are read. Other mail in your inbox is never opened.",
+          "Only your replies to Sahkarmi mails are read. Other mail is opened only if you let a coworker read this mailbox, or start a workflow from an email.",
           "",
           "Sahkarmi",
         ].join("\n"),
@@ -311,6 +324,7 @@ export class EmailChannel implements Channel {
         afterUid: state.lastUid,
         uidValidity: state.uidValidity,
         onMail: (mail) => this.#onMail(mail),
+        wanted: (mail) => this.#mailWanted?.(mail) ?? false,
         onClose: (error) => this.#onClose(transport, error),
         onError: (error) => this.#log("warn", "Email: reading new mail failed", error),
       });
@@ -371,8 +385,28 @@ export class EmailChannel implements Channel {
    * "When an email arrives" workflows: told about every new mail that is not one of ours and not
    * the owner's own answer to one of ours. What they do with it goes through approvals as usual.
    */
-  setMailListener(listener: ((mail: IncomingMail) => void) | null): void {
+  setMailListener(
+    listener: ((mail: IncomingMail) => void) | null,
+    wanted: ((mail: { from: string; subject: string }) => boolean) | null = null,
+  ): void {
     this.#mailListener = listener;
+    this.#mailWanted = wanted;
+  }
+
+  /** Who may read, sort and draft in this mailbox (C5): nobody until the owner chooses. */
+  async setReaders(readers: MailReaders): Promise<EmailStatus> {
+    if (!this.#state) throw new Error("Set up email first.");
+    this.#state.readers = readers;
+    await this.#save();
+    return this.#changed();
+  }
+
+  /** The mailbox's own settings for one coworker, or null when it may not use it. */
+  settingsFor(botId: string): MailServerSettings | null {
+    const state = this.#state;
+    if (!state || (state.readers !== "all" && state.readers !== botId)) return null;
+    const password = this.#codec.open(state.password);
+    return password ? { ...serverOf(state), password } : null;
   }
 
   /**

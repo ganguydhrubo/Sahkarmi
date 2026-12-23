@@ -52,6 +52,10 @@ const tool = <S>(name: string, description: string, inputSchema: S) =>
 export const ROUTINE_TOOL_DESCRIPTION =
   "Create or change a routine that runs on a schedule. Use it whenever the owner agrees to a recurring task: writing a file schedules nothing. The same name for the same coworker updates that routine. Times are the owner's local time.";
 
+export const DESK_TOOL_DESCRIPTION =
+  'More that Sahkarmi can do for you, each under an action name: for example the owner\'s mailbox when it is open to you. Call it with action "help" to see what is switched on for you now.';
+export const DESK_INPUT_HELP = "The action's fields as JSON text.";
+
 export const SAHKARMI_DYNAMIC_TOOLS = {
   type: "namespace",
   name: "sahkarmi",
@@ -368,6 +372,17 @@ export const SAHKARMI_DYNAMIC_TOOLS = {
           },
         },
         ["knowledgeBaseId", "documentId"] as const,
+      ),
+    ),
+    tool(
+      "desk",
+      DESK_TOOL_DESCRIPTION,
+      closedObject(
+        {
+          action: { type: "string", minLength: 1, maxLength: 60 },
+          input: { type: "string", description: DESK_INPUT_HELP },
+        },
+        ["action"] as const,
       ),
     ),
   ],

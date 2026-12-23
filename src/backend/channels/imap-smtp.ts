@@ -7,6 +7,7 @@ import type {
   MailTransportFactory,
   OutgoingMail,
 } from "./email-channel";
+import { mailWords } from "./imap-mailbox";
 
 /** How often the inbox is looked at even without an IDLE notice. */
 const POLL_MS = 60_000;
@@ -27,8 +28,8 @@ interface FetchedMessage {
 /**
  * The real mail connection: imapflow (MIT) waits on the inbox with IMAP IDLE, nodemailer
  * (MIT-0) sends. Both talk only to the owner's own mail server, over TLS, with the owner's own
- * app password. Mail other than the owner's replies to Sahkarmi is never downloaded: only its
- * headers are read, and nothing is ever marked read, moved or deleted.
+ * app password. Here only the owner's replies to Sahkarmi are downloaded, and mails that start a
+ * workflow the owner switched on; of others only the headers are read. Nothing is marked read.
  */
 
 const MAX_BODY_BYTES = 256 * 1024;
@@ -68,7 +69,7 @@ export function headerValues(raw: Buffer | string | undefined, name: string): st
     .map((line) => line.slice(prefix.length).trim());
 }
 
-async function readText(stream: NodeJS.ReadableStream): Promise<string> {
+export async function readText(stream: NodeJS.ReadableStream): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of stream) {
@@ -137,7 +138,7 @@ class ImapSmtp implements MailTransport {
           }
           for (const message of fresh) {
             last = message.uid;
-            await input.onMail(await this.#toMail(client, message));
+            await input.onMail(await this.#toMail(client, message, input.wanted));
           }
         })
         .catch((error) =>
@@ -155,7 +156,11 @@ class ImapSmtp implements MailTransport {
     return { uidValidity, lastUid: last };
   }
 
-  async #toMail(client: ImapFlow, message: FetchedMessage): Promise<IncomingMail> {
+  async #toMail(
+    client: ImapFlow,
+    message: FetchedMessage,
+    wanted?: (mail: { from: string; subject: string }) => boolean,
+  ): Promise<IncomingMail> {
     const from = message.envelope?.from?.[0]?.address ?? null;
     const base = {
       uid: message.uid,
@@ -167,9 +172,14 @@ class ImapSmtp implements MailTransport {
       authenticationResults: headerValues(message.headers, "authentication-results"),
       sentBySahkarmi: headerValues(message.headers, MARK).length > 0,
     };
-    // Only the owner's own mail is ever opened; for anyone else the body is not downloaded.
+    // The owner's own mail, or one that starts a workflow the owner switched on. For anyone else
+    // the body is not downloaded.
     const owner = this.#settings.address.toLowerCase();
-    if (from?.toLowerCase() !== owner || base.sentBySahkarmi) return { ...base, text: "" };
+    if (base.sentBySahkarmi) return { ...base, text: "" };
+    if (from?.toLowerCase() !== owner) {
+      if (!wanted?.({ from: from ?? "", subject: base.subject })) return { ...base, text: "" };
+      return { ...base, text: await mailWords(client, message.uid, message.bodyStructure) };
+    }
     const part = plainPart(message.bodyStructure as BodyNode | undefined);
     if (!part) return { ...base, text: "" };
     const download = await client.download(String(message.uid), part, { uid: true });

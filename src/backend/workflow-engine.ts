@@ -490,14 +490,16 @@ export class WorkflowEngine {
   }
 
   /** A mail arrived: every switched-on "When an email arrives" workflow whose words match. */
+  /** True when a switched-on workflow waits for a mail like this one. */
+  waitsForMail(mail: { from: string; subject: string }): boolean {
+    if (!this.#started || this.#paused) return false;
+    return this.#store.workflows().some((workflow) => mailFits(workflow, mail));
+  }
+
   mailArrived(mail: WorkflowIncomingMail): void {
     if (!this.#started || this.#paused) return;
-    const has = (text: string, words?: string) =>
-      !words || text.toLowerCase().includes(words.toLowerCase());
     for (const workflow of this.#store.workflows()) {
-      const start = workflow.start;
-      if (!workflow.enabled || start.mode !== "email") continue;
-      if (!has(mail.from, start.from) || !has(mail.subject, start.subject)) continue;
+      if (!mailFits(workflow, mail)) continue;
       const references = (mail.references ?? "").split(/\s+/).filter(Boolean).slice(-20);
       const input = `From: ${mail.from}\nSubject: ${mail.subject}\n\n${mail.text}`;
       void this.#startFrom(workflow, "email", input, {
@@ -1089,6 +1091,7 @@ export class WorkflowEngine {
       const decision = await executor.askApproval({
         botId: asker,
         routineName: workflow.name,
+        category: "message",
         question: `Send this email to ${to}?`.slice(0, 200),
         details: capped(step.reply, APPROVAL_PREVIEW),
       });
@@ -1127,4 +1130,12 @@ export class WorkflowEngine {
     );
     return bots.find((bot) => bot.id === used?.botId)?.workspaceId ?? bots[0]?.workspaceId;
   }
+}
+
+function mailFits(workflow: WorkflowGraph, mail: { from: string; subject: string }): boolean {
+  const { start } = workflow;
+  if (!workflow.enabled || start.mode !== "email") return false;
+  const has = (text: string, words?: string) =>
+    !words || text.toLowerCase().includes(words.toLowerCase());
+  return has(mail.from, start.from) && has(mail.subject, start.subject);
 }

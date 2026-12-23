@@ -203,6 +203,20 @@ describe("EmailChannel: connecting", () => {
     await email.stop();
   });
 
+  it("opens the mailbox to a coworker only when the owner chose it", async () => {
+    const { email } = await connected();
+    expect(email.status().readers).toBe("none");
+    expect(email.settingsFor("bot_a")).toBeNull();
+    await email.setReaders("bot_a");
+    expect(email.settingsFor("bot_a")).toMatchObject({ address: OWNER, password: PASSWORD });
+    expect(email.settingsFor("bot_b")).toBeNull();
+    await email.setReaders("all");
+    expect(email.settingsFor("bot_b")).not.toBeNull();
+    // The password is only for the app's own connection, never in what the window gets.
+    expect(JSON.stringify(email.status())).not.toContain(PASSWORD);
+    await email.stop();
+  });
+
   it("turns mail errors into plain words", () => {
     expect(plainMailError(Object.assign(new Error("x"), { code: "ENOTFOUND" }))).toMatch(
       /not found/,

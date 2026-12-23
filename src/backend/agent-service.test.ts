@@ -3929,7 +3929,7 @@ function planEvents(
 }
 
 /** The `sahkarmi` tool namespace's schema fingerprint (descriptions left out). */
-const TEAM_TOOL_SHAPE = "c3d693ae4b3dbdb1";
+const TEAM_TOOL_SHAPE = "29b98a1b2d939083";
 
 /** A bot store and mailbox in this test's own folder. */
 function openStores(): { store: BotStore; mailbox: MailboxStore } {
@@ -4957,6 +4957,7 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
       "list_knowledge_bases",
       "search_knowledge_base",
       "read_document_section",
+      "desk",
     ]);
     const send = team?.tools?.find((tool) => tool.name === "send_message");
     expect(send?.inputSchema.required).toEqual(["recipientBotIds", "text"]);

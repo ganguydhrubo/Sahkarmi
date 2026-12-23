@@ -86,6 +86,8 @@ export function formatToolDisplay(tool: ToolCallSummary): {
   } else if (tool.name === "read_document_section") {
     title = t("toolReadDocument");
     subtitle = typeof parsed?.page === "number" ? `p. ${parsed.page}` : "";
+  } else if (tool.name === "desk" && String(parsed?.action ?? "").startsWith("mail_")) {
+    title = t("phoneEmail");
   } else if (tool.name === "list_skills") {
     title = t("toolListSkills");
   } else if (tool.name === "read_skill") {

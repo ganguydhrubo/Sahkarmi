@@ -110,6 +110,25 @@ export function EmailSettings(props: { bots: BotProfile[] }) {
             <For each={props.bots}>{(bot) => <option value={bot.id}>{bot.name}</option>}</For>
           </select>
         </label>
+        <Show when={api().setReaders}>
+          {(save) => (
+            <label>
+              {t("emailReaders")}
+              <select
+                value={status()?.readers ?? "none"}
+                onChange={(event) => {
+                  const readers = event.currentTarget.value;
+                  void run(() => save()(readers));
+                }}
+              >
+                <option value="none">{t("emailReadersNone")}</option>
+                <option value="all">{t("emailReadersAll")}</option>
+                <For each={props.bots}>{(bot) => <option value={bot.id}>{bot.name}</option>}</For>
+              </select>
+              <small>{t("emailReadersNote")}</small>
+            </label>
+          )}
+        </Show>
         <div class="settings-buttons">
           <button type="button" disabled={busy()} onClick={() => void disconnect()}>
             {t("emailRemove")}

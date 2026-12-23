@@ -1,7 +1,12 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { ROUTINE_TOOL_DESCRIPTION, WEEK_DAYS } from "../agent-service/team-tools";
+import {
+  DESK_INPUT_HELP,
+  DESK_TOOL_DESCRIPTION,
+  ROUTINE_TOOL_DESCRIPTION,
+  WEEK_DAYS,
+} from "../agent-service/team-tools";
 import {
   APPROVAL_DETAILS_HELP,
   APPROVAL_TITLE_HELP,
@@ -347,6 +352,15 @@ function teamServer(bridge: ToolBridge) {
           chunkIndex: z.number().int().min(0).optional(),
         },
         forward("read_document_section"),
+      ),
+      tool(
+        "desk",
+        DESK_TOOL_DESCRIPTION,
+        {
+          action: z.string().min(1).max(60),
+          input: z.string().optional().describe(DESK_INPUT_HELP),
+        },
+        forward("desk"),
       ),
       tool("list_skills", LIST_SKILLS_DESCRIPTION, {}, forward("list_skills")),
       tool(
