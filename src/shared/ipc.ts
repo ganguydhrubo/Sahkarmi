@@ -494,6 +494,47 @@ export interface UpdateStatus {
   progress: number | null;
   checkedAt: string | null;
   message: string | null;
+  /** Why the last step failed, as a fixed word the window can say in the owner's language. */
+  failure?: UpdateFailure | undefined;
+  /** The plain line to show instead of `message`, where the window has one. */
+  note?: "retrying" | "manual" | "installing" | undefined;
+  /** How this copy got here; the Store and Scoop update their own copies (A15 point 5). */
+  origin?: "installer" | "store" | "scoop" | "other" | undefined;
+  lastTry?: UpdateLastTry | undefined;
+}
+
+export type UpdateReason =
+  | "no-internet"
+  | "timeout"
+  | "server-busy"
+  | "rate-limit"
+  | "not-found"
+  | "checksum"
+  | "signature"
+  | "file-in-use"
+  | "disk-full"
+  | "install-did-not-start"
+  | "installer-code"
+  | "other";
+
+export interface UpdateFailure {
+  where: "check" | "download" | "install";
+  reason: UpdateReason;
+  /** The HTTP status or the error's code as one short word; never the error's text. */
+  kind?: string;
+  /** The installer's exit code. */
+  code?: number;
+}
+
+export type UpdateWay = "on-quit" | "on-start" | "restart-button";
+
+export interface UpdateLastTry {
+  version: string;
+  at: string;
+  ok: boolean;
+  way?: UpdateWay;
+  reason?: UpdateReason;
+  code?: number;
 }
 
 export interface ExportResult {

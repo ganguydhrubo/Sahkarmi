@@ -95,7 +95,7 @@ import { ProviderConnect } from "./ProviderConnect";
 import { SkillsSettings } from "./SkillsSettings";
 import { StorageView } from "./StorageView";
 import { Tip } from "./Tip";
-import { UpdateControl } from "./UpdateControl";
+import { UpdateControl, UpdateFacts } from "./UpdateControl";
 import { VaultSettings } from "./VaultSettings";
 import { VoiceSettings } from "./VoiceSettings";
 import "./settings-look.css";
@@ -815,12 +815,19 @@ export function SettingsView(props: SettingsViewProps) {
               <section class="settings-card">
                 <Show
                   when={props.updateStatus.phase !== "unsupported"}
-                  fallback={<p class="settings-meta">{props.updateStatus.message}</p>}
+                  fallback={
+                    <Show when={!["store", "scoop"].includes(props.updateStatus.origin ?? "")}>
+                      <p class="settings-meta">{props.updateStatus.message}</p>
+                    </Show>
+                  }
                 >
                   <p class="settings-meta">{t("updateAutomatic")}</p>
                   <UpdateControl status={props.updateStatus} onAction={props.onUpdateAction} />
                 </Show>
-                <p class="settings-meta">{t("updatePermissionHint")}</p>
+                <UpdateFacts status={props.updateStatus} />
+                <Show when={props.updateStatus.phase !== "unsupported"}>
+                  <p class="settings-meta">{t("updatePermissionHint")}</p>
+                </Show>
               </section>
               <Show when={props.aiUpdates}>
                 <section class="settings-card">{props.aiUpdates}</section>

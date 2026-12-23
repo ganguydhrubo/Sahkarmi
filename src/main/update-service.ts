@@ -9,7 +9,8 @@ import {
   type UpdateDownloadedEvent,
   type UpdateInfo,
 } from "electron-updater";
-import type { UpdateStatus } from "../shared/ipc";
+import type { UpdateFailure, UpdateLastTry, UpdateStatus, UpdateWay } from "../shared/ipc";
+import { installReason, type UpdateRecordStore, updateFailure } from "./update-outcome";
 
 /** The part of electron-updater's AppUpdater this service drives. */
 export type UpdateAdapter = Pick<
@@ -26,13 +27,32 @@ export type UpdateAdapter = Pick<
 
 export type UpdateServiceEvents = {
   status: [UpdateStatus];
+  /** What really happened, once each; the source of the usage events (A15 points 1 and 4). */
+  step: [UpdateStep];
 };
+
+export type UpdateStep =
+  | { step: "found" | "downloaded" | "install-started" }
+  | ({ step: "failed" } & UpdateFailure)
+  | {
+      step: "installed" | "install-failed";
+      way?: UpdateWay;
+      /** Whole hours between the finished download and the try. */
+      hours?: number;
+      reason?: UpdateFailure["reason"];
+      code?: number;
+    };
 
 /** One "Restart to update" click, kept on disk so the next start can tell whether it worked. */
 export interface InstallAttempt {
   version: string;
   count: number;
   at: string;
+  way?: UpdateWay;
+  /** The one try at a start was used for this version. */
+  atStart?: boolean;
+  /** Its outcome was already counted. */
+  told?: boolean;
 }
 
 export interface InstallAttemptStore {
@@ -46,6 +66,10 @@ export interface UpdateServiceOptions {
   /** Stops coworkers and background work before the installer takes over. */
   beforeInstall: () => Promise<unknown>;
   installAttempts?: InstallAttemptStore;
+  record?: UpdateRecordStore;
+  origin?: UpdateStatus["origin"];
+  /** The app's language, kept for the line shown when an update goes in at a start. */
+  language?: () => string;
   afterFailedInstall?: () => void;
   installTimeoutMs?: number;
   unsupportedMessage?: string;
@@ -79,6 +103,9 @@ const BUSY_PHASES: ReadonlySet<UpdateStatus["phase"]> = new Set([
 ]);
 const INSTALLING_MESSAGE =
   "Installing. Sahkarmi closes now and opens again by itself, usually within a minute (a few minutes if antivirus is checking the new files).";
+/** After this many failed checks in a row the next ones wait longer (A15 point 2). */
+const SLOW_AFTER_FAILURES = 3;
+const SLOW_CHECKS_MS = [60 * 60 * 1_000, 6 * 60 * 60 * 1_000];
 /** A check the owner did not ask for that hit a passing problem tries again this soon. */
 const QUIET_RETRY_MS = 2 * 60 * 1_000;
 /** After this many Restart clicks that changed nothing, the update is handed to the browser. */
@@ -120,6 +147,10 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   #installOnQuit = false;
   /** A background check is running: a passing network problem is not shown as an error. */
   #quietCheck = false;
+  #failedChecks = 0;
+  /** One event for a run of failed checks, not one for each. */
+  #checkFailureTold = false;
+  #found: string | null = null;
 
   constructor(updater: UpdateAdapter, options: UpdateServiceOptions) {
     super();
@@ -141,6 +172,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       progress: null,
       checkedAt: null,
       message: options.enabled ? null : (options.unsupportedMessage ?? UNSUPPORTED_MESSAGE),
+      ...(options.origin ? { origin: options.origin } : {}),
     };
   }
 
@@ -153,7 +185,9 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     updater.autoInstallOnAppQuit = false;
     updater.allowPrerelease = false;
     this.#failedInstalls = this.#loadFailedInstalls();
-    const pending = pendingUpdatesDir();
+    // After failed tries only the full installer is fetched, never a patched one.
+    if (this.#failedInstalls > 0) updater.disableDifferentialDownload = true;
+    const pending = this.#options.enabled ? pendingUpdatesDir() : null;
     if (pending) void cleanPendingUpdates(pending, this.#options.currentVersion);
 
     updater.on("checking-for-update", () => {
@@ -166,7 +200,9 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         progress: null,
         checkedAt: new Date().toISOString(),
         message: this.#failedInstalls >= MANUAL_AFTER_FAILURES ? MANUAL_INSTALL_HINT : null,
+        note: this.#failedInstalls >= MANUAL_AFTER_FAILURES ? "manual" : undefined,
       });
+      this.#noteFound(info.version);
     });
     updater.on("update-not-available", () => {
       this.#setStatus({
@@ -206,6 +242,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         progress: 100,
         message,
       });
+      this.#noteDownloaded(event.version);
     });
     updater.on("error", (error: unknown) => {
       if (this.#installing) {
@@ -223,7 +260,8 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   }
 
   getStatus(): UpdateStatus {
-    return { ...this.#status };
+    const { last } = this.#readRecord();
+    return { ...this.#status, ...(last ? { lastTry: last } : {}) };
   }
 
   async checkOnWake(): Promise<void> {
@@ -245,6 +283,8 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     let nextCheckIn = this.#options.checkIntervalMs;
     try {
       const result = await this.#updater.checkForUpdates();
+      this.#failedChecks = 0;
+      this.#checkFailureTold = false;
       if (this.#status.phase === "checking") {
         const checkedAt = new Date().toISOString();
         if (result?.isUpdateAvailable) {
@@ -253,11 +293,13 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
             availableVersion: result.updateInfo.version,
             checkedAt,
           });
+          this.#noteFound(result.updateInfo.version);
         } else {
           this.#setStatus({ phase: "up-to-date", availableVersion: null, checkedAt });
         }
       }
     } catch (error) {
+      this.#failedChecks += 1;
       if (quiet && isPassingProblem(error)) {
         this.#setStatus({
           phase: previous.phase,
@@ -268,6 +310,13 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         nextCheckIn = Math.min(QUIET_RETRY_MS, this.#options.checkIntervalMs);
       } else {
         this.#showCheckError(error);
+      }
+      const slow = this.#failedChecks - SLOW_AFTER_FAILURES;
+      if (slow >= 0) {
+        nextCheckIn = Math.max(
+          nextCheckIn,
+          SLOW_CHECKS_MS[Math.min(slow, SLOW_CHECKS_MS.length - 1)] ?? 0,
+        );
       }
     } finally {
       this.#quietCheck = false;
@@ -302,6 +351,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         await this.#options.openDownload(version);
         this.#setStatus({
           phase: "available",
+          note: undefined,
           message: manyFailures
             ? `Version ${version} is downloading in your browser. Open the file when it finishes. If Windows warns, choose "More info" and "Run anyway", then Yes. Sahkarmi closes and installs itself.`
             : `Version ${version} is downloading in your browser. Open it and drag Sahkarmi into Applications to replace this version. (This Mac build is not Apple-signed yet, so it cannot install updates by itself.)`,
@@ -354,7 +404,9 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         phase: "error",
         message:
           "Windows is still using the update file, so an update may be installing. Close Sahkarmi, wait a minute, then open it again.",
+        failure: { ...updateFailure("download", error), reason: "file-in-use" },
       });
+      this.#tellFailure();
       return;
     }
     if (this.#retryCount < AUTO_RETRY_LIMIT) {
@@ -364,6 +416,8 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       this.#setStatus({
         phase: "error",
         message: `Download interrupted. Retrying automatically (${this.#retryCount}/${AUTO_RETRY_LIMIT})…`,
+        // Not a failure yet: it tries again by itself.
+        note: "retrying",
       });
       this.#retryTimer = setTimeout(() => {
         this.#retryTimer = null;
@@ -376,7 +430,9 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     this.#setStatus({
       phase: "error",
       message: `Update download failed: ${reasonOf(error)}. Check your connection and retry, or download it from https://sahkarmi.site`,
+      failure: updateFailure("download", error),
     });
+    this.#tellFailure();
   }
 
   async #needsManualInstall(): Promise<boolean> {
@@ -406,12 +462,98 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       return 0;
     }
     if (!attempt) return 0;
-    if (compareVersions(attempt.version, this.#options.currentVersion) > 0) return attempt.count;
+    const installed = compareVersions(attempt.version, this.#options.currentVersion) <= 0;
+    if (!attempt.told) {
+      this.#tellOutcome(
+        attempt,
+        installed,
+        result?.version === attempt.version ? result.code : null,
+      );
+    }
+    if (!installed) {
+      try {
+        if (!attempt.told) store.write({ ...attempt, told: true });
+      } catch {}
+      return attempt.count;
+    }
     // The attempted version (or a newer one) is running: the update installed after all.
     try {
       store.write(null);
     } catch {}
     return 0;
+  }
+
+  /** What the last try came to, said once at the next start (A15 point 4). */
+  #tellOutcome(attempt: InstallAttempt, ok: boolean, code: number | null): void {
+    const record = this.#readRecord();
+    const from = record.downloaded;
+    const took =
+      from?.version === attempt.version ? Date.parse(attempt.at) - Date.parse(from.at) : Number.NaN;
+    const reason = ok ? undefined : installReason(code);
+    const known = code === null || ok ? {} : { code };
+    const way = attempt.way ? { way: attempt.way } : {};
+    const last: UpdateLastTry = {
+      version: attempt.version,
+      at: attempt.at,
+      ok,
+      ...way,
+      ...(reason ? { reason } : {}),
+      ...known,
+    };
+    this.#writeRecord({ ...record, last });
+    this.emit("step", {
+      step: ok ? "installed" : "install-failed",
+      ...way,
+      ...(Number.isFinite(took) && took >= 0 ? { hours: Math.floor(took / 3_600_000) } : {}),
+      ...(reason ? { reason } : {}),
+      ...known,
+    });
+  }
+
+  #readRecord(): ReturnType<UpdateRecordStore["read"]> {
+    try {
+      return this.#options.record?.read() ?? {};
+    } catch {
+      return {};
+    }
+  }
+
+  #writeRecord(record: ReturnType<UpdateRecordStore["read"]>): void {
+    try {
+      this.#options.record?.write(record);
+    } catch {}
+  }
+
+  #noteFound(version: string): void {
+    if (this.#found === version) return;
+    this.#found = version;
+    this.emit("step", { step: "found" });
+  }
+
+  #noteDownloaded(version: string): void {
+    const record = this.#readRecord();
+    // The finished file is found again at every start: only the first time is a download.
+    if (record.downloaded?.version === version) return;
+    this.#writeRecord({
+      ...record,
+      downloaded: {
+        version,
+        at: new Date().toISOString(),
+        language: this.#options.language?.() ?? "en",
+      },
+    });
+    this.emit("step", { step: "downloaded" });
+  }
+
+  #tellFailure(): void {
+    const { failure } = this.#status;
+    if (failure) this.emit("step", { step: "failed", ...failure });
+  }
+
+  /** Windows is shutting down: an installer started now would be cut off half way. */
+  leaveForNextStart(): void {
+    this.#installOnQuit = false;
+    this.#updater.autoInstallOnAppQuit = false;
   }
 
   #watchDownload(): void {
@@ -431,13 +573,16 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   async installUpdate(): Promise<void> {
     if (this.#status.phase !== "ready") throw new Error("An update is not ready to install.");
     const version = this.#status.availableVersion ?? "";
-    this.#setStatus({ phase: "installing", message: null });
+    this.#setStatus({ phase: "installing", message: null, note: "installing" });
+    this.emit("step", { step: "install-started" });
     this.#installing = true;
     try {
       this.#options.installAttempts?.write({
         version,
         count: this.#failedInstalls + 1,
         at: new Date().toISOString(),
+        way: "restart-button",
+        ...this.#usedStartTry(version),
       });
     } catch {}
     // The quit inside beforeInstall must not start a second install.
@@ -482,8 +627,19 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
           ? `Could not start the installer: ${reasonOf(error)}.`
           : "The installer did not start."
       } ${INSTALL_DID_NOT_START}`,
+      failure: { where: "install", reason: "install-did-not-start" },
     });
     this.#options.afterFailedInstall?.();
+  }
+
+  /** The one try at a start stays used, whatever is tried afterwards. */
+  #usedStartTry(version: string): { atStart?: true } {
+    try {
+      const last = this.#options.installAttempts?.read();
+      return last?.version === version && last.atStart ? { atStart: true } : {};
+    } catch {
+      return {};
+    }
   }
 
   /**
@@ -502,6 +658,8 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
         version,
         count: this.#failedInstalls + 1,
         at: new Date().toISOString(),
+        way: "on-quit",
+        ...this.#usedStartTry(version),
       });
     } catch {}
     try {
@@ -538,11 +696,17 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       progress: null,
       checkedAt: new Date().toISOString(),
       message: `Could not check for updates: ${reasonOf(error)}. Try again.`,
+      failure: updateFailure("check", error),
     });
+    if (this.#checkFailureTold) return;
+    this.#checkFailureTold = true;
+    this.#tellFailure();
   }
 
   #setStatus(patch: Partial<UpdateStatus>): void {
-    this.#status = { ...this.#status, ...patch };
+    // A new phase starts without the last one's reason and line.
+    const fresh = patch.phase ? { failure: undefined, note: undefined } : {};
+    this.#status = { ...this.#status, ...fresh, ...patch };
     this.emit("status", this.getStatus());
   }
 }
@@ -598,6 +762,9 @@ type OptionalOption =
   | "beforeInstall"
   | "manualInstall"
   | "installAttempts"
+  | "record"
+  | "origin"
+  | "language"
   | "afterFailedInstall"
   | "unsupportedMessage";
 
@@ -613,12 +780,15 @@ export function fileInstallAttemptStore(dir: string): InstallAttemptStore {
         return null;
       }
       if (typeof parsed !== "object" || parsed === null) return null;
-      const { version, count, at } = parsed as Record<string, unknown>;
+      const { version, count, at, way, atStart, told } = parsed as Record<string, unknown>;
       if (typeof version !== "string" || !/^\d+\.\d+\.\d+/.test(version)) return null;
       return {
         version,
         count: typeof count === "number" && count > 0 ? Math.floor(count) : 1,
         at: typeof at === "string" ? at : "",
+        ...(way === "on-quit" || way === "on-start" || way === "restart-button" ? { way } : {}),
+        ...(atStart === true ? { atStart } : {}),
+        ...(told === true ? { told } : {}),
       };
     },
     write(attempt) {
@@ -633,7 +803,7 @@ export function fileInstallAttemptStore(dir: string): InstallAttemptStore {
 }
 
 /** Where electron-updater keeps downloaded installers on Windows. */
-function pendingUpdatesDir(): string | null {
+export function pendingUpdatesDir(): string | null {
   const localAppData = process.env.LOCALAPPDATA;
   return process.platform === "win32" && localAppData
     ? join(localAppData, "sahkarmi-updater", "pending")
@@ -675,7 +845,7 @@ export function compareVersions(left: string, right: string): number {
   return 0;
 }
 
-const INSTALLER_NAME = /^Sahkarmi-(\d+\.\d+\.\d+)-x64\.exe$/i;
+export const INSTALLER_NAME = /^Sahkarmi-(\d+\.\d+\.\d+)-x64\.exe$/i;
 
 /**
  * Removes update files that can never be used: half-finished downloads (temp-*) and installers

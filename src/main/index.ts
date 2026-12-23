@@ -138,6 +138,7 @@ import {
   crashCode,
   isLimitText,
   USAGE_OWN_AI_COMPANIES,
+  USAGE_UPDATE_KINDS,
   UsageEvents,
   usageModelName,
   usageProviderName,
@@ -212,7 +213,6 @@ import {
   type StartOrchestratorRunInput,
   type StorageCleanInput,
   type TargetPeriod,
-  type UpdatePhase,
   type UpdateStatus,
   type VoiceState,
   type WorkflowDoc,
@@ -314,11 +314,16 @@ import {
 } from "./storage-cleanup";
 import { handleTrusted } from "./trusted-ipc";
 import { isTrustedRendererUrl } from "./trusted-renderer";
+import { updateAtStart } from "./update-at-start";
+import { updateLineUrl } from "./update-line";
+import { fileUpdateRecordStore } from "./update-outcome";
 import {
   fileInstallAttemptStore,
+  pendingUpdatesDir,
   runningInstallerName,
   supportsInstalledUpdates,
   UpdateService,
+  type UpdateStep,
 } from "./update-service";
 import { usageCountingAllowed, usageInstallChannel } from "./usage-gate";
 import {
@@ -3165,6 +3170,7 @@ function createWindow(): BrowserWindow {
   // Windows is signing out or shutting down: never hold it up by hiding to the tray.
   window.on("session-end", () => {
     isQuitting = true;
+    updateService?.leaveForNextStart();
     // The process may end before any async save; without this the next start counted a crash.
     usageEvents?.closedNowSync();
   });
@@ -4018,38 +4024,17 @@ async function restoreSavedApiKeys(): Promise<void> {
 }
 
 function forwardUpdateStatus(status: UpdateStatus): void {
-  noteUpdateStep(status);
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.send(IPC_CHANNELS.updateEvent, status);
 }
 
-/** One usage event per update step (found, downloaded, install started, failed); never the text. */
-function noteUpdateStep(status: UpdateStatus): void {
-  if (status.phase === lastUpdatePhase) return;
-  lastUpdatePhase = status.phase;
-  const step =
-    status.phase === "available"
-      ? "found"
-      : status.phase === "ready"
-        ? "downloaded"
-        : status.phase === "installing"
-          ? "install-started"
-          : status.phase === "error"
-            ? "failed"
-            : null;
-  if (!step) return;
-  const text = status.message ?? "";
-  const reason =
-    step !== "failed"
-      ? null
-      : /network|ENOTFOUND|ETIMEDOUT|ECONN|fetch|offline|internet/i.test(text)
-        ? "network"
-        : /checksum|sha512|signature|integrity/i.test(text)
-          ? "checksum"
-          : /install|exit code|not start/i.test(text)
-            ? "install-failed"
-            : "other";
-  noteUsage("update_step", { step, ...(reason ? { reason } : {}) });
+/** One usage event per update step, in fixed words (update-outcome.ts); never the text. */
+function noteUpdateStep(step: UpdateStep): void {
+  const kind = "kind" in step ? step.kind : undefined;
+  noteUsage("update_step", {
+    ...step,
+    ...(kind && !USAGE_UPDATE_KINDS.includes(kind) ? { kind: "other-code" } : {}),
+  });
 }
 
 function ownAiCompany(preset: string | undefined | null): string {
@@ -4103,6 +4088,76 @@ async function findRunningInstaller(): Promise<string | null> {
     );
   });
   return runningInstallerName(tasks, app.getVersion());
+}
+
+/**
+ * An update that was downloaded but never went in (the PC was shut down with Sahkarmi open)
+ * installs now, before the window and the AI programs. Nothing is asked.
+ */
+async function installWaitingUpdate(): Promise<boolean> {
+  if (
+    process.platform !== "win32" ||
+    !app.isPackaged ||
+    process.windowsStore ||
+    // A test copy must never use the owner's own update folder.
+    process.env.SAHKARMI_TEST_USER_DATA ||
+    process.argv.includes(AFTER_INSTALL_WAIT) ||
+    // Opened with a file or a link: do that now, the update waits for the next start.
+    process.argv.slice(1).some((part) => !part.startsWith("-")) ||
+    !installedByInstaller(process.execPath, app.getName())
+  )
+    return false;
+  const data = app.getPath("userData");
+  let line: BrowserWindow | null = null;
+  const started = await updateAtStart({
+    dir: pendingUpdatesDir(),
+    currentVersion: app.getVersion(),
+    attempts: fileInstallAttemptStore(data),
+    installing: async () =>
+      installBusyFile(data, app.getVersion()) !== null || (await findRunningInstaller()) !== null,
+    launch: (installer, version) =>
+      launchWindowsInstaller({
+        installer,
+        version,
+        mode: "restart",
+        appExe: process.execPath,
+        pid: process.pid,
+        resultDir: data,
+        scriptDir: dirname(installer),
+      }),
+    showLine: () => {
+      line = new BrowserWindow({
+        width: 380,
+        height: 84,
+        frame: false,
+        resizable: false,
+        focusable: false,
+        skipTaskbar: true,
+        show: false,
+        backgroundColor: "#fbf7f0",
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+      });
+      line.once("ready-to-show", () => line?.showInactive());
+      const language = fileUpdateRecordStore(data).read().downloaded?.language ?? app.getLocale();
+      void line.loadURL(updateLineUrl(language)).catch(() => undefined);
+    },
+  }).catch((error) => {
+    appLog.write("warn", "updater", `update at start: ${String(error)}`);
+    return false;
+  });
+  if (!started) {
+    // Closing the only window would quit the app: it goes once the main one is there.
+    const shown = line as BrowserWindow | null;
+    shown?.hide();
+    if (shown) setTimeout(() => shown.destroy(), 30_000).unref?.();
+    return false;
+  }
+  appLog.write("info", "updater", "a waiting update installs at this start");
+  await appLog.flush();
+  // Long enough to read the line; the helper waits for this process to end.
+  await new Promise((resolve) => setTimeout(resolve, 2_500));
+  app.exit(0);
+  return true;
 }
 
 interface InstallBlocker {
@@ -4207,6 +4262,7 @@ if (!hasSingleInstanceLock) {
     .then(async () => {
       traceStart("app ready");
       startStallWatch();
+      if (await installWaitingUpdate()) return;
       const timings = new StartupTimings();
       // tasklist takes a few hundred ms: it runs while everything else starts. An update still
       // installing keeps the window hidden (mainWindowHold) and the app quits further down.
@@ -4779,6 +4835,15 @@ if (!hasSingleInstanceLock) {
           existsSync(join(process.resourcesPath, "app-update.yml")),
         beforeInstall: prepareForShutdown,
         installAttempts: fileInstallAttemptStore(app.getPath("userData")),
+        record: fileUpdateRecordStore(app.getPath("userData")),
+        language: () => usageEvents?.language() ?? "en",
+        origin: !app.isPackaged
+          ? "other"
+          : process.windowsStore
+            ? "store"
+            : unpackedCopy
+              ? "scoop"
+              : "installer",
         afterFailedInstall: () => {
           // beforeInstall already stopped the coworkers: start fresh so the owner can keep working.
           if (!shutdownStarted) return;
@@ -4878,6 +4943,7 @@ if (!hasSingleInstanceLock) {
         }
       });
       updateService.on("status", forwardUpdateStatus);
+      updateService.on("step", noteUpdateStep);
       updateService.start();
       const toolsDirectory = join(app.getPath("userData"), "tools");
       setToolsDirectory(toolsDirectory);
@@ -6076,7 +6142,6 @@ const STARTER_ROLES = new Set([
   "ops",
   "security",
 ]);
-let lastUpdatePhase: UpdatePhase | null = null;
 /** Owner messages waiting for their attachments' kinds (message id). */
 const usageSentMessages = new Set<string>();
 const usageSeenItems = new Set<string>();

@@ -679,6 +679,7 @@ describe("UpdateService.installUpdate", () => {
       version: "1.4.0",
       count: 1,
       at: "2026-05-01T10:00:00.000Z",
+      way: "restart-button",
     });
     expect(stub.quitAndInstall).toHaveBeenCalledWith(false, true);
     expect(service.getStatus()).toMatchObject({ phase: "installing", message: null });

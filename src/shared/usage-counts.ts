@@ -119,6 +119,11 @@ export const COUNT_FEATURES = [
   "skill-linked-files",
   "business-targets",
   "integrations",
+  "business-warnings",
+  "money-leaks",
+  "proof-of-work",
+  "sales-chances",
+  "value-page",
 ] as const;
 
 /** The first-run steps, each counted once per copy, ever. */

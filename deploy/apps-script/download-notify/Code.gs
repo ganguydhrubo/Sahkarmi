@@ -713,10 +713,30 @@ var USE_DECISIONS = { allow: 1, deny: 1, always: 1 };
 var USE_APPROVAL_TOOLS = {
   payment: 1, message: 1, submission: 1, data: 1, command: 1, browser: 1, other: 1,
 };
-var USE_UPDATE_STEPS = { found: 1, downloaded: 1, "install-started": 1, failed: 1, "rolled-back": 1 };
-var USE_UPDATE_REASONS = {
-  network: 1, checksum: 1, "install-failed": 1, cancelled: 1, unsupported: 1, other: 1,
+var USE_UPDATE_STEPS = {
+  found: 1, downloaded: 1, "install-started": 1, installed: 1, "install-failed": 1, failed: 1,
+  "rolled-back": 1,
 };
+// 0.43 and later: one reason read from the raw error, where it failed and the error's class (A15).
+var USE_UPDATE_REASONS = {
+  "no-internet": 1, timeout: 1, "server-busy": 1, "rate-limit": 1, "not-found": 1, checksum: 1,
+  signature: 1, "file-in-use": 1, "disk-full": 1, "install-did-not-start": 1, "installer-code": 1,
+  network: 1, "install-failed": 1, cancelled: 1, unsupported: 1, other: 1,
+};
+var USE_UPDATE_WHERE = { check: 1, download: 1, install: 1 };
+var USE_UPDATE_KINDS = {
+  "http-400": 1, "http-401": 1, "http-403": 1, "http-404": 1, "http-407": 1, "http-408": 1,
+  "http-429": 1, "http-500": 1, "http-502": 1, "http-503": 1, "http-504": 1, enotfound: 1,
+  "eai-again": 1, econnreset: 1, econnrefused: 1, econnaborted: 1, etimedout: 1, eproto: 1,
+  eacces: 1, eperm: 1, ebusy: 1, enoent: 1, enospc: 1, "cert-has-expired": 1,
+  "depth-zero-self-signed-cert": 1, "self-signed-cert-in-chain": 1,
+  "unable-to-verify-leaf-signature": 1, "unable-to-get-issuer-cert-locally": 1,
+  "err-checksum-mismatch": 1, "err-updater-channel-file-not-found": 1,
+  "err-updater-invalid-release-feed": 1, "err-updater-invalid-signature": 1,
+  "err-updater-invalid-update-info": 1, "err-updater-latest-version-not-found": 1,
+  "err-updater-no-checksum": 1, "err-updater-no-published-versions": 1, "other-code": 1,
+};
+var USE_UPDATE_WAYS = { "on-quit": 1, "on-start": 1, "restart-button": 1 };
 var USE_INSTALL_VIA = { link: 1, store: 1, installer: 1, unknown: 1 };
 var USE_SHARE_PLACES = { home: 1, settings: 1, about: 1 };
 var USE_LINKS = {
@@ -1042,8 +1062,13 @@ function recordUsageEvents(props, data, sink) {
           if ((word = useWord(USE_UPDATE_STEPS, ev.step))) {
             p.step = word;
             if ((word = useWord(USE_UPDATE_REASONS, ev.reason))) p.reason = word;
+            if ((word = useWord(USE_UPDATE_WHERE, ev.where))) p.where = word;
+            if ((word = useWord(USE_UPDATE_KINDS, ev.kind))) p.kind = word;
+            if ((word = useWord(USE_UPDATE_WAYS, ev.way))) p.way = word;
+            if (ev.code) p.code = healthCount(ev.code, 4294967295);
+            if (ev.hours !== undefined) p.hours = healthCount(ev.hours, 8760);
             // The day keeps the step, and the reason only when something went wrong.
-            var wentWrong = p.step === "failed" || p.step === "rolled-back";
+            var wentWrong = p.step === "failed" || p.step === "install-failed" || p.step === "rolled-back";
             addCapped(use, "updateSteps", p.step + (wentWrong && p.reason ? " " + p.reason : ""), 1);
           }
           break;

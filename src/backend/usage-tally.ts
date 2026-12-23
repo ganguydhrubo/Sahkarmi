@@ -256,7 +256,7 @@ export function countsFromEvent(name: string, fields: Record<string, unknown>): 
       break;
     case "update_step":
       if (f("step") === "found") out.push(countKey("update", "offered"));
-      if (f("step") === "install-started") out.push(countKey("update", "installed"));
+      if (f("step") === "installed") out.push(countKey("update", "installed"));
       if (f("step") === "rolled-back") out.push(countKey("update", "rolled-back"));
       break;
     case "crash":
