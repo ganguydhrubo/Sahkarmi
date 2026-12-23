@@ -209,6 +209,13 @@ import {
   windowedSnapshot,
 } from "./conversation-snapshots";
 import {
+  CoworkerHelpers,
+  HELPER_INSTRUCTIONS,
+  HELPER_REFUSAL,
+  HELPERS_INSTRUCTION,
+  type HelperChat,
+} from "./coworker-helpers";
+import {
   type CoworkerInstructions,
   INSTRUCTIONS_FORMAT_RULE,
   instructionsPath,
@@ -752,6 +759,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #memoryAutoContext: () => boolean = () => true;
   #lessonsFor: LessonsPort | null = null;
   #desk: Desk | null = null;
+  /** A11 G3: short chats a coworker opens for parts of its job. */
+  readonly #helpers = new CoworkerHelpers({
+    open: (call, folder) => this.#openHelper(call.botId, folder),
+    workspace: (botId) => this.#store.list().find((bot) => bot.id === botId)?.workspacePath ?? null,
+    room: () => {
+      const step = memoryStep(readMemory());
+      if (step === "short" || step === "critical") return 1;
+      return this.#turnLimit() - this.#workingBotIds().size + 1;
+    },
+    held: (botId) =>
+      this.#budgetHold(botId) ? "The limit the owner set for this coworker is reached." : null,
+    changed: (botId, runId, helpers) => {
+      this.#noteProgress(botId);
+      this.#emit({ type: "helpers-changed", botId, runId, helpers });
+    },
+  });
   #playbookFor: LessonsPort | null = null;
   /** The owner's automatic rules that stand before an action (A11 G4). */
   #rulesBefore: AutomaticRules["before"] | null = null;
@@ -1514,6 +1537,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
     }
     extra.push(QUIET_RUN_INSTRUCTION, QUICK_REPLY_INSTRUCTION);
+    // Claude splits work with its own Task tool.
+    if (this.#desk && provider !== "claude") extra.push(HELPERS_INSTRUCTION);
     if (this.#desktop) {
       extra.push(...desktopPromptLines(this.#permissions?.get().levels.desktop_control ?? "ask"));
     }
@@ -3902,6 +3927,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /** Stop must also release a tool call parked on an approval, or the turn never ends. */
   async #cancelPausedToolCalls(botId: string): Promise<void> {
+    this.#helpers.stop(botId);
     await this.#desktop?.stopFor(botId).catch(() => undefined);
     const pending = (this.#approvals?.list() ?? []).filter(
       (approval) =>
@@ -4913,6 +4939,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     request: Omit<PermissionRequest, "botId" | "provider">,
     options: { command?: boolean; botId?: string } = {},
   ): Promise<{ allowed: boolean; reason: string }> {
+    const owner = this.#helpers.ownerOf(threadId);
+    if (threadId && owner) return this.#helperMay(owner, threadId, provider, request);
     const botId =
       (threadId ? (this.#threadToBot.get(threadId) ?? null) : null) ?? options.botId ?? null;
     const colleague = botId ? this.#colleagueFolderIn(botId, request.paths, request.action) : null;
@@ -5321,6 +5349,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       options: { command?: boolean } = {},
     ) => this.#authorize(provider, threadId, ask, options);
     try {
+      if (
+        this.#helpers.ownerOf(threadOf("threadId")) &&
+        /requestUserInput|elicitation|permissions\/requestApproval/.test(request.method)
+      ) {
+        // A helper may not ask for anything.
+        if (request.method.includes("elicitation")) {
+          client.respond(request.id, { action: "decline", content: null, _meta: null });
+        } else {
+          client.respondError(request.id, { code: -32000, message: HELPER_REFUSAL });
+        }
+        return;
+      }
       switch (request.method) {
         case "sahkarmi/permission":
           client.respond(request.id, await this.#permissionFromAdapter(client, params));
@@ -5419,6 +5459,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     provider: AgentProvider,
     params: DynamicToolCallParams,
   ): Promise<DynamicToolResult> {
+    const owner = this.#helpers.ownerOf(params.threadId);
+    if (owner) {
+      // A helper opens pages and reads them; it presses nothing and has no other tool.
+      if (params.namespace !== SAHKARMI_BROWSER_NAMESPACE || !HELPER_PAGE_TOOLS.has(params.tool)) {
+        return toolAnswer(false, HELPER_REFUSAL);
+      }
+      const asked = isRecord(params.arguments) ? { ...params.arguments } : {};
+      delete asked.show;
+      this.#markTaint(owner, webSource(getString(asked, "url") ?? this.#browserTabUrl(params)));
+      return this.#browser.handleDynamicTool({ ...params, arguments: asked, botId: owner });
+    }
     const botId = this.#threadToBot.get(params.threadId);
     if (botId && this.#practising.has(botId) && !practiceTool(params)) {
       return toolAnswer(false, PRACTICE_REFUSAL);
@@ -7596,6 +7647,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const threadId = getString(params, "threadId");
     const botId = threadId ? this.#threadToBot.get(threadId) : undefined;
     this.#rememberFileChange(notification);
+    if (this.#helperHeard(threadId, notification)) return;
     if (botId) this.#noteProgress(botId);
     const method = notification.method;
     switch (method) {
@@ -7816,6 +7868,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#turnAssociations.get(turnId)?.catch(() => undefined);
     const startedAt = this.#turnStartedAt.get(botId) ?? null;
     const compact = this.#reserveContextCompaction(botId, threadId);
+    this.#helpers.stop(botId);
     this.#browser.endControl(threadId, turnId);
     const snapshot = this.#ensureSnapshot(botId, threadId);
     snapshot.activeTurnId = null;
@@ -8450,6 +8503,127 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   attachDesk(desk: Desk): void {
     this.#desk = desk;
+    desk.add(
+      // Claude coworkers have Claude's own Task tool for this.
+      this.#helpers.group((botId) => {
+        const bot = this.#store.list().find((candidate) => candidate.id === botId);
+        return bot !== undefined && providerForBot(bot) !== "claude";
+      }),
+    );
+  }
+
+  /** A helper's own chat: the coworker's AI, the helper's folder, and pages to read. */
+  async #openHelper(botId: string, folder: string): Promise<HelperChat> {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    if (!bot) throw new Error("The coworker is gone.");
+    const client = this.#requireReadyClient(providerForBot(bot));
+    const policy = {
+      model: modelWireId(bot.model),
+      effort: bot.reasoningEffort,
+      cwd: folder,
+      runtimeWorkspaceRoots: [folder],
+      // Every step that is not a plain look is asked, and #authorize answers for a helper.
+      approvalPolicy: "untrusted",
+    };
+    const response = await client.request<ThreadResponse>("thread/start", {
+      ...policy,
+      sandbox: "danger-full-access",
+      developerInstructions: HELPER_INSTRUCTIONS,
+      dynamicTools: capToolSchemas([...BROWSER_DYNAMIC_TOOLS]),
+      ephemeral: true,
+      serviceName: "sahkarmi",
+    });
+    const threadId = response.thread.id;
+    let turnId: string | null = null;
+    this.#recordBudgetTurn(botId);
+    return {
+      threadId,
+      begin: async (task) => {
+        const turn = await client.request<TurnResponse>("turn/start", {
+          ...policy,
+          threadId,
+          input: [{ type: "text", text: task, text_elements: [] }],
+          sandboxPolicy: { type: "dangerFullAccess" },
+        });
+        turnId = turn.turn.id;
+      },
+      close: () => {
+        void (async () => {
+          if (turnId) {
+            await client.request("turn/interrupt", { threadId, turnId }, 10_000).catch(() => null);
+          }
+          await client.request("thread/unsubscribe", { threadId }, 10_000).catch(() => null);
+        })();
+      },
+    };
+  }
+
+  /** What a helper's chat reports; true when the message was a helper's. */
+  #helperHeard(threadId: string | null, notification: AppServerNotification): boolean {
+    const owner = this.#helpers.ownerOf(threadId);
+    if (!threadId || !owner) return false;
+    const { method, params } = notification;
+    if (method === "item/started" || method === "item/completed") {
+      const item = getRecord(params, "item");
+      if (!item || typeof item.type !== "string") return true;
+      const completed = method === "item/completed";
+      if (item.type === "agentMessage" && completed) {
+        this.#helpers.heard(threadId, { text: getString(item, "text") ?? "" });
+        return true;
+      }
+      if (item.type === "webSearch") {
+        this.#markTaint(owner, { kind: "web", label: "web search results" });
+      }
+      const step = completed ? null : toolCallFromItem(item as ThreadItem, false);
+      if (step) {
+        const { name, kind, input } = step;
+        this.#helpers.heard(threadId, { doing: { name, kind, input } });
+      }
+    } else if (method === "turn/completed") {
+      const status = getString(getRecord(params, "turn"), "status") ?? "completed";
+      this.#helpers.heard(threadId, { ended: status === "completed" ? "completed" : "failed" });
+    } else if (method === "sahkarmi/usage") {
+      this.#recordAdapterUsage(threadId, owner, params);
+    } else if (method === "thread/tokenUsage/updated") {
+      const total = finiteNumberOrNull(
+        getRecord(getRecord(params, "tokenUsage"), "total")?.totalTokens,
+      );
+      if (total !== null) {
+        this.#usage?.record({
+          kind: "cumulative",
+          provider: "codex",
+          botId: owner,
+          counterKey: `thread:codex:${threadId}`,
+          persistent: true,
+          tokens: total,
+          costUsd: null,
+        });
+      }
+    }
+    return true;
+  }
+
+  /** A helper looks as far as its coworker may without a question, and writes in its folder. */
+  #helperMay(
+    owner: string,
+    threadId: string,
+    provider: string,
+    request: Omit<PermissionRequest, "botId" | "provider">,
+  ): { allowed: boolean; reason: string } {
+    const own = this.#helpers.mayDo(threadId, request);
+    const colleague = this.#colleagueFolderIn(owner, request.paths, request.action);
+    const roots = this.#workspaceRoots(owner);
+    const allowed =
+      !colleague &&
+      (own ??
+        (!this.#permissions ||
+          this.#permissions.evaluate({ ...request, botId: owner, provider }, roots).effective ===
+            "allow"));
+    if (allowed && request.category === "file_read") {
+      const outside = request.paths.find((path) => !insideAny(path, roots));
+      if (outside) this.#markTaint(owner, { kind: "file", label: basename(outside) });
+    }
+    return { allowed, reason: allowed ? "" : HELPER_REFUSAL };
   }
 
   /**
@@ -10310,6 +10484,8 @@ export interface CoworkerBudget {
 const CLAUDE_COMMAND_TOOLS = new Set(["Bash", "BashOutput", "KillShell"]);
 /** Browser tools whose result carries the page's content into the turn. */
 const BROWSER_READ_TOOLS = new Set(["snapshot", "act", "screenshot"]);
+/** What a helper may use of the browser: it opens and reads pages. */
+const HELPER_PAGE_TOOLS = new Set(["open", "snapshot", "screenshot", "list_tabs"]);
 
 /** "mcp__notes__search" → "the notes tool server". */
 function mcpServerLabel(toolName: string): string {

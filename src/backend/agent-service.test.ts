@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import { writeFileSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -40,6 +41,7 @@ import type { BrowserHost, DownloadRequest } from "./browser-host";
 import { BudgetStore } from "./budget-store";
 import { toolShape } from "./codex-tool-refresh";
 import { CustomSkills } from "./custom-skills";
+import { Desk } from "./desk";
 import { KnowledgeService } from "./knowledge/knowledge-service";
 import { MailboxStore } from "./mailbox-store";
 import { setMemoryProbe } from "./memory-pressure";
@@ -75,6 +77,7 @@ const STUB_SWITCHES = [
   "SAHKARMI_FAKE_THREAD_READ_UNTIL_TURN",
   "SAHKARMI_FAKE_AUTO_COMPLETE",
   "SAHKARMI_FAKE_AUTO_COMPLETE_DELAY",
+  "SAHKARMI_FAKE_ONLY_TURN",
   "SAHKARMI_FAKE_PERSIST_TURNS",
   "SAHKARMI_FAKE_CONTEXT_USAGE",
   "SAHKARMI_FAKE_COMPACTION_ERROR",
@@ -3471,6 +3474,49 @@ describe("AgentService team, authority and accounts", () => {
     return { store, approvals, workspaceId, target: service };
   }
 
+  it("runs a helper in a chat of its own, refuses it everything but looking, and brings its answer back", async () => {
+    // The first turn is the coworker's; the second is its helper's, which tries to send.
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Cheapest is 118";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "400";
+    process.env.SAHKARMI_FAKE_ONLY_TURN = "2";
+    const helperCall = join(workDir, "helper-call.json");
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = helperCall;
+    const { store, target } = await team({
+      tool: "desk",
+      arguments: {
+        action: "run_helpers",
+        input: JSON.stringify({ tasks: [{ title: "List A", task: "Read list A" }] }),
+      },
+    });
+    target.attachDesk(new Desk());
+    const seen: AgentEvent[] = [];
+    target.on("event", (event) => {
+      seen.push(event);
+      if (event.type === "helpers-changed" && event.helpers[0]?.state === "working") {
+        const send = { recipientBotIds: ["inbox-manager"], text: "Send this" };
+        writeFileSync(
+          helperCall,
+          JSON.stringify({ namespace: "sahkarmi", tool: "send_message", arguments: send }),
+        );
+      }
+    });
+    await target.sendMessage({ botId: "asha-accounts", text: "Compare the lists" });
+    expect(await toolAnswer()).toContain("Cheapest is 118");
+
+    const traffic = await codexTraffic();
+    const refused = traffic.find((entry) => entry.id === "agent-tool-file");
+    expect(JSON.stringify(refused)).toContain("You are a helper");
+    const home = store.list().find((bot) => bot.id === "asha-accounts")?.workspacePath ?? "";
+    const helperChat = traffic.filter((entry) => entry.method === "thread/start").at(-1);
+    expect(helperChat?.params).toMatchObject({ ephemeral: true, approvalPolicy: "untrusted" });
+    const { cwd } = (helperChat?.params ?? {}) as { cwd?: string };
+    expect(cwd).toContain(join(home, ".helpers"));
+    // Nothing of it stays: no coworker, no chat of the coworker replaced.
+    const last = seen.filter((event) => event.type === "helpers-changed").at(-1);
+    expect(last).toMatchObject({ helpers: [{ title: "List A", state: "done" }] });
+    expect(store.list().map((bot) => bot.name)).not.toContain("List A");
+  });
+
   it("tells the window about requests still waiting from before a restart", async () => {
     const request = await existingRequest("data");
     const { store, mailbox } = openStores();
@@ -4122,7 +4168,8 @@ function startTurn(request) {
 
   // With an exit-once marker only the first runtime exits; one started again carries on.
   const exitsNow = env.SAHKARMI_FAKE_EXIT_ON_TURN === String(turnNumber) && !(exitMarker && fs.existsSync(exitMarker));
-  if (env.SAHKARMI_FAKE_AUTO_COMPLETE && !exitsNow) {
+  const completes = !env.SAHKARMI_FAKE_ONLY_TURN || env.SAHKARMI_FAKE_ONLY_TURN === String(turnNumber);
+  if (env.SAHKARMI_FAKE_AUTO_COMPLETE && completes && !exitsNow) {
     after(number("SAHKARMI_FAKE_AUTO_COMPLETE_DELAY", 20), () => {
       const item = { type: "agentMessage", id: replyItemId, text: env.SAHKARMI_FAKE_AUTO_COMPLETE, phase: "final_answer" };
       const turn = state.turns.get(turnId);

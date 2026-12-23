@@ -116,6 +116,7 @@ export const handsOnEn = {
   dashboardPdf: "Save as PDF",
   dashboardKeep: "Keep it up to date…",
   dashboardTask: "Update the dashboard {name} with the newest numbers from its files.",
+  toolHelpers: "Helpers",
   intelWaysTitle: "Ways of working it learned",
   intelWaysHint:
     "Written after a task that worked, when the same kind came before. The coworker reads it first next time. Change or delete any of them.",

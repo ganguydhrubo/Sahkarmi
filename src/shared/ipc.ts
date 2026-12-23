@@ -1,5 +1,6 @@
 import type { AutomaticRule } from "./automatic-rules";
 import type { BoardDesktopApi, BoardState } from "./board";
+import type { HelperView } from "./helpers";
 import type { IntelligenceDesktopApi } from "./intelligence";
 import type { PacksApi } from "./pack";
 import type { PracticeJob } from "./ready-jobs";
@@ -2715,6 +2716,8 @@ export type AgentEvent =
   | { type: "error"; botId?: string; code: string; message: string; reason?: TurnErrorReason }
   /** The Board's own notes changed: a card was made, moved, reviewed or given to someone else. */
   | { type: "board-changed"; state: BoardState }
+  /** A11 G3: a coworker's helpers, one line each in its chat. */
+  | { type: "helpers-changed"; botId: string; runId: string; helpers: HelperView[] }
   /** Something worth a line in the chat that is not a failure. */
   | {
       type: "notice";

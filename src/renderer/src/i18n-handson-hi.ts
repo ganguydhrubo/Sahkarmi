@@ -114,6 +114,7 @@ export const handsOnHi: HandsOnDictionary = {
   dashboardPdf: "PDF के रूप में सहेजें",
   dashboardKeep: "इसे अपडेट रखें…",
   dashboardTask: "डैशबोर्ड {name} को उसकी फ़ाइलों के नए आँकड़ों से अपडेट करें।",
+  toolHelpers: "सहायक",
   intelWaysTitle: "सीखे हुए काम के तरीके",
   intelWaysHint:
     "जब वैसा ही काम पहले हुआ हो और काम सही हो जाए, तब लिखा जाता है। अगली बार सहकर्मी इसे पहले पढ़ता है। किसी को भी बदलें या हटाएँ।",

@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, lazy, Show, Suspense } from "solid-js";
 import type { ToolCallKind, ToolCallSummary } from "../../../shared/ipc";
 
 export type { ToolCallSummary };
@@ -6,6 +6,12 @@ export type { ToolCallSummary };
 import { vocab } from "../activity-vocab";
 import { type MessageKey, t } from "../i18n";
 import { noteToolOpened, toolsOpenByDefault } from "../tool-trust";
+
+const HelperLines = lazy(() => import("./HelperLines"));
+
+/** The steps handed parts to helpers; their lines load only then. */
+const usesHelpers = (tools: ToolCallSummary[]) =>
+  tools.some((tool) => tool.name.endsWith("desk") && tool.input?.includes("run_helpers"));
 
 export const KIND_GLYPHS: Record<ToolCallKind, string> = {
   command: "M5 7l4 3-4 3M11 14h4",
@@ -86,6 +92,8 @@ export function formatToolDisplay(tool: ToolCallSummary): {
   } else if (tool.name === "read_document_section") {
     title = t("toolReadDocument");
     subtitle = typeof parsed?.page === "number" ? `p. ${parsed.page}` : "";
+  } else if (tool.name === "desk" && /helpers/.test(String(parsed?.action ?? ""))) {
+    title = t("toolHelpers");
   } else if (tool.name === "desk" && String(parsed?.action ?? "").startsWith("mail_")) {
     title = t("phoneEmail");
   } else if (tool.name === "list_skills") {
@@ -238,6 +246,11 @@ export function ToolCallCard(props: { tool: ToolCallSummary; botId?: string }) {
           </Show>
         </div>
       </details>
+      <Show when={usesHelpers([props.tool])}>
+        <Suspense>
+          <HelperLines tools={[props.tool]} botId={props.botId} />
+        </Suspense>
+      </Show>
     </article>
   );
 }
@@ -407,6 +420,11 @@ export function ToolGroupCard(props: {
         </div>
       </button>
 
+      <Show when={(isAnyRunning() || isOpen()) && usesHelpers(props.tools)}>
+        <Suspense>
+          <HelperLines tools={props.tools} botId={props.botId} />
+        </Suspense>
+      </Show>
       <Show when={isOpen()}>
         <div class="tool-group-drawer">
           <div class="tool-group-timeline">
