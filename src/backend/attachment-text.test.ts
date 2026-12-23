@@ -9,10 +9,12 @@ import {
   docxText,
   extractAttachmentText,
   inlineImage,
+  isPrivatePlace,
   isUnderRoots,
   localAttachmentId,
   localAttachmentPath,
   localAttachmentSummary,
+  namedResultFiles,
   pptxText,
   readZip,
   xlsxText,
@@ -175,4 +177,31 @@ describe("readZip", () => {
     const fine = readZip(zip({ "a.xml": "hello" }));
     expect(fine.get("a.xml")?.toString("utf8")).toBe("hello");
   });
+});
+
+describe("namedResultFiles (A13 point 35)", () => {
+  it("keeps files the answer names that the task made, and nothing old or runnable", async () => {
+    const page = join(tmp, "my page.html");
+    const old = join(tmp, "old.html");
+    const script = join(tmp, "run.py");
+    for (const path of [page, old, script]) await writeFile(path, "x");
+    await utimes(old, new Date(1000), new Date(1000));
+    const text = [page, old, script, join(tmp, "gone.html")]
+      .map((path) => `[x](<${path.replace(/\\/g, "/")}>)`)
+      .join("\n");
+    expect(await namedResultFiles(text, Date.now() - 60_000, () => false)).toEqual([page]);
+    expect(await namedResultFiles(text, Date.now() - 60_000, () => true)).toEqual([]);
+  });
+
+  it("knows the places that hold sign-ins and settings", () => {
+    expect(isPrivatePlace("C:\\Users\\a\\.codex\\auth.json")).toBe(true);
+    expect(isPrivatePlace("C:/Users/a/AppData/Roaming/x/y.json")).toBe(true);
+    expect(isPrivatePlace("C:\\Users\\a\\Desktop\\page.html")).toBe(false);
+  });
+});
+
+it("never counts another drive or a network path as inside a folder", () => {
+  expect(isUnderRoots(join(tmp, "a.txt"), [tmp])).toBe(true);
+  expect(isUnderRoots("\\\\server\\share\\x.html", [tmp])).toBe(false);
+  if (process.platform === "win32") expect(isUnderRoots("Q:\\x.html", [tmp])).toBe(false);
 });

@@ -176,6 +176,7 @@ export const handsOnBn: HandsOnDictionary = {
   previewMore: "আরও কাজ",
   previewTab: "প্রিভিউ",
   previewOpen: "প্রিভিউ খুলুন",
+  fileLinkMissing: '"{name}" এই কম্পিউটারে আর নেই, অথবা সরানো হয়েছে।',
   previewReload: "আবার লোড করুন",
   previewClose: "প্রিভিউ বন্ধ করুন",
   previewFiles: "এই চ্যাটের ফাইল",

@@ -1041,6 +1041,21 @@ describe("IPC handlers", () => {
     expect(callsTo("shell.openPath").at(-1)).toEqual([file]);
   });
 
+  it("shows a linked file outside the folders in its folder, but never opens it", async () => {
+    const file = join(h.state.root, "elsewhere.html");
+    await writeFile(file, "x");
+    const id = (path: string) => `local:${Buffer.from(path, "utf8").toString("base64url")}`;
+    const open = (path: string, action: string) =>
+      invoke(IPC_CHANNELS.agentOpenAttachment, { attachmentId: id(path), action });
+    await expect(open(file, "open")).rejects.toThrow("Attachment was not found.");
+    await open(file, "reveal");
+    expect(callsTo("shell.showItemInFolder").at(-1)).toEqual([file]);
+    await expect(open(`${file}.gone`, "reveal")).rejects.toThrow("Attachment was not found.");
+    await expect(open("\\\\server\\share\\x.html", "reveal")).rejects.toThrow(
+      "Attachment was not found.",
+    );
+  });
+
   it("checks queue, interrupt and prompt requests", async () => {
     await expect(invoke(IPC_CHANNELS.agentCancelQueuedMessage, 1)).rejects.toThrow(
       "Invalid queue cancellation request.",

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
 import type { AttachmentSummary } from "../../../../shared/ipc";
 import { t } from "../../i18n";
-import { AttachmentCards, groupAttachments } from "./attachments";
+import { AttachmentCards, fileBadge, groupAttachments } from "./attachments";
 
 function file(
   id: string,
@@ -97,13 +97,43 @@ describe("Screen snapshot (owner's case: picture and screen text were two rows)"
         onOpenPreview={onOpenPreview}
       />
     ));
-    // A long name keeps its start and its type.
-    expect(screen.getByText(/…/).textContent?.endsWith("2026.pdf")).toBe(true);
+    // The whole name is there; only the card's width shortens it, at the end.
+    expect(screen.getByText(pdf.name)).toBeTruthy();
     await fireEvent.click(screen.getByRole("button", { name: /Preview a-very-long/ }));
     expect(onOpenPreview).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }));
     unmount();
     render(() => <AttachmentCards attachments={[pdf]} onPreview={onPreview} onAction={onAction} />);
     await fireEvent.click(screen.getByRole("button", { name: /Preview a-very-long/ }));
     expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }));
+  });
+});
+
+describe("the result of a task (A13 points 16 and 35)", () => {
+  it("names the real type on the badge", () => {
+    expect(fileBadge(file("a", "notes.md", "text"))).toBe("MD");
+    expect(fileBadge(file("a", "page.html", "text"))).toBe("HTML");
+    expect(fileBadge(file("a", "list.csv", "text"))).toBe("CSV");
+    expect(fileBadge(file("a", "report.pdf", "pdf"))).toBe("PDF");
+  });
+
+  it("offers the page, not the note beside it, with the label apart from the name", async () => {
+    const onOpenPreview = vi.fn();
+    render(() => (
+      <AttachmentCards
+        attachments={[file("n", "notes.md", "text"), file("p", "page.html", "text")]}
+        onPreview={vi.fn()}
+        onAction={vi.fn()}
+        onOpenPreview={onOpenPreview}
+        offer
+      />
+    ));
+    const offer = document.querySelector(".preview-offer") as HTMLButtonElement;
+    expect([...offer.children].map((part) => part.textContent)).toEqual([
+      "◧",
+      t("previewOpen"),
+      "page.html",
+    ]);
+    await fireEvent.click(offer);
+    expect(onOpenPreview).toHaveBeenCalledWith(expect.objectContaining({ id: "p" }));
   });
 });

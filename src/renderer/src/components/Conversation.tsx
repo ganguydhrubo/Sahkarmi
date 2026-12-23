@@ -41,6 +41,7 @@ import {
   PROVIDER_LABELS,
   providerForModel,
 } from "../../../shared/ipc";
+import { fileNameOf, localFilePath } from "../../../shared/local-file";
 import { localSiteAddress, previewKindOf } from "../../../shared/preview";
 import { parseQuickReplies } from "../../../shared/quick-replies";
 import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
@@ -100,6 +101,8 @@ import {
 } from "./conversation/icons";
 import {
   faviconUrl,
+  findLinked,
+  linkedFile,
   linkedMessageParts,
   type RichMessagePart,
   taggedMessageParts,
@@ -481,6 +484,8 @@ function MessageBody(props: {
   onAttachmentAction: (attachment: AttachmentSummary, action: AttachmentAction) => void;
   /** The Preview pane beside the chat. */
   onOpenPreview?: (attachment: AttachmentSummary) => void;
+  /** A file on this PC the answer links to, with the answer's own files. */
+  onOpenFile?: (path: string, files: AttachmentSummary[]) => void;
   /** A local site a coworker started, opened in the Browser tab. */
   onOpenSite?: (url: string) => void;
   onResend?: (body: string) => void;
@@ -534,6 +539,7 @@ function MessageBody(props: {
       citations={props.message.citations}
       onSelectAgent={props.onSelectAgent}
       onOpenLink={props.onOpenLink}
+      onOpenFile={(path) => props.onOpenFile?.(path, props.message.attachments ?? [])}
     />
   );
 
@@ -680,8 +686,8 @@ function MessageBody(props: {
         {(url) => (
           <button type="button" class="preview-offer" onClick={() => props.onOpenSite?.(url())}>
             <span aria-hidden="true">◧</span>
-            {t("previewOpen")}
-            <small>{url()}</small>
+            <span>{t("previewOpen")}</span>
+            <small title={url()}>{url()}</small>
           </button>
         )}
       </Show>
@@ -913,6 +919,7 @@ function RichMessageText(props: {
   citations?: KnowledgeCitation[];
   onSelectAgent: (botId: string) => void;
   onOpenLink: (url: string) => void;
+  onOpenFile?: (path: string) => void;
 }) {
   const parts = createMemo(() => richMessageParts(props.body, props.bots, props.citations));
   const openCitation = (citation: KnowledgeCitation) => {
@@ -947,6 +954,19 @@ function RichMessageText(props: {
               loading="lazy"
               decoding="async"
             />
+          );
+        }
+        const file = part.file;
+        if (file) {
+          return (
+            <button
+              type="button"
+              class="message-link message-file-link own-look"
+              title={file}
+              onClick={() => props.onOpenFile?.(file)}
+            >
+              {part.text}
+            </button>
           );
         }
         const url = part.url;
@@ -1035,17 +1055,10 @@ export function citationParts(text: string, citations: KnowledgeCitation[]): Ric
 function inlineImageSource(raw: string): string | null {
   const value = raw.trim();
   if (/^https?:\/\//i.test(value) || value.startsWith("sahkarmi-attachment://")) return value;
-  const local = value.startsWith("file:///")
-    ? decodeURIComponent(value.slice("file:///".length))
-    : value;
-  if (/^([a-zA-Z]:[\\/]|\/)/.test(local) && /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(local)) {
-    const bytes = new TextEncoder().encode(local.replace(/\//g, "\\"));
-    let binary = "";
-    for (const byte of bytes) binary += String.fromCharCode(byte);
-    const id = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    return `sahkarmi-attachment://local/${id}`;
-  }
-  return null;
+  const local = localFilePath(value);
+  return local && /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(local)
+    ? (linkedFile(local).previewUrl ?? null)
+    : null;
 }
 
 /** Links first, then @coworker tags, then emphasis, then citation anchors. */
@@ -1056,7 +1069,7 @@ function richMessageParts(
 ): RichMessagePart[] {
   const result: RichMessagePart[] = [];
   for (const linked of linkedMessageParts(body, inlineImageSource)) {
-    if (linked.url || linked.image) {
+    if (linked.url || linked.image || linked.file) {
       result.push(linked);
       continue;
     }
@@ -1545,10 +1558,12 @@ export function Conversation(props: ConversationProps) {
       if (previewOpen()) setAskedLink(url);
     }) ?? (() => undefined),
   );
+  /** Files opened from a link in an answer that carry no card of their own. */
+  const [linkedFiles, setLinkedFiles] = createSignal<AttachmentSummary[]>([]);
   /** Viewable files of this chat, newest first. */
   const chatFiles = createMemo(() => {
-    const seen = new Set<string>();
-    const files: AttachmentSummary[] = [];
+    const files: AttachmentSummary[] = [...linkedFiles()];
+    const seen = new Set<string>(files.map((file) => file.id));
     for (let index = props.messages.length - 1; index >= 0; index -= 1) {
       for (const file of props.messages[index]?.attachments ?? []) {
         // Screen captures have their own Screen snapshot; they do not crowd the Preview list.
@@ -2891,6 +2906,38 @@ export function Conversation(props: ConversationProps) {
     }
   }
 
+  /**
+   * A link to a file on this PC (A13 point 35): the answer's own card when it has one, else the
+   * file itself. What Sahkarmi may not open by itself is shown in its folder.
+   */
+  async function openLinkedFile(path: string, files: AttachmentSummary[]) {
+    const own = findLinked(path, files) ?? findLinked(path, chatFiles());
+    const file = own ?? (localFilePath(path) ? linkedFile(path) : null);
+    if (!file) {
+      setComposerError(t("fileLinkMissing", { name: fileNameOf(path) }));
+      return;
+    }
+    const viewable = previewKindOf(file.name) !== "other";
+    if (own) {
+      if (viewable) openPreviewPane(own);
+      else await attachmentAction(own, "open");
+      return;
+    }
+    try {
+      if (viewable) {
+        await window.sahkarmi.agent.previewDocument(file.id);
+        setLinkedFiles((current) => [file, ...current.filter((item) => item.id !== file.id)]);
+        openPreviewPane(file);
+      } else await window.sahkarmi.agent.openAttachment({ attachmentId: file.id, action: "open" });
+    } catch {
+      try {
+        await window.sahkarmi.agent.openAttachment({ attachmentId: file.id, action: "reveal" });
+      } catch {
+        setComposerError(t("fileLinkMissing", { name: file.name }));
+      }
+    }
+  }
+
   async function attachmentAction(attachment: AttachmentSummary, action: AttachmentAction) {
     try {
       await window.sahkarmi.agent.openAttachment({ attachmentId: attachment.id, action });
@@ -3313,6 +3360,7 @@ export function Conversation(props: ConversationProps) {
                               onOpenLink={(url) => void openMessageLink(url)}
                               onPreview={(attachment) => void previewAttachment(attachment)}
                               onOpenPreview={openPreviewPane}
+                              onOpenFile={(path, files) => void openLinkedFile(path, files)}
                               onOpenSite={(url) => {
                                 setBrowserAddress(url);
                                 void openBrowserAddress(false);

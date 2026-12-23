@@ -8,10 +8,9 @@ import "./attachments.css";
 
 export type AttachmentAction = "open" | "reveal";
 
-/** The short type label shown on a file card: "PDF", "TXT" or the extension. */
+/** The short type label shown on a file card: the file's real type ("PDF", "MD", "HTML"). */
 export function fileBadge(attachment: AttachmentSummary): string {
-  if (attachment.previewKind === "pdf") return "PDF";
-  if (attachment.previewKind === "text") return "TXT";
+  if (/\.markdown$/i.test(attachment.name)) return "MD";
   const dot = attachment.name.lastIndexOf(".");
   const extension = dot >= 0 ? attachment.name.slice(dot + 1) : "";
   return extension ? extension.toUpperCase().slice(0, 4) : "FILE";
@@ -93,14 +92,6 @@ function snapshotTime(iso: string): string {
     : new Intl.DateTimeFormat(language(), { timeStyle: "short" }).format(at);
 }
 
-/** A long name keeps its start and its ending (the type): "Quarterly sa…les.xlsx". */
-export function middleName(name: string, max = 30): string {
-  if (name.length <= max) return name;
-  const keep = max - 1;
-  const tail = Math.min(12, Math.floor(keep / 2));
-  return `${name.slice(0, keep - tail)}…${name.slice(-tail)}`;
-}
-
 /**
  * One file card (owner, 18 Dec: cards resized and jumped while the pointer passed over them).
  * Its size never depends on hover: the whole card opens the file (in the Preview tab when it can
@@ -139,7 +130,7 @@ function AttachmentCard(props: {
           <img src={attachment().previewUrl ?? ""} alt="" />
         </Show>
         <span class="attachment-copy">
-          <strong>{middleName(attachment().name)}</strong>
+          <strong>{attachment().name}</strong>
           <small>{formatFileSize(attachment().size)}</small>
         </span>
       </button>
@@ -205,25 +196,27 @@ export function AttachmentCards(props: {
   attachments: AttachmentSummary[];
   onPreview: (attachment: AttachmentSummary) => void;
   onAction: (attachment: AttachmentSummary, action: AttachmentAction) => void;
-  /** The Preview pane; with `offer`, the newest viewable file gets one quiet line. */
+  /** The Preview pane; with `offer`, the result (a page first, else the newest) gets one line. */
   onOpenPreview?: (attachment: AttachmentSummary) => void;
   offer?: boolean;
 }) {
   const grouped = () => groupAttachments(props.attachments);
-  const offered = () =>
-    props.offer && props.onOpenPreview
-      ? [...grouped().files]
-          .reverse()
-          .find((file) => !["other", "image"].includes(previewKindOf(file.name)))
-      : undefined;
+  // Files come newest first; a page the coworker made is the result, its notes are not.
+  const offered = () => {
+    if (!props.offer || !props.onOpenPreview) return undefined;
+    const viewable = grouped().files.filter(
+      (file) => !["other", "image"].includes(previewKindOf(file.name)),
+    );
+    return viewable.find((file) => previewKindOf(file.name) === "html") ?? viewable[0];
+  };
   return (
     <div class="message-attachments">
       <Show when={offered()}>
         {(file) => (
           <button type="button" class="preview-offer" onClick={() => props.onOpenPreview?.(file())}>
             <span aria-hidden="true">◧</span>
-            {t("previewOpen")}
-            <small>{file().name}</small>
+            <span>{t("previewOpen")}</span>
+            <small title={file().name}>{file().name}</small>
           </button>
         )}
       </Show>

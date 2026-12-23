@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import type { Dirent } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
-import { basename, extname, join, relative, resolve } from "node:path";
+import { basename, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import type { AttachmentSummary } from "../shared/ipc";
+import { localFilesNamed } from "../shared/local-file";
 
 /**
  * What a coworker gets from an attached file, and what the owner gets back from a coworker's
@@ -302,6 +303,34 @@ export async function deliverableFiles(
     .map((entry) => entry.path);
 }
 
+/** Places whose files hold sign-ins or settings: never offered as a result. */
+export function isPrivatePlace(path: string): boolean {
+  return /[\\/](?:\.[^\\/]+|AppData|Library|node_modules)[\\/]/i.test(path);
+}
+
+/**
+ * Files an answer names that the task made or changed, wherever it saved them (A13 point 35: a
+ * page saved on the Desktop had no card). Documents and pictures only, nothing that runs.
+ */
+export async function namedResultFiles(
+  text: string,
+  since: number,
+  isPrivate: (path: string) => boolean = isPrivatePlace,
+): Promise<string[]> {
+  const kept: string[] = [];
+  for (const named of localFilesNamed(text).slice(0, 40)) {
+    const path = resolve(named);
+    if (!DELIVERABLE_EXTENSIONS.test(path) || isPrivate(path)) continue;
+    try {
+      const stats = await stat(path);
+      if (stats.isFile() && stats.size > 0 && stats.mtimeMs >= since) kept.push(path);
+    } catch {
+      // named but not there
+    }
+  }
+  return kept;
+}
+
 /** Attachment ids for files on disk carry the path itself, so no registry is needed. */
 export function localAttachmentId(path: string): string {
   return `local:${Buffer.from(resolve(path), "utf8").toString("base64url")}`;
@@ -325,7 +354,8 @@ export function isUnderRoots(path: string, roots: string[]): boolean {
   const target = resolve(path);
   return roots.some((root) => {
     const rel = relative(resolve(root), target);
-    return rel !== "" && !rel.startsWith("..") && !/^[a-zA-Z]:/.test(rel);
+    // Another drive or a network path ("\\\\server\\…") stays absolute: never inside.
+    return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
   });
 }
 

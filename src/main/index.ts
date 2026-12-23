@@ -199,6 +199,7 @@ import {
   type VoiceState,
   type WorkflowDoc,
 } from "../shared/ipc";
+import { localFilePath } from "../shared/local-file";
 import { MARKETPLACE_SKILLS } from "../shared/marketplace";
 import { ownAiPreset } from "../shared/own-ai-presets";
 import {
@@ -1168,11 +1169,17 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.agentDiscardDraftAttachment, (attachmentId: unknown) =>
     service.discardDraftAttachment(requireString(attachmentId, "attachmentId")),
   );
-  /** A coworker file (only under the coworker and Shared folders) or a stored chat attachment. */
+  /**
+   * A coworker file (under the coworker and Shared folders, or a result the backend recorded
+   * elsewhere) or a stored chat attachment.
+   */
+  const isResultFile = (path: string) => service.isResultFile(path) === true;
   const attachmentOnDisk = async (attachmentId: string): Promise<string | null> => {
     const local = localAttachmentPath(attachmentId);
     if (local !== null) {
-      return isUnderRoots(local, [store.botsRoot, store.sharedRoot]) ? local : null;
+      return isUnderRoots(local, [store.botsRoot, store.sharedRoot]) || isResultFile(local)
+        ? local
+        : null;
     }
     return (await mailbox.resolveAttachment(attachmentId))?.path ?? null;
   };
@@ -1188,7 +1195,12 @@ function registerIpcHandlers(
   });
   handleTrusted(IPC_CHANNELS.agentOpenAttachment, async (input: unknown) => {
     const { attachmentId, action } = parseOpenAttachment(input);
-    const path = await attachmentOnDisk(attachmentId);
+    // Showing a file in its folder runs nothing, so any file on this PC an answer links to may be
+    // shown; opening stays limited to known files.
+    const linked = action === "reveal" ? localAttachmentPath(attachmentId) : null;
+    const path =
+      (await attachmentOnDisk(attachmentId)) ??
+      (linked && localFilePath(linked) && existsSync(linked) ? linked : null);
     if (!path) throw new Error("Attachment was not found.");
     if (action === "reveal") {
       shell.showItemInFolder(path);
@@ -6007,7 +6019,11 @@ const attachmentSources = (() => {
 function configureAttachmentProtocol(): void {
   session.defaultSession.protocol.handle(ATTACHMENT_SCHEME, async (request) => {
     const { mailbox, store } = await attachmentSources.ready;
-    return serveAttachment(request, mailbox, store);
+    return serveAttachment(request, mailbox, {
+      botsRoot: store.botsRoot,
+      sharedRoot: store.sharedRoot,
+      isResultFile: (path) => agentService?.isResultFile(path) === true,
+    });
   });
 }
 

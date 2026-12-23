@@ -182,6 +182,7 @@ export const handsOnEn = {
   previewMore: "More actions",
   previewTab: "Preview",
   previewOpen: "Open preview",
+  fileLinkMissing: '"{name}" is not on this computer any more, or it was moved.',
   previewReload: "Reload",
   previewClose: "Close preview",
   previewFiles: "Files in this chat",

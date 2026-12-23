@@ -176,6 +176,7 @@ export const handsOnHi: HandsOnDictionary = {
   previewMore: "और विकल्प",
   previewTab: "प्रीव्यू",
   previewOpen: "प्रीव्यू खोलें",
+  fileLinkMissing: '"{name}" अब इस कंप्यूटर पर नहीं है, या उसे कहीं और रख दिया गया है।',
   previewReload: "फिर से लोड करें",
   previewClose: "प्रीव्यू बंद करें",
   previewFiles: "इस चैट की फ़ाइलें",

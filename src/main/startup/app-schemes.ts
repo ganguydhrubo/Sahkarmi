@@ -53,6 +53,15 @@ export interface AttachmentSources {
 export interface CoworkerFolders {
   botsRoot: string;
   sharedRoot: string;
+  /** A result a coworker saved somewhere else, recorded by the backend (A13 point 35). */
+  isResultFile?: (path: string) => boolean;
+}
+
+function mayServe(path: string, folders: CoworkerFolders): boolean {
+  return (
+    isUnderRoots(path, [folders.botsRoot, folders.sharedRoot]) ||
+    folders.isResultFile?.(path) === true
+  );
 }
 
 function notFound(): Response {
@@ -106,7 +115,7 @@ export async function serveAttachment(
     const inline = { "Content-Disposition": "inline" };
     if (url.hostname === LOCAL_HOST) {
       const path = localAttachmentPath(`local:${id}`);
-      if (!path || !isUnderRoots(path, [folders.botsRoot, folders.sharedRoot])) return notFound();
+      if (!path || !mayServe(path, folders)) return notFound();
       return await fileResponse(path, { ...inline, "Content-Type": mimeTypeFor(path) });
     }
     const stored = await mailbox.resolveAttachment(id);
@@ -132,7 +141,7 @@ async function servePreview(
   let entry: string | null = null;
   if (id.startsWith("local:")) {
     const path = localAttachmentPath(id);
-    entry = path && isUnderRoots(path, [folders.botsRoot, folders.sharedRoot]) ? path : null;
+    entry = path && mayServe(path, folders) ? path : null;
   } else {
     entry = (await mailbox.resolveAttachment(id))?.path ?? null;
   }

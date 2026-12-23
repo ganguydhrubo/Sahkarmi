@@ -74,6 +74,7 @@ import {
   type SearchMessagesInput,
   type TurnPlan,
 } from "../shared/ipc";
+import { samePathKey } from "../shared/local-file";
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import type { AccessSubject } from "../shared/resource-access";
@@ -142,7 +143,9 @@ import { approvalRequestProblem, describePermissionRequest } from "./approval-wo
 import {
   attachmentPromptBlocks,
   deliverableFiles,
+  localAttachmentId,
   localAttachmentSummary,
+  namedResultFiles,
 } from "./attachment-text";
 import type { BotStore } from "./bot-store";
 import {
@@ -6751,6 +6754,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return changed;
   }
 
+  /** True for a file a finished task made and the chat shows, wherever it was saved. */
+  isResultFile(path: string): boolean {
+    const id = localAttachmentId(path);
+    for (const turns of this.#deliverables.values()) {
+      for (const items of Object.values(turns))
+        if (items.some((item) => item.id === id)) return true;
+    }
+    return false;
+  }
+
   #deliverablesPath(): string {
     return join(this.#store.userDataPath, "deliverables.json");
   }
@@ -8244,6 +8257,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ],
         since,
       });
+      // Files the answer names come too, also from a folder the owner chose (A13 point 35).
+      const answer = snapshot.messages
+        .filter((message) => message.author === "assistant" && message.turnId === turnId)
+        .map((message) => message.text)
+        .join("\n");
+      const have = new Set(files.map(samePathKey));
+      for (const path of await namedResultFiles(answer, since)) {
+        if (!have.has(samePathKey(path)) && !/[\\/]Transfers[\\/]/.test(path)) files.push(path);
+      }
       // A coworker's own learned skill is a note for itself, never the answer (A13 point 37).
       const kept: string[] = [];
       for (const path of files) if (!(await isLearnedSkillFile(path))) kept.push(path);

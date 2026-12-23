@@ -65,3 +65,21 @@ describe("chat files (sahkarmi-attachment://file/...)", () => {
     expect(response.headers.get("Content-Security-Policy")).toBeNull();
   });
 });
+
+describe("a result saved outside the coworker's folders (A13 point 35)", () => {
+  it("is served only when the backend recorded that very file", async () => {
+    const page = join(folder, "report.html");
+    const id = (path: string) => Buffer.from(path, "utf8").toString("base64url");
+    const known = { ...folders(), isResultFile: (path: string) => path === page };
+    const local = (path: string) => ({ url: `sahkarmi-attachment://local/${id(path)}` });
+    expect((await serveAttachment(local(page), mailbox, known)).status).toBe(200);
+    expect((await serveAttachment(local(page), mailbox, folders())).status).toBe(404);
+    const other = join(root, "transfers", "secret.txt");
+    expect((await serveAttachment(local(other), mailbox, known)).status).toBe(404);
+    const preview = {
+      url: `sahkarmi-attachment://preview/${encodeURIComponent(`local:${id(page)}`)}/report.html`,
+    };
+    expect((await serveAttachment(preview, mailbox, known)).status).toBe(200);
+    expect((await serveAttachment(preview, mailbox, folders())).status).toBe(404);
+  });
+});
