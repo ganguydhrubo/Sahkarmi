@@ -5009,6 +5009,7 @@ if (!hasSingleInstanceLock) {
         log: (line) => appLog.write("info", line),
         // A Store package never fetches and runs Meta's installer; the card shows the steps.
         museInstall: { allowed: !process.windowsStore },
+        claudeDownload: !process.windowsStore,
       });
       providerSetup.on("state", (state) => {
         if (state.phase === "connected" && isAiAccountProvider(state.provider)) {

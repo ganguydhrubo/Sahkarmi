@@ -30,8 +30,10 @@ import {
   readAntigravityAccount,
 } from "./acp-providers";
 import { ANTIGRAVITY_TERMS_URL, downloadAntigravity } from "./antigravity-runtime";
+import { downloadClaude } from "./claude-download";
 import {
   type AcpCliInfo,
+  CodexCliError,
   managedCodexPath,
   resolveAntigravityCli,
   resolveClaudeCli,
@@ -83,6 +85,8 @@ export interface ProviderSetupOptions {
    * a Store package must not fetch and run a script), and a fake installer for tests.
    */
   museInstall?: { allowed: boolean; run?: (options: MuseInstallOptions) => Promise<void> };
+  /** false: a Store package never fetches a program. */
+  claudeDownload?: boolean;
   /** A scrubbed line for the app log (never an account name or key). */
   log?: (line: string) => void;
 }
@@ -129,9 +133,9 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
           await this.#loginWithProcess(provider, await this.#codexExecutable(), ["login"]);
           break;
         case "claude": {
-          const claude = await resolveClaudeCli();
-          await this.#loginWithProcess(provider, claude.executable, ["auth", "login"], () =>
-            claudeSignedIn(claude.executable),
+          const claude = await this.#claudeExecutable();
+          await this.#loginWithProcess(provider, claude, ["auth", "login"], () =>
+            claudeSignedIn(claude),
           );
           break;
         }
@@ -652,6 +656,37 @@ export class ProviderSetup extends EventEmitter<ProviderSetupEvents> {
     }
   }
 
+  /**
+   * The Claude on this computer or inside Sahkarmi; only a package made without one fetches it
+   * (A7b stage 2). A Store package always carries its own.
+   */
+  async #claudeExecutable(): Promise<string> {
+    try {
+      return (await resolveClaudeCli()).executable;
+    } catch (error) {
+      const directory = this.#options.runtimeDirectory;
+      const missing = error instanceof CodexCliError && error.code === "missing";
+      if (!missing || !directory || this.#options.claudeDownload === false) throw error;
+      const say = "Getting Claude's program…";
+      this.#set("claude", { phase: "installing", message: say, url: null, progress: null });
+      const program = await downloadClaude({
+        runtimeDirectory: directory,
+        extract,
+        fetchImpl: this.#options.fetchImpl,
+        platform: this.#options.platform,
+        arch: this.#options.arch,
+        onProgress: ({ percent, doneMb, totalMb }) =>
+          this.#set("claude", {
+            phase: "installing",
+            message: totalMb ? `${say} ${doneMb} / ${totalMb} MB` : say,
+            progress: percent,
+          }),
+      });
+      this.#set("claude", { progress: null });
+      return program;
+    }
+  }
+
   /** Downloads the official Codex build for this computer into userData/tools/codex. */
   async installCodex(): Promise<string> {
     const platform = this.#options.platform ?? process.platform;
@@ -1065,7 +1100,9 @@ function extract(archive: string, directory: string): Promise<void> {
       ["-xzf", basename(archive), "-C", relative(cwd, directory) || "."],
       { cwd, windowsHide: true },
       (error) =>
-        error ? reject(new Error(`Could not unpack Codex: ${error.message}`)) : resolvePromise(),
+        error
+          ? reject(new Error(`Could not unpack the download: ${error.message}`))
+          : resolvePromise(),
     );
   });
 }

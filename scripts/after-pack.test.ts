@@ -5,8 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-const { dropSecondChromiumLicence } = createRequire(import.meta.url)("./after-pack.cjs") as {
+const { dropSecondChromiumLicence, dropClaudeProgram } = createRequire(import.meta.url)(
+  "./after-pack.cjs",
+) as {
   dropSecondChromiumLicence: (dir: string) => boolean;
+  dropClaudeProgram: (dir: string, targets: string[], env: Record<string, string>) => string[];
 };
 
 let dir = "";
@@ -30,5 +33,22 @@ describe("after pack: the Chromium licence ships once (A7b)", () => {
     writeFileSync(join(dir, "LICENSES.chromium.html"), "x");
     expect(dropSecondChromiumLicence(dir)).toBe(false);
     expect(existsSync(join(dir, "LICENSES.chromium.html"))).toBe(true);
+  });
+});
+
+describe("after pack: Claude's program stays in, unless the build asks (A7b stage 2)", () => {
+  it("is off by default, removes only that program when asked, and refuses a Store package", () => {
+    dir = mkdtempSync(join(tmpdir(), "sahkarmi-pack-"));
+    const scope = join(dir, "app.asar.unpacked", "node_modules", "@anthropic-ai");
+    const program = join(scope, "claude-agent-sdk-win32-x64");
+    mkdirSync(program, { recursive: true });
+    mkdirSync(join(scope, "sdk"));
+    const on = { SAHKARMI_CLAUDE_ON_DEMAND: "1" };
+    expect(dropClaudeProgram(dir, ["nsis"], {})).toEqual([]);
+    expect(() => dropClaudeProgram(dir, ["appx"], on)).toThrow(/Store/);
+    expect(existsSync(program)).toBe(true);
+    expect(dropClaudeProgram(dir, ["nsis"], on)).toEqual(["claude-agent-sdk-win32-x64"]);
+    expect(existsSync(program)).toBe(false);
+    expect(existsSync(join(scope, "sdk"))).toBe(true);
   });
 });
