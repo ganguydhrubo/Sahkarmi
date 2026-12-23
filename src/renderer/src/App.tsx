@@ -2948,6 +2948,14 @@ export function App() {
                         setView("usage");
                         return;
                       }
+                      if (kind === "late") {
+                        setView("schedules");
+                        return;
+                      }
+                      if (kind === "signin") {
+                        openAiSettings();
+                        return;
+                      }
                       rememberSettingsSection(kind === "disk" ? "storage" : "devices");
                       setView("settings");
                     }}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { headsUpItems, hiddenToday, hideToday } from "./heads-up";
+import type { ScheduledTask } from "../../shared/ipc";
+import { headsUpItems, hiddenToday, hideToday, lateTwice, signedOutJobs } from "./heads-up";
 
 const GB = 1024 ** 3;
 const limit = (usedPercent: number | null, status: "ok" | "warning" | "limited" = "ok") => ({
@@ -93,5 +94,53 @@ describe("resting AI and jobs tonight", () => {
     ];
     expect(jobsTonight(due, evening)).toBe(2);
     expect(jobsTonight(due, new Date("2026-12-10T11:00:00"))).toBe(0);
+  });
+});
+
+describe("schedules that wait for a sign-in or start late", () => {
+  const NOW = Date.parse("2026-12-01T18:00:00Z");
+  const task = (over: Partial<ScheduledTask> = {}): ScheduledTask => ({
+    id: "s1",
+    botId: "riya",
+    text: "Send the daily report",
+    cadence: { kind: "daily", time: "06:00" },
+    enabled: true,
+    createdAt: "",
+    lastRunAt: null,
+    nextRunAt: "2026-12-02T06:00:00Z",
+    ...over,
+  });
+  const store = () => {
+    const kept = new Map<string, string>();
+    return {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    };
+  };
+  const late = (day: number, hour: number, minute: number) => {
+    const at = new Date(2026, 11, day, hour, minute).toISOString();
+    return task({ lastRunAt: at, lastNote: { kind: "late", at } });
+  };
+
+  it("counts only the jobs of the next day whose AI is signed out", () => {
+    const jobs = [task(), task({ id: "s2", enabled: false }), task({ id: "s3", botId: "dev" })];
+    const of = (botId: string) => (botId === "riya" ? "claude" : "codex");
+    const signedOut = signedOutJobs(["claude", "muse"], jobs, of, NOW);
+    expect(signedOut).toEqual([{ provider: "claude", jobs: 1 }]);
+    const [item] = headsUpItems({ disk: null, providers: [], deviceProblems: [], signedOut });
+    expect(item).toMatchObject({ kind: "signin", level: "critical" });
+    expect(item.values).toEqual({ name: "Claude", count: "1" });
+  });
+
+  it("offers another time after two late runs, not after one, and not once it is on time", () => {
+    const storage = store();
+    expect(lateTwice([late(1, 9, 10)], storage)).toEqual([]);
+    // The same late run read again is still one.
+    expect(lateTwice([late(1, 9, 10)], storage)).toEqual([]);
+    expect(lateTwice([late(2, 9, 20)], storage)).toEqual([
+      { id: "s1", text: "Send the daily report", due: "06:00", to: "09:30" },
+    ]);
+    expect(lateTwice([task({ lastRunAt: "2026-12-03T06:00:00Z" })], storage)).toEqual([]);
+    expect(lateTwice([late(4, 9, 0)], storage)).toEqual([]);
   });
 });

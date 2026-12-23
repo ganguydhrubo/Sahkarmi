@@ -47,4 +47,34 @@ describe("Home heads-up", () => {
     expect(screen.queryByText("Only 1.5 GB is free on this computer.")).toBeNull();
     expect(screen.getByText("A device on this computer is not working: HD Camera.")).toBeTruthy();
   });
+
+  it("moves a job that started late twice, and keeps the old one until the new one is saved", async () => {
+    const at = (day: number) => new Date(2026, 11, day, 9, 20).toISOString();
+    const job = {
+      id: "s1",
+      botId: "riya",
+      text: "Send the daily report",
+      cadence: { kind: "daily", time: "06:00" },
+      enabled: true,
+      nextRunAt: null,
+      lastRunAt: at(2),
+      lastNote: { kind: "late", at: at(2) },
+    };
+    window.localStorage.setItem("sahkarmi:late-runs", JSON.stringify({ s1: [at(1)] }));
+    const order: string[] = [];
+    bridge.sahkarmi = {
+      schedules: {
+        list: async () => [job],
+        create: async (input: { cadence: unknown }) =>
+          void order.push(`create ${JSON.stringify(input.cadence)}`),
+        delete: async (id: string) => void order.push(`delete ${id}`),
+      },
+    };
+    render(() => <HeadsUp onOpen={() => undefined} />);
+    await vi.advanceTimersByTimeAsync(2_000);
+    fireEvent.click(screen.getByRole("button", { name: "Move to 09:30" }));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(order).toEqual(['create {"kind":"daily","time":"09:30"}', "delete s1"]);
+    expect(screen.queryByText(/started late twice/)).toBeNull();
+  });
 });

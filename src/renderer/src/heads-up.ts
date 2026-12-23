@@ -1,11 +1,11 @@
-import type { DiskFree, ProviderUsageSummary } from "../../shared/ipc";
+import type { DiskFree, ProviderUsageSummary, ScheduledTask } from "../../shared/ipc";
 
 /**
  * Heads-up on Home: a problem the owner can still avoid, in one line, with the one thing to
  * do about it. Built only from what this PC already knows (free disk space, the AI limits
  * already read, Windows' device list). No AI call, nothing sent anywhere.
  */
-export type HeadsUpKind = "disk" | "limit" | "device" | "rest";
+export type HeadsUpKind = "disk" | "limit" | "device" | "rest" | "signin" | "late";
 
 export interface HeadsUpItem {
   /** Stable for one cause, so "Hide for today" hides this cause only. */
@@ -14,6 +14,8 @@ export interface HeadsUpItem {
   level: "warning" | "critical";
   /** Values for the text: {free}, {name}, {percent}, {count}. */
   values: Record<string, string>;
+  /** late: the schedule to move and its new time ("09:30"). */
+  move?: { scheduleId: string; time: string };
 }
 
 export interface HeadsUpSignals {
@@ -23,7 +25,77 @@ export interface HeadsUpSignals {
   deviceProblems: readonly string[];
   /** AIs (or one of their accounts) resting after their limit, and until when (ISO). */
   resting?: ReadonlyArray<{ provider: string; until: string }>;
+  /** AIs whose sign-in stopped working, with the scheduled jobs of the next day that use them. */
+  signedOut?: ReadonlyArray<{ provider: string; jobs: number }>;
+  /** Schedules that started late twice, from lateTwice(). */
+  late?: ReadonlyArray<{ id: string; text: string; due: string; to: string }>;
   now?: number;
+}
+
+const LATE_KEY = "sahkarmi:late-runs";
+const two = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * Schedules that started late in two different runs because the PC was off, with the time to move
+ * them to: the later of the two real starts, on the next half hour. Remembered on this PC, for a
+ * schedule keeps only its last note.
+ */
+export function lateTwice(
+  schedules: readonly ScheduledTask[],
+  storage: Pick<Storage, "getItem" | "setItem"> | null,
+): Array<{ id: string; text: string; due: string; to: string }> {
+  let seen: Record<string, string[]> = {};
+  try {
+    seen = JSON.parse(storage?.getItem(LATE_KEY) ?? "{}") ?? {};
+  } catch {
+    seen = {};
+  }
+  const kept: Record<string, string[]> = {};
+  const found = [];
+  for (const task of schedules) {
+    if (!task.enabled || task.cadence.kind === "once" || task.cadence.kind === "hourly") continue;
+    // On time again: the count starts over.
+    if (task.lastRunAt && !task.lastNote) continue;
+    const before = Array.isArray(seen[task.id]) ? seen[task.id] : [];
+    const at = task.lastNote?.kind === "late" ? task.lastNote.at : null;
+    const runs = at && !before.includes(at) ? [...before, at].slice(-2) : before;
+    if (runs.length > 0) kept[task.id] = runs;
+    if (runs.length < 2) continue;
+    const minutes = Math.max(
+      ...runs.map((run) => new Date(run).getHours() * 60 + new Date(run).getMinutes()),
+    );
+    const next = Math.min(Math.ceil(minutes / 30) * 30, 23 * 60 + 30);
+    const to = `${two(Math.floor(next / 60))}:${two(next % 60)}`;
+    if (to <= task.cadence.time) continue;
+    found.push({ id: task.id, text: task.text, due: task.cadence.time, to });
+  }
+  try {
+    storage?.setItem(LATE_KEY, JSON.stringify(kept));
+  } catch {
+    // Counted again from the next late run.
+  }
+  return found;
+}
+
+/** For each signed-out AI: the jobs of the next 24 hours whose coworker works on it. */
+export function signedOutJobs(
+  signedOut: readonly string[],
+  schedules: ReadonlyArray<Pick<ScheduledTask, "botId" | "enabled" | "nextRunAt">>,
+  providerOf: (botId: string) => string | null,
+  now = Date.now(),
+): Array<{ provider: string; jobs: number }> {
+  return signedOut
+    .map((provider) => ({
+      provider,
+      jobs: schedules.filter(
+        (task) =>
+          task.enabled &&
+          task.nextRunAt &&
+          Date.parse(task.nextRunAt) - now < 24 * 60 * 60_000 &&
+          providerOf(task.botId) === provider,
+      ).length,
+    }))
+    .filter((item) => item.jobs > 0);
 }
 
 /**
@@ -104,6 +176,24 @@ export function headsUpItems(
       kind: "rest",
       level: "warning",
       values: { name: AI_NAMES[rest.provider] ?? rest.provider, until: rest.until },
+    });
+  }
+  for (const { provider, jobs } of signals.signedOut ?? []) {
+    items.push({
+      id: `signin:${provider}`,
+      kind: "signin",
+      level: "critical",
+      values: { name: AI_NAMES[provider] ?? provider, count: String(jobs) },
+    });
+  }
+  const late = signals.late?.[0];
+  if (late) {
+    items.push({
+      id: `late:${late.id}`,
+      kind: "late",
+      level: "warning",
+      values: { name: late.text.trim().slice(0, 60), due: late.due, to: late.to },
+      move: { scheduleId: late.id, time: late.to },
     });
   }
   if (signals.deviceProblems.length > 0) {

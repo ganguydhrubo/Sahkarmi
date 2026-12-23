@@ -1,4 +1,5 @@
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { providerForModel } from "../../../shared/ipc";
 import {
   type HeadsUpItem,
   type HeadsUpKind,
@@ -6,6 +7,8 @@ import {
   hiddenToday,
   hideToday,
   jobsTonight,
+  lateTwice,
+  signedOutJobs,
 } from "../heads-up";
 import { t } from "../i18n";
 import { language } from "../preferences";
@@ -14,6 +17,8 @@ const TEXT: Record<HeadsUpKind, { line: string; tip: string; action: string }> =
   disk: { line: "headsDisk", tip: "headsDiskTip", action: "headsDiskDo" },
   limit: { line: "headsLimit", tip: "headsLimitTip", action: "headsLimitDo" },
   device: { line: "headsDevice", tip: "headsDeviceTip", action: "headsDeviceDo" },
+  signin: { line: "headsSignin", tip: "headsSigninTip", action: "headsSigninDo" },
+  late: { line: "headsLate", tip: "headsLateTip", action: "headsLateDo" },
   rest: { line: "headsRest", tip: "headsRestTip", action: "headsLimitDo" },
 };
 
@@ -51,7 +56,7 @@ export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
     const api = window.sahkarmi;
     if (!api) return;
     // Each reading may fail on its own (an older build, a switched-off feature): the others still count.
-    const [disk, usage, devices, status, accounts, schedules, routines] = await Promise.all([
+    const [disk, usage, devices, status, accounts, schedules, routines, bots] = await Promise.all([
       Promise.resolve(api.maintenance?.diskFree?.()).catch(() => null),
       Promise.resolve(api.usage?.overview?.()).catch(() => null),
       Promise.resolve(api.devices?.state?.()).catch(() => null),
@@ -59,6 +64,7 @@ export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
       Promise.resolve(api.aiAccounts?.list?.()).catch(() => null),
       Promise.resolve(api.schedules?.list?.()).catch(() => null),
       Promise.resolve(api.routines?.list?.()).catch(() => null),
+      Promise.resolve(api.agent?.listBots?.()).catch(() => null),
     ]);
     if (!alive) return;
     const resting = [
@@ -83,6 +89,17 @@ export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
             .filter((device) => device.problem)
             .map((device) => device.name),
           resting,
+          signedOut: signedOutJobs(
+            (status?.providers ?? [])
+              .filter((provider) => provider.state === "sign-in-required")
+              .map((provider) => provider.id),
+            schedules ?? [],
+            (botId) => {
+              const bot = bots?.find((item) => item.id === botId);
+              return bot ? providerForModel(bot.model) : null;
+            },
+          ),
+          late: lateTwice(schedules ?? [], storage()),
         },
         hiddenToday(today(), storage()),
       ),
@@ -99,6 +116,22 @@ export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
       window.clearInterval(again);
     });
   });
+
+  /** The same job at its new time; the old one goes only when the new one is saved. */
+  async function move(item: HeadsUpItem): Promise<void> {
+    const to = item.move;
+    const api = window.sahkarmi.schedules;
+    const task = (await api.list()).find((entry) => entry.id === to?.scheduleId);
+    if (!to || !task || !("time" in task.cadence)) return;
+    await api.create({
+      botId: task.botId,
+      text: task.text,
+      cadence: { ...task.cadence, time: to.time },
+      ...(task.sendResultToPhone ? { sendResultToPhone: true } : {}),
+    });
+    await api.delete(task.id);
+    setItems((current) => current.filter((entry) => entry.id !== item.id));
+  }
 
   function hide(item: HeadsUpItem) {
     const hidden = hideToday(item.id, today(), storage());
@@ -124,8 +157,16 @@ export function HeadsUp(props: { onOpen: (kind: HeadsUpKind) => void }) {
                   </span>
                 </div>
                 <div class="heads-up-actions">
-                  <button type="button" class="heads-up-do" onClick={() => props.onOpen(item.kind)}>
-                    {t(TEXT[item.kind].action as never)}
+                  <button
+                    type="button"
+                    class="heads-up-do"
+                    onClick={() =>
+                      item.kind === "late"
+                        ? void move(item).catch(() => props.onOpen("late"))
+                        : props.onOpen(item.kind)
+                    }
+                  >
+                    {t(TEXT[item.kind].action as never, shownValues(item))}
                   </button>
                   <button type="button" class="heads-up-hide" onClick={() => hide(item)}>
                     {t("headsHide")}
