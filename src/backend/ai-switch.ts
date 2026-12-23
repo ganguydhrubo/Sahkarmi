@@ -8,6 +8,7 @@ import {
 } from "../shared/ipc";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
+import { earlierWords, openQuestion } from "./work-notes";
 
 /**
  * Moving a coworker from one AI to another (the owner picked another model, or the first AI ran
@@ -78,6 +79,10 @@ export interface SwitchNoteInput {
   plan?: TurnPlan | null;
   /** Files made or changed during this job, newest first (paths from the disk). */
   files?: string[];
+  /** This coworker's messages from before `messages`, when its chat was renewed earlier. */
+  before?: readonly ConversationMessage[];
+  /** What the owner approved or refused, one line each. */
+  approvals?: readonly string[];
 }
 
 /** The message that states the job: the owner's latest real request, not "ok" or "continue". */
@@ -171,6 +176,19 @@ export function switchNote(input: SwitchNoteInput): string | null {
   let body = chat.join("\n");
   if (body.length > NOTE_CHAT_CHARS) body = `…${body.slice(-NOTE_CHAT_CHARS)}`;
 
+  // What the owner said before the part shown below: his choices must not get lost (A11 G1).
+  const shown = new Set(said.slice(-NOTE_MESSAGES).map((message) => message.id));
+  const older = new Map(
+    [...(input.before ?? []), ...input.messages].map((message) => [message.id, message]),
+  );
+  const words = earlierWords(
+    [...older.values()]
+      .filter((message) => !shown.has(message.id) && message.id !== goal?.id)
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
+  );
+  const approvals = input.approvals ?? [];
+  const question = openQuestion(input.messages);
+
   const why =
     input.reason === "too-long"
       ? "The earlier chat grew too long for you to read in one go (too much text or too many pictures), so Sahkarmi started a fresh chat for you."
@@ -183,6 +201,19 @@ export function switchNote(input: SwitchNoteInput): string | null {
     `${why} This is a fresh chat for you, but it is the same coworker and the same job. The owner still sees the earlier messages. Carry on from where the work stopped: do not start again and do not ask the owner to repeat anything.`,
     "Before you make anything, look at what already exists: the files listed below, your work folder, and this coworker's browser pages, which are still open as they were left. Never generate, download or write again something that is already there; reuse it.",
     goal ? `Goal: ${clip(goal.text, NOTE_GOAL_CHARS)}` : null,
+    words.length > 0
+      ? [
+          "What the owner said earlier in this job (oldest first; a later line wins over an earlier one):",
+          ...words.map((line) => `- ${line}`),
+        ].join("\n")
+      : null,
+    approvals.length > 0
+      ? [
+          "The owner's answers to your requests (a yes was for that one action only; ask again for a new one):",
+          ...approvals.map((line) => `- ${line}`),
+        ].join("\n")
+      : null,
+    question ? `Your question the owner has not answered yet: ${question}` : null,
     planSteps.length > 0
       ? [
           "Plan so far:",

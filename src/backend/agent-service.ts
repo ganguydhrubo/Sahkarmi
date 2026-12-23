@@ -326,6 +326,7 @@ import {
 import { TurnCosts } from "./turn-costs";
 import { type UndoResult, UndoStore } from "./undo-store";
 import type { UsageService } from "./usage-service";
+import { approvalLines } from "./work-notes";
 import { hideSecrets } from "./workflow-export";
 
 /** Short lessons from earlier work for one message (Intelligence Core). Never throws. */
@@ -2642,6 +2643,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         reason,
         plan: live?.plan ?? this.#lastPlans.get(bot.id) ?? null,
         files,
+        before: this.#aiSwitch.earlier(bot.id).map((item) => item.message),
+        approvals: approvalLines(
+          (this.#approvals?.list() ?? []).filter((item) => item.botId === bot.id),
+          messages[0]?.createdAt ?? null,
+        ),
       });
       await this.#aiSwitch.remember(bot.id, bot.threadId, messages);
       await this.#aiSwitch.setPending(

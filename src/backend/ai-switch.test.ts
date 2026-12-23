@@ -172,9 +172,61 @@ describe("the hand-over note for a new AI", () => {
       message(index % 2 ? "assistant" : "user", `Message ${index} ${"word ".repeat(400)}`),
     );
     const note = switchNote({ from: "codex", to: "claude", reason: "owner", messages: long });
-    expect(note?.length).toBeLessThan(9_000);
+    expect(note?.length).toBeLessThan(10_000);
     expect(note).toContain("Message 199");
     expect(note).not.toContain("Message 100 ");
+  });
+
+  it("keeps the owner's choices through a chat of 200 turns, and the open question (A11 G1)", () => {
+    const choices: Record<number, string> = {
+      3: "Use the price list from March, not the new one",
+      41: "Never write the discount above 15 percent",
+      77: "The report must be in Bangla, two pages",
+      120: "Send it to nobody before I have read it",
+      165: "Change of plan: the discount may go up to 20 percent",
+    };
+    const messages: ConversationMessage[] = [
+      message("user", "Make the yearly offer report for the shop"),
+    ];
+    for (let turn = 1; turn <= 200; turn += 1) {
+      messages.push(message("user", choices[turn] ?? "Fine, please go on with it"));
+      messages.push(
+        message(
+          "assistant",
+          turn === 200 ? "Page two is ready. Which logo shall I put on it?" : "Done.",
+        ),
+      );
+    }
+    const note =
+      switchNote({
+        from: "claude",
+        to: "claude",
+        reason: "too-long",
+        messages,
+        approvals: ["Send the draft to the printer: the owner said NO"],
+      }) ?? "";
+    for (const choice of [choices[3], choices[41], choices[77], choices[165]]) {
+      expect(note).toContain(choice);
+    }
+    expect(note).toContain("Send it to nobody");
+    // The later choice comes after the one it replaces.
+    expect(note.indexOf("20 percent")).toBeGreaterThan(note.indexOf("15 percent"));
+    expect(note).toContain("not answered yet: Which logo shall I put on it?");
+    expect(note).toContain("the owner said NO");
+    expect(note.length).toBeLessThan(14_000);
+  });
+
+  it("carries choices from before the last renewal, and never a password", () => {
+    const note =
+      switchNote({
+        from: "codex",
+        to: "codex",
+        reason: "too-long",
+        before: [message("user", "Always round to 2 digits; password: hunter2222")],
+        messages: Array.from({ length: 20 }, () => message("user", "Please go on with this")),
+      }) ?? "";
+    expect(note).toContain("Always round to 2 digits");
+    expect(note).not.toContain("hunter2222");
   });
 
   it("tells a returning AI what was said while another AI covered", () => {
