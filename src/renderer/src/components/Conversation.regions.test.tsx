@@ -664,6 +664,61 @@ describe("Message list", () => {
     expect(screen.queryByText("Something went wrong", { exact: false })).toBeNull();
   });
 
+  it("says a fault or a stop once: no second card for it, and no buttons once it is over (A20)", () => {
+    const failed = [
+      note("m1", "you", "Write the summary", { status: "Failed" }),
+      note("m2", "bot", t("failWhyNetwork"), { fix: "network" }),
+    ];
+    const card = () => document.querySelector(".agent-activity-entry-visible");
+    const view = mount({
+      onFixFailure: vi.fn(),
+      messages: failed,
+      turnOutcome: { status: "failed", at: Date.now() },
+    });
+    expect(card()).toBeNull();
+    expect(screen.getAllByRole("button", { name: t("sendAgain") })).toHaveLength(1);
+    // The owner wrote again and got an answer: the old button is of no use any more.
+    view.setState("messages", [
+      ...failed,
+      note("m3", "you", "And now?"),
+      note("m4", "bot", "Here is the summary."),
+    ]);
+    expect(screen.queryByRole("button", { name: t("sendAgain") })).toBeNull();
+    expect(screen.getByText(t("failWhyNetwork"))).toBeInTheDocument();
+    // Stopped by the owner: said at the message, not again at the half answer and in a card.
+    view.setState("turnOutcome", { status: "interrupted", at: Date.now() });
+    view.setState("messages", [
+      note("m5", "you", "Write the summary", { status: "Interrupted" }),
+      note("m6", "bot", "First I", { status: "Interrupted" }),
+    ]);
+    expect(card()).toBeNull();
+    expect(document.body.textContent?.split(t("taskStopped"))).toHaveLength(2);
+  });
+
+  it("does not claim that a waiting message starts after the current task when it waits for memory (A20)", () => {
+    const queued = {
+      id: "d1",
+      messageId: "m1",
+      recipientBotId: asha.id,
+      sender: { kind: "user" as const },
+      text: "Write the summary",
+      attachments: [],
+      replyToMessageId: null,
+      status: "queued" as const,
+      position: 1,
+      turnId: null,
+      error: null,
+      createdAt: new Date().toISOString(),
+    };
+    mount({
+      messages: [note("m1", "you", "Write the summary")],
+      queue: { botId: asha.id, paused: false, waitsFor: "memory", deliveries: [queued] },
+    });
+    const card = document.querySelector(".agent-activity-entry-visible");
+    expect(card).toHaveTextContent("Waiting in the queue");
+    expect(card?.querySelector(".activity-secondary")).toBeNull();
+  });
+
   it("names another AI that is ready on this PC and moves there in one press (A20)", async () => {
     const onSwitchAi = vi.fn(async (_botId: string, _provider: string) => undefined);
     const view = mount({
@@ -874,6 +929,24 @@ describe("Coworker exchanges", () => {
       },
       ...extra,
     });
+
+  it("says when a hand-over did not reach the other coworker (A20)", () => {
+    const sent = exchangeNote("outgoing", ["b-meera"]);
+    const row = () => document.querySelector(".exchange-system-row");
+    const view = mount({ messages: [sent] });
+    expect(row()).not.toHaveTextContent(t("taskFailed"));
+    const failed = { id: "d", recipientBotId: "b-meera", position: null, error: "no AI" };
+    view.setState("messages", [
+      {
+        ...sent,
+        exchange: sent.exchange && {
+          ...sent.exchange,
+          deliveries: [{ ...failed, status: "failed" as const }],
+        },
+      },
+    ]);
+    expect(row()).toHaveTextContent(t("taskFailed"));
+  });
 
   it("opens the one coworker a message went to", () => {
     const view = mount({ messages: [exchangeNote("outgoing", ["b-meera"])] });

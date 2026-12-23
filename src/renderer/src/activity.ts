@@ -29,12 +29,14 @@ export interface ActivityState {
   retry: { attempt: number | null; maxRetries: number | null } | null;
   /** Changes whenever a new real event should replace the primary line. */
   key: string;
+  /** Another line says why already: no second one here (A20). */
+  quiet?: boolean;
 }
 
 /** How long the completed / cancelled / failed line stays before the indicator hides. */
 export const OUTCOME_VISIBLE_MS = 3_000;
 
-const IDLE: ActivityState = {
+export const IDLE: ActivityState = {
   phase: "idle",
   category: null,
   detail: null,
@@ -58,7 +60,9 @@ export function deriveActivity(input: ActivityInput): ActivityState {
   if (!active) {
     if (input.waitingForApproval) return state("waiting_approval");
     if (deliveries.some((delivery) => delivery.status === "queued")) {
-      return state(input.queue?.paused ? "paused" : "queued");
+      const waits = state(input.queue?.paused ? "paused" : "queued");
+      // It waits for memory, for its AI or for a place: "as soon as the task finishes" is not true.
+      return input.queue?.waitsFor && !input.queue.paused ? { ...waits, quiet: true } : waits;
     }
     if (input.outcome && input.now - input.outcome.at < OUTCOME_VISIBLE_MS) {
       const phase =

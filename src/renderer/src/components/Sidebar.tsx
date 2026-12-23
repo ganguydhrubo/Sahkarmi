@@ -249,6 +249,8 @@ interface SidebarProps {
   onSelectWorkspace: (workspaceId: string) => void;
   /** True while a coworker's next job waits for free memory. */
   waitsForMemory?: (botId: string) => boolean;
+  /** Its last task was stopped or failed: never "Done". */
+  notDone?: (botId: string) => boolean;
   /** The page with every feature, from the team's ⋯ menu. */
   onOpenAllFeatures?: () => void;
   onCreateWorkspace: (name: string) => Promise<void>;
@@ -1250,7 +1252,7 @@ export function Sidebar(props: SidebarProps) {
       if (leadLine) return line([leadLine], "work");
       // The last frame of a job: Working, Needs you, then Done for half an hour.
       const finished = railDoneAt().get(bot.id);
-      if (finished && minute() - finished < DONE_FOR_MS) {
+      if (finished && minute() - finished < DONE_FOR_MS && !props.notDone?.(bot.id)) {
         return line([t("railDoneAgo", { time: ago(finished) })], "done");
       }
       return line([bot.role || t("railFree")], "rest");

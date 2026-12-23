@@ -25,8 +25,9 @@ export function primaryLine(activity: ActivityState): string {
 }
 
 export function secondaryPool(activity: ActivityState, msInState: number): string[] {
-  if (!isActivePhase(activity.phase)) return [];
-  if (["waiting_approval", "waiting_user", "paused"].includes(activity.phase)) {
+  if (!isActivePhase(activity.phase) || activity.quiet) return [];
+  // Nothing is being worked on yet in these: never "the work is still going".
+  if (["waiting_approval", "waiting_user", "paused", "queued"].includes(activity.phase)) {
     return vocab().SECONDARY[activity.phase];
   }
   if (msInState >= LONG_WAIT_MS) return vocab().LONG_RUNNING;

@@ -45,7 +45,7 @@ import { fileNameOf, localFilePath } from "../../../shared/local-file";
 import { localSiteAddress, previewKindOf } from "../../../shared/preview";
 import { parseQuickReplies } from "../../../shared/quick-replies";
 import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
-import { deriveActivity, isActivePhase } from "../activity";
+import { deriveActivity, IDLE, isActivePhase } from "../activity";
 import { type AiOffer, aiOfferFor } from "../ai-offer";
 import { copySelectionAsPlainText, copyText } from "../clipboard";
 import { allCommands, type Command, openPalette, registerCommands, runCommand } from "../commands";
@@ -531,6 +531,10 @@ function MessageBody(props: {
   onOtherModel?: () => void;
   /** A note below already says what went wrong with this message. */
   faultBelow?: boolean;
+  /** The owner wrote again after it: its buttons go. */
+  faultOver?: boolean;
+  /** The owner's message above says "Stopped" already. */
+  stopSaid?: boolean;
   /** C0: an AI already on this PC that can carry on after a limit (replaces "Open AI & models"). */
   offer?: AiOffer;
   onOffer?: () => void;
@@ -541,9 +545,11 @@ function MessageBody(props: {
   const routine = () => routineNote(props.message);
   /** One fault is said once: a note with its fix needs no title, nor the message above it. */
   const shownStatus = () =>
-    props.message.fix || (props.faultBelow && props.message.status === "Failed")
+    props.message.fix || props.stopSaid || (props.faultBelow && props.message.status === "Failed")
       ? ""
       : statusWord(props.message.status);
+  /** The fault whose buttons still help. */
+  const fault = () => (props.faultOver ? undefined : props.message.fix);
   const design = () => routineDesignNote(props.message);
 
   const shown = createMemo((): { text: string; choices: string[] } => {
@@ -666,7 +672,7 @@ function MessageBody(props: {
         when={
           shownStatus() ||
           canResend() ||
-          props.message.fix ||
+          fault() ||
           // These two carry buttons without a title: they were never drawn before (A19).
           (props.message.learned?.source === "rule" && canUndoLearned()) ||
           (props.message.ruleStop && !props.message.ruleStop.answered)
@@ -686,7 +692,7 @@ function MessageBody(props: {
               {t("sendAgain")}
             </button>
           </Show>
-          <Show when={props.message.fix && props.onFix}>
+          <Show when={fault() && props.onFix}>
             <Show
               when={LIMIT_FIXES.has(props.message.fix ?? "ai-error") && props.offer}
               fallback={
@@ -715,7 +721,7 @@ function MessageBody(props: {
               )}
             </Show>
           </Show>
-          <Show when={props.message.fix === "ai-silent" && props.onOtherModel}>
+          <Show when={fault() === "ai-silent" && props.onOtherModel}>
             <button
               type="button"
               class="message-resend message-fix"
@@ -732,7 +738,7 @@ function MessageBody(props: {
           <Show
             when={
               proOfferOn() &&
-              ["free-limit", "usage-limit", "plan-too-small"].includes(props.message.fix ?? "")
+              ["free-limit", "usage-limit", "plan-too-small"].includes(fault() ?? "")
             }
           >
             <button
@@ -1421,6 +1427,18 @@ export function Conversation(props: ConversationProps) {
     const end = next.findIndex((item) => item.author === "you");
     return (end < 0 ? next : next.slice(0, end)).findLast((item) => item.fix)?.fix;
   };
+  /** The owner wrote again after this fault: its buttons are of no use any more (A20). */
+  const faultOver = (messageId: string) => {
+    const at = props.messages.findIndex((item) => item.id === messageId);
+    return props.messages.slice(at + 1).some((item) => item.author === "you");
+  };
+  /** The owner's message above says "Stopped" already. */
+  const stopSaid = (message: BotMessage) =>
+    message.author === "bot" &&
+    message.status === "Interrupted" &&
+    props.messages
+      .slice(0, props.messages.indexOf(message))
+      .findLast((item) => item.author === "you")?.status === "Interrupted";
   /** Another AI for this coworker: after the free AI's limit, or when any AI stays silent. */
   const otherAi = (fix: BotMessage["fix"]) => {
     const current = props.bot && providerForModel(props.bot.model);
@@ -1952,17 +1970,26 @@ export function Conversation(props: ConversationProps) {
     const minutes = Math.max(1, Math.floor(silenceMs() / 60_000));
     return minutes === 1 ? t("minuteOne") : t("minutesMany", { count: String(minutes) });
   };
-  const shownActivity = createMemo(() =>
-    providerSilent() || stillStarting() || noInternet()
+  /** The chat itself says how the last turn ended: no second card for it (A20). */
+  const endSaid = () =>
+    (activity().phase === "failed" && failedLast()) ||
+    (activity().phase === "cancelled" &&
+      props.messages.slice(-3).some((message) => message.status === "Interrupted"));
+  const shownActivity = createMemo(() => {
+    if (endSaid()) return IDLE;
+    return providerSilent() || stillStarting() || noInternet()
       ? {
           ...activity(),
+          quiet: true,
           phase: "waiting_provider" as const,
           category: null,
           detail: null,
           key: `${activity().key}:waiting-provider`,
         }
-      : activity(),
-  );
+      : stuck()
+        ? { ...activity(), quiet: true }
+        : activity();
+  });
   const takeoverRequests = createMemo(() =>
     props.takeover.requests.map((request) => ({
       ...request,
@@ -3627,7 +3654,12 @@ export function Conversation(props: ConversationProps) {
                                   ? undefined
                                   : (body) => void submitMessage(body)
                               }
-                              faultBelow={Boolean(failureBelow(message.id))}
+                              // Looked up only for a fault: a long chat must stay quick.
+                              faultBelow={
+                                message.status === "Failed" && Boolean(failureBelow(message.id))
+                              }
+                              faultOver={Boolean(message.fix) && faultOver(message.id)}
+                              stopSaid={stopSaid(message)}
                               onUndoLearned={props.onUndoLearned}
                               onRuleStop={props.onRuleStop}
                               onOpenFirst={props.onOpenFirst}

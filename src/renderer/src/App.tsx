@@ -3056,6 +3056,9 @@ export function App() {
                 workspaces={workspaces()}
                 statuses={botView.statuses}
                 waitsForMemory={(botId) => queues()[botId]?.waitsFor === "memory"}
+                notDone={(botId) =>
+                  ["interrupted", "failed"].includes(turnOutcomes()[botId]?.status ?? "")
+                }
                 unread={botView.unread}
                 pendingApprovals={needsYou()}
                 onSelectBot={selectBot}

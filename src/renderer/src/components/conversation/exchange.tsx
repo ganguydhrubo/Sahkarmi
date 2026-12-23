@@ -30,6 +30,9 @@ export function ExchangeSystemRow(props: {
   const senderId = () => props.message.exchange?.senderBotId;
   const recipientIds = () => props.message.exchange?.recipientBotIds ?? [];
   const words = () => props.message.body.trim();
+  /** The hand-over did not work: the line must not read as if it had (A20). */
+  const notReached = () =>
+    props.message.exchange?.deliveries.some((delivery) => delivery.status === "failed");
 
   const pick = (id: string) => {
     setListOpen(false);
@@ -118,6 +121,9 @@ export function ExchangeSystemRow(props: {
             <span>{shownName(recipientIds()[0])}</span>
           </button>
         </Show>
+      </Show>
+      <Show when={outgoing() && notReached()}>
+        <span class="exchange-system-label exchange-failed">{t("taskFailed")}</span>
       </Show>
       <time dateTime={props.message.time}>{props.message.time}</time>
       <Show when={words()}>
