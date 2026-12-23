@@ -70,6 +70,7 @@ import {
   predictDuration,
   predictFailure,
   predictionAccuracy,
+  predictionTrust,
   predictOverload,
 } from "./predictor";
 import { ResourceMeter } from "./resource-meter";
@@ -166,6 +167,17 @@ const STALE_RUNNING_MS = 6 * 60 * 60_000;
 const TEAM_VERDICT_WAIT_MS = 2 * 60 * 60_000;
 const SUMMARY_CHARS = 240;
 const REPLY_CHARS = 20_000;
+
+/** Scheduled jobs the person took back from another coworker ("botId|job"). */
+const KEPT_SCHEDULES = "kept-schedules";
+
+export interface ScheduleReroute {
+  toBotId: string;
+  toName: string;
+  fromName: string;
+  /** How many runs in a row the usual coworker did not finish. */
+  times: number;
+}
 
 export class IntelligenceService {
   readonly #options: IntelligenceOptions;
@@ -950,6 +962,89 @@ export class IntelligenceService {
     }
   }
 
+  /**
+   * Adaptive mode only (C0c point 4): a scheduled job its coworker did not finish three times in
+   * a row goes to one with a clearly better record on that kind of work, if there is one and the
+   * person did not take that back before.
+   */
+  rerouteScheduled(input: { botId: string; text: string }): ScheduleReroute | null {
+    if (this.mode() !== "adaptive") return null;
+    const db = this.#open();
+    const bot = this.#ports.listBots().find((candidate) => candidate.id === input.botId);
+    if (!db || !bot) return null;
+    try {
+      const summary = summarise(input.text);
+      const kept = db.policy(KEPT_SCHEDULES);
+      if (Array.isArray(kept) && kept.includes(`${bot.id}|${summary}`)) return null;
+      const runs = this.#historyFor(bot.workspaceId)
+        .filter((row) => row.botId === bot.id && row.summary === summary)
+        .map((row) => labelOf(row))
+        .filter((label) => label !== null);
+      const works = runs.findIndex((label) => !label.failed);
+      const times = works === -1 ? runs.length : works;
+      if (times < 3) return null;
+      const { category } = this.#classify(bot.workspaceId, input.text);
+      const choice = this.#choose(bot.workspaceId, category, bot.id);
+      if (!choice.switchFromDefault || !choice.chosenBotId) return null;
+      const to = choice.ranking.candidates.find((item) => item.botId === choice.chosenBotId);
+      if (!to) return null;
+      db.insertDecision({
+        id: `dec-${randomUUID()}`,
+        workspaceId: bot.workspaceId,
+        at: this.#now(),
+        kind: "reassign",
+        subject: null,
+        category,
+        chosenBotId: to.botId,
+        defaultBotId: bot.id,
+        applied: true,
+        explanation: choice.explanation,
+        candidates: compactCandidates(choice),
+        outcomeId: null,
+        outcomeLabel: null,
+      });
+      return { toBotId: to.botId, toName: to.botName, fromName: bot.name, times };
+    } catch (error) {
+      this.#fail("reroute", error);
+      return null;
+    }
+  }
+
+  /** Undo of the above: this coworker keeps this scheduled job from now on. */
+  keepScheduled(input: { botId: string; text: string }): void {
+    const db = this.#open();
+    if (!db) return;
+    const kept = db.policy(KEPT_SCHEDULES);
+    const list = Array.isArray(kept) ? kept.filter((item) => typeof item === "string") : [];
+    db.savePolicy(
+      KEPT_SCHEDULES,
+      [...new Set([...list, `${input.botId}|${summarise(input.text)}`])].slice(-200),
+      this.#now(),
+    );
+  }
+
+  /** What a coworker has done well, for teammates who choose whom to ask ("data: 8 of 9"). */
+  trackRecord(botId: string): string[] {
+    if (this.mode() === "off") return [];
+    const bot = this.#ports.listBots().find((candidate) => candidate.id === botId);
+    if (!bot) return [];
+    const kinds = new Map<string, { good: number; total: number }>();
+    for (const row of this.#historyFor(bot.workspaceId)) {
+      if (row.botId !== botId || row.category === "general") continue;
+      const label = labelOf(row);
+      if (!label) continue;
+      const kind = kinds.get(row.category) ?? { good: 0, total: 0 };
+      kind.total += 1;
+      if (!label.failed) kind.good += 1;
+      kinds.set(row.category, kind);
+    }
+    return [...kinds]
+      .filter(([, kind]) => kind.total >= 3)
+      .sort((a, b) => b[1].total - a[1].total)
+      .slice(0, 3)
+      .map(([category, kind]) => `${category}: ${kind.good} of ${kind.total} went well`);
+  }
+
   /** Adaptive mode only: writes down that a repeating failure stopped the retries. */
   noteStoppedRetry(input: {
     run: Pick<OrchestratorRun, "id" | "workspaceId">;
@@ -987,23 +1082,27 @@ export class IntelligenceService {
       const choice = this.#choose(workspaceId, category, input.defaultBotId ?? null);
       const chosen = choice.chosenBotId;
       const history = this.#historyFor(workspaceId);
-      const failure = chosen
-        ? predictFailure(
-            history,
-            {
-              botId: chosen,
-              provider:
-                choice.ranking.candidates.find((item) => item.botId === chosen)?.provider ?? null,
-              category,
-              origin: "chat",
-              promptChars: (input.text ?? "").length,
-              queued: this.#queuedCount(chosen),
-              memoryPressure: this.#memoryNow().pressure,
-              now: this.#now(),
-            },
-            this.#modelFor(workspaceId),
-          )
-        : null;
+      const trusted = predictionTrust(history, this.#now()).state === "useful";
+      const record = choice.ranking.candidates.find((item) => item.botId === chosen);
+      // No better than chance: it says nothing about risk (C0c point 6).
+      const failure =
+        chosen && trusted
+          ? predictFailure(
+              history,
+              {
+                botId: chosen,
+                provider:
+                  choice.ranking.candidates.find((item) => item.botId === chosen)?.provider ?? null,
+                category,
+                origin: "chat",
+                promptChars: (input.text ?? "").length,
+                queued: this.#queuedCount(chosen),
+                memoryPressure: this.#memoryNow().pressure,
+                now: this.#now(),
+              },
+              this.#modelFor(workspaceId),
+            )
+          : null;
       const similar =
         db && this.#memory
           ? this.#memory.similar(workspaceId, input.text ?? "", { limit: 5 }).map((item) => ({
@@ -1020,6 +1119,9 @@ export class IntelligenceService {
         classification: { confidence: classification.confidence, matched: classification.matched },
         candidates: choice.ranking.candidates,
         chosenBotId: chosen,
+        record: record?.samples
+          ? { good: record.samples - record.failed, total: record.samples }
+          : null,
         defaultBotId: choice.defaultBotId,
         switchFromDefault: choice.switchFromDefault,
         confidence: choice.confidence,
@@ -1148,6 +1250,7 @@ export class IntelligenceService {
         model: logisticQuality(emptyLogistic()),
         modelSnapshots: [],
         accuracy: predictionAccuracy([]),
+        trust: predictionTrust([], this.#now()),
         routing: {
           switched: 0,
           switchedSuccess: null,
@@ -1194,6 +1297,7 @@ export class IntelligenceService {
         model: logisticQuality(this.#modelFor(workspaceId)),
         modelSnapshots: db.policySnapshots(modelName(workspaceId)),
         accuracy: predictionAccuracy(rows),
+        trust: predictionTrust(rows, this.#now()),
         routing: this.#routingImpact(db, workspaceId),
         queue: { pending: this.#queue.length, max: this.#maxSeen, dropped: this.#dropped },
         lastError: this.#lastError,

@@ -183,6 +183,15 @@ export const handsOnEn = {
   previewTab: "Preview",
   previewOpen: "Open preview",
   fileLinkMissing: '"{name}" is not on this computer any more, or it was moved.',
+  homeWhyRecord: "{good} of the last {total} jobs like this went well with {name}.",
+  scheduleRerouted:
+    "{from} could not finish this scheduled job {times} times in a row, so {to} does it now.",
+  intelTrustUseful:
+    "In the last 30 days it warned about {warned} tasks, and {hit} of them did not work out. Of {calm} it called safe, {missed} did not work out. Its advice helps, so you see it.",
+  intelTrustSilent:
+    "In the last 30 days it warned about {warned} tasks, and {hit} of them did not work out. Of {calm} it called safe, {missed} did not work out. That is no better than guessing, so it gives no advice about risk.",
+  intelTrustLearning:
+    "It needs more finished work before it can say how often it is right. Until then it gives no advice about risk.",
   failInside:
     "Something went wrong inside Sahkarmi. Your work is safe. Next step: try again; if it happens again, restart Sahkarmi.",
   railWaitsMemory: "Waiting for memory",

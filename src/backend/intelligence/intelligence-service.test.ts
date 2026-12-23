@@ -684,3 +684,43 @@ describe("a thumb on a finished task (C0c point 6)", () => {
     expect(service.ratings()).toEqual({});
   });
 });
+
+describe("the right coworker for the job (C0c point 4)", () => {
+  const JOB = "[Scheduled task] Fix the TypeScript compile error";
+  async function history(service: IntelligenceService, app: FakeApp, fails: number) {
+    await writeFile(join(root, "out.md"), "x");
+    for (let i = 0; i < 12; i += 1) {
+      app.turn(service, "tara", `Fix the TypeScript bug ${i}`, { reply: "See out.md." });
+    }
+    for (let i = 0; i < fails; i += 1) app.turn(service, "dev", JOB, { fail: "It broke" });
+    await service.settle();
+  }
+
+  it("gives a job that failed again and again to a coworker with a clearly better record", async () => {
+    const app = new FakeApp();
+    const { service, flags } = make(app, { adaptive: true });
+    await history(service, app, 6);
+    expect(service.rerouteScheduled({ botId: "dev", text: JOB })).toEqual({
+      toBotId: "tara",
+      toName: "TARA",
+      fromName: "DEV",
+      times: 6,
+    });
+    expect(service.decisions()[0]).toMatchObject({ kind: "reassign", applied: true });
+    expect(service.trackRecord("tara")).toEqual(["code: 12 of 12 went well"]);
+    // The switch is off: nothing is moved.
+    flags.adaptive = false;
+    expect(service.rerouteScheduled({ botId: "dev", text: JOB })).toBeNull();
+  });
+
+  it("moves nothing after two failures, or after the person took it back", async () => {
+    const app = new FakeApp();
+    const { service } = make(app, { adaptive: true });
+    await history(service, app, 2);
+    expect(service.rerouteScheduled({ botId: "dev", text: JOB })).toBeNull();
+    for (let i = 0; i < 4; i += 1) app.turn(service, "dev", JOB, { fail: "It broke" });
+    await service.settle();
+    service.keepScheduled({ botId: "dev", text: JOB });
+    expect(service.rerouteScheduled({ botId: "dev", text: JOB })).toBeNull();
+  });
+});

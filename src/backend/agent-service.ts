@@ -308,6 +308,8 @@ import { hideSecrets } from "./workflow-export";
 /** Short lessons from earlier work for one message (Intelligence Core). Never throws. */
 type LessonsPort = (input: { botId: string; text: string; deliveryId: string }) => string[];
 
+type RerouteNotice = Extract<AgentEvent, { type: "notice" }>["rerouted"];
+
 interface StartedClient {
   client: AgentClient;
   cli: CodexCliInfo | ClaudeCliInfo | AcpCliInfo;
@@ -671,6 +673,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #knowledgeEnabled: () => boolean = () => true;
   #memoryAutoContext: () => boolean = () => true;
   #lessonsFor: LessonsPort | null = null;
+  #trackRecord: (botId: string) => string[] = () => [];
   #routineHost: RoutineHost | null = null;
   #composioClient: ComposioClient | null = null;
   #apis: ApiIntegrationService | null = null;
@@ -5747,6 +5750,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           : this.#mailbox.nextQueued(bot.id)
             ? "queued"
             : "ready",
+        // What it did well before: a teammate picks whom to ask by results (C0c point 4).
+        ...((record) => (record.length > 0 ? { trackRecord: record } : {}))(
+          this.#trackRecord(bot.id),
+        ),
       }));
     const authority = new Set<string>();
     for (const grant of this.#approvals?.listAuthority() ?? []) {
@@ -6531,7 +6538,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
 
     // What went wrong before in work like this (C0c point 2): also for routines and teammates.
-    if (delivery.text && !isContinuationText(delivery.text) && !delivery.text.startsWith("[")) {
+    const appNote = /^\[(?!Scheduled task\])/.test(delivery.text);
+    if (delivery.text && !isContinuationText(delivery.text) && !appNote) {
       const lessons = this.#lessonsFor?.({
         botId: bot.id,
         text: delivery.text,
@@ -7757,8 +7765,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /** Gives each task the lessons from earlier work like it (C0c point 2). */
-  attachLessons(lessonsFor: LessonsPort): void {
+  attachLessons(
+    lessonsFor: LessonsPort,
+    trackRecord: (botId: string) => string[] = () => [],
+  ): void {
     this.#lessonsFor = lessonsFor;
+    this.#trackRecord = trackRecord;
+  }
+
+  /** One line in the chat and a short note with Undo: a scheduled job went to someone else. */
+  noteReroute(botId: string, rerouted: NonNullable<RerouteNotice>): void {
+    this.#emit({
+      type: "notice",
+      botId,
+      code: "schedule_rerouted",
+      message: `${rerouted.to} does this scheduled job now.`,
+      rerouted,
+    });
   }
 
   /** Lets the app switch related team memories in each owner message off (Settings > Features). */

@@ -9,6 +9,7 @@ import type {
   IntelligenceRecommendation,
   IntelligenceResources,
   IntelligenceStatus,
+  IntelligenceTrust,
   PredictionSource,
   VerificationGrade,
 } from "../../../shared/intelligence";
@@ -23,6 +24,12 @@ import { language } from "../preferences";
  * leaving a record out, notes, returning the failure prediction to an earlier version, and
  * forgetting a workspace's learning (after a confirmation).
  */
+
+const TRUST_KEYS: Record<IntelligenceTrust["state"], MessageKey> = {
+  useful: "intelTrustUseful",
+  silent: "intelTrustSilent",
+  learning: "intelTrustLearning",
+};
 
 const GRADE_KEYS: Record<VerificationGrade, MessageKey> = {
   verified: "intelGradeVerified",
@@ -224,6 +231,14 @@ export function IntelligenceSettings() {
               </p>
               <h3>{t("intelModelTitle")}</h3>
               <p class="settings-meta">{modelLine()}</p>
+              <p class="settings-meta">
+                {t(TRUST_KEYS[current().trust?.state ?? "learning"], {
+                  warned: String(current().trust?.warned ?? 0),
+                  hit: String(current().trust?.hit ?? 0),
+                  calm: String(current().trust?.calm ?? 0),
+                  missed: String(current().trust?.missed ?? 0),
+                })}
+              </p>
               <Show when={current().accuracy.scored > 0}>
                 <p class="settings-meta">
                   {t("intelAccuracy", {

@@ -216,7 +216,12 @@ export function HomeView(props: {
   const [jobRole, setJobRole] = createSignal<JobRole | null>(null);
   const [jobId, setJobId] = createSignal<string | null>(null);
   const [chosen, setChosen] = createSignal<string | null>(null);
-  const [advice, setAdvice] = createSignal<{ botId: string; why: string } | null>(null);
+  const [advice, setAdvice] = createSignal<{
+    botId: string;
+    why: string;
+    /** Clearly better on the evidence than the coworker the words point to. */
+    better: boolean;
+  } | null>(null);
   const [choosingTrade, setChoosingTrade] = createSignal(false);
   /** The owner's own choice to keep the ready jobs open or closed; null until they choose. */
   const [jobsChoice, setJobsChoice] = createSignal<boolean | null>(storedJobsChoice());
@@ -458,7 +463,18 @@ export function HomeView(props: {
             if (text().trim() !== ask || !result.chosenBotId) return;
             if (result.confidence !== "high" && result.confidence !== "medium") return;
             if (!props.bots.some((bot) => bot.id === result.chosenBotId)) return;
-            setAdvice({ botId: result.chosenBotId, why: result.explanation });
+            const name = props.bots.find((bot) => bot.id === result.chosenBotId)?.name ?? "";
+            setAdvice({
+              botId: result.chosenBotId,
+              why: result.record
+                ? t("homeWhyRecord", {
+                    name,
+                    good: String(result.record.good),
+                    total: String(result.record.total),
+                  })
+                : "",
+              better: result.wouldApply,
+            });
           })
           .catch(() => undefined);
       }, 700);
@@ -469,7 +485,15 @@ export function HomeView(props: {
   const suggested = createMemo(() => {
     const learned = advice();
     const fromAdvice = learned ? props.bots.find((bot) => bot.id === learned.botId) : undefined;
+    // What a coworker really did well says more than its title (C0c point 4).
+    if (learned?.better && fromAdvice) return fromAdvice;
     return aiBot() ?? fromAdvice ?? byRole() ?? fallbackBot();
+  });
+  /** The coworker it would have been without the record; offered as Undo. */
+  const usualBot = createMemo(() => {
+    const usual = aiBot() ?? byRole() ?? fallbackBot();
+    const learned = advice();
+    return !chosen() && learned?.better && usual && usual.id !== learned.botId ? usual : null;
   });
   const target = createMemo(
     () => props.bots.find((bot) => bot.id === chosen()) ?? suggested() ?? null,
@@ -477,8 +501,9 @@ export function HomeView(props: {
   const why = createMemo(() => {
     const bot = target();
     if (!bot || chosen()) return "";
+    if (advice()?.better && advice()?.botId === bot.id) return advice()?.why ?? "";
     if (aiBot()?.id === bot.id) return understanding()?.why ?? "";
-    if (advice()?.botId === bot.id) return advice()?.why ?? "";
+    if (advice()?.botId === bot.id && advice()?.why) return advice()?.why ?? "";
     if (byRole()?.id === bot.id) return t("homeWhyRole", { role: bot.role });
     const lead = bot.id === props.ceoBotId ? t("homeWhyCeo") : t("homeWhyLead");
     // Words the rules could not place: the coworker's AI reads them and decides.
@@ -863,6 +888,13 @@ export function HomeView(props: {
                 </strong>
                 <Show when={why()}>
                   <span> {why()}</span>
+                </Show>
+                <Show when={usualBot()}>
+                  {(usual) => (
+                    <button type="button" class="chip-button" onClick={() => setChosen(usual().id)}>
+                      {t("undo")}
+                    </button>
+                  )}
                 </Show>
               </p>
             </div>

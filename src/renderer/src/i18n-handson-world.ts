@@ -182,6 +182,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "معاينة",
     previewOpen: "افتح المعاينة",
     fileLinkMissing: 'لم يعد "{name}" موجودًا على هذا الكمبيوتر، أو تم نقله.',
+    homeWhyRecord: "سارت {good} من آخر {total} مهام مشابهة على ما يرام مع {name}.",
+    scheduleRerouted:
+      "لم يتمكن {from} من إنهاء هذه المهمة المجدولة {times} مرات متتالية، لذلك يتولاها {to} الآن.",
+    intelTrustUseful:
+      "خلال آخر 30 يومًا حذّر من {warned} مهمة، ولم تنجح {hit} منها. ومن بين {calm} مهمة عدّها آمنة لم تنجح {missed}. نصيحته مفيدة، لذلك تظهر لك.",
+    intelTrustSilent:
+      "خلال آخر 30 يومًا حذّر من {warned} مهمة، ولم تنجح {hit} منها. ومن بين {calm} مهمة عدّها آمنة لم تنجح {missed}. هذا ليس أفضل من التخمين، لذلك لا يقدم نصائح حول المخاطر.",
+    intelTrustLearning:
+      "يحتاج إلى مزيد من العمل المكتمل ليعرف كم مرة يكون على صواب. حتى ذلك الحين لا يقدم نصائح حول المخاطر.",
     failInside:
       "حدث خطأ داخل Sahkarmi. عملك محفوظ. الخطوة التالية: حاول مرة أخرى، وإن تكرر الخطأ فأعد تشغيل Sahkarmi.",
     railWaitsMemory: "بانتظار الذاكرة",
@@ -447,6 +456,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Vorschau",
     previewOpen: "Vorschau öffnen",
     fileLinkMissing: '"{name}" ist nicht mehr auf diesem Computer oder wurde verschoben.',
+    homeWhyRecord: "{good} der letzten {total} ähnlichen Aufgaben liefen mit {name} gut.",
+    scheduleRerouted:
+      "{from} konnte diese geplante Aufgabe {times} Mal in Folge nicht abschließen, deshalb übernimmt jetzt {to}.",
+    intelTrustUseful:
+      "In den letzten 30 Tagen gab es Warnungen zu {warned} Aufgaben, {hit} davon gelangen nicht. Von {calm} als sicher eingestuften gelangen {missed} nicht. Der Rat hilft, deshalb wird er angezeigt.",
+    intelTrustSilent:
+      "In den letzten 30 Tagen gab es Warnungen zu {warned} Aufgaben, {hit} davon gelangen nicht. Von {calm} als sicher eingestuften gelangen {missed} nicht. Das ist nicht besser als Raten, deshalb gibt es keinen Rat zu Risiken.",
+    intelTrustLearning:
+      "Es braucht mehr abgeschlossene Arbeit, um zu sagen, wie oft die Einschätzung stimmt. Bis dahin gibt es keinen Rat zu Risiken.",
     failInside:
       "In Sahkarmi ist etwas schiefgegangen. Deine Arbeit ist sicher. Nächster Schritt: versuche es noch einmal; passiert es wieder, starte Sahkarmi neu.",
     railWaitsMemory: "Wartet auf Speicher",
@@ -712,6 +730,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Vista previa",
     previewOpen: "Abrir vista previa",
     fileLinkMissing: '"{name}" ya no está en este ordenador o se ha movido.',
+    homeWhyRecord: "{good} de las últimas {total} tareas como esta salieron bien con {name}.",
+    scheduleRerouted:
+      "{from} no pudo terminar esta tarea programada {times} veces seguidas, así que ahora la hace {to}.",
+    intelTrustUseful:
+      "En los últimos 30 días avisó sobre {warned} tareas y {hit} no salieron bien. De {calm} que dio por seguras, {missed} no salieron bien. Su consejo ayuda, por eso lo ves.",
+    intelTrustSilent:
+      "En los últimos 30 días avisó sobre {warned} tareas y {hit} no salieron bien. De {calm} que dio por seguras, {missed} no salieron bien. No es mejor que adivinar, así que no da consejos sobre riesgos.",
+    intelTrustLearning:
+      "Necesita más trabajo terminado para decir con qué frecuencia acierta. Hasta entonces no da consejos sobre riesgos.",
     failInside:
       "Algo falló dentro de Sahkarmi. Tu trabajo está a salvo. Siguiente paso: inténtalo de nuevo; si vuelve a pasar, reinicia Sahkarmi.",
     railWaitsMemory: "Esperando memoria",
@@ -978,6 +1005,16 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Aperçu",
     previewOpen: "Ouvrir l'aperçu",
     fileLinkMissing: '"{name}" n’est plus sur cet ordinateur ou a été déplacé.',
+    homeWhyRecord:
+      "{good} des {total} dernières tâches de ce type se sont bien passées avec {name}.",
+    scheduleRerouted:
+      "{from} n’a pas pu terminer cette tâche planifiée {times} fois de suite, {to} s’en charge donc maintenant.",
+    intelTrustUseful:
+      "Ces 30 derniers jours, il a alerté sur {warned} tâches, dont {hit} n’ont pas abouti. Sur {calm} jugées sûres, {missed} n’ont pas abouti. Ses conseils sont utiles, vous les voyez donc.",
+    intelTrustSilent:
+      "Ces 30 derniers jours, il a alerté sur {warned} tâches, dont {hit} n’ont pas abouti. Sur {calm} jugées sûres, {missed} n’ont pas abouti. Ce n’est pas mieux que le hasard, il ne donne donc aucun conseil sur les risques.",
+    intelTrustLearning:
+      "Il lui faut plus de travail terminé pour dire à quelle fréquence il a raison. D’ici là, il ne donne aucun conseil sur les risques.",
     failInside:
       "Un problème est survenu dans Sahkarmi. Votre travail est en sécurité. Étape suivante : réessayez ; si cela se reproduit, redémarrez Sahkarmi.",
     railWaitsMemory: "Attend de la mémoire",
@@ -1236,6 +1273,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "תצוגה מקדימה",
     previewOpen: "פתח תצוגה מקדימה",
     fileLinkMissing: '"{name}" כבר לא נמצא במחשב הזה, או שהועבר.',
+    homeWhyRecord: "{good} מתוך {total} המשימות האחרונות מסוג זה הצליחו עם {name}.",
+    scheduleRerouted:
+      "{from} לא הצליח לסיים את המשימה המתוזמנת הזו {times} פעמים ברצף, ולכן {to} מבצע אותה עכשיו.",
+    intelTrustUseful:
+      "ב-30 הימים האחרונים ניתנה אזהרה על {warned} משימות, ו-{hit} מהן לא הצליחו. מתוך {calm} שסומנו כבטוחות, {missed} לא הצליחו. העצה מועילה, ולכן היא מוצגת.",
+    intelTrustSilent:
+      "ב-30 הימים האחרונים ניתנה אזהרה על {warned} משימות, ו-{hit} מהן לא הצליחו. מתוך {calm} שסומנו כבטוחות, {missed} לא הצליחו. זה לא טוב יותר מניחוש, ולכן אין עצות לגבי סיכונים.",
+    intelTrustLearning:
+      "דרושה עוד עבודה גמורה כדי לדעת באיזו תדירות ההערכה נכונה. עד אז אין עצות לגבי סיכונים.",
     failInside:
       "משהו השתבש בתוך Sahkarmi. העבודה שלך בטוחה. השלב הבא: נסו שוב; אם זה קורה שוב, הפעילו מחדש את Sahkarmi.",
     railWaitsMemory: "ממתין לזיכרון",
@@ -1497,6 +1543,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Anteprima",
     previewOpen: "Apri anteprima",
     fileLinkMissing: '"{name}" non è più su questo computer o è stato spostato.',
+    homeWhyRecord: "{good} delle ultime {total} attività simili sono andate bene con {name}.",
+    scheduleRerouted:
+      "{from} non è riuscito a finire questa attività programmata {times} volte di fila, quindi ora la svolge {to}.",
+    intelTrustUseful:
+      "Negli ultimi 30 giorni ha avvisato su {warned} attività e {hit} non sono riuscite. Delle {calm} ritenute sicure, {missed} non sono riuscite. Il suo consiglio è utile, quindi lo vedi.",
+    intelTrustSilent:
+      "Negli ultimi 30 giorni ha avvisato su {warned} attività e {hit} non sono riuscite. Delle {calm} ritenute sicure, {missed} non sono riuscite. Non è meglio che tirare a indovinare, quindi non dà consigli sui rischi.",
+    intelTrustLearning:
+      "Serve altro lavoro completato per dire quanto spesso ha ragione. Fino ad allora non dà consigli sui rischi.",
     failInside:
       "Qualcosa è andato storto in Sahkarmi. Il tuo lavoro è al sicuro. Prossimo passo: riprova; se succede ancora, riavvia Sahkarmi.",
     railWaitsMemory: "In attesa di memoria",
@@ -1759,6 +1814,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "プレビュー",
     previewOpen: "プレビューを開く",
     fileLinkMissing: '"{name}" はこのコンピューターにもうないか、移動されました。',
+    homeWhyRecord: "同じような直近 {total} 件のうち {good} 件は {name} でうまくいきました。",
+    scheduleRerouted:
+      "{from} がこの予定された仕事を {times} 回続けて終えられなかったため、今回は {to} が行います。",
+    intelTrustUseful:
+      "過去 30 日間に {warned} 件を警告し、そのうち {hit} 件がうまくいきませんでした。安全と判断した {calm} 件では {missed} 件がうまくいきませんでした。役に立つ助言なので表示しています。",
+    intelTrustSilent:
+      "過去 30 日間に {warned} 件を警告し、そのうち {hit} 件がうまくいきませんでした。安全と判断した {calm} 件では {missed} 件がうまくいきませんでした。当てずっぽうと変わらないため、リスクの助言は出しません。",
+    intelTrustLearning:
+      "どのくらい当たるかを示すには、完了した仕事がもっと必要です。それまではリスクの助言を出しません。",
     failInside:
       "Sahkarmi の内部で問題が起きました。作業は安全です。次の手順：もう一度お試しください。また起きる場合は Sahkarmi を再起動してください。",
     railWaitsMemory: "メモリ待ち",
@@ -2019,6 +2083,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "미리 보기",
     previewOpen: "미리 보기 열기",
     fileLinkMissing: '"{name}" 파일이 이 컴퓨터에 더 이상 없거나 이동되었습니다.',
+    homeWhyRecord: "이와 비슷한 최근 작업 {total}개 중 {good}개를 {name}이(가) 잘 마쳤습니다.",
+    scheduleRerouted:
+      "{from}이(가) 이 예약 작업을 {times}번 연속 끝내지 못해 이제 {to}이(가) 합니다.",
+    intelTrustUseful:
+      "지난 30일 동안 작업 {warned}개에 대해 경고했고 그중 {hit}개가 잘되지 않았습니다. 안전하다고 본 {calm}개 중에서는 {missed}개가 잘되지 않았습니다. 조언이 도움이 되므로 표시합니다.",
+    intelTrustSilent:
+      "지난 30일 동안 작업 {warned}개에 대해 경고했고 그중 {hit}개가 잘되지 않았습니다. 안전하다고 본 {calm}개 중에서는 {missed}개가 잘되지 않았습니다. 추측보다 낫지 않으므로 위험에 대한 조언을 하지 않습니다.",
+    intelTrustLearning:
+      "얼마나 자주 맞는지 말하려면 끝난 작업이 더 필요합니다. 그때까지 위험에 대한 조언을 하지 않습니다.",
     failInside:
       "Sahkarmi 내부에 문제가 생겼어요. 작업은 안전해요. 다음 단계: 다시 시도해 보고, 또 생기면 Sahkarmi를 다시 시작하세요.",
     railWaitsMemory: "메모리 기다리는 중",
@@ -2280,6 +2353,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Voorbeeld",
     previewOpen: "Voorbeeld openen",
     fileLinkMissing: '"{name}" staat niet meer op deze computer of is verplaatst.',
+    homeWhyRecord: "{good} van de laatste {total} taken zoals deze gingen goed met {name}.",
+    scheduleRerouted:
+      "{from} kon deze geplande taak {times} keer op rij niet afmaken, dus doet {to} het nu.",
+    intelTrustUseful:
+      "In de laatste 30 dagen waarschuwde het voor {warned} taken en {hit} daarvan lukten niet. Van {calm} die het veilig noemde, lukten er {missed} niet. Het advies helpt, dus je ziet het.",
+    intelTrustSilent:
+      "In de laatste 30 dagen waarschuwde het voor {warned} taken en {hit} daarvan lukten niet. Van {calm} die het veilig noemde, lukten er {missed} niet. Dat is niet beter dan gokken, dus het geeft geen advies over risico's.",
+    intelTrustLearning:
+      "Er is meer afgerond werk nodig om te zeggen hoe vaak het klopt. Tot dan geeft het geen advies over risico's.",
     failInside:
       "Er ging iets mis in Sahkarmi. Je werk is veilig. Volgende stap: probeer het opnieuw; gebeurt het weer, start Sahkarmi dan opnieuw.",
     railWaitsMemory: "Wacht op geheugen",
@@ -2545,6 +2627,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Podgląd",
     previewOpen: "Otwórz podgląd",
     fileLinkMissing: 'Pliku "{name}" nie ma już na tym komputerze lub został przeniesiony.',
+    homeWhyRecord: "{good} z ostatnich {total} podobnych zadań poszło dobrze z {name}.",
+    scheduleRerouted:
+      "{from} nie może ukończyć tego zaplanowanego zadania (nieudane próby z rzędu: {times}), więc teraz robi je {to}.",
+    intelTrustUseful:
+      "W ciągu ostatnich 30 dni ostrzeżenia dotyczyły {warned} zadań, a {hit} z nich się nie udało. Z {calm} uznanych za bezpieczne nie udało się {missed}. Ta rada pomaga, więc ją widzisz.",
+    intelTrustSilent:
+      "W ciągu ostatnich 30 dni ostrzeżenia dotyczyły {warned} zadań, a {hit} z nich się nie udało. Z {calm} uznanych za bezpieczne nie udało się {missed}. To nie lepiej niż zgadywanie, więc nie ma rad o ryzyku.",
+    intelTrustLearning:
+      "Potrzeba więcej ukończonej pracy, aby powiedzieć, jak często ocena jest trafna. Do tego czasu nie ma rad o ryzyku.",
     failInside:
       "Coś poszło nie tak w Sahkarmi. Twoja praca jest bezpieczna. Następny krok: spróbuj ponownie; jeśli to się powtórzy, uruchom Sahkarmi ponownie.",
     railWaitsMemory: "Czeka na pamięć",
@@ -2810,6 +2901,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Pré-visualização",
     previewOpen: "Abrir pré-visualização",
     fileLinkMissing: '"{name}" já não está neste computador ou foi movido.',
+    homeWhyRecord: "{good} das últimas {total} tarefas como esta correram bem com {name}.",
+    scheduleRerouted:
+      "{from} não conseguiu terminar esta tarefa agendada {times} vezes seguidas, então agora {to} a faz.",
+    intelTrustUseful:
+      "Nos últimos 30 dias, avisou sobre {warned} tarefas e {hit} não deram certo. Das {calm} que considerou seguras, {missed} não deram certo. O conselho ajuda, por isso você o vê.",
+    intelTrustSilent:
+      "Nos últimos 30 dias, avisou sobre {warned} tarefas e {hit} não deram certo. Das {calm} que considerou seguras, {missed} não deram certo. Isso não é melhor do que adivinhar, então não dá conselhos sobre riscos.",
+    intelTrustLearning:
+      "Precisa de mais trabalho concluído para dizer com que frequência acerta. Até lá, não dá conselhos sobre riscos.",
     failInside:
       "Algo deu errado no Sahkarmi. Seu trabalho está seguro. Próximo passo: tente de novo; se acontecer outra vez, reinicie o Sahkarmi.",
     railWaitsMemory: "Aguardando memória",
@@ -3073,6 +3173,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Просмотр",
     previewOpen: "Открыть просмотр",
     fileLinkMissing: 'Файла "{name}" больше нет на этом компьютере, или он перемещён.',
+    homeWhyRecord: "Из последних {total} похожих задач {name} хорошо выполнил(а) {good}.",
+    scheduleRerouted:
+      "{from} не удалось завершить эту запланированную задачу {times} раз подряд, поэтому теперь её выполняет {to}.",
+    intelTrustUseful:
+      "За последние 30 дней предупреждений о задачах: {warned}, из них не удалось {hit}. Из {calm}, названных безопасными, не удалось {missed}. Совет полезен, поэтому вы его видите.",
+    intelTrustSilent:
+      "За последние 30 дней предупреждений о задачах: {warned}, из них не удалось {hit}. Из {calm}, названных безопасными, не удалось {missed}. Это не лучше угадывания, поэтому советов о риске нет.",
+    intelTrustLearning:
+      "Нужно больше завершённой работы, чтобы сказать, как часто оценка верна. До тех пор советов о риске нет.",
     failInside:
       "Внутри Sahkarmi произошёл сбой. Ваша работа в безопасности. Следующий шаг: попробуйте ещё раз; если повторится, перезапустите Sahkarmi.",
     railWaitsMemory: "Ждёт память",
@@ -3334,6 +3443,15 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Önizleme",
     previewOpen: "Önizlemeyi aç",
     fileLinkMissing: '"{name}" artık bu bilgisayarda değil veya taşındı.',
+    homeWhyRecord: "Buna benzer son {total} işten {good} tanesi {name} ile iyi gitti.",
+    scheduleRerouted:
+      "{from} bu zamanlanmış işi art arda {times} kez bitiremedi, bu yüzden şimdi {to} yapıyor.",
+    intelTrustUseful:
+      "Son 30 günde {warned} iş için uyardı ve {hit} tanesi başarılı olmadı. Güvenli dediği {calm} işten {missed} tanesi başarılı olmadı. Tavsiyesi işe yarıyor, bu yüzden görüyorsunuz.",
+    intelTrustSilent:
+      "Son 30 günde {warned} iş için uyardı ve {hit} tanesi başarılı olmadı. Güvenli dediği {calm} işten {missed} tanesi başarılı olmadı. Bu tahminden daha iyi değil, bu yüzden risk konusunda tavsiye vermiyor.",
+    intelTrustLearning:
+      "Ne sıklıkla haklı olduğunu söylemek için daha fazla bitmiş iş gerekiyor. O zamana kadar risk konusunda tavsiye vermez.",
     failInside:
       "Sahkarmi içinde bir sorun oldu. İşiniz güvende. Sonraki adım: yeniden deneyin; tekrar olursa Sahkarmi’yi yeniden başlatın.",
     railWaitsMemory: "Bellek bekliyor",
@@ -3589,6 +3707,13 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "预览",
     previewOpen: "打开预览",
     fileLinkMissing: '"{name}" 已不在这台电脑上，或已被移动。',
+    homeWhyRecord: "最近 {total} 个类似任务中，{name} 有 {good} 个完成得很好。",
+    scheduleRerouted: "{from} 连续 {times} 次未能完成这个定时任务，所以现在由 {to} 来做。",
+    intelTrustUseful:
+      "过去 30 天，它对 {warned} 个任务发出提醒，其中 {hit} 个没有成功。在它认为安全的 {calm} 个任务中，{missed} 个没有成功。它的建议有用，所以会显示。",
+    intelTrustSilent:
+      "过去 30 天，它对 {warned} 个任务发出提醒，其中 {hit} 个没有成功。在它认为安全的 {calm} 个任务中，{missed} 个没有成功。这并不比猜测好，所以它不提供风险建议。",
+    intelTrustLearning: "还需要更多已完成的工作，才能说明它有多准。在此之前，它不提供风险建议。",
     failInside:
       "Sahkarmi 内部出了点问题。您的工作是安全的。下一步：请重试；如果再次发生，请重启 Sahkarmi。",
     railWaitsMemory: "等待内存",

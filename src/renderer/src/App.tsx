@@ -1112,7 +1112,21 @@ export function App() {
               })
             : event.code === "chat_compressed"
               ? t("chatCompressed")
-              : event.message;
+              : event.rerouted
+                ? t("scheduleRerouted", {
+                    from: event.rerouted.from,
+                    to: event.rerouted.to,
+                    times: String(event.rerouted.times),
+                  })
+                : event.message;
+        const rerouted = event.rerouted;
+        if (rerouted) {
+          const undo = () =>
+            void window.sahkarmi.intelligence
+              ?.keepSchedule(rerouted.scheduleId)
+              .catch(() => showToast({ text: t("toastSaveFailed"), tone: "error" }));
+          showToast({ text, undo }, 15_000);
+        }
         appendUiError(event.botId, text, noteTitle(), waiting ? WAIT_NOTE_PREFIX : "ui-");
         if (event.code === "ai_switched") showBackupNote(event.botId, text);
         return;

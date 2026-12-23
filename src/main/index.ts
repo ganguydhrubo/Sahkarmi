@@ -544,6 +544,11 @@ let hostServer: HostServer | null = null;
 const startedInBackground = process.argv.includes("--background");
 let usageService: UsageService | null = null;
 let intelligenceService: IntelligenceService | null = null;
+/** The latest run of each scheduled job that went to another coworker, for its Undo. */
+const reroutedSchedules = new Map<
+  string,
+  { botId: string; text: string; workerId: string; deliveryId: string | undefined }
+>();
 /** The owner asked to quit (or the system is shutting down): windows close for real. */
 let isQuitting = false;
 /** prepareForShutdown has begun; it runs once. */
@@ -4598,8 +4603,24 @@ if (!hasSingleInstanceLock) {
       });
       intelligenceService = intelligence;
       service.on("event", (event) => intelligence.handleEvent(event));
-      service.attachLessons((input) => intelligence.lessonsFor(input));
+      service.attachLessons(
+        (input) => intelligence.lessonsFor(input),
+        (botId) => intelligence.trackRecord(botId),
+      );
       registerIntelligenceIpc(intelligence);
+      handleTrusted(IPC_CHANNELS.intelligenceKeepSchedule, async (scheduleId: unknown) => {
+        const run = reroutedSchedules.get(requireString(scheduleId, "scheduleId"));
+        if (!run) return;
+        reroutedSchedules.delete(String(scheduleId));
+        intelligence.keepScheduled(run);
+        // Not started yet: its own coworker does this run too. Already running: from next time.
+        const waiting = service
+          .listQueue(run.workerId)
+          .deliveries.some((item) => item.id === run.deliveryId && item.status === "queued");
+        if (!waiting || !run.deliveryId) return;
+        await service.withdrawDelivery(run.workerId, run.deliveryId);
+        await service.sendMessage({ botId: run.botId, text: run.text, origin: "schedule" });
+      });
       const orchestrator = new AdaptiveOrchestrator(
         orchestratorStore,
         {
@@ -4897,16 +4918,31 @@ if (!hasSingleInstanceLock) {
           appLog.write(summary.slow ? "warn" : "info", "startup timings", summary);
         }
         schedules.start(async (task) => {
-          const receipt = await service.sendMessage({
-            botId: task.botId,
-            text: `[Scheduled task] ${task.text}`,
-            origin: "schedule",
-          });
+          const text = `[Scheduled task] ${task.text}`;
+          // Failed again and again, and someone else is clearly better at it (C0c point 4).
+          const other = intelligence.rerouteScheduled({ botId: task.botId, text });
+          const workerId = other?.toBotId ?? task.botId;
+          const receipt = await service.sendMessage({ botId: workerId, text, origin: "schedule" });
           // "Send the result to my phone": wait for the reply without holding up other tasks.
-          const delivery = receipt.deliveries.find((entry) => entry.recipientBotId === task.botId);
+          const delivery = receipt.deliveries.find((entry) => entry.recipientBotId === workerId);
+          if (other) {
+            reroutedSchedules.set(task.id, {
+              botId: task.botId,
+              text,
+              workerId,
+              deliveryId: delivery?.id,
+            });
+            service.noteReroute(task.botId, {
+              scheduleId: task.id,
+              from: other.fromName,
+              to: other.toName,
+              times: other.times,
+            });
+          }
           if (task.sendResultToPhone && delivery) {
-            const name = service.listBots().find((bot) => bot.id === task.botId)?.name ?? "";
-            void sendScheduleResultToPhone(service, { ...task, botName: name }, delivery.id, {
+            const name = service.listBots().find((bot) => bot.id === workerId)?.name ?? "";
+            const sent = { ...task, botId: workerId, botName: name };
+            void sendScheduleResultToPhone(service, sent, delivery.id, {
               phoneReady: () => telegram.status().paired,
               send: (text) => telegram.sendToOwner(text),
             }).catch((error) => appLog.write("warn", "schedule result to phone", String(error)));

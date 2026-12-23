@@ -33,6 +33,20 @@ export interface IntelligencePredictionAccuracy {
   durationScored: number;
 }
 
+/**
+ * Were its warnings worth anything in the last 30 days (C0c point 6)? Only "useful" gives
+ * advice about risk; no better than chance means it keeps quiet and says so.
+ */
+export interface IntelligenceTrust {
+  state: "learning" | "useful" | "silent";
+  /** Finished tasks it warned about, and how many of those did not work out. */
+  warned: number;
+  hit: number;
+  /** Finished tasks it called safe, and how many of those did not work out. */
+  calm: number;
+  missed: number;
+}
+
 export interface IntelligenceRoutingImpact {
   /** Finished team-run tasks the Intelligence Core assigned against the usual choice. */
   switched: number;
@@ -60,6 +74,7 @@ export interface IntelligenceStatus {
   model: IntelligenceModelQuality;
   modelSnapshots: Array<{ id: number; updates: number; createdAt: number }>;
   accuracy: IntelligencePredictionAccuracy;
+  trust: IntelligenceTrust;
   routing: IntelligenceRoutingImpact;
   /** Events waiting to be processed and the most ever waiting (bounded). */
   queue: { pending: number; max: number; dropped: number };
@@ -117,6 +132,8 @@ export interface IntelligenceRecommendation {
   classification: { confidence: number; matched: string[] };
   candidates: IntelligenceCandidate[];
   chosenBotId: string | null;
+  /** The chosen coworker's finished work of this kind: how much of it went well. */
+  record?: { good: number; total: number } | null;
   defaultBotId: string | null;
   switchFromDefault: boolean;
   confidence: "high" | "medium" | "low" | "none";
@@ -351,6 +368,8 @@ export interface IntelligenceDesktopApi {
     turnId: string;
     feedback: "good" | "bad" | null;
   }) => Promise<TaskRatings>;
+  /** Undo of a scheduled job given to another coworker: its own coworker does it again. */
+  keepSchedule: (scheduleId: string) => Promise<void>;
   setExcluded: (input: {
     outcomeId: string;
     excluded: boolean;

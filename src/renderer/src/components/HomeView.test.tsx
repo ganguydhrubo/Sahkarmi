@@ -204,6 +204,39 @@ describe("Home", () => {
     expect(onSend.mock.calls[0][3]).toEqual({ understandFirst: true, start: "typed" });
   });
 
+  it("gives the job to the coworker with the clearly better record, says so in one line, with Undo", async () => {
+    applyFeatures([{ id: "intelligence-core", enabled: true } as never]);
+    const recommend = vi.fn(async () => ({
+      chosenBotId: "ops",
+      confidence: "high",
+      wouldApply: true,
+      record: { good: 9, total: 10 },
+      explanation: "technical words",
+    }));
+    const before = window.sahkarmi;
+    Object.assign(window, { sahkarmi: { ...before, intelligence: { recommend } } });
+    try {
+      show();
+      fireEvent.input(screen.getByRole("textbox"), { target: { value: "Check the GST invoice" } });
+      const line = await screen.findByText(
+        /9 of the last 10 jobs like this went well with Team Operations/,
+        {},
+        { timeout: 3_000 },
+      );
+      expect(line).toBeInTheDocument();
+      expect(screen.queryByText(/technical words/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      await waitFor(() =>
+        expect(
+          screen.getAllByText(/Team Accountant/i, { selector: "strong" })[0],
+        ).toBeInTheDocument(),
+      );
+      expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    } finally {
+      Object.assign(window, { sahkarmi: before });
+    }
+  });
+
   it("keeps a recorded voice note and sends it with the job", async () => {
     const { onSend } = show();
     await fireEvent.click(screen.getByRole("button", { name: "fake voice note" }));

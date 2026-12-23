@@ -286,6 +286,7 @@ export const IPC_CHANNELS = {
   intelligenceDeleteExperience: "intelligence:delete-experience",
   intelligenceSetFeedback: "intelligence:set-feedback",
   intelligenceRateTurn: "intelligence:rate-turn",
+  intelligenceKeepSchedule: "intelligence:keep-schedule",
   intelligenceSetExcluded: "intelligence:set-excluded",
   intelligenceResources: "intelligence:resources",
   intelligenceRollbackModel: "intelligence:rollback-model",
@@ -2618,6 +2619,8 @@ export type AgentEvent =
       wait?: { reason: "memory" | "memory-limit" | "busy"; working: number };
       /** An AI reached its limit and another took over (C2); `resend`: send the last message again. */
       switched?: { from: AgentProviderId; to: AgentProviderId; resend: boolean };
+      /** A scheduled job went to a coworker with a better record (C0c point 4); can be undone. */
+      rerouted?: { scheduleId: string; from: string; to: string; times: number };
     }
   /**
    * A coworker really stored something for next time: a new skill or a new team memory. Sent

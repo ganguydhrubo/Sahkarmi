@@ -1,3 +1,4 @@
+import type { IntelligenceTrust } from "../../shared/intelligence";
 import type { OutcomeRow, PredictionSource } from "./intelligence-db";
 import {
   type Features,
@@ -444,4 +445,31 @@ export function isCategory(value: string): value is TaskCategory {
 
 function round(value: number): number {
   return Math.round(value * 1000) / 1000;
+}
+
+/** From this chance of failure on, a guess counts as a warning. */
+const WARNING = 0.5;
+const TRUST_MIN_EACH = 10;
+
+/** Did the tasks it warned about really go wrong more often than the ones it called safe? */
+export function predictionTrust(history: readonly OutcomeRow[], now: number): IntelligenceTrust {
+  const count = { warned: 0, hit: 0, calm: 0, missed: 0 };
+  for (const outcome of history) {
+    if (outcome.predictedFailure === null || now - outcome.startedAt > 30 * 86_400_000) continue;
+    const label = labelOf(outcome);
+    if (!label) continue;
+    if (outcome.predictedFailure >= WARNING) {
+      count.warned += 1;
+      if (label.failed) count.hit += 1;
+    } else {
+      count.calm += 1;
+      if (label.failed) count.missed += 1;
+    }
+  }
+  const { warned, hit, calm, missed } = count;
+  if (warned < TRUST_MIN_EACH || calm < TRUST_MIN_EACH) return { state: "learning", ...count };
+  const all = (hit + missed) / (warned + calm);
+  const spread = Math.sqrt(all * (1 - all) * (1 / warned + 1 / calm));
+  const better = spread > 0 && (hit / warned - missed / calm) / spread > 1.96;
+  return { state: better ? "useful" : "silent", ...count };
 }
