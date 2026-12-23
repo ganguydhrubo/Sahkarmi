@@ -562,7 +562,8 @@ export class BrowserHost implements CoworkerBrowser {
    * "Teach a task": while set, the owner's clicks and typing in their own pages are noted
    * as steps. Kept in memory only, never on disk; gone when the browser is handed back.
    */
-  #teaching: { nonce: string; steps: TeachStep[] } | null = null;
+  #teaching: { nonce: string; steps: TeachStep[]; onStep?: (step: TeachStep) => void } | null =
+    null;
   /** Pages the owner used during this takeover (plain pages until it is handed back). */
   readonly #ownerViews = new Set<WebContentsView>();
   /** Whether the browser panel is open in the app. */
@@ -960,8 +961,8 @@ export class BrowserHost implements CoworkerBrowser {
       if (this.#attachedView) this.#giveToOwner(this.#attachedView);
       return;
     }
-    // A recording nobody saved goes with the takeover.
-    this.#teaching = null;
+    // A recording nobody saved goes with the takeover; "Learn this process" has its own Stop.
+    if (!this.#teaching?.onStep) this.#teaching = null;
     // Handed back: coworkers get their "always focused" page again.
     for (const view of this.#ownerViews) {
       if (!view.webContents.isDestroyed()) keepPageFocused(view.webContents);
@@ -996,6 +997,25 @@ export class BrowserHost implements CoworkerBrowser {
     return true;
   }
 
+  /**
+   * "Learn this process" (F8): the owner's own steps in the pane, one by one, over several
+   * takeovers, until the answer is called. A coworker's steps are never among them.
+   */
+  watchOwnerSteps(onStep: (step: TeachStep) => void): () => void {
+    const teaching = { nonce: `sahkarmi-teach-${randomUUID()}:`, steps: [], onStep };
+    this.#teaching = teaching;
+    for (const view of this.#ownerViews) this.#watchForTeaching(view.webContents);
+    return () => {
+      if (this.#teaching === teaching) this.#teaching = null;
+    };
+  }
+
+  #noteStep(step: TeachStep): void {
+    const teaching = this.#teaching;
+    if (teaching?.onStep) teaching.onStep(step);
+    else if (teaching) addTeachStep(teaching.steps, step);
+  }
+
   /** Ends the recording and hands over what was noted. */
   stopTeaching(): TeachStep[] {
     const steps = this.#teaching?.steps ?? [];
@@ -1024,7 +1044,7 @@ export class BrowserHost implements CoworkerBrowser {
     const teaching = this.#teaching;
     if (!teaching || !this.#ownerUses(contents)) return;
     const step = readTeachLine(message, teaching.nonce);
-    if (step) addTeachStep(teaching.steps, step);
+    if (step) this.#noteStep(step);
   }
 
   /** True while the owner has taken over and this page is one they are using. */
@@ -2082,8 +2102,11 @@ export class BrowserHost implements CoworkerBrowser {
     const savePath = uniqueDownloadPath(this.#downloadsRoot, name, this.#reservedDownloadPaths);
     this.#reservedDownloadPaths.add(savePath);
     item.setSavePath(savePath);
-    item.once("done", () => {
+    item.once("done", (_event, state) => {
       this.#reservedDownloadPaths.delete(savePath);
+      if (state === "completed" && this.#ownerUses(contents)) {
+        this.#noteStep({ kind: "file", did: "saved", name: basename(savePath) });
+      }
     });
     const authorize = this.#downloadAuthorizer;
     if (!authorize) return;
@@ -2162,10 +2185,9 @@ export class BrowserHost implements CoworkerBrowser {
     });
     contents.on("did-navigate", (_event, url, httpResponseCode) => {
       if (!mine()) return;
-      const teaching = this.#teaching;
-      if (teaching && this.#ownerUses(contents)) {
+      if (this.#teaching && this.#ownerUses(contents)) {
         const address = plainAddress(url);
-        if (address) addTeachStep(teaching.steps, { kind: "open", url: address });
+        if (address) this.#noteStep({ kind: "open", url: address });
       }
       tab.stale = false;
       tab.ownerTyped = false;
@@ -2676,6 +2698,7 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   /** "Teach a task": note the owner's steps during a takeover (built-in browser only). */
   startTeaching?(): boolean;
   stopTeaching?(): TeachStep[];
+  watchOwnerSteps?(onStep: (step: TeachStep) => void): () => void;
   teachingCount?(): number | null;
   /** The owner typed an address: load it in this tab, keeping its Back history. Null: no such tab. */
   openInTab?(tabId: string, url: string): Promise<BrowserTab | null>;

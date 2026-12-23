@@ -1,5 +1,6 @@
 import type { Routine, RoutineRun, ScheduleCadence } from "./ipc";
 import { STEP_WAYS, type StepRepair, type StepWay } from "./step-repair";
+import { ROWS_DEFAULT, ROWS_MAX, type WorkflowBlank } from "./workflow-rows";
 
 /**
  * A visual workflow: boxes joined by arrows. It is plain JSON, kept apart from routines (which
@@ -50,6 +51,11 @@ export interface WorkflowNode {
   onError?: WorkflowOnError;
   /** The way that worked when the usual one failed; used first from then on (F7). */
   way?: StepWay;
+  /**
+   * Coworker: do the instruction once for each row, one at a time (F8). The rows are the result
+   * before, or those of the file named by a changing part.
+   */
+  each?: { limit: number; from?: string };
   /** Coworker / If: a kept sample result. Only test runs use it, so no AI is called there. */
   pinned?: string;
   /** Send email: to whom ("" = answer the mail that started the run) and the subject. */
@@ -107,6 +113,8 @@ export interface WorkflowGraph {
   fromRoutineId?: string;
   /** When a run fails, tell the owner (a notice, and the phone when paired). */
   alertOnFail?: boolean;
+  /** The parts that change from run to run, used as {{ask:Name}} (F8). */
+  blanks?: WorkflowBlank[];
 }
 
 export type WorkflowBoxStatus = "waiting" | "running" | "done" | "failed";
@@ -138,6 +146,7 @@ export const WORKFLOW_NOTES = [
   "sent-email",
   "no-email",
   "not-sent",
+  "no-rows",
 ] as const;
 export type WorkflowNote = (typeof WORKFLOW_NOTES)[number];
 
@@ -161,6 +170,8 @@ export interface WorkflowRunStep {
   /** How many tries it took (only when more than one). */
   tries?: number;
   repair?: StepRepair;
+  /** For each row: how many are done, and of how many. */
+  rows?: { done: number; total: number };
 }
 
 export const WORKFLOW_TRIGGERS = [
@@ -203,6 +214,7 @@ export interface SaveWorkflowInput {
   enabled: boolean;
   fromRoutineId?: string;
   alertOnFail?: boolean;
+  blanks?: WorkflowBlank[];
 }
 
 /** A saved version of a workflow, kept so the owner can go back. */
@@ -269,9 +281,19 @@ export const canRetry = (type: WorkflowNodeType) =>
  * Earlier results inside a box's words: {{input}} (what came in), {{start}} (what started the
  * run) and {{box:<id>}} (one earlier box's result in this run).
  */
-export const WORKFLOW_TOKEN = /\{\{\s*(input|start|box:[A-Za-z0-9_-]{1,80})\s*\}\}/g;
+export const WORKFLOW_TOKEN =
+  /\{\{\s*(input|start|row|box:[A-Za-z0-9_-]{1,80}|ask:[^{}\n]{1,60}?)\s*\}\}/g;
 
-export type WorkflowToken = "input" | "start" | `box:${string}`;
+export type WorkflowToken = "input" | "start" | "row" | `box:${string}` | `ask:${string}`;
+
+/** The changing parts the boxes use, each once, in order. */
+export const blanksIn = (nodes: readonly WorkflowNode[]): string[] => [
+  ...new Set(
+    nodes
+      .flatMap((node) => [node.text, node.subject, node.to].flatMap(tokensIn))
+      .flatMap((token) => (token.startsWith("ask:") ? [token.slice(4).trim()] : [])),
+  ),
+];
 
 /** The tokens a text uses, each once, in order. */
 export function tokensIn(text: string | undefined): WorkflowToken[] {
@@ -287,11 +309,20 @@ export function tokensIn(text: string | undefined): WorkflowToken[] {
 /** Puts the earlier results into a box's words. A result that is not there becomes empty. */
 export function fillTokens(
   text: string,
-  lookup: { input: string | null; start: string | null; box: (id: string) => string | null },
+  lookup: {
+    input: string | null;
+    start: string | null;
+    box: (id: string) => string | null;
+    row?: string;
+    blanks?: Record<string, string>;
+  },
 ): string {
   return text.replace(WORKFLOW_TOKEN, (_whole, token: string) => {
     if (token === "input") return lookup.input ?? "";
     if (token === "start") return lookup.start ?? "";
+    // Outside "for each row" the word stays as it is.
+    if (token === "row") return lookup.row ?? _whole;
+    if (token.startsWith("ask:")) return lookup.blanks?.[token.slice(4).trim()] ?? "";
     return lookup.box(token.slice(4)) ?? "";
   });
 }
@@ -421,6 +452,13 @@ export function cleanWorkflowGraph(value: unknown): {
       if (raw.onError === "go-on") node.onError = "go-on";
       if (type === "coworker" && STEP_WAYS.includes(raw.way as StepWay)) {
         node.way = raw.way as StepWay;
+      }
+      if (type === "coworker" && isRecord(raw.each)) {
+        const { from } = raw.each;
+        node.each = {
+          limit: Math.max(1, Math.min(ROWS_MAX, Math.round(finite(raw.each.limit, ROWS_DEFAULT)))),
+          ...(typeof from === "string" && from ? { from: from.slice(0, 60) } : {}),
+        };
       }
     }
     if (

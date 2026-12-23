@@ -183,6 +183,7 @@ export const workflowHi: WorkflowDictionary = {
   wfNoteDisabled: "बंद है, आगे बढ़ाया",
   wfNoteRetried: "फिर से कोशिश",
   wfNoteWentOn: "विफल, आगे बढ़े",
+  wfNoteNoRows: "कोई पंक्ति नहीं मिली",
   wfNotePinned: "नमूना नतीजा लिया",
   wfNoteTestNotSent: "जाँच, कुछ नहीं भेजा",
   wfNoteSentEmail: "ईमेल भेजा गया",

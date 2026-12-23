@@ -20,8 +20,9 @@ import {
   type WorkflowTrigger,
   waitMinutes,
 } from "../shared/workflow-graph";
+import { blankValues, ROWS_DEFAULT, rowsOfText } from "../shared/workflow-rows";
 import { parseYesNo, type RoutineExecutor } from "./routine-store";
-import { runStep } from "./step-repair";
+import { runStep, type StepResult } from "./step-repair";
 import {
   type StoredWorkflowRun,
   type StoredWorkflowStep,
@@ -59,6 +60,8 @@ export interface WorkflowEnginePorts {
   bots: () => Array<{ id: string; name: string; workspaceId?: string }>;
   /** A message of a run that only tries the workflow: its work counts nowhere. */
   onTrialRun?: (deliveryId: string) => void;
+  /** The rows of a file the owner chose, each in one line (F8). */
+  rowsOfFile?: (path: string, limit: number) => Promise<string[]>;
   /** The team lead who answers an If box: the workspace's CEO, or its first coworker. */
   leadBotId: (workspaceId: string | undefined) => string | null;
   /** An End box's note to the owner. */
@@ -152,6 +155,9 @@ function conditionText(
   if (!previous?.trim()) return `${header}\n\n${rule}`;
   return `${header}\n\n${rule}\n\nResult of the step before (decide from this):\n${capped(previous, CONTEXT_LIMIT)}`;
 }
+
+/** A box's words with the earlier results in them; `row` only inside "for each row". */
+type Fill = (text: string | undefined, row?: string) => string;
 
 type Outcome =
   | { ok: true; branch?: WorkflowBranch; stop?: boolean }
@@ -557,6 +563,7 @@ export class WorkflowEngine {
       startInput: input,
       ...(extra.mail ? { mail: extra.mail } : {}),
       ...(extra.late ? { late: extra.late } : {}),
+      ...(workflow.blanks?.length ? { blanks: blankValues(workflow.blanks, this.#now()) } : {}),
     };
     // Marked busy before the first write, so two starts can never overlap.
     let release: () => void = () => undefined;
@@ -789,14 +796,20 @@ export class WorkflowEngine {
       run.steps.push(step);
       await this.#store.persist();
       let outcome: Outcome = { ok: true };
-      const fill = (text: string | undefined) =>
-        fillTokens(text ?? "", { input: previous, start: run.startInput ?? null, box: resultOf });
+      const fill: Fill = (text, row) =>
+        fillTokens(text ?? "", {
+          input: previous,
+          start: run.startInput ?? null,
+          box: resultOf,
+          blanks: run.blanks ?? {},
+          ...(row === undefined ? {} : { row }),
+        });
       if (node.disabled) {
         // Switched off: nothing happens here and the input goes on as it came.
         step.note = "disabled";
         outcome = { ok: true, ...(isBranching(node.type) ? { branch: "yes" as const } : {}) };
       } else {
-        const tries = 1 + (canRetry(node.type) ? (node.retries ?? 0) : 0);
+        const tries = 1 + (canRetry(node.type) && !node.each ? (node.retries ?? 0) : 0);
         let attempt = 0;
         while (true) {
           attempt += 1;
@@ -897,7 +910,7 @@ export class WorkflowEngine {
     node: WorkflowNode,
     step: StoredWorkflowStep,
     previous: string | null,
-    fill: (text: string | undefined) => string,
+    fill: Fill,
   ): Promise<Outcome> {
     const { executor } = this.#ports;
     const bots = this.#ports.bots();
@@ -920,47 +933,9 @@ export class WorkflowEngine {
       if (!node.botId || !bots.some((bot) => bot.id === node.botId)) {
         return { ok: false, note: "no-coworker" };
       }
-      const { botId } = node;
-      const { check } = executor;
+      if (node.each) return this.#eachRow(run, workflow, node, step, previous, fill);
       const words = stepText(workflow.name, fill(node.text), given, run.trigger) + (run.late ?? "");
-      const reply = await runStep(
-        words,
-        {
-          send: async (text) => {
-            const id = await executor.send(botId, text);
-            if (test) this.#ports.onTrialRun?.(id);
-            return id;
-          },
-          waitFor: (id) => executor.waitFor(botId, id),
-          // The owner's own number of tries, and a test, stay as they are.
-          ...(check && !test && !node.retries ? { check: (id) => check(botId, id) } : {}),
-          sleep: (ms) =>
-            this.#sleepUntil(
-              `${run.id}:${node.id}`,
-              new Date(this.#now().getTime() + ms).toISOString(),
-            ),
-          stopped: () => this.#stopped.has(run.id),
-          onTry: async (tries, fault) => {
-            step.note = "retried";
-            step.tries = tries;
-            step.result = excerpt(fault) || null;
-            await this.#store.persist();
-          },
-        },
-        node.way,
-      );
-      if (step.note === "retried") delete step.note;
-      if (reply.tries > 1) step.tries = reply.tries;
-      if (reply.repair) {
-        const { how, checked } = reply.repair;
-        // Only a repair that was checked changes the step for good.
-        const kept =
-          checked &&
-          how !== "waited" &&
-          how !== "again" &&
-          (await this.#store.keepWay(workflow.id, node.id, how));
-        step.repair = { ...reply.repair, ...(kept ? { kept } : {}) };
-      }
+      const reply = await this.#ask(run, workflow, node, step, words);
       if (!reply.ok) return { ok: false, error: reply.error ?? "The step did not finish." };
       const text = reply.reply ?? "";
       step.reply = text.slice(0, WORKFLOW_REPLY_LIMIT);
@@ -1068,6 +1043,124 @@ export class WorkflowEngine {
     return { ok: true, stop: true };
   }
 
+  /** One message to the box's coworker, put right by itself where that is safe (F7). */
+  async #ask(
+    run: StoredWorkflowRun,
+    workflow: WorkflowGraph,
+    node: WorkflowNode,
+    step: StoredWorkflowStep,
+    words: string,
+  ): Promise<StepResult> {
+    const { executor } = this.#ports;
+    const { check } = executor;
+    const botId = node.botId ?? "";
+    const test = run.trigger === "test";
+    const shown = step.result;
+    const reply = await runStep(
+      words,
+      {
+        send: async (text) => {
+          const id = await executor.send(botId, text);
+          if (test) this.#ports.onTrialRun?.(id);
+          return id;
+        },
+        waitFor: (id) => executor.waitFor(botId, id),
+        // The owner's own number of tries, and a test, stay as they are.
+        ...(check && !test && (node.each || !node.retries)
+          ? { check: (id) => check(botId, id) }
+          : {}),
+        sleep: (ms) =>
+          this.#sleepUntil(
+            `${run.id}:${node.id}`,
+            new Date(this.#now().getTime() + ms).toISOString(),
+          ),
+        stopped: () => this.#stopped.has(run.id),
+        onTry: async (tries, fault) => {
+          step.note = "retried";
+          step.tries = tries;
+          step.result = excerpt(fault) || null;
+          await this.#store.persist();
+        },
+      },
+      step.repair?.kept && step.repair.how !== "waited" && step.repair.how !== "again"
+        ? step.repair.how
+        : node.way,
+    );
+    if (step.note === "retried") {
+      delete step.note;
+      step.result = shown;
+    }
+    if (reply.tries > 1) step.tries = reply.tries;
+    if (reply.repair) {
+      const { how, checked } = reply.repair;
+      // Only a repair that was checked changes the step for good.
+      const kept =
+        checked &&
+        how !== "waited" &&
+        how !== "again" &&
+        (await this.#store.keepWay(workflow.id, node.id, how));
+      step.repair = { ...reply.repair, ...(kept ? { kept } : {}) };
+    }
+    return reply;
+  }
+
+  /**
+   * "For each row" (F8): the box's instruction once for each row, one at a time, up to its limit.
+   * A test does the first row only.
+   */
+  async #eachRow(
+    run: StoredWorkflowRun,
+    workflow: WorkflowGraph,
+    node: WorkflowNode,
+    step: StoredWorkflowStep,
+    previous: string | null,
+    fill: Fill,
+  ): Promise<Outcome> {
+    const { limit, from } = node.each ?? { limit: ROWS_DEFAULT };
+    const path = from ? run.blanks?.[from] : undefined;
+    const all =
+      path && this.#ports.rowsOfFile
+        ? await this.#ports.rowsOfFile(path, limit + 1)
+        : rowsOfText(previous ?? "");
+    if (all.length === 0) return { ok: false, note: "no-rows" };
+    const rows = all.slice(0, run.trigger === "test" ? 1 : limit);
+    const results: string[] = [];
+    let failed = 0;
+    for (const [at, row] of rows.entries()) {
+      step.rows = { done: at, total: rows.length };
+      await this.#store.persist();
+      if (this.#stopped.has(run.id)) return { ok: false, note: "stopped" };
+      const own = tokensIn(node.text).includes("row") ? "" : `\n\nThis row: ${row}`;
+      const words =
+        stepText(
+          workflow.name,
+          `${fill(node.text, row)}${own}\n(Row ${at + 1} of ${rows.length}. Do only this row.)`,
+          null,
+          run.trigger,
+        ) + (run.late ?? "");
+      const reply = await this.#ask(run, workflow, node, step, words);
+      if (!reply.ok) {
+        const error = `Row ${at + 1} (${excerpt(row).slice(0, 80)}): ${reply.error ?? "not finished"}`;
+        if (node.onError !== "go-on") return { ok: false, error };
+        failed += 1;
+        results.push(error);
+        continue;
+      }
+      results.push(`Row ${at + 1} (${excerpt(row).slice(0, 80)}): ${(reply.reply ?? "").trim()}`);
+    }
+    step.rows = { done: rows.length, total: rows.length };
+    if (failed === rows.length) return { ok: false, error: results[0] ?? "" };
+    // Rows over the limit are never left out in silence.
+    if (all.length > rows.length) {
+      results.push(`Only the first ${rows.length} rows were done; there are more.`);
+    }
+    const text = results.join("\n");
+    step.reply = text.slice(0, WORKFLOW_REPLY_LIMIT);
+    step.hasReply = true;
+    step.result = excerpt(text);
+    return { ok: true };
+  }
+
   /** Who asks the owner: the last coworker that worked in this run, else the team lead. */
   #askerFor(
     run: StoredWorkflowRun,
@@ -1098,7 +1191,7 @@ export class WorkflowEngine {
     node: WorkflowNode,
     step: StoredWorkflowStep,
     previous: string | null,
-    fill: (text: string | undefined) => string,
+    fill: Fill,
   ): Promise<Outcome> {
     const named = fill(node.to).trim();
     const to = mailAddress(named || run.mail?.from || "");

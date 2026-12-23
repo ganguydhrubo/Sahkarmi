@@ -9,10 +9,14 @@ export type TeachStep =
   /** value is null for a password, code, PIN or card field: it is never recorded. */
   | { kind: "type"; field: string; value: string | null }
   | { kind: "choose"; field: string; value: string }
-  | { kind: "key"; key: string };
+  | { kind: "key"; key: string }
+  /** A file put into a page, or saved. The path only when the app itself knows it. */
+  | { kind: "file"; did: "used" | "saved"; name: string; path?: string };
 
 /** A recording stops growing here; a job with more steps is better taught in parts. */
 export const MAX_TEACH_STEPS = 200;
+
+export const words80 = (value: string): string => words(value, 80);
 
 function words(value: unknown, max: number): string {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -61,6 +65,10 @@ export function parseTeachStep(raw: unknown): TeachStep | null {
       const value = words(step.value, 80);
       return value ? { kind: "choose", field: words(step.field, 80) || "the list", value } : null;
     }
+    case "file": {
+      const name = words(step.name, 120);
+      return name ? { kind: "file", did: "used", name } : null;
+    }
     case "key":
       return step.key === "Enter" ? { kind: "key", key: "Enter" } : null;
     default:
@@ -98,6 +106,10 @@ export function teachStepLine(step: TeachStep): string {
         : `Clear "${step.field}"`;
     case "choose":
       return `Choose "${step.value}" in "${step.field}"`;
+    case "file":
+      return step.did === "used"
+        ? `Attach the file (the owner's example: "${step.name}")`
+        : `The file "${step.name}" is saved`;
     case "key":
       return "Press Enter";
   }

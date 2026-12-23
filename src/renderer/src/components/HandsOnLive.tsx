@@ -18,6 +18,7 @@ import {
 } from "../../../shared/voice-languages";
 import type { BotProfile } from "../data";
 import { LANGUAGE_OPTIONS, t } from "../i18n";
+import { learnWord } from "../learn-words";
 import { lightLook } from "../light-way";
 import { instantCommand } from "../live-instant";
 import { liveIntent } from "../live-intent";
@@ -120,6 +121,8 @@ export interface HandsOnLiveProps {
   appLine?: { id: number; text: string; undo?: () => unknown } | null;
   /** Shows the coworker's chat; without it the message box here takes the focus. */
   onOpenChat?: () => void;
+  /** "Learn this process" (F8): opens its card in the main window. */
+  onLearn?: () => void;
   botId: string;
   botName: string;
   /** Stops the coworker's current task (spoken "stop", "cancel", "wait"…). */
@@ -1540,6 +1543,11 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         <p class="handson-live-hint">
           {chosen() ? lt("lvHint", { name: props.botName }) : lt("lvHintApp")}
         </p>
+        <Show when={props.onLearn}>
+          <button type="button" class="link-button" onClick={() => props.onLearn?.()}>
+            {learnWord("learn")}
+          </button>
+        </Show>
       </Show>
       <Show when={phase() === "off" && !ended() && problem()}>
         {(text) => (

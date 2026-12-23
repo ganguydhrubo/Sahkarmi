@@ -18,6 +18,8 @@ export interface OpenDiveHostDeps {
   secureWaiting: () => boolean;
   /** Shows a coworker's chat ("Open chat" in the pop-up). */
   openChat: (botId: string) => void;
+  /** "Learn this process", asked in the pop-up (F8). */
+  learn?: () => void;
 }
 
 const STEPS_SENT = 12;
@@ -115,7 +117,7 @@ export function createOpenDiveHost(deps: OpenDiveHostDeps) {
       } else if (command.type === "open-chat") {
         const botId = command.botId || workBot()?.id;
         if (botId) deps.openChat(botId);
-      }
+      } else if (command.type === "learn") deps.learn?.();
     }) ?? (() => undefined),
   );
   onCleanup(

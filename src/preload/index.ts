@@ -440,6 +440,16 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     setSendToPhone: (scheduleId, on) =>
       ipcRenderer.invoke(IPC_CHANNELS.schedulesSetSendToPhone, { scheduleId, on }),
   },
+  learn: {
+    windows: () => ipcRenderer.invoke(IPC_CHANNELS.learnWindows),
+    pickFolder: () => ipcRenderer.invoke(IPC_CHANNELS.learnFolder),
+    pickFile: () => ipcRenderer.invoke(IPC_CHANNELS.learnFile),
+    start: (input) => ipcRenderer.invoke(IPC_CHANNELS.learnStart, input),
+    state: () => ipcRenderer.invoke(IPC_CHANNELS.learnState),
+    pause: (paused) => ipcRenderer.invoke(IPC_CHANNELS.learnPause, paused),
+    note: (text) => ipcRenderer.invoke(IPC_CHANNELS.learnNote, text),
+    stop: () => ipcRenderer.invoke(IPC_CHANNELS.learnStop),
+  },
   workflows: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsList),
     save: (input) => ipcRenderer.invoke(IPC_CHANNELS.workflowGraphsSave, input),

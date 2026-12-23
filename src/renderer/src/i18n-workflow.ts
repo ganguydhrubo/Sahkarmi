@@ -182,6 +182,7 @@ export const workflowEn = {
   wfNoteDisabled: "Switched off, passed on",
   wfNoteRetried: "Trying again",
   wfNoteWentOn: "Failed, went on",
+  wfNoteNoRows: "No rows were found",
   wfNotePinned: "Used the sample result",
   wfNoteTestNotSent: "Test, nothing sent",
   wfNoteSentEmail: "Email sent",

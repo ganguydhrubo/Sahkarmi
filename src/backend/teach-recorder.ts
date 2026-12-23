@@ -43,6 +43,7 @@ export function teachRecorderScript(nonce: string): string {
       return;
     }
     if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+    if (el.type === "file") { for (const file of Array.from(el.files || []).slice(0, 10)) send({ kind: "file", name: clean(file.name, 120) }); return; }
     if (["hidden", "checkbox", "radio", "file", "submit", "button", "range", "color"].includes(el.type)) return;
     send({ kind: "type", field: labelOf(el), value: isSecret(el) ? null : clean(el.value, 120) });
   }, true);

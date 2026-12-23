@@ -14,6 +14,7 @@ import {
 import { Dialog } from "../components/ui/Dialog";
 import type { BotProfile } from "../data";
 import { type MessageKey, t, tCount } from "../i18n";
+import { learnWord } from "../learn-words";
 import { BOX_KINDS } from "./canvas-model";
 
 const api = () => window.sahkarmi.workflows;
@@ -72,6 +73,7 @@ function TokenChips(props: {
   const chips = () => [
     { token: "{{input}}", label: t("wfTokenInput") },
     { token: "{{start}}", label: t("wfTokenStart") },
+    ...(props.node.each ? [{ token: "{{row}}", label: learnWord("row") }] : []),
     ...earlier().map((node) => ({
       token: `{{box:${node.id}}}`,
       label: boxLabel(node, props.bots),

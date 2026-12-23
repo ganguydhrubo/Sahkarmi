@@ -90,6 +90,11 @@ export default function HandsOnPanel() {
             >
               {(bot) => (
                 <HandsOnLive
+                  onLearn={() =>
+                    void live()
+                      ?.command?.({ id: crypto.randomUUID(), type: "learn" })
+                      .catch(() => undefined)
+                  }
                   popup
                   chosen={now().chosen}
                   app={app}

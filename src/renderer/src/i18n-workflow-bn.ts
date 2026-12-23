@@ -183,6 +183,7 @@ export const workflowBn: WorkflowDictionary = {
   wfNoteDisabled: "বন্ধ আছে, এগিয়ে দেওয়া হয়েছে",
   wfNoteRetried: "আবার চেষ্টা হচ্ছে",
   wfNoteWentOn: "ব্যর্থ, এগিয়ে গেছে",
+  wfNoteNoRows: "কোনো সারি পাওয়া যায়নি",
   wfNotePinned: "নমুনা ফল ব্যবহার হয়েছে",
   wfNoteTestNotSent: "পরীক্ষা, কিছু পাঠানো হয়নি",
   wfNoteSentEmail: "ইমেল পাঠানো হয়েছে",

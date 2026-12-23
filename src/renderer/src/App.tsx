@@ -83,6 +83,7 @@ import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
 import { announceJobDone } from "./job-done";
 import { lastWorkStopped, newestDelivery } from "./last-work";
+import { askToLearn } from "./learn-ask";
 import { loadComputerStep } from "./light-way";
 import { noteRoutineBySelf, watchMilestones } from "./milestones";
 import {
@@ -1592,6 +1593,10 @@ export function App() {
     waiting: () => needsYou(),
     secureWaiting: () => secureInputs().length > 0,
     openChat: selectBot,
+    learn: () => {
+      askToLearn();
+      setView("workflows");
+    },
   });
 
   function selectBot(botId: string) {

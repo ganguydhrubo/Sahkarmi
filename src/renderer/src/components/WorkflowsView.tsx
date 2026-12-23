@@ -1,12 +1,15 @@
 import {
+  createEffect,
   createMemo,
   createSignal,
   For,
   type JSX,
+  lazy,
   Match,
   onCleanup,
   onMount,
   Show,
+  Suspense,
   Switch,
 } from "solid-js";
 import type { ApprovalRequest, Weekday, WorkStep } from "../../../shared/ipc";
@@ -32,13 +35,17 @@ import {
   type WorkflowStart,
   type WorkflowVersion,
 } from "../../../shared/workflow-graph";
+import type { WorkflowBlank } from "../../../shared/workflow-rows";
 import { WORKFLOW_TEMPLATES, workflowFromTemplate } from "../../../shared/workflow-templates";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { learnAsked, learnTaken } from "../learn-ask";
+import { learnWord } from "../learn-words";
 import { repairLines, repairWord } from "../repair-words";
 import { BOX_KINDS, latestSteps, miniLayout, TONE_COLOR } from "../workflow/canvas-model";
 import { BoxIcon } from "../workflow/icons";
+import { BlanksSection, CorrectionOffer, EachRow } from "../workflow/WorkflowBlanks";
 import { type CanvasGraph, START_TEXT, WorkflowCanvas } from "../workflow/WorkflowCanvas";
 import {
   BOX_TEXT_ID,
@@ -69,6 +76,8 @@ export interface WorkflowsViewProps {
   onOpenBoard?: () => void;
 }
 
+const LearnCard = lazy(() => import("./LearnCard"));
+
 interface Draft {
   id?: string;
   name: string;
@@ -77,6 +86,7 @@ interface Draft {
   start: WorkflowStart;
   enabled: boolean;
   alertOnFail?: boolean;
+  blanks?: WorkflowBlank[];
   fromRoutineId?: string;
 }
 
@@ -122,6 +132,7 @@ const NOTE_TEXT: Record<WorkflowNote, MessageKey> = {
   "sent-email": "wfNoteSentEmail",
   "no-email": "wfNoteNoEmail",
   "not-sent": "wfNoteNotSent",
+  "no-rows": "wfNoteNoRows",
 };
 
 const RUN_TEXT: Record<WorkflowRun["status"], MessageKey> = {
@@ -167,6 +178,7 @@ function toDraft(graph: WorkflowGraph): Draft {
     start: structuredClone(graph.start),
     enabled: graph.enabled,
     ...(graph.alertOnFail ? { alertOnFail: true } : {}),
+    ...(graph.blanks ? { blanks: structuredClone(graph.blanks) } : {}),
     ...(graph.fromRoutineId ? { fromRoutineId: graph.fromRoutineId } : {}),
   };
 }
@@ -303,6 +315,19 @@ export function WorkflowsView(props: WorkflowsViewProps) {
   const [history, setHistory] = createSignal<WorkflowHistory<Draft> | null>(null);
   const [openKey, setOpenKey] = createSignal("none");
   const [dirty, setDirty] = createSignal(false);
+  const [learning, setLearning] = createSignal(false);
+  // Asked for in the pop-up, or still noting from before: its Stop must be in view.
+  createEffect(() => {
+    if (!learnAsked()) return;
+    learnTaken();
+    setLearning(true);
+  });
+  onMount(() => {
+    void window.sahkarmi.learn
+      ?.state()
+      .then((now) => now.on && setLearning(true))
+      .catch(() => undefined);
+  });
   const [selectedBox, setSelectedBox] = createSignal<string | null>(null);
   const [message, setMessage] = createSignal<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = createSignal(false);
@@ -499,6 +524,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
         start: current.start,
         enabled: current.enabled,
         alertOnFail: !!current.alertOnFail,
+        ...(current.blanks ? { blanks: current.blanks } : {}),
         ...(current.fromRoutineId ? { fromRoutineId: current.fromRoutineId } : {}),
       });
       setHistory((past) =>
@@ -641,6 +667,11 @@ export function WorkflowsView(props: WorkflowsViewProps) {
               <div class="wf-gallery-head">
                 <h2 id="wf-yours">{t("wfListLabel")}</h2>
                 <span class="wf-gallery-actions">
+                  <Show when={window.sahkarmi.learn && props.bots.length > 0}>
+                    <button type="button" class="wf-paste" onClick={() => setLearning(true)}>
+                      {learnWord("learn")}
+                    </button>
+                  </Show>
                   <button type="button" class="wf-paste" onClick={() => void pasteWorkflow()}>
                     {t("wfPaste")}
                   </button>
@@ -653,6 +684,20 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                   </button>
                 </span>
               </div>
+              <Show when={learning() && props.bots[0]}>
+                {(bot) => (
+                  <Suspense>
+                    <LearnCard
+                      botId={bot().id}
+                      onClose={() => setLearning(false)}
+                      onLearned={(input) => {
+                        setLearning(false);
+                        open(input, true);
+                      }}
+                    />
+                  </Suspense>
+                )}
+              </Show>
               <Show when={message()?.kind === "error"}>
                 <p class="wf-message wf-message-error" role="alert">
                   {message()?.text}
@@ -966,6 +1011,17 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                             copy.alertOnFail = on || undefined;
                           })
                         }
+                        onBlanks={(blanks) =>
+                          change((copy) => {
+                            copy.blanks = blanks;
+                          })
+                        }
+                        onCorrection={(nodeId, text) =>
+                          change((copy) => {
+                            const node = copy.nodes.find((one) => one.id === nodeId);
+                            if (node) node.text = `${node.text ?? ""}\n${text}`.trim();
+                          })
+                        }
                         onRestore={(version) =>
                           change((copy) => {
                             copy.name = version.name;
@@ -1032,6 +1088,7 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                             })
                           }
                           onOpenCoworker={props.onOpenCoworker}
+                          blanks={current().blanks}
                         />
                         <BoxExtras
                           node={node()}
@@ -1067,6 +1124,9 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                                       {t("wfTries", { count: String(tries()) })}
                                     </p>
                                   )}
+                                </Show>
+                                <Show when={step().rows}>
+                                  {(rows) => <p class="wf-muted">{learnWord("done", rows())}</p>}
                                 </Show>
                                 <Show when={step().repair}>
                                   {(repair) => (
@@ -1126,6 +1186,8 @@ function WorkflowSettings(props: {
   onRunAgain: () => void;
   onAlert: (on: boolean) => void;
   onRestore: (version: WorkflowVersion) => void;
+  onBlanks: (blanks: WorkflowBlank[]) => void;
+  onCorrection: (nodeId: string, text: string) => void;
   onCopy: () => void;
   confirmDelete: boolean;
   onStart: (start: WorkflowStart) => void;
@@ -1162,6 +1224,19 @@ function WorkflowSettings(props: {
           {t("wfAlertOnFail")}
         </label>
       </section>
+      <BlanksSection
+        nodes={props.draft.nodes}
+        blanks={props.draft.blanks}
+        disabled={props.running}
+        onChange={props.onBlanks}
+      />
+      <CorrectionOffer
+        runs={props.runs}
+        nodes={props.draft.nodes}
+        edges={props.draft.edges}
+        disabled={props.running}
+        onTake={props.onCorrection}
+      />
 
       <Show when={props.problems.length > 0} fallback={<p class="wf-ready">✓ {t("wfReady")}</p>}>
         <section class="wf-problems-box" aria-labelledby="wf-problems-heading">
@@ -1361,6 +1436,7 @@ function BoxFields(props: {
   onStart: (start: WorkflowStart) => void;
   onEnabled: (enabled: boolean) => void;
   onOpenCoworker: (botId: string) => void;
+  blanks: WorkflowBlank[] | undefined;
 }): JSX.Element {
   const kind = () => BOX_KINDS[props.node.type];
   const textLabel = () => {
@@ -1400,6 +1476,9 @@ function BoxFields(props: {
             onStart={props.onStart}
             onEnabled={props.onEnabled}
           />
+        </Match>
+        <Match when={props.node.type === "coworker"}>
+          <EachRow node={props.node} blanks={props.blanks} onChange={props.onChange} />
         </Match>
         <Match when={props.node.type === "wait"}>
           <label>

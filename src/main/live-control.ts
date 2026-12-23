@@ -21,6 +21,7 @@ const COMMANDS: ReadonlySet<LiveCommandType> = new Set([
   "mute",
   "unmute",
   "open-chat",
+  "learn",
 ]);
 
 export interface LiveControl {
@@ -113,7 +114,7 @@ export async function setupLiveControl(options: {
         // The main window need not show: it only says who and what the pop-up works with.
         openPanel();
         sendMain(IPC_CHANNELS.liveCommandRun, command);
-      } else if (command.type === "open-chat") {
+      } else if (command.type === "open-chat" || command.type === "learn") {
         showMain(true);
         sendMain(IPC_CHANNELS.liveCommandRun, command);
       } else sendPanel(IPC_CHANNELS.liveCommandRun, command);

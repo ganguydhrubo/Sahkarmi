@@ -22,6 +22,7 @@ import {
   type WorkflowTrigger,
   type WorkflowVersion,
 } from "../shared/workflow-graph";
+import { cleanBlanks } from "../shared/workflow-rows";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
 
@@ -49,6 +50,8 @@ export interface StoredWorkflowRun extends Omit<WorkflowRun, "steps"> {
   mail?: WorkflowRunMail;
   /** What its coworkers are told when it started long after its time. */
   late?: string;
+  /** The changing parts, as they were when it started. */
+  blanks?: Record<string, string>;
 }
 
 interface WorkflowFileState {
@@ -98,6 +101,7 @@ function cleanWorkflow(value: unknown, nowIso: string): WorkflowGraph | null {
       ? { fromRoutineId: value.fromRoutineId }
       : {}),
     ...(value.alertOnFail === true ? { alertOnFail: true } : {}),
+    ...(cleanBlanks(value.blanks).length > 0 ? { blanks: cleanBlanks(value.blanks) } : {}),
   };
 }
 
@@ -149,6 +153,9 @@ function cleanRun(value: unknown): StoredWorkflowRun | null {
         ? { tries: Math.min(10, raw.tries as number) }
         : {}),
       ...(repair ? { repair } : {}),
+      ...(isRecord(raw.rows) && Number.isInteger(raw.rows.done) && Number.isInteger(raw.rows.total)
+        ? { rows: { done: raw.rows.done as number, total: raw.rows.total as number } }
+        : {}),
     });
   }
   const note = noteOf(value.note);
@@ -169,6 +176,15 @@ function cleanRun(value: unknown): StoredWorkflowRun | null {
       : {}),
     ...(typeof value.startInput === "string"
       ? { startInput: value.startInput.slice(0, WORKFLOW_REPLY_LIMIT) }
+      : {}),
+    ...(isRecord(value.blanks)
+      ? {
+          blanks: Object.fromEntries(
+            Object.entries(value.blanks).flatMap(([name, text]) =>
+              typeof text === "string" ? [[name, text.slice(0, 1_000)]] : [],
+            ),
+          ),
+        }
       : {}),
     ...(isRecord(value.mail) && typeof value.mail.from === "string"
       ? {
@@ -298,7 +314,14 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
     return {
       workflows: structuredClone(this.#state.workflows),
       runs: this.#state.runs.map(
-        ({ carry: _carry, startInput: _startInput, mail: _mail, steps, ...run }) => ({
+        ({
+          carry: _carry,
+          startInput: _startInput,
+          mail: _mail,
+          blanks: _blanks,
+          steps,
+          ...run
+        }) => ({
           ...run,
           steps: steps.map(({ reply: _reply, input: _input, ...step }) => ({ ...step })),
         }),
@@ -381,6 +404,7 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
     const start = cleanWorkflowStart(input.start);
     const enabled = input.enabled === true;
     const alertOnFail = input.alertOnFail === true;
+    const blanks = input.blanks ? cleanBlanks(input.blanks) : undefined;
     const now = this.#now();
     const nextRunAt =
       start.mode === "schedule" && enabled
@@ -407,6 +431,7 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
       });
       if (alertOnFail) workflow.alertOnFail = true;
       else delete workflow.alertOnFail;
+      if (blanks) workflow.blanks = blanks;
     } else {
       if (this.#state.workflows.length >= MAX_WORKFLOWS) {
         throw new Error(`You can keep up to ${MAX_WORKFLOWS} workflows. Delete one first.`);
@@ -426,6 +451,7 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
           ? { fromRoutineId: input.fromRoutineId.slice(0, 80) }
           : {}),
         ...(alertOnFail ? { alertOnFail: true } : {}),
+        ...(blanks?.length ? { blanks } : {}),
       };
       this.#state.workflows.push(workflow);
     }

@@ -85,6 +85,7 @@ import { IntelligenceService } from "../backend/intelligence/intelligence-servic
 import { onCorruptFileRecovered } from "../backend/json-file";
 import type { KnowledgeApi } from "../backend/knowledge/knowledge-api";
 import { KnowledgeHost } from "../backend/knowledge/knowledge-host";
+import { LearnService } from "../backend/learn-service";
 import { closeLeftoverEngines, SAHKARMI_LAUNCH_MARKERS } from "../backend/leftover-processes";
 import { LoginVault } from "../backend/login-vault";
 import { useTerminalPathOnMac } from "../backend/mac-path";
@@ -1419,6 +1420,36 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.browserTeachStart, () => browser.startTeaching?.() ?? false);
   handleTrusted(IPC_CHANNELS.browserTeachStop, () => browser.stopTeaching?.() ?? []);
   handleTrusted(IPC_CHANNELS.browserTeachCount, () => browser.teachingCount?.() ?? null);
+  // Learn a process by being shown it (F8): only between Start and Stop, only what was picked.
+  const learn = new LearnService({
+    browser: (onStep) => browser.watchOwnerSteps?.(onStep) ?? (() => undefined),
+    desktop: () => desktopHost,
+    watchFolder: createFolderWatcher(),
+  });
+  const pickOne = async (options: OpenDialogOptions) => {
+    const result = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, options)
+      : await dialog.showOpenDialog(options);
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  };
+  handleTrusted(IPC_CHANNELS.learnWindows, () => learn.windows());
+  handleTrusted(IPC_CHANNELS.learnFolder, () => pickOne({ properties: ["openDirectory"] }));
+  handleTrusted(IPC_CHANNELS.learnFile, () => pickOne({ properties: ["openFile"] }));
+  handleTrusted(IPC_CHANNELS.learnStart, (input: unknown) => {
+    const given = isObject(input) ? input : {};
+    return learn.start({
+      windows: (Array.isArray(given.windows) ? given.windows : []).flatMap((one: unknown) =>
+        isObject(one) && typeof one.pid === "number" && typeof one.app === "string"
+          ? [{ pid: one.pid, app: one.app, title: "" }]
+          : [],
+      ),
+      folder: typeof given.folder === "string" ? given.folder : null,
+    });
+  });
+  handleTrusted(IPC_CHANNELS.learnState, () => learn.state());
+  handleTrusted(IPC_CHANNELS.learnPause, (paused: unknown) => learn.pause(paused === true));
+  handleTrusted(IPC_CHANNELS.learnNote, (text: unknown) => learn.note(requireString(text, "text")));
+  handleTrusted(IPC_CHANNELS.learnStop, () => learn.stop());
   handleTrusted(IPC_CHANNELS.browserHandBack, (note: unknown) =>
     service.handBackBrowser(typeof note === "string" && note.trim() ? note : null),
   );
@@ -3326,6 +3357,8 @@ async function setUpWorkflowGraphs(service: AgentService): Promise<void> {
     const engine = new WorkflowEngine(store, {
       executor: createRoutineExecutor(service),
       onTrialRun: (deliveryId) => intelligenceService?.markTrialRun(deliveryId),
+      rowsOfFile: async (path, limit) =>
+        (await knowledgeService?.business("fileRows", path, limit)) ?? [],
       bots: () => service.listBots(),
       leadBotId: (workspaceId) => {
         const bots = service.listBots();

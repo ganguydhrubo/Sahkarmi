@@ -435,6 +435,14 @@ export const IPC_CHANNELS = {
   workflowGraphsStepIO: "workflow-graphs:step-io",
   workflowGraphsTest: "workflow-graphs:test",
   workflowGraphsVersions: "workflow-graphs:versions",
+  learnWindows: "learn:windows",
+  learnFolder: "learn:folder",
+  learnFile: "learn:file",
+  learnStart: "learn:start",
+  learnState: "learn:state",
+  learnPause: "learn:pause",
+  learnNote: "learn:note",
+  learnStop: "learn:stop",
   workflowGraphsWebhook: "workflow-graphs:webhook",
   voiceGetState: "voice:get-state",
   voiceInstall: "voice:install",
@@ -1638,7 +1646,7 @@ export interface LiveHubState {
 
 export interface LiveCommand {
   id: string;
-  type: "start" | "stop" | "end" | "mute" | "unmute" | "open-chat";
+  type: "start" | "stop" | "end" | "mute" | "unmute" | "open-chat" | "learn";
   botId?: string;
 }
 
@@ -3644,6 +3652,8 @@ export interface SahkarmiDesktopApi {
   workflow: WorkflowDesktopApi;
   /** Visual workflows (the Workflows page): boxes and arrows, their runs. */
   workflows: import("./workflow-graph").WorkflowGraphsDesktopApi;
+  /** Learn a process by being shown it (F8). */
+  learn?: import("./learn").LearnDesktopApi;
   voice: VoiceDesktopApi;
 }
 

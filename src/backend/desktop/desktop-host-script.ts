@@ -167,6 +167,7 @@ public static class SahkarmiDesktopHost {
       case "launch": Launch(r, reply); return;
       case "close_window": CloseWindow(r, reply); return;
       case "read_ui": ReadUi(r, reply); return;
+      case "focused": Focused(r, reply); return;
       case "find_element": FindElement(r, reply); return;
       default: throw new Exception("Unknown request: " + op);
     }
@@ -785,6 +786,23 @@ public static class SahkarmiDesktopHost {
     if (string.IsNullOrEmpty(text)) return "";
     text = text.Replace("\r", " ").Replace("\n", " ");
     return text.Length > max ? text.Substring(0, max) + "..." : text;
+  }
+
+  /** What has the keyboard, only in the programs the owner picked; of any other nothing is read. */
+  static void Focused(Dictionary<string, object> r, Dictionary<string, object> reply) {
+    var hWnd = GetForegroundWindow();
+    long pid = (long)PidOf(hWnd);
+    bool picked = false;
+    object pids;
+    if (r.TryGetValue("pids", out pids) && pids is System.Collections.IEnumerable) {
+      foreach (var one in (System.Collections.IEnumerable)pids) if (Convert.ToInt64(one) == pid) picked = true;
+    }
+    if (!picked) { reply["other"] = true; return; }
+    reply["pid"] = pid;
+    reply["title"] = Clip(TitleOf(hWnd), 160);
+    var element = AutomationElement.FocusedElement;
+    if (element == null || (long)element.Current.ProcessId != pid) return;
+    foreach (var part in Node(element, 0, true)) reply[part.Key] = part.Value;
   }
 
   static void ReadUi(Dictionary<string, object> r, Dictionary<string, object> reply) {

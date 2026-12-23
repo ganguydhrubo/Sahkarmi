@@ -8,6 +8,7 @@ import type {
   WorkflowRun,
 } from "../../../shared/workflow-graph";
 import type { BotProfile } from "../data";
+import { LEARN_KEYS, LEARN_WORDS, STEP_COUNT, STEP_WORDS } from "../learn-words";
 import { REPAIR_KEYS, REPAIR_WORDS } from "../repair-words";
 import { WorkflowsView } from "./WorkflowsView";
 
@@ -277,6 +278,69 @@ describe("WorkflowsView", () => {
     await waitFor(() => expect(api.save).toHaveBeenCalled());
     const saved = api.save.mock.calls.at(-1)?.[0] as { nodes: Array<{ id: string; way?: string }> };
     expect(saved.nodes.find((node) => node.id === "a")?.way).toBeUndefined();
+  });
+
+  it("learns a job shown once: picks, notes, pauses, and opens it as a workflow (F8)", async () => {
+    stub({ workflows: [], runs: [] });
+    let on = false;
+    const state = () => ({ on, paused: false, count: 2, last: null });
+    const learn = {
+      windows: vi.fn(async () => [{ pid: 1, app: "EXCEL", title: "Sales.xlsx" }]),
+      pickFolder: vi.fn(async () => "C:/work"),
+      pickFile: vi.fn(async () => "C:/work/next.csv"),
+      start: vi.fn(async () => {
+        on = true;
+        return state();
+      }),
+      state: vi.fn(async () => state()),
+      pause: vi.fn(async () => ({ ...state(), paused: true })),
+      note: vi.fn(async () => state()),
+      stop: vi.fn(async () => {
+        on = false;
+        return [
+          { kind: "file", did: "used", name: "sales.csv" },
+          { kind: "type", field: "Territory", value: "North" },
+        ];
+      }),
+    };
+    (window.sahkarmi as unknown as { learn: unknown }).learn = learn;
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Learn this process" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /EXCEL/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() =>
+      expect(learn.start).toHaveBeenCalledWith({
+        windows: [{ pid: 1, app: "EXCEL", title: "Sales.xlsx" }],
+        folder: null,
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
+    expect(await screen.findByRole("button", { name: "Resume" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Stop and make the workflow" }));
+    // It opens unsaved, with its changing parts ready to fill in for the next run.
+    const place = (await screen.findByRole("textbox", { name: "Territory" })) as HTMLInputElement;
+    expect(place.value).toBe("North");
+    fireEvent.click(screen.getByRole("button", { name: "File…" }));
+    await waitFor(() =>
+      expect((screen.getByRole("textbox", { name: "File" }) as HTMLInputElement).value).toBe(
+        "C:/work/next.csv",
+      ),
+    );
+  });
+
+  it("has the words of learning in 17 languages, each with its places to fill", () => {
+    const places = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join();
+    for (const [all, count] of [
+      [LEARN_WORDS, LEARN_KEYS.length],
+      [STEP_WORDS, STEP_COUNT],
+    ] as const) {
+      expect(Object.keys(all)).toHaveLength(17);
+      const english = all.en.split("|").map(places);
+      for (const words of Object.values(all)) {
+        expect(words.split("|")).toHaveLength(count);
+        expect(words.split("|").map(places)).toEqual(english);
+      }
+    }
   });
 
   it("has the words of a repair in 17 languages", () => {

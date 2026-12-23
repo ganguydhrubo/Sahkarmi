@@ -36,6 +36,7 @@ import type {
   ValueRun,
   ValueSettings,
 } from "../../shared/value";
+import { rowLine } from "../../shared/workflow-rows";
 import { BusinessDb } from "./business-db";
 import { buyingOf, findChances } from "./chances";
 import { headingRow, needed, proposeKind, proposeMap, settleNumbers, shapeKey } from "./columns";
@@ -318,6 +319,28 @@ export class BusinessService {
   }
 
   /** F5: what came back and what it cost, for one period. `runs` are the finished turns. */
+  /** The rows of a table file in plain words, for a workflow's "for each row" (F8). */
+  async fileRows(path: string, limit: number): Promise<string[]> {
+    const [table] = await readTables(path);
+    const rows = table?.rows.filter((row) => row.cells.size > 0) ?? [];
+    // A title above the table has one cell; the names of the columns have at least two.
+    const head = Math.max(
+      0,
+      rows.findIndex((row) => row.cells.size > 1),
+    );
+    const width = 1 + Math.max(0, ...rows.slice(0, 200).flatMap((row) => [...row.cells.keys()]));
+    const cells = (row: (typeof rows)[number] | undefined) =>
+      Array.from({ length: Math.min(width, 60) }, (_, at) => {
+        const cell = row?.cells.get(at);
+        return cell?.date ?? cell?.text ?? "";
+      });
+    const names = cells(rows[head]);
+    return rows
+      .slice(head + 1, head + 1 + limit)
+      .map((row) => rowLine(names, cells(row)))
+      .filter(Boolean);
+  }
+
   value(
     workspaceId: string,
     today: string,

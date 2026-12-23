@@ -1168,3 +1168,27 @@
     transition: none;
   }
 }
+
+.wf-learn {
+  display: grid;
+  gap: 8px;
+  margin-block-end: 16px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+.wf-learn p {
+  margin: 0;
+}
+.wf-learn-actions,
+.wf-blank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.wf-learn-actions input,
+.wf-blank input {
+  flex: 1 1 160px;
+  min-inline-size: 0;
+}

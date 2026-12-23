@@ -32,7 +32,7 @@ export interface LiveHubState {
 
 export type LiveHubReport = Partial<Omit<LiveHubState, "seq" | "sessionId">>;
 
-export type LiveCommandType = "start" | "stop" | "end" | "mute" | "unmute" | "open-chat";
+export type LiveCommandType = "start" | "stop" | "end" | "mute" | "unmute" | "open-chat" | "learn";
 
 export interface LiveCommand {
   id: string;
