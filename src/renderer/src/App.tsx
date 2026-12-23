@@ -117,6 +117,7 @@ import { listOwnerAsks, needsYouTotal } from "./owner-asks";
 import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, nextStepsOn, showOffice } from "./preferences";
+import { onPressFailed, pressFailed } from "./press-failed";
 import { receiptText } from "./receipt";
 import { REVEAL_MESSAGE_EVENT } from "./reveal-message";
 import {
@@ -2185,6 +2186,8 @@ export function App() {
     }
   }
 
+  onPressFailed((text) => showToast({ text, tone: "error" }));
+
   async function decideApproval(
     approvalId: string,
     decision: "approved" | "rejected",
@@ -2587,7 +2590,7 @@ export function App() {
     } else if (id === "dive-voice") {
       void window.sahkarmi.live
         ?.command?.({ id: crypto.randomUUID(), type: "start" })
-        .catch(() => undefined);
+        .catch(pressFailed);
     } else if (id === "checkin") editBot(botId);
     else if (id === "share-coworker") setPackSheet({ source: { kind: "coworker", botId } });
   }
@@ -2923,7 +2926,7 @@ export function App() {
         asks={permissionAsks()}
         onAnswer={(id, decision) => {
           setPermissionAsks((asks) => asks.filter((ask) => ask.id !== id));
-          void window.sahkarmi.browser.answerPermission?.(id, decision).catch(() => undefined);
+          void window.sahkarmi.browser.answerPermission?.(id, decision).catch(pressFailed);
         }}
       />
       <Show
@@ -3108,7 +3111,7 @@ export function App() {
                             if (ability === "live") {
                               void window.sahkarmi.live
                                 ?.command?.({ id: crypto.randomUUID(), type: "start" })
-                                .catch(() => undefined);
+                                .catch(pressFailed);
                             } else setView(ability);
                           }}
                           onOpenAll={() => setView("features")}
@@ -3745,13 +3748,13 @@ export function App() {
                         void window.sahkarmi.browser
                           .takeOverSecureInput(id)
                           .then(setSecureInputs)
-                          .catch(() => undefined);
+                          .catch(pressFailed);
                       }}
                       onDismissSecureInput={(id) => {
                         void window.sahkarmi.browser
                           .dismissSecureInput(id)
                           .then(setSecureInputs)
-                          .catch(() => undefined);
+                          .catch(pressFailed);
                       }}
                       browserTabs={browserTabs()}
                       showRequest={showRequest()}
@@ -3827,7 +3830,7 @@ export function App() {
                           void window.sahkarmi.agent
                             .clearConversation?.(botId)
                             .then(() => clearReplyIndicators(botId))
-                            .catch(() => undefined);
+                            .catch(pressFailed);
                           return;
                         }
                         if (reason === "tool-server") {

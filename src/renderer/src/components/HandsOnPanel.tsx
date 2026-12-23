@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
 import type { LiveContext } from "../../../shared/ipc";
+import { onPressFailed, pressFailed } from "../press-failed";
 import "./handson-panel.css";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
@@ -52,6 +53,13 @@ export default function HandsOnPanel() {
     return line ? { id: line.id, text: line.text, undo: undoOf(line.undo) } : null;
   };
 
+  // This small window has no toast of the main one: a press that failed is said here.
+  const [failed, setFailed] = createSignal("");
+  onPressFailed((text) => {
+    setFailed(text);
+    setTimeout(() => setFailed(""), 6_000);
+  });
+
   // The window is as tall as what it shows (setup, a question, a request), within its limits.
   let content: HTMLDivElement | undefined;
   onMount(() => {
@@ -75,6 +83,11 @@ export default function HandsOnPanel() {
   return (
     <main class="handson-panel" aria-label={t("lvTitle")}>
       <div class="handson-panel-content" ref={content}>
+        <Show when={failed()}>
+          <p class="handson-panel-wait" role="alert">
+            {failed()}
+          </p>
+        </Show>
         <Show
           when={context()}
           fallback={
@@ -115,7 +128,7 @@ export default function HandsOnPanel() {
                     if (turnId) {
                       void window.sahkarmi.agent
                         .interrupt({ botId: bot().id, turnId })
-                        .catch(() => undefined);
+                        .catch(pressFailed);
                     }
                   }}
                   onSend={async (text, attachmentIds) => {

@@ -1,6 +1,7 @@
 import { createSignal, onMount } from "solid-js";
 import type { TaskRatings } from "../../../shared/intelligence";
 import { t } from "../i18n";
+import { pressFailed } from "../press-failed";
 
 export interface RatedTurn {
   botId: string;
@@ -30,7 +31,7 @@ export function TaskThumbs(props: { title: string; turn: RatedTurn }) {
     void window.sahkarmi?.intelligence
       ?.rateTurn?.({ ...props.turn, feedback: next })
       .then(setRatings)
-      .catch(() => undefined);
+      .catch(pressFailed);
   };
   const thumb = (feedback: "good" | "bad", emoji: string) => {
     const label = () => t(feedback === "good" ? "intelGood" : "intelBad");

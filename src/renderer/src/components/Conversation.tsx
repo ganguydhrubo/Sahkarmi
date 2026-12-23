@@ -323,8 +323,12 @@ function CheckInSetting(props: { botId: string }) {
         value={level()}
         onChange={(event) => {
           const next = event.currentTarget.value as "off" | "quiet" | "normal" | "active";
+          const before = level();
           setLevel(next);
-          void window.sahkarmi.checkin?.set(props.botId, next).catch(() => undefined);
+          void window.sahkarmi.checkin?.set(props.botId, next).catch((error) => {
+            setLevel(before);
+            pressFailed(error);
+          });
         }}
       >
         <option value="off">{t("checkinOff")}</option>
@@ -813,6 +817,7 @@ export function addressToUrl(value: string): string {
 
 import { displayName, roleLine } from "../display-name";
 import { lastWorkStopped } from "../last-work";
+import { pressFailed } from "../press-failed";
 import { REVEAL_MESSAGE_EVENT } from "../reveal-message";
 import { ruleStopWord } from "../rule-stop-words";
 
@@ -2915,7 +2920,7 @@ export function Conversation(props: ConversationProps) {
   function navigateBrowser(action: "back" | "forward" | "reload") {
     const tab = activeBrowserTab();
     if (!tab) return;
-    void window.sahkarmi.browser.navigate(tab.id, action).catch(() => undefined);
+    void window.sahkarmi.browser.navigate(tab.id, action).catch(pressFailed);
   }
 
   async function openBrowserAddress(inCurrentTab = false): Promise<void> {
@@ -3569,7 +3574,7 @@ export function Conversation(props: ConversationProps) {
                                 if (offer.kind === "sign-in") {
                                   void window.sahkarmi.providerSetup
                                     ?.connect(offer.provider)
-                                    .catch(() => undefined);
+                                    .catch(pressFailed);
                                   return;
                                 }
                                 // The task waited; it carries on with the chosen AI at once.
@@ -4791,7 +4796,7 @@ export function Conversation(props: ConversationProps) {
                   type="button"
                   class="inspector-folder"
                   onClick={() =>
-                    void window.sahkarmi.agent.revealInstructions(bot().id).catch(() => undefined)
+                    void window.sahkarmi.agent.revealInstructions(bot().id).catch(pressFailed)
                   }
                 >
                   {t("inspectorOpenFolder", { name: bot().name })}

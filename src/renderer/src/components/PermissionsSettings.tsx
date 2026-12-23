@@ -13,6 +13,7 @@ import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t, tCount } from "../i18n";
 import { speechLocale } from "../preferences";
+import { pressFailed } from "../press-failed";
 import { showToast } from "../toast";
 
 const CATEGORY_KEYS: Record<PermissionCategory, MessageKey> = {
@@ -375,7 +376,7 @@ function MacDesktopPermissions() {
                       void window.sahkarmi
                         .requestMacPermission(row.id)
                         .then(setState)
-                        .catch(() => {})
+                        .catch(pressFailed)
                     }
                   >
                     {t("macPermOpen")}

@@ -10,6 +10,7 @@ import {
   untrack,
 } from "solid-js";
 import type { LiveRealtimeEvent, LiveRealtimeOption, VoiceModelInfo } from "../../../shared/ipc";
+import { pressFailed } from "../press-failed";
 import "./handson-live.css";
 import {
   betterHearingFor,
@@ -1725,7 +1726,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                         id: crypto.randomUUID(),
                         type: micPaused() ? "unmute" : "mute",
                       })
-                      .catch(() => undefined)
+                      .catch(pressFailed)
                   }
                 >
                   {micPaused() ? lt("lvUnmute") : lt("lvMute")}
