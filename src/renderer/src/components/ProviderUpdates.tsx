@@ -9,6 +9,8 @@ import type {
 } from "../../../shared/ipc";
 import { PROVIDER_LABELS, providerForModel } from "../../../shared/ipc";
 import { formatTime } from "../app/chat-lines";
+import { t } from "../i18n";
+import { modelWord } from "../model-words";
 
 export interface ProviderRefresh {
   checkedAt: string;
@@ -64,32 +66,29 @@ export function ProviderUpdates(props: {
   const runtime = () => props.runtime;
   const tools = () => {
     const list = runtime()?.tools ?? [];
-    return list.map((t) => {
-      if (!t.installed) {
-        const matchingProvider = props.status.providers?.find((p) => p.id === t.id);
+    return list.map((tool) => {
+      if (!tool.installed) {
+        const matchingProvider = props.status.providers?.find((p) => p.id === tool.id);
         if (matchingProvider?.version) {
-          return { ...t, installed: matchingProvider.version };
+          return { ...tool, installed: matchingProvider.version };
         }
       }
-      return t;
+      return tool;
     });
   };
   return (
     <details class="provider-updates" onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary>
-        AI updates{" "}
+        {modelWord("updates")}{" "}
         <Show when={added() > 0}>
-          <span class="provider-update-badge">+{added()} models</span>
+          <span class="provider-update-badge">+{modelWord("models-n", { count: added() })}</span>
         </Show>
         <Show when={tools().some(toolNeedsUpdate)}>
-          <span class="provider-update-badge">update available</span>
+          <span class="provider-update-badge">{t("updateBarAvailable")}</span>
         </Show>
       </summary>
       <Show when={expanded()}>
-        <p>
-          Models refresh automatically every 15 minutes. Installed AI tool versions are detected
-          while idle.
-        </p>
+        <p>{modelWord("auto")}</p>
         <For each={props.status.providers ?? []}>
           {(provider) => (
             <div class="provider-update-row">
@@ -99,14 +98,21 @@ export function ProviderUpdates(props: {
               </span>
               <small title={provider.message ?? undefined}>
                 {provider.state === "available"
-                  ? `${props.models.filter((model) => providerForModel(model.id) === provider.id).length} models`
+                  ? modelWord("models-n", {
+                      count: props.models.filter(
+                        (model) => providerForModel(model.id) === provider.id,
+                      ).length,
+                    })
                   : provider.state.replaceAll("-", " ")}
                 <Show when={props.refreshes[provider.id]}>
                   {(refresh) => (
                     <>
                       {" "}
-                      · Checked {formatTime(refresh().checkedAt)}
-                      <Show when={refresh().addedModels > 0}> · +{refresh().addedModels} new</Show>
+                      · {modelWord("checked", { time: formatTime(refresh().checkedAt) })}
+                      <Show when={refresh().addedModels > 0}>
+                        {" "}
+                        · {modelWord("new-n", { count: refresh().addedModels })}
+                      </Show>
                     </>
                   )}
                 </Show>
@@ -115,7 +121,7 @@ export function ProviderUpdates(props: {
           )}
         </For>
         <Show when={tools().length > 0}>
-          <p class="provider-update-tools-title">AI tool versions</p>
+          <p class="provider-update-tools-title">{modelWord("versions")}</p>
           <For each={tools()}>
             {(tool) => (
               <div class="provider-update-row">
@@ -124,15 +130,15 @@ export function ProviderUpdates(props: {
                   {tool.installed
                     ? `v${tool.installed}`
                     : tool.id === "opencode"
-                      ? "not installed"
-                      : "not detected"}
+                      ? t("connectNotInstalled")
+                      : modelWord("not-found")}
                 </span>
                 <small>
                   {tool.latest
                     ? toolNeedsUpdate(tool)
-                      ? `update available: v${tool.latest}`
-                      : `up to date (latest v${tool.latest})`
-                    : "latest version unknown"}
+                      ? modelWord("update-to", { version: tool.latest })
+                      : modelWord("up-to-date", { version: tool.latest })
+                    : modelWord("unknown")}
                   <Show when={tool.note}> · {tool.note}</Show>
                 </small>
                 <Show when={toolNeedsUpdate(tool) && props.onUpdateTool}>
@@ -149,10 +155,10 @@ export function ProviderUpdates(props: {
                       }
                     }}
                   >
-                    {updating() === tool.id ? "Updating…" : "Update now"}
+                    {updating() === tool.id ? t("marketUpdating") : modelWord("update-now")}
                   </button>
                   <Show when={tool.command && !tool.managed}>
-                    <small>or run: {tool.command}</small>
+                    <small>{modelWord("or-run", { command: tool.command ?? "" })}</small>
                   </Show>
                 </Show>
               </div>
@@ -160,14 +166,10 @@ export function ProviderUpdates(props: {
           </For>
           <Show when={runtime()?.message}>{(message) => <p role="status">{message()}</p>}</Show>
           <Show when={runtime()?.phase === "updating" && typeof runtime()?.progress === "number"}>
-            <p role="status">Downloading… {runtime()?.progress}%</p>
+            <p role="status">{modelWord("downloading", { percent: runtime()?.progress ?? 0 })}</p>
           </Show>
         </Show>
-        <p>
-          Sahkarmi keeps its own copy of OpenCode, Claude Code and Codex, one folder per version,
-          and uses whichever copy is newer: its own or yours. Updating never changes the tools you
-          installed yourself.
-        </p>
+        <p>{modelWord("own-copy")}</p>
         <button
           type="button"
           disabled={busy()}
@@ -183,10 +185,10 @@ export function ProviderUpdates(props: {
             }
           }}
         >
-          {busy() ? "Refreshing models…" : "Refresh AI models"}
+          {busy() ? modelWord("refreshing") : modelWord("refresh")}
         </button>
         <Show when={error()}>
-          <p role="status">Could not refresh. Check the provider connection and retry.</p>
+          <p role="status">{modelWord("failed")}</p>
         </Show>
       </Show>
     </details>

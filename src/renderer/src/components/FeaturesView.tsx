@@ -6,7 +6,7 @@ import { type MessageKey, t } from "../i18n";
 import { language, showOffice } from "../preferences";
 import { SECTIONS } from "../settings-section";
 import { INTENT_TEXT, type IntentText } from "./features-intent-text";
-import { type FeatureLine, ft } from "./features-text";
+import { ft } from "./features-text";
 import type { CenterView } from "./Sidebar";
 import "./features-view.css";
 
@@ -37,6 +37,7 @@ const ICONS: Partial<Record<string, string>> = {
   routines: "M3 5v6h6M3 11a9 9 0 1 1 2 7",
   workflows: "M3 3h7v7H3Zm11 11h7v7h-7zM7 10v5q0 2 2 2h5",
   usage: "M3 3h18v18H3Zm0 6h18M3 15h18M10 9v12",
+  connections: "M9 2v5m6-5v5M6 7h12v4a6 6 0 0 1-12 0Zm6 10v5",
   intelligence: "M2 12q10-16 20 0-10 16-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
   business: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z",
   marketplace: "M3 10 5 3h14l2 7q-2 6-6 1-3 5-6 0-4 5-6-1Zm2 4v7h14v-7m-9 7v-5h4v5",
@@ -118,7 +119,7 @@ export default function FeaturesView(props: {
         aliases: entry.aliases,
         icon: ICONS[entry.view] ?? "M4 4h16v16H4Z",
         name: t(entry.label),
-        line: ft(entry.view as FeatureLine),
+        line: ft(entry.view as Exclude<typeof entry.view, "settings" | "features">),
         state: off ? "off" : "on",
         open: () => (off ? props.openSettings("features") : props.setView(entry.view)),
       };

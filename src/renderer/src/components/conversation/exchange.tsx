@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import type { BotMessage, BotProfile } from "../../data";
+import { frameWord } from "../../frame-words";
 import { t } from "../../i18n";
 import { AgentAvatar } from "../AgentAvatar";
 import { MenuSurface } from "../ui/Menu";
@@ -23,8 +24,7 @@ export function ExchangeSystemRow(props: {
 
   const lookup = (id: string | undefined) =>
     id ? props.bots.find((candidate) => candidate.id === id) : undefined;
-  const ariaName = (id: string | undefined) => lookup(id)?.name || id || "agent";
-  const shownName = (id: string | undefined) => lookup(id)?.name || id || "Agent";
+  const shownName = (id: string | undefined) => lookup(id)?.name || id || t("boardFilterCoworker");
 
   const outgoing = () => props.message.exchange?.direction === "outgoing";
   const senderId = () => props.message.exchange?.senderBotId;
@@ -49,7 +49,7 @@ export function ExchangeSystemRow(props: {
             <button
               type="button"
               class="exchange-agent-trigger exchange-agent-trigger-incoming"
-              aria-label={`Open exchange with ${ariaName(senderId())}`}
+              aria-label={frameWord("exchange", { name: shownName(senderId()) })}
               onClick={() => {
                 const id = senderId();
                 if (id) props.onSelectAgent(id);
@@ -72,7 +72,7 @@ export function ExchangeSystemRow(props: {
                 class="exchange-agent-trigger exchange-agent-trigger-outgoing"
                 aria-haspopup="menu"
                 aria-expanded={listOpen()}
-                aria-label={`${recipientIds().length} agents, show list`}
+                aria-label={frameWord("many", { count: recipientIds().length })}
                 onClick={() => setListOpen((open) => !open)}
               >
                 <span class="exchange-avatar-stack" aria-hidden="true">
@@ -80,7 +80,7 @@ export function ExchangeSystemRow(props: {
                     {(id) => <ExchangeAgentAvatar bot={lookup(id)} />}
                   </For>
                 </span>
-                <span>{`${recipientIds().length} agents`}</span>
+                <span>{frameWord("many", { count: recipientIds().length })}</span>
               </button>
               <Show when={listOpen()}>
                 <MenuSurface
@@ -110,7 +110,7 @@ export function ExchangeSystemRow(props: {
           <button
             type="button"
             class="exchange-agent-trigger exchange-agent-trigger-single"
-            aria-label={`Open exchange with ${ariaName(recipientIds()[0])}`}
+            aria-label={frameWord("exchange", { name: shownName(recipientIds()[0]) })}
             title={shownName(recipientIds()[0])}
             onClick={() => {
               const id = recipientIds()[0];

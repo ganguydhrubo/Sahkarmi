@@ -646,8 +646,8 @@ function installBridge(): void {
 // ---------------------------------------------------------------------------
 
 const FOCUS_QUESTION = "What do you want me helping with most?";
-const MODEL_DIALOG = "Choose agent model";
-const STARTER_MODEL = "Onboarding model: Luna";
+const MODEL_DIALOG = "Choose a model";
+const STARTER_MODEL = "Choose a model: Luna";
 const EXCHANGE_WITH_SALES = "Open exchange with Sales Outbound";
 // First run (feature/first-run): one screen, the title names both the dialog and its choices.
 const SETUP_DIALOG = "Which AI should your coworkers use?";
@@ -705,7 +705,7 @@ async function typeAndSend(text: string, coworkerName = "Chief"): Promise<HTMLEl
 }
 
 /** Clicks a button by its accessible name; "wait" first waits for it to appear. */
-async function tap(name: string, mode: "now" | "wait" = "now"): Promise<void> {
+async function tap(name: string | RegExp, mode: "now" | "wait" = "now"): Promise<void> {
   const target =
     mode === "wait"
       ? await screen.findByRole("button", { name })
@@ -714,7 +714,7 @@ async function tap(name: string, mode: "now" | "wait" = "now"): Promise<void> {
 }
 
 function openSettingsPanel() {
-  return fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
+  return fireEvent.click(screen.getByRole("button", { name: "Coworker settings" }));
 }
 
 function settingsPanel(): HTMLElement {
@@ -1440,8 +1440,8 @@ describe("Sahkarmi desktop shell", () => {
       }),
     );
 
-    await fireEvent.click(screen.getByRole("button", { name: "Agent model: Luna" }));
-    const picker = screen.getByRole("dialog", { name: "Choose agent model" });
+    await fireEvent.click(screen.getByRole("button", { name: "Model: Luna" }));
+    const picker = screen.getByRole("dialog", { name: "Choose a model" });
     await fireEvent.click(within(picker).getByRole("tab", { name: /^Claude:/ }));
     await fireEvent.click(within(picker).getByRole("option", { name: "Claude Opus 5, default" }));
     await waitFor(() =>
@@ -1668,8 +1668,8 @@ describe("Sahkarmi desktop shell", () => {
   it("adds newly reported models to an open picker without changing the coworker", async () => {
     mountApp();
     await chiefOpen();
-    await fireEvent.click(screen.getByRole("button", { name: "Agent model: Luna" }));
-    const picker = screen.getByRole("dialog", { name: "Choose agent model" });
+    await fireEvent.click(screen.getByRole("button", { name: "Model: Luna" }));
+    const picker = screen.getByRole("dialog", { name: "Choose a model" });
     agentEvent({
       type: "models-changed",
       models: [
@@ -1698,10 +1698,10 @@ describe("Sahkarmi desktop shell", () => {
   it("lets the owner pick a model during active work and marks it for the next turn", async () => {
     mountApp();
     await chiefOpen();
-    const headerModel = screen.getByRole("button", { name: "Agent model: Luna" });
+    const headerModel = screen.getByRole("button", { name: "Model: Luna" });
 
     chiefTurnStarted("turn-1");
-    await screen.findByRole("button", { name: "Stop coworker" });
+    await screen.findByRole("button", { name: /^Stop .+ task$/ });
     expect(headerModel).toBeEnabled();
 
     await fireEvent.click(headerModel);
@@ -1721,20 +1721,20 @@ describe("Sahkarmi desktop shell", () => {
     const switched = { ...TEAM[0], model: sol.model, pendingRuntime: null };
     agentEvent({ type: "bots-changed", bots: [switched, TEAM[1]] });
     await waitFor(() => expect(screen.queryByText("After this reply")).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Agent model: Sol" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Model: Sol" })).toBeEnabled();
   });
 
   it("keeps Send next to Stop while working and stops on Esc in the box", async () => {
     mountApp();
     await pickStarterModel();
     chiefTurnStarted("turn-esc");
-    expect(await screen.findByRole("button", { name: "Stop coworker" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Stop .+ task$/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Send message" })).not.toBeInTheDocument();
     const composer = screen.getByRole("textbox", { name: "Message Chief" });
     composer.textContent = "Next, check the invoices";
     await fireEvent.input(composer);
     expect(await screen.findByRole("button", { name: "Send message" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Stop coworker" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Stop .+ task$/ })).toBeInTheDocument();
     await fireEvent.keyDown(composer, { key: "Escape" });
     await waitFor(() =>
       expect(window.sahkarmi.agent.interrupt).toHaveBeenCalledWith({
@@ -1791,7 +1791,9 @@ describe("Sahkarmi desktop shell", () => {
     expect(
       await screen.findByText("No page is open in this coworker's browser."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Search or type a web address" })).toHaveValue("");
+    expect(
+      screen.getByRole("textbox", { name: "Search Google or type a web address" }),
+    ).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Open coworker settings" })).toBeNull();
     expect(window.sahkarmi.browser.open).not.toHaveBeenCalled();
 
@@ -2422,7 +2424,7 @@ describe("onboarding a coworker", () => {
     const update = vi.mocked(window.sahkarmi.agent.updateBot);
     const send = vi.mocked(window.sahkarmi.agent.sendMessage);
     const remit =
-      "Handles invoices, GST-ready bookkeeping, payment follow-ups and reconciliations in INR. Never makes a payment without approval.";
+      "Handles invoices, bookkeeping, taxes, payment follow-ups and reconciliations. Never makes a payment without approval.";
     const opener =
       "You're my accounts coworker. Start by asking what books, invoices and payment follow-ups I need help with.";
     const saved = { botId: "chief", role: "Accounts", description: remit, ...LUNA_MEDIUM };
@@ -2441,7 +2443,7 @@ describe("onboarding a coworker", () => {
     await fireEvent.click(await screen.findByRole("option", { name: /Something else/ }));
     expect(vi.mocked(window.sahkarmi.agent.sendMessage)).not.toHaveBeenCalled();
 
-    const own = screen.getByRole("textbox", { name: "Custom answer" });
+    const own = screen.getByRole("textbox", { name: "Type your own answer" });
     expect(own).toHaveFocus();
     await fireEvent.input(own, { target: { value: "Plan product launches" } });
     await fireEvent.keyDown(own, { key: "Enter" });
@@ -2482,7 +2484,7 @@ describe("model picker", () => {
   it("refreshes the AI models in one click from the picker", async () => {
     mountApp();
     await chiefOpen();
-    const picker = await openPicker(screen.getByRole("button", { name: "Agent model: Luna" }));
+    const picker = await openPicker(screen.getByRole("button", { name: "Model: Luna" }));
     await fireEvent.click(within(picker).getByRole("button", { name: "Refresh AI models" }));
     await waitFor(() => expect(window.sahkarmi.agent.refreshModels).toHaveBeenCalledOnce());
   });
@@ -2491,7 +2493,7 @@ describe("model picker", () => {
     mountApp();
     await chiefOpen();
 
-    const headerButton = screen.getByRole("button", { name: "Agent model: Luna" });
+    const headerButton = screen.getByRole("button", { name: "Model: Luna" });
     expect(headerButton.querySelector(".provider-model-mark-codex")).not.toBeNull();
     const picker = await openPicker(headerButton);
     expect(within(picker).getByText("0.144.1 (Codex CLI)")).toBeInTheDocument();
@@ -2513,7 +2515,7 @@ describe("model picker", () => {
       }),
     );
     expect(screen.queryByRole("dialog", { name: MODEL_DIALOG })).toBeNull();
-    const after = await screen.findByRole("button", { name: "Agent model: Claude Opus 5" });
+    const after = await screen.findByRole("button", { name: "Model: Claude Opus 5" });
     expect(after).toBeEnabled();
     expect(after.querySelector(".provider-model-mark-claude")).not.toBeNull();
     expect(after.querySelector(".provider-model-mark-codex")).toBeNull();
@@ -2524,7 +2526,7 @@ describe("model picker", () => {
     mountApp();
     await chiefOpen();
 
-    const picker = await openPicker(screen.getByRole("button", { name: "Agent model: Luna" }));
+    const picker = await openPicker(screen.getByRole("button", { name: "Model: Luna" }));
     await fireEvent.click(
       within(picker).getByRole("tab", { name: /Claude: Not installed · Claude CLI was not found/ }),
     );
@@ -2541,12 +2543,12 @@ describe("model picker", () => {
     await chiefOpen();
     await screen.findByRole("button", { name: STARTER_MODEL });
 
-    await tap("Agent model: Luna");
+    await tap("Model: Luna");
     await fireEvent.click(screen.getByRole("option", { name: "Sol, default" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Could not change model. Try again.");
-    expect(screen.getByRole("button", { name: "Agent model: Luna" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Model: Luna" })).toBeEnabled();
     expect(screen.queryByRole("listbox", { name: FOCUS_QUESTION })).toBeNull();
     expect(screen.getByLabelText("Message Chief").getAttribute("contenteditable")).toBe("false");
   });
@@ -2554,7 +2556,7 @@ describe("model picker", () => {
   it("wraps provider tabs with the arrow keys and closes on Escape or an outside press", async () => {
     mountApp();
     await chiefOpen();
-    const headerButton = screen.getByRole("button", { name: "Agent model: Luna" });
+    const headerButton = screen.getByRole("button", { name: "Model: Luna" });
 
     let picker = await openPicker(headerButton);
     await fireEvent.keyDown(within(picker).getByRole("tab", { name: /^ChatGPT \(Codex\):/ }), {
@@ -2670,7 +2672,7 @@ describe("layout and the coworker list", () => {
     mountApp();
     await chiefOpen();
     const frame = screen.getByRole("main", { name: "Conversation" }).closest(".app-frame");
-    const list = () => screen.queryByRole("complementary", { name: "Coworker navigation" });
+    const list = () => screen.queryByRole("complementary", { name: "Your team" });
     const resizer = () => screen.queryByRole("separator", { name: "Resize left sidebar" });
 
     const hide = screen.getByRole("button", { name: "Hide sidebar" });
@@ -2914,8 +2916,8 @@ describe("the composer and the queue", () => {
       chat("chief", 1, [chatLine("assistant-1", "assistant", "Should I prepare the report?")]),
     );
     await screen.findByText("Should I prepare the report?");
-    await tap("Reply to Agent message");
-    const quote = () => screen.queryByText("Replying to Agent");
+    await tap("Reply");
+    const quote = () => screen.queryByText(/^Replying to (?!your)/);
     expect(quote()).not.toBeNull();
 
     await typeAndSend("Yes, today please");
@@ -3288,7 +3290,7 @@ describe("how a chat is drawn", () => {
 
   it("saves a renamed coworker on blur and offers file actions on a sent attachment", async () => {
     mountApp();
-    await tap("View coworker settings", "wait");
+    await tap("Coworker settings", "wait");
     await screen.findByRole("button", { name: STARTER_MODEL });
     const nameField = screen.getByRole("textbox", { name: "Name" });
     await fireEvent.input(nameField, { target: { value: "Coordinator" } });
@@ -3412,7 +3414,7 @@ describe("app wiring around the chat", () => {
     mountApp();
     await chiefOpen();
     chiefTurnStarted("turn-9");
-    await tap("Stop coworker", "wait");
+    await tap(/^Stop .+ task$/, "wait");
     expect(vi.mocked(window.sahkarmi.agent.interrupt)).toHaveBeenCalledWith({
       botId: "chief",
       turnId: "turn-9",
@@ -3838,7 +3840,7 @@ describe("changes show at once (P1-9)", () => {
     vi.mocked(window.sahkarmi.schedules.setEnabled).mockReturnValueOnce(save.promise as never);
     mountApp();
     await chiefOpen();
-    await fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Coworker settings" }));
     await fireEvent.click(
       within(screen.getByRole("tablist", { name: "Coworker panel" })).getByRole("tab", {
         name: "Schedule",

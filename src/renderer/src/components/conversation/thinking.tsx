@@ -9,7 +9,7 @@ export function ThinkingDisclosure(props: { items: string[]; streaming: boolean 
   return (
     <article class="thinking-entry">
       <details class="thinking-disclosure">
-        <summary aria-label={`${label()}: details dekhein`}>
+        <summary>
           <span class="thinking-mark" aria-hidden="true">
             <ThinkingIcon />
           </span>

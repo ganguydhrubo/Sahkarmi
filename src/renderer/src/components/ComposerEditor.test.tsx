@@ -111,7 +111,7 @@ function clipboard(text: string, files: unknown[] = []) {
 }
 
 function picker() {
-  return screen.queryByRole("listbox", { name: "Tag an agent" });
+  return screen.queryByRole("listbox", { name: "Tag a coworker" });
 }
 
 afterEach(() => {
@@ -204,7 +204,7 @@ describe("ComposerEditor value", () => {
 
   it("draws stored tags as chips with the agent's look", () => {
     const { box } = mount({ initial: "Hi @[Asha](a1) there" });
-    const chip = within(box).getByLabelText("Agent Asha");
+    const chip = within(box).getByLabelText("Coworker Asha");
     expect(chip).toHaveClass("composer-mention-token");
     // jsdom does not reflect contentEditable, so accept either the attribute or the property.
     expect(chip.getAttribute("contenteditable") ?? chip.contentEditable).toBe("false");
@@ -222,10 +222,10 @@ describe("ComposerEditor value", () => {
 
   it("shows a known agent's current name, not the name stored in the draft", async () => {
     const { box, changes } = mount({ initial: "@[Old Name](a1)" });
-    const chip = within(box).getByLabelText("Agent Asha");
+    const chip = within(box).getByLabelText("Coworker Asha");
     expect(chip).toHaveAttribute("data-mention-name", "Asha");
     expect(box.textContent).toBe("Asha");
-    expect(within(box).queryByLabelText("Agent Old Name")).toBeNull();
+    expect(within(box).queryByLabelText("Coworker Old Name")).toBeNull();
     box.append(document.createTextNode(" hi"));
     caretToEnd(box);
     await fireEvent.input(box);
@@ -234,7 +234,7 @@ describe("ComposerEditor value", () => {
 
   it("draws a gray blob chip for an agent it does not know", () => {
     const { box } = mount({ initial: "@[Ghost](zz9)" });
-    const chip = within(box).getByLabelText("Agent Ghost");
+    const chip = within(box).getByLabelText("Coworker Ghost");
     expect(chip).toHaveAttribute("data-mention-id", "zz9");
     expect(chip.firstElementChild).toHaveClass(
       "bot-avatar-color-gray",
@@ -254,7 +254,7 @@ describe("ComposerEditor value", () => {
     const { box, setValue } = mount({ initial: "old" });
     setValue("new @[Kabir](k3)");
     expect(box.textContent).toBe("new Kabir");
-    expect(within(box).getByLabelText("Agent Kabir")).toBeInTheDocument();
+    expect(within(box).getByLabelText("Coworker Kabir")).toBeInTheDocument();
   });
 
   it("does not redraw when the parent only echoes what was typed", async () => {
@@ -485,7 +485,7 @@ describe("ComposerEditor tagging", () => {
     for (const option of options()) {
       expect(option).toHaveClass("mention-picker-option");
       expect(option).toHaveAttribute("type", "button");
-      expect(option.lastElementChild).toHaveTextContent("Agent");
+      expect(option.lastElementChild).toHaveTextContent("Coworker");
     }
   });
 
@@ -565,7 +565,7 @@ describe("ComposerEditor tagging", () => {
     await fireEvent.keyDown(box, { key: "Enter" });
     expect(submit).not.toHaveBeenCalled();
     expect(changes).toHaveBeenLastCalledWith("Hi @[Ravi](r2) ");
-    expect(within(box).getByLabelText("Agent Ravi")).toHaveClass("composer-mention-token");
+    expect(within(box).getByLabelText("Coworker Ravi")).toHaveClass("composer-mention-token");
     expect(picker()).toBeNull();
     expect(document.activeElement).toBe(box);
   });

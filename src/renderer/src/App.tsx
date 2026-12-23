@@ -80,6 +80,7 @@ import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } 
 import { failureNote } from "./failure-note";
 import { applyFeatures, featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
+import { frameWord } from "./frame-words";
 import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
 import { announceJobDone } from "./job-done";
@@ -364,7 +365,7 @@ const ONBOARDING_PROFILES: Record<
   Accounts: {
     role: "Accounts",
     description:
-      "Handles invoices, GST-ready bookkeeping, payment follow-ups and reconciliations in INR. Never makes a payment without approval.",
+      "Handles invoices, bookkeeping, taxes, payment follow-ups and reconciliations. Never makes a payment without approval.",
     firstMessage:
       "You're my accounts coworker. Start by asking what books, invoices and payment follow-ups I need help with.",
   },
@@ -378,7 +379,7 @@ const ONBOARDING_PROFILES: Record<
   Support: {
     role: "Support",
     description:
-      "Triages customer queries and drafts polite replies in English, Hindi or Bengali. Asks for approval before replying to customers.",
+      "Triages customer queries and drafts polite replies in the customer's language. Asks for approval before replying to customers.",
     firstMessage:
       "You're my customer support coworker. Ask how customers reach us and what questions come up most.",
   },
@@ -3004,14 +3005,14 @@ export function App() {
       />
       <Show
         when={setupRead() && appInfo()}
-        fallback={<div class="initial-setup-screen" role="status" aria-label="Loading Sahkarmi" />}
+        fallback={<div class="initial-setup-screen" role="status" aria-label={t("boardLoading")} />}
       >
         <Show
           when={setupState()?.completed}
           fallback={
             <Suspense
               fallback={
-                <div class="initial-setup-screen" role="status" aria-label="Loading Sahkarmi" />
+                <div class="initial-setup-screen" role="status" aria-label={t("boardLoading")} />
               }
             >
               <InitialSetup
@@ -3127,7 +3128,7 @@ export function App() {
               />
               <PanelResizer
                 class="left-panel-resizer"
-                label="Resize left sidebar"
+                label={frameWord("size-left")}
                 controls="bot-sidebar"
                 direction="left"
                 value={leftPanelWidth()}

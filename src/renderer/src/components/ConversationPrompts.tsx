@@ -1,6 +1,8 @@
 import { createSignal, For, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import type { AgentPromptQuestion } from "../../../shared/ipc";
+import { frameWord } from "../frame-words";
+import { t } from "../i18n";
 
 const DEFAULT_CHOICE_HINT = "Pick whatever fits, or type your own.";
 
@@ -72,8 +74,8 @@ export function ChoiceCard(props: {
         ref={box}
         type="text"
         class="choice-input"
-        placeholder="Type your own answer"
-        aria-label="Custom answer"
+        placeholder={frameWord("own-answer")}
+        aria-label={frameWord("own-answer")}
         value={text()}
         disabled={props.pending === true}
         onInput={(event) => {
@@ -114,7 +116,7 @@ export function PromptCard(props: {
   };
 
   return (
-    <section class="prompt-card" aria-label="Agent question">
+    <section class="prompt-card" aria-label={frameWord("question")}>
       <For each={props.questions}>
         {(question) => (
           <div class="prompt-question">
@@ -141,7 +143,7 @@ export function PromptCard(props: {
             <input
               class="choice-input"
               type={question.isSecret ? "password" : "text"}
-              placeholder="Type your answer"
+              placeholder={frameWord("type-answer")}
               aria-label={question.header}
               value={answers[question.id] ?? ""}
               onInput={(event) => setAnswers(question.id, event.currentTarget.value)}
@@ -155,7 +157,7 @@ export function PromptCard(props: {
         )}
       </For>
       <button type="button" class="prompt-submit" disabled={sending()} onClick={() => void send()}>
-        {sending() ? "Sending…" : "Send answer"}
+        {sending() ? t("sending") : frameWord("send-answer")}
       </button>
     </section>
   );

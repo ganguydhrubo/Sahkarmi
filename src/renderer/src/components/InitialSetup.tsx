@@ -512,7 +512,7 @@ export function InitialSetup(props: InitialSetupProps) {
         foot={
           <>
             <button type="button" class="dlg-btn" onClick={() => props.onClose?.()}>
-              Cancel
+              {t("cancel")}
             </button>
             <button
               type="button"

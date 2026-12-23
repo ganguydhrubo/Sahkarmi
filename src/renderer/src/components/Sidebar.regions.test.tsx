@@ -106,7 +106,7 @@ describe("SidebarToggleIcon", () => {
 describe("sidebar frame and hide button", () => {
   it("is a complementary region with the id the hide button controls", () => {
     const { onCollapse } = mount();
-    const aside = screen.getByRole("complementary", { name: "Coworker navigation" });
+    const aside = screen.getByRole("complementary", { name: "Your team" });
     expect(aside.id).toBe("bot-sidebar");
     const hide = screen.getByRole("button", { name: "Hide sidebar" });
     expect(hide).toHaveAttribute("aria-controls", "bot-sidebar");

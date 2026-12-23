@@ -35,6 +35,7 @@ import { displayName } from "../display-name";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { FOUNDER } from "../founder";
+import { frameWord } from "../frame-words";
 import { HUBS, type HubId, hubOf, hubTabs } from "../hubs";
 import { type MessageKey, t } from "../i18n";
 import { JOB_DONE_EVENT, replayAnimation } from "../job-done";
@@ -1599,7 +1600,7 @@ export function Sidebar(props: SidebarProps) {
   return (
     <aside
       id="bot-sidebar"
-      aria-label="Coworker navigation"
+      aria-label={frameWord("nav")}
       class="sidebar left-rail panel-edge"
       classList={{ "rail-places-compact": placesCompact() }}
       ref={(element) => {
@@ -1627,8 +1628,8 @@ export function Sidebar(props: SidebarProps) {
         <button
           type="button"
           class="sidebar-icon-button sidebar-toggle-button no-drag"
-          aria-label="Hide sidebar"
-          title="Hide sidebar"
+          aria-label={frameWord("hide-bar")}
+          title={frameWord("hide-bar")}
           aria-controls="bot-sidebar"
           aria-expanded="true"
           onClick={() => props.onCollapse()}
@@ -1896,7 +1897,7 @@ export function Sidebar(props: SidebarProps) {
       </Show>
 
       <Show when={topBots().length > 1 && !query().trim() && props.navigation === undefined}>
-        <div class="pinned-coworkers-strip" role="toolbar" aria-label="Pinned Coworkers">
+        <div class="pinned-coworkers-strip" role="toolbar" aria-label={t("railGroupPinned")}>
           <For each={topBots()}>
             {(bot) => {
               const unread = () => props.unread[bot.id] ?? 0;

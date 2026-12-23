@@ -164,7 +164,7 @@ export const MAX_DRAFT_ATTACHMENTS = 10;
 /** A text preview shows at most this many characters. */
 export const MAX_TEXT_PREVIEW_CHARS = 1_000_000;
 
-export const ONBOARDING_CHOICES = ["Accounts", "Sales", "Support", "Something else"];
+export const ONBOARDING_CHOICES = ["Accounts", "Sales", "Support"];
 
 export const SETTINGS_PANEL_STORAGE_KEY = "sahkarmi:settings-panel-width";
 export const SETTINGS_PANEL_DEFAULT = 296;

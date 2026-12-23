@@ -1,6 +1,8 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import type { BotProfile } from "../data";
+import { frameWord } from "../frame-words";
+import { t } from "../i18n";
 import { sendKey } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 
@@ -59,7 +61,7 @@ function makeChip(id: string, name: string, bot: BotProfile | undefined): HTMLSp
   chip.setAttribute("contenteditable", "false");
   chip.dataset.mentionId = id;
   chip.dataset.mentionName = name;
-  chip.setAttribute("aria-label", `Agent ${name}`);
+  chip.setAttribute("aria-label", `${t("boardFilterCoworker")} ${name}`);
   const avatar = document.createElement("span");
   const color = bot?.avatarColor ?? "gray";
   const shape = bot?.avatarShape ?? "blob";
@@ -404,7 +406,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
           <div
             class="mention-picker"
             role="listbox"
-            aria-label="Tag an agent"
+            aria-label={frameWord("tag")}
             style={{
               bottom: `${place().bottom}px`,
               left: `${place().left}px`,
@@ -425,7 +427,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
                 >
                   <AgentAvatar bot={bot} />
                   <strong>{bot.name}</strong>
-                  <span>Agent</span>
+                  <span>{t("boardFilterCoworker")}</span>
                 </button>
               )}
             </For>

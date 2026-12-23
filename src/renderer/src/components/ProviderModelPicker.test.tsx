@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function open(name: RegExp | string = /^Agent model:/) {
+function open(name: RegExp | string = /^Model:/) {
   return fireEvent.click(screen.getByRole("button", { name }));
 }
 
@@ -96,7 +96,7 @@ describe("ProviderModelPicker trigger", () => {
         onChange={vi.fn()}
       />
     ));
-    const trigger = screen.getByRole("button", { name: "Agent model: Sol" });
+    const trigger = screen.getByRole("button", { name: "Model: Sol" });
     expect(trigger).toHaveClass("provider-model-trigger");
     expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -146,7 +146,7 @@ describe("ProviderModelPicker trigger", () => {
         onChange={vi.fn()}
       />
     ));
-    const trigger = screen.getByRole("button", { name: "Agent model: My LLM" });
+    const trigger = screen.getByRole("button", { name: "Model: My LLM" });
     expect(trigger.querySelector(".provider-model-field-label")).toHaveTextContent("Model");
   });
 
@@ -161,7 +161,7 @@ describe("ProviderModelPicker trigger", () => {
         onChange={vi.fn()}
       />
     ));
-    const trigger = screen.getByRole("button", { name: "Agent model: Sol" });
+    const trigger = screen.getByRole("button", { name: "Model: Sol" });
     expect(trigger).toBeDisabled();
     expect(trigger).toHaveAttribute("title", "Busy right now");
     await fireEvent.keyDown(trigger, { key: "ArrowDown" });
@@ -197,16 +197,16 @@ describe("ProviderModelPicker popover", () => {
       />
     ));
     await open();
-    const dialog = screen.getByRole("dialog", { name: "Choose agent model" });
+    const dialog = screen.getByRole("dialog", { name: "Choose a model" });
     expect(dialog).toHaveClass("provider-model-popover");
     expect(container.contains(dialog)).toBe(false);
-    expect(screen.getByRole("button", { name: "Agent model: Sol" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Model: Sol" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
     expect(probe).toHaveBeenCalled();
 
-    const rail = within(dialog).getByRole("tablist", { name: "Model providers" });
+    const rail = within(dialog).getByRole("tablist", { name: "Models" });
     expect(rail).toHaveAttribute("aria-orientation", "vertical");
     const tabs = within(rail).getAllByRole("tab");
     expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual([
@@ -340,7 +340,7 @@ describe("ProviderModelPicker popover", () => {
         onChange={change}
       />
     ));
-    await open("Agent model: OpenCode Free");
+    await open("Model: OpenCode Free");
     const panel = screen.getByRole("tabpanel", { name: "OpenCode (free) models" });
     const names = () =>
       within(panel)
@@ -371,7 +371,7 @@ describe("ProviderModelPicker popover", () => {
         onChange={vi.fn()}
       />
     ));
-    await open("Agent model: OpenCode Free");
+    await open("Model: OpenCode Free");
     const search = screen.getByRole("searchbox", { name: "Search models" });
     await fireEvent.input(search, { target: { value: "  PAID-pro " } });
     expect(screen.getAllByRole("option").map((node) => node.getAttribute("aria-label"))).toEqual([
@@ -391,7 +391,7 @@ describe("ProviderModelPicker popover", () => {
         onChange={vi.fn()}
       />
     ));
-    const trigger = screen.getByRole("button", { name: "Agent model: Sol" });
+    const trigger = screen.getByRole("button", { name: "Model: Sol" });
     await fireEvent.keyDown(trigger, { key: "ArrowDown" });
     const sol = screen.getByRole("option", { name: "Sol, default" });
     await waitFor(() => expect(document.activeElement).toBe(sol));
@@ -431,7 +431,7 @@ describe("ProviderModelPicker popover", () => {
         <p>outside</p>
       </div>
     ));
-    const trigger = screen.getByRole("button", { name: "Agent model: Sol" });
+    const trigger = screen.getByRole("button", { name: "Model: Sol" });
     await fireEvent.click(trigger);
     await fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -530,13 +530,13 @@ describe("a saved model the AI no longer lists (new-4)", () => {
       />
     ));
     const trigger = screen.getByRole("button", {
-      name: "Agent model: claude:retired-model (Not listed now)",
+      name: "Model: claude:retired-model (Not listed now)",
     });
     expect(trigger).toHaveTextContent("Not listed now");
 
     // A fresh model list arrives: the saved model is still not in it, and still kept.
     setModels([...catalogue, option("claude:haiku-y", "Haiku Y")]);
-    await open(/^Agent model:/);
+    await open(/^Model:/);
     const saved = screen.getByRole("option", { name: "claude:retired-model" });
     expect(saved).toHaveAttribute("aria-selected", "true");
     expect(saved).toHaveTextContent("Not listed now");
@@ -556,8 +556,6 @@ describe("a saved model the AI no longer lists (new-4)", () => {
         onChange={vi.fn()}
       />
     ));
-    expect(screen.getByRole("button", { name: /^Agent model:/ })).not.toHaveTextContent(
-      "Not listed now",
-    );
+    expect(screen.getByRole("button", { name: /^Model:/ })).not.toHaveTextContent("Not listed now");
   });
 });

@@ -1,12 +1,9 @@
 import { Show } from "solid-js";
 import type { BotProfile } from "../../data";
+import { frameWord } from "../../frame-words";
 import { t } from "../../i18n";
 import { AgentAvatar } from "../AgentAvatar";
 import { LazyDialog as Dialog } from "../ui/LazyDialog";
-
-const DELETE_EXPLANATION =
-  "This removes the coworker, its queue, schedules, approvals and managed files used only by " +
-  "that conversation. Its workspace folder and CLI history stay on this computer.";
 
 /** Asks before a coworker is removed; stays open with the reason when removing fails. */
 export function DeleteCoworkerDialog(props: {
@@ -26,7 +23,7 @@ export function DeleteCoworkerDialog(props: {
       backdropClass="bot-delete-backdrop"
       titleId="bot-delete-title"
       describedBy="bot-delete-description"
-      title={`Delete ${props.bot.name}?`}
+      title={frameWord("delete-ask", { name: props.bot.name })}
       icon={<AgentAvatar bot={props.bot} style={{ width: "36px", height: "36px" }} />}
       locked={props.busy}
       onClose={() => props.onCancel()}
@@ -47,12 +44,12 @@ export function DeleteCoworkerDialog(props: {
             disabled={props.busy}
             onClick={() => props.onConfirm()}
           >
-            {props.busy ? "Deleting…" : t("delete")}
+            {props.busy ? frameWord("deleting") : t("delete")}
           </button>
         </>
       }
     >
-      <p id="bot-delete-description">{DELETE_EXPLANATION}</p>
+      <p id="bot-delete-description">{frameWord("delete-why")}</p>
       <Show when={props.error}>
         <p class="bot-delete-error">{props.error}</p>
       </Show>

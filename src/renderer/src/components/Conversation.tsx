@@ -53,6 +53,7 @@ import { CREW, stableCrewMember } from "../crew";
 import type { BotMessage, BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
+import { frameWord } from "../frame-words";
 import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
 import { memoryWord } from "../memory-words";
@@ -614,8 +615,13 @@ function MessageBody(props: {
       <Show when={props.referencedMessage}>
         {(quoted) => (
           <div class="message-reply-context">
-            <span>{quoted().author === "you" ? "You" : "Agent"}</span>
-            <p>{quoted().body || "Attachment"}</p>
+            <span>
+              {quoted().author === "you"
+                ? t("you")
+                : (props.bots.find((bot) => bot.id === quoted().senderBotId)?.name ??
+                  t("boardFilterCoworker"))}
+            </span>
+            <p>{quoted().body || frameWord("attachment")}</p>
           </div>
         )}
       </Show>
@@ -903,14 +909,13 @@ function MessageActions(props: {
   branchDisabled?: boolean;
 }) {
   const fromBot = () => props.message.author === "bot";
-  const who = () => (fromBot() ? "Agent" : "User");
   let moreButton: HTMLButtonElement | undefined;
   const emojiButton = (emoji: MessageReaction) => (
     <button
       type="button"
       role="menuitemradio"
       aria-checked={props.message.reaction === emoji}
-      aria-label={`React with ${emoji}`}
+      aria-label={frameWord("react-with", { emoji })}
       onClick={() => props.onReact(props.message.reaction === emoji ? null : emoji)}
     >
       {emoji}
@@ -922,26 +927,26 @@ function MessageActions(props: {
       class="message-actions"
       classList={{ "message-actions-open": props.pickerOpen || props.moreOpen }}
       role="toolbar"
-      aria-label={`${who()} message actions`}
+      aria-label={frameWord("actions")}
     >
       <div class="message-action-popover-anchor">
         <button
           type="button"
           class="message-action-button"
-          aria-label="Add reaction"
+          aria-label={frameWord("add-reaction")}
           aria-expanded={props.pickerOpen}
           onClick={() => props.onTogglePicker()}
         >
           <ReactionIcon />
         </button>
         <Show when={props.pickerOpen}>
-          <div class="reaction-picker" role="menu" aria-label="Choose a reaction">
+          <div class="reaction-picker" role="menu" aria-label={frameWord("choose-reaction")}>
             <div class="reaction-picker-row">
               <For each={MESSAGE_REACTIONS}>{(emoji) => emojiButton(emoji)}</For>
               <button
                 type="button"
                 class="reaction-more-button"
-                aria-label="More emoji"
+                aria-label={frameWord("more-emoji")}
                 aria-expanded={props.expandedEmoji}
                 onClick={() => props.onExpandEmoji()}
               >
@@ -959,8 +964,8 @@ function MessageActions(props: {
       <button
         type="button"
         class="message-action-button"
-        aria-label={props.copied ? "Copied" : "Copy message"}
-        title={props.copied ? "Copied" : "Copy"}
+        aria-label={props.copied ? t("pinnedCopied") : frameWord("copy-message")}
+        title={props.copied ? t("pinnedCopied") : t("pinnedCopy")}
         onClick={() => props.onCopy()}
       >
         <Show when={props.copied} fallback={<CopyIcon />}>
@@ -970,7 +975,7 @@ function MessageActions(props: {
       <button
         type="button"
         class="message-action-button"
-        aria-label={`Reply to ${who()} message`}
+        aria-label={frameWord("reply")}
         onClick={() => props.onReply()}
       >
         <ReplyIcon />
@@ -980,7 +985,7 @@ function MessageActions(props: {
           ref={moreButton}
           type="button"
           class="message-action-button"
-          aria-label="More message actions"
+          aria-label={frameWord("more-actions")}
           aria-expanded={props.moreOpen}
           onClick={() => props.onToggleMore()}
         >
@@ -992,7 +997,7 @@ function MessageActions(props: {
               <Show when={props.copied} fallback={<CopyIcon />}>
                 <CheckIcon />
               </Show>
-              <span>{props.copied ? "Copied" : "Copy"}</span>
+              <span>{props.copied ? t("pinnedCopied") : t("pinnedCopy")}</span>
             </button>
             <button type="button" role="menuitem" onClick={() => props.onCopyPlain()}>
               <CopyIcon />
@@ -1132,7 +1137,7 @@ function RichMessageText(props: {
             <button
               type="button"
               class="message-agent-tag"
-              aria-label={`Open agent ${bot.name}`}
+              aria-label={t("boardOpenFile", { name: bot.name })}
               onClick={() => props.onSelectAgent(bot.id)}
             >
               <AgentAvatar bot={bot} />
@@ -2194,8 +2199,8 @@ export function Conversation(props: ConversationProps) {
   const composerPlaceholder = () => {
     const name = props.bot?.name ?? "";
     if (!canWrite()) return t("welcomeNeedsProvider");
-    if (onboardingModelRequired()) return "Choose a model to continue";
-    if (replyTarget()) return "Reply…";
+    if (onboardingModelRequired()) return frameWord("next-model");
+    if (replyTarget()) return `${frameWord("reply")}…`;
     if (scheduleMode()) return t("schedulePlaceholder", { name });
     return t("messagePlaceholder", { name });
   };
@@ -3255,7 +3260,7 @@ export function Conversation(props: ConversationProps) {
       ref={(element) => {
         conversationPanel = element;
       }}
-      aria-label="Conversation"
+      aria-label={frameWord("conversation")}
       class="conversation-panel"
       classList={{
         "conversation-drop-active": dropActive(),
@@ -3282,15 +3287,15 @@ export function Conversation(props: ConversationProps) {
       }}
     >
       <Show when={dropActive()}>
-        <div class="attachment-drop-overlay">Drop files to attach</div>
+        <div class="attachment-drop-overlay">{frameWord("drop")}</div>
       </Show>
       <header class="window-drag conversation-header">
         <Show when={props.leftSidebarCollapsed}>
           <button
             type="button"
             class="sidebar-icon-button sidebar-restore-button no-drag"
-            aria-label="Show sidebar"
-            title="Show sidebar"
+            aria-label={frameWord("show-bar")}
+            title={frameWord("show-bar")}
             aria-controls="bot-sidebar"
             aria-expanded="false"
             onClick={() => props.onToggleLeftSidebar()}
@@ -3303,7 +3308,7 @@ export function Conversation(props: ConversationProps) {
             <button
               type="button"
               class="conversation-title no-drag"
-              aria-label="View coworker settings"
+              aria-label={t("cmdCoworkerSettings")}
               onClick={() => setActiveRightPanel("settings")}
             >
               <span class="conversation-title-avatar">
@@ -3393,7 +3398,9 @@ export function Conversation(props: ConversationProps) {
             }}
             aria-label={
               shownBrowserControl()
-                ? `${browserControlBot()?.name ?? "Coworker"} is controlling the browser`
+                ? frameWord("controls", {
+                    name: browserControlBot()?.name ?? t("boardFilterCoworker"),
+                  })
                 : screenOpen()
                   ? t("hideBrowser")
                   : t("showBrowser")
@@ -3510,7 +3517,7 @@ export function Conversation(props: ConversationProps) {
           </Show>
           <Show when={props.messages.length > 0}>
             <div class="time-marker">
-              <span>{props.messages[0]?.time || "now"}</span>
+              <span>{props.messages[0]?.time || frameWord("now")}</span>
             </div>
           </Show>
           <Show
@@ -3564,11 +3571,11 @@ export function Conversation(props: ConversationProps) {
           <Show when={agentReady() && onboardingActive() && !props.activeTurnId}>
             <article class="message-entry message-entry-animated message-entry-bot onboarding-message">
               <div class="bot-bubble">
-                <p class="message-copy">Choose a model to get started.</p>
+                <p class="message-copy">{frameWord("start-model")}</p>
               </div>
               <div class="onboarding-model-picker">
                 <ProviderModelPicker
-                  ariaLabel="Onboarding model"
+                  ariaLabel={t("ownAiModelPick")}
                   value={settingsModel()}
                   agentStatus={props.agentStatus}
                   modelOptions={props.modelOptions}
@@ -3578,10 +3585,10 @@ export function Conversation(props: ConversationProps) {
               <Show when={onboardingModelConfirmed()}>
                 <div class="onboarding-specialty-step message-entry-animated">
                   <ChoiceCard
-                    title="What do you want me helping with most?"
-                    hint="This becomes my ongoing specialty. You can change it later in Settings."
-                    choices={ONBOARDING_CHOICES}
-                    customChoice="Something else"
+                    title={frameWord("help-most")}
+                    hint={frameWord("help-hint")}
+                    choices={[...ONBOARDING_CHOICES, frameWord("other")]}
+                    customChoice={frameWord("other")}
                     pending={submitting()}
                     onSubmit={completeOnboarding}
                   />
@@ -3762,7 +3769,7 @@ export function Conversation(props: ConversationProps) {
                             <button
                               type="button"
                               class="message-reaction-pill"
-                              aria-label={`Remove reaction ${emoji()}`}
+                              aria-label={frameWord("remove-reaction", { emoji: emoji() })}
                               onClick={() => void reactToMessage(message, null)}
                             >
                               {emoji()}
@@ -4027,7 +4034,7 @@ export function Conversation(props: ConversationProps) {
               </span>
               <button
                 type="button"
-                aria-label={`Remove ${attachment.name}`}
+                aria-label={t("homeRemoveFile", { name: attachment.name })}
                 onClick={() => removeAttachment(attachment.id)}
               >
                 <CloseIcon />
@@ -4040,13 +4047,15 @@ export function Conversation(props: ConversationProps) {
             <div class="composer-reply-preview">
               <div>
                 <span>
-                  {target().author === "you" ? "Replying to your message" : "Replying to Agent"}
+                  {target().author === "you"
+                    ? frameWord("replying-you")
+                    : frameWord("replying", { name: props.bot?.name ?? "" })}
                 </span>
-                <p>{target().body || "Attachment"}</p>
+                <p>{target().body || frameWord("attachment")}</p>
               </div>
               <button
                 type="button"
-                aria-label="Cancel reply"
+                aria-label={frameWord("cancel-reply")}
                 onClick={() => updateCurrentDraft({ replyToMessageId: null })}
               >
                 <CloseIcon />
@@ -4341,7 +4350,7 @@ export function Conversation(props: ConversationProps) {
               <button
                 type="button"
                 class="voice-button voice-button-active"
-                aria-label="Stop coworker"
+                aria-label={t("cmdStopCoworker", { name: props.bot?.name ?? "" })}
                 title={t("stopHint")}
                 onClick={() => props.onStop()}
               >
@@ -4367,7 +4376,7 @@ export function Conversation(props: ConversationProps) {
                     !submitting(),
                   "send-button-busy": submitting(),
                 }}
-                aria-label={scheduleMode() ? t("scheduleLabel") : "Send message"}
+                aria-label={scheduleMode() ? t("scheduleLabel") : frameWord("send")}
                 title={sendTitle()}
                 disabled={submitting() || !canWrite() || onboardingModelRequired()}
                 onClick={() => void submitMessage()}
@@ -4432,7 +4441,9 @@ export function Conversation(props: ConversationProps) {
               </Match>
               <Match when={preview().attachment.previewKind === "text"}>
                 <pre class="media-text">
-                  {preview().loading ? "Loading…" : (preview().error ?? preview().text ?? "")}
+                  {preview().loading
+                    ? t("boardLoading")
+                    : (preview().error ?? preview().text ?? "")}
                 </pre>
               </Match>
             </Switch>
@@ -4502,11 +4513,11 @@ export function Conversation(props: ConversationProps) {
           classList={{
             "browser-panel-controlled": Boolean(shownBrowserControl()),
           }}
-          aria-label="Browser"
+          aria-label={t("browser")}
         >
           <PanelResizer
             class="right-panel-resizer"
-            label="Resize right panel"
+            label={frameWord("size-right")}
             controls="browser-side-panel"
             direction="right"
             value={browserPanelWidth()}
@@ -4519,12 +4530,12 @@ export function Conversation(props: ConversationProps) {
           <InspectorTabs current="browser" onSelect={openInspector} />
           <header class="browser-panel-header">
             <div class="browser-tabs">
-              <div class="browser-tab-strip" role="tablist" aria-label="Browser tabs">
+              <div class="browser-tab-strip" role="tablist" aria-label={frameWord("tabs")}>
                 <For each={stripTabs()}>
                   {(tab) => {
                     const title = () =>
                       `${tab.needsYou ? `${t("browserNeedsYou")}: ` : ""}${
-                        tab.loading ? "Loading…" : tab.title || tab.url
+                        tab.loading ? t("boardLoading") : tab.title || tab.url
                       }`;
                     const control = () => browserControlForTab(tab);
                     const controller = () => browserControllerForTab(tab);
@@ -4541,7 +4552,10 @@ export function Conversation(props: ConversationProps) {
                           aria-selected={props.activeBrowserTabId === tab.id}
                           aria-label={
                             control()
-                              ? `${title()}, controlled by ${controller()?.name ?? "agent"}`
+                              ? frameWord("tab-by", {
+                                  title: title(),
+                                  name: controller()?.name ?? t("boardFilterCoworker"),
+                                })
                               : title()
                           }
                           onClick={() => props.onActivateBrowserTab(tab.id)}
@@ -4553,7 +4567,7 @@ export function Conversation(props: ConversationProps) {
                                 classList={{
                                   "browser-tab-control-acting": session().phase === "acting",
                                 }}
-                                title={`${controller()?.name ?? "Agent"}: ${browserActionLabel(session().action)}`}
+                                title={`${controller()?.name ?? t("boardFilterCoworker")}: ${browserActionLabel(session().action)}`}
                               >
                                 <BrowserControlIcon />
                               </span>
@@ -4567,7 +4581,7 @@ export function Conversation(props: ConversationProps) {
                         <button
                           type="button"
                           class="browser-tab-close"
-                          aria-label={`Close ${tab.title || "browser tab"}`}
+                          aria-label={frameWord("close", { name: tab.title || t("browser") })}
                           onClick={() => props.onCloseBrowserTab(tab.id)}
                         >
                           <CloseIcon />
@@ -4579,7 +4593,7 @@ export function Conversation(props: ConversationProps) {
                 <button
                   type="button"
                   class="browser-new-tab"
-                  aria-label="New browser tab"
+                  aria-label={frameWord("new-tab")}
                   onClick={() => openNewBrowserPage()}
                 >
                   <PlusIcon />
@@ -4667,8 +4681,8 @@ export function Conversation(props: ConversationProps) {
             <button
               type="button"
               class="browser-toolbar-button"
-              aria-label="Go back"
-              title="Back (Alt+Left)"
+              aria-label={t("cmdGoBack")}
+              title={`${t("cmdGoBack")} (Alt+Left)`}
               disabled={!activeBrowserTab() || activeBrowserTab()?.canGoBack === false}
               onClick={() => navigateBrowser("back")}
             >
@@ -4677,8 +4691,8 @@ export function Conversation(props: ConversationProps) {
             <button
               type="button"
               class="browser-toolbar-button"
-              aria-label="Go forward"
-              title="Forward (Alt+Right)"
+              aria-label={frameWord("forward")}
+              title={`${frameWord("forward")} (Alt+Right)`}
               disabled={!activeBrowserTab() || activeBrowserTab()?.canGoForward === false}
               onClick={() => navigateBrowser("forward")}
             >
@@ -4688,8 +4702,8 @@ export function Conversation(props: ConversationProps) {
               type="button"
               class="browser-toolbar-button"
               classList={{ "browser-toolbar-loading": Boolean(activeBrowserTab()?.loading) }}
-              aria-label="Reload page"
-              title="Reload (F5)"
+              aria-label={frameWord("reload")}
+              title={`${frameWord("reload")} (F5)`}
               onClick={() => {
                 if (activeBrowserTab()) navigateBrowser("reload");
                 else void openBrowserAddress();
@@ -4722,8 +4736,8 @@ export function Conversation(props: ConversationProps) {
               <input
                 // No page open: an empty address bar, never a leftover address (owner, 20 Dec).
                 value={browserTabs().length ? browserAddress() : ""}
-                aria-label="Search or type a web address"
-                placeholder="Search Google or type a web address"
+                aria-label={frameWord("address")}
+                placeholder={frameWord("address")}
                 spellcheck={false}
                 autocomplete="off"
                 onFocus={(event) => event.currentTarget.select()}
@@ -4781,7 +4795,7 @@ export function Conversation(props: ConversationProps) {
                 {(control) => (
                   <div class="browser-control-strip" role="status">
                     <span class="browser-control-dot" aria-hidden="true" />
-                    <strong>{browserControlBot()?.name ?? "Coworker"}</strong>
+                    <strong>{browserControlBot()?.name ?? t("boardFilterCoworker")}</strong>
                     <span>{browserActionLabel(control().action)}</span>
                   </div>
                 )}

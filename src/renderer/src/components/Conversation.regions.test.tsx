@@ -146,6 +146,11 @@ function installBridge() {
   return bridge;
 }
 
+/** The first message of a coworker, and of the owner. */
+const ofBot = () => document.querySelector(".message-entry-bot") as HTMLElement;
+const ofYou = () =>
+  document.querySelector(".message-entry-user, .message-entry-you") as HTMLElement;
+
 function mount(overrides: Partial<ConversationArgs> = {}) {
   const calls = {
     onSelectAgent: vi.fn(),
@@ -197,7 +202,7 @@ function mount(overrides: Partial<ConversationArgs> = {}) {
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 
 function openSettings() {
-  fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Coworker settings" }));
   return screen.getByRole("complementary", { name: "Coworker settings" });
 }
 
@@ -263,7 +268,7 @@ describe("Conversation header", () => {
 
   it("names the coworker in the title and opens its settings from there", () => {
     mount();
-    const title = screen.getByRole("button", { name: "View coworker settings" });
+    const title = screen.getByRole("button", { name: "Coworker settings" });
     expect(within(title).getByRole("heading", { level: 1 })).toHaveTextContent("Asha Ledger");
     expect(title).toHaveTextContent("Accountant");
     expect(openSettings()).toBeInTheDocument();
@@ -879,7 +884,7 @@ describe("Message list", () => {
 
   it("turns @names of coworkers into buttons that open them", () => {
     const view = mount({ messages: [note("m1", "bot", "Ask @Kabir Notes, then @nobody.")] });
-    fireEvent.click(screen.getByRole("button", { name: "Open agent Kabir Notes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Kabir Notes" }));
     expect(view.onSelectAgent).toHaveBeenCalledWith("b-kabir");
     expect(screen.getByText(/then @nobody\./)).toBeInTheDocument();
   });
@@ -924,7 +929,7 @@ describe("Message list", () => {
         ],
       } as unknown as ConversationArgs["prompt"],
     });
-    expect(screen.getByRole("region", { name: "Agent question" })).toHaveTextContent(
+    expect(screen.getByRole("region", { name: "Question from your coworker" })).toHaveTextContent(
       "Which quarter should I close?",
     );
   });
@@ -977,7 +982,7 @@ describe("Coworker exchanges", () => {
 
   it("lists several recipients in a menu", () => {
     const view = mount({ messages: [exchangeNote("outgoing", ["b-meera", "b-kabir"])] });
-    const trigger = screen.getByRole("button", { name: "2 agents, show list" });
+    const trigger = screen.getByRole("button", { name: "2 coworkers" });
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
@@ -1004,7 +1009,7 @@ describe("Message actions", () => {
 
   it("adds, swaps and removes a reaction through the bridge", async () => {
     mount({ messages: [note("m1", "bot", "Done", { reaction: "🎉" })] });
-    const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
+    const bar = within(ofBot()).getByRole("toolbar", { name: "Message actions" });
     fireEvent.click(within(bar).getByRole("button", { name: "Add reaction" }));
     const picker = screen.getByRole("menu", { name: "Choose a reaction" });
     expect(within(picker).getByRole("menuitemradio", { name: "React with 🎉" })).toHaveAttribute(
@@ -1054,7 +1059,7 @@ describe("Message actions", () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     mount({ messages: twoMessages() });
-    const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
+    const bar = within(ofBot()).getByRole("toolbar", { name: "Message actions" });
     fireEvent.click(within(bar).getByRole("button", { name: "Copy message" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("**42** rupees"));
     expect(await within(bar).findByRole("button", { name: "Copied" })).toBeInTheDocument();
@@ -1062,9 +1067,9 @@ describe("Message actions", () => {
 
   it("starts a reply from the toolbar and cancels it in the composer", () => {
     mount({ messages: twoMessages() });
-    fireEvent.click(screen.getByRole("button", { name: "Reply to Agent message" }));
+    fireEvent.click(within(ofBot()).getByRole("button", { name: "Reply" }));
     const preview = document.querySelector(".composer-reply-preview") as HTMLElement;
-    expect(preview).toHaveTextContent("Replying to Agent");
+    expect(preview).toHaveTextContent(`Replying to ${asha.name}`);
     expect(preview).toHaveTextContent("**42** rupees");
     fireEvent.click(within(preview).getByRole("button", { name: "Cancel reply" }));
     expect(document.querySelector(".composer-reply-preview")).toBeNull();
@@ -1072,7 +1077,7 @@ describe("Message actions", () => {
 
   it("says 'your message' when replying to the owner's own words", () => {
     mount({ messages: twoMessages() });
-    fireEvent.click(screen.getByRole("button", { name: "Reply to User message" }));
+    fireEvent.click(within(ofYou()).getByRole("button", { name: "Reply" }));
     expect(document.querySelector(".composer-reply-preview")).toHaveTextContent(
       "Replying to your message",
     );
@@ -1080,7 +1085,7 @@ describe("Message actions", () => {
 
   it("opens the more menu, and a click elsewhere or Escape closes it", () => {
     mount({ messages: twoMessages() });
-    const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
+    const bar = within(ofBot()).getByRole("toolbar", { name: "Message actions" });
     const more = within(bar).getByRole("button", { name: "More message actions" });
     fireEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
@@ -1096,7 +1101,7 @@ describe("Message actions", () => {
   // The menu is drawn at the end of the page (so no scrolling box cuts it), not inside the bar.
   it("keeps the more menu open for clicks inside it", () => {
     mount({ messages: twoMessages() });
-    const bar = screen.getByRole("toolbar", { name: "Agent message actions" });
+    const bar = within(ofBot()).getByRole("toolbar", { name: "Message actions" });
     fireEvent.click(within(bar).getByRole("button", { name: "More message actions" }));
     fireEvent.pointerDown(screen.getByRole("menu"));
     expect(screen.getByRole("menu")).toBeInTheDocument();
@@ -1230,7 +1235,7 @@ describe("Composer", () => {
   it("sends the reply target with the message", async () => {
     bridge.agent.chooseAttachments.mockResolvedValueOnce([file("d1", "scan.pdf")]);
     const view = mount({ messages: [note("m9", "bot", "Need the scan")] });
-    fireEvent.click(screen.getByRole("button", { name: "Reply to Agent message" }));
+    fireEvent.click(within(ofBot()).getByRole("button", { name: "Reply" }));
     fireEvent.click(screen.getByRole("button", { name: t("attachFile") }));
     await screen.findByText("scan.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
@@ -1274,7 +1279,7 @@ describe("Composer", () => {
 
   it("stops a working coworker from the stop button", () => {
     const view = mount({ activeTurnId: "turn-7" });
-    fireEvent.click(screen.getByRole("button", { name: "Stop coworker" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Stop .+ task$/ }));
     expect(view.onStop).toHaveBeenCalledTimes(1);
   });
 
@@ -1295,7 +1300,7 @@ describe("the state in the chat's header (A13 point 12)", () => {
         deliveries: [{ ...delivery, status, createdAt: "2026-12-23T01:00:00Z" }],
       }) as never;
     const view = mount({ queue: queue("interrupted") });
-    const title = screen.getByRole("button", { name: "View coworker settings" });
+    const title = screen.getByRole("button", { name: "Coworker settings" });
     expect(title).toHaveTextContent("Stopped before it finished.");
     view.setState("queue", queue("completed"));
     expect(title).toHaveTextContent("Idle");
@@ -1432,7 +1437,9 @@ describe("Browser panel", () => {
   it("opens a typed address in the tab on screen", async () => {
     mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
     const panel = openBrowser();
-    const address = within(panel).getByRole("textbox", { name: "Search or type a web address" });
+    const address = within(panel).getByRole("textbox", {
+      name: "Search Google or type a web address",
+    });
     expect(address).toHaveValue("https://site-t1.example/");
     fireEvent.input(address, { target: { value: "example.com/pricing" } });
     fireEvent.submit(address.closest("form") as HTMLFormElement);
@@ -1462,7 +1469,9 @@ describe("Browser panel", () => {
   it("closes on Escape, but not while the owner types in a field", () => {
     mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
     const panel = openBrowser();
-    const address = within(panel).getByRole("textbox", { name: "Search or type a web address" });
+    const address = within(panel).getByRole("textbox", {
+      name: "Search Google or type a web address",
+    });
     fireEvent.keyDown(address, { key: "Escape" });
     expect(screen.getByRole("complementary", { name: "Browser" })).toBeInTheDocument();
     fireEvent.keyDown(document.body, { key: "Escape" });
@@ -1602,7 +1611,7 @@ describe("Inspector (right-hand panel)", () => {
   const tabs = () => screen.getByRole("tablist", { name: "Coworker panel" });
   const tab = (name: string) => within(tabs()).getByRole("tab", { name });
   const openSettings = () =>
-    fireEvent.click(screen.getByRole("button", { name: "View coworker settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Coworker settings" }));
 
   it("puts Browser, Coworker, Files, Schedule and Preview tabs over the coworker settings", () => {
     mount();

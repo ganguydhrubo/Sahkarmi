@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { frameWord } from "../frame-words";
 import { type MessageKey, t } from "../i18n";
 
 /** One line in a drawn phone screen. Telegram and @BotFather speak English, so these are too. */
@@ -118,7 +119,8 @@ export function TelegramGuide(props: { open: boolean }) {
 function PhoneLine(props: { line: Line }) {
   const line = props.line;
   if ("start" in line) return <div class="tg-phone-start">START</div>;
-  if ("typing" in line) return <div class="tg-bubble tg-bubble-them tg-typing">typing…</div>;
+  if ("typing" in line)
+    return <div class="tg-bubble tg-bubble-them tg-typing">{frameWord("typing")}</div>;
   if ("field" in line) {
     return (
       <div class="tg-phone-form">

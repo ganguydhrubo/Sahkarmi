@@ -19,7 +19,7 @@ describe("ChoiceCard", () => {
     expect(options[0].querySelector(".choice-key")).toHaveTextContent("A");
     expect(options[1].querySelector(".choice-key")).toHaveTextContent("B");
     expect(options[1]).toHaveTextContent("Friday");
-    const input = screen.getByRole("textbox", { name: "Custom answer" });
+    const input = screen.getByRole("textbox", { name: "Type your own answer" });
     expect(input).toHaveClass("choice-input");
     expect(input).toHaveAttribute("placeholder", "Type your own answer");
   });
@@ -56,7 +56,7 @@ describe("ChoiceCard", () => {
     const custom = screen.getByRole("option", { name: /Something else/ });
     await fireEvent.click(custom);
     expect(submit).not.toHaveBeenCalled();
-    const input = screen.getByRole("textbox", { name: "Custom answer" });
+    const input = screen.getByRole("textbox", { name: "Type your own answer" });
     expect(input).toHaveValue("");
     expect(document.activeElement).toBe(input);
     expect(custom).toHaveAttribute("aria-selected", "true");
@@ -104,7 +104,7 @@ const questions: AgentPromptQuestion[] = [
 describe("PromptCard", () => {
   it("renders each question with options and inputs", () => {
     const { container } = render(() => <PromptCard questions={questions} onSubmit={vi.fn()} />);
-    const card = screen.getByRole("region", { name: "Agent question" });
+    const card = screen.getByRole("region", { name: "Question from your coworker" });
     expect(card).toHaveClass("prompt-card");
     const blocks = container.querySelectorAll(".prompt-question");
     expect(blocks).toHaveLength(2);

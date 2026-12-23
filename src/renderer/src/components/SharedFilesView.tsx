@@ -105,7 +105,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
             </button>
           </p>
         </Show>
-        <nav class="files-breadcrumbs" aria-label="Folder">
+        <nav class="files-breadcrumbs" aria-label={t("mcpxFolder")}>
           {/* At the top folder the page title already says where you are (reviewer, 19 Dec). */}
           <Show when={props.compact || crumbs().length > 0}>
             <button
@@ -136,7 +136,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
             type="button"
             class="files-refresh"
             onClick={() => void reading.run()}
-            aria-label="Refresh"
+            aria-label={t("usageRefresh")}
           >
             ↻
           </button>

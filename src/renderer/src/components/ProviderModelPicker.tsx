@@ -15,6 +15,7 @@ import {
 import { aiStateNow, aiStateWord } from "../ai-words";
 import { allCommands, runCommand } from "../commands";
 import { t } from "../i18n";
+import { modelWord } from "../model-words";
 import { ProviderLogo } from "./ProviderLogo";
 
 export { isFreeModel, isOwnAiModel };
@@ -114,7 +115,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
   const [showPaid, setShowPaid] = createSignal(false);
   const [box, setBox] = createSignal<PopoverBox | null>(null);
 
-  const ariaLabel = () => props.ariaLabel ?? "Agent model";
+  const ariaLabel = () => props.ariaLabel ?? modelWord("model");
   const providerName = (provider: AgentProviderId) => PROVIDER_LABELS[provider];
   const toolName = (provider: AgentProviderId) => TOOL_NAMES[provider] ?? providerName(provider);
 
@@ -378,7 +379,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
         onKeyDown={onTriggerKeyDown}
       >
         <Show when={props.variant === "field"}>
-          <span class="provider-model-field-label">{props.label ?? "Model"}</span>
+          <span class="provider-model-field-label">{props.label ?? modelWord("model")}</span>
         </Show>
         <span class="provider-model-trigger-value">
           <ProviderMark provider={currentProvider()} />
@@ -395,7 +396,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
             ref={popover}
             class="provider-model-popover"
             role="dialog"
-            aria-label="Choose agent model"
+            aria-label={t("ownAiModelPick")}
             style={popoverStyle()}
             onKeyDown={(event) => {
               if (event.key !== "Escape") return;
@@ -407,7 +408,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
             <div
               class="provider-model-rail"
               role="tablist"
-              aria-label="Model providers"
+              aria-label={t("ownAiModelList")}
               aria-orientation="vertical"
             >
               <For each={railProviders()}>
@@ -438,7 +439,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
               id="provider-model-panel"
               class="provider-model-panel"
               role="tabpanel"
-              aria-label={`${providerName(shown())} models`}
+              aria-label={modelWord("models-of", { name: providerName(shown()) })}
             >
               <div class="provider-model-heading">
                 <strong>{providerName(shown())}</strong>
@@ -448,8 +449,8 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                 ref={search}
                 type="search"
                 class="provider-model-search"
-                aria-label="Search models"
-                placeholder="Search models"
+                aria-label={modelWord("search")}
+                placeholder={modelWord("search")}
                 value={query()}
                 onInput={(event) => setQuery(event.currentTarget.value)}
               />
@@ -460,14 +461,14 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                     checked={showPaid()}
                     onChange={(event) => setShowPaid(event.currentTarget.checked)}
                   />
-                  Show models requiring an account or credits
+                  {modelWord("show-paid")}
                 </label>
               </Show>
               <div
                 ref={list}
                 class="provider-model-list"
                 role="listbox"
-                aria-label={`${providerName(shown())} models`}
+                aria-label={modelWord("models-of", { name: providerName(shown()) })}
               >
                 <For each={visibleModels()}>
                   {(model) => {
@@ -481,7 +482,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                         class="provider-model-option"
                         classList={{ "provider-model-option-selected": selected() }}
                         aria-selected={selected() ? "true" : "false"}
-                        aria-label={`${modelName(model.id)}${isDefault() ? ", default" : ""}`}
+                        aria-label={`${modelName(model.id)}${isDefault() ? `, ${modelWord("default")}` : ""}`}
                         disabled={!usable()}
                         tabindex={usable() && focusTarget() === model.id ? 0 : -1}
                         onClick={() => choose(model.id)}
@@ -494,12 +495,12 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                               {isOwnAiModel(model.id)
                                 ? t("setOwnAi")
                                 : isFreeModel(model.id)
-                                  ? "Free"
-                                  : "Account / credits"}
+                                  ? t("aiFree")
+                                  : modelWord("paid")}
                             </small>
                           </Show>
                           <Show when={isDefault()}>
-                            <small>default</small>
+                            <small>{modelWord("default")}</small>
                           </Show>
                           <Show when={selected() && unlisted()}>
                             <small>{t("modelNotListed")}</small>
@@ -513,7 +514,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                   }}
                 </For>
                 <Show when={visibleModels().length === 0}>
-                  <p class="provider-model-empty">No matching models.</p>
+                  <p class="provider-model-empty">{modelWord("none")}</p>
                 </Show>
               </div>
               {/* Newly released models: one click, here and in Ctrl+K (the app registers it). Inside the
