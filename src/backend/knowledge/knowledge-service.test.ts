@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AgentEvent } from "../../shared/ipc";
+import { setMemoryProbe } from "../memory-pressure";
 import { KnowledgeDb } from "./knowledge-db";
 import { INDEXER_VERSION, KnowledgeService } from "./knowledge-service";
 import type { Embedder } from "./static-embedder";
@@ -13,6 +14,8 @@ let events: AgentEvent[];
 
 beforeEach(async () => {
   tmp = await mkdtemp(join(tmpdir(), "sahkarmi-knowledge-"));
+  // The same on a full PC and an empty one.
+  setMemoryProbe({ free: () => 12 * 1024 ** 3, total: () => 16 * 1024 ** 3 });
   service = new KnowledgeService(join(tmp, "user-data"));
   events = [];
   service.on("event", (event: AgentEvent) => events.push(event));
@@ -21,6 +24,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   service.close();
+  setMemoryProbe(null);
   await rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
@@ -41,6 +45,30 @@ async function docsFolder(): Promise<string> {
 }
 
 describe("KnowledgeService", () => {
+  it("rests between a folder's files while the PC is full; a file added by hand does not wait", async () => {
+    let rest = 0;
+    const slow = new KnowledgeService(join(tmp, "slow"), { restMs: () => rest });
+    try {
+      await slow.initialize();
+      const [base] = await slow.create({ name: "Docs", workspaceId: "w" });
+      const id = base?.id ?? "";
+      rest = 60_000;
+      await slow.addFolder(id, await docsFolder());
+      const ready = () =>
+        (slow.list()[0]?.sources ?? []).filter((source) => source.status === "ready");
+      await expect.poll(() => ready().length).toBe(1);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(ready()).toHaveLength(1);
+      const own = join(tmp, "own.txt");
+      await writeFile(own, "The office opens at nine.");
+      await slow.addFiles(id, [own]);
+      await expect.poll(() => ready().map((source) => source.name)).toContain("own.txt");
+      expect(ready()).toHaveLength(2);
+    } finally {
+      slow.close();
+    }
+  });
+
   it("indexes a folder in the background and answers searches with citations", async () => {
     const [base] = await service.create({ name: "Company docs", workspaceId: "my-business" });
     expect(base).toMatchObject({ name: "Company docs", privacy: "coworkers", botIds: [] });

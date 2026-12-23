@@ -16,7 +16,7 @@ const bot = { id: "asha", workspaceId: "shop" };
 
 beforeEach(async () => {
   tmp = await mkdtemp(join(tmpdir(), "sahkarmi-knowledge-fixes-"));
-  service = new KnowledgeService(join(tmp, "user-data"));
+  service = new KnowledgeService(join(tmp, "user-data"), { restMs: () => 0 });
   events = [];
   service.on("event", (event: AgentEvent) => events.push(event));
   await service.initialize();

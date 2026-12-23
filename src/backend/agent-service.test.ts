@@ -1920,7 +1920,7 @@ describe.sequential("AgentService", () => {
       arguments: { query: "notice period" },
     });
     const { store, mailbox } = openStores();
-    const knowledge = new KnowledgeService(join(workDir, "user-data"));
+    const knowledge = new KnowledgeService(join(workDir, "user-data"), { restMs: () => 0 });
     await knowledge.initialize();
     service = new AgentService(store, mailbox, quietBrowser());
     service.attachKnowledge(
@@ -1948,7 +1948,7 @@ describe.sequential("AgentService", () => {
       arguments: { query: "notice period managers" },
     });
     const { store, mailbox } = openStores();
-    const knowledge = new KnowledgeService(join(workDir, "user-data"));
+    const knowledge = new KnowledgeService(join(workDir, "user-data"), { restMs: () => 0 });
     await knowledge.initialize();
     const [base] = await knowledge.create({ name: "HR policies", workspaceId: "my-business" });
     const policy = join(workDir, "leave-policy.md");
@@ -1981,7 +1981,7 @@ describe.sequential("AgentService", () => {
   it("grounds an owner message in matching excerpts and keeps the citations on it", async () => {
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Darjeeling tea costs 250 [S1].";
     const { store, mailbox } = openStores();
-    const knowledge = new KnowledgeService(join(workDir, "user-data"));
+    const knowledge = new KnowledgeService(join(workDir, "user-data"), { restMs: () => 0 });
     await knowledge.initialize();
     const [base] = await knowledge.create({ name: "Prices", workspaceId: "my-business" });
     const prices = join(workDir, "prices.csv");

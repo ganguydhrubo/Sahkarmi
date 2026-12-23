@@ -20,7 +20,9 @@ import type {
   UpdateKnowledgeBaseInput,
 } from "../../shared/ipc";
 import { BusinessService } from "../business/business-service";
+import { type MemoryStep, memoryStep } from "../concurrency";
 import { JsonFile } from "../json-file";
+import { readMemory } from "../memory-pressure";
 import { isRecord } from "../protocol";
 import { chunkDocument } from "./chunker";
 import {
@@ -83,6 +85,8 @@ const SEMANTIC_EMIT_INTERVAL_MS = 250;
 const CHANGE_EMIT_INTERVAL_MS = 1_000;
 
 export interface KnowledgeServiceOptions {
+  /** The rest between two files of a linked folder (tests set it). */
+  restMs?: () => number;
   /** Replaces the network for the model download (tests). */
   fetch?: FetchLike;
   /** A ready embedder, instead of the downloaded model (tests). */
@@ -113,7 +117,20 @@ interface Registry {
 interface IndexJob {
   kbId: string;
   documentId: string;
+  /** Found in a linked folder, not added by hand: it gives way while the PC is full. */
+  quiet: boolean;
 }
+
+/**
+ * The rest between two files of a linked folder, by how full the PC's memory is (A16 point 15).
+ * It slows down and never stops: many PCs are above 75 % all day, and their files must be found.
+ */
+const REST_MS: Record<MemoryStep, number> = {
+  free: 0,
+  tight: 2_000,
+  short: 60_000,
+  critical: 60_000,
+};
 
 export interface Grounding {
   lines: string[];
@@ -136,6 +153,11 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
   #initialized = false;
   #queue: IndexJob[] = [];
   #pumping = false;
+  #lastIndexedAt = 0;
+  /** Ends a rest between two files early: a file added by hand, or the app closing. */
+  #wake: (() => void) | null = null;
+  readonly #restMs: () => number;
+  #hurried = 0;
   #closed = false;
   #embedder: Embedder | null;
   readonly #embedderInjected: boolean;
@@ -164,6 +186,7 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
     this.#modelId = POTION_BASE_8M.id;
     this.#embedder = options.embedder ?? null;
     this.#embedderInjected = Boolean(options.embedder);
+    this.#restMs = options.restMs ?? (() => REST_MS[memoryStep(readMemory())]);
   }
 
   async initialize(): Promise<void> {
@@ -198,6 +221,7 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
     this.#business?.close();
     this.#business = null;
     this.#queue = [];
+    this.#wake?.();
     if (this.#changeTimer) clearTimeout(this.#changeTimer);
     this.#changeTimer = null;
     this.#unloadEmbedder();
@@ -497,8 +521,15 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
 
   /** Waits for the indexing queue to drain; tests and shutdown use it. */
   async idle(): Promise<void> {
-    while (this.#pumping || this.#queue.length > 0 || this.#vectorizing.size > 0) {
-      await new Promise((resolveWait) => setTimeout(resolveWait, 20));
+    // Somebody waits for the end: no rests between files.
+    this.#hurried += 1;
+    this.#wake?.();
+    try {
+      while (this.#pumping || this.#queue.length > 0 || this.#vectorizing.size > 0) {
+        await new Promise((resolveWait) => setTimeout(resolveWait, 20));
+      }
+    } finally {
+      this.#hurried -= 1;
     }
   }
 
@@ -865,7 +896,9 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
 
   #enqueue(kbId: string, documentId: string): void {
     if (this.#queue.some((job) => job.kbId === kbId && job.documentId === documentId)) return;
-    this.#queue.push({ kbId, documentId });
+    const quiet = Boolean(this.#db(kbId).getDocument(documentId)?.folderId);
+    this.#queue.push({ kbId, documentId, quiet });
+    if (!quiet) this.#wake?.();
     void this.#pump();
   }
 
@@ -874,7 +907,22 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
     this.#pumping = true;
     try {
       while (this.#queue.length > 0 && !this.#closed) {
-        const job = this.#queue[0];
+        // What the owner added by hand goes first and never waits.
+        const byHand = this.#queue.find((entry) => !entry.quiet);
+        const rest =
+          byHand || this.#hurried ? 0 : this.#restMs() - (Date.now() - this.#lastIndexedAt);
+        if (rest > 0) {
+          await new Promise<void>((resolveWait) => {
+            const timer = setTimeout(resolveWait, rest);
+            this.#wake = () => {
+              clearTimeout(timer);
+              resolveWait();
+            };
+          });
+          this.#wake = null;
+          continue;
+        }
+        const job = byHand ?? this.#queue[0];
         if (!job) break;
         const total = this.#queue.filter((entry) => entry.kbId === job.kbId).length;
         try {
@@ -882,6 +930,7 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
         } catch (error) {
           this.emit("log", `knowledge indexing failed: ${String(error)}`);
         }
+        this.#lastIndexedAt = Date.now();
         this.#queue = this.#queue.filter((entry) => entry !== job);
         if (this.#closed) break;
         this.#changedSoon(job.kbId);
