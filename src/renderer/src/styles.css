@@ -13736,6 +13736,10 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   min-width: 0;
 }
 
+.intel-steps {
+  width: 100%;
+}
+
 .intel-advice {
   margin-top: 8px;
 }

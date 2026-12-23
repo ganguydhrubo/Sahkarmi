@@ -733,6 +733,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #knowledgeEnabled: () => boolean = () => true;
   #memoryAutoContext: () => boolean = () => true;
   #lessonsFor: LessonsPort | null = null;
+  #playbookFor: LessonsPort | null = null;
   #trackRecord: (botId: string) => string[] = () => [];
   #routineHost: RoutineHost | null = null;
   #composioClient: ComposioClient | null = null;
@@ -7013,13 +7014,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
 
     // What went wrong before in work like this (C0c point 2): also for routines and teammates.
-    const appNote = /^\[(?!Scheduled task\])/.test(delivery.text);
+    const appNote = /^\[(?!Scheduled task\]|Routine ")/.test(delivery.text);
     if (delivery.text && !isContinuationText(delivery.text) && !appNote) {
-      const lessons = this.#lessonsFor?.({
-        botId: bot.id,
-        text: delivery.text,
-        deliveryId: delivery.id,
-      });
+      const task = { botId: bot.id, text: delivery.text, deliveryId: delivery.id };
+      // A repeated job brings the route of its own last run; two would only be longer.
+      const playbook = this.#repeatRuns.get(delivery.id)?.note ? [] : this.#playbookFor?.(task);
+      if (playbook?.length) text = `${text}\n\n${playbook.join("\n")}`;
+      const lessons = this.#lessonsFor?.(task);
       if (lessons?.length) text = `${text}\n\n${lessonLines(lessons).join("\n")}`;
     }
 
@@ -8320,7 +8321,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   attachLessons(
     lessonsFor: LessonsPort,
     trackRecord: (botId: string) => string[] = () => [],
+    playbookFor: LessonsPort | null = null,
   ): void {
+    this.#playbookFor = playbookFor;
     this.#lessonsFor = lessonsFor;
     this.#trackRecord = trackRecord;
   }

@@ -9,12 +9,14 @@ import type {
   IntelligenceOutcome,
   IntelligencePerformanceRow,
   IntelligencePlanAnalysis,
+  IntelligencePlaybook,
   IntelligencePredictions,
   IntelligenceRecommendation,
   IntelligenceRecommendInput,
   IntelligenceResources,
   IntelligenceRoutingImpact,
   IntelligenceStatus,
+  IntelligenceWeek,
   OutcomeOrigin,
   TaskRatings,
   VerificationGrade,
@@ -41,7 +43,7 @@ import {
 } from "./decision-engine";
 import { errorSignature } from "./error-signature";
 import { ExperienceMemory } from "./experience-memory";
-import { jobWords, repeatDays, usualNext } from "./habits";
+import { alike, jobWords, repeatDays, usualNext } from "./habits";
 import { IntelligenceDb, type OutcomeRow } from "./intelligence-db";
 import {
   adviceFor,
@@ -65,6 +67,14 @@ import {
 import { labelOf, labelValue } from "./outcome-label";
 import { analyzePlan } from "./plan-analyzer";
 import {
+  findPlaybook,
+  PLAYBOOKS_KEPT,
+  type Playbook,
+  parsePlaybooks,
+  playbookLines,
+  stepsOf,
+} from "./playbooks";
+import {
   bottlenecks,
   buildFeatures,
   errorPatterns,
@@ -78,6 +88,7 @@ import {
 import { ResourceMeter } from "./resource-meter";
 import { betaPosterior, quantile } from "./stats";
 import { classifyTask, type TaskCategory } from "./task-classifier";
+import { likeness, pictureOf, SAME_KIND } from "./task-likeness";
 import { gradeVerification } from "./verification-grader";
 import { categoryFromTools, evidenceFromTools, openErrors } from "./work-evidence";
 
@@ -123,6 +134,12 @@ export interface IntelligenceOptions {
   maxQueue?: number;
   /** Delay before a started turn is recorded (its queued message is matched by then). */
   beginDelayMs?: number;
+}
+
+interface WeekEvent {
+  at: number;
+  kind: "ways" | "clean" | "minutes";
+  n: number;
 }
 
 export interface TeamTaskRoute {
@@ -207,6 +224,8 @@ export class IntelligenceService {
   readonly #dirtyModels = new Set<string>();
   /** The lessons given with a message, until its task ends (delivery id → lesson keys). */
   readonly #lessonsGiven = new Map<string, string[]>();
+  /** The playbook given with a message, until its task ends (delivery id → playbook id). */
+  readonly #playbookGiven = new Map<string, string>();
   #processed = 0;
 
   constructor(options: IntelligenceOptions) {
@@ -465,6 +484,167 @@ export class IntelligenceService {
     }
   }
 
+  // ------------------------------------------------------------------ playbooks (C0d layer 2)
+
+  /** How a task like this one worked before, for the coworker to read first. */
+  playbookFor(input: { botId: string; text: string; deliveryId: string }): string[] {
+    if (this.mode() === "off") return [];
+    const db = this.#open();
+    const bot = this.#ports.listBots().find((candidate) => candidate.id === input.botId);
+    if (!db || !bot) return [];
+    try {
+      return this.#meter.measure("playbook", () => {
+        const now = this.#now();
+        const books = this.#playbooks(db, bot.workspaceId);
+        const book = findPlaybook(books, input.text, now);
+        if (!book) return [];
+        book.uses += 1;
+        book.lastUsedAt = now;
+        this.#savePlaybooks(db, bot.workspaceId, books);
+        this.#playbookGiven.set(input.deliveryId, book.id);
+        while (this.#playbookGiven.size > 200)
+          this.#playbookGiven.delete(this.#playbookGiven.keys().next().value as string);
+        return playbookLines(book);
+      });
+    } catch (error) {
+      this.#fail("playbook", error);
+      return [];
+    }
+  }
+
+  playbooks(workspaceIdInput?: string | null): IntelligencePlaybook[] {
+    const db = this.#open();
+    if (!db) return [];
+    return this.#playbooks(db, this.#workspace(workspaceIdInput ?? null))
+      .sort((a, b) => (b.lastUsedAt ?? b.updatedAt) - (a.lastUsedAt ?? a.updatedAt))
+      .map(({ id, title, steps, uses, updatedAt }) => ({ id, title, steps, uses, updatedAt }));
+  }
+
+  /** The person's own correction; an empty list deletes it. */
+  correctPlaybook(input: { workspaceId?: string | null; id: string; steps: string[] }): boolean {
+    const db = this.#open();
+    if (!db) return false;
+    const workspaceId = this.#workspace(input.workspaceId ?? null);
+    const books = this.#playbooks(db, workspaceId);
+    const book = books.find((item) => item.id === input.id);
+    if (!book) return false;
+    const steps = input.steps
+      .map((step) => step.replace(/\s+/g, " ").trim().slice(0, 200))
+      .filter(Boolean)
+      .slice(0, 20);
+    Object.assign(book, { steps, own: true, fails: 0, updatedAt: this.#now() });
+    this.#savePlaybooks(
+      db,
+      workspaceId,
+      steps.length > 0 ? books : books.filter((item) => item !== book),
+    );
+    return true;
+  }
+
+  /** What was learned and saved in the last seven days: counted, never estimated. */
+  learnedWeek(workspaceIdInput?: string | null): IntelligenceWeek {
+    const week = { ways: 0, clean: 0, minutes: 0 };
+    if (this.mode() === "off") return week;
+    const db = this.#open();
+    if (!db) return week;
+    for (const event of this.#week(db, this.#workspace(workspaceIdInput ?? null))) {
+      week[event.kind] += event.n;
+    }
+    return { ...week, minutes: Math.round(week.minutes) };
+  }
+
+  #week(db: IntelligenceDb, workspaceId: string): WeekEvent[] {
+    const kept = db.policy(`learned-week:${workspaceId}`);
+    const since = this.#now() - 7 * DAY_MS;
+    return Array.isArray(kept)
+      ? kept.filter(
+          (item): item is WeekEvent =>
+            typeof item?.at === "number" &&
+            item.at > since &&
+            typeof item.n === "number" &&
+            ["ways", "clean", "minutes"].includes(item.kind),
+        )
+      : [];
+  }
+
+  #countWeek(db: IntelligenceDb, workspaceId: string, kind: WeekEvent["kind"], n = 1): void {
+    const events = [...this.#week(db, workspaceId), { at: this.#now(), kind, n }].slice(-1_000);
+    db.savePolicy(`learned-week:${workspaceId}`, events, this.#now());
+  }
+
+  #playbooks(db: IntelligenceDb, workspaceId: string): Playbook[] {
+    return parsePlaybooks(db.policy(`playbooks:${workspaceId}`));
+  }
+
+  #savePlaybooks(db: IntelligenceDb, workspaceId: string, books: Playbook[]): void {
+    const kept =
+      books.length <= PLAYBOOKS_KEPT
+        ? books
+        : [...books]
+            .sort((a, b) => (b.lastUsedAt ?? b.updatedAt) - (a.lastUsedAt ?? a.updatedAt))
+            .slice(0, PLAYBOOKS_KEPT);
+    db.savePolicy(`playbooks:${workspaceId}`, kept, this.#now());
+  }
+
+  /** A task ended: its playbook is judged, and a proven way of working is written down. */
+  #learnPlaybook(outcome: OutcomeRow, tools: readonly ToolCallSummary[]): void {
+    const db = this.#open();
+    if (!db || this.mode() === "off") return;
+    const given = outcome.deliveryId ? this.#playbookGiven.get(outcome.deliveryId) : undefined;
+    if (outcome.deliveryId) this.#playbookGiven.delete(outcome.deliveryId);
+    let books = this.#playbooks(db, outcome.workspaceId);
+    const label = labelOf(outcome);
+    const used = books.find((book) => book.id === given);
+    if (used && label) {
+      used.fails = label.failed ? used.fails + 1 : 0;
+      // Twice wrong: gone. The next proven run writes a new one.
+      if (used.fails >= 2) books = books.filter((book) => book !== used);
+      const saved = (used.minutes ?? 0) - (outcome.durationMs ?? Number.POSITIVE_INFINITY) / 60_000;
+      if (!label.failed && saved >= 1) this.#countWeek(db, outcome.workspaceId, "minutes", saved);
+      this.#savePlaybooks(db, outcome.workspaceId, books);
+    }
+    const steps = stepsOf(tools);
+    if (outcome.verification !== "verified" || steps.length < 2) return;
+    const now = this.#now();
+    const known = used ?? findPlaybook(books, outcome.summary, now);
+    // Kept as it is: the person's own words, or a way that was no longer than this one.
+    if (known && (known.own || known.took <= tools.length)) return;
+    const picture = pictureOf(outcome.summary);
+    const words = jobWords(outcome.summary);
+    const before = this.#historyFor(outcome.workspaceId).some(
+      (row) =>
+        row.id !== outcome.id &&
+        row.startedAt < outcome.startedAt &&
+        (alike(jobWords(row.summary), words) ||
+          likeness(pictureOf(row.summary), picture) >= SAME_KIND),
+    );
+    if (!known && !before) return;
+    const traps = tools.flatMap((tool) =>
+      tool.status === "failed" ? (adviceFor(errorSignature(tool.output))?.text ?? []) : [],
+    );
+    const fresh = {
+      steps,
+      traps: [...new Set(traps)].slice(0, 2),
+      took: tools.length,
+      fails: 0,
+      updatedAt: now,
+    };
+    if (known) Object.assign(known, fresh);
+    else {
+      books.push({
+        id: `pb-${randomUUID()}`,
+        title: outcome.summary,
+        picture,
+        minutes: outcome.durationMs === null ? null : outcome.durationMs / 60_000,
+        uses: 0,
+        lastUsedAt: null,
+        ...fresh,
+      });
+      this.#countWeek(db, outcome.workspaceId, "ways");
+    }
+    this.#savePlaybooks(db, outcome.workspaceId, books);
+  }
+
   #trials(db: IntelligenceDb, workspaceId: string): LessonTrials {
     return parseTrials(db.policy(`lessons:${workspaceId}`));
   }
@@ -481,6 +661,8 @@ export class IntelligenceService {
     const now = this.#now();
     const trials = this.#trials(db, outcome.workspaceId);
     const hit = adviceFor(outcome.errorSignature)?.key;
+    // Counted only when the task ran through without the error its lesson is about.
+    if (!hit || !keys.includes(hit)) this.#countWeek(db, outcome.workspaceId, "clean");
     for (const key of keys) {
       const id = trialKey(outcome.botId, key);
       const trial = trials[id];
@@ -644,6 +826,7 @@ export class IntelligenceService {
     // A team-run task's verdict (files, the owner's check, a reviewer) is stronger evidence and
     // usually arrives a moment later: learn then.
     if (finished.origin !== "team-run") this.#learn(finished);
+    this.#learnPlaybook(finished, tools);
   }
 
   async #readTurn(
@@ -1549,6 +1732,9 @@ export class IntelligenceService {
         db.deleteOutcomes(workspaceId);
         db.deleteExperiences(workspaceId);
         db.deleteDecisions(workspaceId);
+        for (const name of ["playbooks", "learned-week", "lessons"]) {
+          db.deletePolicy(`${name}:${workspaceId}`);
+        }
         db.deletePolicy(modelName(workspaceId));
       });
       this.#models.delete(workspaceId);

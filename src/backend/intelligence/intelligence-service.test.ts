@@ -10,6 +10,7 @@ import type {
   OrchestratorRun,
   OrchestratorTask,
   QueueDelivery,
+  ToolCallSummary,
 } from "../../shared/ipc";
 import { IntelligenceService } from "./intelligence-service";
 
@@ -112,6 +113,7 @@ class FakeApp {
       fail?: string;
       tools?: Array<"completed" | "failed">;
       minutes?: number;
+      steps?: ToolCallSummary[];
       origin?: "chat" | "team-run";
     },
   ): { turnId: string; deliveryId: string } {
@@ -139,6 +141,18 @@ class FakeApp {
           input: "npm test",
           output: status === "failed" ? "Error: Cannot find module 'x' at 12:4" : "ok",
         },
+      } as ConversationMessage);
+    }
+    for (const [index, tool] of (answer.steps ?? []).entries()) {
+      list.push({
+        id: `${turnId}-step-${index}`,
+        turnId,
+        author: "assistant",
+        text: "",
+        createdAt: "",
+        status: "completed",
+        itemType: "toolCall",
+        tool,
       } as ConversationMessage);
     }
     if (answer.reply) {
@@ -744,5 +758,112 @@ describe("when a task ends (C0c point 3)", () => {
       },
       days: 4,
     });
+  });
+});
+
+describe("playbooks (C0d)", () => {
+  const PAGE = (name: string) => ({
+    name: "Open page",
+    kind: "browser" as const,
+    status: "completed" as const,
+    input: JSON.stringify({ url: `https://shop.example.com/${name}` }),
+    output: "ok",
+  });
+
+  /** A made-up coworker: with a playbook it takes the known way, without one it looks around. */
+  async function work(app: FakeApp, service: IntelligenceService, text: string, good = true) {
+    const id = `d-${app.deliveries.size + 1}`;
+    const known = service.playbookFor({ botId: "dev", text, deliveryId: id });
+    const pages = known.length ? ["sales"] : ["home", "help", "menu", "sales"];
+    app.turn(service, "dev", text, {
+      reply: good ? "Done. Saved as report.md." : undefined,
+      fail: good ? undefined : "The page is gone",
+      minutes: known.length ? 2 : 10,
+      steps: [
+        ...pages.map(PAGE),
+        { ...PAGE(""), name: "Edit file", kind: "file", input: "report.md" },
+      ],
+    });
+    await service.settle();
+    return { known, steps: pages.length + 1 };
+  }
+
+  async function setup(mode: { on: boolean } = { on: true }) {
+    await writeFile(join(root, "report.md"), "made up");
+    const app = new FakeApp();
+    const service = new IntelligenceService({
+      directory: null,
+      ports: app.ports(),
+      enabled: () => mode.on,
+      adaptive: () => true,
+      now: () => app.clock,
+      beginDelayMs: 0,
+    });
+    services.push(service);
+    return { app, service };
+  }
+  const JOB = "Make the daily sales report and update the sheet";
+
+  it("the third run takes fewer steps, in other words and another language too", async () => {
+    const { app, service } = await setup();
+    const first = await work(app, service, JOB);
+    expect(service.playbooks()).toEqual([]);
+    await work(app, service, JOB);
+    expect(service.playbooks()).toHaveLength(1);
+    const third = await work(
+      app,
+      service,
+      "Daily: report on what we sold, then sync the spreadsheet",
+    );
+    expect(third.known.join(" ")).toContain("shop.example.com/sales");
+    expect(third.steps).toBeLessThan(first.steps);
+    expect(
+      (await work(app, service, "रोज की बिक्री की रिपोर्ट बनाओ और शीट अपडेट करो")).known,
+    ).not.toEqual([]);
+    // The shorter way is what it keeps, and what it saved is counted.
+    expect(service.playbooks()[0]?.steps).toHaveLength(2);
+    expect(service.learnedWeek()).toMatchObject({ ways: 1, minutes: 16 });
+  });
+
+  it("goes after two failures, at once when deleted, and is not read when learning is off", async () => {
+    const mode = { on: true };
+    const { app, service } = await setup(mode);
+    await work(app, service, JOB);
+    await work(app, service, JOB);
+    const ask = () => service.playbookFor({ botId: "dev", text: JOB, deliveryId: "x" });
+    expect(ask()).not.toEqual([]);
+    mode.on = false;
+    expect(ask()).toEqual([]);
+    mode.on = true;
+    const [book] = service.playbooks();
+    service.correctPlaybook({ id: book.id, steps: ["Open the sales page", "Save it"] });
+    expect(ask().join(" ")).toContain("Open the sales page");
+    await work(app, service, JOB, false);
+    expect(service.playbooks()).toHaveLength(1);
+    await work(app, service, JOB, false);
+    expect(service.playbooks()).toEqual([]);
+
+    await work(app, service, JOB);
+    const [again] = service.playbooks();
+    service.correctPlaybook({ id: again.id, steps: [] });
+    expect(ask()).toEqual([]);
+  });
+
+  it("the chooser follows the results: to the better coworker and back", async () => {
+    const { app, service } = await setup();
+    const round = async (good: string, bad: string) => {
+      for (let i = 0; i < 10; i += 1) {
+        app.turn(service, good, "Fix the bug in the code", {
+          reply: "Saved as report.md.",
+          tools: ["completed"],
+        });
+        app.turn(service, bad, "Fix the bug in the code", { fail: "It broke" });
+        await service.settle();
+      }
+      app.clock += 30 * 86_400_000;
+      return service.recommend({ text: "Fix the bug in this code" }).chosenBotId;
+    };
+    expect(await round("tara", "dev")).toBe("tara");
+    expect(await round("dev", "tara")).toBe("dev");
   });
 });

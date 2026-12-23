@@ -108,6 +108,10 @@ export const handsOnEn = {
   featuresGroupAll: "All",
   featuresGroupWorkspace: "Workspace",
   intelTeamTitle: "Team performance",
+  intelWaysTitle: "Ways of working it learned",
+  intelWaysHint:
+    "Written after a task that worked, when the same kind came before. The coworker reads it first next time. Change or delete any of them.",
+  intelWaysUsed: "used {count} times",
   intelTeamEmpty: "No coworkers yet.",
   intelTeamDone: "{count} completed",
   intelWhoTitle: "Who should do this?",

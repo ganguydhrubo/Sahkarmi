@@ -5,6 +5,7 @@ import type {
   IntelligenceOutcome,
   IntelligencePerformanceRow,
   IntelligencePlanAnalysis,
+  IntelligencePlaybook,
   IntelligencePredictions,
   IntelligenceRecommendation,
   IntelligenceResources,
@@ -17,6 +18,7 @@ import type { OrchestratorRun } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { language } from "../preferences";
+import LearnedWeek from "./LearnedWeek";
 
 /**
  * Settings > Intelligence. Everything shown comes from the local Intelligence Core; nothing
@@ -72,6 +74,7 @@ export function IntelligenceSettings() {
   const [forecast, setForecast] = createSignal<IntelligencePredictions | null>(null);
   const [decisions, setDecisions] = createSignal<IntelligenceDecision[]>([]);
   const [notes, setNotes] = createSignal<IntelligenceExperience[]>([]);
+  const [playbooks, setPlaybooks] = createSignal<IntelligencePlaybook[]>([]);
   const [resources, setResources] = createSignal<IntelligenceResources | null>(null);
   const [runs, setRuns] = createSignal<OrchestratorRun[]>([]);
   const [analysis, setAnalysis] = createSignal<IntelligencePlanAnalysis | null>(null);
@@ -105,6 +108,7 @@ export function IntelligenceSettings() {
         nextDecisions,
         nextNotes,
         nextResources,
+        nextPlaybooks,
       ] = await Promise.all([
         bridge.status(),
         bridge.performance(),
@@ -113,6 +117,7 @@ export function IntelligenceSettings() {
         bridge.decisions(),
         bridge.experiences(),
         bridge.resources(),
+        bridge.playbooks?.() ?? [],
       ]);
       setStatus(nextStatus);
       setRecord(nextRecord);
@@ -121,6 +126,7 @@ export function IntelligenceSettings() {
       setDecisions(nextDecisions);
       setNotes(nextNotes);
       setResources(nextResources);
+      setPlaybooks(nextPlaybooks);
       const allRuns = await window.sahkarmi.orchestrator.getRuns().catch(() => []);
       setRuns(
         [...allRuns]
@@ -191,6 +197,8 @@ export function IntelligenceSettings() {
           {error()}
         </p>
       </Show>
+
+      <LearnedWeek always />
 
       {/* Status */}
       <section class="settings-card">
@@ -707,6 +715,65 @@ export function IntelligenceSettings() {
           </ul>
         </Show>
       </section>
+
+      {/* Playbooks: how a kind of task worked before (C0d) */}
+      <Show when={playbooks().length > 0}>
+        <section class="settings-card">
+          <h2>{t("intelWaysTitle")}</h2>
+          <p class="settings-meta">{t("intelWaysHint")}</p>
+          <ul class="intel-list">
+            <For each={playbooks()}>
+              {(book) => (
+                <li>
+                  <details>
+                    <summary>
+                      {book.title}{" "}
+                      <span class="settings-meta">
+                        {t("intelWaysUsed", { count: String(book.uses) })}
+                      </span>
+                    </summary>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const steps = String(
+                          new FormData(event.currentTarget).get("steps") ?? "",
+                        ).split("\n");
+                        void guard(async () => {
+                          await api()?.correctPlaybook({ id: book.id, steps });
+                          await load();
+                        });
+                      }}
+                    >
+                      <textarea
+                        name="steps"
+                        class="intel-steps"
+                        rows={Math.min(10, book.steps.length + 1)}
+                        aria-label={t("intelEdit")}
+                      >
+                        {book.steps.join("\n")}
+                      </textarea>
+                      <div class="settings-buttons">
+                        <button type="submit">{t("intelSave")}</button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void guard(async () => {
+                              await api()?.correctPlaybook({ id: book.id, steps: [] });
+                              await load();
+                            })
+                          }
+                        >
+                          {t("intelDelete")}
+                        </button>
+                      </div>
+                    </form>
+                  </details>
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
+      </Show>
 
       {/* Notes */}
       <section class="settings-card">

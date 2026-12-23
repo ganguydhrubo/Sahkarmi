@@ -4750,6 +4750,7 @@ if (!hasSingleInstanceLock) {
       service.attachLessons(
         (input) => intelligence.lessonsFor(input),
         (botId) => intelligence.trackRecord(botId),
+        (input) => intelligence.playbookFor(input),
       );
       registerIntelligenceIpc(intelligence);
       handleTrusted(IPC_CHANNELS.intelligenceKeepSchedule, async (scheduleId: unknown) => {
@@ -6155,6 +6156,20 @@ function registerIntelligenceIpc(intelligence: IntelligenceService): void {
       workspaceId: workspace(input.workspaceId),
       id: requireString(input.id, "id"),
       text: text(input.text, "Note", 400),
+    });
+  });
+  handleTrusted(IPC_CHANNELS.intelligencePlaybooks, (workspaceId: unknown) =>
+    intelligence.playbooks(workspace(workspaceId)),
+  );
+  handleTrusted(IPC_CHANNELS.intelligenceLearnedWeek, (workspaceId: unknown) =>
+    intelligence.learnedWeek(workspace(workspaceId)),
+  );
+  handleTrusted(IPC_CHANNELS.intelligenceCorrectPlaybook, (input: unknown) => {
+    if (!isObject(input) || !Array.isArray(input.steps)) throw new Error("Invalid request.");
+    return intelligence.correctPlaybook({
+      workspaceId: workspace(input.workspaceId),
+      id: requireString(input.id, "id"),
+      steps: input.steps.filter((step): step is string => typeof step === "string"),
     });
   });
   handleTrusted(IPC_CHANNELS.intelligenceDeleteExperience, (input: unknown) => {

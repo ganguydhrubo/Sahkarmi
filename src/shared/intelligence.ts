@@ -13,6 +13,24 @@ export type ExperienceKind = "fact" | "observation" | "preference" | "prediction
 /** owner: the owner said it. verified: outside evidence. observed: Sahkarmi saw it. untrusted: a coworker's word. */
 export type ExperienceTrust = "owner" | "verified" | "observed" | "untrusted";
 
+/** How a kind of task worked before, as the coworkers read it (C0d). */
+export interface IntelligencePlaybook {
+  id: string;
+  title: string;
+  steps: string[];
+  uses: number;
+  updatedAt: number;
+}
+
+/** Counted over the last seven days. */
+export interface IntelligenceWeek {
+  /** New ways of working written down. */
+  ways: number;
+  /** Tasks that ran through without an error that used to come back. */
+  clean: number;
+  minutes: number;
+}
+
 export interface IntelligenceModelQuality {
   updates: number;
   brier: number | null;
@@ -368,6 +386,14 @@ export interface IntelligenceDesktopApi {
     id: string;
     text: string;
   }) => Promise<IntelligenceExperience | null>;
+  playbooks: (workspaceId?: string | null) => Promise<IntelligencePlaybook[]>;
+  /** No steps deletes it. */
+  correctPlaybook: (input: {
+    workspaceId?: string | null;
+    id: string;
+    steps: string[];
+  }) => Promise<boolean>;
+  learnedWeek: (workspaceId?: string | null) => Promise<IntelligenceWeek>;
   deleteExperience: (input: { workspaceId?: string | null; id: string }) => Promise<boolean>;
   setFeedback: (input: IntelligenceFeedbackInput) => Promise<IntelligenceOutcome | null>;
   /** A thumb on a finished task; null takes it back. Without input only the thumbs so far. */

@@ -555,6 +555,11 @@ const sahkarmiApi: SahkarmiDesktopApi = {
       ipcRenderer.invoke(IPC_CHANNELS.intelligenceDecisions, workspaceId ?? null),
     experiences: (workspaceId) =>
       ipcRenderer.invoke(IPC_CHANNELS.intelligenceExperiences, workspaceId ?? null),
+    playbooks: (workspaceId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.intelligencePlaybooks, workspaceId ?? null),
+    correctPlaybook: (input) => ipcRenderer.invoke(IPC_CHANNELS.intelligenceCorrectPlaybook, input),
+    learnedWeek: (workspaceId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.intelligenceLearnedWeek, workspaceId ?? null),
     addExperience: (input) => ipcRenderer.invoke(IPC_CHANNELS.intelligenceAddExperience, input),
     correctExperience: (input) =>
       ipcRenderer.invoke(IPC_CHANNELS.intelligenceCorrectExperience, input),

@@ -106,6 +106,10 @@ export const handsOnBn: HandsOnDictionary = {
   featuresGroupAll: "সব",
   featuresGroupWorkspace: "কাজের জায়গা",
   intelTeamTitle: "দলের কাজ",
+  intelWaysTitle: "শেখা কাজের উপায়",
+  intelWaysHint:
+    "একই ধরনের কাজ আগে হয়ে থাকলে আর কাজটা ঠিকমতো হলে লেখা হয়। পরের বার সহকর্মী এটা আগে পড়ে। যেকোনোটা বদলান বা মুছুন।",
+  intelWaysUsed: "{count} বার ব্যবহার হয়েছে",
   intelTeamEmpty: "এখনও কোনো সহকর্মী নেই।",
   intelTeamDone: "{count}টি শেষ",
   intelWhoTitle: "এটা কে করবে?",

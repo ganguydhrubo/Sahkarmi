@@ -55,6 +55,7 @@ import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { HeadsUp } from "./HeadsUp";
 import { HomeBoardSummary } from "./HomeBoardSummary";
+import LearnedWeek from "./LearnedWeek";
 import { ShareLine, SiteNotesCard } from "./SiteNotesCard";
 import { TodayShelf } from "./TodayShelf";
 import { VoiceRecorder } from "./VoiceRecorder";
@@ -1153,6 +1154,10 @@ export function HomeView(props: {
                     </For>
                   </ul>
                 </section>
+              </Show>
+              {/* One quiet line at a time: a milestone goes first. */}
+              <Show when={!pendingMilestone()}>
+                <LearnedWeek />
               </Show>
               <TodayShelf onOpenActivity={() => (props.onOpenActivity ?? props.onOpenBoard)?.()}>
                 {props.brief}
