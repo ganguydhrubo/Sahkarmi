@@ -36,6 +36,7 @@ import { WORKFLOW_TEMPLATES, workflowFromTemplate } from "../../../shared/workfl
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { repairLines, repairWord } from "../repair-words";
 import { BOX_KINDS, latestSteps, miniLayout, TONE_COLOR } from "../workflow/canvas-model";
 import { BoxIcon } from "../workflow/icons";
 import { type CanvasGraph, START_TEXT, WorkflowCanvas } from "../workflow/WorkflowCanvas";
@@ -354,7 +355,9 @@ export function WorkflowsView(props: WorkflowsViewProps) {
       .catch((error) => setMessage({ kind: "error", text: errorText(error) }))
       .finally(() => setLoaded(true));
     const stop = window.sahkarmi.agent?.onEvent?.((event) => {
-      if (event.type === "workflow-graphs-changed") setState(event.state);
+      if (event.type !== "workflow-graphs-changed") return;
+      setState(event.state);
+      takeKeptWays(event.state);
     });
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -414,6 +417,19 @@ export function WorkflowsView(props: WorkflowsViewProps) {
     setShownRunId(null);
     setMessage(null);
     setConfirmDelete(false);
+  }
+
+  /** A way kept by a run (F7) comes into the open drawing, so saving it does not lose the way. */
+  function takeKeptWays(next: WorkflowGraphsState) {
+    const nodes = next.workflows.find((entry) => entry.id === draft()?.id)?.nodes ?? [];
+    const ways = new Map(nodes.flatMap((node) => (node.way ? [[node.id, node.way] as const] : [])));
+    if (!draft()?.nodes.some((node) => ways.has(node.id) && ways.get(node.id) !== node.way)) return;
+    setHistory((past) => {
+      if (!past) return past;
+      const present = structuredClone(past.present);
+      for (const node of present.nodes) node.way = ways.get(node.id) ?? node.way;
+      return { ...past, present };
+    });
   }
 
   function close() {
@@ -1050,6 +1066,28 @@ export function WorkflowsView(props: WorkflowsViewProps) {
                                     <p class="wf-muted">
                                       {t("wfTries", { count: String(tries()) })}
                                     </p>
+                                  )}
+                                </Show>
+                                <Show when={step().repair}>
+                                  {(repair) => (
+                                    <div class="wf-muted">
+                                      <For each={repairLines(repair())}>
+                                        {(line) => <p>{line}</p>}
+                                      </For>
+                                      <Show when={repair().kept && node().way}>
+                                        <button
+                                          type="button"
+                                          class="wf-quiet-button"
+                                          disabled={running() || busy()}
+                                          onClick={() => {
+                                            updateBox(node().id, { way: undefined });
+                                            void save();
+                                          }}
+                                        >
+                                          {repairWord("restore")}
+                                        </button>
+                                      </Show>
+                                    </div>
                                   )}
                                 </Show>
                                 <Show when={shownRun()?.id}>

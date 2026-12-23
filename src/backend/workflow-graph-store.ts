@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { join } from "node:path";
 import { nextRunAfter } from "../shared/cadence";
+import { STEP_WAYS, type StepRepair, type StepWay } from "../shared/step-repair";
 import {
   cleanWorkflowGraph,
   cleanWorkflowStart,
@@ -100,6 +101,20 @@ function cleanWorkflow(value: unknown, nowIso: string): WorkflowGraph | null {
   };
 }
 
+function cleanRepair(value: unknown): StepRepair | null {
+  if (!isRecord(value) || typeof value.fault !== "string") return null;
+  const how =
+    value.how === "again" || STEP_WAYS.includes(value.how as StepWay)
+      ? (value.how as StepRepair["how"])
+      : "waited";
+  return {
+    fault: value.fault.slice(0, 200),
+    how,
+    checked: value.checked === true,
+    ...(value.kept === true ? { kept: true } : {}),
+  };
+}
+
 function cleanRun(value: unknown): StoredWorkflowRun | null {
   if (!isRecord(value) || typeof value.id !== "string" || typeof value.workflowId !== "string") {
     return null;
@@ -114,6 +129,7 @@ function cleanRun(value: unknown): StoredWorkflowRun | null {
       ? (raw.status as WorkflowRunStep["status"])
       : "failed";
     const note = noteOf(raw.note);
+    const repair = cleanRepair(raw.repair);
     steps.push({
       nodeId: raw.nodeId,
       type: raw.type as WorkflowRunStep["type"],
@@ -132,6 +148,7 @@ function cleanRun(value: unknown): StoredWorkflowRun | null {
       ...(Number.isInteger(raw.tries) && (raw.tries as number) > 1
         ? { tries: Math.min(10, raw.tries as number) }
         : {}),
+      ...(repair ? { repair } : {}),
     });
   }
   const note = noteOf(value.note);
@@ -340,6 +357,19 @@ export class WorkflowGraphStore extends EventEmitter<WorkflowStoreEvents> {
       ...list,
     ].slice(0, WORKFLOW_VERSIONS_KEPT);
     this.#state.versions = versions;
+  }
+
+  /** A checked repair becomes a new version of its step; the one before stays in the list (F7). */
+  async keepWay(workflowId: string, nodeId: string, way: StepWay): Promise<boolean> {
+    const workflow = this.#state.workflows.find((candidate) => candidate.id === workflowId);
+    const node = workflow?.nodes.find((candidate) => candidate.id === nodeId);
+    if (!workflow || !node || node.way === way) return false;
+    this.#keepVersion(workflow);
+    node.way = way;
+    workflow.updatedAt = this.#now().toISOString();
+    this.#keepVersion(workflow);
+    await this.persist();
+    return true;
   }
 
   async save(input: SaveWorkflowInput): Promise<WorkflowGraph> {

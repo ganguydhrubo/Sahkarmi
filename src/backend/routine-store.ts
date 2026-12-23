@@ -23,6 +23,7 @@ import { createFolderWatcher, type StopWatching, type WatchFolder } from "./fold
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
 import { parseCadence } from "./schedule-store";
+import { runStep, type StepCheck } from "./step-repair";
 
 interface RoutineFileState {
   version: 1;
@@ -52,6 +53,8 @@ export interface RoutineExecutor {
     botId: string,
     deliveryId: string,
   ): Promise<{ ok: boolean; reply: string | null; error: string | null }>;
+  /** What the records say about a finished step; missing = a failed step is not repaired (F7). */
+  check?(botId: string, deliveryId: string): Promise<StepCheck | null>;
   /** Approval steps: one owner card; resolves with the owner's decision. */
   askApproval?(input: {
     botId: string;
@@ -561,9 +564,18 @@ export class RoutineStore extends EventEmitter<RoutineStoreEvents> {
                   index === 0 ? files : [],
                   index === 0 ? input : undefined,
                 );
-          step.deliveryId = await executor.send(step.botId, text + late);
-          await this.#persist();
-          const reply = await executor.waitFor(step.botId, step.deliveryId);
+          const { check } = executor;
+          const reply = await runStep(text + late, {
+            send: async (words) => {
+              step.deliveryId = await executor.send(step.botId, words);
+              await this.#persist();
+              return step.deliveryId;
+            },
+            waitFor: (id) => executor.waitFor(step.botId, id),
+            ...(check ? { check: (id) => check(step.botId, id) } : {}),
+            sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.()),
+            stopped: () => !this.#state.runs.includes(run),
+          });
           outcome = !reply.ok
             ? { ok: false, error: reply.error ?? "The step did not finish." }
             : kind === "condition"

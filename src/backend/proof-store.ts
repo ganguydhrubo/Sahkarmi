@@ -197,6 +197,11 @@ export class ProofStore {
     );
   }
 
+  /** A finished turn whose result was not the one wanted: its job goes on. */
+  reopen(turnId: string): void {
+    this.#db.prepare("UPDATE outside SET settled = 0 WHERE turn_id = ?").run(turnId);
+  }
+
   /** The owner said what happened, or decided to run it again: it no longer stands in the way. */
   settle(turnId: string, status: "done" | "failed"): void {
     this.#db

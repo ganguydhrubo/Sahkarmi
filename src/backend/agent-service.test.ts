@@ -3225,10 +3225,16 @@ describe.sequential("AgentService", () => {
     const events: AgentEvent[] = [];
     service.on("event", (event) => events.push(event));
     await service.initialize();
-    await service.sendMessage({ botId: "chief", text: "Export the sales list" });
+    const sent = await service.sendMessage({ botId: "chief", text: "Export the sales list" });
     await eventually(() => events.some((event) => event.type === "proof-saved"));
     expect(events.find((event) => event.type === "proof-saved")).toMatchObject({
       proof: { botId: "chief", ending: "gap" },
+    });
+    // A workflow step hears the same, and does the missing part once more (F7).
+    expect(await service.stepCheck("chief", sent.deliveries[0]?.id ?? "")).toMatchObject({
+      ending: "gap",
+      missing: expect.stringContaining("sales-list.xlsx"),
+      done: [],
     });
   });
 

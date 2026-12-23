@@ -83,12 +83,13 @@ import {
 } from "../shared/ipc";
 import { localFilePath, samePathKey } from "../shared/local-file";
 import type { MemoryCrowd } from "../shared/memory-crowd";
-import type { Proof, Recovery } from "../shared/proof";
+import { lineState, type Proof, type Recovery } from "../shared/proof";
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import { type PracticeJob, readyJob, readyJobGuide } from "../shared/ready-jobs";
 import type { AccessSubject } from "../shared/resource-access";
 import { isDraftsOnlyRun, isTooLateRun, withoutLateLine } from "../shared/run-notes";
+import { withoutRepairNotes } from "../shared/step-repair";
 import { type AiRecord, bestAi, type TeamAiFacts } from "../shared/team-ai";
 import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/turn-failure";
 import { createAcpAgentClient, resolveAcpAgentCli } from "./acp-agents";
@@ -320,6 +321,7 @@ import {
   learnedSkillNames,
 } from "./skill-library";
 import { startFirst } from "./start-order";
+import type { StepCheck } from "./step-repair";
 import {
   describeSource,
   isTaintGuarded,
@@ -798,6 +800,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Outside writes, noted before they are made, and the proof of finished work (F1, F13). */
   #outside: OutsideLedger | null = null;
   readonly #fileHolds = new FileHolds();
+  /** Turns whose proof was looked for, found or not. */
+  readonly #proved = new Set<string>();
   #proves: () => boolean = () => false;
   /** Windows desktop control (sahkarmi_desktop tools); null until main hands over the host. */
   #desktop: DesktopControlService | null = null;
@@ -8975,6 +8979,43 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /** The proof of a finished turn: kept, and told to the window. */
+  /** What the records say about a routine or workflow step that ended (F7). */
+  async stepCheck(botId: string, deliveryId: string): Promise<StepCheck | null> {
+    const store = this.#outside?.store;
+    if (!store || !this.#proves() || !this.#continuationEnabled()) return null;
+    const deliveries = this.#mailbox.listQueue(botId).deliveries;
+    let delivery = deliveries.find((candidate) => candidate.id === deliveryId);
+    for (let hops = 0; delivery?.retriedAs && hops < 20; hops += 1) {
+      const next: string = delivery.retriedAs;
+      delivery = deliveries.find((candidate) => candidate.id === next);
+    }
+    const turnId = delivery?.turnId;
+    if (!delivery || !turnId) return { ending: "unchecked", missing: "", done: [] };
+    // The proof is written just after the reply.
+    const end = Date.now() + 3_000;
+    while (delivery.status === "completed" && !store.get(turnId) && Date.now() < end) {
+      if (this.#proved.has(turnId)) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const proof = store.get(turnId);
+    const actions = store.ofTurn(turnId);
+    const unknown = actions.some((action) => action.status === "unknown");
+    const ending = unknown ? "unknown" : (proof?.ending ?? "unchecked");
+    // The step is not over: what it did stays known, so that a new try cannot do it again.
+    if (ending === "gap") store.reopen(turnId);
+    return {
+      ending,
+      missing: (proof?.lines ?? [])
+        .filter((line) => lineState(line.kind) === "failed")
+        .map((line) => line.detail)
+        .join(", ")
+        .slice(0, 200),
+      done: actions
+        .filter((action) => action.status === "done")
+        .map((action) => [action.name, action.target].filter(Boolean).join(" → ")),
+    };
+  }
+
   async #prove(
     botId: string,
     turnId: string,
@@ -9004,6 +9045,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } catch (error) {
       this.emit("log", `no proof for ${turnId}: ${String(error)}`);
     }
+    this.#proved.add(turnId);
+    if (this.#proved.size > 200) this.#proved.delete([...this.#proved][0] ?? "");
   }
 
   #saveProof(store: ProofStore, proof: Proof): void {
@@ -10861,7 +10904,7 @@ const HELPER_PAGE_TOOLS = new Set(["open", "snapshot", "screenshot", "list_tabs"
 function outsideJob(delivery: QueueDelivery | undefined): { job: string; automatic: boolean } {
   const text = delivery ? taskOfNote(delivery.text) : "";
   return {
-    job: jobMark(withoutLateLine(text)),
+    job: jobMark(withoutRepairNotes(withoutLateLine(text))),
     automatic: ["schedule", "routine", "team-run"].includes(delivery?.origin ?? "owner"),
   };
 }

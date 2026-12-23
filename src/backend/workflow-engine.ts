@@ -21,6 +21,7 @@ import {
   waitMinutes,
 } from "../shared/workflow-graph";
 import { parseYesNo, type RoutineExecutor } from "./routine-store";
+import { runStep } from "./step-repair";
 import {
   type StoredWorkflowRun,
   type StoredWorkflowStep,
@@ -54,7 +55,7 @@ export interface WorkflowEnginePorts {
    * The routine executor: a coworker step is sent through the owner's normal queue (the same
    * permissions and approvals as a typed message) and an Ask me box is one card in Approvals.
    */
-  executor: Pick<RoutineExecutor, "send" | "waitFor" | "askApproval">;
+  executor: Pick<RoutineExecutor, "send" | "waitFor" | "askApproval" | "check">;
   bots: () => Array<{ id: string; name: string; workspaceId?: string }>;
   /** A message of a run that only tries the workflow: its work counts nowhere. */
   onTrialRun?: (deliveryId: string) => void;
@@ -819,7 +820,7 @@ export class WorkflowEngine {
           delete step.note;
         }
         if (attempt > 1) step.tries = attempt;
-        else delete step.tries;
+        else if (node.retries) delete step.tries;
       }
       if (this.#stopped.has(run.id) || halted) return;
       step.finishedAt = this.#now().toISOString();
@@ -919,12 +920,47 @@ export class WorkflowEngine {
       if (!node.botId || !bots.some((bot) => bot.id === node.botId)) {
         return { ok: false, note: "no-coworker" };
       }
-      const deliveryId = await executor.send(
-        node.botId,
-        stepText(workflow.name, fill(node.text), given, run.trigger) + (run.late ?? ""),
+      const { botId } = node;
+      const { check } = executor;
+      const words = stepText(workflow.name, fill(node.text), given, run.trigger) + (run.late ?? "");
+      const reply = await runStep(
+        words,
+        {
+          send: async (text) => {
+            const id = await executor.send(botId, text);
+            if (test) this.#ports.onTrialRun?.(id);
+            return id;
+          },
+          waitFor: (id) => executor.waitFor(botId, id),
+          // The owner's own number of tries, and a test, stay as they are.
+          ...(check && !test && !node.retries ? { check: (id) => check(botId, id) } : {}),
+          sleep: (ms) =>
+            this.#sleepUntil(
+              `${run.id}:${node.id}`,
+              new Date(this.#now().getTime() + ms).toISOString(),
+            ),
+          stopped: () => this.#stopped.has(run.id),
+          onTry: async (tries, fault) => {
+            step.note = "retried";
+            step.tries = tries;
+            step.result = excerpt(fault) || null;
+            await this.#store.persist();
+          },
+        },
+        node.way,
       );
-      if (test) this.#ports.onTrialRun?.(deliveryId);
-      const reply = await executor.waitFor(node.botId, deliveryId);
+      if (step.note === "retried") delete step.note;
+      if (reply.tries > 1) step.tries = reply.tries;
+      if (reply.repair) {
+        const { how, checked } = reply.repair;
+        // Only a repair that was checked changes the step for good.
+        const kept =
+          checked &&
+          how !== "waited" &&
+          how !== "again" &&
+          (await this.#store.keepWay(workflow.id, node.id, how));
+        step.repair = { ...reply.repair, ...(kept ? { kept } : {}) };
+      }
       if (!reply.ok) return { ok: false, error: reply.error ?? "The step did not finish." };
       const text = reply.reply ?? "";
       step.reply = text.slice(0, WORKFLOW_REPLY_LIMIT);

@@ -1,10 +1,13 @@
 import type { QueuedMessageReceipt, SendMessageInput } from "../shared/ipc";
 import { type DeliveryWaitPort, waitForDelivery } from "./delivery-wait";
 import type { RoutineApprovalResult, RoutineExecutor } from "./routine-store";
+import type { StepCheck } from "./step-repair";
 
 /** The parts of AgentService a routine needs. */
 export interface RoutineAgentPort extends DeliveryWaitPort {
   sendMessage(input: SendMessageInput): Promise<QueuedMessageReceipt>;
+  /** The records of a finished step (F7). */
+  stepCheck?(botId: string, deliveryId: string): Promise<StepCheck | null>;
   /** Approval steps. Optional so the team-run engine and tests need not provide it. */
   requestRoutineApproval?(input: {
     botId: string;
@@ -52,6 +55,12 @@ export function createRoutineExecutor(
       }
       return { ok: true, reply: outcome.reply, error: null };
     },
+    ...(agent.stepCheck
+      ? {
+          check: (botId: string, deliveryId: string) =>
+            agent.stepCheck?.(botId, deliveryId) ?? Promise.resolve(null),
+        }
+      : {}),
     async askApproval(input) {
       if (!agent.requestRoutineApproval) throw new Error("Approvals are unavailable.");
       return agent.requestRoutineApproval({ ...input, timeoutMs: APPROVAL_TIMEOUT_MS });

@@ -1,4 +1,5 @@
 import type { Routine, RoutineRun, ScheduleCadence } from "./ipc";
+import { STEP_WAYS, type StepRepair, type StepWay } from "./step-repair";
 
 /**
  * A visual workflow: boxes joined by arrows. It is plain JSON, kept apart from routines (which
@@ -47,6 +48,8 @@ export interface WorkflowNode {
   /** Seconds between tries (5-600). */
   retryWait?: number;
   onError?: WorkflowOnError;
+  /** The way that worked when the usual one failed; used first from then on (F7). */
+  way?: StepWay;
   /** Coworker / If: a kept sample result. Only test runs use it, so no AI is called there. */
   pinned?: string;
   /** Send email: to whom ("" = answer the mail that started the run) and the subject. */
@@ -157,6 +160,7 @@ export interface WorkflowRunStep {
   hasReply?: boolean;
   /** How many tries it took (only when more than one). */
   tries?: number;
+  repair?: StepRepair;
 }
 
 export const WORKFLOW_TRIGGERS = [
@@ -415,6 +419,9 @@ export function cleanWorkflowGraph(value: unknown): {
       if (retries > 0) node.retries = Math.min(WORKFLOW_MAX_RETRIES, retries);
       if (node.retries) node.retryWait = Math.max(5, Math.min(600, finite(raw.retryWait, 30)));
       if (raw.onError === "go-on") node.onError = "go-on";
+      if (type === "coworker" && STEP_WAYS.includes(raw.way as StepWay)) {
+        node.way = raw.way as StepWay;
+      }
     }
     if (
       (type === "coworker" || type === "if" || type === "start") &&

@@ -8,6 +8,7 @@ import type {
   WorkflowRun,
 } from "../../../shared/workflow-graph";
 import type { BotProfile } from "../data";
+import { REPAIR_KEYS, REPAIR_WORDS } from "../repair-words";
 import { WorkflowsView } from "./WorkflowsView";
 
 function bot(id: string, name: string, role: string): BotProfile {
@@ -239,6 +240,51 @@ describe("WorkflowsView", () => {
     expect(screen.queryByRole("button", { name: "Run now" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Stop" })[0] as HTMLElement);
     await waitFor(() => expect(api.stop).toHaveBeenCalledWith("r1"));
+  });
+
+  it("shows how a step put itself right, and goes back to the old way on one click (F7)", async () => {
+    const listeners: Array<(event: AgentEvent) => void> = [];
+    const api = stub({ workflows: [graph()], runs: [] });
+    (window.sahkarmi as unknown as { agent: unknown }).agent = {
+      onEvent: (listener: (event: AgentEvent) => void) => {
+        listeners.push(listener);
+        return () => undefined;
+      },
+    };
+    show();
+    await openMorningCheck();
+    const kept = graph();
+    for (const node of kept.nodes) if (node.id === "a") node.way = "page";
+    const at = "2026-12-10T09:00:00.000Z";
+    const step = { nodeId: "a", type: "coworker", label: "Asha", startedAt: at, finishedAt: at };
+    const repair = { fault: "No button Save", how: "page", checked: true, kept: true };
+    const run = {
+      ...{ id: "r1", workflowId: "w1", workflowName: "Morning check", trigger: "manual" },
+      ...{ status: "done", startedAt: at, finishedAt: at },
+      steps: [{ ...step, status: "done", result: "ok", tries: 2, repair }],
+    };
+    for (const listener of listeners) {
+      listener({
+        type: "workflow-graphs-changed",
+        state: { workflows: [kept], runs: [run] },
+      } as AgentEvent);
+    }
+    const box = document.querySelector('[data-node-id="a"]') ?? screen.getAllByText("Asha")[0];
+    fireEvent.pointerDown(box as Element);
+    fireEvent.click(box as Element);
+    expect(await screen.findByText("Failed first: No button Save")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    const saved = api.save.mock.calls.at(-1)?.[0] as { nodes: Array<{ id: string; way?: string }> };
+    expect(saved.nodes.find((node) => node.id === "a")?.way).toBeUndefined();
+  });
+
+  it("has the words of a repair in 17 languages", () => {
+    expect(Object.keys(REPAIR_WORDS)).toHaveLength(17);
+    for (const words of Object.values(REPAIR_WORDS)) {
+      expect(words.split("|")).toHaveLength(REPAIR_KEYS.length);
+      expect(words).toContain("{fault}");
+    }
   });
 
   it("tests one box, puts earlier results into the words, and shows the keys", async () => {
