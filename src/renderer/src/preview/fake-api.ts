@@ -8,7 +8,6 @@ import type {
   ConversationMessage,
   ConversationSnapshot,
 } from "../../../shared/ipc";
-import { allCommands } from "../commands";
 import { badMoments } from "./bad-moments";
 import { createFakeBoard } from "./fake-board";
 import { createFakeBrowser } from "./fake-browser";
@@ -434,9 +433,12 @@ export function installPreviewApi(): void {
       set state(next: typeof screenState) {
         screenState = next;
       },
-      commands: () => allCommands().map((command) => command.id),
-      go: (id: string) =>
-        void allCommands()
+      // Loaded when asked: it reads the language, which the address sets first.
+      commands: async () =>
+        (await import("../commands")).allCommands().map((command) => command.id),
+      go: async (id: string) =>
+        void (await import("../commands"))
+          .allCommands()
           .find((command) => command.id === id)
           ?.run(),
     },

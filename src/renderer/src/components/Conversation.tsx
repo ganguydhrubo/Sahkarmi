@@ -704,7 +704,11 @@ function MessageBody(props: {
                     if (reason) props.onFix?.(reason);
                   }}
                 >
-                  {t(FIX_LABELS[props.message.fix ?? "ai-error"])}
+                  {t(
+                    fixOpened().has(props.message.id)
+                      ? "sendAgain"
+                      : FIX_LABELS[props.message.fix ?? "ai-error"],
+                  )}
                 </button>
               }
             >
@@ -1242,6 +1246,11 @@ const FIX_LABELS: Record<NonNullable<BotMessage["fix"]>, MessageKey> = {
   "tool-server": "fixOpenMcp",
 };
 const RESEND_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["network", "ai-silent", "ai-error"]);
+/**
+ * Notes whose fix was opened (settings, a new sign-in): their one button is then "Send again".
+ * Kept outside the page, which is gone while the settings are open.
+ */
+const [fixOpened, setFixOpened] = createSignal<ReadonlySet<string>>(new Set());
 /** Failures where another AI on this PC can carry on (C0). */
 const LIMIT_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["free-limit", "usage-limit"]);
 
@@ -2184,7 +2193,7 @@ export function Conversation(props: ConversationProps) {
   });
   const composerPlaceholder = () => {
     const name = props.bot?.name ?? "";
-    if (!canWrite()) return "Complete AI provider setup to start";
+    if (!canWrite()) return t("welcomeNeedsProvider");
     if (onboardingModelRequired()) return "Choose a model to continue";
     if (replyTarget()) return "Reply…";
     if (scheduleMode()) return t("schedulePlaceholder", { name });
@@ -3650,7 +3659,7 @@ export function Conversation(props: ConversationProps) {
                               }
                               onResend={
                                 // One button for one fault: the note below has it (A18).
-                                RESEND_FIXES.has(failureBelow(message.id) ?? "sign-in")
+                                message.status === "Failed" && failureBelow(message.id)
                                   ? undefined
                                   : (body) => void submitMessage(body)
                               }
@@ -3685,13 +3694,14 @@ export function Conversation(props: ConversationProps) {
                               }}
                               onOtherModel={() => setActiveRightPanel("settings")}
                               onFix={(reason) => {
-                                if (RESEND_FIXES.has(reason)) {
+                                if (RESEND_FIXES.has(reason) || fixOpened().has(message.id)) {
                                   const last = props.messages.findLast(
                                     (item) => item.author === "you" && item.body.trim(),
                                   );
                                   if (last) void submitMessage(last.body);
                                   return;
                                 }
+                                setFixOpened((ids) => new Set(ids).add(message.id));
                                 props.onFixFailure?.(reason);
                               }}
                               onQuickReply={

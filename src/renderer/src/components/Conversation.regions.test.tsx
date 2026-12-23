@@ -664,6 +664,25 @@ describe("Message list", () => {
     expect(screen.queryByText("Something went wrong", { exact: false })).toBeNull();
   });
 
+  it("has one button under a fault: first the fix, then Send again (A20)", () => {
+    const onFixFailure = vi.fn();
+    const view = mount({
+      onFixFailure,
+      messages: [
+        note("s1", "you", "Write the summary", { status: "Failed" }),
+        note("s2", "bot", t("failWhySignIn"), { fix: "sign-in" }),
+      ],
+    });
+    const buttons = () => [...document.querySelectorAll<HTMLElement>(".message-resend")];
+    expect(buttons().map((one) => one.textContent)).toEqual([t("fixOpenAi")]);
+    fireEvent.click(buttons()[0] as HTMLElement);
+    expect(onFixFailure).toHaveBeenCalledExactlyOnceWith("sign-in");
+    expect(view.onSendMessage).not.toHaveBeenCalled();
+    expect(buttons().map((one) => one.textContent)).toEqual([t("sendAgain")]);
+    fireEvent.click(buttons()[0] as HTMLElement);
+    expect(view.onSendMessage).toHaveBeenCalledTimes(1);
+  });
+
   it("says a fault or a stop once: no second card for it, and no buttons once it is over (A20)", () => {
     const failed = [
       note("m1", "you", "Write the summary", { status: "Failed" }),
@@ -1262,7 +1281,7 @@ describe("Composer", () => {
   it("disables sending and says why until the AI provider is set up", () => {
     mount({ agentStatus: { ...readyStatus, phase: "blocked", message: null } });
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
-    expect(screen.getByText("Complete AI provider setup to start")).toBeInTheDocument();
+    expect(screen.getByText(t("welcomeNeedsProvider"))).toBeInTheDocument();
   });
 });
 

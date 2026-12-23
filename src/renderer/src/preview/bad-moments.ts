@@ -222,7 +222,7 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
         }),
       ]);
     },
-    "no-ai": () => status("ready", "not-installed"),
+    "no-ai": () => status("blocked", "not-installed"),
     "signed-out": () => status("ready", "sign-in-required"),
     "engine-restarting": () => status("restarting", "checking"),
     "engine-blocked": () => status("blocked", "error"),

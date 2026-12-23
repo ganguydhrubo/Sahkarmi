@@ -10,6 +10,7 @@ import { PROVIDER_LABELS } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { t } from "../i18n";
+import { Loading } from "../load";
 import { toolWord } from "../tool-words";
 import { McpConnectorGallery } from "./McpConnectorGallery";
 import { McpGithubConnect } from "./McpGithubConnect";
@@ -121,8 +122,13 @@ export function McpSettings(props: { query?: string; brief?: boolean } = {}) {
   }
 
   // Opening Settings re-reads the PATH, so a just-installed program is found (MCP-3).
+  /** The servers were really read: before that the list is not "none added". */
+  const [looked, setLooked] = createSignal(false);
   onMount(() => {
-    void run(async () => setServers(await window.sahkarmi.mcp.recheck()));
+    void run(async () => {
+      setServers(await window.sahkarmi.mcp.recheck());
+      setLooked(true);
+    });
     void window.sahkarmi.agent
       .listBots()
       .then(setBots)
@@ -472,7 +478,12 @@ export function McpSettings(props: { query?: string; brief?: boolean } = {}) {
         <button
           type="button"
           disabled={busy()}
-          onClick={() => void run(async () => setServers(await window.sahkarmi.mcp.recheck()))}
+          onClick={() =>
+            void run(async () => {
+              setServers(await window.sahkarmi.mcp.recheck());
+              setLooked(true);
+            })
+          }
         >
           {t("mcpxRecheck")}
         </button>
@@ -483,7 +494,21 @@ export function McpSettings(props: { query?: string; brief?: boolean } = {}) {
           {t("mcpxTesting")}
         </p>
       </Show>
-      <Show when={servers().length > 0} fallback={<p class="settings-meta">{t("mcpNone")}</p>}>
+      <Show
+        when={servers().length > 0}
+        fallback={
+          <Show
+            when={looked()}
+            fallback={
+              <Show when={busy()}>
+                <Loading />
+              </Show>
+            }
+          >
+            <p class="settings-meta">{t("mcpNone")}</p>
+          </Show>
+        }
+      >
         <ul class="extension-list">
           <For each={servers()}>
             {(server) => (
