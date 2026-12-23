@@ -55,9 +55,16 @@ export function normaliseEngineSettings(
     ),
     // Only present once the owner has set one, so files from before it stay as they were.
     ...(order.length > 0 ? { backupOrder: order } : {}),
+    ...secondLook(input.secondLookAbove, base.secondLookAbove),
     ...stepChoice(input.computerStep, base.computerStep),
     ...newCoworkerAi(input.newCoworkerAi, base.newCoworkerAi),
   };
+}
+
+/** A whole amount above nothing; 0 turns the second look off and is not written down. */
+function secondLook(value: unknown, before: number | undefined): { secondLookAbove?: number } {
+  const above = clamp(value, { min: 0, max: Number.MAX_SAFE_INTEGER }, before ?? 0);
+  return above > 0 ? { secondLookAbove: above } : {};
 }
 
 /** Known AIs only, each once, in the owner's order; anything else keeps what was there. */

@@ -18,6 +18,9 @@ const ComputerStepRow = lazy(() =>
 const LimitNote = lazy(() =>
   import("./ComputerStepSection").then((module) => ({ default: module.LimitNote })),
 );
+const SecondLookRow = lazy(() =>
+  import("./SecondLookRow").then((module) => ({ default: module.SecondLookRow })),
+);
 
 import "./memory.css";
 
@@ -145,6 +148,12 @@ export function EngineSettingsPanel() {
             />
             <small class="settings-meta">{t("maxStepsHint")}</small>
           </label>
+          <Suspense>
+            <SecondLookRow
+              above={current().secondLookAbove ?? 0}
+              onSave={(above) => void save({ secondLookAbove: above })}
+            />
+          </Suspense>
           <MemoryLimit
             settings={current()}
             status={resources()}

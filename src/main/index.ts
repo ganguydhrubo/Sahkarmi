@@ -219,6 +219,7 @@ import {
 } from "../shared/ipc";
 import { localFilePath } from "../shared/local-file";
 import { MARKETPLACE_SKILLS } from "../shared/marketplace";
+import { needsSecondLook } from "../shared/money-at-stake";
 import { ownAiPreset } from "../shared/own-ai-presets";
 import { performanceReport } from "../shared/performance";
 import {
@@ -5415,7 +5416,9 @@ if (!hasSingleInstanceLock) {
           },
           checkpoints: () =>
             features.isEnabled("team-run-sqlite-checkpoints") ? "sqlite" : "json",
-          review: () => features.isEnabled("cross-model-review"),
+          review: (result) =>
+            features.isEnabled("cross-model-review") ||
+            (needsSecondLook(result, engineSettings.get().secondLookAbove) && "any-coworker"),
           stepBudget: () => (features.isEnabled("budget-stop") ? budgets.teamRunSteps() : null),
           route: (input) => intelligence.routeTeamTask(input),
           intelligence: {
@@ -5496,6 +5499,7 @@ if (!hasSingleInstanceLock) {
           usageEvents?.record("feature_used", { feature: "board", action: "reviewed" }),
         log: (message, detail) => appLog.write("warn", message, detail),
         onCardDone: (task) => notifyBoardTaskDone(task),
+        secondLookAbove: () => engineSettings.get().secondLookAbove,
       });
       registerBoardHandlers(board);
       const agentInitialization = new AgentInitializationGate(async () => {

@@ -264,6 +264,18 @@ describe("BoardService", () => {
     expect(reviewed).toHaveBeenCalledTimes(1);
   });
 
+  it("with reviews off, looks a second time only above the owner's money limit (F1 point 6)", async () => {
+    const stage = async (reply: string, above?: number) => {
+      const ctx = await setup({ secondLookAbove: () => above });
+      await ctx.service.setCoworkerReview(false);
+      await finishedCard(ctx, reply);
+      return ctx.card().stage;
+    };
+    expect(await stage("The supplier gets $12,000.", 10_000)).toBe("review");
+    expect(await stage("The supplier gets $900.", 10_000)).toBe("done");
+    expect(await stage("The supplier gets $12,000.")).toBe("done");
+  });
+
   it("FIX: sends the card back with the reason, and the next finish is reviewed again", async () => {
     const ctx = await setup();
     await finishedCard(ctx);

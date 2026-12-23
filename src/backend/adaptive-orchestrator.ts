@@ -59,7 +59,7 @@ export interface OrchestratorEngineOptions {
   /** Work limit: most task messages one team run may send (null: none). */
   stepBudget?: () => number | null;
   /** Flag cross-model-review, read for every finished task. */
-  review?: () => boolean;
+  review?: (result: string) => import("./team-run-engine").ReviewWish;
   /**
    * The Intelligence Core's pick for a template-planned task. Applied only when it says so
    * (adaptive mode and clearly better evidence); otherwise it is advice written down for the

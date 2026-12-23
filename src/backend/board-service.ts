@@ -31,6 +31,7 @@ import type {
   SendMessageInput,
   WorkspaceState,
 } from "../shared/ipc";
+import { needsSecondLook } from "../shared/money-at-stake";
 import { keptIn } from "../shared/review";
 import type { BoardStore } from "./board-store";
 
@@ -56,6 +57,8 @@ export interface BoardServiceOptions {
   onChanged?: (state: BoardState) => void;
   /** A coworker gave a verdict (usage count: a fixed word, never text). */
   onReviewed?: () => void;
+  /** Results naming more money than this are looked at by a second coworker (0: off). */
+  secondLookAbove?: () => number | undefined;
   log?: (message: string, detail?: unknown) => void;
   /** A card reached Done (workflows that start "when a Board task is done" listen here). */
   onCardDone?: (task: { title: string; result: string }) => void;
@@ -287,7 +290,14 @@ export class BoardService {
       await this.#save(card);
     }
     if (delivery.status === "completed") {
-      const reviewOn = this.#store.get().coworkerReview;
+      const above = this.#options.secondLookAbove?.();
+      const reviewOn =
+        this.#store.get().coworkerReview ||
+        (Boolean(above && delivery.turnId) &&
+          needsSecondLook(
+            (await this.#reply(card.botId, delivery.turnId ?? ""))?.text ?? "",
+            above,
+          ));
       const asked = card.review?.verdict === "fix" && delivery.turnId ? delivery.turnId : null;
       const kept = asked ? keptIn((await this.#reply(card.botId, asked))?.text) : [];
       await this.#apply(card, {

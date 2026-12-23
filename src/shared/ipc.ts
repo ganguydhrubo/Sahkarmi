@@ -3459,6 +3459,11 @@ export interface EngineSettings {
    * Empty (the default): only that one message is answered on the free model.
    */
   backupOrder?: AgentProviderId[];
+  /**
+   * F1 point 6: a goal's step or a Board task whose result names more money than this gets a
+   * second coworker's look, in any currency. Absent or 0: off (the default).
+   */
+  secondLookAbove?: number;
   /** The AI of coworkers made from now on: "best" (default) fits it to the role. */
   newCoworkerAi?: "best" | AgentModelId;
 }

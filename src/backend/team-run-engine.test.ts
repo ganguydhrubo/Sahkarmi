@@ -15,6 +15,7 @@ import type {
   QueuedMessageReceipt,
   SendMessageInput,
 } from "../shared/ipc";
+import { needsSecondLook } from "../shared/money-at-stake";
 import { AdaptiveOrchestrator, type OrchestratorEngineOptions } from "./adaptive-orchestrator";
 import { businessDesk } from "./business/business-desk";
 import { BusinessService } from "./business/business-service";
@@ -267,6 +268,7 @@ async function build(
     | "makeCoworker"
     | "removeCoworker"
     | "usedByOwner"
+    | "review"
   > = {},
 ) {
   const store = new OrchestratorStore(root);
@@ -818,6 +820,28 @@ describe("a lead builds a team for the goal", () => {
 });
 
 describe("a second model reviews team-run work (cross-model-review)", () => {
+  it("looks a second time only when the money is above the owner's limit (F1 point 6)", async () => {
+    const looks = async (amount: string, above: number) => {
+      const agent = new FakeAgent(BOTS);
+      agent.responder = (_bot, text) => ({
+        reply: text.startsWith("[Team run review]") ? "APPROVE" : `The supplier gets ${amount}.`,
+      });
+      const { orchestrator } = await build(agent, null, false, {
+        review: (result) => needsSecondLook(result, above) && "any-coworker",
+      });
+      const run = await orchestrator.startRun(
+        { objective: "Quick fix", forcedStrategy: "single-agent" },
+        root,
+        agent.bots,
+      );
+      await runStatus(orchestrator, run.id, "completed");
+      return agent.sent.filter((item) => item.text.startsWith("[Team run review]")).length;
+    };
+    expect(await looks("€12.000,00", 10_000)).toBe(1);
+    expect(await looks("€9.000,00", 10_000)).toBe(0);
+    expect(await looks("€12.000,00", 0)).toBe(0);
+  });
+
   it("sends the task back when the reviewer asks for changes, then passes on approval", async () => {
     const agent = new FakeAgent(BOTS);
     const reviewer = agent.bots[1];

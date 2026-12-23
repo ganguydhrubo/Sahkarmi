@@ -43,6 +43,9 @@ import type { VerificationRepairEngine } from "./verification-repair-engine";
 // a no-op there and a safety net wherever the library's browser build is resolved instead.
 AsyncLocalStorageProviderSingleton.initializeGlobalInstance(new AsyncLocalStorage());
 
+/** true: only a coworker on another AI model reviews; "any-coworker": a colleague on the same one will do. */
+export type ReviewWish = boolean | "any-coworker";
+
 /** What the team-run engine needs from AgentService: the routine port plus two read-only views. */
 export interface TeamRunAgentPort extends RoutineAgentPort {
   listBots(): BotSummary[];
@@ -66,7 +69,7 @@ export interface TeamRunEngineOptions {
   /** "sqlite" (default): one SQLite file for all runs; "json": the older file per run. */
   checkpoints?: "sqlite" | "json";
   /** Flag cross-model-review: a coworker on another AI model reviews each finished task. */
-  review?: () => boolean;
+  review?: (result: string) => ReviewWish;
   /** Work limit ("budget-stop"): most task messages one run may send; null means no limit. */
   stepBudget?: () => number | null;
   /**
@@ -369,7 +372,7 @@ export class TeamRunEngine {
   readonly #emit: (event: AgentEvent) => void;
   readonly #stepTimeoutMs: number;
   readonly #retryGraceMs: number | undefined;
-  readonly #review: () => boolean;
+  readonly #review: (result: string) => ReviewWish;
   readonly #stepBudget: () => number | null;
   readonly #intelligence: TeamRunIntelligence | null;
   readonly #saver: RunCheckpointSaver;
@@ -920,8 +923,9 @@ export class TeamRunEngine {
       });
       evidence = verification.evidence;
       passed = verification.passed;
-      if (passed && result && this.#review()) {
-        const review = await this.#crossReview(run, task, attempt, where, result);
+      const wish = passed && result ? this.#review(result) : false;
+      if (wish && result) {
+        const review = await this.#crossReview(run, task, attempt, where, result, wish);
         evidence = [...evidence, review];
         passed = review.passed;
       }
@@ -957,6 +961,7 @@ export class TeamRunEngine {
     attempt: number,
     where: { botId: string; objective?: string; signal?: AbortSignal },
     result: string,
+    wish: ReviewWish = true,
   ): Promise<OrchestratorVerificationEvidence> {
     const now = () => new Date().toISOString();
     const bots = this.#port.listBots();
@@ -967,7 +972,12 @@ export class TeamRunEngine {
           bot.id !== where.botId &&
           bot.model !== author?.model &&
           bot.workspaceId === author?.workspaceId,
-      ) ?? bots.find((bot) => bot.id !== where.botId && bot.model !== author?.model);
+      ) ??
+      bots.find((bot) => bot.id !== where.botId && bot.model !== author?.model) ??
+      // Money above the owner's limit: a colleague on the same AI is better than no second look.
+      (wish === "any-coworker"
+        ? bots.find((bot) => bot.id !== where.botId && bot.workspaceId === author?.workspaceId)
+        : undefined);
     if (!reviewer) {
       return {
         type: "review",
