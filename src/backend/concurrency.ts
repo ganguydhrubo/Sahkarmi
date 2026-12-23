@@ -1,6 +1,5 @@
 /**
- * How many coworkers may work at once in "Auto" mode, and in which order waiting coworkers get
- * a free slot when fair turns are on. Pure functions: AgentService feeds them the live reading.
+ * How many coworkers may work at once, and in which order waiting coworkers get a free slot. Pure functions: AgentService feeds them the live reading.
  */
 
 /** Free memory Auto mode always leaves for Windows, the app window and the owner's other apps. */
@@ -11,56 +10,105 @@ export const AUTO_HEAVY_COST_MB = 450;
 export const AUTO_SHARED_COST_MB = 150;
 /** Each awake browser page the coworker holds is its own renderer process. */
 export const AUTO_PAGE_COST_MB = 150;
-export const AUTO_MIN_TURNS = 1;
-export const AUTO_MAX_TURNS = 64;
 
-export interface AutoLimitInput {
-  /** The PC's free (available) memory right now, in MB. */
-  freeMb: number;
-  /** "heavy": a coworker with its own process; "shared": one on a shared engine process. */
-  kind: "heavy" | "shared";
-  /** Awake browser pages this coworker holds. */
-  awakePages: number;
-}
+/** How full the PC's memory is, as an operating system looks at it (A16 point 14). */
+export type MemoryStep = "free" | "tight" | "short" | "critical";
+/** Share of memory in use (percent) from which each step begins, and the least free memory. */
+export const MEMORY_STEPS = { tight: 75, short: 88, critical: 93, criticalFreeMb: 800 } as const;
 
-/** What one more coworker of this kind costs, in MB. */
-export function autoTurnCost(input: Pick<AutoLimitInput, "kind" | "awakePages">): number {
-  const base = input.kind === "heavy" ? AUTO_HEAVY_COST_MB : AUTO_SHARED_COST_MB;
-  const pages = Number.isFinite(input.awakePages) ? Math.max(0, Math.floor(input.awakePages)) : 0;
-  return base + pages * AUTO_PAGE_COST_MB;
+export function memoryStep(reading: { freeMb: number; totalMb: number }): MemoryStep {
+  const { freeMb, totalMb } = reading;
+  if (!Number.isFinite(freeMb) || !(totalMb > 0)) return "free";
+  const used = 100 - (freeMb / totalMb) * 100;
+  // 800 MB is a tenth of an 8 GB PC; a smaller one keeps the share only.
+  if (used >= MEMORY_STEPS.critical || freeMb < Math.min(MEMORY_STEPS.criticalFreeMb, totalMb / 10))
+    return "critical";
+  if (used >= MEMORY_STEPS.short) return "short";
+  if (used >= MEMORY_STEPS.tight) return "tight";
+  return "free";
 }
 
 /**
- * limit = clamp(1..64, floor((free MB - 1536) / cost)). One turn can always run, so work never
- * stops completely. A 16 GB PC with 3 GB free: (3072 - 1536) / 450 = 3 heavy coworkers, or
- * 1536 / 150 = 10 on a shared engine.
+ * Who asked for a piece of work, in the order it is served: what the owner typed, the tasks of a
+ * goal the owner started, routines and coworkers' own messages, and last the app's housekeeping.
  */
-export function autoTurnLimit(input: AutoLimitInput): number {
-  const cost = autoTurnCost(input);
-  const free = Number.isFinite(input.freeMb) ? input.freeMb : 0;
-  const fits = Math.floor((free - AUTO_RESERVE_MB) / cost);
-  if (!Number.isFinite(fits)) return AUTO_MIN_TURNS;
-  return Math.min(AUTO_MAX_TURNS, Math.max(AUTO_MIN_TURNS, fits));
+export const WORK_KINDS = ["owner", "goal", "background", "housekeeping"] as const;
+export type WorkKind = (typeof WORK_KINDS)[number];
+
+export interface SlotInput {
+  /** The owner's number: the ceiling. */
+  limit: number;
+  /** Coworkers at work now; one that waits for the owner is not at work. */
+  working: number;
+  /** Of those, the ones doing work the owner did not type. */
+  backgroundWorking: number;
+  kind: WorkKind;
+  step: MemoryStep;
+  /** Memory that may still be used: free now, minus the reserve and what just started. */
+  roomMb: number;
+  /** What this coworker adds: 0 when its program is already open. */
+  costMb: number;
+}
+
+/**
+ * Whether one more coworker may start. The owner's number is the ceiling; below it memory
+ * decides. The memory of the ones at work is already gone from the free number, so only the new
+ * one's own cost is compared. One coworker can always work, and what the owner types always
+ * starts below the ceiling.
+ */
+export function slotFor(input: SlotInput): "free" | "busy" | "memory" {
+  const pausable = input.kind === "housekeeping" && input.step !== "free";
+  if (pausable) return "memory";
+  if (input.working <= 0) return "free";
+  if (input.working >= Math.max(1, input.limit)) return "busy";
+  if (input.kind === "owner") return "free";
+  if (input.step === "critical") return "memory";
+  if (input.step === "short") return input.backgroundWorking > 0 ? "memory" : "free";
+  return input.costMb <= Math.max(0, input.roomMb) ? "free" : "memory";
+}
+
+/** How many of these coworkers can work now: those at work, then the cheapest that still fit. */
+export function canWorkNow(input: {
+  limit: number;
+  working: { heavy: number; shared: number };
+  idle: { heavy: boolean; costMb: number }[];
+  roomMb: number;
+}): { heavy: number; shared: number } {
+  const now = { ...input.working };
+  let room = Math.max(0, input.roomMb);
+  for (const next of [...input.idle].sort((a, b) => a.costMb - b.costMb)) {
+    const total = now.heavy + now.shared;
+    if (total >= Math.max(1, input.limit)) break;
+    if (total > 0 && next.costMb > room) break;
+    room -= next.costMb;
+    if (next.heavy) now.heavy += 1;
+    else now.shared += 1;
+  }
+  return now;
 }
 
 export interface WaitingCoworker {
   botId: string;
-  /** Its next queued message was typed by the owner: it keeps going first. */
-  fromOwner: boolean;
+  /** Who asked for its next queued message; what the owner typed keeps going first. */
+  kind: WorkKind;
+  /** The owner has its chat open: first among equals. */
+  onScreen?: boolean;
   /** When it last finished (or started) a turn, ms; undefined when never served. */
   lastServedAt: number | undefined;
 }
 
 /**
- * Round-robin across coworkers: owner-typed messages first (in arrival order), then the
- * coworker served least recently. A coworker never served goes before any that was. Ties keep
+ * Round-robin across coworkers: owner-typed messages first, then goal tasks, other background
+ * work and housekeeping; among equals the coworker served least recently. A coworker never served goes before any that was. Ties keep
  * arrival order, so with fair turns off and no history the order is the same as before.
  */
 export function fairOrder(waiting: WaitingCoworker[]): string[] {
   return waiting
     .map((entry, index) => ({ entry, index }))
     .sort((left, right) => {
-      if (left.entry.fromOwner !== right.entry.fromOwner) return left.entry.fromOwner ? -1 : 1;
+      const kinds = WORK_KINDS.indexOf(left.entry.kind) - WORK_KINDS.indexOf(right.entry.kind);
+      if (kinds !== 0) return kinds;
+      if (left.entry.onScreen !== right.entry.onScreen) return left.entry.onScreen ? -1 : 1;
       const a = left.entry.lastServedAt ?? Number.NEGATIVE_INFINITY;
       const b = right.entry.lastServedAt ?? Number.NEGATIVE_INFINITY;
       if (a !== b) return a < b ? -1 : 1;

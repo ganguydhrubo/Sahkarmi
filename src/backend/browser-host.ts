@@ -507,7 +507,7 @@ export class BrowserHost implements CoworkerBrowser {
   /** More pages than this are put to sleep, least recently used first. Each one is a process. */
   static MAX_AWAKE_TABS = 6;
   /** A page used more recently than this stays awake whatever the count: a coworker may be on it. */
-  static AWAKE_LIMIT_IDLE_MS = 2 * 60_000;
+  static AWAKE_LIMIT_IDLE_MS = 60_000;
   /** How often idle tabs are looked for. */
   static SLEEP_CHECK_MS = 60_000;
   /**
@@ -1128,6 +1128,7 @@ export class BrowserHost implements CoworkerBrowser {
     tab.lastUsed = Date.now();
     this.#dropDeadPage(tab);
     if (tab.view) return tab.view;
+    this.#makeRoomForPage();
     const view = this.#createView(this.#sessionFor(tab.ownerBotId));
     tab.view = view;
     tab.liveSince = Date.now();
@@ -1340,9 +1341,7 @@ export class BrowserHost implements CoworkerBrowser {
       const view = tab.view;
       if (!view) continue;
       awake += 1;
-      if (this.#visible && this.#attachedView === view) continue;
-      if (tab.busy > 0 || tab.ownerTyped || tab.coworkerTyped) continue;
-      if (livePage(view)?.isCurrentlyAudible()) continue;
+      if (this.#mustStayAwake(tab)) continue;
       if (now - tab.lastUsed < idleSleepAfter(currentTabUrl(tab), BrowserHost.IDLE_SLEEP_MS)) {
         candidates.push(tab);
         continue;
@@ -1365,11 +1364,39 @@ export class BrowserHost implements CoworkerBrowser {
     }
   }
 
-  /** A page that must stay awake: on screen, in use, with unsaved typing, or playing sound. */
+  /**
+   * The cap on awake pages is real (A16 point 6): before one more opens, the least recently used
+   * idle page goes to sleep. A page touched in the last seconds stays: a coworker is between two
+   * steps on it.
+   */
+  #makeRoomForPage(): void {
+    try {
+      const pressure = readMemory().pressure;
+      const cap =
+        pressure === "ok" ? BrowserHost.MAX_AWAKE_TABS : BrowserHost.PRESSURE_AWAKE_TABS[pressure];
+      const awake = [...this.#tabs.values()].filter((tab) => livePage(tab.view));
+      let over = awake.length + 1 - cap;
+      const before = Date.now() - BrowserHost.PRESSURE_IDLE_MS;
+      for (const tab of awake.sort((a, b) => a.lastUsed - b.lastUsed)) {
+        if (over <= 0) break;
+        if (tab.lastUsed > before || this.#mustStayAwake(tab)) continue;
+        this.#sleep(tab);
+        over -= 1;
+      }
+    } catch {
+      // The page opens anyway; the timer looks again.
+    }
+  }
+
+  /**
+   * A page that must stay awake: on screen, in use, with unsaved typing, playing sound, or
+   * waiting for the owner to do something on it.
+   */
   #mustStayAwake(tab: InternalTab): boolean {
     const view = tab.view;
     if (!view) return false;
     if (this.#visible && this.#attachedView === view) return true;
+    if ([...this.#needs.values()].includes(tab.id)) return true;
     if (tab.busy > 0 || tab.ownerTyped || tab.coworkerTyped) return true;
     return livePage(view)?.isCurrentlyAudible() ?? false;
   }

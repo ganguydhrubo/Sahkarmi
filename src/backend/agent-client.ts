@@ -8,6 +8,8 @@ export type AgentProvider = AgentProviderId;
 export interface AgentClient {
   readonly provider: AgentProvider;
   readonly running: boolean;
+  /** Its program, when one is open (its memory is measured by it). */
+  readonly pid?: number | undefined;
   start(): void;
   stop(): Promise<void>;
   request<T>(method: string, params: unknown, timeoutMs?: number): Promise<T>;

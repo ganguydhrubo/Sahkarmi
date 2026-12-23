@@ -10,8 +10,8 @@ export type ComputerStep = "light" | "standard" | "strong";
 export type ComputerStepChoice = "auto" | ComputerStep;
 
 export interface StepPlan {
-  /** Coworkers whose AI program works at the same time (auto mode; never above the owner's own
-   *  fixed number when that is chosen). More wait their turn in the queue, which never drops. */
+  /** Coworkers at once when the owner chose Light. On every other level free memory decides, up
+   *  to the owner's own number (A16). */
   aiTools: number;
   /** Conversations reopened in the background after start so the first reply is quicker. */
   warmUp: boolean;
@@ -34,9 +34,19 @@ export interface ComputerReading {
 /** Why this step was picked, for the one line in Settings. */
 export type StepReason = "memory" | "cores" | "free" | "fits" | "chosen";
 
-/** What Settings reads: the verdict plus how many may work at once right now. */
+/** How many coworkers can work at this moment, on Claude and on the AIs that share a program. */
+export interface WorkNow {
+  total: number;
+  claude: number;
+  shared: number;
+  freeMb: number;
+  /** Every coworker of the owner is on Claude, the AI that needs a program for each. */
+  allClaude: boolean;
+}
+
+/** What Settings reads: the verdict plus how many can work right now. */
 export interface StepStatus extends StepVerdict {
-  capNow?: number;
+  now?: WorkNow;
 }
 
 export interface StepVerdict {
@@ -76,11 +86,6 @@ export function chooseStep(
     reason = "free";
   }
   return { step, reason, choice, reading };
-}
-
-/** The level above (strong stays strong): Automatic may grow up to its number when memory is free. */
-export function nextStep(step: ComputerStep): ComputerStep {
-  return step === "light" ? "standard" : "strong";
 }
 
 export function isStepChoice(value: unknown): value is ComputerStepChoice {

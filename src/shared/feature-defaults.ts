@@ -11,8 +11,6 @@ export const FEATURES_OFF_BY_DEFAULT: readonly string[] = [
   "live-dictation",
   "model-suggestions",
   "intelligence-adaptive",
-  "fair-turns",
-  "page-budget",
   "leftover-cleanup",
   "mcp-connector-gallery",
 ];

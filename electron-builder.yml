@@ -11,6 +11,8 @@ asar: true
 asarUnpack:
   - node_modules/@anthropic-ai/claude-agent-sdk-*/**
   - node_modules/sqlite-vec-*/**
+  # Reads every program's memory in one Windows call (process-reader.ts).
+  - node_modules/@koromix/koffi-*/**
 
 files:
   - out/**/*
@@ -24,6 +26,9 @@ files:
   - "!node_modules/langsmith/**/*.d.ts"
   - "!node_modules/langsmith/**/*.d.cts"
   - "!node_modules/langsmith/**/*.map"
+  # Koffi's sources are for building it; the app loads the ready library (@koromix).
+  - "!node_modules/koffi/{doc,lib,vendor}/**"
+  - "!node_modules/koffi/**/*.{cc,hh,h,c,S,asm,inc,txt.in}"
   # Source maps (126 MB) are a developer's; the app never reads them (A7b).
   - "!**/*.map"
 
@@ -119,6 +124,10 @@ nsis:
 
 mac:
   icon: build/icon.icns
+  # Only Windows reads its process list through this library.
+  files:
+    - "!node_modules/koffi/**"
+    - "!node_modules/@koromix/**"
   category: public.app-category.productivity
   minimumSystemVersion: "12.0"
   darkModeSupport: true

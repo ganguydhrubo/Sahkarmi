@@ -256,6 +256,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     this.provider = config.provider;
   }
 
+  get pid(): number | undefined {
+    return this.#child?.pid;
+  }
+
   get running(): boolean {
     return this.#running;
   }

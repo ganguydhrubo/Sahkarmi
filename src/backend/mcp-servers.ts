@@ -59,7 +59,10 @@ export interface McpServerConfig {
   status?: McpServerStatus | null;
   /** Keys the server says it needs (from server.json, MCP-13). */
   requiredEnv?: McpEnvRequirement[];
-  /** Started once per app and reached through the loopback bridge (MCP-7). */
+  /**
+   * Started once per app and reached through the loopback bridge (MCP-7). Not set: decided by
+   * the kind of server (startsOnce); the owner's own choice always wins.
+   */
   shared?: boolean;
   /** Imports heavy libraries: Settings suggests shared mode. */
   heavy?: boolean;
@@ -69,6 +72,23 @@ export interface McpServerConfig {
 export interface SharedBridgeLike {
   urlFor(id: string): string | null;
   stop(id: string): Promise<void>;
+  listen?(): Promise<unknown>;
+}
+
+/** Servers that remember things for one chat: a browser, a shell, a notebook, notes or a folder. */
+const KEEPS_CHAT_STATE =
+  /playwright|puppeteer|selenium|browser|chrome|devtools|sequential|memory|shell|terminal|commander|repl|jupyter|notebook|serena|filesystem|\bgit\b|server-git\b/i;
+
+/**
+ * Whether a server runs once for the whole app (A16 point 7): every one started by a command,
+ * unless it keeps something for each chat. One copy for each chat costs its memory every time.
+ */
+export function startsOnce(
+  server: Pick<McpServerConfig, "name" | "transport" | "command" | "args" | "shared">,
+): boolean {
+  if (server.transport !== "stdio") return false;
+  if (server.shared !== undefined) return server.shared;
+  return !KEEPS_CHAT_STATE.test([server.name, server.command, ...server.args].join(" "));
 }
 
 /** What a runtime needs to start the server; passed to clients as `customMcpServers`. */
@@ -214,13 +234,13 @@ export class McpServerStore {
 
   /** Servers in shared mode that are switched on (the bridge only starts these). */
   hasShared(): boolean {
-    return this.#servers.some((server) => server.shared && server.transport === "stdio");
+    return this.#servers.some((server) => startsOnce(server));
   }
 
   /** What the bridge starts for a shared server; null when it is not shared or switched off. */
   sharedLaunch(id: string): LaunchTarget | null {
     const server = this.get(id);
-    if (!server?.shared || !server.enabled || server.transport !== "stdio") return null;
+    if (!server?.enabled || !startsOnce(server)) return null;
     if (placeholderHits(server).length > 0) return null;
     return launchTarget(this.#wire(server));
   }
@@ -231,9 +251,7 @@ export class McpServerStore {
     if (shared && server.transport !== "stdio") {
       throw new Error("Only servers started by a command can be shared.");
     }
-    this.#servers = this.#servers.map((entry) =>
-      entry.id === id ? { ...entry, shared: shared || undefined } : entry,
-    );
+    this.#servers = this.#servers.map((entry) => (entry.id === id ? { ...entry, shared } : entry));
     await this.#persist();
     if (!shared) await this.#bridge?.stop(id);
     return this.list();
@@ -304,7 +322,7 @@ export class McpServerStore {
   #wire(server: McpServerConfig): McpServerWire {
     const { name, transport, command, args, url, headers } = server;
     const sharedUrl =
-      server.shared && transport === "stdio" && this.#feature("mcp-shared-mode")
+      startsOnce(server) && this.#feature("mcp-shared-mode")
         ? this.#bridge?.urlFor(server.id)
         : null;
     const env =
@@ -330,7 +348,7 @@ export class McpServerStore {
     const previous = input.id ? this.#servers.find((server) => server.id === input.id) : undefined;
     const next = normalizeServer(input, previous, source, this.#feature("mcp-test-first"));
     // A shared copy started with the old settings must not keep serving.
-    if (previous?.shared) await this.#bridge?.stop(previous.id);
+    if (previous && startsOnce(previous)) await this.#bridge?.stop(previous.id);
     const clash = this.#servers.find(
       (server) =>
         server.id !== previous?.id && server.name.toLowerCase() === next.name.toLowerCase(),
@@ -342,6 +360,7 @@ export class McpServerStore {
     this.#servers = previous
       ? this.#servers.map((server) => (server.id === previous.id ? next : server))
       : [...this.#servers, next];
+    if (startsOnce(next)) await this.#bridge?.listen?.();
     await this.#persist();
     return this.list();
   }
@@ -593,7 +612,7 @@ function summary(server: McpServerConfig, env: NodeJS.ProcessEnv): McpServerSumm
     ...(server.needsTest ? { needsTest: true } : {}),
     coworkerIds: Array.isArray(server.coworkerIds) ? server.coworkerIds : null,
     ...(server.requiredEnv?.length ? { requiredEnv: server.requiredEnv } : {}),
-    ...(server.shared ? { shared: true } : {}),
+    ...(startsOnce(server) ? { shared: true } : {}),
     ...(server.heavy ? { heavy: true } : {}),
   };
 }
@@ -691,7 +710,7 @@ function normalizeServer(
     addedAt: previous?.addedAt ?? new Date().toISOString(),
     ...(cwd ? { cwd } : {}),
     ...((input.heavy ?? previous?.heavy) ? { heavy: true } : {}),
-    ...(previous?.shared && transport === "stdio" ? { shared: true } : {}),
+    ...(previous?.shared !== undefined && transport === "stdio" ? { shared: previous.shared } : {}),
   };
   if (previous && "coworkerIds" in previous) next.coworkerIds = previous.coworkerIds ?? null;
   const required = input.requiredEnv

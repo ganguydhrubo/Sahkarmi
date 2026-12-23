@@ -13,6 +13,8 @@ export interface AgentServiceEvents {
 export interface PendingPrompt {
   client: AgentClient;
   id: RequestId;
+  /** Who asked; it holds no place while it waits. */
+  botId: string;
 }
 
 /** Operating-system permissions computer use needs. */

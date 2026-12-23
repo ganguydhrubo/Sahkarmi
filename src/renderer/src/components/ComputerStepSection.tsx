@@ -11,10 +11,18 @@ function fill(text: string, values: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
 }
 
-/** "This computer's level limits it to 1 now.", or null when the owner's number is what runs. */
-export function limitLine(status: StepStatus | null, own: number): string | null {
-  if (!status || status.capNow === undefined || status.capNow >= own) return null;
-  return fill(stepText().limitNow, { n: String(status.capNow) });
+/** "9 can work now: 3 on Claude, 6 on shared AIs. 3.1 GB is free." and, for a team that is all
+ *  Claude and held back by memory, that another AI lets more work at once. */
+export function nowLine(status: StepStatus | null, own: number): string | null {
+  const now = status?.now;
+  if (!now) return null;
+  const line = fill(stepText().nowLine, {
+    n: String(now.total),
+    claude: String(now.claude),
+    shared: String(now.shared),
+    gb: (now.freeMb / 1024).toFixed(1),
+  });
+  return now.allClaude && now.total < own ? `${line} ${stepText().mixHint}` : line;
 }
 
 /**
@@ -34,11 +42,7 @@ export function ComputerStepRow(props: {
       free: String(status.reading.freeGb),
     });
     const plan =
-      status.step === "light"
-        ? say().planLight
-        : status.step === "standard"
-          ? say().planStandard
-          : say().planStrong;
+      status.step === "light" && status.choice === "light" ? say().planLight : say().planMemory;
     const more = status.choice === "auto" && status.step !== "strong" ? ` ${say().autoMore}` : "";
     return `${say()[status.step]}: ${reason}. ${plan}${more}`;
   };
@@ -66,7 +70,7 @@ export function ComputerStepRow(props: {
 /** The quiet line under the owner's "at the same time" number (loaded with this module). */
 export function LimitNote(props: { status: StepStatus | null; own: number }) {
   return (
-    <Show when={limitLine(props.status, props.own)}>
+    <Show when={nowLine(props.status, props.own)}>
       {(line) => (
         <>
           {" "}

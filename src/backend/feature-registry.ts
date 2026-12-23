@@ -318,7 +318,7 @@ export const BUILT_IN_FEATURES: FeatureDefinition[] = [
     "labs",
     [],
     true,
-    false,
+    true,
   ),
   feature(
     "page-budget",
@@ -327,7 +327,7 @@ export const BUILT_IN_FEATURES: FeatureDefinition[] = [
     "labs",
     [],
     true,
-    false,
+    true,
   ),
   feature(
     "page-crash-guard",

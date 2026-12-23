@@ -8,6 +8,7 @@ import type {
 } from "../shared/ipc";
 import { MIN_MEMORY_LIMIT_MB } from "../shared/ipc";
 import { budgetPressure, HEAVY_RUNTIME_MB, readMemory } from "./memory-pressure";
+import { readProcesses } from "./process-reader";
 
 /** One running process: its id, its parent, its name and its working set in bytes. */
 export interface ProcessRow {
@@ -66,6 +67,11 @@ export const windowsProcessDetailLister: ProcessLister = () =>
       },
     );
   });
+
+/** One Windows call in this process (about 4 ms); PowerShell only where that is not possible. */
+function quickLister(slow: ProcessLister): ProcessLister {
+  return async () => readProcesses() ?? (await slow());
+}
 
 /** Mac and Linux: every process from one `ps` call (memory in KB, then the program's path). */
 export const posixProcessLister: ProcessLister = () =>
@@ -297,11 +303,12 @@ export class AppMemoryMonitor {
   constructor(options: AppMemoryOptions) {
     this.#rootPid = options.rootPid;
     const windows = process.platform === "win32";
-    this.#lister = options.lister ?? (windows ? windowsProcessLister : posixProcessLister);
+    this.#lister =
+      options.lister ?? (windows ? quickLister(windowsProcessLister) : posixProcessLister);
     this.#detailLister =
       options.detailLister ??
       options.lister ??
-      (windows ? windowsProcessDetailLister : posixProcessLister);
+      (windows ? quickLister(windowsProcessDetailLister) : posixProcessLister);
     this.#now = options.now ?? Date.now;
     this.#cores = options.cores ?? safeCores();
   }

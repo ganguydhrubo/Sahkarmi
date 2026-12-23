@@ -10,6 +10,7 @@ import {
   codexMcpConfig,
   McpServerStore,
   readCustomMcpServers,
+  startsOnce,
 } from "../mcp-servers";
 import { type SharedLaunch, SharedMcpBridge } from "./shared-bridge";
 
@@ -81,10 +82,38 @@ describe("shared mode bridge (MCP-7)", () => {
     expect(subject.runningIds()).toEqual(["srv"]);
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(subject.runningIds()).toEqual([]);
-    // The next call starts it again.
-    await client.listTools();
+    // Its tools are known, so a new chat does not start it; the first real use does.
+    const later = await connect(subject.urlFor("srv") as string);
+    expect((await later.listTools()).tools).toHaveLength(2);
+    expect(subject.runningIds()).toEqual([]);
+    await later.callTool({ name: "echo", arguments: { text: "hi" } });
+    await later.close();
     expect(subject.runningIds()).toEqual(["srv"]);
     await client.close();
+  });
+});
+
+describe("which servers run once for the app", () => {
+  const server = (name: string, args: string[] = [], shared?: boolean) =>
+    startsOnce({
+      name,
+      transport: "stdio",
+      command: "npx",
+      args,
+      ...(shared === undefined ? {} : { shared }),
+    });
+
+  it("all started by a command, except those that keep something for one chat", () => {
+    expect(server("stocks", ["-y", "some-stock-server"])).toBe(true);
+    expect(server("web", ["-y", "@playwright/mcp"])).toBe(false);
+    expect(server("notes", ["-y", "server-memory"])).toBe(false);
+    expect(server("github", ["-y", "server-github"])).toBe(true);
+    expect(startsOnce({ name: "x", transport: "http", command: "", args: [] })).toBe(false);
+  });
+
+  it("the owner's own choice wins", () => {
+    expect(server("stocks", [], false)).toBe(false);
+    expect(server("web", ["@playwright/mcp"], true)).toBe(true);
   });
 });
 
@@ -106,9 +135,8 @@ describe("shared mode in the store", () => {
     store.setSharedBridge(subject);
     await subject.listen();
 
-    expect(store.enabled()[0]?.sharedUrl).toBeUndefined();
-    const list = await store.setShared(id, true);
-    expect(list[0]?.shared).toBe(true);
+    // Shared without asking (A16 point 7).
+    expect(store.list()[0]?.shared).toBe(true);
     const wire = store.enabled();
     const url = subject.urlFor(id) as string;
     expect(wire[0]?.sharedUrl).toBe(url);

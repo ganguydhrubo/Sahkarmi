@@ -3,7 +3,12 @@ import { EventEmitter } from "node:events";
 import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
-import { type ComputerStep, nextStep, STEP_PLANS, type StepPlan } from "../shared/computer-step";
+import {
+  type ComputerStep,
+  STEP_PLANS,
+  type StepPlan,
+  type WorkNow,
+} from "../shared/computer-step";
 import type {
   AccountUsage,
   AgentEvent,
@@ -136,7 +141,7 @@ import {
 } from "./ai-switch";
 import { API_TOOL_NAMESPACE, type ApiIntegrationService } from "./api-integrations/api-service";
 import { API_TOOL_DEFINITIONS, API_TOOLS_DESCRIPTION } from "./api-integrations/api-tools";
-import type { AppMemoryMonitor } from "./app-memory";
+import type { AppMemoryMonitor, ProcessRow } from "./app-memory";
 import { CodexAppServerClient } from "./app-server-client";
 import type { ApprovalStore } from "./approval-store";
 import { approvalRequestProblem, describePermissionRequest } from "./approval-wording";
@@ -173,7 +178,14 @@ import {
   joinThreadHistory,
   toolShape,
 } from "./codex-tool-refresh";
-import { autoTurnLimit, fairOrder } from "./concurrency";
+import {
+  AUTO_RESERVE_MB,
+  canWorkNow,
+  fairOrder,
+  memoryStep,
+  slotFor,
+  type WorkKind,
+} from "./concurrency";
 import {
   branchName,
   branchPromptLines,
@@ -220,7 +232,7 @@ import type { LoginVault } from "./login-vault";
 import type { DeliveryContext, MailboxStore } from "./mailbox-store";
 import { codexMcpConfig, type McpServerStore } from "./mcp-servers";
 import { memoryContextLines, SentMemories } from "./memory/memory-context";
-import { HEAVY_RUNTIME_MB, hasRoomFor, idleCloseMs, readMemory } from "./memory-pressure";
+import { idleCloseMs, readMemory, roomUnderLimitMb } from "./memory-pressure";
 import { ModelRefreshLoop, mergeProviderCatalog } from "./model-catalog";
 import { resolveMuseCli } from "./muse-cli";
 import { MuseClient } from "./muse-client";
@@ -301,6 +313,7 @@ import {
   decideContinuation,
   isContinuationText,
 } from "./turn-continuation";
+import { TurnCosts } from "./turn-costs";
 import { type UndoResult, UndoStore } from "./undo-store";
 import type { UsageService } from "./usage-service";
 import { hideSecrets } from "./workflow-export";
@@ -368,7 +381,16 @@ const BRANCH_CONTEXT_FILE = ".branch-context.md";
 
 export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** A coworker waiting for free memory looks again this often. */
-  static MEMORY_RETRY_MS = 10_000;
+  static MEMORY_RETRY_MS = 5_000;
+  /** A program that just started has not taken all its memory yet: its cost is held this long. */
+  static FRESH_START_MS = 20_000;
+  static COST_SAMPLE_MS = 15_000;
+  /** A Claude coworker waiting for the owner gives its program back after this, if memory is short. */
+  static GIVE_BACK_MS = 60_000;
+  readonly #freshStarts = new Map<string, { at: number; mb: number }>();
+  #turnCosts = new TurnCosts();
+  #readProcesses: () => ProcessRow[] | null = () => null;
+  #costTimer: NodeJS.Timeout | null = null;
   readonly #store: BotStore;
   readonly #mailbox: MailboxStore;
   readonly #browser: CoworkerBrowser;
@@ -468,8 +490,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #fairTurns: () => boolean = () => false;
   /** When each coworker last finished (or started) a turn, for the fair-turns order. */
   readonly #lastServedAt = new Map<string, number>();
-  /** Awake browser pages a coworker holds; Auto concurrency counts their memory. */
-  #awakePagesFor: (botId: string) => number = () => 0;
   /** Looks again for free memory while a coworker waits for it (no turn may end meanwhile). */
   #memoryRetryTimer: ReturnType<typeof setTimeout> | null = null;
   #runEvents: ((event: NewRunEvent) => void) | null = null;
@@ -2784,11 +2804,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#fairTurns = enabled;
   }
 
-  /** How many awake browser pages a coworker holds (for the Auto turn cap). */
-  configureAwakePages(count: (botId: string) => number): void {
-    this.#awakePagesFor = count;
-  }
-
   /** Lets the app switch lazy AI start off (Settings > Features). */
   configureLazyProviderStart(enabled: () => boolean): void {
     this.#lazyProviderStart = enabled;
@@ -2813,18 +2828,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /**
-   * A Claude conversation's process stays open while its coworker has work queued, an approval
-   * waiting, or a delivery starting (a question it asked is tracked by the client itself);
-   * otherwise it may close after 10 idle minutes.
+   * A Claude conversation's process stays open while its coworker has work queued, a delivery
+   * starting, or a tool call standing still for the owner's yes (a question it asked is tracked
+   * by the client itself); otherwise it may close after 10 idle minutes. A card whose reply
+   * already ended holds nothing: the decision reopens the chat (A16 point 4).
    */
   #keepClaudeRuntime(threadId: string): boolean {
     const botId = this.#threadToBot.get(threadId);
     if (!botId) return false;
     if (this.#mailbox.nextQueued(botId)) return true;
     if (this.#mailbox.startingDeliveryForBot(botId)) return true;
-    return (this.#approvals?.list() ?? []).some(
-      (approval) => approval.botId === botId && approval.status === "pending",
-    );
+    return this.#waitingForOwner().has(botId);
   }
 
   /** A coworker is set to use this provider. */
@@ -2995,6 +3009,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#memoryRetryTimer) {
       clearTimeout(this.#memoryRetryTimer);
       this.#memoryRetryTimer = null;
+    }
+    if (this.#costTimer) {
+      clearInterval(this.#costTimer);
+      this.#costTimer = null;
+      void this.#turnCosts.save();
     }
     this.#clearCompactionRuntime();
     this.#pendingPrompts.clear();
@@ -4890,6 +4909,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const botId = request.botId;
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
+        clearInterval(giveBack);
         this.#permissionWaiters.delete(approval.id);
         if (defer) {
           this.#deferredPermissions.set(approval.id, { botId, key, grantKey });
@@ -4909,10 +4929,30 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           .catch(() => undefined);
       }, waitMs);
       timer.unref?.();
+      // A Claude coworker's program is a few hundred MB. While memory is short it does not sit
+      // open for an answer: the reply ends here, the card stays, and the decision reaches the
+      // coworker as a message that reopens the same chat. With memory free it stays open,
+      // because reading a long chat again costs the owner AI use.
+      const giveBack =
+        request.provider === "claude"
+          ? setInterval(() => {
+              const step = memoryStep(readMemory());
+              if (step !== "short" && step !== "critical") return;
+              if (!this.#permissionWaiters.delete(approval.id)) return;
+              clearTimeout(timer);
+              clearInterval(giveBack);
+              this.#deferredPermissions.set(approval.id, { botId, key, grantKey });
+              resolve("deferred");
+            }, AgentService.GIVE_BACK_MS)
+          : undefined;
+      giveBack?.unref?.();
       this.#permissionWaiters.set(approval.id, (outcome) => {
         clearTimeout(timer);
+        clearInterval(giveBack);
         resolve(outcome);
       });
+      // It stands still now, so its place goes to the next one.
+      this.#drainWaitingForSlot();
     });
   }
 
@@ -6047,6 +6087,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
       this.#waitingForSlot.delete(botId);
       this.#lastServedAt.set(botId, Date.now());
+      this.#measureTurnCosts();
       attempted = true;
       const threadId = bot?.threadId ?? null;
       if (threadId && this.#reserveContextCompaction(botId, threadId)) {
@@ -6094,67 +6135,169 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /**
-   * Whether this coworker may start a turn now. Besides the owner's cap on turns at once, only a
-   * turn that needs a new heavy process (a Claude coworker whose process is closed: ~450 MB)
-   * waits for memory, and first Sahkarmi frees what it can (idle Claude processes). A coworker
-   * whose process is already open never waits: its next step costs no new memory, so a task in
-   * progress is never held mid-way. One turn can always run, so work never stops completely. A
-   * message the owner typed never waits for memory: only routines, the app's own messages and
-   * coworker-to-coworker hops can.
+   * Coworkers whose turn stands still until the owner answers (an approval, a question). They
+   * are not at work: their place goes to the next one at once (A16 point 4).
+   */
+  #waitingForOwner(): Set<string> {
+    const waiting = new Set<string>();
+    for (const approvalId of this.#permissionWaiters.keys()) {
+      const botId = this.#approvals?.get(approvalId)?.botId;
+      if (botId) waiting.add(botId);
+    }
+    for (const pending of this.#pendingPrompts.values()) waiting.add(pending.botId);
+    return waiting;
+  }
+
+  /** Coworkers that hold a place now. */
+  #workingBotIds(): Set<string> {
+    const working = this.#busyBotIds();
+    for (const botId of this.#waitingForOwner()) working.delete(botId);
+    return working;
+  }
+
+  /** Who asked for this message, in the order work is served. */
+  #workKind(delivery: QueueDelivery | undefined): WorkKind {
+    if (delivery?.sender.kind !== "user") return "background";
+    if (!delivery.origin || delivery.origin === "owner") return "owner";
+    return delivery.origin === "team-run" ? "goal" : "background";
+  }
+
+  /** What this coworker adds to the PC's memory when it starts now, in MB. */
+  #startCostMb(bot: BotSummary | undefined): number {
+    if (!bot) return this.#turnCosts.costOf(undefined);
+    const provider = providerForBot(bot);
+    if (provider === "claude" && bot.threadId) {
+      const client = this.#clients.get("claude");
+      // Its program is open already, so its next step costs no new memory.
+      if (client instanceof ClaudeAgentClient && client.hasLiveRuntime(bot.threadId)) return 0;
+    }
+    // Pages that are awake are in the free number already.
+    return this.#turnCosts.costOf(provider);
+  }
+
+  /**
+   * Memory that may still be used: free now, minus what is always left for Windows and the
+   * owner's other apps, minus what the ones that started a moment ago have not taken yet, and
+   * never past the owner's own limit for Sahkarmi.
+   */
+  #roomMb(): number {
+    const since = Date.now() - AgentService.FRESH_START_MS;
+    let fresh = 0;
+    for (const [botId, start] of this.#freshStarts) {
+      if (start.at < since) this.#freshStarts.delete(botId);
+      else fresh += start.mb;
+    }
+    const reading = readMemory();
+    return Math.min(reading.freeMb - AUTO_RESERVE_MB, roomUnderLimitMb()) - fresh;
+  }
+
+  /**
+   * Whether this coworker may start a turn now (A16). The owner's number is the ceiling, below
+   * it free memory decides, each AI counted at what it was measured to cost on this PC. Before
+   * anyone waits for memory, Sahkarmi closes the Claude programs nobody uses.
    */
   #turnSlot(
     botId: string,
     bot: BotSummary | undefined,
     delivery: QueueDelivery,
   ): "free" | "busy" | "memory" {
-    const busy = this.#busyBotIds();
-    busy.delete(botId);
-    if (busy.size >= this.#turnLimit()) return "busy";
-    if (busy.size === 0) return "free";
-    const fromOwner =
-      delivery.sender.kind === "user" && (!delivery.origin || delivery.origin === "owner");
-    if (fromOwner) return "free";
-    // Automatic level: background work follows free memory, read at each start (1.5 GB always
-    // left free, awake pages counted), so closing other apps lets more of it run at once.
-    if (!this.#stepChosen) {
-      let fits = Number.POSITIVE_INFINITY;
-      try {
-        fits = autoTurnLimit({
-          freeMb: readMemory().freeMb,
-          kind: bot && providerForBot(bot) === "claude" ? "heavy" : "shared",
-          awakePages: this.#awakePagesFor(botId),
-        });
-      } catch {
-        // No reading: the checks below still apply.
+    const working = this.#workingBotIds();
+    working.delete(botId);
+    let background = 0;
+    for (const id of working) {
+      const turnId = this.#snapshots.get(id)?.activeTurnId;
+      const running = turnId ? this.#mailbox.findDeliveryByTurn(turnId)?.delivery : undefined;
+      if (this.#workKind(running) !== "owner") background += 1;
+    }
+    const costMb = this.#startCostMb(bot);
+    const look = () =>
+      slotFor({
+        limit: this.#turnLimit(),
+        working: working.size,
+        backgroundWorking: background,
+        kind: this.#workKind(delivery),
+        step: memoryStep(readMemory()),
+        roomMb: this.#roomMb(),
+        costMb,
+      });
+    let slot = look();
+    if (slot === "memory") {
+      const client = this.#clients.get("claude");
+      if (client instanceof ClaudeAgentClient && client.closeIdleRuntimesNow().length > 0) {
+        slot = look();
       }
-      if (busy.size >= fits) return "memory";
     }
-    if (!bot || providerForBot(bot) !== "claude") {
-      // Codex and the ACP agents share one process; on a nearly full PC their background turns
-      // still wait (the tools they run need memory too), as before.
-      return readMemory().pressure === "critical" ? "memory" : "free";
-    }
-    const client = this.#clients.get("claude");
-    if (!(client instanceof ClaudeAgentClient)) return "free";
-    if (bot.threadId && client.hasLiveRuntime(bot.threadId)) return "free";
-    if (hasRoomFor(HEAVY_RUNTIME_MB)) return "free";
-    // Adaptive: close idle Claude processes, then look again before making anyone wait.
-    if (client.closeIdleRuntimesNow().length > 0 && hasRoomFor(HEAVY_RUNTIME_MB)) return "free";
-    return "memory";
+    if (slot === "free" && costMb > 0) this.#freshStarts.set(botId, { at: Date.now(), mb: costMb });
+    return slot;
   }
 
   /**
-   * The cap on turns at once (the light way): never above the owner's own number; a level the
-   * owner chose gives that level's number; Automatic allows up to the next level's number and
-   * lets free memory decide in #turnSlot.
+   * The ceiling on coworkers at once: the owner's own number. Only the Light level, when the
+   * owner chose it, keeps one at a time.
    */
   #turnLimit(): number {
-    const own = this.#engineSettings().maxConcurrentTurns;
-    // A level the owner chose: that level's number (never above the owner's own number).
-    if (this.#stepChosen) return Math.max(1, Math.min(own, this.#stepPlan.aiTools));
-    // Automatic: up to the next level's number; free memory then decides in #turnSlot
-    // (background work waits for memory, what the owner types never does).
-    return Math.max(1, Math.min(own, STEP_PLANS[nextStep(this.#step)].aiTools));
+    const own = Math.max(1, this.#engineSettings().maxConcurrentTurns);
+    return this.#stepChosen && this.#step === "light" ? Math.min(own, this.#stepPlan.aiTools) : own;
+  }
+
+  /**
+   * What one coworker costs on this PC, measured while they work (every COST_SAMPLE_MS, one
+   * call of about 4 ms) and kept between starts.
+   */
+  configureTurnCosts(costs: TurnCosts, read: () => ProcessRow[] | null): void {
+    this.#turnCosts = costs;
+    this.#readProcesses = read;
+    if (this.#costTimer) clearInterval(this.#costTimer);
+    let round = 0;
+    this.#costTimer = setInterval(() => {
+      if (this.workingCount() === 0) return;
+      this.#measureTurnCosts();
+      round += 1;
+      if (round % 8 === 0) void this.#turnCosts.save();
+    }, AgentService.COST_SAMPLE_MS);
+    this.#costTimer.unref?.();
+  }
+
+  #measureTurnCosts(): void {
+    try {
+      const rows = this.#readProcesses();
+      if (!rows) return;
+      const working = new Map<AgentProvider, number>();
+      const bots = this.#store.list();
+      for (const [botId, snapshot] of this.#snapshots) {
+        const bot = snapshot.activeTurnId ? bots.find((item) => item.id === botId) : undefined;
+        if (!bot) continue;
+        const provider = providerForBot(bot);
+        working.set(provider, (working.get(provider) ?? 0) + 1);
+      }
+      const programs = new Map<AgentProvider, number>();
+      for (const [provider, client] of this.#clients) {
+        if (client.pid) programs.set(provider, client.pid);
+      }
+      this.#turnCosts.note({ rows, rootPid: process.pid, working, programs });
+    } catch {
+      // A missed reading only means the last value stays.
+    }
+  }
+
+  /** How many can work now, by kind of AI, and the free memory (the line under the number). */
+  workNow(): WorkNow {
+    const working = { heavy: 0, shared: 0 };
+    const idle: { heavy: boolean; costMb: number }[] = [];
+    const busy = this.#workingBotIds();
+    for (const bot of this.#store.list()) {
+      const heavy = providerForBot(bot) === "claude";
+      if (busy.has(bot.id)) working[heavy ? "heavy" : "shared"] += 1;
+      else idle.push({ heavy, costMb: this.#startCostMb(bot) });
+    }
+    const can = canWorkNow({ limit: this.#turnLimit(), working, idle, roomMb: this.#roomMb() });
+    return {
+      total: can.heavy + can.shared,
+      claude: can.heavy,
+      shared: can.shared,
+      freeMb: readMemory().freeMb,
+      allClaude: working.shared === 0 && idle.every((bot) => bot.heavy),
+    };
   }
 
   /** How many coworkers are working right now (a freeze report says how busy the app was). */
@@ -6162,11 +6305,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     let count = 0;
     for (const snapshot of this.#snapshots.values()) if (snapshot.activeTurnId) count += 1;
     return count;
-  }
-
-  /** How many coworkers may work at once right now (Settings shows it beside the owner's number). */
-  turnCapNow(): number {
-    return this.#turnLimit();
   }
 
   /** The light way: this computer's level, picked at start or chosen by the owner. */
@@ -6220,7 +6358,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (before) return;
     const auto = this.#engineSettings().concurrencyMode === "auto";
     // How many are really working (the step for this computer may cap below the owner's number).
-    const limit = this.#busyBotIds().size;
+    const limit = this.#workingBotIds().size;
     const overLimit = reason === "memory" && this.#engineSettings().memoryLimitMb > 0;
     this.#emit({
       type: "notice",
@@ -6280,7 +6418,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           const next = this.#mailbox.nextQueued(botId)?.delivery;
           return {
             botId,
-            fromOwner: next?.sender.kind === "user" && (!next.origin || next.origin === "owner"),
+            kind: this.#workKind(next),
             lastServedAt: this.#lastServedAt.get(botId),
           };
         }),
@@ -8145,7 +8283,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             }))
           : null,
       }));
-    this.#pendingPrompts.set(request.id, { client, id: request.id });
+    this.#pendingPrompts.set(request.id, { client, id: request.id, botId });
+    this.#drainWaitingForSlot();
     this.#emit({ type: "prompt", requestId: request.id, botId, threadId, turnId, questions });
   }
 

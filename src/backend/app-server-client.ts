@@ -156,6 +156,10 @@ export class CodexAppServerClient extends EventEmitter implements AgentClient {
     this.#defaultTimeoutMs = requestTimeoutMs;
   }
 
+  get pid(): number | undefined {
+    return this.#child?.pid;
+  }
+
   get running(): boolean {
     return this.#child !== null;
   }

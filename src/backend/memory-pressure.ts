@@ -81,6 +81,13 @@ export function readMemory(): MemoryReading {
   return { freeMb, totalMb, pressure: RANK[own] > RANK[system] ? own : system };
 }
 
+/** What Sahkarmi may still take under the owner's own limit; without one there is no end. */
+export function roomUnderLimitMb(): number {
+  const current = budget();
+  if (!current || current.limitMb <= 0 || current.usedMb === null) return Number.POSITIVE_INFINITY;
+  return current.limitMb - current.usedMb;
+}
+
 /** What starting one more Claude process (the heaviest thing a turn can start) needs free. */
 export const HEAVY_RUNTIME_MB = 450;
 

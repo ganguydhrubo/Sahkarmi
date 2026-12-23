@@ -1324,6 +1324,23 @@ describe("the built-in browser", () => {
     expect(readFileSync(statePath, "utf8")).toContain("https://b.test/");
   });
 
+  it("puts the least recently used idle page to sleep before one more opens (A16)", async () => {
+    const { browser } = make();
+    const saved = [BrowserHost.MAX_AWAKE_TABS, BrowserHost.PRESSURE_IDLE_MS] as const;
+    BrowserHost.MAX_AWAKE_TABS = 2;
+    try {
+      for (const site of ["one", "two", "three"]) await browser.open(`https://${site}.test/`);
+      // All three were used a moment ago: a coworker may be between two steps on them.
+      expect(browser.awakePageCount()).toBe(3);
+      BrowserHost.PRESSURE_IDLE_MS = -1;
+      await browser.open("https://four.test/");
+      expect(browser.awakePageCount()).toBe(2);
+      expect(browser.listTabs()).toHaveLength(4);
+    } finally {
+      [BrowserHost.MAX_AWAKE_TABS, BrowserHost.PRESSURE_IDLE_MS] = saved;
+    }
+  });
+
   it("uses a sleeping tab of the same site again", async () => {
     const folder = freshFolder();
     writeFileSync(

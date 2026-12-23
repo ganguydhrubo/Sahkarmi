@@ -21,7 +21,7 @@ afterEach(async () => {
 
 describe("engine settings", () => {
   it.each([
-    [{}, { maxConcurrentTurns: 3, watchdogMinutes: 45 }],
+    [{}, { maxConcurrentTurns: 12, watchdogMinutes: 45 }],
     [
       { maxConcurrentTurns: 99, watchdogMinutes: 1 },
       { maxConcurrentTurns: 64, watchdogMinutes: 5 },
@@ -32,7 +32,7 @@ describe("engine settings", () => {
     ],
     [
       { maxConcurrentTurns: "4", watchdogMinutes: Number.NaN },
-      { maxConcurrentTurns: 3, watchdogMinutes: 45 },
+      { maxConcurrentTurns: 12, watchdogMinutes: 45 },
     ],
   ])("keeps %j within limits", (input, expected) => {
     expect(normaliseEngineSettings(input)).toEqual({ ...expected, ...MEMORY_DEFAULTS });

@@ -98,6 +98,7 @@ import { classifyCommand } from "../backend/permission-policy";
 import { PermissionService } from "../backend/permission-service";
 import { PinStore } from "../backend/pin-store";
 import { readPreview } from "../backend/preview-reader";
+import { readProcesses } from "../backend/process-reader";
 import { ProviderSetup } from "../backend/provider-setup";
 import { ResourceAssignmentStore } from "../backend/resource-assignments";
 import { designRoutine } from "../backend/routine-designer";
@@ -116,6 +117,7 @@ import { StartupTimings } from "../backend/startup-timings";
 import { shareWithTailscale, tailscaleStatus, unshareTailscale } from "../backend/tailscale";
 import { ensureTeamMember } from "../backend/team-members";
 import { TelegramBridge } from "../backend/telegram-bridge";
+import { TurnCosts } from "../backend/turn-costs";
 import { UsageDepth } from "../backend/usage-depth";
 import {
   attachmentKind,
@@ -614,13 +616,16 @@ function registerExtensionsIpc(
     env: () => serverEnvironment({}),
   });
   // Shared mode (MCP-7): heavy servers run once per app behind a loopback endpoint.
-  const bridge = new SharedMcpBridge((id) => mcp.sharedLaunch(id));
+  const bridge = new SharedMcpBridge((id) => mcp.sharedLaunch(id), {
+    knownPath: join(app.getPath("userData"), "mcp-known-tools.json"),
+  });
   mcp.setSharedBridge(bridge);
   app.on("will-quit", () => void bridge.close());
   // Windows' current PATH (plus Sahkarmi's own tools), read now and whenever Settings opens.
   void installer.tools
     .refreshManagedPath()
     .then(() => mcp.recheck())
+    .then(() => bridge.loadKnown())
     .then(() => (mcp.hasShared() ? bridge.listen() : undefined))
     .catch(() => {});
   handleTrusted(IPC_CHANNELS.mcpList, () => mcp.list());
@@ -4218,7 +4223,9 @@ if (!hasSingleInstanceLock) {
         () => browserHost?.awakePageCount?.() ?? null,
       );
       service.configureFairTurns(() => features.isEnabled("fair-turns"));
-      service.configureAwakePages((botId) => browserHost?.awakePageCount?.(botId) ?? 0);
+      const turnCosts = new TurnCosts(join(app.getPath("userData"), "turn-costs.json"));
+      await turnCosts.initialize();
+      service.configureTurnCosts(turnCosts, readProcesses);
       browserHost?.configureGuards?.({
         pageBudget: () => features.isEnabled("page-budget"),
         crashGuard: () => features.isEnabled("page-crash-guard"),
@@ -5790,7 +5797,7 @@ function registerEngineIpc(
   });
   handleTrusted(IPC_CHANNELS.orchestratorComputerStep, () => ({
     ...step,
-    capNow: service.turnCapNow(),
+    now: service.workNow(),
   }));
   handleTrusted(IPC_CHANNELS.orchestratorGetEngineSettings, () => engineSettings.get());
   handleTrusted(IPC_CHANNELS.orchestratorSetEngineSettings, async (input: unknown) => {

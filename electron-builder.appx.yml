@@ -7,6 +7,8 @@ asarUnpack:
   - node_modules/@anthropic-ai/claude-agent-sdk-*/**
   # sqlite-vec is loaded by SQLite with the OS loader, which cannot read inside the asar.
   - node_modules/sqlite-vec-windows-x64/**
+  # Reads every program's memory in one Windows call (process-reader.ts).
+  - node_modules/@koromix/koffi-*/**
 artifactName: ${productName}-${version}-${arch}.${ext}
 electronUpdaterCompatibility: ">=2.16"
 electronFuses:
@@ -35,6 +37,9 @@ files:
   - "!node_modules/langsmith/**/*.d.ts"
   - "!node_modules/langsmith/**/*.d.cts"
   - "!node_modules/langsmith/**/*.map"
+  # Koffi's sources are for building it; the app loads the ready library (@koromix).
+  - "!node_modules/koffi/{doc,lib,vendor}/**"
+  - "!node_modules/koffi/**/*.{cc,hh,h,c,S,asm,inc,txt.in}"
   # Source maps (126 MB) are a developer's; the app never reads them (A7b).
   - "!**/*.map"
 # Chromium's own language files only for the app's 17 languages (A7b: 55 files shipped before).

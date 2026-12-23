@@ -3081,11 +3081,11 @@ export interface EngineSettings {
    * a step chosen in Settings is kept. Present only once the owner has chosen.
    */
   computerStep?: import("./computer-step").ComputerStepChoice;
-  /** Coworker turns that may run at the same time (1-8). */
+  /** The most coworkers at the same time (1-64); free memory decides below it (A16). */
   maxConcurrentTurns: number;
   /**
-   * "fixed" (default): maxConcurrentTurns is the cap. "auto": the cap follows the PC's free
-   * memory at each start (1-64), and maxConcurrentTurns is kept for when the owner switches back.
+   * Kept so older settings files stay valid; both now mean the same: maxConcurrentTurns is the
+   * ceiling and free memory decides below it.
    */
   concurrencyMode?: ConcurrencyMode;
   /** A turn with no sign of life (no text, no tool) this long is stopped (5-240 minutes). */
@@ -3110,7 +3110,7 @@ export interface EngineSettings {
 export type ConcurrencyMode = "fixed" | "auto";
 
 export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
-  maxConcurrentTurns: 3,
+  maxConcurrentTurns: 12,
   concurrencyMode: "fixed",
   watchdogMinutes: 45,
   memoryLimitMb: 0,

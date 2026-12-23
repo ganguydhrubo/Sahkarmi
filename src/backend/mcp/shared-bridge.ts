@@ -1,8 +1,9 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { JsonFile } from "../json-file";
 import { killProcessTree } from "./handshake";
 
 /** What the bridge starts for one shared server (the same command a coworker would run). */
@@ -12,6 +13,24 @@ export interface SharedLaunch {
   env: Record<string, string>;
   cwd?: string;
 }
+
+/** What a server said about itself last time, so a chat can start without starting the server. */
+interface Known {
+  /** The command it was read from; another command is another server. */
+  of: string;
+  capabilities: Record<string, unknown>;
+  serverInfo: { name: string; version: string };
+  instructions?: string;
+  tools: unknown[];
+}
+
+const commandKey = (launch: SharedLaunch) =>
+  createHash("sha256")
+    .update(JSON.stringify([launch.command, launch.args, launch.cwd ?? ""]))
+    .digest("hex");
+
+/** A tool may work for a long time (a video, a big file); the coworker's own watchdog rules. */
+const CALL_TIMEOUT_MS = 60 * 60_000;
 
 interface Running {
   client: Client;
@@ -48,6 +67,24 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+function greeting(
+  params: Record<string, unknown>,
+  known: Pick<Known, "capabilities" | "serverInfo" | "instructions">,
+): Record<string, unknown> {
+  const { capabilities } = known;
+  return {
+    protocolVersion:
+      typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-03-26",
+    capabilities: {
+      ...(capabilities.tools ? { tools: { listChanged: false } } : {}),
+      ...(capabilities.resources ? { resources: {} } : {}),
+      ...(capabilities.prompts ? { prompts: {} } : {}),
+    },
+    serverInfo: known.serverInfo,
+    ...(known.instructions ? { instructions: known.instructions } : {}),
+  };
+}
+
 /**
  * Shared mode (MCP-7): a heavy stdio server is started once per app, on first use, and every
  * coworker reaches it through this loopback HTTP endpoint (127.0.0.1, random port, secret token in
@@ -58,15 +95,23 @@ export class SharedMcpBridge {
   readonly #idleMs: number;
   readonly #token = randomBytes(24).toString("hex");
   readonly #running = new Map<string, Running>();
+  readonly #known = new Map<string, Known>();
+  readonly #knownFile: JsonFile<Record<string, Known>> | null;
   readonly #starting = new Map<string, Promise<Running>>();
   #server: Server | null = null;
   #port: number | null = null;
   #listening: Promise<number> | null = null;
   #timer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(resolve: (id: string) => SharedLaunch | null, options: { idleMs?: number } = {}) {
+  constructor(
+    resolve: (id: string) => SharedLaunch | null,
+    options: { idleMs?: number; knownPath?: string } = {},
+  ) {
     this.#resolve = resolve;
     this.#idleMs = options.idleMs ?? 10 * 60_000;
+    this.#knownFile = options.knownPath
+      ? new JsonFile<Record<string, Known>>(options.knownPath, { recoverCorrupt: true })
+      : null;
   }
 
   /** The address a runtime gets for server `id`, or null before `listen()` finished. */
@@ -74,6 +119,17 @@ export class SharedMcpBridge {
     return this.#port === null
       ? null
       : `http://127.0.0.1:${this.#port}/mcp/${this.#token}/${encodeURIComponent(id)}`;
+  }
+
+  /** Reads what the servers said last time (once, before the first chat). */
+  async loadKnown(): Promise<void> {
+    const saved = await this.#knownFile?.read(() => ({}), isRecord as never).catch(() => ({}));
+    for (const [id, known] of Object.entries(saved ?? {})) {
+      const row = known as Partial<Known>;
+      if (typeof row.of === "string" && Array.isArray(row.tools) && isRecord(row.capabilities)) {
+        this.#known.set(id, row as Known);
+      }
+    }
   }
 
   /** Servers that are running right now. */
@@ -167,6 +223,7 @@ export class SharedMcpBridge {
         if (this.#running.get(id) === entry) this.#running.delete(id);
       };
       this.#running.set(id, entry);
+      await this.#learn(id, launch, client);
       return entry;
     })();
     this.#starting.set(id, start);
@@ -175,6 +232,33 @@ export class SharedMcpBridge {
     } finally {
       this.#starting.delete(id);
     }
+  }
+
+  /** Keeps its tools and name: the next chat gets them at once, without starting the server. */
+  async #learn(id: string, launch: SharedLaunch, client: Client): Promise<void> {
+    try {
+      const capabilities = client.getServerCapabilities() ?? {};
+      const listed = capabilities.tools ? await client.listTools() : { tools: [] };
+      // A list in several pages, resources or prompts: always asked from the server itself.
+      if ("nextCursor" in listed && listed.nextCursor) return;
+      this.#known.set(id, {
+        of: commandKey(launch),
+        capabilities: capabilities as Record<string, unknown>,
+        serverInfo: client.getServerVersion() ?? { name: id, version: "0" },
+        ...(client.getInstructions() ? { instructions: client.getInstructions() } : {}),
+        tools: listed.tools,
+      });
+      await this.#knownFile?.write(Object.fromEntries(this.#known)).catch(() => undefined);
+    } catch {
+      // The server works without this; only its next start is not saved.
+    }
+  }
+
+  #knownFor(id: string): Known | null {
+    if (this.#running.has(id)) return null;
+    const known = this.#known.get(id);
+    const launch = this.#resolve(id);
+    return known && launch && known.of === commandKey(launch) ? known : null;
   }
 
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -224,6 +308,10 @@ export class SharedMcpBridge {
     });
     const params = isRecord(message.params) ? message.params : {};
     if (message.method === "ping") return reply({});
+    // It starts at its first use, not at the start of a chat (A16 point 7).
+    const known = this.#knownFor(id);
+    if (known && message.method === "initialize") return reply(greeting(params, known));
+    if (known && message.method === "tools/list") return reply({ tools: known.tools });
     let running: Running;
     try {
       running = await this.#get(id);
@@ -236,23 +324,23 @@ export class SharedMcpBridge {
       const client = running.client;
       switch (message.method) {
         case "initialize": {
-          const capabilities = client.getServerCapabilities() ?? {};
-          return reply({
-            protocolVersion:
-              typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-03-26",
-            capabilities: {
-              ...(capabilities.tools ? { tools: { listChanged: false } } : {}),
-              ...(capabilities.resources ? { resources: {} } : {}),
-              ...(capabilities.prompts ? { prompts: {} } : {}),
-            },
-            serverInfo: client.getServerVersion() ?? { name: id, version: "0" },
-            ...(client.getInstructions() ? { instructions: client.getInstructions() } : {}),
-          });
+          const instructions = client.getInstructions();
+          return reply(
+            greeting(params, {
+              capabilities: (client.getServerCapabilities() ?? {}) as Record<string, unknown>,
+              serverInfo: client.getServerVersion() ?? { name: id, version: "0" },
+              ...(instructions ? { instructions } : {}),
+            }),
+          );
         }
         case "tools/list":
           return reply(await client.listTools(params as never));
         case "tools/call":
-          return reply(await client.callTool(params as never));
+          return reply(
+            await client.callTool(params as never, undefined, {
+              timeout: CALL_TIMEOUT_MS,
+            }),
+          );
         case "resources/list":
           return reply(await client.listResources(params as never));
         case "resources/read":

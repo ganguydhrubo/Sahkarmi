@@ -2838,6 +2838,52 @@ describe.sequential("AgentService", () => {
     expect(started).toEqual(expected);
   });
 
+  it("a coworker waiting for the owner's answer gives its place to the next one (A16)", async () => {
+    process.env.SAHKARMI_FAKE_SERVER_REQUEST = JSON.stringify({
+      method: "item/tool/requestUserInput",
+      params: { itemId: "ask-1", questions: [{ id: "ship", question: "Ship today?" }] },
+    });
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    service.configureEngineSettings(() => ({ ...DEFAULT_ENGINE_SETTINGS, maxConcurrentTurns: 1 }));
+    const asked: string[] = [];
+    service.on("event", (event) => {
+      if (event.type === "prompt") asked.push(event.botId);
+    });
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Plan the dispatch" });
+    await eventually(() => asked.includes("chief"));
+    await service.sendMessage({ botId: "asha-accounts", text: "Second" });
+    await eventually(() => service?.listQueue("asha-accounts").deliveries[0]?.status === "running");
+    expect(service.listQueue("chief").deliveries[0]?.status).toBe("running");
+  });
+
+  it("the number 64 with enough memory lets twelve coworkers work at once (A16)", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    service.configureEngineSettings(() => ({ ...DEFAULT_ENGINE_SETTINGS, maxConcurrentTurns: 64 }));
+    service.setComputerStep({ step: "strong", choice: "strong" });
+    setMemoryProbe({ free: () => 9 * 1024 ** 3, total: () => 16 * 1024 ** 3 });
+    try {
+      await service.initialize();
+      const workspaceId = service.listBots()[0]?.workspaceId ?? "";
+      const team: string[] = [];
+      while (team.length < 12) {
+        team.push((await service.createBot(workspaceId, `Helper ${team.length + 1}`)).id);
+      }
+      for (const botId of team) {
+        await service.sendMessage({ botId, text: "Work", origin: "routine" });
+      }
+      await eventually(
+        () => team.every((botId) => service?.listQueue(botId).deliveries[0]?.status === "running"),
+        15_000,
+      );
+      expect(service.workNow()).toMatchObject({ claude: 0, freeMb: 9 * 1024 });
+    } finally {
+      setMemoryProbe(null);
+    }
+  });
+
   it("Automatic level: background work follows free memory up and down; the owner never waits", async () => {
     const { store, mailbox } = openStores();
     service = new AgentService(store, mailbox, quietBrowser());
@@ -2849,8 +2895,8 @@ describe.sequential("AgentService", () => {
     const retry = AgentService.MEMORY_RETRY_MS;
     AgentService.MEMORY_RETRY_MS = 50;
     const MB = 1024 ** 2;
-    // 1536 MB kept free + 150 MB: one coworker on the shared engine fits.
-    let free = 1_700 * MB;
+    // 1536 MB is kept free and one coworker on the shared engine needs 150 MB: no room.
+    let free = 1_600 * MB;
     setMemoryProbe({ free: () => free, total: () => 8 * 1024 * MB });
     try {
       await service.sendMessage({ botId: "chief", text: "One" });
