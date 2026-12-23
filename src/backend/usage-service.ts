@@ -143,6 +143,9 @@ export class UsageService {
     this.#prune();
   }
 
+  /** Told of every newly used token, once (the owner's limits). */
+  onTokens: ((botId: string | null, tokens: number) => void) | null = null;
+
   record(observation: UsageObservation): void {
     const at = this.#now().toISOString();
     if (observation.kind === "limits") {
@@ -176,6 +179,7 @@ export class UsageService {
       bucket.lastAt = at;
       buckets[key] = bucket;
     };
+    if (tokens > 0) this.onTokens?.(observation.botId, tokens);
     const date = at.slice(0, 10);
     add(this.#state.days, `${date}|${observation.provider}|${observation.botId ?? ""}`);
     if (observation.ownAi) {
@@ -210,6 +214,7 @@ export class UsageService {
     if (store) store.set(observation.counterKey, next);
     else this.#state.counters[observation.counterKey] = next;
     if (tokenDelta <= 0 && costDelta <= 0) return;
+    if (tokenDelta > 0) this.onTokens?.(observation.botId, tokenDelta);
     const key = `${at.slice(0, 10)}|${observation.provider}|${observation.botId ?? ""}`;
     const bucket = this.#state.days[key] ?? { tokens: 0, costUsd: null, turns: 0, lastAt: at };
     bucket.tokens += Math.max(0, tokenDelta);

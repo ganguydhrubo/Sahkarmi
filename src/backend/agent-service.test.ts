@@ -51,6 +51,7 @@ import { RoutineStore } from "./routine-store";
 import type { NewRunEvent } from "./run-events";
 import { LearnedSkills } from "./skill-library";
 import { TurnCosts } from "./turn-costs";
+import { UsageService } from "./usage-service";
 
 let workDir: string;
 let wireLog: string;
@@ -925,6 +926,38 @@ describe.sequential("AgentService", () => {
     enabled = false;
     service.budgetsChanged();
     await eventually(() => completed() === 11, 30_000);
+  });
+
+  it("the owner's token limits: a task stops at its own, a new day's work waits at the day's", async () => {
+    process.env.SAHKARMI_FAKE_CONTEXT_USAGE = "900";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "3000";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const usage = new UsageService(join(workDir, "user-data"));
+    await usage.initialize();
+    service.setUsageService(usage);
+    const budgets = new BudgetStore(join(workDir, "user-data"));
+    await budgets.initialize();
+    await budgets.set({ tokens: { task: 500, day: 800 } });
+    service.configureSafety({ budget: () => budgets });
+    await service.initialize();
+    const notices: AgentEvent[] = [];
+    service.on("event", (event: AgentEvent) => {
+      if (event.type === "notice") notices.push(event);
+    });
+    await service.sendMessage({ botId: "arjun-research", text: "Read all of it" });
+    const queue = () => service?.listQueue("arjun-research");
+    await eventually(() => queue()?.deliveries[0]?.status === "interrupted");
+    expect(notices).toContainEqual(
+      expect.objectContaining({ code: "token_limit", tokenLimit: { limit: 500, stopped: true } }),
+    );
+    await service.sendMessage({ botId: "arjun-research", text: "And the next" });
+    await eventually(() => queue()?.paused === true);
+    expect(queue()?.deliveries.filter((one) => one.status === "queued")).toHaveLength(1);
+    expect(notices).toContainEqual(
+      expect.objectContaining({ code: "budget_limit", tokenLimit: { limit: 800, stopped: false } }),
+    );
   });
 
   it("a card says who started the request (approval provenance)", async () => {
@@ -3682,11 +3715,10 @@ describe("AgentService team, authority and accounts", () => {
     });
     // Any message wakes the queue; the job given by a colleague runs in it.
     await target.sendMessage({ botId: "arjun-research", text: "Good morning" });
-    await eventually(
-      () =>
-        target
-          .listQueue("arjun-research")
-          .deliveries.filter((delivery) => delivery.status === "completed").length === 2,
+    await eventually(() =>
+      target
+        .listQueue("arjun-research")
+        .deliveries.some((delivery) => delivery.text === text && delivery.status === "completed"),
     );
     await target.sendMessage({ botId: "asha-accounts", text: "Start" });
     const answer = await toolAnswer();

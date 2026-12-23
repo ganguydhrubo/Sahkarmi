@@ -9,6 +9,7 @@ import {
   memoryCategory,
   moreFromTags,
 } from "../shared/agent-memory";
+import { aiKind, mayMove } from "../shared/ai-fit";
 import {
   type ComputerStep,
   STEP_PLANS,
@@ -568,8 +569,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Looks again for free memory while a coworker waits for it (no turn may end meanwhile). */
   #memoryRetryTimer: ReturnType<typeof setTimeout> | null = null;
   #runEvents: ((event: NewRunEvent) => void) | null = null;
+  /** Tokens of each coworker's task so far, over all its tries (the owner's limit per task). */
+  readonly #taskTokens = new Map<string, { task: string; used: number }>();
+  /** Tokens counted since each coworker's turn began, for AIs that give only a total. */
+  readonly #turnSpent = new Map<string, number>();
   /** Tokens the runtime reported for each coworker's current turn, when it does. */
-  readonly #turnTokens = new Map<string, { input: number | null; output: number | null }>();
+  readonly #turnTokens = new Map<
+    string,
+    { input: number | null; output: number | null; cached: number | null }
+  >();
   /** Last sign of life from each coworker's running turn (the no-progress watchdog). */
   readonly #progressAt = new Map<string, number>();
   #watchdogTimer: NodeJS.Timeout | null = null;
@@ -903,6 +911,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   setUsageService(usage: UsageService): void {
     this.#usage = usage;
+    usage.onTokens = (botId, tokens) => this.#noteTokens(botId, tokens);
   }
 
   /** The owner's ChatGPT and Claude accounts: where to go when one reaches its usage limit. */
@@ -2099,7 +2108,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     try {
       const budget = this.#budget();
       const hit = budget?.coworkerLimitReached(botId);
-      if (!hit) return false;
+      const tokenHit = hit ? null : this.#tokenHold(botId, budget);
+      if (!hit && !tokenHit) return false;
       this.#budgetHeld.add(botId);
       if (!this.#mailbox.listQueue(botId).paused) {
         this.#budgetPaused.add(botId);
@@ -2116,13 +2126,45 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           type: "notice",
           botId,
           code: "budget_limit",
-          message: `${name} reached its limit of ${hit.limit} replies today, so it paused before the next one. Waiting messages stay in its queue. To go on, raise or clear the limit in Settings > Features > Work limits; it also resets tomorrow.`,
+          ...(tokenHit ? { tokenLimit: { limit: tokenHit.limit, stopped: false } } : {}),
+          message: tokenHit
+            ? `Your limit of ${tokenHit.limit} AI tokens for this ${tokenHit.of} is reached, so ${name} waits. Change it in Settings > Features > Work limits.`
+            : `${name} reached its limit of ${hit?.limit} replies today, so it paused before the next one. Waiting messages stay in its queue. To go on, raise or clear the limit in Settings > Features > Work limits; it also resets tomorrow.`,
         });
       }
       return true;
     } catch {
       return false;
     }
+  }
+
+  /** The owner's token limit for the day or month, for a coworker whose AI is outside this PC. */
+  #tokenHold(botId: string, budget: CoworkerBudget | null) {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    if (!bot || aiKind(bot.model, this.#outsideOwnAis()).here) return null;
+    return budget?.tokenLimitReached?.() ?? null;
+  }
+
+  /** Counts what an AI outside used against the owner's limits; one on this PC costs nothing. */
+  #noteTokens(botId: string | null, tokens: number): void {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    if (!bot) return;
+    this.#turnSpent.set(bot.id, (this.#turnSpent.get(bot.id) ?? 0) + tokens);
+    if (aiKind(bot.model, this.#outsideOwnAis()).here) return;
+    const budget = this.#budget();
+    budget?.recordTokens?.(tokens);
+    const turnId = this.#snapshots.get(bot.id)?.activeTurnId;
+    const delivery = turnId ? this.#mailbox.findDeliveryByTurn(turnId)?.delivery : null;
+    if (!turnId || !delivery) return;
+    const task = this.#firstDelivery(bot.id, delivery.id);
+    const before = this.#taskTokens.get(bot.id);
+    const used = (before?.task === task ? before.used : 0) + tokens;
+    this.#taskTokens.set(bot.id, { task, used });
+    const hit = budget?.tokenLimitReached?.(used);
+    if (hit?.of !== "task" || this.#stopCauses.has(turnId)) return;
+    void this.stopTurn(bot.id, turnId, "token-limit", hit.limit).catch((error) =>
+      this.#emitError("token_limit_stop_failed", error, bot.id),
+    );
   }
 
   #recordBudgetTurn(botId: string): void {
@@ -3921,14 +3963,29 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * Stops one turn without pausing the coworker's queue (unlike the owner's Stop): used by the
    * watchdog and by a cancelled team run. The coworker's chat says why.
    */
-  async stopTurn(botId: string, turnId: string, reason: "watchdog" | "team-run"): Promise<void> {
+  async stopTurn(
+    botId: string,
+    turnId: string,
+    reason: "watchdog" | "team-run" | "token-limit",
+    limit = 0,
+  ): Promise<void> {
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     if (!bot?.threadId) return;
     const client = this.#clientForBot(bot);
     if (!client) return;
     await this.#cancelPausedToolCalls(botId);
-    this.#stopCauses.set(turnId, reason);
+    this.#stopCauses.set(turnId, reason === "token-limit" ? "interrupted-other" : reason);
     await client.request("turn/interrupt", { threadId: bot.threadId, turnId });
+    if (reason === "token-limit") {
+      this.#emit({
+        type: "notice",
+        botId,
+        code: "token_limit",
+        tokenLimit: { limit, stopped: true },
+        message: `Stopped: this task reached your limit of ${limit} AI tokens. Change it in Settings > Features > Work limits.`,
+      });
+      return;
+    }
     const minutes = this.#engineSettings().watchdogMinutes;
     this.#emit({
       type: "notice",
@@ -7956,7 +8013,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const last = getRecord(usage, "last");
         const input = finiteNumberOrNull(last?.inputTokens);
         const output = finiteNumberOrNull(last?.outputTokens);
-        if (input !== null || output !== null) this.#turnTokens.set(botId, { input, output });
+        const cached = finiteNumberOrNull(last?.cachedInputTokens);
+        if (input !== null || output !== null)
+          this.#turnTokens.set(botId, { input, output, cached });
         const total = finiteNumberOrNull(getRecord(usage, "total")?.totalTokens);
         if (total !== null) {
           this.#usage?.record({
@@ -9124,6 +9183,51 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#emitQueue(botId);
   }
 
+  #outsideOwnAis: () => ReadonlySet<string> = () => new Set();
+  /** Coworkers told once that their work stayed on this PC. */
+  readonly #toldKeptHere = new Set<string>();
+
+  /** The owner's own AIs at a company's address; every other own AI counts as on this PC. */
+  setOutsideOwnAis(list: () => ReadonlySet<string>): void {
+    this.#outsideOwnAis = list;
+  }
+
+  /** Why this AI cannot take a task now, or null: its limit, sign-in, or this PC's memory. */
+  aiBlocked(model: BotSummary["model"]): string | null {
+    const provider = providerForModel(model);
+    if (!ownAiProviderOf(model) && this.#limitWatch.limited(provider))
+      return "its AI is at its limit";
+    const state = this.#providerState(provider);
+    if (state !== null && ["sign-in-required", "not-installed", "outdated"].includes(state)) {
+      return "its AI is not ready";
+    }
+    if (!this.#clients.has(provider) && readMemory().pressure === "critical") {
+      return "this PC has too little free memory to start its AI";
+    }
+    return null;
+  }
+
+  /**
+   * May this coworker's work go to `model` without the owner? Never off this PC, and never from
+   * a free AI to a charged one the owner did not put in the backup order (shared/ai-fit.ts).
+   */
+  #mayMoveItself(bot: BotSummary, model: BotSummary["model"]): boolean {
+    const outside = this.#outsideOwnAis();
+    const ordered = this.#backupOrder().includes(providerForModel(model));
+    const from = aiKind(bot.model, outside);
+    if (mayMove(from, aiKind(model, outside), ordered)) return true;
+    if (from.here && !this.#toldKeptHere.has(bot.id)) {
+      this.#toldKeptHere.add(bot.id);
+      this.#emit({
+        type: "notice",
+        botId: bot.id,
+        code: "ai_kept_here",
+        message: `${bot.name}'s AI on this PC did not finish this, and the work was not sent to an AI outside. To use another AI, pick it under the message box.`,
+      });
+    }
+    return false;
+  }
+
   configureRunEvents(recorder: ((event: NewRunEvent) => void) | null): void {
     this.#runEvents = recorder;
   }
@@ -9149,7 +9253,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     snapshot: ConversationSnapshot,
     failReason: TurnFailReason | null,
   ): void {
-    const tokens = this.#turnTokens.get(botId) ?? null;
+    const spent = this.#turnSpent.get(botId) ?? null;
+    this.#turnSpent.delete(botId);
+    // Most AIs give one total: it is kept as input, with no output.
+    const tokens =
+      this.#turnTokens.get(botId) ??
+      (spent === null ? null : { input: spent, output: null, cached: null });
     this.#turnTokens.delete(botId);
     const firstOutputAt = this.#turnFirstOutputAt.get(botId) ?? null;
     this.#turnFirstOutputAt.delete(botId);
@@ -9176,6 +9285,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ).length,
         inputTokens: tokens?.input ?? null,
         outputTokens: tokens?.output ?? null,
+        cachedTokens: tokens?.cached ?? null,
+        covered: Boolean(bot && this.#ownRuntime.get(botId)?.fallbackModel === bot.model),
         taskId: delivery ? this.#firstDelivery(botId, delivery.id) : null,
         turnId,
         kind: delivery ? classifyTask(delivery.text).category : null,
@@ -9956,7 +10067,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     stayUntil?: number,
   ): Promise<boolean> {
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
-    if (!bot || !this.#canResend(delivery)) return false;
+    if (!bot || !this.#mayMoveItself(bot, model) || !this.#canResend(delivery)) return false;
     try {
       await this.#resend(botId, delivery, {
         prepare: () => this.#coverOn(bot, model, stayUntil),
@@ -10060,12 +10171,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     if (!bot || this.#backupOrder().length === 0) return false;
     const from = providerForBot(bot);
-    const until = this.#limitWatch.mark(from, limitResetFromText(reason));
+    // An own AI has its own limit; it says nothing about the free AI that shares its program.
+    const own = Boolean(ownAiProviderOf(bot.model));
+    const reset = limitResetFromText(reason);
+    const until = own ? reset : this.#limitWatch.mark(from, reset);
     // The account health card shows the limit and when it is back.
     this.#emit({ type: "status", status: this.getStatus() });
     const target = this.#backupFor(from);
     if (!target) return false;
     const model = DEFAULT_MODEL_FOR_PROVIDER[target];
+    if (!this.#mayMoveItself(bot, model)) return false;
     const line = `${sentenceStart(friendlyAiName(from))}'s limit is used up, so ${friendlyAiName(target)} is carrying on from where it stopped.`;
     if (this.#canResend(delivery)) {
       return this.#fallBackTo(botId, delivery, model, () => line, until);
@@ -10092,7 +10207,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   async #moveAheadOfLimit(botId: string): Promise<void> {
     if (this.#backupOrder().length === 0) return;
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
-    if (!bot) return;
+    if (!bot || ownAiProviderOf(bot.model)) return;
     const from = providerForBot(bot);
     const until = this.#limitWatch.until(from);
     if (until === null) return;
@@ -10964,6 +11079,8 @@ ${ownerInstruction ?? ""}`;
 export interface CoworkerBudget {
   coworkerLimitReached(botId: string): { limit: number; used: number } | null;
   recordTurn(botId: string): void;
+  recordTokens?(tokens: number): void;
+  tokenLimitReached?(task?: number): { limit: number; of: "task" | "day" | "month" } | null;
 }
 
 /** Claude tools that run a command (taint-guard: "commands"). MCP tools are not commands. */

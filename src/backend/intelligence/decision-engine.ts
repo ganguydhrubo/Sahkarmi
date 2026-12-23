@@ -29,6 +29,8 @@ export interface Candidate {
   /** False when it cannot take work (removed, its AI not set up, another workspace). */
   available: boolean;
   unavailableReason?: string;
+  /** Costs the owner nothing (a free AI, or one on this PC). */
+  free?: boolean;
 }
 
 export interface RankedCandidate {
@@ -93,6 +95,8 @@ export interface RankOptions {
   /** Penalty weights (0..1) for slowness relative to the slowest candidate and for waiting. */
   latencyWeight?: number;
   waitWeight?: number;
+  /** Light work leans to a free AI; it never outweighs a clearly better record. */
+  light?: boolean;
 }
 
 /** Evidence a coworker needs on a kind of work before it may replace the default. */
@@ -238,7 +242,8 @@ export function rankCandidates(
           : item.lower;
     const latency = slowest > 0 && item.medianMs !== null ? item.medianMs / slowest : 0;
     const wait = Math.min(1, item.waitMs / WAIT_SCALE_MS);
-    item.score = round(base - latencyWeight * latency - waitWeight * wait);
+    const free = options.light && candidates.find((one) => one.botId === item.botId)?.free;
+    item.score = round(base - latencyWeight * latency - waitWeight * wait + (free ? 0.05 : 0));
   }
   ranked.sort(
     (a, b) =>

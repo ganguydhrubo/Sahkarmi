@@ -52,6 +52,34 @@ describe("BudgetStore", () => {
     expect(reopened.teamRunSteps()).toBe(12);
   });
 
+  it("holds the owner's AI token limits for a task, a day and a month", async () => {
+    let now = new Date(2026, 10, 29, 10, 0);
+    const store = new BudgetStore(root, () => now);
+    await store.initialize();
+    store.recordTokens(5_000);
+    expect(store.tokenLimitReached(9_999_999)).toBeNull();
+    await store.set({ tokens: { task: 100, day: 1_000 } });
+    expect(store.tokenLimitReached(99)).toBeNull();
+    expect(store.tokenLimitReached(100)).toEqual({ limit: 100, of: "task" });
+    store.recordTokens(1_000);
+    expect(store.tokenLimitReached()).toEqual({ limit: 1_000, of: "day" });
+    now = new Date(2026, 10, 30, 10, 0);
+    expect(store.tokenLimitReached()).toBeNull();
+    await store.set({ tokens: { day: null, month: 1_500 } });
+    store.recordTokens(500);
+    expect(store.tokenLimitReached()).toEqual({ limit: 1_500, of: "month" });
+    await store.set({});
+    const reopened = new BudgetStore(root, () => now);
+    await reopened.initialize();
+    expect(reopened.get()).toMatchObject({
+      tokens: { task: 100, day: null, month: 1_500 },
+      tokensUsed: { day: 500, month: 1_500 },
+    });
+    now = new Date(2026, 11, 1, 10, 0);
+    expect(reopened.tokenLimitReached()).toBeNull();
+    await expect(store.set({ tokens: { day: -1 } })).rejects.toThrow(/whole number/);
+  });
+
   it("a damaged file means no limits, never a failure", async () => {
     await writeFile(join(root, "budgets.json"), "{not json");
     const store = new BudgetStore(root);

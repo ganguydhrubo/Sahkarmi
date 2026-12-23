@@ -413,6 +413,16 @@ describe("IntelligenceService", () => {
     expect(recommendation.candidates[0]?.botId).toBe("tara");
     // Another workspace's coworker is never a candidate here.
     expect(recommendation.candidates.some((item) => item.botId === "other")).toBe(false);
+
+    // The better one is no choice when the usual one is free, or keeps its work on this PC.
+    const usual = app.bots[0] as BotSummary;
+    for (const model of ["opencode-free", "opencode:sahkarmi-home/llama"]) {
+      usual.model = model as BotSummary["model"];
+      expect(service.routeTeamTask(input)).toMatchObject({ botId: "dev" });
+      expect(
+        service.recommend({ text: "Fix it", role: "code", defaultBotId: "dev" }),
+      ).toMatchObject({ chosenBotId: "dev" });
+    }
   });
 
   it("reassigns only on evidence and only in adaptive mode", async () => {

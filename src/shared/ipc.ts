@@ -2793,6 +2793,8 @@ export type AgentEvent =
       botId: string;
       code: string;
       message: string;
+      /** The owner's own limit of AI tokens stopped or holds the work (shown translated). */
+      tokenLimit?: { limit: number; stopped: boolean };
       /** A message waits to start: why, and how many coworkers work now (shown translated). */
       wait?: { reason: "memory" | "memory-limit" | "busy"; working: number };
       /** An AI reached its limit and another took over (C2); `resend`: send the last message again. */
@@ -3324,12 +3326,22 @@ export interface BudgetSettings {
   teamRunSteps: number | null;
   /** Replies started today by coworkers that have a limit. */
   usedToday: Record<string, number>;
+  /** AI tokens at AIs outside this PC, as the AIs report them; null is no limit. */
+  tokens: AiTokenLimits;
+  tokensUsed: { day: number; month: number };
+}
+
+export interface AiTokenLimits {
+  task: number | null;
+  day: number | null;
+  month: number | null;
 }
 
 export interface SetBudgetInput {
   /** Coworker id → new limit, or null to remove it. */
   coworkers?: Record<string, number | null>;
   teamRunSteps?: number | null;
+  tokens?: Partial<AiTokenLimits>;
 }
 
 /** How hard the agent engine may work this PC. Owner-editable in Settings > Features. */
@@ -3466,6 +3478,10 @@ export interface RunEvent {
   mode?: "quick" | "careful" | "free" | null;
   /** How often the owner was asked; kept, unlike the other extra facts. */
   approvals?: number;
+  /** Another AI took over for this message; otherwise the coworker's own AI did it. */
+  covered?: boolean;
+  /** Input the AI took from its own memory instead of reading it again. */
+  cachedTokens?: number | null;
   filesMade?: number;
 }
 

@@ -1,8 +1,10 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { BotSummary, BudgetSettings, SetBudgetInput } from "../../../shared/ipc";
+import { aiWord } from "../ai-words";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { t } from "../i18n";
+import { language } from "../preferences";
 
 /**
  * Settings > Features > Work limits: replies a day per coworker and steps per team run.
@@ -69,6 +71,31 @@ export function BudgetSettingsPanel() {
               onChange={(event) => void save({ teamRunSteps: limitFrom(event) })}
             />
           </label>
+          <For each={["task", "day", "month"] as const}>
+            {(span) => (
+              <label class="engine-setting">
+                <span>{aiWord(`per-${span}`)}</span>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder={t("budgetNoLimit")}
+                  value={current().tokens?.[span] ?? ""}
+                  onChange={(event) => void save({ tokens: { [span]: limitFrom(event) } })}
+                />
+                <Show when={span !== "task" && current().tokens?.[span]}>
+                  <small class="settings-meta">
+                    {aiWord("used", {
+                      n: (span === "day"
+                        ? current().tokensUsed.day
+                        : current().tokensUsed.month
+                      ).toLocaleString(language()),
+                    })}
+                  </small>
+                </Show>
+              </label>
+            )}
+          </For>
+          <p class="settings-meta">{aiWord("limit-hint")}</p>
           <For each={bots()}>
             {(bot) => (
               <label class="engine-setting">

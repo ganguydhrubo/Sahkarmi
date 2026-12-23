@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { Portal } from "solid-js/web";
+import { isFreeModel, isOwnAiModel } from "../../../shared/ai-fit";
 import {
   ACP_AGENT_PROVIDERS,
   type AgentModelId,
@@ -11,24 +12,12 @@ import {
   PROVIDER_LABELS,
   providerForModel,
 } from "../../../shared/ipc";
+import { aiStateNow, aiStateWord } from "../ai-words";
 import { allCommands, runCommand } from "../commands";
 import { t } from "../i18n";
 import { ProviderLogo } from "./ProviderLogo";
 
-const FREE_OPENCODE_MODEL = /^opencode:opencode\/[^/]+-free$/;
-const OWN_AI_MODEL = /^opencode:sahkarmi-[a-z0-9]{1,8}\//;
-
-/** True for the models OpenCode offers at no cost. */
-export function isFreeModel(id: string): boolean {
-  return (
-    id === "opencode-free" || id === "opencode:opencode/big-pickle" || FREE_OPENCODE_MODEL.test(id)
-  );
-}
-
-/** True for a model served through the owner's own AI connection. */
-export function isOwnAiModel(id: string): boolean {
-  return OWN_AI_MODEL.test(id);
-}
+export { isFreeModel, isOwnAiModel };
 
 const FIXED_RAIL: AgentProviderId[] = ["opencode", "claude", "codex", "antigravity"];
 
@@ -37,13 +26,6 @@ const TOOL_NAMES: Partial<Record<AgentProviderId, string>> = {
   codex: "Codex CLI",
   antigravity: "Google Antigravity",
   opencode: "OpenCode",
-};
-
-const STATE_TEXT: Partial<Record<AgentProviderStatus["state"], string>> = {
-  "sign-in-required": "Sign in required",
-  "not-installed": "Not installed",
-  outdated: "Update required",
-  error: "Unavailable",
 };
 
 const POPOVER_MARGIN = 12;
@@ -162,13 +144,14 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
 
   const summaryOf = (provider: AgentProviderId) => {
     const status = statusOf(provider);
-    if (status.state === "available") {
+    const state = aiStateNow(status);
+    if (state === "ready") {
       return status.version
         ? `${status.version} (${toolName(provider)})`
         : `${toolName(provider)} ready`;
     }
     if (status.reason === "sign-in-ended") return t("connectSignInEnded");
-    return status.message || (STATE_TEXT[status.state] ?? "Checking");
+    return status.message ? `${aiStateWord(state)} · ${status.message}` : aiStateWord(state);
   };
 
   const currentProvider = () => providerForModel(props.value);

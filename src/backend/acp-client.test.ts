@@ -4,7 +4,11 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type ConversationSnapshot, DEFAULT_MODEL_FOR_PROVIDER } from "../shared/ipc";
+import {
+  type ConversationSnapshot,
+  DEFAULT_ENGINE_SETTINGS,
+  DEFAULT_MODEL_FOR_PROVIDER,
+} from "../shared/ipc";
 import {
   closestEffort,
   MCP_SERVER_SKIPPED_HINT,
@@ -14,7 +18,7 @@ import {
   stripPrivateNotes,
 } from "./acp-client";
 import { createOpenCodeClient, openCodeModelValue, readAntigravityAccount } from "./acp-providers";
-import { AgentService } from "./agent-service";
+import { AgentService, setTransientRetryDelaysForTests } from "./agent-service";
 import { ApprovalStore } from "./approval-store";
 import { BotStore } from "./bot-store";
 import type { BrowserHost } from "./browser-host";
@@ -602,6 +606,43 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
       delete process.env.SAHKARMI_ACP_SILENT_TURN_MS;
       delete process.env.SAHKARMI_FREE_LIMIT_PROBE_MS;
       delete process.env.SAHKARMI_FREE_LIMIT_CONFIRM_MS;
+    }
+  });
+
+  it.each([
+    ["it is too busy", "break now"],
+    ["it says its limit is used up", "break now, limit"],
+  ])("never sends work of an AI on this PC to one outside when %s", async (_why, text) => {
+    process.env.SAHKARMI_ANTIGRAVITY_PATH = process.env.SAHKARMI_OPENCODE_PATH;
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.SAHKARMI_FAKE_OWN_AI = "1";
+    setTransientRetryDelaysForTests([20, 20]);
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "opencode");
+      // Even the owner's own backup order does not take work off this PC.
+      service.configureEngineSettings(() => ({
+        ...DEFAULT_ENGINE_SETTINGS,
+        backupOrder: ["antigravity"],
+      }));
+      const events: Array<{ type: string; code?: string }> = [];
+      service.on("event", (event) => events.push(event as { type: string; code?: string }));
+      await service.initialize();
+      await service.ensureProvider("antigravity");
+      const own = "opencode:sahkarmi-home/llama" as never;
+      await service.updateBot({ botId: "meera-support", model: own });
+      const told = () => events.filter((event) => event.code === "ai_kept_here").length;
+      await service.sendMessage({ botId: "meera-support", text });
+      await waitFor(
+        () => told() > 0 || service?.listBots().some((bot) => bot.model === "antigravity-default"),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(service.listBots().find((bot) => bot.id === "meera-support")?.model).toBe(own);
+      expect(told()).toBe(1);
+    } finally {
+      delete process.env.SAHKARMI_FAKE_OWN_AI;
+      setTransientRetryDelaysForTests();
     }
   });
 
@@ -1517,7 +1558,7 @@ async function handle(message) {
     fs.appendFileSync(process.env.SAHKARMI_FAKE_ACP_LOG + ".sessions", newId + String.fromCharCode(10));
     cwdBySession[newId] = params.cwd; lastCwd = params.cwd;
     serversBySession[newId] = params.mcpServers.map((server) => server.name);
-    return write({ id, result: { sessionId: newId, configOptions: [{ id: "model", category: "model", type: "select", currentValue: "anthropic/x", options: [{ value: "opencode/big-pickle", name: "Big Pickle" }, { value: "opencode/nemotron-free", name: "Nemotron" }, { value: "anthropic/x", name: "X" }] }] } });
+    return write({ id, result: { sessionId: newId, configOptions: [{ id: "model", category: "model", type: "select", currentValue: "anthropic/x", options: [...(process.env.SAHKARMI_FAKE_OWN_AI ? [{ value: "sahkarmi-home/llama", name: "Llama" }] : []), { value: "opencode/big-pickle", name: "Big Pickle" }, { value: "opencode/nemotron-free", name: "Nemotron" }, { value: "anthropic/x", name: "X" }] }] } });
   }
   if (method === "session/set_config_option") {
     if (process.env.SAHKARMI_FAKE_STALL_CONFIG === "1") return;
@@ -1530,6 +1571,7 @@ async function handle(message) {
     const text = params.prompt.map((part) => part.text || "").join(" ");
     const sessionId = params.sessionId;
     // Empty once per test (the log is shared by every fake process): the re-send must get an answer.
+    if (text.includes("break now")) return write({ id, error: { code: -32603, message: text.includes("limit") ? "You exceeded your current quota" : "503 service overloaded" } });
     if (text.includes("say nothing") && !fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, "utf8").includes("say-nothing-done")) { log({ method: "say-nothing-done" }); return write({ id, result: { stopReason: "end_turn" } }); }
     // Google's limit on the first account only: stderr says so, the turn ends with nothing.
     if (text.includes("hit quota") && agent === "antigravity" && !process.env.GEMINI_HOME) {

@@ -102,7 +102,7 @@ import { memoriesCsv } from "../backend/memory/memory-export";
 import { readMemory, setMemoryBudget } from "../backend/memory-pressure";
 import { MyChromeBridge } from "../backend/my-chrome-bridge";
 import { OrchestratorStore } from "../backend/orchestrator-store";
-import { fetchModelNames, OWN_AI_DEFAULT_URL, OwnAiStore } from "../backend/own-ai";
+import { fetchModelNames, OWN_AI_DEFAULT_URL, OwnAiStore, outsideOwnAis } from "../backend/own-ai";
 import { findOwnAiModels, testOwnAiKey } from "../backend/own-ai-test-key";
 import { classifyCommand } from "../backend/permission-policy";
 import { PermissionService } from "../backend/permission-service";
@@ -4458,6 +4458,7 @@ if (!hasSingleInstanceLock) {
         });
         ownAi = own;
         service.setOwnAiEnvironment(() => own.openCodeEnvironment());
+        service.setOutsideOwnAis(() => outsideOwnAis(own.list()));
         // OpenCode may already be up without them: start it again once, only when there are any.
         if (own.list().length > 0) void service.reloadOwnAi().catch(() => undefined);
       }
@@ -4927,6 +4928,8 @@ if (!hasSingleInstanceLock) {
           readConversation: (botId) => service.readConversation(botId),
           sharedRoot: () => store.sharedRoot,
           spentBy: (botId) => usageService?.spentBy(botId) ?? null,
+          outsideOwnAis: () => outsideOwnAis(ownAi?.list() ?? []),
+          aiBlocked: (model) => service.aiBlocked(model),
           memory: () => readMemory(),
           getRun: (runId) => orchestratorStore.getRun(runId),
           runtimes: async () => (await appMemory.status()).groups,
@@ -6749,6 +6752,16 @@ function registerBudgetIpc(service: AgentService, budgets: BudgetStore): void {
         throw new Error("Invalid work limits.");
       }
       patch.teamRunSteps = input.teamRunSteps;
+    }
+    if (input.tokens !== undefined) {
+      if (!isObject(input.tokens)) throw new Error("Invalid work limits.");
+      patch.tokens = {};
+      for (const span of ["task", "day", "month"] as const) {
+        const limit = input.tokens[span];
+        if (limit === undefined) continue;
+        if (limit !== null && typeof limit !== "number") throw new Error("Invalid work limits.");
+        patch.tokens[span] = limit;
+      }
     }
     const saved = await budgets.set(patch);
     service.budgetsChanged();

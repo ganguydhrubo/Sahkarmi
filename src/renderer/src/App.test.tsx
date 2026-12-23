@@ -2292,11 +2292,11 @@ describe("first run: choosing an AI", () => {
     // The set-up screen loads on demand (it is not on the first screen).
     expect(await screen.findByRole("dialog", { name: review })).toBeInTheDocument();
     const group = screen.getByRole("radiogroup", { name: "Default AI" });
-    expect(within(group).getByRole("radio", { name: /ChatGPT.*Available/ })).toBeChecked();
+    expect(within(group).getByRole("radio", { name: /ChatGPT.*Ready/ })).toBeChecked();
     for (const email of ["alex@example.com", "claude@example.com"]) {
       expect(within(group).getByText(email)).toBeInTheDocument();
     }
-    await fireEvent.click(within(group).getByRole("radio", { name: /Claude.*Available/ }));
+    await fireEvent.click(within(group).getByRole("radio", { name: /Claude.*Ready/ }));
     await tap("Save changes");
     expect(vi.mocked(window.sahkarmi.saveSetup)).toHaveBeenLastCalledWith({
       preferredProvider: "claude",
@@ -2466,12 +2466,14 @@ describe("onboarding a coworker", () => {
     const picker = await openPicker(await screen.findByRole("button", { name: STARTER_MODEL }));
     expect(within(picker).getByRole("tab", { name: /^ChatGPT \(Codex\): 0.144.1/ })).toBeEnabled();
     const claudeTab = within(picker).getByRole("tab", {
-      name: "Claude: Claude CLI was not found.",
+      name: "Claude: Not installed · Claude CLI was not found.",
     });
     expect(claudeTab).toBeEnabled();
 
     await fireEvent.click(claudeTab);
-    expect(within(picker).getByText("Claude CLI was not found.")).toBeInTheDocument();
+    expect(
+      within(picker).getByText("Not installed · Claude CLI was not found."),
+    ).toBeInTheDocument();
     expect(within(picker).getByRole("option", { name: "Claude Opus 5, default" })).toBeDisabled();
   });
 });
@@ -2524,9 +2526,11 @@ describe("model picker", () => {
 
     const picker = await openPicker(screen.getByRole("button", { name: "Agent model: Luna" }));
     await fireEvent.click(
-      within(picker).getByRole("tab", { name: /Claude: Claude CLI was not found/ }),
+      within(picker).getByRole("tab", { name: /Claude: Not installed · Claude CLI was not found/ }),
     );
-    expect(within(picker).getByText("Claude CLI was not found.")).toBeInTheDocument();
+    expect(
+      within(picker).getByText("Not installed · Claude CLI was not found."),
+    ).toBeInTheDocument();
     expect(within(picker).getByRole("option", { name: "Claude Opus 5, default" })).toBeDisabled();
     expect(vi.mocked(window.sahkarmi.agent.updateBot)).not.toHaveBeenCalled();
   });

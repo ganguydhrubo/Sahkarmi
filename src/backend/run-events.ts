@@ -26,6 +26,8 @@ interface Row {
   kind: string | null;
   fail_reason: string | null;
   approvals: number | null;
+  covered: number | null;
+  cached_tokens: number | null;
 }
 
 function toEvent(row: Row): RunEvent {
@@ -47,6 +49,8 @@ function toEvent(row: Row): RunEvent {
     kind: row.kind,
     failReason: row.fail_reason as RunEvent["failReason"],
     approvals: row.approvals ?? 0,
+    covered: row.covered === 1,
+    cachedTokens: row.cached_tokens,
   };
 }
 
@@ -117,6 +121,8 @@ export class RunEventStore {
       ["kind", "TEXT"],
       ["fail_reason", "TEXT"],
       ["approvals", "INTEGER"],
+      ["covered", "INTEGER"],
+      ["cached_tokens", "INTEGER"],
     ]) {
       if (columns.some((column) => column.name === name)) continue;
       this.#db.exec(`ALTER TABLE run_events ADD COLUMN ${name} ${type}`);
@@ -127,7 +133,7 @@ export class RunEventStore {
     if (this.#closed) return;
     this.#db
       .prepare(
-        "INSERT INTO run_events (bot_id, bot_name, provider, model, origin, outcome, started_at, duration_ms, tool_count, input_tokens, output_tokens, task_id, turn_id, kind, fail_reason, approvals) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO run_events (bot_id, bot_name, provider, model, origin, outcome, started_at, duration_ms, tool_count, input_tokens, output_tokens, task_id, turn_id, kind, fail_reason, approvals, covered, cached_tokens) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         event.botId,
@@ -146,6 +152,8 @@ export class RunEventStore {
         event.kind ?? null,
         event.failReason ?? null,
         event.approvals ?? 0,
+        event.covered ? 1 : 0,
+        event.cachedTokens ?? null,
       );
     this.#db
       .prepare(

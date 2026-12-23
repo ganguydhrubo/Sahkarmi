@@ -213,7 +213,7 @@ describe("ProviderModelPicker popover", () => {
       "OpenCode (free): 2.0 (OpenCode)",
       "Claude: Claude Code ready",
       "ChatGPT (Codex): 9.9.9 (Codex CLI)",
-      "Google Antigravity: Install Antigravity",
+      "Google Antigravity: Not installed · Install Antigravity",
     ]);
     expect(tabs[2]).toHaveAttribute("aria-selected", "true");
     expect(tabs[2]).toHaveClass("provider-model-rail-button-selected");

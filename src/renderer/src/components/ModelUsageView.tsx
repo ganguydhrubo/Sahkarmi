@@ -10,12 +10,13 @@ import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 import { speechLocale as localeTag } from "../preferences";
+import { AiCostByTask } from "./AiCostByTask";
 import { DataLabel } from "./DataLabel";
 import { ProviderLogo } from "./ProviderLogo";
 
 const REFRESH_MS = 60_000;
 
-export function ModelUsageView(props: { bots: BotProfile[] }) {
+export function ModelUsageView(props: { bots: BotProfile[]; workspaceId?: string }) {
   const [overview, setOverview] = createSignal<UsageOverview | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   const [busy, setBusy] = createSignal(false);
@@ -236,6 +237,8 @@ export function ModelUsageView(props: { bots: BotProfile[] }) {
                   </div>
                 </Show>
               </section>
+
+              <AiCostByTask workspaceId={props.workspaceId ?? ""} />
 
               <footer class="usage-footer">
                 <p class="settings-meta">

@@ -119,6 +119,15 @@ export function isLocalAddress(baseUrl: string): boolean {
   }
 }
 
+/** The own AIs whose address is at a company: work sent there leaves this PC. */
+export function outsideOwnAis(
+  connections: readonly Pick<OwnAiConnection, "baseUrl" | "providerId">[],
+): ReadonlySet<string> {
+  return new Set(
+    connections.filter((one) => !isLocalAddress(one.baseUrl)).map((one) => one.providerId),
+  );
+}
+
 /**
  * The provider id OpenCode sees, fixed for the life of the connection: a coworker set to one
  * of its models keeps that model when other connections are added or removed.

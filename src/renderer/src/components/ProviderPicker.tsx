@@ -1,5 +1,6 @@
 import { createEffect, For, Show } from "solid-js";
 import type { AgentProviderId, AgentProviderState } from "../../../shared/ipc";
+import { aiStateNow, aiStateWord } from "../ai-words";
 import { ProviderLogo } from "./ProviderLogo";
 
 export interface ProviderPickerOption {
@@ -8,6 +9,7 @@ export interface ProviderPickerOption {
   state: AgentProviderState;
   message?: string | null;
   email?: string | null;
+  limitedUntil?: string | null;
 }
 
 interface ProviderPickerProps {
@@ -21,18 +23,6 @@ interface ProviderPickerProps {
   allowUnavailableSelection?: boolean;
   focusFirst?: boolean;
   onChange: (provider: AgentProviderId) => void;
-}
-
-const STATUS_WORDS: Partial<Record<AgentProviderState, string>> = {
-  available: "Available",
-  "sign-in-required": "Sign in required",
-  "not-installed": "Not installed",
-  outdated: "Update required",
-  error: "Unavailable",
-};
-
-function statusWord(state: AgentProviderState): string {
-  return STATUS_WORDS[state] ?? "Checking";
 }
 
 export function ProviderPicker(props: ProviderPickerProps) {
@@ -101,7 +91,7 @@ export function ProviderPicker(props: ProviderPickerProps) {
                 </span>
                 <span class={`provider-picker-status provider-picker-status-${row.state}`}>
                   <i aria-hidden="true" />
-                  {statusWord(row.state)}
+                  {aiStateWord(aiStateNow({ ...row, message: row.message ?? null }))}
                 </span>
               </label>
             );

@@ -56,6 +56,7 @@ import type { Pack, PackSource } from "../../shared/pack";
 import type { PracticeJob, ReadyJob } from "../../shared/ready-jobs";
 import { isTeammateReply } from "../../shared/teammate-reply";
 import { vocab } from "./activity-vocab";
+import { aiWord } from "./ai-words";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
 import { registerAppCommands } from "./app-commands";
 import { stableApprovals } from "./approval-list";
@@ -1220,24 +1221,30 @@ export function App() {
       case "notice": {
         const waiting = event.code === "waiting_for_turn_slot";
         // Why it waits, or which AI took over, in the person's language (A9 point 1, C2).
-        const text = event.wait
-          ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
-          : event.switched
-            ? t(event.switched.resend ? "aiSwitchedResend" : "aiSwitchedOn", {
-                from: aiName(event.switched.from),
-                to: aiName(event.switched.to),
-              })
-            : event.code === "chat_compressed"
-              ? t("chatCompressed")
-              : event.code === "task_continues"
-                ? t("taskContinues")
-                : event.rerouted
-                  ? t("scheduleRerouted", {
-                      from: event.rerouted.from,
-                      to: event.rerouted.to,
-                      times: String(event.rerouted.times),
-                    })
-                  : event.message;
+        const text = event.tokenLimit
+          ? aiWord(event.tokenLimit.stopped ? "task-limit" : "period-limit", {
+              n: event.tokenLimit.limit.toLocaleString(language()),
+            })
+          : event.code === "ai_kept_here"
+            ? aiWord("kept-here")
+            : event.wait
+              ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
+              : event.switched
+                ? t(event.switched.resend ? "aiSwitchedResend" : "aiSwitchedOn", {
+                    from: aiName(event.switched.from),
+                    to: aiName(event.switched.to),
+                  })
+                : event.code === "chat_compressed"
+                  ? t("chatCompressed")
+                  : event.code === "task_continues"
+                    ? t("taskContinues")
+                    : event.rerouted
+                      ? t("scheduleRerouted", {
+                          from: event.rerouted.from,
+                          to: event.rerouted.to,
+                          times: String(event.rerouted.times),
+                        })
+                      : event.message;
         const rerouted = event.rerouted;
         if (rerouted) {
           const undo = () =>
@@ -3267,7 +3274,7 @@ export function App() {
                   />
                 </Match>
                 <Match when={view() === "usage"}>
-                  <ModelUsageView bots={botList()} />
+                  <ModelUsageView bots={botList()} workspaceId={workspaces().activeWorkspaceId} />
                 </Match>
                 <Match when={view() === "money"}>
                   <MoneyView

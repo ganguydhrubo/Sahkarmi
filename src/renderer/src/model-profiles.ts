@@ -1,3 +1,4 @@
+import { isOwnAiModel } from "../../shared/ai-fit";
 import type { AgentModelId, AgentProviderId } from "../../shared/ipc";
 import { providerForModel } from "../../shared/ipc";
 
@@ -45,6 +46,8 @@ export function suggestModels(
   current: AgentModelId,
   available: AgentProviderId[],
 ): { sameCost: ModelSuggestion | null; paidAlternative: ModelSuggestion | null } {
+  // Work on this PC stays on this PC: nothing outside is suggested for it.
+  if (isOwnAiModel(current)) return { sameCost: null, paidAlternative: null };
   const currentPaid = PAID_PROVIDERS.includes(providerForModel(current));
   const candidates = PROFILE_MODELS[profile].filter((model) =>
     available.includes(providerForModel(model)),

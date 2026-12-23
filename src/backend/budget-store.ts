@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { BudgetSettings, SetBudgetInput } from "../shared/ipc";
+import type { AiTokenLimits, BudgetSettings, SetBudgetInput } from "../shared/ipc";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
 
@@ -14,11 +14,15 @@ interface BudgetFileState {
   /** Bot id → replies a day. */
   coworkers: Record<string, number>;
   teamRunSteps: number | null;
+  tokens?: AiTokenLimits;
+  tokensUsed?: { date: string; day: number; month: number };
   /** Replies started on `date` (the PC's local day), per bot id. */
   usage: { date: string; turns: Record<string, number> };
 }
 
 export const BUDGET_LIMITS = { min: 1, max: 10_000 } as const;
+const MAX_TOKENS = 1_000_000_000_000;
+const SPANS = ["task", "day", "month"] as const;
 
 export class BudgetStore {
   readonly #file: JsonFile<BudgetFileState>;
@@ -49,6 +53,10 @@ export class BudgetStore {
           ),
         ) as Record<string, number>,
       },
+      tokens: Object.fromEntries(
+        SPANS.map((span) => [span, validLimit(stored.tokens?.[span], MAX_TOKENS)]),
+      ) as unknown as AiTokenLimits,
+      tokensUsed: isTokenUse(stored.tokensUsed) ? stored.tokensUsed : undefined,
     };
   }
 
@@ -58,6 +66,8 @@ export class BudgetStore {
       coworkers: { ...this.#state.coworkers },
       teamRunSteps: this.#state.teamRunSteps,
       usedToday: { ...this.#state.usage.turns },
+      tokens: this.#limits(),
+      tokensUsed: { day: this.#spent().day, month: this.#spent().month },
     };
   }
 
@@ -81,8 +91,51 @@ export class BudgetStore {
       }
       this.#state.teamRunSteps = valid;
     }
+    for (const span of SPANS) {
+      const limit = input.tokens?.[span];
+      if (limit === undefined) continue;
+      const valid = validLimit(limit, MAX_TOKENS);
+      if (limit !== null && valid === null) throw new Error("A limit must be a whole number.");
+      this.#state.tokens = { ...this.#limits(), [span]: valid };
+    }
     await this.#persist();
     return this.get();
+  }
+
+  #limits(): AiTokenLimits {
+    return this.#state.tokens ?? { task: null, day: null, month: null };
+  }
+
+  /** What was used on this day and in this month; a new day or month begins at nothing. */
+  #spent(): { date: string; day: number; month: number } {
+    const date = this.#today();
+    const last = this.#state.tokensUsed;
+    if (last?.date === date) return last;
+    const sameMonth = last?.date.slice(0, 7) === date.slice(0, 7);
+    return { date, day: 0, month: sameMonth ? (last?.month ?? 0) : 0 };
+  }
+
+  /** Counted only while a day or month limit is set, so nothing is written otherwise. */
+  recordTokens(tokens: number): void {
+    const limits = this.#limits();
+    if (!(tokens > 0) || (limits.day === null && limits.month === null)) return;
+    const spent = this.#spent();
+    this.#state.tokensUsed = {
+      ...spent,
+      day: spent.day + tokens,
+      month: spent.month + tokens,
+    };
+    void this.#persist().catch(() => undefined);
+  }
+
+  /** The limit that is used up now, for one task that used `task` tokens so far. */
+  tokenLimitReached(task = 0): { limit: number; of: "task" | "day" | "month" } | null {
+    const used = { ...this.#spent(), task };
+    for (const of of SPANS) {
+      const limit = this.#limits()[of];
+      if (limit !== null && used[of] >= limit) return { limit, of };
+    }
+    return null;
   }
 
   /** The limit this coworker reached today, or null while it may start another reply. */
@@ -130,9 +183,18 @@ export class BudgetStore {
   }
 }
 
-function validLimit(value: unknown): number | null {
+function isTokenUse(value: unknown): value is { date: string; day: number; month: number } {
+  return (
+    isRecord(value) &&
+    typeof value.date === "string" &&
+    typeof value.day === "number" &&
+    typeof value.month === "number"
+  );
+}
+
+function validLimit(value: unknown, max: number = BUDGET_LIMITS.max): number | null {
   if (typeof value !== "number" || !Number.isInteger(value)) return null;
-  return value >= BUDGET_LIMITS.min && value <= BUDGET_LIMITS.max ? value : null;
+  return value >= BUDGET_LIMITS.min && value <= max ? value : null;
 }
 
 function emptyState(date: string): BudgetFileState {

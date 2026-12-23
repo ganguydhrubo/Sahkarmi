@@ -31,6 +31,12 @@ export interface PerformanceLine {
   medianMs: number;
   /** Tokens as the AI reported them; null when it reported none. */
   tokens: number | null;
+  /** Of those, the tokens of tasks that failed or were cut off. */
+  lostTokens: number;
+  /** Input the AI took from its own memory. */
+  cachedTokens: number;
+  /** Tasks another AI took over. */
+  covered: number;
 }
 
 export type PerformanceAdvice = {
@@ -141,6 +147,9 @@ function median(values: number[]): number {
 function lineOf(key: string, tasks: Task[]): PerformanceLine {
   const last = tasks.at(-1)?.last as RunEvent;
   const events = tasks.flatMap((task) => task.events);
+  const used = (all: readonly RunEvent[]) =>
+    all.reduce((sum, one) => sum + (one.inputTokens ?? 0) + (one.outputTokens ?? 0), 0);
+  const lost = tasks.filter((task) => task.state === "failed" || task.state === "outside");
   const told = events.filter((one) => one.inputTokens !== null || one.outputTokens !== null);
   return {
     key,
@@ -158,9 +167,10 @@ function lineOf(key: string, tasks: Task[]): PerformanceLine {
         .filter((task) => task.state === "done")
         .map((task) => task.events.reduce((sum, one) => sum + one.durationMs, 0)),
     ),
-    tokens: told.length
-      ? told.reduce((sum, one) => sum + (one.inputTokens ?? 0) + (one.outputTokens ?? 0), 0)
-      : null,
+    tokens: told.length ? used(told) : null,
+    lostTokens: used(lost.flatMap((task) => task.events)),
+    cachedTokens: events.reduce((sum, one) => sum + (one.cachedTokens ?? 0), 0),
+    covered: tasks.filter((task) => task.events.some((one) => one.covered)).length,
   };
 }
 

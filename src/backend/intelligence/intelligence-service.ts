@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { aiKind, mayMove, taskWeight } from "../../shared/ai-fit";
 import type {
   AfterTask,
   IntelligenceDecision,
@@ -123,6 +124,10 @@ export interface IntelligencePorts {
   getRun?(runId: string): Promise<OrchestratorRun | null>;
   /** What a coworker used so far, by the AI programs' own count (UsageService). */
   spentBy?(botId: string): { tokens: number; costUsd: number | null } | null;
+  /** The owner's own AIs at a company's address (shared/ai-fit.ts). */
+  outsideOwnAis?(): ReadonlySet<string>;
+  /** Why this AI cannot take a task now: its limit, sign-in or this PC's memory. */
+  aiBlocked?(model: BotSummary["model"]): string | null;
   /** Sahkarmi's process tree by program, measured (the AI runtimes separately). */
   runtimes?(): Promise<ResourceUsageGroup[] | null>;
 }
@@ -1134,7 +1139,13 @@ export class IntelligenceService {
           input.task.role,
         ).category;
         const adaptive = this.mode() === "adaptive";
-        const choice = this.#choose(workspaceId, category, input.defaultBotId, adaptive);
+        const choice = this.#choose(
+          workspaceId,
+          category,
+          input.defaultBotId,
+          adaptive,
+          `${input.task.title}\n${input.task.description}`,
+        );
         const apply =
           adaptive &&
           choice.switchFromDefault &&
@@ -1255,7 +1266,7 @@ export class IntelligenceService {
       const times = works === -1 ? runs.length : works;
       if (times < 3) return null;
       const { category } = this.#classify(bot.workspaceId, input.text);
-      const choice = this.#choose(bot.workspaceId, category, bot.id);
+      const choice = this.#choose(bot.workspaceId, category, bot.id, false, input.text);
       if (!choice.switchFromDefault || !choice.chosenBotId) return null;
       const to = choice.ranking.candidates.find((item) => item.botId === choice.chosenBotId);
       if (!to) return null;
@@ -1368,7 +1379,13 @@ export class IntelligenceService {
       const classification = classifyTask(input.text ?? "", validRole(input.role));
       const category = classification.category;
       const db = this.#open();
-      const choice = this.#choose(workspaceId, category, input.defaultBotId ?? null);
+      const choice = this.#choose(
+        workspaceId,
+        category,
+        input.defaultBotId ?? null,
+        false,
+        input.text ?? "",
+      );
       const chosen = choice.chosenBotId;
       const history = this.#historyFor(workspaceId);
       const trusted = predictionTrust(history, this.#now()).state === "useful";
@@ -2003,15 +2020,19 @@ export class IntelligenceService {
       .map((bot) => {
         const snapshot = this.#safe(() => this.#ports.queue(bot.id), null);
         const deliveries = snapshot?.deliveries ?? [];
+        const blocked = snapshot?.paused
+          ? "its queue is paused"
+          : this.#safe(() => this.#ports.aiBlocked?.(bot.model) ?? null, null);
         return {
           botId: bot.id,
           botName: bot.name,
           provider: safeProvider(bot.model),
           model: bot.model,
+          free: aiKind(bot.model, this.#outside()).cost === "free",
           queued: deliveries.filter((item) => item.status === "queued").length,
           busy: deliveries.some((item) => item.status === "running" || item.status === "starting"),
-          available: !snapshot?.paused,
-          unavailableReason: snapshot?.paused ? "its queue is paused" : undefined,
+          available: !blocked,
+          unavailableReason: blocked ?? undefined,
         };
       });
   }
@@ -2030,15 +2051,36 @@ export class IntelligenceService {
         unavailableReason: "not a coworker in this workspace",
       });
     }
-    return candidates;
+    // Work of a coworker whose AI is on this PC, or free, is not given to one outside or charged.
+    const usual = candidates.find((item) => item.botId === includeBotId);
+    if (!usual?.model) return candidates;
+    const from = aiKind(usual.model, this.#outside());
+    return candidates.map((item) =>
+      item === usual || !item.model || mayMove(from, aiKind(item.model, this.#outside()))
+        ? item
+        : {
+            ...item,
+            available: false,
+            unavailableReason: "its AI is outside this PC or charged, and the usual one is not",
+          },
+    );
   }
 
-  #ranking(workspaceId: string, category: TaskCategory, includeBotId?: string | null) {
+  #outside(): ReadonlySet<string> {
+    return this.#safe(() => this.#ports.outsideOwnAis?.() ?? new Set<string>(), new Set<string>());
+  }
+
+  #ranking(
+    workspaceId: string,
+    category: TaskCategory,
+    includeBotId?: string | null,
+    light = false,
+  ) {
     return rankCandidates(
       this.#historyFor(workspaceId),
       this.#candidatesWith(workspaceId, includeBotId),
       category,
-      { now: this.#now() },
+      { now: this.#now(), light },
     );
   }
 
@@ -2048,16 +2090,18 @@ export class IntelligenceService {
     category: TaskCategory,
     defaultBotId: string | null,
     trials = false,
+    text = "",
   ): RouteChoice {
+    const light = taskWeight(text) === "light";
     if (!trials) {
-      return chooseRoute(this.#ranking(workspaceId, category, defaultBotId), defaultBotId);
+      return chooseRoute(this.#ranking(workspaceId, category, defaultBotId, light), defaultBotId);
     }
     return chooseRouteWithTrials(
       this.#historyFor(workspaceId),
       this.#candidatesWith(workspaceId, defaultBotId),
       category,
       defaultBotId,
-      { now: this.#now() },
+      { now: this.#now(), light },
     );
   }
 

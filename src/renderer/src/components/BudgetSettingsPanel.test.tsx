@@ -11,7 +11,13 @@ afterEach(() => {
 
 describe("Work limits", () => {
   it("shows no limit by default and saves a coworker's daily limit", async () => {
-    let state: BudgetSettings = { coworkers: {}, teamRunSteps: null, usedToday: {} };
+    let state: BudgetSettings = {
+      coworkers: {},
+      teamRunSteps: null,
+      usedToday: {},
+      tokens: { task: null, day: null, month: null },
+      tokensUsed: { day: 0, month: 0 },
+    };
     const setBudgets = vi.fn(async (patch: { coworkers?: Record<string, number | null> }) => {
       state = {
         ...state,

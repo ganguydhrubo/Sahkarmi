@@ -43,9 +43,9 @@ describe("ProviderPicker", () => {
     expect(options[1].querySelector(".provider-picker-name")).toHaveTextContent("ChatGPT");
     expect(
       options[0].querySelector(".provider-picker-status.provider-picker-status-sign-in-required"),
-    ).toHaveTextContent("Sign in required");
+    ).toHaveTextContent("Sign-in needed");
     expect(options[1].querySelector(".provider-picker-status-available")).toHaveTextContent(
-      "Available",
+      "Ready",
     );
     expect(options[2].querySelector(".provider-picker-status-not-installed")).toHaveTextContent(
       "Not installed",
@@ -90,7 +90,7 @@ describe("ProviderPicker", () => {
     const texts = [...container.querySelectorAll(".provider-picker-status")].map((node) =>
       node.textContent?.trim(),
     );
-    expect(texts).toEqual(["Update required", "Unavailable", "Checking", "Checking"]);
+    expect(texts).toEqual(["Update needed", "Not answering now", "Checking", "Checking"]);
   });
 
   it("only lets available providers be chosen by default", async () => {
