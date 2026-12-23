@@ -48,7 +48,12 @@ export interface BotMessage {
   fix?: import("../../shared/turn-failure").TurnErrorReason;
   /** The raw error text, shown only under "Show details". */
   details?: string;
-  learned?: { source: "skill" | "memory"; id: string; workspaceId: string; undone?: boolean };
+  learned?: {
+    source: "skill" | "memory" | "rule";
+    id: string;
+    workspaceId: string;
+    undone?: boolean;
+  };
   /** Document excerpts this message was grounded on. */
   citations?: KnowledgeCitation[];
 }

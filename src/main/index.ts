@@ -31,7 +31,6 @@ import {
 import electronUpdater from "electron-updater";
 import QRCode from "qrcode";
 import { AdaptiveOrchestrator } from "../backend/adaptive-orchestrator";
-import { memoryCategory } from "../backend/agent-memory-store";
 import { AgentService } from "../backend/agent-service";
 import { AiAccountStore, isAiAccountProvider } from "../backend/ai-accounts";
 import { ApiIntegrationService } from "../backend/api-integrations/api-service";
@@ -99,6 +98,7 @@ import { McpInstaller } from "../backend/mcp/installer";
 import { SharedMcpBridge } from "../backend/mcp/shared-bridge";
 import { serverEnvironment } from "../backend/mcp/windows-env";
 import { McpServerStore } from "../backend/mcp-servers";
+import { memoriesCsv } from "../backend/memory/memory-export";
 import { readMemory, setMemoryBudget } from "../backend/memory-pressure";
 import { MyChromeBridge } from "../backend/my-chrome-bridge";
 import { OrchestratorStore } from "../backend/orchestrator-store";
@@ -162,6 +162,7 @@ import {
 } from "../backend/workflow-export";
 import { WorkflowGraphStore } from "../backend/workflow-graph-store";
 import { agentBrief, findAgentTemplate } from "../shared/agent-catalog";
+import { cleanMore, type MemoryAct, memoryCategory } from "../shared/agent-memory";
 import { isBoardColumn } from "../shared/board";
 import { chooseStep } from "../shared/computer-step";
 import { isDashboardFile } from "../shared/dashboard";
@@ -2877,7 +2878,32 @@ function registerIpcHandlers(
       tags,
       authorBotId: typeof entry.authorBotId === "string" ? entry.authorBotId : undefined,
       id: typeof entry.id === "string" ? entry.id : undefined,
+      ...(isObject(entry.more) ? { more: cleanMore(entry.more) } : {}),
+      owner: true,
     });
+  });
+  handleTrusted(IPC_CHANNELS.memoryAct, (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid memory action.");
+    return service.memoryStore.act(
+      requireString(input.id, "id"),
+      requireString(input.workspaceId, "workspaceId"),
+      memoryAct(input.act),
+    );
+  });
+  handleTrusted(IPC_CHANNELS.memoryExport, async (workspaceId: unknown) => {
+    const memories = await service.memoryStore.everything(
+      requireString(workspaceId, "workspaceId"),
+    );
+    const options = {
+      defaultPath: "memory.csv",
+      filters: [{ name: "CSV", extensions: ["csv"] }],
+    };
+    const result = mainWindow
+      ? await dialog.showSaveDialog(mainWindow, options)
+      : await dialog.showSaveDialog(options);
+    if (result.canceled || !result.filePath) return null;
+    await writeFile(result.filePath, memoriesCsv(memories), "utf8");
+    return { path: result.filePath };
   });
   handleTrusted(IPC_CHANNELS.memoryDelete, (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid memory id");
@@ -2886,6 +2912,17 @@ function registerIpcHandlers(
       requireString(input.workspaceId, "workspaceId"),
     );
   });
+}
+
+function memoryAct(value: unknown): MemoryAct {
+  const act = isObject(value) ? value : {};
+  if (act.do === "restore" && Number.isInteger(act.version)) {
+    return { do: "restore", version: Number(act.version) };
+  }
+  for (const one of ["pin", "unpin", "off", "on", "confirm", "reject"] as const) {
+    if (act.do === one) return { do: one };
+  }
+  throw new Error("Invalid memory action.");
 }
 
 function parseDecideApproval(value: unknown): DecideApprovalInput {

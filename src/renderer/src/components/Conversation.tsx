@@ -55,6 +55,7 @@ import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
+import { memoryWord } from "../memory-words";
 import {
   isSystemNote,
   routineDesignNote,
@@ -509,7 +510,7 @@ function MessageBody(props: {
   /** A local site a coworker started, opened in the Browser tab. */
   onOpenSite?: (url: string) => void;
   onResend?: (body: string) => void;
-  onUndoLearned?: (messageId: string) => void;
+  onUndoLearned?: (messageId: string, accept?: boolean) => void;
   onFix?: (reason: NonNullable<BotMessage["fix"]>) => void;
   /** C0: an AI already on this PC that can carry on after a limit (replaces "Open AI & models"). */
   offer?: AiOffer;
@@ -696,6 +697,22 @@ function MessageBody(props: {
               {t("proFromLimit")}
             </button>
           </Show>
+          <Show
+            when={
+              canUndoLearned() &&
+              props.message.learned?.source === "rule" &&
+              // A rule too long to be read here is accepted on the Memory page.
+              !props.message.body.endsWith("…")
+            }
+          >
+            <button
+              type="button"
+              class="message-resend"
+              onClick={() => props.onUndoLearned?.(props.message.id, true)}
+            >
+              {memoryWord("yes")}
+            </button>
+          </Show>
           <Show when={canUndoLearned()}>
             <button
               type="button"
@@ -703,7 +720,7 @@ function MessageBody(props: {
               title={t("learnedUndoHint")}
               onClick={() => props.onUndoLearned?.(props.message.id)}
             >
-              {t("learnedUndo")}
+              {props.message.learned?.source === "rule" ? memoryWord("no") : t("learnedUndo")}
             </button>
           </Show>
         </div>

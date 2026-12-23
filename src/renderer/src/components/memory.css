@@ -465,3 +465,32 @@
   min-width: 112px;
   max-width: 100%;
 }
+
+.memory-waiting {
+  margin: 4px 0;
+  border-radius: 12px;
+  background: rgb(var(--ink-rgb) / 0.05);
+  padding: 8px 12px;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.memory-waiting p {
+  margin: 0 0 6px;
+}
+
+.memory-versions summary {
+  cursor: pointer;
+  font-size: var(--fs-sm);
+}
+
+.memory-versions ul {
+  margin: 4px 0;
+  padding-inline-start: 18px;
+}
+
+.memory-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

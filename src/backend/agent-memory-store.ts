@@ -2,7 +2,22 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { access, copyFile, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  actOn,
+  cleanMore,
+  localDay,
+  type MemoryAct,
+  type MemoryMore,
+  type MemoryUser,
+  type MemoryVersion,
+  mayUse,
+  memoryCategory,
+  mergeMemory,
+  scopeOf,
+  wordsOn,
+} from "../shared/agent-memory";
 import type { AgentMemory, AgentMemoryCategory } from "../shared/ipc";
+import { readDate } from "./business/values";
 import { JsonFile } from "./json-file";
 import { contentTerms, matchFromTerms, passesGroundingFloor } from "./knowledge/knowledge-search";
 import {
@@ -44,6 +59,9 @@ export interface MemoryStoreOptions {
   log?: (level: "warn" | "error", line: string) => void;
   /** false: never open SQLite (tests of the JSON fallback). */
   sqlite?: boolean;
+  /** A memory was forgotten: whoever still holds it lets it go now. */
+  onForget?: (id: string) => void;
+  now?: () => Date;
 }
 
 export interface MemoryEntry {
@@ -54,6 +72,9 @@ export interface MemoryEntry {
   tags?: string[];
   authorBotId?: string;
   id?: string;
+  more?: MemoryMore;
+  /** Saved by the owner's own hand on the Memory screen. */
+  owner?: boolean;
 }
 
 export interface MemoryPage {
@@ -79,9 +100,11 @@ interface MemoryBackend {
     limit: number,
   ): AgentMemory[];
   relevant(workspaceId: string, text: string, limit: number): AgentMemory[];
+  get(id: string): AgentMemory | null;
+  /** Finds by id, else by key and reach in the workspace, and stores what `merge` makes of it. */
   save(
-    entry: Required<Pick<MemoryEntry, "workspaceId" | "key" | "content" | "category" | "tags">> &
-      MemoryEntry,
+    entry: MemoryEntry,
+    merge: (before: AgentMemory | null) => AgentMemory,
   ): Promise<AgentMemory>;
   delete(id: string, workspaceId: string | undefined): Promise<boolean>;
   recordMessages(messages: RecallMessage[]): void;
@@ -112,35 +135,57 @@ export class AgentMemoryStore {
   /** One page of a workspace's memories, newest first. */
   async list(
     workspaceId: string,
-    options: { category?: string; limit?: number; offset?: number } = {},
+    options: { category?: string; limit?: number; offset?: number; who?: MemoryUser } = {},
   ): Promise<MemoryPage> {
     const limit = clamp(options.limit ?? 20, 1, 500);
-    return (await this.#ready()).list(
-      workspaceId,
-      options.category,
-      limit,
-      Math.max(0, Math.floor(options.offset ?? 0)),
-    );
+    const offset = Math.max(0, Math.floor(options.offset ?? 0));
+    const backend = await this.#ready();
+    const { who } = options;
+    if (!who) return backend.list(workspaceId, options.category, limit, offset);
+    const usable = all(backend, workspaceId, options.category).filter((one) => mayUse(one, who));
+    return { memories: usable.slice(offset, offset + limit), total: usable.length, offset };
+  }
+
+  /** Every memory of a workspace, for the owner's export and for finding rules that disagree. */
+  async everything(workspaceId: string): Promise<AgentMemory[]> {
+    return all(await this.#ready(), workspaceId);
   }
 
   /** Word search (every form of a word matches), best first; an empty query lists the newest. */
   async search(
     workspaceId: string,
     query: string,
-    options: { category?: string; limit?: number } = {},
+    options: { category?: string; limit?: number; who?: MemoryUser } = {},
   ): Promise<AgentMemory[]> {
     const backend = await this.#ready();
     const limit = clamp(options.limit ?? 20, 1, 100);
-    if (!query.trim()) return backend.list(workspaceId, options.category, limit, 0).memories;
-    return backend.search(workspaceId, query, options.category, limit);
+    const { who } = options;
+    if (!query.trim()) {
+      return (await this.list(workspaceId, { category: options.category, limit, who })).memories;
+    }
+    if (!who) return backend.search(workspaceId, query, options.category, limit);
+    return backend
+      .search(workspaceId, query, options.category, 200)
+      .filter((one) => mayUse(one, who))
+      .slice(0, limit);
   }
 
   /**
    * The memories worth adding to a message: at most three, within 1,500 characters, and only
    * ones that share enough real words with it (small talk brings none).
    */
-  async relevant(workspaceId: string, text: string): Promise<AgentMemory[]> {
-    const found = (await this.#ready()).relevant(workspaceId, text, AUTO_MEMORY_LIMIT * 3);
+  async relevant(
+    workspaceId: string,
+    text: string,
+    who: Omit<MemoryUser, "about"> = {},
+  ): Promise<AgentMemory[]> {
+    const days = daysIn(text, this.#now());
+    const found = (await this.#ready()).relevant(workspaceId, text, 100).flatMap((one) => {
+      if (!mayUse(one, { ...who, about: text })) return [];
+      const said = wordsOn(one, days);
+      // Ended before the day in question: it is history, not advice.
+      return said.length ? [{ ...one, content: withPeriods(one, said) }] : [];
+    });
     const picked: AgentMemory[] = [];
     let used = 0;
     for (const memory of found) {
@@ -167,18 +212,60 @@ export class AgentMemoryStore {
     const content = entry.content.trim().slice(0, 8_000);
     if (!key || !content) throw new Error("A memory needs a key and content.");
     if (!entry.workspaceId) throw new Error("A memory belongs to a workspace.");
-    return (await this.#ready()).save({
-      ...entry,
-      key,
-      content,
-      category: memoryCategory(entry.category),
-      tags: cleanTags(Array.isArray(entry.tags) ? entry.tags : []),
-    });
+    const more = entry.more ? cleanMore(entry.more) : undefined;
+    // What a coworker says can never confirm, pin, or carry a history of its own.
+    const given = more && {
+      ...more,
+      confirmedAt: undefined,
+      waiting: undefined,
+      versions: undefined,
+      pinned: undefined,
+      off: undefined,
+    };
+    const fresh = {
+      id: entry.id ?? randomUUID(),
+      workspaceId: entry.workspaceId,
+      now: this.#now().toISOString(),
+    };
+    return (await this.#ready()).save({ ...entry, key, content, more }, (before) =>
+      mergeMemory(
+        before,
+        {
+          key,
+          content,
+          category: memoryCategory(entry.category),
+          tags: cleanTags(Array.isArray(entry.tags) ? entry.tags : []),
+          authorBotId: entry.authorBotId,
+          more: given,
+          owner: entry.owner === true,
+        },
+        fresh,
+      ),
+    );
+  }
+
+  /** The owner's click: pin, off, confirm, refuse, earlier words. False when it is not there. */
+  async act(id: string, workspaceId: string, act: MemoryAct): Promise<boolean> {
+    const backend = await this.#ready();
+    const before = backend.get(id);
+    if (before?.workspaceId !== workspaceId) return false;
+    const after = actOn(before, act, this.#now().toISOString());
+    if (!after) return this.delete(id, workspaceId);
+    await backend.save({ ...after, workspaceId, id }, () => after);
+    // Words that are not in force any more must not stay in a chat's list of sent notes.
+    this.#options.onForget?.(id);
+    return true;
+  }
+
+  #now(): Date {
+    return this.#options.now?.() ?? new Date();
   }
 
   /** Deletes a memory; with a workspace, only one of that workspace. */
   async delete(id: string, workspaceId?: string): Promise<boolean> {
-    return (await this.#ready()).delete(id, workspaceId);
+    const gone = await (await this.#ready()).delete(id, workspaceId);
+    if (gone) this.#options.onForget?.(id);
+    return gone;
   }
 
   /** Adds chat messages to the recall index (no-op without SQLite). */
@@ -341,16 +428,26 @@ class SqliteBackend implements MemoryBackend {
       .map(publicMemory);
   }
 
+  get(id: string): AgentMemory | null {
+    const row = this.#db.get(id);
+    return row && publicMemory(row);
+  }
+
   async save(
-    entry: MemoryEntry & { category: AgentMemoryCategory; tags: string[] },
+    entry: MemoryEntry,
+    merge: (before: AgentMemory | null) => AgentMemory,
   ): Promise<AgentMemory> {
-    if (entry.id) {
-      const existing = this.#db.get(entry.id);
-      if (existing && existing.workspaceId !== entry.workspaceId) {
+    return this.#db.transaction(() => {
+      const byId = entry.id ? this.#db.get(entry.id) : null;
+      if (byId && byId.workspaceId !== entry.workspaceId) {
         throw new Error("That memory belongs to another workspace.");
       }
-    }
-    return publicMemory(this.#db.upsert(entry, randomUUID));
+      const before = byId ?? this.#db.findByKey(entry.workspaceId, entry.key, scopeOf(entry.more));
+      const next = merge(before && publicMemory(before));
+      return publicMemory(
+        this.#db.upsert({ ...next, workspaceId: entry.workspaceId }, () => next.id),
+      );
+    });
   }
 
   async delete(id: string, workspaceId: string | undefined): Promise<boolean> {
@@ -405,6 +502,7 @@ class JsonBackend implements MemoryBackend {
           category: memoryCategory(item.category),
           tags: Array.isArray(item.tags) ? item.tags.filter((t) => typeof t === "string") : [],
           workspaceId,
+          ...(item.more ? { more: cleanMore(item.more) } : {}),
         });
       }
     } catch (error) {
@@ -456,33 +554,27 @@ class JsonBackend implements MemoryBackend {
       .slice(0, limit);
   }
 
+  get(id: string): AgentMemory | null {
+    return this.#memories.get(id) ?? null;
+  }
+
   async save(
-    entry: MemoryEntry & { category: AgentMemoryCategory; tags: string[] },
+    entry: MemoryEntry,
+    merge: (before: AgentMemory | null) => AgentMemory,
   ): Promise<AgentMemory> {
     if (this.#readOnlyReason) throw new Error(this.#readOnlyReason);
-    const now = new Date().toISOString();
     const byId = entry.id ? this.#memories.get(entry.id) : undefined;
     if (byId && byId.workspaceId !== entry.workspaceId) {
       throw new Error("That memory belongs to another workspace.");
     }
     const byKey = [...this.#memories.values()].find(
-      (m) => m.workspaceId === entry.workspaceId && normalizeKey(m.key) === normalizeKey(entry.key),
+      (m) =>
+        m.workspaceId === entry.workspaceId &&
+        normalizeKey(m.key) === normalizeKey(entry.key) &&
+        scopeOf(m.more) === scopeOf(entry.more),
     );
-    const existing = byId ?? byKey;
     if (byId && byKey && byKey.id !== byId.id) this.#memories.delete(byKey.id);
-    const memory = {
-      id: existing?.id ?? entry.id ?? randomUUID(),
-      workspaceId: entry.workspaceId,
-      category: entry.category,
-      key: entry.key,
-      content: entry.content,
-      ...((entry.authorBotId ?? existing?.authorBotId)
-        ? { authorBotId: entry.authorBotId ?? existing?.authorBotId }
-        : {}),
-      tags: entry.tags,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    };
+    const memory = { ...merge(byId ?? byKey ?? null), workspaceId: entry.workspaceId };
     this.#memories.set(memory.id, memory);
     await this.#file.write([...this.#memories.values()]);
     return memory;
@@ -521,13 +613,55 @@ function publicMemory(row: MemoryRow): AgentMemory {
     tags: row.tags,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    ...(row.more ? { more: row.more } : {}),
   };
 }
 
-export function memoryCategory(value: unknown): AgentMemoryCategory {
-  return value === "architecture" || value === "preference" || value === "decision"
-    ? value
-    : "fact";
+function all(backend: MemoryBackend, workspaceId: string, category?: string): AgentMemory[] {
+  const found: AgentMemory[] = [];
+  for (;;) {
+    const page = backend.list(workspaceId, category, 500, found.length);
+    found.push(...page.memories);
+    if (page.memories.length < 500) return found;
+  }
+}
+
+const period = (one: { validFrom?: string; validUntil?: string }) =>
+  [one.validFrom && `from ${one.validFrom}`, one.validUntil && `until ${one.validUntil}`]
+    .filter(Boolean)
+    .join(" ");
+
+/** The words in force with their days; the one that fits the paper's own date is to be used. */
+function withPeriods(memory: AgentMemory, said: MemoryVersion[]): string {
+  const about = [
+    memory.more?.party && `for ${memory.more.party}`,
+    memory.more?.source && `source: ${memory.more.source}`,
+    memory.more?.unsure && "not certain",
+  ].filter(Boolean);
+  const text = said
+    .map((one) => (period(one) ? `[valid ${period(one)}] ${one.content}` : one.content))
+    .join(" / ");
+  return about.length ? `${text} (${about.join("; ")})` : text;
+}
+
+/** A memory as a coworker reads it: no proposals nobody confirmed, and "ended" said plainly. */
+export function forCoworker(memory: AgentMemory, now: Date): AgentMemory & { ended?: true } {
+  if (!memory.more) return memory;
+  const { waiting: _waiting, ...more } = memory.more;
+  const ended = wordsOn(memory, [localDay(now)]).length === 0;
+  return { ...memory, more, ...(ended ? { ended } : {}) };
+}
+
+const WRITTEN_DAY =
+  /\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{1,2}\.?\s+\p{L}{3,}\.?,?\s+\d{4}|\p{L}{3,}\s+\d{1,2},?\s+\d{4}/gu;
+
+/** The days a task is about: every day it names (either order when that is open), and today. */
+export function daysIn(text: string, now: Date): string[] {
+  const days = [...text.slice(0, 20_000).matchAll(WRITTEN_DAY)].flatMap(([raw]) => {
+    const plain = raw.replace(/[.,](?=\s)/g, "");
+    return [readDate(plain, "dmy"), readDate(plain, "mdy")].filter((day) => day !== null);
+  });
+  return [...new Set([...days.slice(0, 20), localDay(now)])];
 }
 
 /** Every word of an explicit search, small talk included (the coworker chose them). */

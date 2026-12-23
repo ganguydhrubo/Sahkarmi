@@ -1,25 +1,36 @@
-import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
-import type { AgentMemory } from "../../../shared/ipc";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
+import {
+  disagreeing,
+  endsSoon,
+  MEMORY_CATEGORIES,
+  type MemoryAct,
+  type MemoryMore,
+} from "../../../shared/agent-memory";
+import type { AgentMemory, AgentMemoryCategory } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { kindLabel, memoryWord } from "../memory-words";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
+import { MemoryExtras, MemoryFields, today } from "./MemoryFields";
 import { Dialog } from "./ui/Dialog";
 import "./hub.css";
 import "./memory.css";
 
-type MemoryKind = "fact" | "decision" | "preference" | "architecture";
+type MemoryKind = AgentMemoryCategory;
 
-const KINDS: MemoryKind[] = ["fact", "decision", "preference", "architecture"];
-
-const KIND_LABELS = {
-  fact: "memoryKindFact",
-  decision: "memoryKindDecision",
-  preference: "memoryKindPreference",
-  architecture: "memoryKindArchitecture",
-} as const;
-
-const kindLabel = (kind: string) => t(KIND_LABELS[kind as MemoryKind] ?? "memoryKindFact");
+const KINDS = MEMORY_CATEGORIES;
+/** The four everybody knows stay in view; the others appear once there is one. */
+const ALWAYS: readonly string[] = ["fact", "decision", "preference", "architecture"];
 
 /** Long notes start folded so the grid stays even; the owner can open each one. */
 const LONG_NOTE = 360;
@@ -72,6 +83,22 @@ export function MemoryView(props: {
   const [newContent, setNewContent] = createSignal("");
   const [newKind, setNewKind] = createSignal<MemoryKind>("fact");
   const [newTags, setNewTags] = createSignal("");
+  const [newMore, setNewMore] = createSignal<MemoryMore>({});
+  const [soonOnly, setSoonOnly] = createSignal(false);
+  const soon = (memory: AgentMemory) => endsSoon(memory, today());
+  const against = createMemo(() => disagreeing(memories()));
+  const act = async (memory: AgentMemory, what: MemoryAct) => {
+    try {
+      await window.sahkarmi.memory.act?.({
+        id: memory.id,
+        workspaceId: props.workspaceId,
+        act: what,
+      });
+    } catch (err) {
+      window.alert(t("memorySaveFailed", { error: errorText(err) }));
+    }
+    await loadMemories();
+  };
   const [expanded, setExpanded] = createSignal<ReadonlySet<string>>(new Set());
   const toggleExpanded = (id: string) =>
     setExpanded((current) => {
@@ -140,7 +167,12 @@ export function MemoryView(props: {
 
   // The search runs in the memory database (word forms match); the kind filter is local.
   const filteredMemories = () =>
-    memories().filter((m) => selectedKind() === "all" || m.category === selectedKind());
+    memories()
+      .filter((m) => selectedKind() === "all" || m.category === selectedKind())
+      .filter((m) => !soonOnly() || soon(m))
+      // What waits for the owner first, then what they pinned; the rest as it came.
+      .sort((a, b) => rank(b) - rank(a));
+  const rank = (m: AgentMemory) => (m.more?.waiting ? 2 : 0) + (m.more?.pinned ? 1 : 0);
 
   const openNew = () => {
     setEditingId(null);
@@ -148,6 +180,7 @@ export function MemoryView(props: {
     setNewContent("");
     setNewKind("fact");
     setNewTags("");
+    setNewMore({});
     setShowAddModal(true);
   };
 
@@ -155,8 +188,14 @@ export function MemoryView(props: {
     setEditingId(memory.id);
     setNewKey(readableText(memory.key));
     setNewContent(readableText(memory.content));
-    setNewKind(
-      (KINDS as string[]).includes(memory.category) ? (memory.category as MemoryKind) : "fact",
+    setNewKind(memory.category);
+    const { party, validFrom, validUntil, source, reach, reachId, unsure } = memory.more ?? {};
+    setNewMore(
+      Object.fromEntries(
+        Object.entries({ party, validFrom, validUntil, source, reach, reachId, unsure }).filter(
+          ([, value]) => value !== undefined,
+        ),
+      ),
     );
     setNewTags(memory.tags.join(", "));
     setShowAddModal(true);
@@ -187,6 +226,7 @@ export function MemoryView(props: {
           .split(",")
           .map((tag) => tag.trim())
           .filter(Boolean),
+        more: newMore(),
       });
     } catch (err) {
       setError(t("memorySaveFailed", { error: errorText(err) }));
@@ -229,6 +269,15 @@ export function MemoryView(props: {
             value={searchQuery()}
             onInput={(event) => onSearch(event.currentTarget.value)}
           />
+          <Show when={window.sahkarmi?.memory?.export && total() > 0}>
+            <button
+              type="button"
+              class="memory-more"
+              onClick={() => void window.sahkarmi.memory.export?.(props.workspaceId)}
+            >
+              {memoryWord("export")}
+            </button>
+          </Show>
           <button ref={opener} type="button" class="hub-new own-look" onClick={openNew}>
             <span aria-hidden="true">+</span> {t("memoryAdd")}
           </button>
@@ -240,7 +289,11 @@ export function MemoryView(props: {
         <p class="center-view-intro">{t("memoryScopeNote")}</p>
         <fieldset class="memory-filters">
           <legend class="sr-only">{t("memoryKind")}</legend>
-          <For each={["all", ...KINDS] as const}>
+          <For
+            each={(["all", ...KINDS] as const).filter(
+              (kind) => kind === "all" || ALWAYS.includes(kind) || countFor(kind) > 0,
+            )}
+          >
             {(kind) => (
               <button
                 type="button"
@@ -253,6 +306,17 @@ export function MemoryView(props: {
               </button>
             )}
           </For>
+          <Show when={soonOnly() || memories().some(soon)}>
+            <button
+              type="button"
+              class="marketplace-filter"
+              aria-pressed={soonOnly()}
+              onClick={() => setSoonOnly((on) => !on)}
+            >
+              {memoryWord("soon")}
+              <span class="marketplace-filter-count">{memories().filter(soon).length}</span>
+            </button>
+          </Show>
         </fieldset>
 
         <Show
@@ -313,6 +377,18 @@ export function MemoryView(props: {
                           {open() ? t("showLess") : t("showAll")}
                         </button>
                       </Show>
+                      <MemoryExtras
+                        memory={memory}
+                        against={(against().get(memory.id) ?? []).map(
+                          (id) => memories().find((one) => one.id === id)?.key ?? "",
+                        )}
+                        coworker={
+                          memory.more?.reach === "coworker"
+                            ? authorName(memory.more.reachId)
+                            : undefined
+                        }
+                        onAct={(what) => void act(memory, what)}
+                      />
                       <div class="memory-card-foot">
                         <span class={`memory-kind memory-kind-${memory.category}`}>
                           {kindLabel(memory.category)}
@@ -337,6 +413,24 @@ export function MemoryView(props: {
                       </div>
                     </div>
                     <div class="memory-row-actions">
+                      <Show when={window.sahkarmi?.memory?.act}>
+                        <button
+                          type="button"
+                          class="memory-more own-look"
+                          onClick={() =>
+                            void act(memory, { do: memory.more?.pinned ? "unpin" : "pin" })
+                          }
+                        >
+                          {memoryWord(memory.more?.pinned ? "unpin" : "pin")}
+                        </button>
+                        <button
+                          type="button"
+                          class="memory-more own-look"
+                          onClick={() => void act(memory, { do: memory.more?.off ? "on" : "off" })}
+                        >
+                          {memoryWord(memory.more?.off ? "on" : "off")}
+                        </button>
+                      </Show>
                       <button
                         type="button"
                         class="memory-more memory-edit own-look"
@@ -433,6 +527,7 @@ export function MemoryView(props: {
               onInput={(event) => setNewTags(event.currentTarget.value)}
             />
           </label>
+          <MemoryFields more={newMore()} bots={props.bots ?? []} onChange={setNewMore} />
           <Show when={error()}>
             <p class="approval-error" role="alert">
               {error()}

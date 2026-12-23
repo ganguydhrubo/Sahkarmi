@@ -4,6 +4,12 @@ import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {
+  isConfirmed,
+  type MemoryVersion,
+  memoryCategory,
+  moreFromTags,
+} from "../shared/agent-memory";
+import {
   type ComputerStep,
   STEP_PLANS,
   type StepPlan,
@@ -102,7 +108,7 @@ import {
 import { createAntigravityClient, createOpenCodeClient } from "./acp-providers";
 import { ownAiProviderOf } from "./acp-turn-usage";
 import type { AgentClient, AgentProvider } from "./agent-client";
-import { AgentMemoryStore, MEMORY_PAGE_MAX, memoryCategory } from "./agent-memory-store";
+import { AgentMemoryStore, forCoworker, MEMORY_PAGE_MAX } from "./agent-memory-store";
 import {
   CONTEXT_COMPACTION_THRESHOLD,
   CONTEXT_COMPACTION_TIMEOUT_MS,
@@ -831,6 +837,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#preferredProvider = preferredProvider;
     const userData = store.userDataPath;
     this.#memoryStore = new AgentMemoryStore(userData, {
+      onForget: (id) => this.#sentMemories.drop(id),
       workspaceOfBot: (botId) => store.list().find((bot) => bot.id === botId)?.workspaceId,
       activeWorkspace: () => store.workspaces().activeWorkspaceId,
       log: (_level, line) => this.emit("log", line),
@@ -5959,20 +5966,40 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!bot) throw new Error("The sending coworker is unknown.");
     const args = isRecord(params.arguments) ? params.arguments : {};
     const category = typeof args.category === "string" ? args.category : undefined;
+    const who = { botId: senderBotId, threadId: params.threadId };
     const reply = (value: unknown) => ({
       success: true,
       contentItems: [{ type: "inputText" as const, text: JSON.stringify(value) }],
     });
     if (params.tool === "save_memory") {
       const key = typeof args.key === "string" ? args.key.trim() : "";
+      const said = moreFromTags(
+        Array.isArray(args.tags) ? args.tags.filter((t) => typeof t === "string") : [],
+        { botId: senderBotId, threadId: params.threadId },
+      );
       const saved = await this.#memoryStore.save({
         workspaceId: bot.workspaceId,
         key: key || "Note",
         content: typeof args.content === "string" ? args.content : "",
-        category: memoryCategory(args.category),
-        tags: Array.isArray(args.tags) ? args.tags.filter((t) => typeof t === "string") : [],
+        category: said.category ?? memoryCategory(args.category),
+        tags: said.tags,
         authorBotId: senderBotId,
+        ...(Object.keys(said.more).length ? { more: said.more } : {}),
       });
+      if (saved.more?.waiting) {
+        this.#emit({
+          type: "learned",
+          botId: senderBotId,
+          source: "rule",
+          id: saved.id,
+          workspaceId: bot.workspaceId,
+          text: ruleText(saved.key, saved.more.waiting),
+        });
+        return reply({
+          success: true,
+          message: `"${saved.key}" is a price, discount or approval rule: only the owner puts it in force. It waits for one yes on their Memory page. Until then do not use it${isConfirmed(saved) ? "; the present rule stays" : ""}.`,
+        });
+      }
       const updated = saved.createdAt !== saved.updatedAt;
       if (!updated) {
         this.#emit({
@@ -5993,14 +6020,24 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (params.tool === "search_memory") {
       const query = typeof args.query === "string" ? args.query : "";
       const limit = typeof args.limit === "number" ? args.limit : 20;
-      const memories = await this.#memoryStore.search(bot.workspaceId, query, { category, limit });
-      return reply({ success: true, count: memories.length, memories });
+      const memories = await this.#memoryStore.search(bot.workspaceId, query, {
+        category,
+        limit,
+        who: { ...who, about: query },
+      });
+      const shown = memories.map((memory) => forCoworker(memory, new Date()));
+      return reply({ success: true, count: memories.length, memories: shown });
     }
     // list_memories: one page, never the whole store.
     const limit =
       typeof args.limit === "number" ? Math.max(1, Math.min(MEMORY_PAGE_MAX, args.limit)) : 20;
     const offset = typeof args.offset === "number" ? Math.max(0, args.offset) : 0;
-    const page = await this.#memoryStore.list(bot.workspaceId, { category, limit, offset });
+    const page = await this.#memoryStore.list(bot.workspaceId, {
+      category,
+      limit,
+      offset,
+      who: { ...who, about: "" },
+    });
     const next = page.offset + page.memories.length;
     return reply({
       success: true,
@@ -6008,7 +6045,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       offset: page.offset,
       count: page.memories.length,
       memories: page.memories.map((memory) => ({
-        ...memory,
+        ...forCoworker(memory, new Date()),
         content:
           memory.content.length > 600
             ? `${memory.content.slice(0, 600)}… (search_memory for all)`
@@ -7291,7 +7328,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       try {
         const memories = this.#sentMemories.fresh(
           threadId,
-          await this.#memoryStore.relevant(bot.workspaceId, delivery.text),
+          await this.#memoryStore.relevant(bot.workspaceId, delivery.text, {
+            botId: bot.id,
+            threadId,
+          }),
         );
         if (memories.length > 0) text = `${text}\n\n${memoryContextLines(memories).join("\n")}`;
       } catch (error) {
@@ -10343,6 +10383,15 @@ function secureInputNoun(kind: SecureInputKind): string {
 }
 
 const LEARNING_TOOLS = new Set(["search_past_chats", "list_skills", "read_skill", "save_skill"]);
+/** The whole rule with its days; a cut one ends in "…" and cannot be accepted from the chat. */
+function ruleText(key: string, rule: MemoryVersion): string {
+  const days = [rule.validFrom ?? "", rule.validUntil ?? ""];
+  const text = `${key}: ${rule.content}${days.some(Boolean) ? ` (${days.join(" – ")})` : ""}`
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > 600 ? `${text.slice(0, 600)}…` : text;
+}
+
 const MEMORY_TOOLS = new Set(["save_memory", "search_memory", "list_memories"]);
 const KNOWLEDGE_TOOLS = new Set([
   "list_knowledge_bases",
@@ -10434,7 +10483,7 @@ function skillInstructions(sharedRoot: string, allowSkill: SkillFilter = () => t
       : []),
     "Learn as you work: before a task call sahkarmi.list_skills and follow a matching skill. After finishing a task that took several steps, needed a fix, or got a correction from the owner, call sahkarmi.save_skill to save the playbook, or to improve the existing one under the same name.",
     "To recall earlier conversations (what was decided, sent or promised), call sahkarmi.search_past_chats instead of guessing.",
-    "Team memory: save lasting facts, decisions and owner preferences with sahkarmi.save_memory (same key updates it); find them with sahkarmi.search_memory or sahkarmi.list_memories. Related memories may already be in the owner's message as <team_memory>.",
+    "Team memory: save lasting facts, decisions and owner preferences with sahkarmi.save_memory (same key updates it); tags can say kind:price-rule (or discount-rule, approval-rule, customer, supplier, product, company, report-format, writing-style, promise, exception), for:Name, from:/until:YYYY-MM-DD, source:file, only:me, only:chat, only:party, unsure; find them with sahkarmi.search_memory or sahkarmi.list_memories. Related memories may already be in the owner's message as <team_memory>.",
   ];
 }
 

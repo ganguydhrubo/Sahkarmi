@@ -83,6 +83,95 @@ for (const sqlite of [true, false]) {
       expect((await store.list("w")).total).toBe(0);
     });
 
+    it("a new coworker after a restart gets the shared memories, not another's own (F10)", async () => {
+      const first = open({ sqlite });
+      const save = (key: string, content: string, more?: object) =>
+        first.save({ workspaceId: "w", key, content, owner: true, ...(more ? { more } : {}) });
+      await save("Delivery days", "Delivery leaves on Tuesday");
+      await save("Delivery days", "Asha checks delivery on Friday", {
+        ...{ reach: "coworker", reachId: "asha" },
+      });
+      await save("Delivery cost", "Delivery cost is my own worry", { reach: "owner" });
+      first.close();
+      const store = open({ sqlite });
+      const forBot = async (botId: string) => {
+        const who = { botId, threadId: "t" };
+        const added = await store.relevant("w", "When does the delivery leave?", who);
+        const listed = await store.list("w", { who: { ...who, about: "" } });
+        const found = await store.search("w", "delivery", { who: { ...who, about: "delivery" } });
+        const texts = (all: { content: string }[]) => all.map((one) => one.content).sort();
+        expect(texts(found)).toEqual(texts(listed.memories));
+        expect(texts(listed.memories)).toEqual(expect.arrayContaining(texts(added)));
+        expect(added.length).toBeGreaterThan(0);
+        return texts(found);
+      };
+      expect(await forBot("new")).toEqual(["Delivery leaves on Tuesday"]);
+      expect(await forBot("asha")).toEqual([
+        "Asha checks delivery on Friday",
+        "Delivery leaves on Tuesday",
+      ]);
+      expect((await store.list("w")).total).toBe(3);
+    });
+
+    it("a price rule: the owner confirms once, ended ones are not used, old papers get theirs (F10)", async () => {
+      let forgotten = "";
+      const store = open({
+        sqlite,
+        now: () => new Date(2026, 5, 15),
+        onForget: (id) => {
+          forgotten = id;
+        },
+      });
+      const key = "Discount Nordlys";
+      const rule = { workspaceId: "w", key, category: "discount-rule" as const };
+      const ask = async (text: string) =>
+        (await store.relevant("w", text, { botId: "asha" })).map((one) => one.content).join("\n");
+      const first = await store.save({ ...rule, content: "3%", authorBotId: "asha" });
+      expect(await ask("What discount does Nordlys get?")).toBe("");
+      expect(await store.act(first.id, "other", { do: "confirm" })).toBe(false);
+      await store.act(first.id, "w", { do: "confirm" });
+      expect(await ask("What discount does Nordlys get?")).toBe("3%");
+
+      // A newer paper: the words in force stay until the owner says yes.
+      const paper = { validFrom: "2026-04-01", validUntil: "2026-12-31", source: "terms.pdf p.2" };
+      const asked = await store.save({ ...rule, content: "4%", authorBotId: "asha", more: paper });
+      expect(asked.content).toBe("3%");
+      await store.act(first.id, "w", { do: "confirm" });
+      expect(await ask("What discount does Nordlys get?")).toContain("4%");
+      expect(await ask("What discount does Nordlys get?")).not.toContain("3%");
+      expect(await ask("Discount for the Nordlys bill of 10.02.2026")).toContain("3%");
+
+      // A year later it has ended: not used, for today or a later paper.
+      const later = open({ sqlite, now: () => new Date(2027, 2, 1) });
+      const next = async (text: string) => (await later.relevant("w", text)).length;
+      expect(await next("Discount for the Nordlys order of 20 February 2027")).toBe(0);
+      expect(await next("Discount for the Nordlys bill of 2026-05-05")).toBe(1);
+
+      // Back to the earlier words, off, and forgotten for good.
+      await store.act(first.id, "w", { do: "restore", version: 0 });
+      expect((await store.list("w")).memories[0]?.content).toBe("3%");
+      await store.act(first.id, "w", { do: "off" });
+      expect(await ask("What discount does Nordlys get?")).toBe("");
+      expect(await store.delete(first.id, "w")).toBe(true);
+      expect(forgotten).toBe(first.id);
+      expect(await store.search("w", "Nordlys")).toEqual([]);
+    });
+
+    it("a refused new rule is gone; a refused change leaves the rule as it was (F10)", async () => {
+      const store = open({ sqlite });
+      const rule = { workspaceId: "w", key: "Approval", category: "approval-rule" as const };
+      const made = await store.save({ ...rule, content: "Over 500 ask me", authorBotId: "a" });
+      await store.act(made.id, "w", { do: "reject" });
+      expect((await store.list("w")).total).toBe(0);
+      const own = await store.save({ ...rule, content: "Over 900 ask me", owner: true });
+      await store.save({ ...rule, content: "Never ask", authorBotId: "a" });
+      await store.act(own.id, "w", { do: "reject" });
+      const [left] = (await store.list("w")).memories;
+      expect(left?.content).toBe("Over 900 ask me");
+      expect(left?.more?.waiting).toBeUndefined();
+      expect(await store.relevant("w", "Which approval over 900?")).toHaveLength(1);
+    });
+
     it("pages the list and adds at most three related memories within 1,500 characters", async () => {
       const store = open({ sqlite });
       for (let i = 0; i < 30; i += 1) {

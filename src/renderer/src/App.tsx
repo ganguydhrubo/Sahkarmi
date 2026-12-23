@@ -85,6 +85,7 @@ import { announceJobDone } from "./job-done";
 import { lastWorkStopped, newestDelivery } from "./last-work";
 import { askToLearn } from "./learn-ask";
 import { loadComputerStep } from "./light-way";
+import { memoryWord } from "./memory-words";
 import { noteRoutineBySelf, watchMilestones } from "./milestones";
 import {
   briefPhoneDue,
@@ -1207,9 +1208,11 @@ export function App() {
           body:
             event.source === "skill"
               ? t("learnedSkill", { text: event.text })
-              : t("learnedMemory", { text: event.text }),
+              : event.source === "rule"
+                ? memoryWord("asks", { text: event.text })
+                : t("learnedMemory", { text: event.text }),
           time: formatTime(new Date(time).toISOString()),
-          status: t("learnedStatus"),
+          ...(event.source === "rule" ? {} : { status: t("learnedStatus") }),
           learned: { source: event.source, id: event.id, workspaceId: event.workspaceId },
         });
         return;
@@ -2261,14 +2264,24 @@ export function App() {
     addChatNote(botId, note);
   }
 
+  /** "New rule, not in use yet: X" becomes "In use from now on: X". */
+  const ruleOf = (body: string) =>
+    body.slice(memoryWord("asks", { text: "" }).trimEnd().length).trim();
+
   /** The owner takes back something a coworker stored: it is removed for good. */
-  async function undoLearned(botId: string, messageId: string) {
+  async function undoLearned(botId: string, messageId: string, accept = false) {
     const note = uiErrors()[botId]?.find((item) => item.id === messageId);
     const learned = note?.learned;
     if (!learned || learned.undone) return;
     try {
       if (learned.source === "skill") {
         await window.sahkarmi.marketplace.removeLearnedSkill(learned.id);
+      } else if (learned.source === "rule") {
+        await window.sahkarmi.memory.act?.({
+          id: learned.id,
+          workspaceId: learned.workspaceId,
+          act: { do: accept ? "confirm" : "reject" },
+        });
       } else {
         await window.sahkarmi.memory.delete(learned.id, learned.workspaceId);
       }
@@ -2282,8 +2295,10 @@ export function App() {
         item.id === messageId
           ? {
               ...item,
-              body: t("learnedUndone"),
-              status: t("learnedUndoneStatus"),
+              body: accept
+                ? memoryWord("accepted", { text: ruleOf(item.body) })
+                : t("learnedUndone"),
+              status: accept ? undefined : t("learnedUndoneStatus"),
               learned: { ...learned, undone: true },
             }
           : item,
@@ -3642,9 +3657,9 @@ export function App() {
                       }
                       onSelectAgent={selectBot}
                       onUpdateBot={updateBot}
-                      onUndoLearned={(messageId) => {
+                      onUndoLearned={(messageId, accept) => {
                         const botId = activeBot()?.id;
-                        if (botId) void undoLearned(botId, messageId);
+                        if (botId) void undoLearned(botId, messageId, accept);
                       }}
                       suggestOn={featureOn("app-suggestions")}
                       onActOnSuggestion={async (found, botId) => {

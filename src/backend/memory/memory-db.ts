@@ -1,4 +1,5 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { cleanMore, type MemoryMore, scopeOf } from "../../shared/agent-memory";
 import type { AgentMemory, AgentMemoryCategory } from "../../shared/ipc";
 
 /**
@@ -34,6 +35,7 @@ export interface MemoryWrite {
   id?: string;
   createdAt?: string;
   updatedAt?: string;
+  more?: MemoryMore;
 }
 
 export interface MemoryHit extends MemoryRow {
@@ -132,6 +134,14 @@ export class MemoryDb {
         INSERT INTO recall_fts(rowid, text) VALUES (new.seq, new.text);
       END;
     `);
+    // F10: what a memory knows about itself. An older app simply does not read this column.
+    const columns = this.#db.prepare("PRAGMA table_info(memories)").all() as { name: string }[];
+    if (!columns.some((column) => column.name === "more")) {
+      this.#db.exec("ALTER TABLE memories ADD COLUMN more TEXT");
+    }
+    // Forgotten words leave the file and the search index at once, not at some later clean-up.
+    this.#db.exec("PRAGMA secure_delete = ON");
+    this.#db.exec("INSERT INTO memories_fts(memories_fts, rank) VALUES ('secure-delete', 1)");
     this.setMeta("schema", String(SCHEMA_VERSION));
   }
 
@@ -209,10 +219,10 @@ export class MemoryDb {
     return row ? memoryFromRaw(row) : null;
   }
 
-  findByKey(workspaceId: string, key: string): MemoryRow | null {
+  findByKey(workspaceId: string, key: string, scope = ""): MemoryRow | null {
     const row = this.#db
       .prepare("SELECT * FROM memories WHERE workspace_id = ? AND key_norm = ?")
-      .get(workspaceId, normalizeKey(key)) as RawMemory | undefined;
+      .get(workspaceId, scopedKey(key, scope)) as RawMemory | undefined;
     return row ? memoryFromRaw(row) : null;
   }
 
@@ -224,7 +234,9 @@ export class MemoryDb {
     return this.transaction(() => {
       const now = entry.updatedAt ?? new Date().toISOString();
       const byId = entry.id ? this.get(entry.id) : null;
-      const byKey = this.findByKey(entry.workspaceId, entry.key);
+      const scope = scopeOf(entry.more);
+      const byKey = this.findByKey(entry.workspaceId, entry.key, scope);
+      const more = entry.more ? JSON.stringify(entry.more) : null;
       const tags = cleanTags(entry.tags);
       const existing = byId ?? byKey;
       if (byId && byKey && byKey.id !== byId.id) {
@@ -235,17 +247,19 @@ export class MemoryDb {
         this.#db
           .prepare(
             `UPDATE memories SET workspace_id = ?, key = ?, key_norm = ?, category = ?, content = ?,
-               tags = ?, author_bot_id = coalesce(?, author_bot_id), updated_at = ? WHERE id = ?`,
+               tags = ?, author_bot_id = coalesce(?, author_bot_id), updated_at = ?, more = ?
+             WHERE id = ?`,
           )
           .run(
             entry.workspaceId,
             entry.key,
-            normalizeKey(entry.key),
+            scopedKey(entry.key, scope),
             entry.category,
             entry.content,
             tags.join(" "),
             entry.authorBotId ?? null,
             now,
+            more,
             existing.id,
           );
         this.#setTags(existing.id, tags);
@@ -257,19 +271,20 @@ export class MemoryDb {
       this.#db
         .prepare(
           `INSERT INTO memories (id, workspace_id, key, key_norm, category, content, tags,
-             author_bot_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             author_bot_id, created_at, updated_at, more) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
           entry.workspaceId,
           entry.key,
-          normalizeKey(entry.key),
+          scopedKey(entry.key, scope),
           entry.category,
           entry.content,
           tags.join(" "),
           entry.authorBotId ?? null,
           entry.createdAt ?? now,
           now,
+          more,
         );
       this.#setTags(id, tags);
       const stored = this.get(id);
@@ -385,9 +400,25 @@ interface RawMemory {
   author_bot_id: string | null;
   created_at: string;
   updated_at: string;
+  more?: string | null;
+}
+
+/** A memory for one coworker, chat or customer has its own place beside the shared one. */
+const scopedKey = (key: string, scope: string) =>
+  scope ? `${normalizeKey(key)}\u001f${scope}` : normalizeKey(key);
+
+function moreFrom(raw: string | null | undefined): MemoryMore | undefined {
+  if (!raw) return undefined;
+  try {
+    return cleanMore(JSON.parse(raw));
+  } catch {
+    // Unreadable limits: nobody but the owner sees it until they look at it.
+    return { reach: "owner" };
+  }
 }
 
 function memoryFromRaw(row: RawMemory): MemoryRow {
+  const more = moreFrom(row.more);
   return {
     id: row.id,
     workspaceId: row.workspace_id,
@@ -398,6 +429,7 @@ function memoryFromRaw(row: RawMemory): MemoryRow {
     ...(row.author_bot_id ? { authorBotId: row.author_bot_id } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    ...(more ? { more } : {}),
   };
 }
 

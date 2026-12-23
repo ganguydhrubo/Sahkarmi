@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { localDay } from "../../../shared/agent-memory";
 import type { AgentMemory } from "../../../shared/ipc";
+import { MEMORY_KEYS, MEMORY_WORDS } from "../memory-words";
 import { MemoryView, readableText } from "./MemoryView";
 
 const LONG = `Daily cycles at 10:00 AM and 6:00 PM IST. ${"Check the ledger before posting. ".repeat(14)}`;
@@ -65,6 +67,69 @@ describe("MemoryView", () => {
 
     expect(screen.getByRole("button", { name: /^All/ })).toHaveTextContent("2");
     expect(screen.getByRole("button", { name: /^Decision/ })).toHaveTextContent("1");
+  });
+
+  it("a waiting rule comes first with yes and no; earlier words and the end day show (F10)", async () => {
+    const act = vi.fn().mockResolvedValue(true);
+    const day = (offset: number) => localDay(new Date(Date.now() + offset * 86_400_000));
+    Object.defineProperty(window, "sahkarmi", {
+      configurable: true,
+      value: {
+        memory: {
+          act,
+          export: vi.fn(),
+          save: vi.fn(),
+          list: vi.fn().mockResolvedValue({
+            memories: [
+              memory({
+                ...{ id: "a", key: "Price of tea", content: "12", category: "price-rule" },
+                more: {
+                  validUntil: day(10),
+                  party: "Nordlys",
+                  versions: [{ content: "11", at: "2026-01-01" }],
+                },
+              }),
+              memory({
+                ...{ id: "b", key: "Approval", content: "500", category: "approval-rule" },
+                more: { waiting: { content: "500", at: "2026-01-01" } },
+              }),
+            ],
+            total: 2,
+            offset: 0,
+          }),
+        },
+      },
+    });
+    render(() => <MemoryView workspaceId="shop" />);
+    await screen.findByRole("heading", { name: "Price of tea" });
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent("Approval");
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    await press("Yes, use it");
+    const said = (id: string, what: object) =>
+      expect(act).toHaveBeenLastCalledWith({ id, workspaceId: "shop", act: what });
+    said("b", { do: "confirm" });
+    await screen.findByText(/Nordlys · Valid until/);
+    await press("Go back to this");
+    said("a", { do: "restore", version: 0 });
+    await fireEvent.click(await screen.findByRole("button", { name: /^Ends soon/ }));
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+    // Editing keeps what is not shown in the short form.
+    await press("Edit");
+    await press("Save");
+    expect(window.sahkarmi.memory.save).toHaveBeenCalledWith(
+      expect.objectContaining({ more: { party: "Nordlys", validUntil: day(10) } }),
+    );
+  });
+
+  it("has its words in 17 languages", () => {
+    const marks = (text: string) => text.split("|").map((one) => /\{\w+\}/.exec(one)?.[0]);
+    expect(Object.keys(MEMORY_WORDS)).toHaveLength(17);
+    for (const words of Object.values(MEMORY_WORDS)) {
+      expect(words.split("|")).toHaveLength(MEMORY_KEYS.length);
+      expect(marks(words)).toEqual(marks(MEMORY_WORDS.en));
+      // The chat takes the rule out of its line again: the text stands last.
+      expect(words.split("|").at(-2)?.endsWith("{text}")).toBe(true);
+    }
   });
 
   it("lists, searches, edits and deletes only the active workspace's memories", async () => {

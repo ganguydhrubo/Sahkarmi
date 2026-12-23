@@ -1,4 +1,5 @@
 import type { Suggestion } from "../backend/suggest/matcher";
+import type { MEMORY_CATEGORIES, MemoryAct, MemoryMore } from "./agent-memory";
 import type { AutomaticRule } from "./automatic-rules";
 import type { BoardDesktopApi, BoardState } from "./board";
 import type { BusinessSource, FileProposal, MaybeSame, TableChoice } from "./business";
@@ -341,6 +342,8 @@ export const IPC_CHANNELS = {
   memoryList: "memory:list",
   memorySave: "memory:save",
   memoryDelete: "memory:delete",
+  memoryAct: "memory:act",
+  memoryExport: "memory:export",
   composioGetStatus: "composio:get-status",
   composioSetApiKey: "composio:set-api-key",
   composioListApps: "composio:list-apps",
@@ -2802,7 +2805,8 @@ export type AgentEvent =
   | {
       type: "learned";
       botId: string;
-      source: "skill" | "memory";
+      /** "rule": a price, discount or approval rule that waits for the owner's yes (F10). */
+      source: "skill" | "memory" | "rule";
       id: string;
       workspaceId: string;
       text: string;
@@ -4549,13 +4553,15 @@ export interface AgentMemory {
   id: string;
   /** The workspace the memory belongs to (memories never cross workspaces). */
   workspaceId?: string;
-  category: "architecture" | "preference" | "decision" | "fact";
+  category: (typeof MEMORY_CATEGORIES)[number];
   key: string;
   content: string;
   authorBotId?: string;
   tags: string[];
   createdAt: string;
   updatedAt: string;
+  /** Where it came from, when it is valid, who may use it, what it said before (F10). */
+  more?: MemoryMore;
 }
 
 export type AgentMemoryCategory = AgentMemory["category"];
@@ -4743,6 +4749,10 @@ export interface MemoryDesktopApi {
     },
   ) => Promise<AgentMemory>;
   delete: (id: string, workspaceId: string) => Promise<boolean>;
+  /** Pin, switch off, confirm a rule, go back to earlier words. */
+  act?: (input: { id: string; workspaceId: string; act: MemoryAct }) => Promise<boolean>;
+  /** Writes all of the workspace's memories to a file the owner picks; null when they cancel. */
+  export?: (workspaceId: string) => Promise<{ path: string } | null>;
 }
 
 /** One coworker, as Home's AI preview sees them. */

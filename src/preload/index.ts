@@ -662,6 +662,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     list: (input) => ipcRenderer.invoke(IPC_CHANNELS.memoryList, input),
     save: (entry) => ipcRenderer.invoke(IPC_CHANNELS.memorySave, entry),
     delete: (id, workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.memoryDelete, { id, workspaceId }),
+    act: (input) => ipcRenderer.invoke(IPC_CHANNELS.memoryAct, input),
+    export: (workspaceId) => ipcRenderer.invoke(IPC_CHANNELS.memoryExport, workspaceId),
   },
   assignments: {
     overview: () => ipcRenderer.invoke(IPC_CHANNELS.assignmentsOverview),
