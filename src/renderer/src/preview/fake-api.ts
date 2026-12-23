@@ -8,6 +8,7 @@ import type {
   ConversationMessage,
   ConversationSnapshot,
 } from "../../../shared/ipc";
+import { badMoments } from "./bad-moments";
 import { createFakeBoard } from "./fake-board";
 import { createFakeBrowser } from "./fake-browser";
 import { previewStates } from "./fake-states";
@@ -393,6 +394,14 @@ function wrap(target: Loose, path: string): unknown {
 }
 
 export function installPreviewApi(): void {
+  // Every fault and every wait on request (A20): badMoments.play("ai-silent", botId).
+  Object.assign(window, {
+    badMoments: {
+      ...badMoments(emit, (botId) => clone(chat(botId))),
+      bots: bots.map((bot) => bot.id),
+      open: (botId: string) => emit({ type: "open-requested", botId }),
+    },
+  });
   // States asked for in the address (an update, AI tool updates, AI limits) replace the seed.
   const {
     agentPatch,
