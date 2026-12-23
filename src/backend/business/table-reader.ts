@@ -15,6 +15,8 @@ export interface Cell {
   date?: string;
   /** A number cell of a sheet, exact decimal text: no guess about its marks is needed. */
   number?: string;
+  /** The currency mark its number format shows beside it ("€", "USD"). */
+  mark?: string;
 }
 
 export interface RawTable {
@@ -74,15 +76,32 @@ const BUILT_IN_DATES = new Set([
   14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 34, 35, 36, 50, 51, 52, 53, 54, 55, 56, 57, 58,
 ]);
 
-/** Cell styles that show a number as a date, and those that show it as a percent. */
-function numberStyles(xml: string): { dates: Set<number>; percents: Set<number> } {
+/** The currency a number format writes: [$€-407], [$USD], "₹" or a plain sign. */
+function formatMark(code: string): string | null {
+  const named = /\[\$([^\]-]+)(?:-[^\]]*)?\]/.exec(code)?.[1]?.trim();
+  if (named) return named;
+  const plain = code.replace(/\[[^\]]*\]/g, "");
+  return /\p{Sc}/u.exec(plain)?.[0] ?? /"\s*([\p{L}.]{2,4})\s*"/u.exec(plain)?.[1] ?? null;
+}
+
+interface Styles {
+  dates: Set<number>;
+  percents: Set<number>;
+  marks: Map<number, string>;
+}
+
+/** Cell styles that show a number as a date, as a percent or as money of a country. */
+export function numberStyles(xml: string): Styles {
   const custom = new Set<number>();
+  const written = new Map<number, string>();
+  const marks = new Map<number, string>();
   const percent = new Set([9, 10]);
   for (const format of xml.matchAll(/<numFmt\b[^>]*>/g)) {
     const id = Number(/\bnumFmtId="(\d+)"/.exec(format[0])?.[1]);
-    const code = decodeXml(/\bformatCode="([^"]*)"/.exec(format[0])?.[1] ?? "")
-      .replace(/"[^"]*"|\\.|\[[^\]]*\]/g, "")
-      .toLowerCase();
+    const whole = decodeXml(/\bformatCode="([^"]*)"/.exec(format[0])?.[1] ?? "");
+    const mark = formatMark(whole);
+    if (mark) written.set(id, mark);
+    const code = whole.replace(/"[^"]*"|\\.|\[[^\]]*\]/g, "").toLowerCase();
     if (code.includes("%")) percent.add(id);
     // Hours alone are a length of time, not a day.
     if (/[yd]/.test(code) || /m{3,}/.test(code)) custom.add(id);
@@ -95,9 +114,11 @@ function numberStyles(xml: string): { dates: Set<number>; percents: Set<number> 
     const id = Number(/\bnumFmtId="(\d+)"/.exec(style[0])?.[1]);
     if (BUILT_IN_DATES.has(id) || custom.has(id)) dates.add(index);
     if (percent.has(id)) percents.add(index);
+    const mark = written.get(id);
+    if (mark) marks.set(index, mark);
     index += 1;
   }
-  return { dates, percents };
+  return { dates, percents, marks };
 }
 
 /** Excel's day number as a date; 1900 wrongly has a 29 February there. */
@@ -153,7 +174,7 @@ function sheetTables(buffer: Buffer): RawTable[] {
 function sheetRows(
   xml: string,
   shared: string[],
-  styles: { dates: Set<number>; percents: Set<number> },
+  styles: Styles,
   from1904: boolean,
 ): RawTable["rows"] {
   const rows: RawTable["rows"] = [];
@@ -207,7 +228,8 @@ function sheetRows(
         cells.set(column, { text: `${percent}%`, number: percent });
         continue;
       }
-      cells.set(column, { text: exact, number: exact });
+      const mark = styles.marks.get(style);
+      cells.set(column, { text: exact, number: exact, ...(mark ? { mark } : {}) });
     }
     if (cells.size > 0) rows.push({ row: number, cells });
     if (rows.length > MAX_ROWS) throw new TableProblem("too-big");

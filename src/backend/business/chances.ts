@@ -111,7 +111,8 @@ export function findChances(input: CardInput): { cards: BusinessCard[]; thin: nu
   const owes = new Map<string, Amount>();
   for (const finding of input.findings) {
     if (finding.check !== "unpaid" || finding.sample || !finding.partyId) continue;
-    owes.set(finding.partyId, (owes.get(finding.partyId) ?? money(0)).plus(finding.open));
+    const key = `${finding.partyId}|${finding.currency}`;
+    owes.set(key, (owes.get(key) ?? money(0)).plus(finding.open));
   }
   const waiting = new Set(
     docs
@@ -134,7 +135,7 @@ export function findChances(input: CardInput): { cards: BusinessCard[]; thin: nu
       doc.total && doc.currency === last.currency ? [money(doc.total)] : [],
     );
     const usual = totals.length ? middleAmount(totals.slice(-12)) : null;
-    const open = owes.get(partyId);
+    const open = owes.get(`${partyId}|${last.currency}`);
     const facts: CardParts["facts"] = [
       ["gap", String(Math.round(gap)), "quantity"],
       ["silent", String(silent), "quantity"],

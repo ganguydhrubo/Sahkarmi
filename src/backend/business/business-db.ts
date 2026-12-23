@@ -153,14 +153,10 @@ export class BusinessDb {
       this.#db.prepare("DELETE FROM apart WHERE left_id = ? OR right_id = ?").run(otherId, otherId);
       const change = this.#db.prepare("UPDATE records SET data = ?, same_key = ? WHERE id = ?");
       for (const type of ["doc", "agreement"] as const) {
-        for (const record of this.records(type)) {
+        for (const record of this.#everyRecord(type)) {
           if (record.partyId !== otherId) continue;
           record.partyId = keepId;
-          change.run(
-            JSON.stringify(record),
-            type === "doc" ? sameKey(record as BusinessDoc) : null,
-            record.id,
-          );
+          change.run(JSON.stringify(record), keyOf(type, record), record.id);
         }
       }
     });
@@ -186,17 +182,34 @@ export class BusinessDb {
       "INSERT INTO records (id, source_id, type, same_key, data) VALUES (?, ?, ?, ?, ?)",
     );
     for (const record of records) {
-      insert.run(
-        record.id,
-        record.sourceId,
-        type,
-        type === "doc" ? sameKey(record as BusinessDoc) : null,
-        JSON.stringify(record),
-      );
+      insert.run(record.id, record.sourceId, type, keyOf(type, record), JSON.stringify(record));
     }
   }
 
+  /** The records as they count: what two files both hold is taken from the newer one. */
   records<K extends RecordType>(type: K): Array<RecordOf[K]> {
+    const rows = this.#rows<{ same_key: string | null; source_id: string; data: string }>(
+      "SELECT same_key, source_id, data FROM records WHERE type = ? ORDER BY rowid",
+      type,
+    );
+    const newest = new Map<string, string>();
+    for (const row of rows) if (row.same_key) newest.set(row.same_key, row.source_id);
+    const terms = new Set<string>();
+    return rows.flatMap((row) => {
+      if (row.same_key) {
+        if (newest.get(row.same_key) !== row.source_id) return [];
+        // The same invoice twice in one file may be a double bill; the same term twice is one term.
+        if (type === "agreement") {
+          if (terms.has(row.same_key)) return [];
+          terms.add(row.same_key);
+        }
+      }
+      return [JSON.parse(row.data) as RecordOf[K]];
+    });
+  }
+
+  /** Every row of every file. */
+  #everyRecord<K extends RecordType>(type: K): Array<RecordOf[K]> {
     return this.#rows<{ data: string }>(
       "SELECT data FROM records WHERE type = ? ORDER BY rowid",
       type,
@@ -250,5 +263,24 @@ export function sameKey(doc: BusinessDoc): string | null {
     doc.date ?? "",
     doc.total ?? "",
     doc.sample ? "sample" : "",
+  ].join("|");
+}
+
+function keyOf<K extends RecordType>(type: K, record: RecordOf[K]): string | null {
+  if (type === "doc") return sameKey(record as BusinessDoc);
+  if (type !== "agreement") return null;
+  const term = record as Agreement;
+  return [
+    "term",
+    term.type,
+    term.side,
+    term.partyId ?? "",
+    (term.item ?? "").toLowerCase(),
+    term.rate ?? "",
+    term.threshold ?? "",
+    term.from ?? "",
+    term.until ?? "",
+    term.currency ?? "",
+    term.sample ? "sample" : "",
   ].join("|");
 }

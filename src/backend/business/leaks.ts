@@ -10,6 +10,7 @@ import {
 import { CANCELLED, lineAmount } from "./importer";
 import { type Amount, coins, money, smallestCoin, sum, text } from "./money";
 import { itemKey, numberKey } from "./parties";
+import { paidOnPaper, sharePayments, shareText } from "./payments";
 
 /**
  * F3: twenty plain rules over the business records. No AI and no network; the same records give
@@ -269,11 +270,13 @@ function run(input: LeakInput, sample: boolean) {
     }
   }
   const payments = of("payment", "purchase");
+  const paidOut = sharePayments(payments, (doc) => named("invoice", doc));
   const paidTwice = new Set<string>();
   for (const invoice of have.purchase) {
     if (settled.has(invoice.id) || !invoice.total) continue;
-    const paid = answersTo("payment", invoice).filter((doc) => doc.currency === invoice.currency);
-    const total = sum(paid.map((doc) => doc.total));
+    const shares = paidOut.get(invoice.id) ?? [];
+    const paid = shares.map(({ doc }) => doc);
+    const total = sum(shares.map(({ amount }) => amount));
     if (paid.length < 2 || total.minus(invoice.total).lte(smallestCoin(invoice.currency))) continue;
     for (const doc of paid) paidTwice.add(doc.id);
     add({
@@ -284,7 +287,7 @@ function run(input: LeakInput, sample: boolean) {
       expected: money(invoice.total),
       found: total,
       amount: total.minus(invoice.total),
-      sum: `${paid.map((doc) => text(money(doc.total))).join(" + ")} − ${text(money(invoice.total))} = ${text(total.minus(invoice.total))}`,
+      sum: `${shareText(shares)} − ${text(money(invoice.total))} = ${text(total.minus(invoice.total))}`,
     });
   }
 
@@ -730,9 +733,17 @@ function run(input: LeakInput, sample: boolean) {
     ...terms("bonus", "purchase").map((term) => ({ term, check: "bonus" as const })),
     ...terms("incentive", "sale").map((term) => ({ term, check: "incentive" as const })),
   ];
-  for (const { term, check } of yearly) {
+  /** Steps of one agreement: only the highest one reached counts. */
+  const steps = new Map<string, { above: Amount; id: string }>();
+  const stepsOf = ({ term, check }: (typeof yearly)[number]) =>
+    [
+      ...[check, term.partyId, itemKey(term.item ?? ""), term.from],
+      ...[term.until, term.currency],
+    ].join("|");
+  const worked = yearly.flatMap((entry) => {
+    const { term } = entry;
     // Before its end nothing is owed yet.
-    if (!term.partyId || !term.rate || (term.until && term.until >= today)) continue;
+    if (!term.partyId || !term.rate || (term.until && term.until >= today)) return [];
     const under = have[term.side].filter(
       (doc) =>
         !settled.has(doc.id) &&
@@ -748,13 +759,23 @@ function run(input: LeakInput, sample: boolean) {
       ? sum(lines.map((line) => lineAmount(line)))
       : sum(under.map((doc) => doc.total));
     const reached = term.item ? sum(lines.map((line) => line.quantity)) : value;
+    const step = money(term.threshold);
+    const best = steps.get(stepsOf(entry));
+    // With no step reached the lowest one stands for the agreement: nothing is due.
+    const above = reached.gte(step) ? step : step.negated();
+    if (!best || above.gt(best.above)) steps.set(stepsOf(entry), { above, id: term.id });
+    return [{ ...entry, under, value, reached }];
+  });
+  for (const { term, check, under, value, reached } of worked) {
+    if (steps.get(stepsOf({ term, check } as (typeof yearly)[number]))?.id !== term.id) continue;
     if (term.threshold && reached.lt(term.threshold) && check !== "incentive") continue;
+    const rate = money(term.rate);
     const due =
       term.threshold && reached.lt(term.threshold)
         ? money(0)
         : check === "bonus"
-          ? money(term.rate)
-          : value.times(term.rate).dividedBy(100);
+          ? rate
+          : value.times(rate).dividedBy(100);
     const words = check === "incentive" ? INCENTIVE : REBATE;
     const notes = of("credit", term.side).filter(
       (doc) =>
@@ -765,9 +786,7 @@ function run(input: LeakInput, sample: boolean) {
     );
     const given = sum(notes.map((doc) => doc.total));
     const how =
-      check === "bonus"
-        ? text(due)
-        : `${text(value)} × ${text(money(term.rate))} ÷ 100 = ${text(due)}`;
+      check === "bonus" ? text(due) : `${text(value)} × ${text(rate)} ÷ 100 = ${text(due)}`;
     const shared = {
       check,
       side: term.side,
@@ -800,17 +819,21 @@ function run(input: LeakInput, sample: boolean) {
 
   // 10, 11: what customers still owe.
   const received = of("payment", "sale");
+  const paidIn = sharePayments(received, (doc) => named("invoice", doc));
   const loose = new Set(
     received.filter((doc) => named("invoice", doc).length === 0).map((doc) => doc.partyId),
   );
   for (const invoice of have.sale) {
     if (settled.has(invoice.id) || !invoice.total) continue;
-    const paidBy = answersTo("payment", invoice).filter((doc) => doc.currency === invoice.currency);
-    const inPayments = sum(paidBy.map((doc) => doc.total));
-    const onInvoice = money(invoice.paid);
+    const shares = paidIn.get(invoice.id) ?? [];
+    const paidBy = shares.map(({ doc }) => doc);
+    const inPayments = sum(shares.map(({ amount }) => amount));
+    const onInvoice = paidOnPaper(invoice);
     // Two views of the same money, not two payments.
     const paid = inPayments.gt(onInvoice) ? inPayments : onInvoice;
-    const credits = answersTo("credit", invoice).filter(plainCredit);
+    const credits = answersTo("credit", invoice).filter(
+      (doc) => plainCredit(doc) && doc.currency === invoice.currency,
+    );
     const credited = sum(credits.map((doc) => doc.total));
     const total = money(invoice.total);
     const owed = total.minus(paid);

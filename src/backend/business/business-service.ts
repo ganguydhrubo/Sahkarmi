@@ -40,7 +40,7 @@ import { rowLine } from "../../shared/workflow-rows";
 import { BusinessDb } from "./business-db";
 import { buyingOf, findChances } from "./chances";
 import { headingRow, needed, proposeKind, proposeMap, settleNumbers, shapeKey } from "./columns";
-import { type Region, takeTable } from "./importer";
+import { type Region, takeTable, writingUnsure } from "./importer";
 import { findLeaks } from "./leaks";
 import { type Amount, money, sum, text } from "./money";
 import { mayBeSame, numberKey, partyKey } from "./parties";
@@ -161,7 +161,8 @@ export class BusinessService {
         // Looked up before this file's own rows go in, so a double inside one file stays a double.
         const fresh = taken.docs.filter((doc) => !db.knows(doc));
         known += taken.docs.length - fresh.length;
-        db.add("doc", fresh);
+        // Kept from both files: the newer one speaks, and either may be removed.
+        db.add("doc", taken.docs);
         db.add("agreement", taken.agreements);
         db.add("stock", taken.stock);
         const rows = fresh.length + taken.agreements.length + taken.stock.length;
@@ -286,8 +287,12 @@ export class BusinessService {
       const note = notes.get(finding.id);
       if (!note) continue;
       notes.delete(finding.id);
-      const back = least(money(note.recovered), money(finding.open));
-      finding.recovered = text(back);
+      // What the records show as paid since then is the money the owner typed, not more of it.
+      const before = money(note.was.open).plus(note.was.recovered);
+      const shown = before.minus(finding.open);
+      const typed = money(note.recovered).minus(shown.gt(0) ? shown : 0);
+      const back = least(typed.gt(0) ? typed : money(0), money(finding.open));
+      finding.recovered = text(shown.gt(0) ? least(money(note.recovered), before) : back);
       finding.open = text(money(finding.open).minus(back));
       if (finding.state !== "recovered") finding.state = note.state;
       if (note.state === "recovered") {
@@ -840,7 +845,7 @@ function propose(db: BusinessDb, table: RawTable, fileName: string, region: Regi
     sheet: table.sheet,
     kind: shape && shape.kind !== "skip" ? shape.kind : kind.kind,
     side: shape?.side ?? kind.side,
-    sure: shape !== null || kind.sure,
+    sure: (shape !== null || kind.sure) && !writingUnsure(table, at, map, region),
     headings,
     map,
     sample: table.rows

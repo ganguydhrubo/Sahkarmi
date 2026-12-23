@@ -29,7 +29,7 @@ const HEADINGS: Record<Field, string> = {
   amount:
     "line total|line amount|net amount|taxable value|taxable amount|amount|value|राशि|পরিমাণ টাকা|টাকা|المبلغ|nettobetrag|betrag|importe|montant|סכום|importo|金額|금액|bedrag|kwota|wartość netto|valor|сумма|tutar|金额",
   total:
-    'grand total|invoice total|invoice amount|invoice value|bill amount|total amount|gross amount|amount due|total|कुल|সর্বমোট|মোট|الإجمالي|المجموع|gesamtbetrag|bruttobetrag|gesamt|summe|importe total|total ttc|montant total|סה"כ|totale|合計|総額|합계|총액|totaalbedrag|totaal|razem|wartość brutto|valor total|итого|всего|genel toplam|toplam|总计|合计|总额',
+    'grand total|invoice total|invoice amount|invoice value|bill amount|total amount|gross amount|total|कुल|সর্বমোট|মোট|الإجمالي|المجموع|gesamtbetrag|bruttobetrag|gesamt|summe|importe total|total ttc|montant total|סה"כ|totale|合計|総額|합계|총액|totaalbedrag|totaal|razem|wartość brutto|valor total|итого|всего|genel toplam|toplam|总计|合计|总额',
   paid: "amount paid|paid amount|paid|received amount|received|amount received|भुगतान|পরিশোধিত|পরিশোধ|المدفوع|bezahlt|gezahlt|pagado|payé|montant réglé|שולם|pagato|入金額|支払済|입금액|결제액|betaald|zapłacono|pago|оплачено|ödenen|已付|已收",
   currency:
     "currency|curr|मुद्रा|মুদ্রা|العملة|währung|moneda|devise|מטבע|valuta|通貨|통화|waluta|moeda|валюта|para birimi|币种|货币",
@@ -49,6 +49,22 @@ const HEADINGS: Record<Field, string> = {
   approved:
     "approved by|approval no|approval|authorised by|authorized by|स्वीकृत|অনুমোদন|الموافقة|genehmigt|freigabe|aprobado|approuvé|אישור|approvato|承認|승인|goedgekeurd|zatwierdził|aprovado|утверждено|onaylayan|审批",
   note: "remarks|comment|comments|reason|notes|note|narration|टिप्पणी|মন্তব্য|ملاحظات|bemerkung|notiz|observaciones|remarque|הערות|osservazioni|備考|摘要|비고|적요|opmerking|uwagi|observação|примечание|açıklama|备注",
+};
+
+/** What is left to pay. It is the total only where the table has no other, and then already net. */
+const STILL_OPEN =
+  /\b(amount|balance|total) due\b|\boutstanding\b|\bopen (amount|balance)\b|offener betrag|restbetrag|saldo pendiente|importe pendiente|reste à payer|solde dû|saldo residuo|未払|未収|미수금|openstaand|do zapłaty|valor em aberto|задолженность|остаток к оплате|kalan tutar|未付金额|欠款|बकाया|বকেয়া|المتبقي|יתרה לתשלום/iu;
+
+const SUM_WORDS = new Set([
+  ...HEADINGS.total.split("|").map(plainHeading),
+  ..."sum|subtotal|sub total|totals|net total|zwischensumme|sous total|subtotale|小計|소계|subtotaal|suma|soma|сумма|ara toplam|小计|योग|যোগফল|المجموع الكلي".split(
+    "|",
+  ),
+]);
+/** "Total", "Sub-total:" or "Total INR": a sum under the rows, not a name or a number. */
+export const isSumWord = (value: string | null): boolean => {
+  const word = plainHeading(value ?? "").replace(/\s+[a-z]{3}$/, "");
+  return SUM_WORDS.has(word) || SUM_WORDS.has(plainHeading(value ?? ""));
 };
 
 const DATE_FIELDS = new Set<Field>(["date", "due", "from", "until"]);
@@ -132,6 +148,7 @@ export function proposeMap(table: RawTable, at: number, order: DateOrder): Colum
   const headings = table.rows[at]?.cells ?? new Map<number, Cell>();
   const body = table.rows.slice(at + 1, at + 201);
   const wishes: Array<{ field: Field; column: number; score: number }> = [];
+  let stillOpen: number | undefined;
   for (const [column, cell] of headings) {
     const heading = plainHeading(cell.text);
     const shape = shapeOf(
@@ -139,6 +156,10 @@ export function proposeMap(table: RawTable, at: number, order: DateOrder): Colum
       order,
     );
     const mostly = (count: number) => shape.filled === 0 || count / shape.filled >= 0.6;
+    if (STILL_OPEN.test(heading) && mostly(shape.numbers)) {
+      stillOpen ??= column;
+      continue;
+    }
     for (const { field, forms } of FORMS) {
       const score = headingScore(heading, forms);
       if (score === 0) continue;
@@ -164,6 +185,10 @@ export function proposeMap(table: RawTable, at: number, order: DateOrder): Colum
   if (map.total === undefined && map.amount !== undefined && !perItem(map)) {
     map.total = map.amount;
     delete map.amount;
+  }
+  if (map.total === undefined && stillOpen !== undefined && !perItem(map)) {
+    map.total = stillOpen;
+    delete map.paid;
   }
   return map;
 }

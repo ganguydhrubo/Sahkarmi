@@ -81,6 +81,17 @@ export function decimalMark(values: readonly string[], usual: DecimalMark): Deci
 export function readNumber(value: string, mark: DecimalMark): string | null {
   const part = numberPart(value);
   if (!part) return null;
+  // "12,50" beside "1,250.00" is no way to write thousands: not guessed.
+  const [whole = ""] = part.digits.split(mark);
+  const groups = whole.split(mark === "." ? "," : ".");
+  if (
+    groups.length > 1 &&
+    (!/^\d{1,4}$/.test(groups[0] ?? "") ||
+      !/^\d{3,4}$/.test(groups.at(-1) ?? "") ||
+      groups.slice(1, -1).some((group) => !/^\d{2,4}$/.test(group)))
+  ) {
+    return null;
+  }
   const digits =
     mark === "."
       ? part.digits.replaceAll(",", "")
@@ -88,6 +99,35 @@ export function readNumber(value: string, mark: DecimalMark): string | null {
   if (!/^\d*\.?\d+$/.test(digits)) return null;
   const amount = money(digits);
   return text(part.negative ? amount.negated() : amount);
+}
+
+const SHORT =
+  /\d\s*(k|m|b|l|bn|mn|mio|mrd|mld|lakhs?|lacs?|crores?|million|billion|tys|mln|тыс|млн|bin|mil|万|億|亿|만|억|लाख|करोड़|লাখ|লক্ষ|কোটি)\.?\s*\p{Sc}?$/iu;
+
+/** An amount of money. "12.5K" and "2.5 Cr" are rounded sums, not amounts: they are not read. */
+export function readMoney(value: string, mark: DecimalMark): string | null {
+  const plain = plainDigits(value).trim();
+  if (SHORT.test(plain)) return null;
+  const amount = readNumber(value, mark);
+  // "1,250.00 Cr" is a credit in many ledgers; "2.5 Cr" is twenty-five million.
+  const crore = /\dCr\.?$|\d\s+Cr\.?$/i.test(plain) && !/[.,]\d{2}\s*Cr/i.test(plain);
+  return crore && amount !== null && money(amount).abs().lt(1000) ? null : amount;
+}
+
+/**
+ * Nothing in the column says whether "1,234" is a thousand or one and a bit, and the country's
+ * own way would give money with three digits of coins.
+ */
+export function markUnsure(values: readonly string[], usual: DecimalMark): boolean {
+  let open = false;
+  for (const value of values) {
+    const digits = numberPart(value)?.digits ?? "";
+    const marks = digits.match(/[.,]/g) ?? [];
+    if (marks.length === 0) continue;
+    if (marks.length > 1 || !/[.,]\d{3}$/.test(digits) || digits.startsWith("0")) return false;
+    if (marks[0] === usual) open = true;
+  }
+  return open;
 }
 
 export type DateOrder = "dmy" | "mdy" | "ymd";
@@ -120,16 +160,37 @@ function iso(year: number, month: number, day: number): string | null {
 
 const NUMERIC_DATE = /^(\d{1,4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,4})\s*日?(?:[ T].*)?$/;
 
-/** Day first or month first, seen from the whole column. */
-export function dateOrder(values: readonly string[], usual: DateOrder): DateOrder {
+function dayOrMonthFirst(values: readonly string[]) {
   let day = 0;
   let month = 0;
+  /** Every one of them can be a year, a month and a day. */
+  let yearFirst = true;
   for (const value of values) {
     const match = NUMERIC_DATE.exec(plainDigits(value).trim());
     if (!match || (match[1]?.length ?? 0) > 2) continue;
+    if ((match[3]?.length ?? 0) > 2 || Number(match[2]) > 12 || Number(match[3]) > 31) {
+      yearFirst = false;
+    }
     if (Number(match[1]) > 12) day += 1;
     else if (Number(match[2]) > 12) month += 1;
   }
+  return { day, month, yearFirst };
+}
+
+/** The column holds dates written day first and dates written month first. */
+export const datesMixed = (values: readonly string[], usual: DateOrder): boolean => {
+  const { day, month, yearFirst } = dayOrMonthFirst(values);
+  return day > 0 && month > 0 && !(usual === "ymd" && yearFirst);
+};
+
+/** A date by its look that no calendar has: the row is left out and counted. */
+export const brokenDate = (value: string, order: DateOrder): boolean =>
+  NUMERIC_DATE.test(plainDigits(value).trim()) && readDate(value, order) === null;
+
+/** Day first or month first, seen from the whole column. */
+export function dateOrder(values: readonly string[], usual: DateOrder): DateOrder {
+  const { day, month, yearFirst } = dayOrMonthFirst(values);
+  if (usual === "ymd" && yearFirst) return "ymd";
   if (day === month) return usual === "ymd" ? "dmy" : usual;
   return day > month ? "dmy" : "mdy";
 }
@@ -144,7 +205,10 @@ export function readDate(value: string, order: DateOrder): string | null {
       number,
     ];
     if ((numeric[1]?.length ?? 0) > 2) return iso(first, second, third);
-    return order === "mdy" ? iso(third, first, second) : iso(third, second, first);
+    if (order === "ymd" && (numeric[3]?.length ?? 0) <= 2) return iso(first, second, third);
+    // A thirteenth month is a day, whatever the rest of the column does.
+    const monthFirst = first > 12 ? false : second > 12 ? true : order === "mdy";
+    return monthFirst ? iso(third, first, second) : iso(third, second, first);
   }
   const words = plain.toLowerCase().match(/[\p{L}\p{M}]+|\d+/gu);
   if (!words || words.length < 3 || words.length > 7) return null;
@@ -188,6 +252,46 @@ export function currencyIn(value: string): string | null {
         return code;
       }
     } else if (value.includes(symbol)) return code;
+  }
+  return null;
+}
+
+const DOLLARS: Record<string, string> = {
+  US: "USD",
+  A: "AUD",
+  AU: "AUD",
+  C: "CAD",
+  CA: "CAD",
+  HK: "HKD",
+  NZ: "NZD",
+  S: "SGD",
+  SG: "SGD",
+  NT: "TWD",
+  MX: "MXN",
+};
+/** Signs and words several countries share, with the money that uses each. */
+const SHARED_SIGNS: Array<[RegExp, RegExp, string | null]> = [
+  // A bare "$" away from the dollar countries means the dollar of the United States.
+  [/\$|\bdollars?\b/i, /^(USD|CAD|AUD|NZD|SGD|HKD|TWD|MXN|ARS|CLP|COP|UYU|JMD|NAD|DOP)$/, "USD"],
+  [/¥|￥|円|元|\byen\b|\byuan\b/i, /^(JPY|CNY)$/, null],
+  [/(^|[^\p{L}])kr\.?($|[^\p{L}])/iu, /^(SEK|NOK|DKK|ISK)$/, null],
+  [/(^|[^\p{L}])rs\.?($|[^\p{L}])|\brupees?\b|₨/iu, /^(INR|PKR|LKR|NPR|MUR)$/, null],
+];
+
+/**
+ * The money a cell names: its code, "?" where a mark is there that nothing settles, null where
+ * no mark is. `home` is the money of the owner's country.
+ */
+export function currencyMark(value: string, home: string): string | null {
+  const plain = value.trim();
+  if (!plain) return null;
+  const dollar = /(^|[^A-Z])([A-Z]{1,2}) ?\$/i.exec(plain)?.[2]?.toUpperCase();
+  if (dollar && DOLLARS[dollar]) return DOLLARS[dollar];
+  const clear = currencyIn(plain);
+  if (clear) return clear;
+  if (/(^|[^\p{L}])euros?($|[^\p{L}])/iu.test(plain)) return "EUR";
+  for (const [sign, own, else_] of SHARED_SIGNS) {
+    if (sign.test(plain)) return own.test(home) ? home : (else_ ?? "?");
   }
   return null;
 }

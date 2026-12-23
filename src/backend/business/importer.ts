@@ -12,16 +12,20 @@ import type {
   StockRow,
   TableKind,
 } from "../../shared/business";
-import { plainHeading } from "./columns";
-import { type Amount, money, sum, text } from "./money";
+import { isSumWord, plainHeading } from "./columns";
+import { type Amount, coinDigits, money, sum, text } from "./money";
 import { type Cell, columnLetter, type RawTable } from "./table-reader";
 import {
-  currencyIn,
+  brokenDate,
+  currencyMark,
   type DateOrder,
   type DecimalMark,
   dateOrder,
+  datesMixed,
   decimalMark,
+  markUnsure,
   readDate,
+  readMoney,
   readNumber,
 } from "./values";
 
@@ -82,6 +86,38 @@ interface Reader {
   percent: (field: Field) => boolean;
 }
 
+const MONEY_FIELDS: Field[] = "price amount total paid tax freight cost rate".split(" ") as Field[];
+const DAY_FIELDS: Field[] = ["date", "due", "from", "until"];
+
+function columnTexts(rows: RawTable["rows"], map: ColumnMap, fields: readonly Field[]): string[] {
+  return fields.flatMap((field) => {
+    const column = map[field];
+    if (column === undefined) return [];
+    return rows.flatMap((row) => {
+      const cell = row.cells.get(column);
+      return cell && cell.number === undefined && !cell.date ? [cell.text] : [];
+    });
+  });
+}
+
+/** Nothing in the table settles how its numbers or its dates are written: the owner should look. */
+export function writingUnsure(
+  table: RawTable,
+  headingAt: number,
+  map: ColumnMap,
+  region: Region,
+): boolean {
+  const body = table.rows.slice(headingAt + 1);
+  return (
+    (coinDigits(region.currency) !== 3 &&
+      markUnsure(columnTexts(body, map, MONEY_FIELDS), region.decimalMark)) ||
+    datesMixed(columnTexts(body, map, DAY_FIELDS), region.dateOrder)
+  );
+}
+
+/** Rates of sales tax around the world; more than this is an amount. */
+const HIGHEST_TAX_RATE = 30;
+
 export function takeTable(
   table: RawTable,
   headingAt: number,
@@ -93,25 +129,22 @@ export function takeTable(
   const { map } = choice;
   const headings = table.rows[headingAt]?.cells ?? new Map<number, Cell>();
   const body = table.rows.slice(headingAt + 1);
-  const columnTexts = (field: Field) => {
-    const column = map[field];
-    if (column === undefined) return [];
-    return body.flatMap((row) => {
-      const cell = row.cells.get(column);
-      return cell && cell.number === undefined && !cell.date ? [cell.text] : [];
-    });
-  };
   // Money columns of one table are written alike, so they settle the mark together.
-  const moneyTexts = (
-    ["price", "amount", "total", "paid", "tax", "freight", "cost", "rate"] as Field[]
-  ).flatMap(columnTexts);
+  const moneyTexts = columnTexts(body, map, MONEY_FIELDS);
   const mark = decimalMark(moneyTexts, region.decimalMark);
-  const order = dateOrder(
-    (["date", "due", "from", "until"] as Field[]).flatMap(columnTexts),
-    region.dateOrder,
-  );
+  // Money with three digits of coins is rare: "1,234" with nothing else to go by is a thousand.
+  const moneyMark =
+    coinDigits(region.currency) !== 3 && markUnsure(moneyTexts, region.decimalMark)
+      ? mark === "."
+        ? ","
+        : "."
+      : mark;
+  const order = dateOrder(columnTexts(body, map, DAY_FIELDS), region.dateOrder);
   const headingText = [...headings.values()].map((cell) => cell.text).join(" ");
-  const tableCurrency = currencyIn(headingText) ?? currencyIn(moneyTexts.slice(0, 50).join(" "));
+  const marks = new Set(moneyTexts.flatMap((value) => currencyMark(value, region.currency) ?? []));
+  // One mark on some of the rows speaks for the others; two different ones speak for themselves.
+  const tableCurrency =
+    currencyMark(headingText, region.currency) ?? (marks.size === 1 ? [...marks][0] : null);
 
   const reader = (row: RawTable["rows"][number]): Reader => {
     const at = (field: Field) => {
@@ -123,7 +156,13 @@ export function takeTable(
       words: (field) => at(field)?.text.replace(/\s+/g, " ").trim() || null,
       number: (field) => {
         const cell = at(field);
-        return cell ? (cell.number ?? readNumber(cell.text, mark)) : null;
+        if (!cell) return null;
+        return (
+          cell.number ??
+          (MONEY_FIELDS.includes(field)
+            ? readMoney(cell.text, moneyMark)
+            : readNumber(cell.text, mark))
+        );
       },
       date: (field) => {
         const cell = at(field);
@@ -143,15 +182,34 @@ export function takeTable(
         ),
     };
   };
-  const moneyOf = (read: Reader) => {
+  /** "?" where a currency is named that nothing settles: such a row is left out and counted. */
+  const moneyOf = (read: Reader): string => {
     const named = read.words("currency");
+    if (named) {
+      return (
+        currencyMark(named, region.currency) ??
+        currencyMark(named.toUpperCase(), region.currency) ??
+        "?"
+      );
+    }
     const inCell = (["total", "amount", "price"] as Field[])
-      .map((field) => currencyIn(read.at(field)?.text ?? ""))
+      .map((field) => {
+        const cell = read.at(field);
+        return currencyMark(cell?.mark ?? cell?.text ?? "", region.currency);
+      })
       .find(Boolean);
-    return (
-      (named ? currencyIn(named.toUpperCase()) : null) ?? inCell ?? tableCurrency ?? region.currency
-    );
+    return inCell ?? tableCurrency ?? region.currency;
   };
+  /** Something stands in the cell that cannot be read as the amount or the day it must be. */
+  const unreadable = (read: Reader) =>
+    // Without a total the line's own figures make the sum.
+    ((map.total === undefined ? ["price", "amount", "paid"] : ["total", "paid"]) as Field[]).some(
+      (field) => /\p{Nd}/u.test(read.at(field)?.text ?? "") && read.number(field) === null,
+    ) ||
+    (["date", "due"] as Field[]).some((field) => {
+      const cell = read.at(field);
+      return Boolean(cell && !cell.date && brokenDate(cell.text, order));
+    });
   const taken: TakenRows = { docs: [], agreements: [], stock: [], skipped: 0 };
   const base = () => ({ id: randomUUID(), sourceId: source.id, sample: source.sample });
   const isHeadingAgain = (row: RawTable["rows"][number]) =>
@@ -164,7 +222,11 @@ export function takeTable(
     for (const row of body) {
       const read = reader(row);
       const item = read.words("item");
-      if (!item || (read.number("quantity") === null && read.number("cost") === null)) {
+      if (
+        !item ||
+        isSumWord(item) ||
+        (read.number("quantity") === null && read.number("cost") === null)
+      ) {
         if (!isHeadingAgain(row)) taken.skipped += 1;
         continue;
       }
@@ -205,7 +267,8 @@ export function takeTable(
               read.number("total") ??
               read.number("price") ??
               read.number("discount"));
-      if ((rate === null && type !== "contract") || (!party && !item)) {
+      const currency = moneyOf(read);
+      if ((rate === null && type !== "contract") || (!party && !item) || currency === "?") {
         if (!isHeadingAgain(row)) taken.skipped += 1;
         continue;
       }
@@ -219,7 +282,7 @@ export function takeTable(
         threshold: read.number("threshold"),
         from: read.date("from") ?? read.date("date"),
         until: read.date("until"),
-        currency: moneyOf(read),
+        currency,
         place: read.place(type === "price" ? "price" : "rate"),
       });
     }
@@ -231,15 +294,31 @@ export function takeTable(
   /** Documents of this table by number, so rows of one document come together. */
   const open = new Map<string, BusinessDoc>();
   let last: BusinessDoc | null = null;
+  const taxIsRate = taxColumnIsRate();
+  /** In "Item, Quantity, Price, Total" the total is the line's: rows of one document differ. */
+  const totalOfLine = totalIsOfLine();
+  const lineTotals = new Map<BusinessDoc, Array<string | null>>();
   for (const row of body) {
     const read = reader(row);
     const number = read.words("number");
     const party = read.words("party");
     const item = read.words("item");
+    // A sum under the table: its word stands where a name, a number or an item would.
+    const plainItem = item && read.number("quantity") === null && read.number("price") === null;
+    if (
+      (isSumWord(item) && plainItem) ||
+      (isSumWord(number) && !party && !item) ||
+      (isSumWord(party) && !number && !item) ||
+      unreadable(read)
+    ) {
+      if (!isHeadingAgain(row)) taken.skipped += 1;
+      continue;
+    }
     const line = item ? readLine(read, item) : null;
     // Many programs write the head of a document only on its first row.
     if (line && !number && !party && !read.date("date") && last && map.number !== undefined) {
       last.lines.push(line);
+      lineTotals.get(last)?.push(read.number("total"));
       continue;
     }
     const total = read.number("total");
@@ -259,11 +338,18 @@ export function takeTable(
     if (withLines && same && line && !repeats(same, line, last)) {
       same.lines.push(line);
       // The total stands on every row of the document or only on one.
-      same.total ??= total;
+      if (totalOfLine) lineTotals.get(same)?.push(total);
+      else same.total ??= total;
       last = same;
       continue;
     }
-    const money0 = total === null ? null : money(total);
+    const currency = moneyOf(read);
+    if (currency === "?") {
+      taken.skipped += 1;
+      last = null;
+      continue;
+    }
+    const money0 = total === null || totalOfLine ? null : money(total);
     const doc: BusinessDoc = {
       ...base(),
       kind,
@@ -272,7 +358,7 @@ export function takeTable(
       date: read.date("date"),
       due: read.date("due"),
       partyId: partyKeyed,
-      currency: moneyOf(read),
+      currency,
       total: money0 ? text(kind === "payment" || kind === "credit" ? money0.abs() : money0) : null,
       paid: read.number("paid"),
       freight: read.number("freight"),
@@ -284,11 +370,18 @@ export function takeTable(
       place: read.place(map.total !== undefined ? "total" : "number"),
     };
     taken.docs.push(doc);
+    if (totalOfLine) lineTotals.set(doc, [total]);
     if (key) open.set(key, doc);
     last = doc;
   }
   for (const doc of taken.docs) {
     if (doc.total === null && doc.lines.length > 0 && doc.kind !== "delivery") {
+      const written = lineTotals.get(doc);
+      if (written?.every((value) => value !== null)) {
+        // These hold the tax of each line already.
+        doc.total = text(sum([...written, doc.freight]));
+        continue;
+      }
       const lines = doc.lines.map((entry) => lineAmount(entry));
       if (lines.every((amount) => amount !== null)) {
         doc.total = text(sum([...lines, ...doc.lines.map((entry) => entry.tax), doc.freight]));
@@ -296,6 +389,44 @@ export function takeTable(
     }
   }
   return taken;
+
+  function totalIsOfLine(): boolean {
+    if (!withLines || map.total === undefined || map.number === undefined) return false;
+    const seen = new Map<string, string>();
+    let current = "";
+    for (const row of body) {
+      const read = reader(row);
+      if (!read.words("item") || isSumWord(read.words("item"))) continue;
+      const number = read.words("number");
+      if (number) current = `${number}|${read.words("party") ?? ""}`;
+      const total = read.number("total");
+      if (!current || total === null) continue;
+      const before = seen.get(current);
+      if (before !== undefined && before !== total) return true;
+      seen.set(current, total);
+    }
+    return false;
+  }
+
+  /** "GST: 18" beside a line of 1,000 is a rate; the same words over "180" are an amount. */
+  function taxColumnIsRate(): boolean {
+    if (map.tax === undefined) return false;
+    let rates = 0;
+    let amounts = 0;
+    for (const row of body) {
+      const read = reader(row);
+      const tax = read.number("tax");
+      const [quantity, price] = [read.number("quantity"), read.number("price")];
+      const net =
+        read.number("amount") ?? (quantity && price ? money(quantity).times(price) : null);
+      if (tax === null || net === null || money(tax).lte(0) || money(net).lte(0)) continue;
+      const share = money(tax).dividedBy(net).times(100);
+      if (money(tax).gt(HIGHEST_TAX_RATE)) amounts += 1;
+      // As coins it would be a tax no country has.
+      else if (share.lt("2.5") || share.gt(HIGHEST_TAX_RATE)) rates += 1;
+    }
+    return rates > amounts;
+  }
 
   function readLine(read: Reader, item: string): DocLine {
     const quantity = read.number("quantity");
@@ -314,17 +445,22 @@ export function takeTable(
           : money(given).gt(100);
       if (coinsFit && !gross.isZero()) discount = text(money(given).dividedBy(gross).times(100));
     }
-    return {
+    const line: DocLine = {
       item,
       quantity,
       unit: read.words("unit"),
       price,
       discount,
-      tax: read.percent("tax") ? null : read.number("tax"),
+      tax: read.number("tax"),
       amount: read.number("amount"),
       cost: read.number("cost"),
       place: read.place(map.price !== undefined ? "price" : "item"),
     };
+    if (line.tax !== null && (read.percent("tax") || taxIsRate)) {
+      const net = lineAmount(line);
+      line.tax = net ? text(net.times(line.tax).dividedBy(100)) : null;
+    }
+    return line;
   }
 }
 

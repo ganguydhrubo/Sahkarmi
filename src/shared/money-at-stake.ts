@@ -10,6 +10,22 @@ const TIMES: Record<string, number> = {
   লাখ: 1e5,
   লক্ষ: 1e5,
   million: 1e6,
+  mio: 1e6,
+  mln: 1e6,
+  mn: 1e6,
+  m: 1e6,
+  bn: 1e9,
+  billion: 1e9,
+  mrd: 1e9,
+  mld: 1e9,
+  млн: 1e6,
+  тыс: 1e3,
+  万: 1e4,
+  만: 1e4,
+  億: 1e8,
+  亿: 1e8,
+  억: 1e8,
+  cr: 1e7,
   crore: 1e7,
   करोड़: 1e7,
   কোটি: 1e7,
@@ -17,7 +33,12 @@ const TIMES: Record<string, number> = {
 const NUMBER = "\\d(?:(?:[\\d.,'’\\u00a0\\u202f]| (?=\\d{3}(?!\\d)))*\\d)?";
 /** Not the start of a name: "ALL2000.csv" is no amount in lek. */
 const ENDS = "(?![\\p{L}\\d]|\\.\\p{L})";
-const BIG = `(?:\\s?(${Object.keys(TIMES).join("|")})(?![\\p{L}\\p{M}]))?`;
+const BIG_WORDS = Object.keys(TIMES)
+  .flatMap((word) => [
+    ...new Set([word, word.toUpperCase(), word[0]?.toUpperCase() + word.slice(1)]),
+  ])
+  .sort((left, right) => right.length - left.length);
+const BIG = `(?:\\s?(${BIG_WORDS.join("|")})\\.?(?![\\p{L}\\p{M}]))?`;
 
 let codes: string | null = null;
 function currencyCodes(): string {

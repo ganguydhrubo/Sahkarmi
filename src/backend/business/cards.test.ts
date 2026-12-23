@@ -80,7 +80,14 @@ const fact = (card: BusinessCard | undefined, name: string) =>
 describe("sales chances", () => {
   it("finds the dealer who buys every 21 days and is silent for 38, with what is owed", () => {
     const findings = [
-      { check: "unpaid", partyId: "dealer", open: "400", sample: false, state: "possible" },
+      {
+        check: "unpaid",
+        partyId: "dealer",
+        currency: "BRL",
+        open: "400",
+        sample: false,
+        state: "possible",
+      },
     ] as unknown as CardInput["findings"];
     const [card, ...more] = chances({ docs: every("dealer", 21, 38), findings });
     expect(more).toEqual([]);

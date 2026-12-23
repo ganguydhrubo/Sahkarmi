@@ -5,6 +5,7 @@ import { type CardInput, type CardParts, makeCard, strictness } from "./chances"
 import { CANCELLED } from "./importer";
 import { type Amount, coins, money, sum, text } from "./money";
 import { itemKey, numberKey } from "./parties";
+import { paidOnPaper, sharePayments } from "./payments";
 import {
   addDays,
   daysBetween,
@@ -66,12 +67,28 @@ export function findWarnings(input: CardInput & { targets: WarningTarget[] }): B
   }
   const answers = (kind: BusinessDoc["kind"], doc: BusinessDoc) =>
     doc.number ? (byRef.get(`${kind}|${doc.side}|${numberKey(doc.number)}`) ?? []) : [];
+  const invoicesByNumber = new Map<string, BusinessDoc[]>();
+  for (const doc of [...sales, ...bills]) {
+    const key = `${doc.side}|${numberKey(doc.number)}`;
+    if (doc.number) invoicesByNumber.set(key, [...(invoicesByNumber.get(key) ?? []), doc]);
+  }
+  const shares = sharePayments(
+    docs.filter((doc) => doc.kind === "payment"),
+    (payment) =>
+      (payment.ref ?? "")
+        .split(/[,;]/)
+        .map(numberKey)
+        .filter(Boolean)
+        .flatMap((ref) => invoicesByNumber.get(`${payment.side}|${ref}`) ?? [])
+        .filter((doc) => !doc.partyId || !payment.partyId || doc.partyId === payment.partyId),
+  );
   const openOf = (doc: BusinessDoc): Amount => {
-    const paid = sum(answers("payment", doc).map((item) => item.total));
-    const most = paid.gt(money(doc.paid)) ? paid : money(doc.paid);
+    const paid = sum((shares.get(doc.id) ?? []).map(({ amount }) => amount));
+    const onPaper = paidOnPaper(doc);
+    const credits = answers("credit", doc).filter((item) => item.currency === doc.currency);
     return money(doc.total)
-      .minus(most)
-      .minus(sum(answers("credit", doc).map((item) => item.total)));
+      .minus(paid.gt(onPaper) ? paid : onPaper)
+      .minus(sum(credits.map((item) => item.total)));
   };
 
   // A target that will be missed at this pace.

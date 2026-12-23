@@ -12,6 +12,11 @@ describe("money at stake (F1 point 6)", () => {
     ["বকেয়া ৳৫০,০০০", 50000],
     ["कुल ₹2.5 लाख", 250000],
     ["about 3 million dollars", 3_000_000],
+    ["a loan of $1.5M", 1_500_000],
+    ["$2bn in all", 2_000_000_000],
+    ["₹2.5 Cr", 25_000_000],
+    ["€3 Mio.", 3_000_000],
+    ["$40 more than planned", 40],
     ["Rs. 750 due", 750],
     ["¥120000", 120000],
   ])("reads %s", (text, value) => expect(largestMoney(text)).toBeCloseTo(value, 2));

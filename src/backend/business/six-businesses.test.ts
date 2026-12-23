@@ -70,7 +70,7 @@ describe("six made-up businesses", () => {
       "sales invoices.csv",
       [
         "Invoice No,Invoice Date,Customer,Item,Qty,Rate,GST,Due Date,Paid",
-        'S-1,05/10/2026,Asha Stores,Tiles,1000,"1,25.50","22,590.00",04/11/2026,0',
+        'S-1,05/10/2026,Asha Stores,Tiles,1000,125.50,"22,590.00",04/11/2026,0',
       ],
       at,
     );
