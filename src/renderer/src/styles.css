@@ -6270,6 +6270,18 @@ textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.browser-control-strip.browser-failed-strip {
+  padding-block: 0;
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+.browser-failed-strip > span {
+  flex: 0 1 auto;
+  line-height: 1.3;
+}
+.browser-failed-strip > button {
+  flex: none;
+}
 .browser-control-dot {
   width: 8px;
   height: 8px;

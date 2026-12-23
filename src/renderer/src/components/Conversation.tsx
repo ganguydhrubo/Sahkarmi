@@ -3059,6 +3059,11 @@ export function Conversation(props: ConversationProps) {
     );
   }
 
+  /** The shown page did not load at all: an empty area alone would say nothing (A20). */
+  const pageFailed = () => {
+    const tab = activeBrowserTab();
+    return tab?.failed === true && !tab.loading;
+  };
   function navigateBrowser(action: "back" | "forward" | "reload") {
     const tab = activeBrowserTab();
     if (!tab) return;
@@ -4817,10 +4822,26 @@ export function Conversation(props: ConversationProps) {
             when={
               props.takeover.humanInControl ||
               takeoverRequests().length > 0 ||
-              shownBrowserControl()
+              shownBrowserControl() ||
+              pageFailed()
             }
           >
             <div class="browser-status-slot">
+              <Show
+                when={
+                  pageFailed() &&
+                  !props.takeover.humanInControl &&
+                  takeoverRequests().length === 0 &&
+                  !shownBrowserControl()
+                }
+              >
+                <div class="browser-control-strip browser-failed-strip" role="alert">
+                  <span>{frameWord("page-failed")}</span>
+                  <button type="button" onClick={() => navigateBrowser("reload")}>
+                    {t("voiceTryAgain")}
+                  </button>
+                </div>
+              </Show>
               <Show
                 when={
                   !props.takeover.humanInControl &&

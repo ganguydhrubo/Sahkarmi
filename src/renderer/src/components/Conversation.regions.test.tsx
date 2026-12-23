@@ -1794,3 +1794,20 @@ describe("Opening a long chat (A7)", () => {
     await waitFor(() => expect(rows()).toBe(30));
   });
 });
+
+describe("A web page that did not open (A20)", () => {
+  it("says so once above the empty page, with one button that tries again", () => {
+    const view = mount({
+      browserTabs: [{ ...page("t1"), failed: true }],
+      activeBrowserTabId: "t1",
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^(Open|Show) browser|^Browser$/ }));
+    const line = screen.getByText("This page did not open. Check the address and your internet.");
+    const strip = line.closest(".browser-failed-strip") as HTMLElement;
+    const navigate = vi.spyOn(window.sahkarmi.browser, "navigate");
+    fireEvent.click(within(strip).getByRole("button"));
+    expect(navigate).toHaveBeenCalledWith("t1", "reload");
+    view.setState("browserTabs", [page("t1")]);
+    expect(document.querySelector(".browser-failed-strip")).toBeNull();
+  });
+});

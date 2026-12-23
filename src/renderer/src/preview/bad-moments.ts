@@ -2,9 +2,11 @@ import type {
   AgentEvent,
   AgentProviderStatus,
   AgentStatus,
+  ApprovalStatus,
   ConversationMessage,
   ConversationSnapshot,
   QueueSnapshot,
+  RunNote,
 } from "../../../shared/ipc";
 import { TURN_ERROR_REASONS, type TurnErrorReason } from "../../../shared/turn-failure";
 
@@ -247,8 +249,117 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
       } as AgentEvent);
     },
   };
+  // Faults that live on a screen of their own: the command that opens it, and what happens there.
+  const api = window.sahkarmi as unknown as Record<string, Record<string, unknown>>;
+  const now = () => new Date().toISOString();
+  const before = (ms: number) => new Date(Date.now() - ms).toISOString();
+  const decided = (status: ApprovalStatus) => async () => {
+    const list = await window.sahkarmi.approvals.list();
+    emit({
+      type: "approvals-changed",
+      approvals: list.map((one, at) => (at === 0 ? { ...one, status, decidedAt: now() } : one)),
+    } as AgentEvent);
+  };
+  const lastRun = (note: RunNote) => async () => {
+    const list = await window.sahkarmi.schedules.list();
+    emit({
+      type: "schedules-changed",
+      schedules: list.map((one, at) => (at === 0 ? { ...one, lastNote: note } : one)),
+    });
+  };
+  const flow = {
+    ...{ id: "bad-flow", name: "Weekly payment reminders", enabled: true },
+    nodes: [
+      { id: "a", type: "coworker", x: 60, y: 60, botId: "asha-accounts", text: "List late bills" },
+      { id: "b", type: "end", x: 360, y: 60, text: "The list is ready" },
+    ],
+    edges: [{ id: "e", from: "a", to: "b" }],
+    start: { mode: "manual" },
+    ...{ createdAt: now(), updatedAt: now(), lastRunAt: now(), nextRunAt: null },
+  };
+  const flowRun = {
+    ...{ id: "bad-run", workflowId: flow.id, workflowName: flow.name, trigger: "manual" },
+    ...{ status: "failed", startedAt: before(90_000), finishedAt: now() },
+    steps: [
+      {
+        ...{ nodeId: "a", type: "coworker", label: "Asha Accounts", status: "failed" },
+        ...{ startedAt: before(90_000), finishedAt: now() },
+        result: "The AI did not start answering within 60 seconds. Try again.",
+      },
+    ],
+  };
+  const press = (selector: string) => document.querySelector<HTMLElement>(selector)?.click();
+  const screens: Record<string, { at: string; play: () => unknown }> = {
+    "approval-expired": { at: "go:approvals", play: decided("expired") },
+    "approval-refused": { at: "go:approvals", play: decided("rejected") },
+    "schedule-failed": {
+      at: "go:schedules",
+      play: lastRun({ kind: "failed", at: now(), detail: RAW["ai-silent"] }),
+    },
+    "schedule-late": {
+      at: "go:schedules",
+      play: lastRun({ kind: "late", at: now(), dueAt: before(3 * 3_600_000) }),
+    },
+    "workflow-failed": {
+      at: "go:workflows",
+      play: () =>
+        emit({
+          type: "workflow-graphs-changed",
+          state: { workflows: [flow], runs: [flowRun] },
+        } as unknown as AgentEvent),
+    },
+    "page-failed": {
+      at: "go:coworker",
+      play: async () => {
+        press(".browser-toggle[aria-expanded=false]");
+        const tabs = await window.sahkarmi.browser.listTabs();
+        const failed = tabs.map((tab) => ({ ...tab, failed: true }));
+        emit({ type: "browser-changed", tabs: failed, activeTabId: tabs[0]?.id ?? null });
+      },
+    },
+    "no-microphone": {
+      at: "go:coworker",
+      play: () => {
+        Object.defineProperty(navigator, "mediaDevices", {
+          configurable: true,
+          value: {
+            getUserMedia: () => Promise.reject(new DOMException("none", "NotFoundError")),
+          },
+        });
+        press(".composer .voice-input-button");
+      },
+    },
+    "mail-broken": { at: "settings:telegram", play: () => undefined },
+    "skill-unreadable": { at: "settings:skills", play: () => undefined },
+  };
+  const prepare = (name: string) => {
+    if (name === "mail-broken")
+      api.email = {
+        status: async () => ({
+          ...{ configured: true, connected: false, address: "alex@example.com" },
+          ...{ imapHost: "imap.example.com", smtpHost: "smtp.example.com" },
+          ...{ coworkerId: null, lastMailAt: null },
+          error: "Invalid credentials (Failure)",
+        }),
+      };
+    if (name === "skill-unreadable")
+      api.customSkills = {
+        list: async () => [
+          {
+            ...{ id: "bad-skill", name: "price-check", description: "", source: "" },
+            ...{ installedAt: "", sharedPath: "Skills/Custom/price-check/SKILL.md" },
+            problem: "no-file",
+          },
+        ],
+      };
+  };
   return {
-    names: Object.keys(moments),
+    names: [...Object.keys(moments), ...Object.keys(screens)],
+    /** The screen where this moment is seen, or null for the open chat. */
+    place: (name: string) => {
+      prepare(name);
+      return screens[name]?.at ?? null;
+    },
     /** The fault is over: a good answer came. Nothing of it may stay as a call to act. */
     over: (botId: string) => {
       status("ready", "available");
@@ -260,6 +371,7 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
       ]);
     },
     play: (name: string, botId: string) => {
+      if (screens[name]) return void screens[name].play();
       const moment = moments[name];
       if (!moment) throw new Error(`No such moment: ${name}`);
       moment(botId);

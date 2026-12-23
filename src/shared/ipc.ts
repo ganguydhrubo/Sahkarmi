@@ -2901,6 +2901,8 @@ export interface BrowserTab {
   canGoForward?: boolean;
   /** Its page is freed; it loads again when it is opened. */
   asleep?: boolean;
+  /** The page did not load (no internet, a wrong address); what is shown is empty. */
+  failed?: boolean;
   /** A sign-in, a take-over or an approval on this page waits for the owner. */
   needsYou?: boolean;
 }

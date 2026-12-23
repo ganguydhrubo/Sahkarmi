@@ -1533,6 +1533,20 @@ describe("the built-in browser", () => {
     expect(saved(statePath).tabs[0].url).toBe("https://example.com/next");
   });
 
+  it("says when a page did not load at all, and stops saying it once a page is there (A20)", async () => {
+    const { browser } = make();
+    await browser.open("https://example.com/");
+    const contents = lastView().webContents;
+    // A click that left the page (-3) and a frame inside it are no fault of the page.
+    contents.emit("did-fail-load", {}, -3, "", "https://example.com/", true);
+    contents.emit("did-fail-load", {}, -105, "", "https://ads.test/", false);
+    expect(browser.listTabs()[0]?.failed).toBeUndefined();
+    contents.emit("did-fail-load", {}, -105, "", "https://example.com/", true);
+    expect(browser.listTabs()[0]?.failed).toBe(true);
+    contents.emit("did-navigate", {}, "https://example.com/", 200);
+    expect(browser.listTabs()[0]?.failed).toBeUndefined();
+  });
+
   it("saves downloads under a safe unique name in the downloads folder", async () => {
     const { downloads } = make();
     const shared = sessionOf("persist:sahkarmi-browser");

@@ -162,6 +162,8 @@ interface InternalTab {
   ownerTouched: boolean;
   coworkerTyped: boolean;
   loadFailed: boolean;
+  /** Its last load brought no page at all, not even the site's own error page. */
+  noPage: boolean;
   lastAutoReload: number;
 }
 
@@ -2033,6 +2035,7 @@ export class BrowserHost implements CoworkerBrowser {
       ownerTouched: false,
       coworkerTyped: false,
       loadFailed: false,
+      noPage: false,
       lastAutoReload: 0,
     };
   }
@@ -2223,10 +2226,15 @@ export class BrowserHost implements CoworkerBrowser {
       tab.ownerTouched = false;
       tab.coworkerTyped = false;
       tab.loadFailed = httpResponseCode >= 400;
+      tab.noPage = false;
       followAddress(url);
     });
     contents.on("did-fail-load", (_event, errorCode, _description, _url, isMainFrame) => {
-      if (mine() && isMainFrame && errorCode !== -3) tab.loadFailed = true;
+      if (!mine() || !isMainFrame || errorCode === -3) return;
+      tab.loadFailed = true;
+      // Nothing came at all: the page area is empty, so the window must say why.
+      tab.noPage = true;
+      this.#emitChanged();
     });
     contents.on("did-navigate-in-page", (_event, url) => {
       if (mine()) followAddress(url);
@@ -3242,6 +3250,7 @@ function toPublicTab(tab: InternalTab): BrowserTab {
     canGoBack: page?.navigationHistory.canGoBack() ?? false,
     canGoForward: page?.navigationHistory.canGoForward() ?? false,
     ...(tab.view ? {} : { asleep: true }),
+    ...(tab.view && tab.noPage ? { failed: true } : {}),
   };
 }
 
