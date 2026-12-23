@@ -1181,13 +1181,15 @@ export function App() {
               })
             : event.code === "chat_compressed"
               ? t("chatCompressed")
-              : event.rerouted
-                ? t("scheduleRerouted", {
-                    from: event.rerouted.from,
-                    to: event.rerouted.to,
-                    times: String(event.rerouted.times),
-                  })
-                : event.message;
+              : event.code === "task_continues"
+                ? t("taskContinues")
+                : event.rerouted
+                  ? t("scheduleRerouted", {
+                      from: event.rerouted.from,
+                      to: event.rerouted.to,
+                      times: String(event.rerouted.times),
+                    })
+                  : event.message;
         const rerouted = event.rerouted;
         if (rerouted) {
           const undo = () =>

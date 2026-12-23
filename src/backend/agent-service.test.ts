@@ -4572,6 +4572,36 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     await eventually(() => service?.listQueue("chief").deliveries.length === 6);
   }, 20_000);
 
+  it("carries on once after the AI broke off a task that had begun, never from zero (A9 point 4)", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({
+      type: "commandExecution",
+      id: "cmd-1",
+      command: "ls Shared",
+      aggregatedOutput: "invoices.xlsx",
+    });
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1,2";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "Internal error";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const notices: string[] = [];
+    service.on("event", (event) => {
+      if (event.type === "notice") notices.push(event.code);
+    });
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Check the invoices" });
+    await eventually(() => service?.listQueue("chief").deliveries.length === 2);
+    await eventually(() =>
+      service?.listQueue("chief").deliveries.every((item) => item.status === "failed"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    // The second one failed too: it ends there, and the message was never sent twice.
+    const { deliveries } = service.listQueue("chief");
+    expect(deliveries).toHaveLength(2);
+    expect(deliveries.filter((item) => item.text === "Check the invoices")).toHaveLength(1);
+    expect(deliveries[1]?.text).toContain("Carry on from where you were");
+    expect(notices.filter((code) => code === "task_continues")).toHaveLength(1);
+  });
+
   it("keeps a model change chosen during a turn for the next turn", async () => {
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done";
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "300";

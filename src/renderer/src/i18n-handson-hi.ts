@@ -181,6 +181,7 @@ export const handsOnHi: HandsOnDictionary = {
   memFull: "इस कंप्यूटर की मेमोरी {percent}% भरी है। इस्तेमाल में:",
   memClose: "एक बंद करें तो और सहकर्मी शुरू कर सकते हैं: {count}।",
   memStartAnyway: "फिर भी शुरू करें",
+  taskContinues: "AI में थोड़ी समस्या आई थी। काम जहाँ रुका था, वहीं से आगे चल रहा है।",
   aiStart: "{ai} शुरू हो रहा है…",
   aiStartAbout: "{ai} शुरू हो रहा है… लगभग {seconds} सेकंड",
   aiStartSignIn: "{ai} साइन इन कर रहा है…",

@@ -122,6 +122,19 @@ export function continuationNote(decision: ContinuationDecision, count: number):
   ].join("\n");
 }
 
+/**
+ * After the AI's service broke off a task that had already begun (A9 point 4): the coworker goes
+ * on from where it was, once. The task itself is not sent again, so nothing starts from zero.
+ */
+export function afterBreakNote(): string {
+  return [
+    "[Continue] The AI service broke off in the middle of your work.",
+    "Carry on from where you were. Look first at what is already done, and do not do it again.",
+    "Anything that may already have gone out (a message, a form, an order, a payment) must not be repeated: check whether it went, and if you cannot tell, say so and stop.",
+    "This note approves nothing: for anything that needs the owner's approval, ask through sahkarmi.request_approval as usual and stop.",
+  ].join("\n");
+}
+
 export function isContinuationText(text: string): boolean {
   return text.startsWith("[Continue] ");
 }

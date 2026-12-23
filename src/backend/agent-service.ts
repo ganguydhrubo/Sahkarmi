@@ -317,6 +317,7 @@ import {
 import { toolCallFromItem } from "./tool-calls";
 import { capContentItems, capToolText } from "./tool-result-cap";
 import {
+  afterBreakNote,
   type ContinuationState,
   continuationNote,
   decideContinuation,
@@ -7832,12 +7833,57 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#mcpSkipResent.add(nextId);
       }
     } else if (isTransientError(reason)) {
-      if (!(await this.#retryTransient(botId, turnId, delivery))) {
+      if (
+        !(await this.#retryTransient(botId, turnId, delivery)) &&
+        !(await this.#continueAfterBreak(botId, turnId, delivery.delivery))
+      ) {
         await this.#coverWhileUnavailable(botId, turnId, delivery, "busy");
       }
     } else if (isModelGoneError(reason)) {
       await this.#coverWhileUnavailable(botId, turnId, delivery, "model-gone");
+    } else if (["ai-error", "ai-silent"].includes(turnErrorReason(reason))) {
+      await this.#continueAfterBreak(botId, turnId, delivery.delivery);
     }
+  }
+
+  /**
+   * A fault after the coworker had already begun (it used a tool): sending the message again
+   * would do those steps twice, so it is told once to go on from where it was (A9 point 4). If
+   * that breaks too, the task ends with its plain line and the Resume button.
+   */
+  async #continueAfterBreak(
+    botId: string,
+    turnId: string,
+    delivery: QueueDelivery,
+  ): Promise<boolean> {
+    if (!this.#continuationEnabled() || delivery.sender.kind !== "user") return false;
+    // A team-run task or routine step has its own retries.
+    if (delivery.origin === "team-run" || delivery.origin === "routine") return false;
+    if (isContinuationText(delivery.text) || this.#mailbox.nextQueued(botId)) return false;
+    if (!this.#usedTools(botId, turnId)) return false;
+    await this.#mailbox.enqueue({
+      sender: { kind: "user" },
+      recipientBotIds: [botId],
+      text: afterBreakNote(),
+      idempotencyKey: `after-break-${turnId}`,
+    });
+    this.emit("log", `${botId}: the AI broke off mid-task; continuing once`);
+    this.#emit({
+      type: "notice",
+      botId,
+      code: "task_continues",
+      message: "The AI had a brief problem. Carrying on from where the work stopped.",
+    });
+    this.#emitQueue(botId);
+    return true;
+  }
+
+  /** The turn did something already: running it again could do that twice. */
+  #usedTools(botId: string, turnId: string): boolean {
+    return (this.#snapshots.get(botId)?.messages ?? []).some(
+      (message) =>
+        message.turnId === turnId && (message.itemType === "toolCall" || Boolean(message.tool)),
+    );
   }
 
   /** The rules file as it was before the turn, so a change by the coworker can be announced. */
@@ -8901,12 +8947,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!this.#canResend(delivery)) return false;
     const attempts = this.#transientRetries.get(delivery.delivery.id) ?? 0;
     if (attempts >= MAX_TRANSIENT_RETRIES) return false;
-    const snapshot = this.#snapshots.get(botId);
-    const usedTools = snapshot?.messages.some(
-      (message) =>
-        message.turnId === turnId && (message.itemType === "toolCall" || Boolean(message.tool)),
-    );
-    if (usedTools) return false;
+    if (this.#usedTools(botId, turnId)) return false;
     const delayMs = transientRetryDelaysMs[attempts] ?? 8_000;
     this.#emitError(
       "transient_retry",
@@ -8934,13 +8975,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!this.#canResend(delivery)) return false;
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     if (!bot) return false;
-    const usedTools = this.#snapshots
-      .get(botId)
-      ?.messages.some(
-        (message) =>
-          message.turnId === turnId && (message.itemType === "toolCall" || Boolean(message.tool)),
-      );
-    if (usedTools) return false;
+    if (this.#usedTools(botId, turnId)) return false;
     const from = providerForBot(bot);
     const fromName = friendlyAiName(from);
     const what =

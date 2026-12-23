@@ -186,6 +186,7 @@ export const handsOnEn = {
   memFull: "This PC's memory is {percent}% full. In use:",
   memClose: "Close one and more coworkers can start: {count}.",
   memStartAnyway: "Start anyway",
+  taskContinues: "The AI had a brief problem. Carrying on from where the work stopped.",
   aiStart: "Starting {ai}…",
   aiStartAbout: "Starting {ai}… about {seconds} seconds",
   aiStartSignIn: "{ai} is signing in…",
