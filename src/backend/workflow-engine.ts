@@ -56,6 +56,8 @@ export interface WorkflowEnginePorts {
    */
   executor: Pick<RoutineExecutor, "send" | "waitFor" | "askApproval">;
   bots: () => Array<{ id: string; name: string; workspaceId?: string }>;
+  /** A message of a run that only tries the workflow: its work counts nowhere. */
+  onTrialRun?: (deliveryId: string) => void;
   /** The team lead who answers an If box: the workspace's CEO, or its first coworker. */
   leadBotId: (workspaceId: string | undefined) => string | null;
   /** An End box's note to the owner. */
@@ -921,6 +923,7 @@ export class WorkflowEngine {
         node.botId,
         stepText(workflow.name, fill(node.text), given, run.trigger) + (run.late ?? ""),
       );
+      if (test) this.#ports.onTrialRun?.(deliveryId);
       const reply = await executor.waitFor(node.botId, deliveryId);
       if (!reply.ok) return { ok: false, error: reply.error ?? "The step did not finish." };
       const text = reply.reply ?? "";
@@ -941,6 +944,7 @@ export class WorkflowEngine {
         botId,
         conditionText(workflow.name, fill(node.text), given, run.trigger),
       );
+      if (test) this.#ports.onTrialRun?.(deliveryId);
       const reply = await executor.waitFor(botId, deliveryId);
       if (!reply.ok) return { ok: false, error: reply.error ?? "The step did not finish." };
       const text = reply.reply ?? "";

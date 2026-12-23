@@ -22,6 +22,10 @@ export function amountText(value: string, currency: string | null): string {
   }
 }
 
+/** Minutes as hours with one digit. */
+export const hoursText = (minutes: number): string =>
+  new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(minutes / 60);
+
 export function dayText(date: string): string {
   const day = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(day.getTime())) return date;

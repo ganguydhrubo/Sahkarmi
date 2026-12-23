@@ -26,8 +26,18 @@ import {
   type LeakReport,
   type LeakSettings,
 } from "../../shared/leaks";
+import type {
+  LineChange,
+  NewValueEntry,
+  ValueAsk,
+  ValueChange,
+  ValueEntry,
+  ValueReport,
+  ValueRun,
+  ValueSettings,
+} from "../../shared/value";
 import { BusinessDb } from "./business-db";
-import { findChances } from "./chances";
+import { buyingOf, findChances } from "./chances";
 import { headingRow, needed, proposeKind, proposeMap, settleNumbers, shapeKey } from "./columns";
 import { type Region, takeTable } from "./importer";
 import { findLeaks } from "./leaks";
@@ -35,6 +45,7 @@ import { type Amount, money, sum, text } from "./money";
 import { mayBeSame, numberKey, partyKey } from "./parties";
 import { addDays, middleAmount } from "./rhythm";
 import { OLD_ENCODINGS, type RawTable, readTables, TableProblem } from "./table-reader";
+import { type LineNote, valueReport } from "./value";
 import { findWarnings, type WarningTarget } from "./warnings";
 
 /**
@@ -286,7 +297,196 @@ export class BusinessService {
       was: finding,
     };
     db.note("finding", id, note);
-    return this.leaks(workspaceId, today);
+    const report = this.leaks(workspaceId, today);
+    this.#keepGot(db, report.findings, today);
+    return report;
+  }
+
+  /** Writes down on which day which part of a finding came back; only the change is new. */
+  #keepGot(db: BusinessDb, findings: readonly Finding[], today: string): Map<string, Got[]> {
+    const got = db.notes<Got[]>("got");
+    for (const finding of findings) {
+      if (finding.sample) continue;
+      const parts = got.get(finding.id) ?? [];
+      const change = money(finding.recovered).minus(sum(parts.map((part) => part.amount)));
+      if (change.isZero()) continue;
+      const next = [...parts, { day: today, amount: text(change) }];
+      db.note("got", finding.id, next);
+      got.set(finding.id, next);
+    }
+    return got;
+  }
+
+  /** F5: what came back and what it cost, for one period. `runs` are the finished turns. */
+  value(
+    workspaceId: string,
+    today: string,
+    ask: ValueAsk,
+    about: { runs: ValueRun[]; bots: Array<{ id: string; name: string }>; currency: string },
+  ): ValueReport {
+    if (
+      !TARGET_PERIODS.has(ask.period) ||
+      !Number.isInteger(ask.back) ||
+      ask.back < 0 ||
+      ask.back > 60
+    ) {
+      throw new Error("Unknown period.");
+    }
+    const db = this.db(workspaceId);
+    const { findings } = this.leaks(workspaceId, today);
+    const entries = [...db.notes<ValueEntry>("value-entry").values()];
+    const names = new Map(about.bots.map((bot) => [bot.id, bot.name]));
+    const report = valueReport({
+      ask,
+      today,
+      settings: this.valueSettings(workspaceId, about.currency),
+      runs: about.runs,
+      entries,
+      findings,
+      got: this.#keepGot(db, findings, today),
+      notes: db.notes<LineNote>("value-line"),
+      botName: (id) => names.get(id) ?? "",
+    });
+    report.orders = this.#ordersAfterChances(db, entries, today);
+    return report;
+  }
+
+  /** Orders of the last 90 days that came after their customer was on Home as a chance. */
+  #ordersAfterChances(
+    db: BusinessDb,
+    entries: readonly ValueEntry[],
+    today: string,
+  ): ValueReport["orders"] {
+    const names = new Map(db.parties().map((party) => [party.id, party.name]));
+    const buys = buyingOf(db.records("doc").filter((doc) => !doc.sample));
+    const settled = new Set(entries.map((entry) => entry.about));
+    const orders = new Map<string, ValueReport["orders"][number]>();
+    for (const [id, shown] of db.notes<string>("card-home")) {
+      const [group, , partyId = ""] = id.split("|");
+      if (group !== "chance" || !partyId) continue;
+      const order = buys
+        .get(partyId)
+        ?.find((doc) => (doc.date ?? "") > shown && (doc.date ?? "") <= addDays(shown, 60));
+      const about = `${partyId}|${order?.number || order?.date}`;
+      if (!order?.date || order.date < addDays(today, -90) || settled.has(about)) continue;
+      orders.set(about, {
+        about,
+        party: names.get(partyId) ?? "",
+        document: order.number,
+        day: order.date,
+        total: order.total,
+        currency: order.currency,
+      });
+    }
+    return [...orders.values()].slice(0, 20);
+  }
+
+  valueSettings(
+    workspaceId: string,
+    currency: string,
+    change?: Partial<ValueSettings>,
+  ): ValueSettings {
+    const db = this.db(workspaceId);
+    const now: ValueSettings = {
+      currency,
+      hourCost: null,
+      countAi: false,
+      dollar: null,
+      jobs: {},
+      ...db.notes<Partial<ValueSettings>>("settings").get("value"),
+    };
+    if (!change) return now;
+    const next = { ...now, ...change };
+    if (!/^[A-Z]{3}$/.test(next.currency)) throw new Error("Write the currency as three letters.");
+    for (const amount of [next.hourCost, next.dollar]) {
+      if (amount !== null && !money(amount).gt(0)) throw new Error("Write an amount above zero.");
+    }
+    for (const figure of Object.values(next.jobs)) {
+      const good = [figure.byHand, figure.review].every(
+        (minutes) => Number.isFinite(minutes) && minutes >= 0 && minutes <= 10_000,
+      );
+      if (!good) throw new Error("Write the minutes as a number.");
+    }
+    db.note("settings", "value", next);
+    return next;
+  }
+
+  changeValue(workspaceId: string, today: string, currency: string, change: ValueChange): void {
+    if (change.do === "settings") this.valueSettings(workspaceId, currency, change.settings);
+    else if (change.do === "add") this.addValue(workspaceId, change.entry, currency);
+    else if (change.do === "remove") this.removeValue(workspaceId, change.id, today);
+    else if (change.do === "line") this.changeValueLine(workspaceId, change.id, change.line);
+    else throw new Error("Unknown change.");
+  }
+
+  /** The papers the owner put beside the entries of the value page. */
+  papers(workspaceId: string): string[] {
+    return [...this.db(workspaceId).notes<ValueEntry>("value-entry").values()].flatMap(
+      (entry) => entry.paper ?? [],
+    );
+  }
+
+  addValue(workspaceId: string, entry: NewValueEntry, currency: string): void {
+    const db = this.db(workspaceId);
+    if (!["profit", "avoided", "cost"].includes(entry.kind)) throw new Error("Unknown group.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.day)) throw new Error("Choose a day.");
+    if (!money(entry.amount).gt(0)) throw new Error("Write an amount above zero.");
+    const share = money(entry.share);
+    if (!share.gt(0) || share.gt(100)) throw new Error("The share is between 1 and 100 percent.");
+    if (entry.kind === "avoided" && !entry.paper) {
+      throw new Error("A cost that was avoided needs a paper that shows it.");
+    }
+    const known = [...db.notes<ValueEntry>("value-entry").values()];
+    const twice = known.some(
+      (item) =>
+        item.kind === entry.kind &&
+        ((entry.about !== null && item.about === entry.about) ||
+          (entry.paper !== null &&
+            item.paper === entry.paper &&
+            money(item.amount).eq(entry.amount) &&
+            item.day === entry.day)),
+    );
+    if (twice) throw new Error("This is in the list already.");
+    const id = randomUUID();
+    const clean: ValueEntry = {
+      id,
+      kind: entry.kind,
+      day: entry.day,
+      label: entry.label.trim().slice(0, 200),
+      amount: text(money(entry.amount)),
+      currency: this.valueSettings(workspaceId, currency).currency,
+      paper: entry.paper,
+      monthly: entry.kind === "cost" && entry.monthly,
+      until: null,
+      share: text(share),
+      about: entry.about,
+    };
+    db.note("value-entry", id, clean);
+  }
+
+  /** A monthly cost ends today and stays in the months before; anything else goes away. */
+  removeValue(workspaceId: string, id: string, today: string): void {
+    const db = this.db(workspaceId);
+    const entry = db.notes<ValueEntry>("value-entry").get(id);
+    if (!entry) return;
+    if (entry.monthly && !entry.until && entry.day < today) {
+      db.note("value-entry", id, { ...entry, until: today });
+    } else db.forget("value-entry", id);
+  }
+
+  changeValueLine(workspaceId: string, lineId: string, change: LineChange): void {
+    const db = this.db(workspaceId);
+    if (change.say === "back") {
+      db.forget("value-line", lineId);
+      return;
+    }
+    if (change.say === "amount" && money(change.amount).lt(0)) {
+      throw new Error("The amount cannot be less than zero.");
+    }
+    db.note("value-line", lineId, {
+      change: change.say,
+      ...(change.say === "amount" ? { amount: text(money(change.amount)) } : {}),
+    } satisfies LineNote);
   }
 
   /** The chances of F4 and the warnings of F12 that are worth a look today. */
@@ -529,11 +729,19 @@ const weight = (card: BusinessCard) => money(card.value ?? 0).plus(card.sure ===
 const PARTY_IN_KEY = {
   finding: 3,
   "leak-home": 3,
+  got: 3,
   card: 2,
   "card-home": 2,
   "card-never": 0,
   forecast: 2,
 };
+
+interface Got {
+  day: string;
+  amount: string;
+}
+
+const TARGET_PERIODS = new Set(["weekly", "monthly", "quarterly", "yearly"]);
 
 interface FindingNote {
   state: FindingState;

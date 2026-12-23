@@ -3,16 +3,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FileProposal } from "../../../shared/business";
 import type { BusinessCard, CardReport } from "../../../shared/cards";
 import type { Finding, LeakReport } from "../../../shared/leaks";
+import type { ValueLine, ValueReport } from "../../../shared/value";
 import { CARD_KEYS, CARD_WORDS } from "./card-words";
 import MoneyOnHome from "./MoneyOnHome";
 import MoneyView from "./MoneyView";
 import { amountText } from "./money-format";
 import { MONEY_KEYS, MONEY_WORDS } from "./money-words";
+import { VALUE_KEYS, VALUE_WORDS } from "./value-words";
 
 describe("the money page's words", () => {
   it.each([
     ["money", MONEY_WORDS, MONEY_KEYS],
     ["cards", CARD_WORDS, CARD_KEYS],
+    ["value", VALUE_WORDS, VALUE_KEYS],
   ] as const)("%s: every word with its places in 17 languages", (_, all, keys) => {
     const parts = (lists: readonly string[]) => lists.flatMap((list) => list.split("|"));
     const places = (word: string) => (word.match(/\{[\w-]+\}/g) ?? []).sort().join();
@@ -261,5 +264,127 @@ describe("chances and warnings", () => {
     const empty = render(() => <MoneyOnHome workspaceId="w2" onOpen={onOpen} />);
     await vi.waitFor(() => expect(calls.cards).toHaveBeenCalledTimes(2));
     expect(empty.container).toBeEmptyDOMElement();
+  });
+});
+
+describe("the value page", () => {
+  const sums = {
+    from: "2026-12-01",
+    to: "2026-12-31",
+    minutes: 90,
+    timeMoney: "45",
+    recovered: "2400",
+    profit: "1800",
+    avoided: "1000",
+    gain: "5200",
+    cost: "1200",
+    net: "4000",
+    percent: "333.33",
+    checked: 2,
+  };
+  const line: ValueLine = {
+    id: "got|0|f1",
+    group: "recovered",
+    label: "Adler Stahl · R-1",
+    day: "2026-12-08",
+    amount: "2400",
+    currency: "EUR",
+    minutes: null,
+    botId: null,
+    about: "price-above",
+    estimate: false,
+    counted: true,
+    change: null,
+    sum: "200 − 50 = 150",
+    places: finding.places,
+  };
+  const page = (extra: Partial<ValueReport> = {}): ValueReport => ({
+    ...sums,
+    settings: { currency: "EUR", hourCost: "30", countAi: false, dollar: null, jobs: {} },
+    lines: [line],
+    estimateUsd: "0.5",
+    tokens: 900,
+    perChecked: { amount: "600", currency: "EUR", estimate: false },
+    kinds: [{ key: "kind:writing", name: "writing", count: 2, byHand: null, review: 0 }],
+    orders: [
+      {
+        about: "p|O-1",
+        party: "Mara Foods",
+        document: "O-1",
+        day: "2026-12-15",
+        total: "900",
+        currency: "EUR",
+      },
+    ],
+    entries: [],
+    byBot: [{ key: "b", name: "Asha", checked: 2, minutes: 90, tokens: 900, costUsd: "0.5" }],
+    byJob: [{ key: "writing", name: "writing", checked: 2, minutes: 90, tokens: 9, costUsd: null }],
+    periods: [sums],
+    ...extra,
+  });
+  const open = async (extra: Partial<ValueReport> = {}) => {
+    const calls = {
+      value: vi.fn(async () => page(extra)),
+      changeValue: vi.fn(async (_: unknown) => page(extra)),
+      exportValue: vi.fn(async (_: { rows: string[][] }) => "Value.csv"),
+    };
+    const { records } = show(calls);
+    await fireEvent.click(screen.getByRole("tab", { name: "Value" }));
+    await screen.findByText("Net", { selector: "dt" });
+    return { ...calls, records };
+  };
+  const changed = (calls: { changeValue: ReturnType<typeof vi.fn> }) =>
+    (calls.changeValue.mock.lastCall as [{ change: unknown }])[0].change;
+
+  it("shows the sums, opens each number to its paper, and takes the owner's word on a line", async () => {
+    const calls = await open();
+    expect(screen.getByText("333.33 %")).toBeInTheDocument();
+    expect(screen.getByText("1.5 hours")).toBeInTheDocument();
+    expect(screen.getByText("One checked result cost €600")).toBeInTheDocument();
+    await fireEvent.click(screen.getByText("bills.xlsx · May · D14"));
+    expect(calls.records.open).toHaveBeenCalled();
+    await fireEvent.click(screen.getByRole("button", { name: "Leave out", hidden: true }));
+    expect(changed(calls)).toEqual({ do: "line", id: line.id, line: { say: "out" } });
+  });
+
+  it("asks for the owner's minutes and for what was earned, never for the whole order", async () => {
+    const calls = await open();
+    const minutes = screen.getByRole("spinbutton", {
+      name: "Writing: Minutes by hand",
+      hidden: true,
+    });
+    await fireEvent.change(minutes, { target: { value: "45" } });
+    expect(changed(calls)).toEqual({
+      do: "settings",
+      settings: { jobs: { "kind:writing": { byHand: 45, review: 0 } } },
+    });
+    const form = screen.getByText("Mara Foods · O-1").closest("form") as HTMLFormElement;
+    const earned = within(form).getByRole("spinbutton", { hidden: true });
+    expect(earned).toHaveValue(null);
+    await fireEvent.input(earned, { target: { value: "120" } });
+    await fireEvent.submit(form);
+    expect(changed(calls)).toMatchObject({
+      do: "add",
+      entry: { kind: "profit", amount: "120", about: "p|O-1", day: "2026-12-15" },
+    });
+  });
+
+  it("without a cost says so, and saves plain numbers in the CSV", async () => {
+    const calls = await open({ cost: null, percent: null, perChecked: null });
+    expect(screen.getAllByText("Cost not entered").length).toBe(2);
+    await fireEvent.click(screen.getByRole("button", { name: "CSV" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Value.csv");
+    const { rows } = calls.exportValue.mock.lastCall?.[0] ?? { rows: [] };
+    expect(rows).toContainEqual(["Money recovered", "2400"]);
+  });
+
+  it("has a line on Home on a calm day only", async () => {
+    await open();
+    render(() => <MoneyOnHome workspaceId="w1" onOpen={vi.fn()} />);
+    expect(
+      await screen.findByRole("button", {
+        name: "This month: €5,200 gained, 1.5 hours given back",
+      }),
+    ).toBeInTheDocument();
   });
 });

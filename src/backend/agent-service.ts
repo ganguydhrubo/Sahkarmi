@@ -9020,6 +9020,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ).length,
         inputTokens: tokens?.input ?? null,
         outputTokens: tokens?.output ?? null,
+        taskId: delivery?.id ?? null,
         failReason,
         firstOutputMs: firstOutputAt === null ? null : Math.max(0, firstOutputAt - begun),
         sentToFirstWordsMs:

@@ -21,6 +21,7 @@ interface Row {
   tool_count: number;
   input_tokens: number | null;
   output_tokens: number | null;
+  task_id: string | null;
 }
 
 function toEvent(row: Row): RunEvent {
@@ -37,6 +38,7 @@ function toEvent(row: Row): RunEvent {
     toolCount: row.tool_count,
     inputTokens: row.input_tokens,
     outputTokens: row.output_tokens,
+    taskId: row.task_id,
   };
 }
 
@@ -89,17 +91,28 @@ export class RunEventStore {
         bot_id TEXT NOT NULL, bot_name TEXT, provider TEXT, model TEXT,
         origin TEXT NOT NULL, outcome TEXT NOT NULL, started_at TEXT NOT NULL,
         duration_ms INTEGER NOT NULL, tool_count INTEGER NOT NULL,
-        input_tokens INTEGER, output_tokens INTEGER
+        input_tokens INTEGER, output_tokens INTEGER, task_id TEXT
       );
       CREATE INDEX IF NOT EXISTS run_events_started ON run_events (started_at);
     `);
+    this.#addTaskColumn();
+  }
+
+  /** Records of before 0.43 have no task: the column is added, nothing is changed. */
+  #addTaskColumn(): void {
+    const columns = this.#db.prepare("PRAGMA table_info(run_events)").all() as Array<{
+      name: string;
+    }>;
+    if (!columns.some((column) => column.name === "task_id")) {
+      this.#db.exec("ALTER TABLE run_events ADD COLUMN task_id TEXT");
+    }
   }
 
   record(event: NewRunEvent): void {
     if (this.#closed) return;
     this.#db
       .prepare(
-        "INSERT INTO run_events (bot_id, bot_name, provider, model, origin, outcome, started_at, duration_ms, tool_count, input_tokens, output_tokens) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO run_events (bot_id, bot_name, provider, model, origin, outcome, started_at, duration_ms, tool_count, input_tokens, output_tokens, task_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         event.botId,
@@ -113,6 +126,7 @@ export class RunEventStore {
         Math.max(0, Math.round(event.toolCount)),
         event.inputTokens,
         event.outputTokens,
+        event.taskId ?? null,
       );
     this.#db
       .prepare(

@@ -482,6 +482,12 @@ export const BUILT_IN_FEATURES: FeatureDefinition[] = [
     "business",
   ),
   feature(
+    "value-page",
+    "Value",
+    "What Sahkarmi gave back and what it cost: time by your own figures, money recovered, extra profit and costs avoided. Every number opens to the work and the papers behind it.",
+    "business",
+  ),
+  feature(
     "business-targets",
     "Business targets",
     "Your own goals, tracked separately from any platform data.",

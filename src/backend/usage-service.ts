@@ -223,6 +223,16 @@ export class UsageService {
   }
 
   /** Everything counted for one coworker so far (it only grows); null when no AI reported it. */
+  spentBy(botId: string): { tokens: number; costUsd: number | null } | null {
+    const tokens = this.tokensOf(botId);
+    if (tokens === null) return null;
+    const costs = Object.entries(this.#state.days).flatMap(([key, bucket]) =>
+      key.split("|")[2] === botId && bucket.costUsd !== null ? [bucket.costUsd] : [],
+    );
+    return { tokens, costUsd: costs.length ? costs.reduce((sum, cost) => sum + cost, 0) : null };
+  }
+
+  /** Tokens only; see spentBy. */
   tokensOf(botId: string): number | null {
     const own = Object.entries(this.#state.days).filter(([key]) => key.split("|")[2] === botId);
     return own.length ? own.reduce((sum, [, bucket]) => sum + bucket.tokens, 0) : null;

@@ -57,10 +57,12 @@ class FakeApp {
   runs = new Map<string, OrchestratorRun>();
   queued = new Map<string, number>();
   clock = NOW;
+  spent = new Map<string, { tokens: number; costUsd: number | null }>();
   #turns = 0;
 
   ports() {
     return {
+      spentBy: (botId: string) => this.spent.get(botId) ?? null,
       listBots: () => this.bots,
       activeWorkspaceId: () => this.activeWorkspace,
       deliveryForTurn: (turnId: string) => this.deliveries.get(turnId) ?? null,
@@ -201,6 +203,39 @@ function make(
 }
 
 describe("IntelligenceService", () => {
+  it("gives each turn its own tokens and cost, and leaves trial runs of a workflow out", async () => {
+    const app = new FakeApp();
+    const { service } = make(app);
+    app.spent.set("dev", { tokens: 5_000, costUsd: 1 });
+    const spend = async (tokens: number, costUsd: number) => {
+      // The count goes up while the coworker works: between the start and the end.
+      const before = app.spent.get("dev") ?? { tokens: 0, costUsd: 0 };
+      const handle = service.handleEvent.bind(service);
+      service.handleEvent = (event) => {
+        if (event.type === "turn-completed") {
+          app.spent.set("dev", {
+            tokens: before.tokens + tokens,
+            costUsd: (before.costUsd ?? 0) + costUsd,
+          });
+        }
+        handle(event);
+      };
+      const turn = app.turn(service, "dev", "Write the weekly report", { reply: "Done." });
+      service.handleEvent = handle;
+      await service.settle();
+      return turn;
+    };
+    const first = await spend(1_200, 0.03);
+    await spend(300, 0.01);
+    service.markTrialRun("d-3");
+    await spend(9_000, 0.5);
+    const runs = service.valueRuns("default", 0, (turnId) => turnId === first.turnId);
+    expect(runs.map((run) => [run.tokens, run.costUsd, run.checked])).toEqual([
+      [300, "0.01", false],
+      [1_200, "0.03", true],
+    ]);
+  });
+
   it("records nothing while it is switched off", async () => {
     const app = new FakeApp();
     const { service } = make(app, { enabled: false });

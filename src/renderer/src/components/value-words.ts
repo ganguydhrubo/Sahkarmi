@@ -1,0 +1,205 @@
+import { type LanguageCode, language } from "../preferences";
+
+export const VALUE_KEYS: readonly string[] = [
+  "value",
+  "time",
+  "recovered",
+  "profit",
+  "avoided",
+  "cost",
+  "net",
+  "return",
+  "no-cost",
+  "estimate",
+  "weekly",
+  "monthly",
+  "quarterly",
+  "yearly",
+  "earlier",
+  "newer",
+  // What the owner says about one line.
+  "out",
+  "dispute",
+  "amount",
+  "back",
+  "is-out",
+  "is-dispute",
+  "is-amount",
+  "other-money",
+  // Time and money the owner types in.
+  "by-hand",
+  "review",
+  "time-note",
+  "hour-cost",
+  "currency",
+  "orders-note",
+  "earned",
+  "add",
+  "what",
+  "sum",
+  "day",
+  "paper",
+  "each-month",
+  "share",
+  "count-ai",
+  "dollar",
+  "ai-estimate",
+  "per-checked",
+  "remove",
+  "end",
+  // Tables.
+  "by-coworker",
+  "by-job",
+  "compare",
+  "checked",
+  "hours",
+  "gain",
+  "nothing",
+  "home",
+  // Kinds of job.
+  "code",
+  "testing",
+  "research",
+  "writing",
+  "data",
+  "browser",
+  "design",
+  "ops",
+  "security",
+  "general",
+];
+
+/** The words of the Value page (F5), parts divided by "|". */
+export const VALUE_WORDS: Record<LanguageCode, readonly string[]> = {
+  en: [
+    "Value|Time given back|Money recovered|Extra profit|Costs avoided|What it cost|Net|Return|Cost not entered|Estimate|Week|Month|Quarter|Year|Earlier|Later",
+    "Leave out|Dispute|Correct|Undo|Left out|Disputed|Corrected|Other currency, not counted",
+    "Minutes by hand|Minutes to check|Time counts only for checked work, and only with your own minutes.|What one hour costs you|Currency|These orders came after a chance shown here. Write what you earned on them, not the whole order.|What you earned|Add|What for|Amount|Day|Choose the paper|Every month|Share for Sahkarmi (%)|I pay the AI by use: count its estimate as a cost|One US dollar in {currency}|The AI programs estimate {amount} for this time.|One checked result cost {amount}|Remove|End it today",
+    "By coworker|By kind of job|Compared with before|Checked results|{n} hours|Gain|Nothing yet for this time.|This month: {amount} gained, {hours} hours given back",
+    "Programming|Testing|Research|Writing|Numbers and tables|Websites|Design|PC and systems|Security|Other work",
+  ],
+  hi: [
+    "फ़ायदा|बचा हुआ समय|वापस मिला पैसा|अतिरिक्त मुनाफ़ा|बचे हुए ख़र्च|कितना ख़र्च हुआ|शुद्ध|लाभ प्रतिशत|ख़र्च नहीं लिखा|अनुमान|हफ़्ता|महीना|तिमाही|साल|पहले|बाद में",
+    "न गिनें|आपत्ति|ठीक करें|वापस लें|नहीं गिना|आपत्ति है|ठीक किया|दूसरी मुद्रा, नहीं गिना",
+    "हाथ से मिनट|जाँचने के मिनट|समय केवल जाँचे हुए काम का और आपके अपने मिनटों से गिना जाता है।|आपके एक घंटे की लागत|मुद्रा|ये ऑर्डर यहाँ दिखाए मौक़े के बाद आए। पूरा ऑर्डर नहीं, अपनी कमाई लिखें।|आपकी कमाई|जोड़ें|किसलिए|राशि|दिन|काग़ज़ चुनें|हर महीने|Sahkarmi का हिस्सा (%)|मैं AI के इस्तेमाल पर पैसे देता हूँ: उसका अनुमान ख़र्च में गिनें|एक अमेरिकी डॉलर {currency} में|AI प्रोग्राम इस समय के लिए {amount} का अनुमान देते हैं।|एक जाँचे हुए नतीजे की लागत {amount}|हटाएँ|आज ख़त्म करें",
+    "सहकर्मी के अनुसार|काम के प्रकार से|पहले से तुलना|जाँचे हुए नतीजे|{n} घंटे|लाभ|इस समय के लिए अभी कुछ नहीं।|इस महीने: {amount} का लाभ, {hours} घंटे बचे",
+    "प्रोग्रामिंग|परीक्षण|खोजबीन|लेखन|आँकड़े और तालिकाएँ|वेबसाइटें|डिज़ाइन|PC और सिस्टम|सुरक्षा|दूसरे काम",
+  ],
+  bn: [
+    "লাভ|বেঁচে যাওয়া সময়|ফেরত পাওয়া টাকা|বাড়তি মুনাফা|বেঁচে যাওয়া খরচ|কত খরচ হলো|নিট|লাভের হার|খরচ লেখা হয়নি|আনুমানিক|সপ্তাহ|মাস|ত্রৈমাসিক|বছর|আগের|পরের",
+    "বাদ দিন|আপত্তি|ঠিক করুন|ফিরিয়ে নিন|বাদ দেওয়া|আপত্তি আছে|ঠিক করা|অন্য মুদ্রা, ধরা হয়নি",
+    "হাতে করলে মিনিট|যাচাইয়ের মিনিট|সময় ধরা হয় শুধু যাচাই করা কাজের, আপনার নিজের দেওয়া মিনিট দিয়ে।|আপনার এক ঘণ্টার খরচ|মুদ্রা|এই অর্ডারগুলো এখানে দেখানো সুযোগের পরে এসেছে। পুরো অর্ডার নয়, আপনার আয় লিখুন।|আপনার আয়|যোগ করুন|কীসের জন্য|টাকার অঙ্ক|দিন|কাগজ বেছে নিন|প্রতি মাসে|Sahkarmi-র ভাগ (%)|আমি AI ব্যবহার অনুযায়ী টাকা দিই: তার আনুমানিক খরচ ধরুন|এক মার্কিন ডলার {currency}-এ|AI প্রোগ্রামের হিসাবে এই সময়ে আনুমানিক {amount}।|একটি যাচাই করা ফলের খরচ {amount}|মুছুন|আজ শেষ করুন",
+    "সহকর্মী অনুযায়ী|কাজের ধরন অনুযায়ী|আগের সঙ্গে তুলনা|যাচাই করা ফল|{n} ঘণ্টা|লাভ|এই সময়ের জন্য এখনো কিছু নেই।|এই মাসে: {amount} লাভ, {hours} ঘণ্টা বেঁচেছে",
+    "প্রোগ্রামিং|পরীক্ষা|গবেষণা|লেখালেখি|সংখ্যা ও টেবিল|ওয়েবসাইট|ডিজাইন|PC ও সিস্টেম|নিরাপত্তা|অন্য কাজ",
+  ],
+  ar: [
+    "القيمة|الوقت المستعاد|المال المسترد|ربح إضافي|تكاليف متجنَّبة|كم كلّف|الصافي|العائد|لم تُدخل التكلفة|تقدير|أسبوع|شهر|ربع سنة|سنة|السابق|التالي",
+    "استبعاد|اعتراض|تصحيح|تراجع|مستبعد|معترض عليه|مصحَّح|عملة أخرى، غير محسوبة",
+    "دقائق العمل يدويًا|دقائق المراجعة|يُحسب الوقت للعمل المتحقَّق منه فقط، وبالدقائق التي تكتبها أنت.|تكلفة ساعتك|العملة|جاءت هذه الطلبات بعد فرصة عُرضت هنا. اكتب ما ربحته منها لا قيمة الطلب كاملة.|ما ربحته|إضافة|مقابل ماذا|المبلغ|اليوم|اختر المستند|كل شهر|حصة Sahkarmi (%)|أدفع للذكاء الاصطناعي حسب الاستخدام: احسب تقديره كتكلفة|الدولار الأمريكي بعملة {currency}|تقدّر برامج الذكاء الاصطناعي {amount} لهذه المدة.|كلفت النتيجة المتحقَّقة الواحدة {amount}|إزالة|إنهاؤه اليوم",
+    "حسب الزميل|حسب نوع العمل|مقارنة بما قبل|نتائج متحقَّقة|{n} ساعة|المكسب|لا شيء بعد لهذه المدة.|هذا الشهر: مكسب {amount}، واستعادة {hours} ساعة",
+    "برمجة|اختبار|بحث|كتابة|أرقام وجداول|مواقع|تصميم|الحاسوب والأنظمة|أمان|أعمال أخرى",
+  ],
+  de: [
+    "Nutzen|Gewonnene Zeit|Zurückgeholtes Geld|Zusätzlicher Gewinn|Vermiedene Kosten|Was es gekostet hat|Netto|Rendite|Kosten nicht eingetragen|Schätzung|Woche|Monat|Quartal|Jahr|Früher|Später",
+    "Auslassen|Bestreiten|Korrigieren|Rückgängig|Ausgelassen|Bestritten|Korrigiert|Andere Währung, nicht gezählt",
+    "Minuten von Hand|Minuten zum Prüfen|Zeit zählt nur für geprüfte Arbeit und nur mit Ihren eigenen Minuten.|Was Sie eine Stunde kostet|Währung|Diese Bestellungen kamen nach einer hier gezeigten Chance. Tragen Sie Ihren Verdienst ein, nicht den ganzen Bestellwert.|Ihr Verdienst|Hinzufügen|Wofür|Betrag|Tag|Beleg wählen|Jeden Monat|Anteil für Sahkarmi (%)|Ich zahle die KI nach Verbrauch: ihre Schätzung als Kosten zählen|Ein US-Dollar in {currency}|Die KI-Programme schätzen {amount} für diese Zeit.|Ein geprüftes Ergebnis kostete {amount}|Entfernen|Heute beenden",
+    "Nach Kollege|Nach Art der Arbeit|Verglichen mit früher|Geprüfte Ergebnisse|{n} Stunden|Ertrag|Für diese Zeit noch nichts.|Diesen Monat: {amount} Ertrag, {hours} Stunden gewonnen",
+    "Programmieren|Testen|Recherche|Schreiben|Zahlen und Tabellen|Websites|Gestaltung|PC und Systeme|Sicherheit|Andere Arbeit",
+  ],
+  es: [
+    "Valor|Tiempo ganado|Dinero recuperado|Beneficio extra|Costes evitados|Lo que costó|Neto|Rendimiento|Coste no indicado|Estimación|Semana|Mes|Trimestre|Año|Anterior|Siguiente",
+    "Excluir|Disputar|Corregir|Deshacer|Excluido|En disputa|Corregido|Otra moneda, no se cuenta",
+    "Minutos a mano|Minutos de revisión|El tiempo cuenta solo para trabajo comprobado y con sus propios minutos.|Lo que le cuesta una hora|Moneda|Estos pedidos llegaron tras una oportunidad mostrada aquí. Escriba lo que ganó, no el pedido entero.|Lo que ganó|Añadir|Para qué|Importe|Día|Elegir el documento|Cada mes|Parte para Sahkarmi (%)|Pago la IA por uso: contar su estimación como coste|Un dólar estadounidense en {currency}|Los programas de IA estiman {amount} para este tiempo.|Un resultado comprobado costó {amount}|Quitar|Terminar hoy",
+    "Por compañero|Por tipo de trabajo|Comparado con antes|Resultados comprobados|{n} horas|Ganancia|Aún nada para este tiempo.|Este mes: {amount} ganados, {hours} horas devueltas",
+    "Programación|Pruebas|Investigación|Escritura|Números y tablas|Sitios web|Diseño|PC y sistemas|Seguridad|Otro trabajo",
+  ],
+  fr: [
+    "Valeur|Temps rendu|Argent récupéré|Bénéfice en plus|Coûts évités|Ce que cela a coûté|Net|Rendement|Coût non saisi|Estimation|Semaine|Mois|Trimestre|Année|Précédent|Suivant",
+    "Exclure|Contester|Corriger|Annuler|Exclu|Contesté|Corrigé|Autre devise, non compté",
+    "Minutes à la main|Minutes de contrôle|Le temps compte seulement pour le travail vérifié, avec vos propres minutes.|Ce que vous coûte une heure|Devise|Ces commandes sont venues après une occasion montrée ici. Écrivez ce que vous avez gagné, pas la commande entière.|Ce que vous avez gagné|Ajouter|Pour quoi|Montant|Jour|Choisir le justificatif|Chaque mois|Part pour Sahkarmi (%)|Je paie l'IA à l'usage : compter son estimation comme un coût|Un dollar américain en {currency}|Les programmes d'IA estiment {amount} pour cette période.|Un résultat vérifié a coûté {amount}|Retirer|Terminer aujourd'hui",
+    "Par collègue|Par type de travail|Comparé à avant|Résultats vérifiés|{n} heures|Gain|Encore rien pour cette période.|Ce mois-ci : {amount} gagnés, {hours} heures rendues",
+    "Programmation|Tests|Recherche|Rédaction|Chiffres et tableaux|Sites web|Design|PC et systèmes|Sécurité|Autre travail",
+  ],
+  he: [
+    "ערך|זמן שהוחזר|כסף שהוחזר|רווח נוסף|עלויות שנחסכו|כמה זה עלה|נטו|תשואה|העלות לא הוזנה|הערכה|שבוע|חודש|רבעון|שנה|הקודם|הבא",
+    "להשמיט|לערער|לתקן|ביטול|הושמט|בערעור|תוקן|מטבע אחר, לא נספר",
+    "דקות ביד|דקות בדיקה|זמן נספר רק לעבודה שנבדקה, ורק עם הדקות שכתבת.|כמה עולה לך שעה|מטבע|ההזמנות האלה הגיעו אחרי הזדמנות שהוצגה כאן. כתבו מה הרווחתם, לא את כל ההזמנה.|מה הרווחת|הוספה|עבור מה|סכום|יום|בחירת המסמך|כל חודש|החלק של Sahkarmi (%)|אני משלם על ה-AI לפי שימוש: לספור את ההערכה כעלות|דולר אמריקאי אחד ב-{currency}|תוכנות ה-AI מעריכות {amount} לתקופה הזו.|תוצאה בדוקה אחת עלתה {amount}|הסרה|לסיים היום",
+    "לפי עמית|לפי סוג עבודה|בהשוואה לקודם|תוצאות בדוקות|{n} שעות|רווח|עדיין אין כלום לתקופה הזו.|החודש: רווח של {amount}, הוחזרו {hours} שעות",
+    "תכנות|בדיקות|מחקר|כתיבה|מספרים וטבלאות|אתרים|עיצוב|מחשב ומערכות|אבטחה|עבודה אחרת",
+  ],
+  it: [
+    "Valore|Tempo restituito|Denaro recuperato|Utile in più|Costi evitati|Quanto è costato|Netto|Rendimento|Costo non inserito|Stima|Settimana|Mese|Trimestre|Anno|Precedente|Successivo",
+    "Escludi|Contesta|Correggi|Annulla|Escluso|Contestato|Corretto|Altra valuta, non contato",
+    "Minuti a mano|Minuti di controllo|Il tempo conta solo per il lavoro verificato e con i suoi minuti.|Quanto le costa un'ora|Valuta|Questi ordini sono arrivati dopo un'occasione mostrata qui. Scriva quanto ha guadagnato, non l'intero ordine.|Quanto ha guadagnato|Aggiungi|Per cosa|Importo|Giorno|Scegli il documento|Ogni mese|Quota per Sahkarmi (%)|Pago l'IA a consumo: conta la sua stima come costo|Un dollaro USA in {currency}|I programmi di IA stimano {amount} per questo periodo.|Un risultato verificato è costato {amount}|Rimuovi|Termina oggi",
+    "Per collega|Per tipo di lavoro|Rispetto a prima|Risultati verificati|{n} ore|Guadagno|Ancora niente per questo periodo.|Questo mese: {amount} guadagnati, {hours} ore restituite",
+    "Programmazione|Test|Ricerca|Scrittura|Numeri e tabelle|Siti web|Design|PC e sistemi|Sicurezza|Altro lavoro",
+  ],
+  ja: [
+    "効果|生まれた時間|取り戻したお金|増えた利益|避けられた費用|かかった費用|差引|利益率|費用が未入力|見積もり|週|月|四半期|年|前へ|次へ",
+    "除外|異議|訂正|元に戻す|除外済み|異議あり|訂正済み|別の通貨のため対象外",
+    "手作業の分数|確認の分数|時間は確認済みの仕事だけを、あなたが入力した分数で数えます。|1時間あたりの費用|通貨|ここで示した商機のあとに来た注文です。注文全額ではなく、得た利益を書いてください。|得た利益|追加|内容|金額|日付|書類を選ぶ|毎月|Sahkarmiの割合（%）|AIは使った分だけ支払う：その見積もりを費用に数える|1米ドルは何{currency}か|AIプログラムの見積もりはこの期間で{amount}です。|確認済みの結果1件あたり{amount}|削除|今日で終了",
+    "同僚別|仕事の種類別|以前との比較|確認済みの結果|{n}時間|利得|この期間はまだ何もありません。|今月：{amount}の利得、{hours}時間を節約",
+    "プログラミング|テスト|調査|文章|数字と表|ウェブサイト|デザイン|PCとシステム|セキュリティ|その他の仕事",
+  ],
+  ko: [
+    "가치|되찾은 시간|되찾은 돈|추가 이익|피한 비용|들어간 비용|순이익|수익률|비용 미입력|추정|주|월|분기|년|이전|다음",
+    "제외|이의|수정|되돌리기|제외됨|이의 있음|수정됨|다른 통화, 계산 안 함",
+    "직접 할 때 분|확인하는 분|시간은 확인된 일만, 직접 적은 분으로 계산합니다.|한 시간 비용|통화|여기에서 보여 준 기회 뒤에 온 주문입니다. 주문 전체가 아니라 번 돈을 적으세요.|번 돈|추가|무엇에|금액|날짜|서류 선택|매월|Sahkarmi 몫 (%)|AI를 쓴 만큼 냅니다: 추정액을 비용으로 계산|미국 1달러의 {currency} 값|AI 프로그램의 추정은 이 기간 {amount}입니다.|확인된 결과 하나에 {amount}|삭제|오늘 끝내기",
+    "동료별|일 종류별|이전과 비교|확인된 결과|{n}시간|이득|이 기간에는 아직 없습니다.|이번 달: {amount} 이득, {hours}시간 절약",
+    "프로그래밍|테스트|조사|글쓰기|숫자와 표|웹사이트|디자인|PC와 시스템|보안|기타 일",
+  ],
+  nl: [
+    "Waarde|Teruggewonnen tijd|Teruggehaald geld|Extra winst|Vermeden kosten|Wat het kostte|Netto|Rendement|Kosten niet ingevuld|Schatting|Week|Maand|Kwartaal|Jaar|Eerder|Later",
+    "Weglaten|Betwisten|Corrigeren|Ongedaan maken|Weggelaten|Betwist|Gecorrigeerd|Andere valuta, niet geteld",
+    "Minuten met de hand|Minuten controleren|Tijd telt alleen voor gecontroleerd werk, en alleen met uw eigen minuten.|Wat een uur u kost|Valuta|Deze bestellingen kwamen na een kans die hier stond. Vul in wat u verdiende, niet de hele bestelling.|Wat u verdiende|Toevoegen|Waarvoor|Bedrag|Dag|Kies het document|Elke maand|Deel voor Sahkarmi (%)|Ik betaal de AI per gebruik: tel de schatting als kosten|Eén Amerikaanse dollar in {currency}|De AI-programma's schatten {amount} voor deze tijd.|Eén gecontroleerd resultaat kostte {amount}|Verwijderen|Vandaag beëindigen",
+    "Per collega|Per soort werk|Vergeleken met eerder|Gecontroleerde resultaten|{n} uur|Opbrengst|Nog niets voor deze tijd.|Deze maand: {amount} opgebracht, {hours} uur teruggewonnen",
+    "Programmeren|Testen|Onderzoek|Schrijven|Cijfers en tabellen|Websites|Ontwerp|PC en systemen|Beveiliging|Ander werk",
+  ],
+  pl: [
+    "Wartość|Odzyskany czas|Odzyskane pieniądze|Dodatkowy zysk|Uniknięte koszty|Ile to kosztowało|Netto|Zwrot|Nie wpisano kosztu|Szacunek|Tydzień|Miesiąc|Kwartał|Rok|Wcześniej|Później",
+    "Pomiń|Zakwestionuj|Popraw|Cofnij|Pominięte|Sporne|Poprawione|Inna waluta, nie liczone",
+    "Minuty ręcznie|Minuty sprawdzania|Czas liczy się tylko za sprawdzoną pracę i tylko z Twoimi minutami.|Ile kosztuje Cię godzina|Waluta|Te zamówienia przyszły po szansie pokazanej tutaj. Wpisz swój zarobek, nie całe zamówienie.|Twój zarobek|Dodaj|Za co|Kwota|Dzień|Wybierz dokument|Co miesiąc|Udział Sahkarmi (%)|Płacę za AI według użycia: licz jej szacunek jako koszt|Jeden dolar amerykański w {currency}|Programy AI szacują {amount} za ten czas.|Jeden sprawdzony wynik kosztował {amount}|Usuń|Zakończ dzisiaj",
+    "Według współpracownika|Według rodzaju pracy|W porównaniu z wcześniej|Sprawdzone wyniki|{n} godz.|Zysk|Jeszcze nic w tym czasie.|W tym miesiącu: {amount} zysku, {hours} godz. odzyskane",
+    "Programowanie|Testowanie|Badania|Pisanie|Liczby i tabele|Strony internetowe|Projektowanie|PC i systemy|Bezpieczeństwo|Inna praca",
+  ],
+  pt: [
+    "Valor|Tempo devolvido|Dinheiro recuperado|Lucro extra|Custos evitados|Quanto custou|Líquido|Retorno|Custo não informado|Estimativa|Semana|Mês|Trimestre|Ano|Anterior|Seguinte",
+    "Excluir|Contestar|Corrigir|Desfazer|Excluído|Contestado|Corrigido|Outra moeda, não contado",
+    "Minutos à mão|Minutos de conferência|O tempo só conta para trabalho verificado e com os seus próprios minutos.|Quanto custa uma hora sua|Moeda|Estes pedidos vieram depois de uma oportunidade mostrada aqui. Escreva o que você ganhou, não o pedido inteiro.|O que você ganhou|Adicionar|Para quê|Valor em dinheiro|Dia|Escolher o documento|Todo mês|Parte do Sahkarmi (%)|Pago a IA por uso: contar a estimativa como custo|Um dólar americano em {currency}|Os programas de IA estimam {amount} para este período.|Um resultado verificado custou {amount}|Remover|Encerrar hoje",
+    "Por colega|Por tipo de trabalho|Comparado com antes|Resultados verificados|{n} horas|Ganho|Ainda nada para este período.|Este mês: {amount} de ganho, {hours} horas devolvidas",
+    "Programação|Testes|Pesquisa|Escrita|Números e tabelas|Sites|Design|PC e sistemas|Segurança|Outro trabalho",
+  ],
+  ru: [
+    "Польза|Возвращённое время|Возвращённые деньги|Дополнительная прибыль|Избежанные расходы|Сколько это стоило|Чистый итог|Отдача|Расходы не указаны|Оценка|Неделя|Месяц|Квартал|Год|Раньше|Позже",
+    "Исключить|Оспорить|Исправить|Отменить|Исключено|Оспорено|Исправлено|Другая валюта, не считается",
+    "Минут вручную|Минут на проверку|Время считается только за проверенную работу и только по вашим минутам.|Сколько стоит ваш час|Валюта|Эти заказы пришли после показанной здесь возможности. Впишите свой заработок, а не весь заказ.|Ваш заработок|Добавить|За что|Сумма|День|Выбрать документ|Каждый месяц|Доля Sahkarmi (%)|Я плачу за ИИ по расходу: считать его оценку расходом|Один доллар США в {currency}|Программы ИИ оценивают это время в {amount}.|Один проверенный результат стоил {amount}|Убрать|Завершить сегодня",
+    "По коллегам|По видам работы|По сравнению с прошлым|Проверенные результаты|{n} ч|Выгода|За это время пока ничего.|В этом месяце: выгода {amount}, возвращено {hours} ч",
+    "Программирование|Тестирование|Исследование|Тексты|Числа и таблицы|Сайты|Дизайн|ПК и системы|Безопасность|Другая работа",
+  ],
+  tr: [
+    "Değer|Kazanılan zaman|Geri alınan para|Ek kâr|Önlenen giderler|Ne kadar tuttu|Net|Getiri|Gider girilmedi|Tahmin|Hafta|Ay|Çeyrek|Yıl|Önceki|Sonraki",
+    "Dışarıda bırak|İtiraz et|Düzelt|Geri al|Dışarıda|İtirazlı|Düzeltildi|Başka para birimi, sayılmadı",
+    "Elle dakika|Kontrol dakikası|Zaman yalnızca kontrol edilmiş işte ve sizin yazdığınız dakikalarla sayılır.|Bir saatinizin maliyeti|Para birimi|Bu siparişler burada gösterilen bir fırsattan sonra geldi. Siparişin tamamını değil, kazancınızı yazın.|Kazancınız|Ekle|Ne için|Tutar|Gün|Belgeyi seç|Her ay|Sahkarmi payı (%)|Yapay zekâyı kullandıkça ödüyorum: tahminini gider say|Bir ABD doları kaç {currency}|Yapay zekâ programları bu süre için {amount} tahmin ediyor.|Kontrol edilmiş bir sonuç {amount} tuttu|Kaldır|Bugün bitir",
+    "İş arkadaşına göre|İş türüne göre|Önceki dönemlerle|Kontrol edilmiş sonuçlar|{n} saat|Kazanç|Bu süre için henüz bir şey yok.|Bu ay: {amount} kazanç, {hours} saat geri kazanıldı",
+    "Programlama|Test|Araştırma|Yazı|Sayılar ve tablolar|Web siteleri|Tasarım|PC ve sistemler|Güvenlik|Diğer işler",
+  ],
+  zh: [
+    "价值|节省的时间|追回的钱|额外利润|避免的费用|花了多少|净额|回报率|未填写费用|估计|周|月|季度|年|上一期|下一期",
+    "排除|有异议|更正|撤销|已排除|有异议中|已更正|其他货币，未计入",
+    "手工分钟数|检查分钟数|只计算经过检查的工作，并且只按您自己填写的分钟数。|您一小时的成本|货币|这些订单在此处显示机会之后到来。请填写您赚到的钱，而不是整笔订单。|您赚到的钱|添加|用途|金额|日期|选择单据|每月|Sahkarmi 占比（%）|我按使用量付 AI 费用：将其估计计为费用|一美元等于多少 {currency}|AI 程序估计这段时间为 {amount}。|每个经检查的结果花费 {amount}|移除|今天结束",
+    "按同事|按工作类型|与之前相比|经检查的结果|{n} 小时|收益|这段时间还没有内容。|本月：收益 {amount}，节省 {hours} 小时",
+    "编程|测试|调研|写作|数字和表格|网站|设计|电脑和系统|安全|其他工作",
+  ],
+};
+
+let cache: { code: LanguageCode; words: Map<string, string> } | null = null;
+export function valueWord(key: string, values: Record<string, string | number> = {}): string {
+  const code = language();
+  if (cache?.code !== code) {
+    const all = VALUE_WORDS[code].flatMap((part) => part.split("|"));
+    cache = { code, words: new Map(VALUE_KEYS.map((name, index) => [name, all[index] ?? name])) };
+  }
+  return (cache.words.get(key) ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
+    String(values[name] ?? ""),
+  );
+}

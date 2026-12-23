@@ -13,6 +13,7 @@ import type { PracticeJob } from "./ready-jobs";
 import type { ResourceAccess, ResourceKind } from "./resource-access";
 import type { TeachStep } from "./teach";
 import type { TurnErrorReason, TurnFailReason } from "./turn-failure";
+import type { ValueAsk, ValueChange, ValueReport } from "./value";
 export const IPC_CHANNELS = {
   setTheme: "app:set-theme",
   readClipboardText: "app:read-clipboard-text",
@@ -3094,6 +3095,14 @@ export interface BusinessRecordsApi {
     input: InWorkspace<{ bringBack?: string }>,
   ) => Promise<Array<{ id: string; name: string }>>;
   cardSettings: (input: InWorkspace<{ change?: Sensitivity }>) => Promise<Sensitivity>;
+  /** F5: the value page of one period; every change gives the new page back. */
+  value: (input: InWorkspace<{ ask: ValueAsk }>) => Promise<ValueReport>;
+  changeValue: (input: InWorkspace<{ ask: ValueAsk; change: ValueChange }>) => Promise<ValueReport>;
+  /** The owner chooses the paper of an entry; null when nothing was chosen. */
+  pickPaper: (input: InWorkspace) => Promise<string | null>;
+  exportValue: (
+    input: InWorkspace<{ kind: "csv" | "pdf"; title: string; rtl: boolean; rows: string[][] }>,
+  ) => Promise<string>;
   /** Opens a file that was added. */
   open: (input: InWorkspace<{ file: string }>) => Promise<void>;
   export: (
@@ -3426,6 +3435,8 @@ export interface RunEvent {
   toolCount: number;
   inputTokens: number | null;
   outputTokens: number | null;
+  /** The queued message (one task) this turn answered. */
+  taskId?: string | null;
   /** Why it did not finish (failed or stopped); not kept in the Performance record. */
   failReason?: TurnFailReason | null;
   /** Extra facts for anonymous usage data; not kept in the Performance record. */

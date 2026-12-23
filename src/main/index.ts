@@ -244,7 +244,7 @@ import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
 import { ClickPointer } from "./click-pointer";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
-import { printDashboard } from "./dashboard-pdf";
+import { pdfOf, printDashboard } from "./dashboard-pdf";
 import { DryRunDesktopHost } from "./dry-run-desktop-host";
 import { FreezeOffer } from "./freeze-offer";
 import { applyGpuGuard } from "./gpu-guard";
@@ -3325,6 +3325,7 @@ async function setUpWorkflowGraphs(service: AgentService): Promise<void> {
     await store.initialize();
     const engine = new WorkflowEngine(store, {
       executor: createRoutineExecutor(service),
+      onTrialRun: (deliveryId) => intelligenceService?.markTrialRun(deliveryId),
       bots: () => service.listBots(),
       leadBotId: (workspaceId) => {
         const bots = service.listBots();
@@ -4854,6 +4855,7 @@ if (!hasSingleInstanceLock) {
           queue: (botId) => service.listQueue(botId),
           readConversation: (botId) => service.readConversation(botId),
           sharedRoot: () => store.sharedRoot,
+          spentBy: (botId) => usageService?.spentBy(botId) ?? null,
           memory: () => readMemory(),
           getRun: (runId) => orchestratorStore.getRun(runId),
           runtimes: async () => (await appMemory.status()).groups,
@@ -4896,6 +4898,7 @@ if (!hasSingleInstanceLock) {
       service.on("event", (event) => rules.handleEvent(event));
       service.attachRules((input) => rules.before(input));
       service.attachDesk(desk);
+      let checkedTurns: (since: string) => Set<string> = () => new Set();
       const businessOn = () => features.isEnabled("money-leaks");
       const records = businessCalls({
         knowledge,
@@ -4921,6 +4924,22 @@ if (!hasSingleInstanceLock) {
           if (error) throw new Error(error);
         },
         sharedRoot: () => store.sharedRoot,
+        runs: (workspaceId, since) => {
+          const bots = service.listBots().filter((bot) => bot.workspaceId === workspaceId);
+          const checked = checkedTurns(since);
+          return {
+            runs: intelligence.valueRuns(workspaceId, Date.parse(since), (id) => checked.has(id)),
+            bots: bots.map(({ id, name }) => ({ id, name })),
+          };
+        },
+        pickPaper: async () => {
+          const options: OpenDialogOptions = { properties: ["openFile"] };
+          const result = mainWindow
+            ? await dialog.showOpenDialog(mainWindow, options)
+            : await dialog.showOpenDialog(options);
+          return result.canceled ? null : (result.filePaths[0] ?? null);
+        },
+        pdf: pdfOf,
         cards: async (workspaceId) => {
           const bots = store.list();
           return {
@@ -4971,6 +4990,7 @@ if (!hasSingleInstanceLock) {
       );
       try {
         const proofs = new ProofStore(join(app.getPath("userData"), "proofs.sqlite"));
+        checkedTurns = (since) => proofs.checkedSince(since);
         const leftOpen = proofs.closeLeftOpen();
         service.attachProofs(proofs, () => features.isEnabled("proof-of-work"));
         app.on("will-quit", () => proofs.close());

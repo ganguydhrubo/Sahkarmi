@@ -93,6 +93,14 @@ export class ProofStore {
     ).map((row) => ({ key: row.key, botId: row.bot_id, ending: row.ending }));
   }
 
+  /** The turns that ended with a stored proof, since a day. */
+  checkedSince(at: string): Set<string> {
+    const rows = this.#db
+      .prepare("SELECT key FROM proofs WHERE ending = 'checked' AND at >= ?")
+      .all(at) as Array<{ key: string }>;
+    return new Set(rows.map((row) => row.key));
+  }
+
   begin(action: Omit<OutsideAction, "id" | "status" | "settled" | "at">): string {
     const id = randomUUID();
     this.#db

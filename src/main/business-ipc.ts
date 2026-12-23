@@ -2,12 +2,14 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CardsAbout } from "../backend/business/business-service";
 import { regionOf } from "../backend/business/region";
+import { addDays } from "../backend/business/rhythm";
 import { type NewCell, sheetFile } from "../backend/business/sheet-file";
 import type { KnowledgeApi } from "../backend/knowledge/knowledge-api";
 import { localDay } from "../backend/usage-ping";
 import { type FileProposal, TABLE_KINDS, type TableChoice } from "../shared/business";
 import { type CardAnswer, SENSITIVITY, type Sensitivity } from "../shared/cards";
 import type { Finding, FindingState, LeakSettings } from "../shared/leaks";
+import type { ValueAsk, ValueChange, ValueRun } from "../shared/value";
 
 const today = () => localDay(new Date());
 
@@ -20,6 +22,13 @@ export interface BusinessCallsPort {
   pickFiles: () => Promise<string[]>;
   openFile: (path: string) => Promise<void>;
   sharedRoot: (workspaceId: string) => string;
+  /** The finished turns since a day, and who did them (F5). */
+  runs: (
+    workspaceId: string,
+    since: string,
+  ) => { runs: ValueRun[]; bots: Array<{ id: string; name: string }> };
+  pickPaper: () => Promise<string | null>;
+  pdf: (page: string) => Promise<Buffer>;
   /** Which cards are switched on, and the targets the owner set. */
   cards: (workspaceId: string) => Promise<CardsAbout>;
 }
@@ -53,6 +62,34 @@ export function businessCalls(port: BusinessCallsPort) {
       }),
     );
   type Input = Record<string, unknown>;
+  const value = (id: string, input: Input) => {
+    const { period, back } = (input.ask ?? {}) as ValueAsk;
+    const length = { weekly: 7, monthly: 31, quarterly: 92, yearly: 366 }[period];
+    if (!length || !Number.isInteger(back) || back < 0 || back > 60) {
+      throw new Error("Unknown period.");
+    }
+    const since = addDays(today(), -length * (back + 7));
+    const about = { ...port.runs(id, since), currency: region().currency };
+    return port.knowledge.business("value", id, today(), { period, back }, about);
+  };
+  /** Saves a new file among the shared files; an older one with that name stays. */
+  const keep = async (id: string, title: unknown, ending: string, data: string | Buffer) => {
+    const folder = port.sharedRoot(id);
+    await mkdir(folder, { recursive: true });
+    const base = words(title, "title")
+      .replace(/[\\/:*?"<>|\s]+/g, " ")
+      .slice(0, 60);
+    for (let copy = 1; copy < 100; copy += 1) {
+      const name = `${base} ${today()}${copy > 1 ? ` (${copy})` : ""}.${ending}`;
+      try {
+        await writeFile(join(folder, name), data, { flag: "wx" });
+        return name;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+    }
+    throw new Error("There are too many files with this name.");
+  };
   const calls = {
     pick: async (input: Input) => {
       const id = workspace(input);
@@ -130,10 +167,38 @@ export function businessCalls(port: BusinessCallsPort) {
       if (change !== undefined && !SENSITIVITY.includes(change)) throw new Error("Invalid choice.");
       return port.knowledge.business("cardSettings", workspace(input), change);
     },
+    value: (input: Input) => value(workspace(input), input),
+    changeValue: async (input: Input) => {
+      const id = workspace(input);
+      const change = (input.change ?? {}) as ValueChange;
+      if (change.do === "add" && change.entry.paper && !picked.has(change.entry.paper)) {
+        throw new Error("Choose the file again.");
+      }
+      await port.knowledge.business("changeValue", id, today(), region().currency, change);
+      return value(id, input);
+    },
+    pickPaper: async (input: Input) => {
+      workspace(input);
+      const path = await port.pickPaper();
+      if (path) picked.add(path);
+      return path;
+    },
+    exportValue: async (input: Input) => {
+      const id = workspace(input);
+      const rows = (Array.isArray(input.rows) ? input.rows : [])
+        .slice(0, 20_000)
+        .map((row) => (Array.isArray(row) ? row : []).map(String));
+      const title = words(input.title, "title");
+      return input.kind === "pdf"
+        ? keep(id, title, "pdf", await port.pdf(pageOf(title, rows, input.rtl === true)))
+        : keep(id, title, "csv", csvOf(rows));
+    },
     open: async (input: Input) => {
       const file = words(input.file, "file");
       const known =
-        picked.has(file) || (await sources(workspace(input))).some((s) => s.file === file);
+        picked.has(file) ||
+        (await sources(workspace(input))).some((s) => s.file === file) ||
+        (await port.knowledge.business("papers", workspace(input))).includes(file);
       if (!known) throw new Error("Not one of the files you added.");
       await port.openFile(file);
     },
@@ -143,21 +208,8 @@ export function businessCalls(port: BusinessCallsPort) {
       const { findings } = await port.knowledge.business("leaks", id, today());
       const headings = (Array.isArray(input.headings) ? input.headings : []).map(String);
       const names = (input.names ?? {}) as Record<string, string>;
-      const folder = port.sharedRoot(id);
-      await mkdir(folder, { recursive: true });
       const data = sheetFile([{ name: "1", rows: [headings, ...findings.map(row(names))] }]);
-      for (let copy = 1; copy < 100; copy += 1) {
-        const name = `${words(input.title, "title")
-          .replace(/[\\/:*?"<>|]/g, " ")
-          .slice(0, 60)} ${today()}${copy > 1 ? ` (${copy})` : ""}.xlsx`;
-        try {
-          await writeFile(join(folder, name), data, { flag: "wx" });
-          return name;
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-        }
-      }
-      throw new Error("There are too many files with this name.");
+      return keep(id, input.title, "xlsx", data);
     },
   };
   return calls;
@@ -195,3 +247,28 @@ const row =
       )
       .join("; "),
   ];
+
+/** A cell that a sheet program would run as a formula is written as words. */
+export const csvOf = (rows: readonly string[][]): string =>
+  `\uFEFF${rows
+    .map((row) =>
+      row
+        .map((cell) => (/^[=+\-@\t\r]/.test(cell) && !/^-?[\d.]+$/.test(cell) ? `'${cell}` : cell))
+        .map((cell) => (/[",;\r\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell))
+        .join(","),
+    )
+    .join("\r\n")}\r\n`;
+
+/** A plain page for the PDF; an empty row starts a new table. */
+export function pageOf(title: string, rows: readonly string[][], rtl: boolean): string {
+  const safe = (value: string) =>
+    value.replace(/[&<>"]/g, (letter) => `&#${letter.charCodeAt(0)};`);
+  const body = rows
+    .map((row) =>
+      row.length === 0
+        ? "</table><table>"
+        : `<tr>${row.map((cell) => `<td>${safe(cell)}</td>`).join("")}</tr>`,
+    )
+    .join("");
+  return `<!doctype html><html dir="${rtl ? "rtl" : "ltr"}"><meta charset="utf-8"><title>${safe(title)}</title><style>body{font:12px system-ui,sans-serif;margin:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin:0 0 18px}td{border-bottom:1px solid #ccc;padding:5px 8px;text-align:start;vertical-align:top;overflow-wrap:anywhere}</style><h1>${safe(title)}</h1><table>${body}</table></html>`;
+}

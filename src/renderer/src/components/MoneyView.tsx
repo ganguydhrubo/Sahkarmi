@@ -4,11 +4,20 @@ import { cardWord } from "./card-words";
 import { type CoworkerChoice, MoneyCards } from "./MoneyCards";
 import { MoneyFiles } from "./MoneyFiles";
 import { MoneyLeaks } from "./MoneyLeaks";
+import { MoneyValue } from "./MoneyValue";
 import { moneyWord } from "./money-words";
+import { valueWord } from "./value-words";
 import "./money-view.css";
 
-const TABS = ["leaks", "chances", "warnings", "files"] as const;
+const TABS = ["leaks", "chances", "warnings", "value", "files"] as const;
 export type MoneyTab = (typeof TABS)[number];
+
+const title = (name: MoneyTab) =>
+  name === "value"
+    ? valueWord(name)
+    : name === "chances" || name === "warnings"
+      ? cardWord(name)
+      : moneyWord(name);
 
 /** Insights, Money: what the business records say (Part F). One workspace at a time. */
 export default function MoneyView(props: {
@@ -25,7 +34,9 @@ export default function MoneyView(props: {
       ? (props.isFeatureEnabled?.("sales-chances") ?? true)
       : name === "warnings"
         ? (props.isFeatureEnabled?.("business-warnings") ?? true)
-        : true;
+        : name === "value"
+          ? (props.isFeatureEnabled?.("value-page") ?? true)
+          : true;
   const [tab, setTab] = createSignal<MoneyTab>(props.tab && on(props.tab) ? props.tab : "leaks");
   const group = (): "chance" | "warning" | undefined =>
     tab() === "chances" ? "chance" : tab() === "warnings" ? "warning" : undefined;
@@ -45,7 +56,7 @@ export default function MoneyView(props: {
                 aria-selected={tab() === name}
                 onClick={() => setTab(name)}
               >
-                {name === "chances" || name === "warnings" ? cardWord(name) : moneyWord(name)}
+                {title(name)}
               </button>
             )}
           </For>
@@ -63,6 +74,9 @@ export default function MoneyView(props: {
               </Match>
               <Match when={tab() === "files"}>
                 <MoneyFiles workspaceId={workspaceId} />
+              </Match>
+              <Match when={tab() === "value"}>
+                <MoneyValue workspaceId={workspaceId} />
               </Match>
               <Match when={group()} keyed>
                 {(name) => (

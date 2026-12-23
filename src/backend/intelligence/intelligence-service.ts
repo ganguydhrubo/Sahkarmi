@@ -35,6 +35,8 @@ import type {
 } from "../../shared/ipc";
 import { providerForModel } from "../../shared/ipc";
 import type { AiRecord } from "../../shared/team-ai";
+import type { ValueRun } from "../../shared/value";
+import { localDay } from "../usage-ping";
 import { VerificationRepairEngine } from "../verification-repair-engine";
 import {
   type Candidate,
@@ -119,6 +121,8 @@ export interface IntelligencePorts {
   sharedRoot(): string | null;
   memory(): { freeMb: number; totalMb: number; pressure: "ok" | "low" | "critical" };
   getRun?(runId: string): Promise<OrchestratorRun | null>;
+  /** What a coworker used so far, by the AI programs' own count (UsageService). */
+  spentBy?(botId: string): { tokens: number; costUsd: number | null } | null;
   /** Sahkarmi's process tree by program, measured (the AI runtimes separately). */
   runtimes?(): Promise<ResourceUsageGroup[] | null>;
 }
@@ -164,13 +168,15 @@ interface LiveTurn {
   startedAt: number;
   /** False when the start was never seen: the duration is then unknown. */
   known: boolean;
+  /** What the coworker had used when the turn began; undefined when nobody saw the start. */
+  spent?: { tokens: number; costUsd: number | null } | null;
   lastError: string | null;
   outcomeId: string | null;
   beginTimer: ReturnType<typeof setTimeout> | null;
 }
 
 type QueuedEvent =
-  | { kind: "start"; botId: string; turnId: string; at: number }
+  | { kind: "start"; botId: string; turnId: string; at: number; spent: LiveTurn["spent"] }
   | { kind: "end"; botId: string; turnId: string; status: string; at: number }
   | { kind: "error"; botId: string; message: string }
   | { kind: "task"; runId: string; task: OrchestratorTask }
@@ -219,6 +225,8 @@ export class IntelligenceService {
   #scheduled = false;
   #disposed = false;
   readonly #live = new Map<string, LiveTurn>();
+  /** Messages sent by a workflow that is only being tried. */
+  readonly #trialRuns = new Set<string>();
   /** Latest reply per delivery, for grading a team-run task after its turn ended. */
   readonly #replies = new Map<string, string>();
   readonly #history = new Map<string, OutcomeRow[]>();
@@ -254,7 +262,13 @@ export class IntelligenceService {
     let queued: QueuedEvent | null = null;
     switch (event.type) {
       case "turn-started":
-        queued = { kind: "start", botId: event.botId, turnId: event.turnId, at: this.#now() };
+        queued = {
+          kind: "start",
+          spent: this.#ports.spentBy?.(event.botId) ?? null,
+          botId: event.botId,
+          turnId: event.turnId,
+          at: this.#now(),
+        };
         break;
       case "turn-completed":
         queued = {
@@ -343,6 +357,7 @@ export class IntelligenceService {
           turnId: item.turnId,
           startedAt: item.at,
           known: true,
+          spent: item.spent,
           lastError: null,
           outcomeId: null,
           beginTimer: null,
@@ -759,7 +774,8 @@ export class IntelligenceService {
       features: buildFeatures(history, context),
       feedback: null,
       feedbackNote: null,
-      excluded: false,
+      // A trial run of a workflow is nobody's work: it counts nowhere.
+      excluded: this.#trialRuns.delete(delivery?.id ?? ""),
       summary: summarise(text),
       learned: false,
     };
@@ -842,6 +858,7 @@ export class IntelligenceService {
       endedAt,
       durationMs,
       status,
+      ...this.#spentIn(live),
       category: categoryFromTools(tools, outcome.category as TaskCategory) ?? outcome.category,
       verification: grade.grade,
       verificationReasons: grade.reasons,
@@ -856,6 +873,46 @@ export class IntelligenceService {
     // usually arrives a moment later: learn then.
     if (finished.origin !== "team-run") this.#learn(finished);
     this.#learnPlaybook(finished, tools);
+  }
+
+  /** The tokens and the estimated cost of one turn; nothing when the AI does not report them. */
+  #spentIn(live: LiveTurn): Partial<OutcomeRow> {
+    const now = live.known ? this.#ports.spentBy?.(live.botId) : null;
+    if (!now) return {};
+    const tokens = now.tokens - (live.spent?.tokens ?? 0);
+    const cost = now.costUsd === null ? 0 : now.costUsd - (live.spent?.costUsd ?? 0);
+    return {
+      ...(tokens > 0 ? { tokens } : {}),
+      ...(cost > 0 ? { costUsd: Math.round(cost * 1e6) / 1e6 } : {}),
+    };
+  }
+
+  markTrialRun(deliveryId: string): void {
+    this.#trialRuns.add(deliveryId);
+  }
+
+  /** The finished turns of a workspace for the Value page, newest first, without left-out ones. */
+  valueRuns(
+    workspaceId: string,
+    since: number,
+    isChecked: (turnId: string) => boolean,
+  ): ValueRun[] {
+    const db = this.#open();
+    if (!db) return [];
+    return db
+      .outcomes(workspaceId, { since, finishedOnly: true, limit: OUTCOMES_PER_WORKSPACE })
+      .filter((row) => !row.excluded)
+      .map((row) => ({
+        id: row.id,
+        botId: row.botId,
+        category: row.category,
+        title: row.summary,
+        day: localDay(new Date(row.startedAt)),
+        checked:
+          row.status === "succeeded" && isChecked(row.sourceKey.split(":").slice(2).join(":")),
+        tokens: row.tokens,
+        costUsd: row.costUsd === null ? null : String(row.costUsd),
+      }));
   }
 
   async #readTurn(
