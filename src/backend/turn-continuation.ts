@@ -122,6 +122,15 @@ export function continuationNote(decision: ContinuationDecision, count: number):
   ].join("\n");
 }
 
+/** A file the coworker just handed over cannot be opened: it is told once to look and repair. */
+export function brokenFilesNote(names: readonly string[]): string {
+  return [
+    `[Continue] Sahkarmi looked at the files you just made. These are empty or cannot be opened as what their name says: ${names.slice(0, 8).join(", ")}.`,
+    "Open each one, find out why, and make it again properly. Do not repeat any other step.",
+    "Then say in one or two sentences what was wrong. If you cannot repair it, say so plainly.",
+  ].join("\n");
+}
+
 /**
  * After the AI's service broke off a task that had already begun (A9 point 4): the coworker goes
  * on from where it was, once. The task itself is not sent again, so nothing starts from zero.

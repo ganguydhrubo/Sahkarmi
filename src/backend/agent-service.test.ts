@@ -4595,11 +4595,31 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
       const last = refusals === 1 ? "completed" : "failed";
       await eventually(() => service?.listQueue("chief").deliveries[0]?.status === last);
       expect(service.listQueue("chief").deliveries).toHaveLength(1);
-      expect(errors.includes("delivery_start_failed")).toBe(refusals > 1);
+      if (refusals > 1) await eventually(() => errors.includes("delivery_start_failed"));
+      else expect(errors).not.toContain("delivery_start_failed");
       const starts = (await codexTraffic()).filter((message) => message.method === "turn/start");
       expect(starts).toHaveLength(2);
     },
   );
+
+  it("asks once to repair a file that cannot be opened (A9 point 7)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "The report is done.";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "600";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Make the yearly report" });
+    await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "running");
+    const folder = service.listBots().find((bot) => bot.id === "chief")?.workspacePath ?? "";
+    await writeFile(join(folder, "report.xlsx"), "Total: 12");
+    await eventually(() => service?.listQueue("chief").deliveries.length === 2);
+    expect(service.listQueue("chief").deliveries[1]?.text).toContain("report.xlsx");
+    await eventually(() =>
+      service?.listQueue("chief").deliveries.every((item) => item.status === "completed"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(service.listQueue("chief").deliveries).toHaveLength(2);
+  });
 
   it("carries on once after the AI broke off a task that had begun, never from zero (A9 point 4)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({
