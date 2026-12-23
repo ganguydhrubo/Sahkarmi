@@ -10,7 +10,9 @@ import type {
   KnowledgeSemanticStatus,
   UpdateKnowledgeBaseInput,
 } from "../../shared/ipc";
+import type { BusinessService } from "../business/business-service";
 import type {
+  BusinessMethod,
   KnowledgeApi,
   KnowledgeWorkerMessage,
   KnowledgeWorkerMethod,
@@ -367,6 +369,10 @@ export class KnowledgeHost extends EventEmitter implements KnowledgeApi {
 
   removeSemantic() {
     return this.#call<KnowledgeSemanticStatus>("removeSemantic");
+  }
+
+  business<K extends BusinessMethod>(method: K, ...args: Parameters<BusinessService[K]>) {
+    return this.#call<Awaited<ReturnType<BusinessService[K]>>>("business", method, ...args);
   }
 
   /** Waits for indexing to finish (tests and diagnostics). */

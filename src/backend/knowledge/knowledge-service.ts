@@ -19,6 +19,7 @@ import type {
   KnowledgeSourceSummary,
   UpdateKnowledgeBaseInput,
 } from "../../shared/ipc";
+import { BusinessService } from "../business/business-service";
 import { JsonFile } from "../json-file";
 import { isRecord } from "../protocol";
 import { chunkDocument } from "./chunker";
@@ -29,7 +30,7 @@ import {
   MAX_SOURCE_BYTES,
 } from "./document-extractors";
 import { EmbeddingModelStore, type FetchLike, POTION_BASE_8M } from "./embedding-model-store";
-import type { KnowledgeApi } from "./knowledge-api";
+import type { BusinessMethod, KnowledgeApi } from "./knowledge-api";
 import { type ChunkRow, KnowledgeDb, type VectorInput } from "./knowledge-db";
 import {
   buildMatchQuery,
@@ -151,8 +152,12 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
   #lastChangeEmit = 0;
   #changeTimer: NodeJS.Timeout | null = null;
 
+  readonly #userDataPath: string;
+  #business: BusinessService | null = null;
+
   constructor(userDataPath: string, options: KnowledgeServiceOptions = {}) {
     super();
+    this.#userDataPath = userDataPath;
     this.#root = join(userDataPath, "knowledge");
     this.#registry = new JsonFile<Registry>(join(this.#root, REGISTRY_FILE));
     this.#models = new EmbeddingModelStore(this.#root, POTION_BASE_8M, options.fetch);
@@ -172,8 +177,26 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
   }
 
   /** Closes every open database; the app is quitting. */
+  async business<K extends BusinessMethod>(
+    method: K,
+    ...args: Parameters<BusinessService[K]>
+  ): Promise<Awaited<ReturnType<BusinessService[K]>>> {
+    if (this.#closed) throw new Error("Business records are closed.");
+    this.#business ??= new BusinessService(this.#userDataPath);
+    // The name comes over a process border: only methods of the class itself are called.
+    if (method === ("constructor" as K) || !Object.hasOwn(BusinessService.prototype, method)) {
+      throw new Error(`Unknown business call: ${String(method)}`);
+    }
+    const call = this.#business[method] as unknown as (
+      ...values: unknown[]
+    ) => ReturnType<BusinessService[K]>;
+    return await call.apply(this.#business, args);
+  }
+
   close(): void {
     this.#closed = true;
+    this.#business?.close();
+    this.#business = null;
     this.#queue = [];
     if (this.#changeTimer) clearTimeout(this.#changeTimer);
     this.#changeTimer = null;

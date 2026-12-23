@@ -9,6 +9,7 @@ import type {
   KnowledgeSemanticStatus,
   UpdateKnowledgeBaseInput,
 } from "../../shared/ipc";
+import type { BusinessService } from "../business/business-service";
 import type { Grounding, SectionRead } from "./knowledge-service";
 import type { SqliteCapabilities } from "./sqlite-capabilities";
 
@@ -58,7 +59,15 @@ export interface KnowledgeApi extends EventEmitter {
   semanticStatus(): Promise<KnowledgeSemanticStatus>;
   installSemantic(): Promise<KnowledgeSemanticStatus>;
   removeSemantic(): Promise<KnowledgeSemanticStatus>;
+  /** The business records (Part F) live in the same worker: reading files is heavy work. */
+  business<K extends BusinessMethod>(
+    method: K,
+    ...args: Parameters<BusinessService[K]>
+  ): Promise<Awaited<ReturnType<BusinessService[K]>>>;
 }
+
+/** Every call the business store answers. */
+export type BusinessMethod = Exclude<keyof BusinessService, "close">;
 
 /** Methods the worker answers (everything async, plus the synchronous reads made async). */
 export const KNOWLEDGE_WORKER_METHODS = [
@@ -80,6 +89,7 @@ export const KNOWLEDGE_WORKER_METHODS = [
   "semanticStatus",
   "installSemantic",
   "removeSemantic",
+  "business",
   "idle",
 ] as const;
 
