@@ -36,13 +36,19 @@ type Expect =
   | { unknown: string }
   | "none";
 
-/** 44 requests in English, Bangla and Hindi (B0 "Done when"). */
+/** 50 requests in English, Bangla and Hindi (B0 "Done when"). */
 const CASES: Array<[string, Expect]> = [
   // App commands (no AI, no clicking).
   ["Open approvals", { app: "go:approvals" }],
   ["go to the board", { app: "go:board" }],
   ["open schedules", { app: "go:schedules" }],
   ["approvals kholo", { app: "go:approvals" }],
+  ["Show approvals", { app: "go:approvals" }],
+  ["Show me the approvals.", { app: "go:approvals" }],
+  ["approvals dikhao", { app: "go:approvals" }],
+  ["অ্যাপ্রুভাল দেখাও", { app: "go:approvals" }],
+  ["Show the March invoice", "none"],
+  ["Show settings of Excel", "none"],
   ["board kholo", { app: "go:board" }],
   ["অ্যাপ্রুভাল খোলো", { app: "go:approvals" }],
   ["বোর্ড খোলো", { app: "go:board" }],
@@ -92,8 +98,8 @@ const CASES: Array<[string, Expect]> = [
 ];
 
 describe("Open Dive: spoken requests (B0)", () => {
-  it("has 44 requests in three languages", () => {
-    expect(CASES).toHaveLength(44);
+  it("has 50 requests in three languages", () => {
+    expect(CASES).toHaveLength(50);
   });
 
   it("does the right thing for every request and never a wrong action", async () => {

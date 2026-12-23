@@ -346,7 +346,9 @@ vi.mock("../app-voice", () => ({
   spokenPlace: async (said: string) =>
     said.trim().toLowerCase() === "open settings"
       ? { id: "nav:settings", place: "settings" }
-      : null,
+      : said.trim().toLowerCase() === "show approvals"
+        ? { id: "go:approvals", place: "approvals" }
+        : null,
   runAppCommand: appVoice.runAppCommand,
 }));
 const dictation = vi.hoisted(() => ({
@@ -527,6 +529,27 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     expect(onGiveWork).toHaveBeenCalledTimes(1);
     // None of these went to this chat's own coworker.
     expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("“Show approvals” also says who asks and for what, and decides nothing (B0)", async () => {
+    const live = startCall({ onSend: vi.fn(async () => true), team: [{ id: "r", name: "Riya" }] });
+    const decide = vi.fn();
+    const list = vi.fn(async () => [
+      { id: "1", botId: "r", title: "Send the March invoice", status: "pending" },
+    ]);
+    window.sahkarmi = {
+      ...window.sahkarmi,
+      approvals: { list, decide },
+    } as unknown as typeof window.sahkarmi;
+    (await screen.findByRole("button", { name: "Start Open Dive" })).click();
+    await waitFor(() => expect(live.authorize).toHaveBeenCalled());
+    await dictation.onText("Show approvals");
+    expect(await screen.findByText(/Riya: Send the March invoice\./)).toBeInTheDocument();
+    list.mockResolvedValueOnce([]);
+    await dictation.onText("Show approvals");
+    expect(await screen.findByText(/nothing is waiting for an answer/)).toBeInTheDocument();
+    expect(decide).not.toHaveBeenCalled();
+    expect(live.decideByVoice).not.toHaveBeenCalled();
   });
 
   it("uses, shows and sends nothing it hears while a sign-in field waits", async () => {

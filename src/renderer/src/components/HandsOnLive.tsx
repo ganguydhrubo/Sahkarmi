@@ -870,8 +870,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       }
     }
     const opened = place ? await voice.run(place.id).catch(() => null) : null;
-    if (opened?.done) {
+    if (opened?.done && place) {
       setHeard(`${said} — ${opened.line}`);
+      if (place.id === "go:approvals") await tellWaiting(said);
       setPhase("listening");
       return;
     }
@@ -933,6 +934,18 @@ export function HandsOnLive(props: HandsOnLiveProps) {
   }
 
   /** The person's answer to the ask-when-unsure question (a button or spoken). */
+  /** "Show approvals": also says who asks and for what. Deciding stays as it was (B0). */
+  async function tellWaiting(said: string) {
+    const list = await window.sahkarmi.approvals?.list().catch(() => null);
+    if (!list) return;
+    const { waitingLine } = await import("../waiting-line");
+    const nameOf = (id: string) =>
+      props.team?.find((bot) => bot.id === id)?.name ?? (id === props.botId ? props.botName : "");
+    const line = waitingLine(list, nameOf) || lt("lvNothingWaiting");
+    setHeard(`${said} — ${line}`);
+    if (speakReplies()) void speakText(`waiting-${Date.now()}`, line).catch(() => undefined);
+  }
+
   async function answerAsk(
     question: { id: string; place: string; app: string },
     where: "sahkarmi" | "app",
@@ -944,6 +957,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       setHeard(
         opened?.done ? `${said || question.place} — ${opened.line}` : said || question.place,
       );
+      if (opened?.done && question.id === "go:approvals") {
+        await tellWaiting(said || question.place);
+      }
     } else if (sessionId && (await holdPc())) {
       // Through the same desktop checks as any coworker step (an approval when it matters).
       const result = await window.sahkarmi.live

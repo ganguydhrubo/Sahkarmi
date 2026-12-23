@@ -215,12 +215,46 @@ const OPEN_VERBS = [
   "open de",
 ];
 const MAX_OPEN_WORDS = 6;
+/** "Show X" opens a place only for approvals: "show the invoice" is work for the coworker. */
+const SHOW_VERBS = [
+  "show me",
+  "show",
+  "dikhao",
+  "दिखाओ",
+  "दिखाइए",
+  "দেখাও",
+  "দেখান",
+  "muéstrame",
+  "muestra",
+  "montre",
+  "zeig mir",
+  "zeige",
+  "zeig",
+  "mostra",
+  "mostrar",
+  "mostre",
+  "покажи",
+  "göster",
+  "اعرض",
+  "أظهر",
+  "הצג",
+  "显示",
+  "見せて",
+  "보여줘",
+  "pokaż",
+  "toon",
+];
 
 /**
  * The Sahkarmi place a short spoken "open X" names ("open Settings" → its command), without
  * running it; `place` is the name as said, for asking when the app in front has it too.
  */
 export async function spokenPlace(said: string): Promise<{ id: string; place: string } | null> {
+  const shown = spokenThing(said, SHOW_VERBS);
+  if (shown) {
+    const [found] = await findAppCommands(shown, 1);
+    return found?.id === "go:approvals" ? { id: found.id, place: shown } : null;
+  }
   const place = spokenThing(said);
   if (!place) return null;
   if (/^(back|previous|पीछे|পিছনে)$/u.test(place)) return { id: "nav:back", place };
@@ -231,13 +265,13 @@ export async function spokenPlace(said: string): Promise<{ id: string; place: st
 }
 
 /** What a short "open X" names, in the words said; null for any other sentence. */
-export function spokenThing(said: string): string | null {
+export function spokenThing(said: string, verbs: readonly string[] = OPEN_VERBS): string | null {
   const text = said
     .toLowerCase()
     .replace(/[.!?।,]+$/u, "")
     .trim();
   if (!text || text.split(/\s+/).length > MAX_OPEN_WORDS) return null;
-  const verb = OPEN_VERBS.find(
+  const verb = verbs.find(
     (word) => text.startsWith(`${word} `) || text.endsWith(` ${word}`) || text === word,
   );
   if (!verb) return null;
