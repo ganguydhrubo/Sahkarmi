@@ -21,6 +21,7 @@ export class CheckInService {
   readonly #path: string;
   readonly #send: (botId: string, text: string) => Promise<unknown>;
   readonly #now: () => Date;
+  readonly #mayRun: () => boolean;
   #entries: Record<string, Entry>;
   #timer: NodeJS.Timeout | null = null;
 
@@ -28,10 +29,13 @@ export class CheckInService {
     userDataPath: string;
     send: (botId: string, text: string) => Promise<unknown>;
     now?: () => Date;
+    /** False while the PC is short of memory: the check-in comes a little later (A16 point 15). */
+    mayRun?: () => boolean;
   }) {
     this.#path = join(options.userDataPath, "checkins.json");
     this.#send = options.send;
     this.#now = options.now ?? (() => new Date());
+    this.#mayRun = options.mayRun ?? (() => true);
     this.#entries = this.#read();
   }
 
@@ -63,7 +67,7 @@ export class CheckInService {
     const now = this.#now();
     for (const [botId, entry] of Object.entries(this.#entries)) {
       const slot = dueCheckIn(entry.level, now, new Set(entry.done));
-      if (!slot) continue;
+      if (!slot || !this.#mayRun()) continue;
       // Marked first: a failed send is not retried in a burst every minute.
       entry.done = [...entry.done, slot].slice(-KEEP_DONE);
       this.#write();

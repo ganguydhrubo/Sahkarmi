@@ -238,6 +238,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
       return () => ipcRenderer.removeListener(IPC_CHANNELS.previewLinkAsked, handler);
     },
     sendMessage: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentSendMessage, input),
+    answerWith: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentAnswerWith, input),
+    startAnyway: (botId) => ipcRenderer.invoke(IPC_CHANNELS.agentStartAnyway, botId),
     setMessageReaction: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentSetMessageReaction, input),
     listQueue: (botId) => ipcRenderer.invoke(IPC_CHANNELS.agentListQueue, botId),
     cancelQueuedMessage: (input) =>
@@ -252,6 +254,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     },
     refreshModels: () => ipcRenderer.invoke(IPC_CHANNELS.agentRefreshModels),
     probeProviders: () => ipcRenderer.invoke(IPC_CHANNELS.agentProbeProviders),
+    setOnScreen: (botId) => ipcRenderer.invoke(IPC_CHANNELS.agentOnScreen, botId),
     warmFreeAi: () => ipcRenderer.invoke(IPC_CHANNELS.agentWarmFreeAi),
     searchMessages: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentSearchMessages, input),
     importData: (data) =>

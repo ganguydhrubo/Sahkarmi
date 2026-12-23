@@ -124,6 +124,8 @@ interface ThreadRuntime {
   tasks?: Map<string, { text: string; status: string }>;
   stateEvents?: boolean;
   lastUsedAt: number;
+  /** Its Claude program, once it could be told apart from the others. */
+  pid?: number;
   mcpCheckedAt?: number;
 }
 
@@ -332,6 +334,36 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       if (now - runtime.lastUsedAt < idleFor) continue;
       if (!this.#canClose(runtime)) continue;
       this.#park(runtime, short ? "memory is short" : "idle for 10 minutes");
+      closed.push(runtime.id);
+    }
+    return closed;
+  }
+
+  /**
+   * A long chat makes its program grow. Between two turns such a program closes; the next
+   * message reopens the same chat (A16 point 9). `programs` are Sahkarmi's Claude programs with
+   * the memory each one uses with its helpers. Never in the middle of a turn.
+   */
+  closeGrownRuntimes(programs: { pid: number; mb: number }[], limitMb: number): string[] {
+    if (this.#options.idleClose && !this.#options.idleClose()) return [];
+    const runtimes = [...this.#threads.values()];
+    for (const runtime of runtimes) {
+      if (runtime.pid !== undefined && !programs.some((program) => program.pid === runtime.pid)) {
+        delete runtime.pid;
+      }
+    }
+    // A program whose chat is not known yet belongs to the one chat without a known program.
+    const unknown = runtimes.filter((runtime) => runtime.pid === undefined);
+    const free = programs.filter(
+      (program) => !runtimes.some((runtime) => runtime.pid === program.pid),
+    );
+    const [only] = unknown;
+    if (only && free[0] && unknown.length === 1 && free.length === 1) only.pid = free[0].pid;
+    const closed: string[] = [];
+    for (const runtime of runtimes) {
+      const mb = programs.find((program) => program.pid === runtime.pid)?.mb ?? 0;
+      if (mb <= limitMb || !this.#canClose(runtime)) continue;
+      this.#park(runtime, `it had grown to ${Math.round(mb)} MB`);
       closed.push(runtime.id);
     }
     return closed;

@@ -14,6 +14,7 @@ import {
   untrack,
 } from "solid-js";
 import { createMutable } from "solid-js/store";
+import { isOwnAiModel } from "../../renderer/src/components/ProviderModelPicker";
 import type { AfterTask } from "../../shared/intelligence";
 import type {
   AccountUsage,
@@ -50,6 +51,7 @@ import type {
 } from "../../shared/ipc";
 import { DEFAULT_MODEL_FOR_PROVIDER, PROVIDER_LABELS, providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
+import type { MemoryCrowd } from "../../shared/memory-crowd";
 import { isTeammateReply } from "../../shared/teammate-reply";
 import { vocab } from "./activity-vocab";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
@@ -57,9 +59,12 @@ import { registerAppCommands } from "./app-commands";
 import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
 import { createBotView } from "./bot-view";
+import { chatsToShorten, noteOpened, TAIL_LINES } from "./chat-keep";
 import { allCommands, paletteRequest } from "./commands";
+import { AiStartLine } from "./components/AiStartLine";
 import { BrowserPermissionCards, KIND_TEXT, plainSite } from "./components/BrowserPermissionCard";
 import { HubTabs } from "./components/HubTabs";
+import { MemoryLine } from "./components/MemoryLine";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
 import { aiNews, ProviderUpdates } from "./components/ProviderUpdates";
@@ -420,6 +425,7 @@ export function App() {
   const [activeBotId, setActiveBotId] = createSignal(openScreenAtStart?.botId ?? "");
   createEffect(() => saveOpenScreen({ botId: activeBotId() }));
   /** Chat lines from the backend, per coworker. */
+  const [memoryCrowd, setMemoryCrowd] = createSignal<MemoryCrowd | null>(null);
   const [liveMessages, setLiveMessages] = createSignal<Record<string, BotMessage[]>>({});
   /** When each running task began, for the receipt line. */
   const turnStarts = new Map<string, number>();
@@ -840,6 +846,54 @@ export function App() {
     if (botId) untrack(() => void readChat(botId));
   });
 
+  // The open chat, while the window is in front: its AI stays up and its message goes first.
+  const [windowInFront, setWindowInFront] = createSignal(document.hasFocus());
+  const inFront = () => setWindowInFront(true);
+  const behind = () => setWindowInFront(false);
+  window.addEventListener("focus", inFront);
+  window.addEventListener("blur", behind);
+  onCleanup(() => {
+    window.removeEventListener("focus", inFront);
+    window.removeEventListener("blur", behind);
+  });
+  createEffect(() => {
+    const botId = windowInFront() && view() === "coworker" ? activeBotId() || null : null;
+    void window.sahkarmi.agent.setOnScreen?.(botId)?.catch(() => undefined);
+  });
+
+  /** Chats left some time ago keep only their last lines; opening one reads it in full again. */
+  let recentChats: string[] = [];
+  createEffect(() => {
+    const botId = activeBotId();
+    if (!botId) return;
+    recentChats = noteOpened(recentChats, botId);
+    untrack(() => {
+      const chats = liveMessages();
+      const lengths = Object.fromEntries(
+        Object.entries(chats).map(([id, lines]) => [id, lines.length]),
+      );
+      const shorten = chatsToShorten(lengths, recentChats, (id) => Boolean(activeTurns()[id]));
+      if (shorten.length === 0) return;
+      const next = { ...chats };
+      const earlier = { ...earlierCounts() };
+      for (const id of shorten) {
+        next[id] = (chats[id] ?? []).slice(-TAIL_LINES);
+        const stored = chatSnapshots.get(id);
+        if (!stored) continue;
+        const cut = Math.max(0, stored.messages.length - TAIL_LINES);
+        stored.messages = stored.messages.slice(cut);
+        earlier[id] = (earlier[id] ?? 0) + cut;
+      }
+      batch(() => {
+        setLiveMessages(next);
+        setEarlierCounts(earlier);
+        setChatWindows((current) =>
+          Object.fromEntries(Object.entries(current).filter(([id]) => !shorten.includes(id))),
+        );
+      });
+    });
+  });
+
   /** Chats read ahead on hover (P1-10), used once by readChat if still fresh. */
   const warmedChats = new Map<
     string,
@@ -957,6 +1011,9 @@ export function App() {
           ...current,
           [event.botId]: { attempt: event.attempt, maxRetries: event.maxRetries },
         }));
+        return;
+      case "memory-crowded":
+        setMemoryCrowd(event.crowd);
         return;
       case "queue-changed":
         setQueues((current) => ({ ...current, [event.snapshot.botId]: event.snapshot }));
@@ -2753,6 +2810,7 @@ export function App() {
                       )?.name
                     }
                     onStartTour={startTour}
+                    memoryLine={<MemoryLine crowd={memoryCrowd()} />}
                     tryThis={
                       <Suspense>
                         <TryThisCard
@@ -3159,6 +3217,34 @@ export function App() {
                   >
                     <Conversation
                       draftRequest={draftRequest()}
+                      memoryLine={
+                        <>
+                          <MemoryLine
+                            crowd={activeQueue()?.waitsFor === "memory" ? memoryCrowd() : null}
+                            onStartAnyway={() =>
+                              void window.sahkarmi.agent
+                                .startAnyway?.(activeBotId())
+                                .catch(() => undefined)
+                            }
+                          />
+                          <Show when={activeBot()}>
+                            {(bot) => (
+                              <AiStartLine
+                                waiting={activeQueue()?.waitsFor === "ai"}
+                                provider={providerForModel(bot().model)}
+                                ownModel={isOwnAiModel(bot().model)}
+                                providers={agentStatus().providers ?? []}
+                                nameOf={aiName}
+                                onAnswerWith={(provider) =>
+                                  void window.sahkarmi.agent
+                                    .answerWith?.({ botId: bot().id, provider })
+                                    .catch(() => undefined)
+                                }
+                              />
+                            )}
+                          </Show>
+                        </>
+                      }
                       onDraftRequestUsed={() => setDraftRequest(null)}
                       liveStart={liveStart()}
                       isLead={

@@ -208,6 +208,8 @@ export function HomeView(props: {
   modelLabel?: (botId: string) => string | null;
   /** The AIs and their state, for "AIs ready: 2 · Checking: 1…". */
   providers?: AgentProviderStatus[];
+  /** Why coworkers wait when the PC is full (A16 point 13), given by App. */
+  memoryLine?: JSX.Element;
   /** A small live Office, given while any coworker works (Part F4). */
   officeStrip?: JSX.Element;
   /** "Try this" (Part F6), given by App. */
@@ -844,6 +846,7 @@ export function HomeView(props: {
             </button>
           </div>
         </form>
+        {props.memoryLine}
         <Show when={aiLine()}>{(line) => <p class="home-power-hint home-ais">{line()}</p>}</Show>
 
         <Show when={error()}>

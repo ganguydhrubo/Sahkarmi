@@ -30,6 +30,8 @@ export interface ConversationProps {
   /** Text to put in this coworker's box (the Coworkers page's skill); the owner sends it. */
   draftRequest?: { botId: string; text: string; nonce: number } | null;
   /** Called once the draft request filled the box, so it is not used again. */
+  /** Why this coworker's task waits when the PC is full, given by App. */
+  memoryLine?: JSX.Element;
   onDraftRequestUsed?: () => void;
   /** The Hands-on shortcut asked to start Live with this coworker (a new nonce each time). */
   liveStart?: { botId: string; nonce: number } | null;

@@ -302,6 +302,8 @@ export const USAGE_EVENT_RULES = {
     files_made: int(1000, true),
     approvals: int(1000, true),
   },
+  /** Once per app run: from sending the first message to the first words of its answer. */
+  first_answer: { seconds: int(86_400), provider: word(USAGE_PROVIDERS, true) },
   task_rated: { good: bool(), kind: word(USAGE_WORK_KINDS, true) },
   auto_run: {
     what: word(["schedule", "routine", "brief", "phone-message", "email-in"]),

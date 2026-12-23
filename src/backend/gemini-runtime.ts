@@ -1,3 +1,5 @@
+import { mkdir, readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
 import type { BotSummary } from "../shared/ipc";
 import type { GeminiAccountSource } from "./gemini-accounts";
 
@@ -95,6 +97,35 @@ export class IdleWatch {
     }
     void Promise.resolve(this.#onIdle()).catch(() => undefined);
   }
+}
+
+const UNPACK_RUN = `${process.pid}-${Date.now()}`;
+const UNPACK_CLEAN_DELAY_MS = 60_000;
+
+/**
+ * Google's server unpacks itself (~340 MB) into the temp folder on every start and leaves it
+ * there when it is stopped from outside. It gets a folder of Sahkarmi's own, one per app run, so
+ * what earlier runs left can be removed without looking at anything else in %TEMP% (A17 point 5).
+ */
+export async function unpackFolder(
+  userData: string,
+  options: { run?: string; cleanAfterMs?: number } = {},
+): Promise<string> {
+  const run = options.run ?? UNPACK_RUN;
+  const root = join(userData, "runtime", "antigravity-temp");
+  const own = join(root, run);
+  await mkdir(own, { recursive: true });
+  // Later, so removing 7,400 files does not compete with the start itself.
+  const timer = setTimeout(() => {
+    void (async () => {
+      for (const entry of await readdir(root).catch(() => [] as string[])) {
+        if (entry === run || !/^\d+-\d+$/.test(entry)) continue;
+        await rm(join(root, entry), { recursive: true, force: true }).catch(() => undefined);
+      }
+    })();
+  }, options.cleanAfterMs ?? UNPACK_CLEAN_DELAY_MS);
+  timer.unref?.();
+  return own;
 }
 
 /** What to do when a Gemini coworker's message hit Google's usage limit. */

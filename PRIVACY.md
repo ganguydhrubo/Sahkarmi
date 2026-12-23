@@ -74,7 +74,8 @@ What is sent, to the same address as before (the project's Google Apps Script re
   3. **provider_connected**: which AI provider was chosen (its fixed name) and free / plan / own key
   4. **message_sent**: a count, and the kinds of attachments (image, document, spreadsheet, other)
   5. **turn_completed**: success or failed, a failure code, total time, provider and model name,
-     number of tool steps
+     number of tool steps; **first_answer**, once each time the app is opened: how many seconds
+     the first answer took to begin, and the provider name
   6. **token_usage**: input and output token numbers per provider and model
   7. **feature_used**: which app screen or feature was opened (a fixed name)
   8. **tool_used**: the kind of tool (command, file, browser, web, coworker, approval, tool) and

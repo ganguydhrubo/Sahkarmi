@@ -638,7 +638,7 @@ var USE_EVENTS = {
   pro_interest: 1, pro_vote: 1, pro_price: 1, pro_button: 1, note_seen: 1, note_clicked: 1,
   waitlist_joined: 1,
   // 0.43 and later: Open Dive (the app had these since 0.41; the relay dropped them) and freezes.
-  handson_opened: 1, handson_first_action: 1, freeze: 1,
+  handson_opened: 1, handson_first_action: 1, freeze: 1, first_answer: 1,
 };
 var USE_HANDSON_VIA = { chat: 1, shortcut: 1 };
 var USE_HANDSON_MODES = { local: 1, "own-key": 1 };
@@ -1140,6 +1140,11 @@ function recordUsageEvents(props, data, sink) {
           if ((word = useWord(USE_HANDSON_FIRST, ev.kind))) {
             addCapped(use, "handson", "first " + (p.kind = word), 1);
           }
+          break;
+        case "first_answer":
+          p.seconds = healthCount(ev.seconds, 86400);
+          p.provider = provider;
+          addCapped(use, "firstAnswers", provider + " " + (p.seconds <= 15 ? "0-15s" : p.seconds <= 30 ? "16-30s" : p.seconds <= 60 ? "31-60s" : "60s+"), 1);
           break;
         case "freeze":
           if ((word = useWord(USE_FREEZE_PROCESSES, ev.process))) {

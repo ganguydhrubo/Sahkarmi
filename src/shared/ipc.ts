@@ -51,6 +51,7 @@ export const IPC_CHANNELS = {
   agentRefreshModels: "agent:refresh-models",
   agentProbeProviders: "agent:probe-providers",
   agentWarmFreeAi: "agent:warm-free-ai",
+  agentOnScreen: "agent:on-screen",
   agentListBots: "agent:list-bots",
   agentCreateBot: "agent:create-bot",
   agentUpdateBot: "agent:update-bot",
@@ -322,6 +323,8 @@ export const IPC_CHANNELS = {
   undoLastChanges: "undo:last-changes",
   undoFiles: "undo:files",
   undoTurn: "undo:turn",
+  agentStartAnyway: "agent:start-anyway",
+  agentAnswerWith: "agent:answer-with",
   chatCompress: "chat:compress",
   checkinGet: "checkin:get",
   checkinSet: "checkin:set",
@@ -579,6 +582,11 @@ export interface AgentProviderStatus {
   version: string | null;
   message: string | null;
   email?: string | null;
+  /** While it starts: since when (ms), and how long the last start took on this PC. */
+  startingSince?: number;
+  /** While it starts: its program answers and its sign-in is being checked. */
+  startStage?: "sign-in";
+  usualStartMs?: number;
   /** When a provider whose limit ran out will be tried again. */
   limitedUntil?: string | null;
   /** False when this AI cannot use Sahkarmi's own tools (browser, team, desktop) (A11 G5.3). */
@@ -2212,7 +2220,8 @@ export interface QueueSnapshot {
   botId: string;
   paused: boolean;
   /** Why the next message has not started: every place is taken, or memory is short. */
-  waitsFor?: "busy" | "memory";
+  /** "ai": its AI is still starting; the message goes the moment it is ready (A17). */
+  waitsFor?: "busy" | "memory" | "ai";
   deliveries: QueueDelivery[];
 }
 
@@ -2574,6 +2583,8 @@ export type AgentEvent =
       revision: number;
     }
   | { type: "queue-changed"; snapshot: QueueSnapshot }
+  /** Coworkers wait because the PC is full, or (null) no longer do. */
+  | { type: "memory-crowded"; crowd: import("./memory-crowd").MemoryCrowd | null }
   | { type: "turn-started"; botId: string; threadId: string; turnId: string }
   | {
       type: "turn-completed";
@@ -2749,6 +2760,8 @@ export interface AgentDesktopApi {
    * so it is warm by the time they send (point 19). Nothing happens when it is running.
    */
   warmFreeAi?: () => Promise<void>;
+  /** The coworker whose chat is open while the window is in front, or null. */
+  setOnScreen?: (botId: string | null) => Promise<void>;
   searchMessages: (input: SearchMessagesInput) => Promise<MessageSearchHit[]>;
   chooseAttachments: () => Promise<DraftAttachment[]>;
   /** Imports in-memory files (voice notes) as draft attachments. */
@@ -2766,6 +2779,10 @@ export interface AgentDesktopApi {
   /** A new coworker, a copy of this one, that starts from the chat through that message. */
   branchConversation: (input: BranchConversationInput) => Promise<BotSummary>;
   sendMessage: (input: SendMessageInput) => Promise<QueuedMessageReceipt>;
+  /** Starts a task that waits for memory although the PC is full (the owner's choice). */
+  startAnyway?: (botId: string) => Promise<void>;
+  /** Answers the message that waits for a slow AI with another one that is ready, this once. */
+  answerWith?: (input: { botId: string; provider: AgentProviderId }) => Promise<void>;
   setMessageReaction: (input: SetMessageReactionInput) => Promise<void>;
   /** Removes one message from what the chat shows. Optional: older preloads do not have it. */
   hideMessage?: (input: { botId: string; messageId: string }) => Promise<void>;
@@ -3195,6 +3212,8 @@ export interface RunEvent {
   failReason?: TurnFailReason | null;
   /** Extra facts for anonymous usage data; not kept in the Performance record. */
   firstOutputMs?: number | null;
+  /** From the moment the message was sent to its first words, with any wait for the AI (A17). */
+  sentToFirstWordsMs?: number | null;
   via?: "phone" | "email" | null;
   mode?: "quick" | "careful" | "free" | null;
   approvals?: number;

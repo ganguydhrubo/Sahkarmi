@@ -163,6 +163,7 @@ const EXAMPLES = {
   handson_opened: { via: "shortcut", mode: "local" },
   handson_first_action: { kind: "instant" },
   resources: { cpuAvg: 3, cpuPeak: 41, ramAvgMb: 512, ramPeakMb: 901, startMs: 2400 },
+  first_answer: { seconds: 12, provider: "claude" },
   task_rated: { good: true, kind: "content" },
   auto_run: { what: "schedule", ok: true },
   thing_changed: { thing: "schedule", state: "added", from: "offer" },

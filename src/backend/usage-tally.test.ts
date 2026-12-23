@@ -77,9 +77,9 @@ async function setup(options: { on?: boolean; day?: Date } = {}) {
 }
 
 describe("UsageTally", () => {
-  it("the counted feature list is the built-in registry, all 53", () => {
+  it("the counted feature list is the built-in registry, all 54", () => {
     expect([...COUNT_FEATURES].sort()).toEqual(BUILT_IN_FEATURES.map((f) => f.id).sort());
-    expect(COUNT_FEATURES).toHaveLength(53);
+    expect(COUNT_FEATURES).toHaveLength(54);
   });
 
   it("the first-run funnel counts each step once, in the hourly batch", async () => {

@@ -8,6 +8,14 @@ describe("startFirst", () => {
     ).toEqual(["kimi", "claude", "opencode", "codex"]);
   });
 
+  it("puts the AI of the coworker used last before even the default one (A17)", () => {
+    expect(startFirst(["codex", "claude", "kimi"], "codex", ["kimi"], "claude")).toEqual([
+      "claude",
+      "codex",
+      "kimi",
+    ]);
+  });
+
   it("keeps the usual order when no coworker uses an AI yet", () => {
     expect(startFirst(["codex", "claude", "opencode"], "codex", [])).toEqual([
       "codex",

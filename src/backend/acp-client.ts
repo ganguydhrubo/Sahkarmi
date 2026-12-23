@@ -130,6 +130,8 @@ interface AcpSession {
   ownerServers?: unknown[];
   /** An owner server broke a turn: reload the session without it before the next one. */
   reloadWithoutBroken?: boolean;
+  /** Closed in the agent to give its memory back; loaded again before the next turn. */
+  asleep?: boolean;
   cwd: string;
   instructions: string;
   instructionsSent: boolean;
@@ -427,6 +429,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       }
       case "thread/read":
         return (await this.#readTranscript(requiredString(params, "threadId"))) as T;
+      case "thread/unsubscribe":
+        return { released: await this.#closeQuietSession(requiredString(params, "threadId")) } as T;
       case "turn/start":
         return (await this.#startTurn(params)) as T;
       case "turn/interrupt": {
@@ -928,7 +932,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     await this.#beforeTurnStarts(
       (async () => {
         await this.#awaitStaleStream(session);
-        if (session.reloadWithoutBroken) await this.#reloadWithoutBroken(session);
+        if (session.reloadWithoutBroken || session.asleep) await this.#reloadWithoutBroken(session);
         await this.#applyModel(session, getString(params, "model"));
         await this.#applyEffort(session, getString(params, "effort"));
       })(),
@@ -1149,6 +1153,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   /** Same chat, minus the owner servers that broke; a new session if the agent cannot reload. */
   async #reloadWithoutBroken(session: AcpSession): Promise<void> {
     session.reloadWithoutBroken = false;
+    session.asleep = false;
     const { usable } = this.#withoutBrokenServers(session.ownerServers ?? []);
     const mcpServers = [...(session.ownServers ?? []), ...usable];
     session.ownerServers = usable;
@@ -1346,6 +1351,27 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       method: completed ? "item/completed" : "item/started",
       params: { threadId, turnId, item },
     });
+  }
+
+  /**
+   * Closes a quiet chat inside the shared program (A16 point 8), only where the agent can both
+   * close a session and load it again: the chat is saved there and nothing is lost.
+   */
+  async #closeQuietSession(threadId: string): Promise<boolean> {
+    const session = this.#sessions.get(threadId);
+    const sessions = this.#agentCapabilities.sessionCapabilities;
+    const canClose = isRecord(sessions) && Boolean(sessions.close);
+    if (!session || session.activeTurn || session.asleep) return false;
+    if (!canClose || this.#agentCapabilities.loadSession !== true) return false;
+    session.asleep = true;
+    try {
+      await this.#call("session/close", { sessionId: session.acpSessionId }, 10_000);
+      return true;
+    } catch (error) {
+      // It may be half closed: loading it again before the next turn is right either way.
+      this.emit("diagnostic", `${this.#config.label}: session/close failed (${String(error)})`);
+      return false;
+    }
   }
 
   #requireSession(threadId: string): AcpSession {

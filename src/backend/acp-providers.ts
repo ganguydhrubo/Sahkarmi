@@ -113,6 +113,7 @@ export function createAntigravityClient(
   cli: AcpCliInfo,
   transcriptRoot: string,
   geminiHome: string | null = null,
+  tempDir: string | null = null,
 ): AcpAgentClient {
   const harnessExecutable =
     process.platform === "win32" ? "localharness_external.exe" : "localharness_external";
@@ -133,6 +134,7 @@ export function createAntigravityClient(
     env: {
       ANTIGRAVITY_HARNESS_PATH: harnessPath,
       ...(geminiHome ? { GEMINI_HOME: geminiHome } : {}),
+      ...(tempDir ? { TMP: tempDir, TEMP: tempDir, TMPDIR: tempDir } : {}),
     },
     // Google's server takes 30-60 s to answer initialize and a few seconds per session.
     modelListTimeoutMs: 30_000,

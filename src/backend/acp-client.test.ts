@@ -44,6 +44,43 @@ afterEach(async () => {
 });
 
 describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () => {
+  it("closes a quiet chat in the shared program and loads the same one for the next message (A16)", async () => {
+    process.env.SAHKARMI_FAKE_LOAD_SESSION = "1";
+    process.env.SAHKARMI_FAKE_CLOSE = "1";
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      const approvals = new ApprovalStore(join(root, "user-data"));
+      service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "codex", approvals);
+      await service.initialize();
+      const answers = async () =>
+        (await service?.readConversation("asha-accounts"))?.messages.filter(
+          (message) => message.author === "assistant" && message.text.includes("Done."),
+        ).length;
+      await service.sendMessage({ botId: "asha-accounts", text: "plain answer" });
+      await waitFor(async () => (await answers()) === 1 && service?.workingCount() === 0);
+      expect(await service.releaseQuietThreads(Date.now() + 60_000)).toEqual([]);
+      expect(await service.releaseQuietThreads(Date.now() + 16 * 60_000)).toEqual([
+        "asha-accounts",
+      ]);
+      const closed = (await readLog()).find((entry) => entry.method === "session/close");
+      await service.sendMessage({ botId: "asha-accounts", text: "plain answer" });
+      await waitFor(async () => (await answers()) === 2);
+      const log = await readLog();
+      const sessionOf = (entry: unknown) =>
+        (entry as { params?: { sessionId?: string } } | undefined)?.params?.sessionId;
+      const last = log.filter((entry) => entry.method === "session/prompt").at(-1);
+      expect(sessionOf(closed)).toBeTruthy();
+      expect(sessionOf(log.find((entry) => entry.method === "session/load"))).toBe(
+        sessionOf(closed),
+      );
+      expect(sessionOf(last)).toBe(sessionOf(closed));
+    } finally {
+      delete process.env.SAHKARMI_FAKE_LOAD_SESSION;
+      delete process.env.SAHKARMI_FAKE_CLOSE;
+    }
+  });
+
   it("runs the default team on the bundled free model when no other AI is installed", async () => {
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
     const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
@@ -1464,7 +1501,7 @@ async function handle(message) {
     const delay = agent === "opencode" ? Number(process.env.SAHKARMI_FAKE_SLOW_INIT_MS || 0) : 0;
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     log({ method: "initialize-answered", agent, at: Date.now() });
-    return write({ id, result: { protocolVersion: 1, agentCapabilities: { loadSession: process.env.SAHKARMI_FAKE_LOAD_SESSION === "1", mcpCapabilities: { http: process.env.SAHKARMI_FAKE_NO_HTTP_MCP !== "1" } } } });
+    return write({ id, result: { protocolVersion: 1, agentCapabilities: { loadSession: process.env.SAHKARMI_FAKE_LOAD_SESSION === "1", ...(process.env.SAHKARMI_FAKE_CLOSE === "1" ? { sessionCapabilities: { close: {} } } : {}), mcpCapabilities: { http: process.env.SAHKARMI_FAKE_NO_HTTP_MCP !== "1" } } } });
   }
   if (method === "session/load") {
     const known = fs.existsSync(process.env.SAHKARMI_FAKE_ACP_LOG + ".sessions") ? fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG + ".sessions", "utf8").split(String.fromCharCode(10)) : [];
@@ -1487,6 +1524,7 @@ async function handle(message) {
     if (params.configId === "model" && params.value === "anthropic/x") return write({ id, result: { configOptions: [{ id: "model", category: "model", currentValue: "anthropic/x", options: [{ value: "anthropic/x", name: "X" }] }, { id: "effort", category: "thought_level", currentValue: "low", options: [{ value: "low", name: "Low" }, { value: "medium", name: "Medium" }, { value: "high", name: "High" }, { value: "max", name: "Max" }, { value: "default", name: "Default" }] }] } });
     return write({ id, result: {} });
   }
+  if (method === "session/close") return write({ id, result: {} });
   if (method === "session/cancel") { const pending = cancellable.get(params.sessionId); cancellable.delete(params.sessionId); pending?.(); return; }
   if (method === "session/prompt") {
     const text = params.prompt.map((part) => part.text || "").join(" ");

@@ -47,6 +47,7 @@ import { PermissionService } from "./permission-service";
 import { RoutineStore } from "./routine-store";
 import type { NewRunEvent } from "./run-events";
 import { LearnedSkills } from "./skill-library";
+import { TurnCosts } from "./turn-costs";
 
 let workDir: string;
 let wireLog: string;
@@ -2037,6 +2038,69 @@ describe.sequential("AgentService", () => {
     ensure.mockRestore();
   });
 
+  it("keeps a message typed while the AI is starting, and sends it by itself (A17 point 3)", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const waited: string[] = [];
+    const starting = new Promise<void>((resolve) => {
+      service?.on("event", (event) => {
+        if (event.type === "queue-changed" && event.snapshot.waitsFor)
+          waited.push(event.snapshot.waitsFor);
+        if (event.type === "status" && event.status.phase === "starting") resolve();
+      });
+    });
+    const initialized = service.initialize();
+    await starting;
+    const receipt = await service.sendMessage({ botId: "chief", text: "Good morning" });
+    expect(receipt.deliveries).toHaveLength(1);
+    expect(service.listQueue("chief").waitsFor).toBe("ai");
+    await initialized;
+    await eventually(() =>
+      service
+        ?.listQueue("chief")
+        .deliveries.every(
+          (item) => item.id !== receipt.deliveries[0]?.id || item.status !== "queued",
+        ),
+    );
+    expect(waited).toContain("ai");
+    expect(service.listQueue("chief").waitsFor).toBeUndefined();
+  });
+
+  it("answers a waiting message with a ready AI only when asked, this once (A17 point 4)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "1";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await store.getOrCreate("chief");
+    await store.updateBot({ botId: "chief", model: "claude-sonnet-5" });
+    const real = service.ensureProvider.bind(service);
+    const ensure = vi
+      .spyOn(service, "ensureProvider")
+      .mockImplementation((provider) =>
+        provider === "claude" ? new Promise(() => {}) : real(provider),
+      );
+    const receipt = await service.sendMessage({ botId: "chief", text: "Good morning" });
+    const id = receipt.deliveries[0]?.id;
+    await eventually(() => ensure.mock.calls.some(([provider]) => provider === "claude"));
+    expect(service.listQueue("chief").waitsFor).toBe("ai");
+    expect(service.listBots().find((bot) => bot.id === "chief")?.model).toBe("claude-sonnet-5");
+    await service.answerWith("chief", "codex");
+    await eventually(() =>
+      service
+        ?.listQueue("chief")
+        .deliveries.every(
+          (item) => item.id !== id || !["queued", "starting"].includes(item.status),
+        ),
+    );
+    expect(mailbox.getDelivery(id ?? "")?.delivery.status).not.toBe("failed");
+    // The next message goes back to the coworker's own AI.
+    await service.sendMessage({ botId: "chief", text: "And tomorrow?" });
+    await eventually(
+      () => service?.listBots().find((bot) => bot.id === "chief")?.model === "claude-sonnet-5",
+    );
+    ensure.mockRestore();
+  });
+
   it("retries an overloaded turn on the same model after a short wait, once linked", async () => {
     process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
     process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "API Error: 529 overloaded_error";
@@ -2879,6 +2943,42 @@ describe.sequential("AgentService", () => {
         15_000,
       );
       expect(service.workNow()).toMatchObject({ claude: 0, freeMb: 9 * 1024 });
+    } finally {
+      setMemoryProbe(null);
+    }
+  });
+
+  it("a full PC: names the programs that fill it, and starts a task anyway when told (A16)", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const MB = 1024 ** 2;
+    const rows = [
+      { pid: process.pid, ppid: 0, name: "Sahkarmi.exe", bytes: 300 * MB },
+      { pid: 990_001, ppid: 0, name: "chrome.exe", bytes: 3_200 * MB },
+    ];
+    service.configureTurnCosts(new TurnCosts(), () => rows);
+    const events: AgentEvent[] = [];
+    service.on("event", (event) => events.push(event));
+    const crowds = () =>
+      events.flatMap((event) => (event.type === "memory-crowded" ? [event] : []));
+    setMemoryProbe({ free: () => 700 * MB, total: () => 16 * 1024 * MB });
+    try {
+      await service.initialize();
+      await service.sendMessage({ botId: "chief", text: "One" });
+      await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "running");
+      await service.sendMessage({ botId: "asha-accounts", text: "Two", origin: "routine" });
+      await eventually(() => crowds().length > 0);
+      expect(crowds()[0]?.crowd).toEqual({
+        usedPercent: 96,
+        programs: [{ name: "Chrome", mb: 3_200 }],
+        couldStart: 1,
+      });
+      expect(service.listQueue("asha-accounts").deliveries[0]?.status).toBe("queued");
+      service.startAnyway("asha-accounts");
+      await eventually(
+        () => service?.listQueue("asha-accounts").deliveries[0]?.status === "running",
+      );
+      expect(crowds().at(-1)?.crowd).toBeNull();
     } finally {
       setMemoryProbe(null);
     }

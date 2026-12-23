@@ -1105,6 +1105,41 @@ describe("Claude idle processes when memory is short", () => {
   });
 });
 
+describe("a Claude program that has grown (A16 point 9)", () => {
+  it("closes between turns and is reopened from the same chat; a small one stays", async () => {
+    const output = new FakeStream<SDKMessage>();
+    const generator = output[Symbol.asyncIterator]() as Query;
+    Object.assign(generator, {
+      [Symbol.asyncIterator]: () => generator,
+      interrupt: async () => undefined,
+      close: () => output.close(),
+    });
+    const client = new ClaudeAgentClient(
+      { executable: "/bin/true", version: "2.1.231" },
+      () => generator,
+    );
+    client.start();
+    const { thread } = await client.request<{ thread: { id: string } }>("thread/start", {
+      cwd: tmpdir(),
+      developerInstructions: "",
+    });
+    expect(client.closeGrownRuntimes([{ pid: 7, mb: 400 }], 900)).toEqual([]);
+    // Another chat's program is not mistaken for this one.
+    expect(
+      client.closeGrownRuntimes(
+        [
+          { pid: 7, mb: 400 },
+          { pid: 8, mb: 2_000 },
+        ],
+        900,
+      ),
+    ).toEqual([]);
+    expect(client.closeGrownRuntimes([{ pid: 7, mb: 950 }], 900)).toEqual([thread.id]);
+    expect(client.hasLiveRuntime(thread.id)).toBe(false);
+    await client.stop();
+  });
+});
+
 describe("Claude client: facade and lifecycle", () => {
   it("refuses every call until started and after stopped", async () => {
     const client = new ClaudeAgentClient({ executable: "nope", version: "x" }, () => {

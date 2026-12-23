@@ -79,6 +79,7 @@ const EXAMPLES: Record<UsageEventName, Record<string, string | number | boolean 
   crash: { process: "gpu", reason: "crashed", code: 3221225477, sig: "access-violation" },
   freeze: { process: "main", seconds: 4, tasks: 2 },
   resources: { cpuAvg: 3, cpuPeak: 41, ramAvgMb: 512, ramPeakMb: 901, startMs: 2400 },
+  first_answer: { seconds: 12, provider: "claude" },
   task_rated: { good: true, kind: "content" },
   auto_run: { what: "schedule", ok: true },
   thing_changed: { thing: "schedule", state: "added", from: "offer" },

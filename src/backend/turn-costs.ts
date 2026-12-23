@@ -63,6 +63,9 @@ function treeMb(rows: ProcessRow[], byParent: Map<number, ProcessRow[]>, rootPid
 export class TurnCosts {
   readonly #file: JsonFile<SavedCosts> | null;
   readonly #costs = new Map<AgentProviderId, TurnCost>();
+  /** Sahkarmi's Claude programs and the shared ones, as last seen. */
+  #claude: { pid: number; mb: number }[] = [];
+  readonly #shared = new Map<AgentProviderId, number>();
   /** The size of a shared program while nobody worked in it. */
   readonly #atRest = new Map<AgentProviderId, { pid: number; mb: number }>();
 
@@ -113,17 +116,19 @@ export class TurnCosts {
       if (list) list.push(row);
       else byParent.set(row.ppid, [row]);
     }
+    this.#claude = (byParent.get(reading.rootPid) ?? [])
+      .filter((row) => /^claude(\.exe)?$/i.test(row.name))
+      .map((row) => ({ pid: row.pid, mb: treeMb(reading.rows, byParent, row.pid) }))
+      .filter((program) => program.mb >= CLAUDE_MIN_MB);
     if ((reading.working.get("claude") ?? 0) > 0) {
-      const sizes = (byParent.get(reading.rootPid) ?? [])
-        .filter((row) => /^claude(\.exe)?$/i.test(row.name))
-        .map((row) => treeMb(reading.rows, byParent, row.pid))
-        .filter((mb) => mb >= CLAUDE_MIN_MB);
+      const sizes = this.#claude.map((program) => program.mb);
       if (sizes.length) this.#learn("claude", sizes.reduce((a, b) => a + b, 0) / sizes.length);
     }
     for (const [provider, pid] of reading.programs) {
       if (provider === "claude") continue;
       const mb = treeMb(reading.rows, byParent, pid);
       if (mb <= 0) continue;
+      this.#shared.set(provider, mb);
       const working = reading.working.get(provider) ?? 0;
       if (working === 0) {
         this.#atRest.set(provider, { pid, mb });
@@ -133,6 +138,15 @@ export class TurnCosts {
       // Only against the same program's own size at rest; a restarted one starts over.
       if (rest?.pid === pid) this.#learn(provider, Math.max(0, mb - rest.mb) / working);
     }
+  }
+
+  claudePrograms(): { pid: number; mb: number }[] {
+    return this.#claude;
+  }
+
+  /** The last seen size of the program an AI's coworkers share, in MB. */
+  sharedProgramMb(provider: AgentProviderId): number {
+    return this.#shared.get(provider) ?? 0;
   }
 
   async save(): Promise<void> {

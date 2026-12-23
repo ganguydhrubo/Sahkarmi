@@ -57,6 +57,7 @@ import {
   setRuntimeDirectory,
   setToolsDirectory,
 } from "../backend/cli";
+import { memoryStep } from "../backend/concurrency";
 import { attachContextMenu } from "../backend/context-menu";
 import { MAX_INSTRUCTIONS_CHARS } from "../backend/coworker-instructions";
 import { CustomSkills, parseSkillMarkdown } from "../backend/custom-skills";
@@ -1085,6 +1086,9 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.agentGetUsage, () => service.getUsage());
   handleTrusted(IPC_CHANNELS.agentListModels, () => service.listModels());
   handleTrusted(IPC_CHANNELS.agentProbeProviders, () => service.probeProviders());
+  handleTrusted(IPC_CHANNELS.agentOnScreen, (botId: unknown) =>
+    service.setOnScreen(typeof botId === "string" ? botId : null),
+  );
   handleTrusted(IPC_CHANNELS.agentWarmFreeAi, () => service.warmFreeAi());
   handleTrusted(IPC_CHANNELS.agentRefreshModels, async () => {
     await service.refreshModels(true);
@@ -2268,6 +2272,14 @@ function registerIpcHandlers(
     return [requireString(input.botId, "botId"), requireString(input.turnId, "turnId")];
   };
   handleTrusted(IPC_CHANNELS.undoFiles, (input: unknown) => service.undoFiles(...oneTurn(input)));
+  handleTrusted(IPC_CHANNELS.agentAnswerWith, (input: unknown) => {
+    const fields = isObject(input) ? input : {};
+    if (!isAgentProvider(fields.provider)) throw new Error("Unknown AI.");
+    return service.answerWith(requireString(fields.botId, "botId"), fields.provider);
+  });
+  handleTrusted(IPC_CHANNELS.agentStartAnyway, (botId: unknown) =>
+    service.startAnyway(requireString(botId, "botId")),
+  );
   handleTrusted(IPC_CHANNELS.undoTurn, (input: unknown) => service.undoTurn(...oneTurn(input)));
   // C0b: what would help with a message, matched on this PC (no model call, nothing sent).
   handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
@@ -4584,6 +4596,7 @@ if (!hasSingleInstanceLock) {
       const checkins = new CheckInService({
         userDataPath: app.getPath("userData"),
         send: (botId, text) => service.sendMessage({ botId, text, origin: "system" }),
+        mayRun: () => memoryStep(readMemory()) === "free",
       });
       checkins.start();
       handleTrusted(IPC_CHANNELS.checkinGet, (botId: unknown) =>
@@ -5399,6 +5412,9 @@ function refreshUsageModels(): void {
     .catch(() => undefined);
 }
 
+/** The first answer after opening is counted once per run (A17 point 1). */
+let firstAnswerCounted = false;
+
 function noteTurnUsage(event: NewRunEvent): void {
   const provider = usageProviderName(event.provider);
   const model = usageModelName(event.provider, event.model, isKnownUsageModel);
@@ -5420,6 +5436,12 @@ function noteTurnUsage(event: NewRunEvent): void {
       } as Record<string, string | null>
     )[event.origin] ??
     null;
+  if (!firstAnswerCounted && source === "user" && typeof event.sentToFirstWordsMs === "number") {
+    firstAnswerCounted = true;
+    const seconds = Math.round(event.sentToFirstWordsMs / 1000);
+    usageEvents?.record("first_answer", { seconds, provider });
+    appLog?.write("info", "first answer after opening", { seconds, provider });
+  }
   usageEvents?.record("turn_completed", {
     outcome: event.outcome === "completed" ? "success" : "failed",
     failureCode: event.outcome === "completed" ? null : event.outcome,

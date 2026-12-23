@@ -2007,6 +2007,9 @@ export function Conversation(props: ConversationProps) {
   const agentConnecting = () =>
     props.agentStatus.phase === "starting" || props.agentStatus.phase === "restarting";
 
+  // While the AIs connect a message can be written and sent; it waits for its AI (A17).
+  const canWrite = () => agentReady() || agentConnecting();
+
   const [promptExampleText, setPromptExampleText] = createSignal("");
   createEffect(() => {
     if (!props.isLead || shownMessages().length > 0 || promptExampleText()) return;
@@ -2017,7 +2020,7 @@ export function Conversation(props: ConversationProps) {
   });
   const composerPlaceholder = () => {
     const name = props.bot?.name ?? "";
-    if (!agentReady()) return "Complete AI provider setup to start";
+    if (!canWrite()) return "Complete AI provider setup to start";
     if (onboardingModelRequired()) return "Choose a model to continue";
     if (replyTarget()) return "Reply…";
     if (scheduleMode()) return t("schedulePlaceholder", { name });
@@ -3612,6 +3615,7 @@ export function Conversation(props: ConversationProps) {
       </div>
 
       <div class="composer-wrap">
+        {props.memoryLine}
         {/* Hands-on Live sits in the reading column, just above the message box. */}
         <Show when={liveOpen() && props.bot}>
           {(bot) => (
@@ -3884,7 +3888,7 @@ export function Conversation(props: ConversationProps) {
               botId={props.bot?.id}
               bots={props.bots}
               value={currentDraft().text}
-              disabled={!agentReady() || onboardingModelRequired()}
+              disabled={!canWrite() || onboardingModelRequired()}
               placeholder={composerPlaceholder()}
               ariaLabel={t("messagePlaceholder", { name: props.bot?.name ?? "" })}
               suggestion={shownSuggestion()}
@@ -3936,7 +3940,7 @@ export function Conversation(props: ConversationProps) {
                       {
                         label: t("plusAddFile"),
                         icon: "file",
-                        disabled: attachmentBusy() || !agentReady() || onboardingModelRequired(),
+                        disabled: attachmentBusy() || !canWrite() || onboardingModelRequired(),
                         run: () => void chooseAttachments(),
                       },
                       ...(document.querySelector(".side-question-open")
@@ -3990,7 +3994,7 @@ export function Conversation(props: ConversationProps) {
               class="composer-icon-button"
               aria-label={t("attachFile")}
               title={t("attachFile")}
-              disabled={attachmentBusy() || !agentReady() || onboardingModelRequired()}
+              disabled={attachmentBusy() || !canWrite() || onboardingModelRequired()}
               onClick={() => void chooseAttachments()}
             >
               <PaperclipIcon />
@@ -4001,7 +4005,7 @@ export function Conversation(props: ConversationProps) {
                   value={settingsModel()}
                   modelOptions={props.modelOptions}
                   agentStatus={props.agentStatus}
-                  disabled={!agentReady()}
+                  disabled={!canWrite()}
                   onChange={(model) => void selectAndConfirmModel(model)}
                 />
               </Show>
@@ -4010,7 +4014,7 @@ export function Conversation(props: ConversationProps) {
                   value={settingsModel()}
                   modelOptions={props.modelOptions}
                   agentStatus={props.agentStatus}
-                  disabled={!agentReady()}
+                  disabled={!canWrite()}
                   disabledReason={t("modelConnectHint")}
                   onChange={(model) => void selectAndConfirmModel(model)}
                 />
@@ -4028,7 +4032,7 @@ export function Conversation(props: ConversationProps) {
                     class="own-look"
                     value={settingsReasoning()}
                     aria-label={t("composerEffort")}
-                    disabled={!agentReady() || reasoningOptions().length < 2}
+                    disabled={!canWrite() || reasoningOptions().length < 2}
                     onChange={(event) => {
                       const reasoningEffort = event.currentTarget.value as AgentReasoningEffort;
                       setSettingsReasoning(reasoningEffort);
@@ -4048,7 +4052,7 @@ export function Conversation(props: ConversationProps) {
                   </span>
                 )}
               </Show>
-              <Show when={!agentReady() && props.onOpenAiSettings}>
+              <Show when={!canWrite() && props.onOpenAiSettings}>
                 <button
                   type="button"
                   class="composer-connect-link"
@@ -4060,7 +4064,7 @@ export function Conversation(props: ConversationProps) {
               </Show>
             </Show>
             <VoiceRecorder
-              disabled={!agentReady() || submitting()}
+              disabled={!canWrite() || submitting()}
               startRequest={voiceStartRequest()}
               onAttach={(attachments, transcript) => {
                 addAttachments(attachments);
@@ -4127,7 +4131,7 @@ export function Conversation(props: ConversationProps) {
                 }}
                 aria-label={scheduleMode() ? t("scheduleLabel") : "Send message"}
                 title={sendTitle()}
-                disabled={submitting() || !agentReady() || onboardingModelRequired()}
+                disabled={submitting() || !canWrite() || onboardingModelRequired()}
                 onClick={() => void submitMessage()}
               >
                 <Show
@@ -4930,7 +4934,7 @@ export function Conversation(props: ConversationProps) {
                     value={settingsModel()}
                     agentStatus={props.agentStatus}
                     modelOptions={props.modelOptions}
-                    disabled={!agentReady()}
+                    disabled={!canWrite()}
                     disabledReason={t("modelConnectHint")}
                     onChange={(model) => void selectAndConfirmModel(model)}
                   />

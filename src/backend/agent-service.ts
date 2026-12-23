@@ -80,6 +80,7 @@ import {
   type TurnPlan,
 } from "../shared/ipc";
 import { localFilePath, samePathKey } from "../shared/local-file";
+import type { MemoryCrowd } from "../shared/memory-crowd";
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import type { AccessSubject } from "../shared/resource-access";
@@ -219,19 +220,27 @@ import {
   SAHKARMI_DESKTOP_NAMESPACE,
 } from "./desktop/desktop-tools";
 import type { GeminiAccountSource } from "./gemini-accounts";
-import { GeminiRotation, geminiIdleDelay, IdleWatch, pickPrewarmBots } from "./gemini-runtime";
+import {
+  GeminiRotation,
+  geminiIdleDelay,
+  IdleWatch,
+  pickPrewarmBots,
+  unpackFolder,
+} from "./gemini-runtime";
 import { HiddenMessageStore } from "./hidden-messages";
 import { understandFirstPrompt } from "./home-brain";
 import type { ComposioClient } from "./integrations/composio-client";
 import { isActionSensitive } from "./integrations/composio-policy";
 import { ComposioSecurityGuard } from "./integrations/composio-security";
 import { lessonLines } from "./intelligence/lesson-book";
+import { renameWithRetry } from "./json-file";
 import type { KnowledgeApi } from "./knowledge/knowledge-api";
 import { citationLabel } from "./knowledge/knowledge-search";
 import type { LoginVault } from "./login-vault";
 import type { DeliveryContext, MailboxStore } from "./mailbox-store";
 import { codexMcpConfig, type McpServerStore } from "./mcp-servers";
 import { memoryContextLines, SentMemories } from "./memory/memory-context";
+import { memoryCrowd } from "./memory-crowd";
 import { idleCloseMs, readMemory, roomUnderLimitMb } from "./memory-pressure";
 import { ModelRefreshLoop, mergeProviderCatalog } from "./model-catalog";
 import { resolveMuseCli } from "./muse-cli";
@@ -356,7 +365,9 @@ const MAX_REMEMBERED_FINISHED_TURNS = 500;
 /** One-shot fallback marks kept per session; older ones belong to long-finished deliveries. */
 const MAX_REMEMBERED_FALLBACKS = 500;
 /** AI programs checked at the same time while Sahkarmi starts. */
-const PARALLEL_PROVIDER_STARTS = 3;
+const PARALLEL_PROVIDER_STARTS = 1;
+/** The AI the owner used last and the default one start side by side, before the others. */
+const FIRST_PROVIDER_STARTS = 2;
 /** Opening a chat waits this long for its AI to connect, then shows the saved chat. */
 const CHAT_OPEN_WAIT_MS = 4_000;
 
@@ -387,6 +398,23 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   static COST_SAMPLE_MS = 15_000;
   /** A Claude coworker waiting for the owner gives its program back after this, if memory is short. */
   static GIVE_BACK_MS = 60_000;
+  /** A chat nobody used this long is closed inside its shared program (sooner when memory is not free). */
+  static QUIET_THREAD_MS = 15 * 60_000;
+  static QUIET_THREAD_SHORT_MS = 2 * 60_000;
+  /** A Claude program above this closes between two turns; a shared one restarts when unused. */
+  static GROWN_CLAUDE_MB = 900;
+  static GROWN_SHARED_MB = 1_500;
+  /** Coworkers whose waiting task the owner started although memory is short. */
+  readonly #startAnyway = new Set<string>();
+  /** Coworkers whose AI just failed to start: their message goes on to the usual failure path. */
+  readonly #aiDidNotStart = new Set<string>();
+  /** Messages the owner chose to have answered by another AI, because their own was slow. */
+  readonly #answerHere = new Set<string>();
+  /** Coworkers returning to their own AI after another one answered for it. */
+  readonly #goingBack = new Set<string>();
+  /** How long each AI took to start last time on this PC. */
+  readonly #startMs = new Map<AgentProvider, number>();
+  #crowdShown = "null";
   readonly #freshStarts = new Map<string, { at: number; mb: number }>();
   #turnCosts = new TurnCosts();
   #readProcesses: () => ProcessRow[] | null = () => null;
@@ -638,7 +666,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    */
   readonly #geminiQuotaAt = new Map<string, number>();
   readonly #geminiIdle = new IdleWatch({
-    isBusy: () => this.#providerBusy("antigravity") || this.#providerStarts.has("antigravity"),
+    isBusy: () =>
+      this.#providerBusy("antigravity") ||
+      this.#staysForOpenChat("antigravity") ||
+      this.#providerStarts.has("antigravity"),
     onIdle: () => this.#sleepProvider("antigravity"),
     delayMs: () =>
       geminiIdleDelay(
@@ -837,6 +868,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** The app came to the front: wake a provider that was stopped while unused. */
   wakeIdleProviders(): void {
     if (!this.#initialized || this.#stopping) return;
+    this.#keepOnScreenAiUp();
     // Gemini only: its start takes up to a minute. The others start in seconds, when used.
     // Only when a coworker uses it: waking it cost six processes and ~700 MB for nobody.
     if (
@@ -2503,7 +2535,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const targetProvider = input.model !== undefined ? providerForModel(input.model) : null;
     const switchesProvider =
       before !== undefined && targetProvider !== null && targetProvider !== providerForBot(before);
-    if (switchesProvider && targetProvider) await this.ensureProvider(targetProvider);
+    // Going back to its own AI does not wait for that AI here: the message itself waits, on screen.
+    if (switchesProvider && targetProvider && !this.#goingBack.has(input.botId)) {
+      await this.ensureProvider(targetProvider);
+    }
 
     const touchesRuntime = input.model !== undefined || input.reasoningEffort !== undefined;
     if (before && touchesRuntime && this.#hasStartedWork(before.id)) {
@@ -2751,11 +2786,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    * quietly. Saved, a little after each change, to providers-last-known.json.
    */
   async #showLastKnown(): Promise<void> {
-    let saved: { providers?: AgentProviderStatus[]; models?: AgentModelOption[] };
+    let saved: {
+      providers?: AgentProviderStatus[];
+      models?: AgentModelOption[];
+      startMs?: Record<string, number>;
+    };
     try {
       saved = JSON.parse(await readFile(this.#lastKnownPath(), "utf8"));
     } catch {
       return;
+    }
+    for (const [provider, ms] of Object.entries(saved.startMs ?? {})) {
+      if (Number.isFinite(ms)) this.#startMs.set(provider as AgentProvider, ms);
     }
     const providers = (Array.isArray(saved.providers) ? saved.providers : [])
       .filter((row) => row && AGENT_PROVIDERS.includes(row.id))
@@ -2791,10 +2833,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const providers = (this.#status.providers ?? []).filter((row) => row.state !== "checking");
       if (providers.length === 0 && this.#models.length === 0) return;
       const path = this.#lastKnownPath();
-      const body = JSON.stringify({ v: 1, providers, models: this.#models });
+      const body = JSON.stringify({
+        v: 1,
+        providers,
+        models: this.#models,
+        startMs: Object.fromEntries(this.#startMs),
+      });
       void writeFile(`${path}.tmp`, body)
-        .then(() => rename(`${path}.tmp`, path))
-        .catch(() => undefined);
+        .then(() => renameWithRetry(`${path}.tmp`, path))
+        // Still held after the retries: tried again a little later, or an old list would stay.
+        .catch(() => {
+          if (!this.#stopping) this.#keepLastKnown();
+        });
     }, LAST_KNOWN_SAVE_MS);
     this.#lastKnownTimer.unref?.();
   }
@@ -2934,6 +2984,32 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!this.#store.list().some((bot) => providerForBot(bot) === "opencode")) return;
     this.emit("log", "free AI starting: a message box is in use");
     await this.ensureProvider("opencode").catch(() => undefined);
+  }
+
+  /** The coworker whose chat is open while the window is in front; null otherwise. */
+  #onScreenBot: string | null = null;
+
+  /**
+   * The open chat (A17 point 5): its AI stays up while the window is in front, starts again
+   * before the owner types if it had stopped, and its waiting message is served first (A16).
+   */
+  setOnScreen(botId: string | null): void {
+    this.#onScreenBot = botId;
+    this.#keepOnScreenAiUp();
+  }
+
+  #onScreenProvider(): AgentProvider | null {
+    const bot = this.#store.list().find((candidate) => candidate.id === this.#onScreenBot);
+    return bot ? providerForBot(bot) : null;
+  }
+
+  #keepOnScreenAiUp(): void {
+    if (!this.#initialized || this.#stopping || this.#status.phase !== "ready") return;
+    const provider = this.#onScreenProvider();
+    // Only one that ran and was put to rest; and never when the PC is short of memory.
+    if (!provider || !this.#dormantClients.has(provider) || this.#clients.has(provider)) return;
+    if (readMemory().pressure !== "ok") return;
+    void this.ensureProvider(provider).catch(() => undefined);
   }
 
   async setPreferredProvider(provider: AgentProvider): Promise<void> {
@@ -3153,7 +3229,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   listQueue(botId: string): QueueSnapshot {
     const queue = this.#mailbox.listQueue(botId);
-    const waitsFor = this.#waitingForSlot.get(botId);
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    const waitsFor =
+      bot && !queue.paused && this.#aiMayStart(providerForBot(bot))
+        ? ("ai" as const)
+        : this.#waitingForSlot.get(botId);
     return waitsFor && queue.deliveries.some((delivery) => delivery.status === "queued")
       ? { ...queue, waitsFor }
       : queue;
@@ -3212,7 +3292,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   async sendMessage(input: SendMessageInput): Promise<QueuedMessageReceipt> {
     const opened = await this.#store.getOrCreate(input.botId);
-    await this.ensureProvider(providerForBot(opened));
+    // Never refused and never lost while its AI is still starting: it waits in the chat and goes
+    // the moment the AI is ready (A17). An AI that is missing or signed out says so at once.
+    if (!this.#aiMayStart(providerForBot(opened)) || this.#status.phase === "blocked") {
+      await this.ensureProvider(providerForBot(opened));
+    }
     const botId = opened.id;
     if (input.origin !== "system" && this.#mailbox.listQueue(botId).paused) {
       await this.#mailbox.setPaused(botId, false);
@@ -3816,6 +3900,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         version: this.#cli.get(provider)?.version ?? null,
         message: null,
         email: this.#accounts.get(provider)?.email ?? null,
+        ...(this.#clients.has(provider) ? {} : this.#startTiming(provider)),
       });
     }
     const showProviders = () => this.#mergeProviders(statuses, providers);
@@ -3842,7 +3927,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // runs alongside them, so it does not hold the quick ones back.
     let geminiAlongside: Promise<boolean> | null = null;
     let finishGeminiPending: () => void = () => undefined;
-    if (several && geminiRequested && !this.#clients.has("antigravity") && !geminiElsewhere) {
+    // The AI of the coworker used last and the default one start first, side by side (A17); the
+    // others wait for these two, so Google's server is launched early only when it is one of them.
+    const ordered = startFirst(
+      providers,
+      this.#preferredProvider,
+      this.#store.list().map(providerForBot),
+      this.#lastUsedProvider(),
+    );
+    const first = ordered.slice(0, FIRST_PROVIDER_STARTS);
+    if (
+      several &&
+      geminiRequested &&
+      first.includes("antigravity") &&
+      !this.#clients.has("antigravity") &&
+      !geminiElsewhere
+    ) {
       let release: () => void = () => undefined;
       const pending = new Promise<void>((resolve) => {
         release = resolve;
@@ -3861,7 +3961,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         failures,
       ).then((alive) => {
         finishGeminiPending();
-        if (!this.#stopping) this.#setStatus({ providers: showProviders() });
+        if (!this.#stopping) {
+          this.#setStatus({ providers: showProviders() });
+          this.#drainWaitingFor("antigravity");
+        }
         return alive;
       });
     }
@@ -3871,6 +3974,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (stopSignalled) return;
       if (provider === "antigravity" && geminiElsewhere)
         await geminiElsewhere.catch(() => undefined);
+      // A message for this AI may have started it already.
+      const elsewhere = several ? this.#providerStarts.get(provider) : undefined;
+      if (elsewhere) await elsewhere.catch(() => undefined);
       if (this.#clients.has(provider)) return;
       const finishRegistered = several ? this.#registerStart(provider) : () => undefined;
       const finishEarly = this.#announceEarlyReady(provider, statuses, providers);
@@ -3887,14 +3993,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
       this.#setStatus({ providers: showProviders() });
       this.#markChatReady(statuses, providers);
+      this.#drainWaitingFor(provider);
     };
 
-    const quick = startFirst(
-      providers.filter((provider) => provider !== "antigravity"),
-      this.#preferredProvider,
-      this.#store.list().map(providerForBot),
-    );
-    await runWithLimit(quick, PARALLEL_PROVIDER_STARTS, startOne);
+    const notGemini = (provider: AgentProvider) => provider !== "antigravity";
+    await runWithLimit(first.filter(notGemini), FIRST_PROVIDER_STARTS, startOne);
+    const later = ordered.slice(FIRST_PROVIDER_STARTS).filter(notGemini);
+    await runWithLimit(later, PARALLEL_PROVIDER_STARTS, startOne);
     if (!stopSignalled && !this.#stopping && geminiRequested && !geminiAlongside) {
       await startOne("antigravity");
     }
@@ -3956,6 +4061,69 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
   }
 
+  /** The AI of the coworker the owner used last. */
+  #lastUsedProvider(): AgentProvider | null {
+    let last: BotSummary | null = null;
+    for (const bot of this.#store.list()) {
+      if (bot.updatedAt && (!last?.updatedAt || bot.updatedAt > last.updatedAt)) last = bot;
+    }
+    return last ? providerForBot(last) : null;
+  }
+
+  #startTiming(
+    provider: AgentProvider,
+  ): Pick<AgentProviderStatus, "startingSince" | "usualStartMs"> {
+    const usual = this.#startMs.get(provider);
+    return { startingSince: Date.now(), ...(usual ? { usualStartMs: usual } : {}) };
+  }
+
+  /** An AI is ready: the messages that waited for it go now. */
+  #drainWaitingFor(provider: AgentProvider): void {
+    for (const bot of this.#store.list()) {
+      if (providerForBot(bot) === provider && this.#mailbox.nextQueued(bot.id)) {
+        this.#scheduleDrain(bot.id);
+      }
+    }
+  }
+
+  /** The next message waits for its AI to start (A17 point 3); it starts now if nothing did. */
+  #waitForAi(botId: string, provider: AgentProvider): void {
+    this.#emitQueue(botId);
+    void this.ensureProvider(provider)
+      .catch(() => this.#aiDidNotStart.add(botId))
+      .finally(() => {
+        if (!this.#stopping) this.#scheduleDrain(botId);
+      });
+  }
+
+  /** Its AI may still come up: it is starting, resting, or was never tried. */
+  #aiMayStart(provider: AgentProvider): boolean {
+    if (this.#clients.has(provider)) return false;
+    const state = this.#providerState(provider);
+    return state === null || ["not-started", "checking", "available"].includes(state);
+  }
+
+  /**
+   * The owner has the waiting message answered by another AI that is ready, because the
+   * coworker's own is slow to start (A17 point 4). Only this message: the next one goes back.
+   */
+  async answerWith(botId: string, provider: AgentProvider): Promise<void> {
+    const next = this.#mailbox.nextQueued(botId);
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    if (!next || !bot) return;
+    // The free AI may be ready but resting: it starts now.
+    if (!this.#clients.has(provider)) await this.ensureProvider(provider);
+    if (this.#snapshots.get(botId)?.activeTurnId || this.#clients.has(providerForBot(bot))) return;
+    this.#answerHere.add(next.delivery.id);
+    try {
+      await this.#coverOn(bot, DEFAULT_MODEL_FOR_PROVIDER[provider]);
+    } catch (error) {
+      this.#answerHere.delete(next.delivery.id);
+      throw error;
+    }
+    this.#scheduleDrain(botId);
+  }
+
   /**
    * Reopens the conversations of the most recently used Gemini coworkers in the background once
    * Google's server is up, so the owner's next message goes straight to the model. Each open
@@ -3984,6 +4152,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /** A sign of use: starts over the quiet time after which this provider stops. */
+  /** The AI of the chat on screen stays up, unless the PC is short of memory. */
+  #staysForOpenChat(provider: AgentProvider): boolean {
+    return this.#onScreenProvider() === provider && readMemory().pressure === "ok";
+  }
+
   #touchProvider(provider: AgentProvider): void {
     if (provider === "antigravity") {
       this.#geminiIdle.touch();
@@ -3997,6 +4170,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         // The free AI may stop as the last one (point 19c): it wakes again without that.
         isBusy: () =>
           this.#providerBusy(provider) ||
+          this.#staysForOpenChat(provider) ||
           this.#providerStarts.has(provider) ||
           (this.#clients.size <= 1 && provider !== "opencode"),
         onIdle: () => this.#sleepProvider(provider),
@@ -4074,6 +4248,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         void launch.then(({ client: launched }) => launched.stop()).catch(() => undefined);
       return true;
     }
+    const beganAt = Date.now();
     try {
       const started = await (launch ?? this.#launchClient(provider));
       ({ client, cli } = started);
@@ -4082,6 +4257,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         capabilities: { experimentalApi: true, mcpServerOpenaiFormElicitation: true },
       });
       client.notify("initialized");
+      this.#setStatus({
+        providers: (this.#status.providers ?? []).map((row) =>
+          row.id === provider && row.state === "checking" ? { ...row, startStage: "sign-in" } : row,
+        ),
+      });
       const account = await client.request<AccountReadResult>("account/read", {
         refreshToken: false,
       });
@@ -4106,6 +4286,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
       this.#cli.set(provider, cli);
       this.#clients.set(provider, client);
+      this.#startMs.set(provider, Date.now() - Math.min(beganAt, started.launchedAt));
       this.#dormantClients.delete(provider);
       this.emit("runtime-started", provider, cli.executable);
       // A reconnected AI may have a different history than the cached chats show.
@@ -4173,6 +4354,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         antigravity,
         transcripts,
         this.#geminiAccounts?.activeGeminiHome() ?? null,
+        await unpackFolder(this.#store.userDataPath).catch(() => null),
       );
     } else if (isAcpAgentProvider(provider)) {
       const agent = await resolveAcpAgentCli(provider);
@@ -6080,12 +6262,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#noteWaitingForSignIn(botId, provider);
         return;
       }
+      if (provider && !this.#aiDidNotStart.delete(botId) && this.#aiMayStart(provider)) {
+        this.#waitForAi(botId, provider);
+        return;
+      }
       const slot = this.#turnSlot(botId, bot, next.delivery);
       if (slot !== "free") {
         this.#noteWaitingForSlot(botId, slot);
         return;
       }
       this.#waitingForSlot.delete(botId);
+      this.#startAnyway.delete(botId);
+      this.#tellCrowd();
       this.#lastServedAt.set(botId, Date.now());
       this.#measureTurnCosts();
       attempted = true;
@@ -6096,6 +6284,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
       await this.#restoreOwnRuntime(botId, next);
       await this.#moveAheadOfLimit(botId);
+      // Back on its own AI, which may still be starting: the message waits for it, and says so.
+      const now = this.#store.list().find((candidate) => candidate.id === botId);
+      if (now && providerForBot(now) !== provider && this.#aiMayStart(providerForBot(now))) {
+        this.#waitForAi(botId, providerForBot(now));
+        return;
+      }
       await this.#prepareRepeatRun(botId, next);
       this.#recordBudgetTurn(botId);
       await this.#startDelivery(next);
@@ -6221,6 +6415,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         costMb,
       });
     let slot = look();
+    if (slot === "memory" && this.#startAnyway.has(botId)) slot = "free";
     if (slot === "memory") {
       const client = this.#clients.get("claude");
       if (client instanceof ClaudeAgentClient && client.closeIdleRuntimesNow().length > 0) {
@@ -6250,12 +6445,64 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#costTimer) clearInterval(this.#costTimer);
     let round = 0;
     this.#costTimer = setInterval(() => {
-      if (this.workingCount() === 0) return;
+      void this.releaseQuietThreads().catch(() => undefined);
+      if (this.#clients.size === 0) return;
       this.#measureTurnCosts();
+      this.#closeGrownPrograms();
+      if (this.workingCount() === 0) return;
       round += 1;
       if (round % 8 === 0) void this.#turnCosts.save();
     }, AgentService.COST_SAMPLE_MS);
     this.#costTimer.unref?.();
+  }
+
+  /**
+   * Chats nobody used for a while are closed inside the shared programs (A16 point 8): Codex
+   * unloads the thread, the other AIs close the session where they can. The next message loads
+   * the same chat again. Never a coworker at work, with a message waiting, or asking the owner.
+   */
+  async releaseQuietThreads(now = Date.now()): Promise<string[]> {
+    const quietMs =
+      memoryStep(readMemory()) === "free"
+        ? AgentService.QUIET_THREAD_MS
+        : AgentService.QUIET_THREAD_SHORT_MS;
+    const busy = this.#busyBotIds();
+    const waiting = this.#waitingForOwner();
+    const released: string[] = [];
+    for (const bot of this.#store.list()) {
+      const { threadId } = bot;
+      if (!threadId || !this.#loadedThreads.has(threadId)) continue;
+      const provider = providerForBot(bot);
+      if (provider === "claude" || provider === "muse") continue;
+      const client = this.#clients.get(provider);
+      const since = this.#lastServedAt.get(bot.id);
+      // Not used since the app opened: counted from the first look.
+      if (since === undefined) this.#lastServedAt.set(bot.id, now);
+      if (!client || now - (since ?? now) < quietMs) continue;
+      if (busy.has(bot.id) || waiting.has(bot.id) || this.#mailbox.nextQueued(bot.id)) continue;
+      this.#loadedThreads.delete(threadId);
+      const answer = await client
+        .request<{ released?: boolean }>("thread/unsubscribe", { threadId }, 10_000)
+        .catch(() => null);
+      if (answer && answer.released !== false) released.push(bot.id);
+      // The next look comes only after another quiet time.
+      this.#lastServedAt.set(bot.id, now);
+    }
+    return released;
+  }
+
+  /** Programs that grew too large close while nobody uses them; the chats continue as before. */
+  #closeGrownPrograms(): void {
+    const claude = this.#clients.get("claude");
+    if (claude instanceof ClaudeAgentClient) {
+      claude.closeGrownRuntimes(this.#turnCosts.claudePrograms(), AgentService.GROWN_CLAUDE_MB);
+    }
+    for (const provider of [...this.#clients.keys()]) {
+      if (provider === "claude" || this.#clients.size <= 1) continue;
+      if (this.#turnCosts.sharedProgramMb(provider) < AgentService.GROWN_SHARED_MB) continue;
+      if (this.#providerBusy(provider) || !isAcpAgentProvider(provider)) continue;
+      void this.#sleepProvider(provider);
+    }
   }
 
   #measureTurnCosts(): void {
@@ -6353,6 +6600,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (reason === "memory") this.#scheduleMemoryRetry();
     const before = this.#waitingForSlot.get(botId);
     this.#waitingForSlot.set(botId, reason);
+    this.#tellCrowd();
     // The team list and the chat show "Waiting for memory" for as long as it lasts (A14 row 3).
     if (before !== reason) this.#emitQueue(botId);
     if (before) return;
@@ -6377,6 +6625,45 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             ? `${limit} coworkers are already working, as many as this PC's free memory fits right now, so this message waits its turn and starts as soon as one finishes. You can set a fixed number in Settings > Features.`
             : `${limit} coworkers are already working, so this message waits its turn and starts as soon as one finishes. You can change the limit in Settings > Features.`,
     });
+  }
+
+  /** The owner starts this coworker's waiting task although memory is short (their choice). */
+  startAnyway(botId: string): void {
+    if (!this.#mailbox.nextQueued(botId)) return;
+    this.#startAnyway.add(botId);
+    this.#scheduleDrain(botId);
+  }
+
+  /** Says which other programs fill the PC while coworkers wait for memory, and when it is over. */
+  #tellCrowd(): void {
+    let crowd: MemoryCrowd | null = null;
+    try {
+      const waiting = [...this.#waitingForSlot].filter(([, reason]) => reason === "memory");
+      const reading = readMemory();
+      const step = memoryStep(reading);
+      if (waiting.length > 0 && (step === "short" || step === "critical")) {
+        const rows = this.#readProcesses();
+        const bots = this.#store.list();
+        crowd = rows
+          ? memoryCrowd({
+              rows,
+              rootPid: process.pid,
+              freeMb: reading.freeMb,
+              totalMb: reading.totalMb,
+              roomMb: this.#roomMb(),
+              waitingCostsMb: waiting.map(([botId]) =>
+                this.#startCostMb(bots.find((bot) => bot.id === botId)),
+              ),
+            })
+          : null;
+      }
+    } catch {
+      // Without a reading the plain "waits for memory" note stays.
+    }
+    const shown = JSON.stringify(crowd);
+    if (shown === this.#crowdShown) return;
+    this.#crowdShown = shown;
+    this.#emit({ type: "memory-crowded", crowd });
   }
 
   #scheduleMemoryRetry(): void {
@@ -6419,6 +6706,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           return {
             botId,
             kind: this.#workKind(next),
+            onScreen: botId === this.#onScreenBot,
             lastServedAt: this.#lastServedAt.get(botId),
           };
         }),
@@ -7975,6 +8263,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         outputTokens: tokens?.output ?? null,
         failReason,
         firstOutputMs: firstOutputAt === null ? null : Math.max(0, firstOutputAt - begun),
+        sentToFirstWordsMs:
+          firstOutputAt === null || !delivery
+            ? null
+            : Math.max(0, firstOutputAt - Date.parse(delivery.createdAt)),
         via:
           meta?.via ??
           (delivery && this.#remoteMessageIds.has(delivery.messageId) ? "phone" : null),
@@ -8998,7 +9290,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const resent = this.#mailbox
       .listQueue(botId)
       .deliveries.some((item) => item.retriedAs === context.delivery.id);
-    if (resent) return;
+    if (resent || this.#answerHere.delete(context.delivery.id)) return;
     // The owner's backup order: the coworker stays on the covering AI until its own AI's limit
     // is back, so every message does not first fail on the used-up AI.
     if (own.stayUntil && Date.now() < own.stayUntil && bot.model === own.fallbackModel) return;
@@ -9011,7 +9303,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ? (this.#snapshots.get(botId)?.messages ?? []).filter((message) => message.createdAt >= since)
       : [];
     try {
-      await this.updateBot({ botId, model: own.model, reasoningEffort: own.reasoningEffort });
+      if (this.#aiMayStart(providerForModel(own.model))) this.#goingBack.add(botId);
+      try {
+        await this.updateBot({ botId, model: own.model, reasoningEffort: own.reasoningEffort });
+      } finally {
+        this.#goingBack.delete(botId);
+      }
       const restored = this.#store.list().find((candidate) => candidate.id === botId);
       if (own.threadId && restored && !restored.threadId) {
         await this.#store.setThreadId(botId, own.threadId);

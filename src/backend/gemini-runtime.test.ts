@@ -1,9 +1,18 @@
 // @vitest-environment node
 
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BotSummary } from "../shared/ipc";
 import type { GeminiAccountSource } from "./gemini-accounts";
-import { GeminiRotation, geminiIdleDelay, IdleWatch, pickPrewarmBots } from "./gemini-runtime";
+import {
+  GeminiRotation,
+  geminiIdleDelay,
+  IdleWatch,
+  pickPrewarmBots,
+  unpackFolder,
+} from "./gemini-runtime";
 
 function bot(id: string, model: string, threadId: string | null, updatedAt: string): BotSummary {
   return { id, model, threadId, updatedAt } as unknown as BotSummary;
@@ -133,5 +142,23 @@ describe("Google's server goes to sleep like the other AIs (A13 point 9)", () =>
     expect(geminiIdleDelay(false, (ms) => ms)).toBe(60_000);
     expect(geminiIdleDelay(true, (ms) => ms)).toBe(30 * 60_000);
     expect(geminiIdleDelay(true, (ms) => Math.min(ms, 2 * 60_000))).toBe(2 * 60_000);
+  });
+});
+
+describe("unpackFolder (A17 point 5)", () => {
+  it("gives Google's server its own folder and removes only what earlier runs left", async () => {
+    const userData = await mkdtemp(join(tmpdir(), "sahkarmi-unpack-"));
+    try {
+      const root = join(userData, "runtime", "antigravity-temp");
+      await mkdir(join(root, "11-22", "_MEI1"), { recursive: true });
+      await mkdir(join(root, "something-else"), { recursive: true });
+      const own = await unpackFolder(userData, { run: "33-44", cleanAfterMs: 0 });
+      expect(own).toBe(join(root, "33-44"));
+      await vi.waitFor(async () =>
+        expect((await readdir(root)).sort()).toEqual(["33-44", "something-else"]),
+      );
+    } finally {
+      await rm(userData, { recursive: true, force: true });
+    }
   });
 });
