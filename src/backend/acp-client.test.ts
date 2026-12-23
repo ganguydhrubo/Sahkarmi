@@ -896,8 +896,9 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
   });
 
   it("marks an AI that cannot use Sahkarmi's tools in its status when it connects (A11 G5.3)", async () => {
-    const check = async (noHttp: boolean) => {
+    const check = async (noHttp: boolean, bridge = "") => {
       if (noHttp) process.env.SAHKARMI_FAKE_NO_HTTP_MCP = "1";
+      process.env.SAHKARMI_TOOL_BRIDGE = bridge;
       try {
         const store = new BotStore(join(root, "user-data"), join(root, "home"));
         const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
@@ -909,15 +910,46 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
         service = null;
         return row?.sahkarmiTools;
       } finally {
+        delete process.env.SAHKARMI_TOOL_BRIDGE;
         delete process.env.SAHKARMI_FAKE_NO_HTTP_MCP;
       }
     };
     expect(await check(true)).toBe(false);
     expect(await check(false)).toBeUndefined();
+    // With the bridge every AI has them (A11 G5.2).
+    expect(await check(true, process.execPath)).toBeUndefined();
+  });
+
+  it("offers its tools through the bridge to an AI without HTTP tool servers (A11 G5.2)", async () => {
+    process.env.SAHKARMI_FAKE_NO_HTTP_MCP = "1";
+    process.env.SAHKARMI_TOOL_BRIDGE = process.execPath;
+    const client = createOpenCodeClient(
+      { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
+      join(root, "transcripts"),
+    );
+    client.start();
+    try {
+      await client.request("thread/start", {
+        cwd: root,
+        dynamicTools: [
+          { type: "namespace", name: "sahkarmi", tools: [{ name: "list_agents", parameters: {} }] },
+        ],
+      });
+      const session = (await readLog()).filter((entry) => entry.method === "session/new").at(-1);
+      const text = JSON.stringify(session);
+      expect(text).toContain("tool-bridge.mjs");
+      expect(text).toContain("SAHKARMI_TOOL_URL");
+      expect(text).not.toContain('"type":"http"');
+    } finally {
+      delete process.env.SAHKARMI_FAKE_NO_HTTP_MCP;
+      delete process.env.SAHKARMI_TOOL_BRIDGE;
+      await client.stop();
+    }
   });
 
   it("says plainly when the AI cannot take Sahkarmi's tools, never failing silently (A10 #2)", async () => {
     process.env.SAHKARMI_FAKE_NO_HTTP_MCP = "1";
+    process.env.SAHKARMI_TOOL_BRIDGE = "";
     const client = createOpenCodeClient(
       { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
       join(root, "transcripts"),
@@ -948,6 +980,7 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
       expect(JSON.stringify(sessions.at(-1))).not.toContain("/mcp/");
     } finally {
       delete process.env.SAHKARMI_FAKE_NO_HTTP_MCP;
+      delete process.env.SAHKARMI_TOOL_BRIDGE;
       await client.stop();
     }
   });

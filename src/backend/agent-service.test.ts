@@ -4814,6 +4814,13 @@ describe("Google Antigravity diagnostics", () => {
     ).toBe(false);
     expect(isNoisyDiagnostic("opencode", "logging before google.Init")).toBe(false);
   });
+
+  it("leaves out add-ons of the person's own Codex app, and keeps every other failure", () => {
+    const addOn = "ERROR MCP tool call failed during startup server=node_repl tool=turn_ended";
+    expect(isNoisyDiagnostic("codex", `${addOn}\n${addOn.replace("node", "cua")}\n`)).toBe(true);
+    expect(isNoisyDiagnostic("codex", `${addOn}\nERROR refresh token was revoked`)).toBe(false);
+    expect(isNoisyDiagnostic("codex", "MCP tool call failed server=sahkarmi")).toBe(false);
+  });
 });
 
 describe("search excerpts", () => {

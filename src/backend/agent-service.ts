@@ -11231,6 +11231,14 @@ export function isChatTooLongError(reason: string): boolean {
 
 /** Google's harness logs pages of startup chatter at ERROR level that mean nothing to the owner. */
 export function isNoisyDiagnostic(provider: AgentProvider, message: string): boolean {
+  // Add-ons of the person's own Codex app (its scripts and screen control). Sahkarmi uses neither,
+  // so nothing is lost when they do not start (A13 point 22). Any other line still counts.
+  if (provider === "codex") {
+    return message
+      .split(/\r?\n/)
+      .filter((line) => line.trim())
+      .every((line) => /\b(?:node_repl|cua_repl)\b/.test(line));
+  }
   if (provider !== "antigravity") return false;
   return /logging before google\.Init|filesystem_provider\.go|mcp_servers\.py|encoder_embed\.go|harness stderr: I\d{4}|Failed to load\/parse MCP config/.test(
     message,

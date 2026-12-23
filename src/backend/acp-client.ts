@@ -27,6 +27,7 @@ import {
   type TurnRecord,
 } from "./protocol";
 import { envForProvider, hideInheritedKeys } from "./secret-store";
+import { bridgedToolServer, toolBridgeProgram } from "./tool-bridge";
 
 /**
  * Agent Client Protocol (https://agentclientprotocol.com) adapter.
@@ -623,15 +624,16 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   /** Tool routes held now (for tests). */
   /**
    * Whether this AI takes Sahkarmi's own tools (browser, team, desktop) as tool servers over
-   * local HTTP; null until it has started (A11 G5.3).
+   * local HTTP or through the small bridge; null until it has started (A11 G5.2, G5.3).
    */
   get acceptsToolServers(): boolean | null {
     if (!isRecord(this.#agentCapabilities) || Object.keys(this.#agentCapabilities).length === 0) {
       return null;
     }
     return (
-      isRecord(this.#agentCapabilities.mcpCapabilities) &&
-      this.#agentCapabilities.mcpCapabilities.http === true
+      (isRecord(this.#agentCapabilities.mcpCapabilities) &&
+        this.#agentCapabilities.mcpCapabilities.http === true) ||
+      toolBridgeProgram() !== null
     );
   }
 
@@ -1595,7 +1597,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       ? this.#agentCapabilities.mcpCapabilities
       : {};
     if (route.namespaces.size === 0) return [];
-    if (capabilities.http !== true) {
+    if (capabilities.http !== true && !toolBridgeProgram()) {
       this.emit(
         "diagnostic",
         `${this.#config.label} does not accept HTTP MCP servers; Sahkarmi tools are unavailable to it.`,
@@ -1603,12 +1605,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       return [];
     }
     const port = await this.#ensureMcpServer();
-    return [...route.namespaces.keys()].map((namespace) => ({
-      type: "http",
-      name: namespace,
-      url: `http://127.0.0.1:${port}/mcp/${token}/${encodeURIComponent(namespace)}`,
-      headers: [],
-    }));
+    return [...route.namespaces.keys()].flatMap((namespace) => {
+      const url = `http://127.0.0.1:${port}/mcp/${token}/${encodeURIComponent(namespace)}`;
+      if (capabilities.http === true) return [{ type: "http", name: namespace, url, headers: [] }];
+      return bridgedToolServer(this.#config.transcriptDir, namespace, url) ?? [];
+    });
   }
 
   async #ensureMcpServer(): Promise<number> {
