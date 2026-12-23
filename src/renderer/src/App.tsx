@@ -3068,6 +3068,7 @@ export function App() {
                           bots={botList()}
                           queues={queues()}
                           approvals={approvals()}
+                          workspaces={workspaces()}
                           onOpenCoworker={selectBot}
                           onOpenAssignments={() => {
                             rememberSettingsSection("assignments");

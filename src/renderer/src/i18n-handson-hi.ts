@@ -178,6 +178,8 @@ export const handsOnHi: HandsOnDictionary = {
   previewTab: "प्रीव्यू",
   previewOpen: "प्रीव्यू खोलें",
   fileLinkMissing: '"{name}" अब इस कंप्यूटर पर नहीं है, या उसे कहीं और रख दिया गया है।',
+  intelTeamFailed: "{count} पूरे नहीं हुए",
+  intelTeamIdle: "अभी तक कोई काम पूरा नहीं · {count}",
   teamOptFeaturesLine: "Sahkarmi के सभी फ़ीचर एक पेज पर।",
   teamOptOpen: "खोलें",
   workspacesCount: "वर्कस्पेस · {count}",

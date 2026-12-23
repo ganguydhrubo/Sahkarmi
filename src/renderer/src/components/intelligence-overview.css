@@ -72,6 +72,31 @@
   flex: none;
 }
 
+.intel-team-workspace {
+  margin: 16px 0 4px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.intel-team-idle summary {
+  padding: 10px 4px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.intel-team-counts {
+  display: grid;
+  flex: none;
+  justify-items: end;
+}
+
+.intel-team-failed {
+  color: var(--paper-mark-strong, #b85a1c);
+  font-size: var(--fs-xs, 12px);
+}
+
 .intel-team-who {
   display: grid;
   min-width: 0;

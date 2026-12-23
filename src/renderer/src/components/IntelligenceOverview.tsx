@@ -5,6 +5,7 @@ import type {
   ApprovalRequest,
   OrchestratorRun,
   QueueSnapshot,
+  WorkspaceState,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { t } from "../i18n";
@@ -20,6 +21,8 @@ export function IntelligenceOverview(props: {
   bots: BotProfile[];
   queues: Record<string, QueueSnapshot | undefined>;
   approvals: ApprovalRequest[];
+  /** The workspaces, the open one first in the list (A13 point 25). */
+  workspaces?: WorkspaceState;
   onOpenCoworker: (botId: string) => void;
   onOpenAssignments: () => void;
 }) {
@@ -41,8 +44,8 @@ export function IntelligenceOverview(props: {
       if (typeof stop === "function") stop();
     });
   });
-  const done = createMemo(() => {
-    const counts = new Map<string, number>();
+  const counts = createMemo(() => {
+    const counted = new Map<string, { done: number; failed: number }>();
     for (const card of buildBoardCards({
       botIds: props.bots.map((bot) => bot.id),
       queues: props.queues,
@@ -51,12 +54,64 @@ export function IntelligenceOverview(props: {
       state: state(),
       now: Date.now(),
     })) {
-      if (card.column === "done") counts.set(card.botId, (counts.get(card.botId) ?? 0) + 1);
+      const own = counted.get(card.botId) ?? { done: 0, failed: 0 };
+      if (card.column === "done") own.done += 1;
+      else if (card.waitReason === "failed" || card.waitReason === "stopped") own.failed += 1;
+      counted.set(card.botId, own);
     }
-    return counts;
+    return counted;
   });
-  const ranked = createMemo(() =>
-    [...props.bots].sort((a, b) => (done().get(b.id) ?? 0) - (done().get(a.id) ?? 0)),
+  const of = (botId: string) => counts().get(botId) ?? { done: 0, failed: 0 };
+  const worked = (bot: BotProfile) => of(bot.id).done + of(bot.id).failed > 0;
+  /** One list for each workspace with coworkers, the open one first; most work on top. */
+  const groups = createMemo(() => {
+    const known = props.workspaces?.workspaces ?? [];
+    const active = props.workspaces?.activeWorkspaceId;
+    const first = active ?? known[0]?.id ?? "";
+    const home = (bot: BotProfile) =>
+      known.some((workspace) => workspace.id === bot.workspaceId) ? bot.workspaceId : first;
+    const ids = known.length ? known.map((workspace) => workspace.id) : [first];
+    return ids
+      .sort((a, b) => Number(b === active) - Number(a === active))
+      .map((id) => {
+        const bots = props.bots
+          .filter((bot) => home(bot) === id)
+          .sort((a, b) => of(b.id).done - of(a.id).done || of(b.id).failed - of(a.id).failed);
+        return {
+          id,
+          name: known.find((workspace) => workspace.id === id)?.name ?? "",
+          busy: bots.filter(worked),
+          idle: bots.filter((bot) => !worked(bot)),
+        };
+      })
+      .filter((group) => group.busy.length + group.idle.length > 0);
+  });
+  const row = (bot: BotProfile) => (
+    <li>
+      <button
+        type="button"
+        class="intel-team-row own-look"
+        onClick={() => props.onOpenCoworker(bot.id)}
+      >
+        <AgentAvatar bot={bot} />
+        <span class="intel-team-who">
+          <strong>{bot.name}</strong>
+          <Show when={bot.role}>
+            <small>{bot.role}</small>
+          </Show>
+        </span>
+        <span class="intel-team-counts">
+          <span class="intel-team-done" classList={{ "intel-team-done-zero": !of(bot.id).done }}>
+            {t("intelTeamDone", { count: String(of(bot.id).done) })}
+          </span>
+          <Show when={of(bot.id).failed > 0}>
+            <span class="intel-team-failed">
+              {t("intelTeamFailed", { count: String(of(bot.id).failed) })}
+            </span>
+          </Show>
+        </span>
+      </button>
+    </li>
   );
 
   return (
@@ -67,33 +122,28 @@ export function IntelligenceOverview(props: {
           when={props.bots.length > 0}
           fallback={<p class="intel-team-empty">{t("intelTeamEmpty")}</p>}
         >
-          <ul>
-            <For each={ranked()}>
-              {(bot) => (
-                <li>
-                  <button
-                    type="button"
-                    class="intel-team-row own-look"
-                    onClick={() => props.onOpenCoworker(bot.id)}
-                  >
-                    <AgentAvatar bot={bot} />
-                    <span class="intel-team-who">
-                      <strong>{bot.name}</strong>
-                      <Show when={bot.role}>
-                        <small>{bot.role}</small>
-                      </Show>
-                    </span>
-                    <span
-                      class="intel-team-done"
-                      classList={{ "intel-team-done-zero": !done().get(bot.id) }}
-                    >
-                      {t("intelTeamDone", { count: String(done().get(bot.id) ?? 0) })}
-                    </span>
-                  </button>
-                </li>
-              )}
-            </For>
-          </ul>
+          <For each={groups()}>
+            {(group) => (
+              <>
+                <Show when={groups().length > 1}>
+                  <h3 class="intel-team-workspace">{group.name}</h3>
+                </Show>
+                <Show when={group.busy.length > 0}>
+                  <ul>
+                    <For each={group.busy}>{row}</For>
+                  </ul>
+                </Show>
+                <Show when={group.idle.length > 0}>
+                  <details class="intel-team-idle">
+                    <summary>{t("intelTeamIdle", { count: String(group.idle.length) })}</summary>
+                    <ul>
+                      <For each={group.idle}>{row}</For>
+                    </ul>
+                  </details>
+                </Show>
+              </>
+            )}
+          </For>
         </Show>
       </section>
       <aside class="intel-who">

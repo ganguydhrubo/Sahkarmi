@@ -183,6 +183,8 @@ export const handsOnEn = {
   previewTab: "Preview",
   previewOpen: "Open preview",
   fileLinkMissing: '"{name}" is not on this computer any more, or it was moved.',
+  intelTeamFailed: "{count} could not finish",
+  intelTeamIdle: "No finished work yet · {count}",
   teamOptFeaturesLine: "Every feature of Sahkarmi on one page.",
   teamOptOpen: "Open",
   workspacesCount: "Workspaces · {count}",

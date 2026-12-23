@@ -7134,6 +7134,15 @@ html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::af
   clip-path: none;
 }
 
+/* Rows are centred here, so the label needs no 2 px nudge of its own. */
+.app-frame-column-nav
+  .left-rail:not(.rail-places-compact)
+  .simple-rail-places
+  .simple-rail-place
+  > span:not(.rail-badge) {
+  translate: none;
+}
+
 /* The count sits on the icon's corner, so the word keeps the whole width. */
 .app-frame-column-nav
   .left-rail:not(.rail-places-compact)
