@@ -1,10 +1,11 @@
-import { spokenPlace } from "./app-voice";
+import { spokenPlace, spokenThing } from "./app-voice";
 
 /**
  * What a spoken request to Open Dive means (B0). Understood on this PC first, without an AI:
  *  - an app command ("open approvals", "approvals kholo"): the place's command id;
  *  - give work ("tell Riya to make the sales report", "Riya ko bolo sales report banao",
  *    "রিয়াকে বলো সেলস রিপোর্ট বানাতে"): the coworker and the words for it;
+ *  - open a coworker ("open Riya", "রিয়া খোলো");
  *  - stop a coworker's task ("stop Amit's task", "Amit ka kaam roko", "অমিতের কাজ বন্ধ করো").
  * Two coworkers with the same name end in a question, never a guess. Anything else is "none":
  * the caller gives it to the AI with the list of actions, or says it did not understand.
@@ -19,8 +20,9 @@ export interface SpokenBot {
 export type SpokenRequest =
   | { kind: "app"; id: string; place: string }
   | { kind: "work"; botId: string; text: string }
+  | { kind: "open-bot"; botId: string; name: string }
   | { kind: "stop-task"; botId: string }
-  | { kind: "which"; then: "work" | "stop-task"; choices: SpokenBot[]; text?: string }
+  | { kind: "which"; then: "work" | "stop-task" | "open-bot"; choices: SpokenBot[]; text?: string }
   | { kind: "no-such-coworker"; name: string }
   | { kind: "none" };
 
@@ -116,6 +118,11 @@ function cleanName(said: string): string {
     .trim();
 }
 
+function sameName(said: string, bot: SpokenBot): boolean {
+  const key = nameKey(cleanName(said));
+  return key === nameKey(bot.name) || key === nameKey(bot.name.split(/\s+/)[0] ?? "");
+}
+
 /** The coworkers a spoken name or role can mean: exact first name, full name, or role. */
 export function matchBots(said: string, bots: readonly SpokenBot[]): SpokenBot[] {
   const name = cleanName(said);
@@ -166,6 +173,13 @@ export async function understandSpoken(
     const found = pattern.exec(text);
     if (found?.[1] && found[2]?.trim()) return withBot(found[1], bots, "work", found[2].trim());
   }
+  // By name only: "open sales" may be a page, "open Riya" cannot.
+  const thing = spokenThing(text);
+  const named = thing ? matchBots(thing, bots).filter((bot) => sameName(thing, bot)) : [];
+  const [only] = named;
+  const then = "open-bot" as const;
+  if (named.length > 1) return { kind: "which", then, choices: named };
+  if (only) return { kind: "open-bot", botId: only.id, name: only.name };
   const place = await spokenPlace(text);
   if (place) return { kind: "app", id: place.id, place: place.place };
   return { kind: "none" };

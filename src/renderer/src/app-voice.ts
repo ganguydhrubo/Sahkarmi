@@ -1,6 +1,6 @@
-import "./voice-commands";
 import { allCommands, type Command, commandLabel } from "./commands";
 import { tEnglish } from "./i18n";
+import { readSpokenLists } from "./voice-commands";
 
 /**
  * Running Sahkarmi itself by voice in Hands-on (Part C). Commands, not clicks: a spoken request
@@ -18,6 +18,7 @@ const LOOK = [
   /^go:/,
   /^settings:/,
   /^nav:/,
+  /^app:find$/,
   /^bot:[^:]+$/,
   /^chat:(browser|coworker-settings|inspector-files|inspector-schedule|ask-side)$/,
   /^app:(help|tour|sidebar)$/,
@@ -27,7 +28,8 @@ const REVERSIBLE = [
   /^ws:(new|switch:|rename)/,
   /^feature:(on|off):/,
   /^routine:run:/,
-  /^bot:(mute|unread|edit|job):/,
+  /^(schedule|workflow):run:/,
+  /^bot:(mute|unread|edit|job|stop):/,
   /^app:(new-coworker|finish-sound|keep-awake|language:|refresh-models|check-updates)/,
   /^chat:(attach|schedule|teach|export)$/,
 ];
@@ -75,7 +77,7 @@ function describe(command: Command): FoundCommand {
 
 /** The few best commands for what the owner said (any language: the model passes the meaning). */
 export async function findAppCommands(query: string, limit = 6): Promise<FoundCommand[]> {
-  const { searchCommands } = await import("./command-search");
+  const [{ searchCommands }] = await Promise.all([import("./command-search"), readSpokenLists()]);
   return searchCommands(query, { limit, spoken: true }).map(describe);
 }
 
@@ -219,6 +221,17 @@ const MAX_OPEN_WORDS = 6;
  * running it; `place` is the name as said, for asking when the app in front has it too.
  */
 export async function spokenPlace(said: string): Promise<{ id: string; place: string } | null> {
+  const place = spokenThing(said);
+  if (!place) return null;
+  if (/^(back|previous|पीछे|পিছনে)$/u.test(place)) return { id: "nav:back", place };
+  const found = (await findAppCommands(place, 3)).filter((command) => command.risk === 0);
+  const best = found[0];
+  if (!best || best.args.length) return null;
+  return { id: best.id, place };
+}
+
+/** What a short "open X" names, in the words said; null for any other sentence. */
+export function spokenThing(said: string): string | null {
   const text = said
     .toLowerCase()
     .replace(/[.!?।,]+$/u, "")
@@ -234,12 +247,7 @@ export async function spokenPlace(said: string): Promise<{ id: string; place: st
     .trim()
     .replace(/^(the|a)\s+/, "")
     .trim();
-  if (!place) return null;
-  if (/^(back|previous|पीछे|পিছনে)$/u.test(place)) return { id: "nav:back", place };
-  const found = (await findAppCommands(place, 3)).filter((command) => command.risk === 0);
-  const best = found[0];
-  if (!best || best.args.length) return null;
-  return { id: best.id, place };
+  return place || null;
 }
 
 export async function spokenOpen(said: string): Promise<AppCommandOutcome | null> {

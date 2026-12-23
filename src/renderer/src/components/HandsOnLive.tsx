@@ -827,6 +827,12 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         setPhase("listening");
         return;
       }
+      if (request?.kind === "open-bot") {
+        const shown = await (await appByVoice()).run(`bot:${request.botId}`).catch(() => null);
+        setHeard(shown?.done ? `${said} — ${shown.line}` : said);
+        setPhase("listening");
+        return;
+      }
       if (request?.kind === "stop-task") {
         await props.onStopCoworker?.(request.botId).catch(() => undefined);
         setHeard(`${said} — ${lt("lvStoppedFor", { name: nameOf(request.botId) })}`);

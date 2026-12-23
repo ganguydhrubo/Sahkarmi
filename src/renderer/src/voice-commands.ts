@@ -1,6 +1,13 @@
 import { type AppCommandDeps, appCommandDeps, backStack, LOCKED_FEATURES } from "./app-commands";
-import { type Command, registerCommands } from "./commands";
+import { type Command, openPalette, registerCommands } from "./commands";
 import { features } from "./features";
+
+/** The owner's workflows; the app's window does not keep them, so they are read before a search. */
+let workflows: { id: string; name: string }[] = [];
+export async function readSpokenLists(): Promise<void> {
+  const state = await window.sahkarmi?.workflows?.list?.().catch(() => null);
+  if (state) workflows = state.workflows.map(({ id, name }) => ({ id, name }));
+}
 
 /**
  * Commands that need words or are mostly spoken (Hands-on Live, Part C): back, workspaces,
@@ -8,6 +15,15 @@ import { features } from "./features";
  */
 function voiceOnly(deps: AppCommandDeps): Command[] {
   const list: Command[] = [
+    {
+      id: "app:find",
+      labelKey: "cmdFindText",
+      breadcrumbKey: "cmdGroupApp",
+      aliases: ["search", "find", "look for", "message", "file"],
+      args: [{ name: "text", description: "What to look for in the app." }],
+      run: () => openPalette(),
+      runWith: (args) => openPalette({ query: args.text?.trim() }),
+    },
     {
       id: "nav:back",
       labelKey: "cmdGoBack",
@@ -69,6 +85,50 @@ function voiceOnly(deps: AppCommandDeps): Command[] {
         breadcrumbKey: "cmdGroupApp",
         aliases: ["run now", "routine", routine.name],
         run: () => runRoutine(routine.id),
+      });
+    }
+  }
+  if (deps.schedules && deps.runSchedule) {
+    const runSchedule = deps.runSchedule;
+    for (const schedule of deps.schedules()) {
+      list.push({
+        id: `schedule:run:${schedule.id}`,
+        labelKey: "cmdRunRoutine",
+        labelValues: { name: schedule.name },
+        breadcrumbKey: "cmdGroupApp",
+        aliases: ["run now", "schedule", schedule.name],
+        run: () => runSchedule(schedule.id),
+      });
+    }
+  }
+  for (const workflow of workflows) {
+    list.push({
+      id: `workflow:run:${workflow.id}`,
+      labelKey: "cmdRunRoutine",
+      labelValues: { name: workflow.name },
+      breadcrumbKey: "cmdGroupApp",
+      aliases: ["run now", "workflow", workflow.name],
+      run: () => window.sahkarmi.workflows.run(workflow.id),
+    });
+  }
+  for (const bot of deps.bots()) {
+    list.push({
+      id: `bot:${bot.id}`,
+      labelKey: "cmdOpenCoworker",
+      labelValues: { name: bot.name },
+      breadcrumbKey: "cmdGroupCoworker",
+      aliases: ["open", "chat", bot.name, bot.role ?? ""].filter(Boolean),
+      run: () => deps.selectBot(bot.id),
+    });
+    const stop = deps.stopBot;
+    if (stop && deps.isWorking?.(bot.id)) {
+      list.push({
+        id: `bot:stop:${bot.id}`,
+        labelKey: "cmdStopCoworker",
+        labelValues: { name: bot.name },
+        breadcrumbKey: "cmdGroupCoworker",
+        aliases: ["stop", "cancel", "task", bot.name],
+        run: () => stop(bot.id),
       });
     }
   }

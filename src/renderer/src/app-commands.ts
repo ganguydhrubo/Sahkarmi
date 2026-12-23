@@ -75,6 +75,7 @@ export const GO_TO_VIEWS: Array<{
     aliases: ["leaks", "invoices", "unpaid", "overdue"],
   },
   { view: "business", label: "navBusiness", feature: "business-targets", aliases: ["targets"] },
+  { view: "connections", label: "setGroupConnections", aliases: ["apps", "connect", "api"] },
   { view: "marketplace", label: "navMarketplace", feature: "marketplace", aliases: ["store"] },
 ];
 
@@ -143,6 +144,10 @@ export interface AppCommandDeps {
   runRoutine?: (routineId: string) => Promise<void>;
   setFeature?: (featureId: string, enabled: boolean) => Promise<void>;
   sendToBot?: (botId: string, text: string) => Promise<boolean>;
+  stopBot?: (botId: string) => void;
+  isWorking?: (botId: string) => boolean;
+  schedules?: () => { id: string; name: string }[];
+  runSchedule?: (scheduleId: string) => unknown;
   /** Spoken only, after the owner's OK on the approval card. */
   deleteBot?: (botId: string) => Promise<void>;
 }

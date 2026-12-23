@@ -14,6 +14,8 @@ export interface GlobalSearchProps {
   onOpenCoworker: (botId: string, messageId?: string) => void;
   /** Opened by "/" in the message box: only the chat commands, no coworkers or messages. */
   chatOnly?: boolean;
+  /** Asked by voice: what to look for. */
+  startWith?: string;
 }
 
 type SearchRow =
@@ -56,6 +58,12 @@ export function GlobalSearch(props: GlobalSearchProps) {
     ...botRows(),
     ...hits().map((hit) => ({ kind: "message" as const, id: `msg:${hit.messageId}`, hit })),
   ];
+
+  onMount(() => {
+    if (!props.startWith) return;
+    setQuery(props.startWith);
+    runSearch(props.startWith);
+  });
 
   function runSearch(text: string) {
     const needle = text.trim();

@@ -31,11 +31,12 @@ type Expect =
   | { app: string }
   | { work: string; text?: string }
   | { stop: string }
+  | { open: string }
   | { which: string[] }
   | { unknown: string }
   | "none";
 
-/** 40 requests in English, Bangla and Hindi (B0 "Done when"). */
+/** 44 requests in English, Bangla and Hindi (B0 "Done when"). */
 const CASES: Array<[string, Expect]> = [
   // App commands (no AI, no clicking).
   ["Open approvals", { app: "go:approvals" }],
@@ -50,6 +51,11 @@ const CASES: Array<[string, Expect]> = [
   ["बोर्ड खोलो", { app: "go:board" }],
   ["open home", { app: "go:home" }],
   ["टीम खोलो", { app: "go:coworker" }],
+  // A coworker by name; two that fit are asked about.
+  ["open Riya", { open: "riya" }],
+  ["Rahul kholo", { open: "rahul" }],
+  ["আশা খোলো", { open: "asha" }],
+  ["open Priya", { which: ["priya-s", "priya-a"] }],
   // Give work.
   ["Tell Riya to make the sales report", { work: "riya", text: "make the sales report" }],
   ["ask Amit to check this file", { work: "amit", text: "check this file" }],
@@ -86,8 +92,8 @@ const CASES: Array<[string, Expect]> = [
 ];
 
 describe("Open Dive: spoken requests (B0)", () => {
-  it("has 40 requests in three languages", () => {
-    expect(CASES).toHaveLength(40);
+  it("has 44 requests in three languages", () => {
+    expect(CASES).toHaveLength(44);
   });
 
   it("does the right thing for every request and never a wrong action", async () => {
@@ -102,6 +108,7 @@ describe("Open Dive: spoken requests (B0)", () => {
           got.kind === "work" &&
           got.botId === expected.work &&
           (expected.text === undefined || got.text === expected.text);
+      else if ("open" in expected) ok = got.kind === "open-bot" && got.botId === expected.open;
       else if ("stop" in expected) ok = got.kind === "stop-task" && got.botId === expected.stop;
       else if ("which" in expected)
         ok =

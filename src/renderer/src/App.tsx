@@ -597,12 +597,14 @@ export function App() {
   const [searchOpen, setSearchOpen] = createSignal(false);
   /** The palette shows only the chat commands when "/" in the message box opened it. */
   const [paletteChatOnly, setPaletteChatOnly] = createSignal(false);
+  const [paletteQuery, setPaletteQuery] = createSignal("");
   createEffect(
     on(
       paletteRequest,
       (request) => {
         if (!request) return;
         setPaletteChatOnly(request.chatOnly);
+        setPaletteQuery(request.query);
         withTransition("palette", () => setSearchOpen(true));
       },
       { defer: true },
@@ -2941,6 +2943,13 @@ export function App() {
       setFeature: async (featureId, enabled) =>
         applyFeatures(await window.sahkarmi.features.setEnabled(featureId, enabled)),
       sendToBot: (botId, text) => sendMessageToBot(botId, text, []),
+      stopBot: stopBotTurn,
+      isWorking: (botId) => Boolean(activeTurns()[botId]),
+      schedules: () =>
+        schedules()
+          .filter((task) => workspaceBots().some((bot) => bot.id === task.botId))
+          .map((task) => ({ id: task.id, name: task.text.slice(0, 80) })),
+      runSchedule: (id) => scheduleAction(() => window.sahkarmi.schedules.runNow(id)),
       deleteBot,
       selectBot,
       editBot,
@@ -4022,7 +4031,11 @@ export function App() {
                   chatOnly={paletteChatOnly()}
                   bots={workspaceBots()}
                   workspaceId={workspaces().activeWorkspaceId || null}
-                  onClose={() => setSearchOpen(false)}
+                  startWith={paletteQuery()}
+                  onClose={() => {
+                    setSearchOpen(false);
+                    setPaletteQuery("");
+                  }}
                   onOpenCoworker={openSearchResult}
                 />
               </Suspense>

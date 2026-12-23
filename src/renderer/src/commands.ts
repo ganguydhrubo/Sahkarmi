@@ -100,11 +100,14 @@ export function resetCommandsForTests(): void {
   setRecent([]);
 }
 
-const [paletteRequest, setPaletteRequest] = createSignal<{ chatOnly: boolean } | null>(null);
+const [paletteRequest, setPaletteRequest] = createSignal<{
+  chatOnly: boolean;
+  query: string;
+} | null>(null);
 
 /** The latest ask to open the palette from inside a screen ("/" in the message box). */
 export { paletteRequest };
 
-export function openPalette(options: { chatOnly?: boolean } = {}): void {
-  setPaletteRequest({ chatOnly: options.chatOnly === true });
+export function openPalette(options: { chatOnly?: boolean; query?: string } = {}): void {
+  setPaletteRequest({ chatOnly: options.chatOnly === true, query: options.query ?? "" });
 }
