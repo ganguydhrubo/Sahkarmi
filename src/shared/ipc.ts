@@ -9,6 +9,7 @@ import type { HelperView } from "./helpers";
 import type { IntelligenceDesktopApi } from "./intelligence";
 import type { FindingState, LeakReport, LeakSettings } from "./leaks";
 import type { PacksApi } from "./pack";
+import type { PerformanceReport } from "./performance";
 import type { Proof, ProofSummary, Recovery, UnknownAction } from "./proof";
 import type { PracticeJob } from "./ready-jobs";
 import type { ResourceAccess, ResourceKind } from "./resource-access";
@@ -301,6 +302,7 @@ export const IPC_CHANNELS = {
   orchestratorGetEngineSettings: "orchestrator:get-engine-settings",
   orchestratorSetEngineSettings: "orchestrator:set-engine-settings",
   orchestratorPerformance: "orchestrator:performance",
+  orchestratorPerformanceReport: "orchestrator:performance-report",
   orchestratorResourceStatus: "orchestrator:resource-status",
   orchestratorComputerStep: "orchestrator:computer-step",
   orchestratorGetBudgets: "orchestrator:get-budgets",
@@ -3306,6 +3308,8 @@ export interface OrchestratorDesktopApi {
   getBudgets?: () => Promise<BudgetSettings>;
   setBudgets?: (input: SetBudgetInput) => Promise<BudgetSettings>;
   performance: () => Promise<PerformanceSummary>;
+  /** Results of one workspace's coworkers from one day to another, both included. */
+  performanceReport: (input: PerformanceAsk) => Promise<PerformanceReport>;
   /** Live memory use, the owner's limit and a recommendation (Settings > Features). */
   resourceStatus: () => Promise<ResourceStatus>;
   /** The light way: this computer's step, why it was picked and the owner's choice. */
@@ -3449,7 +3453,10 @@ export interface RunEvent {
   outputTokens: number | null;
   /** The queued message (one task) this turn answered. */
   taskId?: string | null;
-  /** Why it did not finish (failed or stopped); not kept in the Performance record. */
+  turnId?: string | null;
+  /** The kind of work, from the task's own words (task-classifier.ts). */
+  kind?: string | null;
+  /** Why it did not finish (failed or stopped). */
   failReason?: TurnFailReason | null;
   /** Extra facts for anonymous usage data; not kept in the Performance record. */
   firstOutputMs?: number | null;
@@ -3457,6 +3464,7 @@ export interface RunEvent {
   sentToFirstWordsMs?: number | null;
   via?: "phone" | "email" | null;
   mode?: "quick" | "careful" | "free" | null;
+  /** How often the owner was asked; kept, unlike the other extra facts. */
   approvals?: number;
   filesMade?: number;
 }
@@ -3468,6 +3476,12 @@ export interface PerformanceRow {
   failed: number;
   medianDurationMs: number;
   averageTools: number;
+}
+
+export interface PerformanceAsk {
+  workspaceId: string;
+  from: string;
+  to: string;
 }
 
 export interface PerformanceSummary {

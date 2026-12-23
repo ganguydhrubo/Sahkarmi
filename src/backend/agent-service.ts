@@ -257,6 +257,7 @@ import type { ComposioClient } from "./integrations/composio-client";
 import { isActionSensitive } from "./integrations/composio-policy";
 import { ComposioSecurityGuard } from "./integrations/composio-security";
 import { lessonLines } from "./intelligence/lesson-book";
+import { classifyTask } from "./intelligence/task-classifier";
 import { renameWithRetry } from "./json-file";
 import type { KnowledgeApi } from "./knowledge/knowledge-api";
 import { citationLabel } from "./knowledge/knowledge-search";
@@ -9127,6 +9128,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#runEvents = recorder;
   }
 
+  /** A task sent again (another AI, a repair) is still the same task: the id it began with. */
+  #firstDelivery(botId: string, id: string): string {
+    const all = this.#mailbox.listQueue(botId).deliveries;
+    let first = id;
+    for (let hop = 0; hop < 20; hop += 1) {
+      const before = all.find((item) => item.retriedAs === first);
+      if (!before) break;
+      first = before.id;
+    }
+    return first;
+  }
+
   #recordRunEvent(
     botId: string,
     turnId: string,
@@ -9163,7 +9176,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ).length,
         inputTokens: tokens?.input ?? null,
         outputTokens: tokens?.output ?? null,
-        taskId: delivery?.id ?? null,
+        taskId: delivery ? this.#firstDelivery(botId, delivery.id) : null,
+        turnId,
+        kind: delivery ? classifyTask(delivery.text).category : null,
         failReason,
         firstOutputMs: firstOutputAt === null ? null : Math.max(0, firstOutputAt - begun),
         sentToFirstWordsMs:

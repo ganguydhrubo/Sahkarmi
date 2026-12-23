@@ -162,7 +162,7 @@ import {
 } from "../backend/workflow-export";
 import { WorkflowGraphStore } from "../backend/workflow-graph-store";
 import { agentBrief, findAgentTemplate } from "../shared/agent-catalog";
-import { cleanMore, type MemoryAct, memoryCategory } from "../shared/agent-memory";
+import { addDays, cleanMore, type MemoryAct, memoryCategory } from "../shared/agent-memory";
 import { isBoardColumn } from "../shared/board";
 import { chooseStep } from "../shared/computer-step";
 import { isDashboardFile } from "../shared/dashboard";
@@ -220,6 +220,7 @@ import {
 import { localFilePath } from "../shared/local-file";
 import { MARKETPLACE_SKILLS } from "../shared/marketplace";
 import { ownAiPreset } from "../shared/own-ai-presets";
+import { performanceReport } from "../shared/performance";
 import {
   accessAllows,
   accessIsEmpty,
@@ -5065,6 +5066,26 @@ if (!hasSingleInstanceLock) {
         service.attachProofs(proofs, () => features.isEnabled("proof-of-work"));
         app.on("will-quit", () => proofs.close());
         handleTrusted(IPC_CHANNELS.proofList, () => proofs.summaries());
+        handleTrusted(IPC_CHANNELS.orchestratorPerformanceReport, (input: unknown) => {
+          if (!isObject(input)) throw new Error("Invalid request.");
+          const [from, to] = [requireString(input.from, "from"), requireString(input.to, "to")];
+          const day = /^\d{4}-\d{2}-\d{2}$/;
+          if (!day.test(from) || !day.test(to) || from > to) throw new Error("Invalid period.");
+          const long = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+          const own = service.listBots().filter((bot) => bot.workspaceId === input.workspaceId);
+          const thumbs = Object.entries(intelligenceService?.ratings() ?? {}).map(
+            ([key, thumb]) => [key.slice(key.indexOf(":") + 1), thumb] as const,
+          );
+          return performanceReport(
+            runEvents?.of(new Set(own.map((bot) => bot.id))) ?? [],
+            {
+              endings: new Map(proofs.summaries(5_000).map((one) => [one.key, one.ending])),
+              ratings: new Map(thumbs),
+            },
+            { from, to, beforeFrom: addDays(from, -long) },
+            (at) => localDay(new Date(at)),
+          );
+        });
         handleTrusted(IPC_CHANNELS.proofRecovery, () => service.recovery());
         handleTrusted(IPC_CHANNELS.proofGet, (key: unknown) =>
           proofs.get(requireString(key, "key")),

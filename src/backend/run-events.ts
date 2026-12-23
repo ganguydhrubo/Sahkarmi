@@ -22,6 +22,10 @@ interface Row {
   input_tokens: number | null;
   output_tokens: number | null;
   task_id: string | null;
+  turn_id: string | null;
+  kind: string | null;
+  fail_reason: string | null;
+  approvals: number | null;
 }
 
 function toEvent(row: Row): RunEvent {
@@ -39,6 +43,10 @@ function toEvent(row: Row): RunEvent {
     inputTokens: row.input_tokens,
     outputTokens: row.output_tokens,
     taskId: row.task_id,
+    turnId: row.turn_id,
+    kind: row.kind,
+    failReason: row.fail_reason as RunEvent["failReason"],
+    approvals: row.approvals ?? 0,
   };
 }
 
@@ -95,16 +103,23 @@ export class RunEventStore {
       );
       CREATE INDEX IF NOT EXISTS run_events_started ON run_events (started_at);
     `);
-    this.#addTaskColumn();
+    this.#addColumns();
   }
 
-  /** Records of before 0.43 have no task: the column is added, nothing is changed. */
-  #addTaskColumn(): void {
+  /** Records of before 0.43 have fewer facts: the columns are added, nothing is changed. */
+  #addColumns(): void {
     const columns = this.#db.prepare("PRAGMA table_info(run_events)").all() as Array<{
       name: string;
     }>;
-    if (!columns.some((column) => column.name === "task_id")) {
-      this.#db.exec("ALTER TABLE run_events ADD COLUMN task_id TEXT");
+    for (const [name, type] of [
+      ["task_id", "TEXT"],
+      ["turn_id", "TEXT"],
+      ["kind", "TEXT"],
+      ["fail_reason", "TEXT"],
+      ["approvals", "INTEGER"],
+    ]) {
+      if (columns.some((column) => column.name === name)) continue;
+      this.#db.exec(`ALTER TABLE run_events ADD COLUMN ${name} ${type}`);
     }
   }
 
@@ -112,7 +127,7 @@ export class RunEventStore {
     if (this.#closed) return;
     this.#db
       .prepare(
-        "INSERT INTO run_events (bot_id, bot_name, provider, model, origin, outcome, started_at, duration_ms, tool_count, input_tokens, output_tokens, task_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO run_events (bot_id, bot_name, provider, model, origin, outcome, started_at, duration_ms, tool_count, input_tokens, output_tokens, task_id, turn_id, kind, fail_reason, approvals) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         event.botId,
@@ -127,6 +142,10 @@ export class RunEventStore {
         event.inputTokens,
         event.outputTokens,
         event.taskId ?? null,
+        event.turnId ?? null,
+        event.kind ?? null,
+        event.failReason ?? null,
+        event.approvals ?? 0,
       );
     this.#db
       .prepare(
@@ -176,6 +195,13 @@ export class RunEventStore {
       out.push({ day, ...(byDay.get(day) ?? { done: 0, auto: 0 }) });
     }
     return out;
+  }
+
+  /** The turns of these coworkers, oldest first. */
+  of(botIds: ReadonlySet<string>): RunEvent[] {
+    if (this.#closed) return [];
+    const all = this.#db.prepare("SELECT * FROM run_events ORDER BY id").all() as unknown as Row[];
+    return all.filter((row) => botIds.has(row.bot_id)).map(toEvent);
   }
 
   summary(recentLimit = 25): PerformanceSummary {

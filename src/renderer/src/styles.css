@@ -12982,7 +12982,55 @@ fieldset.memory-filters {
   flex-direction: column;
   gap: 8px;
   margin: 0 0 16px;
+}
+
+.performance-scroll {
+  max-width: 100%;
   overflow-x: auto;
+}
+
+.performance-period,
+.performance-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.performance-period button[aria-pressed="true"] {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.performance-totals {
+  gap: var(--space-2) var(--space-5);
+}
+
+.performance-totals dt {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.performance-totals dd {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.performance-totals small,
+.performance-table small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+.performance-advice {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .performance-head {
@@ -13002,28 +13050,9 @@ fieldset.memory-filters {
 .performance-table td {
   border-bottom: 1px solid var(--sahkarmi-line);
   padding: 4px 8px;
-  text-align: left;
+  text-align: start;
 }
 
-.performance-recent {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.85em;
-}
-
-.performance-recent li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-.performance-recent li[data-outcome="failed"] {
-  color: var(--danger);
-}
 /* Settings › MCP servers: checks, tests, guided connect */
 .mcp-server-item {
   align-items: flex-start;

@@ -324,7 +324,7 @@ export function OrchestratorView(props: {
         </div>
       </header>
       <Show when={showPerformance()}>
-        <PerformanceView />
+        <PerformanceView workspaceId={props.workspaceId ?? ""} />
       </Show>
 
       {/* One box, like Home (owner, 18 Dec): the goal, then its choices in the box's bottom row

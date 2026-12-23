@@ -3329,7 +3329,7 @@ export function App() {
                 <Match when={view() === "performance"}>
                   <div class="center-view">
                     <div class="center-view-body">
-                      <PerformanceView page />
+                      <PerformanceView page workspaceId={workspaces().activeWorkspaceId} />
                     </div>
                   </div>
                 </Match>
