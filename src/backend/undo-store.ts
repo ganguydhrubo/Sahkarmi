@@ -5,8 +5,9 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
  * A11 G2 layer 2, undo: before a coworker's file change or delete is allowed, the earlier copy of
  * each file inside its folders is kept, so "Undo this coworker's changes" puts the turn's files
  * back. A file the turn creates is noted, so undo removes it again. Limits: files over 50 MB are
- * not kept, 1 GB in all, 7 days. Honest limit: what a shell command changes without asking, and
- * anything outside the coworker's folders, is not covered.
+ * not kept, 1 GB in all, 7 days. Spreadsheets and papers the owner's message names are kept as the
+ * turn starts, also from other folders (F11). Honest limit: any other file a shell command changes
+ * without asking is not covered.
  */
 export const UNDO_MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const UNDO_MAX_TOTAL_BYTES = 1024 * 1024 * 1024;
@@ -18,6 +19,8 @@ interface Entry {
   /** The kept copy's name inside the turn folder; null: the file did not exist (created). */
   copy: string | null;
   bytes: number;
+  /** Kept only in case: when it was written before the turn. Unchanged at its end, it is let go. */
+  before?: number;
   /** When the file was last written as the turn ended (null: gone). Absent: the turn never ended. */
   after?: number | null;
 }
@@ -44,6 +47,26 @@ function inside(path: string, roots: readonly string[]): boolean {
   });
 }
 
+const PAPER = "xlsx|xlsm|xls|csv|ods|docx|doc|odt|pptx|ppt|pdf";
+const QUOTED = new RegExp(`["'“‘«\`]([^"'”’»\`\\n]+\\.(?:${PAPER}))["'”’»\`]`, "giu");
+const FULL = new RegExp(`(?:[A-Za-z]:[\\\\/]|(?<![\\w.])/)[^"'<>|*?\\n]*?\\.(?:${PAPER})\\b`, "gu");
+const PLAIN = new RegExp(`[^\\s"'“”‘’«»\`<>|*?:\\\\/]+\\.(?:${PAPER})\\b`, "giu");
+const MOST_NAMED = 10;
+
+/** Full paths a message names; a bare file name is looked for in the coworker's own folders. */
+export function namedPapers(text: string, roots: readonly string[]): string[] {
+  const words = text.slice(0, 20_000);
+  const found = [
+    ...[...words.matchAll(FULL)].map((match) => match[0]),
+    ...[...words.matchAll(QUOTED)].map((match) => match[1] ?? ""),
+    ...[...words.matchAll(PLAIN)].map((match) => match[0]),
+  ];
+  const paths = found.flatMap((name) =>
+    isAbsolute(name) ? [resolve(name)] : roots.map((root) => resolve(root, name)),
+  );
+  return [...new Set(paths)].slice(0, MOST_NAMED * Math.max(1, roots.length));
+}
+
 export class UndoStore {
   readonly #root: string;
   readonly #now: () => number;
@@ -67,12 +90,50 @@ export class UndoStore {
     }
   }
 
+  /** One change of a turn's list at a time: two at once would lose one of them. */
+  #line: Promise<unknown> = Promise.resolve();
+  #inLine<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.#line.then(work, work);
+    this.#line = next.catch(() => undefined);
+    return next;
+  }
+
   /** Keeps the earlier copy of each file before the turn changes or deletes it (once per file). */
-  async backup(
+  backup(
     botId: string,
     turnId: string,
     paths: readonly string[],
     roots: readonly string[],
+  ): Promise<number> {
+    return this.#inLine(() => this.#backup(botId, turnId, paths, roots, false));
+  }
+
+  /** Copies of the spreadsheets and papers a message names, whichever way they get changed. */
+  keepNamed(
+    botId: string,
+    turnId: string,
+    text: string,
+    roots: readonly string[],
+  ): Promise<number> {
+    const paths = namedPapers(text, roots);
+    if (paths.length === 0) return Promise.resolve(0);
+    return this.#inLine(() =>
+      this.#backup(
+        botId,
+        turnId,
+        paths,
+        paths.map((p) => dirname(p)),
+        true,
+      ),
+    );
+  }
+
+  async #backup(
+    botId: string,
+    turnId: string,
+    paths: readonly string[],
+    roots: readonly string[],
+    inCase: boolean,
   ): Promise<number> {
     const manifest = await this.#manifest(botId, turnId);
     const dir = this.#turnDir(botId, turnId);
@@ -80,8 +141,10 @@ export class UndoStore {
     for (const raw of paths) {
       const path = resolve(raw);
       if (!inside(path, roots)) continue;
-      if (manifest.entries.some((entry) => resolve(entry.path) === path)) continue;
+      const known = manifest.entries.find((entry) => resolve(entry.path) === path);
+      if (known) continue;
       const info = await stat(path).catch(() => null);
+      if (!info && inCase) continue;
       if (!info) {
         manifest.entries.push({ path, copy: null, bytes: 0 });
         kept += 1;
@@ -91,7 +154,8 @@ export class UndoStore {
       const copy = `${manifest.entries.length}.keep`;
       await mkdir(dir, { recursive: true });
       await copyFile(path, join(dir, copy));
-      manifest.entries.push({ path, copy, bytes: info.size });
+      const before = inCase ? { before: info.mtimeMs } : {};
+      manifest.entries.push({ path, copy, bytes: info.size, ...before });
       kept += 1;
     }
     if (kept > 0) {
@@ -115,11 +179,26 @@ export class UndoStore {
   }
 
   /** The turn ended: from now on a newer change to one of its files is somebody else's work. */
-  async seal(botId: string, turnId: string): Promise<void> {
+  seal(botId: string, turnId: string): Promise<void> {
+    return this.#inLine(() => this.#seal(botId, turnId));
+  }
+
+  async #seal(botId: string, turnId: string): Promise<void> {
     const manifest = await this.#manifest(botId, turnId);
     if (manifest.entries.length === 0) return;
-    for (const entry of manifest.entries) entry.after = await writtenAt(entry.path);
-    await writeFile(join(this.#turnDir(botId, turnId), "manifest.json"), JSON.stringify(manifest));
+    const dir = this.#turnDir(botId, turnId);
+    const entries: Entry[] = [];
+    for (const entry of manifest.entries) {
+      const after = await writtenAt(entry.path);
+      if (entry.before !== undefined && after === entry.before) {
+        if (entry.copy) await rm(join(dir, entry.copy), { force: true });
+      } else entries.push({ ...entry, after });
+    }
+    if (entries.length === 0) {
+      await rm(dir, { recursive: true, force: true });
+      return;
+    }
+    await writeFile(join(dir, "manifest.json"), JSON.stringify({ ...manifest, entries }));
   }
 
   /** The files of the turn that can be put back. */

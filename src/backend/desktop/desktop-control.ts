@@ -122,6 +122,8 @@ export class DesktopControlService {
   readonly #liveBots = new Set<string>();
   /** Steps in a row that changed nothing on the screen, in the coworker's running turn (Live). */
   readonly #idle = new Map<string, { turnId: string; count: number }>();
+  /** The window each coworker last brought forward or typed in, to notice when it has changed. */
+  readonly #knownFront = new Map<string, { pid: number; title: string }>();
   /** How often each coworker was stopped: a running list of steps ends at a change. */
   readonly #stopped = new Map<string, number>();
 
@@ -143,6 +145,7 @@ export class DesktopControlService {
     this.#transforms.delete(botId);
     this.#typed.delete(botId);
     this.#sendTrustedAt.delete(botId);
+    this.#knownFront.delete(botId);
     if (this.#holder?.botId === botId) this.#holder = null;
   }
 
@@ -609,8 +612,39 @@ export class DesktopControlService {
     await this.#deps.pointAt?.(x, y).catch(() => undefined);
   }
 
+  /**
+   * Before a letter is typed: is the window in front still the one the coworker worked in? A pop-up
+   * or the owner's own click may have put another program there (F11).
+   */
+  async #rightWindow(botId: string): Promise<string | null> {
+    const known = this.#knownFront.get(botId);
+    if (!known) return null;
+    const listing = await this.#deps.host.request({ op: "list_windows", includeMinimized: false });
+    const windows = (listing.windows as Record<string, unknown>[] | undefined) ?? [];
+    const front = windows.find((window) => window.handle === listing.foreground);
+    if (!front || Number(front.pid) === known.pid) return null;
+    // Said once: after looking, the coworker may mean this window.
+    this.#knownFront.delete(botId);
+    return `Nothing was typed: the window in front is now${windowNote(front)}, not "${known.title}". Look at the screen, bring the right window to the front, then type.`;
+  }
+
+  #noteFront(botId: string, tool: string, reply: unknown): void {
+    const window = (reply as { window?: Record<string, unknown> } | null)?.window;
+    const pid = Number(window?.pid);
+    if ((tool === "focus_window" || tool === "type") && Number.isInteger(pid) && pid > 0) {
+      this.#knownFront.set(botId, { pid, title: String(window?.title ?? "").slice(0, 120) });
+    } else if (ACTION_STEPS.has(tool)) {
+      // A click or a key may open another window on purpose.
+      this.#knownFront.delete(botId);
+    }
+  }
+
   async #run(botId: string, call: DesktopCall): Promise<DynamicToolResult> {
     const host = this.#deps.host;
+    if (call.tool === "type") {
+      const wrong = await this.#rightWindow(botId);
+      if (wrong) return text(wrong, false);
+    } else if (call.tool !== "focus_window") this.#noteFront(botId, call.tool, null);
     if (call.findElement) {
       const found = await host.request(call.findElement);
       const element = found.element as Record<string, unknown> | undefined;
@@ -665,6 +699,7 @@ export class DesktopControlService {
         return text(formatWindows(await host.request(call.request)));
       case "focus_window": {
         const reply = await host.request(call.request);
+        this.#noteFront(botId, call.tool, reply);
         return text(`In front now${windowNote(reply.window)}.`);
       }
       case "read_ui":
@@ -681,6 +716,7 @@ export class DesktopControlService {
         return text(formatLaunch(await host.request(call.request, LAUNCH_TIMEOUT_MS)));
       case "type": {
         const reply = await host.request(call.request, 120_000);
+        this.#noteFront(botId, call.tool, reply);
         const typed = String(call.request.text ?? "");
         // A line break already went through the send check above; anything else may be sent later.
         if (/[\r\n]/.test(typed)) this.#typed.delete(botId);

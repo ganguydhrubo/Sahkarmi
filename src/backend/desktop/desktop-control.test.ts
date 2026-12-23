@@ -68,6 +68,34 @@ function call(tool: string, args: unknown, botId = "asha"): DynamicToolCallParam
   };
 }
 
+describe("the right window before typing (F11)", () => {
+  const excel = { handle: "0x1", pid: 7, title: "Sales.xlsx - Excel", process: "EXCEL" };
+  const mail = { handle: "0x2", pid: 9, title: "New message", process: "mail" };
+
+  it("types nothing when another program came to the front, says which, and asks once", async () => {
+    const replies: Record<string, Record<string, unknown>> = {
+      focus_window: { window: excel },
+      list_windows: { windows: [excel, mail], foreground: "0x1" },
+    };
+    const { service, requests } = setup({ level: "auto", replies });
+    const typed = () => requests.filter((request) => request.op === "type").length;
+    const type = () => service.handleDynamicTool(call("type", { text: "120" }), "claude");
+    await service.handleDynamicTool(call("focus_window", { title: "Sales" }), "claude");
+    expect((await type()).success).toBe(true);
+    await service.handleDynamicTool(call("focus_window", { title: "Sales" }), "claude");
+    replies.list_windows = { windows: [mail, excel], foreground: "0x2" };
+    const refused = await type();
+    expect(refused.success).toBe(false);
+    expect(JSON.stringify(refused.contentItems)).toContain("New message");
+    expect(typed()).toBe(1);
+    expect((await type()).success).toBe(true);
+    // A click may open another program on purpose: no question then.
+    await service.handleDynamicTool(call("focus_window", { title: "Sales" }), "claude");
+    await service.handleDynamicTool(call("click", { x: 1, y: 1 }), "claude");
+    expect((await type()).success).toBe(true);
+  });
+});
+
 describe("DesktopControlService permission gate", () => {
   it("asks once per coworker per session, then acts without asking", async () => {
     const { service, authorize, requests } = setup({ level: "ask" });

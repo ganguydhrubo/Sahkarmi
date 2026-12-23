@@ -70,6 +70,33 @@ describe("undo a coworker's changes (A11 G2 layer 2)", () => {
     expect(await store.turns("asha")).toEqual([]);
   });
 
+  it("keeps the papers a message names, wherever they are, and lets go of the unchanged (F11)", async () => {
+    const store = new UndoStore(join(root, "user-data"));
+    const desk = join(root, "My Desk");
+    await mkdir(desk);
+    const sales = join(desk, "Sales 2026.xlsx");
+    const terms = join(work, "terms.docx");
+    await writeFile(sales, "owner's own");
+    await writeFile(terms, "terms");
+    const text = `Update ${sales} from terms.docx and "missing one.csv", see notes.txt`;
+    // Both at once: the approval's copy and the message's copy do not lose each other.
+    const [named] = await Promise.all([
+      store.keepNamed("asha", "t", text, [work]),
+      store.backup("asha", "t", [join(work, "new.txt")], [work]),
+    ]);
+    expect(named).toBe(2);
+    await writeFile(sales, "changed by a script");
+    await utimes(sales, new Date(), new Date(Date.now() + 5_000));
+    await store.seal("asha", "t");
+    expect(await store.files("asha", "t")).toEqual([sales, join(work, "new.txt")]);
+    await store.undo("asha", "t");
+    expect(await readFile(sales, "utf8")).toBe("owner's own");
+    // Only read: nothing to undo.
+    await store.keepNamed("asha", "t2", text, [work]);
+    await store.seal("asha", "t2");
+    expect(await store.turns("asha")).toEqual([]);
+  });
+
   it("drops copies older than 7 days", async () => {
     let now = Date.now();
     const store = new UndoStore(join(root, "user-data"), () => now);
