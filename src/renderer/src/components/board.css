@@ -1399,3 +1399,12 @@
   padding-inline-end: 0;
   overflow-wrap: break-word;
 }
+
+.board-verdict ul {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+
+.board-verdict li {
+  overflow-wrap: anywhere;
+}

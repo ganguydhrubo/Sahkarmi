@@ -10,6 +10,7 @@ import {
   firstLine,
   isBoardColumn,
 } from "../shared/board";
+import type { ReviewPoint } from "../shared/review";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
 
@@ -121,6 +122,12 @@ function isoOr(value: unknown, fallback: string): string {
   return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : fallback;
 }
 
+const some = <K extends string, T>(key: K, list: T[]) =>
+  (list.length ? { [key]: list.slice(0, 12) } : {}) as { [P in K]?: T[] };
+const records = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : []);
+const texts = <K extends string>(key: K, value: unknown) =>
+  some(key, (Array.isArray(value) ? value : []).map((one) => text(one, 300)).filter(Boolean));
+
 function sanitizeReview(value: unknown): BoardReview | null {
   if (!isRecord(value)) return null;
   if (value.verdict !== "pass" && value.verdict !== "fix") return null;
@@ -129,6 +136,26 @@ function sanitizeReview(value: unknown): BoardReview | null {
     reason: text(value.reason, 600),
     reviewerBotId: text(value.reviewerBotId, 200),
     at: isoOr(value.at, new Date(0).toISOString()),
+    ...texts("unsure", value.unsure),
+    ...texts("corrected", value.corrected),
+    ...texts("kept", value.kept),
+    ...some(
+      "checks",
+      records(value.checks).map((one) => ({ what: text(one.what, 300), ok: one.ok === true })),
+    ),
+    ...some(
+      "points",
+      records(value.points).map(
+        (one): ReviewPoint => ({
+          point: text(one.point, 300),
+          written: text(one.written, 300),
+          found: text(one.found, 300),
+          source: text(one.source, 300),
+          ...(typeof one.sum === "string" ? { sum: text(one.sum, 300) } : {}),
+          ...(one.settled === "written" || one.settled === "found" ? { settled: one.settled } : {}),
+        }),
+      ),
+    ),
   };
 }
 

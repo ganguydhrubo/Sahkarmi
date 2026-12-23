@@ -63,7 +63,8 @@ const FAILS = new Set<ProofKind>([
 export function endingOf(lines: readonly ProofLine[]): Ending {
   if (lines.some((line) => line.kind === "app-unknown")) return "unknown";
   if (lines.some((line) => FAILS.has(line.kind))) return "gap";
-  return lines.length > 0 ? "checked" : "unchecked";
+  // Another AI that agrees is no proof (F9): something outside an AI's words has to show it.
+  return lines.some((line) => line.kind !== "review") ? "checked" : "unchecked";
 }
 
 export const lineState = (kind: ProofKind): "passed" | "failed" | "unknown" =>

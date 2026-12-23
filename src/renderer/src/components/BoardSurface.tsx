@@ -55,6 +55,7 @@ export const WAIT_LABELS: Record<NonNullable<BoardCard["waitReason"]>, MessageKe
   "review-unclear": "boardWaitReviewUnclear",
   "review-failed": "boardWaitReviewFailed",
   "fix-limit": "boardWaitFixLimit",
+  disagree: "boardWaitDisagree",
 };
 
 /** "12 min", "3 hr", "2 days" in the app's language. */

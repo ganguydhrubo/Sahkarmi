@@ -38,6 +38,7 @@ import { endingFor } from "../proofs";
 import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { BoardSurface, boardCode, COLUMN_LABELS, formatSpan, WAIT_LABELS } from "./BoardSurface";
+import { ReviewPoints } from "./ReviewPoints";
 import { Dialog } from "./ui/Dialog";
 import WhoFits from "./WhoFits";
 import { WorkSwitch } from "./WorkSwitch";
@@ -541,6 +542,7 @@ function BoardCardPanel(props: {
               <Show when={review().reason}>
                 <p>{review().reason}</p>
               </Show>
+              <ReviewPoints review={review()} coworker={name(props.card.botId)} />
               <Show when={props.card.fixRounds > 0 && props.card.kind === "card"}>
                 <small>{t("boardFixRounds", { count: String(props.card.fixRounds) })}</small>
               </Show>

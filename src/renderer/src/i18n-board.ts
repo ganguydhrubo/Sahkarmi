@@ -23,6 +23,7 @@ export const boardEn = {
   boardWaitReviewUnclear: "The check was not clear. Please decide.",
   boardWaitReviewFailed: "The check could not be done. Please decide.",
   boardWaitFixLimit: "Sent back twice already. Please decide.",
+  boardWaitDisagree: "The two do not agree. Please decide.",
   boardNeedsYou: "Needs you",
   boardSomeone: "A coworker",
   boardFilterCoworker: "Coworker",

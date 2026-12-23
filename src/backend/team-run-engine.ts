@@ -21,6 +21,15 @@ import type {
   OrchestratorVerificationEvidence,
   OrchestratorWait,
 } from "../shared/ipc";
+import {
+  allSettledForWork,
+  findingsIn,
+  KEEP_LINES,
+  keptIn,
+  pointLines,
+  REVIEW_LINES,
+  type ReviewPoint,
+} from "../shared/review";
 import { DRAFTS_ONLY } from "../shared/run-notes";
 import type { AgentCollaborationBus } from "./agent-collaboration-bus";
 import { type DeliveryOutcome, waitForDelivery } from "./delivery-wait";
@@ -111,13 +120,19 @@ function stepsSent(run: OrchestratorRun): number {
 export function readReview(reply: string | null): {
   verdict: "approve" | "changes" | null;
   note: string;
+  points?: ReviewPoint[];
 } {
   const text = (reply ?? "").trim();
-  const match = /^\W*(APPROVE|CHANGES)\b[\s:.-]*([\s\S]*)$/i.exec(text);
+  // The answer opens the reply, or stands on a line of its own under what was checked.
+  const match =
+    /^\W*(APPROVE|CHANGES)\b[\s:.-]*([\s\S]*)$/i.exec(text) ??
+    /^[ \t>*_#-]*(APPROVE|CHANGES)\b(?=[*_ \t]*(?::|$))[\s:.*_-]*([\s\S]*)$/m.exec(text);
   if (!match) return { verdict: null, note: text.slice(0, 400) };
+  const { points } = findingsIn(text);
   return {
     verdict: match[1]?.toUpperCase() === "APPROVE" ? "approve" : "changes",
     note: (match[2] ?? "").trim().slice(0, 1_000),
+    ...(points ? { points } : {}),
   };
 }
 
@@ -137,7 +152,8 @@ export function reviewPrompt(task: OrchestratorTask, objective: string, result: 
     result,
     ">>>",
     "",
-    'Open the files it names if you can. Then reply with "APPROVE" and one line why, or "CHANGES:" and what must be fixed.',
+    ...REVIEW_LINES,
+    'Then end with "APPROVE" and one line why, or "CHANGES:" and what must be fixed.',
   ].join("\n");
 }
 
@@ -327,6 +343,7 @@ export function taskPrompt(
     lines.push(
       "",
       `This is attempt ${attempt}: the previous attempt did not pass its checks. Fix what failed, then finish.`,
+      ...(task.error?.includes("asked for changes") ? KEEP_LINES : []),
       ...(task.error ? [`What failed: ${task.error}`] : []),
     );
   }
@@ -979,11 +996,38 @@ export class TeamRunEngine {
       : null;
     const review = readReview(outcome?.ok ? outcome.reply : null);
     if (review.verdict === "changes") {
+      const points = pointLines(review.points).join("\n");
+      // The app's own sum decides over what an AI reads; a coworker that went back to the source
+      // and stands by its work is not sent round again: the owner gets both readings.
+      const settled = allSettledForWork(review.points);
+      const kept = attempt > 1 ? keptIn(result) : [];
+      if (settled || kept.length > 0) {
+        return {
+          type: "review",
+          passed: true,
+          verdict: settled ? "passed" : "unverified",
+          summary: [
+            settled
+              ? `${reviewer.name} (${reviewer.model}) doubted this; the app's own calculation shows the work is right.`
+              : `${reviewer.name} (${reviewer.model}) and ${author?.name ?? "the coworker"} do not agree. Please look at the source.`,
+            points,
+            ...kept.map((line) => `- Kept: ${line}`),
+          ]
+            .filter(Boolean)
+            .join("\n"),
+          timestamp: now(),
+        };
+      }
       return {
         type: "review",
         passed: false,
         verdict: "failed",
-        summary: `${reviewer.name} (${reviewer.model}) asked for changes: ${review.note || "no details"}`,
+        summary: [
+          `${reviewer.name} (${reviewer.model}) asked for changes: ${review.note || "no details"}`,
+          points,
+        ]
+          .filter(Boolean)
+          .join("\n"),
         timestamp: now(),
       };
     }

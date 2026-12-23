@@ -292,6 +292,37 @@ describe("BoardService", () => {
     expect(ctx.card()).toMatchObject({ stage: "done", doneBy: "review", fixRounds: 1 });
   });
 
+  it("a point the coworker checked again and keeps goes to the owner, with both readings (F9)", async () => {
+    const ctx = await setup();
+    await finishedCard(ctx);
+    expect(ctx.team.last("mitra").text).toContain("Go back to the source");
+    const verdict = [
+      "CHECKED: the names | ok",
+      "POINT: total of March | 210 | 200 | sales.xlsx, B14",
+      "VERDICT: FIX",
+      "REASON: The total is off.",
+    ].join("\n");
+    ctx.team.finish(ctx.team.last("mitra").id, verdict);
+    await ctx.service.idle();
+    const fix = ctx.team.last("asha");
+    expect(fix.text).toContain('your work says "210", the checker reads "200"');
+    const sent = ctx.team.sent.length;
+    ctx.team.finish(fix.id, "I looked again.\nKEEP: total of March | B14 says 210");
+    await ctx.service.idle();
+    expect(ctx.team.sent).toHaveLength(sent);
+    // Read back from the disk, nothing of it is lost.
+    const again = await setup({}, ctx.folder);
+    expect(again.card()).toMatchObject({
+      stage: "needs-ok",
+      waitReason: "disagree",
+      review: {
+        checks: [{ what: "the names", ok: true }],
+        points: [{ point: "total of March", written: "210", found: "200" }],
+        kept: ["total of March | B14 says 210"],
+      },
+    });
+  });
+
   it("tells workflows once when a card reaches Done, with the finished work", async () => {
     const done: Array<{ title: string; result: string }> = [];
     const ctx = await setup({ onCardDone: (task) => done.push(task) });

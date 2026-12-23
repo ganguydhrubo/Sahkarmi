@@ -22,6 +22,7 @@ export const boardBn: BoardDictionary = {
   boardWaitReviewUnclear: "যাচাই পরিষ্কার ছিল না। দয়া করে আপনি ঠিক করুন।",
   boardWaitReviewFailed: "যাচাই করা যায়নি। দয়া করে আপনি ঠিক করুন।",
   boardWaitFixLimit: "দুবার ফেরত পাঠানো হয়েছে। দয়া করে আপনি ঠিক করুন।",
+  boardWaitDisagree: "দুজন একমত নয়। দয়া করে আপনি ঠিক করুন।",
   boardNeedsYou: "আপনাকে দরকার",
   boardSomeone: "একজন সহকর্মী",
   boardFilterCoworker: "সহকর্মী",

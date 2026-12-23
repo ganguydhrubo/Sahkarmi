@@ -6,6 +6,15 @@ import type {
   QueueDelivery,
   QueueSnapshot,
 } from "./ipc";
+import {
+  allSettledForWork,
+  findingsIn,
+  KEEP_LINES,
+  pointLines,
+  REVIEW_LINES,
+  type ReviewFindings,
+  type ReviewPoint,
+} from "./review";
 
 /**
  * The Board: one page that shows the work that already exists (messages in the coworkers'
@@ -32,14 +41,19 @@ export const BOARD_WAIT_REASONS = [
   "review-unclear",
   "review-failed",
   "fix-limit",
+  "disagree",
 ] as const;
 export type BoardWaitReason = (typeof BOARD_WAIT_REASONS)[number];
 
-export interface BoardReview {
+export interface BoardReview extends ReviewFindings {
   verdict: "pass" | "fix";
   reason: string;
   reviewerBotId: string;
   at: string;
+  /** Faults of earlier checks that this one no longer finds. */
+  corrected?: string[];
+  /** Points the coworker looked at again and stands by (F9). */
+  kept?: string[];
 }
 
 /** A card the owner made on the Board. Every field beyond the first five may be absent on disk. */
@@ -645,9 +659,14 @@ export function summarizeBoard(cards: BoardCard[], now: number): BoardSummary {
 
 export type BoardCardEvent =
   /** The coworker's turn ended well. `reviewerBotId` is null when nobody else can review. */
-  | { type: "work-finished"; reviewOn: boolean; reviewerBotId: string | null }
+  | {
+      type: "work-finished";
+      reviewOn: boolean;
+      reviewerBotId: string | null;
+      kept?: string[];
+    }
   | { type: "work-failed"; reason: "failed" | "stopped" }
-  | { type: "verdict"; verdict: "pass" | "fix"; reason: string }
+  | ({ type: "verdict"; verdict: "pass" | "fix"; reason: string } & ReviewFindings)
   | { type: "review-failed"; reason: "review-unclear" | "review-failed" }
   /** The owner's own move; `reviewerBotId` is set when a review can start now. */
   | { type: "owner-move"; column: BoardColumnId; reviewerBotId?: string | null }
@@ -681,6 +700,11 @@ export function stepBoardCard(
       // Only work that is on someone's desk can finish; a card the owner parked stays put.
       if (card.stage !== "doing" && card.stage !== "todo") return { card, action: "none" };
       next.movedByOwner = false;
+      // The coworker went back to the source and stands by it: another round settles nothing.
+      if (event.kept?.length && next.review?.verdict === "fix") {
+        next.review = { ...next.review, kept: event.kept };
+        return waitFor("disagree");
+      }
       if (!event.reviewOn) {
         finish("no-review");
         return { card: next, action: "none" };
@@ -697,15 +721,21 @@ export function stepBoardCard(
       return waitFor(event.reason);
     case "verdict": {
       if (card.stage !== "review" || !card.reviewerBotId) return { card, action: "none" };
+      const corrected = correctedSince(card.review, event);
       next.review = {
         verdict: event.verdict,
         reason: event.reason,
         reviewerBotId: card.reviewerBotId,
         at,
+        ...(event.checks ? { checks: event.checks } : {}),
+        ...(event.points ? { points: event.points } : {}),
+        ...(event.unsure ? { unsure: event.unsure } : {}),
+        ...(corrected.length ? { corrected } : {}),
       };
       next.reviewDeliveryId = null;
       next.movedByOwner = false;
-      if (event.verdict === "pass") {
+      // A sum the app worked out itself decides over what an AI reads.
+      if (event.verdict === "pass" || allSettledForWork(event.points)) {
         finish("review");
         return { card: next, action: "none" };
       }
@@ -758,10 +788,18 @@ export function stepBoardCard(
   }
 }
 
+function correctedSince(before: BoardReview | null, now: ReviewFindings): string[] {
+  if (!before) return [];
+  const open = new Set((now.points ?? []).map((one) => one.point));
+  const faults = before.verdict === "fix" ? (before.points ?? []) : [];
+  const gone = faults.filter((one) => one.settled !== "written" && !open.has(one.point));
+  return [...new Set([...(before.corrected ?? []), ...gone.map((one) => one.point)])].slice(-12);
+}
+
 /** The reviewer must end with these two lines; anything else counts as "not clear". */
 export function parseReviewVerdict(
   reply: string | null | undefined,
-): { verdict: "pass" | "fix"; reason: string } | null {
+): ({ verdict: "pass" | "fix"; reason: string } & ReviewFindings) | null {
   if (!reply) return null;
   const lines = reply.split(/\r?\n/);
   let verdict: "pass" | "fix" | null = null;
@@ -785,7 +823,7 @@ export function parseReviewVerdict(
     break;
   }
   if (!verdict) return null;
-  return { verdict, reason: reason.slice(0, 600) };
+  return { verdict, reason: reason.slice(0, 600), ...findingsIn(reply) };
 }
 
 interface ReviewerCandidate {
@@ -890,7 +928,9 @@ export function reviewRequestMessage(
       : "(no written reply)",
     ...(files.length > 0 ? ["", `Files made: ${files.join(", ")}`] : []),
     "",
-    "Check the result against the task. Then end your reply with exactly these two lines:",
+    "Check the result against the task.",
+    ...REVIEW_LINES,
+    "Then end your reply with exactly these two lines:",
     "VERDICT: PASS   (or VERDICT: FIX)",
     "REASON: one short sentence the owner can read",
   ].join("\n");
@@ -900,6 +940,7 @@ export function fixRequestMessage(
   card: Pick<BoardCardRecord, "title" | "text">,
   reviewerName: string,
   reason: string,
+  points?: readonly ReviewPoint[],
 ): string {
   return [
     `${FIX_NOTE_PREFIX} ${reviewerName} checked your work on this task and asks for a change.`,
@@ -907,7 +948,9 @@ export function fixRequestMessage(
     `Task: ${card.text}`,
     "",
     `What to fix: ${reason || "The result does not fully meet the task yet."}`,
+    ...pointLines(points),
     "",
-    "Please fix it and reply with the finished result.",
+    ...KEEP_LINES,
+    "Then reply with the finished result.",
   ].join("\n");
 }

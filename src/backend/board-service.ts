@@ -31,6 +31,7 @@ import type {
   SendMessageInput,
   WorkspaceState,
 } from "../shared/ipc";
+import { keptIn } from "../shared/review";
 import type { BoardStore } from "./board-store";
 
 /** The parts of the app the Board uses. All of them exist already; the Board adds none. */
@@ -287,10 +288,13 @@ export class BoardService {
     }
     if (delivery.status === "completed") {
       const reviewOn = this.#store.get().coworkerReview;
+      const asked = card.review?.verdict === "fix" && delivery.turnId ? delivery.turnId : null;
+      const kept = asked ? keptIn((await this.#reply(card.botId, asked))?.text) : [];
       await this.#apply(card, {
         type: "work-finished",
         reviewOn,
         reviewerBotId: reviewOn ? this.#reviewerFor(card) : null,
+        ...(kept.length ? { kept } : {}),
       });
       return;
     }
@@ -378,6 +382,7 @@ export class BoardService {
           next,
           name(next.review?.reviewerBotId ?? null),
           next.review?.reason ?? "",
+          next.review?.points,
         ),
         "system",
       );

@@ -22,6 +22,7 @@ export const boardHi: BoardDictionary = {
   boardWaitReviewUnclear: "जाँच साफ़ नहीं थी। कृपया आप तय करें।",
   boardWaitReviewFailed: "जाँच नहीं हो सकी। कृपया आप तय करें।",
   boardWaitFixLimit: "दो बार वापस भेजा जा चुका है। कृपया आप तय करें।",
+  boardWaitDisagree: "दोनों सहमत नहीं हैं। कृपया आप तय करें।",
   boardNeedsYou: "आपकी ज़रूरत है",
   boardSomeone: "एक सहकर्मी",
   boardFilterCoworker: "सहकर्मी",

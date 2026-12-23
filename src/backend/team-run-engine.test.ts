@@ -847,6 +847,34 @@ describe("a second model reviews team-run work (cross-model-review)", () => {
     );
   });
 
+  it.each([
+    ["a sum the app works out decides", "SUM: 100 + 110", "Total 210.", "passed", 1],
+    ["both readings go to the owner", "", "KEEP: Total | the bill says 210", "unverified", 2],
+  ])("when the two disagree, %s (F9)", async (_name, sum, second, verdict, attempts) => {
+    const agent = new FakeAgent(BOTS);
+    const reviewer = agent.bots[1];
+    if (reviewer) reviewer.model = "antigravity:gemini-3-pro";
+    let works = 0;
+    agent.responder = (_botId, text) => {
+      if (text.startsWith("[Team run review]")) {
+        return { reply: `POINT: Total | 210 | 200 | bill.pdf\n${sum}\nCHANGES: the total is off.` };
+      }
+      works += 1;
+      return { reply: works === 1 ? "Total 210." : second };
+    };
+    const { orchestrator } = await build(agent, null, true);
+    const run = await orchestrator.startRun(
+      { objective: "Quick fix", forcedStrategy: "single-agent" },
+      root,
+      agent.bots,
+    );
+    const done = await runStatus(orchestrator, run.id, "completed");
+    expect(works).toBe(attempts);
+    const review = done.tasks[0]?.evidence.findLast((item) => item.type === "review");
+    expect(review?.verdict).toBe(verdict);
+    expect(review?.summary).toContain('your work says "210", the checker reads "200"');
+  });
+
   it("leaves a task unverified, not blocked, when every coworker uses the same model", async () => {
     const agent = new FakeAgent(BOTS);
     const { orchestrator } = await build(agent, null, true);
