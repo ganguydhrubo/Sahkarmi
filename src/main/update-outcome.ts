@@ -64,6 +64,8 @@ export function installReason(code: number | null): UpdateReason {
 export interface UpdateRecord {
   downloaded?: { version: string; at: string; language: string };
   last?: UpdateLastTry;
+  /** The version already counted as found. */
+  found?: string;
 }
 
 export interface UpdateRecordStore {

@@ -4115,6 +4115,7 @@ async function installWaitingUpdate(): Promise<boolean> {
     dir: pendingUpdatesDir(),
     currentVersion: app.getVersion(),
     attempts: fileInstallAttemptStore(data),
+    result: () => takeInstallResult(data),
     installing: async () =>
       installBusyFile(data, app.getVersion()) !== null || (await findRunningInstaller()) !== null,
     launch: (installer, version) =>

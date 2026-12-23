@@ -3464,9 +3464,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const queue = this.#withUnknown(this.#mailbox.listQueue(botId));
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     const waitsFor =
-      bot && !queue.paused && this.#aiMayStart(providerForBot(bot))
-        ? ("ai" as const)
-        : this.#waitingForSlot.get(botId);
+      this.#waitingForSlot.get(botId) ??
+      (bot && !queue.paused && this.#aiMayStart(providerForBot(bot)) ? ("ai" as const) : undefined);
     return waitsFor && queue.deliveries.some((delivery) => delivery.status === "queued")
       ? { ...queue, waitsFor }
       : queue;
@@ -6830,13 +6829,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#noteWaitingForSignIn(botId, provider);
         return;
       }
-      if (provider && !this.#aiDidNotStart.delete(botId) && this.#aiMayStart(provider)) {
-        this.#waitForAi(botId, provider);
-        return;
-      }
+      // The place first: an AI started for a message that then waits for memory only takes more.
       const slot = this.#turnSlot(botId, bot, next.delivery);
       if (slot !== "free") {
         this.#noteWaitingForSlot(botId, slot);
+        return;
+      }
+      if (provider && !this.#aiDidNotStart.delete(botId) && this.#aiMayStart(provider)) {
+        this.#waitForAi(botId, provider);
         return;
       }
       this.#waitingForSlot.delete(botId);
@@ -6971,7 +6971,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const running = turnId ? this.#mailbox.findDeliveryByTurn(turnId)?.delivery : undefined;
       if (this.#workKind(running) !== "owner") background += 1;
     }
-    const costMb = this.#startCostMb(bot);
+    // Asked again after its AI started: its own mark from the first time is not counted twice.
+    this.#freshStarts.delete(botId);
+    const provider = bot ? providerForBot(bot) : null;
+    // A program that has to start first takes its memory as well.
+    const program =
+      provider && !this.#clients.has(provider) ? this.#turnCosts.sharedProgramMb(provider) : 0;
+    const costMb = this.#startCostMb(bot) + program;
     const look = () =>
       slotFor({
         limit: this.#turnLimit(),
@@ -6980,6 +6986,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         kind: this.#workKind(delivery),
         step: memoryStep(readMemory()),
         roomMb: this.#roomMb(),
+        limitRoomMb: roomUnderLimitMb(),
         costMb,
       });
     let slot = look();
@@ -7048,6 +7055,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (since === undefined) this.#lastServedAt.set(bot.id, now);
       if (!client || now - (since ?? now) < quietMs) continue;
       if (busy.has(bot.id) || waiting.has(bot.id) || this.#mailbox.nextQueued(bot.id)) continue;
+      // Its chat is being made shorter right now.
+      if (this.#compactingBots.has(bot.id)) continue;
       this.#loadedThreads.delete(threadId);
       const answer = await client
         .request<{ released?: boolean }>("thread/unsubscribe", { threadId }, 10_000)
@@ -8527,10 +8536,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       );
     }
 
+    this.#lastServedAt.set(botId, Date.now());
     if (compact) {
       await this.#requestContextCompaction(botId, threadId);
     } else if (this.#fairTurns()) {
-      this.#lastServedAt.set(botId, Date.now());
       this.#drainWaitingForSlot();
       this.#scheduleDrain(botId);
       return;

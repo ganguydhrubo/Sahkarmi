@@ -53,6 +53,8 @@ export interface InstallAttempt {
   atStart?: boolean;
   /** Its outcome was already counted. */
   told?: boolean;
+  /** Tries before this one that no window had the time to count. */
+  earlier?: Array<Pick<InstallAttempt, "version" | "at" | "way"> & { code: number | null }>;
 }
 
 export interface InstallAttemptStore {
@@ -463,6 +465,9 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     }
     if (!attempt) return 0;
     const installed = compareVersions(attempt.version, this.#options.currentVersion) <= 0;
+    for (const { code, ...before } of attempt.told ? [] : (attempt.earlier ?? [])) {
+      this.#tellOutcome({ ...before, count: 1 }, false, code);
+    }
     if (!attempt.told) {
       this.#tellOutcome(
         attempt,
@@ -527,6 +532,10 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   #noteFound(version: string): void {
     if (this.#found === version) return;
     this.#found = version;
+    // The same update is found again at every start until it is in: it counts once.
+    const record = this.#readRecord();
+    if (record.found === version) return;
+    this.#writeRecord({ ...record, found: version });
     this.emit("step", { step: "found" });
   }
 
@@ -769,6 +778,24 @@ type OptionalOption =
   | "unsupportedMessage";
 
 /** Keeps the last install attempt in `<dir>/update-attempt.json` (written before the app quits). */
+function installWay(way: unknown): { way?: UpdateWay } {
+  return way === "on-quit" || way === "on-start" || way === "restart-button" ? { way } : {};
+}
+
+function earlierTry(value: unknown): NonNullable<InstallAttempt["earlier"]> {
+  if (typeof value !== "object" || value === null) return [];
+  const { version, at, way, code } = value as Record<string, unknown>;
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+/.test(version)) return [];
+  return [
+    {
+      version,
+      at: typeof at === "string" ? at : "",
+      ...installWay(way),
+      code: typeof code === "number" ? code : null,
+    },
+  ];
+}
+
 export function fileInstallAttemptStore(dir: string): InstallAttemptStore {
   const file = join(dir, "update-attempt.json");
   return {
@@ -780,15 +807,16 @@ export function fileInstallAttemptStore(dir: string): InstallAttemptStore {
         return null;
       }
       if (typeof parsed !== "object" || parsed === null) return null;
-      const { version, count, at, way, atStart, told } = parsed as Record<string, unknown>;
+      const { version, count, at, way, atStart, told, earlier } = parsed as Record<string, unknown>;
       if (typeof version !== "string" || !/^\d+\.\d+\.\d+/.test(version)) return null;
       return {
         version,
         count: typeof count === "number" && count > 0 ? Math.floor(count) : 1,
         at: typeof at === "string" ? at : "",
-        ...(way === "on-quit" || way === "on-start" || way === "restart-button" ? { way } : {}),
+        ...installWay(way),
         ...(atStart === true ? { atStart } : {}),
         ...(told === true ? { told } : {}),
+        ...(Array.isArray(earlier) ? { earlier: earlier.flatMap(earlierTry) } : {}),
       };
     },
     write(attempt) {

@@ -69,6 +69,28 @@ describe("KnowledgeService", () => {
     }
   });
 
+  it("does not rest for hours when the clock was set back", async () => {
+    const slow = new KnowledgeService(join(tmp, "clock"), { restMs: () => 30 });
+    const real = Date.now;
+    try {
+      await slow.initialize();
+      const [base] = await slow.create({ name: "Docs", workspaceId: "w" });
+      const docs = await docsFolder();
+      const later = real() + 3_600_000;
+      let set = false;
+      Date.now = () => (set ? real() : later);
+      const ready = () =>
+        (slow.list()[0]?.sources ?? []).filter((source) => source.status === "ready").length;
+      await slow.addFolder(base?.id ?? "", docs);
+      await expect.poll(() => ready()).toBeGreaterThan(0);
+      set = true;
+      await expect.poll(() => ready(), { timeout: 3_000 }).toBeGreaterThan(2);
+    } finally {
+      Date.now = real;
+      slow.close();
+    }
+  });
+
   it("indexes a folder in the background and answers searches with citations", async () => {
     const [base] = await service.create({ name: "Company docs", workspaceId: "my-business" });
     expect(base).toMatchObject({ name: "Company docs", privacy: "coworkers", botIds: [] });

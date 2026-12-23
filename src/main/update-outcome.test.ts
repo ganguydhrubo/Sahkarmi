@@ -91,6 +91,16 @@ describe("the reason of a failed update (A15 point 1)", () => {
     expect(steps.map((one) => one.step)).toEqual(["found", "downloaded"]);
   });
 
+  it("counts the same found update once, however often the app is opened", () => {
+    const seen = [1, 2].map(() => {
+      const { stub, service, steps } = make("1.0.0", { autoDownload: () => false });
+      service.start(false);
+      stub.emit("update-available", { version: "1.1.0" });
+      return steps.map((one) => one.step);
+    });
+    expect(seen).toEqual([["found"], []]);
+  });
+
   it("gives one event for a feed that always fails, and checks slow down (point 2)", async () => {
     vi.useFakeTimers();
     const { stub, service, steps } = make("1.0.0", { initialCheckDelayMs: 1_000 });
@@ -149,6 +159,20 @@ describe("an update that was downloaded but never installed (A15 point 3)", () =
     const second = run();
     expect(await second.done).toBe(false);
     expect(second.launch).not.toHaveBeenCalled();
+  });
+
+  it("still counts the failure before it, when the next try starts before anyone was told", async () => {
+    waiting();
+    const attempts = fileInstallAttemptStore(dir);
+    attempts.write({ version: "1.2.0", count: 2, at: "2026-12-01T10:00:00Z", way: "on-quit" });
+    const result = () => ({ version: "1.2.0", code: 2 });
+    expect(await run({ result }).done).toBe(true);
+    const { service, steps } = make("1.2.0");
+    service.start(false);
+    expect(steps).toMatchObject([
+      { step: "install-failed", way: "on-quit", reason: "file-in-use", code: 2 },
+      { step: "installed", way: "on-start" },
+    ]);
   });
 
   it("never runs a damaged file and lets it be fetched again", async () => {

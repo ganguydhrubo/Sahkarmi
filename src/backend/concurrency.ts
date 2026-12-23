@@ -46,6 +46,8 @@ export interface SlotInput {
   step: MemoryStep;
   /** Memory that may still be used: free now, minus the reserve and what just started. */
   roomMb: number;
+  /** What is left of the owner's own memory limit for Sahkarmi; no limit when not given. */
+  limitRoomMb?: number;
   /** What this coworker adds: 0 when its program is already open. */
   costMb: number;
 }
@@ -63,7 +65,10 @@ export function slotFor(input: SlotInput): "free" | "busy" | "memory" {
   if (input.working >= Math.max(1, input.limit)) return "busy";
   if (input.kind === "owner") return "free";
   if (input.step === "critical") return "memory";
-  if (input.step === "short") return input.backgroundWorking > 0 ? "memory" : "free";
+  // One background task may always go beside the owner's work, within the owner's own limit.
+  const underLimit = input.costMb <= Math.max(0, input.limitRoomMb ?? Number.POSITIVE_INFINITY);
+  if (input.backgroundWorking === 0 && underLimit) return "free";
+  if (input.step === "short") return "memory";
   return input.costMb <= Math.max(0, input.roomMb) ? "free" : "memory";
 }
 

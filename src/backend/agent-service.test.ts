@@ -2944,6 +2944,27 @@ describe.sequential("AgentService", () => {
     expect(runs[0]).toMatchObject({ outcome: "interrupted", failReason: "stopped-by-you" });
   });
 
+  it("does not start another AI program for a message that has to wait for memory anyway", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await store.getOrCreate("asha-accounts");
+    await store.updateBot({ botId: "asha-accounts", model: "claude-sonnet-5" });
+    const GB = 1024 ** 3;
+    setMemoryProbe({ free: () => 0.3 * GB, total: () => 8 * GB });
+    try {
+      await service.sendMessage({ botId: "chief", text: "First" });
+      await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "running");
+      const ensure = vi.spyOn(service, "ensureProvider").mockResolvedValue();
+      await service.sendMessage({ botId: "asha-accounts", text: "Second", origin: "routine" });
+      await eventually(() => service?.listQueue("asha-accounts").waitsFor === "memory");
+      expect(ensure).not.toHaveBeenCalled();
+      ensure.mockRestore();
+    } finally {
+      setMemoryProbe(null);
+    }
+  });
+
   it("waits for free memory instead of starting more work on a full PC, then starts by itself", async () => {
     const { store, mailbox } = openStores();
     service = new AgentService(store, mailbox, quietBrowser());
@@ -3121,7 +3142,8 @@ describe.sequential("AgentService", () => {
     let free = 1_600 * MB;
     setMemoryProbe({ free: () => free, total: () => 8 * 1024 * MB });
     try {
-      await service.sendMessage({ botId: "chief", text: "One" });
+      // One background task always goes; the second one needs room.
+      await service.sendMessage({ botId: "chief", text: "One", origin: "routine" });
       await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "running");
       await service.sendMessage({ botId: "asha-accounts", text: "Two", origin: "routine" });
       await eventually(() =>

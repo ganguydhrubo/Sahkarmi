@@ -53,6 +53,12 @@ describe("a place for one more coworker (A16)", () => {
   it("short of memory, one background task at a time; housekeeping pauses from tight on", () => {
     expect(slot({ step: "short", backgroundWorking: 0, roomMb: 0 })).toBe("free");
     expect(slot({ step: "short", backgroundWorking: 1 })).toBe("memory");
+    // With more memory free it is never stricter, and the owner's own limit counts in every step.
+    expect(slot({ step: "tight", backgroundWorking: 0, roomMb: 0 })).toBe("free");
+    for (const step of ["free", "tight", "short"] as const) {
+      const full = { backgroundWorking: 0, roomMb: -50, limitRoomMb: -50 };
+      expect(slot({ step, ...full })).toBe("memory");
+    }
     expect(slot({ step: "tight", kind: "housekeeping", working: 0 })).toBe("memory");
     expect(slot({ step: "free", kind: "housekeeping" })).toBe("free");
   });

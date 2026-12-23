@@ -12,15 +12,25 @@ import { type CountGroupName, countKey } from "../shared/usage-counts";
 
 type Recorder = (name: string, fields?: Record<string, unknown>) => void;
 let recorder: Recorder | null = null;
+/**
+ * What happened before the recorder was there (how the last update ended is known first). Held
+ * in memory only; the recorder itself drops everything when usage data is off.
+ */
+let early: Array<[string, Record<string, unknown> | undefined]> | null = [];
+const EARLY_MAX = 50;
 
 /** The one place events go; null while usage data is off or not ready (events are dropped). */
 export function setUsageRecorder(next: Recorder | null): void {
   recorder = next;
+  const waiting = next ? early : null;
+  early = null;
+  for (const [name, fields] of waiting ?? []) noteUsage(name, fields);
 }
 
 /** Adds one event. Never throws, never blocks. */
 export function noteUsage(name: string, fields?: Record<string, unknown>): void {
   try {
+    if (!recorder && early && early.length < EARLY_MAX) early.push([name, fields]);
     recorder?.(name, fields);
   } catch {
     // Usage data never gets in the way of the app.

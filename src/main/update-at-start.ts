@@ -48,6 +48,8 @@ export async function updateAtStart(options: {
   /** An installer that already works, or its helper. */
   installing: () => Promise<boolean>;
   launch: (installer: string, version: string) => Promise<void>;
+  /** What the helper of the last try left behind; read before a new try takes its place. */
+  result?: () => { version: string; code: number } | null;
   showLine: () => void;
 }): Promise<boolean> {
   const { dir, currentVersion, attempts } = options;
@@ -65,6 +67,20 @@ export async function updateAtStart(options: {
     await rm(join(dir, "update-info.json"), { force: true }).catch(() => undefined);
     return false;
   }
+  const result = last && !last.told ? (options.result?.() ?? null) : null;
+  // That try failed without anyone hearing of it yet: it is counted at the next normal start.
+  const earlier =
+    last && !last.told && compareVersions(last.version, currentVersion) > 0
+      ? [
+          ...(last.earlier ?? []),
+          {
+            version: last.version,
+            at: last.at,
+            ...(last.way ? { way: last.way } : {}),
+            code: result?.version === last.version ? result.code : null,
+          },
+        ].slice(-5)
+      : [];
   try {
     // Written first: if this cannot be kept, a bad installer could be tried at every start.
     attempts.write({
@@ -73,6 +89,7 @@ export async function updateAtStart(options: {
       at: new Date().toISOString(),
       way: "on-start",
       atStart: true,
+      ...(earlier.length > 0 ? { earlier } : {}),
     });
   } catch {
     return false;

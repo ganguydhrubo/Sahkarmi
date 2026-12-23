@@ -153,7 +153,8 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
   #initialized = false;
   #queue: IndexJob[] = [];
   #pumping = false;
-  #lastIndexedAt = 0;
+  /** By the clock that only goes forward: a PC clock set back must not turn it into hours. */
+  #lastIndexedAt = Number.NEGATIVE_INFINITY;
   /** Ends a rest between two files early: a file added by hand, or the app closing. */
   #wake: (() => void) | null = null;
   readonly #restMs: () => number;
@@ -910,7 +911,7 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
         // What the owner added by hand goes first and never waits.
         const byHand = this.#queue.find((entry) => !entry.quiet);
         const rest =
-          byHand || this.#hurried ? 0 : this.#restMs() - (Date.now() - this.#lastIndexedAt);
+          byHand || this.#hurried ? 0 : this.#restMs() - (performance.now() - this.#lastIndexedAt);
         if (rest > 0) {
           await new Promise<void>((resolveWait) => {
             const timer = setTimeout(resolveWait, rest);
@@ -930,7 +931,7 @@ export class KnowledgeService extends EventEmitter implements KnowledgeApi {
         } catch (error) {
           this.emit("log", `knowledge indexing failed: ${String(error)}`);
         }
-        this.#lastIndexedAt = Date.now();
+        this.#lastIndexedAt = performance.now();
         this.#queue = this.#queue.filter((entry) => entry !== job);
         if (this.#closed) break;
         this.#changedSoon(job.kbId);
