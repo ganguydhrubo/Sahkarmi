@@ -91,6 +91,7 @@ const STUB_SWITCHES = [
   "SAHKARMI_FAKE_EXIT_ON_TURN",
   "SAHKARMI_FAKE_EXIT_ONCE_FILE",
   "SAHKARMI_FAKE_EXIT_WHEN_FILE",
+  "SAHKARMI_FAKE_RESTART_DELAY",
   "SAHKARMI_FAKE_FAIL_TURNS",
   "SAHKARMI_FAKE_REFUSE_STARTS",
   "SAHKARMI_FAKE_FAIL_MESSAGE",
@@ -3580,6 +3581,30 @@ describe.sequential("AgentService", () => {
     expect((await readFile(calls, "utf8").catch(() => "")).length).toBe(before);
   }, 20_000);
 
+  it("starts an AI that ended only once more when the chat is opened meanwhile", async () => {
+    process.env.SAHKARMI_FAKE_EXIT_ON_TURN = "1";
+    process.env.SAHKARMI_FAKE_EXIT_ONCE_FILE = join(workDir, "fake-exit-once");
+    process.env.SAHKARMI_FAKE_RESTART_DELAY = "1200";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Answer after restart";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const events: AgentEvent[] = [];
+    service.on("event", (event) => events.push(event));
+    await service.initialize();
+    const starts = async () =>
+      (await codexTraffic()).filter((message) => message.method === "initialize").length;
+    const before = await starts();
+    await service.sendMessage({ botId: "chief", text: "Crash on turn 1" });
+    await eventually(() =>
+      events.some((event) => event.type === "error" && event.code === "codex_exited"),
+    );
+    // Opening the chat starts the AI at once; the restart half a second later joins that start.
+    await service.readConversation("chief");
+    await eventually(() => service?.getStatus().phase === "ready");
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect((await starts()) - before).toBe(1);
+  }, 40_000);
+
   it("starts queued messages after restart when provider process exits mid-turn", async () => {
     // The first engine exits on its first turn; the restarted one answers. Set up front: changing
     // the environment after the exit raced the restart, which could start with the old settings.
@@ -3609,8 +3634,11 @@ describe.sequential("AgentService", () => {
     );
 
     // Coworker's activeTurnId must be cleared so it is not stuck busy
+    // (reading waits for the restart, so the next message may have its own turn already).
+    const crashed = service.listQueue("chief").deliveries[0]?.turnId;
     const snapshot = await service.readConversation("chief");
-    expect(snapshot.activeTurnId).toBeNull();
+    expect(crashed).toBeTruthy();
+    expect(snapshot.activeTurnId).not.toBe(crashed);
 
     // Service reconnects codex (exponential back-off, a fresh fake process, a new thread) and
     // resumes draining the queue. Under a full parallel suite this takes well over ten seconds.
@@ -4571,7 +4599,12 @@ function readThread(request) {
 }
 
 const handlers = {
-  initialize: (request) => answer(request.id, {}),
+  initialize: (request) => {
+    // A start after an exit can be made slow, as on a busy PC.
+    const slow = exitMarker && fs.existsSync(exitMarker) ? number("SAHKARMI_FAKE_RESTART_DELAY", 0) : 0;
+    if (slow) after(slow, () => answer(request.id, {}));
+    else answer(request.id, {});
+  },
   "account/read": (request) => answer(request.id, { account: { type: "chatgpt", email: "codex@example.com" } }),
   "account/rateLimits/read": (request) =>
     answer(request.id, {

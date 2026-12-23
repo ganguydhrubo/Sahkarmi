@@ -3282,11 +3282,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     });
   }
 
-  async ensureProvider(provider: AgentProvider): Promise<void> {
+  async ensureProvider(
+    provider: AgentProvider,
+    phase: "starting" | "restarting" = "starting",
+  ): Promise<void> {
     if (this.#clients.has(provider)) return;
     let start = this.#providerStarts.get(provider);
     if (!start) {
-      const task: Promise<void> = this.#connect("starting", [provider]).finally(() => {
+      const task: Promise<void> = this.#connect(phase, [provider]).finally(() => {
         if (this.#providerStarts.get(provider) === task) this.#providerStarts.delete(provider);
       });
       this.#providerStarts.set(provider, task);
@@ -4830,7 +4833,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (earlier) clearTimeout(earlier);
     const timer = setTimeout(() => {
       this.#restartTimers.delete(provider);
-      void this.#connect("restarting", [provider]);
+      // Opening its chat may have started it already: a second program would take the place of
+      // the first, and with it the turn that one is working on.
+      void this.ensureProvider(provider, "restarting").catch(() => undefined);
     }, delayMs);
     this.#restartTimers.set(provider, timer);
   }
