@@ -1,6 +1,7 @@
-import { createSignal, Show, untrack } from "solid-js";
+import { createSignal, onMount, Show, untrack } from "solid-js";
 import type { Suggestion } from "../../../backend/suggest/matcher";
 import { type LanguageCode, language } from "../preferences";
+import { noteSuggestion } from "../suggestion-memory";
 import "./suggestion.css";
 
 /**
@@ -9,6 +10,7 @@ import "./suggestion.css";
  * (stored on this PC), and only one chip shows at a time.
  */
 type Words = {
+  site: string;
   allow: string;
   letUse: string;
   "new-api": string;
@@ -28,6 +30,7 @@ type Words = {
 
 export const WORDS: Record<LanguageCode, Words> = {
   en: {
+    site: "{coworker} opened {name} in the browser. Connecting it is faster and more reliable.",
     allow: "This coworker cannot use your {name} yet.",
     letUse: "Let it use this",
     "new-api": "Add the {name} API: paste the link to its documentation.",
@@ -45,6 +48,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} is connected now. Please carry on with the same task.",
   },
   hi: {
+    site: "{coworker} ने {name} ब्राउज़र में खोला। इसे जोड़ना ज़्यादा तेज़ और भरोसेमंद है।",
     allow: "यह सहकर्मी अभी आपका {name} इस्तेमाल नहीं कर सकता।",
     letUse: "इस्तेमाल करने दें",
     "new-api": "{name} API जोड़ें: उसके दस्तावेज़ का लिंक पेस्ट करें।",
@@ -62,6 +66,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} अब जुड़ गया है। कृपया वही काम आगे बढ़ाएँ।",
   },
   bn: {
+    site: "{coworker} ব্রাউজারে {name} খুলেছিল। যুক্ত করলে কাজ দ্রুত আর নির্ভুল হয়।",
     allow: "এই সহকর্মী এখনো আপনার {name} ব্যবহার করতে পারে না।",
     letUse: "ব্যবহার করতে দিন",
     "new-api": "{name} API যোগ করুন: তার ডকুমেন্টেশনের লিংক দিন।",
@@ -79,6 +84,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} এখন যুক্ত হয়েছে। একই কাজ চালিয়ে যান।",
   },
   ar: {
+    site: "فتح {coworker} {name} في المتصفح. ربطه أسرع وأوثق.",
     allow: "هذا الزميل لا يستطيع استخدام {name} الخاص بك بعد.",
     letUse: "اسمح له",
     "new-api": "أضف واجهة {name}: الصق رابط توثيقها.",
@@ -96,6 +102,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "تم ربط {name}. تابع المهمة نفسها من فضلك.",
   },
   de: {
+    site: "{coworker} hat {name} im Browser geöffnet. Verbunden geht es schneller und sicherer.",
     allow: "Dieser Kollege darf dein {name} noch nicht nutzen.",
     letUse: "Nutzen lassen",
     "new-api": "{name}-API hinzufügen: Link zur Dokumentation einfügen.",
@@ -113,6 +120,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} ist jetzt verbunden. Bitte mach mit derselben Aufgabe weiter.",
   },
   es: {
+    site: "{coworker} abrió {name} en el navegador. Conectarlo es más rápido y fiable.",
     allow: "Este compañero aún no puede usar tu {name}.",
     letUse: "Permitirlo",
     "new-api": "Añade la API {name}: pega el enlace a su documentación.",
@@ -130,6 +138,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} ya está conectado. Sigue con la misma tarea, por favor.",
   },
   fr: {
+    site: "{coworker} a ouvert {name} dans le navigateur. Le connecter est plus rapide et plus fiable.",
     allow: "Ce collègue ne peut pas encore utiliser votre {name}.",
     letUse: "L'autoriser",
     "new-api": "Ajoutez l'API {name} : collez le lien de sa documentation.",
@@ -147,6 +156,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} est connecté. Continuez la même tâche, s'il vous plaît.",
   },
   he: {
+    site: "{coworker} פתח את {name} בדפדפן. חיבור מהיר ואמין יותר.",
     allow: "העמית הזה עדיין לא יכול להשתמש ב-{name} שלך.",
     letUse: "לאפשר",
     "new-api": "הוסף את ה-API של {name}: הדבק קישור לתיעוד.",
@@ -164,6 +174,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} מחובר עכשיו. המשך באותה משימה בבקשה.",
   },
   it: {
+    site: "{coworker} ha aperto {name} nel browser. Collegarlo è più veloce e affidabile.",
     allow: "Questo collega non può ancora usare il tuo {name}.",
     letUse: "Consenti",
     "new-api": "Aggiungi l'API {name}: incolla il link alla documentazione.",
@@ -181,6 +192,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} ora è collegato. Continua con lo stesso compito, per favore.",
   },
   ja: {
+    site: "{coworker} は {name} をブラウザで開きました。接続すると速くて確実です。",
     allow: "この同僚はまだ {name} を使えません。",
     letUse: "使えるようにする",
     "new-api": "{name} API を追加: ドキュメントのリンクを貼り付けてください。",
@@ -198,6 +210,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} を接続しました。同じ作業を続けてください。",
   },
   ko: {
+    site: "{coworker}이(가) 브라우저에서 {name}을(를) 열었습니다. 연결하면 더 빠르고 안정적입니다.",
     allow: "이 동료는 아직 {name}을(를) 사용할 수 없습니다.",
     letUse: "사용 허용",
     "new-api": "{name} API 추가: 문서 링크를 붙여 넣으세요.",
@@ -215,6 +228,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name}이(가) 연결되었습니다. 같은 작업을 계속해 주세요.",
   },
   nl: {
+    site: "{coworker} opende {name} in de browser. Koppelen is sneller en betrouwbaarder.",
     allow: "Deze collega mag je {name} nog niet gebruiken.",
     letUse: "Toestaan",
     "new-api": "Voeg de {name}-API toe: plak de link naar de documentatie.",
@@ -232,6 +246,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} is nu gekoppeld. Ga verder met dezelfde taak.",
   },
   pl: {
+    site: "{coworker} otworzył(a) {name} w przeglądarce. Połączenie jest szybsze i pewniejsze.",
     allow: "Ten współpracownik nie może jeszcze używać {name}.",
     letUse: "Pozwól",
     "new-api": "Dodaj API {name}: wklej link do dokumentacji.",
@@ -249,6 +264,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} jest już połączony. Kontynuuj to samo zadanie.",
   },
   pt: {
+    site: "{coworker} abriu {name} no navegador. Conectar é mais rápido e confiável.",
     allow: "Este colega ainda não pode usar o seu {name}.",
     letUse: "Permitir",
     "new-api": "Adicione a API {name}: cole o link da documentação.",
@@ -266,6 +282,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} está conectado. Continue a mesma tarefa, por favor.",
   },
   ru: {
+    site: "{coworker}: {name} открыт в браузере. Подключить его быстрее и надёжнее.",
     allow: "Этот коллега пока не может использовать ваш {name}.",
     letUse: "Разрешить",
     "new-api": "Добавьте API {name}: вставьте ссылку на документацию.",
@@ -283,6 +300,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} подключён. Продолжайте ту же задачу.",
   },
   tr: {
+    site: "{coworker}, {name} uygulamasını tarayıcıda açtı. Bağlamak daha hızlı ve güvenilir.",
     allow: "Bu iş arkadaşı {name} öğenizi henüz kullanamıyor.",
     letUse: "İzin ver",
     "new-api": "{name} API'sini ekleyin: belge bağlantısını yapıştırın.",
@@ -300,6 +318,7 @@ export const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} artık bağlı. Lütfen aynı göreve devam et.",
   },
   zh: {
+    site: "{coworker} 在浏览器中打开了 {name}。连接后更快更可靠。",
     allow: "这位同事还不能使用你的 {name}。",
     letUse: "允许使用",
     "new-api": "添加 {name} API：粘贴其文档链接。",
@@ -318,42 +337,13 @@ export const WORDS: Record<LanguageCode, Words> = {
   },
 };
 
-const MUTE_KEY = "sahkarmi:suggest-muted";
-const MUTE_MS = 30 * 24 * 60 * 60 * 1000;
-
-/** Ids put off with "Not now" in the last 30 days. */
-export function mutedSuggestions(now = Date.now()): string[] {
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(MUTE_KEY) ?? "{}") as Record<
-      string,
-      number
-    >;
-    return Object.entries(stored)
-      .filter(([, at]) => typeof at === "number" && now - at < MUTE_MS)
-      .map(([id]) => id);
-  } catch {
-    return [];
-  }
-}
-
-function mute(id: string): void {
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(MUTE_KEY) ?? "{}") as Record<
-      string,
-      number
-    >;
-    stored[id] = Date.now();
-    window.localStorage.setItem(MUTE_KEY, JSON.stringify(stored));
-  } catch {
-    // Without storage it may show again next time.
-  }
-}
-
 export default function SuggestionChip(props: {
   suggestion: Suggestion;
   /** Opens the normal, safe flow for it (sign-in page, guided install, key card, Marketplace).
    * True when it is done and works: the task then goes on by itself. */
   onAct: (suggestion: Suggestion) => Promise<boolean | undefined>;
+  /** The name of the coworker, for "Riya opened Google Sheets in the browser". */
+  coworker?: string;
   /** It was connected while another chat was open: only "carry on" is left to press. */
   ready?: boolean;
   /** Tells the coworker it is connected, so the same task carries on without retyping. */
@@ -362,11 +352,20 @@ export default function SuggestionChip(props: {
 }) {
   const words = () => WORDS[language()] ?? WORDS.en;
   const [acted, setActed] = createSignal(untrack(() => props.ready) === true);
-  const fill = (text: string) => text.replace("{name}", props.suggestion.name);
+  const fill = (text: string) =>
+    text
+      .replace("{coworker}", props.coworker ?? "")
+      .replace("{name}", props.suggestion.name)
+      .trim();
+  onMount(() => noteSuggestion(props.suggestion, "shown"));
   return (
     <div class="suggestion-chip" role="status">
       <span>
-        {fill(words()[props.suggestion.kind])}
+        {fill(
+          props.suggestion.why === "site" && props.coworker
+            ? words().site
+            : words()[props.suggestion.kind],
+        )}
         <Show when={props.suggestion.needsKey}> {words().needsKey}</Show>
       </span>
       <Show
@@ -377,6 +376,7 @@ export default function SuggestionChip(props: {
             class="button-secondary"
             onClick={() => {
               setActed(true);
+              noteSuggestion(props.suggestion, "taken");
               const text = fill(words().carryOnMessage);
               const carryOn = props.onCarryOn;
               void props.onAct(props.suggestion).then(
@@ -407,7 +407,7 @@ export default function SuggestionChip(props: {
         type="button"
         class="link-button"
         onClick={() => {
-          mute(props.suggestion.id);
+          noteSuggestion(props.suggestion, "closed");
           props.onClose();
         }}
       >

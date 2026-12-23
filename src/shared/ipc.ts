@@ -330,6 +330,7 @@ export const IPC_CHANNELS = {
   systemNoticeShow: "system-notice:show",
   suggestForMessage: "suggest:for-message",
   suggestForSteps: "suggest:for-steps",
+  suggestAfterTask: "suggest:after-task",
   undoLastChanges: "undo:last-changes",
   undoFiles: "undo:files",
   undoTurn: "undo:turn",
@@ -3432,8 +3433,18 @@ export interface SahkarmiDesktopApi {
     forMessage: (input: {
       text: string;
       muted: string[];
+      mutedKinds?: string[];
       botId?: string;
       language?: string;
+    }) => Promise<import("../backend/suggest/matcher").Suggestion | null>;
+    /** After a task: what the coworker lacked, from the sites it opened and what it said. */
+    afterTask: (input: {
+      sites: string[];
+      reply: string;
+      muted: string[];
+      mutedKinds?: string[];
+      botId: string;
+      language: string;
     }) => Promise<import("../backend/suggest/matcher").Suggestion | null>;
     /** What each step of a workflow or routine needs and does not have yet. */
     forSteps: (input: {

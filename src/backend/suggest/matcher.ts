@@ -4,7 +4,7 @@ import { CONNECTOR_PRESETS } from "../../shared/mcp-presets";
 import type { ResourceKind } from "../../shared/resource-access";
 import { SKILL_PACKS } from "../../shared/skill-packs";
 import { COMPOSIO_CATALOG } from "../integrations/composio-catalog";
-import { APP_ALIASES, APP_WORK, PLAIN_WORDS } from "../integrations/composio-match";
+import { APP_ALIASES, APP_SITES, APP_WORK, PLAIN_WORDS } from "../integrations/composio-match";
 import { bestWork, type WorkEntry } from "./work-index";
 
 /**
@@ -40,7 +40,7 @@ export interface Suggestion {
   id: string;
   name: string;
   /** Why, in a few English words for the log; the window words it in the person's language. */
-  why: "named" | "work";
+  why: "named" | "work" | "site";
   /** With "allow": what kind of thing the coworker is let to use. */
   resource?: ResourceKind;
   /** The app needs its own plan, a Composio key or a key of the person's (said before Connect). */
@@ -58,6 +58,8 @@ export interface SuggestContext {
   category?: string;
   /** Words for kinds of work in the person's language (see `suggest-words`), by entry id. */
   words?: Readonly<Record<string, string>>;
+  /** Kinds this person closes again and again and never takes up (point 7). */
+  mutedKinds?: ReadonlySet<string>;
   /** Only what the work cannot be done without: an app, a tool, an API, or leave to use one. */
   needsOnly?: boolean;
   /** The owner's own APIs, tools and skills. */
@@ -131,7 +133,7 @@ export function suggestFor(message: string, context: SuggestContext = {}): Sugge
       if (index === 0 && PLAIN_WORDS.has(form)) return false;
       return named(text, form);
     });
-    if (hit) {
+    if (hit && !context.mutedKinds?.has("app")) {
       return { kind: "app", id: app.slug, name: app.name, why: "named", needsKey: app.needsKey };
     }
   }
@@ -141,6 +143,7 @@ export function suggestFor(message: string, context: SuggestContext = {}): Sugge
   const best = bestWork(withOwn(own), message, {
     skip: (entry) =>
       Boolean(skip(entry.id)) ||
+      Boolean(context.mutedKinds?.has(entry.kind)) ||
       (context.needsOnly === true && (entry.kind === "coworker" || entry.kind === "pack")) ||
       // A ready coworker is no help to one that already does this kind of work.
       (entry.kind === "coworker" && Boolean(context.category) && entry.group === context.category),
@@ -274,4 +277,32 @@ function withOwn(own: readonly OwnResource[]): WorkEntry[] {
     ...catalog,
   ];
   return ownEntries;
+}
+
+/** "I cannot reach it", "it is not connected": the coworker says itself what it lacks. */
+const LACKS =
+  /not connected|(?:can(?:no|')t|unable to|could not|couldn't) (?:access|reach|connect|open|use)|(?:no|don't have|do not have|without) access|जुड़ा नहीं|एक्सेस नहीं|যুক্ত নেই|অ্যাক্সেস নেই|nicht verbunden|keinen Zugriff|pas connecté|pas accès|no está conectad|no tengo acceso|não está conectad|não tenho acesso|non è collegat|non ho accesso|niet gekoppeld|geen toegang|nie jest połączon|nie mam dostępu|не подключ|нет доступа|bağlı değil|erişimim yok|غير متصل|لا يمكنني الوصول|לא מחובר|אין לי גישה|接続されていません|アクセスできません|연결되어 있지 않|접근할 수 없|未连接|无法访问/iu;
+
+/**
+ * After a task: the coworker opened a site a connected app does better, or said it lacks
+ * something. Only an app, a tool or an API then; never a coworker or a skill (C0b point 2).
+ */
+export function suggestAfter(
+  done: { sites: readonly string[]; reply: string },
+  context: SuggestContext = {},
+): Suggestion | null {
+  for (const site of done.sites) {
+    const slug = APP_SITES.find(([place]) =>
+      site.replace(/^https?:\/\/(?:www\.)?/i, "").startsWith(place),
+    )?.[1];
+    if (!slug || context.have?.has(slug) || context.muted?.has(slug)) continue;
+    const app = appIndex().find((entry) => entry.slug === slug);
+    if (app && !context.mutedKinds?.has("app")) {
+      return { kind: "app", id: slug, name: app.name, why: "site", needsKey: app.needsKey };
+    }
+  }
+  const lacking = done.reply.split(/(?<=[.!?।。\n])\s*/u).find((line) => LACKS.test(line));
+  if (!lacking) return null;
+  const found = suggestFor(lacking, { ...context, needsOnly: true });
+  return found?.why === "named" ? found : null;
 }

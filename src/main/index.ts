@@ -2335,12 +2335,19 @@ function registerIpcHandlers(
         };
       });
   };
+  const idSet = (value: unknown) =>
+    new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
   /** One question for the matcher, with everything this PC knows (C0b). */
   const suggestWith = async (
-    asks: Array<{ text: string; botId?: unknown }>,
-    options: { language: unknown; muted?: ReadonlySet<string>; needsOnly?: boolean },
+    asks: Array<{ text: string; botId?: unknown; sites?: string[] }>,
+    options: {
+      language: unknown;
+      muted?: ReadonlySet<string>;
+      mutedKinds?: ReadonlySet<string>;
+      needsOnly?: boolean;
+    },
   ): Promise<Array<Suggestion | null>> => {
-    const [{ suggestFor }, { workWords }, status, apps] = await Promise.all([
+    const [{ suggestAfter, suggestFor }, { workWords }, status, apps] = await Promise.all([
       import("../backend/suggest/matcher"),
       import("../shared/suggest-words"),
       composio.getStatus().catch(() => null),
@@ -2357,9 +2364,10 @@ function registerIpcHandlers(
       const text = ask.text.slice(0, 4_000);
       const bot = bots.find((candidate) => candidate.id === ask.botId);
       if (bot && !owned.has(bot.id)) owned.set(bot.id, await ownResources(bot));
-      const found = suggestFor(text, {
+      const context = {
         have,
         muted: options.muted,
+        mutedKinds: options.mutedKinds,
         needsOnly: options.needsOnly,
         own: bot ? owned.get(bot.id) : undefined,
         about: bot ? `${bot.role} ${bot.description}` : undefined,
@@ -2368,7 +2376,10 @@ function registerIpcHandlers(
           typeof options.language === "string" ? options.language : "en",
           text,
         ),
-      });
+      };
+      const found = ask.sites
+        ? suggestAfter({ sites: ask.sites, reply: text }, context)
+        : suggestFor(text, context);
       // Said before the click: apps need the one free Composio key first.
       answers.push(
         found?.kind === "app" && !status?.configured ? { ...found, needsKey: true } : found,
@@ -2378,12 +2389,20 @@ function registerIpcHandlers(
   };
   handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
     if (!isObject(input) || typeof input.text !== "string") return null;
-    const muted = new Set(
-      Array.isArray(input.muted) ? input.muted.filter((id) => typeof id === "string") : [],
-    );
     const [found] = await suggestWith([{ text: input.text, botId: input.botId }], {
       language: input.language,
-      muted,
+      muted: idSet(input.muted),
+      mutedKinds: idSet(input.mutedKinds),
+    });
+    return found ?? null;
+  });
+  handleTrusted(IPC_CHANNELS.suggestAfterTask, async (input: unknown) => {
+    if (!isObject(input) || typeof input.reply !== "string") return null;
+    const sites = [...idSet(input.sites)].slice(0, 40);
+    const [found] = await suggestWith([{ text: input.reply, botId: input.botId, sites }], {
+      language: input.language,
+      muted: idSet(input.muted),
+      mutedKinds: idSet(input.mutedKinds),
     });
     return found ?? null;
   });

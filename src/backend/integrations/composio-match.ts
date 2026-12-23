@@ -19,6 +19,30 @@ export const APP_ALIASES: Record<string, string[]> = {
   notion: ["নোশন", "नोशन"],
 };
 
+/** Sites a coworker opens in the browser for work a connected app does in one step. */
+export const APP_SITES: ReadonlyArray<readonly [string, string]> = [
+  ["docs.google.com/spreadsheets", "googlesheets"],
+  ["sheets.google.com", "googlesheets"],
+  ["docs.google.com/document", "googledocs"],
+  ["docs.google.com/presentation", "googleslides"],
+  ["drive.google.com", "googledrive"],
+  ["mail.google.com", "gmail"],
+  ["calendar.google.com", "googlecalendar"],
+  ["outlook.live.com", "outlook"],
+  ["outlook.office.com", "outlook"],
+  ["app.slack.com", "slack"],
+  ["notion.so", "notion"],
+  ["trello.com", "trello"],
+  ["app.asana.com", "asana"],
+  ["airtable.com", "airtable"],
+  ["app.hubspot.com", "hubspot"],
+  ["admin.shopify.com", "shopify"],
+  ["github.com", "github"],
+  ["dropbox.com", "dropbox"],
+  ["app.clickup.com", "clickup"],
+  ["linear.app", "linear"],
+];
+
 /** Work that an app does best, for people who do not name the app. */
 export const APP_WORK: Record<string, string[]> = {
   googlecalendar: ["schedule a meeting", "book a meeting", "set up a call"],

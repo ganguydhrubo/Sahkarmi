@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { type OwnResource, suggestFor } from "./matcher";
+import { type OwnResource, suggestAfter, suggestFor } from "./matcher";
 
 /** A made-up API the owner added from its documentation file. */
 const stars: OwnResource = {
@@ -75,5 +75,23 @@ describe("C0b point 11: any API and any tool, also the owner's own", () => {
     expect(suggestFor(message)?.id).toBe("interview-kit-builder");
     expect(suggestFor(message, { about: "HR helper. Writes interview questions." })).toBeNull();
     expect(suggestFor(message, { category: "hr" })?.kind ?? null).not.toBe("coworker");
+  });
+});
+
+describe("C0b point 2: when the coworker struggles", () => {
+  const sheet = "https://docs.google.com/spreadsheets/d/made-up/edit";
+
+  it("offers the app behind a site it had to open by hand", () => {
+    const done = { sites: ["https://example.com", sheet], reply: "Added the rows." };
+    expect(suggestAfter(done)).toMatchObject({ id: "googlesheets", why: "site" });
+    expect(suggestAfter(done, { have: new Set(["googlesheets"]) })).toBeNull();
+    expect(suggestAfter(done, { mutedKinds: new Set(["app"]) })).toBeNull();
+  });
+
+  it("offers what it says it could not reach, and nothing for an ordinary answer", () => {
+    const reply = "The post is ready. Slack is not connected, so I could not send it.";
+    expect(suggestAfter({ sites: [], reply })?.id).toBe("slack");
+    expect(suggestAfter({ sites: [], reply: "I sent the news to Slack." })).toBeNull();
+    expect(suggestAfter({ sites: [], reply: "I could not open the file." })).toBeNull();
   });
 });

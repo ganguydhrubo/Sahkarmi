@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import SuggestionChip, { mutedSuggestions } from "./SuggestionChip";
+import { mutedKinds, mutedSuggestions, noteSuggestion } from "../suggestion-memory";
+import SuggestionChip from "./SuggestionChip";
 
 const slack = {
   kind: "app" as const,
@@ -10,7 +11,7 @@ const slack = {
   needsKey: false,
 };
 
-afterEach(() => window.localStorage.removeItem("sahkarmi:suggest-muted"));
+afterEach(() => window.localStorage.clear());
 
 describe("C0b: the suggestion chip", () => {
   it("opens the normal flow, then carries the same task on without retyping", () => {
@@ -84,5 +85,33 @@ describe("C0b: the suggestion chip", () => {
       />
     ));
     expect(screen.getByRole("status")).toHaveTextContent("Needs your own key.");
+  });
+
+  it("learns on this PC: what is passed over rests, and a kind never taken up goes", () => {
+    for (let time = 0; time < 3; time += 1) noteSuggestion(slack, "shown");
+    expect(mutedSuggestions()).toEqual([]);
+    noteSuggestion(slack, "shown");
+    expect(mutedSuggestions()).toEqual(["slack"]);
+    noteSuggestion(slack, "taken");
+    expect(mutedSuggestions()).toEqual([]);
+    for (const id of ["a", "b", "c", "d"]) noteSuggestion({ id, kind: "coworker" }, "closed");
+    expect(mutedKinds()).toEqual(["coworker"]);
+    noteSuggestion({ id: "e", kind: "coworker" }, "taken");
+    expect(mutedKinds()).toEqual([]);
+  });
+
+  it("says why when the coworker had to use the browser", () => {
+    render(() => (
+      <SuggestionChip
+        suggestion={{ ...slack, id: "googlesheets", name: "Google Sheets", why: "site" }}
+        coworker="Riya"
+        onAct={async () => undefined}
+        onCarryOn={() => undefined}
+        onClose={() => undefined}
+      />
+    ));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Riya opened Google Sheets in the browser. Connecting it is faster and more reliable.",
+    );
   });
 });

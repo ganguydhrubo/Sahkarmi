@@ -2686,12 +2686,51 @@ export function Conversation(props: ConversationProps) {
     carryOn(offer, text);
   async function offerSuggestion(botId: string, text: string) {
     if (!window.sahkarmi.suggest || props.suggestOn === false) return;
-    const { mutedSuggestions } = await import("./SuggestionChip");
+    const { mutedKinds, mutedSuggestions } = await import("../suggestion-memory");
     const found = await window.sahkarmi.suggest
-      .forMessage({ text, muted: mutedSuggestions(), botId, language: language() })
+      .forMessage({
+        text,
+        muted: mutedSuggestions(),
+        mutedKinds: mutedKinds(),
+        botId,
+        language: language(),
+      })
       .catch(() => null);
     if (found && props.bot?.id === botId) setHelpOffer({ botId, found });
   }
+  // C0b point 2: when a task ends, what the coworker lacked: a site it had to open by hand for
+  // work an app does in one step, or something it says it could not reach.
+  createEffect(
+    on(
+      () => [props.activeTurnId, props.bot?.id] as const,
+      ([turnId, botId], before) => {
+        if (turnId || !botId || !before?.[0] || before[1] !== botId) return;
+        if (props.suggestOn === false || !window.sahkarmi.suggest?.afterTask || helpOffer()) return;
+        const asked = props.messages.findLastIndex((message) => message.author === "you");
+        const turn = props.messages.slice(asked + 1);
+        const sites = turn.flatMap((message) =>
+          message.tool?.kind === "browser"
+            ? (message.tool.input?.match(/https?:\/\/[^\s"'\\]+/g) ?? [])
+            : [],
+        );
+        const reply = turn.findLast((message) => message.author === "bot" && message.body)?.body;
+        if (sites.length === 0 && !reply) return;
+        void import("../suggestion-memory").then(async ({ mutedKinds, mutedSuggestions }) => {
+          const found = await window.sahkarmi.suggest
+            ?.afterTask({
+              sites,
+              reply: reply ?? "",
+              muted: mutedSuggestions(),
+              mutedKinds: mutedKinds(),
+              botId,
+              language: language(),
+            })
+            .catch(() => null);
+          if (found && props.bot?.id === botId) setHelpOffer({ botId, found });
+        });
+      },
+    ),
+  );
 
   async function submitMessage(override?: string) {
     const botId = props.bot?.id;
@@ -3665,6 +3704,7 @@ export function Conversation(props: ConversationProps) {
             <Suspense>
               <SuggestionChip
                 suggestion={shown().found}
+                coworker={props.bot?.name}
                 ready={shown().ready}
                 onAct={(found) =>
                   props.onActOnSuggestion?.(found, shown().botId) ?? Promise.resolve(undefined)
