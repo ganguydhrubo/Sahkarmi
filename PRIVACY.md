@@ -112,7 +112,7 @@ What is sent, to the same address as before (the project's Google Apps Script re
       brief, phone message or email started a task, and whether it worked
   18. **approval_decided**: allowed, denied or always, and the kind of step; **task_rated**: thumbs
       up or down and the kind of work; **notification**: its kind, and shown or clicked;
-      **first_task_shown**: the first task suggestion was on screen
+      **first_task_shown**, once per install: a place to give a first task was on screen
   19. **question_answered**, **question_skipped**, **note_seen**, **note_clicked**,
       **pro_interest**, **pro_vote**, **pro_price**, **pro_button**, **waitlist_joined**: what you
       did with a question, note or offer from the notes file: its number and the number of your
