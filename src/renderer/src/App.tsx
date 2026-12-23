@@ -54,7 +54,6 @@ import type { MarketplaceAgent } from "../../shared/marketplace";
 import type { MemoryCrowd } from "../../shared/memory-crowd";
 import type { Pack, PackSource } from "../../shared/pack";
 import type { PracticeJob, ReadyJob } from "../../shared/ready-jobs";
-import { isTeammateReply } from "../../shared/teammate-reply";
 import { vocab } from "./activity-vocab";
 import { aiWord } from "./ai-words";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
@@ -83,7 +82,15 @@ import { playFinishSound } from "./finish-sound";
 import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
 import { announceJobDone } from "./job-done";
-import { lastWorkStopped, newestDelivery } from "./last-work";
+import {
+  inTrouble,
+  lastWorkStopped,
+  newestDelivery,
+  PROBLEM_NOTE_PREFIX,
+  readSeenTrouble,
+  type SeenTrouble,
+  writeSeenTrouble,
+} from "./last-work";
 import { askToLearn } from "./learn-ask";
 import { loadComputerStep } from "./light-way";
 import { memoryWord } from "./memory-words";
@@ -123,6 +130,7 @@ import { rememberSettingsSection } from "./settings-section";
 import { setSuggestionPlaces } from "./suggestion-actions";
 import { teamWork } from "./team-work";
 import { optimistic, showToast } from "./toast";
+import { toolWord } from "./tool-words";
 import {
   modeOfModel,
   noteLink,
@@ -465,6 +473,11 @@ export function App() {
     {},
   );
   const [activeTurns, setActiveTurns] = createSignal<Record<string, string | null>>({});
+  /** Problems the owner has looked at: that coworker is not red for them any more. */
+  const [seenTrouble, setSeenTrouble] = createSignal<Record<string, SeenTrouble>>(
+    readSeenTrouble(),
+  );
+  const [succeeded, setSucceeded] = createSignal<Record<string, number>>({});
   const [unreadReplies, setUnreadReplies] = createSignal<Record<string, number>>({});
   const [recentReplies, setRecentReplies] = createSignal<Record<string, boolean>>({});
   const [queues, setQueues] = createSignal<Record<string, QueueSnapshot>>({});
@@ -1150,6 +1163,7 @@ export function App() {
             firstSample = null;
           return;
         }
+        setSucceeded((current) => ({ ...current, [botId]: Date.now() }));
         if (!event.quiet && startedAt) addReceipt(botId, event.turnId, startedAt);
         if (!event.quiet) announceJobDone();
         // What the person's own history says: the usual next job, and is this a daily one by now?
@@ -1225,26 +1239,32 @@ export function App() {
           ? aiWord(event.tokenLimit.stopped ? "task-limit" : "period-limit", {
               n: event.tokenLimit.limit.toLocaleString(language()),
             })
-          : event.code === "ai_kept_here"
-            ? aiWord("kept-here")
-            : event.wait
-              ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
-              : event.switched
-                ? t(event.switched.resend ? "aiSwitchedResend" : "aiSwitchedOn", {
-                    from: aiName(event.switched.from),
-                    to: aiName(event.switched.to),
-                  })
-                : event.code === "chat_compressed"
-                  ? t("chatCompressed")
-                  : event.code === "task_continues"
-                    ? t("taskContinues")
-                    : event.rerouted
-                      ? t("scheduleRerouted", {
-                          from: event.rerouted.from,
-                          to: event.rerouted.to,
-                          times: String(event.rerouted.times),
-                        })
-                      : event.message;
+          : event.toolsLeft
+            ? toolWord(event.toolsLeft.why, {
+                ai: aiName(event.toolsLeft.ai),
+                names: event.toolsLeft.names,
+                can: event.toolsLeft.can,
+              })
+            : event.code === "ai_kept_here"
+              ? aiWord("kept-here")
+              : event.wait
+                ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
+                : event.switched
+                  ? t(event.switched.resend ? "aiSwitchedResend" : "aiSwitchedOn", {
+                      from: aiName(event.switched.from),
+                      to: aiName(event.switched.to),
+                    })
+                  : event.code === "chat_compressed"
+                    ? t("chatCompressed")
+                    : event.code === "task_continues"
+                      ? t("taskContinues")
+                      : event.rerouted
+                        ? t("scheduleRerouted", {
+                            from: event.rerouted.from,
+                            to: event.rerouted.to,
+                            times: String(event.rerouted.times),
+                          })
+                        : event.message;
         const rerouted = event.rerouted;
         if (rerouted) {
           const undo = () =>
@@ -1253,14 +1273,19 @@ export function App() {
               .catch(() => showToast({ text: t("toastSaveFailed"), tone: "error" }));
           showToast({ text, undo }, 15_000);
         }
-        appendUiError(event.botId, text, noteTitle(), waiting ? WAIT_NOTE_PREFIX : "ui-");
+        appendUiError(
+          event.botId,
+          text,
+          noteTitle(),
+          waiting ? WAIT_NOTE_PREFIX : INFO_NOTE_PREFIX,
+        );
         if (event.code === "ai_switched") showBackupNote(event.botId, text);
         return;
       }
       case "error": {
         if (!event.botId) return;
         if (event.code === "fallback_model") {
-          appendUiError(event.botId, event.message, noteTitle());
+          appendUiError(event.botId, event.message, noteTitle(), INFO_NOTE_PREFIX);
           showBackupNote(event.botId, event.message);
         } else {
           // A plain line with one next step goes above the AI's own words.
@@ -1618,6 +1643,10 @@ export function App() {
     batch(() => {
       setView("coworker");
       clearReplyIndicators(botId);
+      // Seen: the chat that opens now, and the one the owner looked at until now.
+      const before = activeBotId();
+      if (before && before !== botId) sawTrouble(before);
+      sawTrouble(botId);
       setActiveBotId(botId);
     });
   }
@@ -1671,6 +1700,16 @@ export function App() {
   /** The owner wants to come back to this chat: it counts as unread until it is opened again. */
   function markUnread(botId: string) {
     setUnreadReplies((current) => ({ ...current, [botId]: Math.max(1, current[botId] ?? 0) }));
+  }
+
+  function sawTrouble(botId: string) {
+    const newest = newestDelivery(queues()[botId]);
+    const failed = newest?.status === "failed" ? newest.id : seenTrouble()[botId]?.delivery;
+    setSeenTrouble((current) => ({
+      ...current,
+      [botId]: { at: Date.now(), ...(failed ? { delivery: failed } : {}) },
+    }));
+    writeSeenTrouble(seenTrouble());
   }
 
   function clearReplyIndicators(botId: string) {
@@ -2245,7 +2284,7 @@ export function App() {
     botId: string,
     error: unknown,
     status: string,
-    idPrefix = "ui-",
+    idPrefix = PROBLEM_NOTE_PREFIX,
     fix?: BotMessage["fix"],
   ) {
     // A note the app wrote itself (waiting, another AI took over) is already in plain words.
@@ -2372,14 +2411,15 @@ export function App() {
       ) {
         result[bot.id] = "working";
       } else {
-        const newest = newestDelivery(queue);
-        // A teammate's answer that could not be read does not undo this coworker's own work.
-        const failed = newest?.status === "failed" && !isTeammateReply(newest, queues());
-        // Only real problems count; a note that only tells (the team took the job, a wait) does not.
-        const problems = (uiErrors()[bot.id] ?? []).filter(
-          (note) => !note.id.startsWith(INFO_NOTE_PREFIX) && !note.id.startsWith(WAIT_NOTE_PREFIX),
-        );
-        result[bot.id] = failed || problems.length > 0 ? "error" : "idle";
+        const seen = seenTrouble()[bot.id];
+        const notes = uiErrors()[bot.id] ?? [];
+        const succeededAt = succeeded()[bot.id];
+        const red = inTrouble({
+          ...{ botId: bot.id, queues: queues(), notes },
+          ...(seen ? { seen } : {}),
+          ...(succeededAt ? { succeededAt } : {}),
+        });
+        result[bot.id] = red ? "error" : "idle";
       }
     }
     return result;

@@ -77,6 +77,8 @@ export class SkillLibrary {
 
 /** First line of every skill a coworker wrote, so only those files are ever changed or removed. */
 const LEARNED_MARKER = "<!-- sahkarmi-learned-skill:";
+/** Files that start so are the app's own, not a skill the owner put there. */
+export const OWN_SKILL_MARKS = [LEARNED_MARKER, MARKER];
 const LEARNED_FOLDER = "Learned";
 
 /** True for a note a coworker wrote for itself (save_skill): never a file of an answer. */
@@ -117,10 +119,20 @@ export interface SaveLearnedSkillInput {
 
 /** A stable file name from a skill name: "GST invoice (B2B)" -> "gst-invoice-b2b". */
 export function learnedSkillId(name: string): string {
+  // Accents on Latin letters go; vowel signs of Hindi, Bangla, Arabic and others stay, or two
+  // different names would become one and the later skill would replace the earlier (A19).
+  return slugOf(name.normalize("NFKD").replace(/[\u0300-\u036f]/g, ""), /[^\p{L}\p{N}\p{M}]+/gu);
+}
+
+/** The id a skill got up to 0.42, when vowel signs were dropped. */
+function olderSkillId(name: string): string {
+  return slugOf(name.normalize("NFKD"), /[^\p{L}\p{N}]+/gu);
+}
+
+function slugOf(name: string, others: RegExp): string {
   const slug = name
     .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(others, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
   if (!slug) throw new Error("Give the skill a name.");
@@ -218,7 +230,13 @@ export class LearnedSkills {
 
   async #save(input: SaveLearnedSkillInput): Promise<LearnedSkill> {
     const name = input.name.trim().slice(0, 120);
-    const id = learnedSkillId(name);
+    let id = learnedSkillId(name);
+    const older = olderSkillId(name);
+    if (older !== id) {
+      // A skill of the same name from 0.42 or before is improved, not written a second time.
+      const text = await this.read(older);
+      if (text !== null && parseLearned(older, text)?.name === name) id = older;
+    }
     const steps = input.steps.trim();
     if (!steps) throw new Error("steps is required: the playbook itself.");
     if (looksSecret(steps)) {

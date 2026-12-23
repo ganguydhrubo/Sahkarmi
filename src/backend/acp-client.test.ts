@@ -10,6 +10,7 @@ import {
   DEFAULT_MODEL_FOR_PROVIDER,
 } from "../shared/ipc";
 import {
+  type AcpAgentClient,
   closestEffort,
   MCP_SERVER_SKIPPED_HINT,
   readEffortOption,
@@ -985,6 +986,97 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     }
   });
 
+  describe("the owner's tools really reach the chat (A19 point 2)", () => {
+    const tool = (name: string, transport = "stdio") => ({
+      ...{ name, transport, command: "node", args: [], env: {} },
+      ...(transport === "http" ? { url: "https://tools.example/mcp", headers: {} } : {}),
+    });
+    const sent = async () =>
+      (await readLog())
+        .filter((entry) => entry.method === "session/new" || entry.method === "session/load")
+        .map((entry) =>
+          (entry.params as { mcpServers: Array<{ name: string }> }).mcpServers
+            .map((server) => server.name)
+            .filter((name) => !name.startsWith("sahkarmi")),
+        );
+    async function chat(run: (client: AcpAgentClient, said: unknown[]) => Promise<void>) {
+      const client = createOpenCodeClient(
+        { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
+        join(root, "transcripts"),
+      );
+      const said: unknown[] = [];
+      client.on("notification", ({ method, params }) => {
+        if (method === "sahkarmi/notice" || method === "turn/completed") said.push(params);
+      });
+      client.start();
+      try {
+        await run(client, said);
+      } finally {
+        await client.stop();
+      }
+    }
+    const start = async (client: AcpAgentClient, tools: unknown[]) =>
+      (
+        await client.request<{ thread: { id: string } }>("thread/start", {
+          cwd: root,
+          customMcpServers: tools,
+        })
+      ).thread.id;
+    const say = (client: AcpAgentClient, threadId: string, text: string) =>
+      client.request("turn/start", { threadId, input: [{ type: "text", text }] });
+
+    it.each(["broken-mcp", "broken-quiet"])("leaves out only %s, not the others", (broken) =>
+      chat(async (client, said) => {
+        const threadId = await start(client, [tool("notes"), tool(broken), tool("prices")]);
+        expect((await sent()).at(-1)).toEqual(["notes", "prices"]);
+        await say(client, threadId, "plain answer");
+        await waitFor(() => said.length > 0);
+        expect(said[0]).toMatchObject({ code: "mcp_skipped", why: "failed", names: [broken] });
+      }),
+    );
+
+    it("a tool attached while the chat is open is there for the next message", () =>
+      chat(async (client, said) => {
+        const threadId = await start(client, []);
+        await say(client, threadId, "plain answer please");
+        await waitFor(() => said.length === 1);
+        await client.request("thread/resume", {
+          ...{ threadId, cwd: root },
+          customMcpServers: [tool("notes")],
+        });
+        await say(client, threadId, "plain answer again");
+        await waitFor(() => said.length === 2);
+        expect((await sent()).at(-1)).toEqual(["notes"]);
+        // The AI could not reload its session, so the new one is told what was said.
+        const prompts = (await readLog()).filter((entry) => entry.method === "session/prompt");
+        expect(JSON.stringify(prompts.at(-1))).toContain("Owner: plain answer please");
+        // Nothing changed: the same session goes on.
+        const before = (await sent()).length;
+        await client.request("thread/resume", {
+          ...{ threadId, cwd: root },
+          customMcpServers: [tool("notes")],
+        });
+        await say(client, threadId, "plain answer once more");
+        await waitFor(() => said.length === 3);
+        expect(await sent()).toHaveLength(before);
+      }));
+
+    it("says once when this AI cannot take a tool from a web address", async () => {
+      process.env.SAHKARMI_FAKE_NO_HTTP_MCP = "1";
+      try {
+        await chat(async (client, said) => {
+          const threadId = await start(client, [tool("notes"), tool("crm", "http")]);
+          await say(client, threadId, "plain answer");
+          await waitFor(() => said.length === 2);
+          expect(said[0]).toMatchObject({ why: "web", names: ["crm"] });
+          expect((await sent()).at(-1)).toEqual(["notes"]);
+        });
+      } finally {
+        delete process.env.SAHKARMI_FAKE_NO_HTTP_MCP;
+      }
+    });
+  });
+
   it("names a handed-over file by its own path, so an agent never gets /C:/… (A9 point 3)", async () => {
     const client = createOpenCodeClient(
       { executable: process.env.SAHKARMI_OPENCODE_PATH ?? "", version: "1.19.3", bundled: true },
@@ -1552,6 +1644,7 @@ async function handle(message) {
     return write({ id, result: {} });
   }
   if (method === "session/new") {
+    if (params.mcpServers.some((server) => server.name === "broken-quiet")) return write({ id, error: { code: -32603, message: "a tool server failed to start" } });
     if (params.mcpServers.some((server) => server.name === "broken-mcp")) return write({ id, error: { code: -32603, message: "mcp server broken-mcp failed to start" } });
     mcp = params.mcpServers.find((server) => server.name === "sahkarmi") ?? null;
     const newId = "ses_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);

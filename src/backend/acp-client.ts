@@ -120,11 +120,23 @@ interface ActiveTurn {
   tools: Map<string, ThreadItem>;
 }
 
+/** Tools of the owner a chat works without: they failed, or this AI cannot take that kind. */
+interface ToolsLeft {
+  why: "failed" | "web";
+  names: string[];
+}
+
 interface AcpSession {
   threadId: string;
   acpSessionId: string;
   /** Said once in the coworker's chat at its next turn (e.g. an MCP server that was left out). */
   pendingNotice?: string | null;
+  /** Tools of the owner this chat works without, still to be said in it. */
+  toolsLeft?: ToolsLeft[];
+  /** The owner's servers as they were given, to see a change. */
+  ownerKey?: string;
+  /** What was said lately, for a new session that takes over this chat. */
+  carry?: string | null;
   /** Sahkarmi's own tool server and the owner's servers this session was opened with. */
   ownServers?: unknown[];
   ownerServers?: unknown[];
@@ -219,8 +231,12 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   static SESSION_OPEN_MS = 120_000;
   /** How long an owner MCP server that broke a turn is left out of new sessions. */
   static BROKEN_SERVER_MS = 10 * 60_000;
+  /** One server by itself, to find which of several stops a chat from opening. */
+  static SERVER_TRIAL_MS = 30_000;
   /** Owner MCP servers that failed to load in this agent, by name, with the time. */
   readonly #brokenServers = new Map<string, number>();
+  /** What was said once in a chat about tools this AI cannot take. */
+  readonly #toldTools = new Set<string>();
   readonly provider: AgentProvider;
   readonly #config: AcpAgentConfig;
   readonly #pending = new Map<number, Pending>();
@@ -422,6 +438,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           existing.instructions =
             getString(params, "developerInstructions") ?? existing.instructions;
           existing.instructionsSent = false;
+          this.#takeNewServers(existing, params);
         } else {
           await this.#trackOpen(this.#openSession(params, threadId));
         }
@@ -630,21 +647,14 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     route: McpRoute,
   ): Promise<AcpSession> {
     const ownServers = await this.#mcpServersFor(mcpToken, route);
-    const ownerServers = [
-      ...acpMcpServers(
-        // A stdio server would inherit this agent's key from its environment; hide it.
-        readCustomMcpServers(params).map((server) =>
-          server.transport === "stdio"
-            ? { ...server, env: hideInheritedKeys(server.env, this.#config.provider) }
-            : server,
-        ),
-        isRecord(this.#agentCapabilities.mcpCapabilities) &&
-          this.#agentCapabilities.mcpCapabilities.http === true,
-      ),
-    ];
+    let { ownerServers, webOnly } = this.#ownerServersOf(params);
+    const ownerKey = JSON.stringify([ownerServers, webOnly]);
     const { usable, left } = this.#withoutBrokenServers(ownerServers);
     let mcpServers = [...ownServers, ...usable];
     let skippedNotice: string | null = left.length ? this.#skippedNotice(left) : null;
+    const toolsLeft: ToolsLeft[] = [];
+    if (left.length) toolsLeft.push({ why: "failed", names: left });
+    if (webOnly.length) toolsLeft.push({ why: "web", names: webOnly });
     if (!skippedNotice && route.namespaces.size > 0 && ownServers.length === 0) {
       // This AI takes no tool servers of the kind Sahkarmi offers: say so once in the chat,
       // or the coworker just seems unable to browse, open files or message the team.
@@ -688,19 +698,22 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           ownerServers.length > 0 &&
           !(error instanceof Error && /authentication required/i.test(error.message))
         ) {
-          // One of the owner's MCP servers broke the session: the coworker works without them
-          // (its own Sahkarmi tools stay) instead of failing, and the chat says which and why.
-          const names = ownerServers
-            .map((server) => (isRecord(server) ? String(server.name ?? "") : ""))
-            .filter(Boolean)
-            .join(", ");
+          // One of the owner's MCP servers broke the session: only that one is left out, the
+          // others and Sahkarmi's own tools stay, and the chat says which and why (A19).
+          const before = usable.length;
+          const { opened, good } = await this.#openWithoutFailing(cwd, ownServers, usable, error);
+          const failed = serverNames(usable).filter((name) => !serverNames(good).includes(name));
           this.emit(
             "diagnostic",
-            `${this.#config.label}: session failed with MCP servers (${names}); retrying without them (${String(error)})`,
+            `${this.#config.label}: session failed with ${before} MCP servers; left out ${failed.join(", ") || "none"} (${String(error)})`,
           );
-          mcpServers = ownServers;
-          skippedNotice = `${this.#config.label} could not start with your MCP servers (${names}), so this chat runs without them for now. Check them with "Test server" in Settings > MCP Servers. The problem was: ${errorMessage(error)}`;
-          result = await this.#call<Record<string, unknown>>("session/new", { cwd, mcpServers });
+          result = opened;
+          ownerServers = [...good];
+          mcpServers = [...ownServers, ...good];
+          if (failed.length) {
+            skippedNotice = this.#skippedNotice(failed);
+            toolsLeft.push({ why: "failed", names: failed });
+          }
         } else if (
           error instanceof Error &&
           error.message.includes("Authentication required") &&
@@ -727,8 +740,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       threadId,
       acpSessionId: acpSessionId as string,
       pendingNotice: skippedNotice,
+      toolsLeft,
       ownServers,
       ownerServers,
+      ownerKey,
       cwd,
       instructions: getString(params, "developerInstructions") ?? "",
       instructionsSent: false,
@@ -922,13 +937,27 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const session = this.#requireSession(requiredString(params, "threadId"));
     if (session.activeTurn)
       throw new Error(`The ${this.#config.label} session already has an active turn.`);
-    if (session.pendingNotice) {
+    const say = (message: string, left?: ToolsLeft) =>
       this.emit("notification", {
         method: "sahkarmi/notice",
-        params: { threadId: session.threadId, code: "mcp_skipped", message: session.pendingNotice },
+        params: { threadId: session.threadId, code: "mcp_skipped", message, ...(left ?? {}) },
       });
-      session.pendingNotice = null;
+    const waiting = (session.toolsLeft ?? []).splice(0);
+    for (const left of waiting) {
+      const told = `${session.threadId}:${left.why}:${left.names.join()}`;
+      if (left.why === "web" && this.#toldTools.has(told)) continue;
+      this.#toldTools.add(told);
+      say(
+        left.why === "failed"
+          ? this.#skippedNotice(left.names)
+          : `${this.#config.label} takes no tools from a web address, so it works without ${left.names.join(", ")}.`,
+        left,
+      );
     }
+    if (session.pendingNotice && !waiting.some((left) => left.why === "failed")) {
+      say(session.pendingNotice);
+    }
+    session.pendingNotice = null;
     await this.#beforeTurnStarts(
       (async () => {
         await this.#awaitStaleStream(session);
@@ -968,6 +997,8 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       !session.instructionsSent && session.instructions
         ? `<sahkarmi_coworker_instructions>\n${session.instructions}\n</sahkarmi_coworker_instructions>\n\n`
         : "";
+    const carried = session.carry ? `${session.carry}\n\n` : "";
+    session.carry = null;
     session.instructionsSent = true;
     // The file links below are file:// addresses. Some agents turn file:///C:/x into \C:\x,
     // which Windows refuses (19 times with Gemini in one owner's log), so each file is also
@@ -975,7 +1006,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     const files = links.length
       ? `\n\n${ATTACHED_FILES_LINE}\n${links.map((path) => `- ${path}`).join("\n")}`
       : "";
-    prompt.push({ type: "text", text: `${instructions}${text}${files}` });
+    prompt.push({ type: "text", text: `${instructions}${carried}${text}${files}` });
     for (const [index, path] of links.entries()) {
       prompt.push({ type: "resource_link", uri: pathToFileURL(path).href, name: basename(path) });
       // An attached picture goes in as image input where the agent accepts it (ACP prompt
@@ -1122,6 +1153,98 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
   }
 
+  /** The owner's servers this AI can take, and the names of those it cannot (web address only). */
+  #ownerServersOf(params: unknown): { ownerServers: unknown[]; webOnly: string[] } {
+    const http = this.acceptsToolServers === true;
+    const all = readCustomMcpServers(params);
+    const ownerServers = acpMcpServers(
+      // A stdio server would inherit this agent's key from its environment; hide it.
+      all.map((server) =>
+        server.transport === "stdio"
+          ? { ...server, env: hideInheritedKeys(server.env, this.#config.provider) }
+          : server,
+      ),
+      http,
+    );
+    const taken = new Set(serverNames(ownerServers));
+    return {
+      ownerServers,
+      webOnly: all.map((server) => server.name).filter((name) => !taken.has(name)),
+    };
+  }
+
+  /** The owner attached, changed or removed a tool while this chat was open (A19 point 2). */
+  #takeNewServers(session: AcpSession, params: unknown): void {
+    const { ownerServers, webOnly } = this.#ownerServersOf(params);
+    const key = JSON.stringify([ownerServers, webOnly]);
+    if (key === session.ownerKey) return;
+    const before = new Map(
+      (session.ownerServers ?? []).map((one) => [serverNames([one])[0], JSON.stringify(one)]),
+    );
+    for (const server of ownerServers) {
+      // Changed by the owner, so it gets a new chance at once.
+      const [name = ""] = serverNames([server]);
+      if (before.get(name) !== JSON.stringify(server)) this.#brokenServers.delete(name);
+    }
+    session.ownerKey = key;
+    session.ownerServers = ownerServers;
+    session.reloadWithoutBroken = true;
+    if (webOnly.length) session.toolsLeft = [{ why: "web", names: webOnly }];
+  }
+
+  /**
+   * A new session with every server that works: the one the error names goes first; when it
+   * names none, each is tried by itself. Failing ones are left out for a while.
+   */
+  async #openWithoutFailing(
+    cwd: string,
+    own: unknown[],
+    servers: unknown[],
+    error: unknown,
+  ): Promise<{ opened: Record<string, unknown>; good: unknown[] }> {
+    const open = (some: unknown[], limit?: number) =>
+      this.#call<Record<string, unknown>>(
+        "session/new",
+        { cwd, mcpServers: [...own, ...some] },
+        limit,
+      );
+    const nameOf = (server: unknown) => serverNames([server])[0] ?? "";
+    let good = servers;
+    let reason = error;
+    for (let round = 0; round < servers.length && good.length > 0; round += 1) {
+      const text = errorMessage(reason);
+      const named = good.filter((server) => nameOf(server) && text.includes(nameOf(server)));
+      // Naming all of them says nothing about which one it was.
+      if (named.length === 0 || (named.length === good.length && good.length > 1)) break;
+      for (const server of named) this.#markServerBroken(nameOf(server));
+      good = good.filter((server) => !named.includes(server));
+      try {
+        return { opened: await open(good), good };
+      } catch (next) {
+        reason = next;
+      }
+    }
+    const working: unknown[] = [];
+    for (const server of good.length > 1 ? good : []) {
+      try {
+        const trial = await open([server], AcpAgentClient.SERVER_TRIAL_MS);
+        working.push(server);
+        const sessionId = getString(trial, "sessionId");
+        const closes = isRecord(this.#agentCapabilities.sessionCapabilities);
+        if (sessionId && closes) void this.#call("session/close", { sessionId }).catch(() => {});
+      } catch {
+        this.#markServerBroken(nameOf(server));
+      }
+    }
+    if (good.length === 1) this.#markServerBroken(nameOf(good[0]));
+    try {
+      return { opened: await open(working), good: working };
+    } catch (last) {
+      if (working.length === 0) throw last;
+      return { opened: await open([]), good: [] };
+    }
+  }
+
   #markServerBroken(name: string): void {
     this.#brokenServers.set(name, Date.now());
     for (const session of this.#sessions.values()) {
@@ -1178,6 +1301,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     });
     session.acpSessionId = requiredString(result, "sessionId");
     session.instructionsSent = false;
+    session.carry = lastWords((await this.#readTranscript(session.threadId)).thread.turns ?? []);
     session.modelValue = null;
     await this.#saveSessionAlias(session.threadId, session.acpSessionId).catch(() => undefined);
   }
@@ -2123,6 +2247,23 @@ export function failedMcpServers(text: string): string[] {
     if (name) names.add(name);
   }
   return [...names];
+}
+
+/** The last messages of a chat, for the session that carries it on. */
+function lastWords(turns: Array<{ items?: unknown }>): string | null {
+  const lines = turns.slice(-8).flatMap((turn) =>
+    (Array.isArray(turn.items) ? turn.items : []).flatMap((item) => {
+      if (!isRecord(item)) return [];
+      if (item.type === "agentMessage" && typeof item.text === "string") {
+        return item.text.trim() ? [`You: ${item.text.trim().slice(0, 600)}`] : [];
+      }
+      if (item.type !== "userMessage") return [];
+      const said = readInput({ input: item.content }).text.trim();
+      return said ? [`Owner: ${said.slice(0, 600)}`] : [];
+    }),
+  );
+  if (lines.length === 0) return null;
+  return `<earlier_in_this_chat>\n${lines.join("\n").slice(-6_000)}\n</earlier_in_this_chat>`;
 }
 
 function serverNames(servers: unknown[]): string[] {

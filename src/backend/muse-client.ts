@@ -4,6 +4,7 @@ import { EventEmitter } from "node:events";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AgentProvider } from "./agent-client";
+import { readCustomMcpServers } from "./mcp-servers";
 import { type MuseServeOptions, scrubMuseText } from "./muse-cli";
 import { MuseConnection, uuidv7 } from "./muse-connection";
 import { MuseToolBridge, type MuseToolServers, readToolNamespaces } from "./muse-tools";
@@ -81,6 +82,8 @@ interface MuseSession {
   activeTurn: MuseTurn | null;
   /** The route of Sahkarmi's own tools for this chat (muse-tools.ts), when Muse took them. */
   toolToken: string | null;
+  /** The owner's own tool servers: Muse takes none, said once in the chat (A19). */
+  toolsLeft: string[];
 }
 
 interface MuseTurn {
@@ -294,6 +297,7 @@ export class MuseClient extends EventEmitter<ClientEvents> {
           existing.instructions =
             getString(params, "developerInstructions") ?? existing.instructions;
           existing.instructionsSent = false;
+          existing.toolsLeft = readCustomMcpServers(params).map((server) => server.name);
         } else {
           await this.#resumeSession(connection, params, threadId);
         }
@@ -424,6 +428,7 @@ export class MuseClient extends EventEmitter<ClientEvents> {
       roots,
       activeTurn: null,
       toolToken: offered?.token ?? null,
+      toolsLeft: readCustomMcpServers(params).map((server) => server.name),
     };
     this.#track(session);
     return session;
@@ -465,6 +470,7 @@ export class MuseClient extends EventEmitter<ClientEvents> {
         roots: workspaceRoots(params, requiredString(params, "cwd")),
         activeTurn: null,
         toolToken: offered?.token ?? null,
+        toolsLeft: readCustomMcpServers(params).map((server) => server.name),
       });
     } catch {
       // The session is gone (another computer, a cleared log): a fresh one carries the chat on
@@ -472,6 +478,8 @@ export class MuseClient extends EventEmitter<ClientEvents> {
       await this.#startSession(connection, params, threadId, offered);
     }
   }
+
+  readonly #toldTools = new Set<string>();
 
   #track(session: MuseSession): void {
     const replaced = this.#sessions.get(session.threadId);
@@ -491,6 +499,19 @@ export class MuseClient extends EventEmitter<ClientEvents> {
   async #startTurn(connection: MuseConnection, params: unknown): Promise<unknown> {
     const session = this.#requireSession(requiredString(params, "threadId"));
     if (session.activeTurn) throw new Error(`The ${MUSE_LABEL} chat already has a running task.`);
+    const names = session.toolsLeft.splice(0);
+    const told = `${session.threadId}:${names.join()}`;
+    if (names.length > 0 && !this.#toldTools.has(told)) {
+      this.#toldTools.add(told);
+      const message = `${MUSE_LABEL} takes no outside tools, so it works without ${names.join(", ")}.`;
+      this.emit("notification", {
+        method: "sahkarmi/notice",
+        params: {
+          ...{ threadId: session.threadId, code: "mcp_skipped", message },
+          ...{ why: "none", names },
+        },
+      });
+    }
     const clientId = getString(params, "clientUserMessageId");
     const id = clientId ?? randomUUID();
     const text = inputText(params);

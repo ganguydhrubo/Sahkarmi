@@ -813,6 +813,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #composioClient: ComposioClient | null = null;
   #apis: ApiIntegrationService | null = null;
   #mcpServers: McpServerStore | null = null;
+  /** The owner's tool servers each open chat was given. */
+  readonly #codexMcp = new Map<string, string>();
+  /** Codex does not say whose chat a tool server failed in: the one opened last. */
+  #lastCodexOpen: string | null = null;
   #composioSecurity: ComposioSecurityGuard | null = null;
   /** Outside writes, noted before they are made, and the proof of finished work (F1, F13). */
   #outside: OutsideLedger | null = null;
@@ -1076,6 +1080,27 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (servers.length === 0) return {};
     const config = client.provider === "codex" ? codexMcpConfig(servers) : undefined;
     return { customMcpServers: servers, ...(config ? { config } : {}) };
+  }
+
+  #isOwnersTool(name: string): boolean {
+    return (this.#mcpServers?.list() ?? []).some(
+      (server) => server.enabled && server.name === name,
+    );
+  }
+
+  /** Tools a chat works without, with the AIs on this PC that could use them (A19 point 2). */
+  #toolsLeft(ai: AgentProvider, params: unknown) {
+    const why = getString(params, "why");
+    const names = isRecord(params) && isStringList(params.names) ? params.names : [];
+    if ((why !== "failed" && why !== "web" && why !== "none") || names.length === 0) return {};
+    const able = (this.#status.providers ?? []).filter(
+      (one) => one.id !== ai && one.id !== "muse" && one.sahkarmiTools !== false,
+    );
+    const ready = able.filter((one) => one.state === "available");
+    const can = why === "failed" ? [] : (ready.length ? ready : able).slice(0, 3);
+    return {
+      toolsLeft: { why, names, ai, can: can.map((one) => PROVIDER_LABELS[one.id]) },
+    } as const;
   }
 
   /** Hands-on Live starts for a coworker: one approval to use this PC for the session. */
@@ -4863,6 +4888,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   async #openThread(bot: BotSummary, client: AgentClient): Promise<string> {
+    if (client.provider === "codex") this.#lastCodexOpen = bot.id;
     if (bot.threadId && (await this.#codexToolsOutdated(bot.threadId, client))) {
       return this.#startThread(bot, client, bot.threadId);
     }
@@ -4878,6 +4904,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    */
   async #codexToolsOutdated(threadId: string, client: AgentClient): Promise<boolean> {
     if (client.provider !== "codex" || this.#loadedThreads.has(threadId)) return false;
+    // The same for the owner's own tools when they changed while this chat was open (A19).
+    const given = this.#codexMcp.get(threadId);
+    const botId = this.#threadToBot.get(threadId);
+    if (given !== undefined && botId) {
+      if (given !== JSON.stringify(this.#mcpParams(client, botId))) return true;
+    }
     return (await this.#codexThreads.get(threadId))?.shape !== CODEX_TOOL_SHAPE;
   }
 
@@ -4930,6 +4962,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     await this.#store.setThreadId(bot.id, threadId);
     this.#threadToBot.set(threadId, bot.id);
+    this.#codexMcp.set(threadId, JSON.stringify(this.#mcpParams(client, bot.id)));
     this.#loadedThreads.add(threadId);
     this.#ensureSnapshot(bot.id, threadId);
     return threadId;
@@ -4968,6 +5001,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       await client.request("thread/unarchive", { threadId });
       await client.request("thread/resume", params);
     }
+    this.#codexMcp.set(threadId, JSON.stringify(this.#mcpParams(client, bot.id)));
     this.#loadedThreads.add(threadId);
   }
 
@@ -8101,6 +8135,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         if (threadId) this.#loadedThreads.delete(threadId);
         return;
       case "mcpServer/startupStatus/updated": {
+        const name = getString(params, "name") ?? "";
+        const chat = botId ?? this.#lastCodexOpen;
+        // Codex works on without a tool server that did not start; the chat says which (A19).
+        if (getString(params, "status") === "failed" && chat && this.#isOwnersTool(name)) {
+          const left = { why: "failed", names: [name] };
+          this.#emit({
+            type: "notice",
+            botId: chat,
+            code: "mcp_skipped",
+            message: `ChatGPT works without the tool "${name}", because it could not start.`,
+            ...this.#toolsLeft("codex", left),
+          });
+        }
         if (getString(params, "name") !== "computer-use" || this.#desktop) return;
         const computerUse: CapabilityState =
           getString(params, "status") === "ready"
@@ -8125,6 +8172,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             botId,
             code: getString(params, "code") ?? "notice",
             message,
+            ...this.#toolsLeft(client.provider, params),
           });
         }
         return;

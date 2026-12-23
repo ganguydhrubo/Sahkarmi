@@ -1388,6 +1388,20 @@ describe("Claude client: process options", () => {
     expect(chat.factory).toHaveBeenCalledTimes(1);
     await chat.client.stop();
   });
+
+  it("reopens a live thread with a tool the owner attached meanwhile (A19)", async () => {
+    const chat = await bootClaude();
+    const withTool = {
+      ...{ threadId: chat.threadId, cwd: workDir, developerInstructions: "" },
+      customMcpServers: [
+        { name: "notes", transport: "stdio", command: "node", args: ["notes.js"], env: {} },
+      ],
+    };
+    await chat.client.request("thread/resume", withTool);
+    expect(chat.factory).toHaveBeenCalledTimes(2);
+    expect(chat.options().mcpServers).toHaveProperty("notes");
+    await chat.client.stop();
+  });
 });
 
 describe("Claude client: turns and the stream", () => {
@@ -2039,8 +2053,9 @@ class FakeStream<T> implements AsyncIterable<T> {
   close(): void {
     if (this.#ended) return;
     this.#ended = true;
-    this.#deliver({ done: true, value: undefined });
     while (this.#readers.length > 0) this.#deliver({ done: true, value: undefined });
+    // Kept, so a second conversation on this stand-in also sees the end.
+    this.#deliver({ done: true, value: undefined });
   }
 
   /** Ends the stream with an error, as the SDK does when the CLI dies. */

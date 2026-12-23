@@ -141,6 +141,8 @@ function stringMap(value: unknown): Record<string, string> {
  */
 export class McpServerStore {
   readonly #file: JsonFile<StoredFile>;
+  #listener: (() => void) | null = null;
+  #given = "";
   readonly #fetch: FetchLike;
   readonly #codec: SecretCodec | null;
   #servers: McpServerConfig[] = [];
@@ -573,7 +575,26 @@ export class McpServerStore {
     return this.list();
   }
 
+  /** The owner added, changed, removed or gave away a server: open chats get it (A19). */
+  onChanged(listener: () => void): void {
+    this.#listener = listener;
+    this.#given = this.#shape();
+  }
+
+  #shape(): string {
+    return JSON.stringify(
+      this.#servers.map((one) => [one.enabled, one.coworkerIds, this.#wire(one)]),
+    );
+  }
+
   async #persist(): Promise<void> {
+    await this.#write();
+    if (!this.#listener || this.#shape() === this.#given) return;
+    this.#given = this.#shape();
+    this.#listener();
+  }
+
+  async #write(): Promise<void> {
     const codec = this.#codec;
     const seal = (map: Record<string, string>) =>
       codec ? Object.fromEntries(Object.entries(map).map(([k, v]) => [k, codec.seal(v)])) : map;

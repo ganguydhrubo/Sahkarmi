@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join, posix } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, join, posix, relative as relativePath, sep } from "node:path";
 import type {
+  AddedSkills,
   CustomSkill,
   GithubSkillCandidate,
   GithubSkillPreview,
@@ -15,6 +16,7 @@ import {
   type SkillPack,
   skillPackById,
 } from "../shared/skill-packs";
+import { readZip } from "./attachment-text";
 import {
   type FetchLike,
   fetchRepoText,
@@ -22,7 +24,7 @@ import {
   parseGithubUrl,
   type RepoTree,
 } from "./github-repo";
-import { learnedSkillId } from "./skill-library";
+import { learnedSkillId, OWN_SKILL_MARKS } from "./skill-library";
 import {
   bringLinkedFiles,
   EXECUTABLE_FILE,
@@ -51,6 +53,8 @@ const TEXT_FILE =
   /\.(md|markdown|txt|json|jsonc|ya?ml|toml|csv|tsv|html?|css|js|mjs|cjs|ts|tsx|jsx|py|sh|ps1|rb|go|rs|java|kt|c|h|cpp|xml|svg|sql|ini|cfg)$/i;
 
 interface SourceRecord {
+  /** The owner put the files there; Sahkarmi only noted that they are trusted. */
+  byHand?: boolean;
   name: string;
   description: string;
   source: string;
@@ -201,25 +205,33 @@ export class CustomSkills {
   }
 
   async list(): Promise<CustomSkill[]> {
-    let names: string[];
-    try {
-      names = await readdir(this.#root);
-    } catch {
-      return [];
-    }
     const skills: CustomSkill[] = [];
-    for (const id of names.sort()) {
-      const record = await this.#record(id);
-      if (record) skills.push(record);
+    for (const place of placesOf(await namesIn(this.#root), await namesIn(this.#skills))) {
+      const [record, text] = await Promise.all([
+        place.record ? readFile(join(this.#skills, place.record), "utf8").catch(() => null) : null,
+        readFile(join(this.#skills, place.file), "utf8").catch(() => null),
+      ]);
+      const skill = skillAt(place, record, text);
+      if (!skill) continue;
+      skills.push(skill);
     }
     return skills;
+  }
+
+  #recordPath(skill: CustomSkill): string {
+    const file = skill.sharedPath.slice("Skills/".length);
+    return join(this.#skills, recordOf(file));
+  }
+
+  get #skills(): string {
+    return dirname(this.#root);
   }
 
   async read(id: string): Promise<string | null> {
     const record = await this.#record(id);
     if (!record) return null;
     try {
-      const raw = await readFile(join(this.#root, id, "SKILL.md"), "utf8");
+      const raw = await readFile(join(dirname(this.#skills), record.sharedPath), "utf8");
       const notice = record.pack ? skillPackById(record.pack)?.notice : undefined;
       const text = notice ? `[${PACK_NOTICE_TEXT[notice]}]\n\n${raw}` : raw;
       if (!record.reviewNeeded) return text;
@@ -231,12 +243,18 @@ export class CustomSkills {
 
   /** The owner read the skill and trusts it: coworkers may follow it normally. */
   async markReviewed(id: string): Promise<CustomSkill[]> {
-    if (!/^[\p{L}\p{N}-]{1,64}$/u.test(id) || !(await this.#record(id))) {
-      throw new Error("That skill is not installed.");
-    }
-    const path = join(this.#root, id, SOURCE_FILE);
-    const record = JSON.parse(await readFile(path, "utf8")) as SourceRecord;
+    const skill = await this.#record(id);
+    if (!skill) throw new Error("That skill is not installed.");
+    const path = this.#recordPath(skill);
+    const saved = await readFile(path, "utf8").catch(() => null);
+    // A folder the owner put there by hand has no record yet: now it gets one.
+    const record = (saved && parseRecord(saved)) || {
+      ...{ name: skill.name, description: skill.description, source: skill.source },
+      installedAt: new Date().toISOString(),
+      byHand: true,
+    };
     record.reviewNeeded = false;
+    await mkdir(dirname(path), { recursive: true });
     await writeFile(path, `${JSON.stringify(record, null, 2)}\n`, "utf8");
     return this.list();
   }
@@ -465,8 +483,59 @@ export class CustomSkills {
   }
 
   async remove(id: string): Promise<CustomSkill[]> {
-    if (await this.#record(id)) await rm(join(this.#root, id), { recursive: true, force: true });
+    const skill = (await this.list()).find((one) => one.id === id);
+    if (skill) {
+      const folder = join(this.#root, id);
+      const file = join(dirname(this.#skills), skill.sharedPath);
+      const whole = basename(file).toLowerCase() === "skill.md";
+      const saved = await readFile(this.#recordPath(skill), "utf8").catch(() => null);
+      const record = saved === null ? null : parseRecord(saved);
+      if (dirname(file) === folder && record && !record.byHand) {
+        await rm(folder, { recursive: true, force: true });
+      } else {
+        // The owner made these files, not Sahkarmi: they are put aside, never deleted.
+        const from = whole ? dirname(file) : file;
+        const aside = join(this.#skills, REMOVED_FOLDER);
+        await mkdir(aside, { recursive: true });
+        await rename(from, join(aside, `${Date.now()} ${basename(from)}`));
+        await rm(this.#recordPath(skill), { force: true });
+      }
+    }
     return this.list();
+  }
+
+  /**
+   * Adds skills from this PC: a SKILL.md (or any .md or .txt), a .skill or .zip, a skill folder,
+   * or a folder with several skill folders. Nothing is moved: the skill is copied.
+   */
+  async addFromDisk(path: string): Promise<AddedSkills> {
+    const result = async (added: string[], problem: AddedSkills["problem"]) => ({
+      ...{ skills: await this.list(), added, problem },
+    });
+    let found: DiskSkill[];
+    try {
+      const info = await stat(path);
+      if (info.isDirectory()) found = await skillsInFolder(path);
+      else if (/\.(zip|skill)$/i.test(path)) found = await skillsInZip(path);
+      else found = await skillInFile(path, info.size);
+    } catch (error) {
+      return result([], error instanceof TooBig ? "too-big" : "unreadable");
+    }
+    if (found.length === 0) return result([], "no-skill");
+    const added: string[] = [];
+    let tooBig = false;
+    for (const { folder, contents } of found) {
+      const bytes = [...contents.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0);
+      if (bytes > MAX_SKILL_BYTES) {
+        tooBig = true;
+        continue;
+      }
+      const parsed = parseSkillMarkdown(contents.get("SKILL.md") ?? "");
+      const name = parsed.name || folder;
+      await this.#write(name, parsed.description, `file: ${folder}`, contents);
+      added.push(name);
+    }
+    return result(added, tooBig ? "too-big" : null);
   }
 
   /** The text files that belong to the skill in `dir` (not those of a nested skill). */
@@ -529,35 +598,7 @@ export class CustomSkills {
   }
 
   async #record(id: string): Promise<CustomSkill | null> {
-    if (!/^[\p{L}\p{N}-]{1,64}$/u.test(id)) return null;
-    try {
-      const record = JSON.parse(
-        await readFile(join(this.#root, id, SOURCE_FILE), "utf8"),
-      ) as SourceRecord;
-      return {
-        id,
-        name: String(record.name || id),
-        description: String(record.description || ""),
-        source: String(record.source || ""),
-        installedAt: String(record.installedAt || ""),
-        sharedPath: `Skills/${CUSTOM_FOLDER}/${id}/SKILL.md`,
-        reviewNeeded: record.reviewNeeded === true,
-        risks: Array.isArray(record.risks) ? record.risks.map(String).slice(0, 10) : [],
-        ...(typeof record.pack === "string" && record.pack ? { pack: record.pack } : {}),
-        ...(typeof record.linkedFiles === "number" ? { linkedFiles: record.linkedFiles } : {}),
-        ...(Array.isArray(record.unresolvedLinks) && record.unresolvedLinks.length
-          ? { unresolvedLinks: record.unresolvedLinks.map(String).slice(0, 20) }
-          : {}),
-        ...(Array.isArray(record.mcp) && record.mcp.length
-          ? { mcpRecommendations: record.mcp.slice(0, 40) }
-          : {}),
-        ...(record.plugin && typeof record.plugin.name === "string"
-          ? { plugin: record.plugin }
-          : {}),
-      };
-    } catch {
-      return null;
-    }
+    return (await this.list()).find((skill) => skill.id === id && !skill.problem) ?? null;
   }
 }
 
@@ -571,27 +612,259 @@ export function customSkillLines(
   limit = 40,
   allow: (id: string) => boolean = () => true,
 ): string[] {
-  const root = customRoot(sharedRoot);
-  let names: string[];
-  try {
-    names = readdirSync(root);
-  } catch {
-    return [];
-  }
+  const skills = join(sharedRoot, "Skills");
+  const names = (folder: string) => {
+    try {
+      return readdirSync(folder);
+    } catch {
+      return [];
+    }
+  };
+  const read = (path: string) => {
+    try {
+      return readFileSync(join(skills, path), "utf8");
+    } catch {
+      return null;
+    }
+  };
   const own: string[] = [];
   const fromPacks: string[] = [];
-  for (const id of names.sort()) {
-    if (!allow(id)) continue;
-    try {
-      const record = JSON.parse(readFileSync(join(root, id, SOURCE_FILE), "utf8")) as SourceRecord;
-      const when = String(record.description || "").slice(0, 200);
-      const untrusted = record.reviewNeeded === true ? ` [${UNTRUSTED_SKILL_NOTE}]` : "";
-      const line = `${record.name || id}${when ? `: ${when}` : ""} (${CUSTOM_FOLDER}/${id}/SKILL.md)${untrusted}`;
-      // Skills the owner added themselves come first; pack skills never crowd them out.
-      (record.pack ? fromPacks : own).push(line);
-    } catch {
-      // Not a skill folder.
-    }
+  for (const place of placesOf(names(customRoot(sharedRoot)), names(skills))) {
+    if (!allow(place.id)) continue;
+    const saved = place.record ? read(place.record) : null;
+    // The text itself is read only when no record says what the skill is.
+    const known = saved !== null && parseRecord(saved) !== null;
+    const text = known ? (existsSync(join(skills, place.file)) ? "" : null) : read(place.file);
+    const skill = skillAt(place, saved, text);
+    if (!skill || skill.problem) continue;
+    const when = skill.description.slice(0, 200);
+    const untrusted = skill.reviewNeeded ? ` [${UNTRUSTED_SKILL_NOTE}]` : "";
+    const line = `${skill.name}${when ? `: ${when}` : ""} (${place.file})${untrusted}`;
+    // Skills the owner added themselves come first; pack skills never crowd them out.
+    (skill.pack ? fromPacks : own).push(line);
   }
   return [...own, ...fromPacks].slice(0, limit);
+}
+
+/** Where one skill of the owner's may lie; paths are inside the Skills folder. */
+interface SkillPlace {
+  id: string;
+  file: string;
+  /** What Sahkarmi noted at import. A skill put there by hand has none. */
+  record: string;
+}
+
+const REMOVED_FOLDER = "Removed";
+/** Folders in Skills/ that are not a skill the owner put there. */
+const OTHER_FOLDERS = new Set([CUSTOM_FOLDER, "Learned", REMOVED_FOLDER]);
+
+/** A folder or file name that stays inside its folder. */
+const SAFE_ID = /^(?!\.)[^\\/:*?"<>|\p{Cc}]{1,120}(?<![. ])$/u;
+
+/**
+ * Skills/Custom/<name>/ first, then what the owner put in Skills/ by hand: a skill folder, or a
+ * single .md that is neither a Marketplace skill nor something a coworker learned.
+ */
+function placesOf(custom: string[], skills: string[]): SkillPlace[] {
+  const safe = (names: string[]) => names.filter((name) => SAFE_ID.test(name)).sort();
+  const files = [
+    ...safe(custom).map((name) => `${CUSTOM_FOLDER}/${name}/SKILL.md`),
+    ...safe(skills)
+      .filter((name) => !OTHER_FOLDERS.has(name) && !/^readme/i.test(name))
+      .map((name) => (/\.md$/i.test(name) ? name : `${name}/SKILL.md`)),
+  ];
+  const taken = new Set<string>();
+  return files.map((file) => {
+    const name = file.replace(/\/SKILL\.md$/, "").replace(/^Custom\//, "");
+    const plain = file.includes("/") ? name : name.replace(/\.md$/i, "");
+    let id = plain;
+    // The same name in two places is two skills: neither is dropped.
+    for (let n = 2; taken.has(id); n += 1) id = `${plain}-${n}`;
+    taken.add(id);
+    return { id, file, record: recordOf(file) };
+  });
+}
+
+/** What Sahkarmi noted about a skill: in its own folder, or for the owner's files in Custom/. */
+function recordOf(file: string): string {
+  return file.startsWith(`${CUSTOM_FOLDER}/`)
+    ? file.replace(/SKILL\.md$/, SOURCE_FILE)
+    : `${CUSTOM_FOLDER}/.${file.replaceAll("/", ".")}.json`;
+}
+
+function parseRecord(text: string): SourceRecord | null {
+  try {
+    const record: unknown = JSON.parse(text);
+    return typeof record === "object" && record !== null ? (record as SourceRecord) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What the app shows of one place, or null when it holds no skill of the owner's. */
+function skillAt(place: SkillPlace, saved: string | null, text: string | null): CustomSkill | null {
+  const base = { id: place.id, sharedPath: `Skills/${place.file}` };
+  const inCustom = place.file.startsWith(`${CUSTOM_FOLDER}/`);
+  if (text !== null && OWN_SKILL_MARKS.some((mark) => text.startsWith(mark))) return null;
+  if (text === null) {
+    // Anything may lie in Skills/; in Custom/ a folder without its text is a broken skill.
+    if (!inCustom) return null;
+    const name = (saved && parseRecord(saved)?.name) || place.id;
+    const problem = "no-file" as const;
+    return { ...base, name, description: "", source: "", installedAt: "", problem };
+  }
+  const record = saved === null ? null : parseRecord(saved);
+  if (!record) {
+    const parsed = parseSkillMarkdown(text);
+    const risks = skillRisks([text]);
+    return {
+      ...base,
+      name: parsed.name || place.id,
+      description: parsed.description,
+      source: `file: ${place.id}`,
+      installedAt: "",
+      reviewNeeded: risks.length > 0,
+      risks,
+    };
+  }
+  return {
+    ...base,
+    name: String(record.name || place.id),
+    description: String(record.description || ""),
+    source: String(record.source || ""),
+    installedAt: String(record.installedAt || ""),
+    reviewNeeded: record.reviewNeeded === true,
+    risks: Array.isArray(record.risks) ? record.risks.map(String).slice(0, 10) : [],
+    ...(typeof record.pack === "string" && record.pack ? { pack: record.pack } : {}),
+    ...(typeof record.linkedFiles === "number" ? { linkedFiles: record.linkedFiles } : {}),
+    ...(Array.isArray(record.unresolvedLinks) && record.unresolvedLinks.length
+      ? { unresolvedLinks: record.unresolvedLinks.map(String).slice(0, 20) }
+      : {}),
+    ...(Array.isArray(record.mcp) && record.mcp.length
+      ? { mcpRecommendations: record.mcp.slice(0, 40) }
+      : {}),
+    ...(record.plugin && typeof record.plugin.name === "string" ? { plugin: record.plugin } : {}),
+  };
+}
+
+function namesIn(folder: string): Promise<string[]> {
+  return readdir(folder).catch(() => []);
+}
+
+class TooBig extends Error {}
+
+interface DiskSkill {
+  folder: string;
+  contents: Map<string, string>;
+}
+
+interface DiskFile {
+  /** Path inside what was picked, with "/". */
+  path: string;
+  size: number;
+  read: () => Promise<Buffer>;
+}
+
+const isSkillFile = (path: string) => /(^|\/)skill\.md$/i.test(path);
+/** Never looked into: they hold programs or history, not playbooks. */
+const SKIPPED_FOLDER = /^(\.git|node_modules|\.venv|__MACOSX)$/i;
+const MAX_LISTED_FILES = 5_000;
+const MAX_ZIP_BYTES = 20_000_000;
+
+/** Each folder with a SKILL.md among these files is one skill; it takes only its own files. */
+async function skillsAmong(files: DiskFile[], whole: string): Promise<DiskSkill[]> {
+  const dirs = files
+    .filter((file) => isSkillFile(file.path))
+    .map((file) => posix.dirname(file.path))
+    .map((dir) => (dir === "." ? "" : `${dir}/`));
+  const found: DiskSkill[] = [];
+  for (const dir of dirs.slice(0, MAX_CUSTOM_SKILLS)) {
+    const nested = dirs.filter((other) => other !== dir && other.startsWith(dir));
+    const own = files
+      .filter((file) => file.path.startsWith(dir))
+      .filter((file) => !nested.some((other) => file.path.startsWith(other)))
+      .filter((file) => TEXT_FILE.test(file.path))
+      .filter((file) => file.size <= MAX_FILE_BYTES || isSkillFile(file.path))
+      // The skill itself is never the one left out by the limit.
+      .sort((left, right) => Number(isSkillFile(right.path)) - Number(isSkillFile(left.path)))
+      .slice(0, MAX_FILES_PER_SKILL);
+    const contents = new Map<string, string>();
+    for (const file of own) {
+      if (file.size > MAX_FILE_BYTES) throw new TooBig();
+      const inside = safeRelative(file.path.slice(dir.length));
+      if (!inside) continue;
+      const text = (await file.read()).toString("utf8");
+      contents.set(isSkillFile(inside) && !inside.includes("/") ? "SKILL.md" : inside, text);
+    }
+    if (contents.has("SKILL.md")) {
+      found.push({ folder: dir ? posix.basename(dir) : whole, contents });
+    }
+  }
+  return found;
+}
+
+async function skillsInFolder(root: string): Promise<DiskSkill[]> {
+  const files: DiskFile[] = [];
+  const walk = async (folder: string, depth: number): Promise<void> => {
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      if (files.length >= MAX_LISTED_FILES) return;
+      const path = join(folder, entry.name);
+      // Links are not followed: they may lead out of the folder the owner picked.
+      if (entry.isDirectory() && depth < 6 && !SKIPPED_FOLDER.test(entry.name)) {
+        await walk(path, depth + 1).catch(() => undefined);
+      } else if (entry.isFile() && TEXT_FILE.test(entry.name)) {
+        files.push({
+          path: relativePath(root, path).split(sep).join("/"),
+          size: (await stat(path)).size,
+          read: () => readFile(path),
+        });
+      }
+    }
+  };
+  await walk(root, 0);
+  return skillsAmong(files, basename(root));
+}
+
+async function skillsInZip(path: string): Promise<DiskSkill[]> {
+  if ((await stat(path)).size > MAX_ZIP_BYTES) throw new TooBig();
+  const files = [...readZip(await readFile(path))]
+    .map(([name, data]) => ({
+      path: name.replaceAll("\\", "/"),
+      size: data.length,
+      read: async () => data,
+    }))
+    .filter((file) => !file.path.endsWith("/") && safeRelative(file.path) !== null)
+    .slice(0, MAX_LISTED_FILES);
+  return skillsAmong(files, basename(path, extname(path)));
+}
+
+async function skillInFile(path: string, size: number): Promise<DiskSkill[]> {
+  if (!/\.(md|markdown|txt)$/i.test(path)) return [];
+  if (size > MAX_FILE_BYTES) throw new TooBig();
+  const text = await readFile(path, "utf8");
+  if (!text.trim() || text.includes("\0")) return [];
+  const contents = new Map([["SKILL.md", text]]);
+  const alone = !isSkillFile(basename(path));
+  // Beside a SKILL.md only the files it names come along: its folder may hold private ones.
+  for (const file of alone ? [] : await skillsInFolderNamed(dirname(path), text)) {
+    contents.set(file.path, (await file.read()).toString("utf8"));
+  }
+  const folder = alone ? basename(path, extname(path)) : basename(dirname(path));
+  return [{ folder, contents }];
+}
+
+async function skillsInFolderNamed(root: string, text: string): Promise<DiskFile[]> {
+  const named = new Set(
+    text.match(/[\p{L}\p{N}\p{M}_.-]+(?:\/[\p{L}\p{N}\p{M}_.-]+)*\.\w{1,8}/gu) ?? [],
+  );
+  const files: DiskFile[] = [];
+  for (const name of [...named].slice(0, MAX_FILES_PER_SKILL)) {
+    const inside = safeRelative(name);
+    if (!inside || !TEXT_FILE.test(inside) || isSkillFile(inside)) continue;
+    const path = join(root, ...inside.split("/"));
+    const info = await stat(path).catch(() => null);
+    if (!info?.isFile() || info.size > MAX_FILE_BYTES) continue;
+    files.push({ path: inside, size: info.size, read: () => readFile(path) });
+  }
+  return files;
 }

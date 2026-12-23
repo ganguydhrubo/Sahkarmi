@@ -3,6 +3,7 @@ import type { CustomSkill, GithubSkillPreview } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { t, tCount } from "../i18n";
+import { skillWord } from "../skill-words";
 import { AssignButton } from "./AssignAccess";
 import { McpRecommendations, packOfSkill, packTitle, SkillPacks } from "./SkillPacks";
 
@@ -17,6 +18,7 @@ export function SkillsSettings() {
   const [pasted, setPasted] = createSignal("");
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
+  const [added, setAdded] = createSignal<string[]>([]);
 
   async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
     setBusy(true);
@@ -33,6 +35,15 @@ export function SkillsSettings() {
   }
 
   onMount(() => void run(async () => setSkills(await window.sahkarmi.customSkills.list())));
+
+  async function addFromDisk(kind: "file" | "folder") {
+    setAdded([]);
+    const result = await run(async () => window.sahkarmi.customSkills.addFromDisk?.(kind) ?? null);
+    if (!result) return;
+    setSkills(result.skills);
+    setAdded(result.added);
+    if (result.problem) setError(skillWord(result.problem));
+  }
 
   async function find(link: string) {
     setUrl(link);
@@ -54,6 +65,22 @@ export function SkillsSettings() {
 
       <Show when={featureOn("skill-packs") && window.sahkarmi.customSkills.installPack}>
         <SkillPacks skills={skills()} busy={busy()} run={run} onSkills={setSkills} />
+      </Show>
+
+      <Show when={window.sahkarmi.customSkills.addFromDisk}>
+        <div class="settings-buttons">
+          <button type="button" disabled={busy()} onClick={() => void addFromDisk("file")}>
+            {skillWord("from-file")}
+          </button>
+          <button type="button" disabled={busy()} onClick={() => void addFromDisk("folder")}>
+            {skillWord("from-folder")}
+          </button>
+        </div>
+        <Show when={added().length > 0}>
+          <p class="settings-meta" role="status">
+            {skillWord("added", added())}
+          </p>
+        </Show>
       </Show>
 
       <label class="extension-field">
@@ -242,7 +269,18 @@ export function SkillsSettings() {
                       })}
                     </small>
                   </Show>
-                  <AssignButton kind="skill" id={`custom:${skill.id}`} name={skill.name} />
+                  <Show
+                    when={skill.problem}
+                    fallback={
+                      <AssignButton kind="skill" id={`custom:${skill.id}`} name={skill.name} />
+                    }
+                  >
+                    {(problem) => (
+                      <small class="extension-warning" role="note">
+                        {skillWord(problem())}
+                      </small>
+                    )}
+                  </Show>
                   <Show when={skill.reviewNeeded}>
                     <small class="extension-review" role="note">
                       {t("skillsReviewWhy")} {t("skillsReviewFlagged")}{" "}

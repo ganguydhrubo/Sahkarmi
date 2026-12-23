@@ -479,8 +479,15 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       }
       case "thread/resume": {
         const id = requiredString(params, "threadId");
+        const live = this.#threads.get(id);
+        const config = readThreadConfig(params);
+        // It was at work when the owner attached or took away a tool: now it reopens with it.
+        const tools = (one: ThreadConfig) =>
+          JSON.stringify([one.customMcpServers, one.apiToolsDescription, one.appTools]);
+        if (live && this.#canClose(live) && tools(live.config) !== tools(config)) {
+          this.#park(live, "its tools changed");
+        }
         if (!this.#threads.has(id)) {
-          const config = readThreadConfig(params);
           this.#parked.delete(id);
           await this.#startThread(id, config, true);
         }

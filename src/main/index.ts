@@ -607,36 +607,61 @@ function registerExtensionsIpc(
   skills: CustomSkills,
   mcp: McpServerStore,
   sharedRoot: string,
+  /** Skills were added, removed or trusted: open chats know it from their next message (A19). */
+  skillsChanged: () => void,
 ): void {
   const text = (input: unknown, key: string) =>
     isObject(input) && typeof input[key] === "string" ? (input[key] as string) : "";
+  const changed = async <T>(work: Promise<T>): Promise<T> => {
+    const result = await work;
+    skillsChanged();
+    return result;
+  };
   handleTrusted(IPC_CHANNELS.customSkillsList, () => skills.list());
   handleTrusted(IPC_CHANNELS.customSkillsAdd, (input: unknown) =>
-    skills.addFromText(text(input, "text")),
+    changed(skills.addFromText(text(input, "text"))),
   );
+  handleTrusted(IPC_CHANNELS.customSkillsAddFromDisk, async (input: unknown) => {
+    const folder = text(input, "kind") === "folder";
+    const options: OpenDialogOptions = folder
+      ? { properties: ["openDirectory"] }
+      : {
+          properties: ["openFile"],
+          filters: [{ name: "Skill", extensions: ["md", "markdown", "txt", "skill", "zip"] }],
+        };
+    const picked = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, options)
+      : await dialog.showOpenDialog(options);
+    const [path] = picked.filePaths;
+    return picked.canceled || !path ? null : changed(skills.addFromDisk(path));
+  });
   handleTrusted(IPC_CHANNELS.customSkillsPreviewGithub, (input: unknown) =>
     skills.previewGithub(text(input, "url")),
   );
   handleTrusted(IPC_CHANNELS.customSkillsInstallGithub, (input: unknown) =>
-    skills.installGithub(
-      text(input, "url"),
-      isObject(input) && Array.isArray(input.paths)
-        ? input.paths.filter((path): path is string => typeof path === "string")
-        : [],
+    changed(
+      skills.installGithub(
+        text(input, "url"),
+        isObject(input) && Array.isArray(input.paths)
+          ? input.paths.filter((path): path is string => typeof path === "string")
+          : [],
+      ),
     ),
   );
   handleTrusted(IPC_CHANNELS.customSkillsRemove, (input: unknown) =>
-    skills.remove(requireString(isObject(input) ? input.id : null, "id")),
+    changed(skills.remove(requireString(isObject(input) ? input.id : null, "id"))),
   );
   handleTrusted(IPC_CHANNELS.customSkillsMarkReviewed, (input: unknown) =>
-    skills.markReviewed(requireString(isObject(input) ? input.id : null, "id")),
+    changed(skills.markReviewed(requireString(isObject(input) ? input.id : null, "id"))),
   );
   handleTrusted(IPC_CHANNELS.customSkillsInstallPack, (input: unknown) =>
-    skills.installPack(
-      requireString(isObject(input) ? input.packId : null, "packId"),
-      isObject(input) && Array.isArray(input.skills)
-        ? input.skills.filter((skill): skill is string => typeof skill === "string").slice(0, 100)
-        : undefined,
+    changed(
+      skills.installPack(
+        requireString(isObject(input) ? input.packId : null, "packId"),
+        isObject(input) && Array.isArray(input.skills)
+          ? input.skills.filter((skill): skill is string => typeof skill === "string").slice(0, 100)
+          : undefined,
+      ),
     ),
   );
   // Guided installs (audit §11.6): plans are built here and run only after the owner approves.
@@ -2310,12 +2335,23 @@ function registerIpcHandlers(
 
   handleTrusted(IPC_CHANNELS.businessIntegrations, () => business.integrations());
   const skills = new SkillLibrary(store.sharedRoot);
+  /** Open chats know a skill that was added or removed from their next message (A19). */
+  const withSkills = <T>(work: Promise<T>) =>
+    work.then((result) => {
+      service.refreshCoworkerTools();
+      return result;
+    });
   handleTrusted(IPC_CHANNELS.marketplaceInstalledSkills, () => skills.installed());
   handleTrusted(IPC_CHANNELS.marketplaceInstallSkill, (skillId: unknown) =>
-    afterThing(skills.install(requireString(skillId, "skillId")), "skill", "added", "marketplace"),
+    afterThing(
+      withSkills(skills.install(requireString(skillId, "skillId"))),
+      "skill",
+      "added",
+      "marketplace",
+    ),
   );
   handleTrusted(IPC_CHANNELS.marketplaceUninstallSkill, (skillId: unknown) =>
-    afterThing(skills.uninstall(requireString(skillId, "skillId")), "skill", "removed"),
+    afterThing(withSkills(skills.uninstall(requireString(skillId, "skillId"))), "skill", "removed"),
   );
   depthSource("customSkills", async () => (await skills.installed()).length);
   const learnedSkills = new LearnedSkills(() => store.learnedPlaces());
@@ -4459,6 +4495,7 @@ if (!hasSingleInstanceLock) {
         appLog.write("error", "MCP server list unreadable; starting with none", String(error));
       });
       service.setMcpServers(mcpServers);
+      mcpServers.onChanged(() => service.refreshCoworkerTools());
       if (secretCodec) {
         const vault = new LoginVault(app.getPath("userData"), secretCodec);
         await vault.initialize().catch((error) => {
@@ -4487,6 +4524,7 @@ if (!hasSingleInstanceLock) {
         }),
         mcpServers,
         store.sharedRoot,
+        () => service.refreshCoworkerTools(),
       );
       // Who may use each app, skill and MCP server (web APIs keep their own access list).
       const assignments = new ResourceAssignmentStore(app.getPath("userData"));
@@ -5169,7 +5207,9 @@ if (!hasSingleInstanceLock) {
           rules: (workspaceId) => rules.list(workspaceId),
           saveRule: (rule) => rules.save(rule),
           ownSkills: async () => {
-            const pasted = (await ownSkills.list()).filter((skill) => skill.source === "pasted");
+            const pasted = (await ownSkills.list()).filter((skill) =>
+              /^(pasted$|file: )/.test(skill.source),
+            );
             return Promise.all(
               pasted.map(async (skill) => ({
                 name: skill.name,

@@ -6,9 +6,11 @@ import type {
   McpServerInput,
   McpServerSummary,
 } from "../../../shared/ipc";
+import { PROVIDER_LABELS } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { t } from "../i18n";
+import { toolWord } from "../tool-words";
 import { McpConnectorGallery } from "./McpConnectorGallery";
 import { McpGithubConnect } from "./McpGithubConnect";
 import { McpInstallCard } from "./McpInstallCard";
@@ -94,6 +96,7 @@ export function McpSettings() {
   const [testing, setTesting] = createSignal<string | null>(null);
   /** Pasted JSON whose servers clash with saved ones, waiting for the owner's answer (MCP-14). */
   const [conflict, setConflict] = createSignal<{ text: string; names: string[] } | null>(null);
+  const [limits, setLimits] = createSignal<string[]>([]);
   let importButton: HTMLButtonElement | undefined;
   let pasteBox: HTMLTextAreaElement | undefined;
 
@@ -123,6 +126,18 @@ export function McpSettings() {
       .listBots()
       .then(setBots)
       .catch(() => setBots([]));
+    void Promise.resolve(window.sahkarmi.agent.getStatus?.())
+      .then((status) =>
+        setLimits(
+          (status?.providers ?? []).flatMap((one) => {
+            const ai = PROVIDER_LABELS[one.id];
+            if (one.state !== "available") return [];
+            if (one.id === "muse") return [toolWord("none-line", { ai })];
+            return one.sahkarmiTools === false ? [toolWord("web-line", { ai })] : [];
+          }),
+        ),
+      )
+      .catch(() => undefined);
   });
 
   function importText(text: string, replace: string[] = []) {
@@ -203,6 +218,8 @@ export function McpSettings() {
   return (
     <div class="extension-settings">
       <p class="settings-meta">{t("mcpIntro")}</p>
+      {/* Said before a tool is attached: which AIs cannot take it (A19 point 2). */}
+      <For each={limits()}>{(line) => <p class="settings-meta">{line}</p>}</For>
 
       <label class="extension-field">
         <span>{t("mcpPasteLabel")}</span>

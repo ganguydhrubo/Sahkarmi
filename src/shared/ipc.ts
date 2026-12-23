@@ -403,6 +403,7 @@ export const IPC_CHANNELS = {
   hostRemoveDevice: "host:remove-device",
   customSkillsList: "custom-skills:list",
   customSkillsAdd: "custom-skills:add",
+  customSkillsAddFromDisk: "custom-skills:add-from-disk",
   customSkillsPreviewGithub: "custom-skills:preview-github",
   customSkillsInstallGithub: "custom-skills:install-github",
   customSkillsRemove: "custom-skills:remove",
@@ -2800,6 +2801,8 @@ export type AgentEvent =
       message: string;
       /** The owner's own limit of AI tokens stopped or holds the work (shown translated). */
       tokenLimit?: { limit: number; stopped: boolean };
+      /** Tools of the owner this chat works without, and the AIs that can use them. */
+      toolsLeft?: { why: ToolsLeftWhy; names: string[]; ai: AgentProviderId; can: string[] };
       /** A message waits to start: why, and how many coworkers work now (shown translated). */
       wait?: { reason: "memory" | "memory-limit" | "busy"; working: number };
       /** An AI reached its limit and another took over (C2); `resend`: send the last message again. */
@@ -3766,6 +3769,14 @@ export interface WorkflowDesktopApi {
 }
 
 /** A skill the owner added (pasted or from a GitHub repo), kept in Shared/Skills/Custom/<id>/. */
+/** What came of adding a skill from this PC. */
+export interface AddedSkills {
+  skills: CustomSkill[];
+  /** Names of the skills that were added. */
+  added: string[];
+  problem: "no-skill" | "too-big" | "unreadable" | null;
+}
+
 export interface CustomSkill {
   id: string;
   name: string;
@@ -3789,6 +3800,8 @@ export interface CustomSkill {
   mcpRecommendations?: McpRecommendation[];
   /** From the plugin's .claude-plugin/plugin.json, when it has one. */
   plugin?: SkillPluginInfo;
+  /** Its folder is there but its text cannot be read: shown with the reason, never dropped. */
+  problem?: "no-file";
 }
 
 /** An MCP server a skill's plugin suggests. No secrets: only the names of settings it needs. */
@@ -3834,6 +3847,8 @@ export interface GithubSkillPreview {
 export interface CustomSkillsDesktopApi {
   list: () => Promise<CustomSkill[]>;
   add: (text: string) => Promise<CustomSkill[]>;
+  /** The owner picks a skill file or folder on this PC; null when they picked nothing. */
+  addFromDisk?: (kind: "file" | "folder") => Promise<AddedSkills | null>;
   previewGithub: (url: string) => Promise<GithubSkillPreview>;
   installGithub: (url: string, paths: string[]) => Promise<CustomSkill[]>;
   remove: (id: string) => Promise<CustomSkill[]>;
@@ -3923,6 +3938,9 @@ export interface McpEnvRequirement {
 }
 
 /** An MCP server as Settings shows it: secret values (env, headers) are never sent here. */
+/** "failed": it did not start; "web": this AI takes none from a web address; "none": takes none. */
+export type ToolsLeftWhy = "failed" | "web" | "none";
+
 export interface McpServerSummary {
   id: string;
   name: string;

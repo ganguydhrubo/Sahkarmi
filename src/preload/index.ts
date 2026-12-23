@@ -760,6 +760,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
   customSkills: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.customSkillsList),
     add: (text: string) => ipcRenderer.invoke(IPC_CHANNELS.customSkillsAdd, { text }),
+    addFromDisk: (kind: "file" | "folder") =>
+      ipcRenderer.invoke(IPC_CHANNELS.customSkillsAddFromDisk, { kind }),
     previewGithub: (url: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.customSkillsPreviewGithub, { url }),
     installGithub: (url: string, paths: string[]) =>

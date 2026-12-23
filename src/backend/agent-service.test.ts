@@ -44,6 +44,7 @@ import { CustomSkills } from "./custom-skills";
 import { Desk } from "./desk";
 import { KnowledgeService } from "./knowledge/knowledge-service";
 import { MailboxStore } from "./mailbox-store";
+import { McpServerStore } from "./mcp-servers";
 import { setMemoryProbe } from "./memory-pressure";
 import { PermissionService } from "./permission-service";
 import { ProofStore } from "./proof-store";
@@ -3728,10 +3729,13 @@ describe("AgentService team, authority and accounts", () => {
   it("a job a colleague finished today is not done again: its result comes back (F6)", async () => {
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Cheapest is 118";
     const text = "Compare the three supplier price lists";
-    const { target, mailbox } = await team({
-      tool: "send_message",
-      arguments: { recipientBotIds: ["vikram-sales"], text },
-    });
+    // Read at any turn, so it is written only when the colleague's job is done.
+    const call = join(workDir, "same-job-call.json");
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = call;
+    const { store, mailbox } = openStores();
+    const target = new AgentService(store, mailbox, quietBrowser());
+    service = target;
+    await target.initialize();
     await mailbox.enqueue({
       sender: { kind: "bot", botId: "mitra-lead" },
       recipientBotIds: ["arjun-research"],
@@ -3744,11 +3748,75 @@ describe("AgentService team, authority and accounts", () => {
         .listQueue("arjun-research")
         .deliveries.some((delivery) => delivery.text === text && delivery.status === "completed"),
     );
+    await eventually(() =>
+      target.listQueue("arjun-research").deliveries.every((one) => one.status === "completed"),
+    );
+    const give = { recipientBotIds: ["vikram-sales"], text };
+    writeFileSync(
+      call,
+      JSON.stringify({ namespace: "sahkarmi", tool: "send_message", arguments: give }),
+    );
     await target.sendMessage({ botId: "asha-accounts", text: "Start" });
-    const answer = await toolAnswer();
+    let answer = "";
+    await eventually(async () => {
+      const found = (await codexTraffic()).find((entry) => entry.id === "agent-tool-file");
+      if (found) answer = JSON.stringify(found);
+      return Boolean(found);
+    });
     expect(answer).toContain("finished exactly this job");
     expect(answer).toContain("Cheapest is 118");
     expect(target.listQueue("vikram-sales").deliveries).toHaveLength(0);
+  });
+
+  it("a skill the owner adds is named to an open chat with the next message (A19)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Noted";
+    const { store, mailbox } = openStores();
+    const target = new AgentService(store, mailbox, quietBrowser());
+    service = target;
+    await target.initialize();
+    const done = () =>
+      target.listQueue("asha-accounts").deliveries.filter((one) => one.status === "completed");
+    await target.sendMessage({ botId: "asha-accounts", text: "Hello" });
+    await eventually(() => done().length === 1);
+    const file = join(workDir, "shelf-count.md");
+    await writeFile(file, "# Shelf count\n\nWhen stock is counted.\n", "utf8");
+    expect((await new CustomSkills(store.sharedRoot).addFromDisk(file)).added).toHaveLength(1);
+    target.refreshCoworkerTools();
+    await target.sendMessage({ botId: "asha-accounts", text: "Count the shelves" });
+    await eventually(() => done().length === 2);
+    const told = (await codexTraffic()).filter((entry) => entry.method === "thread/resume");
+    expect(JSON.stringify(told.at(-1))).toContain("Custom/shelf-count/SKILL.md");
+  });
+
+  it("a tool the owner attaches reaches an open ChatGPT chat with the next message (A19)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Noted: 42 boxes";
+    const { store, mailbox } = openStores();
+    const target = new AgentService(store, mailbox, quietBrowser());
+    service = target;
+    const tools = new McpServerStore(join(workDir, "user-data"));
+    await tools.load();
+    tools.setFeatureCheck(() => false);
+    target.setMcpServers(tools);
+    tools.onChanged(() => target.refreshCoworkerTools());
+    await target.initialize();
+    const done = () =>
+      target.listQueue("asha-accounts").deliveries.filter((one) => one.status === "completed");
+    await target.sendMessage({ botId: "asha-accounts", text: "Count the boxes" });
+    await eventually(() => done().length === 1);
+    await tools.save({ name: "notes", transport: "stdio", command: "node", args: ["notes.js"] });
+    await target.sendMessage({ botId: "asha-accounts", text: "Now use the notes" });
+    await eventually(() => done().length === 2);
+    const starts = (await codexTraffic()).filter((entry) => entry.method === "thread/start");
+    expect(starts).toHaveLength(2);
+    expect(JSON.stringify(starts[0])).not.toContain("notes.js");
+    expect(JSON.stringify(starts[1])).toContain("notes.js");
+    // The chat goes on: the new one knows what was said.
+    expect(JSON.stringify(starts[1])).toContain("42 boxes");
+    // Nothing changed since: no third chat.
+    await target.sendMessage({ botId: "asha-accounts", text: "Thanks" });
+    await eventually(() => done().length === 3);
+    const all = (await codexTraffic()).filter((entry) => entry.method === "thread/start");
+    expect(all).toHaveLength(2);
   });
 
   it("a file made in one workspace is not shown under an answer in another (A19)", async () => {
