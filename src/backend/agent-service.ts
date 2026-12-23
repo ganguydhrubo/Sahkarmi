@@ -9113,6 +9113,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return (typeof answer === "string" ? answer : answer.decision) === "approved";
   }
 
+  /** Whether this coworker read outside text (a page, a mail) in its running task. */
+  readOutside(botId: string): boolean {
+    return this.#taint.source(botId, this.#snapshots.get(botId)?.activeTurnId ?? null) !== null;
+  }
+
   /** A task far past its usual time: one calm line with what it is doing, never a stop (C0c). */
   notePastUsual(slow: { botId: string; turnId: string; minutes: number; usual: number }): void {
     const { botId, turnId, minutes, usual } = slow;

@@ -239,6 +239,7 @@ import {
   notificationsForNewApprovals,
 } from "./agent-notifications";
 import { AiRuntimeService } from "./ai-runtime-service";
+import { appDesk } from "./app-desk";
 import { AppLog } from "./app-log";
 import { BackgroundTray, shouldHideToTray } from "./background-tray";
 import { type BusinessCall, businessCalls } from "./business-ipc";
@@ -2156,6 +2157,14 @@ function registerIpcHandlers(
   // what voice answers are bound to (voice-approval.ts).
   let liveSession: LiveVoiceSession | null = null;
   let stopWarm: (() => void) | null = null;
+  // B0: words that match no command go to the coworker, whose AI may pick one from the app's list.
+  desk.add(
+    appDesk({
+      session: (botId) => (liveSession?.botId === botId ? liveSession.id : null),
+      call: (call) => liveControl?.app(call) ?? Promise.resolve(null),
+      readOutside: (botId) => service.readOutside(botId),
+    }),
+  );
   handleTrusted(IPC_CHANNELS.liveAuthorize, async (botId: unknown, sessionId: unknown) => {
     const id = requireString(sessionId, "sessionId");
     // Open Dive starts with no coworker: the app's own commands need no hold on this PC. The

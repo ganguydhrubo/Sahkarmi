@@ -37,6 +37,8 @@ export interface LiveControl {
   isPopup(contents: WebContents | null): boolean;
   /** The request the pop-up shows now, for a spoken answer. */
   shownApproval(): ShownApproval | null;
+  /** One of the app's own commands, run in the main window (as the pop-up asks for it). */
+  app(call: LiveAppCall): Promise<unknown>;
   /** The coworker for work on this PC when none is chosen. */
   currentBotId(): string | null;
   dispose(): void;
@@ -161,7 +163,7 @@ export async function setupLiveControl(options: {
     sendPanel(IPC_CHANNELS.liveContextEvent, context);
   });
   handleTrusted(IPC_CHANNELS.liveContextGet, () => context);
-  handleTrusted(IPC_CHANNELS.liveAppCall, (call: LiveAppCall) => {
+  const appCall = (call: LiveAppCall) => {
     const id = randomUUID();
     return new Promise<unknown>((resolve) => {
       const timer = setTimeout(() => {
@@ -175,7 +177,8 @@ export async function setupLiveControl(options: {
       });
       if (!sendMain(IPC_CHANNELS.liveAppCallRun, id, call)) appCalls.get(id)?.(null);
     });
-  });
+  };
+  handleTrusted(IPC_CHANNELS.liveAppCall, (call: LiveAppCall) => appCall(call));
   handleTrusted(IPC_CHANNELS.liveAppCallAnswer, (id: unknown, result: unknown, show: unknown) => {
     // A place that opened is no use behind a minimised window.
     if (show === true) showMain(false);
@@ -214,6 +217,7 @@ export async function setupLiveControl(options: {
     isPopup: (contents) =>
       contents !== null && panel !== null && !panel.isDestroyed() && contents === panel.webContents,
     shownApproval: () => shown,
+    app: appCall,
     currentBotId: () => context?.bot?.id ?? null,
     dispose: () => {
       shortcut.dispose();
