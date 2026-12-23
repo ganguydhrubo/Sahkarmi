@@ -68,7 +68,6 @@ import { AppNavigation, type CenterView, RailFaces, Sidebar } from "./components
 import { SupportTicker } from "./components/SupportTicker";
 import { Toast } from "./components/Toast";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
-import { isEmptyCoworker } from "./empty-coworkers";
 import { failureNote } from "./failure-note";
 import { applyFeatures, featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
@@ -264,6 +263,7 @@ const UpdateControl = lazy(() =>
   import("./components/UpdateControl").then((module) => ({ default: module.UpdateControl })),
 );
 // Part F1: one next-step offer after a finished task; the rules load only then.
+const NewCoworkerDialog = lazy(() => import("./components/NewCoworkerDialog"));
 const NOTHING_LEARNED: AfterTask = { next: null, days: 0 };
 
 const NextStepOffer = lazy(() =>
@@ -690,7 +690,7 @@ export function App() {
       }
       if (key === "n" && !event.shiftKey) {
         event.preventDefault();
-        void createAgent();
+        setNamingCoworker(true);
         return;
       }
       if (event.key === ",") {
@@ -1360,24 +1360,16 @@ export function App() {
     }
   }
 
-  async function createAgent(): Promise<void> {
+  /** "+" asks for the name first, so no empty coworker is ever added (A14 row 17). */
+  const [namingCoworker, setNamingCoworker] = createSignal(false);
+
+  async function createAgent(name: string): Promise<void> {
     if (creatingAgent()) return;
-    // One that was made and never used is opened again, so "+" never piles up empty coworkers.
-    const unused = workspaceBots().find(
-      (bot) =>
-        isEmptyCoworker(bot) &&
-        (liveMessages()[bot.id]?.length ?? 0) === 0 &&
-        (queues()[bot.id]?.deliveries.length ?? 0) === 0,
-    );
-    if (unused) {
-      selectBot(unused.id);
-      setOnboardingRequest({ botId: unused.id, nonce: Date.now() });
-      return;
-    }
     setCreatingAgent(true);
     try {
       const summary = await window.sahkarmi.agent.createBot(
         workspaces().activeWorkspaceId || undefined,
+        name,
       );
       const profile = createMutable(toBotProfile(summary));
       setBotList((current) => [profile, ...current.filter((bot) => bot.id !== profile.id)]);
@@ -1397,9 +1389,6 @@ export function App() {
         setActiveBotId(profile.id);
         setOnboardingRequest({ botId: profile.id, nonce: Date.now() });
       });
-    } catch (error) {
-      const open = activeBot();
-      if (open) appendUiError(open.id, error, vocab().ERROR_TITLES.create);
     } finally {
       setCreatingAgent(false);
     }
@@ -2546,7 +2535,7 @@ export function App() {
       setBotMuted: (botId, muted) => {
         void updateBot(botId, { notifications: !muted }).catch(() => undefined);
       },
-      createCoworker: () => void createAgent(),
+      createCoworker: () => setNamingCoworker(true),
       startLive: () =>
         void window.sahkarmi.live
           ?.command?.({ id: crypto.randomUUID(), type: "start" })
@@ -2661,7 +2650,7 @@ export function App() {
                   selectBot(botId);
                   setLiveStart({ botId, nonce: Date.now() });
                 }}
-                onCreateBot={() => void createAgent()}
+                onCreateBot={() => setNamingCoworker(true)}
                 onEditBot={editBot}
                 onMarkUnread={markUnread}
                 onClearChat={
@@ -3146,7 +3135,7 @@ export function App() {
                             setDraftRequest({ botId, text, nonce: Date.now() });
                           }}
                           onSettings={editBot}
-                          onNew={() => void createAgent()}
+                          onNew={() => setNamingCoworker(true)}
                           onClearEmpty={async (botIds) => {
                             for (const botId of botIds) {
                               if ((liveMessages()[botId]?.length ?? 0) > 0) continue;
@@ -3573,6 +3562,14 @@ export function App() {
             </Show>
             {/* One toast for the whole app (P1-9): deletes with Undo, failed saves, notices. */}
             <Toast />
+            <Show when={namingCoworker()}>
+              <Suspense>
+                <NewCoworkerDialog
+                  onCreate={createAgent}
+                  onClose={() => setNamingCoworker(false)}
+                />
+              </Suspense>
+            </Show>
           </div>
         </Show>
       </Show>

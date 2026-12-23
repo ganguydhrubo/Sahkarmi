@@ -183,6 +183,8 @@ export const handsOnEn = {
   previewTab: "Preview",
   previewOpen: "Open preview",
   fileLinkMissing: '"{name}" is not on this computer any more, or it was moved.',
+  permAdvanced: "Advanced: every kind of action",
+  newCoworkerNameHint: "Give it a name first. Nobody is added until you press Create.",
   homeWhyRecord: "{good} of the last {total} jobs like this went well with {name}.",
   scheduleRerouted:
     "{from} could not finish this scheduled job {times} times in a row, so {to} does it now.",

@@ -3,7 +3,6 @@ import type { Uxp2Dictionary } from "./i18n-uxp2";
 export const uxp2Bn: Uxp2Dictionary = {
   apTabWaiting: "অপেক্ষায়",
   apTabHistory: "ইতিহাস",
-  apTabAsk: "কতটা জিজ্ঞাসা করবে",
   apTabPhone: "আপনার ফোন থেকে",
   apHistoryEmpty: "এখনও কিছু ঠিক হয়নি।",
   apPhoneIntro:

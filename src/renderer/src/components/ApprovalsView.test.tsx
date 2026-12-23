@@ -188,7 +188,15 @@ describe("Approvals and sign-ins together (A13 point 11)", () => {
     const view = render(() => (
       <ApprovalsView
         approvals={[approval]}
-        asks={[{ id: "secure:1", botId: "chief", title: "Enter your password", createdAt: "" }]}
+        asks={[
+          {
+            id: "secure:1",
+            botId: "chief",
+            title: "Enter your password",
+            createdAt: "",
+            signIn: true,
+          },
+        ]}
         bots={[{ id: "chief", name: "Chief", role: "Lead" } as never]}
         onDecide={async () => undefined}
         onOpenCoworker={onOpenCoworker}
@@ -196,7 +204,9 @@ describe("Approvals and sign-ins together (A13 point 11)", () => {
     ));
     expect(view.container.querySelector(".center-view-badge")?.textContent).toContain("2");
     const row = screen.getByText("Enter your password").closest("li") as HTMLElement;
-    fireEvent.click(row.querySelector("button") as HTMLElement);
+    const button = row.querySelector("button") as HTMLElement;
+    expect(button).toHaveTextContent("Sign in");
+    fireEvent.click(button);
     expect(onOpenCoworker).toHaveBeenCalledWith("chief");
   });
 });

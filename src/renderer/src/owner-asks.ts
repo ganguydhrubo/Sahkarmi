@@ -17,6 +17,8 @@ export interface OwnerAsk {
   botId: string;
   title: string;
   createdAt: string;
+  /** A sign-in field that waits: its button says "Sign in". */
+  signIn?: boolean;
 }
 
 const SECURE_TITLES: Record<SecureInputKind, MessageKey> = {
@@ -46,6 +48,7 @@ export function listOwnerAsks(input: {
       botId: request.botId,
       title: `${t(SECURE_TITLES[request.kind])} · ${hostOf(request.origin)}`,
       createdAt: request.createdAt,
+      signIn: request.kind !== "other",
     })),
     ...input.takeovers.map((request) => ({
       id: `takeover:${request.id}`,

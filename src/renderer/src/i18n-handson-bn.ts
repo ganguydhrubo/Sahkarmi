@@ -178,6 +178,8 @@ export const handsOnBn: HandsOnDictionary = {
   previewTab: "প্রিভিউ",
   previewOpen: "প্রিভিউ খুলুন",
   fileLinkMissing: '"{name}" এই কম্পিউটারে আর নেই, অথবা সরানো হয়েছে।',
+  permAdvanced: "বিস্তারিত: প্রতিটি ধরনের কাজ",
+  newCoworkerNameHint: "আগে একটি নাম দিন। তৈরি না করা পর্যন্ত কেউ যোগ হবে না।",
   homeWhyRecord: "{name} এ ধরনের শেষ {total}টি কাজের {good}টি ভালোভাবে করেছে।",
   scheduleRerouted: "{from} এই নির্ধারিত কাজটি পরপর {times} বার শেষ করতে পারেনি, তাই এখন {to} এটি করছে।",
   intelTrustUseful:

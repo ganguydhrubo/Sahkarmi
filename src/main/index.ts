@@ -1086,12 +1086,13 @@ function registerIpcHandlers(
     return service.listModels();
   });
   handleTrusted(IPC_CHANNELS.agentListBots, () => service.listBots());
-  handleTrusted(IPC_CHANNELS.agentCreateBot, (workspaceId: unknown) =>
+  handleTrusted(IPC_CHANNELS.agentCreateBot, (workspaceId: unknown, name: unknown) =>
     afterThing(
       service.createBot(
         workspaceId === undefined || workspaceId === null
           ? undefined
           : requireString(workspaceId, "workspaceId"),
+        name === undefined || name === null ? undefined : requireString(name, "name"),
       ),
       "coworker",
       "added",

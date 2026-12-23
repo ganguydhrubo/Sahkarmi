@@ -182,6 +182,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "معاينة",
     previewOpen: "افتح المعاينة",
     fileLinkMissing: 'لم يعد "{name}" موجودًا على هذا الكمبيوتر، أو تم نقله.',
+    permAdvanced: "متقدم: كل نوع من الإجراءات",
+    newCoworkerNameHint: "أعطه اسمًا أولًا. لن يُضاف أحد قبل أن تضغط على زر الإنشاء.",
     homeWhyRecord: "سارت {good} من آخر {total} مهام مشابهة على ما يرام مع {name}.",
     scheduleRerouted:
       "لم يتمكن {from} من إنهاء هذه المهمة المجدولة {times} مرات متتالية، لذلك يتولاها {to} الآن.",
@@ -456,6 +458,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Vorschau",
     previewOpen: "Vorschau öffnen",
     fileLinkMissing: '"{name}" ist nicht mehr auf diesem Computer oder wurde verschoben.',
+    permAdvanced: "Erweitert: jede Art von Aktion",
+    newCoworkerNameHint: "Gib zuerst einen Namen ein. Vorher wird niemand hinzugefügt.",
     homeWhyRecord: "{good} der letzten {total} ähnlichen Aufgaben liefen mit {name} gut.",
     scheduleRerouted:
       "{from} konnte diese geplante Aufgabe {times} Mal in Folge nicht abschließen, deshalb übernimmt jetzt {to}.",
@@ -730,6 +734,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Vista previa",
     previewOpen: "Abrir vista previa",
     fileLinkMissing: '"{name}" ya no está en este ordenador o se ha movido.',
+    permAdvanced: "Avanzado: cada tipo de acción",
+    newCoworkerNameHint: "Primero ponle un nombre. No se añade a nadie hasta que lo crees.",
     homeWhyRecord: "{good} de las últimas {total} tareas como esta salieron bien con {name}.",
     scheduleRerouted:
       "{from} no pudo terminar esta tarea programada {times} veces seguidas, así que ahora la hace {to}.",
@@ -1005,6 +1011,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Aperçu",
     previewOpen: "Ouvrir l'aperçu",
     fileLinkMissing: '"{name}" n’est plus sur cet ordinateur ou a été déplacé.',
+    permAdvanced: "Avancé : chaque type d'action",
+    newCoworkerNameHint: "Donnez-lui d'abord un nom. Personne n'est ajouté avant la création.",
     homeWhyRecord:
       "{good} des {total} dernières tâches de ce type se sont bien passées avec {name}.",
     scheduleRerouted:
@@ -1273,6 +1281,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "תצוגה מקדימה",
     previewOpen: "פתח תצוגה מקדימה",
     fileLinkMissing: '"{name}" כבר לא נמצא במחשב הזה, או שהועבר.',
+    permAdvanced: "מתקדם: כל סוג פעולה",
+    newCoworkerNameHint: "קודם תנו לו שם. אף אחד לא נוסף לפני היצירה.",
     homeWhyRecord: "{good} מתוך {total} המשימות האחרונות מסוג זה הצליחו עם {name}.",
     scheduleRerouted:
       "{from} לא הצליח לסיים את המשימה המתוזמנת הזו {times} פעמים ברצף, ולכן {to} מבצע אותה עכשיו.",
@@ -1543,6 +1553,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Anteprima",
     previewOpen: "Apri anteprima",
     fileLinkMissing: '"{name}" non è più su questo computer o è stato spostato.',
+    permAdvanced: "Avanzate: ogni tipo di azione",
+    newCoworkerNameHint: "Dagli prima un nome. Nessuno viene aggiunto prima della creazione.",
     homeWhyRecord: "{good} delle ultime {total} attività simili sono andate bene con {name}.",
     scheduleRerouted:
       "{from} non è riuscito a finire questa attività programmata {times} volte di fila, quindi ora la svolge {to}.",
@@ -1814,6 +1826,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "プレビュー",
     previewOpen: "プレビューを開く",
     fileLinkMissing: '"{name}" はこのコンピューターにもうないか、移動されました。',
+    permAdvanced: "詳細設定: 操作の種類ごと",
+    newCoworkerNameHint: "まず名前を付けてください。作成するまで誰も追加されません。",
     homeWhyRecord: "同じような直近 {total} 件のうち {good} 件は {name} でうまくいきました。",
     scheduleRerouted:
       "{from} がこの予定された仕事を {times} 回続けて終えられなかったため、今回は {to} が行います。",
@@ -2083,6 +2097,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "미리 보기",
     previewOpen: "미리 보기 열기",
     fileLinkMissing: '"{name}" 파일이 이 컴퓨터에 더 이상 없거나 이동되었습니다.',
+    permAdvanced: "고급: 작업 종류별",
+    newCoworkerNameHint: "먼저 이름을 정해 주세요. 만들기 전에는 아무도 추가되지 않습니다.",
     homeWhyRecord: "이와 비슷한 최근 작업 {total}개 중 {good}개를 {name}이(가) 잘 마쳤습니다.",
     scheduleRerouted:
       "{from}이(가) 이 예약 작업을 {times}번 연속 끝내지 못해 이제 {to}이(가) 합니다.",
@@ -2353,6 +2369,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Voorbeeld",
     previewOpen: "Voorbeeld openen",
     fileLinkMissing: '"{name}" staat niet meer op deze computer of is verplaatst.',
+    permAdvanced: "Geavanceerd: elk soort actie",
+    newCoworkerNameHint:
+      "Geef eerst een naam. Er wordt niemand toegevoegd voordat je op maken klikt.",
     homeWhyRecord: "{good} van de laatste {total} taken zoals deze gingen goed met {name}.",
     scheduleRerouted:
       "{from} kon deze geplande taak {times} keer op rij niet afmaken, dus doet {to} het nu.",
@@ -2627,6 +2646,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Podgląd",
     previewOpen: "Otwórz podgląd",
     fileLinkMissing: 'Pliku "{name}" nie ma już na tym komputerze lub został przeniesiony.',
+    permAdvanced: "Zaawansowane: każdy rodzaj działania",
+    newCoworkerNameHint: "Najpierw nadaj nazwę. Nikt nie zostanie dodany przed utworzeniem.",
     homeWhyRecord: "{good} z ostatnich {total} podobnych zadań poszło dobrze z {name}.",
     scheduleRerouted:
       "{from} nie może ukończyć tego zaplanowanego zadania (nieudane próby z rzędu: {times}), więc teraz robi je {to}.",
@@ -2901,6 +2922,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Pré-visualização",
     previewOpen: "Abrir pré-visualização",
     fileLinkMissing: '"{name}" já não está neste computador ou foi movido.',
+    permAdvanced: "Avançado: cada tipo de ação",
+    newCoworkerNameHint: "Primeiro dê um nome. Ninguém é adicionado antes de criar.",
     homeWhyRecord: "{good} das últimas {total} tarefas como esta correram bem com {name}.",
     scheduleRerouted:
       "{from} não conseguiu terminar esta tarefa agendada {times} vezes seguidas, então agora {to} a faz.",
@@ -3173,6 +3196,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Просмотр",
     previewOpen: "Открыть просмотр",
     fileLinkMissing: 'Файла "{name}" больше нет на этом компьютере, или он перемещён.',
+    permAdvanced: "Дополнительно: каждый вид действий",
+    newCoworkerNameHint: "Сначала дайте имя. До создания никто не добавляется.",
     homeWhyRecord: "Из последних {total} похожих задач {name} хорошо выполнил(а) {good}.",
     scheduleRerouted:
       "{from} не удалось завершить эту запланированную задачу {times} раз подряд, поэтому теперь её выполняет {to}.",
@@ -3443,6 +3468,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Önizleme",
     previewOpen: "Önizlemeyi aç",
     fileLinkMissing: '"{name}" artık bu bilgisayarda değil veya taşındı.',
+    permAdvanced: "Gelişmiş: her işlem türü",
+    newCoworkerNameHint: "Önce bir ad verin. Siz oluşturmadan kimse eklenmez.",
     homeWhyRecord: "Buna benzer son {total} işten {good} tanesi {name} ile iyi gitti.",
     scheduleRerouted:
       "{from} bu zamanlanmış işi art arda {times} kez bitiremedi, bu yüzden şimdi {to} yapıyor.",
@@ -3707,6 +3734,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "预览",
     previewOpen: "打开预览",
     fileLinkMissing: '"{name}" 已不在这台电脑上，或已被移动。',
+    permAdvanced: "高级：每一类操作",
+    newCoworkerNameHint: "请先起个名字。点击创建之前不会添加任何人。",
     homeWhyRecord: "最近 {total} 个类似任务中，{name} 有 {good} 个完成得很好。",
     scheduleRerouted: "{from} 连续 {times} 次未能完成这个定时任务，所以现在由 {to} 来做。",
     intelTrustUseful:

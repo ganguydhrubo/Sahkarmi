@@ -1647,9 +1647,16 @@ describe("Sahkarmi desktop shell", () => {
     await chiefOpen();
 
     await fireEvent.click(screen.getByRole("button", { name: "New coworker" }));
+    const dialog = await screen.findByRole("dialog", { name: "New coworker" });
+    const create = within(dialog).getByRole("button", { name: "Create" });
+    // A14 row 17: nobody is added before there is a name.
+    expect(create).toBeDisabled();
+    expect(window.sahkarmi.agent.createBot).not.toHaveBeenCalled();
+    await fireEvent.input(within(dialog).getByLabelText("Name"), { target: { value: " Riya " } });
+    await fireEvent.click(create);
 
     expect(await screen.findByRole("heading", { name: "New coworker" })).toBeInTheDocument();
-    expect(window.sahkarmi.agent.createBot).toHaveBeenCalledWith("my-business");
+    expect(window.sahkarmi.agent.createBot).toHaveBeenCalledWith("my-business", "Riya");
     expect(screen.queryByRole("complementary", { name: "Coworker settings" })).toBeNull();
     await screen.findByRole("listbox", { name: FOCUS_QUESTION });
     expect(screen.getByLabelText("Message New coworker")).toHaveAttribute(
@@ -3328,8 +3335,10 @@ describe("app wiring around the chat", () => {
     await screen.findByRole("heading", { name: "Sales Outbound" });
 
     await press("n");
-    await screen.findByRole("heading", { name: "New coworker" });
-    expect(vi.mocked(window.sahkarmi.agent.createBot)).toHaveBeenCalledWith("my-business");
+    await screen.findByRole("dialog", { name: "New coworker" });
+    await press("Escape");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New coworker" })).toBeNull());
+    expect(vi.mocked(window.sahkarmi.agent.createBot)).not.toHaveBeenCalled();
   });
 
   it("toggles search with Ctrl+K, closes it with Escape and opens Settings with Ctrl+comma", async () => {

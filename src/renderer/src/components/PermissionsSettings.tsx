@@ -136,7 +136,6 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
           <small>{t("askStyleHint")}</small>
         </label>
       </Show>
-      <p class="settings-meta">{t("permIntro")}</p>
       <Show when={error()}>
         <p class="center-view-error" role="alert">
           {error()}
@@ -145,61 +144,66 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
       <Show when={policy()}>
         {(state) => (
           <>
-            <table class="permission-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t("permAction")}</th>
-                  <th scope="col">{t("permLevel")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <For
-                  each={PERMISSION_CATEGORIES.filter((category) => {
-                    // Coworkers control desktop apps on Windows and Mac only.
-                    const platform = document.documentElement.dataset.platform;
-                    return (
-                      category !== "desktop_control" ||
-                      !platform ||
-                      platform === "win32" ||
-                      platform === "darwin"
-                    );
-                  })}
-                >
-                  {(category) => (
-                    <tr>
-                      <th scope="row">
-                        {permissionCategoryLabel(category)}
-                        <Show when={SENSITIVE_PERMISSION_CATEGORIES.includes(category)}>
-                          <span class="permission-sensitive" title={t("permSensitiveHint")}>
-                            {t("permSensitive")}
-                          </span>
-                        </Show>
-                      </th>
-                      <td>
-                        <select
-                          aria-label={permissionCategoryLabel(category)}
-                          value={state().levels[category]}
-                          onChange={(event) => {
-                            const level = event.currentTarget.value as PermissionLevel;
-                            void runShown(
-                              (current) => ({
-                                ...current,
-                                levels: { ...current.levels, [category]: level },
-                              }),
-                              () => window.sahkarmi.permissions.setLevel(category, level),
-                            );
-                          }}
-                        >
-                          <For each={levelsFor(category)}>
-                            {(level) => <option value={level}>{t(LEVEL_KEYS[level])}</option>}
-                          </For>
-                        </select>
-                      </td>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
-            </table>
+            {/* A14 row 15: the one choice above is enough for most people. */}
+            <details class="permission-advanced">
+              <summary>{t("permAdvanced")}</summary>
+              <p class="settings-meta">{t("permIntro")}</p>
+              <table class="permission-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t("permAction")}</th>
+                    <th scope="col">{t("permLevel")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <For
+                    each={PERMISSION_CATEGORIES.filter((category) => {
+                      // Coworkers control desktop apps on Windows and Mac only.
+                      const platform = document.documentElement.dataset.platform;
+                      return (
+                        category !== "desktop_control" ||
+                        !platform ||
+                        platform === "win32" ||
+                        platform === "darwin"
+                      );
+                    })}
+                  >
+                    {(category) => (
+                      <tr>
+                        <th scope="row">
+                          {permissionCategoryLabel(category)}
+                          <Show when={SENSITIVE_PERMISSION_CATEGORIES.includes(category)}>
+                            <span class="permission-sensitive" title={t("permSensitiveHint")}>
+                              {t("permSensitive")}
+                            </span>
+                          </Show>
+                        </th>
+                        <td>
+                          <select
+                            aria-label={permissionCategoryLabel(category)}
+                            value={state().levels[category]}
+                            onChange={(event) => {
+                              const level = event.currentTarget.value as PermissionLevel;
+                              void runShown(
+                                (current) => ({
+                                  ...current,
+                                  levels: { ...current.levels, [category]: level },
+                                }),
+                                () => window.sahkarmi.permissions.setLevel(category, level),
+                              );
+                            }}
+                          >
+                            <For each={levelsFor(category)}>
+                              {(level) => <option value={level}>{t(LEVEL_KEYS[level])}</option>}
+                            </For>
+                          </select>
+                        </td>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            </details>
 
             <Show when={document.documentElement.dataset.platform === "darwin"}>
               <MacDesktopPermissions />

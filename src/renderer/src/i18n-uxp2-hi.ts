@@ -3,7 +3,6 @@ import type { Uxp2Dictionary } from "./i18n-uxp2";
 export const uxp2Hi: Uxp2Dictionary = {
   apTabWaiting: "इंतज़ार में",
   apTabHistory: "इतिहास",
-  apTabAsk: "कितना पूछना है",
   apTabPhone: "आपके फ़ोन से",
   apHistoryEmpty: "अभी तक कुछ तय नहीं हुआ।",
   apPhoneIntro: "सेटिंग › फ़ोन में अपना फ़ोन जोड़ें, फिर ये कमांड Telegram पर अपने Sahkarmi बॉट को भेजें।",

@@ -7,7 +7,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   ar: {
     apTabWaiting: "قيد الانتظار",
     apTabHistory: "السجل",
-    apTabAsk: "كم تسأل",
     apTabPhone: "من هاتفك",
     apHistoryEmpty: "لم يتم اتخاذ أي قرار بعد.",
     apPhoneIntro:
@@ -100,7 +99,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   de: {
     apTabWaiting: "Wartend",
     apTabHistory: "Verlauf",
-    apTabAsk: "Wie oft fragen",
     apTabPhone: "Von deinem Handy",
     apHistoryEmpty: "Noch nichts entschieden.",
     apPhoneIntro:
@@ -196,7 +194,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   es: {
     apTabWaiting: "En espera",
     apTabHistory: "Historial",
-    apTabAsk: "Cuánto preguntar",
     apTabPhone: "Desde tu móvil",
     apHistoryEmpty: "Aún no se ha decidido nada.",
     apPhoneIntro:
@@ -292,7 +289,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   fr: {
     apTabWaiting: "En attente",
     apTabHistory: "Historique",
-    apTabAsk: "Combien demander",
     apTabPhone: "Depuis votre téléphone",
     apHistoryEmpty: "Rien n'a encore été décidé.",
     apPhoneIntro:
@@ -389,7 +385,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   he: {
     apTabWaiting: "ממתין",
     apTabHistory: "היסטוריה",
-    apTabAsk: "כמה לשאול",
     apTabPhone: "מהטלפון שלך",
     apHistoryEmpty: "עדיין לא הוחלט על כלום.",
     apPhoneIntro:
@@ -481,7 +476,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   it: {
     apTabWaiting: "In attesa",
     apTabHistory: "Cronologia",
-    apTabAsk: "Quanto chiedere",
     apTabPhone: "Dal tuo telefono",
     apHistoryEmpty: "Ancora nulla di deciso.",
     apPhoneIntro:
@@ -575,7 +569,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   ja: {
     apTabWaiting: "承認待ち",
     apTabHistory: "履歴",
-    apTabAsk: "確認の頻度",
     apTabPhone: "スマホから",
     apHistoryEmpty: "まだ決定はありません。",
     apPhoneIntro:
@@ -670,7 +663,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   ko: {
     apTabWaiting: "대기 중",
     apTabHistory: "기록",
-    apTabAsk: "확인 빈도",
     apTabPhone: "휴대폰에서",
     apHistoryEmpty: "아직 결정한 항목이 없습니다.",
     apPhoneIntro:
@@ -763,7 +755,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   nl: {
     apTabWaiting: "Wachtend",
     apTabHistory: "Geschiedenis",
-    apTabAsk: "Hoe vaak vragen",
     apTabPhone: "Vanaf je telefoon",
     apHistoryEmpty: "Nog niets besloten.",
     apPhoneIntro:
@@ -856,7 +847,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   pl: {
     apTabWaiting: "Oczekujące",
     apTabHistory: "Historia",
-    apTabAsk: "Jak często pytać",
     apTabPhone: "Z telefonu",
     apHistoryEmpty: "Nic jeszcze nie zdecydowano.",
     apPhoneIntro:
@@ -950,7 +940,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   pt: {
     apTabWaiting: "Em espera",
     apTabHistory: "Histórico",
-    apTabAsk: "Quanto perguntar",
     apTabPhone: "Do seu celular",
     apHistoryEmpty: "Nada decidido ainda.",
     apPhoneIntro:
@@ -1044,7 +1033,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   ru: {
     apTabWaiting: "Ожидают",
     apTabHistory: "История",
-    apTabAsk: "Как часто спрашивать",
     apTabPhone: "С телефона",
     apHistoryEmpty: "Пока ничего не решено.",
     apPhoneIntro:
@@ -1137,7 +1125,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   tr: {
     apTabWaiting: "Bekleyenler",
     apTabHistory: "Geçmiş",
-    apTabAsk: "Ne kadar sorulsun",
     apTabPhone: "Telefonundan",
     apHistoryEmpty: "Henüz karar verilmedi.",
     apPhoneIntro:
@@ -1230,7 +1217,6 @@ export const uxp2World: Record<string, Uxp2Dictionary> = {
   zh: {
     apTabWaiting: "等待中",
     apTabHistory: "历史",
-    apTabAsk: "询问频率",
     apTabPhone: "来自手机",
     apHistoryEmpty: "还没有任何决定。",
     apPhoneIntro: "在 设置 › 手机 中配对手机，然后把这些命令发送给 Telegram 上的 Sahkarmi 机器人。",

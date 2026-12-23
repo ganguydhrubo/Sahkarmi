@@ -2,7 +2,6 @@
 export const uxp2En = {
   apTabWaiting: "Waiting",
   apTabHistory: "History",
-  apTabAsk: "How much to ask",
   apTabPhone: "From your phone",
   apHistoryEmpty: "Nothing decided yet.",
   apPhoneIntro:

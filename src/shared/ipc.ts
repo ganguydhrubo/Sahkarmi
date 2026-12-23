@@ -2733,7 +2733,7 @@ export interface AgentDesktopApi {
   listModels: () => Promise<AgentModelOption[]>;
   refreshModels: () => Promise<AgentModelOption[]>;
   listBots: () => Promise<BotSummary[]>;
-  createBot: (workspaceId?: string) => Promise<BotSummary>;
+  createBot: (workspaceId?: string, name?: string) => Promise<BotSummary>;
   updateBot: (input: UpdateBotInput) => Promise<BotSummary>;
   deleteBot: (botId: string) => Promise<void>;
   readConversation: (

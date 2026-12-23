@@ -2415,8 +2415,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
   }
 
-  async createBot(workspaceId?: string): Promise<BotSummary> {
-    let bot = await this.#store.createBot(workspaceId);
+  async createBot(workspaceId?: string, name?: string): Promise<BotSummary> {
+    let bot = await this.#store.createBot(workspaceId, name);
     const model = DEFAULT_MODEL_FOR_PROVIDER[this.#defaultProvider()];
     if (bot.model !== model) {
       bot = await this.#store.updateBot({

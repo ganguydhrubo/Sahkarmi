@@ -347,6 +347,8 @@ describe("BotStore coworkers", () => {
         .map((bot) => bot.id),
     ).toEqual([second.id, first.id]);
     await expect(store.createBot("nowhere")).rejects.toThrow("Unknown workspace: nowhere");
+    await expect(store.createBot(undefined, "  ")).rejects.toThrow("Coworker name is required.");
+    expect((await store.createBot(undefined, " Riya ")).name).toBe("Riya");
   });
 
   it("makes the first coworker of an empty workspace its CEO, never a later one", async () => {

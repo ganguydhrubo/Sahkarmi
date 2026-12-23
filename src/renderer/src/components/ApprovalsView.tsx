@@ -15,7 +15,7 @@ type ApprovalsTab = "waiting" | "history" | "ask" | "phone";
 const TABS: Array<[ApprovalsTab, MessageKey]> = [
   ["waiting", "apTabWaiting"],
   ["history", "apTabHistory"],
-  ["ask", "apTabAsk"],
+  ["ask", "setPermissions"],
   ["phone", "apTabPhone"],
 ];
 
@@ -215,7 +215,7 @@ export function ApprovalsView(props: ApprovalsViewProps) {
                           class="button-primary"
                           onClick={() => props.onOpenCoworker(ask.botId)}
                         >
-                          {t("boardOpenChat")}
+                          {ask.signIn ? t("geminiAccountSignIn") : t("boardOpenChat")}
                         </button>
                       </li>
                     )}
@@ -235,7 +235,10 @@ export function ApprovalsView(props: ApprovalsViewProps) {
               </Show>
             </Match>
             <Match when={tab() === "ask"}>
-              <AskLevel />
+              {/* The three-way choice of A11 G2 replaces the older two-way one. */}
+              <Show when={!window.sahkarmi?.permissions?.setAskStyle}>
+                <AskLevel />
+              </Show>
               <PermissionsSettings bots={props.bots} />
             </Match>
             <Match when={tab() === "phone"}>

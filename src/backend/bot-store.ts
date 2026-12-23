@@ -462,11 +462,16 @@ export class BotStore {
     return { ...bot };
   }
 
-  /** A blank coworker at the top of the list; the first one in a workspace becomes its CEO. */
-  async createBot(workspaceId: string = this.#state.activeWorkspaceId): Promise<BotSummary> {
+  /** A new coworker at the top of the list; the first one in a workspace becomes its CEO. */
+  async createBot(
+    workspaceId: string = this.#state.activeWorkspaceId,
+    name = "New coworker",
+  ): Promise<BotSummary> {
+    const called = name.trim().slice(0, 80);
+    if (!called) throw new Error("Coworker name is required.");
     const workspace = this.#requireWorkspace(workspaceId);
     const wasEmpty = !this.#state.bots.some((bot) => bot.workspaceId === workspaceId);
-    const bot = this.#createRecord(`bot-${randomUUID()}`, "New coworker", "", "", workspaceId);
+    const bot = this.#createRecord(`bot-${randomUUID()}`, called, "", "", workspaceId);
     // A new coworker gets one of the five characters, the one its team uses least, so two
     // new coworkers never look the same (0.41.0 reads this field too).
     const used = new Map<CrewAvatar, number>(CREW_AVATARS.map((id) => [id, 0]));
