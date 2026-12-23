@@ -1,9 +1,9 @@
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdir, readFile, rm, stat, statfs, writeFile } from "node:fs/promises";
 import { homedir, release as osRelease, totalmem } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
   app,
   BrowserWindow,
@@ -49,6 +49,8 @@ import { BrowserPermissionDesk } from "../backend/browser-permission-desk";
 import { BrowserProfileStore } from "../backend/browser-profiles";
 import { browserPagesFromAudit } from "../backend/browser-state";
 import { BudgetStore } from "../backend/budget-store";
+import { businessDesk } from "../backend/business/business-desk";
+import { regionOf } from "../backend/business/region";
 import { BusinessStore } from "../backend/business-store";
 import { mailId } from "../backend/channels/email-channel";
 import { imapMailbox } from "../backend/channels/imap-mailbox";
@@ -235,6 +237,7 @@ import {
 import { AiRuntimeService } from "./ai-runtime-service";
 import { AppLog } from "./app-log";
 import { BackgroundTray, shouldHideToTray } from "./background-tray";
+import { type BusinessCall, businessCalls } from "./business-ipc";
 import { measureAndNoteCaches, renameNotedCaches } from "./cache-trim";
 import { CheckInService } from "./checkin-service";
 import { applyChromiumSwitches } from "./chromium-switches";
@@ -4893,6 +4896,66 @@ if (!hasSingleInstanceLock) {
       service.on("event", (event) => rules.handleEvent(event));
       service.attachRules((input) => rules.before(input));
       service.attachDesk(desk);
+      const businessOn = () => features.isEnabled("money-leaks");
+      const records = businessCalls({
+        knowledge,
+        enabled: businessOn,
+        workspaceIds: () => service.listWorkspaces().workspaces.map((item) => item.id),
+        locale: () => Intl.DateTimeFormat().resolvedOptions().locale,
+        country: () => app.getLocaleCountryCode(),
+        pickFiles: async () => {
+          const options: OpenDialogOptions = {
+            properties: ["openFile", "multiSelections"],
+            filters: [
+              { name: "XLSX, CSV, PDF", extensions: ["xlsx", "xlsm", "csv", "tsv", "txt", "pdf"] },
+            ],
+          };
+          const result = mainWindow
+            ? await dialog.showOpenDialog(mainWindow, options)
+            : await dialog.showOpenDialog(options);
+          return result.canceled ? [] : result.filePaths;
+        },
+        openFile: async (path) => {
+          if (!OPENS_AS_DOCUMENT.test(path)) return shell.showItemInFolder(path);
+          const error = await shell.openPath(path);
+          if (error) throw new Error(error);
+        },
+        sharedRoot: () => store.sharedRoot,
+      });
+      handleTrusted(IPC_CHANNELS.businessRecords, (input: unknown) => {
+        if (!isObject(input) || !Object.hasOwn(records, String(input.call))) {
+          throw new Error("Invalid request.");
+        }
+        return records[input.call as BusinessCall](input);
+      });
+      const region = () =>
+        regionOf(Intl.DateTimeFormat().resolvedOptions().locale, app.getLocaleCountryCode());
+      desk.add(
+        businessDesk({
+          enabled: businessOn,
+          known: (workspaceId) =>
+            existsSync(join(app.getPath("userData"), "business", `${workspaceId}.sqlite`)),
+          leaks: (workspaceId) => knowledge.business("leaks", workspaceId, localDay(new Date())),
+          look: (workspaceId, file) => knowledge.business("look", workspaceId, file, region()),
+          take: (workspaceId, file, choices) =>
+            knowledge.business("take", workspaceId, file, choices, region()),
+          folder: (botId) =>
+            service.listBots().find((bot) => bot.id === botId)?.workspacePath ?? store.sharedRoot,
+          mayRead: (botId, path) => {
+            const own = service.listBots().find((bot) => bot.id === botId)?.workspacePath;
+            try {
+              const real = realpathSync(path);
+              return [own, store.sharedRoot].some((root) => {
+                if (!root) return false;
+                const inside = relative(realpathSync(root), real);
+                return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside);
+              });
+            } catch {
+              return false;
+            }
+          },
+        }),
+      );
       try {
         const proofs = new ProofStore(join(app.getPath("userData"), "proofs.sqlite"));
         const leftOpen = proofs.closeLeftOpen();

@@ -1,0 +1,171 @@
+.money-tabs,
+.money-bar,
+.money-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.money-tabs button {
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+
+.money-tabs button[aria-selected="true"] {
+  border-color: currentcolor;
+  color: inherit;
+  font-weight: 600;
+}
+
+.money-page {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  font-size: var(--fs-sm);
+}
+
+.money-page p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.money-page h2,
+.money-page h3 {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.money-page label {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.money-page input[type="number"] {
+  width: 9em;
+}
+
+.money-empty {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.money-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.money-totals dt,
+.money-details dt {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.money-totals dd,
+.money-details dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-totals dd {
+  font-size: var(--fs-2xl);
+}
+
+.money-list,
+.money-places {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.money-list summary,
+.money-file {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.money-list summary {
+  cursor: pointer;
+}
+
+.money-what,
+.money-sum {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.money-what {
+  justify-items: start;
+}
+
+.money-sum {
+  flex: none;
+  max-width: 50%;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-what > span,
+.money-sum > span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.money-details {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+.money-details dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.money-next {
+  font-weight: 600;
+}
+
+.money-problem {
+  color: var(--danger);
+}
+
+.money-columns {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.money-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.money-table table {
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+}
+
+.money-table th,
+.money-table td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.money-table th span {
+  display: block;
+  padding-bottom: var(--space-1);
+}

@@ -464,6 +464,12 @@ export const BUILT_IN_FEATURES: FeatureDefinition[] = [
     true,
   ),
   feature(
+    "money-leaks",
+    "Money leaks",
+    "Reads the invoices, orders and payments you add and looks for money that is lost, paid twice, not collected or not claimed. Everything is worked out on this PC, without an AI.",
+    "business",
+  ),
+  feature(
     "business-targets",
     "Business targets",
     "Your own goals, tracked separately from any platform data.",

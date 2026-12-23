@@ -202,7 +202,7 @@ const KIND_WORDS: Array<[TableKind, RegExp]> = [
   ],
   [
     "payment",
-    /payment|receipts?\b|bank statement|collection|zahlung|kontoauszug|pago|cobro|paiement|règlement|pagament|incass|入金|支払|입금|지급|betaling|płatno|wpłat|recebimento|оплат|платеж|ödeme|tahsilat|付款|收款|भुगतान|পেমেন্ট|مدفوعات|תשלומים/i,
+    /payment|receipts?\b|bank statement|collection|zahlung|kontoauszug|pago|cobro|paiement|règlement|pagament|incass|入金|支払|입금|지급|betaling|płatno|wpłat|recebimento|оплат|платеж|ödeme|tahsilat|付款|收款|भुगतान|পেমেন্ট|مدفوع|دفع|תשלום|תשלומים/i,
   ],
   [
     "invoice",
@@ -210,7 +210,7 @@ const KIND_WORDS: Array<[TableKind, RegExp]> = [
   ],
   [
     "order",
-    /orders?\b|\bpo\b|\bso\b|bestellung|auftrag|pedido|commande|ordin|注文|発注|주문|발주|bestelling|zamówien|заказ|sipariş|订单|ऑर्डर|অর্ডার|طلب|הזמנ/i,
+    /orders?\b|\bpo\b|\bso\b|bestell|auftrag|pedido|commande|ordin|注文|発注|주문|발주|bestelling|zamówien|заказ|sipariş|订单|ऑर्डर|অর্ডার|طلب|הזמנ/i,
   ],
 ];
 const PURCHASE =
@@ -252,6 +252,59 @@ export function proposeKind(
     side: side ?? "sale",
     sure: named !== null && needs.length === 0 && (side !== null || kind === "stock"),
   };
+}
+
+/** Whose number a reference names first: a payment is for an invoice, an invoice for an order. */
+const REFERS: Partial<Record<TableKind, TableKind[]>> = {
+  invoice: ["order", "delivery", "quotation"],
+  payment: ["invoice", "order"],
+  credit: ["invoice", "delivery", "order"],
+  delivery: ["order", "invoice"],
+  order: ["quotation", "enquiry"],
+  quotation: ["enquiry"],
+};
+
+/**
+ * "Invoice No" is the number of a bill in a list of bills, and a reference in a list of payments.
+ * So the kind of the table decides which column is its own number and which one names another.
+ */
+export function settleNumbers(
+  headings: readonly string[],
+  map: ColumnMap,
+  kind: TableKind,
+): ColumnMap {
+  const others = REFERS[kind];
+  if (!others) return map;
+  const used = new Map(
+    Object.entries(map).map(([field, column]) => [column, field as Field] as const),
+  );
+  /** Columns that name a document and are no date, amount or anything else already. */
+  const naming = headings.flatMap((heading, column) => {
+    const field = used.get(column);
+    if (field && field !== "number" && field !== "ref") return [];
+    const plain = plainHeading(heading);
+    const isValue = FORMS.some(
+      ({ field: other, forms }) =>
+        // "Pago" is the word for "paid" and for "payment".
+        other !== "paid" &&
+        (DATE_FIELDS.has(other) || NUMBER_FIELDS.has(other)) &&
+        headingScore(plain, forms) > 0,
+    );
+    const names = isValue ? null : KIND_WORDS.find(([, words]) => words.test(heading))?.[0];
+    return names ? [{ column, names }] : [];
+  });
+  const own = naming.find((item) => item.names === kind)?.column;
+  const other = others
+    .map((wanted) => naming.find((item) => item.names === wanted)?.column)
+    .find((column) => column !== undefined);
+  const settled = { ...map };
+  if (own !== undefined) settled.number = own;
+  if (other !== undefined) {
+    settled.ref = other;
+    if (settled.number === other) delete settled.number;
+  }
+  if (settled.ref !== undefined && settled.ref === settled.number) delete settled.ref;
+  return settled;
 }
 
 /** The columns a table of this kind cannot do without and does not have. */

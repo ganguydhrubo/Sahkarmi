@@ -197,6 +197,8 @@ export const handsOnEn = {
   previewTab: "Preview",
   previewOpen: "Open preview",
   fileLinkMissing: '"{name}" is not on this computer any more, or it was moved.',
+  navMoney: "Money",
+  screenMoney: "Finds money lost, overpaid or not collected, in your own files.",
   memFull: "This PC's memory is {percent}% full. In use:",
   memClose: "Close one and more coworkers can start: {count}.",
   memStartAnyway: "Start anyway",

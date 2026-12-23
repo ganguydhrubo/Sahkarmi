@@ -20,6 +20,7 @@ const TAB_ICON: Partial<Record<CenterView, string>> = {
   files: "M3 6h6l2 2h10v11H3z",
   marketplace: "M4 9h16l-1-5H5zM5 9v11h14V9M9 20v-6h6v6",
   business: "M4 20V10M10 20V4M16 20v-8M22 20H2",
+  money: "M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM6.5 12h.01M17.5 12h.01",
   activity: "M3 12h4l3-8 4 16 3-8h4",
   usage: "M4 20V10M10 20V4M16 20v-6M22 20H2",
   intelligence: "M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3Z",

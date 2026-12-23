@@ -68,6 +68,12 @@ export const GO_TO_VIEWS: Array<{
     label: "learnedTitle",
     aliases: ["intelligence", "forecast", "track record"],
   },
+  {
+    view: "money",
+    label: "navMoney",
+    feature: "money-leaks",
+    aliases: ["leaks", "invoices", "unpaid", "overdue"],
+  },
   { view: "business", label: "navBusiness", feature: "business-targets", aliases: ["targets"] },
   { view: "marketplace", label: "navMarketplace", feature: "marketplace", aliases: ["store"] },
 ];

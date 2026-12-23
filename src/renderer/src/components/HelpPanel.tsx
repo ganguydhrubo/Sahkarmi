@@ -34,6 +34,7 @@ const SCREEN_HELP: Record<Exclude<CenterView, HubId>, { title: MessageKey; body:
   routines: { title: "navRoutines", body: "screenRoutines" },
   usage: { title: "navUsage", body: "screenUsage" },
   business: { title: "navBusiness", body: "screenBusiness" },
+  money: { title: "navMoney", body: "screenMoney" },
   marketplace: { title: "navMarketplace", body: "screenMarketplace" },
   connections: { title: "setGroupConnections", body: "screenMarketplace" },
   activity: { title: "navActivity", body: "screenActivity" },

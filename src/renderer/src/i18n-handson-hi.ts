@@ -192,6 +192,8 @@ export const handsOnHi: HandsOnDictionary = {
   previewTab: "प्रीव्यू",
   previewOpen: "प्रीव्यू खोलें",
   fileLinkMissing: '"{name}" अब इस कंप्यूटर पर नहीं है, या उसे कहीं और रख दिया गया है।',
+  navMoney: "पैसा",
+  screenMoney: "आपकी अपनी फ़ाइलों में खोया, ज़्यादा दिया या न मिला पैसा ढूँढता है।",
   memFull: "इस कंप्यूटर की मेमोरी {percent}% भरी है। इस्तेमाल में:",
   memClose: "एक बंद करें तो और सहकर्मी शुरू कर सकते हैं: {count}।",
   memStartAnyway: "फिर भी शुरू करें",

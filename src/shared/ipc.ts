@@ -1,9 +1,11 @@
 import type { Suggestion } from "../backend/suggest/matcher";
 import type { AutomaticRule } from "./automatic-rules";
 import type { BoardDesktopApi, BoardState } from "./board";
+import type { BusinessSource, FileProposal, MaybeSame, TableChoice } from "./business";
 import type { ArchivedGoal, GoalBrief, GoalClosing, MadeForGoal } from "./goal";
 import type { HelperView } from "./helpers";
 import type { IntelligenceDesktopApi } from "./intelligence";
+import type { FindingState, LeakReport, LeakSettings } from "./leaks";
 import type { PacksApi } from "./pack";
 import type { Proof, ProofSummary, Recovery, UnknownAction } from "./proof";
 import type { PracticeJob } from "./ready-jobs";
@@ -280,6 +282,8 @@ export const IPC_CHANNELS = {
   businessListTargets: "business:list-targets",
   businessSaveTarget: "business:save-target",
   businessDeleteTarget: "business:delete-target",
+  /** One channel for the business records: `call` names what is asked. */
+  businessRecords: "business:records",
   orchestratorGetRuns: "orchestrator:get-runs",
   orchestratorGetRun: "orchestrator:get-run",
   orchestratorStartRun: "orchestrator:start-run",
@@ -3064,9 +3068,36 @@ export interface FeaturesDesktopApi {
   resetCatalogue: () => Promise<FeatureState[]>;
 }
 
+type InWorkspace<T = unknown> = T & { workspaceId: string };
+export interface BusinessRecordsApi {
+  /** Lets the owner choose files and says what the app reads in them; nothing is taken yet. */
+  pick: (input: InWorkspace) => Promise<FileProposal[]>;
+  take: (
+    input: InWorkspace<{ file: string; choices: TableChoice[] }>,
+  ) => Promise<{ added: number; known: number; skipped: number }>;
+  sources: (input: InWorkspace) => Promise<BusinessSource[]>;
+  removeSource: (input: InWorkspace<{ sourceId: string }>) => Promise<BusinessSource[]>;
+  same: (input: InWorkspace) => Promise<MaybeSame[]>;
+  settleSame: (
+    input: InWorkspace<{ leftId: string; rightId: string; same: boolean }>,
+  ) => Promise<MaybeSame[]>;
+  leaks: (input: InWorkspace) => Promise<LeakReport>;
+  settleFinding: (
+    input: InWorkspace<{ id: string; state: FindingState; recovered?: string }>,
+  ) => Promise<LeakReport>;
+  leakSettings: (input: InWorkspace<{ change?: LeakSettings }>) => Promise<LeakSettings>;
+  /** Opens a file that was added. */
+  open: (input: InWorkspace<{ file: string }>) => Promise<void>;
+  export: (
+    input: InWorkspace<{ title: string; headings: string[]; names: Record<string, string> }>,
+  ) => Promise<string>;
+}
+
 export interface BusinessDesktopApi {
   integrations: () => Promise<BusinessIntegration[]>;
   listTargets: () => Promise<BusinessTarget[]>;
+  /** The business records of Part F, for one workspace. */
+  records?: BusinessRecordsApi;
   saveTarget: (input: SaveBusinessTargetInput) => Promise<BusinessTarget[]>;
   deleteTarget: (targetId: string) => Promise<BusinessTarget[]>;
 }

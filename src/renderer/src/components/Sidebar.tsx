@@ -112,6 +112,7 @@ export type CenterView =
   | "usage"
   | "performance"
   | "business"
+  | "money"
   | "marketplace"
   // Apps, web APIs and skills in one place (A14 row 2; C0b builds its own page here).
   | "connections"
@@ -189,6 +190,13 @@ const RAIL_ITEMS: Array<{
     feature: "business-targets",
     group: "business",
     icon: BusinessIcon,
+  },
+  {
+    view: "money",
+    label: "navMoney",
+    feature: "money-leaks",
+    group: "business",
+    icon: UsageIcon,
   },
   {
     view: "marketplace",

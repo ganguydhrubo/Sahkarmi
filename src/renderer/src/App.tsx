@@ -191,6 +191,7 @@ const IntelligenceTop = lazy(() =>
 const ActivityView = lazy(() =>
   import("./components/ActivityView").then((module) => ({ default: module.ActivityView })),
 );
+const MoneyView = lazy(() => import("./components/MoneyView"));
 const BusinessView = lazy(() =>
   import("./components/BusinessView").then((module) => ({ default: module.BusinessView })),
 );
@@ -240,6 +241,7 @@ const VIEW_PRELOAD: Partial<Record<CenterView, () => unknown>> = {
   intelligence: () => IntelligenceSettings.preload(),
   activity: () => ActivityView.preload(),
   business: () => BusinessView.preload(),
+  money: () => MoneyView.preload(),
   marketplace: () => MarketplaceView.preload(),
   usage: () => ModelUsageView.preload(),
   settings: () => SettingsView.preload(),
@@ -3230,6 +3232,19 @@ export function App() {
                 </Match>
                 <Match when={view() === "usage"}>
                   <ModelUsageView bots={botList()} />
+                </Match>
+                <Match when={view() === "money"}>
+                  <MoneyView
+                    workspaceId={workspaces().activeWorkspaceId}
+                    onAsk={async (text) => {
+                      const bot = workspaceBots().find((item) => item.id === activeBot()?.id);
+                      const botId = (bot ?? workspaceBots()[0])?.id;
+                      if (!botId) return false;
+                      const sent = await sendMessageToBot(botId, text, []);
+                      if (sent) selectBot(botId);
+                      return sent;
+                    }}
+                  />
                 </Match>
                 <Match when={view() === "business"}>
                   <BusinessView bots={botList()} />

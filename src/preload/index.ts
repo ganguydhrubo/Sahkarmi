@@ -19,6 +19,8 @@ import {
 type AttachmentImportListener = (event: AttachmentImportEvent) => void;
 
 /** Pages that want to hear about dropped or pasted files (see agent.onAttachmentImport). */
+const businessRecords = (call: string, input: object) =>
+  ipcRenderer.invoke(IPC_CHANNELS.businessRecords, { ...input, call });
 const importListeners = new Set<AttachmentImportListener>();
 
 function announceImport(event: AttachmentImportEvent): void {
@@ -397,6 +399,19 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     listTargets: () => ipcRenderer.invoke(IPC_CHANNELS.businessListTargets),
     saveTarget: (input) => ipcRenderer.invoke(IPC_CHANNELS.businessSaveTarget, input),
     deleteTarget: (targetId) => ipcRenderer.invoke(IPC_CHANNELS.businessDeleteTarget, targetId),
+    records: {
+      pick: (input) => businessRecords("pick", input),
+      take: (input) => businessRecords("take", input),
+      sources: (input) => businessRecords("sources", input),
+      removeSource: (input) => businessRecords("removeSource", input),
+      same: (input) => businessRecords("same", input),
+      settleSame: (input) => businessRecords("settleSame", input),
+      leaks: (input) => businessRecords("leaks", input),
+      settleFinding: (input) => businessRecords("settleFinding", input),
+      leakSettings: (input) => businessRecords("leakSettings", input),
+      open: (input) => businessRecords("open", input),
+      export: (input) => businessRecords("export", input),
+    },
   },
   marketplace: {
     installedSkills: () => ipcRenderer.invoke(IPC_CHANNELS.marketplaceInstalledSkills),
