@@ -6,6 +6,7 @@ import { parseTestSummary } from "./intelligence/error-signature";
 import { factsIn } from "./intelligence/work-evidence";
 import type { OutsideAction } from "./proof-store";
 import { brokenFiles } from "./result-check";
+import { spacedFile } from "./spaced-file-name";
 import { claimedFiles } from "./verification-repair-engine";
 
 /**
@@ -96,6 +97,10 @@ export async function proveTurn(turn: TurnToProve): Promise<Proof | null> {
       size = await look(place);
       at = place;
       if (size !== null) break;
+    }
+    if (size === null) {
+      at = (await spacedFile(name, turn.reply, turn.roots)) ?? at;
+      size = at ? await look(at) : null;
     }
     // A full path outside the coworker's folders is the owner's own place: looked at, not judged.
     if (size === null) {

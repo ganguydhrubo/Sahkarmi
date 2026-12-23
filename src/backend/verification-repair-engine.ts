@@ -7,6 +7,7 @@ import type {
   OrchestratorVerificationEvidence,
   OrchestratorVerificationVerdict,
 } from "../shared/ipc";
+import { spacedFile } from "./spaced-file-name";
 
 const execFileAsync = promisify(execFile);
 
@@ -227,6 +228,15 @@ export class VerificationRepairEngine {
       for (const path of candidates) {
         size = await fileSize(path);
         if (size !== null) break;
+      }
+      if (size === null) {
+        const roots = [options.workspacePath, options.sharedRoot, options.taskFolder];
+        const whole = await spacedFile(
+          name,
+          options.reply ?? "",
+          roots.filter((root): root is string => Boolean(root)),
+        );
+        if (whole) size = await fileSize(whole);
       }
       if (size === null) missing.push(name);
       else if (size === 0) empty.push(name);

@@ -97,6 +97,27 @@ describe("VerificationRepairEngine", () => {
     expect(result.evidence[0]?.summary).toContain("empty: Shared/empty.csv");
   });
 
+  it("knows a name with spaces or in another script, and still misses one that is not there", async () => {
+    await mkdir(join(shared, "Year end"), { recursive: true });
+    await writeFile(join(shared, "Sales invoices.csv"), "a");
+    await writeFile(join(shared, "Year end", "Final report 2026.pdf"), "a");
+    await writeFile(join(own, "বিল-2.pdf"), "a");
+    const check = async (reply: string) =>
+      (
+        await new VerificationRepairEngine().verifyTask(task(), {
+          workspacePath: own,
+          sharedRoot: shared,
+          reply,
+        })
+      ).verdict;
+    expect(await check("Added Sales invoices.csv to the list.")).toBe("passed");
+    expect(await check("Saved Shared/Year end/Final report 2026.pdf for you.")).toBe("passed");
+    expect(await check("ফাইলটি বিল-2.pdf নামে আছে।")).toBe("passed");
+    // A file whose name only ends the same is not the one that was named.
+    expect(await check("Saved Bad invoices.csv for you.")).toBe("failed");
+    expect(await check("Saved invoices.csv for you.")).toBe("failed");
+  });
+
   it("finds a bare file name in the team-run task's own folder", async () => {
     const taskFolder = join(shared, "team-runs", "run-1", "t-1");
     await mkdir(taskFolder, { recursive: true });
