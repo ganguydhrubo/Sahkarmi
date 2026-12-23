@@ -11,6 +11,7 @@ export const failureHi: FailureDictionary = {
   failWhyNetwork: "AI से कनेक्शन टूट गया। अगला कदम: अपना इंटरनेट जाँचें, फिर संदेश दोबारा भेजें।",
   failWhyAiSilent: "AI ने जवाब देना शुरू नहीं किया।",
   fixOtherModel: "दूसरा मॉडल चुनें",
+  aiStillStarting: "{provider} अभी शुरू हो रहा है। पहला जवाब आने में एक-दो मिनट लग सकते हैं।",
   failWhyModelGone: "चुना हुआ मॉडल अब उपलब्ध नहीं है। अगला कदम: इस साथी के लिए कोई दूसरा मॉडल चुनें।",
   failWhyChatTooLong: "यह चैट AI के लिए बहुत लंबी हो गई है। अगला कदम: इस साथी के साथ नई चैट शुरू करें।",
   failWhyPlanTooSmall:

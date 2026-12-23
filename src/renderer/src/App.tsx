@@ -3891,7 +3891,9 @@ export function App() {
                       }}
                       onSwitchAi={async (botId, provider) => {
                         triedFix(botId, "other-ai");
+                        const before = botList().find((bot) => bot.id === botId)?.model;
                         await updateBot(botId, { model: DEFAULT_MODEL_FOR_PROVIDER[provider] });
+                        if (before && providerForModel(before) !== "opencode") return;
                         // Remembered: next time the free AI is used up, this AI takes over by
                         // itself and the chat says so in one line (C0).
                         const { orderAfterChoice } = await import("./ai-offer");

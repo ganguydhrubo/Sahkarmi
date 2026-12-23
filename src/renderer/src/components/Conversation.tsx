@@ -192,6 +192,15 @@ function writePreviewFiles(value: Record<string, string>): void {
 
 /** After this long with no update from the provider, the chat says so. */
 const PROVIDER_SILENCE_MS = 60_000;
+/** An AI that has sent nothing yet is said to be starting after this long (A20). */
+const STARTING_NOTICE_MS = 20_000;
+/** The delivery words of a chat line in the app's language; other titles are translated already. */
+function statusWord(status: string | undefined): string {
+  if (status === "Failed") return t("taskFailed");
+  if (status === "Interrupted") return t("taskStopped");
+  if (status === "Cancelled") return t("taskCancelled");
+  return status?.replace(/^Queued(?=$| #)/, t("queued")) ?? "";
+}
 /** No new step for this long: offer Stop or Keep waiting. */
 const STUCK_MS = 300_000;
 /** With no network, the notice comes sooner. */
@@ -520,6 +529,8 @@ function MessageBody(props: {
   onFix?: (reason: NonNullable<BotMessage["fix"]>) => void;
   /** Opens this coworker's settings, where its model is chosen. */
   onOtherModel?: () => void;
+  /** A note below already says what went wrong with this message. */
+  faultBelow?: boolean;
   /** C0: an AI already on this PC that can carry on after a limit (replaces "Open AI & models"). */
   offer?: AiOffer;
   onOffer?: () => void;
@@ -528,6 +539,11 @@ function MessageBody(props: {
   const [expanded, setExpanded] = createSignal(false);
   const mine = () => props.message.author === "you";
   const routine = () => routineNote(props.message);
+  /** One fault is said once: a note with its fix needs no title, nor the message above it. */
+  const shownStatus = () =>
+    props.message.fix || (props.faultBelow && props.message.status === "Failed")
+      ? ""
+      : statusWord(props.message.status);
   const design = () => routineDesignNote(props.message);
 
   const shown = createMemo((): { text: string; choices: string[] } => {
@@ -648,17 +664,19 @@ function MessageBody(props: {
       </Show>
       <Show
         when={
-          props.message.status ||
+          shownStatus() ||
+          canResend() ||
+          props.message.fix ||
           // These two carry buttons without a title: they were never drawn before (A19).
           (props.message.learned?.source === "rule" && canUndoLearned()) ||
           (props.message.ruleStop && !props.message.ruleStop.answered)
         }
       >
         <div class="message-status">
-          <Show when={props.message.status}>
+          <Show when={shownStatus()}>
             <span />
           </Show>
-          {props.message.status}
+          {shownStatus()}
           <Show when={canResend()}>
             <button
               type="button"
@@ -701,9 +719,14 @@ function MessageBody(props: {
             <button
               type="button"
               class="message-resend message-fix"
-              onClick={() => props.onOtherModel?.()}
+              // Another AI ready on this PC takes over in one press; without one, choose a model.
+              onClick={() =>
+                props.offer?.kind === "ready" ? props.onOffer?.() : props.onOtherModel?.()
+              }
             >
-              {t("fixOtherModel")}
+              {props.offer?.kind === "ready"
+                ? t("offerUseAi", { ai: PROVIDER_LABELS[props.offer.provider] })
+                : t("fixOtherModel")}
             </button>
           </Show>
           <Show
@@ -1391,18 +1414,22 @@ export function Conversation(props: ConversationProps) {
     const last = props.messages.at(-1);
     return Boolean(last && (last.fix || (last.author === "you" && last.status === "Failed")));
   };
-  /** A failure note with its own "Send again" stands below this message of the owner. */
+  /** The failure note that stands below this message of the owner, if there is one. */
   const failureBelow = (messageId: string) => {
     const at = props.messages.findIndex((item) => item.id === messageId);
     const next = props.messages.slice(at + 1);
     const end = next.findIndex((item) => item.author === "you");
-    return (end < 0 ? next : next.slice(0, end)).some(
-      (item) => item.fix && RESEND_FIXES.has(item.fix),
-    );
+    return (end < 0 ? next : next.slice(0, end)).findLast((item) => item.fix)?.fix;
+  };
+  /** Another AI for this coworker: after the free AI's limit, or when any AI stays silent. */
+  const otherAi = (fix: BotMessage["fix"]) => {
+    const current = props.bot && providerForModel(props.bot.model);
+    if (!current || (current !== "opencode" && fix !== "ai-silent")) return null;
+    return aiOfferFor(props.agentStatus.providers, current);
   };
   const shownSuggestion = () => {
     const current = suggestion();
-    return current && current.forId === lastAnswer()?.last.id && !agentActivity()
+    return current && current.forId === lastAnswer()?.last.id && !agentActivity() && !failedLast()
       ? current.text
       : null;
   };
@@ -1914,13 +1941,19 @@ export function Conversation(props: ConversationProps) {
   // "Keep waiting" hides the stuck line until the next step arrives (a new lastUpdateAt).
   const [keptWaitingAt, setKeptWaitingAt] = createSignal<number | null>(null);
   const stuck = () => online() && silenceMs() >= STUCK_MS && keptWaitingAt() !== lastUpdateAt();
-  const providerSilent = () => online() && silenceMs() >= PROVIDER_SILENCE_MS && !stuck();
+  /** Nothing of this turn has come yet: the AI's program is still starting. */
+  const notStarted = () =>
+    !props.messages.some((item) => item.author === "bot" && item.turnId === props.activeTurnId);
+  const stillStarting = () =>
+    online() && silenceMs() >= STARTING_NOTICE_MS && !stuck() && notStarted();
+  const providerSilent = () =>
+    online() && silenceMs() >= PROVIDER_SILENCE_MS && !stuck() && !notStarted();
   const silenceLabel = () => {
     const minutes = Math.max(1, Math.floor(silenceMs() / 60_000));
     return minutes === 1 ? t("minuteOne") : t("minutesMany", { count: String(minutes) });
   };
   const shownActivity = createMemo(() =>
-    providerSilent() || noInternet()
+    providerSilent() || stillStarting() || noInternet()
       ? {
           ...activity(),
           phase: "waiting_provider" as const,
@@ -3590,30 +3623,18 @@ export function Conversation(props: ConversationProps) {
                               }
                               onResend={
                                 // One button for one fault: the note below has it (A18).
-                                failureBelow(message.id)
+                                RESEND_FIXES.has(failureBelow(message.id) ?? "sign-in")
                                   ? undefined
                                   : (body) => void submitMessage(body)
                               }
+                              faultBelow={Boolean(failureBelow(message.id))}
                               onUndoLearned={props.onUndoLearned}
                               onRuleStop={props.onRuleStop}
                               onOpenFirst={props.onOpenFirst}
-                              offer={
-                                props.bot && providerForModel(props.bot.model) === "opencode"
-                                  ? aiOfferFor(
-                                      props.agentStatus.providers,
-                                      providerForModel(props.bot.model),
-                                    )
-                                  : null
-                              }
+                              offer={otherAi(message.fix)}
                               onOffer={() => {
                                 const botId = props.bot?.id;
-                                const offer =
-                                  props.bot && providerForModel(props.bot.model) === "opencode"
-                                    ? aiOfferFor(
-                                        props.agentStatus.providers,
-                                        providerForModel(props.bot.model),
-                                      )
-                                    : null;
+                                const offer = otherAi(message.fix);
                                 if (!botId || !offer) return;
                                 if (offer.kind === "sign-in") {
                                   void window.sahkarmi.providerSetup
@@ -3900,7 +3921,8 @@ export function Conversation(props: ConversationProps) {
               </Show>
             </p>
           </Show>
-          <Show when={dockItems().length === 0}>{props.dock}</Show>
+          {/* No offer of more work under a failure (A20). */}
+          <Show when={dockItems().length === 0 && !failedLast()}>{props.dock}</Show>
         </div>
         <Tip
           id="chat-follow-up"
@@ -4033,6 +4055,11 @@ export function Conversation(props: ConversationProps) {
             >
               {t("stuckKeepWaiting")}
             </button>
+          </div>
+        </Show>
+        <Show when={stillStarting()}>
+          <div class="composer-notice composer-notice-waiting" role="status">
+            {t("aiStillStarting", { provider: providerName() })}
           </div>
         </Show>
         <Show when={noInternet() || providerSilent()}>

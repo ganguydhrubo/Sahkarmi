@@ -3390,7 +3390,7 @@ describe("app wiring around the chat", () => {
       ]),
     );
     await screen.findByText("First ask");
-    for (const label of ["Queued #2", "Cancelled", "Failed", "Interrupted"]) {
+    for (const label of ["Queued #2", "Cancelled", "Failed", "Stopped"]) {
       expect(screen.getAllByText(label, { exact: false }).length).toBeGreaterThan(0);
     }
   });

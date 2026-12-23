@@ -17,6 +17,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "انقطع الاتصال بالذكاء الاصطناعي. الخطوة التالية: تحقّق من الإنترنت، ثم أرسل الرسالة مرة أخرى.",
     failWhyAiSilent: "لم يبدأ الذكاء الاصطناعي بالرد.",
     fixOtherModel: "اختر نموذجًا آخر",
+    aiStillStarting: "ما زال {provider} يبدأ التشغيل. قد يستغرق الرد الأول دقيقة أو دقيقتين.",
     failWhyModelGone: "النموذج المختار لم يعد متاحًا. الخطوة التالية: اختر نموذجًا آخر لهذا الزميل.",
     failWhyChatTooLong:
       "أصبحت هذه المحادثة طويلة جدًا على الذكاء الاصطناعي. الخطوة التالية: ابدأ محادثة جديدة مع هذا الزميل.",
@@ -38,6 +39,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Die Verbindung zur KI ist abgebrochen. Nächster Schritt: Internet prüfen und die Nachricht erneut senden.",
     failWhyAiSilent: "Die KI hat nicht zu antworten begonnen.",
     fixOtherModel: "Anderes Modell wählen",
+    aiStillStarting: "{provider} startet noch. Die erste Antwort kann ein bis zwei Minuten dauern.",
     failWhyModelGone:
       "Das gewählte Modell ist nicht mehr verfügbar. Nächster Schritt: ein anderes Modell für diesen Kollegen wählen.",
     failWhyChatTooLong:
@@ -60,6 +62,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Se cortó la conexión con la IA. Siguiente paso: revisa tu internet y vuelve a enviar el mensaje.",
     failWhyAiSilent: "La IA no empezó a responder.",
     fixOtherModel: "Elegir otro modelo",
+    aiStillStarting:
+      "{provider} aún se está iniciando. La primera respuesta puede tardar uno o dos minutos.",
     failWhyModelGone:
       "El modelo elegido ya no está disponible. Siguiente paso: elige otro modelo para este compañero.",
     failWhyChatTooLong:
@@ -82,6 +86,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "La connexion avec l'IA a été coupée. Étape suivante : vérifiez votre internet, puis renvoyez le message.",
     failWhyAiSilent: "L'IA n'a pas commencé à répondre.",
     fixOtherModel: "Choisir un autre modèle",
+    aiStillStarting:
+      "{provider} démarre encore. La première réponse peut prendre une à deux minutes.",
     failWhyModelGone:
       "Le modèle choisi n'est plus disponible. Étape suivante : choisissez un autre modèle pour ce collègue.",
     failWhyChatTooLong:
@@ -103,6 +109,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyNetwork: "החיבור ל-AI נותק. הצעד הבא: בדקו את האינטרנט ושלחו את ההודעה שוב.",
     failWhyAiSilent: "ה-AI לא התחיל לענות.",
     fixOtherModel: "בחירת מודל אחר",
+    aiStillStarting: "{provider} עדיין מופעל. התשובה הראשונה יכולה להגיע תוך דקה או שתיים.",
     failWhyModelGone: "המודל שנבחר כבר לא זמין. הצעד הבא: בחרו מודל אחר לעמית הזה.",
     failWhyChatTooLong: "השיחה הזו ארוכה מדי בשביל ה-AI. הצעד הבא: התחילו שיחה חדשה עם העמית הזה.",
     failWhyPlanTooSmall:
@@ -123,6 +130,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "La connessione con l'IA si è interrotta. Passo successivo: controlla internet e invia di nuovo il messaggio.",
     failWhyAiSilent: "L'IA non ha iniziato a rispondere.",
     fixOtherModel: "Scegli un altro modello",
+    aiStillStarting:
+      "{provider} si sta ancora avviando. La prima risposta può richiedere uno o due minuti.",
     failWhyModelGone:
       "Il modello scelto non è più disponibile. Passo successivo: scegli un altro modello per questo collega.",
     failWhyChatTooLong:
@@ -145,6 +154,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "AI との接続が切れました。次の一歩: インターネットを確認してから、メッセージをもう一度送ってください。",
     failWhyAiSilent: "AI が答え始めませんでした。",
     fixOtherModel: "別のモデルを選ぶ",
+    aiStillStarting: "{provider} はまだ起動中です。最初の返事まで 1〜2 分かかることがあります。",
     failWhyModelGone:
       "選んだモデルはもう使えません。次の一歩: この同僚に別のモデルを選んでください。",
     failWhyChatTooLong:
@@ -167,6 +177,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "AI와의 연결이 끊어졌습니다. 다음 단계: 인터넷을 확인한 뒤 메시지를 다시 보내세요.",
     failWhyAiSilent: "AI가 답을 시작하지 않았습니다.",
     fixOtherModel: "다른 모델 선택",
+    aiStillStarting: "{provider}이(가) 아직 시작하는 중입니다. 첫 답변까지 1~2분 걸릴 수 있습니다.",
     failWhyModelGone:
       "선택한 모델을 더 이상 쓸 수 없습니다. 다음 단계: 이 동료에게 다른 모델을 고르세요.",
     failWhyChatTooLong:
@@ -189,6 +200,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "De verbinding met de AI viel weg. Volgende stap: controleer je internet en stuur het bericht opnieuw.",
     failWhyAiSilent: "De AI begon niet te antwoorden.",
     fixOtherModel: "Ander model kiezen",
+    aiStillStarting:
+      "{provider} is nog aan het opstarten. Het eerste antwoord kan een of twee minuten duren.",
     failWhyModelGone:
       "Het gekozen model is niet meer beschikbaar. Volgende stap: kies een ander model voor deze collega.",
     failWhyChatTooLong:
@@ -211,6 +224,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Połączenie z AI zostało przerwane. Następny krok: sprawdź internet i wyślij wiadomość ponownie.",
     failWhyAiSilent: "AI nie zaczęła odpowiadać.",
     fixOtherModel: "Wybierz inny model",
+    aiStillStarting:
+      "{provider} jeszcze się uruchamia. Pierwsza odpowiedź może zająć minutę lub dwie.",
     failWhyModelGone:
       "Wybrany model nie jest już dostępny. Następny krok: wybierz inny model dla tego współpracownika.",
     failWhyChatTooLong:
@@ -233,6 +248,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "A conexão com a IA caiu. Próximo passo: confira sua internet e envie a mensagem de novo.",
     failWhyAiSilent: "A IA não começou a responder.",
     fixOtherModel: "Escolher outro modelo",
+    aiStillStarting:
+      "{provider} ainda está iniciando. A primeira resposta pode levar um ou dois minutos.",
     failWhyModelGone:
       "O modelo escolhido não está mais disponível. Próximo passo: escolha outro modelo para este colega.",
     failWhyChatTooLong:
@@ -255,6 +272,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Связь с ИИ прервалась. Следующий шаг: проверьте интернет и отправьте сообщение ещё раз.",
     failWhyAiSilent: "ИИ не начал отвечать.",
     fixOtherModel: "Выбрать другую модель",
+    aiStillStarting: "{provider} ещё запускается. Первый ответ может занять одну-две минуты.",
     failWhyModelGone:
       "Выбранная модель больше недоступна. Следующий шаг: выберите для этого коллеги другую модель.",
     failWhyChatTooLong:
@@ -277,6 +295,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Yapay zekâ ile bağlantı koptu. Sonraki adım: internetinizi kontrol edin, sonra mesajı yeniden gönderin.",
     failWhyAiSilent: "Yapay zekâ yanıt vermeye başlamadı.",
     fixOtherModel: "Başka bir model seç",
+    aiStillStarting: "{provider} hâlâ başlatılıyor. İlk yanıt bir iki dakika sürebilir.",
     failWhyModelGone:
       "Seçilen model artık kullanılamıyor. Sonraki adım: bu çalışma arkadaşı için başka bir model seçin.",
     failWhyChatTooLong:
@@ -298,6 +317,7 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhyNetwork: "与 AI 的连接断开了。下一步：检查网络，然后重新发送这条消息。",
     failWhyAiSilent: "AI 没有开始回答。",
     fixOtherModel: "选择另一个模型",
+    aiStillStarting: "{provider} 仍在启动。第一次回答可能需要一两分钟。",
     failWhyModelGone: "所选模型已不可用。下一步：为这位同事选择另一个模型。",
     failWhyChatTooLong: "这段对话对 AI 来说太长了。下一步：与这位同事开始一段新对话。",
     failWhyPlanTooSmall:

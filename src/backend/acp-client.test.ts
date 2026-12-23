@@ -1343,6 +1343,26 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     expect(await sessionsIn(workspace as string)).toBe(2);
   });
 
+  it("waits one window more for a program that was just started, without a second send (A20)", async () => {
+    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "600";
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = newService(store, mailbox);
+      const errors: unknown[] = [];
+      service.on("event", (event) => event.type === "error" && errors.push(event));
+      await service.initialize();
+      await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+      await service.sendMessage({ botId: "meera-support", text: "wake up late" });
+      const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+      await waitFor(() => rows()[0]?.status === "completed");
+      expect(rows()).toHaveLength(1);
+      expect(errors).toEqual([]);
+    } finally {
+      delete process.env.SAHKARMI_ACP_SILENT_TURN_MS;
+    }
+  });
+
   it("asks a silent Gemini once more by itself, and tells the owner once if that is silent too", async () => {
     process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
     try {
@@ -1751,6 +1771,7 @@ async function handle(message) {
     }
     if (text.includes("make a picture") && lastCwd) { fs.writeFileSync(require("node:path").join(lastCwd, "made.png"), Buffer.from("iVBORw0KGgo=", "base64")); }
     // Silent once per test (the log is shared by every fake process): the retry on the next free model answers.
+    if (text.includes("wake up late")) { setTimeout(() => { update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Awake." } }); write({ id, result: { stopReason: "end_turn" } }); }, 900); return; }
     if (text.includes("never answer")) { cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("stay silent") && !fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, "utf8").includes("stay-silent-done")) { log({ method: "stay-silent-done" }); cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("keep talking")) {

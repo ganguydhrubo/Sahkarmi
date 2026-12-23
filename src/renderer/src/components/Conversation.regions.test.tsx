@@ -635,6 +635,7 @@ describe("Message list", () => {
   it("shows one line, one Send again and no tip for an AI that did not start answering (A18)", () => {
     const raw = "Google Antigravity did not start answering within 60 seconds. Try again.";
     const view = mount({
+      agentStatus: { ...readyStatus, providers: [] },
       onFixFailure: vi.fn(),
       messages: [
         note("m0", "bot", "Hello"),
@@ -658,6 +659,57 @@ describe("Message list", () => {
     expect(view.onSendMessage).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: t("fixOtherModel") }));
     expect(document.querySelector(".agent-settings-panel")).toBeInTheDocument();
+    // The message above does not say "Failed" too, and the note has no second title (A20).
+    expect(screen.queryByText("Failed", { exact: false })).toBeNull();
+    expect(screen.queryByText("Something went wrong", { exact: false })).toBeNull();
+  });
+
+  it("names another AI that is ready on this PC and moves there in one press (A20)", async () => {
+    const onSwitchAi = vi.fn(async (_botId: string, _provider: string) => undefined);
+    const view = mount({
+      bot: { ...asha, model: "antigravity-default" },
+      onSwitchAi,
+      onFixFailure: vi.fn(),
+      dock: <p>Save this as a routine?</p>,
+      messages: [
+        note("m1", "you", "Write the summary", { status: "Failed" }),
+        note("m2", "bot", t("failWhyAiSilent"), { fix: "ai-silent" }),
+      ],
+    });
+    expect(screen.queryByText(t("fixOtherModel"))).toBeNull();
+    // No offer of more work under a failure.
+    expect(screen.queryByText("Save this as a routine?")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: t("offerUseAi", { ai: "ChatGPT (Codex)" }) }),
+    );
+    await waitFor(() => expect(onSwitchAi).toHaveBeenCalledWith(asha.id, "codex"));
+    await waitFor(() => expect(view.onSendMessage).toHaveBeenCalledTimes(1));
+  });
+
+  it("says once, calmly, that an AI is still starting, until its first sign of life (A20)", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    try {
+      mount({ activeTurnId: "turn-9", messages: [note("m1", "you", "Do it")] });
+      const starting = () => screen.queryAllByText(/still starting/);
+      vi.advanceTimersByTime(18_000);
+      expect(starting()).toHaveLength(0);
+      vi.advanceTimersByTime(4_000);
+      expect(starting()).toHaveLength(1);
+      vi.advanceTimersByTime(60_000);
+      expect(starting()).toHaveLength(1);
+      expect(document.querySelectorAll(".composer-notice-waiting")).toHaveLength(1);
+      cleanup();
+      // It has begun: later silence is told in the usual words.
+      mount({
+        activeTurnId: "turn-9",
+        messages: [note("m1", "you", "Do it"), note("m2", "bot", "I am", { turnId: "turn-9" })],
+      });
+      vi.advanceTimersByTime(65_000);
+      expect(starting()).toHaveLength(0);
+      expect(document.querySelectorAll(".composer-notice-waiting")).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("offers an AI already signed in on this PC when the free AI is used up, and carries on (C0)", async () => {

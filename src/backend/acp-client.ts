@@ -252,6 +252,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   #buffer = "";
   #nextId = 1;
   #running = false;
+  /**
+   * Until when a program that has just started may stay silent (A20): 0 = its extra window is not
+   * used yet, null = it has answered. Once per start, so the second try fails in the usual time.
+   */
+  #startGraceUntil: number | null = 0;
   #catalogOptions: AcpModelOption[] = [];
   /** Effort levels each model reported when it was selected (model value -> levels). */
   readonly #modelEfforts = new Map<string, string[]>();
@@ -320,6 +325,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       windowsHide: true,
     });
     this.#child = child;
+    this.#startGraceUntil = 0;
     this.#running = true;
     // Keeps the cached PATH current for the next start (registry read, off the start path).
     if (process.platform === "win32") refreshFreshPathSoon();
@@ -1115,12 +1121,21 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       turn.silenceTimer.unref?.();
       return;
     }
+    const free = this.#config.freeModels?.(session.modelOptions) ?? [];
+    const onFreeModel = Boolean(session.modelValue && free.includes(session.modelValue));
+    // Its program was just started and may still be unpacking: one more window. A silent free
+    // model is at its limit instead, and the next one is tried at once.
+    if (this.#startGraceUntil === 0) this.#startGraceUntil = Date.now() + silentTurnMs();
+    if (!onFreeModel && Date.now() < (this.#startGraceUntil ?? 0)) {
+      turn.silenceTimer = setTimeout(() => this.#failSilentTurn(session, turn), silentTurnMs());
+      turn.silenceTimer.unref?.();
+      return;
+    }
     turn.cancelledBySahkarmi = true;
     // A free model that goes silent has most likely hit its own usage limit: skip it for a
     // while so the next try (automatic, or the owner's "Send again") lands on another one.
     let nextFree: string | null = null;
-    const free = this.#config.freeModels?.(session.modelOptions) ?? [];
-    if (session.modelValue && free.includes(session.modelValue)) {
+    if (session.modelValue && onFreeModel) {
       this.#exhaustedUntil.set(session.modelValue, Date.now() + EXHAUSTED_FREE_MODEL_MS);
       const exhausted = this.#exhaustedFreeModels();
       nextFree = free.find((value) => !exhausted.has(value)) ?? null;
@@ -1396,6 +1411,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     // Updates outside a turn are history replays from session/load; Sahkarmi keeps its own.
     if (!session || !turn) return;
     this.#clearSilenceWatch(turn);
+    this.#startGraceUntil = null;
 
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {
