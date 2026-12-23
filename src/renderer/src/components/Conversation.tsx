@@ -2708,6 +2708,14 @@ export function Conversation(props: ConversationProps) {
       .catch(() => null);
     if (found && props.bot?.id === botId) setHelpOffer({ botId, found });
   }
+  // C0b point 11: the coworker itself asked for an app, an API or a tool.
+  onMount(() => {
+    const stop = window.sahkarmi.agent?.onEvent?.((event) => {
+      if (event.type !== "suggestion-asked" || props.suggestOn === false) return;
+      setHelpOffer({ botId: event.botId, found: event.found });
+    });
+    onCleanup(() => stop?.());
+  });
   // C0b point 2: when a task ends, what the coworker lacked: a site it had to open by hand for
   // work an app does in one step, or something it says it could not reach.
   createEffect(

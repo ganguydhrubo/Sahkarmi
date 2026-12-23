@@ -121,6 +121,7 @@ import { answerSideQuestion, suggestNextMessage } from "../backend/side-question
 import { SiteNotesService } from "../backend/site-notes";
 import { LearnedSkills, SkillLibrary } from "../backend/skill-library";
 import { StartupTimings } from "../backend/startup-timings";
+import { askDesk } from "../backend/suggest/ask-desk";
 import type { OwnResource, Suggestion } from "../backend/suggest/matcher";
 import { shareWithTailscale, tailscaleStatus, unshareTailscale } from "../backend/tailscale";
 import { ensureTeamMember } from "../backend/team-members";
@@ -512,6 +513,8 @@ let scheduleStore: ScheduleStore | null = null;
 let knowledgeService: KnowledgeApi | null = null;
 let routineStore: RoutineStore | null = null;
 let routineWebhooks: RoutineWebhooks | null = null;
+/** What the app does for coworkers through their one "desk" tool; each part adds its actions. */
+const desk = new Desk();
 let workflowEngine: WorkflowEngine | null = null;
 let workflowStore: WorkflowGraphStore | null = null;
 /** An End box's note also goes to the owner's own Telegram chat when that is paired. */
@@ -2434,6 +2437,15 @@ function registerIpcHandlers(
     }
     return answers;
   };
+  desk.add(
+    askDesk({
+      enabled: () => features.isEnabled("app-suggestions"),
+      own: (botId) => ownResources({ id: botId }),
+      known: async (botId, text) =>
+        (await suggestWith([{ text, botId }], { language: "en", needsOnly: true }))[0] ?? null,
+      offer: (botId, found) => forwardAgentEvent({ type: "suggestion-asked", botId, found }),
+    }),
+  );
   handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
     if (!isObject(input) || typeof input.text !== "string") return null;
     const [found] = await suggestWith([{ text: input.text, botId: input.botId }], {
@@ -4840,7 +4852,6 @@ if (!hasSingleInstanceLock) {
       });
       service.on("event", (event) => rules.handleEvent(event));
       service.attachRules((input) => rules.before(input));
-      const desk = new Desk();
       service.attachDesk(desk);
       const rulesReady = rules
         .initialize()

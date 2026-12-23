@@ -45,6 +45,8 @@ export interface Suggestion {
   resource?: ResourceKind;
   /** The app needs its own plan, a Composio key or a key of the person's (said before Connect). */
   needsKey: boolean;
+  /** The documentation page or address a coworker found for it. */
+  link?: string;
 }
 
 export interface SuggestContext {

@@ -83,6 +83,8 @@ export function ApiIntegrationsPanel(props: {
   query: string;
   /** The API a suggestion named: its name is filled in and the link field is open. */
   addName?: string;
+  /** The documentation link a coworker found. */
+  addLink?: string;
 }) {
   const [apis, setApis] = createSignal<ApiIntegrationSummary[]>([]);
   const [bots, setBots] = createSignal<BotSummary[]>([]);
@@ -91,7 +93,7 @@ export function ApiIntegrationsPanel(props: {
   const [error, setError] = createSignal<string | null>(null);
   const [apiKey, setApiKey] = createSignal("");
   const [name, setName] = createSignal(untrack(() => props.addName) ?? "");
-  const [docsUrl, setDocsUrl] = createSignal("");
+  const [docsUrl, setDocsUrl] = createSignal(untrack(() => props.addLink) ?? "");
   const [specUrl, setSpecUrl] = createSignal("");
   const [discovering, setDiscovering] = createSignal(false);
   let disposed = false;

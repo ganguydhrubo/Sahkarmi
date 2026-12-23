@@ -497,7 +497,7 @@ export function MarketplaceView(props: {
         </Show>
 
         <Show when={tab() === "apis"}>
-          <ApiIntegrationsPanel query={query()} addName={asked?.name} />
+          <ApiIntegrationsPanel query={query()} addName={asked?.name} addLink={asked?.link} />
         </Show>
 
         <Show when={tab() === "skills"}>

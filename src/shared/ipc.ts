@@ -1,3 +1,4 @@
+import type { Suggestion } from "../backend/suggest/matcher";
 import type { AutomaticRule } from "./automatic-rules";
 import type { BoardDesktopApi, BoardState } from "./board";
 import type { HelperView } from "./helpers";
@@ -2716,6 +2717,8 @@ export type AgentEvent =
   | { type: "error"; botId?: string; code: string; message: string; reason?: TurnErrorReason }
   /** The Board's own notes changed: a card was made, moved, reviewed or given to someone else. */
   | { type: "board-changed"; state: BoardState }
+  /** C0b point 11: a coworker asks for an app, an API or a tool in the middle of a task. */
+  | { type: "suggestion-asked"; botId: string; found: Suggestion }
   /** A11 G3: a coworker's helpers, one line each in its chat. */
   | { type: "helpers-changed"; botId: string; runId: string; helpers: HelperView[] }
   /** Something worth a line in the chat that is not a failure. */

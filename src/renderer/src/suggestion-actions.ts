@@ -76,7 +76,11 @@ export async function actOnSuggestion(
     go.openSettings("skills");
     return undefined;
   }
-  askMarketplace({ tab: "apis", name: found.name });
+  askMarketplace({
+    tab: "apis",
+    name: found.name,
+    ...(found.link ? { link: found.link } : {}),
+  });
   go.openConnections();
   return undefined;
 }

@@ -5,6 +5,8 @@ export interface MarketplaceRequest {
   query?: string;
   /** Fills the name of the web API to add. */
   name?: string;
+  /** Fills the link to its documentation; the owner still looks at it and presses Add. */
+  link?: string;
 }
 
 let next: MarketplaceRequest | null = null;

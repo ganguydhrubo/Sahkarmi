@@ -367,6 +367,15 @@ export default function SuggestionChip(props: {
             : words()[props.suggestion.kind],
         )}
         <Show when={props.suggestion.needsKey}> {words().needsKey}</Show>
+        {/* The page the coworker found, so the owner sees where it leads before the click. */}
+        <Show when={props.suggestion.link}>
+          {(link) => (
+            <>
+              {" "}
+              <bdi title={link()}>{new URL(link()).host}</bdi>
+            </>
+          )}
+        </Show>
       </span>
       <Show
         when={acted()}
