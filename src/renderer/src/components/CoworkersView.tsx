@@ -3,12 +3,16 @@ import type { CoworkerStatus } from "../../../shared/ipc";
 import { crewMember, stableCrewMember } from "../crew";
 import { teamLook } from "../crew-looks";
 import type { BotProfile } from "../data";
+import { isEmptyCoworker } from "../empty-coworkers";
 import { t } from "../i18n";
 import { pinnedCoworkers, togglePinnedCoworker } from "../pinned-coworkers";
 import { starterPrompts } from "../starter-prompts";
 import { AgentAvatar } from "./AgentAvatar";
 import "./coworkers-view.css";
 import { displayName, roleLine } from "../display-name";
+
+/** The offer to clear unused coworkers is made once. */
+const CLEAR_OFFER_KEY = "sahkarmi:empty-coworkers-offer";
 
 /**
  * The Coworkers page (the design's card grid): each coworker with portrait, role and status,
@@ -18,11 +22,15 @@ import { displayName, roleLine } from "../display-name";
 export default function CoworkersView(props: {
   bots: BotProfile[];
   statuses: Record<string, CoworkerStatus | undefined>;
+  /** True when the last task of this coworker was cut short. */
+  stopped?: (botId: string) => boolean;
   onOpenChat: (botId: string) => void;
   /** Opens the chat with this text in its box, for the owner to change and send. */
   onSkill: (botId: string, text: string) => void;
   onSettings: (botId: string) => void;
   onNew: () => void;
+  /** Deletes the coworkers that were made and never used, after the owner's click. */
+  onClearEmpty?: (botIds: string[]) => Promise<void>;
 }) {
   const [query, setQuery] = createSignal("");
   const shown = createMemo(() => {
@@ -32,6 +40,14 @@ export default function CoworkersView(props: {
       `${bot.name} ${bot.role} ${bot.description ?? ""}`.toLocaleLowerCase().includes(words),
     );
   });
+  // Offered once, and only for more than one: a single new coworker is about to be named.
+  const [offerClosed, setOfferClosed] = createSignal(localStorage.getItem(CLEAR_OFFER_KEY) === "1");
+  const [clearing, setClearing] = createSignal(false);
+  const empty = () => props.bots.filter(isEmptyCoworker);
+  const closeOffer = () => {
+    localStorage.setItem(CLEAR_OFFER_KEY, "1");
+    setOfferClosed(true);
+  };
   const busy = () => props.bots.filter((bot) => props.statuses[bot.id] === "working").length;
   // The band takes the colour of the face it shows (the team's kept character).
   const tint = (bot: BotProfile) =>
@@ -44,7 +60,9 @@ export default function CoworkersView(props: {
         ? t("homeNeedsYou")
         : status === "error"
           ? t("cwProblem")
-          : t("cwAvailable");
+          : props.stopped?.(bot.id)
+            ? t("boardWaitStopped")
+            : t("cwAvailable");
   };
   return (
     <section class="center-view coworkers-view" aria-labelledby="coworkers-title">
@@ -71,6 +89,29 @@ export default function CoworkersView(props: {
           </span>
         </Show>
       </div>
+      <Show when={props.onClearEmpty && !offerClosed() && empty().length > 1}>
+        <p class="coworkers-empty-offer" role="status">
+          <span>{t("cwEmptyOffer", { count: String(empty().length) })}</span>
+          <button
+            type="button"
+            class="button-primary"
+            disabled={clearing()}
+            onClick={() => {
+              setClearing(true);
+              void props
+                .onClearEmpty?.(empty().map((bot) => bot.id))
+                .then(closeOffer)
+                .catch(() => undefined)
+                .finally(() => setClearing(false));
+            }}
+          >
+            {t("cwEmptyDelete")}
+          </button>
+          <button type="button" class="link-button" onClick={closeOffer}>
+            {t("cwEmptyKeep")}
+          </button>
+        </p>
+      </Show>
       <ul class="coworkers-grid">
         <For each={shown()}>
           {(bot) => {

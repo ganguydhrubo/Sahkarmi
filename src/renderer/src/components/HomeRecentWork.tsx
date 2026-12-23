@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { BoardCard, BoardColumnId, BoardState } from "../../../shared/board";
-import { buildBoardCards, emptyBoardState, firstLine } from "../../../shared/board";
+import { buildBoardCards, emptyBoardState, taskTitle } from "../../../shared/board";
 import type {
   AgentEvent,
   ApprovalRequest,
@@ -78,7 +78,7 @@ export default function HomeRecentWork(props: {
     })
       .map((card) =>
         card.kind === "delivery"
-          ? { ...card, title: firstLine(friendlyTaskText(card.text)) }
+          ? { ...card, title: taskTitle(friendlyTaskText(card.text)) }
           : card,
       )
       .sort((a, b) => (b.finishedAt ?? b.createdAt).localeCompare(a.finishedAt ?? a.createdAt)),

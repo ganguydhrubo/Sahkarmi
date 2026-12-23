@@ -301,3 +301,13 @@
   outline: 2px solid rgb(var(--primary-rgb) / 0.45);
   outline-offset: 2px;
 }
+
+.coworkers-empty-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+}

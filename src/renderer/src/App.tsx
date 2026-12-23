@@ -67,12 +67,14 @@ import { AppNavigation, type CenterView, RailFaces, Sidebar } from "./components
 import { SupportTicker } from "./components/SupportTicker";
 import { Toast } from "./components/Toast";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
+import { isEmptyCoworker } from "./empty-coworkers";
 import { applyFeatures, featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
 import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
 import { announceJobDone } from "./job-done";
+import { lastWorkStopped, newestDelivery } from "./last-work";
 import { loadComputerStep } from "./light-way";
 import { noteRoutineBySelf, watchMilestones } from "./milestones";
 import {
@@ -1338,6 +1340,18 @@ export function App() {
 
   async function createAgent(): Promise<void> {
     if (creatingAgent()) return;
+    // One that was made and never used is opened again, so "+" never piles up empty coworkers.
+    const unused = workspaceBots().find(
+      (bot) =>
+        isEmptyCoworker(bot) &&
+        (liveMessages()[bot.id]?.length ?? 0) === 0 &&
+        (queues()[bot.id]?.deliveries.length ?? 0) === 0,
+    );
+    if (unused) {
+      selectBot(unused.id);
+      setOnboardingRequest({ botId: unused.id, nonce: Date.now() });
+      return;
+    }
     setCreatingAgent(true);
     try {
       const summary = await window.sahkarmi.agent.createBot(
@@ -2163,11 +2177,7 @@ export function App() {
       ) {
         result[bot.id] = "working";
       } else {
-        const newest = deliveries.reduce<(typeof deliveries)[number] | undefined>(
-          (latest, delivery) =>
-            !latest || delivery.createdAt > latest.createdAt ? delivery : latest,
-          undefined,
-        );
+        const newest = newestDelivery(queue);
         // A teammate's answer that could not be read does not undo this coworker's own work.
         const failed = newest?.status === "failed" && !isTeammateReply(newest, queues());
         // Only real problems count; a note that only tells (the team took the job, a wait) does not.
@@ -3095,6 +3105,7 @@ export function App() {
                         <CoworkersView
                           bots={workspaceBots()}
                           statuses={coworkerStatuses()}
+                          stopped={(botId) => lastWorkStopped(queues()[botId])}
                           onOpenChat={selectBot}
                           onSkill={(botId, text) => {
                             selectBot(botId);
@@ -3102,6 +3113,12 @@ export function App() {
                           }}
                           onSettings={editBot}
                           onNew={() => void createAgent()}
+                          onClearEmpty={async (botIds) => {
+                            for (const botId of botIds) {
+                              if ((liveMessages()[botId]?.length ?? 0) > 0) continue;
+                              await window.sahkarmi.agent.deleteBot(botId);
+                            }
+                          }}
                         />
                       </Suspense>
                     }

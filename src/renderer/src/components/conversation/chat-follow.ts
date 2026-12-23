@@ -44,6 +44,8 @@ export function followChat(
   /** The lowest place seen since it follows: anything above it is a move up. */
   let anchor = element.scrollTop;
   let inputAt = Number.NEGATIVE_INFINITY;
+  /** The height of the view at the last look: a bar or the message box can take some of it. */
+  let height = element.clientHeight;
   let held = false;
   let settle: ReturnType<typeof setTimeout> | undefined;
   const remaining = () => element.scrollHeight - element.scrollTop - element.clientHeight;
@@ -89,10 +91,17 @@ export function followChat(
       report();
     },
     keep() {
+      const lost = height - element.clientHeight;
+      height = element.clientHeight;
       // The person may have moved up in this very frame, before the scroll event came.
       const mine = held || now() - inputAt < INPUT_MS;
       if (following && mine && element.scrollTop < anchor && remaining() > 0) following = false;
       if (following) toEnd();
+      else if (lost > 0 && remaining() - lost <= NEAR_END_PX) {
+        // Reading the last lines: they stay in sight when something below takes room (point 17).
+        element.scrollTop += lost;
+        anchor = element.scrollTop;
+      }
       report();
     },
     onScroll() {

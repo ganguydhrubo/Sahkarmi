@@ -38,8 +38,15 @@ describe("teamWork", () => {
   it("a teammate's answer is not a job it gave (A13 point 13)", () => {
     const given = queue("acc", { kind: "bot", botId: "ceo" });
     const answer = queue("ceo", { kind: "bot", botId: "acc" });
-    Object.assign(given.deliveries[0], { status: "completed", createdAt: "2026-12-23T01:00:00Z" });
-    Object.assign(answer.deliveries[0], { createdAt: "2026-12-23T01:05:00Z" });
+    Object.assign(given.deliveries[0], {
+      status: "completed",
+      messageId: "job-1",
+      createdAt: "2026-12-23T01:00:00Z",
+    });
+    Object.assign(answer.deliveries[0], {
+      replyToMessageId: "job-1",
+      createdAt: "2026-12-23T01:05:00Z",
+    });
     const work = teamWork({
       ...base,
       workingBotIds: ["ceo"],
@@ -47,6 +54,15 @@ describe("teamWork", () => {
     });
     expect(work.ceo.from).toBeUndefined();
     expect(work.ceo.line).not.toContain("Mitra");
+    // Later the same teammate gives a job of its own: that one is for Mitra.
+    Object.assign(answer.deliveries[0], { replyToMessageId: null, text: "Check the rates" });
+    const later = teamWork({
+      ...base,
+      workingBotIds: ["ceo"],
+      queues: { acc: given, ceo: answer },
+    });
+    expect(later.ceo.from).toBe("acc");
+    expect(later.ceo.line).toBe("Check the rates · for Mitra");
   });
 
   it("adds no name when the owner gave the job", () => {

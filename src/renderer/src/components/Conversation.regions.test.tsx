@@ -1111,6 +1111,62 @@ describe("Composer", () => {
   });
 });
 
+describe("the state in the chat's header (A13 point 12)", () => {
+  it("says the last task stopped, not that the coworker is just idle", () => {
+    const delivery = { id: "d", recipientBotId: asha.id, sender: { kind: "user" }, text: "Report" };
+    const queue = (status: string) =>
+      ({
+        botId: asha.id,
+        paused: false,
+        deliveries: [{ ...delivery, status, createdAt: "2026-12-23T01:00:00Z" }],
+      }) as never;
+    const view = mount({ queue: queue("interrupted") });
+    const title = screen.getByRole("button", { name: "View coworker settings" });
+    expect(title).toHaveTextContent("Stopped before it finished.");
+    view.setState("queue", queue("completed"));
+    expect(title).toHaveTextContent("Idle");
+  });
+});
+
+describe("the tips bar under the chat (A13 point 17)", () => {
+  it("has its own room below the messages, and the end stays in view when it appears", () => {
+    const resized: Array<() => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resized.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    mount();
+    const scroll = document.querySelector(".conversation-scroll") as HTMLElement;
+    let height = 600;
+    let top = 0;
+    Object.defineProperties(scroll, {
+      scrollHeight: { get: () => 5_000 },
+      clientHeight: { get: () => height },
+      scrollTop: {
+        get: () => top,
+        set: (value: number) => {
+          top = value;
+        },
+      },
+    });
+    for (const callback of resized) callback();
+    expect(top).toBe(4_400);
+    height = 540;
+    for (const callback of resized) callback();
+    expect(top).toBe(4_460);
+    // The bar is outside the scrolling messages, in the message box's own area.
+    const wrap = document.querySelector(".composer-wrap") as HTMLElement;
+    expect(scroll.contains(wrap)).toBe(false);
+  });
+});
+
 describe("Browser panel", () => {
   it("shows only this coworker's tabs and switches, closes and adds tabs", async () => {
     const view = mount({

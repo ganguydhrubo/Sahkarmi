@@ -46,6 +46,29 @@ describe("Coworkers page", () => {
     expect(within(tara).getByText("In progress")).toBeInTheDocument();
   });
 
+  it("offers once to delete coworkers that were never used, only on a click (A13 point 24)", async () => {
+    localStorage.clear();
+    const unused = ["n1", "n2", "n3"].map((id) => bot(id, "New coworker", ""));
+    const talked = { ...bot("n4", "New coworker", ""), threadId: "thread-1" };
+    const onClearEmpty = vi.fn(async () => undefined);
+    render(() => (
+      <CoworkersView
+        bots={[...TEAM, ...unused, talked]}
+        statuses={{}}
+        onOpenChat={vi.fn()}
+        onSkill={vi.fn()}
+        onSettings={vi.fn()}
+        onNew={vi.fn()}
+        onClearEmpty={onClearEmpty}
+      />
+    ));
+    expect(screen.getByText("3 coworkers were added but never used.")).toBeInTheDocument();
+    expect(onClearEmpty).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete them" }));
+    expect(onClearEmpty).toHaveBeenCalledWith(["n1", "n2", "n3"]);
+    await vi.waitFor(() => expect(screen.queryByText(/never used/)).toBeNull());
+  });
+
   it("opens the chat, fills the box from a skill without sending, opens settings and adds one", () => {
     const calls = show();
     const mira = screen.getByText("Mira").closest("li") as HTMLElement;

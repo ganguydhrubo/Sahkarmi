@@ -54,7 +54,13 @@ import type { BotMessage, BotProfile } from "../data";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
-import { isSystemNote, routineDesignNote, routineNote, systemNoteText } from "../message-display";
+import {
+  isSystemNote,
+  routineDesignNote,
+  routineNote,
+  systemNoteText,
+  withoutIds,
+} from "../message-display";
 import { language, nextSuggestion, sendKey } from "../preferences";
 import { readOpenScreen, saveOpenScreen } from "../screen-restore";
 import { proOfferOn, siteNotesApi } from "../site-notes-store";
@@ -517,7 +523,7 @@ function MessageBody(props: {
     if (routineText !== undefined && routineText !== null) return plain(routineText);
     if (!mine() && isQuietReply(body)) return plain(withoutQuietMarker(body) || t("quietRunNote"));
     if (mine()) return plain(body);
-    return parseQuickReplies(body);
+    return parseQuickReplies(withoutIds(body, props.bots));
   });
 
   const foldable = () => {
@@ -748,6 +754,7 @@ export function addressToUrl(value: string): string {
 }
 
 import { displayName, roleLine } from "../display-name";
+import { lastWorkStopped } from "../last-work";
 import { REVEAL_MESSAGE_EVENT } from "../reveal-message";
 
 export { REVEAL_MESSAGE_EVENT };
@@ -2050,9 +2057,7 @@ export function Conversation(props: ConversationProps) {
     onCleanup(() => chat.dispose());
     if (typeof ResizeObserver === "undefined") return;
     // Pictures, tables and cards get their height late: the end stays in view for those too.
-    const sizes = new ResizeObserver(() => {
-      if (chat.following) chat.keep();
-    });
+    const sizes = new ResizeObserver(() => chat.keep());
     sizes.observe(element);
     for (const child of element.children) sizes.observe(child);
     const rows = new MutationObserver((changes) => {
@@ -3079,7 +3084,9 @@ export function Conversation(props: ConversationProps) {
                         ? t("statusWorking")
                         : props.status === "error"
                           ? t("statusError")
-                          : t("statusIdle"),
+                          : lastWorkStopped(props.queue)
+                            ? t("boardWaitStopped")
+                            : t("statusIdle"),
                   ]
                     .filter(Boolean)
                     .join(" · ")}

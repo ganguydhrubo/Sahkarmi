@@ -137,6 +137,26 @@ describe("the chat follows the newest message (A13 points 28 to 30)", () => {
     expect(away).toBe(true);
   });
 
+  it("a bar that takes room under the chat never hides the last lines (A13 point 17)", () => {
+    // At the end: the end stays in view.
+    view -= 24;
+    follow.keep();
+    expect(fromEnd()).toBe(0);
+    // Reading just above the end: what was the lowest visible line still is.
+    wheel(-50);
+    const lowest = element.scrollTop + view;
+    view -= 60;
+    follow.keep();
+    expect(element.scrollTop + view).toBe(lowest);
+    // Reading far above: the text does not move.
+    wheel(-3_000);
+    const place = element.scrollTop;
+    view -= 60;
+    follow.keep();
+    expect(element.scrollTop).toBe(place);
+    expect(away).toBe(true);
+  });
+
   it("a chat shorter than the window never shows the button", () => {
     follow.dispose();
     box(300);

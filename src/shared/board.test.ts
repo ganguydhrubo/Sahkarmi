@@ -551,3 +551,55 @@ describe("messages to the coworkers", () => {
     expect(parseReviewVerdict(request)).toBeNull();
   });
 });
+
+describe("follow-ups join their task (A13 point 23)", () => {
+  const at = (minutes: number) =>
+    new Date(Date.parse("2026-12-04T09:00:00.000Z") + minutes * 60_000).toISOString();
+  const cards = (...texts: [string, number, Partial<QueueDelivery>?][]) =>
+    buildBoardCards({
+      botIds: ["asha"],
+      queues: queues(
+        ...texts.map(([text, minutes, extra], index) =>
+          delivery(`d${index}`, "asha", {
+            text,
+            createdAt: at(minutes),
+            status: "completed",
+            turnId: `t${index}`,
+            ...extra,
+          }),
+        ),
+      ),
+      runs: [],
+      approvals: [],
+      state: emptyBoardState(),
+      now: Date.parse(at(200)),
+    });
+
+  it("shows one card for a task and its short follow-ups, as the newest part stands", () => {
+    const [card, ...rest] = cards(
+      ["# Find **LinkedIn** jobs above 18 LPA\nin Pune", 0],
+      ["fix it", 5],
+      ["next 18 lpa and finish", 9],
+      ["Keep going, only 18 LPA or above, then finish.", 20, { status: "running" }],
+    );
+    expect(rest).toEqual([]);
+    expect(card).toMatchObject({
+      key: "delivery:d0",
+      title: "Find LinkedIn jobs above 18 LPA",
+      column: "doing",
+      running: true,
+    });
+    expect(card?.turns).toHaveLength(4);
+  });
+
+  it("a new task, or one much later, is a card of its own", () => {
+    expect(
+      cards(
+        ["Write the offer letter", 0],
+        ["Make the salary sheet for December", 5],
+        ["Next week's rota for the shop", 8],
+        ["continue", 190],
+      ),
+    ).toHaveLength(4);
+  });
+});

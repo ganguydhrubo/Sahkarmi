@@ -262,6 +262,54 @@ export function firstLine(text: string, max = 90): string {
   return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
 }
 
+/** A task's title from the owner's words: the first line without Markdown marks. */
+export function taskTitle(text: string): string {
+  const cleaned = text
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)+/, "")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/[*_`~]{1,3}(\S(?:.*?\S)?)[*_`~]{1,3}/g, "$1")
+        .trim(),
+    )
+    .find((line) => /[\p{L}\p{N}]/u.test(line));
+  return firstLine(cleaned ?? text);
+}
+
+const FILLER = "(?:(?:ok(?:ay)?|yes|no|please|hmm|and)[\\s,.!]+)*";
+/** Words that only continue something. */
+const CONTINUES = new RegExp(
+  `^${FILLER}(?:continue|carry on|keep going|go on|go ahead|proceed|fix (?:it|this|that)|try again|retry|redo|make it|change it|do it|instead|stop|thanks?|thank you|ok(?:ay)?|yes|no|theek|thik|haan|ঠিক|হ্যাঁ|না|চালিয়ে|আবার|ठीक|हाँ|नहीं|जारी|फिर से)(?=$|[\\s,.!?।])`,
+  "iu",
+);
+/** Words that can also begin a new task: they count in a very short message only. */
+const MAY_CONTINUE = new RegExp(
+  `^${FILLER}(?:next(?! (?:week|month|year|day))|now|also|then|again|finish|done|same|more|aur|phir|ab|abar|ekhon|tarpor|এখন|এবার|তারপর|আরও|फिर|अब|और)(?=$|[\\s,.!?।])`,
+  "iu",
+);
+/** A follow-up comes within this long of the message before it. */
+const FOLLOW_UP_MS = 2 * 60 * 60_000;
+
+/**
+ * "fix it", "keep going, only the last ten": words that make no sense without the message before
+ * them (A13 point 23). Anything longer, later or not sure is a task of its own.
+ */
+export function isFollowUp(
+  delivery: Pick<QueueDelivery, "text" | "createdAt" | "replyToMessageId">,
+  previousAt: string,
+): boolean {
+  const gap = Date.parse(delivery.createdAt) - Date.parse(previousAt);
+  if (!(gap >= 0 && gap <= FOLLOW_UP_MS)) return false;
+  const text = delivery.text.replace(/\s+/g, " ").trim();
+  if (text.length > 120) return false;
+  return (
+    Boolean(delivery.replyToMessageId) ||
+    CONTINUES.test(text) ||
+    (text.split(" ").length <= 6 && MAY_CONTINUE.test(text))
+  );
+}
+
 function recent(iso: string | null | undefined, now: number): boolean {
   const time = Date.parse(iso ?? "");
   return !Number.isFinite(time) || now - time <= BOARD_HISTORY_DAYS * DAY_MS;
@@ -335,7 +383,7 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
     cards.push({
       key: `card:${record.id}`,
       kind: "card",
-      title: record.title || firstLine(record.text),
+      title: record.title || taskTitle(record.text),
       text: record.text,
       botId: record.botId,
       column,
@@ -438,33 +486,62 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
   }
 
   // 3. Work the owner handed over in a chat, on Home or in Tasks (and scheduled work).
-  for (const delivery of deliveries.values()) {
-    if (ownedByCard.has(delivery.id) || delivery.retriedAs) continue;
-    if (!bots.has(delivery.recipientBotId) || delivery.sender.kind !== "user") continue;
-    if (delivery.origin === "system" || delivery.origin === "team-run") continue;
-    if (!delivery.text.trim()) continue;
-    const approval = delivery.turnId
-      ? approvalByTurn.get(`${delivery.recipientBotId}:${delivery.turnId}`)
-      : undefined;
+  // "fix it" and "keep going" join the task they continue: the card says how that one stands.
+  const jobs = new Map<string, QueueDelivery[]>();
+  const latestJob = new Map<string, QueueDelivery[]>();
+  const handedOver = [...deliveries.values()]
+    .filter(
+      (delivery) =>
+        !ownedByCard.has(delivery.id) &&
+        !delivery.retriedAs &&
+        bots.has(delivery.recipientBotId) &&
+        delivery.sender.kind === "user" &&
+        delivery.origin !== "system" &&
+        delivery.origin !== "team-run" &&
+        delivery.status !== "cancelled" &&
+        delivery.text.trim(),
+    )
+    .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
+  for (const delivery of handedOver) {
+    const job = latestJob.get(delivery.recipientBotId);
+    if (job && isFollowUp(delivery, job.at(-1)?.createdAt ?? "")) {
+      job.push(delivery);
+      continue;
+    }
+    const started = [delivery];
+    jobs.set(delivery.id, started);
+    latestJob.set(delivery.recipientBotId, started);
+  }
+  for (const parts of jobs.values()) {
+    const first = parts[0] as QueueDelivery;
+    const isRunning = (part: QueueDelivery) =>
+      part.status === "running" || part.status === "starting";
+    // How the whole job stands: what runs now, else its newest part.
+    const delivery = parts.find(isRunning) ?? (parts.at(-1) as QueueDelivery);
+    const approval = parts
+      .map((part) =>
+        part.turnId ? approvalByTurn.get(`${part.recipientBotId}:${part.turnId}`) : undefined,
+      )
+      .find(Boolean);
     const derived = columnForDelivery(delivery.status, Boolean(approval));
     if (!derived) continue;
     const broke = delivery.status === "failed" || delivery.status === "interrupted";
     const finished = derived === "done" || (broke && !approval);
     if (finished && !recent(delivery.createdAt, now)) continue;
     if (approval) usedApprovals.add(approval.id);
-    const key = `delivery:${delivery.id}`;
+    const key = `delivery:${first.id}`;
     const [column, moved] = withMove(key, derived);
-    const running = delivery.status === "running" || delivery.status === "starting";
+    const running = isRunning(delivery);
     cards.push({
       key,
       kind: "delivery",
-      title: firstLine(delivery.text),
-      text: delivery.text,
+      title: taskTitle(first.text),
+      text: first.text,
       botId: delivery.recipientBotId,
       column,
       derivedColumn: derived,
       movedByOwner: moved,
-      createdAt: delivery.createdAt,
+      createdAt: first.createdAt,
       finishedAt: delivery.status === "completed" ? delivery.createdAt : null,
       running,
       blockedBy: [],
@@ -483,13 +560,15 @@ export function buildBoardCards(inputs: BoardInputs): BoardCard[] {
       fixRounds: 0,
       doneBy: null,
       error: delivery.status === "failed" ? delivery.error : null,
-      turns: delivery.turnId ? [{ botId: delivery.recipientBotId, turnId: delivery.turnId }] : [],
+      turns: parts.flatMap((part) =>
+        part.turnId ? [{ botId: part.recipientBotId, turnId: part.turnId }] : [],
+      ),
       deliverables: [],
       notes: [],
       runId: null,
       progress: PROGRESS[derived],
       canMove: true,
-      canReassign: !running,
+      canReassign: !running && parts.length === 1,
     });
   }
 

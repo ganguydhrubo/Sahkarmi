@@ -17,7 +17,7 @@ import {
   type BoardState,
   buildBoardCards,
   emptyBoardState,
-  firstLine,
+  taskTitle,
 } from "../../../shared/board";
 import type {
   AgentEvent,
@@ -130,7 +130,7 @@ export function BoardView(props: BoardViewProps) {
       now: now(),
     }).map((card) =>
       // App notes in a queue read as words, not as the raw note meant for the coworker.
-      card.kind === "delivery" ? { ...card, title: firstLine(friendlyTaskText(card.text)) } : card,
+      card.kind === "delivery" ? { ...card, title: taskTitle(friendlyTaskText(card.text)) } : card,
     ),
   );
   const selectedCard = () => cards().find((card) => card.key === selected()) ?? null;

@@ -51,6 +51,28 @@ const ROUTINE_NOTE = /^\[Routine "(.*?)" · step (\d+)\/(\d+)(?: · yes\/no chec
 const DESIGN_NOTE = /^\[Routine design\][\s\S]*?What the owner wants: (.*)/;
 const DESIGN_REPLY = /^\s*(?:```(?:json)?\s*)?\{\s*"name"\s*:[\s\S]*"steps"\s*:\s*\[/;
 
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const APPROVAL_ID = new RegExp(
+  `\\s*(?:\\(\\s*)?\\bapproval[ _]id[:=]?\\s*[\\x60"]?${UUID}[\\x60"]?(?:\\s*\\))?`,
+  "gi",
+);
+/** An id on its own, not the folder of that name inside a path or link. */
+const COWORKER_ID = new RegExp(`(?<![\\w/\\\\-])\\x60?(bot-${UUID})\\x60?(?![\\w/\\\\-])`, "gi");
+
+/** An answer without the app's own ids (A13 point 15): a coworker reads as its name. */
+export function withoutIds(
+  text: string,
+  bots: ReadonlyArray<{ id: string; name: string }>,
+): string {
+  if (!/bot-|approval/i.test(text)) return text;
+  return text
+    .replace(APPROVAL_ID, "")
+    .replace(
+      COWORKER_ID,
+      (raw, id: string) => bots.find((bot) => bot.id === id.toLowerCase())?.name ?? raw,
+    );
+}
+
 /** "Describe it" asks the orchestrator in its chat; show the request and the JSON reply briefly. */
 export function routineDesignNote(message: Pick<BotMessage, "author" | "body">): string | null {
   if (message.author === "you") {
