@@ -15,8 +15,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "لم يقبل الذكاء الاصطناعي تسجيل الدخول أو المفتاح. الخطوة التالية: سجّل الدخول مرة أخرى أو تحقّق من المفتاح في Settings → AI and models.",
     failWhyNetwork:
       "انقطع الاتصال بالذكاء الاصطناعي. الخطوة التالية: تحقّق من الإنترنت، ثم أرسل الرسالة مرة أخرى.",
-    failWhyAiSilent:
-      "لم يبدأ الذكاء الاصطناعي بالرد. الخطوة التالية: أرسل الرسالة مرة أخرى؛ وإذا تكرر ذلك، انقل هذا الزميل إلى نموذج آخر.",
+    failWhyAiSilent: "لم يبدأ الذكاء الاصطناعي بالرد.",
+    fixOtherModel: "اختر نموذجًا آخر",
     failWhyModelGone: "النموذج المختار لم يعد متاحًا. الخطوة التالية: اختر نموذجًا آخر لهذا الزميل.",
     failWhyChatTooLong:
       "أصبحت هذه المحادثة طويلة جدًا على الذكاء الاصطناعي. الخطوة التالية: ابدأ محادثة جديدة مع هذا الزميل.",
@@ -36,8 +36,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Die KI hat die Anmeldung oder den Schlüssel nicht angenommen. Nächster Schritt: unter Settings → AI and models neu anmelden oder den Schlüssel prüfen.",
     failWhyNetwork:
       "Die Verbindung zur KI ist abgebrochen. Nächster Schritt: Internet prüfen und die Nachricht erneut senden.",
-    failWhyAiSilent:
-      "Die KI hat nicht zu antworten begonnen. Nächster Schritt: die Nachricht erneut senden; passiert es wieder, diesen Kollegen auf ein anderes Modell umstellen.",
+    failWhyAiSilent: "Die KI hat nicht zu antworten begonnen.",
+    fixOtherModel: "Anderes Modell wählen",
     failWhyModelGone:
       "Das gewählte Modell ist nicht mehr verfügbar. Nächster Schritt: ein anderes Modell für diesen Kollegen wählen.",
     failWhyChatTooLong:
@@ -58,8 +58,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "La IA no aceptó el inicio de sesión ni la clave. Siguiente paso: vuelve a iniciar sesión o revisa la clave en Settings → AI and models.",
     failWhyNetwork:
       "Se cortó la conexión con la IA. Siguiente paso: revisa tu internet y vuelve a enviar el mensaje.",
-    failWhyAiSilent:
-      "La IA no empezó a responder. Siguiente paso: vuelve a enviar el mensaje; si se repite, cambia este compañero a otro modelo.",
+    failWhyAiSilent: "La IA no empezó a responder.",
+    fixOtherModel: "Elegir otro modelo",
     failWhyModelGone:
       "El modelo elegido ya no está disponible. Siguiente paso: elige otro modelo para este compañero.",
     failWhyChatTooLong:
@@ -80,8 +80,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "L'IA n'a pas accepté la connexion ou la clé. Étape suivante : reconnectez-vous ou vérifiez la clé dans Settings → AI and models.",
     failWhyNetwork:
       "La connexion avec l'IA a été coupée. Étape suivante : vérifiez votre internet, puis renvoyez le message.",
-    failWhyAiSilent:
-      "L'IA n'a pas commencé à répondre. Étape suivante : renvoyez le message ; si cela se reproduit, passez ce collègue à un autre modèle.",
+    failWhyAiSilent: "L'IA n'a pas commencé à répondre.",
+    fixOtherModel: "Choisir un autre modèle",
     failWhyModelGone:
       "Le modèle choisi n'est plus disponible. Étape suivante : choisissez un autre modèle pour ce collègue.",
     failWhyChatTooLong:
@@ -101,8 +101,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhySignIn:
       "ה-AI לא קיבל את הכניסה או את המפתח. הצעד הבא: התחברו שוב או בדקו את המפתח ב-Settings → AI and models.",
     failWhyNetwork: "החיבור ל-AI נותק. הצעד הבא: בדקו את האינטרנט ושלחו את ההודעה שוב.",
-    failWhyAiSilent:
-      "ה-AI לא התחיל לענות. הצעד הבא: שלחו את ההודעה שוב; אם זה חוזר, העבירו את העמית הזה למודל אחר.",
+    failWhyAiSilent: "ה-AI לא התחיל לענות.",
+    fixOtherModel: "בחירת מודל אחר",
     failWhyModelGone: "המודל שנבחר כבר לא זמין. הצעד הבא: בחרו מודל אחר לעמית הזה.",
     failWhyChatTooLong: "השיחה הזו ארוכה מדי בשביל ה-AI. הצעד הבא: התחילו שיחה חדשה עם העמית הזה.",
     failWhyPlanTooSmall:
@@ -121,8 +121,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "L'IA non ha accettato l'accesso o la chiave. Passo successivo: accedi di nuovo o controlla la chiave in Settings → AI and models.",
     failWhyNetwork:
       "La connessione con l'IA si è interrotta. Passo successivo: controlla internet e invia di nuovo il messaggio.",
-    failWhyAiSilent:
-      "L'IA non ha iniziato a rispondere. Passo successivo: invia di nuovo il messaggio; se succede ancora, passa questo collega a un altro modello.",
+    failWhyAiSilent: "L'IA non ha iniziato a rispondere.",
+    fixOtherModel: "Scegli un altro modello",
     failWhyModelGone:
       "Il modello scelto non è più disponibile. Passo successivo: scegli un altro modello per questo collega.",
     failWhyChatTooLong:
@@ -143,8 +143,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "AI がサインインまたはキーを受け付けませんでした。次の一歩: Settings → AI and models でサインインし直すか、キーを確認してください。",
     failWhyNetwork:
       "AI との接続が切れました。次の一歩: インターネットを確認してから、メッセージをもう一度送ってください。",
-    failWhyAiSilent:
-      "AI が答え始めませんでした。次の一歩: メッセージをもう一度送ってください。また起きたら、この同僚を別のモデルに切り替えてください。",
+    failWhyAiSilent: "AI が答え始めませんでした。",
+    fixOtherModel: "別のモデルを選ぶ",
     failWhyModelGone:
       "選んだモデルはもう使えません。次の一歩: この同僚に別のモデルを選んでください。",
     failWhyChatTooLong:
@@ -165,8 +165,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "AI가 로그인 또는 키를 받아들이지 않았습니다. 다음 단계: Settings → AI and models에서 다시 로그인하거나 키를 확인하세요.",
     failWhyNetwork:
       "AI와의 연결이 끊어졌습니다. 다음 단계: 인터넷을 확인한 뒤 메시지를 다시 보내세요.",
-    failWhyAiSilent:
-      "AI가 답을 시작하지 않았습니다. 다음 단계: 메시지를 다시 보내세요. 또 그러면 이 동료를 다른 모델로 바꾸세요.",
+    failWhyAiSilent: "AI가 답을 시작하지 않았습니다.",
+    fixOtherModel: "다른 모델 선택",
     failWhyModelGone:
       "선택한 모델을 더 이상 쓸 수 없습니다. 다음 단계: 이 동료에게 다른 모델을 고르세요.",
     failWhyChatTooLong:
@@ -187,8 +187,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "De AI accepteerde de aanmelding of de sleutel niet. Volgende stap: meld je opnieuw aan of controleer de sleutel onder Settings → AI and models.",
     failWhyNetwork:
       "De verbinding met de AI viel weg. Volgende stap: controleer je internet en stuur het bericht opnieuw.",
-    failWhyAiSilent:
-      "De AI begon niet te antwoorden. Volgende stap: stuur het bericht opnieuw; gebeurt het weer, zet deze collega dan over op een ander model.",
+    failWhyAiSilent: "De AI begon niet te antwoorden.",
+    fixOtherModel: "Ander model kiezen",
     failWhyModelGone:
       "Het gekozen model is niet meer beschikbaar. Volgende stap: kies een ander model voor deze collega.",
     failWhyChatTooLong:
@@ -209,8 +209,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "AI nie przyjęła logowania ani klucza. Następny krok: zaloguj się ponownie lub sprawdź klucz w Settings → AI and models.",
     failWhyNetwork:
       "Połączenie z AI zostało przerwane. Następny krok: sprawdź internet i wyślij wiadomość ponownie.",
-    failWhyAiSilent:
-      "AI nie zaczęła odpowiadać. Następny krok: wyślij wiadomość ponownie; jeśli to się powtórzy, przełącz tego współpracownika na inny model.",
+    failWhyAiSilent: "AI nie zaczęła odpowiadać.",
+    fixOtherModel: "Wybierz inny model",
     failWhyModelGone:
       "Wybrany model nie jest już dostępny. Następny krok: wybierz inny model dla tego współpracownika.",
     failWhyChatTooLong:
@@ -231,8 +231,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "A IA não aceitou o login ou a chave. Próximo passo: entre de novo ou confira a chave em Settings → AI and models.",
     failWhyNetwork:
       "A conexão com a IA caiu. Próximo passo: confira sua internet e envie a mensagem de novo.",
-    failWhyAiSilent:
-      "A IA não começou a responder. Próximo passo: envie a mensagem de novo; se acontecer outra vez, troque este colega para outro modelo.",
+    failWhyAiSilent: "A IA não começou a responder.",
+    fixOtherModel: "Escolher outro modelo",
     failWhyModelGone:
       "O modelo escolhido não está mais disponível. Próximo passo: escolha outro modelo para este colega.",
     failWhyChatTooLong:
@@ -253,8 +253,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "ИИ не принял вход или ключ. Следующий шаг: войдите снова или проверьте ключ в Settings → AI and models.",
     failWhyNetwork:
       "Связь с ИИ прервалась. Следующий шаг: проверьте интернет и отправьте сообщение ещё раз.",
-    failWhyAiSilent:
-      "ИИ не начал отвечать. Следующий шаг: отправьте сообщение ещё раз; если это повторится, переключите этого коллегу на другую модель.",
+    failWhyAiSilent: "ИИ не начал отвечать.",
+    fixOtherModel: "Выбрать другую модель",
     failWhyModelGone:
       "Выбранная модель больше недоступна. Следующий шаг: выберите для этого коллеги другую модель.",
     failWhyChatTooLong:
@@ -275,8 +275,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
       "Yapay zekâ girişi veya anahtarı kabul etmedi. Sonraki adım: Settings → AI and models altında yeniden giriş yapın veya anahtarı kontrol edin.",
     failWhyNetwork:
       "Yapay zekâ ile bağlantı koptu. Sonraki adım: internetinizi kontrol edin, sonra mesajı yeniden gönderin.",
-    failWhyAiSilent:
-      "Yapay zekâ yanıt vermeye başlamadı. Sonraki adım: mesajı yeniden gönderin; tekrar olursa bu çalışma arkadaşını başka bir modele geçirin.",
+    failWhyAiSilent: "Yapay zekâ yanıt vermeye başlamadı.",
+    fixOtherModel: "Başka bir model seç",
     failWhyModelGone:
       "Seçilen model artık kullanılamıyor. Sonraki adım: bu çalışma arkadaşı için başka bir model seçin.",
     failWhyChatTooLong:
@@ -296,8 +296,8 @@ export const failureWorld: Record<string, FailureDictionary> = {
     failWhySignIn:
       "AI 没有接受登录或密钥。下一步：在 Settings → AI and models 中重新登录或检查密钥。",
     failWhyNetwork: "与 AI 的连接断开了。下一步：检查网络，然后重新发送这条消息。",
-    failWhyAiSilent:
-      "AI 没有开始回答。下一步：重新发送这条消息；如果再次发生，请把这位同事换成另一个模型。",
+    failWhyAiSilent: "AI 没有开始回答。",
+    fixOtherModel: "选择另一个模型",
     failWhyModelGone: "所选模型已不可用。下一步：为这位同事选择另一个模型。",
     failWhyChatTooLong: "这段对话对 AI 来说太长了。下一步：与这位同事开始一段新对话。",
     failWhyPlanTooSmall:

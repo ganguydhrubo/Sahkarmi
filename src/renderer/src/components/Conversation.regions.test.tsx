@@ -632,6 +632,34 @@ describe("Message list", () => {
     expect(onFixFailure).toHaveBeenCalledWith("free-limit");
   });
 
+  it("shows one line, one Send again and no tip for an AI that did not start answering (A18)", () => {
+    const raw = "Google Antigravity did not start answering within 60 seconds. Try again.";
+    const view = mount({
+      onFixFailure: vi.fn(),
+      messages: [
+        note("m0", "bot", "Hello"),
+        note("m1", "you", "Write the summary", { status: "Failed" }),
+        note("m2", "bot", t("failWhyAiSilent"), {
+          ...{ status: "Something went wrong", fix: "ai-silent", details: raw },
+        }),
+      ],
+    });
+    expect(screen.getAllByText(t("failWhyAiSilent"))).toHaveLength(1);
+    // The AI's own words stand only behind "Show details".
+    const details = [...document.querySelectorAll("details")].find((box) =>
+      box.textContent?.includes(raw),
+    );
+    expect(details?.open).toBe(false);
+    expect(document.body.textContent?.split(raw)).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: t("sendAgain") })).toHaveLength(1);
+    expect(screen.queryByText(t("tipWriting"))).toBeNull();
+    expect(screen.queryByText(t("tipChatFollowUp"))).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t("sendAgain") }));
+    expect(view.onSendMessage).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: t("fixOtherModel") }));
+    expect(document.querySelector(".agent-settings-panel")).toBeInTheDocument();
+  });
+
   it("offers an AI already signed in on this PC when the free AI is used up, and carries on (C0)", async () => {
     const onSwitchAi = vi.fn(async (_botId: string, _provider: string) => undefined);
     const view = mount({
@@ -676,7 +704,7 @@ describe("Message list", () => {
     ).toBeInTheDocument();
   });
 
-  it("every failure reason shows its plain line and exactly one fix button", async () => {
+  it("every failure reason shows its plain line and one fix; a silent AI also another model", async () => {
     const { TURN_ERROR_REASONS } = await import("../../../shared/turn-failure");
     for (const reason of TURN_ERROR_REASONS) {
       mount({
@@ -687,7 +715,9 @@ describe("Message list", () => {
         ],
       });
       expect(screen.getByText(`Plain reason for ${reason}.`)).toBeInTheDocument();
-      expect(document.querySelectorAll(".message-fix")).toHaveLength(1);
+      expect(document.querySelectorAll(".message-fix")).toHaveLength(
+        reason === "ai-silent" ? 2 : 1,
+      );
       cleanup();
     }
   });

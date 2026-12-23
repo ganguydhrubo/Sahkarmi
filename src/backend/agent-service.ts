@@ -7756,6 +7756,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #autoResume: () => boolean = () => false;
   /** Deliveries already sent again after an approved step was dropped (once each). */
   readonly #approvedResent = new Set<string>();
+  /** Second tries after a silent first one: these are not sent a third time. */
+  readonly #silentResent = new Set<string>();
   #undoStore: UndoStore | null = null;
   get #undo(): UndoStore {
     this.#undoStore ??= new UndoStore(this.#store.userDataPath);
@@ -8244,7 +8246,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         }
         const text = agentErrorText(params) ?? method;
         if (method === "warning" && isNonActionableCodexWarning(text)) return;
-        if (method === "error" && botId) this.#lastTurnError.set(botId, text);
+        if (method === "error" && botId) {
+          this.#lastTurnError.set(botId, text);
+          // Told only if the second try is silent too (#recoverFailedTurn), or cannot be made.
+          if (isPlainSilence(text) && !this.#compactingBots.has(botId)) return;
+        }
         this.#emitError(method === "error" ? "agent_error" : "agent_warning", text, botId);
         return;
       }
@@ -8430,11 +8436,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ...outsideJob(delivery?.delivery),
       }) ?? [];
     const unknown = outside.filter((action) => action.status === "unknown");
+    let again = false;
     if (outcome !== "completed" && delivery && unknown.length > 0) {
       // Whether it went out is not known, so nothing is sent again by itself.
       await this.#askWhetherDone(botId, turnId, delivery.delivery.id, unknown);
     } else if (outcome === "failed" && delivery) {
-      await this.#recoverFailedTurn(botId, turnId, delivery);
+      again = await this.#recoverFailedTurn(botId, turnId, delivery);
+    }
+    const silence = this.#lastTurnError.get(botId) ?? "";
+    if (outcome === "failed" && !again && isPlainSilence(silence)) {
+      this.#emitError("agent_error", silence, botId);
     }
 
     const failReason: TurnFailReason | null =
@@ -8506,15 +8517,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#drainWaitingForSlot();
   }
 
-  /** A failed turn's error decides the rescue: another free model, a backup AI, a retry... */
+  /**
+   * A failed turn's error decides the rescue: another free model, a backup AI, a retry...
+   * True when a silent AI is asked again, so nothing is said yet.
+   */
   async #recoverFailedTurn(
     botId: string,
     turnId: string,
     delivery: DeliveryContext,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const reason = this.#lastTurnError.get(botId) ?? "";
     if (reason.includes(NEXT_FREE_MODEL_HINT)) {
-      await this.#resendOnNextFreeModel(botId, delivery);
+      return this.#resendOnNextFreeModel(botId, delivery);
     } else if (reason.includes(FREE_LIMIT_REACHED_HINT)) {
       if (!(await this.#moveToBackup(botId, delivery, "usage limit"))) {
         await this.#fallBackToOtherFreeProvider(botId, delivery);
@@ -8543,9 +8557,30 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
     } else if (isModelGoneError(reason)) {
       await this.#coverWhileUnavailable(botId, turnId, delivery, "model-gone");
-    } else if (["ai-error", "ai-silent"].includes(turnErrorReason(reason))) {
+    } else if (isPlainSilence(reason)) {
+      return this.#afterSilence(botId, turnId, delivery);
+    } else if (turnErrorReason(reason) === "ai-error") {
       await this.#continueAfterBreak(botId, turnId, delivery.delivery);
     }
+    return false;
+  }
+
+  /**
+   * The AI took the message and said nothing at all. Its program is often still unpacking, so the
+   * message goes out once more by itself; the owner hears of it only when that is silent too.
+   */
+  async #afterSilence(botId: string, turnId: string, delivery: DeliveryContext): Promise<boolean> {
+    if (await this.#continueAfterBreak(botId, turnId, delivery.delivery)) return true;
+    if (
+      this.#silentResent.has(delivery.delivery.id) ||
+      !this.#canResend(delivery) ||
+      this.#usedTools(botId, turnId)
+    ) {
+      return false;
+    }
+    this.emit("log", `${botId}: the AI said nothing; sending the message once more`);
+    this.#silentResent.add(await this.#resend(botId, delivery, { delayMs: 500 }));
+    return true;
   }
 
   /**
@@ -11176,6 +11211,11 @@ export function setTransientRetryDelaysForTests(delays?: readonly number[]): voi
  * One word for what a failed turn's error says went wrong (see shared/turn-failure.ts). Built
  * on the same checks the rescues use, so the chat line, the usage data and the rescue agree.
  */
+/** The AI said nothing at all, and it is not its used-up free limit (that has its own way). */
+function isPlainSilence(text: string): boolean {
+  return turnErrorReason(text) === "ai-silent" && !text.includes(FREE_LIMIT_REACHED_HINT);
+}
+
 export function turnErrorReason(reason: string): TurnErrorReason {
   if (reason.includes(FREE_LIMIT_REACHED_HINT)) return "free-limit";
   if (/did not start answering within/.test(reason)) return "ai-silent";

@@ -9,8 +9,8 @@ export const failureHi: FailureDictionary = {
   failWhySignIn:
     "AI ने साइन-इन या की स्वीकार नहीं की। अगला कदम: Settings → AI and models में फिर से साइन इन करें या की जाँचें।",
   failWhyNetwork: "AI से कनेक्शन टूट गया। अगला कदम: अपना इंटरनेट जाँचें, फिर संदेश दोबारा भेजें।",
-  failWhyAiSilent:
-    "AI ने जवाब देना शुरू नहीं किया। अगला कदम: संदेश दोबारा भेजें; फिर से ऐसा हो तो इस साथी को दूसरे मॉडल पर बदलें।",
+  failWhyAiSilent: "AI ने जवाब देना शुरू नहीं किया।",
+  fixOtherModel: "दूसरा मॉडल चुनें",
   failWhyModelGone: "चुना हुआ मॉडल अब उपलब्ध नहीं है। अगला कदम: इस साथी के लिए कोई दूसरा मॉडल चुनें।",
   failWhyChatTooLong: "यह चैट AI के लिए बहुत लंबी हो गई है। अगला कदम: इस साथी के साथ नई चैट शुरू करें।",
   failWhyPlanTooSmall:

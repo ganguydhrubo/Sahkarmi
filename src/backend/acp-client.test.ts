@@ -494,11 +494,9 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
         "first delivery failed",
         () => service?.listQueue("meera-support").deliveries[0]?.status === "failed",
       );
-      const error = events.find(
-        (event) => event.type === "error" && /did not start answering/.test(event.message ?? ""),
-      );
-      expect(error?.message).toContain("free usage limit");
-      expect(error?.message).toContain("opencode/nemotron-free");
+      const reason = service.listQueue("meera-support").deliveries[0]?.error;
+      expect(reason).toContain("free usage limit");
+      expect(reason).toContain("opencode/nemotron-free");
       // The agent was asked to stop the dead turn.
       await waitFor(async () => (await readLog()).some((m) => m.method === "session/cancel"));
       // The same message went out again by itself on the next free model and got an answer.
@@ -514,6 +512,10 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
       expect(
         events.find((event) => event.type === "error" && event.code === "fallback_model")?.message,
       ).toContain("next free model");
+      // One line for one fault: what is being mended is not shown as a failure too.
+      expect(
+        events.filter((event) => event.type === "error" && event.code === "agent_error"),
+      ).toEqual([]);
       // The coworker is not stuck: a further message starts normally on the working free model.
       delete process.env.SAHKARMI_ACP_SILENT_TURN_MS;
       await service.sendMessage({ botId: "meera-support", text: "Namaste" });
@@ -1341,6 +1343,37 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     expect(await sessionsIn(workspace as string)).toBe(2);
   });
 
+  it("asks a silent Gemini once more by itself, and tells the owner once if that is silent too", async () => {
+    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "300";
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = newService(store, mailbox);
+      const errors: Array<{ message?: string; reason?: string }> = [];
+      service.on("event", (event) => {
+        if (event.type === "error") errors.push(event as (typeof errors)[number]);
+      });
+      await service.initialize();
+      await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+      const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+      // Silent the first time only: it is answered, and no failure was ever shown.
+      await service.sendMessage({ botId: "meera-support", text: "stay silent" });
+      await waitFor(() => rows()[1]?.status === "completed");
+      expect(errors).toEqual([]);
+      // Silent both times: two tries, one line.
+      await service.sendMessage({ botId: "meera-support", text: "never answer" });
+      await waitFor(() => errors.length > 0);
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      expect(errors.map((error) => error.reason)).toEqual(["ai-silent"]);
+      expect(rows().filter((row) => row.text === "never answer")).toHaveLength(2);
+      // The next message starts as usual.
+      await service.sendMessage({ botId: "meera-support", text: "Namaste" });
+      await waitFor(() => rows().at(-1)?.status === "completed");
+    } finally {
+      delete process.env.SAHKARMI_ACP_SILENT_TURN_MS;
+    }
+  });
+
   it("moves Gemini to the next signed-in Google account at Google's limit and sends again", async () => {
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
     const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
@@ -1718,6 +1751,7 @@ async function handle(message) {
     }
     if (text.includes("make a picture") && lastCwd) { fs.writeFileSync(require("node:path").join(lastCwd, "made.png"), Buffer.from("iVBORw0KGgo=", "base64")); }
     // Silent once per test (the log is shared by every fake process): the retry on the next free model answers.
+    if (text.includes("never answer")) { cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("stay silent") && !fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, "utf8").includes("stay-silent-done")) { log({ method: "stay-silent-done" }); cancellable.set(sessionId, () => write({ id, result: { stopReason: "cancelled" } })); return; }
     if (text.includes("keep talking")) {
       let answered = false;

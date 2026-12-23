@@ -518,6 +518,8 @@ function MessageBody(props: {
   onOpenFirst?: (url: string) => void;
   onRuleStop?: (messageId: string, answer: "once" | "off") => void;
   onFix?: (reason: NonNullable<BotMessage["fix"]>) => void;
+  /** Opens this coworker's settings, where its model is chosen. */
+  onOtherModel?: () => void;
   /** C0: an AI already on this PC that can carry on after a limit (replaces "Open AI & models"). */
   offer?: AiOffer;
   onOffer?: () => void;
@@ -694,6 +696,15 @@ function MessageBody(props: {
                 </button>
               )}
             </Show>
+          </Show>
+          <Show when={props.message.fix === "ai-silent" && props.onOtherModel}>
+            <button
+              type="button"
+              class="message-resend message-fix"
+              onClick={() => props.onOtherModel?.()}
+            >
+              {t("fixOtherModel")}
+            </button>
           </Show>
           <Show
             when={
@@ -1375,6 +1386,20 @@ export function Conversation(props: ConversationProps) {
     }
     return null;
   });
+  /** The last thing in the chat is a failure (its note, or the owner's own unsent message). */
+  const failedLast = () => {
+    const last = props.messages.at(-1);
+    return Boolean(last && (last.fix || (last.author === "you" && last.status === "Failed")));
+  };
+  /** A failure note with its own "Send again" stands below this message of the owner. */
+  const failureBelow = (messageId: string) => {
+    const at = props.messages.findIndex((item) => item.id === messageId);
+    const next = props.messages.slice(at + 1);
+    const end = next.findIndex((item) => item.author === "you");
+    return (end < 0 ? next : next.slice(0, end)).some(
+      (item) => item.fix && RESEND_FIXES.has(item.fix),
+    );
+  };
   const shownSuggestion = () => {
     const current = suggestion();
     return current && current.forId === lastAnswer()?.last.id && !agentActivity()
@@ -3563,7 +3588,12 @@ export function Conversation(props: ConversationProps) {
                               onAttachmentAction={(attachment, action) =>
                                 void attachmentAction(attachment, action)
                               }
-                              onResend={(body) => void submitMessage(body)}
+                              onResend={
+                                // One button for one fault: the note below has it (A18).
+                                failureBelow(message.id)
+                                  ? undefined
+                                  : (body) => void submitMessage(body)
+                              }
                               onUndoLearned={props.onUndoLearned}
                               onRuleStop={props.onRuleStop}
                               onOpenFirst={props.onOpenFirst}
@@ -3600,6 +3630,7 @@ export function Conversation(props: ConversationProps) {
                                   .then(() => (last ? submitMessage(last.body) : undefined))
                                   .catch(() => undefined);
                               }}
+                              onOtherModel={() => setActiveRightPanel("settings")}
                               onFix={(reason) => {
                                 if (RESEND_FIXES.has(reason)) {
                                   const last = props.messages.findLast(
@@ -3878,6 +3909,8 @@ export function Conversation(props: ConversationProps) {
           when={
             !props.pendingApprovals?.length &&
             !props.activeTurnId &&
+            // Never under a failure: nothing was answered there.
+            !failedLast() &&
             shownMessages().some((message) => message.author === "bot" && !message.streaming)
           }
         />

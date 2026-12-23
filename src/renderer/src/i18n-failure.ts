@@ -13,8 +13,8 @@ export const failureEn = {
     "The AI did not accept the sign-in or the key. Next step: sign in again or check the key under Settings › AI & models.",
   failWhyNetwork:
     "The connection to the AI dropped. Next step: check your internet, then send the message again.",
-  failWhyAiSilent:
-    "The AI did not start answering. Next step: send the message again; if it happens again, switch this coworker to another model.",
+  failWhyAiSilent: "The AI did not start answering.",
+  fixOtherModel: "Choose another model",
   failWhyModelGone:
     "The chosen model is no longer available. Next step: pick another model for this coworker.",
   failWhyChatTooLong:
