@@ -70,6 +70,13 @@ import {
   SNAPSHOT_TEXT_LIMIT,
   snapshotScript,
 } from "./browser-host/page-script";
+import {
+  DONE_AGAIN_NOTICE,
+  isStaleError,
+  NOT_DONE_NOTICE,
+  PageReadings,
+  retryAction,
+} from "./browser-host/stale-retry";
 import { ClosedTabs, tabsToClose, tidySavedTabs } from "./browser-host/tab-keeping";
 import {
   BROWSER_DYNAMIC_TOOLS,
@@ -2876,6 +2883,48 @@ function guardReading<T extends BrowserSnapshot | BrowserActStatus>(reading: T):
   return hideSecretsEnabled() ? hideSecretsInReading(reading) : reading;
 }
 
+const pageReadings = new WeakMap<object, PageReadings>();
+
+function readingsOf(browser: BrowserToolTarget): PageReadings {
+  const known = pageReadings.get(browser);
+  if (known) return known;
+  const readings = new PageReadings();
+  pageReadings.set(browser, readings);
+  return readings;
+}
+
+/**
+ * Does one action; when the page changed since the coworker read it, reads it again and tries
+ * once more on the same control. In doubt nothing is done and the new page is the answer.
+ */
+async function actOnLivePage(
+  browser: BrowserToolTarget,
+  tabId: string,
+  revision: number,
+  action: BrowserAction,
+  snapshot: boolean,
+): Promise<BrowserSnapshot | BrowserActStatus> {
+  try {
+    return await browser.act(tabId, revision, action, { snapshot });
+  } catch (error) {
+    if (!isStaleError(error)) throw error;
+  }
+  const readings = readingsOf(browser);
+  const fresh = await browser.snapshot(tabId);
+  const again = retryAction(action, (ref) => readings.sameControl(tabId, ref, fresh));
+  readings.remember(tabId, fresh);
+  if (!again) return { ...fresh, notice: NOT_DONE_NOTICE };
+  try {
+    const done = await browser.act(tabId, fresh.revision, again, { snapshot });
+    const notice = [DONE_AGAIN_NOTICE, done.notice].filter(Boolean).join(" ");
+    return { ...done, notice };
+  } catch (error) {
+    if (!isStaleError(error)) throw error;
+    // It changed again in that moment: the coworker decides on the page as it is now.
+    return { ...(await browser.snapshot(tabId)), notice: NOT_DONE_NOTICE };
+  }
+}
+
 /** The tab a call names; some runtimes call it pageId. */
 function browserTabId(args: Record<string, unknown>): string {
   const pageId = args.pageId;
@@ -2934,7 +2983,9 @@ export async function runBrowserTool(
         return textResult({ tabs: own, activeTabId: active });
       }
       case "snapshot": {
-        const reading = guardReading(await browser.snapshot(browserTabId(args)));
+        const page = await browser.snapshot(browserTabId(args));
+        readingsOf(browser).remember(page.tabId, page);
+        const reading = guardReading(page);
         return textResult(fitSnapshot(reading, textOffset(args.offset)));
       }
       case "act": {
@@ -2942,9 +2993,9 @@ export async function runBrowserTool(
         const action = parseAction(args.action);
         const revision =
           typeof args.revision === "number" ? args.revision : revisionFromRef(action);
-        const outcome = guardReading(
-          await browser.act(tabId, revision, action, { snapshot: args.snapshot === true }),
-        );
+        const done = await actOnLivePage(browser, tabId, revision, action, args.snapshot === true);
+        if ("elements" in done) readingsOf(browser).remember(tabId, done);
+        const outcome = guardReading(done);
         return textResult("elements" in outcome ? fitSnapshot(outcome, 0) : outcome);
       }
       case "screenshot": {
@@ -2955,6 +3006,7 @@ export async function runBrowserTool(
       }
       case "close_tab":
         await browser.close(browserTabId(args));
+        readingsOf(browser).forget(browserTabId(args));
         return textResult({ closed: true });
       case "meeting_notes": {
         if (!browser.meetingNotes) {
