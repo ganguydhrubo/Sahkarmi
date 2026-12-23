@@ -1341,6 +1341,17 @@ describe("the built-in browser", () => {
     }
   });
 
+  it("frees memory now: idle pages rest, a working coworker's page stays (A7)", async () => {
+    const { browser } = make();
+    await browser.open("https://one.test/", null, "bot-1");
+    await browser.open("https://two.test/", null, "bot-2");
+    expect(browser.restIdlePages(new Set(["bot-2"]))).toBe(1);
+    expect(browser.awakePageCount("bot-1")).toBe(0);
+    expect(browser.awakePageCount("bot-2")).toBe(1);
+    expect(browser.listTabs()).toHaveLength(2);
+    expect(browser.restIdlePages(new Set(["bot-2"]))).toBe(0);
+  });
+
   it("uses a sleeping tab of the same site again", async () => {
     const folder = freshFolder();
     writeFileSync(

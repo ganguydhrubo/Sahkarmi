@@ -24,6 +24,13 @@ describe("the PC is full (A16 point 13)", () => {
     expect(start).toHaveBeenCalledOnce();
   });
 
+  it("frees memory with one press and says how much rests (A9 point 1)", async () => {
+    window.sahkarmi = { orchestrator: { freeMemory: vi.fn(async () => 2) } } as never;
+    render(() => <MemoryLine crowd={crowd} />);
+    fireEvent.click(screen.getByRole("button", { name: "Free memory now" }));
+    expect(await screen.findByText(/^Put to rest: 2/)).toBeInTheDocument();
+  });
+
   it("is not there when nothing waits", () => {
     render(() => <MemoryLine crowd={null} />);
     expect(screen.queryByRole("status")).toBeNull();

@@ -308,6 +308,7 @@ export const IPC_CHANNELS = {
   orchestratorYourYear: "orchestrator:your-year",
   orchestratorSaveYourYear: "orchestrator:save-your-year",
   orchestratorResourceStatus: "orchestrator:resource-status",
+  orchestratorFreeMemory: "orchestrator:free-memory",
   orchestratorComputerStep: "orchestrator:computer-step",
   orchestratorGetBudgets: "orchestrator:get-budgets",
   orchestratorSetBudgets: "orchestrator:set-budgets",
@@ -3352,6 +3353,8 @@ export interface OrchestratorDesktopApi {
   saveYourYear?: (input: { picture: string; name: string }) => Promise<boolean>;
   /** Live memory use, the owner's limit and a recommendation (Settings > Features). */
   resourceStatus: () => Promise<ResourceStatus>;
+  /** Idle pages and idle AI programs rest at once; the answer is how many. Stops no task. */
+  freeMemory?: () => Promise<number>;
   /** The light way: this computer's step, why it was picked and the owner's choice. */
   computerStep?: () => Promise<import("./computer-step").StepStatus>;
 }

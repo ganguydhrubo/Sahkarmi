@@ -1114,6 +1114,25 @@ export class BrowserHost implements CoworkerBrowser {
   }
 
   /** Awake pages, all of them or one coworker's (the live meter and the Auto turn cap). */
+  /**
+   * "Free memory now" (A7 point 4): every idle page sleeps at once and comes back where it was.
+   * Never a page of a coworker at work, nor one that must stay awake. The number put to sleep.
+   */
+  restIdlePages(working: ReadonlySet<string>): number {
+    let rested = 0;
+    for (const tab of this.#tabs.values()) {
+      if (!livePage(tab.view) || this.#mustStayAwake(tab)) continue;
+      if (tab.ownerBotId && working.has(tab.ownerBotId)) continue;
+      this.#sleep(tab);
+      rested += 1;
+    }
+    if (rested > 0) {
+      this.#emitChanged();
+      this.#schedulePersist();
+    }
+    return rested;
+  }
+
   awakePageCount(botId?: string): number {
     let count = 0;
     for (const tab of this.#tabs.values()) {
@@ -2702,6 +2721,7 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   setWindowHidden?(hidden: boolean): void;
   /** Awake pages, all or one coworker's (the built-in browser). */
   awakePageCount?(botId?: string): number;
+  restIdlePages?(working: ReadonlySet<string>): number;
   /** Page budget and crash guard switches (the built-in browser). */
   configureGuards?(options: { pageBudget?: () => boolean; crashGuard?: () => boolean }): void;
   /** Types the owner's secret into the sign-in field, found again if the page redrew it. */

@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import type { MemoryCrowd } from "../../../shared/memory-crowd";
 import { t } from "../i18n";
+import { FreeMemory } from "./FreeMemory";
 import "./memory-line.css";
 
 /**
@@ -29,6 +30,7 @@ export function MemoryLine(props: {
           <Show when={crowd().couldStart > 0}>
             <span>{t("memClose", { count: String(crowd().couldStart) })}</span>{" "}
           </Show>
+          <FreeMemory />{" "}
           <Show when={props.onStartAnyway}>
             {(start) => (
               <button

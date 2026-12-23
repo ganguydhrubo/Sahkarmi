@@ -6581,6 +6581,7 @@ function registerEngineIpc(
     return saved;
   });
   handleTrusted(IPC_CHANNELS.orchestratorResourceStatus, () => appMemory.status());
+  handleTrusted(IPC_CHANNELS.orchestratorFreeMemory, () => service.freeMemoryNow());
   handleTrusted(
     IPC_CHANNELS.orchestratorPerformance,
     () =>

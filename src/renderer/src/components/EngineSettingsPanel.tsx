@@ -9,6 +9,7 @@ import {
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { loadComputerStep } from "../light-way";
+import { FreeMemory } from "./FreeMemory";
 
 /** The performance level row and its words (17 languages) load on their own, after the panel. */
 const ComputerStepRow = lazy(() =>
@@ -144,7 +145,12 @@ export function EngineSettingsPanel() {
             />
             <small class="settings-meta">{t("maxStepsHint")}</small>
           </label>
-          <MemoryLimit settings={current()} status={resources()} onSave={save} />
+          <MemoryLimit
+            settings={current()}
+            status={resources()}
+            onSave={save}
+            onFreed={() => setTimeout(refreshResources, 2_000)}
+          />
           <Show when={saved()}>
             <p class="settings-meta" role="status">
               {t("engineSaved")}
@@ -165,6 +171,7 @@ function MemoryLimit(props: {
   settings: EngineSettings;
   status: ResourceStatus | null;
   onSave: (patch: Partial<EngineSettings>) => void;
+  onFreed: () => void;
 }) {
   const limit = () => props.settings.memoryLimitMb;
   const usedShare = () => {
@@ -276,6 +283,9 @@ function MemoryLimit(props: {
                   .join(" · ")}
               </p>
             </Show>
+            <p class="memory-line">
+              <FreeMemory onDone={props.onFreed} />
+            </p>
             <Show when={status().systemPressure !== "ok"}>
               <p class="memory-line memory-alert">{t("memoryPcLow")}</p>
             </Show>

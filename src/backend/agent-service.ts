@@ -7103,6 +7103,28 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#drainWaitingForSlot();
   }
 
+  /** AI programs nobody is using close; each starts again when next needed. How many closed. */
+  #restIdlePrograms(): number {
+    const client = this.#clients.get("claude");
+    let rested = client instanceof ClaudeAgentClient ? client.closeIdleRuntimesNow().length : 0;
+    for (const [provider, watch] of this.#quietWatches) {
+      if (watch.armed && !this.#providerBusy(provider) && this.#clients.size > 1) {
+        watch.cancel();
+        void this.#sleepProvider(provider);
+        rested += 1;
+      }
+    }
+    return rested;
+  }
+
+  /** "Free memory now" (A7 point 4): idle pages and idle AI programs rest. No task is stopped. */
+  freeMemoryNow(): number {
+    const pages = this.#browser?.restIdlePages?.(this.#workingBotIds()) ?? 0;
+    const rested = pages + this.#restIdlePrograms();
+    if (rested > 0) this.#drainWaitingForSlot();
+    return rested;
+  }
+
   /**
    * The owner's memory limit for Sahkarmi: when use reaches the warning share, idle Claude
    * processes close at once (sleeping browser pages follow the same reading); coworkers at work
@@ -7114,15 +7136,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#drainWaitingForSlot();
         return;
       }
-      const client = this.#clients.get("claude");
-      if (client instanceof ClaudeAgentClient) client.closeIdleRuntimesNow();
-      // The other AI programs that nobody is using go too; each starts again when next needed.
-      for (const [provider, watch] of this.#quietWatches) {
-        if (watch.armed && !this.#providerBusy(provider) && this.#clients.size > 1) {
-          watch.cancel();
-          void this.#sleepProvider(provider);
-        }
-      }
+      this.#restIdlePrograms();
       if (level === "warn" && previous === "over") return;
       const settings = this.#engineSettings();
       const used = monitor.usedMb ?? 0;
