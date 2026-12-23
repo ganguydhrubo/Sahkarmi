@@ -12,6 +12,11 @@ export interface StoredBrowserTab {
   url: string;
   ownerThreadId: string | null;
   ownerBotId: string | null;
+  /** When it was last used; missing in a list saved before 0.43. */
+  lastUsed?: number;
+  title?: string;
+  /** The owner opened it: it is never closed by itself. */
+  ownerOpened?: boolean;
 }
 
 /** The browser state file, shared by both browser engines. */

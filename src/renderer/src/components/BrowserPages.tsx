@@ -116,7 +116,10 @@ export function BrowserPageList(props: {
     <ul class="browser-pages" aria-label={t("browserPages")}>
       <For each={props.tabs}>
         {(tab) => {
-          const title = () => (tab.loading ? "Loading…" : tab.title || tab.url);
+          const title = () =>
+            `${tab.needsYou ? `${t("browserNeedsYou")}: ` : ""}${
+              tab.loading ? "Loading…" : tab.title || tab.url
+            }`;
           return (
             <li
               class="browser-page-card"

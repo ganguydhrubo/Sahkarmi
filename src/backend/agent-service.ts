@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { renameSync, writeFileSync } from "node:fs";
+import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { readFile, rename, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { type ComputerStep, nextStep, STEP_PLANS, type StepPlan } from "../shared/computer-step";
 import type {
   AccountUsage,
@@ -74,7 +74,7 @@ import {
   type SearchMessagesInput,
   type TurnPlan,
 } from "../shared/ipc";
-import { samePathKey } from "../shared/local-file";
+import { localFilePath, samePathKey } from "../shared/local-file";
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import type { AccessSubject } from "../shared/resource-access";
@@ -143,6 +143,7 @@ import { approvalRequestProblem, describePermissionRequest } from "./approval-wo
 import {
   attachmentPromptBlocks,
   deliverableFiles,
+  isUnderRoots,
   localAttachmentId,
   localAttachmentSummary,
   namedResultFiles,
@@ -427,6 +428,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #ownerPresent: () => boolean = () => true;
   #usage: UsageService | null = null;
   #takeover: BrowserTakeoverState = { humanInControl: false, requests: [] };
+  /** The page each open approval of a browser step is about. */
+  readonly #approvalPages = new Map<string, { botId: string; tabId: string }>();
+  readonly #showAnswers = new Map<string, (shown: boolean) => void>();
+  /** Files outside the folders that a coworker made and was asked to show. */
+  readonly #shownFiles = new Set<string>();
   /** Coworkers refused the browser during a takeover; told when the owner hands it back. */
   readonly #refusedDuringTakeover = new Set<string>();
   /** Password/OTP cards waiting in the chat, with the page field each one fills. */
@@ -547,6 +553,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #finishedTurnIds = new Set<string>();
   /** When each coworker's current turn began: files changed after this are its deliverables. */
   readonly #turnStartedAt = new Map<string, number>();
+  /** The browser tab each coworker last worked in. */
+  readonly #lastBrowserTab = new Map<string, string>();
   /** Team memories each chat already holds, so they are not attached to every message again. */
   readonly #sentMemories = new SentMemories();
   /** Files each turn produced, by bot then turn; saved to disk so a thread re-read keeps them. */
@@ -2296,6 +2304,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         {
           id: randomUUID(),
           botId: request.botId,
+          tabId: request.tabId,
           reason: `${request.label} on ${request.origin}`,
           createdAt: new Date().toISOString(),
         },
@@ -4854,6 +4863,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       expiresAt: new Date(Date.now() + permissionTimeoutMs).toISOString(),
     });
     await this.#routeApproval(approval);
+    if (request.browser?.tabId) {
+      this.#approvalPages.set(approval.id, {
+        botId: request.botId,
+        tabId: request.browser.tabId,
+      });
+    }
     this.#emit({ type: "approvals-changed", approvals: this.#approvals.list() });
     const botId = request.botId;
     return new Promise((resolve) => {
@@ -5065,13 +5080,31 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       case SAHKARMI_BROWSER_NAMESPACE: {
         if (!botId) return toolAnswer(false, "This chat is not linked to a coworker's browser.");
         const owned = { ...params, botId };
+        const toolArgs = isRecord(params.arguments) ? params.arguments : {};
+        const show = params.tool === "open" && toolArgs.show === true;
+        const file = show ? localFilePath(getString(toolArgs, "url") ?? "") : null;
+        if (file) return this.#showFile(botId, file);
+        const usedTab = getString(toolArgs, "tabId");
+        if (usedTab) this.#lastBrowserTab.set(botId, usedTab);
         const refusal =
           this.#takeoverRefusal(params) ?? (await this.#checkBrowserTool(provider, owned));
         if (refusal) return toolAnswer(false, refusal);
         if (BROWSER_READ_TOOLS.has(params.tool)) {
           this.#markTaint(botId, webSource(this.#browserTabUrl(params)));
         }
-        return this.#browser.handleDynamicTool(owned);
+        const result = await this.#browser.handleDynamicTool(owned);
+        if (params.tool !== "open" || !result.success) return result;
+        const opened = openedTabId(result);
+        if (opened) this.#lastBrowserTab.set(botId, opened);
+        if (!show || !opened) return result;
+        const shownToOwner = await this.#showToOwner(botId, { tabId: opened });
+        return {
+          ...result,
+          contentItems: [
+            ...result.contentItems,
+            { type: "inputText", text: JSON.stringify({ shownToOwner }) },
+          ],
+        };
       }
       case "sahkarmi":
         return this.#handleSahkarmiTool(params);
@@ -5223,6 +5256,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         url: target.url,
         // A click sends what was typed before it, so one approval cannot cover a new message.
         text: typed ?? (type === "click" ? this.#typedOnTab.get(typedKey) : undefined),
+        tabId,
       };
     }
     const verdict = await this.#authorize(provider, params.threadId, {
@@ -5620,11 +5654,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       case "request_browser_takeover": {
         const asked = typeof args?.reason === "string" ? args.reason.trim() : "";
         const reason = asked ? shortenReason(asked) : "Needs your help in the browser";
+        const takeoverTab = this.#lastBrowserTab.get(senderBotId);
         this.#takeover = {
           ...this.#takeover,
           requests: [
             ...this.#takeover.requests.filter((request) => request.botId !== senderBotId),
-            { id: randomUUID(), botId: senderBotId, reason, createdAt: new Date().toISOString() },
+            {
+              id: randomUUID(),
+              botId: senderBotId,
+              reason,
+              createdAt: new Date().toISOString(),
+              ...(takeoverTab ? { tabId: takeoverTab } : {}),
+            },
           ],
         };
         this.#emitTakeover();
@@ -6757,6 +6798,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** True for a file a finished task made and the chat shows, wherever it was saved. */
   isResultFile(path: string): boolean {
     const id = localAttachmentId(path);
+    if (this.#shownFiles.has(id)) return true;
     for (const turns of this.#deliverables.values()) {
       for (const items of Object.values(turns))
         if (items.some((item) => item.id === id)) return true;
@@ -7149,6 +7191,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const snapshot = this.#ensureSnapshot(botId, threadId);
     snapshot.activeTurnId = null;
     const outcome = normalizeCompletionStatus(status);
+    // The task's pages close with it; with plan steps still open only the extra ones do.
+    const planOpen = snapshot.plan?.steps.some((step) => step.status !== "completed") ?? false;
+    void this.#browser
+      .tidyTabs?.(botId, planOpen ? null : startedAt)
+      .catch((error: unknown) => console.error("Unable to tidy browser tabs:", error));
     for (const message of snapshot.messages) {
       if (message.status !== "streaming") continue;
       if (message.turnId === turnId || this.#itemTurns.get(message.id) === turnId) {
@@ -8831,7 +8878,96 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #emit(event: AgentEvent): void {
     if (event.type === "status" || event.type === "models-changed") this.#keepLastKnown();
+    if (
+      event.type === "approvals-changed" ||
+      event.type === "secure-inputs-changed" ||
+      event.type === "browser-takeover-changed"
+    ) {
+      this.#syncBrowserNeeds();
+    }
     this.emit("event", event);
+  }
+
+  /** Tells the browser which pages wait for the owner, so those are the ones shown (point 32). */
+  #syncBrowserNeeds(): void {
+    if (!this.#browser.setNeeds) return;
+    const needs = new Map<string, string>();
+    for (const [approvalId, page] of this.#approvalPages) {
+      if (this.#approvals?.get(approvalId)?.status === "pending") needs.set(page.botId, page.tabId);
+      else this.#approvalPages.delete(approvalId);
+    }
+    for (const { botId, tabId } of this.#takeover.requests) if (tabId) needs.set(botId, tabId);
+    for (const { request } of this.#secureInputs.values()) needs.set(request.botId, request.tabId);
+    this.#browser.setNeeds([...needs].map(([botId, tabId]) => ({ botId, tabId })));
+  }
+
+  /** The window's answer to "browser-show". */
+  answerShow(requestId: string, shown: boolean): void {
+    this.#showAnswers.get(requestId)?.(shown);
+  }
+
+  /**
+   * The owner asked to see something: the side pane goes to it (A13 point 37). True only when the
+   * window says it is on screen, so a coworker never says "opened" for a page nobody sees.
+   */
+  async #showToOwner(botId: string, target: { tabId?: string; file?: string }): Promise<boolean> {
+    const requestId = randomUUID();
+    const answer = new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), SHOW_ANSWER_MS);
+      timer.unref?.();
+      this.#showAnswers.set(requestId, (shown) => {
+        clearTimeout(timer);
+        resolve(shown);
+      });
+    });
+    this.#emit({ type: "browser-show", requestId, botId, ...target });
+    const shown = await answer;
+    this.#showAnswers.delete(requestId);
+    if (!shown || !target.tabId || !this.#browser.isShown) return shown;
+    // The panel reports its place a moment after it opens.
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      if (this.#browser.isShown(target.tabId)) return true;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return false;
+  }
+
+  /** `open` with show: true and a file's path: the file opens in the Preview tab. */
+  async #showFile(botId: string, path: string): Promise<DynamicToolResult> {
+    const file = resolve(path);
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    const own =
+      isUnderRoots(file, [
+        this.#store.sharedRoot,
+        ...(bot?.workspacePath ? [bot.workspacePath] : []),
+      ]) || this.isResultFile(file);
+    if (!own) {
+      const since = this.#turnStartedAt.get(botId);
+      const made = since === undefined ? [] : await namedResultFiles(`[x](<${path}>)`, since);
+      if (made.length === 0) {
+        return toolAnswer(false, "Only a file you made, or one in your folders, can be shown.");
+      }
+      this.#shownFiles.add(localAttachmentId(file));
+    }
+    if (!existsSync(file)) return toolAnswer(false, "There is no file at that path.");
+    const shownToOwner = await this.#showToOwner(botId, { file });
+    return toolAnswer(true, JSON.stringify({ file, shownToOwner }));
+  }
+}
+
+/** How long the window has to bring a page or file to the side pane. */
+const SHOW_ANSWER_MS = 5_000;
+
+/** The id of the tab an `open` call answered with. */
+function openedTabId(result: DynamicToolResult): string | null {
+  const text = result.contentItems.find((item) => item.type === "inputText");
+  if (text?.type !== "inputText") return null;
+  try {
+    const answer: unknown = JSON.parse(text.text);
+    const tab = isRecord(answer) ? getRecord(answer, "tab") : null;
+    return tab ? (getString(tab, "id") ?? null) : null;
+  } catch {
+    return null;
   }
 }
 

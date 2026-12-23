@@ -297,6 +297,7 @@ const FALLBACK_UPDATE_STATUS: UpdateStatus = {
 };
 
 type PromptEvent = Extract<AgentEvent, { type: "prompt" }>;
+type BrowserShowEvent = Extract<AgentEvent, { type: "browser-show" }>;
 
 const LEFT_PANEL_WIDTH_KEY = "sahkarmi:coworker-panel-width";
 const LEFT_PANEL_COLLAPSED_KEY = "sahkarmi:left-panel-collapsed";
@@ -438,6 +439,7 @@ export function App() {
   const [recentReplies, setRecentReplies] = createSignal<Record<string, boolean>>({});
   const [queues, setQueues] = createSignal<Record<string, QueueSnapshot>>({});
   const [browserTabs, setBrowserTabs] = createSignal<BrowserTab[]>([]);
+  const [showRequest, setShowRequest] = createSignal<BrowserShowEvent | null>(null);
   const [activeBrowserTabId, setActiveBrowserTabId] = createSignal<string | null>(null);
   const [browserControlState, setBrowserControlState] = createSignal<BrowserControlState>({
     sessions: [],
@@ -953,6 +955,11 @@ export function App() {
         browserTabsFromEvent = true;
         setBrowserTabs(event.tabs);
         setActiveBrowserTabId(event.activeTabId);
+        return;
+      case "browser-show":
+        // Only in the chat the owner has open: another coworker never takes the screen.
+        if (view() === "coworker" && activeBotId() === event.botId) setShowRequest(event);
+        else void window.sahkarmi.browser.answerShow?.(event.requestId, false);
         return;
       case "browser-control-changed":
         browserControlFromEvent = true;
@@ -3252,6 +3259,7 @@ export function App() {
                           .catch(() => undefined);
                       }}
                       browserTabs={browserTabs()}
+                      showRequest={showRequest()}
                       activeBrowserTabId={activeBrowserTabId()}
                       browserControlState={browserControlState()}
                       leftSidebarCollapsed={leftPanelCollapsed()}

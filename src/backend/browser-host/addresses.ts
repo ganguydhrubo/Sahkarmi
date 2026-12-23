@@ -75,6 +75,9 @@ export async function readBrowserState(path: string): Promise<StoredBrowserState
       url: persistentBrowserUrl(entry.url),
       ownerThreadId: entry.ownerThreadId,
       ownerBotId: entry.ownerBotId,
+      ...(typeof entry.lastUsed === "number" ? { lastUsed: entry.lastUsed } : {}),
+      ...(typeof entry.title === "string" && entry.title ? { title: entry.title } : {}),
+      ...(entry.ownerOpened === true ? { ownerOpened: true } : {}),
     });
   }
   return {

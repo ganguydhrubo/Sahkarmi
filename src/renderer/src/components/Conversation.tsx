@@ -69,6 +69,7 @@ import { AgentAvatar } from "./AgentAvatar";
 import { AiOutcomeChoice } from "./AiOutcomeChoice";
 import { ApprovalCard } from "./ApprovalCard";
 import { AvatarAura, statusAura } from "./AvatarAura";
+import { BrowserMoreTabs, BrowserTidiedLine } from "./BrowserMoreTabs";
 import { BrowserPageList, type BrowserStartAction, BrowserStartMenu } from "./BrowserPages";
 import { ComposerEditor, expandComposerMentions } from "./ComposerEditor";
 import { ChoiceCard, PromptCard } from "./ConversationPrompts";
@@ -1621,6 +1622,34 @@ export function Conversation(props: ConversationProps) {
   });
   const activeBrowserTab = () =>
     browserTabs().find((tab) => tab.id === props.activeBrowserTabId) ?? browserTabs()[0];
+  /** In the strip: pages that are awake, wait for the owner (first) or are shown. */
+  const stripTabs = createMemo(() => {
+    const shown = activeBrowserTab()?.id;
+    return browserTabs()
+      .filter((tab) => !tab.asleep || tab.needsYou || tab.id === shown)
+      .sort((left, right) => Number(right.needsYou ?? false) - Number(left.needsYou ?? false));
+  });
+  const otherTabs = createMemo(() => {
+    const inStrip = new Set(stripTabs().map((tab) => tab.id));
+    return browserTabs().filter((tab) => !inStrip.has(tab.id));
+  });
+  const [moreTabsOpen, setMoreTabsOpen] = createSignal(false);
+  createEffect(on([() => props.bot?.id, browserShown], () => setMoreTabsOpen(false)));
+  /** The owner asked to see a page or file (A13 point 37): the pane goes there and says so. */
+  createEffect(
+    on(
+      () => props.showRequest,
+      (request) => {
+        if (!request || request.botId !== props.bot?.id) return;
+        void (async () => {
+          let shown = true;
+          if (request.file) shown = await openLinkedFile(request.file, []);
+          else if (request.tabId) openBrowserPage(request.tabId);
+          await window.sahkarmi.browser.answerShow?.(request.requestId, shown && !document.hidden);
+        })().catch(() => undefined);
+      },
+    ),
+  );
   const activeBrowserControl = createMemo((): BrowserControlSession | undefined => {
     const sessions = props.browserControlState.sessions;
     const tabThread = activeBrowserTab()?.ownerThreadId;
@@ -2910,25 +2939,27 @@ export function Conversation(props: ConversationProps) {
    * A link to a file on this PC (A13 point 35): the answer's own card when it has one, else the
    * file itself. What Sahkarmi may not open by itself is shown in its folder.
    */
-  async function openLinkedFile(path: string, files: AttachmentSummary[]) {
+  async function openLinkedFile(path: string, files: AttachmentSummary[]): Promise<boolean> {
     const own = findLinked(path, files) ?? findLinked(path, chatFiles());
     const file = own ?? (localFilePath(path) ? linkedFile(path) : null);
     if (!file) {
       setComposerError(t("fileLinkMissing", { name: fileNameOf(path) }));
-      return;
+      return false;
     }
     const viewable = previewKindOf(file.name) !== "other";
     if (own) {
       if (viewable) openPreviewPane(own);
       else await attachmentAction(own, "open");
-      return;
+      return viewable;
     }
     try {
       if (viewable) {
         await window.sahkarmi.agent.previewDocument(file.id);
         setLinkedFiles((current) => [file, ...current.filter((item) => item.id !== file.id)]);
         openPreviewPane(file);
-      } else await window.sahkarmi.agent.openAttachment({ attachmentId: file.id, action: "open" });
+        return true;
+      }
+      await window.sahkarmi.agent.openAttachment({ attachmentId: file.id, action: "open" });
     } catch {
       try {
         await window.sahkarmi.agent.openAttachment({ attachmentId: file.id, action: "reveal" });
@@ -2936,6 +2967,8 @@ export function Conversation(props: ConversationProps) {
         setComposerError(t("fileLinkMissing", { name: file.name }));
       }
     }
+    // It opened in another program or its folder, not in the pane.
+    return false;
   }
 
   async function attachmentAction(attachment: AttachmentSummary, action: AttachmentAction) {
@@ -3683,6 +3716,7 @@ export function Conversation(props: ConversationProps) {
                 botName={props.bot?.name}
                 onTakeOver={(id) => props.onTakeOverSecureInput?.(id)}
                 onDismiss={(id) => props.onDismissSecureInput?.(id)}
+                onShowPage={openBrowserPage}
               />
             )}
           </For>
@@ -4234,9 +4268,12 @@ export function Conversation(props: ConversationProps) {
           <header class="browser-panel-header">
             <div class="browser-tabs">
               <div class="browser-tab-strip" role="tablist" aria-label="Browser tabs">
-                <For each={browserTabs()}>
+                <For each={stripTabs()}>
                   {(tab) => {
-                    const title = () => (tab.loading ? "Loading…" : tab.title || tab.url);
+                    const title = () =>
+                      `${tab.needsYou ? `${t("browserNeedsYou")}: ` : ""}${
+                        tab.loading ? "Loading…" : tab.title || tab.url
+                      }`;
                     const control = () => browserControlForTab(tab);
                     const controller = () => browserControllerForTab(tab);
                     return (
@@ -4270,6 +4307,9 @@ export function Conversation(props: ConversationProps) {
                               </span>
                             )}
                           </Show>
+                          <Show when={tab.needsYou}>
+                            <span class="browser-tab-needs" aria-hidden="true" />
+                          </Show>
                           <span class="browser-tab-title">{title()}</span>
                         </button>
                         <button
@@ -4293,6 +4333,15 @@ export function Conversation(props: ConversationProps) {
                   <PlusIcon />
                 </button>
               </div>
+              <button
+                type="button"
+                class="browser-more-button"
+                aria-expanded={moreTabsOpen()}
+                onClick={() => setMoreTabsOpen((open) => !open)}
+              >
+                {t("browserMoreTabs")}
+                {otherTabs().length > 0 ? ` (${otherTabs().length})` : ""}
+              </button>
             </div>
             <div class="browser-panel-actions">
               {/* Full screen hides the chat: its approval card and Stop stay in reach here, in
@@ -4341,6 +4390,27 @@ export function Conversation(props: ConversationProps) {
               </button>
             </div>
           </header>
+          <BrowserTidiedLine onShow={() => setMoreTabsOpen(true)} />
+          <Show when={moreTabsOpen()}>
+            <BrowserMoreTabs
+              botId={props.bot?.id ?? null}
+              tabs={otherTabs()}
+              onOpen={(tabId) => {
+                setMoreTabsOpen(false);
+                openBrowserPage(tabId);
+              }}
+              onReopen={(url) => {
+                setMoreTabsOpen(false);
+                void window.sahkarmi.browser
+                  .open({
+                    url,
+                    ownerThreadId: props.bot?.threadId ?? null,
+                    ownerBotId: props.bot?.id ?? null,
+                  })
+                  .catch((error: unknown) => setComposerError(errorText(error)));
+              }}
+            />
+          </Show>
           <div class="browser-toolbar">
             <button
               type="button"

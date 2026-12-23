@@ -1,0 +1,108 @@
+/* Pages outside the tab strip, and the one line about tidied tabs (A13 points 31 and 33). */
+.browser-tab-needs {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(var(--primary-rgb));
+}
+
+.browser-more-button {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: rgb(var(--ink-rgb) / 0.7);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.browser-more-button:hover,
+.browser-more-button[aria-expanded="true"] {
+  background: rgb(var(--ink-rgb) / 0.08);
+}
+
+.browser-more {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--sahkarmi-line);
+}
+
+.browser-more-search {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--sahkarmi-line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+}
+
+.browser-more-list {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.browser-more-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  text-align: start;
+}
+
+.browser-more-row:hover {
+  background: rgb(var(--ink-rgb) / 0.08);
+}
+
+.browser-more-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-more-heading,
+.browser-more-none,
+.browser-more-site,
+.browser-tidied {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.browser-more-heading,
+.browser-more-none {
+  margin: 0;
+  padding: 8px;
+}
+
+.browser-tidied {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--sahkarmi-line);
+}
+
+.browser-tidied span {
+  flex: 1;
+}
+
+.browser-tidied button {
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+}

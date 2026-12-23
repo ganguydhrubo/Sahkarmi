@@ -49,6 +49,8 @@ export interface ConversationProps {
   onboardingRequest: PanelRequest;
   queue: QueueSnapshot | undefined;
   browserTabs: BrowserTab[];
+  /** The owner asked this coworker to show a page or a file. */
+  showRequest?: { requestId: string; botId: string; tabId?: string; file?: string } | null;
   activeBrowserTabId: string | null;
   browserControlState: BrowserControlState;
   leftSidebarCollapsed: boolean;

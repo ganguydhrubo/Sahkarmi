@@ -9,6 +9,7 @@ import type {
   AttachmentImportEvent,
   AttachmentSummary,
   BrowserTab,
+  ClosedBrowserTabs,
 } from "../../../shared/ipc";
 import { searchCommands } from "../command-search";
 import { runCommand } from "../commands";
@@ -136,6 +137,9 @@ function installBridge() {
       open: vi.fn(async (input: { url: string }) => page("opened", { url: input.url })),
       navigate: vi.fn(async () => undefined),
       preview: vi.fn(async () => null),
+      answerShow: vi.fn(async () => undefined),
+      tidiedSeen: vi.fn(async () => undefined),
+      recentlyClosed: vi.fn(async (): Promise<ClosedBrowserTabs> => ({ tabs: [], tidied: 0 })),
     },
   };
   Object.defineProperty(window, "sahkarmi", { configurable: true, value: bridge });
@@ -1140,6 +1144,59 @@ describe("Browser panel", () => {
         ownerBotId: asha.id,
       }),
     );
+  });
+
+  it("keeps 173 tabs out of the strip: awake and waiting ones only, the rest under More", async () => {
+    bridge.browser.recentlyClosed.mockResolvedValue({
+      tidied: 12,
+      tabs: [
+        {
+          id: "gone",
+          title: "Old invoice",
+          url: "https://bills.example/7",
+          ownerBotId: asha.id,
+          ownerThreadId: null,
+          closedAt: 1,
+        },
+      ],
+    });
+    const view = mount({
+      browserTabs: Array.from({ length: 173 }, (_, index) =>
+        page(`t${index}`, { asleep: index > 2, needsYou: index === 90 }),
+      ),
+      activeBrowserTabId: "t1",
+    });
+    const panel = openBrowser();
+    const strip = within(panel).getByRole("tablist", { name: "Browser tabs" });
+    expect(
+      within(strip)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["Needs you: Page t90", "Page t0", "Page t1", "Page t2"]);
+    expect(await within(panel).findByText(/12 old tabs were tidied/)).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Show" }));
+    expect(bridge.browser.tidiedSeen).toHaveBeenCalled();
+    expect(within(panel).getByRole("button", { name: "More (169)" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    fireEvent.input(within(panel).getByRole("searchbox"), { target: { value: "invoice" } });
+    fireEvent.click(await within(panel).findByRole("button", { name: /Old invoice/ }));
+    expect(bridge.browser.open).toHaveBeenCalledWith(
+      expect.objectContaining({ url: "https://bills.example/7", ownerBotId: asha.id }),
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "More (169)" }));
+    fireEvent.input(within(panel).getByRole("searchbox"), { target: { value: "site-t150." } });
+    fireEvent.click(within(panel).getByRole("button", { name: /Page t150/ }));
+    expect(view.onActivateBrowserTab).toHaveBeenCalledWith("t150");
+  });
+
+  it("goes to the page the owner asked to see, and says it is shown (A13 point 37)", async () => {
+    const view = mount({ browserTabs: [page("t1"), page("t2")], activeBrowserTabId: "t1" });
+    view.setState("showRequest", { requestId: "r1", botId: asha.id, tabId: "t2" });
+    expect(await screen.findByRole("complementary", { name: "Browser" })).toBeInTheDocument();
+    expect(view.onActivateBrowserTab).toHaveBeenCalledWith("t2");
+    await waitFor(() => expect(bridge.browser.answerShow).toHaveBeenCalledWith("r1", true));
   });
 
   it("opens a typed address in the tab on screen", async () => {

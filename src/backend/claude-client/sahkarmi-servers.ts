@@ -7,7 +7,12 @@ import {
   APPROVAL_TITLE_HELP,
   APPROVAL_TOOL_DESCRIPTION,
 } from "../approval-wording";
-import { ACT_DESCRIPTION, SCREENSHOT_DESCRIPTION, SNAPSHOT_DESCRIPTION } from "../browser-act";
+import {
+  ACT_DESCRIPTION,
+  OPEN_DESCRIPTION,
+  SCREENSHOT_DESCRIPTION,
+  SNAPSHOT_DESCRIPTION,
+} from "../browser-act";
 import { MEETING_NOTES_DESCRIPTION } from "../browser-host/meeting-notes";
 import { LIST_DEVICES_ALL_HELP, LIST_DEVICES_DESCRIPTION } from "../devices";
 import {
@@ -79,8 +84,8 @@ function browserServer(bridge: ToolBridge) {
     tools: [
       tool(
         "open",
-        "Open an HTTP(S) URL in Sahkarmi's private browser.",
-        { url: z.string() },
+        OPEN_DESCRIPTION,
+        { url: z.string(), show: z.boolean().optional() },
         forward("open"),
       ),
       tool("list_tabs", "List Sahkarmi browser tabs.", {}, forward("list_tabs")),

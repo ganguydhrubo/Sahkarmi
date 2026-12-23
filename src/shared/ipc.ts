@@ -107,6 +107,9 @@ export const IPC_CHANNELS = {
   browserHandBack: "browser:hand-back",
   browserDeclineTakeover: "browser:decline-takeover",
   browserPreview: "browser:preview",
+  browserRecentlyClosed: "browser:recently-closed",
+  browserTidiedSeen: "browser:tidied-seen",
+  browserAnswerShow: "browser:answer-show",
   secureInputList: "secure-input:list",
   browserPermissionList: "browser:permission-list",
   browserPermissionAnswer: "browser:permission-answer",
@@ -1847,6 +1850,8 @@ export interface BrowserTakeoverRequest {
   botId: string;
   reason: string;
   createdAt: string;
+  /** The page it is about (the built-in browser). */
+  tabId?: string;
 }
 
 export interface BrowserTakeoverState {
@@ -2580,6 +2585,8 @@ export type AgentEvent =
       questions: AgentPromptQuestion[];
     }
   | { type: "browser-changed"; tabs: BrowserTab[]; activeTabId: string | null }
+  /** The owner asked a coworker to show them something: bring it to the side pane. */
+  | { type: "browser-show"; requestId: string; botId: string; tabId?: string; file?: string }
   | { type: "browser-control-changed"; state: BrowserControlState }
   | { type: "browser-takeover-changed"; state: BrowserTakeoverState }
   | { type: "secure-inputs-changed"; requests: SecureInputRequest[] }
@@ -2634,6 +2641,26 @@ export interface BrowserTab {
   ownerBotId: string | null;
   canGoBack?: boolean;
   canGoForward?: boolean;
+  /** Its page is freed; it loads again when it is opened. */
+  asleep?: boolean;
+  /** A sign-in, a take-over or an approval on this page waits for the owner. */
+  needsYou?: boolean;
+}
+
+/** A tab that closed by itself or was closed: kept 30 days, so nothing is lost. */
+export interface ClosedBrowserTab {
+  id: string;
+  url: string;
+  title: string;
+  ownerBotId: string | null;
+  ownerThreadId: string | null;
+  closedAt: number;
+}
+
+export interface ClosedBrowserTabs {
+  tabs: ClosedBrowserTab[];
+  /** Tabs the one clean-up at the first start moved here; 0 once the owner has seen it. */
+  tidied: number;
 }
 
 export type BrowserNavigation = "back" | "forward" | "reload";
@@ -2774,6 +2801,12 @@ export interface BrowserDesktopApi {
   declineTakeover: (note?: string | null) => Promise<BrowserTakeoverState>;
   /** A small picture of a tab for the compact browser card; null when it cannot be captured. */
   preview: (tabId: string) => Promise<string | null>;
+  /** "Recently closed" tabs of a coworker, newest first (built-in browser). */
+  recentlyClosed?: (botId: string | null) => Promise<ClosedBrowserTabs>;
+  /** The owner saw the line about tidied tabs. */
+  tidiedSeen?: () => Promise<void>;
+  /** The window's answer to a "browser-show" event: whether it is on screen now. */
+  answerShow?: (requestId: string, shown: boolean) => Promise<void>;
   listSecureInputs: () => Promise<SecureInputRequest[]>;
   /** Pages waiting for the owner's yes or no to the microphone, camera, screen or notifications. */
   permissionAsks?: () => Promise<BrowserPermissionAsk[]>;

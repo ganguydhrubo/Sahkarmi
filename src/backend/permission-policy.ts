@@ -75,7 +75,7 @@ export interface PermissionRequest {
   /** Why, in the coworker's own words, when its runtime gives a reason. */
   reason?: string;
   /** The page and control a browser step touches, so the owner's card can name them. */
-  browser?: { type: string; label: string; url: string; text?: string };
+  browser?: { type: string; label: string; url: string; text?: string; tabId?: string };
   /**
    * Set by the untrusted-content rule (taint-guard.ts): this turn read outside content, so this
    * one request is asked even when auto mode, a level or a pre-authorisation would allow it.

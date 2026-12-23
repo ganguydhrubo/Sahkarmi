@@ -285,6 +285,10 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     declineTakeover: (note) =>
       ipcRenderer.invoke(IPC_CHANNELS.browserDeclineTakeover, note ?? null),
     preview: (tabId) => ipcRenderer.invoke(IPC_CHANNELS.browserPreview, tabId),
+    recentlyClosed: (botId) => ipcRenderer.invoke(IPC_CHANNELS.browserRecentlyClosed, botId),
+    tidiedSeen: () => ipcRenderer.invoke(IPC_CHANNELS.browserTidiedSeen),
+    answerShow: (requestId, shown) =>
+      ipcRenderer.invoke(IPC_CHANNELS.browserAnswerShow, { requestId, shown }),
     listSecureInputs: () => ipcRenderer.invoke(IPC_CHANNELS.secureInputList),
     permissionAsks: () => ipcRenderer.invoke(IPC_CHANNELS.browserPermissionList),
     answerPermission: (id, decision) =>

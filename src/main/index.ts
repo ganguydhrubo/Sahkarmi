@@ -1284,7 +1284,28 @@ function registerIpcHandlers(
       const reused = await browser.openInTab(request.tabId, request.url);
       if (reused) return reused;
     }
-    return browser.open(request.url, request.ownerThreadId ?? null, request.ownerBotId ?? null);
+    const opened = await browser.open(
+      request.url,
+      request.ownerThreadId ?? null,
+      request.ownerBotId ?? null,
+    );
+    browser.keepForOwner?.(opened.id);
+    return opened;
+  });
+  handleTrusted(
+    IPC_CHANNELS.browserRecentlyClosed,
+    async (botId: unknown) =>
+      (await browser.recentlyClosed?.(typeof botId === "string" ? botId : null)) ?? {
+        tabs: [],
+        tidied: 0,
+      },
+  );
+  handleTrusted(IPC_CHANNELS.browserTidiedSeen, async () => {
+    await browser.tidiedSeen?.();
+  });
+  handleTrusted(IPC_CHANNELS.browserAnswerShow, (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid answer.");
+    service.answerShow(requireString(input.requestId, "requestId"), input.shown === true);
   });
   handleTrusted(IPC_CHANNELS.browserActivate, (tabId: unknown) =>
     browser.activate(requireString(tabId, "tabId")),

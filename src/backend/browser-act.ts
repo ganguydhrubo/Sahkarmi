@@ -20,6 +20,11 @@ export const ACT_DESCRIPTION =
   "item or an error before telling the owner it worked. If the page shows an error, or nothing " +
   "changed, say so plainly instead of reporting success.";
 
+export const OPEN_DESCRIPTION =
+  "Open an HTTP(S) URL in a tab. When the owner asks to see something, pass show: true: the side " +
+  "pane beside the chat goes to it; with show, url may also be the full path of a file you made. " +
+  "Say it is open only when the answer has shownToOwner: true.";
+
 export const SNAPSHOT_DESCRIPTION =
   "Read a page and obtain current element references. Each element is one line: the ref, the " +
   "tag (with its role in brackets), then its name; (disabled) marks a control that cannot be " +

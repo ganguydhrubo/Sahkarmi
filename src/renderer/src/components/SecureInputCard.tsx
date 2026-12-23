@@ -16,6 +16,8 @@ interface SecureInputCardProps {
   onSubmit: (id: string, value: string) => Promise<void>;
   onTakeOver: (id: string) => void;
   onDismiss: (id: string) => void;
+  /** Brings the page with this field to the side pane. */
+  onShowPage?: (tabId: string) => void;
   /** Types a saved login into the page; it never reaches the screen. */
   onFillFromVault?: (id: string, loginId: string) => Promise<void>;
   /** The coworker signing in, for the shared-account question. */
@@ -269,6 +271,15 @@ export function SecureInputCard(props: SecureInputCardProps) {
           <ShieldIcon />
           {t("secureNotInChat")}
         </span>
+        <Show when={props.onShowPage}>
+          <button
+            type="button"
+            class="secure-input-takeover"
+            onClick={() => props.onShowPage?.(props.request.tabId)}
+          >
+            {t("browserShowPage")}
+          </button>
+        </Show>
         <button
           type="button"
           class="secure-input-takeover"

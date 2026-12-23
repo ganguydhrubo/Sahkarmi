@@ -1215,6 +1215,41 @@ describe.sequential("AgentService", () => {
     expect(told?.text).toContain("[Browser handed back]");
   });
 
+  it.each([true, false])("says a page is shown only when the window does (%s)", async (seen) => {
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi_browser",
+      tool: "open",
+      arguments: { url: "https://report.example/", show: true },
+    });
+    const { store, mailbox } = openStores();
+    const browser = {
+      ...quietBrowser(),
+      isShown: () => true,
+      handleDynamicTool: async () => ({
+        contentItems: [{ type: "inputText", text: JSON.stringify({ tab: { id: "tab-9" } }) }],
+        success: true,
+      }),
+    } as unknown as BrowserHost;
+    service = new AgentService(store, mailbox, browser);
+    const running = service;
+    const asked: unknown[] = [];
+    running.on("event", (event) => {
+      if (event.type !== "browser-show") return;
+      asked.push(event);
+      queueMicrotask(() => running.answerShow(event.requestId, seen));
+    });
+    await running.initialize();
+    await running.sendMessage({ botId: "vikram-sales", text: "Show me the report" });
+    const answer = async () =>
+      (await codexTraffic()).find(
+        (message) => message.id === "agent-tool-custom" && message.result,
+      );
+    await eventually(async () => Boolean(await answer()));
+    expect(asked).toEqual([expect.objectContaining({ botId: "vikram-sales", tabId: "tab-9" })]);
+    const text = JSON.stringify((await answer())?.result).replace(/[^a-zA-Z:]/g, "");
+    expect(text).toContain(`shownToOwner:${seen}`);
+  });
+
   it("lets a coworker ask the owner to take over and resumes it on hand-back", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi",
@@ -1248,8 +1283,10 @@ describe.sequential("AgentService", () => {
     const { store, mailbox } = openStores();
     const acts: Array<{ tabId: string; revision: number; action: unknown }> = [];
     let tabUrl = "https://mail.rediff.com/cgi-bin/login.cgi";
+    const needs: unknown[] = [];
     const browser = {
       ...quietBrowser(),
+      setNeeds: (current: unknown) => needs.push(current),
       listTabs: () => [
         {
           id: "tab-1",
@@ -1277,6 +1314,8 @@ describe.sequential("AgentService", () => {
       tabId: "tab-1",
     });
     expect(JSON.stringify(request)).not.toContain("4:7");
+    // The browser is told which page waits, so that page is the one shown (A13 point 32).
+    expect(needs.at(-1)).toEqual([{ botId: "asha-accounts", tabId: "tab-1" }]);
 
     tabUrl = "https://evil.example/login";
     await expect(service.submitSecureInput(request.id, "s3cret!")).rejects.toThrow(
@@ -1286,6 +1325,7 @@ describe.sequential("AgentService", () => {
 
     tabUrl = "https://mail.rediff.com/cgi-bin/login.cgi";
     expect(await service.submitSecureInput(request.id, "s3cret!")).toEqual([]);
+    expect(needs.at(-1)).toEqual([]);
     expect(acts).toEqual([
       {
         tabId: "tab-1",

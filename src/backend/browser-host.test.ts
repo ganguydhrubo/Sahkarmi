@@ -215,9 +215,8 @@ const fake = vi.hoisted(() => {
 vi.mock("electron", () => fake.electron);
 
 const host = await import("./browser-host");
-const { ACT_DESCRIPTION, SCREENSHOT_DESCRIPTION, SNAPSHOT_DESCRIPTION } = await import(
-  "./browser-act"
-);
+const { ACT_DESCRIPTION, OPEN_DESCRIPTION, SCREENSHOT_DESCRIPTION, SNAPSHOT_DESCRIPTION } =
+  await import("./browser-act");
 const {
   ANY_REVISION,
   BROWSER_DYNAMIC_TOOLS,
@@ -296,8 +295,8 @@ describe("the sahkarmi_browser tool list", () => {
           {
             type: "function",
             name: "open",
-            description: "Open an HTTP(S) URL in a new tab.",
-            inputSchema: target({ url: { type: "string" } }, ["url"]),
+            description: OPEN_DESCRIPTION,
+            inputSchema: target({ url: { type: "string" }, show: { type: "boolean" } }, ["url"]),
           },
           {
             type: "function",
@@ -1044,6 +1043,7 @@ describe("the built-in browser", () => {
   const sessionOf = (partition: string) => fake.state.sessions.get(partition) as FakeSessionT;
 
   beforeEach(() => {
+    BrowserHost.PERSIST_DELAY_MS = 0;
     fake.state.failing.clear();
     fake.state.views.length = 0;
     fake.state.scripts.length = 0;
@@ -1148,7 +1148,13 @@ describe("the built-in browser", () => {
       version: 1,
       activeTabId: tab.id,
       tabs: [
-        { id: tab.id, url: "https://example.com/", ownerThreadId: "thread-a", ownerBotId: "bot-1" },
+        {
+          id: tab.id,
+          url: "https://example.com/",
+          ownerThreadId: "thread-a",
+          ownerBotId: "bot-1",
+          lastUsed: expect.any(Number),
+        },
       ],
     });
   });
@@ -1214,6 +1220,125 @@ describe("the built-in browser", () => {
       "Only HTTP(S) browser URLs are allowed.",
     );
     expect(browser.listTabs()).toEqual([]);
+  });
+
+  it("a page that waits for the owner is the page shown (A13 point 32)", async () => {
+    const { browser } = make();
+    const signIn = await browser.open("https://mail.test/", "thread-a", "bot-1");
+    for (let index = 0; index < 20; index += 1) {
+      await browser.open(`https://site${index}.test/`, "thread-a", "bot-1");
+    }
+    const other = browser.listTabs()[7];
+    const panel = (botId: string, visible = true) =>
+      browser.setVisible({
+        visible,
+        botId,
+        threadId: "thread-a",
+        bounds: { x: 0, y: 0, width: 300, height: 200 },
+      });
+    await panel("bot-1");
+    // The owner just picked another tab: the request still wins.
+    await browser.activate(other.id);
+    browser.setNeeds([{ botId: "bot-1", tabId: signIn.id }]);
+    expect(browser.activeTabId).toBe(signIn.id);
+    expect(browser.isShown(signIn.id)).toBe(true);
+    expect(browser.listTabs().filter((tab) => tab.needsYou)).toHaveLength(1);
+    // The coworker working in another tab does not take it away.
+    const hold = BrowserHost.OWNER_PICK_HOLD_MS;
+    BrowserHost.OWNER_PICK_HOLD_MS = 0;
+    try {
+      await browser.snapshot(other.id);
+    } finally {
+      BrowserHost.OWNER_PICK_HOLD_MS = hold;
+    }
+    expect(browser.activeTabId).toBe(signIn.id);
+    // The owner looks elsewhere and comes back: the page is there again.
+    await browser.activate(other.id);
+    await panel("bot-1", false);
+    await panel("bot-1");
+    expect(browser.activeTabId).toBe(signIn.id);
+    browser.setNeeds([]);
+    expect(browser.listTabs().some((tab) => tab.needsYou)).toBe(false);
+  });
+
+  it("another coworker's request does not take the panel until its chat is opened", async () => {
+    const { browser } = make();
+    const mine = await browser.open("https://one.test/", "thread-a", "bot-1");
+    const bounds = { x: 0, y: 0, width: 300, height: 200 };
+    await browser.setVisible({ visible: true, botId: "bot-1", threadId: "thread-a", bounds });
+    const theirs = await browser.open("https://two.test/", "thread-b", "bot-2");
+    await browser.open("https://three.test/", "thread-b", "bot-2");
+    browser.setNeeds([{ botId: "bot-2", tabId: theirs.id }]);
+    expect(browser.activeTabId).toBe(mine.id);
+    await browser.setVisible({ visible: true, botId: "bot-2", threadId: "thread-b", bounds });
+    expect(browser.activeTabId).toBe(theirs.id);
+  });
+
+  it("closes what a finished task left, keeps the owner's own, and lists the rest (A13 point 31)", async () => {
+    const { browser } = make();
+    const mine = await browser.open("https://mine.test/", "thread-a", "bot-1");
+    browser.keepForOwner(mine.id);
+    const other = await browser.open("https://other.test/", "thread-b", "bot-2");
+    for (let task = 0; task < 12; task += 1) {
+      await browser.open(`https://site${task}.test/`, "thread-a", "bot-1");
+      await browser.tidyTabs("bot-1", null);
+    }
+    const own = browser.listTabs().filter((tab) => tab.ownerBotId === "bot-1");
+    expect(own).toHaveLength(6);
+    expect(own.map((tab) => tab.id)).toContain(mine.id);
+    expect(browser.listTabs().map((tab) => tab.id)).toContain(other.id);
+    const closed = await browser.recentlyClosed("bot-1");
+    expect(closed.tabs.map((tab) => tab.url)).toContain("https://site0.test/");
+    expect((await browser.recentlyClosed("bot-2")).tabs).toEqual([]);
+  });
+
+  it("tidies an old list once at start and saves many changes in one write", async () => {
+    const folder = freshFolder();
+    const statePath = join(folder, "browser-tabs.json");
+    writeFileSync(
+      statePath,
+      JSON.stringify({
+        version: 1,
+        activeTabId: null,
+        tabs: Array.from({ length: 1_154 }, (_, index) => ({
+          id: `t${index}`,
+          url: `https://site${index}.test/`,
+          ownerThreadId: null,
+          ownerBotId: `bot-${index % 31}`,
+        })),
+      }),
+    );
+    const { browser } = make(folder);
+    await browser.restore();
+    expect(browser.listTabs().length).toBeLessThan(100);
+    const closed = await browser.recentlyClosed("bot-3");
+    expect(closed.tidied).toBe(1_154 - browser.listTabs().length);
+    expect(closed.tabs.length).toBeGreaterThan(30);
+
+    BrowserHost.PERSIST_DELAY_MS = 60_000;
+    await browser.open("https://a.test/", null, "bot-1");
+    const first = readFileSync(statePath, "utf8");
+    await browser.open("https://b.test/", null, "bot-1");
+    expect(readFileSync(statePath, "utf8")).toBe(first);
+    await browser.destroy();
+    expect(readFileSync(statePath, "utf8")).toContain("https://b.test/");
+  });
+
+  it("uses a sleeping tab of the same site again", async () => {
+    const folder = freshFolder();
+    writeFileSync(
+      join(folder, "browser-tabs.json"),
+      JSON.stringify({
+        version: 1,
+        activeTabId: null,
+        tabs: [{ id: "one", url: "https://a.test/x", ownerThreadId: null, ownerBotId: "bot-1" }],
+      }),
+    );
+    const { browser } = make(folder);
+    await browser.restore();
+    expect((await browser.open("https://a.test/y", null, "bot-1")).id).toBe("one");
+    // Awake now: a second page of the site gets a tab of its own.
+    expect((await browser.open("https://a.test/z", null, "bot-1")).id).not.toBe("one");
   });
 
   it("switches and closes tabs, and names a missing tab", async () => {

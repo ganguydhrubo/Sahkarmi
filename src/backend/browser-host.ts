@@ -21,6 +21,8 @@ import type {
   BrowserPermissionKind,
   BrowserTab,
   BrowserVisibilityInput,
+  ClosedBrowserTab,
+  ClosedBrowserTabs,
   SocialPlatform,
 } from "../shared/ipc";
 import { addTeachStep, plainAddress, type TeachStep } from "../shared/teach";
@@ -68,6 +70,7 @@ import {
   SNAPSHOT_TEXT_LIMIT,
   snapshotScript,
 } from "./browser-host/page-script";
+import { ClosedTabs, tabsToClose, tidySavedTabs } from "./browser-host/tab-keeping";
 import {
   BROWSER_DYNAMIC_TOOLS,
   browserControlAction,
@@ -134,6 +137,8 @@ interface InternalTab {
   /** When the current live page was made; 0 when there is none. */
   liveSince: number;
   ownerTyped: boolean;
+  /** The owner opened it themselves: it never closes by itself. */
+  ownerOpened: boolean;
   /** Tabs a link opened during the running coworker action. */
   openedTabs: string[];
   /** Coworker operations running or waiting in this tab. */
@@ -329,7 +334,8 @@ export function screenshotDataUrl(image: Electron.NativeImage, cssWidth?: number
 }
 /** Pages change their title and loading state many times a second; the app hears at most this often. */
 const CHANGE_EVENT_MIN_MS = 250;
-const PERSIST_DELAY_MS = 500;
+/** "Recently closed" tabs, beside the state file. */
+const CLOSED_TABS_FILE = "sahkarmi-browser-closed-v1.json";
 const PREVIEW_PAINT_ATTEMPTS = 12;
 /** A coworker waits at most this long for a page that just woke up or opened to load. */
 const FIRST_LOAD_WAIT_MS = 15_000;
@@ -487,6 +493,8 @@ export class BrowserHost implements CoworkerBrowser {
   static STALE_MIN_GAP_MS = 30_000;
   /** After the owner picks a tab, a coworker working elsewhere does not take the panel this long. */
   static OWNER_PICK_HOLD_MS = 30_000;
+  /** Changes to the tab list closer together than this are saved in one write. */
+  static PERSIST_DELAY_MS = 500;
   /** A hidden tab nobody used for this long sleeps: its page is freed, the tab stays listed. */
   static IDLE_SLEEP_MS = 15 * 60_000;
   /** More pages than this are put to sleep, least recently used first. Each one is a process. */
@@ -537,6 +545,12 @@ export class BrowserHost implements CoworkerBrowser {
   #ownerHolding = false;
   /** The tab the owner last picked, and when: their choice beats "show the working tab" briefly. */
   #ownerPick: { tabId: string; at: number } | null = null;
+  /** Each coworker's tab that waits for the owner: a sign-in, a take-over or an approval. */
+  #needs = new Map<string, string>();
+  readonly #closed: ClosedTabs;
+  /** The state file as last written: an unchanged list is not written again. */
+  #savedState = "";
+  #lastPersist = 0;
   /**
    * "Teach a task": while set, the owner's clicks and typing in their own pages are noted
    * as steps. Kept in memory only, never on disk; gone when the browser is handed back.
@@ -570,6 +584,7 @@ export class BrowserHost implements CoworkerBrowser {
     this.#window = window;
     this.#downloadsRoot = downloadsRoot;
     this.#statePath = statePath;
+    this.#closed = new ClosedTabs(join(dirname(statePath), CLOSED_TABS_FILE));
     this.#session = session.fromPartition(SHARED_PARTITION, { cache: true });
     this.#configureSession(this.#session);
     this.#sleepTimer = setInterval(() => this.#sleepIdleTabs(), BrowserHost.SLEEP_CHECK_MS);
@@ -582,21 +597,43 @@ export class BrowserHost implements CoworkerBrowser {
    */
   async restore(options: BrowserRestoreOptions = {}): Promise<void> {
     const state = await readBrowserState(this.#statePath);
-    const saved: StoredBrowserTab[] = state.tabs.map((tab) => ({
+    const all: StoredBrowserTab[] = state.tabs.map((tab) => ({
       ...tab,
       ownerBotId:
         tab.ownerBotId ??
         (tab.ownerThreadId ? (options.botOfThread?.(tab.ownerThreadId) ?? null) : null),
     }));
-    await this.#splitSharedSignIns(saved, options);
+    await this.#splitSharedSignIns(all, options);
     this.#scheduleCacheTrim(options.botIds ?? []);
-    if (saved.length === 0) return;
-    for (const entry of saved) {
-      this.#tabs.set(
-        entry.id,
-        this.#createTab(entry.id, entry.url, entry.ownerThreadId, entry.ownerBotId),
+    const now = Date.now();
+    const { kept: saved, closed } = tidySavedTabs(all, now);
+    void this.#closed.load();
+    if (closed.length > 0) {
+      await this.#closed.add(
+        closed
+          .map((tab) => ({
+            id: tab.id,
+            url: tab.url,
+            title: tab.title ?? "",
+            ownerBotId: tab.ownerBotId,
+            ownerThreadId: tab.ownerThreadId,
+            closedAt: now,
+          }))
+          .reverse(),
+        // A list without dates is from before 0.43: the one clean-up the owner is told of.
+        closed.some((tab) => tab.lastUsed === undefined),
       );
     }
+    if (saved.length === 0) return;
+    for (const [index, entry] of saved.entries()) {
+      const tab = this.#createTab(entry.id, entry.url, entry.ownerThreadId, entry.ownerBotId);
+      // The newest tab of a coworker is the one shown first, also after a restart.
+      tab.lastUsed = entry.lastUsed ?? now - (saved.length - index);
+      tab.title = entry.title ?? "";
+      tab.ownerOpened = entry.ownerOpened === true;
+      this.#tabs.set(entry.id, tab);
+    }
+    if (closed.length > 0) this.#schedulePersist();
     const wanted = state.activeTabId;
     this.#activeTabId = wanted && this.#tabs.has(wanted) ? wanted : (saved[0]?.id ?? null);
     this.#syncAttachedView();
@@ -890,6 +927,8 @@ export class BrowserHost implements CoworkerBrowser {
     for (const tab of [...this.#tabs.values()]) {
       if (tab.ownerBotId === botId) await this.close(tab.id);
     }
+    this.#needs.delete(botId);
+    await this.#closed.forgetBot(botId);
     // Only its own browser: a profile it was in keeps the other coworkers' sign-ins.
     const partition = browserPartition(botId);
     const botSession = this.#botSessions.get(partition) ?? session.fromPartition(partition);
@@ -1115,7 +1154,96 @@ export class BrowserHost implements CoworkerBrowser {
       if (!own || tab.ownerTyped || tab.busy > 0) continue;
       if (sameAddress(currentTabUrl(tab), url)) return tab;
     }
-    return null;
+    // A sleeping tab of the same site goes there, instead of one more tab (A13 point 31).
+    const site = webOrigin(url);
+    const waiting = new Set(this.#needs.values());
+    let best: InternalTab | null = null;
+    for (const tab of this.#tabs.values()) {
+      const own = ownerBotId ? tab.ownerBotId === ownerBotId : tab.ownerThreadId === ownerThreadId;
+      if (!own || tab.view || tab.busy > 0 || tab.ownerTyped || tab.ownerOpened) continue;
+      if (waiting.has(tab.id) || !site || webOrigin(tab.requestedUrl) !== site) continue;
+      if (!best || tab.lastUsed > best.lastUsed) best = tab;
+    }
+    if (best) best.requestedUrl = url;
+    return best;
+  }
+
+  /** The owner opened this tab themselves. */
+  keepForOwner(tabId: string): void {
+    const tab = this.#tabs.get(tabId);
+    if (!tab || tab.ownerOpened) return;
+    tab.ownerOpened = true;
+    this.#schedulePersist();
+  }
+
+  /**
+   * The pages that wait for the owner now, one for each coworker (A13 point 32). A new one comes
+   * to the panel at once, over the tab the owner last picked; another coworker's page never does.
+   */
+  setNeeds(needs: ReadonlyArray<{ botId: string; tabId: string }>): void {
+    const next = new Map<string, string>();
+    for (const need of needs) if (this.#tabs.has(need.tabId)) next.set(need.botId, need.tabId);
+    const fresh = [...next].filter(([botId, tabId]) => this.#needs.get(botId) !== tabId);
+    const same = fresh.length === 0 && next.size === this.#needs.size;
+    this.#needs = next;
+    if (same) return;
+    for (const [botId] of fresh) this.#showNeeded(botId);
+    this.#emitChanged();
+  }
+
+  /** Puts the page that waits for the owner on the panel of its coworker. */
+  #showNeeded(botId: string): void {
+    const tabId = this.#needs.get(botId);
+    if (!tabId || this.#activeTabId === tabId || !this.#mayTakePanel(botId)) return;
+    if (!this.#tabs.has(tabId)) return;
+    this.#ownerPick = null;
+    this.#activeTabId = tabId;
+    this.#syncAttachedView();
+    this.#emitChanged();
+    this.#schedulePersist();
+  }
+
+  /** True when this tab is what the owner sees in the panel right now. */
+  isShown(tabId: string): boolean {
+    const tab = this.#tabs.get(tabId);
+    return Boolean(
+      tab?.view && this.#visible && this.#activeTabId === tabId && this.#attachedView === tab.view,
+    );
+  }
+
+  /**
+   * A coworker's task ended (A13 point 31): tabs the task never touched close, and at most five
+   * stay. The owner's own tabs, a page that waits for them, one on screen, one in use or with
+   * unsaved typing all stay. `since` is null while the plan still has open steps.
+   */
+  async tidyTabs(botId: string, since: number | null): Promise<void> {
+    const waiting = new Set(this.#needs.values());
+    const own = [...this.#tabs.values()].filter((tab) => tab.ownerBotId === botId);
+    await this.#closeTabs(
+      tabsToClose(
+        own.map((tab) => ({
+          id: tab.id,
+          lastUsed: tab.lastUsed,
+          protected:
+            tab.ownerOpened ||
+            tab.ownerTyped ||
+            tab.busy > 0 ||
+            waiting.has(tab.id) ||
+            (this.#viewer?.botId === botId && this.#activeTabId === tab.id) ||
+            this.#mustStayAwake(tab),
+        })),
+        since,
+      ),
+    );
+  }
+
+  async recentlyClosed(botId: string | null): Promise<ClosedBrowserTabs> {
+    await this.#closed.load();
+    return { tabs: this.#closed.list(botId), tidied: this.#closed.tidied };
+  }
+
+  async tidiedSeen(): Promise<void> {
+    await this.#closed.seen();
   }
 
   /** Like #wake, and waits for a page that has only just started to finish its first load. */
@@ -1311,7 +1439,10 @@ export class BrowserHost implements CoworkerBrowser {
   }
 
   listTabs(): BrowserTab[] {
-    return [...this.#tabs.values()].map(toPublicTab);
+    const needed = new Set(this.#needs.values());
+    return [...this.#tabs.values()].map((tab) =>
+      needed.has(tab.id) ? { ...toPublicTab(tab), needsYou: true } : toPublicTab(tab),
+    );
   }
 
   get activeTabId(): string | null {
@@ -1399,6 +1530,9 @@ export class BrowserHost implements CoworkerBrowser {
   /** The tab a coworker reads or acts in comes to the panel, so the owner watches the work live. */
   #showWorkingTab(tab: InternalTab): void {
     if (this.#activeTabId === tab.id || !this.#mayTakePanel(tab.ownerBotId)) return;
+    // The page that waits for the owner stays in front while they look at this coworker.
+    const needed = tab.ownerBotId ? this.#needs.get(tab.ownerBotId) : undefined;
+    if (needed && needed === this.#activeTabId) return;
     const pick = this.#ownerPick;
     if (
       pick &&
@@ -1437,29 +1571,53 @@ export class BrowserHost implements CoworkerBrowser {
 
   /** Closes a tab; the panel moves to another tab of the same coworker when there is one. */
   async close(tabId: string): Promise<void> {
-    const tab = this.#requireTab(tabId);
-    this.#tabs.delete(tabId);
-    this.#actionMemory.forget(tabId);
-    const view = tab.view;
-    if (view) {
-      tab.view = null;
-      this.#unmountView(view);
-      livePage(view)?.close();
-    }
-    if (this.#activeTabId === tabId) {
-      const rest = [...this.#tabs.values()];
-      const sameOwner = rest.find(
-        (other) => (other.ownerBotId ?? null) === (tab.ownerBotId ?? null),
-      );
-      this.#activeTabId = (sameOwner ?? rest[0])?.id ?? null;
+    this.#requireTab(tabId);
+    await this.#closeTabs([tabId]);
+  }
+
+  /** Closes tabs in one go: one change on screen, one write, all in "Recently closed". */
+  async #closeTabs(tabIds: readonly string[]): Promise<void> {
+    if (tabIds.length === 0) return;
+    const closed: ClosedBrowserTab[] = [];
+    for (const tabId of tabIds) {
+      const tab = this.#tabs.get(tabId);
+      if (!tab) continue;
+      const url = currentTabUrl(tab);
+      if (isPersistableBrowserUrl(url)) {
+        closed.push({
+          id: tab.id,
+          url: persistentBrowserUrl(url),
+          title: livePage(tab.view)?.getTitle() || tab.title,
+          ownerBotId: tab.ownerBotId,
+          ownerThreadId: tab.ownerThreadId,
+          closedAt: Date.now(),
+        });
+      }
+      this.#tabs.delete(tabId);
+      this.#actionMemory.forget(tabId);
+      for (const [botId, needed] of this.#needs) if (needed === tabId) this.#needs.delete(botId);
+      const view = tab.view;
+      if (view) {
+        tab.view = null;
+        this.#unmountView(view);
+        livePage(view)?.close();
+      }
+      if (this.#activeTabId === tabId) {
+        const rest = [...this.#tabs.values()];
+        const sameOwner = rest
+          .filter((other) => (other.ownerBotId ?? null) === (tab.ownerBotId ?? null))
+          .sort((left, right) => right.lastUsed - left.lastUsed)[0];
+        this.#activeTabId = (sameOwner ?? rest[0])?.id ?? null;
+      }
     }
     this.#syncAttachedView();
     this.#emitChanged();
-    await this.#persistState();
+    await Promise.all([this.#closed.add(closed), this.#persistState()]);
   }
 
   /** The app opened, moved or closed the browser panel, or switched which coworker it shows. */
   async setVisible(input: BrowserVisibilityInput): Promise<void> {
+    const before = this.#visible ? this.#viewer?.botId : undefined;
     if (input.botId !== undefined || input.threadId !== undefined) {
       this.#viewer = { botId: input.botId ?? null, threadId: input.threadId ?? null };
     }
@@ -1467,6 +1625,9 @@ export class BrowserHost implements CoworkerBrowser {
     if (input.bounds) {
       this.#bounds = validateBounds(input.bounds, this.#window.webContents.getZoomFactor());
     }
+    // The panel opened, or shows another coworker: the page that waits for the owner comes first.
+    const viewed = this.#viewer?.botId;
+    if (this.#visible && viewed && viewed !== before) this.#showNeeded(viewed);
     this.#syncAttachedView();
     if (this.#visible) this.#refreshShownTabIfStale();
   }
@@ -1738,7 +1899,7 @@ export class BrowserHost implements CoworkerBrowser {
     if (this.#persistTimer) clearTimeout(this.#persistTimer);
     this.#persistTimer = null;
     try {
-      await this.#persistState();
+      await this.#writeState();
       const sessions = new Set([this.#session, ...this.#botSessions.values()]);
       await Promise.all(
         [...sessions].map((target) => target.cookies.flushStore().catch(() => undefined)),
@@ -1778,6 +1939,7 @@ export class BrowserHost implements CoworkerBrowser {
       lastUsed: Date.now(),
       liveSince: 0,
       ownerTyped: false,
+      ownerOpened: false,
       openedTabs: [],
       busy: 0,
       ownerThreadId,
@@ -2280,16 +2442,28 @@ export class BrowserHost implements CoworkerBrowser {
     if (this.#persistTimer || this.#destroyed) return;
     const timer = setTimeout(() => {
       this.#persistTimer = null;
-      this.#persistState().catch((error: unknown) => {
+      this.#writeState().catch((error: unknown) => {
         console.error("Unable to persist browser tabs:", error);
       });
-    }, PERSIST_DELAY_MS);
+    }, BrowserHost.PERSIST_DELAY_MS);
     timer.unref?.();
     this.#persistTimer = timer;
   }
 
-  /** Writes the tab list now (after any write still running). */
+  /**
+   * Saves the tab list: at once after a quiet moment, else once for many changes (the whole list
+   * was written on every single change before, A13 point 31).
+   */
   #persistState(): Promise<void> {
+    if (Date.now() - this.#lastPersist < BrowserHost.PERSIST_DELAY_MS) {
+      this.#schedulePersist();
+      return Promise.resolve();
+    }
+    return this.#writeState();
+  }
+
+  /** Writes the tab list now (after any write still running). */
+  #writeState(): Promise<void> {
     const state: StoredBrowserState = {
       version: 1,
       activeTabId: this.#activeTabId,
@@ -2298,9 +2472,15 @@ export class BrowserHost implements CoworkerBrowser {
         url: persistentBrowserUrl(currentTabUrl(tab)),
         ownerThreadId: tab.ownerThreadId,
         ownerBotId: tab.ownerBotId,
+        lastUsed: tab.lastUsed,
+        ...(tab.title ? { title: tab.title } : {}),
+        ...(tab.ownerOpened ? { ownerOpened: true } : {}),
       })),
     };
     const text = `${JSON.stringify(state)}\n`;
+    if (text === this.#savedState) return this.#persistQueue;
+    this.#savedState = text;
+    this.#lastPersist = Date.now();
     const write = this.#persistQueue.then(() =>
       writeFile(this.#statePath, text, { encoding: "utf8", mode: 0o600 }),
     );
@@ -2430,6 +2610,13 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   /** Which account is signed in for this tab; absent where it cannot be read, so publishing stops. */
   signedInAccount?(tabId: string, platform: SocialPlatform): Promise<string | null>;
   releaseBot?(botId: string): Promise<void>;
+  /** Pages that wait for the owner, closing tabs after a task, "Recently closed" (built-in). */
+  setNeeds?(needs: ReadonlyArray<{ botId: string; tabId: string }>): void;
+  keepForOwner?(tabId: string): void;
+  isShown?(tabId: string): boolean;
+  tidyTabs?(botId: string, since: number | null): Promise<void>;
+  recentlyClosed?(botId: string | null): Promise<ClosedBrowserTabs>;
+  tidiedSeen?(): Promise<void>;
   /** Settings > Browser profiles (the built-in browser). */
   setBrowserProfiles?(profileOf: ((botId: string) => string | null) | null): void;
   /** Pages that want the microphone, camera, screen or notifications ask the owner (built-in browser). */
@@ -2913,6 +3100,7 @@ function toPublicTab(tab: InternalTab): BrowserTab {
     ownerBotId: tab.ownerBotId,
     canGoBack: page?.navigationHistory.canGoBack() ?? false,
     canGoForward: page?.navigationHistory.canGoForward() ?? false,
+    ...(tab.view ? {} : { asleep: true }),
   };
 }
 

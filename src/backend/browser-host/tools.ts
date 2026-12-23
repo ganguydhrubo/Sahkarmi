@@ -1,5 +1,10 @@
 import type { BrowserControlAction } from "../../shared/ipc";
-import { ACT_DESCRIPTION, SCREENSHOT_DESCRIPTION, SNAPSHOT_DESCRIPTION } from "../browser-act";
+import {
+  ACT_DESCRIPTION,
+  OPEN_DESCRIPTION,
+  SCREENSHOT_DESCRIPTION,
+  SNAPSHOT_DESCRIPTION,
+} from "../browser-act";
 import { isRecord } from "../protocol";
 import { MEETING_NOTES_DESCRIPTION } from "./meeting-notes";
 import type { BrowserAction } from "./types";
@@ -59,7 +64,11 @@ export const BROWSER_DYNAMIC_TOOLS: ReadonlyArray<{
       "in WhatsApp Web (or a Google Meet link) and press its call button: the owner is asked once " +
       "for the microphone and camera, and talks on the call themself.",
     tools: [
-      tool("open", "Open an HTTP(S) URL in a new tab.", objectSchema({ url: STRING }, ["url"])),
+      tool(
+        "open",
+        OPEN_DESCRIPTION,
+        objectSchema({ url: STRING, show: { type: "boolean" } }, ["url"]),
+      ),
       tool("list_tabs", "List the browser tabs.", objectSchema({})),
       tool(
         "snapshot",
