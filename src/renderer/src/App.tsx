@@ -67,6 +67,7 @@ import { AiStartLine } from "./components/AiStartLine";
 import { BrowserPermissionCards, KIND_TEXT, plainSite } from "./components/BrowserPermissionCard";
 import { HubTabs } from "./components/HubTabs";
 import { MemoryLine } from "./components/MemoryLine";
+import type { MoneyTab } from "./components/MoneyView";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
 import type { ProviderRefresh } from "./components/ProviderUpdates";
 import { aiNews, ProviderUpdates } from "./components/ProviderUpdates";
@@ -599,6 +600,7 @@ export function App() {
   onCleanup(watchMilestones());
   // C6: the report also names the person's own tasks: what is done, what is stuck.
   const [workBrief, setWorkBrief] = createSignal<WorkBrief | null>(null);
+  const [moneyTab, setMoneyTab] = createSignal<MoneyTab>("leaks");
   const loadWorkBrief = () =>
     import("./work-brief")
       .then((module) =>
@@ -632,7 +634,13 @@ export function App() {
         hour: "numeric",
         minute: "2-digit",
       }).format(new Date(iso));
-    void loadWorkBrief()
+    // The phone gets today's warnings and chances in one line; Home has them as lines of its own.
+    const businessLines = async () =>
+      featureOn("money-leaks")
+        ? (await import("./components/MoneyOnHome")).readLines(workspaces().activeWorkspaceId)
+        : [];
+    void Promise.all([loadWorkBrief(), businessLines().catch(() => [])])
+      .then(([work, business]) => ({ done: [], stuck: [], ...work, business }))
       .then((work) => send(morningBriefText(build(work), time)))
       .catch(() => undefined);
   }, 60_000);
@@ -3017,6 +3025,14 @@ export function App() {
                     onRunReadyJob={(job) => void runReadyJob(job)}
                     onStartTeam={startTeamRun}
                     onOpenGoal={openGoal}
+                    onOpenMoney={
+                      featureOn("money-leaks")
+                        ? (tab) => {
+                            setMoneyTab(tab);
+                            setView("money");
+                          }
+                        : undefined
+                    }
                     workspaceId={workspaces().activeWorkspaceId}
                     onOpenTeamProject={(goal) => {
                       setTeamGoal(goal);
@@ -3236,8 +3252,12 @@ export function App() {
                 <Match when={view() === "money"}>
                   <MoneyView
                     workspaceId={workspaces().activeWorkspaceId}
-                    onAsk={async (text) => {
-                      const bot = workspaceBots().find((item) => item.id === activeBot()?.id);
+                    tab={moneyTab()}
+                    coworkers={workspaceBots()}
+                    isFeatureEnabled={featureOn}
+                    onAsk={async (text, chosen) => {
+                      const wanted = chosen ?? activeBot()?.id;
+                      const bot = workspaceBots().find((item) => item.id === wanted);
                       const botId = (bot ?? workspaceBots()[0])?.id;
                       if (!botId) return false;
                       const sent = await sendMessageToBot(botId, text, []);

@@ -28,6 +28,7 @@ import type { HeadsUpKind } from "../heads-up";
 import { notePick, preferredPick } from "../home-picks";
 import { type MessageKey, t } from "../i18n";
 import { clearMilestone, type Milestone, pendingMilestone, workingSince } from "../milestones";
+import type { MoneyTab } from "./MoneyView";
 
 const MILESTONE_TEXT: Record<Milestone, MessageKey> = {
   "first-job": "milestoneFirstJob",
@@ -134,6 +135,7 @@ function storedJobsChoice(): boolean | null {
 /** Recent work reads the Board's cards; it loads with Home on its own, off the first script. */
 const RecoveryLine = lazy(() => import("./RecoveryLine"));
 const GoalOnHome = lazy(() => import("./GoalOnHome"));
+const MoneyOnHome = lazy(() => import("./MoneyOnHome"));
 const HomeRecentWork = lazy(() => import("./HomeRecentWork"));
 const FirstHomeIntro = lazy(() => import("./FirstHomeIntro"));
 const ReadyJobs = lazy(() => import("./ReadyJobs"));
@@ -189,6 +191,8 @@ export function HomeView(props: {
   onOpenTeamProject: (goal: string) => void;
   /** The page of one goal. */
   onOpenGoal?: (runId: string) => void;
+  /** Opens the Money page at one of its lists; not given while the feature is off. */
+  onOpenMoney?: (tab: MoneyTab) => void;
   workspaceId?: string;
   /** Starts a team project with this goal at once (feature "auto-team"). */
   onStartTeam?: (goal: string) => void | Promise<void>;
@@ -1115,6 +1119,16 @@ export function HomeView(props: {
                 {(open) => (
                   <Suspense>
                     <GoalOnHome workspaceId={props.workspaceId} onOpen={(id) => open()(id)} />
+                  </Suspense>
+                )}
+              </Show>
+              <Show when={props.onOpenMoney && props.workspaceId}>
+                {(workspaceId) => (
+                  <Suspense>
+                    <MoneyOnHome
+                      workspaceId={workspaceId()}
+                      onOpen={(tab) => props.onOpenMoney?.(tab)}
+                    />
                   </Suspense>
                 )}
               </Show>

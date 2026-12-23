@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type {
+  BusinessDoc,
   BusinessSource,
   FileProposal,
   MaybeSame,
@@ -9,6 +10,13 @@ import type {
   TableChoice,
   TableProposal,
 } from "../../shared/business";
+import {
+  type BusinessCard,
+  type CardAnswer,
+  type CardReport,
+  SENSITIVITY,
+  type Sensitivity,
+} from "../../shared/cards";
 import {
   CLOSED_STATES,
   FINDING_STATES,
@@ -19,12 +27,15 @@ import {
   type LeakSettings,
 } from "../../shared/leaks";
 import { BusinessDb } from "./business-db";
+import { findChances } from "./chances";
 import { headingRow, needed, proposeKind, proposeMap, settleNumbers, shapeKey } from "./columns";
 import { type Region, takeTable } from "./importer";
 import { findLeaks } from "./leaks";
 import { type Amount, money, sum, text } from "./money";
 import { mayBeSame, numberKey, partyKey } from "./parties";
+import { addDays, middleAmount } from "./rhythm";
 import { OLD_ENCODINGS, type RawTable, readTables, TableProblem } from "./table-reader";
+import { findWarnings, type WarningTarget } from "./warnings";
 
 /**
  * Part F: the business records of each workspace, read and worked out in the knowledge worker,
@@ -199,12 +210,14 @@ export class BusinessService {
     if (same) {
       db.joinParties(leftId, rightId);
       // What the owner said about a finding stays with it under the kept name.
-      for (const [id, note] of db.notes<FindingNote>("finding")) {
-        const parts = id.split("|");
-        if (parts[3] !== rightId) continue;
-        parts[3] = leftId;
-        db.forget("finding", id);
-        db.note("finding", parts.join("|"), note);
+      for (const [kind, at] of Object.entries(PARTY_IN_KEY)) {
+        for (const [id, note] of db.notes(kind)) {
+          const parts = id.split("|");
+          if (parts[at] !== rightId) continue;
+          parts[at] = leftId;
+          db.forget(kind, id);
+          db.note(kind, parts.join("|"), note);
+        }
       }
     } else db.keepApart(leftId, rightId);
     return this.maybeSame(workspaceId);
@@ -276,6 +289,205 @@ export class BusinessService {
     return this.leaks(workspaceId, today);
   }
 
+  /** The chances of F4 and the warnings of F12 that are worth a look today. */
+  cards(workspaceId: string, today: string, about: CardsAbout): CardReport {
+    const db = this.db(workspaceId);
+    const names = new Map(db.parties().map((party) => [party.id, party.name]));
+    const docs = db.records("doc");
+    const input = {
+      docs,
+      agreements: db.records("agreement"),
+      stock: db.records("stock"),
+      findings: this.leaks(workspaceId, today).findings,
+      partyName: (id: string | null) => names.get(id ?? "") ?? "",
+      today,
+      sensitivity: this.cardSettings(workspaceId),
+    };
+    const chances = about.chances ? findChances(input) : { cards: [], thin: 0 };
+    const all = [
+      ...chances.cards,
+      ...(about.warnings ? findWarnings({ ...input, targets: about.targets }) : []),
+    ];
+    const notes = db.notes<CardNote>("card");
+    const never = db.notes<{ kinds: string[] }>("card-never");
+    const seen = new Set<string>();
+    const cards = all.filter((card) => {
+      if (seen.has(card.id)) return false;
+      seen.add(card.id);
+      const party = never.get(card.partyId ?? "");
+      if (card.partyId && party?.kinds.some((kind) => kind === "*" || kind === card.kind)) {
+        return false;
+      }
+      const note = notes.get(card.id);
+      if (note?.gone) return false;
+      card.later = note?.later && note.later > today ? note.later : null;
+      return true;
+    });
+    return {
+      cards,
+      home: this.#onHome(db, cards, today),
+      thin: chances.thin,
+      leak: this.#newLeak(db, input.findings, docs, today),
+      record: this.#cameTrue(db, all, docs, about.targets, today),
+    };
+  }
+
+  /** At most three chances and two warnings a day come to Home; the rest wait in their lists. */
+  #onHome(db: BusinessDb, cards: readonly BusinessCard[], today: string): string[] {
+    const shown = db.notes<string>("card-home");
+    const home: string[] = [];
+    for (const [group, most] of [
+      ["warning", 2],
+      ["chance", 3],
+    ] as const) {
+      const own = cards
+        .filter((card) => card.group === group && !card.later)
+        .sort((left, right) => weight(right).comparedTo(weight(left)));
+      const kept = own.filter((card) => shown.get(card.id) === today);
+      const fresh = own.filter((card) => !shown.has(card.id));
+      // Counted by the day: a card that was closed does not make room for a new one.
+      const used = [...shown].filter(([id, day]) => day === today && id.startsWith(`${group}|`));
+      const next = fresh.slice(0, Math.max(0, most - used.length));
+      for (const card of next) db.note("card-home", card.id, today);
+      home.push(...kept.map((card) => card.id), ...next.map((card) => card.id));
+    }
+    return home;
+  }
+
+  /** Findings are said once; only what is large beside a usual bill is said on Home. */
+  #newLeak(
+    db: BusinessDb,
+    findings: readonly Finding[],
+    docs: readonly BusinessDoc[],
+    today: string,
+  ): CardReport["leak"] {
+    const said = db.notes<string>("leak-home");
+    const fresh = findings.filter((finding) => {
+      if (finding.sample || finding.state !== "possible" || finding.sure === "look") return false;
+      const day = said.get(finding.id);
+      if (!day) db.note("leak-home", finding.id, today);
+      return !day || day === today;
+    });
+    const currencies = [...new Set(fresh.map((finding) => finding.currency))];
+    const totals = currencies.map((currency) => {
+      const own = fresh.filter((finding) => finding.currency === currency);
+      const bills = docs.filter(
+        (doc) => doc.kind === "invoice" && doc.currency === currency && doc.total && !doc.sample,
+      );
+      const usual = middleAmount(bills.map((doc) => money(doc.total)));
+      const open = sum(own.map((finding) => finding.open));
+      return { currency, open, count: own.length, large: open.gt(usual.dividedBy(10)) };
+    });
+    const most = totals
+      .filter((total) => total.large && total.open.gt(0))
+      .sort((left, right) => right.count - left.count)[0];
+    return most ? { currency: most.currency, open: text(most.open), count: most.count } : null;
+  }
+
+  /** Each forecast is written down once, and looked at again when its day has come. */
+  #cameTrue(
+    db: BusinessDb,
+    cards: readonly BusinessCard[],
+    docs: readonly BusinessDoc[],
+    targets: CardsAbout["targets"],
+    today: string,
+  ): CardReport["record"] {
+    const known = db.notes<Forecast>("forecast");
+    for (const card of cards) {
+      if (known.has(card.id)) continue;
+      const day =
+        card.kind === "target"
+          ? card.until
+          : card.kind === "pays-late"
+            ? (card.facts.find((fact) => fact.name === "due")?.value ?? null)
+            : null;
+      if (!day) continue;
+      const forecast: Forecast = {
+        kind: card.kind,
+        made: today,
+        day,
+        about: card.kind === "target" ? (card.id.split("|")[4]?.split(":")[0] ?? "") : "",
+        documents: card.documents,
+        partyId: card.partyId,
+        right: null,
+      };
+      known.set(card.id, forecast);
+      db.note("forecast", card.id, forecast);
+    }
+    for (const [id, forecast] of known) {
+      if (forecast.right !== null || forecast.day >= today) continue;
+      let right: boolean | null = null;
+      if (forecast.kind === "target") {
+        const target = targets.find((item) => item.id === forecast.about);
+        const last = target?.history
+          ?.filter((entry) => entry.at.slice(0, 10) <= addDays(forecast.day, 1))
+          .at(-1);
+        // Only progress written down near the end says how it ended.
+        if (target && last && last.at.slice(0, 10) >= addDays(forecast.day, -2)) {
+          right = last.value < target.targetValue;
+        }
+      } else {
+        const paid = docs.filter(
+          (doc) =>
+            doc.kind === "payment" &&
+            doc.partyId === forecast.partyId &&
+            forecast.documents.some((number) => numberKey(number) === numberKey(doc.ref ?? "")),
+        );
+        const first = paid.map((doc) => doc.date ?? "").sort()[0];
+        if (first) right = first > forecast.day;
+        else if (addDays(forecast.day, 7) < today) right = true;
+      }
+      if (right === null) continue;
+      forecast.right = right;
+      db.note("forecast", id, forecast);
+    }
+    const settled = [...known.values()].filter((forecast) => forecast.right !== null);
+    return { right: settled.filter((forecast) => forecast.right).length, all: settled.length };
+  }
+
+  answerCard(
+    workspaceId: string,
+    id: string,
+    answer: CardAnswer,
+    today: string,
+    about: CardsAbout,
+  ): CardReport {
+    const db = this.db(workspaceId);
+    const [, kind = "", partyId = ""] = id.split("|");
+    if (answer.say === "later") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(answer.until) || answer.until <= today) {
+        throw new Error("Choose a day that is still to come.");
+      }
+      db.note("card", id, { later: answer.until });
+    } else if (answer.say === "back") db.forget("card", id);
+    else {
+      db.note("card", id, { gone: true });
+      if (partyId) {
+        const kinds = db.notes<{ kinds: string[] }>("card-never").get(partyId)?.kinds ?? [];
+        const more = answer.say === "never" ? "*" : kind;
+        db.note("card-never", partyId, { kinds: [...new Set([...kinds, more])] });
+      }
+    }
+    return this.cards(workspaceId, today, about);
+  }
+
+  /** Customers the owner took out of the cards, to bring them back. */
+  cardNever(workspaceId: string, bringBack?: string): Party[] {
+    const db = this.db(workspaceId);
+    if (bringBack) db.forget("card-never", bringBack);
+    const ids = db.notes("card-never");
+    return db.parties().filter((party) => ids.has(party.id));
+  }
+
+  cardSettings(workspaceId: string, change?: Sensitivity): Sensitivity {
+    const db = this.db(workspaceId);
+    if (change) {
+      if (!SENSITIVITY.includes(change)) throw new Error("Unknown choice.");
+      db.note("settings", "cards", change);
+    }
+    return db.notes<Sensitivity>("settings").get("cards") ?? "usual";
+  }
+
   leakSettings(workspaceId: string, change?: LeakSettings): LeakSettings {
     const db = this.db(workspaceId);
     if (change) {
@@ -288,6 +500,40 @@ export class BusinessService {
     return db.notes<LeakSettings>("settings").get("leaks") ?? LEAK_DEFAULTS;
   }
 }
+
+export interface CardsAbout {
+  chances: boolean;
+  warnings: boolean;
+  targets: Array<WarningTarget & { history?: Array<{ at: string; value: number }> }>;
+}
+
+interface CardNote {
+  later?: string;
+  gone?: boolean;
+}
+
+interface Forecast {
+  kind: BusinessCard["kind"];
+  made: string;
+  day: string;
+  about: string;
+  documents: string[];
+  partyId: string | null;
+  right: boolean | null;
+}
+
+/** Clear and large first. Sums of two currencies are not compared, only ordered. */
+const weight = (card: BusinessCard) => money(card.value ?? 0).plus(card.sure === "sure" ? 1 : 0);
+
+/** Where the party stands in the keys of each kind of note. */
+const PARTY_IN_KEY = {
+  finding: 3,
+  "leak-home": 3,
+  card: 2,
+  "card-home": 2,
+  "card-never": 0,
+  forecast: 2,
+};
 
 interface FindingNote {
   state: FindingState;

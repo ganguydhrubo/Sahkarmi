@@ -169,3 +169,25 @@
   display: block;
   padding-bottom: var(--space-1);
 }
+
+.money-later {
+  color: var(--muted);
+}
+
+.money-home h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-sm);
+}
+
+.money-home ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.money-home button {
+  text-align: start;
+  overflow-wrap: anywhere;
+}

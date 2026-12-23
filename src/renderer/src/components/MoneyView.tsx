@@ -1,19 +1,34 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, Match, Show, Switch } from "solid-js";
 import { t } from "../i18n";
+import { cardWord } from "./card-words";
+import { type CoworkerChoice, MoneyCards } from "./MoneyCards";
 import { MoneyFiles } from "./MoneyFiles";
 import { MoneyLeaks } from "./MoneyLeaks";
 import { moneyWord } from "./money-words";
 import "./money-view.css";
 
-const TABS = ["leaks", "files"] as const;
+const TABS = ["leaks", "chances", "warnings", "files"] as const;
+export type MoneyTab = (typeof TABS)[number];
 
 /** Insights, Money: what the business records say (Part F). One workspace at a time. */
 export default function MoneyView(props: {
   workspaceId: string;
   /** Hands a job to a coworker; it prepares a draft and sends nothing. */
-  onAsk: (text: string) => Promise<boolean>;
+  onAsk: (text: string, botId?: string) => Promise<boolean>;
+  coworkers?: CoworkerChoice[];
+  /** Where Home leads to. */
+  tab?: MoneyTab;
+  isFeatureEnabled?: (id: string) => boolean;
 }) {
-  const [tab, setTab] = createSignal<(typeof TABS)[number]>("leaks");
+  const on = (name: MoneyTab) =>
+    name === "chances"
+      ? (props.isFeatureEnabled?.("sales-chances") ?? true)
+      : name === "warnings"
+        ? (props.isFeatureEnabled?.("business-warnings") ?? true)
+        : true;
+  const [tab, setTab] = createSignal<MoneyTab>(props.tab && on(props.tab) ? props.tab : "leaks");
+  const group = (): "chance" | "warning" | undefined =>
+    tab() === "chances" ? "chance" : tab() === "warnings" ? "warning" : undefined;
   return (
     <section class="center-view money-view" aria-labelledby="money-heading">
       <header class="center-view-header window-drag">
@@ -21,7 +36,7 @@ export default function MoneyView(props: {
       </header>
       <div class="center-view-body">
         <div class="money-tabs" role="tablist" aria-label={t("navMoney")}>
-          <For each={TABS}>
+          <For each={TABS.filter(on)}>
             {(name) => (
               <button
                 type="button"
@@ -30,7 +45,7 @@ export default function MoneyView(props: {
                 aria-selected={tab() === name}
                 onClick={() => setTab(name)}
               >
-                {moneyWord(name)}
+                {name === "chances" || name === "warnings" ? cardWord(name) : moneyWord(name)}
               </button>
             )}
           </For>
@@ -38,13 +53,28 @@ export default function MoneyView(props: {
         {/* Another workspace is another page: nothing of the first one stays. */}
         <Show when={props.workspaceId} keyed>
           {(workspaceId) => (
-            <Show when={tab() === "leaks"} fallback={<MoneyFiles workspaceId={workspaceId} />}>
-              <MoneyLeaks
-                workspaceId={workspaceId}
-                onAsk={props.onAsk}
-                onAddFiles={() => setTab("files")}
-              />
-            </Show>
+            <Switch>
+              <Match when={tab() === "leaks"}>
+                <MoneyLeaks
+                  workspaceId={workspaceId}
+                  onAsk={props.onAsk}
+                  onAddFiles={() => setTab("files")}
+                />
+              </Match>
+              <Match when={tab() === "files"}>
+                <MoneyFiles workspaceId={workspaceId} />
+              </Match>
+              <Match when={group()} keyed>
+                {(name) => (
+                  <MoneyCards
+                    workspaceId={workspaceId}
+                    group={name}
+                    coworkers={props.coworkers ?? []}
+                    onAsk={props.onAsk}
+                  />
+                )}
+              </Match>
+            </Switch>
           )}
         </Show>
       </div>

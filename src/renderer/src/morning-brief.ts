@@ -9,12 +9,15 @@ export interface MorningBrief {
   next: { title: string; at: string } | null;
   /** Some of the unfinished work is the person's own task: the Board shows it. */
   stuckTask?: boolean;
+  business?: string[];
 }
 
 /** The person's own tasks of the last day (work-brief.ts). */
 export interface WorkBrief {
   done: string[];
   stuck: string[];
+  /** The warnings and chances of today (F4, F12). */
+  business?: string[];
 }
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -52,6 +55,7 @@ export function buildMorningBrief(input: {
     failed,
     waiting: input.waiting,
     ...(input.work?.stuck.length ? { stuckTask: true } : {}),
+    ...(input.work?.business?.length ? { business: input.work.business } : {}),
     next: upcoming?.nextRunAt ? { title: upcoming.text, at: upcoming.nextRunAt } : null,
   };
 }
@@ -150,6 +154,7 @@ export function morningBriefLines(brief: MorningBrief, time: (iso: string) => st
       tone: "waiting",
       open: "approvals",
     });
+  if (brief.business) lines.push({ mark: "•", text: t("navMoney"), detail: names(brief.business) });
   if (brief.next)
     lines.push({
       mark: "→",

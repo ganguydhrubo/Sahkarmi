@@ -1,22 +1,28 @@
 import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FileProposal } from "../../../shared/business";
+import type { BusinessCard, CardReport } from "../../../shared/cards";
 import type { Finding, LeakReport } from "../../../shared/leaks";
+import { CARD_KEYS, CARD_WORDS } from "./card-words";
+import MoneyOnHome from "./MoneyOnHome";
 import MoneyView from "./MoneyView";
 import { amountText } from "./money-format";
 import { MONEY_KEYS, MONEY_WORDS } from "./money-words";
 
 describe("the money page's words", () => {
-  it("has every word with its places in 17 languages", () => {
+  it.each([
+    ["money", MONEY_WORDS, MONEY_KEYS],
+    ["cards", CARD_WORDS, CARD_KEYS],
+  ] as const)("%s: every word with its places in 17 languages", (_, all, keys) => {
     const parts = (lists: readonly string[]) => lists.flatMap((list) => list.split("|"));
-    const places = (word: string) => (word.match(/\{\w+\}/g) ?? []).sort().join();
-    const english = parts(MONEY_WORDS.en);
-    expect(english).toHaveLength(MONEY_KEYS.length);
-    expect(Object.keys(MONEY_WORDS)).toHaveLength(17);
-    for (const [code, lists] of Object.entries(MONEY_WORDS)) {
+    const places = (word: string) => (word.match(/\{[\w-]+\}/g) ?? []).sort().join();
+    const english = parts(all.en);
+    expect(english).toHaveLength(keys.length);
+    expect(Object.keys(all)).toHaveLength(17);
+    for (const [code, lists] of Object.entries(all)) {
       expect([code, lists.map((list) => list.split("|").length)]).toEqual([
         code,
-        MONEY_WORDS.en.map((list) => list.split("|").length),
+        all.en.map((list) => list.split("|").length),
       ]);
       expect([code, parts(lists).map(places)]).toEqual([code, english.map(places)]);
     }
@@ -157,5 +163,103 @@ describe("the money page", () => {
       file: "C:\\a\\odd.csv",
       choices: [{ sheet: null, kind: "invoice", side: "sale", map: { party: 0, total: 1 } }],
     });
+  });
+});
+
+describe("chances and warnings", () => {
+  const card: BusinessCard = {
+    id: "chance|quiet|p||2026-11-15",
+    group: "chance",
+    kind: "quiet",
+    partyId: "p",
+    party: "Mara Foods",
+    item: null,
+    documents: ["O-9"],
+    facts: [
+      { name: "gap", value: "21", figure: "quantity" },
+      { name: "silent", value: "38", figure: "quantity" },
+      { name: "last", value: "2026-11-15", figure: "date" },
+      { name: "owes", value: "400", figure: "money" },
+    ],
+    currency: "EUR",
+    value: "100",
+    sum: null,
+    sure: "likely",
+    until: null,
+    places: finding.places,
+    later: null,
+  };
+  const target: BusinessCard = {
+    ...card,
+    id: "warning|target||sales|t1:2026-12-01",
+    group: "warning",
+    kind: "target",
+    partyId: null,
+    party: "",
+    item: "Sales",
+    value: null,
+    facts: [],
+    sum: "5200 ÷ 18 × 26 = 7511",
+  };
+  const cards = (extra: Partial<CardReport> = {}): CardReport => ({
+    cards: [card, target],
+    home: [target.id, card.id],
+    thin: 2,
+    leak: { currency: "EUR", open: "150", count: 1 },
+    record: { right: 3, all: 4 },
+    ...extra,
+  });
+  const extra = () => ({
+    cards: vi.fn(async () => cards()),
+    cardSettings: vi.fn(async () => "usual"),
+    cardNever: vi.fn(async () => []),
+    answerCard: vi.fn(async () => cards({ cards: [] })),
+  });
+
+  it("says why now with the facts, asks for a draft only, and takes the owner's answer", async () => {
+    const calls = extra();
+    const { onAsk } = show(calls);
+    await fireEvent.click(screen.getByRole("tab", { name: "Chances" }));
+    expect(
+      await screen.findByText("Orders every 21 days, but nothing for 38 days."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Still owes €400")).toBeInTheDocument();
+    expect(screen.getByText("May be worth €100")).toBeInTheDocument();
+    expect(screen.queryByText("Target will be missed")).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: "Draft a mail", hidden: true }));
+    expect(onAsk).toHaveBeenCalledWith(
+      expect.stringMatching(/Mara Foods.*send nothing/),
+      undefined,
+    );
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Never for this customer", hidden: true }),
+    );
+    expect(calls.answerCard).toHaveBeenCalledWith({
+      workspaceId: "w1",
+      id: card.id,
+      answer: { say: "never" },
+    });
+    expect(await screen.findByText("Nothing to say right now.")).toBeInTheDocument();
+  });
+
+  it("shows how many forecasts came true, with the sum of each warning", async () => {
+    show(extra());
+    await fireEvent.click(screen.getByRole("tab", { name: "Warnings" }));
+    expect(await screen.findByText("3 of 4 forecasts came true")).toBeInTheDocument();
+    expect(screen.getByText("5200 ÷ 18 × 26 = 7511")).toBeInTheDocument();
+  });
+
+  it("Home shows the lines of today, each leading to its list, or nothing", async () => {
+    const calls = extra();
+    show(calls);
+    const onOpen = vi.fn();
+    render(() => <MoneyOnHome workspaceId="w1" onOpen={onOpen} />);
+    await fireEvent.click(await screen.findByRole("button", { name: "Gone quiet: Mara Foods" }));
+    await fireEvent.click(screen.getByRole("button", { name: "New: €150 may be lost" }));
+    expect(onOpen.mock.calls).toEqual([["chances"], ["leaks"]]);
+    calls.cards.mockResolvedValue(cards({ home: [], leak: null }));
+    const empty = render(() => <MoneyOnHome workspaceId="w2" onOpen={onOpen} />);
+    await vi.waitFor(() => expect(calls.cards).toHaveBeenCalledTimes(2));
+    expect(empty.container).toBeEmptyDOMElement();
   });
 });

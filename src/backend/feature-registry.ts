@@ -470,6 +470,18 @@ export const BUILT_IN_FEATURES: FeatureDefinition[] = [
     "business",
   ),
   feature(
+    "sales-chances",
+    "Sales chances",
+    "In the same files: customers who stopped ordering, quotations nobody followed up, agreements about to end and more, by each customer's own habit. Worked out on this PC, without an AI. Nothing is ever sent.",
+    "business",
+  ),
+  feature(
+    "business-warnings",
+    "Business warnings",
+    "Says it early: a target that will be missed, a payment that will come late, stock that runs out, bills to pay soon. Plain sums you can open, without an AI.",
+    "business",
+  ),
+  feature(
     "business-targets",
     "Business targets",
     "Your own goals, tracked separately from any platform data.",

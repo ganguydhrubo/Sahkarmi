@@ -1,10 +1,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { CardsAbout } from "../backend/business/business-service";
 import { regionOf } from "../backend/business/region";
 import { type NewCell, sheetFile } from "../backend/business/sheet-file";
 import type { KnowledgeApi } from "../backend/knowledge/knowledge-api";
 import { localDay } from "../backend/usage-ping";
 import { type FileProposal, TABLE_KINDS, type TableChoice } from "../shared/business";
+import { type CardAnswer, SENSITIVITY, type Sensitivity } from "../shared/cards";
 import type { Finding, FindingState, LeakSettings } from "../shared/leaks";
 
 const today = () => localDay(new Date());
@@ -18,6 +20,8 @@ export interface BusinessCallsPort {
   pickFiles: () => Promise<string[]>;
   openFile: (path: string) => Promise<void>;
   sharedRoot: (workspaceId: string) => string;
+  /** Which cards are switched on, and the targets the owner set. */
+  cards: (workspaceId: string) => Promise<CardsAbout>;
 }
 
 /** What the window may ask about the business records (Part F). All of the work is in the worker. */
@@ -103,6 +107,29 @@ export function businessCalls(port: BusinessCallsPort) {
         workspace(input),
         input.change as LeakSettings | undefined,
       ),
+    cards: async (input: Input) => {
+      const id = workspace(input);
+      return port.knowledge.business("cards", id, today(), await port.cards(id));
+    },
+    answerCard: async (input: Input) => {
+      const id = workspace(input);
+      const answer = input.answer as CardAnswer;
+      if (!["later", "not-useful", "never", "back"].includes(answer?.say)) {
+        throw new Error("Invalid answer.");
+      }
+      const card = words(input.id, "card");
+      return port.knowledge.business("answerCard", id, card, answer, today(), await port.cards(id));
+    },
+    cardNever: async (input: Input) => {
+      const back = typeof input.bringBack === "string" ? input.bringBack : undefined;
+      const parties = await port.knowledge.business("cardNever", workspace(input), back);
+      return parties.map(({ id, name }) => ({ id, name }));
+    },
+    cardSettings: (input: Input) => {
+      const change = input.change as Sensitivity | undefined;
+      if (change !== undefined && !SENSITIVITY.includes(change)) throw new Error("Invalid choice.");
+      return port.knowledge.business("cardSettings", workspace(input), change);
+    },
     open: async (input: Input) => {
       const file = words(input.file, "file");
       const known =

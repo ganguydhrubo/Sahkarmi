@@ -2,6 +2,7 @@ import type { Suggestion } from "../backend/suggest/matcher";
 import type { AutomaticRule } from "./automatic-rules";
 import type { BoardDesktopApi, BoardState } from "./board";
 import type { BusinessSource, FileProposal, MaybeSame, TableChoice } from "./business";
+import type { CardAnswer, CardReport, Sensitivity } from "./cards";
 import type { ArchivedGoal, GoalBrief, GoalClosing, MadeForGoal } from "./goal";
 import type { HelperView } from "./helpers";
 import type { IntelligenceDesktopApi } from "./intelligence";
@@ -3086,6 +3087,13 @@ export interface BusinessRecordsApi {
     input: InWorkspace<{ id: string; state: FindingState; recovered?: string }>,
   ) => Promise<LeakReport>;
   leakSettings: (input: InWorkspace<{ change?: LeakSettings }>) => Promise<LeakSettings>;
+  /** F4 and F12: chances and warnings; every answer gives the new list back. */
+  cards: (input: InWorkspace) => Promise<CardReport>;
+  answerCard: (input: InWorkspace<{ id: string; answer: CardAnswer }>) => Promise<CardReport>;
+  cardNever: (
+    input: InWorkspace<{ bringBack?: string }>,
+  ) => Promise<Array<{ id: string; name: string }>>;
+  cardSettings: (input: InWorkspace<{ change?: Sensitivity }>) => Promise<Sensitivity>;
   /** Opens a file that was added. */
   open: (input: InWorkspace<{ file: string }>) => Promise<void>;
   export: (

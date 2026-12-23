@@ -4921,6 +4921,19 @@ if (!hasSingleInstanceLock) {
           if (error) throw new Error(error);
         },
         sharedRoot: () => store.sharedRoot,
+        cards: async (workspaceId) => {
+          const bots = store.list();
+          return {
+            chances: features.isEnabled("sales-chances"),
+            warnings: features.isEnabled("business-warnings"),
+            // A target of a coworker in another workspace stays there.
+            targets: (await business.listTargets()).filter(
+              (target) =>
+                !target.botId ||
+                bots.find((bot) => bot.id === target.botId)?.workspaceId === workspaceId,
+            ),
+          };
+        },
       });
       handleTrusted(IPC_CHANNELS.businessRecords, (input: unknown) => {
         if (!isObject(input) || !Object.hasOwn(records, String(input.call))) {
