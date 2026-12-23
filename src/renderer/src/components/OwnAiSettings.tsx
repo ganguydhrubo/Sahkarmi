@@ -12,6 +12,7 @@ import {
   ownAiPreset,
   presetsForKey,
 } from "../../../shared/own-ai-presets";
+import { errorText } from "../failure-note";
 import { type MessageKey, t, tCount } from "../i18n";
 
 /** Meta Muse route 3: the Muse Glimmer card (loads with Your own AI's list only). */
@@ -56,10 +57,7 @@ export function keyCheckText(check: OwnAiKeyCheck): string {
 }
 
 function message(cause: unknown): string {
-  return String(cause instanceof Error ? cause.message : cause).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    "",
-  );
+  return errorText(cause);
 }
 
 interface Draft extends SaveOwnAiConnection {

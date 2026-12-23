@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { GeminiAccount, GeminiAccountsState } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 
 /**
@@ -17,7 +18,7 @@ export function GeminiAccounts(props: { busy: boolean }) {
     try {
       setAccounts((await action()).accounts);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 

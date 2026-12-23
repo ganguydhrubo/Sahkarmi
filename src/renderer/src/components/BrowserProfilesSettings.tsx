@@ -1,6 +1,7 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { BrowserProfile, BrowserProfileState } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 
 const COLOURS = [
@@ -15,10 +16,7 @@ const COLOURS = [
 ];
 
 function message(cause: unknown): string {
-  return String(cause instanceof Error ? cause.message : cause).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    "",
-  );
+  return errorText(cause);
 }
 
 interface Draft {

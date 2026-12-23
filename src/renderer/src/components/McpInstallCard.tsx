@@ -5,6 +5,7 @@ import type {
   McpInstallStepView,
   McpServerSummary,
 } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { diagnosisText } from "./McpServerRow";
 import { Dialog } from "./ui/Dialog";
@@ -71,12 +72,7 @@ export function McpInstallCard(props: Props) {
       setJob(started);
       poll(started.id);
     } catch (cause) {
-      setError(
-        (cause instanceof Error ? cause.message : String(cause)).replace(
-          /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,
-          "",
-        ),
-      );
+      setError(errorText(cause));
     }
   }
 

@@ -2,6 +2,7 @@ import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import type { WorkflowExportSource, WorkflowFormat } from "../../../shared/ipc";
 import { anchorBelow } from "../anchored-popover";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { LineIcon, MenuItem, MenuLabel, MenuNote, MenuSurface, MenuSwitch } from "./ui/Menu";
 
@@ -69,7 +70,7 @@ export function WorkflowExportMenu(props: {
       const result = await window.sahkarmi.workflow.export(option.source, format);
       if (result) setMessage(t("exportSaved", { path: result.path }));
     } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : String(cause));
+      setMessage(errorText(cause));
     } finally {
       setBusy(false);
     }

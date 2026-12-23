@@ -32,6 +32,7 @@ import type {
 import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { displayName } from "../display-name";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { FOUNDER } from "../founder";
 import { HUBS, type HubId, hubOf, hubTabs } from "../hubs";
@@ -966,7 +967,7 @@ export function Sidebar(props: SidebarProps) {
     try {
       await action();
     } catch (error) {
-      setFolderError(error instanceof Error ? error.message : String(error));
+      setFolderError(errorText(error));
     }
   };
   const submitFolderEditor = async () => {
@@ -987,7 +988,7 @@ export function Sidebar(props: SidebarProps) {
       setFolderEditor(null);
       setFolderName("");
     } catch (error) {
-      setFolderError(error instanceof Error ? error.message : String(error));
+      setFolderError(errorText(error));
     }
   };
   /** A coworker or a folder dropped on a folder header (or on the workspace header: null). */
@@ -1000,7 +1001,7 @@ export function Sidebar(props: SidebarProps) {
       else if (movedFolder && movedFolder !== folderId)
         await props.onMoveFolder?.(movedFolder, folderId);
     } catch (error) {
-      setFolderError(error instanceof Error ? error.message : String(error));
+      setFolderError(errorText(error));
     }
   };
   /** Right-click opens the folder menu; the header can also be dragged into another folder. */
@@ -1576,7 +1577,7 @@ export function Sidebar(props: SidebarProps) {
       setWorkspaceEditor(null);
       setWorkspaceMenuOpen(false);
     } catch (error) {
-      setWorkspaceError(error instanceof Error ? error.message : String(error));
+      setWorkspaceError(errorText(error));
     }
   }
 

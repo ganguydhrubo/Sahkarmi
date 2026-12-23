@@ -15,6 +15,7 @@ import {
   type SkillIcon,
 } from "../../../shared/marketplace";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
@@ -188,7 +189,7 @@ export function MarketplaceView(props: {
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(null);
     }

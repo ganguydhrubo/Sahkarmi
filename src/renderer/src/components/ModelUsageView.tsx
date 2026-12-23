@@ -7,6 +7,7 @@ import {
   type UsageOverview,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 import { speechLocale as localeTag } from "../preferences";
 import { DataLabel } from "./DataLabel";
@@ -27,7 +28,7 @@ export function ModelUsageView(props: { bots: BotProfile[] }) {
       );
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }

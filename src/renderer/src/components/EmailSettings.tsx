@@ -7,6 +7,7 @@ import {
 } from "../../../shared/email-presets";
 import type { EmailStatus } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { EmailGuide } from "./EmailGuide";
 
@@ -14,10 +15,7 @@ import { EmailGuide } from "./EmailGuide";
 const STATUS_POLL_MS = 5_000;
 
 function message(cause: unknown): string {
-  return String(cause instanceof Error ? cause.message : cause).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    "",
-  );
+  return errorText(cause);
 }
 
 /** Settings > Phone > Email: the owner's own mailbox, signed in with an app password. */

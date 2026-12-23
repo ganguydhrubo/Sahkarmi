@@ -10,6 +10,7 @@ import {
 } from "../../../shared/ipc";
 import { MUSE_NOT_INSTALLED, MUSE_SHIM_ONLY } from "../../../shared/muse-install";
 import { PROVIDER_CATALOG, type ProviderCatalogEntry } from "../../../shared/provider-catalog";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { AiAccounts } from "./AiAccounts";
 import { GeminiAccounts } from "./GeminiAccounts";
@@ -97,10 +98,7 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
     } catch (cause) {
       setErrors((current) => ({
         ...current,
-        [id]: (cause instanceof Error ? cause.message : String(cause)).replace(
-          /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,
-          "",
-        ),
+        [id]: errorText(cause),
       }));
     }
   }

@@ -19,6 +19,7 @@ import {
   type RoutineTemplate,
 } from "../../../shared/routine-templates";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { EmptyState } from "./EmptyState";
@@ -246,7 +247,7 @@ export function RoutinesView(props: {
       setDraft(draftFromDesign(drafted, props.bots));
       setNotice(t("routineDescribeDone"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setDesigning(false);
     }
@@ -335,7 +336,7 @@ export function RoutinesView(props: {
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }

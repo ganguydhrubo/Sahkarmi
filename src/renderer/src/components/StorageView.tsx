@@ -5,6 +5,7 @@ import type {
   StorageCleanInput,
   StorageUsage,
 } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { type MessageKey, t, tCount } from "../i18n";
 
 const LABELS: Record<StorageCategoryId, { name: MessageKey; hint: MessageKey }> = {
@@ -63,7 +64,7 @@ export function StorageView() {
     try {
       setUsage(await window.sahkarmi.maintenance.storageUsage());
     } catch (error) {
-      setNote(error instanceof Error ? error.message : String(error));
+      setNote(errorText(error));
     } finally {
       setBusy(false);
     }
@@ -85,7 +86,7 @@ export function StorageView() {
       if (result.skipped) parts.push(t("storageSkipped", { count: String(result.skipped) }));
       setNote(parts.join(" "));
     } catch (error) {
-      setNote(error instanceof Error ? error.message : String(error));
+      setNote(errorText(error));
     } finally {
       setBusy(false);
     }

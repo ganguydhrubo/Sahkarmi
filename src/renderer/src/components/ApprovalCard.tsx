@@ -1,6 +1,7 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { ApprovalCategory, ApprovalProvenance, ApprovalRequest } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { language, speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
@@ -121,7 +122,7 @@ export function ApprovalCard(props: {
     try {
       await props.onDecide(props.approval.id, decision, note());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }

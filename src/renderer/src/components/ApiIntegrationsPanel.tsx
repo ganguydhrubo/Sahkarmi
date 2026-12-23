@@ -13,15 +13,10 @@ import type {
 } from "../../../shared/ipc";
 import { PROVIDER_LABELS } from "../../../shared/ipc";
 import { KNOWN_API_SERVICES } from "../../../shared/known-api-services";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { assignableEngines } from "./AssignAccess";
-
-/** Electron wraps errors from the main process; the owner only needs the message itself. */
-function plainError(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message : String(cause);
-  return message.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, "");
-}
 
 const STATUS_KEYS: Record<ApiIntegrationStatus, MessageKey> = {
   "needs-info": "apisStatusNeedsInfo",
@@ -103,7 +98,7 @@ export function ApiIntegrationsPanel(props: { query: string }) {
         const list = await window.sahkarmi.apis.list();
         if (!disposed) setApis(list);
       } catch (cause) {
-        if (!disposed) setError(plainError(cause));
+        if (!disposed) setError(errorText(cause));
       } finally {
         if (!disposed) setLoading(false);
       }
@@ -156,7 +151,7 @@ export function ApiIntegrationsPanel(props: { query: string }) {
       setDocsUrl("");
       setSpecUrl("");
     } catch (cause) {
-      if (!disposed) setError(plainError(cause));
+      if (!disposed) setError(errorText(cause));
     } finally {
       if (!disposed) setDiscovering(false);
     }
@@ -310,7 +305,7 @@ function ApiCard(props: {
     try {
       await action();
     } catch (cause) {
-      setError(plainError(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(null);
     }
@@ -367,7 +362,7 @@ function ApiCard(props: {
       setActivity(await window.sahkarmi.apis.activity(api().id));
     } catch (cause) {
       setActivity([]);
-      setError(plainError(cause));
+      setError(errorText(cause));
     }
   }
 

@@ -183,6 +183,8 @@ export const handsOnEn = {
   previewTab: "Preview",
   previewOpen: "Open preview",
   fileLinkMissing: '"{name}" is not on this computer any more, or it was moved.',
+  failInside:
+    "Something went wrong inside Sahkarmi. Your work is safe. Next step: try again; if it happens again, restart Sahkarmi.",
   railWaitsMemory: "Waiting for memory",
   intelTeamFailed: "{count} could not finish",
   intelTeamIdle: "No finished work yet · {count}",

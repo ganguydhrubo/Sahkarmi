@@ -13,6 +13,7 @@ import {
 } from "../../../shared/ipc";
 import { formatTime } from "../app/chat-lines";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { TeamLimitNote } from "./AiBackupHealth";
@@ -222,7 +223,7 @@ export function OrchestratorView(props: {
       await loadRuns();
       setSelectedRunId(newRun.id);
     } catch (err) {
-      setStartError(t("teamStartFailed", { reason: plainError(err) }));
+      setStartError(t("teamStartFailed", { reason: errorText(err) }));
     } finally {
       setLoading(false);
     }
@@ -234,7 +235,7 @@ export function OrchestratorView(props: {
     try {
       await action();
     } catch (err) {
-      setStartError(plainError(err));
+      setStartError(errorText(err));
     }
     await loadRuns();
   };
@@ -282,7 +283,7 @@ export function OrchestratorView(props: {
       await loadRuns();
       setSelectedRunId(again.id);
     } catch (err) {
-      setStartError(t("teamStartFailed", { reason: plainError(err) }));
+      setStartError(t("teamStartFailed", { reason: errorText(err) }));
     } finally {
       setLoading(false);
     }
@@ -526,7 +527,7 @@ export function OrchestratorView(props: {
                   {/* A failed project says why in one line (the full reason is on hover). */}
                   <Show when={run.status === "failed"}>
                     <div class="orch-run-why" title={run.error ?? undefined}>
-                      {run.error ?? t("teamFailedNoReason")}
+                      {run.error ? errorText(run.error) : t("teamFailedNoReason")}
                     </div>
                   </Show>
                 </button>
@@ -853,10 +854,4 @@ function uniqueMembers(run: OrchestratorRun): OrchestratorRun["instances"] {
   return run.instances.filter(
     (instance, index, all) => all.findIndex((other) => other.botId === instance.botId) === index,
   );
-}
-
-/** The reason without Electron's "Error invoking remote method" wrapper. */
-function plainError(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error);
-  return text.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, "");
 }

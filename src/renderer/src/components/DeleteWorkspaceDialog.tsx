@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { DeleteWorkspaceInput, WorkspaceState } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { Dialog } from "./ui/Dialog";
 
@@ -31,7 +32,7 @@ export default function DeleteWorkspaceDialog(props: {
       await props.onDelete({ workspaceId: props.workspaceId, moveCoworkersTo: moveTo() || null });
       props.onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 

@@ -1,6 +1,7 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { ResourceOverviewItem } from "../../../shared/ipc";
 import type { ResourceKind } from "../../../shared/resource-access";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { AccessPicker, type AssignTargets, accessSummary, loadAssignTargets } from "./AssignAccess";
 
@@ -32,7 +33,7 @@ export function AssignmentsSettings() {
       setTargets(loaded);
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 

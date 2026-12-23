@@ -7,6 +7,7 @@ import {
   type ResourceAccess,
   type ResourceKind,
 } from "../../../shared/resource-access";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 
 export interface AssignTargets {
@@ -96,7 +97,7 @@ export function AccessPicker(props: {
       await props.onSave(access());
       props.onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { SecureInputKind, SecureInputRequest, VaultMatch } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { showToast } from "../toast";
 
@@ -121,7 +122,7 @@ export function SecureInputCard(props: SecureInputCardProps) {
       try {
         await shareProfile(match);
       } catch (failure) {
-        setError(String(failure instanceof Error ? failure.message : failure));
+        setError(errorText(failure));
         return;
       }
     }
@@ -135,12 +136,7 @@ export function SecureInputCard(props: SecureInputCardProps) {
     try {
       await props.onFillFromVault(props.request.id, loginId);
     } catch (failure) {
-      setError(
-        String(failure instanceof Error ? failure.message : failure).replace(
-          /^Error invoking remote method '[^']+': (Error: )?/,
-          "",
-        ),
-      );
+      setError(errorText(failure));
     } finally {
       setBusy(false);
     }
@@ -155,12 +151,7 @@ export function SecureInputCard(props: SecureInputCardProps) {
       await props.onSubmit(props.request.id, typed);
       setValue("");
     } catch (failure) {
-      setError(
-        String(failure instanceof Error ? failure.message : failure).replace(
-          /^Error invoking remote method '[^']+': (Error: )?/,
-          "",
-        ),
-      );
+      setError(errorText(failure));
     } finally {
       setBusy(false);
     }

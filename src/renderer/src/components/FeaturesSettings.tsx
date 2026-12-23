@@ -5,6 +5,7 @@ import {
   type FeatureCategory,
   type FeatureManifestPreview,
 } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { applyFeatures, features } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { showToast } from "../toast";
@@ -51,7 +52,7 @@ export function FeaturesSettings() {
       await action();
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 

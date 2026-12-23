@@ -2,6 +2,7 @@ import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { TelegramStatus } from "../../../shared/ipc";
 import { copyText } from "../clipboard";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { TelegramGuide } from "./TelegramGuide";
 
@@ -33,7 +34,7 @@ export function TelegramSettings(props: { bots: BotProfile[] }) {
     try {
       setStatus(await action());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }

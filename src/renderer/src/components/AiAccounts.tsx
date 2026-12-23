@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { AiAccount, AiAccountProvider, AiAccountsState } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { language } from "../preferences";
 
@@ -29,12 +30,7 @@ export function AiAccounts(props: { provider: AiAccountProvider; busy: boolean }
     try {
       setState((await action()).providers[props.provider]);
     } catch (cause) {
-      setError(
-        (cause instanceof Error ? cause.message : String(cause)).replace(
-          /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,
-          "",
-        ),
-      );
+      setError(errorText(cause));
     } finally {
       setWorking(false);
     }

@@ -1,4 +1,5 @@
 import { createSignal, onCleanup, Show } from "solid-js";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { LocalDictation } from "../local-dictation";
 import { speechLocale } from "../preferences";
@@ -118,7 +119,7 @@ export function VoiceInputButton(props: {
       recognition.start();
       setListening(true);
     } catch (error) {
-      props.onError(error instanceof Error ? error.message : String(error));
+      props.onError(errorText(error));
     }
   }
 

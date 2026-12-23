@@ -10,6 +10,7 @@ import type {
 } from "../../../shared/ipc";
 import { anchorBelow } from "../anchored-popover";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
@@ -113,7 +114,7 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
       const next = await work();
       if (next) apply(next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorText(err));
     }
   };
 
@@ -139,7 +140,7 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
       if (next) setSemantic(next);
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorText(err));
       void api()
         ?.semanticStatus?.()
         .then((status) => setSemantic(status))
@@ -239,7 +240,7 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
       setHits(result?.hits ?? []);
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorText(err));
     } finally {
       setSearching(false);
     }

@@ -1,13 +1,11 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { SaveVaultLogin, VaultLogin, VaultState } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { localeTag } from "./ScheduleControls";
 
 function message(cause: unknown): string {
-  return String(cause instanceof Error ? cause.message : cause).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    "",
-  );
+  return errorText(cause);
 }
 
 /** Settings > Saved logins: add, change, delete and import logins for coworkers' sign-in pages. */

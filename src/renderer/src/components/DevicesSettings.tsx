@@ -1,12 +1,10 @@
 import { createMemo, createSignal, For, onMount, Show } from "solid-js";
 import type { DeviceInfo, DeviceProblem, DevicesState } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 
 function message(cause: unknown): string {
-  return String(cause instanceof Error ? cause.message : cause).replace(
-    /^Error invoking remote method '[^']+': (Error: )?/,
-    "",
-  );
+  return errorText(cause);
 }
 
 const PROBLEM_LABEL: Record<DeviceProblem, MessageKey> = {

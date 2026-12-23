@@ -178,6 +178,8 @@ export const handsOnHi: HandsOnDictionary = {
   previewTab: "प्रीव्यू",
   previewOpen: "प्रीव्यू खोलें",
   fileLinkMissing: '"{name}" अब इस कंप्यूटर पर नहीं है, या उसे कहीं और रख दिया गया है।',
+  failInside:
+    "Sahkarmi के अंदर कुछ गड़बड़ हुई। आपका काम सुरक्षित है। अब फिर कोशिश करें; दोबारा हो तो Sahkarmi बंद करके खोलें।",
   railWaitsMemory: "मेमोरी का इंतज़ार",
   intelTeamFailed: "{count} पूरे नहीं हुए",
   intelTeamIdle: "अभी तक कोई काम पूरा नहीं · {count}",

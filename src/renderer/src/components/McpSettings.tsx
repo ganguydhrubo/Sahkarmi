@@ -6,6 +6,7 @@ import type {
   McpServerInput,
   McpServerSummary,
 } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { t } from "../i18n";
 import { McpConnectorGallery } from "./McpConnectorGallery";
@@ -109,12 +110,7 @@ export function McpSettings() {
         return;
       }
       // Electron wraps main-process errors; the owner only needs the message itself.
-      setError(
-        (cause instanceof Error ? cause.message : String(cause)).replace(
-          /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,
-          "",
-        ),
-      );
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }

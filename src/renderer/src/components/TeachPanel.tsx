@@ -1,5 +1,6 @@
 import { createSignal, onCleanup, Show } from "solid-js";
 import { teachSkillMarkdown, teachStepLines } from "../../../shared/teach";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 
 /**
@@ -81,7 +82,7 @@ export function TeachPanel() {
       setSavedName(title);
       setStage("saved");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setSaving(false);
     }

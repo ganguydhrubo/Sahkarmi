@@ -8,6 +8,7 @@ import {
 } from "../../../shared/ipc";
 import { PROVIDER_CATALOG, providerCatalogEntry } from "../../../shared/provider-catalog";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { ProviderLogo } from "./ProviderLogo";
 
@@ -71,7 +72,7 @@ function useBackupOrder() {
       savedTimer = setTimeout(() => setSaved(false), 1_500);
     } catch (cause) {
       setOrder(before);
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 

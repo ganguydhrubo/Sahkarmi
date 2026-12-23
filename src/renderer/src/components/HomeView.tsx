@@ -20,6 +20,7 @@ import type {
 } from "../../../shared/ipc";
 import { looksBig } from "../big-job";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import type { HeadsUpKind } from "../heads-up";
 import { notePick, preferredPick } from "../home-picks";
@@ -299,7 +300,7 @@ export function HomeView(props: {
       if (picked.length > 0) setFiles((current) => [...current, ...picked]);
       box?.focus();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setAttaching(false);
     }
@@ -532,7 +533,7 @@ export function HomeView(props: {
         setJobRole(null);
         setJobId(null);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : String(cause));
+        setError(errorText(cause));
       } finally {
         setSending(false);
       }
@@ -565,7 +566,7 @@ export function HomeView(props: {
       setJobId(null);
       props.onOpenCoworker(bot.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setSending(false);
     }

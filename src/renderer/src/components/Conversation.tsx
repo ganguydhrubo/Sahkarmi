@@ -51,6 +51,7 @@ import { copySelectionAsPlainText, copyText } from "../clipboard";
 import { allCommands, type Command, openPalette, registerCommands, runCommand } from "../commands";
 import { CREW, stableCrewMember } from "../crew";
 import type { BotMessage, BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { markdownToPlainText } from "../markdown";
@@ -248,9 +249,7 @@ function CompressChat(props: { botId: string }) {
           void window.sahkarmi.chat
             ?.compress(props.botId)
             .then((done) => setResult(done ? t("chatCompressed") : t("compressNothing")))
-            .catch((error: unknown) =>
-              setResult(error instanceof Error ? error.message : String(error)),
-            );
+            .catch((error: unknown) => setResult(errorText(error)));
         }}
       >
         {t("compressButton")}
@@ -599,6 +598,12 @@ function MessageBody(props: {
             {expanded() ? `▴ ${t("msgFold")}` : `▾ ${t("msgShowFull")}`}
           </button>
         </Show>
+      </Show>
+      <Show when={props.message.details}>
+        <details class="message-details">
+          <summary>{t("mcpxInstallLog")}</summary>
+          <pre dir="auto">{props.message.details}</pre>
+        </details>
       </Show>
       <Show when={props.onQuickReply && !props.message.streaming && shown().choices.length > 0}>
         <fieldset class="quick-replies">
@@ -1346,7 +1351,7 @@ export function Conversation(props: ConversationProps) {
     try {
       await window.sahkarmi.agent.hideMessage?.({ botId, messageId });
     } catch (error) {
-      setComposerError(error instanceof Error ? error.message : String(error));
+      setComposerError(errorText(error));
     }
   }
 
@@ -1366,7 +1371,7 @@ export function Conversation(props: ConversationProps) {
     } catch (error) {
       setPins(before);
       showToast({ text: t("toastSaveFailed"), tone: "error" });
-      setComposerError(error instanceof Error ? error.message : String(error));
+      setComposerError(errorText(error));
     }
   }
   // The side pane has one width for all its tabs: the Browser's (browserPanelWidth).
@@ -1883,7 +1888,7 @@ export function Conversation(props: ConversationProps) {
       });
       props.onSelectAgent(created.id);
     } catch (error) {
-      setComposerError(error instanceof Error ? error.message : String(error));
+      setComposerError(errorText(error));
     }
   }
 
@@ -1905,7 +1910,7 @@ export function Conversation(props: ConversationProps) {
       setInstructions(view);
       if (!instructionsEditing()) setInstructionsDraft(view.text);
     } catch (error) {
-      setInstructionsError(error instanceof Error ? error.message : String(error));
+      setInstructionsError(errorText(error));
     }
   }
 
@@ -1941,7 +1946,7 @@ export function Conversation(props: ConversationProps) {
       setInstructionsEditing(false);
       setInstructionsConflict(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorText(error);
       // The coworker edited the file meanwhile: the owner's text stays; a second save replaces it.
       if (/changed since/i.test(message)) setInstructionsConflict(true);
       else setInstructionsError(message);
@@ -2612,12 +2617,8 @@ export function Conversation(props: ConversationProps) {
       ]);
       addAttachments(attachments, botId);
     } catch (error) {
-      setComposerError(error instanceof Error ? error.message : String(error));
+      setComposerError(errorText(error));
     }
-  }
-
-  function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
   }
 
   function addAttachments(selected: DraftAttachment[], botId = props.bot?.id): number {
@@ -2769,7 +2770,7 @@ export function Conversation(props: ConversationProps) {
     try {
       if (!(await speakText(message.id, message.body, true))) setComposerError(t("voiceNoVoice"));
     } catch (error) {
-      setComposerError(error instanceof Error ? error.message : String(error));
+      setComposerError(errorText(error));
     }
   }
 

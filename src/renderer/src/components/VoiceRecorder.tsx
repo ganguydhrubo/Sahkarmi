@@ -10,6 +10,7 @@ import {
 } from "solid-js";
 import type { DraftAttachment } from "../../../shared/ipc";
 import { voiceModelForLanguage } from "../../../shared/voice-languages";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { LocalDictation } from "../local-dictation";
@@ -450,7 +451,7 @@ export function VoiceRecorder(props: {
       setAudioUrl(URL.createObjectURL(result.blob));
       dispatch({ type: "processed", durationMs: result.durationMs });
     } catch (error) {
-      dispatch({ type: "fail", message: error instanceof Error ? error.message : String(error) });
+      dispatch({ type: "fail", message: errorText(error) });
     }
   }
 
@@ -550,7 +551,7 @@ export function VoiceRecorder(props: {
       setDictationMode(null);
       dispatch({ type: "reset" });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorText(error);
       dispatch({ type: "fail", message });
       props.onError(message);
     }

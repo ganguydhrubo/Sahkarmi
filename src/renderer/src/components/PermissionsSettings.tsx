@@ -10,6 +10,7 @@ import {
   SENSITIVE_PERMISSION_CATEGORIES,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { type MessageKey, t, tCount } from "../i18n";
 import { speechLocale } from "../preferences";
 import { showToast } from "../toast";
@@ -69,7 +70,7 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
       setPolicy(await action());
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 
@@ -85,7 +86,7 @@ export function PermissionsSettings(props: { bots: BotProfile[] }) {
       setError(null);
     } catch (cause) {
       if (before) setPolicy(before);
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
       showToast({ text: t("toastSaveFailed"), tone: "error" });
     }
   }

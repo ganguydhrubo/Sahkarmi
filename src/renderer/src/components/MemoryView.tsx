@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import type { AgentMemory } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { speechLocale } from "../preferences";
 import { EmptyState } from "./EmptyState";
@@ -188,7 +189,7 @@ export function MemoryView(props: {
           .filter(Boolean),
       });
     } catch (err) {
-      setError(t("memorySaveFailed", { error: err instanceof Error ? err.message : String(err) }));
+      setError(t("memorySaveFailed", { error: errorText(err) }));
       return;
     }
     setNewKey("");
@@ -204,9 +205,7 @@ export function MemoryView(props: {
     try {
       await window.sahkarmi.memory.delete(memory.id, props.workspaceId);
     } catch (err) {
-      window.alert(
-        t("memoryDeleteFailed", { error: err instanceof Error ? err.message : String(err) }),
-      );
+      window.alert(t("memoryDeleteFailed", { error: errorText(err) }));
     }
     await loadMemories();
   };

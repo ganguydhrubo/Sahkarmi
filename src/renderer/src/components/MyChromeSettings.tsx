@@ -1,6 +1,7 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import type { MyChromeStatus } from "../../../shared/ipc";
 import { copyText } from "../clipboard";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 
 /** While waiting for the extension to link, look again every few seconds. */
@@ -20,7 +21,7 @@ export function MyChromeSettings() {
     try {
       setStatus(await action());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }
@@ -97,9 +98,7 @@ export function MyChromeSettings() {
                   setError(null);
                   myChrome()
                     .openFolder()
-                    .catch((cause: unknown) =>
-                      setError(cause instanceof Error ? cause.message : String(cause)),
-                    );
+                    .catch((cause: unknown) => setError(errorText(cause)));
                 }}
               >
                 {t("myChromeOpenFolder")}

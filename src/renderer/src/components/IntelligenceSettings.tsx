@@ -13,6 +13,7 @@ import type {
   VerificationGrade,
 } from "../../../shared/intelligence";
 import type { OrchestratorRun } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { language } from "../preferences";
 
@@ -80,7 +81,7 @@ export function IntelligenceSettings() {
       setError(null);
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 

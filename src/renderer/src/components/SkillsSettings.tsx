@@ -1,5 +1,6 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { CustomSkill, GithubSkillPreview } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { t, tCount } from "../i18n";
 import { AssignButton } from "./AssignAccess";
@@ -24,12 +25,7 @@ export function SkillsSettings() {
       return await action();
     } catch (cause) {
       // Electron wraps main-process errors; the owner only needs the message itself.
-      setError(
-        (cause instanceof Error ? cause.message : String(cause)).replace(
-          /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,
-          "",
-        ),
-      );
+      setError(errorText(cause));
       return undefined;
     } finally {
       setBusy(false);

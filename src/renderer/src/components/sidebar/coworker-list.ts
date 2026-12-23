@@ -1,4 +1,5 @@
 import type { BotProfile } from "../../data";
+import { errorText } from "../../failure-note";
 
 /**
  * Keeps the coworkers whose name, job or last message contain the search text. Case and
@@ -27,5 +28,5 @@ export function menuPosition(x: number, y: number): { x: number; y: number } {
 
 /** The text of an error or thrown value, for showing to the owner. */
 export function reasonText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return errorText(error);
 }

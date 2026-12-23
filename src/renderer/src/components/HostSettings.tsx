@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from "solid-js";
 import type { HostActivity, HostDesktopApi, HostStatus } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { language } from "../preferences";
 import "./host-settings.css";
@@ -148,11 +149,7 @@ function HostPanel(props: { api: HostDesktopApi }) {
       setStatus(next);
       return next;
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "")
-          : String(cause),
-      );
+      setError(errorText(cause));
       return null;
     } finally {
       setBusy(null);

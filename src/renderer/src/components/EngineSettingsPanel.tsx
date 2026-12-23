@@ -6,6 +6,7 @@ import {
   MIN_MEMORY_LIMIT_MB,
   type ResourceStatus,
 } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { loadComputerStep } from "../light-way";
 
@@ -72,7 +73,7 @@ export function EngineSettingsPanel() {
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 

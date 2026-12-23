@@ -2,6 +2,7 @@ import { createMemo, createSignal, For, Match, onMount, Show, Switch } from "sol
 import type { ApprovalRequest, PermissionPolicyState } from "../../../shared/ipc";
 import { PHONE_COMMANDS } from "../../../shared/phone-commands";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { needsYouTotal, type OwnerAsk } from "../owner-asks";
 import { ApprovalCard, type ApprovalDecide } from "./ApprovalCard";
@@ -82,7 +83,7 @@ function AskLevel() {
       setPolicy(await api.setAskLess(askLess));
       setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
   return (

@@ -4,6 +4,7 @@ import type {
   HandsOnShortcutState,
   PermissionPolicyState,
 } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { sizeLabel } from "../live-voice";
 import { lt } from "./live-text";
 
@@ -38,7 +39,7 @@ export default function HandsOnEngineRow(props: {
       if (current)
         setShortcut({
           ...current,
-          problem: error instanceof Error ? error.message : String(error),
+          problem: errorText(error),
         });
     }
   }

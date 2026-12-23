@@ -46,6 +46,8 @@ export interface BotMessage {
   workedMs?: number;
   /** Why the task failed (shared/turn-failure.ts): the note shows the one button that fixes it. */
   fix?: import("../../shared/turn-failure").TurnErrorReason;
+  /** The raw error text, shown only under "Show details". */
+  details?: string;
   learned?: { source: "skill" | "memory"; id: string; workspaceId: string; undone?: boolean };
   /** Document excerpts this message was grounded on. */
   citations?: KnowledgeCitation[];

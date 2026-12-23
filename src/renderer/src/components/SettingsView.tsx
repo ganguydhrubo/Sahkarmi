@@ -7,6 +7,7 @@ import type {
   UpdateStatus,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { LANGUAGE_OPTIONS, type MessageKey, t } from "../i18n";
 import {
@@ -398,9 +399,7 @@ export function SettingsView(props: SettingsViewProps) {
 
   function run(action: () => Promise<unknown>) {
     setMessage(null);
-    void action().catch((cause) =>
-      setMessage(cause instanceof Error ? cause.message : String(cause)),
-    );
+    void action().catch((cause) => setMessage(errorText(cause)));
   }
 
   return (

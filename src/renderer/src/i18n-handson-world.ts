@@ -182,6 +182,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "معاينة",
     previewOpen: "افتح المعاينة",
     fileLinkMissing: 'لم يعد "{name}" موجودًا على هذا الكمبيوتر، أو تم نقله.',
+    failInside:
+      "حدث خطأ داخل Sahkarmi. عملك محفوظ. الخطوة التالية: حاول مرة أخرى، وإن تكرر الخطأ فأعد تشغيل Sahkarmi.",
     railWaitsMemory: "بانتظار الذاكرة",
     intelTeamFailed: "{count} لم تكتمل",
     intelTeamIdle: "لا عمل مكتمل بعد · {count}",
@@ -445,6 +447,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Vorschau",
     previewOpen: "Vorschau öffnen",
     fileLinkMissing: '"{name}" ist nicht mehr auf diesem Computer oder wurde verschoben.',
+    failInside:
+      "In Sahkarmi ist etwas schiefgegangen. Deine Arbeit ist sicher. Nächster Schritt: versuche es noch einmal; passiert es wieder, starte Sahkarmi neu.",
     railWaitsMemory: "Wartet auf Speicher",
     intelTeamFailed: "{count} nicht geschafft",
     intelTeamIdle: "Noch keine erledigte Arbeit · {count}",
@@ -708,6 +712,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Vista previa",
     previewOpen: "Abrir vista previa",
     fileLinkMissing: '"{name}" ya no está en este ordenador o se ha movido.',
+    failInside:
+      "Algo falló dentro de Sahkarmi. Tu trabajo está a salvo. Siguiente paso: inténtalo de nuevo; si vuelve a pasar, reinicia Sahkarmi.",
     railWaitsMemory: "Esperando memoria",
     intelTeamFailed: "{count} sin terminar",
     intelTeamIdle: "Aún sin trabajo terminado · {count}",
@@ -972,6 +978,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Aperçu",
     previewOpen: "Ouvrir l'aperçu",
     fileLinkMissing: '"{name}" n’est plus sur cet ordinateur ou a été déplacé.',
+    failInside:
+      "Un problème est survenu dans Sahkarmi. Votre travail est en sécurité. Étape suivante : réessayez ; si cela se reproduit, redémarrez Sahkarmi.",
     railWaitsMemory: "Attend de la mémoire",
     intelTeamFailed: "{count} non terminées",
     intelTeamIdle: "Aucun travail terminé pour l’instant · {count}",
@@ -1228,6 +1236,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "תצוגה מקדימה",
     previewOpen: "פתח תצוגה מקדימה",
     fileLinkMissing: '"{name}" כבר לא נמצא במחשב הזה, או שהועבר.',
+    failInside:
+      "משהו השתבש בתוך Sahkarmi. העבודה שלך בטוחה. השלב הבא: נסו שוב; אם זה קורה שוב, הפעילו מחדש את Sahkarmi.",
     railWaitsMemory: "ממתין לזיכרון",
     intelTeamFailed: "{count} לא הושלמו",
     intelTeamIdle: "עדיין אין עבודה שהושלמה · {count}",
@@ -1487,6 +1497,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Anteprima",
     previewOpen: "Apri anteprima",
     fileLinkMissing: '"{name}" non è più su questo computer o è stato spostato.',
+    failInside:
+      "Qualcosa è andato storto in Sahkarmi. Il tuo lavoro è al sicuro. Prossimo passo: riprova; se succede ancora, riavvia Sahkarmi.",
     railWaitsMemory: "In attesa di memoria",
     intelTeamFailed: "{count} non completate",
     intelTeamIdle: "Nessun lavoro completato finora · {count}",
@@ -1747,6 +1759,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "プレビュー",
     previewOpen: "プレビューを開く",
     fileLinkMissing: '"{name}" はこのコンピューターにもうないか、移動されました。',
+    failInside:
+      "Sahkarmi の内部で問題が起きました。作業は安全です。次の手順：もう一度お試しください。また起きる場合は Sahkarmi を再起動してください。",
     railWaitsMemory: "メモリ待ち",
     intelTeamFailed: "{count} 件は未完了",
     intelTeamIdle: "完了した仕事はまだありません · {count}",
@@ -2005,6 +2019,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "미리 보기",
     previewOpen: "미리 보기 열기",
     fileLinkMissing: '"{name}" 파일이 이 컴퓨터에 더 이상 없거나 이동되었습니다.',
+    failInside:
+      "Sahkarmi 내부에 문제가 생겼어요. 작업은 안전해요. 다음 단계: 다시 시도해 보고, 또 생기면 Sahkarmi를 다시 시작하세요.",
     railWaitsMemory: "메모리 기다리는 중",
     intelTeamFailed: "{count}개 끝내지 못함",
     intelTeamIdle: "아직 끝낸 일이 없음 · {count}",
@@ -2264,6 +2280,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Voorbeeld",
     previewOpen: "Voorbeeld openen",
     fileLinkMissing: '"{name}" staat niet meer op deze computer of is verplaatst.',
+    failInside:
+      "Er ging iets mis in Sahkarmi. Je werk is veilig. Volgende stap: probeer het opnieuw; gebeurt het weer, start Sahkarmi dan opnieuw.",
     railWaitsMemory: "Wacht op geheugen",
     intelTeamFailed: "{count} niet voltooid",
     intelTeamIdle: "Nog geen voltooid werk · {count}",
@@ -2527,6 +2545,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Podgląd",
     previewOpen: "Otwórz podgląd",
     fileLinkMissing: 'Pliku "{name}" nie ma już na tym komputerze lub został przeniesiony.',
+    failInside:
+      "Coś poszło nie tak w Sahkarmi. Twoja praca jest bezpieczna. Następny krok: spróbuj ponownie; jeśli to się powtórzy, uruchom Sahkarmi ponownie.",
     railWaitsMemory: "Czeka na pamięć",
     intelTeamFailed: "Nieukończone: {count}",
     intelTeamIdle: "Brak ukończonej pracy · {count}",
@@ -2790,6 +2810,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Pré-visualização",
     previewOpen: "Abrir pré-visualização",
     fileLinkMissing: '"{name}" já não está neste computador ou foi movido.',
+    failInside:
+      "Algo deu errado no Sahkarmi. Seu trabalho está seguro. Próximo passo: tente de novo; se acontecer outra vez, reinicie o Sahkarmi.",
     railWaitsMemory: "Aguardando memória",
     intelTeamFailed: "{count} não concluídas",
     intelTeamIdle: "Nenhum trabalho concluído ainda · {count}",
@@ -3051,6 +3073,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Просмотр",
     previewOpen: "Открыть просмотр",
     fileLinkMissing: 'Файла "{name}" больше нет на этом компьютере, или он перемещён.',
+    failInside:
+      "Внутри Sahkarmi произошёл сбой. Ваша работа в безопасности. Следующий шаг: попробуйте ещё раз; если повторится, перезапустите Sahkarmi.",
     railWaitsMemory: "Ждёт память",
     intelTeamFailed: "Не завершено: {count}",
     intelTeamIdle: "Пока нет готовой работы · {count}",
@@ -3310,6 +3334,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "Önizleme",
     previewOpen: "Önizlemeyi aç",
     fileLinkMissing: '"{name}" artık bu bilgisayarda değil veya taşındı.',
+    failInside:
+      "Sahkarmi içinde bir sorun oldu. İşiniz güvende. Sonraki adım: yeniden deneyin; tekrar olursa Sahkarmi’yi yeniden başlatın.",
     railWaitsMemory: "Bellek bekliyor",
     intelTeamFailed: "{count} tamamlanamadı",
     intelTeamIdle: "Henüz biten iş yok · {count}",
@@ -3563,6 +3589,8 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     previewTab: "预览",
     previewOpen: "打开预览",
     fileLinkMissing: '"{name}" 已不在这台电脑上，或已被移动。',
+    failInside:
+      "Sahkarmi 内部出了点问题。您的工作是安全的。下一步：请重试；如果再次发生，请重启 Sahkarmi。",
     railWaitsMemory: "等待内存",
     intelTeamFailed: "未完成 {count}",
     intelTeamIdle: "还没有完成的工作 · {count}",

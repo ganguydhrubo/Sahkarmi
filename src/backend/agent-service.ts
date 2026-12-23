@@ -8879,8 +8879,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       botId,
       code,
       message,
-      // The chat puts a plain line with one next step above an AI's own error text.
-      ...(code === "agent_error" ? { reason: turnErrorReason(message) } : {}),
+      // The chat shows a plain line with one next step; the AI's own words are its details.
+      ...(code === "agent_error" || code === "delivery_start_failed"
+        ? { reason: turnErrorReason(message) }
+        : {}),
     });
   }
 

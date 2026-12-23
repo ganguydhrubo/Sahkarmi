@@ -1,5 +1,6 @@
 import { createResource, createSignal, For, Show } from "solid-js";
 import type { SharedFileEntry } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { language, speechLocale } from "../preferences";
 import { EmptyAction } from "./EmptyState";
@@ -19,7 +20,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
   const [error, setError] = createSignal<string | null>(null);
   const [listing, { mutate, refetch }] = createResource(directory, (path) =>
     window.sahkarmi.files.list(path).catch((cause) => {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
       return null;
     }),
   );
@@ -33,7 +34,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
     try {
       mutate(await window.sahkarmi.files.add(directory()));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 
@@ -41,7 +42,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
     setError(null);
     void window.sahkarmi.files
       .open({ path: entry?.path ?? directory(), action })
-      .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)));
+      .catch((cause) => setError(errorText(cause)));
   }
 
   return (

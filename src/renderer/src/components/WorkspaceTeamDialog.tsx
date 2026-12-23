@@ -6,6 +6,7 @@ import {
   type WorkspaceState,
 } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { Dialog } from "./ui/Dialog";
 
@@ -59,7 +60,7 @@ export function WorkspaceTeamDialog(props: {
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 

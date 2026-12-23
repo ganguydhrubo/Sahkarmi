@@ -9,6 +9,7 @@ import {
   Show,
 } from "solid-js";
 import type { ComposioAppMeta, ComposioStatus } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 import { speechLocale } from "../preferences";
 import { noteUsageEvent } from "../usage-count";
@@ -21,12 +22,6 @@ const POLL_FOR_MS = 3 * 60_000;
 /** Composio's API keys page; the sign-in page (Google, GitHub or email) comes first, then it lands here. */
 const COMPOSIO_URL = "https://dashboard.composio.dev/~/project/settings/api-keys";
 const LOGO = "https://logos.composio.dev/api/";
-
-/** Electron wraps errors from the main process; the owner only needs the message itself. */
-function plainError(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message : String(cause);
-  return message.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, "");
-}
 
 type Busy = { id: string; kind: "connect" | "disconnect" } | null;
 
@@ -67,7 +62,7 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
       setApps(list);
       setError(null);
     } catch (cause) {
-      if (!disposed) setError(plainError(cause));
+      if (!disposed) setError(errorText(cause));
     } finally {
       if (!disposed) setLoading(false);
     }
@@ -110,7 +105,7 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
       setLoading(true);
       await refresh(true);
     } catch (cause) {
-      setError(plainError(cause));
+      setError(errorText(cause));
     } finally {
       setSavingKey(false);
     }
@@ -136,7 +131,7 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
         fields: { feature: "connectors", action: "finished" },
       });
     } catch (cause) {
-      setError(plainError(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(null);
     }
@@ -182,7 +177,7 @@ export function AppsPanel(props: { query: string; pollEveryMs?: number }) {
       await window.sahkarmi.composio.disconnect(app.connectedAccountId);
       await refresh(true);
     } catch (cause) {
-      setError(plainError(cause));
+      setError(errorText(cause));
     } finally {
       setBusy(null);
     }

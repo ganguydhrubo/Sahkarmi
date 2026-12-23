@@ -68,11 +68,11 @@ import { SupportTicker } from "./components/SupportTicker";
 import { Toast } from "./components/Toast";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
 import { isEmptyCoworker } from "./empty-coworkers";
+import { failureNote } from "./failure-note";
 import { applyFeatures, featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
 import { hubEntry, hubOf, hubTabs, isHub, rememberHubTab } from "./hubs";
 import { t } from "./i18n";
-import { FAIL_WHY_KEYS } from "./i18n-failure";
 import { announceJobDone } from "./job-done";
 import { lastWorkStopped, newestDelivery } from "./last-work";
 import { loadComputerStep } from "./light-way";
@@ -1124,10 +1124,9 @@ export function App() {
           showBackupNote(event.botId, event.message);
         } else {
           // A plain line with one next step goes above the AI's own words.
-          const plain = event.reason ? t(FAIL_WHY_KEYS[event.reason]) : "";
           appendUiError(
             event.botId,
-            plain ? `${plain}\n\n${event.message}` : event.message,
+            event.message,
             vocab().ERROR_TITLES.error,
             undefined,
             event.reason,
@@ -2080,10 +2079,12 @@ export function App() {
     idPrefix = "ui-",
     fix?: BotMessage["fix"],
   ) {
+    // A note the app wrote itself (waiting, another AI took over) is already in plain words.
+    const said = status === noteTitle() ? { body: String(error) } : failureNote(error, fix);
     const note: BotMessage = {
       id: `${idPrefix}${Date.now()}-${Math.random()}`,
       author: "bot",
-      body: error instanceof Error ? error.message : String(error),
+      ...said,
       time: formatTime(new Date().toISOString()),
       status,
       ...(fix ? { fix } : {}),

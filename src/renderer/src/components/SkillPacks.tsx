@@ -7,6 +7,7 @@ import {
   type SkillPack,
   skillPackById,
 } from "../../../shared/skill-packs";
+import { errorText } from "../failure-note";
 import { type MessageKey, t, tCount } from "../i18n";
 
 /** The pack's title in the app language (its English one if a translation is missing). */
@@ -198,12 +199,7 @@ export function McpRecommendations(props: { skills: CustomSkill[] }) {
           : result.skipped.join("; ") || result.conflicts.join(", ") || null,
       );
     } catch (cause) {
-      setError(
-        (cause instanceof Error ? cause.message : String(cause)).replace(
-          /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,
-          "",
-        ),
-      );
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }

@@ -1,11 +1,12 @@
 import { createEffect, createSignal, For, on, Show } from "solid-js";
 import type { Routine, RoutineVersion, RoutineWebhookInfo } from "../../../shared/ipc";
 import { copyText } from "../clipboard";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { localeTag } from "./ScheduleControls";
 
 function message(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
+  return errorText(cause);
 }
 
 /** A webhook routine's private address, with copy, a new key and an example call. */

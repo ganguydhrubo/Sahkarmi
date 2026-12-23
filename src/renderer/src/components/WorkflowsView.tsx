@@ -34,6 +34,7 @@ import {
 } from "../../../shared/workflow-graph";
 import { WORKFLOW_TEMPLATES, workflowFromTemplate } from "../../../shared/workflow-templates";
 import type { BotProfile } from "../data";
+import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { BOX_KINDS, latestSteps, miniLayout, TONE_COLOR } from "../workflow/canvas-model";
 import { BoxIcon } from "../workflow/icons";
@@ -159,12 +160,6 @@ function toDraft(graph: WorkflowGraph): Draft {
     ...(graph.alertOnFail ? { alertOnFail: true } : {}),
     ...(graph.fromRoutineId ? { fromRoutineId: graph.fromRoutineId } : {}),
   };
-}
-
-function errorText(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error);
-  // Electron wraps errors from the main process; keep only the human sentence.
-  return raw.replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
 }
 
 function weekdayLabel(day: number): string {

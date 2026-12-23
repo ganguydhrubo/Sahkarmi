@@ -1,5 +1,6 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import type { BotSummary, BudgetSettings, SetBudgetInput } from "../../../shared/ipc";
+import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { t } from "../i18n";
 
@@ -35,7 +36,7 @@ export function BudgetSettingsPanel() {
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause));
     }
   }
 
