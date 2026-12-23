@@ -274,6 +274,7 @@ import { cleanUpRuntimes, markRuntimeStarted } from "./runtime-cleanup";
 import { createScreenTextReader, type ScreenTextReader, screenTextNote } from "./screen-text";
 import { ScreenWatch } from "./screen-watch";
 import { readSetupState, writeSetupState } from "./setup-store";
+import { SponsorService } from "./sponsor-service";
 import { StallWatch, setStallWatch } from "./stall-watch";
 import {
   APP_SCHEME,
@@ -4945,6 +4946,20 @@ if (!hasSingleInstanceLock) {
       updateService.on("status", forwardUpdateStatus);
       updateService.on("step", noteUpdateStep);
       updateService.start();
+      const sponsors = new SponsorService(app.getPath("userData"), {
+        enabled: app.isPackaged,
+        country: () => app.getLocaleCountryCode(),
+        language: () => usageEvents?.language() ?? "en",
+        note: (what, fields) => noteUsage(`sponsor_${what}`, fields),
+        open: (url) => shell.openExternal(url),
+      });
+      handleTrusted(IPC_CHANNELS.sponsorShow, (place: unknown) => sponsors.show(place));
+      handleTrusted(IPC_CHANNELS.sponsorNote, (what: unknown, place: unknown, id: unknown) =>
+        sponsors.note(what, place, id),
+      );
+      // Beside the update check, after the start; the service itself asks at most once a day.
+      setTimeout(() => void sponsors.refresh(), 60_000).unref?.();
+      setInterval(() => void sponsors.refresh(), 60 * 60_000).unref?.();
       const toolsDirectory = join(app.getPath("userData"), "tools");
       setToolsDirectory(toolsDirectory);
       setCliVersionCache(join(app.getPath("userData"), "cli-versions.json"));

@@ -29,6 +29,7 @@ import { notePick, preferredPick } from "../home-picks";
 import { type MessageKey, t } from "../i18n";
 import { clearMilestone, type Milestone, pendingMilestone, workingSince } from "../milestones";
 import type { MoneyTab } from "./MoneyView";
+import { SponsoredPlace } from "./SponsoredPlace";
 
 const MILESTONE_TEXT: Record<Milestone, MessageKey> = {
   "first-job": "milestoneFirstJob",
@@ -693,6 +694,9 @@ export function HomeView(props: {
   return (
     <section class="home-view" aria-labelledby="home-title">
       <div class="home-column">
+        <Show when={!guiding()}>
+          <SponsoredPlace place="home" />
+        </Show>
         <header class="home-header">
           <p class="home-date">
             <svg viewBox="0 0 24 24" aria-hidden="true">

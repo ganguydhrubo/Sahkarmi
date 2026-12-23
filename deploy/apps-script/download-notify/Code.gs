@@ -633,6 +633,7 @@ var USE_EVENTS = {
   unclean_exit: 1, crash: 1, resources: 1,
   // 0.41 and later.
   task_rated: 1, auto_run: 1, thing_changed: 1, approval_decided: 1, update_step: 1,
+  sponsor_shown: 1, sponsor_clicked: 1, sponsor_closed: 1,
   install_source: 1, first_task_shown: 1, share_clicked: 1, link_clicked: 1, notification: 1,
   came_back: 1, app_active: 1, app_closed: 1, question_answered: 1, question_skipped: 1,
   pro_interest: 1, pro_vote: 1, pro_price: 1, pro_button: 1, note_seen: 1, note_clicked: 1,
@@ -723,6 +724,7 @@ var USE_UPDATE_REASONS = {
   signature: 1, "file-in-use": 1, "disk-full": 1, "install-did-not-start": 1, "installer-code": 1,
   network: 1, "install-failed": 1, cancelled: 1, unsupported: 1, other: 1,
 };
+var USE_SPONSOR_PLACES = { home: 1, connections: 1, help: 1 };
 var USE_UPDATE_WHERE = { check: 1, download: 1, install: 1 };
 var USE_UPDATE_KINDS = {
   "http-400": 1, "http-401": 1, "http-403": 1, "http-404": 1, "http-407": 1, "http-408": 1,
@@ -1152,6 +1154,16 @@ function recordUsageEvents(props, data, sink) {
         case "note_clicked":
           if ((word = useWord(USE_NOTE_IDS, ev.id))) {
             addCapped(use, "notes", (p.id = word) + (ev.name === "note_seen" ? " seen" : " clicked"), 1);
+          }
+          break;
+        // 0.43 and later: the sponsored line. Only the sponsor's id and the place (A14).
+        case "sponsor_shown":
+        case "sponsor_clicked":
+        case "sponsor_closed":
+          if (typeof ev.sponsor === "string" && USE_SLUG.test(ev.sponsor) && (word = useWord(USE_SPONSOR_PLACES, ev.place))) {
+            p.sponsor = ev.sponsor;
+            p.place = word;
+            addCapped(use, "sponsors", ev.sponsor + " " + word + " " + ev.name.slice(8), 1);
           }
           break;
         case "handson_opened":

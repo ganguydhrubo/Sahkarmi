@@ -467,16 +467,16 @@
 }
 
 .memory-waiting {
-  margin: 4px 0;
-  border-radius: 12px;
+  margin: var(--space-1) 0;
+  border-radius: var(--radius-md);
   background: rgb(var(--ink-rgb) / 0.05);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
 
 .memory-waiting p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
 }
 
 .memory-versions summary {
@@ -485,12 +485,12 @@
 }
 
 .memory-versions ul {
-  margin: 4px 0;
-  padding-inline-start: 18px;
+  margin: var(--space-1) 0;
+  padding-inline-start: var(--space-4);
 }
 
 .memory-check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }

@@ -35,6 +35,7 @@ import { ApiIntegrationsPanel } from "./ApiIntegrationsPanel";
 import { AppsPanel } from "./AppsPanel";
 import { AssignButton } from "./AssignAccess";
 import { EmptyAction } from "./EmptyState";
+import { SponsoredPlace } from "./SponsoredPlace";
 import { Tip } from "./Tip";
 import { Dialog } from "./ui/Dialog";
 import "./marketplace.css";
@@ -534,6 +535,10 @@ export function MarketplaceView(props: {
               </For>
             </Show>
           </Show>
+        </Show>
+
+        <Show when={tab() === "all" && !searching()}>
+          <SponsoredPlace place="connections" />
         </Show>
 
         <Show when={shows("apps") && featureOn("integrations")}>

@@ -6,10 +6,12 @@
 // list of fields, and every field is one of: a whole number within a limit, true/false, a version
 // number, or a word from a fixed list. A value that does not fit is dropped; an event with a field
 // that is not on its list is dropped whole. There is no field that takes free text.
+
 import { renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AGENT_PROVIDERS } from "../shared/ipc";
 import { OWN_AI_PRESETS } from "../shared/own-ai-presets";
+import { SPONSOR_PLACES } from "../shared/sponsor";
 import { TURN_FAIL_REASONS } from "../shared/turn-failure";
 import { cleanCounts, MAX_COUNT_KEYS } from "../shared/usage-counts";
 import { JsonFile } from "./json-file";
@@ -385,6 +387,10 @@ export const USAGE_EVENT_RULES = {
   },
   first_task_shown: {},
   share_clicked: { place: word(["home", "settings", "about"]) },
+  // The id is one of the signed sponsor list on our own site; never anything typed (A14).
+  sponsor_shown: { sponsor: { kind: "slug" }, place: word(SPONSOR_PLACES) },
+  sponsor_clicked: { sponsor: { kind: "slug" }, place: word(SPONSOR_PLACES) },
+  sponsor_closed: { sponsor: { kind: "slug" }, place: word(SPONSOR_PLACES) },
   link_clicked: { which: word(USAGE_LINKS) },
   notification: { kind: word(USAGE_NOTIFICATION_KINDS), state: word(["shown", "clicked"]) },
   came_back: {

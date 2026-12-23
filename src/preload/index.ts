@@ -424,6 +424,10 @@ const sahkarmiApi: SahkarmiDesktopApi = {
       export: (input) => businessRecords("export", input),
     },
   },
+  sponsor: {
+    show: (place) => ipcRenderer.invoke(IPC_CHANNELS.sponsorShow, place),
+    note: (what, place, id) => ipcRenderer.invoke(IPC_CHANNELS.sponsorNote, what, place, id),
+  },
   marketplace: {
     installedSkills: () => ipcRenderer.invoke(IPC_CHANNELS.marketplaceInstalledSkills),
     installSkill: (skillId) => ipcRenderer.invoke(IPC_CHANNELS.marketplaceInstallSkill, skillId),

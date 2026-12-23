@@ -3252,7 +3252,7 @@
 /* A narrow window: the words alone fit on one line (R2 item 8). */
 @media (max-width: 900px) {
   .hub-tabs .work-switch {
-    gap: 14px;
+    gap: var(--space-3);
   }
 
   .hub-tabs .work-switch button svg {
@@ -6087,7 +6087,7 @@ time,
   justify-content: space-between;
   min-width: 0;
   margin: 0;
-  padding-inline: 4px;
+  padding-inline: var(--space-1);
 }
 
 /* The search button joins the places' row as an icon (Ctrl+K still opens it). */

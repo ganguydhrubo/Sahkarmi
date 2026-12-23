@@ -10,6 +10,7 @@ import {
   setTipsOff,
 } from "../onboarding";
 import type { CenterView } from "./Sidebar";
+import { SponsoredPlace } from "./SponsoredPlace";
 import "./help-page.css";
 
 // Help's own English words load with this panel, not in the first screen's script.
@@ -423,6 +424,8 @@ export function HelpPanel(props: HelpPanelProps) {
           </Show>
         </Show>
       </div>
+
+      <SponsoredPlace place="help" />
 
       <label class="help-tips-toggle">
         <input

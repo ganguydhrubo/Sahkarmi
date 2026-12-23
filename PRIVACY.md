@@ -50,6 +50,8 @@ Sahkarmi only sends data out in these cases:
   imports, voice and search models, and phone access through your own Tailscale. Each one only
   talks to its own service once you turn it on.
 - **Links you click** open in your normal browser.
+- **The sponsor file.** Once a day the app reads one small file from `sahkarmi.site`. It is a plain
+  request with nothing about you in it. Today there is no such file and no sponsored line.
 
 Local servers listen on this computer only (127.0.0.1).
 
@@ -90,6 +92,16 @@ What is sent, to the same address as before (the project's Google Apps Script re
       instant command or a coworker step
   13. **resources**, once a day: average and peak processor % and memory MB of the app (rounded),
       and the app's start time
+  14. **update_step**: an update was found, downloaded, installed or failed, with a reason from a
+      fixed list, the way it was installed and, for a failed install, the installer's exit code
+  15. **sponsor_shown**, **sponsor_clicked**, **sponsor_closed**: only if a sponsored line is
+      shown (see below): the sponsor's id and which of three places it was in
+
+**Sponsored lines.** Sahkarmi may one day show one line marked "Sponsored" on Home, Connections or
+Help. The same line is shown to everyone on that day; it is never chosen from what you do, type or
+own, and no advertising network is involved. A sponsor gets totals only. If you click, your browser
+opens a page on `sahkarmi.site` that passes you on to the sponsor with a random number made for that
+one click and kept nowhere. If you switch usage data off, nothing about it is counted.
 
 What is **never** sent: chat text, prompts, replies, file names, folder paths, web addresses,
 keys, passwords, account names, email addresses, coworker names, or anything else you typed,

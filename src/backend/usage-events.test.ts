@@ -85,6 +85,9 @@ const EXAMPLES: Record<UsageEventName, Record<string, string | number | boolean 
   thing_changed: { thing: "schedule", state: "added", from: "offer" },
   approval_decided: { decision: "allow", tool: "payment" },
   update_step: { step: "failed", reason: "install-failed" },
+  sponsor_shown: { sponsor: "example-one", place: "home" },
+  sponsor_clicked: { sponsor: "example-one", place: "help" },
+  sponsor_closed: { sponsor: "example-one", place: "connections" },
   handson_opened: { via: "shortcut", mode: "local" },
   handson_first_action: { kind: "instant" },
   install_source: {
@@ -172,8 +175,9 @@ describe("usage events: only fixed words and numbers can be sent", () => {
     for (const [name, rules] of Object.entries(USAGE_EVENT_RULES)) {
       for (const rule of Object.values(rules) as Array<{ kind: string }>) {
         expect(["int", "bool", "version", "word", "model", "slug", "week"]).toContain(rule.kind);
-        // A link tag (letters, digits, dashes, 40 at most) is allowed in install_source only.
-        if (rule.kind === "slug") expect(name).toBe("install_source");
+        // A short tag (letters, digits, dashes, 40 at most): the link a person came by, and the
+        // sponsor id of our own signed list. Nothing else.
+        if (rule.kind === "slug") expect(name).toMatch(/^(install_source|sponsor_\w+)$/);
       }
     }
   });

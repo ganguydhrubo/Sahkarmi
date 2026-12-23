@@ -34,6 +34,8 @@ export const IPC_CHANNELS = {
   openUrl: "app:open-url",
   usageCountGet: "app:usage-count-get",
   usageCountSet: "app:usage-count-set",
+  sponsorShow: "sponsor:show",
+  sponsorNote: "sponsor:note",
   usageSignalsGet: "app:usage-signals-get",
   usageSignalsSet: "app:usage-signals-set",
   usageSignalsNote: "app:usage-signals-note",
@@ -3635,6 +3637,17 @@ export interface SahkarmiDesktopApi {
    * App health and usage events, part of "Send anonymous usage data". Only counts and words from
    * fixed lists are kept; null in copies that never count.
    */
+  /** The sponsored places; empty until a signed list is on our own site. */
+  sponsor?: {
+    show: (
+      place: import("./sponsor").SponsorPlace,
+    ) => Promise<import("./sponsor").SponsorShown | null>;
+    note: (
+      what: import("./sponsor").SponsorNote,
+      place: import("./sponsor").SponsorPlace,
+      id: string,
+    ) => Promise<void>;
+  };
   usageSignals?: {
     get: () => Promise<"ask" | "on" | "off" | null>;
     set: (enabled: boolean) => Promise<"ask" | "on" | "off">;

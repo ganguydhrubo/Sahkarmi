@@ -50,3 +50,6 @@
 .handson-panel[data-phase="speaking"] .handson-panel-dot  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
 .handson-panel[data-phase="thinking"] .handson-panel-dot  # B0 part 3 (23 Dec): Open Dive is its own pop-up window; its card fills it, and the chat button shows always
 media (max-height: 780px)  # A13 points 3 to 5 (1caf2997): the menu shows two places in a row, so the short-window rule for it is gone
+.performance-recent  # Performance page (ae118f98): results are counted by coworker, AI and kind of work; the plain recent list is gone
+.performance-recent li  # Performance page (ae118f98): results are counted by coworker, AI and kind of work; the plain recent list is gone
+.performance-recent li[data-outcome="failed"]  # Performance page (ae118f98): results are counted by coworker, AI and kind of work; the plain recent list is gone
