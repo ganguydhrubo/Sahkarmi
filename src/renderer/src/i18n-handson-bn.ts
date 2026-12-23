@@ -107,6 +107,10 @@ export const handsOnBn: HandsOnDictionary = {
   featuresGroupWorkspace: "কাজের জায়গা",
   intelTeamTitle: "দলের কাজ",
   teamAis: "এই দলের AI",
+  packShare: "ফাইল হিসেবে শেয়ার করুন…",
+  packAdd: "ফাইল থেকে যোগ করুন…",
+  packSharedBy: "{name} শেয়ার করেছেন",
+  packSharedNoName: "কেউ শেয়ার করেছেন",
   intelWaysTitle: "শেখা কাজের উপায়",
   intelWaysHint:
     "একই ধরনের কাজ আগে হয়ে থাকলে আর কাজটা ঠিকমতো হলে লেখা হয়। পরের বার সহকর্মী এটা আগে পড়ে। যেকোনোটা বদলান বা মুছুন।",

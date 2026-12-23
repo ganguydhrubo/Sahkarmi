@@ -146,6 +146,13 @@ export default function CoworkersView(props: {
                   <Show when={roleLine(bot)}>
                     <p class="coworker-card-role">{roleLine(bot)}</p>
                   </Show>
+                  <Show when={bot.sharedBy !== undefined}>
+                    <p class="coworker-card-role">
+                      {bot.sharedBy
+                        ? t("packSharedBy", { name: bot.sharedBy })
+                        : t("packSharedNoName")}
+                    </p>
+                  </Show>
                   <Show when={skill()}>
                     {(text) => (
                       <button

@@ -511,6 +511,7 @@ export class BotStore {
     if (input.avatarColor !== undefined) bot.avatarColor = input.avatarColor;
     if (input.avatarModel !== undefined) bot.avatarModel = input.avatarModel;
     if (input.template !== undefined) bot.template = { ...input.template };
+    if (input.sharedBy !== undefined) bot.sharedBy = input.sharedBy.slice(0, 60);
     bot.updatedAt = new Date().toISOString();
     await this.#persist();
     return { ...bot };
@@ -797,6 +798,7 @@ function isStoredBot(value: unknown): value is StoredBot {
     isAvatarColor(value.avatarColor) &&
     optional(value.avatarModel, isCrewAvatar, true) &&
     optional(value.template, isBotTemplateRef, false) &&
+    optional(value.sharedBy, isText, false) &&
     optional(value.pendingRuntime, isPendingRuntime, true) &&
     optional(value.folderId, isText, true) &&
     optional(value.branchedFrom, isBranchOrigin, true)

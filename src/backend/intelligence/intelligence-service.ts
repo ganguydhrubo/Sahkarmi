@@ -522,6 +522,33 @@ export class IntelligenceService {
       .map(({ id, title, steps, uses, updatedAt }) => ({ id, title, steps, uses, updatedAt }));
   }
 
+  /** Ways of working that came in a file (C8). They stay the person's own: never rewritten. */
+  addPlaybooks(workspaceIdInput: string, ways: Array<{ title: string; steps: string[] }>): void {
+    const db = this.#open();
+    if (!db) return;
+    const workspaceId = this.#workspace(workspaceIdInput);
+    const books = this.#playbooks(db, workspaceId);
+    const now = this.#now();
+    for (const { title, steps } of ways) {
+      if (findPlaybook(books, title, now)) continue;
+      books.push({
+        id: `pb-${randomUUID()}`,
+        title,
+        picture: pictureOf(title),
+        steps,
+        traps: [],
+        took: steps.length,
+        minutes: null,
+        uses: 0,
+        fails: 0,
+        updatedAt: now,
+        lastUsedAt: null,
+        own: true,
+      });
+    }
+    this.#savePlaybooks(db, workspaceId, books);
+  }
+
   /** The person's own correction; an empty list deletes it. */
   correctPlaybook(input: { workspaceId?: string | null; id: string; steps: string[] }): boolean {
     const db = this.#open();

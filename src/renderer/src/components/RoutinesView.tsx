@@ -218,6 +218,8 @@ export function RoutinesView(props: {
   onRunNow: (routineId: string) => Promise<void>;
   /** Whose automatic rules are shown under the routines (A11 G4). */
   workspaceId?: string | null;
+  /** Shares a routine and its coworkers as one small file (C8). */
+  onShare?: (routineId: string) => void;
   onRerunFrom: (runId: string, stepId: string) => Promise<void>;
 }) {
   const [selectedId, setSelectedId] = createSignal<string | null>(null);
@@ -945,6 +947,14 @@ export function RoutinesView(props: {
                                 >
                                   {t("routineEdit")}
                                 </button>
+                                <Show when={props.onShare}>
+                                  <button
+                                    type="button"
+                                    onClick={() => props.onShare?.(routine().id)}
+                                  >
+                                    {t("packShare")}
+                                  </button>
+                                </Show>
                                 <button
                                   type="button"
                                   onClick={() =>

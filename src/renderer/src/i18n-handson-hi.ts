@@ -107,6 +107,10 @@ export const handsOnHi: HandsOnDictionary = {
   featuresGroupWorkspace: "कार्यक्षेत्र",
   intelTeamTitle: "टीम का काम",
   teamAis: "इस टीम के AI",
+  packShare: "फ़ाइल के रूप में साझा करें…",
+  packAdd: "फ़ाइल से जोड़ें…",
+  packSharedBy: "{name} ने साझा किया",
+  packSharedNoName: "किसी ने साझा किया",
   intelWaysTitle: "सीखे हुए काम के तरीके",
   intelWaysHint:
     "जब वैसा ही काम पहले हुआ हो और काम सही हो जाए, तब लिखा जाता है। अगली बार सहकर्मी इसे पहले पढ़ता है। किसी को भी बदलें या हटाएँ।",

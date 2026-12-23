@@ -245,6 +245,7 @@ import {
   exportSahkarmiData,
   readStorageUsage,
 } from "./maintenance-service";
+import { packPathIn, registerPackIpc } from "./packs";
 import { type PhoneChannels, setUpPhoneChannels } from "./phone-channels";
 import { detectRealtimeModel } from "./realtime-models";
 import {
@@ -551,6 +552,14 @@ let phoneChannels: PhoneChannels | null = null;
 let hostServer: HostServer | null = null;
 /** Started by Windows at sign-in for Sahkarmi Host: stay in the tray until the owner opens it. */
 const startedInBackground = process.argv.includes("--background");
+/** A shared file the person double-clicked, until the window asks for it. Nothing is added by it. */
+let waitingPack: string | null = packPathIn(process.argv);
+
+function offerPack(path: string | null): void {
+  if (!path) return;
+  waitingPack = path;
+  mainWindow?.webContents.send(IPC_CHANNELS.packsWaitingEvent);
+}
 let usageService: UsageService | null = null;
 let intelligenceService: IntelligenceService | null = null;
 /** The latest run of each scheduled job that went to another coworker, for its Undo. */
@@ -3961,11 +3970,18 @@ if (!hasSingleInstanceLock) {
   // Starting Sahkarmi again brings this copy's window forward instead.
   app.on("second-instance", (_event, argv) => {
     // The website's "Open Sahkarmi" link: only its short tags are read (usage-depth.ts).
+    offerPack(packPathIn(Array.isArray(argv) ? argv : []));
     for (const arg of Array.isArray(argv) ? argv : []) {
       if (typeof arg !== "string" || !arg.startsWith("sahkarmi://")) continue;
       const link = usageDepth?.installLink(arg);
       appLog.write("info", "app link opened", { known: Boolean(link), ready: Boolean(usageDepth) });
     }
+    openMainWindow();
+  });
+  // Mac: a double-clicked Sahkarmi file.
+  app.on("open-file", (event, path) => {
+    event.preventDefault();
+    offerPack(packPathIn([path]));
     openMainWindow();
   });
   app.on("open-url", (event, url) => {
@@ -4816,6 +4832,54 @@ if (!hasSingleInstanceLock) {
       });
       handleTrusted(IPC_CHANNELS.rulesDelete, (id: unknown) =>
         rules.remove(requireString(id, "id")),
+      );
+      const ownSkills = new CustomSkills(store.sharedRoot);
+      registerPackIpc(
+        {
+          sharedRoot: store.sharedRoot,
+          listBots: () => service.listBots(),
+          createBot: (workspaceId, about) => service.createBot(workspaceId, undefined, about),
+          updateBot: (input) => service.updateBot(input),
+          deleteBot: (botId) => service.deleteBot(botId),
+          routines: () => routines.state().routines,
+          saveRoutine: (input) => routines.save(input),
+          rules: (workspaceId) => rules.list(workspaceId),
+          saveRule: (rule) => rules.save(rule),
+          ownSkills: async () => {
+            const pasted = (await ownSkills.list()).filter((skill) => skill.source === "pasted");
+            return Promise.all(
+              pasted.map(async (skill) => ({
+                name: skill.name,
+                text: await readFile(join(store.sharedRoot, skill.sharedPath), "utf8"),
+              })),
+            );
+          },
+          addSkill: (text) => ownSkills.addFromText(text),
+          ways: (workspaceId) => intelligence.playbooks(workspaceId),
+          addWays: (workspaceId, ways) => intelligence.addPlaybooks(workspaceId, ways),
+          appsOf: async (bot) => {
+            const items = overviewDeps ? await resourceOverview(overviewDeps) : [];
+            return items
+              .filter(
+                (item) =>
+                  item.available &&
+                  item.kind !== "skill" &&
+                  accessAllows(item.access, {
+                    botId: bot.id,
+                    workspaceId: bot.workspaceId,
+                    provider: providerForModel(bot.model),
+                    isCeo: false,
+                  }),
+              )
+              .map((item) => item.name);
+          },
+        },
+        () => mainWindow,
+        () => {
+          const path = waitingPack;
+          waitingPack = null;
+          return path;
+        },
       );
       service.attachLessons(
         (input) => intelligence.lessonsFor(input),

@@ -1,6 +1,7 @@
 import type { AutomaticRule } from "./automatic-rules";
 import type { BoardDesktopApi, BoardState } from "./board";
 import type { IntelligenceDesktopApi } from "./intelligence";
+import type { PacksApi } from "./pack";
 import type { PracticeJob } from "./ready-jobs";
 import type { ResourceAccess, ResourceKind } from "./resource-access";
 import type { TeachStep } from "./teach";
@@ -160,6 +161,12 @@ export const IPC_CHANNELS = {
   schedulesDelete: "schedules:delete",
   schedulesRunNow: "schedules:run-now",
   schedulesSetSendToPhone: "schedules:set-send-to-phone",
+  packsDraft: "packs:draft",
+  packsSave: "packs:save",
+  packsOpen: "packs:open",
+  packsWaiting: "packs:waiting",
+  packsWaitingEvent: "packs:waiting-event",
+  packsAdd: "packs:add",
   rulesList: "rules:list",
   rulesSave: "rules:save",
   rulesDelete: "rules:delete",
@@ -855,6 +862,8 @@ export interface BotSummary {
   avatarColor: BotAvatarColor;
   avatarModel?: CrewAvatar | null;
   template?: BotTemplateRef;
+  /** Came in a file from someone else: the name they typed ("" when they gave none). */
+  sharedBy?: string;
   publishingAccounts?: PublishingAccount[];
   pendingRuntime?: PendingBotRuntime | null;
   folderId?: string | null;
@@ -1115,6 +1124,8 @@ export interface UpdateBotInput {
   avatarColor?: BotAvatarColor;
   avatarModel?: CrewAvatar | null;
   template?: BotTemplateRef;
+  /** Set by the app when a coworker comes from a file; never read from the window. */
+  sharedBy?: string;
 }
 
 export interface WorkspaceSummary {
@@ -3422,6 +3433,7 @@ export interface SahkarmiDesktopApi {
   business: BusinessDesktopApi;
   marketplace: MarketplaceDesktopApi;
   schedules: SchedulesDesktopApi;
+  packs: PacksApi;
   rules: AutomaticRulesApi;
   routines: RoutinesDesktopApi;
   files: FilesDesktopApi;

@@ -71,6 +71,7 @@ export interface BotProfile {
   preview: string;
   updatedAt?: string | null;
   template?: BotTemplateRef;
+  sharedBy?: string;
   publishingAccounts?: PublishingAccount[];
   /** Model or effort picked mid-turn; applied when the next turn starts. */
   pendingRuntime?: PendingBotRuntime | null;

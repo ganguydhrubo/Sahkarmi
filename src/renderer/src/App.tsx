@@ -52,6 +52,7 @@ import type {
 import { DEFAULT_MODEL_FOR_PROVIDER, PROVIDER_LABELS, providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
 import type { MemoryCrowd } from "../../shared/memory-crowd";
+import type { Pack, PackSource } from "../../shared/pack";
 import type { PracticeJob, ReadyJob } from "../../shared/ready-jobs";
 import { isTeammateReply } from "../../shared/teammate-reply";
 import { vocab } from "./activity-vocab";
@@ -275,6 +276,7 @@ const UpdateControl = lazy(() =>
 const PerformanceView = lazy(() =>
   import("./components/PerformanceView").then((module) => ({ default: module.PerformanceView })),
 );
+const PackSheet = lazy(() => import("./components/PackSheet"));
 const TeamAiSheet = lazy(() => import("./components/TeamAiSheet"));
 const NewCoworkerDialog = lazy(() => import("./components/NewCoworkerDialog"));
 const NOTHING_LEARNED: AfterTask = { next: null, days: 0 };
@@ -1505,6 +1507,23 @@ export function App() {
     selectBot(first);
     setTeamAis({ fresh: ids });
   }
+
+  /** The sheet that shares a coworker as a file, or shows a file before it is added (C8). */
+  const [packSheet, setPackSheet] = createSignal<{ source?: PackSource; pack?: Pack } | null>(null);
+  const showPack = (read: Promise<Pack | null> | undefined) =>
+    void read
+      ?.then((pack) => pack && setPackSheet({ pack }))
+      .catch(async (error) => {
+        const { errorText } = await import("./failure-note");
+        showToast({ text: errorText(error), tone: "error" });
+      });
+  const openPackFile = () => showPack(window.sahkarmi.packs?.open());
+  onMount(() => {
+    const read = () => showPack(window.sahkarmi.packs?.waiting());
+    read();
+    const stop = window.sahkarmi.packs?.onWaiting(read);
+    onCleanup(() => stop?.());
+  });
 
   /** The sheet "AIs for this team"; `fresh` are coworkers just made together (A12 point 3). */
   const [teamAis, setTeamAis] = createSignal<{ fresh?: string[] } | null>(null);
@@ -2820,6 +2839,8 @@ export function App() {
                 onRenameWorkspace={renameWorkspace}
                 onDeleteWorkspace={deleteWorkspace}
                 onOpenTeamAis={() => setTeamAis({})}
+                onShareBot={(botId) => setPackSheet({ source: { kind: "coworker", botId } })}
+                onAddFromFile={openPackFile}
                 onSetWorkspaceCeo={setWorkspaceCeo}
                 onCreateFolder={createFolder}
                 onRenameFolder={renameFolder}
@@ -3160,6 +3181,7 @@ export function App() {
                 <Match when={view() === "routines"}>
                   <RoutinesView
                     workspaceId={workspaces().activeWorkspaceId}
+                    onShare={(id) => setPackSheet({ source: { kind: "routine", id } })}
                     state={routines()}
                     bots={botList()}
                     onSave={(input) => routineAction(window.sahkarmi.routines.save(input))}
@@ -3736,6 +3758,25 @@ export function App() {
             </Show>
             {/* One toast for the whole app (P1-9): deletes with Undo, failed saves, notices. */}
             <Toast />
+            <Show when={packSheet()}>
+              {(sheet) => (
+                <Suspense>
+                  <PackSheet
+                    source={sheet().source}
+                    pack={sheet().pack}
+                    workspace={{
+                      id: workspaces().activeWorkspaceId,
+                      name: activeWorkspace()?.name ?? "",
+                    }}
+                    onAdded={(added) => {
+                      const first = added.botIds[0];
+                      if (first) selectBot(first);
+                    }}
+                    onClose={() => setPackSheet(null)}
+                  />
+                </Suspense>
+              )}
+            </Show>
             <Show when={teamAis()}>
               {(sheet) => (
                 <Suspense>
@@ -3792,6 +3833,7 @@ function toBotProfile(summary: BotSummary): BotProfile {
     threadId: summary.threadId,
     updatedAt: summary.updatedAt,
     template: summary.template,
+    sharedBy: summary.sharedBy,
     publishingAccounts: summary.publishingAccounts,
     avatarShape: summary.avatarShape ?? "blob",
     avatarColor,

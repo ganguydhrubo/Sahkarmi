@@ -53,6 +53,13 @@ electronLanguages:
   - tr
   - zh-CN
   - zh-TW
+# A shared coworker or routine (C8): a double click opens it in Sahkarmi, which only shows it.
+fileAssociations:
+  - ext: sahkarmi
+    name: Sahkarmi file
+    description: Sahkarmi file
+    role: Editor
+
 # The Chromium licence ships once, under resources/licenses (scripts/after-pack.cjs).
 afterPack: ./scripts/after-pack.cjs
 

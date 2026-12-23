@@ -247,6 +247,9 @@ interface SidebarProps {
   onRenameWorkspace: (workspaceId: string, name: string) => Promise<void>;
   onDeleteWorkspace?: (input: DeleteWorkspaceInput) => Promise<void>;
   onOpenTeamAis?: () => void;
+  /** Shares a coworker as one small file (C8). */
+  onShareBot?: (botId: string) => void;
+  onAddFromFile?: () => void;
   onSetWorkspaceCeo?: (workspaceId: string, botId: string | null) => Promise<void>;
   onCreateFolder?: (input: CreateFolderInput) => Promise<void>;
   onRenameFolder?: (folderId: string, name: string) => Promise<void>;
@@ -1755,6 +1758,19 @@ export function Sidebar(props: SidebarProps) {
                       <EditIcon /> {t("teamAis")}
                     </button>
                   </Show>
+                  <Show when={props.onAddFromFile}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="workspace-menu-item"
+                      onClick={() => {
+                        setWorkspaceMenuOpen(false);
+                        props.onAddFromFile?.();
+                      }}
+                    >
+                      <PlusIcon /> {t("packAdd")}
+                    </button>
+                  </Show>
                 </>
               }
             >
@@ -2244,6 +2260,15 @@ export function Sidebar(props: SidebarProps) {
                         <EditIcon />
                         <span>{t("editCoworker")}</span>
                       </button>
+                      <Show when={props.onShareBot}>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => closeThen((botId) => props.onShareBot?.(botId))}
+                        >
+                          <span>{t("packShare")}</span>
+                        </button>
+                      </Show>
                       <button
                         type="button"
                         role="menuitem"

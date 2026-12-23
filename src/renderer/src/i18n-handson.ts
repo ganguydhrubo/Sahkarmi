@@ -109,6 +109,10 @@ export const handsOnEn = {
   featuresGroupWorkspace: "Workspace",
   intelTeamTitle: "Team performance",
   teamAis: "AIs for this team",
+  packShare: "Share as a file…",
+  packAdd: "Add from a file…",
+  packSharedBy: "Shared by {name}",
+  packSharedNoName: "Shared by someone",
   intelWaysTitle: "Ways of working it learned",
   intelWaysHint:
     "Written after a task that worked, when the same kind came before. The coworker reads it first next time. Change or delete any of them.",
