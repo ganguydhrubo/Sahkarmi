@@ -19,7 +19,8 @@ void loadHelpWords();
 const SCREEN_HELP: Record<Exclude<CenterView, HubId>, { title: MessageKey; body: MessageKey }> = {
   home: { title: "navHome", body: "helpAHome" },
   features: { title: "navAllFeatures", body: "teamOptFeaturesLine" },
-  intelligence: { title: "setIntelligence", body: "setDescIntelligence" },
+  performance: { title: "performanceTitle", body: "performanceIntro" },
+  intelligence: { title: "learnedTitle", body: "setDescIntelligence" },
   coworker: { title: "team", body: "screenCoworker" },
   tasks: { title: "navTasks", body: "screenTasks" },
   board: { title: "navBoard", body: "boardWelcomeBody" },

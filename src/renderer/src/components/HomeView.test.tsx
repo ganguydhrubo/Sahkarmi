@@ -147,6 +147,19 @@ describe("Home", () => {
     expect(screen.queryByRole("button", { name: "Show me around" })).toBeNull();
   });
 
+  it("says how many AIs are ready and how many are still being checked (A14 row 6)", () => {
+    const ai = (id: "claude" | "codex" | "cursor", state: "available" | "checking") => ({
+      id,
+      state,
+      version: null,
+      message: null,
+    });
+    show({
+      providers: [ai("claude", "available"), ai("codex", "available"), ai("cursor", "checking")],
+    });
+    expect(screen.getByText("AIs ready: 2 · Checking: 1…")).toBeInTheDocument();
+  });
+
   it("fills the box from a ready job, suggests the right coworker and sends on Start", async () => {
     const { onSend, onOpenCoworker } = show();
     expect(

@@ -44,7 +44,7 @@ function Table(props: { title: string; rows: PerformanceRow[] }) {
 }
 
 /** How coworker turns went on this PC. The numbers come from a local file only. */
-export function PerformanceView() {
+export function PerformanceView(props: { page?: boolean }) {
   const [summary, setSummary] = createSignal<PerformanceSummary | null>(null);
   const load = async () => {
     try {
@@ -58,7 +58,9 @@ export function PerformanceView() {
   return (
     <section class="performance-view" aria-label={t("performanceTitle")}>
       <div class="performance-head">
-        <h3>{t("performanceTitle")}</h3>
+        <Show when={props.page} fallback={<h3>{t("performanceTitle")}</h3>}>
+          <h1>{t("performanceTitle")}</h1>
+        </Show>
         <button type="button" onClick={() => void load()}>
           {t("performanceRefresh")}
         </button>

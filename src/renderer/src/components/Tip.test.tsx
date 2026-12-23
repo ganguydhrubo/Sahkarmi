@@ -32,6 +32,15 @@ describe("one-time tips", () => {
     expect(onboardingState().seenTips).toEqual(["a"]);
   });
 
+  it("can be one small closed line, so nothing stands between the answer and the box", () => {
+    render(() => <Tip id="a" text="tipChatFollowUp" folded="tipWriting" />);
+    settle();
+    const fold = screen.getByText("Writing tips").closest("details") as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    fireEvent.click(fold.querySelector(".feature-tip-ok") as HTMLElement);
+    expect(screen.queryByText("Writing tips")).toBeNull();
+  });
+
   it("show one at a time; the next waits until the first closes", () => {
     render(() => (
       <>

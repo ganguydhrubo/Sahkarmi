@@ -110,6 +110,7 @@ export type CenterView =
   | "schedules"
   | "routines"
   | "usage"
+  | "performance"
   | "business"
   | "marketplace"
   // Apps, web APIs and skills in one place (A14 row 2; C0b builds its own page here).

@@ -62,7 +62,12 @@ export const GO_TO_VIEWS: Array<{
   { view: "routines", label: "navRoutines", feature: "schedules", aliases: ["automation"] },
   { view: "workflows", label: "navWorkflows", aliases: ["automation", "canvas"] },
   { view: "usage", label: "navUsage", feature: "model-usage", aliases: ["tokens", "cost"] },
-  { view: "intelligence", label: "setIntelligence", aliases: ["forecast", "track record"] },
+  { view: "performance", label: "performanceTitle", aliases: ["speed", "success rate"] },
+  {
+    view: "intelligence",
+    label: "learnedTitle",
+    aliases: ["intelligence", "forecast", "track record"],
+  },
   { view: "business", label: "navBusiness", feature: "business-targets", aliases: ["targets"] },
   { view: "marketplace", label: "navMarketplace", feature: "marketplace", aliases: ["store"] },
 ];

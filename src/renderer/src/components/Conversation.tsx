@@ -3725,6 +3725,7 @@ export function Conversation(props: ConversationProps) {
         </div>
         <Tip
           id="chat-follow-up"
+          folded="tipWriting"
           text="tipChatFollowUp"
           when={
             !props.pendingApprovals?.length &&

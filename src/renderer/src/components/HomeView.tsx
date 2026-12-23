@@ -12,6 +12,7 @@ import {
   Suspense,
 } from "solid-js";
 import type {
+  AgentProviderStatus,
   ApprovalRequest,
   DraftAttachment,
   HomeUnderstanding,
@@ -205,6 +206,8 @@ export function HomeView(props: {
   onOpenSchedules?: () => void;
   /** The AI a coworker uses, as a short name ("Free AI"); shown beside Auto-assign. */
   modelLabel?: (botId: string) => string | null;
+  /** The AIs and their state, for "AIs ready: 2 · Checking: 1…". */
+  providers?: AgentProviderStatus[];
   /** A small live Office, given while any coworker works (Part F4). */
   officeStrip?: JSX.Element;
   /** "Try this" (Part F6), given by App. */
@@ -640,6 +643,19 @@ export function HomeView(props: {
     </Show>
   );
 
+  /** A start in plain sight: which AIs can work now, which are still being checked (A14 row 6). */
+  const aiLine = () => {
+    const count = (state: AgentProviderStatus["state"]) =>
+      props.providers?.filter((item) => item.state === state).length ?? 0;
+    const [ready, checking] = [count("available"), count("checking")];
+    return [
+      ready && t("homeAisReady", { count: String(ready) }),
+      checking && t("homeAisChecking", { count: String(checking) }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
+
   return (
     <section class="home-view" aria-labelledby="home-title">
       <div class="home-column">
@@ -828,6 +844,7 @@ export function HomeView(props: {
             </button>
           </div>
         </form>
+        <Show when={aiLine()}>{(line) => <p class="home-power-hint home-ais">{line()}</p>}</Show>
 
         <Show when={error()}>
           <p class="center-view-error" role="alert">

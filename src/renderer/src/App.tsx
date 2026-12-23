@@ -263,6 +263,9 @@ const UpdateControl = lazy(() =>
   import("./components/UpdateControl").then((module) => ({ default: module.UpdateControl })),
 );
 // Part F1: one next-step offer after a finished task; the rules load only then.
+const PerformanceView = lazy(() =>
+  import("./components/PerformanceView").then((module) => ({ default: module.PerformanceView })),
+);
 const NewCoworkerDialog = lazy(() => import("./components/NewCoworkerDialog"));
 const NOTHING_LEARNED: AfterTask = { next: null, days: 0 };
 
@@ -2782,6 +2785,7 @@ export function App() {
                       )?.ceoBotId ?? null
                     }
                     pendingApprovals={needsYou()}
+                    providers={agentStatus().providers}
                     busyBotIds={Object.entries(coworkerStatuses())
                       .filter(([, status]) => status === "working")
                       .map(([botId]) => botId)}
@@ -3069,13 +3073,20 @@ export function App() {
                     }
                   />
                 </Match>
+                <Match when={view() === "performance"}>
+                  <div class="center-view">
+                    <div class="center-view-body">
+                      <PerformanceView page />
+                    </div>
+                  </div>
+                </Match>
                 <Match when={view() === "intelligence"}>
                   <section
                     class="center-view intelligence-view"
                     aria-labelledby="intelligence-heading"
                   >
                     <header class="center-view-header window-drag">
-                      <h1 id="intelligence-heading">{t("setIntelligence")}</h1>
+                      <h1 id="intelligence-heading">{t("learnedTitle")}</h1>
                     </header>
                     <div class="center-view-body">
                       <Suspense>

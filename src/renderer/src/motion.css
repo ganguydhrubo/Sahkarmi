@@ -1161,6 +1161,7 @@
 .conversation-scroll .conversation-day,
 .composer-wrap > .composer,
 .composer-wrap > .feature-tip,
+.composer-wrap > .feature-tip-fold,
 .composer-wrap > .approval-dock {
   box-sizing: border-box;
   width: 100%;
@@ -1310,6 +1311,17 @@
 /* A tip beside the message box is one small line attached to it (owner, 18 Dec): the words on
    one line (the whole tip on hover or focus), Got it and Turn off tips small at its end. Hidden
    while recording. */
+.composer-wrap > .feature-tip-fold {
+  padding: 0 4px 4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.feature-tip-fold > summary {
+  width: max-content;
+  cursor: pointer;
+}
+
 .composer-wrap > .feature-tip {
   display: flex;
   align-items: center;

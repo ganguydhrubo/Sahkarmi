@@ -22,6 +22,8 @@ export function Tip(props: {
   params?: Record<string, string>;
   /** Show only while this is true, e.g. "the first approval is on screen". */
   when?: boolean;
+  /** One small closed line with this name; the tip opens on a click (A14 row 9). */
+  folded?: MessageKey;
 }) {
   const [settled, setSettled] = createSignal(false);
   onMount(() => {
@@ -39,29 +41,39 @@ export function Tip(props: {
     markTipSeen(props.id);
     releaseTip(props.id);
   };
+  const box = () => (
+    <aside class="feature-tip" role="note" data-tip={props.id}>
+      <span class="feature-tip-icon" aria-hidden="true">
+        💡
+      </span>
+      <p title={t(props.text, props.params)}>{t(props.text, props.params)}</p>
+      <div class="feature-tip-actions">
+        <button type="button" class="feature-tip-ok" onClick={close}>
+          {t("tipGotIt")}
+        </button>
+        <button
+          type="button"
+          class="feature-tip-off"
+          onClick={() => {
+            close();
+            setTipsOff(true);
+          }}
+        >
+          {t("tipTurnOff")}
+        </button>
+      </div>
+    </aside>
+  );
   return (
     <Show when={visible()}>
-      <aside class="feature-tip" role="note" data-tip={props.id}>
-        <span class="feature-tip-icon" aria-hidden="true">
-          💡
-        </span>
-        <p title={t(props.text, props.params)}>{t(props.text, props.params)}</p>
-        <div class="feature-tip-actions">
-          <button type="button" class="feature-tip-ok" onClick={close}>
-            {t("tipGotIt")}
-          </button>
-          <button
-            type="button"
-            class="feature-tip-off"
-            onClick={() => {
-              close();
-              setTipsOff(true);
-            }}
-          >
-            {t("tipTurnOff")}
-          </button>
-        </div>
-      </aside>
+      <Show when={props.folded} fallback={box()}>
+        {(name) => (
+          <details class="feature-tip-fold">
+            <summary>{t(name())}</summary>
+            {box()}
+          </details>
+        )}
+      </Show>
     </Show>
   );
 }
