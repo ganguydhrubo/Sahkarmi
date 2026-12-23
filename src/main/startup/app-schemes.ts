@@ -54,14 +54,14 @@ export interface AttachmentSources {
 
 export interface CoworkerFolders {
   botsRoot: string;
-  sharedRoot: string;
+  sharedRoots: () => string[];
   /** A result a coworker saved somewhere else, recorded by the backend (A13 point 35). */
   isResultFile?: (path: string) => boolean;
 }
 
 function mayServe(path: string, folders: CoworkerFolders): boolean {
   return (
-    isUnderRoots(path, [folders.botsRoot, folders.sharedRoot]) ||
+    isUnderRoots(path, [folders.botsRoot, ...folders.sharedRoots()]) ||
     folders.isResultFile?.(path) === true
   );
 }

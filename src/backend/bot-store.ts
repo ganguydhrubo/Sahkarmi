@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readdirSync, statSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import {
@@ -31,6 +32,15 @@ import {
   type WorkspaceSummary,
 } from "../shared/ipc";
 import { isRecord } from "./protocol";
+import type { LearnedPlaces } from "./skill-library";
+import {
+  crossing,
+  folderName,
+  type Place,
+  type PlaceState,
+  placeAt,
+  placeKeys,
+} from "./workspace-places";
 
 /** A coworker as kept in bots.json; the same shape the renderer sees. */
 type StoredBot = BotSummary;
@@ -44,6 +54,8 @@ interface StoredState {
   workspaces: WorkspaceSummary[];
   folders: SidebarFolder[];
   bots: StoredBot[];
+  /** Whose files lie where (workspace-places.ts); absent until the first start of 0.43. */
+  walls?: PlaceState;
 }
 
 const MAX_FOLDERS = 200;
@@ -160,6 +172,7 @@ const DIR_MODE = 0o700;
 export class BotStore {
   readonly #statePath: string;
   readonly #botsRoot: string;
+  readonly #appRoot: string;
   readonly #sharedRoot: string;
   readonly #downloadsRoot: string;
   #state: StoredState = emptyState();
@@ -168,6 +181,7 @@ export class BotStore {
 
   constructor(userDataPath: string, homePath: string) {
     const appRoot = join(homePath, "Sahkarmi");
+    this.#appRoot = appRoot;
     this.#statePath = join(userDataPath, "bots.json");
     this.#botsRoot = join(appRoot, "Coworkers");
     this.#sharedRoot = join(appRoot, "Shared");
@@ -178,7 +192,7 @@ export class BotStore {
     return dirname(this.#statePath);
   }
 
-  /** The folder every coworker can read and write. */
+  /** The first workspace's Shared folder; the skills of all workspaces are in it. */
   get sharedRoot(): string {
     return this.#sharedRoot;
   }
@@ -190,6 +204,97 @@ export class BotStore {
 
   get downloadsRoot(): string {
     return this.#downloadsRoot;
+  }
+
+  #walls(): PlaceState {
+    this.#state.walls ??= {
+      home: this.#state.workspaces[0]?.id ?? DEFAULT_WORKSPACE_ID,
+      splitAt: Date.now(),
+      places: {},
+    };
+    const walls = this.#state.walls;
+    for (const { id, name } of this.#state.workspaces) {
+      if (id !== walls.home) walls.places[id] ??= { folder: folderName(name, id) };
+    }
+    return walls;
+  }
+
+  /** The Shared and Downloads folder of a workspace; without one, of the workspace on screen. */
+  placeIn(workspaceId: string = this.#state.activeWorkspaceId): Place {
+    return placeAt(this.#appRoot, placeKeys(this.#walls(), workspaceId)[0] ?? null);
+  }
+
+  #workspaceIdOf(botId: string | null | undefined): string {
+    const bot = botId ? this.#state.bots.find((candidate) => candidate.id === botId) : null;
+    return bot?.workspaceId ?? this.#state.activeWorkspaceId;
+  }
+
+  placeOf(botId: string | null | undefined): Place {
+    return this.placeIn(this.#workspaceIdOf(botId));
+  }
+
+  /** Every shared folder this coworker may use: its workspace's, and those that joined it. */
+  sharedRootsOf(botId: string | null | undefined): string[] {
+    const keys = placeKeys(this.#walls(), this.#workspaceIdOf(botId));
+    return keys.map((key) => placeAt(this.#appRoot, key).shared);
+  }
+
+  /** The Shared folders of all workspaces (the owner's own view, storage, clean-up). */
+  allShared(): string[] {
+    const walls = this.#walls();
+    const folders = [null, ...Object.values(walls.places).map((place) => place.folder)];
+    return folders.map((folder) => placeAt(this.#appRoot, folder).shared);
+  }
+
+  /** Where the playbooks a coworker may use lie; without one, those of the workspace on screen. */
+  learnedPlaces(botId: string | null = null): LearnedPlaces {
+    const shared = [...new Set([...this.sharedRootsOf(botId), this.#sharedRoot])];
+    return { shared, may: (path) => this.crossing(botId, [path]) === null };
+  }
+
+  /** The first workspace's Shared folder when it still has files of before the walls, for others. */
+  olderShared(): string | null {
+    const walls = this.#walls();
+    if (this.#state.activeWorkspaceId === walls.home) return null;
+    const own = new Set(["Skills", "Transfers", "Exports"]);
+    try {
+      const names = readdirSync(this.#sharedRoot).filter((name) => !own.has(name));
+      const old = names.some(
+        (name) => statSync(join(this.#sharedRoot, name)).birthtimeMs <= walls.splitAt,
+      );
+      return old ? this.#sharedRoot : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The name of the other workspace whose files this touches, or null. */
+  crossing(
+    botId: string | null,
+    paths: readonly string[],
+    command = "",
+    reads = true,
+    mine?: (path: string) => boolean,
+  ): string | null {
+    const hit = crossing(
+      {
+        ...{ appRoot: this.#appRoot, state: this.#walls(), paths, command, reads },
+        workspaceId: this.#workspaceIdOf(botId),
+      },
+      mine,
+    );
+    if (!hit) return null;
+    const owner = this.#state.workspaces.find((workspace) => workspace.id === hit.workspaceId);
+    return owner?.name ?? "another workspace";
+  }
+
+  async #makePlaces(): Promise<void> {
+    const places = this.#state.workspaces.map((workspace) => this.placeIn(workspace.id));
+    await Promise.all(
+      places
+        .flatMap((place) => [place.shared, place.downloads])
+        .map((folder) => mkdir(folder, { recursive: true, mode: DIR_MODE })),
+    );
   }
 
   async initialize(): Promise<void> {
@@ -226,6 +331,7 @@ export class BotStore {
       state.brandFacesApplied = true;
     }
 
+    await this.#makePlaces();
     // Always written once, so an older file comes back as version 2.
     await this.#persist();
   }
@@ -388,6 +494,7 @@ export class BotStore {
     };
     this.#state.workspaces.push(workspace);
     this.#state.activeWorkspaceId = workspace.id;
+    await this.#makePlaces();
     await this.#persist();
     return this.workspaces();
   }
@@ -426,6 +533,16 @@ export class BotStore {
       for (const bot of members) {
         bot.workspaceId = input.moveCoworkersTo;
         delete bot.folderId;
+      }
+    }
+    const target = input.moveCoworkersTo;
+    if (target !== null) {
+      // Its files go with its coworkers: the folders stay, and open to the new workspace.
+      const walls = this.#walls();
+      const place = target === walls.home ? walls : walls.places[target];
+      if (place) {
+        const joined = [...(place.joined ?? []), ...placeKeys(walls, input.workspaceId)];
+        place.joined = [...new Set(joined)];
       }
     }
     this.#state.folders = this.#state.folders.filter(
@@ -646,6 +763,7 @@ export class BotStore {
       workspaces,
       folders,
       bots,
+      ...(isPlaceState(parsed.walls) ? { walls: parsed.walls } : {}),
     };
   }
 
@@ -740,6 +858,16 @@ async function renameWithRetry(source: string, target: string): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
     }
   }
+}
+
+function isPlaceState(value: unknown): value is PlaceState {
+  return (
+    isRecord(value) &&
+    typeof value.home === "string" &&
+    typeof value.splitAt === "number" &&
+    isRecord(value.places) &&
+    Object.values(value.places).every((one) => isRecord(one) && typeof one.folder === "string")
+  );
 }
 
 function isStoredWorkspace(value: unknown): value is WorkspaceSummary {

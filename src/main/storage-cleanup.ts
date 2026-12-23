@@ -12,6 +12,8 @@ export interface StoragePaths {
   userData: string;
   /** <home>/Sahkarmi/Shared/Transfers: files sent with messages. */
   transfersRoot: string;
+  /** The same folder of every workspace. */
+  moreTransfers?: () => string[];
 }
 
 export interface RemovalResult {
@@ -145,7 +147,10 @@ export async function storageUsage(paths: StoragePaths): Promise<StorageUsage> {
     browser: [join(paths.userData, "Partitions"), join(paths.userData, "coworker-browser-profile")],
     runtimes: [join(paths.userData, "runtime"), join(paths.userData, "tools")],
     accounts: [join(paths.userData, "gemini-accounts")],
-    attachments: [paths.transfersRoot, join(paths.userData, "attachment-drafts")],
+    attachments: [
+      ...new Set([paths.transfersRoot, ...(paths.moreTransfers?.() ?? [])]),
+      join(paths.userData, "attachment-drafts"),
+    ],
     knowledge: [join(paths.userData, "knowledge")],
     logs: [join(paths.userData, "logs")],
     mailboxArchive: [join(paths.userData, "mailbox-archive")],

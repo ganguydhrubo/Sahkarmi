@@ -531,6 +531,7 @@ export class BrowserHost implements CoworkerBrowser {
   /** The browser profile a coworker is in (Settings > Browser profiles); null: its own browser. */
   #profileOf: ((botId: string) => string | null) | null = null;
   readonly #downloadsRoot: string;
+  #downloadsFor: DownloadsFor | null = null;
   readonly #statePath: string;
   #windowHidden = false;
   /** The page on screen, hidden while the window is minimised; shown again with the window. */
@@ -2099,7 +2100,11 @@ export class BrowserHost implements CoworkerBrowser {
     const cleaned = basename(item.getFilename()).replace(/[^A-Za-z0-9._ -]/g, "_");
     // A name of only dots would point at the folder itself or its parent.
     const name = cleaned && !/^\.+$/.test(cleaned) ? cleaned : `download-${Date.now()}`;
-    const savePath = uniqueDownloadPath(this.#downloadsRoot, name, this.#reservedDownloadPaths);
+    const tab = contents
+      ? [...this.#tabs.values()].find((candidate) => candidate.view?.webContents === contents)
+      : undefined;
+    const folder = this.#downloadsFor?.(tab?.ownerBotId ?? null) ?? this.#downloadsRoot;
+    const savePath = uniqueDownloadPath(folder, name, this.#reservedDownloadPaths);
     this.#reservedDownloadPaths.add(savePath);
     item.setSavePath(savePath);
     item.once("done", (_event, state) => {
@@ -2111,9 +2116,6 @@ export class BrowserHost implements CoworkerBrowser {
     const authorize = this.#downloadAuthorizer;
     if (!authorize) return;
     item.pause();
-    const tab = contents
-      ? [...this.#tabs.values()].find((candidate) => candidate.view?.webContents === contents)
-      : undefined;
     void authorize({
       botId: tab?.ownerBotId ?? null,
       threadId: tab?.ownerThreadId ?? null,
@@ -2358,6 +2360,11 @@ export class BrowserHost implements CoworkerBrowser {
       // Element refs from before are not trusted after a sign-in step.
       tab.revision += 1;
     });
+  }
+
+  /** Where a coworker's downloads go: its own workspace's folder. */
+  setDownloadsFor(folder: DownloadsFor): void {
+    this.#downloadsFor = folder;
   }
 
   /** Every download waits for this answer; without one, downloads go ahead as before. */
@@ -2659,7 +2666,11 @@ export interface DownloadRequest {
 
 export type DownloadAuthorizer = (request: DownloadRequest) => Promise<boolean>;
 
+/** The Downloads folder for a coworker's page, or for the owner's own (null). */
+export type DownloadsFor = (botId: string | null) => string;
+
 export interface CoworkerBrowser extends BrowserToolTarget {
+  setDownloadsFor?(folder: DownloadsFor): void;
   restore(options?: BrowserRestoreOptions): Promise<void>;
   /** Routes downloads through the permission policy (the built-in browser). */
   setDownloadAuthorizer?(authorizer: DownloadAuthorizer | null): void;

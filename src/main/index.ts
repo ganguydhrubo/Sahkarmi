@@ -124,7 +124,7 @@ import { SecretCodec, SecretStore } from "../backend/secret-store";
 import { SharedFiles } from "../backend/shared-files";
 import { answerSideQuestion, suggestNextMessage } from "../backend/side-question";
 import { SiteNotesService } from "../backend/site-notes";
-import { LearnedSkills, SkillLibrary } from "../backend/skill-library";
+import { type LearnedPlaces, LearnedSkills, SkillLibrary } from "../backend/skill-library";
 import { StartupTimings } from "../backend/startup-timings";
 import { askDesk } from "../backend/suggest/ask-desk";
 import type { OwnResource, Suggestion } from "../backend/suggest/matcher";
@@ -1103,6 +1103,7 @@ function registerIpcHandlers(
   const storageContext = {
     userData: app.getPath("userData"),
     transfersRoot: join(store.sharedRoot, "Transfers"),
+    moreTransfers: () => store.allShared().map((shared) => join(shared, "Transfers")),
     botIds: () => store.list().map((bot) => bot.id),
     mailbox,
   };
@@ -1255,7 +1256,7 @@ function registerIpcHandlers(
   const attachmentOnDisk = async (attachmentId: string): Promise<string | null> => {
     const local = localAttachmentPath(attachmentId);
     if (local !== null) {
-      return isUnderRoots(local, [store.botsRoot, store.sharedRoot]) || isResultFile(local)
+      return isUnderRoots(local, [store.botsRoot, ...store.allShared()]) || isResultFile(local)
         ? local
         : null;
     }
@@ -1292,7 +1293,7 @@ function registerIpcHandlers(
     const path = await attachmentOnDisk(requireString(input.attachmentId, "attachmentId"));
     if (!path || !isDashboardFile(path)) throw new Error("Attachment was not found.");
     const pdf = await printDashboard(path, {
-      folder: join(store.sharedRoot, "Exports"),
+      folder: join(store.placeIn().shared, "Exports"),
       language: typeof input.language === "string" ? input.language : undefined,
     });
     const failure = await shell.openPath(pdf);
@@ -2308,7 +2309,7 @@ function registerIpcHandlers(
   });
 
   handleTrusted(IPC_CHANNELS.businessIntegrations, () => business.integrations());
-  const skills = new SkillLibrary(sharedFiles.root);
+  const skills = new SkillLibrary(store.sharedRoot);
   handleTrusted(IPC_CHANNELS.marketplaceInstalledSkills, () => skills.installed());
   handleTrusted(IPC_CHANNELS.marketplaceInstallSkill, (skillId: unknown) =>
     afterThing(skills.install(requireString(skillId, "skillId")), "skill", "added", "marketplace"),
@@ -2317,7 +2318,7 @@ function registerIpcHandlers(
     afterThing(skills.uninstall(requireString(skillId, "skillId")), "skill", "removed"),
   );
   depthSource("customSkills", async () => (await skills.installed()).length);
-  const learnedSkills = new LearnedSkills(sharedFiles.root);
+  const learnedSkills = new LearnedSkills(() => store.learnedPlaces());
   depthSource("learnedSkills", async () => (await learnedSkills.list()).length);
   handleTrusted(IPC_CHANNELS.marketplaceLearnedSkills, () => learnedSkills.list());
   handleTrusted(IPC_CHANNELS.marketplaceRemoveLearnedSkill, (skillId: unknown) =>
@@ -2618,7 +2619,7 @@ function registerIpcHandlers(
     } else {
       throw new Error("Invalid export.");
     }
-    const folder = join(store.sharedRoot, "Exports");
+    const folder = join(store.placeIn().shared, "Exports");
     await mkdir(folder, { recursive: true });
     const options: SaveDialogOptions = {
       title: "Export workflow",
@@ -2772,6 +2773,11 @@ function registerIpcHandlers(
   });
   handleTrusted(IPC_CHANNELS.filesOpen, async (input: unknown) => {
     const parsed = parseOpenSharedFile(input);
+    if (parsed.action === "older") {
+      const older = store.olderShared();
+      if (older) await shell.openPath(older);
+      return;
+    }
     const target = sharedFiles.resolve(parsed.path);
     if (parsed.action === "reveal") {
       shell.showItemInFolder(target);
@@ -2800,7 +2806,7 @@ function registerIpcHandlers(
     if (input.workspaceId != null && typeof input.workspaceId !== "string") {
       throw new Error("Invalid workspace.");
     }
-    const workspacePath = store.sharedRoot;
+    const workspacePath = store.placeIn(input.workspaceId ?? undefined).shared;
     const existingBots = store.list();
     return orchestrator.startRun(
       input as unknown as StartOrchestratorRunInput,
@@ -2812,9 +2818,12 @@ function registerIpcHandlers(
     if (typeof runId !== "string") throw new Error("Invalid runId");
     return orchestrator.pauseRun(runId);
   });
-  handleTrusted(IPC_CHANNELS.orchestratorResumeRun, (runId: unknown) => {
+  /** A team run writes in the Shared folder of its own workspace, whichever is on screen. */
+  const runShared = async (runId: string) =>
+    store.placeIn((await orchestrator.getRun(runId))?.workspaceId ?? undefined).shared;
+  handleTrusted(IPC_CHANNELS.orchestratorResumeRun, async (runId: unknown) => {
     if (typeof runId !== "string") throw new Error("Invalid runId");
-    return orchestrator.resumeRun(runId, store.sharedRoot);
+    return orchestrator.resumeRun(runId, await runShared(runId));
   });
   const goalInput = (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid request.");
@@ -2822,10 +2831,10 @@ function registerIpcHandlers(
       runId: string;
     };
   };
-  handleTrusted(IPC_CHANNELS.orchestratorAnswerGoal, (value: unknown) => {
+  handleTrusted(IPC_CHANNELS.orchestratorAnswerGoal, async (value: unknown) => {
     const input = goalInput(value);
     const answer = typeof input.answer === "string" ? input.answer : "";
-    return orchestrator.answerGoal(input.runId, answer, store.sharedRoot);
+    return orchestrator.answerGoal(input.runId, answer, await runShared(input.runId));
   });
   handleTrusted(IPC_CHANNELS.orchestratorChangeGoal, (value: unknown) => {
     const input = goalInput(value);
@@ -2951,10 +2960,10 @@ function parseCreateSchedule(value: unknown): CreateScheduleInput {
 }
 
 function parseOpenSharedFile(value: unknown): OpenSharedFileInput {
-  if (!isObject(value) || (value.action !== "open" && value.action !== "reveal")) {
-    throw new Error("Invalid file action.");
-  }
-  return { path: typeof value.path === "string" ? value.path : "", action: value.action };
+  const actions = ["open", "reveal", "older"] as const;
+  const action = isObject(value) ? actions.find((one) => one === value.action) : undefined;
+  if (!isObject(value) || !action) throw new Error("Invalid file action.");
+  return { path: typeof value.path === "string" ? value.path : "", action };
 }
 
 interface WindowState {
@@ -4247,7 +4256,11 @@ if (!hasSingleInstanceLock) {
             appLog.write("info", "removed deleted browser profiles' data", removed);
         })
         .catch(() => undefined);
-      mailboxStore = new MailboxStore(app.getPath("userData"), store.sharedRoot);
+      const places = store;
+      mailboxStore = new MailboxStore(app.getPath("userData"), store.sharedRoot, {
+        sharedFor: (botIds) => places.placeOf(botIds[0]).shared,
+        allShared: () => places.allShared(),
+      });
       await mailboxStore.initialize();
       timings.mark("keys, coworkers, chats");
       traceStart("keys coworkers chats ready");
@@ -4274,6 +4287,7 @@ if (!hasSingleInstanceLock) {
         join(app.getPath("userData"), BROWSER_PROFILE_DIR),
         myChrome,
       );
+      browserHost.setDownloadsFor?.((botId) => places.placeOf(botId).downloads);
       browserPermissions = new BrowserPermissionDesk(
         join(app.getPath("userData"), "browser-permissions.json"),
         (asks) => forwardAgentEvent({ type: "browser-permission-asks", asks }),
@@ -4490,6 +4504,7 @@ if (!hasSingleInstanceLock) {
         composio: composioClient,
         mcp: mcpServers,
         sharedRoot: store.sharedRoot,
+        learned: () => ({ shared: store.allShared() }),
         onApiAccessChanged: () => service.refreshCoworkerTools(),
       });
       usageService = usage;
@@ -4685,7 +4700,10 @@ if (!hasSingleInstanceLock) {
       } catch (error) {
         appLog.write("warn", "routine webhooks did not start", String(error));
       }
-      const sharedFiles = new SharedFiles(store.sharedRoot);
+      const sharedFiles = new SharedFiles(
+        () => store.placeIn().shared,
+        () => store.olderShared(),
+      );
       const { autoUpdater } = electronUpdater;
       autoUpdater.logger = {
         info: (message) => appLog.write("info", "updater", message),
@@ -4926,7 +4944,7 @@ if (!hasSingleInstanceLock) {
           deliveryForTurn: (turnId) => mailboxStore?.findDeliveryByTurn(turnId)?.delivery ?? null,
           queue: (botId) => service.listQueue(botId),
           readConversation: (botId) => service.readConversation(botId),
-          sharedRoot: () => store.sharedRoot,
+          sharedRoot: (botId) => store.placeOf(botId).shared,
           spentBy: (botId) => usageService?.spentBy(botId) ?? null,
           outsideOwnAis: () => outsideOwnAis(ownAi?.list() ?? []),
           aiBlocked: (model) => service.aiBlocked(model),
@@ -4997,7 +5015,7 @@ if (!hasSingleInstanceLock) {
           const error = await shell.openPath(path);
           if (error) throw new Error(error);
         },
-        sharedRoot: () => store.sharedRoot,
+        sharedRoot: (workspaceId) => store.placeIn(workspaceId).shared,
         runs: (workspaceId, since) => {
           const bots = service.listBots().filter((bot) => bot.workspaceId === workspaceId);
           const checked = checkedTurns(since);
@@ -5046,12 +5064,14 @@ if (!hasSingleInstanceLock) {
           take: (workspaceId, file, choices) =>
             knowledge.business("take", workspaceId, file, choices, region()),
           folder: (botId) =>
-            service.listBots().find((bot) => bot.id === botId)?.workspacePath ?? store.sharedRoot,
+            service.listBots().find((bot) => bot.id === botId)?.workspacePath ??
+            store.placeIn().shared,
           mayRead: (botId, path) => {
             const own = service.listBots().find((bot) => bot.id === botId)?.workspacePath;
             try {
               const real = realpathSync(path);
-              return [own, store.sharedRoot].some((root) => {
+              if (store.crossing(botId, [real])) return false;
+              return [own, ...store.sharedRootsOf(botId), store.sharedRoot].some((root) => {
                 if (!root) return false;
                 const inside = relative(realpathSync(root), real);
                 return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside);
@@ -5139,7 +5159,7 @@ if (!hasSingleInstanceLock) {
       const ownSkills = new CustomSkills(store.sharedRoot);
       registerPackIpc(
         {
-          sharedRoot: store.sharedRoot,
+          sharedRoot: (workspaceId) => store.placeIn(workspaceId).shared,
           listBots: () => service.listBots(),
           createBot: (workspaceId, about) => service.createBot(workspaceId, undefined, about),
           updateBot: (input) => service.updateBot(input),
@@ -5333,7 +5353,7 @@ if (!hasSingleInstanceLock) {
         userDataPath: app.getPath("userData"),
         codec: secretCodec ?? undefined,
         // Photos, files and voice notes from Telegram, saved where coworkers' downloads go.
-        inboxFolder: join(store.downloadsRoot, "Telegram"),
+        inboxFolder: (botId) => join(store.placeOf(botId).downloads, "Telegram"),
         agent: {
           listBots: () => service.listBots(),
           sendMessage: async (input) => {
@@ -5776,6 +5796,7 @@ function registerAssignmentsIpc(deps: {
   composio: ComposioClient;
   mcp: McpServerStore;
   sharedRoot: string;
+  learned: () => LearnedPlaces;
   onApiAccessChanged: () => void;
 }): void {
   overviewDeps = deps;
@@ -5811,6 +5832,7 @@ async function resourceOverview(deps: {
   composio: ComposioClient;
   mcp: McpServerStore;
   sharedRoot: string;
+  learned: () => LearnedPlaces;
 }): Promise<ResourceOverviewItem[]> {
   const items: ResourceOverviewItem[] = [];
   const unusable = (access: ResourceAccess) =>
@@ -5884,7 +5906,7 @@ async function resourceOverview(deps: {
         unusable(access) ?? (skill.reviewNeeded ? "Not reviewed yet: shown as untrusted." : null),
     });
   }
-  for (const skill of await new LearnedSkills(deps.sharedRoot).list().catch(() => [])) {
+  for (const skill of await new LearnedSkills(deps.learned).list().catch(() => [])) {
     const access = assigned("skill", `learned:${skill.id}`);
     items.push({
       kind: "skill",
@@ -6790,7 +6812,7 @@ function configureAttachmentProtocol(): void {
     const { mailbox, store } = await attachmentSources.ready;
     return serveAttachment(request, mailbox, {
       botsRoot: store.botsRoot,
-      sharedRoot: store.sharedRoot,
+      sharedRoots: () => store.allShared(),
       isResultFile: (path) => agentService?.isResultFile(path) === true,
     });
   });

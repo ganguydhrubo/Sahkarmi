@@ -113,6 +113,10 @@ export interface MailboxStoreOptions {
   /** Days after which finished messages are archived (default 30). */
   archiveAfterDays?: number;
   now?: () => number;
+  /** The Shared folder whose Transfers keeps the files of a message to these coworkers. */
+  sharedFor?: (botIds: readonly string[]) => string;
+  /** The Shared folders of all workspaces. */
+  allShared?: () => string[];
 }
 
 interface StoredReaction {
@@ -159,6 +163,8 @@ function freshState(): StoredState {
   return structuredClone(EMPTY_STATE);
 }
 
+const transfersIn = (shared: string) => join(shared, "Transfers");
+
 /** Coworker keys look like "<threadId>:<turnId>:<callId>"; the turn is the second-to-last part. */
 function turnIdFromKey(key: string): string | undefined {
   const parts = key.split(":");
@@ -179,6 +185,8 @@ export class MailboxStore {
   readonly #archiveRoot: string;
   readonly #archiveAfterMs: number;
   readonly #now: () => number;
+  readonly #sharedFor: (botIds: readonly string[]) => string;
+  readonly #allShared: () => string[];
   /** Archived messages, read from disk only when an old message is needed. */
   #archive: Map<string, ArchivedRecord> | null = null;
   readonly #messageIndex = new Map<string, StoredMessage>();
@@ -191,6 +199,33 @@ export class MailboxStore {
     this.#archiveRoot = join(userDataPath, "mailbox-archive");
     this.#archiveAfterMs = (options.archiveAfterDays ?? ARCHIVE_AFTER_DAYS) * DAY_MS;
     this.#now = options.now ?? Date.now;
+    this.#sharedFor = options.sharedFor ?? (() => sharedRoot);
+    this.#allShared = options.allShared ?? (() => [sharedRoot]);
+  }
+
+  #transferRoots(): string[] {
+    return [...new Set([this.#transfersRoot, ...this.#allShared().map(transfersIn)])];
+  }
+
+  async #removeTransfers(messageId: string): Promise<void> {
+    for (const root of this.#transferRoots()) {
+      await rm(join(root, messageId), { recursive: true, force: true });
+    }
+  }
+
+  /** The coworkers a file under Transfers was sent by or to; null for anything else. */
+  partiesOfTransfer(path: string): string[] | null {
+    const root = this.#transferRoots().find((one) => isWithin(one, path));
+    const id = root ? relative(root, path).split(/[\\/]/)[0] : null;
+    if (!id) return null;
+    const archived = this.#messageIndex.has(id) ? undefined : this.#loadArchive().get(id);
+    const message = this.#messageIndex.get(id) ?? archived?.message;
+    if (!message) return null;
+    const deliveries = archived?.deliveries ?? this.#state.deliveries;
+    return [
+      ...(message.sender.kind === "bot" ? [message.sender.botId] : []),
+      ...deliveries.filter((one) => one.messageId === id).map((one) => one.recipientBotId),
+    ];
   }
 
   #rebuildIndexes(): void {
@@ -432,7 +467,7 @@ export class MailboxStore {
     if (files.length > MAX_ATTACHMENTS) throw new Error("Attach at most 10 files.");
 
     const messageId = randomUUID();
-    const attachments = await this.#commitAttachments(messageId, files);
+    const attachments = await this.#commitAttachments(messageId, files, recipients);
     // A draft's origin (a Hands-on screen capture) stays with the sent file; files follow the
     // drafts' order, then any source paths.
     usedDrafts.forEach((draft, index) => {
@@ -485,7 +520,7 @@ export class MailboxStore {
       for (const draft of usedDrafts) {
         if (!listed.has(draft.id)) this.#state.drafts.push(draft);
       }
-      await rm(join(this.#transfersRoot, messageId), { recursive: true, force: true });
+      await this.#removeTransfers(messageId);
       throw error;
     }
 
@@ -733,11 +768,16 @@ export class MailboxStore {
     );
     let removed = 0;
     let bytes = 0;
-    for (const entry of await readdir(this.#transfersRoot, { withFileTypes: true }).catch(
-      () => [],
-    )) {
+    const entries = await Promise.all(
+      this.#transferRoots().map(async (root) =>
+        (await readdir(root, { withFileTypes: true }).catch(() => [])).map((entry) => ({
+          entry,
+          folder: join(root, entry.name),
+        })),
+      ),
+    );
+    for (const { entry, folder } of entries.flat()) {
       if (!entry.isDirectory() || pendingMessages.has(entry.name)) continue;
-      const folder = join(this.#transfersRoot, entry.name);
       const message = this.#messageIndex.get(entry.name);
       const created = message ? Date.parse(message.createdAt) : Number.NaN;
       const age = Number.isFinite(created)
@@ -782,9 +822,7 @@ export class MailboxStore {
       throw error;
     }
     for (const id of await this.#deleteArchivedBotData(botId)) removed.add(id);
-    await Promise.all(
-      [...removed].map((id) => rm(join(this.#transfersRoot, id), { recursive: true, force: true })),
-    );
+    await Promise.all([...removed].map((id) => this.#removeTransfers(id)));
   }
 
   /** The coworker whose message started the reply chain this message belongs to. */
@@ -1104,12 +1142,19 @@ export class MailboxStore {
       return undefined;
     };
     const live = findIn(this.#state.messages);
-    if (live) return resolveManagedAttachment(this.#transfersRoot, live);
+    if (live) return this.#resolveSent(live);
     if (this.#state.archivedBotIds?.length) {
       const archived = findIn([...this.#loadArchive().values()].map((record) => record.message));
-      if (archived) return resolveManagedAttachment(this.#transfersRoot, archived);
+      if (archived) return this.#resolveSent(archived);
     }
     return null;
+  }
+
+  async #resolveSent(
+    attachment: StoredAttachment,
+  ): Promise<{ path: string; mimeType: string } | null> {
+    const root = this.#transferRoots().find((one) => isWithin(one, attachment.path));
+    return root ? resolveManagedAttachment(root, attachment) : null;
   }
 
   /** Every sent file that still exists, with a stable place for it inside an export. */
@@ -1122,7 +1167,7 @@ export class MailboxStore {
     const files: ExportedAttachmentFile[] = [];
     for (const [index, message] of messages.entries()) {
       for (const attachment of message.attachments) {
-        const resolved = await resolveManagedAttachment(this.#transfersRoot, attachment);
+        const resolved = await this.#resolveSent(attachment);
         if (!resolved) continue;
         files.push({
           sourcePath: resolved.path,
@@ -1202,15 +1247,20 @@ export class MailboxStore {
   }
 
   /** Copies a message's files into Transfers/<messageId>, appearing there all at once. */
-  async #commitAttachments(messageId: string, paths: string[]): Promise<StoredAttachment[]> {
+  async #commitAttachments(
+    messageId: string,
+    paths: string[],
+    recipients: readonly string[],
+  ): Promise<StoredAttachment[]> {
     if (paths.length === 0) return [];
     const sources: Array<{ path: string; size: number }> = [];
     for (const candidate of paths) sources.push(await inspectSourceFile(candidate));
     const totalBytes = sources.reduce((sum, source) => sum + source.size, 0);
     if (totalBytes > MAX_TOTAL_BYTES) throw new Error(TOTAL_LIMIT_ERROR);
 
-    const staging = join(this.#transfersRoot, `.tmp-${messageId}`);
-    const finalFolder = join(this.#transfersRoot, messageId);
+    const root = transfersIn(this.#sharedFor(recipients));
+    const staging = join(root, `.tmp-${messageId}`);
+    const finalFolder = join(root, messageId);
     try {
       await mkdir(staging, { recursive: true, mode: DIR_MODE });
       const usedNames = new Set<string>();

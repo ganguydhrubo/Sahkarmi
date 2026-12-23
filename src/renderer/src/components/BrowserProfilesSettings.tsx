@@ -3,6 +3,7 @@ import type { BrowserProfile, BrowserProfileState } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
+import { wallWord } from "../wall-words";
 
 const COLOURS = [
   "#2563EB",
@@ -57,6 +58,14 @@ export function BrowserProfilesSettings(props: { bots: BotProfile[] }) {
   const memberCount = (profile: BrowserProfile) =>
     Object.values(state().members).filter((id) => id === profile.id).length;
 
+  /** The owner may join sign-ins of two workspaces by hand; the page says so. */
+  const acrossWorkspaces = (profile: BrowserProfile) =>
+    new Set(
+      props.bots
+        .filter((bot) => state().members[bot.id] === profile.id)
+        .map((bot) => bot.workspaceId),
+    ).size > 1;
+
   const startNew = () =>
     setDraft({ name: "", colour: COLOURS[state().profiles.length % COLOURS.length] as string });
 
@@ -91,6 +100,9 @@ export function BrowserProfilesSettings(props: { bots: BotProfile[] }) {
                     <span class="vault-item-text">
                       <strong>{profile.name}</strong>
                       <small>{tCount("bpMembers", memberCount(profile))}</small>
+                      <Show when={acrossWorkspaces(profile)}>
+                        <small>{wallWord("sharedSignIns")}</small>
+                      </Show>
                     </span>
                     <button
                       type="button"

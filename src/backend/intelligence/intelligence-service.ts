@@ -119,7 +119,7 @@ export interface IntelligencePorts {
   queue(botId: string): QueueSnapshot;
   /** The chat, read once when a turn ends (for the reply and tool results). */
   readConversation(botId: string): Promise<ConversationSnapshot | null>;
-  sharedRoot(): string | null;
+  sharedRoot(botId: string): string | null;
   memory(): { freeMb: number; totalMb: number; pressure: "ok" | "low" | "critical" };
   getRun?(runId: string): Promise<OrchestratorRun | null>;
   /** What a coworker used so far, by the AI programs' own count (UsageService). */
@@ -826,7 +826,7 @@ export class IntelligenceService {
         const checked = await this.#meter.measureAsync("verify:files", () =>
           this.#verifier.verifyTask(syntheticTask(outcome), {
             workspacePath: bot.workspacePath,
-            sharedRoot: this.#ports.sharedRoot(),
+            sharedRoot: this.#ports.sharedRoot(bot.id),
             reply,
             botId: bot.id,
           }),

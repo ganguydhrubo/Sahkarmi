@@ -34,7 +34,7 @@ import {
 import { handleTrusted } from "./trusted-ipc";
 
 export interface PackDeps {
-  sharedRoot: string;
+  sharedRoot: (workspaceId?: string) => string;
   listBots: () => BotSummary[];
   createBot: (workspaceId: string, about: string) => Promise<BotSummary>;
   updateBot: (input: UpdateBotInput) => Promise<unknown>;
@@ -143,7 +143,10 @@ export async function addPack(
         ...input,
         steps: input.steps.map((step) =>
           step.output?.kind === "file"
-            ? { ...step, output: { kind: "file", folder: join(deps.sharedRoot, "Results") } }
+            ? {
+                ...step,
+                output: { kind: "file", folder: join(deps.sharedRoot(workspaceId), "Results") },
+              }
             : step,
         ),
         cadence: routine.cadence,
@@ -181,7 +184,7 @@ export function registerPackIpc(
   handleTrusted(IPC_CHANNELS.packsSave, async (raw: unknown) => {
     const pack = readPack(raw);
     const json = packJson(pack);
-    const folder = join(deps.sharedRoot, "Exports");
+    const folder = join(deps.sharedRoot(), "Exports");
     await mkdir(folder, { recursive: true });
     const options: SaveDialogOptions = {
       defaultPath: join(folder, packFileName(pack)),

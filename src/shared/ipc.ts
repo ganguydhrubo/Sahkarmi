@@ -1974,11 +1974,14 @@ export interface SharedFolderListing {
   root: string;
   directory: string;
   entries: SharedFileEntry[];
+  /** Files of before each workspace had its own Shared folder are here (in the first one's). */
+  older?: string;
 }
 
 export interface OpenSharedFileInput {
   path: string;
-  action: "open" | "reveal";
+  /** "older": the folder with files of before each workspace had its own. */
+  action: "open" | "reveal" | "older";
 }
 
 export type ToolCallKind =
@@ -2010,6 +2013,8 @@ export interface BrowserTakeoverRequest {
 export interface BrowserTakeoverState {
   /** True while the human is driving the browser; coworker browser tools are paused. */
   humanInControl: boolean;
+  /** The workspace the owner took over in; handing back answers only its coworkers. */
+  workspaceId?: string;
   /** Coworkers that asked the human to take over (login, 2FA, CAPTCHA, payment page). */
   requests: BrowserTakeoverRequest[];
 }

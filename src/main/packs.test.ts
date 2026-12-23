@@ -38,7 +38,7 @@ function world() {
   const bots: BotSummary[] = [lena];
   const saved: SaveRoutineInput[] = [];
   const deps = {
-    sharedRoot: "S",
+    sharedRoot: () => "S",
     listBots: () => bots,
     createBot: vi.fn(async (workspaceId: string) => {
       const bot = { ...lena, id: `new-${bots.length}`, workspaceId, name: "New", description: "" };

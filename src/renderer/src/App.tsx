@@ -2327,6 +2327,19 @@ export function App() {
     const bot = activeBot();
     return bot ? queues()[bot.id] : undefined;
   });
+  /** The browser requests of the open coworker's own workspace; the others wait in theirs. */
+  const takeoverHere = createMemo((): BrowserTakeoverState => {
+    const own = activeBot()?.workspaceId;
+    const { humanInControl, workspaceId, requests } = takeover();
+    const bots = botList();
+    return {
+      humanInControl: humanInControl && (!workspaceId || workspaceId === own),
+      requests: requests.filter((request) => {
+        const from = bots.find((bot) => bot.id === request.botId)?.workspaceId;
+        return from === undefined || from === own;
+      }),
+    };
+  });
   const pendingApprovals = createMemo(() =>
     approvals().filter((approval) => approval.status === "pending"),
   );
@@ -3591,7 +3604,7 @@ export function App() {
                       }}
                       queue={activeQueue()}
                       schedules={schedules().filter((task) => task.botId === activeBot()?.id)}
-                      takeover={takeover()}
+                      takeover={takeoverHere()}
                       secureInputs={secureInputs().filter(
                         (request) => request.botId === activeBot()?.id,
                       )}

@@ -1316,6 +1316,30 @@ describe.sequential("AgentService", () => {
     expect(resumed?.text).toContain("Logged in, OTP done");
   });
 
+  it("a sign-in one workspace asks for is not answered from another (A19)", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Bank sign-in" },
+    });
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    const first = service.listWorkspaces().activeWorkspaceId;
+    await service.sendMessage({ botId: "asha-accounts", text: "Pay the bill" });
+    await eventually(() => service?.getTakeover().requests.length === 1);
+    await service.createWorkspace("Bakery");
+    service.takeOverBrowser();
+    await service.handBackBrowser("done");
+    expect(service.getTakeover().requests).toHaveLength(1);
+    expect(service.listQueue("asha-accounts").deliveries).toHaveLength(1);
+    await service.setActiveWorkspace(first);
+    service.takeOverBrowser();
+    await service.handBackBrowser("done");
+    expect(service.getTakeover().requests).toHaveLength(0);
+    expect(service.listQueue("asha-accounts").deliveries).toHaveLength(2);
+  });
+
   it("types a secure password into the page without ever showing it to the coworker", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi",
@@ -3725,6 +3749,70 @@ describe("AgentService team, authority and accounts", () => {
     expect(answer).toContain("finished exactly this job");
     expect(answer).toContain("Cheapest is 118");
     expect(target.listQueue("vikram-sales").deliveries).toHaveLength(0);
+  });
+
+  it("a file made in one workspace is not shown under an answer in another (A19)", async () => {
+    const { store, mailbox } = openStores();
+    await store.initialize();
+    const first = store.workspaces().activeWorkspaceId;
+    const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+    const [mine, theirs] = [store.placeIn(second).shared, store.placeIn(first).shared];
+    const other = join(theirs, "margins.csv");
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = `Done, see [the list](<${other}>)`;
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "900";
+    const target = new AgentService(store, mailbox, quietBrowser());
+    service = target;
+    await target.initialize();
+    const bot = await target.createBot(second, "Baker");
+    await target.sendMessage({ botId: bot.id, text: "Make the list" });
+    await eventually(() => target.listQueue(bot.id).deliveries[0]?.status === "running");
+    // A coworker of the other workspace saves a file while this one works.
+    await Promise.all([other, join(mine, "bread.csv")].map((path) => writeFile(path, "a,1")));
+    await eventually(() => target.listQueue(bot.id).deliveries[0]?.status === "completed");
+    const files = async () =>
+      (await target.readConversation(bot.id)).messages.flatMap((message) =>
+        (message.attachments ?? []).map((one) => one.name),
+      );
+    for (let wait = 0; wait < 60 && (await files()).length === 0; wait += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    expect(await files()).toEqual(["bread.csv"]);
+  });
+
+  it("a file of one workspace never reaches a coworker in another (A19)", async () => {
+    const callFile = join(workDir, "call.json");
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = callFile;
+    const { store, mailbox } = openStores();
+    const target = new AgentService(store, mailbox, quietBrowser());
+    service = target;
+    await target.initialize();
+    const workspaceId = target.listWorkspaces().activeWorkspaceId;
+    const own = join(store.placeIn(workspaceId).shared, "prices.csv");
+    await writeFile(own, "a,1");
+    const second = (await target.createWorkspace("Bakery")).activeWorkspaceId;
+    const [one, two] = [
+      await target.createBot(second, "One"),
+      await target.createBot(second, "Two"),
+    ];
+    await target.setActiveWorkspace(workspaceId);
+    const send = { recipientBotIds: [two.id], text: "Here is the list", paths: [own] };
+    writeFileSync(
+      callFile,
+      JSON.stringify({ namespace: "sahkarmi", tool: "send_message", arguments: send }),
+    );
+    await target.sendMessage({ botId: one.id, text: "Send Two the list" });
+    const answer = async () =>
+      JSON.stringify((await codexTraffic()).find((m) => m.id === "agent-tool-file") ?? "");
+    let said = "";
+    for (let wait = 0; wait < 100 && said.length < 5; wait += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      said = await answer();
+    }
+    expect(said).toContain("belong to the workspace");
+    expect(target.listQueue(two.id).deliveries).toHaveLength(0);
+    // Its instructions name its own workspace's Shared folder.
+    const started = JSON.stringify((await codexTraffic()).find((m) => m.method === "thread/start"));
+    expect(started).toContain(JSON.stringify(store.placeOf(one.id).shared).slice(1, -1));
   });
 
   it("lists only the coworker's own workspace, naming the CEO", async () => {

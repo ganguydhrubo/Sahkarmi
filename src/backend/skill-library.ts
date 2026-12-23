@@ -170,42 +170,45 @@ function parseLearned(id: string, text: string): LearnedSkill | null {
  * the version goes up and the change note is kept, so the owner can see how it grew.
  */
 export class LearnedSkills {
-  readonly #root: string;
+  readonly #places: () => LearnedPlaces;
 
-  constructor(sharedRoot: string) {
-    this.#root = learnedRoot(sharedRoot);
+  /** One Shared folder, or the places of a workspace: what it learnt stays in it (A19). */
+  constructor(places: string | (() => LearnedPlaces)) {
+    this.#places = typeof places === "string" ? () => ({ shared: [places] }) : places;
+  }
+
+  get #root(): string {
+    return learnedRoot(this.#places().shared[0] ?? "");
   }
 
   async list(): Promise<LearnedSkill[]> {
-    let names: string[];
-    try {
-      names = await readdir(this.#root);
-    } catch {
-      return [];
-    }
-    const skills: LearnedSkill[] = [];
-    for (const name of names) {
-      if (!name.endsWith(".md")) continue;
-      const id = name.slice(0, -3);
-      try {
-        const skill = parseLearned(id, await readFile(join(this.#root, name), "utf8"));
-        if (skill) skills.push(skill);
-      } catch {
-        // Unreadable files are skipped.
+    const { shared, may } = this.#places();
+    const skills = new Map<string, LearnedSkill>();
+    for (const root of shared.map(learnedRoot)) {
+      for (const name of await readdir(root).catch(() => [] as string[])) {
+        const id = name.slice(0, -3);
+        const path = join(root, name);
+        if (!name.endsWith(".md") || skills.has(id) || may?.(path) === false) continue;
+        const text = await readFile(path, "utf8").catch(() => null);
+        const skill = text === null ? null : parseLearned(id, text);
+        if (skill) skills.set(id, skill);
       }
     }
-    return skills.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    return [...skills.values()].sort((left, right) =>
+      right.updatedAt.localeCompare(left.updatedAt),
+    );
   }
 
   /** The whole playbook, or null when there is no learned skill with that id. */
   async read(id: string): Promise<string | null> {
     const safe = learnedSkillId(id);
-    try {
-      const text = await readFile(join(this.#root, `${safe}.md`), "utf8");
-      return parseLearned(safe, text) ? text : null;
-    } catch {
-      return null;
+    const { shared, may } = this.#places();
+    for (const root of shared.map(learnedRoot)) {
+      const path = join(root, `${safe}.md`);
+      const text = await readFile(path, "utf8").catch(() => null);
+      if (text !== null && may?.(path) !== false && parseLearned(safe, text)) return text;
     }
+    return null;
   }
 
   async save(input: SaveLearnedSkillInput): Promise<LearnedSkill> {
@@ -226,7 +229,8 @@ export class LearnedSkills {
     try {
       previous = await readFile(path, "utf8");
     } catch {
-      // A new skill.
+      // A new skill here; one from before the walls is carried on in this workspace's own copy.
+      previous = await this.read(id);
     }
     if (previous !== null && !parseLearned(id, previous)) {
       throw new Error(`A file named ${id}.md that a coworker did not write is already there.`);
@@ -271,15 +275,25 @@ export class LearnedSkills {
 
   async remove(id: string): Promise<LearnedSkill[]> {
     const safe = learnedSkillId(id);
-    const path = join(this.#root, `${safe}.md`);
-    try {
-      // Never delete a file the owner wrote with the same name.
-      if (parseLearned(safe, await readFile(path, "utf8"))) await rm(path, { force: true });
-    } catch {
-      // Already gone.
+    const { shared, may } = this.#places();
+    for (const root of shared.map(learnedRoot)) {
+      const path = join(root, `${safe}.md`);
+      if (may?.(path) === false) continue;
+      try {
+        // Never delete a file the owner wrote with the same name.
+        if (parseLearned(safe, await readFile(path, "utf8"))) await rm(path, { force: true });
+      } catch {
+        // Already gone.
+      }
     }
     return this.list();
   }
+}
+
+/** Shared folders with playbooks, the workspace's own first, and which files it may see. */
+export interface LearnedPlaces {
+  shared: string[];
+  may?: (path: string) => boolean;
 }
 
 /** Card numbers, OTP or password lines and API keys never go into a shared playbook. */
@@ -293,30 +307,38 @@ function looksSecret(text: string): boolean {
 
 /** Learned skill names for a coworker's instructions, read synchronously at thread start. */
 export function learnedSkillNames(
-  sharedRoot: string,
+  places: string | LearnedPlaces,
   limit = 30,
   allow: (id: string) => boolean = () => true,
+  /** The Skills folder the instructions name; a playbook kept elsewhere shows its whole path. */
+  beside = typeof places === "string" ? places : (places.shared.at(-1) ?? ""),
 ): string[] {
-  const root = learnedRoot(sharedRoot);
-  let names: string[];
-  try {
-    names = readdirSync(root);
-  } catch {
-    return [];
-  }
-  return names
-    .filter((name) => name.endsWith(".md"))
-    .flatMap((name) => {
+  const { shared, may }: LearnedPlaces = typeof places === "string" ? { shared: [places] } : places;
+  const seen = new Set<string>();
+  const found: string[] = [];
+  for (const place of shared) {
+    const root = learnedRoot(place);
+    let names: string[] = [];
+    try {
+      names = readdirSync(root);
+    } catch {
+      // Nothing learnt here yet.
+    }
+    for (const name of names) {
       const id = name.slice(0, -3);
-      if (!allow(id)) return [];
+      const path = join(root, name);
+      if (!name.endsWith(".md") || seen.has(id) || !allow(id) || may?.(path) === false) continue;
       try {
-        const skill = parseLearned(id, readFileSync(join(root, name), "utf8"));
-        return skill ? [`${skill.name} (${LEARNED_FOLDER}/${name})`] : [];
+        const skill = parseLearned(id, readFileSync(path, "utf8"));
+        if (!skill) continue;
+        seen.add(id);
+        found.push(`${skill.name} (${place === beside ? `${LEARNED_FOLDER}/${name}` : path})`);
       } catch {
-        return [];
+        // Unreadable files are skipped.
       }
-    })
-    .slice(0, limit);
+    }
+  }
+  return found.slice(0, limit);
 }
 
 /** Names of installed skills, read synchronously when a coworker thread starts. */

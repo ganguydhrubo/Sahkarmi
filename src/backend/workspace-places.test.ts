@@ -1,0 +1,153 @@
+// @vitest-environment node
+import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { BotStore } from "./bot-store";
+import { MailboxStore } from "./mailbox-store";
+import { LearnedSkills, learnedSkillNames } from "./skill-library";
+
+let root: string;
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "sahkarmi-places-"));
+});
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+const open = async () => {
+  const store = new BotStore(join(root, "data"), join(root, "home"));
+  await store.initialize();
+  return store;
+};
+
+it("gives every workspace its own Shared and Downloads folder; the first keeps the old ones", async () => {
+  const store = await open();
+  const first = store.workspaces().activeWorkspaceId;
+  const a = await store.createBot(first);
+  const second = (await store.createWorkspace("Bakery & Café")).activeWorkspaceId;
+  const b = await store.createBot(second);
+  expect(store.placeOf(a.id).shared).toBe(join(root, "home", "Sahkarmi", "Shared"));
+  expect(store.placeOf(b.id).shared).toMatch(/Workspaces.Bakery-Café-\w{6}.Shared$/);
+  expect(store.placeOf(b.id).downloads).not.toBe(store.placeOf(a.id).downloads);
+  await store.renameWorkspace(second, "Other name");
+  const again = await open();
+  expect(again.placeOf(b.id)).toEqual(store.placeOf(b.id));
+});
+
+it("keeps one workspace's files from the other, by path and inside a command", async () => {
+  const store = await open();
+  const first = store.workspaces().activeWorkspaceId;
+  const a = await store.createBot(first);
+  const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+  const b = await store.createBot(second);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const [fromA, fromB] = [store.placeOf(a.id).shared, store.placeOf(b.id).shared];
+  await Promise.all([fromA, fromB].map((folder) => writeFile(join(folder, "prices.csv"), "1")));
+  const look = (botId: string, folder: string, reads = true) =>
+    store.crossing(botId, [join(folder, "prices.csv")], "", reads);
+  expect(look(b.id, fromA)).toBe(store.workspaces().workspaces[0]?.name);
+  expect(look(a.id, fromB)).toBe("Bakery");
+  expect(look(a.id, fromA)).toBeNull();
+  expect(look(b.id, fromB)).toBeNull();
+  expect(store.crossing(b.id, [], `type "${join(fromA, "prices.csv")}"`)).not.toBeNull();
+  expect(
+    store.crossing(b.id, [], `cat '${fromA.replaceAll("\\", "/")}/prices.csv'`),
+  ).not.toBeNull();
+  expect(store.crossing(b.id, [], `dir ${fromA}`)).not.toBeNull();
+  expect(store.crossing(b.id, [], `type "${join(fromB, "prices.csv")}"`)).toBeNull();
+  // Skills are for everybody; what one team learnt is not.
+  expect(store.crossing(b.id, [join(fromA, "Skills", "Learned", "x.md")])).not.toBeNull();
+  expect(store.crossing(b.id, [join(fromA, "Skills", "x.md")])).toBeNull();
+});
+
+it("keeps files of before the split readable for all, and never writable from elsewhere", async () => {
+  const shared = join(root, "home", "Sahkarmi", "Shared");
+  await mkdir(shared, { recursive: true });
+  const old = join(shared, "old.csv");
+  await writeFile(old, "1");
+  await utimes(old, new Date(2026, 1, 1), new Date(2026, 1, 1));
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const store = await open();
+  const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+  const b = await store.createBot(second);
+  expect(store.crossing(b.id, [old])).toBeNull();
+  expect(store.crossing(b.id, [], `type "${old}"`)).toBeNull();
+  expect(store.crossing(b.id, [old], "", false)).not.toBeNull();
+});
+
+it("keeps what a team learnt in its workspace; playbooks of before stay with everybody", async () => {
+  const learned = join(root, "home", "Sahkarmi", "Shared");
+  const steps = { whenToUse: "often", steps: "1. Look", author: "A" };
+  await new LearnedSkills(learned).save({ name: "Old way", ...steps });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const store = await open();
+  const a = await store.createBot(store.workspaces().activeWorkspaceId);
+  const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+  const b = await store.createBot(second);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const [ofA, ofB] = [a, b].map((bot) => new LearnedSkills(() => store.learnedPlaces(bot.id)));
+  await ofA?.save({ name: "Margins", ...steps });
+  await ofB?.save({ name: "Bread", ...steps });
+  const names = async (of?: LearnedSkills) => (await of?.list())?.map((one) => one.name).sort();
+  expect(await names(ofA)).toEqual(["Margins", "Old way"]);
+  expect(await names(ofB)).toEqual(["Bread", "Old way"]);
+  expect(await ofB?.read("margins")).toBeNull();
+  expect(learnedSkillNames(store.learnedPlaces(b.id)).join()).not.toContain("Margins");
+  // Improving an old one makes this workspace's own copy; the other keeps the old.
+  expect((await ofB?.save({ name: "Old way", ...steps, steps: "1. Bake" }))?.version).toBe(2);
+  expect(await ofA?.read("old-way")).toContain("1. Look");
+});
+
+it("loses nothing when the owner deletes a workspace and moves its coworkers", async () => {
+  const store = await open();
+  const first = store.workspaces().activeWorkspaceId;
+  const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+  const third = (await store.createWorkspace("Garage")).activeWorkspaceId;
+  const b = await store.createBot(second);
+  const before = store.placeOf(b.id).shared;
+  await writeFile(join(before, "prices.csv"), "1");
+  await store.deleteWorkspace({ workspaceId: second, moveCoworkersTo: first });
+  expect(store.crossing(b.id, [join(before, "prices.csv")])).toBeNull();
+  expect(store.sharedRootsOf(b.id)).toContain(before);
+  const c = await store.createBot(third);
+  expect(store.crossing(c.id, [join(before, "prices.csv")])).not.toBeNull();
+  await store.deleteWorkspace({ workspaceId: first, moveCoworkersTo: third });
+  expect((await open()).crossing(c.id, [join(before, "prices.csv")])).toBeNull();
+});
+
+it("puts files sent to a coworker in its workspace, and only its team may open them", async () => {
+  const store = await open();
+  const a = await store.createBot(store.workspaces().activeWorkspaceId);
+  const second = (await store.createWorkspace("Bakery")).activeWorkspaceId;
+  const b = await store.createBot(second);
+  const mailbox = new MailboxStore(join(root, "data"), store.sharedRoot, {
+    sharedFor: (botIds) => store.placeOf(botIds[0]).shared,
+    allShared: () => store.allShared(),
+  });
+  await mailbox.initialize();
+  const source = join(root, "recipe.txt");
+  await writeFile(source, "flour");
+  const send = (botId: string) =>
+    mailbox.enqueue({
+      sender: { kind: "user" },
+      recipientBotIds: [botId],
+      text: "Look",
+      sourcePaths: [source],
+    });
+  await send(b.id);
+  await send(a.id);
+  const pathOf = async (botId: string) => {
+    const [delivery] = mailbox.listQueue(botId).deliveries;
+    return (await mailbox.resolveAttachment(delivery?.attachments[0]?.id ?? ""))?.path ?? "";
+  };
+  const [forA, forB] = [await pathOf(a.id), await pathOf(b.id)];
+  expect(forB).toContain("Workspaces");
+  expect(forA).not.toContain("Workspaces");
+  expect(store.crossing(a.id, [forB])).toBe("Bakery");
+  expect(store.crossing(b.id, [forA])).not.toBeNull();
+  expect(mailbox.partiesOfTransfer(forB)).toEqual([b.id]);
+  // Its own message's file stays open to it wherever it lies.
+  const own = (path: string) => mailbox.partiesOfTransfer(path)?.includes(a.id) ?? false;
+  expect(store.crossing(a.id, [forA], "", true, own)).toBeNull();
+});

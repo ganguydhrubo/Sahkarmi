@@ -3,6 +3,7 @@ import type { SharedFileEntry } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { language, speechLocale } from "../preferences";
+import { wallWord } from "../wall-words";
 import { EmptyAction } from "./EmptyState";
 import "./hub.css";
 import "./shared-files.css";
@@ -38,7 +39,7 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
     }
   }
 
-  function act(entry: SharedFileEntry | null, action: "open" | "reveal") {
+  function act(entry: SharedFileEntry | null, action: "open" | "reveal" | "older") {
     setError(null);
     void window.sahkarmi.files
       .open({ path: entry?.path ?? directory(), action })
@@ -88,6 +89,14 @@ export function SharedFilesView(props: { compact?: boolean } = {}) {
             </span>
           </Show>
         </p>
+        <Show when={listing()?.older}>
+          <p class="settings-meta">
+            {wallWord("older")}{" "}
+            <button type="button" class="link-button" onClick={() => act(null, "older")}>
+              {t("openFolder")}
+            </button>
+          </p>
+        </Show>
         <nav class="files-breadcrumbs" aria-label="Folder">
           {/* At the top folder the page title already says where you are (reviewer, 19 Dec). */}
           <Show when={props.compact || crumbs().length > 0}>

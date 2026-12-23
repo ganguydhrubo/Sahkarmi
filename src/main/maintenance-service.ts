@@ -59,6 +59,7 @@ export interface DiagnosticsExportContext {
 export interface StorageContext {
   userData: string;
   transfersRoot: string;
+  moreTransfers?: () => string[];
   botIds: () => string[];
   mailbox: Pick<MailboxStore, "removeAttachmentsOlderThan">;
 }
@@ -239,7 +240,7 @@ export async function exportDiagnostics(context: DiagnosticsExportContext): Prom
 }
 
 export function readStorageUsage(context: StorageContext): Promise<StorageUsage> {
-  return storageUsage({ userData: context.userData, transfersRoot: context.transfersRoot });
+  return storageUsage(context);
 }
 
 function fromRemoval(result: {

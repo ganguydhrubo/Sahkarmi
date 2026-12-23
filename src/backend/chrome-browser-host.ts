@@ -24,6 +24,7 @@ import {
   type CoworkerBrowser,
   checkUploadFiles,
   clickCatchingFilePicker,
+  type DownloadsFor,
   delay,
   elementClip,
   elementRectScript,
@@ -322,6 +323,9 @@ export class ChromeBrowserHost implements CoworkerBrowser {
   readonly #browser: InstalledBrowser;
   readonly #profileDir: string;
   readonly #downloadsRoot: string;
+  #downloadsFor: DownloadsFor | null = null;
+  /** Chrome keeps one folder at a time: the one of the coworker that acted last. */
+  #downloadsNow: string | null = null;
   readonly #statePath: string;
   readonly #tabs = new Map<string, ChromeTab>();
   readonly #control = new BrowserControlTracker();
@@ -521,6 +525,7 @@ export class ChromeBrowserHost implements CoworkerBrowser {
         throw new Error("Stale browser references. Take a fresh snapshot before acting.");
       }
       const pipe = await this.#ensureTab(tab);
+      await this.#pointDownloads(pipe, tab);
       const beforeUrl = tab.url;
       const notice = await withTimeout(
         performCdpAction(pipe, tab, action),
@@ -685,6 +690,22 @@ export class ChromeBrowserHost implements CoworkerBrowser {
     return result;
   }
 
+  /** Where a coworker's downloads go: its own workspace's folder. */
+  setDownloadsFor(folder: DownloadsFor): void {
+    this.#downloadsFor = folder;
+  }
+
+  async #pointDownloads(pipe: CdpConnection, tab: ChromeTab): Promise<void> {
+    const downloadPath = this.#downloadsFor?.(tab.ownerBotId ?? null) ?? this.#downloadsRoot;
+    if (downloadPath === this.#downloadsNow) return;
+    this.#downloadsNow = downloadPath;
+    await pipe
+      .send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath })
+      .catch(() => {
+        this.#downloadsNow = null;
+      });
+  }
+
   /** The tab's page exists in the running controlled browser (launching it if needed). */
   async #ensureTab(tab: ChromeTab): Promise<CdpConnection> {
     const pipe = await this.#ensureAgent();
@@ -789,6 +810,9 @@ export class ChromeBrowserHost implements CoworkerBrowser {
         .send("Browser.setDownloadBehavior", {
           behavior: "allow",
           downloadPath: this.#downloadsRoot,
+        })
+        .then(() => {
+          this.#downloadsNow = this.#downloadsRoot;
         })
         .catch(() => undefined);
     } catch (error) {

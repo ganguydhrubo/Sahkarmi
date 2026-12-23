@@ -10,7 +10,7 @@ const mailbox = {
   resolveAttachment: async (id: string) =>
     id === "att-1" ? { path: join(folder, "report.html"), mimeType: "text/html" } : null,
 };
-const folders = () => ({ botsRoot: join(root, "bots"), sharedRoot: join(root, "shared") });
+const folders = () => ({ botsRoot: join(root, "bots"), sharedRoots: () => [join(root, "shared")] });
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "schemes-"));
@@ -96,7 +96,7 @@ describe("a dashboard in the preview (C4)", () => {
     const get = (name: string) =>
       serveAttachment({ url: `sahkarmi-attachment://preview/a1/${name}?lang=de` }, sources, {
         botsRoot: folder,
-        sharedRoot: folder,
+        sharedRoots: () => [folder],
       });
     const page = await get("Sales.dashboard");
     expect(page.headers.get("Content-Type")).toContain("text/html");

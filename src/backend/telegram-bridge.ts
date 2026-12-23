@@ -109,7 +109,7 @@ export interface TelegramBridgeOptions {
   /** Encrypts the bot token in telegram.json (DPAPI). Without one it is stored as before. */
   codec?: SecretCodec;
   /** Where photos, files and voice notes sent from Telegram are saved for the coworker. */
-  inboxFolder?: string;
+  inboxFolder?: (botId: string) => string;
 }
 
 interface TelegramFile {
@@ -443,7 +443,7 @@ export class TelegramBridge {
   readonly #codec: SecretCodec | null;
   /** The file still holds the token in plain text: sealed on the next save. */
   #plainTokenOnDisk = false;
-  readonly #inboxFolder: string | null;
+  readonly #inboxFolder: ((botId: string) => string) | null;
   /** The command menu is set once per token, not at every start. */
   #commandsSetFor: string | null = null;
 
@@ -911,7 +911,7 @@ export class TelegramBridge {
     }
     let body = text;
     if (file) {
-      const saved = await this.#saveAttachment(file).catch((error: unknown) => {
+      const saved = await this.#saveAttachment(file, coworker.id).catch((error: unknown) => {
         this.#log("warn", "Telegram file not saved", String(error));
         return null;
       });
@@ -1779,7 +1779,7 @@ export class TelegramBridge {
   }
 
   /** Downloads a photo, file or voice note into the inbox folder; returns where it went. */
-  async #saveAttachment(file: TelegramAttachment): Promise<string | null> {
+  async #saveAttachment(file: TelegramAttachment, botId: string): Promise<string | null> {
     const token = this.#state?.token;
     if (!token || !this.#inboxFolder || file.size > TELEGRAM_DOWNLOAD_LIMIT) return null;
     const info = await this.#call<{ file_path?: string; file_size?: number }>(token, "getFile", {
@@ -1792,11 +1792,12 @@ export class TelegramBridge {
     if (!response.ok) return null;
     const data = Buffer.from(await response.arrayBuffer());
     if (data.length > TELEGRAM_DOWNLOAD_LIMIT) return null;
-    await mkdir(this.#inboxFolder, { recursive: true });
+    const folder = this.#inboxFolder(botId);
+    await mkdir(folder, { recursive: true });
     const stamp = new Date(this.#now()).toISOString().replace(/[:.]/g, "-").slice(0, 19);
     const ext = extname(info.file_path) || file.extension;
     const base = safeFileName(file.name ? basename(file.name, extname(file.name)) : file.kind);
-    return saveWithoutOverwrite(this.#inboxFolder, `${stamp}-${base}`, ext, data);
+    return saveWithoutOverwrite(folder, `${stamp}-${base}`, ext, data);
   }
 
   async #send(chatId: number, text: string): Promise<void> {

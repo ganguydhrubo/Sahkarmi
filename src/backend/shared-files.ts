@@ -5,16 +5,23 @@ import type { SharedFileEntry, SharedFolderListing } from "../shared/ipc";
 
 const MAX_ENTRIES = 500;
 
-/** Browses the folder every coworker can read and write (~/Sahkarmi/Shared). */
+/** Browses the Shared folder of the workspace on screen; its coworkers read and write there. */
 export class SharedFiles {
-  readonly #root: string;
+  readonly #rootNow: () => string;
+  readonly #older: () => string | null;
 
-  constructor(root: string) {
-    this.#root = resolve(root);
+  /** `older`: the folder with files of before each workspace had its own, for the one line. */
+  constructor(root: string | (() => string), older: () => string | null = () => null) {
+    this.#rootNow = typeof root === "string" ? () => root : root;
+    this.#older = older;
   }
 
   get root(): string {
     return this.#root;
+  }
+
+  get #root(): string {
+    return resolve(this.#rootNow());
   }
 
   /** Resolves a "/"-separated path relative to the shared root, refusing anything outside it. */
@@ -53,7 +60,10 @@ export class SharedFiles {
           ? -1
           : 1,
     );
-    return { root: this.#root, directory: toPosix(relative(this.#root, absolute)), entries };
+    const root = this.#root;
+    const older = this.#older();
+    const where = { root, directory: toPosix(relative(root, absolute)), entries };
+    return older ? { ...where, older } : where;
   }
 
   /** Copies files into the shared folder without overwriting existing ones. */
