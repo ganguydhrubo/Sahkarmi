@@ -231,6 +231,7 @@ import {
 } from "../shared/resource-access";
 import { lateLine } from "../shared/run-notes";
 import { memoryBand, startBand } from "../shared/usage-counts";
+import { yourYear } from "../shared/your-year";
 import { AgentInitializationGate } from "./agent-initialization";
 import {
   type AgentNotificationContent,
@@ -5131,6 +5132,31 @@ if (!hasSingleInstanceLock) {
         service.attachProofs(proofs, () => features.isEnabled("proof-of-work"));
         app.on("will-quit", () => proofs.close());
         handleTrusted(IPC_CHANNELS.proofList, () => proofs.summaries());
+        handleTrusted(IPC_CHANNELS.orchestratorYourYear, (input: unknown) => {
+          if (!isObject(input) || !Number.isInteger(input.year)) throw new Error("Invalid year.");
+          const own = service.listBots().filter((bot) => bot.workspaceId === input.workspaceId);
+          return yourYear(
+            runEvents?.of(new Set(own.map((bot) => bot.id))) ?? [],
+            Number(input.year),
+            (at) => localDay(new Date(at)),
+          );
+        });
+        handleTrusted(IPC_CHANNELS.orchestratorSaveYourYear, async (input: unknown) => {
+          if (!isObject(input)) throw new Error("Invalid picture.");
+          const data = /^data:image\/png;base64,([\w+/=]+)$/.exec(String(input.picture))?.[1];
+          if (!data || data.length > 8_000_000) throw new Error("Invalid picture.");
+          const name = requireString(input.name, "name").replace(/[\\/:*?"<>|]+/g, " ");
+          const options: SaveDialogOptions = {
+            defaultPath: `${name.slice(0, 80)}.png`,
+            filters: [{ name: "PNG", extensions: ["png"] }],
+          };
+          const result = mainWindow
+            ? await dialog.showSaveDialog(mainWindow, options)
+            : await dialog.showSaveDialog(options);
+          if (result.canceled || !result.filePath) return false;
+          await writeFile(result.filePath, Buffer.from(data, "base64"));
+          return true;
+        });
         handleTrusted(IPC_CHANNELS.orchestratorPerformanceReport, (input: unknown) => {
           if (!isObject(input)) throw new Error("Invalid request.");
           const [from, to] = [requireString(input.from, "from"), requireString(input.to, "to")];

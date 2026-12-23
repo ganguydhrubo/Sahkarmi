@@ -15,6 +15,7 @@ import {
   performanceWord as word,
 } from "../performance-words";
 import { language } from "../preferences";
+import { YourYear } from "./YourYear";
 import "./orch.css";
 
 function duration(ms: number): string {
@@ -132,6 +133,9 @@ export function PerformanceView(props: { page?: boolean; workspaceId: string }) 
         </button>
       </div>
       <p class="settings-meta">{t("performanceIntro")}</p>
+      <Show when={props.workspaceId} keyed>
+        {(workspaceId) => <YourYear workspaceId={workspaceId} />}
+      </Show>
       <div class="performance-period">
         <For each={[1, 7, 30]}>
           {(count) => (

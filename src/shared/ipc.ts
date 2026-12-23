@@ -304,6 +304,8 @@ export const IPC_CHANNELS = {
   orchestratorSetEngineSettings: "orchestrator:set-engine-settings",
   orchestratorPerformance: "orchestrator:performance",
   orchestratorPerformanceReport: "orchestrator:performance-report",
+  orchestratorYourYear: "orchestrator:your-year",
+  orchestratorSaveYourYear: "orchestrator:save-your-year",
   orchestratorResourceStatus: "orchestrator:resource-status",
   orchestratorComputerStep: "orchestrator:computer-step",
   orchestratorGetBudgets: "orchestrator:get-budgets",
@@ -3327,6 +3329,12 @@ export interface OrchestratorDesktopApi {
   performance: () => Promise<PerformanceSummary>;
   /** Results of one workspace's coworkers from one day to another, both included. */
   performanceReport: (input: PerformanceAsk) => Promise<PerformanceReport>;
+  /** C7: the private card of the year, and its picture where the owner wants it. */
+  yourYear?: (input: {
+    workspaceId: string;
+    year: number;
+  }) => Promise<import("./your-year").YourYear>;
+  saveYourYear?: (input: { picture: string; name: string }) => Promise<boolean>;
   /** Live memory use, the owner's limit and a recommendation (Settings > Features). */
   resourceStatus: () => Promise<ResourceStatus>;
   /** The light way: this computer's step, why it was picked and the owner's choice. */

@@ -88,5 +88,6 @@ export const FEATURE_MOMENTS: readonly FeatureMoment[] = [
     in: "components/MoneyOnHome.tsx",
   },
   { feature: "Interrupted work", moment: "After a restart", in: "components/RecoveryLine.tsx" },
+  { feature: "Your year", moment: "15 December to 31 January", in: "components/YourYear.tsx" },
   { feature: "Cost by kind of task", moment: "The usage page", in: "components/AiCostByTask.tsx" },
 ];

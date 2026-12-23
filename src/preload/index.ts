@@ -594,6 +594,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     performance: () => ipcRenderer.invoke(IPC_CHANNELS.orchestratorPerformance),
     performanceReport: (input) =>
       ipcRenderer.invoke(IPC_CHANNELS.orchestratorPerformanceReport, input),
+    yourYear: (input) => ipcRenderer.invoke(IPC_CHANNELS.orchestratorYourYear, input),
+    saveYourYear: (input) => ipcRenderer.invoke(IPC_CHANNELS.orchestratorSaveYourYear, input),
     resourceStatus: () => ipcRenderer.invoke(IPC_CHANNELS.orchestratorResourceStatus),
     computerStep: () => ipcRenderer.invoke(IPC_CHANNELS.orchestratorComputerStep),
     getBudgets: () => ipcRenderer.invoke(IPC_CHANNELS.orchestratorGetBudgets),
