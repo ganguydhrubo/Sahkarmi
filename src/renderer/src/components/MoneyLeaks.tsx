@@ -8,8 +8,9 @@ import {
 } from "../../../shared/leaks";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { pressFailed } from "../press-failed";
 import { amountText, dayText, partyText, placeText } from "./money-format";
-import { moneyWord } from "./money-words";
+import { moneyWord, trySampleWord } from "./money-words";
 
 /** The one next step, by what kind of mistake it is and on which side. */
 function nextStep(finding: Finding): string {
@@ -51,7 +52,8 @@ export function MoneyLeaks(props: {
       return null;
     }
   });
-  const [sources] = createResource(
+  const [trying, setTrying] = createSignal(false);
+  const [sources, { refetch: lookSources }] = createResource(
     () =>
       api()
         ?.sources(where)
@@ -135,6 +137,20 @@ export function MoneyLeaks(props: {
               <p>{moneyWord("no-files")}</p>
               <button type="button" class="button-primary" onClick={() => props.onAddFiles()}>
                 {moneyWord("add")}
+              </button>
+              <button
+                type="button"
+                class="link-button"
+                disabled={trying()}
+                onClick={() => {
+                  setTrying(true);
+                  void Promise.resolve(api()?.sample?.({ ...where, word: moneyWord("sample") }))
+                    .then(() => Promise.all([lookSources(), refetch()]))
+                    .catch(pressFailed)
+                    .finally(() => setTrying(false));
+                }}
+              >
+                {trySampleWord()}
               </button>
             </div>
           </Show>

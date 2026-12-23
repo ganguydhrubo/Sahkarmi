@@ -252,3 +252,25 @@ export function moneyWord(key: string, values: Record<string, string | number> =
     String(values[name] ?? ""),
   );
 }
+
+/** The button of an empty page (F0): nothing of the owner is needed to see how it works. */
+export const TRY_SAMPLE: Record<LanguageCode, string> = {
+  en: "Try it with sample data",
+  hi: "नमूना डेटा से आज़माएँ",
+  bn: "নমুনা তথ্য দিয়ে দেখুন",
+  ar: "جرّبه ببيانات نموذجية",
+  de: "Mit Beispieldaten ausprobieren",
+  es: "Probar con datos de ejemplo",
+  fr: "Essayer avec des données d'exemple",
+  he: "לנסות עם נתוני דוגמה",
+  it: "Prova con dati di esempio",
+  ja: "サンプルデータで試す",
+  ko: "샘플 데이터로 해보기",
+  nl: "Probeer met voorbeeldgegevens",
+  pl: "Wypróbuj na danych przykładowych",
+  pt: "Testar com dados de exemplo",
+  ru: "Попробовать на примерах данных",
+  tr: "Örnek verilerle dene",
+  zh: "用示例数据试试",
+};
+export const trySampleWord = () => TRY_SAMPLE[language()];

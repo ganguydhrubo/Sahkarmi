@@ -3104,6 +3104,8 @@ export interface BusinessRecordsApi {
   take: (
     input: InWorkspace<{ file: string; choices: TableChoice[] }>,
   ) => Promise<{ added: number; known: number; skipped: number }>;
+  /** Takes made-up tables in, marked as sample; `word` is the word for it in the app's language. */
+  sample?: (input: InWorkspace<{ word: string }>) => Promise<{ added: number }>;
   sources: (input: InWorkspace) => Promise<BusinessSource[]>;
   removeSource: (input: InWorkspace<{ sourceId: string }>) => Promise<BusinessSource[]>;
   same: (input: InWorkspace) => Promise<MaybeSame[]>;

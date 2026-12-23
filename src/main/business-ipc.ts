@@ -91,6 +91,14 @@ export function businessCalls(port: BusinessCallsPort) {
     throw new Error("There are too many files with this name.");
   };
   const calls = {
+    sample: async (input: Input) =>
+      port.knowledge.business(
+        "addSample",
+        workspace(input),
+        words(input.word, "word").slice(0, 40),
+        today(),
+        region(),
+      ),
     pick: async (input: Input) => {
       const id = workspace(input);
       const found: FileProposal[] = [];

@@ -21,12 +21,32 @@ describe("numbers as people write them", () => {
     ["-45", ".", "-45"],
     ["250-", ".", "-250"],
     ["15%", ".", "15"],
+    // South Africa, Botswana, Zambia, Peru, Senegal, Sweden, Switzerland, Saudi Arabia.
+    ["R 900.00", ".", "900"],
+    ["R1 250", ".", "1250"],
+    ["P 75.50", ".", "75.5"],
+    ["K1,200.00", ".", "1200"],
+    ["S/ 45.90", ".", "45.9"],
+    ["12 500 FCFA", ",", "12500"],
+    ["FCFA 12 500", ",", "12500"],
+    ["Skr 80,50", ",", "80.5"],
+    ["Fr. 20.–", ".", "20"],
+    ["ر.س. 300", ".", "300"],
   ] as const)("%s", (written, mark, value) => {
     expect(readNumber(written, mark)).toBe(value);
   });
 
   it("leaves words and codes alone", () => {
-    for (const word of ["Room 12", "INV-001", "", "12/11/2026", "Block 4 North"]) {
+    for (const word of [
+      "Room 12",
+      "INV-001",
+      "A1",
+      "K12",
+      "P7",
+      "",
+      "12/11/2026",
+      "Block 4 North",
+    ]) {
       expect(readNumber(word, ".")).toBeNull();
     }
   });

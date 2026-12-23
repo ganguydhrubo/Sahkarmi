@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type {
   BusinessDoc,
@@ -45,6 +45,8 @@ import { findLeaks } from "./leaks";
 import { type Amount, money, sum, text } from "./money";
 import { mayBeSame, numberKey, partyKey } from "./parties";
 import { addDays, middleAmount } from "./rhythm";
+import { sampleSheets } from "./sample-data";
+import { sheetFile } from "./sheet-file";
 import { OLD_ENCODINGS, type RawTable, readTables, TableProblem } from "./table-reader";
 import { type LineNote, valueReport } from "./value";
 import { findWarnings, type WarningTarget } from "./warnings";
@@ -137,11 +139,14 @@ export class BusinessService {
         const choice = choices.find((item) => item.sheet === table.sheet);
         if (!choice) continue;
         const at = headingRow(table);
-        db.saveShape(shapeKey(headingsOf(table, at)), {
-          kind: choice.kind,
-          side: choice.side,
-          map: choice.map,
-        });
+        // Made-up tables teach the app nothing about the owner's files.
+        if (!sample) {
+          db.saveShape(shapeKey(headingsOf(table, at)), {
+            kind: choice.kind,
+            side: choice.side,
+            map: choice.map,
+          });
+        }
         if (choice.kind === "skip") continue;
         const missing = needed(choice.kind, choice.map);
         if (missing.length > 0) throw new Error(`Columns are missing: ${missing.join(", ")}`);
@@ -174,6 +179,27 @@ export class BusinessService {
     return { source, added: same ? 0 : added, known, skipped: source.skipped };
   }
 
+  /** F0: made-up tables to see how it works. Marked everywhere, in no total, removed in one press. */
+  async addSample(
+    workspaceId: string,
+    word: string,
+    today: string,
+    region: Region,
+  ): Promise<{ added: number }> {
+    const folder = join(this.#folder, "samples", workspaceId);
+    await mkdir(folder, { recursive: true });
+    const file = join(folder, `${word.replace(/[\\/:*?"<>|.\s]+/g, " ").trim() || "Sample"}.xlsx`);
+    const sheets = sampleSheets(word, today);
+    await writeFile(file, sheetFile(sheets));
+    const { tables } = await this.look(workspaceId, file, region);
+    const choices = tables.map(({ sheet, map }) => {
+      const { kind, side } = sheets.find((item) => item.name === sheet) ?? {};
+      return { sheet, kind: kind ?? ("skip" as const), side: side ?? ("sale" as const), map };
+    });
+    const { added } = await this.take(workspaceId, file, choices, region, true);
+    return { added };
+  }
+
   sources(workspaceId: string): BusinessSource[] {
     return this.db(workspaceId).sources();
   }
@@ -191,7 +217,13 @@ export class BusinessService {
   /** Spellings the owner should look at; nothing is joined before that. */
   maybeSame(workspaceId: string): MaybeSame[] {
     const db = this.db(workspaceId);
-    const parties = db.parties();
+    // Only names that stand in the owner's records now: no made-up ones, none of removed files.
+    const used = new Set(
+      [...db.records("doc"), ...db.records("agreement")]
+        .filter((row) => !row.sample)
+        .map((row) => row.partyId),
+    );
+    const parties = db.parties().filter((party) => used.has(party.id));
     const apart = db.apart();
     const pairs: MaybeSame[] = [];
     // Compared only where the first letters or a whole word agree, so 10,000 names stay quick.

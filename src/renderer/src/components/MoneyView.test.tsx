@@ -8,7 +8,7 @@ import { CARD_KEYS, CARD_WORDS } from "./card-words";
 import MoneyOnHome from "./MoneyOnHome";
 import MoneyView from "./MoneyView";
 import { amountText } from "./money-format";
-import { MONEY_KEYS, MONEY_WORDS } from "./money-words";
+import { MONEY_KEYS, MONEY_WORDS, TRY_SAMPLE } from "./money-words";
 import { VALUE_KEYS, VALUE_WORDS } from "./value-words";
 
 describe("the money page's words", () => {
@@ -119,6 +119,27 @@ describe("the money page", () => {
       }),
     );
     expect(onAsk).toHaveBeenCalledWith(expect.stringContaining("send nothing"));
+  });
+
+  it("an empty page can be tried with sample data, and marks it", async () => {
+    let filled = false;
+    const sample = vi.fn(async () => {
+      filled = true;
+      return { added: 5 };
+    });
+    show({
+      sample,
+      sources: vi.fn(async () => (filled ? [{ ...source, sample: true }] : [])),
+      leaks: vi.fn(async () =>
+        filled
+          ? { ...report({ sample: true }), totals: [] }
+          : { findings: [], missing: [], totals: [] },
+      ),
+    });
+    await fireEvent.click(await screen.findByRole("button", { name: "Try it with sample data" }));
+    expect(sample).toHaveBeenCalledExactlyOnceWith({ workspaceId: "w1", word: "Sample" });
+    expect(await screen.findByText(/^Sample · /)).toBeInTheDocument();
+    expect(new Set(Object.values(TRY_SAMPLE)).size).toBe(17);
   });
 
   it("says what a check needs", async () => {

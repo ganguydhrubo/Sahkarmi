@@ -402,6 +402,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     records: {
       pick: (input) => businessRecords("pick", input),
       take: (input) => businessRecords("take", input),
+      sample: (input) => businessRecords("sample", input),
       sources: (input) => businessRecords("sources", input),
       removeSource: (input) => businessRecords("removeSource", input),
       same: (input) => businessRecords("same", input),

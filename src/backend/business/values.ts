@@ -21,7 +21,9 @@ export function plainDigits(value: string): string {
 
 /** Short forms of money written before a number. */
 const FRONT_WORDS =
-  /^(rs|re|inr|us|nz|hk|kr|zł|zl|kč|ft|lei|fr|sfr|tk|rp|rm|ksh|tsh|ush|gh|le|sr|ر|جم|دإ|रु|টাকা|руб|р)$/iu;
+  /^(rs|re|inr|us|nz|hk|kr|[nsdi]kr|zł|zl|kč|ft|lei|leu|fr|sfr|tk|rp|rm|ksh|tsh|ush|gh|le|sr|bs|kz|km|rf|fc|cf|fg|ar|br|af|db|din|cfa|fcfa|cfpf|лв|грн|ر|جم|دإ|رس|رق|رع|دك|دب|دع|دت|دم|دج|دأ|لل|لس|रु|টাকা|руб|р)$/iu;
+/** One letter is money in several countries, but also a code ("K12"): it needs a space or coins. */
+const FRONT_LETTER = /^\s*(R|(?:[KPLQ]|S\/)(?=\s|\d*[.,]\d))/;
 
 export type DecimalMark = "." | ",";
 
@@ -37,11 +39,13 @@ function numberPart(value: string): { digits: string; negative: boolean } | null
   // Letters in front are a currency ("Rs", "USD"), else it is a code like "INV-001" or "A1".
   const front = (`${before}${between}`.match(/[\p{L}\p{M}]+/gu) ?? []).join("");
   const hasSign = /\p{Sc}/u.test(`${before}${between}`);
-  if (front && !hasSign && !isCurrencyWord(front) && !FRONT_WORDS.test(front)) return null;
+  const known = isCurrencyWord(front) || FRONT_WORDS.test(front);
+  if (front && !hasSign && !known && !(front.length === 1 && FRONT_LETTER.test(plain))) return null;
   const negative =
     sign === "-" ||
     before.trim().endsWith("-") ||
-    /^\s*-/.test(after) ||
+    // "250-" is a minus, "20.–" is a price without coins.
+    (/^\s*-/.test(after) && !/[.,]$/.test(digits)) ||
     (`${before}${between}`.includes("(") && after.includes(")"));
   return { digits: digits.replace(/[\s'’]/g, "").replace(/[.,]$/, ""), negative };
 }
@@ -173,7 +177,7 @@ const isCode = (word: string) => {
   codes ??= new Set(Intl.supportedValuesOf("currency"));
   return codes.has(word);
 };
-const isCurrencyWord = (word: string) => isCode(word.toUpperCase());
+const isCurrencyWord = (word: string) => isCode(word.toUpperCase()) || /^(fcfa|cfpf)$/i.test(word);
 
 /** The currency named in a cell or a heading; signs shared by countries ("$", "¥") say nothing. */
 export function currencyIn(value: string): string | null {
