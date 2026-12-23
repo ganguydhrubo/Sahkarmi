@@ -31,6 +31,7 @@ import "../routines.css";
 import { Dialog } from "./ui/Dialog";
 import "./hub.css";
 import "./schedules.css";
+import WhoFits from "./WhoFits";
 
 /** Entries shown per day before collapsing into "+N more" (week and month views). */
 const MAX_PER_DAY = 3;
@@ -529,6 +530,7 @@ function NewScheduleDialog(props: {
 }) {
   const [text, setText] = createSignal("");
   const [draft, setDraft] = createSignal(defaultCadenceDraft());
+  const [picked, setPicked] = createSignal(false);
   const [botId, setBotId] = createSignal(props.bots[0]?.id ?? "");
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
@@ -598,7 +600,13 @@ function NewScheduleDialog(props: {
       </div>
       <label class="schedule-field">
         <span>{t("scheduleNewWho")}</span>
-        <select value={botId()} onChange={(event) => setBotId(event.currentTarget.value)}>
+        <select
+          value={botId()}
+          onChange={(event) => {
+            setPicked(true);
+            setBotId(event.currentTarget.value);
+          }}
+        >
           <For each={props.bots}>
             {(candidate) => (
               <option value={candidate.id}>
@@ -608,6 +616,13 @@ function NewScheduleDialog(props: {
           </For>
         </select>
       </label>
+      <WhoFits
+        text={text()}
+        bots={props.bots}
+        botId={botId()}
+        chosen={picked()}
+        onPick={setBotId}
+      />
       <p class="schedule-dialog-note">
         <Show when={summary()}>{(line) => `${line()} · `}</Show>
         {t("scheduleNewOpenNote")}

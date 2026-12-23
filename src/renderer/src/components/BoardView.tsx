@@ -36,6 +36,7 @@ import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { BoardSurface, boardCode, COLUMN_LABELS, formatSpan, WAIT_LABELS } from "./BoardSurface";
 import { Dialog } from "./ui/Dialog";
+import WhoFits from "./WhoFits";
 import { WorkSwitch } from "./WorkSwitch";
 
 const PROBLEMS: Record<BoardProblem, MessageKey> = {
@@ -640,6 +641,7 @@ function NewTaskDialog(props: {
       ? props.defaultBotId
       : (props.bots[0]?.id ?? ""),
   );
+  const [picked, setPicked] = createSignal(false);
   const [split, setSplit] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
@@ -719,7 +721,10 @@ function NewTaskDialog(props: {
         <select
           value={botId()}
           disabled={split()}
-          onChange={(event) => setBotId(event.currentTarget.value)}
+          onChange={(event) => {
+            setPicked(true);
+            setBotId(event.currentTarget.value);
+          }}
         >
           <For each={props.bots}>
             {(candidate) => (
@@ -730,6 +735,15 @@ function NewTaskDialog(props: {
           </For>
         </select>
       </label>
+      <Show when={!split()}>
+        <WhoFits
+          text={text()}
+          bots={props.bots}
+          botId={botId()}
+          chosen={picked()}
+          onPick={setBotId}
+        />
+      </Show>
       <Show when={props.canSplit && lead()}>
         {(leader) => (
           <label class="board-check">
