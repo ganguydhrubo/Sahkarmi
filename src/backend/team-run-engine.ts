@@ -11,6 +11,7 @@ import {
   START,
   StateGraph,
 } from "@langchain/langgraph";
+import { closingIn, goalTaskState, planChangeIn } from "../shared/goal";
 import type {
   AgentEvent,
   ApprovalRequest,
@@ -20,6 +21,7 @@ import type {
   OrchestratorVerificationEvidence,
   OrchestratorWait,
 } from "../shared/ipc";
+import { DRAFTS_ONLY } from "../shared/run-notes";
 import type { AgentCollaborationBus } from "./agent-collaboration-bus";
 import { type DeliveryOutcome, waitForDelivery } from "./delivery-wait";
 import type { OrchestratorStore } from "./orchestrator-store";
@@ -64,6 +66,8 @@ export interface TeamRunEngineOptions {
    * instead of a third identical failure.
    */
   intelligence?: TeamRunIntelligence | null;
+  /** Asks the lead to change the tasks that have not started, and saves the run (F2 point 2). */
+  revise?: (runId: string, why: string) => Promise<void>;
 }
 
 /** What the team-run engine may ask the Intelligence Core. Every answer is optional advice. */
@@ -220,7 +224,47 @@ export function teamReport(run: OrchestratorRun): string | null {
             : "Not started.";
     return `${index + 1}. ${task.title} (${who})\n${result}`;
   });
-  return [...parts, `Files: Shared/team-runs/${run.id}/`].join("\n\n");
+  if (!run.goal) return [...parts, `Files: Shared/team-runs/${run.id}/`].join("\n\n");
+  return goalReport(run, parts);
+}
+
+/** The closing report of a goal: asked, done, not done, the proof, the meaning, the next step. */
+function goalReport(run: OrchestratorRun, parts: string[]): string {
+  const titles = (states: readonly string[]) =>
+    run.tasks.filter((task) => states.includes(goalTaskState(run, task)));
+  const list = (tasks: OrchestratorTask[], text: (task: OrchestratorTask) => string) =>
+    tasks.map((task) => `- ${text(task)}`).join("\n");
+  const checked = titles(["checked"]);
+  const unchecked = titles(["unchecked"]);
+  const open = titles(["stuck", "left", "working"]);
+  const proof = (task: OrchestratorTask) =>
+    task.evidence.findLast((item) => item.verdict === "passed")?.summary ?? "";
+  const section = (title: string, body: string | undefined) => (body ? `${title}\n${body}` : "");
+  return [
+    section("Asked", run.objective),
+    section(
+      "Done and checked",
+      list(checked, (task) => task.title),
+    ),
+    section(
+      "Done, not checked",
+      list(unchecked, (task) => task.title),
+    ),
+    section(
+      "Not done",
+      list(open, (task) => `${task.title}${task.error ? `: ${task.error}` : ""}`),
+    ),
+    section(
+      "Proof",
+      list(checked, (task) => `${task.title}: ${proof(task)}`),
+    ),
+    section("What it means", run.closing?.means),
+    section("Next step", run.closing?.next),
+    section("Results", parts.join("\n\n")),
+    `Files: Shared/team-runs/${run.id}/`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /** A turn that failed because the AI provider's usage or rate limit ran out. */
@@ -230,12 +274,16 @@ export function isUsageLimit(error: string | null | undefined): boolean {
   );
 }
 
+/** The lead may change a goal's plan this often. */
+const MAX_PLAN_CHANGES = 5;
+
 /** The message a coworker receives for its task. Earlier results are data, never instructions. */
 export function taskPrompt(
   task: OrchestratorTask,
   objective: string,
   priorResults: Array<{ title: string; result: string }>,
   attempt: number,
+  goal: { last: boolean } | null = null,
 ): string {
   const lines = [`Team run: ${objective}`, "", `Your task: ${task.title}`, task.description];
   if (task.acceptanceCriteria.length > 0) {
@@ -263,6 +311,18 @@ export function taskPrompt(
     "",
     `Save files for this task in Shared/team-runs/${task.runId}/${task.id}/ (create it), so colleagues working at the same time never overwrite each other. Do not edit a colleague's files; mention changes they need in your summary.`,
   );
+  if (goal) {
+    lines.push(
+      "",
+      DRAFTS_ONLY,
+      'If what you find changes what the others should do, add one line that starts with "PLAN CHANGE:" and says how.',
+      ...(goal.last
+        ? [
+            'You close the goal: end with two lines, "MEANS:" (what the result means for the business) and "NEXT:" (the one next step for the owner).',
+          ]
+        : []),
+    );
+  }
   if (attempt > 1) {
     lines.push(
       "",
@@ -332,6 +392,11 @@ export class TeamRunEngine {
     this.#graph = buildGraph(this.#saver, {
       run: (runId) => this.#store.getRun(runId),
       work: (input, config) => this.#work(input, config),
+      revise: async (runId) => {
+        const run = await this.#store.getRun(runId);
+        if (!run?.goal || !run.planChange || !options.revise) return;
+        await options.revise(runId, run.planChange);
+      },
     });
     this.#port.on("event", this.#onEvent);
   }
@@ -503,7 +568,12 @@ export class TeamRunEngine {
       await this.#graph.invoke(graphInput, {
         ...this.#config(runId),
         signal: controller.signal,
-        recursionLimit: tasksTotal * maxAttempts * (MAX_APPROVALS_PER_TASK + 2) + 10,
+        // A goal's plan may grow while it runs.
+        recursionLimit:
+          (run.goal ? Math.max(tasksTotal, 30) * 2 : tasksTotal) *
+            maxAttempts *
+            (MAX_APPROVALS_PER_TASK + 2) +
+          10,
       });
       const state = await this.#graph.getState(this.#config(runId));
       const pending = state.tasks.flatMap((task) => task.interrupts ?? []);
@@ -676,7 +746,13 @@ export class TeamRunEngine {
       }
       const receipt = await this.#port.sendMessage({
         botId,
-        text: taskPrompt(task, input.objective, input.priorResults, attempt),
+        text: taskPrompt(
+          task,
+          run.objective,
+          input.priorResults,
+          attempt,
+          run.goal ? { last: run.tasks.at(-1)?.id === task.id } : null,
+        ),
         origin: "team-run",
       });
       const delivery = receipt.deliveries.find((candidate) => candidate.recipientBotId === botId);
@@ -762,11 +838,28 @@ export class TeamRunEngine {
         where,
       );
     }
+    if (run.goal) await this.#readGoalLines(run, task, outcome.reply);
     // Files are checked against the full reply; state keeps a shortened copy.
     return this.#verifyAndFinish(run, task, attempt, shorten(outcome.reply), [], {
       ...where,
       fullReply: outcome.reply,
     });
+  }
+
+  /** What a report says about the goal as a whole. */
+  async #readGoalLines(run: OrchestratorRun, task: OrchestratorTask, reply: string | null) {
+    const change = planChangeIn(reply);
+    const closing = closingIn(reply);
+    if (!change && !closing) return;
+    const latest = await this.#store.getRun(run.id);
+    if (!latest) return;
+    if (closing) latest.closing = closing;
+    if (change && (latest.replans ?? 0) < MAX_PLAN_CHANGES) {
+      latest.planChange = [latest.planChange, `${task.title}: ${change}`]
+        .filter(Boolean)
+        .join("\n");
+    }
+    await this.#store.saveRun(latest);
   }
 
   async #verifyAndFinish(
@@ -1186,10 +1279,35 @@ function buildGraph(
   hooks: {
     run: (runId: string) => Promise<OrchestratorRun | null>;
     work: (input: WorkInput, config: LangGraphRunnableConfig) => Promise<TaskProgress>;
+    revise: (runId: string) => Promise<void>;
   },
 ) {
-  const plan = (state: RunStateType) => {
+  /** Tasks whose turn it is. */
+  const readyOf = (run: OrchestratorRun, state: RunStateType) => {
+    const done = new Set(state.tasks.filter((t) => t.status === "completed").map((t) => t.id));
+    return run.tasks.filter((task) => {
+      const status = state.tasks.find((t) => t.id === task.id)?.status ?? task.status;
+      if (status !== "pending" && status !== "repairing") return false;
+      return task.dependencies.every((dep) => done.has(dep));
+    });
+  };
+
+  const plan = async (state: RunStateType) => {
     const failed = state.tasks.find((t) => t.status === "failed");
+    let run = await hooks.run(state.runId);
+    if (run?.goal) {
+      if (run.planChange) {
+        await hooks.revise(state.runId);
+        run = (await hooks.run(state.runId)) ?? run;
+      }
+      // One task that failed does not stop the work that does not need it.
+      if (readyOf(run, state).length > 0) return {};
+      const states = new Map(state.tasks.map((task) => [task.id, task.status]));
+      if (run.tasks.every((task) => (states.get(task.id) ?? task.status) === "completed")) {
+        return { verdict: "completed" as const, error: null };
+      }
+      return { verdict: "failed" as const, error: failed?.error ?? "A task could not be done." };
+    }
     if (failed) {
       return { verdict: "failed" as const, error: failed.error ?? "A task failed its checks." };
     }
@@ -1203,12 +1321,7 @@ function buildGraph(
     if (state.verdict) return END;
     const run = await hooks.run(state.runId);
     if (!run) return END;
-    const done = new Set(state.tasks.filter((t) => t.status === "completed").map((t) => t.id));
-    const ready = run.tasks.filter((task) => {
-      const status = state.tasks.find((t) => t.id === task.id)?.status ?? task.status;
-      if (status !== "pending" && status !== "repairing") return false;
-      return task.dependencies.every((dep) => done.has(dep));
-    });
+    const ready = readyOf(run, state);
     if (ready.length === 0) return END;
     return ready.map(
       (task) =>

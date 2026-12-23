@@ -366,7 +366,7 @@ export const workspaceEn = {
   targetNew: "New target",
   targetsEmpty: "No targets yet. Add one, for example 40 orders this month.",
   targetName: "Name",
-  targetNameExample: "Diwali orders",
+  targetNameExample: "Orders this month",
   targetMetric: "What you measure",
   targetMetricExample: "Orders delivered",
   targetUnit: "Unit",

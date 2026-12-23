@@ -158,7 +158,7 @@ import {
   workflowFileName,
 } from "../backend/workflow-export";
 import { WorkflowGraphStore } from "../backend/workflow-graph-store";
-import { findAgentTemplate } from "../shared/agent-catalog";
+import { agentBrief, findAgentTemplate } from "../shared/agent-catalog";
 import { isBoardColumn } from "../shared/board";
 import { chooseStep } from "../shared/computer-step";
 import { isDashboardFile } from "../shared/dashboard";
@@ -2780,6 +2780,37 @@ function registerIpcHandlers(
     if (typeof runId !== "string") throw new Error("Invalid runId");
     return orchestrator.resumeRun(runId, store.sharedRoot);
   });
+  const goalInput = (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid request.");
+    return { ...input, runId: requireString(input.runId, "runId") } as Record<string, unknown> & {
+      runId: string;
+    };
+  };
+  handleTrusted(IPC_CHANNELS.orchestratorAnswerGoal, (value: unknown) => {
+    const input = goalInput(value);
+    const answer = typeof input.answer === "string" ? input.answer : "";
+    return orchestrator.answerGoal(input.runId, answer, store.sharedRoot);
+  });
+  handleTrusted(IPC_CHANNELS.orchestratorChangeGoal, (value: unknown) => {
+    const input = goalInput(value);
+    return orchestrator.changeGoal(input.runId, requireString(input.objective, "objective"));
+  });
+  handleTrusted(IPC_CHANNELS.orchestratorKeepMade, (value: unknown) => {
+    const input = goalInput(value);
+    return orchestrator.keepMade(
+      input.runId,
+      requireString(input.botId, "botId"),
+      input.keep === true,
+    );
+  });
+  handleTrusted(IPC_CHANNELS.orchestratorSetTarget, (value: unknown) => {
+    const input = goalInput(value);
+    return orchestrator.setTarget(
+      input.runId,
+      typeof input.targetId === "string" ? input.targetId : null,
+    );
+  });
+  handleTrusted(IPC_CHANNELS.orchestratorArchive, () => orchestrator.archivedGoals());
   handleTrusted(IPC_CHANNELS.orchestratorCancelRun, (runId: unknown) => {
     if (typeof runId !== "string") throw new Error("Invalid runId");
     return orchestrator.cancelRun(runId);
@@ -5017,6 +5048,30 @@ if (!hasSingleInstanceLock) {
               },
               request,
             ),
+          makeCoworker: async ({ name, role, about, workspaceId, model, reasoningEffort }) => {
+            const { suggestFor } = await import("../backend/suggest/matcher");
+            const ready = suggestFor(`${role}. ${name}`, { mutedKinds: new Set(["app"]) });
+            const template = ready?.kind === "coworker" ? findAgentTemplate(ready.id) : undefined;
+            const bot = await service.createBot(workspaceId ?? undefined, name, `${role} ${about}`);
+            return service.updateBot({
+              botId: bot.id,
+              name,
+              role,
+              // A ready coworker's way of working, with what this goal needs of it.
+              description: template ? `${agentBrief(template)}\n\n${about}` : about,
+              ...(model ? { model } : {}),
+              ...(reasoningEffort ? { reasoningEffort } : {}),
+            });
+          },
+          removeCoworker: async (botId) => {
+            if (service.listBots().some((bot) => bot.id === botId)) await service.deleteBot(botId);
+          },
+          usedByOwner: (botId) =>
+            service
+              .listQueue(botId)
+              .deliveries.some(
+                (item) => item.sender.kind === "user" && (item.origin ?? "owner") === "owner",
+              ),
           planner: (workspaceId) => {
             const workspaces = service.listWorkspaces().workspaces;
             const workspace =
@@ -5363,6 +5418,10 @@ if (!hasSingleInstanceLock) {
         workflowNoteToTelegram = (text) => telegram.sendToOwner(text);
         workflowPhonePaired = () => telegram.status().paired;
         workflowEngine?.start();
+        // Coworkers made for a goal that ended days ago and that nobody asked to keep.
+        void orchestrator
+          .tidyMade()
+          .catch((error) => appLog.write("warn", "Made coworkers were not tidied", String(error)));
         // A team run paused on an approval before the restart listens for the decision again.
         void orchestrator
           .restoreWaitingRuns()

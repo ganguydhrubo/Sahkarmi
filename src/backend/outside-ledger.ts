@@ -14,8 +14,11 @@ const MESSAGE = /send|mail|message|reply|post|publish|tweet|comment|sms|invite|r
 export interface LedgerPorts {
   /** The running turn, and a mark of the owner's instruction it works on. */
   turnOf: (botId: string) => LedgerTurn | null;
-  /** The run started long after its time: messages to others wait for the owner (F13 point 3). */
-  tooLate?: (botId: string) => boolean;
+  /**
+   * Messages to others wait for the owner: the run started long after its time (F13 point 3), or
+   * it is part of a goal, which only prepares drafts (F2 point 5).
+   */
+  holds?: (botId: string) => "late" | "goal" | null;
   /** The question the owner said yes to when this turn began with that yes. */
   yesOf?: (botId: string) => { title: string; details: string; amount: string | null } | null;
 }
@@ -43,8 +46,13 @@ export class OutsideLedger {
         ? `Not done again: "${what}" was started at ${before.at} and nobody knows whether it went through. Look in the app or on the page whether it did (read only). If you cannot tell, ask the owner and stop.`
         : `Not done again: "${what}" already went through at ${before.at}, before the work broke off. Go on with the next step.`;
     }
-    if (this.ports.tooLate?.(botId) && MESSAGE.test(call.name)) {
-      return `Not sent: this run started long after its time, so "${call.name}" may come too late. Show the owner the text and the receiver with sahkarmi.request_approval and stop; it goes out only after that yes.`;
+    const held = MESSAGE.test(call.name) ? this.ports.holds?.(botId) : null;
+    if (held) {
+      const why =
+        held === "late"
+          ? `this run started long after its time, so "${call.name}" may come too late`
+          : "work for a goal prepares drafts only";
+      return `Not sent: ${why}. Show the owner the text and the receiver with sahkarmi.request_approval and stop; it goes out only after that yes.`;
     }
     const yes = args === undefined ? null : this.ports.yesOf?.(botId);
     const other = yes ? outsideTheYes(yes, coverOf(args)) : null;

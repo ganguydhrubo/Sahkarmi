@@ -557,6 +557,11 @@ export function App() {
   });
   /** A goal typed on Home and handed to Team projects. */
   const [teamGoal, setTeamGoal] = createSignal("");
+  const [openGoalId, setOpenGoalId] = createSignal<string | null>(null);
+  const openGoal = (runId: string) => {
+    setOpenGoalId(runId);
+    setView("orchestrator");
+  };
   const [searchOpen, setSearchOpen] = createSignal(false);
   /** The palette shows only the chat commands when "/" in the message box opened it. */
   const [paletteChatOnly, setPaletteChatOnly] = createSignal(false);
@@ -3009,6 +3014,8 @@ export function App() {
                     onTrySample={(botId) => void tryFirstSample(botId)}
                     onRunReadyJob={(job) => void runReadyJob(job)}
                     onStartTeam={startTeamRun}
+                    onOpenGoal={openGoal}
+                    workspaceId={workspaces().activeWorkspaceId}
                     onOpenTeamProject={(goal) => {
                       setTeamGoal(goal);
                       setView("orchestrator");
@@ -3096,6 +3103,7 @@ export function App() {
                     onOpenCoworker={selectBot}
                     onOpenApprovals={() => setView("approvals")}
                     onStartTeam={(goal) => startTeamRun(goal, false)}
+                    onOpenGoal={openGoal}
                     onDecide={decideApproval}
                     onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
                     onOpenOffice={showOffice() ? () => setView("office") : undefined}
@@ -3122,6 +3130,7 @@ export function App() {
                     agentStatus={agentStatus()}
                     defaultModel={activeBot()?.model ?? null}
                     initialObjective={teamGoal()}
+                    initialRunId={openGoalId()}
                   />
                 </Match>
                 <Match when={view() === "memory"}>

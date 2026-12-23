@@ -79,7 +79,7 @@ const PROFILES: Record<TeamRole, Profile> = {
   finance: {
     name: "Team Accountant",
     label: "Accounts",
-    description: "Handles numbers: costs, budgets, invoices and GST.",
+    description: "Handles numbers: costs, budgets, invoices and taxes.",
   },
   ops: {
     name: "Team Operations",

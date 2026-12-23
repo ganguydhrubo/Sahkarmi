@@ -88,7 +88,7 @@ import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import { type PracticeJob, readyJob, readyJobGuide } from "../shared/ready-jobs";
 import type { AccessSubject } from "../shared/resource-access";
-import { isTooLateRun, withoutLateLine } from "../shared/run-notes";
+import { isDraftsOnlyRun, isTooLateRun, withoutLateLine } from "../shared/run-notes";
 import { type AiRecord, bestAi, type TeamAiFacts } from "../shared/team-ai";
 import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/turn-failure";
 import { createAcpAgentClient, resolveAcpAgentCli } from "./acp-agents";
@@ -8827,10 +8827,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const delivery = turnId ? this.#mailbox.findDeliveryByTurn(turnId)?.delivery : undefined;
         return turnId ? { turnId, ...outsideJob(delivery) } : null;
       },
-      tooLate: (botId) => {
+      holds: (botId) => {
         const turnId = this.#snapshots.get(botId)?.activeTurnId;
         const delivery = turnId ? this.#mailbox.findDeliveryByTurn(turnId)?.delivery : undefined;
-        return delivery ? isTooLateRun(delivery.text) : false;
+        if (!delivery) return null;
+        if (isTooLateRun(delivery.text)) return "late";
+        return delivery.origin === "team-run" && isDraftsOnlyRun(delivery.text) ? "goal" : null;
       },
       yesOf: (botId) => {
         const turnId = this.#snapshots.get(botId)?.activeTurnId;

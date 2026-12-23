@@ -1,4 +1,4 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, For, lazy, onMount, Show, Suspense } from "solid-js";
 import type {
   BusinessIntegration,
   BusinessTarget,
@@ -14,6 +14,8 @@ import { speechLocale } from "../preferences";
 import { EmptyAction, focusField } from "./EmptyState";
 import "./hub.css";
 import "./business.css";
+
+const GoalsOfTarget = lazy(() => import("./GoalsOfTarget"));
 
 const formatValue = (value: number) => new Intl.NumberFormat(speechLocale()).format(value);
 
@@ -134,7 +136,7 @@ export function BusinessView(props: { bots: BotProfile[] }) {
                     <span>{t("targetUnit")}</span>
                     <input
                       value={value().unit}
-                      placeholder="₹ / orders"
+                      placeholder="$ / € / %"
                       onInput={(event) => patch({ unit: event.currentTarget.value })}
                     />
                   </label>
@@ -292,6 +294,9 @@ export function BusinessView(props: { bots: BotProfile[] }) {
                       <Show when={target.notes}>
                         <p>{target.notes}</p>
                       </Show>
+                      <Suspense>
+                        <GoalsOfTarget targetId={target.id} />
+                      </Suspense>
                       <div class="settings-buttons target-actions">
                         <button
                           type="button"

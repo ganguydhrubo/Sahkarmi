@@ -1,5 +1,15 @@
-import { copyFile, mkdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
+import {
+  appendFile,
+  copyFile,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
+import type { ArchivedGoal } from "../shared/goal";
 import type {
   AgentCollaborationMessage,
   AgentExecutionInstance,
@@ -12,17 +22,13 @@ interface StoredOrchestratorState {
   runs: OrchestratorRun[];
 }
 
-/** Runs kept; older ones (and their checkpoints) are dropped. */
+/** Runs kept at hand; older ones move to the archive (their checkpoints are dropped). */
 export const MAX_STORED_RUNS = 50;
-
-const DEFAULT_STATE: StoredOrchestratorState = {
-  version: 1,
-  runs: [],
-};
+const RUN_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
 export class OrchestratorStore {
   readonly #statePath: string;
-  #state: StoredOrchestratorState = { ...DEFAULT_STATE };
+  #state: StoredOrchestratorState = { version: 1, runs: [] };
   #writeQueue: Promise<void> = Promise.resolve();
   #onRunsDropped: ((runIds: string[]) => void) | null = null;
 
@@ -65,7 +71,52 @@ export class OrchestratorStore {
 
   async getRun(runId: string): Promise<OrchestratorRun | null> {
     const run = this.#state.runs.find((r) => r.id === runId);
-    return run ? JSON.parse(JSON.stringify(run)) : null;
+    if (run) return JSON.parse(JSON.stringify(run));
+    if (!RUN_ID.test(runId)) return null;
+    try {
+      return JSON.parse(await readFile(join(this.#archiveDir, `${runId}.json`), "utf8"));
+    } catch {
+      return null;
+    }
+  }
+
+  get #archiveDir(): string {
+    return join(dirname(this.#statePath), "orchestrator", "archive");
+  }
+
+  /** One file per old run, and one line for it in the list. Written before the run leaves. */
+  async #archive(runs: OrchestratorRun[]): Promise<void> {
+    await mkdir(this.#archiveDir, { recursive: true });
+    for (const run of runs) {
+      if (!RUN_ID.test(run.id)) continue;
+      await writeFile(join(this.#archiveDir, `${run.id}.json`), JSON.stringify(run), "utf8");
+      const { id, workspaceId, objective, status, startedAt, completedAt } = run;
+      const entry: ArchivedGoal = {
+        id,
+        workspaceId,
+        objective: objective.slice(0, 300),
+        status,
+        startedAt,
+        completedAt,
+        targetId: run.targetId ?? null,
+      };
+      await appendFile(join(this.#archiveDir, "list.jsonl"), `${JSON.stringify(entry)}\n`, "utf8");
+    }
+  }
+
+  /** The archived runs, newest first. A damaged line is left out. */
+  async archived(): Promise<ArchivedGoal[]> {
+    const text = await readFile(join(this.#archiveDir, "list.jsonl"), "utf8").catch(() => "");
+    const byId = new Map<string, ArchivedGoal>();
+    for (const line of text.split("\n")) {
+      try {
+        const entry = JSON.parse(line) as ArchivedGoal;
+        if (typeof entry.id === "string") byId.set(entry.id, entry);
+      } catch {
+        // An empty or half written line.
+      }
+    }
+    return [...byId.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   }
 
   async saveRun(run: OrchestratorRun): Promise<OrchestratorRun> {
@@ -76,10 +127,11 @@ export class OrchestratorStore {
     } else {
       this.#state.runs.unshift(copy);
     }
-    // Cap stored runs to 50 for storage hygiene; a dropped run's checkpoints go with it.
     if (this.#state.runs.length > MAX_STORED_RUNS) {
-      const dropped = this.#state.runs.slice(MAX_STORED_RUNS).map((r) => r.id);
-      this.#state.runs = this.#state.runs.slice(0, MAX_STORED_RUNS);
+      const old = this.#state.runs.slice(MAX_STORED_RUNS);
+      const dropped = old.map((r) => r.id);
+      await this.#archive(old);
+      this.#state.runs = this.#state.runs.filter((r) => !dropped.includes(r.id));
       await this.#persist();
       await this.#dropCheckpointFiles(dropped);
       this.#onRunsDropped?.(dropped);
@@ -97,7 +149,7 @@ export class OrchestratorStore {
   /** Older per-run JSON checkpoint files of dropped runs; only run-shaped ids. */
   async #dropCheckpointFiles(runIds: string[]): Promise<void> {
     for (const runId of runIds) {
-      if (!/^[A-Za-z0-9_-]{1,80}$/.test(runId)) continue;
+      if (!RUN_ID.test(runId)) continue;
       await rm(join(this.checkpointDir, `${runId}.checkpoints.json`), { force: true }).catch(
         () => undefined,
       );

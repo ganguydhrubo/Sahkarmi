@@ -57,7 +57,6 @@ import { AgentAvatar } from "./AgentAvatar";
 import { HeadsUp } from "./HeadsUp";
 import { HomeBoardSummary } from "./HomeBoardSummary";
 import LearnedWeek from "./LearnedWeek";
-import RecoveryLine from "./RecoveryLine";
 import { ShareLine, SiteNotesCard } from "./SiteNotesCard";
 import { TodayShelf } from "./TodayShelf";
 import { VoiceRecorder } from "./VoiceRecorder";
@@ -133,6 +132,8 @@ function storedJobsChoice(): boolean | null {
 }
 
 /** Recent work reads the Board's cards; it loads with Home on its own, off the first script. */
+const RecoveryLine = lazy(() => import("./RecoveryLine"));
+const GoalOnHome = lazy(() => import("./GoalOnHome"));
 const HomeRecentWork = lazy(() => import("./HomeRecentWork"));
 const FirstHomeIntro = lazy(() => import("./FirstHomeIntro"));
 const ReadyJobs = lazy(() => import("./ReadyJobs"));
@@ -186,6 +187,9 @@ export function HomeView(props: {
   ) => void | Promise<void>;
   onOpenCoworker: (botId: string) => void;
   onOpenTeamProject: (goal: string) => void;
+  /** The page of one goal. */
+  onOpenGoal?: (runId: string) => void;
+  workspaceId?: string;
   /** Starts a team project with this goal at once (feature "auto-team"). */
   onStartTeam?: (goal: string) => void | Promise<void>;
   onOpenApprovals: () => void;
@@ -1107,6 +1111,13 @@ export function HomeView(props: {
               </Suspense>
               {/* Part F4: the Office while work goes on (App gives it only then). */}
               {props.officeStrip}
+              <Show when={props.onOpenGoal}>
+                {(open) => (
+                  <Suspense>
+                    <GoalOnHome workspaceId={props.workspaceId} onOpen={(id) => open()(id)} />
+                  </Suspense>
+                )}
+              </Show>
               <Suspense>
                 <HomeRecentWork
                   bots={props.bots}

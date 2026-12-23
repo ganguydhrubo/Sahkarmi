@@ -356,7 +356,7 @@ export const workspaceHi: WorkspaceDictionary = {
   targetNew: "नया लक्ष्य",
   targetsEmpty: "अभी कोई लक्ष्य नहीं. एक जोड़ें, जैसे इस महीने 40 ऑर्डर.",
   targetName: "नाम",
-  targetNameExample: "दिवाली ऑर्डर",
+  targetNameExample: "इस महीने के ऑर्डर",
   targetMetric: "आप क्या मापते हैं",
   targetMetricExample: "डिलीवर हुए ऑर्डर",
   targetUnit: "इकाई",

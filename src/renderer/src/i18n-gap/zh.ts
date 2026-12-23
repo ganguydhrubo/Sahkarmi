@@ -330,7 +330,7 @@ const gap: Record<string, string> = {
   targetNew: "新目标",
   targetsEmpty: "还没有目标。添加一个吧，比如本月 40 个订单。",
   targetName: "名称",
-  targetNameExample: "排灯节订单",
+  targetNameExample: "本月订单",
   targetMetric: "衡量什么",
   targetMetricExample: "已送达订单",
   targetUnit: "单位",

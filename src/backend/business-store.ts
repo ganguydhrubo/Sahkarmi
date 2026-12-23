@@ -45,6 +45,7 @@ export const BUSINESS_INTEGRATIONS: BusinessIntegration[] = [
   },
 ];
 
+const MAX_HISTORY = 200;
 const PERIODS: TargetPeriod[] = ["weekly", "monthly", "quarterly", "yearly"];
 
 interface BusinessFileState {
@@ -102,6 +103,13 @@ export class BusinessStore {
       updatedAt: new Date().toISOString(),
     };
     const index = this.#state.targets.findIndex((candidate) => candidate.id === target.id);
+    const before = this.#state.targets[index];
+    const history = before?.history ?? [];
+    if (target.currentValue !== null && target.currentValue !== before?.currentValue) {
+      target.history = [...history, { at: target.updatedAt, value: target.currentValue }].slice(
+        -MAX_HISTORY,
+      );
+    } else if (history.length > 0) target.history = history;
     if (input.id && index === -1) throw new Error("This target no longer exists.");
     if (index === -1) this.#state.targets.push(target);
     else this.#state.targets[index] = target;

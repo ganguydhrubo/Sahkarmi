@@ -40,6 +40,12 @@ export function lateLine(note: RunNote | null | undefined, now: Date): string {
 export const isTooLateRun = (text: string): boolean =>
   text.includes(`\n\n${LATE} `) && text.includes(TOO_LATE);
 
+/** Told to every coworker of a goal, and kept by the app (F2 point 5). */
+export const DRAFTS_ONLY =
+  "Drafts only: send nothing to anyone outside. Save each message as a draft file; it goes out only after the owner's yes.";
+
+export const isDraftsOnlyRun = (text: string): boolean => text.includes(`\n${DRAFTS_ONLY}\n`);
+
 /** The job's own text, the same on a late day as on any other. */
 export function withoutLateLine(text: string): string {
   const at = text.indexOf(`\n\n${LATE} `);

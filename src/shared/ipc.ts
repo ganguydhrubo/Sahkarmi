@@ -1,6 +1,7 @@
 import type { Suggestion } from "../backend/suggest/matcher";
 import type { AutomaticRule } from "./automatic-rules";
 import type { BoardDesktopApi, BoardState } from "./board";
+import type { ArchivedGoal, GoalBrief, GoalClosing, MadeForGoal } from "./goal";
 import type { HelperView } from "./helpers";
 import type { IntelligenceDesktopApi } from "./intelligence";
 import type { PacksApi } from "./pack";
@@ -285,6 +286,11 @@ export const IPC_CHANNELS = {
   orchestratorPauseRun: "orchestrator:pause-run",
   orchestratorResumeRun: "orchestrator:resume-run",
   orchestratorCancelRun: "orchestrator:cancel-run",
+  orchestratorAnswerGoal: "orchestrator:answer-goal",
+  orchestratorChangeGoal: "orchestrator:change-goal",
+  orchestratorKeepMade: "orchestrator:keep-made",
+  orchestratorSetTarget: "orchestrator:set-target",
+  orchestratorArchive: "orchestrator:archive",
   orchestratorGetEngineSettings: "orchestrator:get-engine-settings",
   orchestratorSetEngineSettings: "orchestrator:set-engine-settings",
   orchestratorPerformance: "orchestrator:performance",
@@ -824,6 +830,8 @@ export interface BusinessTarget {
   botId: string | null;
   notes: string;
   updatedAt: string;
+  /** Earlier progress, oldest first. */
+  history?: Array<{ at: string; value: number }>;
 }
 
 export interface SaveBusinessTargetInput {
@@ -2629,6 +2637,18 @@ export interface OrchestratorRun {
   leadName?: string | null;
   /** Every task's result in order, put together when the run ends. */
   report?: string | null;
+  /** The lead's reading of the goal. Absent on runs from the template or from before 0.43. */
+  goal?: GoalBrief | null;
+  /** The plan is not made yet: Resume makes it. */
+  unplanned?: boolean;
+  /** The lead's one combined question, before it plans. */
+  question?: { text: string; answer: string | null } | null;
+  /** Something changed the picture: the lead looks at the tasks that have not started. */
+  planChange?: string | null;
+  /** The business target this goal works on. */
+  targetId?: string | null;
+  made?: MadeForGoal[];
+  closing?: GoalClosing | null;
 }
 
 export interface OrchestratorWait {
@@ -2647,6 +2667,8 @@ export interface StartOrchestratorRunInput {
   /** The model and effort for the team's own members and lead; coworkers you have keep theirs. */
   model?: AgentModelId | null;
   reasoningEffort?: AgentReasoningEffort | null;
+  /** The business target the goal works on. */
+  targetId?: string | null;
 }
 
 export interface RespondToPromptInput {
@@ -3201,6 +3223,22 @@ export interface OrchestratorDesktopApi {
   startRun: (input: StartOrchestratorRunInput) => Promise<OrchestratorRun>;
   pauseRun: (runId: string) => Promise<OrchestratorRun | null>;
   resumeRun: (runId: string) => Promise<OrchestratorRun | null>;
+  /** The answer to the lead's one question; the plan is made from it. */
+  answerGoal?: (input: { runId: string; answer: string }) => Promise<OrchestratorRun | null>;
+  /** New words for the goal: finished work stays, the lead changes the rest. */
+  changeGoal?: (input: { runId: string; objective: string }) => Promise<OrchestratorRun | null>;
+  /** Keep or remove a coworker that was made for the goal. */
+  keepMade?: (input: {
+    runId: string;
+    botId: string;
+    keep: boolean;
+  }) => Promise<OrchestratorRun | null>;
+  setGoalTarget?: (input: {
+    runId: string;
+    targetId: string | null;
+  }) => Promise<OrchestratorRun | null>;
+  /** Goals older than the newest 50. */
+  archivedGoals?: () => Promise<ArchivedGoal[]>;
   cancelRun: (runId: string) => Promise<OrchestratorRun | null>;
   getEngineSettings: () => Promise<EngineSettings>;
   setEngineSettings: (input: Partial<EngineSettings>) => Promise<EngineSettings>;

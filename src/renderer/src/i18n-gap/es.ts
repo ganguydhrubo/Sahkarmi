@@ -360,7 +360,7 @@ const gap: Record<string, string> = {
   targetNew: "Nuevo objetivo",
   targetsEmpty: "Aún no hay objetivos. Añade uno, por ejemplo 40 pedidos este mes.",
   targetName: "Nombre",
-  targetNameExample: "Pedidos de Diwali",
+  targetNameExample: "Pedidos de este mes",
   targetMetric: "Qué mides",
   targetMetricExample: "Pedidos entregados",
   targetUnit: "Unidad",

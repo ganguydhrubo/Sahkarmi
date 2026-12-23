@@ -176,7 +176,7 @@ describe("the ledger", () => {
   it("keeps messages of a run that comes too late for the owner, and lets the rest go on", () => {
     const ledger = new OutsideLedger(store, {
       turnOf: () => ({ turnId: "t1", job: "j", automatic: true }),
-      tooLate: () => true,
+      holds: () => "late",
     });
     expect(ledger.refusal("b1", call("a@example.com"))).toContain("Not sent");
     const row = outsideTool("sheets_append_rows", { rows: [1] }) as OutsideCall;

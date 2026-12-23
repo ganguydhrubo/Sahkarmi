@@ -73,6 +73,7 @@ export interface BoardViewProps {
   /** The Office | Board switch; absent when the Office is turned off. */
   onOpenOffice?: () => void;
   onOpenWorkflow?: () => void;
+  onOpenGoal?: (runId: string) => void;
 }
 
 /**
@@ -252,6 +253,8 @@ export function BoardView(props: BoardViewProps) {
                       )}
                       onDecide={props.onDecide}
                       onSendMessage={props.onSendMessage}
+                      run={runs().find((run) => run.id === card().runId)}
+                      onOpenGoal={props.onOpenGoal}
                     />
                   )}
                 </Show>
@@ -303,6 +306,7 @@ interface CardUpdate {
 }
 
 /** What the coworker wrote for this card and the files it made, read from its chat. */
+const GoalCard = lazy(() => import("./GoalCard"));
 const TaskProof = lazy(() => import("./TaskProof"));
 
 /** The newest turn of the one who does the work (a reviewer's turn proves nothing about it). */
@@ -346,6 +350,9 @@ function BoardCardPanel(props: {
   onOpenCoworker: (botId: string) => void;
   onOpenApprovals: () => void;
   approval?: ApprovalRequest;
+  /** The goal this task belongs to. */
+  run?: OrchestratorRun;
+  onOpenGoal?: (runId: string) => void;
   onDecide?: BoardViewProps["onDecide"];
   onSendMessage?: BoardViewProps["onSendMessage"];
 }) {
@@ -485,6 +492,13 @@ function BoardCardPanel(props: {
           {(send) => <PeekMessage bot={bot(props.card.botId) as BotProfile} onSend={send()} />}
         </Show>
 
+        <Show when={props.run?.goal ? props.run : null}>
+          {(run) => (
+            <Suspense>
+              <GoalCard run={run()} onOpen={props.onOpenGoal} />
+            </Suspense>
+          )}
+        </Show>
         <h3>{t("boardPanelTask")}</h3>
         <p class="board-panel-text">{props.card.text}</p>
         <Show when={props.card.acceptanceCriteria.length > 0}>

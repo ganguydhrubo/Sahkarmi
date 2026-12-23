@@ -17,6 +17,7 @@ import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { TeamLimitNote } from "./AiBackupHealth";
+import GoalCard from "./GoalCard";
 import { PerformanceView } from "./PerformanceView";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 import { checkText, stepCheckFailedText } from "./team-check-text";
@@ -82,6 +83,8 @@ export function OrchestratorView(props: {
   defaultModel?: AgentModelId | null;
   /** A goal typed on Home ("Give it to a team"): it is put in the box, never started by itself. */
   initialObjective?: string;
+  /** The goal to show first (opened from its card). */
+  initialRunId?: string | null;
 }) {
   const [runs, setRuns] = createSignal<OrchestratorRun[]>([]);
   const [selectedRunId, setSelectedRunId] = createSignal<string | null>(null);
@@ -89,6 +92,9 @@ export function OrchestratorView(props: {
   createEffect(() => {
     const goal = props.initialObjective?.trim();
     if (goal) setObjective(goal);
+  });
+  createEffect(() => {
+    if (props.initialRunId) setSelectedRunId(props.initialRunId);
   });
   // A team project means the whole team unless the owner picks otherwise.
   const [strategyMode, setStrategyMode] = createSignal<"auto" | TaskExecutionStrategy>(
@@ -656,6 +662,10 @@ export function OrchestratorView(props: {
                   </div>
                 </Show>
 
+                <Show when={run().goal || run().question || run().made?.length}>
+                  <GoalCard run={run()} onChanged={() => void loadRuns()} />
+                </Show>
+
                 <Show when={run().status === "planning"}>
                   <div class="orch-wait orch-planning" role="status">
                     <span class="orch-alive" aria-hidden="true" />
@@ -690,7 +700,7 @@ export function OrchestratorView(props: {
                   </div>
                 </Show>
 
-                <Show when={run().status !== "planning"}>
+                <Show when={run().status !== "planning" && !run().unplanned}>
                   <div>
                     <h4 class="orch-section-title">{t("teamMembersTitle")}</h4>
                     <div class="orch-instances">

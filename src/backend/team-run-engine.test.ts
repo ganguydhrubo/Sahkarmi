@@ -255,7 +255,13 @@ async function build(
   review = false,
   extra: Pick<
     OrchestratorEngineOptions,
-    "route" | "intelligence" | "teamMember" | "aiPlanning"
+    | "route"
+    | "intelligence"
+    | "teamMember"
+    | "aiPlanning"
+    | "makeCoworker"
+    | "removeCoworker"
+    | "usedByOwner"
   > = {},
 ) {
   const store = new OrchestratorStore(root);
@@ -1122,5 +1128,204 @@ describe("team runs with the Intelligence Core", () => {
     expect(agent.sent.filter((item) => item.botId !== "ceo").map((item) => item.botId)).toEqual([
       "dev-code",
     ]);
+  });
+});
+
+describe("a goal that plans itself (F2)", () => {
+  const brief = {
+    outcome: "Every overdue payment has a follow-up",
+    due: "Friday",
+    concerns: "Customers with open invoices",
+    needs: ["invoices.xlsx"],
+    allowed: ["Read files"],
+    success: ["The amounts agree with the file"],
+  };
+  const task = (title: string, extra: object = {}) => ({
+    title,
+    description: title,
+    role: "finance",
+    coworkerId: "asha",
+    ...extra,
+  });
+  const goalPlan = (tasks: object[]) => ({ reply: JSON.stringify({ goal: brief, tasks }) });
+  const isPlanning = (text: string) => text.startsWith("[Team run planning]");
+  const start = async (agent: FakeAgent, extra: Parameters<typeof build>[3] = {}) => {
+    const built = await build(agent, "lead", false, extra);
+    const run = await built.orchestrator.startRun(
+      { objective: "Find all overdue payments", forcedStrategy: "multi-agent" },
+      root,
+      agent.bots,
+    );
+    return { ...built, run };
+  };
+
+  it("asks one question first, and plans from the answer", async () => {
+    const agent = new FakeAgent(["lead", "asha"]);
+    const asks: string[] = [];
+    agent.responder = (_bot, text) => {
+      if (!isPlanning(text)) return { reply: "Done." };
+      asks.push(text);
+      return asks.length === 1
+        ? { reply: '{"question":"Which file holds the invoices, and who follows up?"}' }
+        : goalPlan([task("List them")]);
+    };
+    const { orchestrator, run } = await start(agent);
+    const waiting = await runStatus(orchestrator, run.id, "paused");
+    expect(waiting.question).toEqual({
+      text: "Which file holds the invoices, and who follows up?",
+      answer: null,
+    });
+    await orchestrator.answerGoal(run.id, "invoices.xlsx; Asha does", root);
+    const done = await runStatus(orchestrator, run.id, "completed");
+    expect(asks[1]).toContain("The owner's answer: invoices.xlsx; Asha does");
+    expect(asks[1]).toContain("Do not ask anything more.");
+    expect(done.goal).toEqual(brief);
+    expect(asks).toHaveLength(2);
+  });
+
+  it("lets the lead change what has not started, and keeps finished work", async () => {
+    const agent = new FakeAgent(["lead", "asha"]);
+    const asks: string[] = [];
+    agent.responder = (_bot, text) => {
+      if (isPlanning(text)) {
+        asks.push(text);
+        return asks.length === 1
+          ? goalPlan([
+              task("Read the file"),
+              task("Write letters", { dependsOn: [1] }),
+              task("Close", { dependsOn: [2] }),
+            ])
+          : goalPlan([task("Call them", { dependsOn: [1] }), task("Close", { dependsOn: [2] })]);
+      }
+      if (text.includes("Your task: Read the file")) {
+        return { reply: "Read it.\nPLAN CHANGE: nobody has an address, only phone numbers" };
+      }
+      if (text.includes("Your task: Close")) {
+        return { reply: "All in one page.\nMEANS: 3 customers owe money.\nNEXT: Call the first." };
+      }
+      return { reply: "Done." };
+    };
+    const { orchestrator, run } = await start(agent);
+    const done = await runStatus(orchestrator, run.id, "completed");
+    expect(done.tasks.map((item) => item.title)).toEqual(["Read the file", "Call them", "Close"]);
+    expect(asks[1]).toContain("nobody has an address");
+    expect(asks[1]).toContain("1. Read the file (done)");
+    expect(agent.sent.filter((item) => item.text.includes("Your task: Read"))).toHaveLength(1);
+    expect(agent.sent.some((item) => item.text.includes("Your task: Write letters"))).toBe(false);
+    expect(done.closing).toEqual({ means: "3 customers owe money.", next: "Call the first." });
+    expect(done.report).toContain("Asked\nFind all overdue payments");
+    expect(done.report).toContain("Next step\nCall the first.");
+    // Every coworker of a goal is told to send nothing.
+    const work = agent.sent.filter((item) => !isPlanning(item.text));
+    expect(work.every((item) => item.text.includes("Drafts only"))).toBe(true);
+  });
+
+  it("goes on with the work that does not need a failed task", async () => {
+    const agent = new FakeAgent(["lead", "asha"]);
+    agent.responder = (_bot, text) => {
+      if (isPlanning(text)) {
+        return goalPlan([
+          task("Broken"),
+          task("Needs it", { dependsOn: [1] }),
+          task("First half"),
+          task("Second half", { dependsOn: [3] }),
+        ]);
+      }
+      return text.includes("Your task: Broken")
+        ? { fail: "Usage limit reached." }
+        : { reply: "Done." };
+    };
+    const { orchestrator, run } = await start(agent);
+    const ended = await runStatus(orchestrator, run.id, "failed");
+    expect(ended.tasks.map((item) => item.status)).toEqual([
+      "failed",
+      "pending",
+      "completed",
+      "completed",
+    ]);
+    expect(ended.report).toContain("Not done\n- Broken");
+    expect(ended.report).toContain("- Needs it");
+  });
+
+  it("changes the goal in the owner's words while it rests", async () => {
+    const agent = new FakeAgent(["lead", "asha"]);
+    let plans = 0;
+    agent.responder = (_bot, text) => {
+      if (isPlanning(text)) {
+        plans += 1;
+        return plans === 1
+          ? goalPlan([task("Ask"), task("Old end", { dependsOn: [1] })])
+          : goalPlan([task("New end", { dependsOn: [1] })]);
+      }
+      return text.includes("Your task: Ask") ? { approval: "May I read it?" } : { reply: "Done." };
+    };
+    const { orchestrator, run } = await start(agent);
+    const waiting = await until(async () => {
+      const now = await orchestrator.getRun(run.id);
+      return now?.waitingOn ? now : null;
+    });
+    await orchestrator.changeGoal(run.id, "Find what is overdue by a month");
+    await agent.decide(waiting.waitingOn?.approvalId ?? "", "approved");
+    const done = await runStatus(orchestrator, run.id, "completed");
+    expect(done.objective).toBe("Find what is overdue by a month");
+    expect(done.tasks.map((item) => item.title)).toEqual(["Ask", "New end"]);
+    expect(agent.sent.at(-1)?.text).toContain("Team run: Find what is overdue by a month");
+  });
+
+  it("makes a missing coworker once, and takes it away when nobody asks to keep it", async () => {
+    const agent = new FakeAgent(["lead", "asha"]);
+    const wanted = { name: "Tara", role: "Customs papers", about: "Checks import papers." };
+    agent.responder = (_bot, text) =>
+      isPlanning(text)
+        ? goalPlan([
+            task("Papers", { coworkerId: null, newCoworker: wanted }),
+            task("More papers", { coworkerId: null, newCoworker: wanted }),
+          ])
+        : { reply: "Done." };
+    const made: string[] = [];
+    const removed: string[] = [];
+    const { orchestrator, run } = await start(agent, {
+      makeCoworker: async ({ name }) => {
+        made.push(name);
+        const bot = { ...(agent.bots[1] as BotSummary), id: "tara", name };
+        agent.bots.push(bot);
+        return bot;
+      },
+      removeCoworker: async (botId) => void removed.push(botId),
+    });
+    const done = await runStatus(orchestrator, run.id, "completed");
+    expect(made).toEqual(["Tara"]);
+    expect(done.tasks.map((item) => item.assignedBotId)).toEqual(["tara", "tara"]);
+    expect(done.made).toEqual([{ botId: "tara", name: "Tara", answer: null }]);
+    await orchestrator.tidyMade();
+    expect(removed).toEqual([]);
+    await orchestrator.tidyMade(Date.now() + 4 * 86_400_000);
+    expect(removed).toEqual(["tara"]);
+    expect((await orchestrator.getRun(run.id))?.made?.[0]?.answer).toBe("removed");
+  });
+
+  it("keeps old goals in an archive instead of deleting them", async () => {
+    const store = new OrchestratorStore(root);
+    await store.initialize();
+    const old = (n: number) =>
+      ({
+        id: `run-${n}`,
+        workspaceId: "default",
+        objective: `Goal ${n}`,
+        status: "completed",
+        startedAt: new Date(2026, 0, 1, 0, n).toISOString(),
+        completedAt: null,
+        targetId: n === 0 ? "t1" : null,
+        tasks: [],
+        instances: [],
+        messages: [],
+        deliverables: [],
+      }) as unknown as OrchestratorRun;
+    for (let n = 0; n < 53; n += 1) await store.saveRun(old(n));
+    expect(await store.getRuns()).toHaveLength(50);
+    expect((await store.archived()).map((goal) => goal.id)).toEqual(["run-2", "run-1", "run-0"]);
+    expect((await store.archived()).at(-1)?.targetId).toBe("t1");
+    expect((await store.getRun("run-0"))?.objective).toBe("Goal 0");
+    expect(await store.getRun("../orchestrator-state")).toBeNull();
   });
 });

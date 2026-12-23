@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { KEEP_MADE_MS } from "../shared/goal";
 import type {
   AgentCollaborationMessage,
   AgentEvent,
@@ -11,6 +12,7 @@ import type {
 } from "../shared/ipc";
 import { AgentCollaborationBus } from "./agent-collaboration-bus";
 import { AgentExecutionFactory } from "./agent-execution-factory";
+import { MAX_MADE } from "./goal-limits";
 import type { OrchestratorStore } from "./orchestrator-store";
 import type { TeamMemberRequest } from "./team-members";
 import type { TeamRunAgentPort, TeamRunEngine, TeamRunIntelligence } from "./team-run-engine";
@@ -40,6 +42,18 @@ export interface OrchestratorEngineOptions {
    * no coworker get one of these instead of all landing on one coworker.
    */
   teamMember?: (request: TeamMemberRequest) => Promise<BotSummary>;
+  /** Makes a coworker for one goal (F2 point 2): from the catalog when one fits, else new. */
+  makeCoworker?: (request: {
+    name: string;
+    role: string;
+    about: string;
+    workspaceId: string | null;
+    model: OrchestratorRun["model"];
+    reasoningEffort: OrchestratorRun["reasoningEffort"];
+  }) => Promise<BotSummary>;
+  removeCoworker?: (botId: string) => Promise<void>;
+  /** The owner gave this coworker work of its own: it is not taken away unasked. */
+  usedByOwner?: (botId: string) => boolean;
   /** How long the CEO may take to plan (tests shorten it). */
   planTimeoutMs?: number;
   /** Work limit: most task messages one team run may send (null: none). */
@@ -118,6 +132,7 @@ export class AdaptiveOrchestrator {
             review: options.review,
             stepBudget: options.stepBudget,
             intelligence: options.intelligence ?? null,
+            revise: (runId, why) => this.#revisePlan(runId, why),
           }),
       );
       this.#engine.catch(() => {
@@ -259,8 +274,21 @@ export class AdaptiveOrchestrator {
       this.#routeWithIntelligence(run);
     }
     run.status = ceoBotId ? "planning" : "running";
+    run.targetId = input.targetId ?? null;
+    if (ceoBotId) run.unplanned = true;
     await this.#store.saveRun(run);
     this.#emit({ type: "orchestrator-run-updated", run });
+    this.#planAndStart(run, ceoBotId, enginePromise, workspacePath);
+    return run;
+  }
+
+  #planAndStart(
+    run: OrchestratorRun,
+    ceoBotId: string | null,
+    enginePromise: Promise<TeamRunEngine>,
+    workspacePath: string,
+  ): void {
+    const runId = run.id;
     const planned = ceoBotId
       ? this.#planWithCeo(run, ceoBotId, workspacePath)
       : Promise.resolve(run);
@@ -276,7 +304,126 @@ export class AdaptiveOrchestrator {
         this.#emit({ type: "orchestrator-run-updated", run: failed });
       },
     );
-    return run;
+  }
+
+  async #saveAndTell(run: OrchestratorRun): Promise<OrchestratorRun> {
+    const saved = await this.#store.saveRun(run);
+    this.#emit({ type: "orchestrator-run-updated", run: saved });
+    return saved;
+  }
+
+  /** The lead makes the plan now: after its question was answered, or after a break. */
+  async #planAgain(run: OrchestratorRun, workspacePath: string): Promise<OrchestratorRun> {
+    const enginePromise = this.#loadEngine();
+    if (!enginePromise || !run.leadBotId) return run;
+    const saved = await this.#saveAndTell({ ...run, status: "planning" });
+    this.#planAndStart(saved, run.leadBotId, enginePromise, workspacePath);
+    return saved;
+  }
+
+  async answerGoal(
+    runId: string,
+    answer: string,
+    workspacePath: string,
+  ): Promise<OrchestratorRun | null> {
+    const run = await this.#store.getRun(runId);
+    if (!run?.question || run.question.answer !== null || run.status !== "paused") return run;
+    run.question.answer = answer.trim().slice(0, 4_000);
+    return this.#planAgain(run, workspacePath);
+  }
+
+  /** New words for the goal. Finished work stays; the lead changes what has not started. */
+  async changeGoal(runId: string, objective: string): Promise<OrchestratorRun | null> {
+    const run = await this.#store.getRun(runId);
+    const words = objective.trim().slice(0, 20_000);
+    if (!run || !words || words === run.objective) return run;
+    if (run.status === "completed" || run.status === "failed") return run;
+    if (run.goal) {
+      run.planChange = [run.planChange, `The owner changed the goal. Before: ${run.objective}`]
+        .filter(Boolean)
+        .join("\n");
+    }
+    run.objective = words;
+    return this.#saveAndTell(run);
+  }
+
+  async setTarget(runId: string, targetId: string | null): Promise<OrchestratorRun | null> {
+    const run = await this.#store.getRun(runId);
+    return run ? this.#saveAndTell({ ...run, targetId }) : null;
+  }
+
+  archivedGoals() {
+    return this.#store.archived();
+  }
+
+  /** The owner's one answer about a coworker made for the goal. Its work stays in the goal. */
+  async keepMade(runId: string, botId: string, keep: boolean): Promise<OrchestratorRun | null> {
+    const run = await this.#store.getRun(runId);
+    const made = run?.made?.find((item) => item.botId === botId && item.answer === null);
+    if (!run || !made) return run;
+    if (!keep) await this.#engineOptions?.removeCoworker?.(botId);
+    made.answer = keep ? "keep" : "removed";
+    return this.#saveAndTell(run);
+  }
+
+  /** Coworkers made for a goal that ended days ago, with no answer from the owner. */
+  async tidyMade(now = Date.now()): Promise<void> {
+    const runs = await this.#store.getRuns();
+    const over = (run: OrchestratorRun) => run.status === "completed" || run.status === "failed";
+    const busy = new Set(
+      runs
+        .filter((run) => !over(run))
+        .flatMap((run) => run.instances.map((instance) => instance.botId)),
+    );
+    for (const run of runs) {
+      if (!over(run) || now - Date.parse(run.completedAt ?? run.startedAt) < KEEP_MADE_MS) continue;
+      for (const made of run.made ?? []) {
+        if (made.answer !== null || busy.has(made.botId)) continue;
+        const keep = this.#engineOptions?.usedByOwner?.(made.botId) ?? false;
+        await this.keepMade(run.id, made.botId, keep).catch(() => undefined);
+      }
+    }
+  }
+
+  /** The coworkers a lead may give work to: those of the goal's own workspace. */
+  #teamOf(run: OrchestratorRun, leadId: string): BotSummary[] {
+    return (this.#engineOptions?.port.listBots() ?? []).filter(
+      (bot) =>
+        bot.id !== leadId &&
+        (!run.workspaceId || run.workspaceId === "default" || bot.workspaceId === run.workspaceId),
+    );
+  }
+
+  /** The lead changes the tasks that have not started. Without a usable answer the plan stays. */
+  async #revisePlan(runId: string, why: string): Promise<void> {
+    const run = await this.#store.getRun(runId);
+    const port = this.#engineOptions?.port;
+    if (!run?.leadBotId || !port) return;
+    const { planWithCeo } = await import("./team-run-planner");
+    const open = run.tasks.filter((task) => task.status === "pending" && task.attemptCount === 0);
+    const fixed = run.tasks.filter((task) => !open.includes(task));
+    const team = this.#teamOf(run, run.leadBotId);
+    const outcome = await planWithCeo(port, run.leadBotId, run.objective, team, {
+      timeoutMs: this.#engineOptions?.planTimeoutMs,
+      retryGraceMs: this.#engineOptions?.retryGraceMs,
+      change: {
+        why,
+        fixed: fixed.map((task) => ({
+          title: task.title,
+          state: task.status === "completed" ? "done" : task.status,
+          result: typeof task.inputs.result === "string" ? task.inputs.result : "",
+        })),
+        open: open as never,
+      },
+    }).catch(() => null);
+    const latest = (await this.#store.getRun(runId)) ?? run;
+    latest.planChange = null;
+    latest.replans = (latest.replans ?? 0) + 1;
+    if (outcome?.ok === true) {
+      const lead = port.listBots().filter((bot) => bot.id === latest.leadBotId);
+      await this.#applyCeoPlan(latest, outcome.plan.tasks, "", [...lead, ...team], fixed);
+    }
+    await this.#saveAndTell(latest);
   }
 
   /**
@@ -319,22 +466,29 @@ export class AdaptiveOrchestrator {
     const port = this.#engineOptions?.port;
     const { planWithCeo } = await import("./team-run-planner");
     const bots = port?.listBots() ?? [];
-    const team = bots.filter(
-      (bot) =>
-        bot.id !== ceoBotId &&
-        (!run.workspaceId || run.workspaceId === "default" || bot.workspaceId === run.workspaceId),
-    );
+    const team = this.#teamOf(run, ceoBotId);
     const outcome = port
       ? await planWithCeo(port, ceoBotId, run.objective, team, {
           timeoutMs: this.#engineOptions?.planTimeoutMs,
           retryGraceMs: this.#engineOptions?.retryGraceMs,
+          answer: run.question
+            ? { question: run.question.text, answer: run.question.answer ?? "" }
+            : null,
         }).catch((error: unknown) => ({ ok: false as const, error: String(error), replans: 0 }))
       : null;
     const latest = (await this.#store.getRun(run.id)) ?? run;
     // Cancelled or paused while the CEO was planning: leave it as the owner left it.
     if (latest.status !== "planning") return latest;
     latest.replans = outcome?.replans ?? 0;
+    if (outcome?.ok === "question") {
+      latest.question = { text: outcome.question, answer: null };
+      return this.#saveAndTell({ ...latest, status: "paused" });
+    }
+    delete latest.unplanned;
     if (outcome?.ok) {
+      latest.goal = outcome.plan.goal
+        ? { ...outcome.plan.goal, due: outcome.plan.goal.due ?? null }
+        : null;
       // Only this workspace's coworkers (and the lead itself) may be named; a task for anyone
       // else goes to this workspace's own team member for its role.
       const allowed = bots.filter(
@@ -363,18 +517,44 @@ export class AdaptiveOrchestrator {
     planned: import("./team-run-planner").PlannedTask[],
     workspacePath: string,
     bots: BotSummary[],
+    /** Tasks that stay, in front of the planned ones. */
+    fixed: OrchestratorTask[] = [],
   ): Promise<void> {
+    const makeCoworker = run.goal ? this.#engineOptions?.makeCoworker : undefined;
+    const fresh = new Map<string, BotSummary>();
+    if (makeCoworker) {
+      run.made ??= [];
+      for (const item of planned) {
+        const wanted = item.newCoworker;
+        if (!wanted || bots.some((bot) => bot.id === item.coworkerId)) continue;
+        const known = bots.find((bot) => bot.name.toLowerCase() === wanted.name.toLowerCase());
+        if (known) fresh.set(wanted.name, known);
+        if (fresh.has(wanted.name) || run.made.length >= MAX_MADE) continue;
+        const bot = await makeCoworker({
+          ...wanted,
+          workspaceId: run.workspaceId === "default" ? null : run.workspaceId,
+          model: run.model ?? null,
+          reasoningEffort: run.reasoningEffort ?? null,
+        });
+        fresh.set(wanted.name, bot);
+        run.made.push({ botId: bot.id, name: bot.name, answer: null });
+      }
+    }
     const now = new Date().toISOString();
-    const ids = planned.map(() => `task-${randomUUID().slice(0, 8)}`);
+    const ids = [
+      ...fixed.map((task) => task.id),
+      ...planned.map(() => `task-${randomUUID().slice(0, 8)}`),
+    ];
     const instances: OrchestratorRun["instances"] = [];
     const tasks: OrchestratorTask[] = planned.map((item, index) => {
-      const chosen = bots.find((bot) => bot.id === item.coworkerId);
+      const chosen =
+        bots.find((bot) => bot.id === item.coworkerId) ?? fresh.get(item.newCoworker?.name ?? "");
       const instance = this.#factory.createInstance(item.role, workspacePath, bots);
       if (chosen) {
         instance.botId = chosen.id;
         instance.botName = chosen.name;
       }
-      const id = ids[index] ?? `task-${index}`;
+      const id = ids[fixed.length + index] ?? `task-${index}`;
       instance.assignedTaskId = id;
       instances.push(instance);
       return {
@@ -386,7 +566,11 @@ export class AdaptiveOrchestrator {
         assignedBotId: instance.botId,
         assignedInstanceId: instance.instanceId,
         dependencies: item.dependsOn.map((number) => ids[number - 1]).filter(Boolean) as string[],
-        inputs: { objective: run.objective },
+        inputs: {
+          objective: run.objective,
+          ...(item.needs ? { needs: item.needs } : {}),
+          ...(item.ownerYes ? { ownerYes: true } : {}),
+        },
         deliverables: [{ name: item.title, summary: item.description.slice(0, 200) }],
         acceptanceCriteria: item.acceptanceCriteria,
         status: "pending",
@@ -398,8 +582,9 @@ export class AdaptiveOrchestrator {
         updatedAt: now,
       };
     });
-    run.tasks = tasks;
-    run.instances = instances;
+    const kept = new Set(fixed.map((task) => task.assignedInstanceId));
+    run.tasks = [...fixed, ...tasks];
+    run.instances = [...run.instances.filter((item) => kept.has(item.instanceId)), ...instances];
     await this.#staff(run);
   }
 
@@ -502,7 +687,12 @@ export class AdaptiveOrchestrator {
     if (run.status === "completed" || run.status === "failed") return run;
     const engine = await this.#engineFor(run);
     if (!engine) return run;
-    if (engine.isActive(runId)) return run;
+    if (engine.isActive(runId) || run.status === "planning") return run;
+    if (run.unplanned) {
+      // Going on without an answer is an answer too.
+      if (run.question) run.question.answer ??= "";
+      return this.#planAgain(run, workspacePath);
+    }
     run.status = "running";
     const saved = await this.#store.saveRun(run);
     this.#emit({ type: "orchestrator-run-updated", run: saved });
