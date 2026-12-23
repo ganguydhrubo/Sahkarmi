@@ -5779,6 +5779,22 @@ time,
   flex: none;
 }
 
+.rail-state-icon {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  align-self: center;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.rail-line-wait {
+  color: var(--paper-mark-strong, #b85a1c);
+}
+
 .rail-line-work {
   color: var(--brand-indigo, #2b2f6b);
 }

@@ -2206,6 +2206,8 @@ export interface QueueDelivery {
 export interface QueueSnapshot {
   botId: string;
   paused: boolean;
+  /** Why the next message has not started: every place is taken, or memory is short. */
+  waitsFor?: "busy" | "memory";
   deliveries: QueueDelivery[];
 }
 

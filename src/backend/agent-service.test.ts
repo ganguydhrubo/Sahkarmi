@@ -2768,6 +2768,7 @@ describe.sequential("AgentService", () => {
         ),
       );
       expect(service.listQueue("asha-accounts").deliveries[0]?.status).toBe("queued");
+      expect(service.listQueue("asha-accounts").waitsFor).toBe("memory");
       // What the owner types never waits for memory: only background work does.
       await service.sendMessage({ botId: "sales-outbound", text: "Owner asks now" });
       await eventually(
@@ -2778,6 +2779,7 @@ describe.sequential("AgentService", () => {
       await eventually(
         () => service?.listQueue("asha-accounts").deliveries[0]?.status === "running",
       );
+      expect(service.listQueue("asha-accounts").waitsFor).toBeUndefined();
     } finally {
       setMemoryProbe(null);
       AgentService.MEMORY_RETRY_MS = retry;

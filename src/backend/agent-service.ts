@@ -457,7 +457,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   /** Coworkers whose queue waits while a re-send is being prepared (model switch, backoff). */
   readonly #heldDrains = new Set<string>();
   /** Coworkers with a queued message waiting for a free turn slot (the concurrent-turn cap). */
-  readonly #waitingForSlot = new Set<string>();
+  readonly #waitingForSlot = new Map<string, "busy" | "memory">();
   /** Fair turns (Settings > Features): waiting coworkers take free slots in round-robin order. */
   #fairTurns: () => boolean = () => false;
   /** When each coworker last finished (or started) a turn, for the fair-turns order. */
@@ -3125,7 +3125,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   listQueue(botId: string): QueueSnapshot {
-    return this.#mailbox.listQueue(botId);
+    const queue = this.#mailbox.listQueue(botId);
+    const waitsFor = this.#waitingForSlot.get(botId);
+    return waitsFor && queue.deliveries.some((delivery) => delivery.status === "queued")
+      ? { ...queue, waitsFor }
+      : queue;
   }
 
   async cancelQueuedMessage(botId: string, deliveryId: string): Promise<void> {
@@ -6193,8 +6197,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #noteWaitingForSlot(botId: string, reason: "busy" | "memory"): void {
     if (reason === "memory") this.#scheduleMemoryRetry();
-    if (this.#waitingForSlot.has(botId)) return;
-    this.#waitingForSlot.add(botId);
+    const before = this.#waitingForSlot.get(botId);
+    this.#waitingForSlot.set(botId, reason);
+    // The team list and the chat show "Waiting for memory" for as long as it lasts (A14 row 3).
+    if (before !== reason) this.#emitQueue(botId);
+    if (before) return;
     const auto = this.#engineSettings().concurrencyMode === "auto";
     // How many are really working (the step for this computer may cap below the owner's number).
     const limit = this.#busyBotIds().size;
@@ -6249,7 +6256,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /** Waiting coworkers in the order they get a free slot. */
   #waitingOrder(): string[] {
-    const arrival = [...this.#waitingForSlot];
+    const arrival = [...this.#waitingForSlot.keys()];
     if (!this.#fairTurns()) return arrival;
     try {
       return fairOrder(
@@ -6856,7 +6863,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /** The coworker's queue changed: send it, and any chat it shows up in. */
   #emitQueue(botId: string): void {
-    this.#emit({ type: "queue-changed", snapshot: this.#mailbox.listQueue(botId) });
+    this.#emit({ type: "queue-changed", snapshot: this.listQueue(botId) });
     const affected = new Set([botId, ...this.#mailbox.senderBotIdsForRecipient(botId)]);
     for (const id of affected) {
       const snapshot = this.#snapshots.get(id);

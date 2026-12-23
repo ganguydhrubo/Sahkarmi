@@ -237,6 +237,8 @@ interface SidebarProps {
   onSetBotMuted?: (botId: string, muted: boolean) => void;
   onSelectView: (view: CenterView) => void;
   onSelectWorkspace: (workspaceId: string) => void;
+  /** True while a coworker's next job waits for free memory. */
+  waitsForMemory?: (botId: string) => boolean;
   /** The page with every feature, from the team's ⋯ menu. */
   onOpenAllFeatures?: () => void;
   onCreateWorkspace: (name: string) => Promise<void>;
@@ -518,6 +520,34 @@ function SettingsIcon() {
       {/* A gear with teeth: the old round one with rays read as a sun (A14 row 1). */}
       <circle cx="10" cy="9.5" r="2.4" />
       <path d="M8.6 2.6h2.8l.4 2 1.6.9 1.9-.7 1.4 2.4-1.5 1.4v1.8l1.5 1.4-1.4 2.4-1.9-.7-1.6.9-.4 2H8.6l-.4-2-1.6-.9-1.9.7-1.4-2.4 1.5-1.4V8.6L3.3 7.2l1.4-2.4 1.9.7 1.6-.9Z" />
+    </svg>
+  );
+}
+
+type RailTone = "work" | "need" | "fail" | "rest" | "done" | "wait";
+
+const RAIL_STATE_PATHS: Record<RailTone, string> = {
+  work: "M6 2.2a3.8 3.8 0 1 1-3.8 3.8",
+  need: "M6 2.4v4.4M6 9.3v.1",
+  fail: "m3 3 6 6M9 3 3 9",
+  rest: "M6 3.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6Z",
+  done: "m2.5 6.3 2.4 2.4 4.6-5",
+  wait: "M3 2h6M3 10h6M3.6 2c0 2.4 4.8 5.6 4.8 8M8.4 2c0 2.4-4.8 5.6-4.8 8",
+};
+
+/** The small sign before a coworker's state, so the state never rests on colour alone. */
+function RailStateIcon(props: { tone: RailTone }) {
+  return (
+    <svg class="rail-state-icon" viewBox="0 0 12 12" aria-hidden="true">
+      <path d={RAIL_STATE_PATHS[props.tone]} />
+    </svg>
+  );
+}
+
+function ChatIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20">
+      <path d="M4 4.5h12v8.5H9.5l-3.5 3v-3H4Z" />
     </svg>
   );
 }
@@ -1178,16 +1208,16 @@ export function Sidebar(props: SidebarProps) {
     const summary = () => liveLine() || planLine() || bot.preview || bot.role || "—";
     /**
      * Line 2 of the row, always present so every row has the same height: real state only.
-     * Working: what it is doing and its step; needs you / couldn't finish: that, then what;
-     * otherwise its role, or Free.
+     * One of six states with an icon (A14 row 3): Working (what it is doing), Needs you,
+     * Couldn't finish, Waiting for memory, Done, or its role while it is free.
      */
     const railLine = (): {
       parts: string[];
       text: string;
-      tone: "work" | "need" | "fail" | "rest" | "done";
+      tone: RailTone;
     } => {
       const now = status();
-      const line = (parts: string[], tone: "work" | "need" | "fail" | "rest" | "done") => {
+      const line = (parts: string[], tone: RailTone) => {
         const kept = parts.filter(Boolean);
         return { parts: kept, text: kept.join(" · "), tone };
       };
@@ -1202,6 +1232,7 @@ export function Sidebar(props: SidebarProps) {
       const leadLine = plan ? leadLineText(plan) : "";
       if (now === "waiting") return line([t("railNeedsYou"), planLine() || bot.preview], "need");
       if (now === "error") return line([t("railCouldnt"), planLine() || bot.preview], "fail");
+      if (props.waitsForMemory?.(bot.id)) return line([t("railWaitsMemory")], "wait");
       if (leadLine) return line([leadLine], "work");
       // The last frame of a job: Working, Needs you, then Done for half an hour.
       const finished = railDoneAt().get(bot.id);
@@ -1343,6 +1374,7 @@ export function Sidebar(props: SidebarProps) {
               }}
             />
             <span class={`rail-line rail-line-${railLine().tone}`}>
+              <RailStateIcon tone={railLine().tone} />
               {/* Each part in its own direction and shortened at its own end, so a task in
                   another script keeps its first words (Arabic screen, owner 18 Dec). */}
               <For each={railLine().parts}>
@@ -1740,8 +1772,8 @@ export function Sidebar(props: SidebarProps) {
               {" "}
               · {teamCount()}
             </span>
-            {/* A12: with the owner's own order, waiting rows stay put; the count is up here. */}
-            <Show when={railManualOrder().length > 0 && needsYouCount() > 0}>
+            {/* The same number as the bell and the Approvals entry (A14 row 4). */}
+            <Show when={needsYouCount() > 0}>
               <span class="column-team-needs" role="status">
                 <span class="column-team-needs-dot" aria-hidden="true" />
                 {t("railNeedsYou")} · {needsYouCount()}
@@ -2181,6 +2213,14 @@ export function Sidebar(props: SidebarProps) {
                     <>
                       <button
                         ref={(element) => (menuFirstItem = element)}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => closeThen((botId) => props.onSelectBot(botId))}
+                      >
+                        <ChatIcon />
+                        <span>{t("cwOpenChat")}</span>
+                      </button>
+                      <button
                         type="button"
                         role="menuitem"
                         onClick={() => closeThen((botId) => props.onEditBot(botId))}

@@ -284,7 +284,7 @@ describe("coworker actions menu", () => {
     fireEvent.keyDown(ravi, { key: "ContextMenu" });
     expect(screen.getByRole("menu", { name: "Edit coworker" })).toBeInTheDocument();
     await nextFrame();
-    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Edit coworker" }));
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Open chat" }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     fireEvent.keyDown(ravi, { key: "F10", shiftKey: true });
@@ -304,6 +304,7 @@ describe("coworker actions menu", () => {
     fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 10, clientY: 10 });
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
     expect(items).toEqual([
+      "Open chat",
       "Edit coworker",
       "Pin to top",
       t("moveUp"),
@@ -576,6 +577,25 @@ describe("moving a coworker up or down (A12)", () => {
   afterEach(() => {
     resetRailMemory();
     window.localStorage.removeItem("sahkarmi:team-order");
+  });
+
+  it("shows one state with an icon under each name, and waiting for memory is one (A14 row 3)", () => {
+    const waiting = crew[0];
+    mount({ navigation: <nav />, waitsForMemory: (botId: string) => botId === waiting.id });
+    const line = row(new RegExp(waiting.name)).querySelector(".rail-line") as HTMLElement;
+    expect(line).toHaveTextContent("Waiting for memory");
+    expect(line.querySelector(".rail-state-icon")).not.toBeNull();
+    fireEvent.contextMenu(row(new RegExp(waiting.name)), { clientX: 10, clientY: 10 });
+    expect(screen.getByRole("menuitem", { name: "Open chat" })).toBeInTheDocument();
+  });
+
+  it("shows how many need the owner above the list, with no order of its own set (A14 row 4)", () => {
+    mount({
+      navigation: <nav />,
+      statuses: { [crew[0].id]: "waiting" },
+      pendingApprovals: 1,
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Needs you · 1");
   });
 
   it("counts the workspaces and offers a search only for a long list (A14 row 5)", () => {
