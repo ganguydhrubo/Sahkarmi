@@ -83,11 +83,12 @@ import {
 } from "../shared/ipc";
 import { localFilePath, samePathKey } from "../shared/local-file";
 import type { MemoryCrowd } from "../shared/memory-crowd";
-import type { Proof } from "../shared/proof";
+import type { Proof, Recovery } from "../shared/proof";
 import { QUICK_REPLY_INSTRUCTION } from "../shared/quick-replies";
 import { isAutomaticRun, isQuietReply, QUIET_RUN_INSTRUCTION } from "../shared/quiet-runs";
 import { type PracticeJob, readyJob, readyJobGuide } from "../shared/ready-jobs";
 import type { AccessSubject } from "../shared/resource-access";
+import { isTooLateRun, withoutLateLine } from "../shared/run-notes";
 import { type AiRecord, bestAi, type TeamAiFacts } from "../shared/team-ai";
 import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/turn-failure";
 import { createAcpAgentClient, resolveAcpAgentCli } from "./acp-agents";
@@ -344,6 +345,7 @@ import {
   continuationNote,
   decideContinuation,
   isContinuationText,
+  taskOfNote,
 } from "./turn-continuation";
 import { TurnCosts } from "./turn-costs";
 import { proveTurn } from "./turn-proof";
@@ -7386,12 +7388,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
       await this.#mailbox.markTerminal(delivery.id, outcome, reason);
       const outside = delivery.turnId
-        ? (this.#outside?.endTurn(delivery.turnId, outcome === "completed") ?? [])
+        ? (this.#outside?.endTurn(delivery.turnId, outcome === "completed", {
+            botId: bot.id,
+            ...outsideJob(delivery),
+          }) ?? [])
         : [];
       const unknown = outside.filter((action) => action.status === "unknown");
       const went = outside.filter((action) => action.status === "done");
       if (outcome === "interrupted" && delivery.turnId && unknown.length > 0) {
         await this.#askWhetherDone(bot.id, delivery.turnId, delivery.id, unknown);
+        this.#recovered.needsYou.add(bot.id);
       } else if (
         outcome === "interrupted" &&
         delivery.sender.kind === "user" &&
@@ -7400,6 +7406,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         !isContinuationText(delivery.text)
       ) {
         await this.#mailbox.setOfferRerun(delivery.id, true).catch(() => undefined);
+        let wentOn = false;
         // Cut off by a restart or by the PC (never by the owner's Stop): it carries on by
         // itself, once; a rerun that is cut off again waits for the owner (A13 point 7).
         if (
@@ -7407,14 +7414,30 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           !this.#mailbox.enqueuedWithKey(delivery.messageId, AUTO_RESUME_KEY)
         ) {
           // Something already went out: the work goes on from there, the message is not sent anew.
-          await (went.length > 0
+          wentOn = await (went.length > 0
             ? this.#goOnAfter(bot.id, delivery, went)
             : this.rerunInterrupted(bot.id, delivery.id, true)
-          ).catch(() => undefined);
+          ).then(
+            () => true,
+            () => false,
+          );
         }
+        this.#recovered[wentOn ? "carriedOn" : "needsYou"].add(bot.id);
       }
       this.#emitQueue(bot.id);
     }
+  }
+
+  /** What the last closing of the app left behind (F13 point 2). */
+  readonly #recovered = { carriedOn: new Set<string>(), needsYou: new Set<string>() };
+  recovery(): Recovery {
+    // Answered since: nothing waits any more.
+    const waits = (botId: string) =>
+      this.#mailbox.listQueue(botId).deliveries.some((delivery) => delivery.offerRerun);
+    return {
+      carriedOn: [...this.#recovered.carriedOn],
+      needsYou: [...this.#recovered.needsYou].filter(waits),
+    };
   }
 
   #autoResume: () => boolean = () => false;
@@ -7430,7 +7453,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#mailbox.setOfferRerun(delivery.id, false);
     await this.#mailbox.enqueue({
       sender: { kind: "user" },
+      origin: delivery.origin ?? "owner",
       recipientBotIds: [botId],
+      sourcePaths:
+        this.#mailbox
+          .getDelivery(delivery.id)
+          ?.managedAttachments.map((attachment) => attachment.path) ?? [],
       text: afterOutsideNote(
         delivery.text,
         went.map((action) => (action.target ? `${action.name} (${action.target})` : action.name)),
@@ -8066,7 +8094,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       }
     }
 
-    const outside = this.#outside?.endTurn(turnId, outcome === "completed") ?? [];
+    const outside =
+      this.#outside?.endTurn(turnId, outcome === "completed", {
+        botId,
+        ...outsideJob(delivery?.delivery),
+      }) ?? [];
     const unknown = outside.filter((action) => action.status === "unknown");
     if (outcome !== "completed" && delivery && unknown.length > 0) {
       // Whether it went out is not known, so nothing is sent again by itself.
@@ -8792,7 +8824,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#outside = new OutsideLedger(store, {
       turnOf: (botId) => {
         const turnId = this.#snapshots.get(botId)?.activeTurnId;
-        return turnId ? { turnId, job: this.#jobOf(botId, turnId) } : null;
+        const delivery = turnId ? this.#mailbox.findDeliveryByTurn(turnId)?.delivery : undefined;
+        return turnId ? { turnId, ...outsideJob(delivery) } : null;
+      },
+      tooLate: (botId) => {
+        const turnId = this.#snapshots.get(botId)?.activeTurnId;
+        const delivery = turnId ? this.#mailbox.findDeliveryByTurn(turnId)?.delivery : undefined;
+        return delivery ? isTooLateRun(delivery.text) : false;
       },
       yesOf: (botId) => {
         const turnId = this.#snapshots.get(botId)?.activeTurnId;
@@ -8802,17 +8840,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         return approval?.status === "approved" ? approval : null;
       },
     });
-  }
-
-  /** The instruction the running turn works on: the owner's words, else the job's own text. */
-  #jobOf(botId: string, turnId: string): string {
-    const delivery = this.#mailbox.findDeliveryByTurn(turnId)?.delivery;
-    const origin = delivery?.origin ?? "owner";
-    return jobMark(
-      delivery && origin !== "owner" && origin !== "system"
-        ? delivery.text
-        : this.#ownerAsked(botId),
-    );
   }
 
   /** An outside write of a connected app: refused when it could happen twice, else noted. */
@@ -10768,6 +10795,15 @@ const CLAUDE_COMMAND_TOOLS = new Set(["Bash", "BashOutput", "KillShell"]);
 const BROWSER_READ_TOOLS = new Set(["snapshot", "act", "screenshot"]);
 /** What a helper may use of the browser: it opens and reads pages. */
 const HELPER_PAGE_TOOLS = new Set(["open", "snapshot", "screenshot", "list_tabs"]);
+
+/** The work a turn belongs to. Work that goes on after a break is the same work. */
+function outsideJob(delivery: QueueDelivery | undefined): { job: string; automatic: boolean } {
+  const text = delivery ? taskOfNote(delivery.text) : "";
+  return {
+    job: jobMark(withoutLateLine(text)),
+    automatic: ["schedule", "routine", "team-run"].includes(delivery?.origin ?? "owner"),
+  };
+}
 
 const toolText = (result: DynamicToolResult) => ({
   success: result.success,

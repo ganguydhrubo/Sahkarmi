@@ -46,6 +46,8 @@ export interface StoredWorkflowRun extends Omit<WorkflowRun, "steps"> {
   /** What started the run (a webhook body, a mail, a routine's result). */
   startInput?: string | null;
   mail?: WorkflowRunMail;
+  /** What its coworkers are told when it started long after its time. */
+  late?: string;
 }
 
 interface WorkflowFileState {

@@ -57,6 +57,7 @@ import { AgentAvatar } from "./AgentAvatar";
 import { HeadsUp } from "./HeadsUp";
 import { HomeBoardSummary } from "./HomeBoardSummary";
 import LearnedWeek from "./LearnedWeek";
+import RecoveryLine from "./RecoveryLine";
 import { ShareLine, SiteNotesCard } from "./SiteNotesCard";
 import { TodayShelf } from "./TodayShelf";
 import { VoiceRecorder } from "./VoiceRecorder";
@@ -1098,6 +1099,12 @@ export function HomeView(props: {
         <Show when={!guiding()}>
           <div class="paper-return home-split">
             <div class="home-split-main">
+              <Suspense>
+                <RecoveryLine
+                  nameOf={(id) => props.bots.find((bot) => bot.id === id)?.name}
+                  onOpen={props.onOpenCoworker}
+                />
+              </Suspense>
               {/* Part F4: the Office while work goes on (App gives it only then). */}
               {props.officeStrip}
               <Suspense>

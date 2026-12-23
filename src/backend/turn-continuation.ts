@@ -144,11 +144,23 @@ export function afterBreakNote(): string {
   ].join("\n");
 }
 
+/** How much of the task a note keeps; the same cut is made on both sides of a comparison. */
+const TASK_LIMIT = 6_000;
+
+/** The task inside such a note, or the text itself. */
+export function taskOfNote(text: string): string {
+  const found =
+    /^\[Continue\] Your work was cut off[^\n]*\nThe task was:\n([\s\S]*?)\nAlready gone out, /.exec(
+      text,
+    );
+  return (found?.[1] ?? text).slice(0, TASK_LIMIT).trim();
+}
+
 /** The work broke off after something had already gone out: it goes on from there. */
 export function afterOutsideNote(task: string, went: readonly string[]): string {
   return [
     "[Continue] Your work was cut off before it was finished.",
-    `The task was:\n${task.slice(0, 6_000)}`,
+    `The task was:\n${taskOfNote(task)}`,
     `Already gone out, do not do it again: ${went.join("; ")}.`,
     "Look first at what else is done, then finish what is left.",
     "This note approves nothing: for anything that needs the owner's approval, ask through sahkarmi.request_approval as usual and stop.",

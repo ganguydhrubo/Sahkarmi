@@ -18,7 +18,7 @@ import type {
   RoutineVersion,
   SaveRoutineInput,
 } from "../shared/ipc";
-import { lateNote, noteWaiting } from "../shared/run-notes";
+import { lateLine, lateNote, noteWaiting } from "../shared/run-notes";
 import { createFolderWatcher, type StopWatching, type WatchFolder } from "./folder-watch";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
@@ -513,6 +513,7 @@ export class RoutineStore extends EventEmitter<RoutineStoreEvents> {
           },
       ),
     };
+    const late = trigger === "schedule" ? lateLine(routine.lastNote, this.#now()) : "";
     // The run follows the steps as they were when it started, even if the routine is edited.
     const plan = structuredClone(routine.steps);
     this.#state.runs.unshift(run);
@@ -560,7 +561,7 @@ export class RoutineStore extends EventEmitter<RoutineStoreEvents> {
                   index === 0 ? files : [],
                   index === 0 ? input : undefined,
                 );
-          step.deliveryId = await executor.send(step.botId, text);
+          step.deliveryId = await executor.send(step.botId, text + late);
           await this.#persist();
           const reply = await executor.waitFor(step.botId, step.deliveryId);
           outcome = !reply.ok

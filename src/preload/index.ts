@@ -677,6 +677,7 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.proofList),
     get: (key) => ipcRenderer.invoke(IPC_CHANNELS.proofGet, key),
     open: (input) => ipcRenderer.invoke(IPC_CHANNELS.proofOpen, input),
+    recovery: () => ipcRenderer.invoke(IPC_CHANNELS.proofRecovery),
   },
   chat: {
     compress: (botId) => ipcRenderer.invoke(IPC_CHANNELS.chatCompress, botId),

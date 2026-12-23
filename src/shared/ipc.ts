@@ -4,7 +4,7 @@ import type { BoardDesktopApi, BoardState } from "./board";
 import type { HelperView } from "./helpers";
 import type { IntelligenceDesktopApi } from "./intelligence";
 import type { PacksApi } from "./pack";
-import type { Proof, ProofSummary, UnknownAction } from "./proof";
+import type { Proof, ProofSummary, Recovery, UnknownAction } from "./proof";
 import type { PracticeJob } from "./ready-jobs";
 import type { ResourceAccess, ResourceKind } from "./resource-access";
 import type { TeachStep } from "./teach";
@@ -357,6 +357,7 @@ export const IPC_CHANNELS = {
   proofList: "proof:list",
   proofGet: "proof:get",
   proofOpen: "proof:open",
+  proofRecovery: "proof:recovery",
   agentStartAnyway: "agent:start-anyway",
   agentAnswerWith: "agent:answer-with",
   chatCompress: "chat:compress",
@@ -3496,6 +3497,8 @@ export interface SahkarmiDesktopApi {
     get: (key: string) => Promise<Proof | null>;
     /** Opens one of the proof's own files. */
     open: (input: { key: string; path: string }) => Promise<void>;
+    /** What the last closing of the app left behind (F13 point 2). */
+    recovery?: () => Promise<Recovery>;
   };
   /** A11 G2: puts back the files of this coworker's latest turn; how many files, 0 when none. */
   undo?: {

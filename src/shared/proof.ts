@@ -78,3 +78,9 @@ export interface UnknownAction {
   target: string;
   at: string;
 }
+
+/** After a start: the coworkers whose cut-off work went on by itself, and those that wait. */
+export interface Recovery {
+  carriedOn: string[];
+  needsYou: string[];
+}

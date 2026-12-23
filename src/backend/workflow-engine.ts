@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { nextRunAfter } from "../shared/cadence";
+import { lateLine, lateNote } from "../shared/run-notes";
 import {
   canRetry,
   fillTokens,
@@ -292,7 +293,8 @@ export class WorkflowEngine {
           await this.#store.noteStarted(workflow.id, next, false);
           continue;
         }
-        await this.#launch(workflow, "schedule", null, next);
+        const late = lateLine(lateNote(workflow.nextRunAt, now), now);
+        await this.#launch(workflow, "schedule", null, next, late ? { late } : {});
       }
     } finally {
       this.#ticking = false;
@@ -534,7 +536,7 @@ export class WorkflowEngine {
     trigger: WorkflowTrigger,
     input: string | null,
     nextRunAt?: string | null,
-    extra: { limit?: WalkLimit; mail?: WorkflowRunMail } = {},
+    extra: { limit?: WalkLimit; mail?: WorkflowRunMail; late?: string } = {},
   ): Promise<void> {
     const start = workflow.nodes.find((node) => node.type === "start");
     if (!start) throw new Error("This workflow has no Start box.");
@@ -551,6 +553,7 @@ export class WorkflowEngine {
       carry: input,
       startInput: input,
       ...(extra.mail ? { mail: extra.mail } : {}),
+      ...(extra.late ? { late: extra.late } : {}),
     };
     // Marked busy before the first write, so two starts can never overlap.
     let release: () => void = () => undefined;
@@ -916,7 +919,7 @@ export class WorkflowEngine {
       }
       const deliveryId = await executor.send(
         node.botId,
-        stepText(workflow.name, fill(node.text), given, run.trigger),
+        stepText(workflow.name, fill(node.text), given, run.trigger) + (run.late ?? ""),
       );
       const reply = await executor.waitFor(node.botId, deliveryId);
       if (!reply.ok) return { ok: false, error: reply.error ?? "The step did not finish." };

@@ -224,6 +224,7 @@ import {
   type ResourceAccess,
   type ResourceKind,
 } from "../shared/resource-access";
+import { lateLine } from "../shared/run-notes";
 import { memoryBand, startBand } from "../shared/usage-counts";
 import { AgentInitializationGate } from "./agent-initialization";
 import {
@@ -4867,6 +4868,7 @@ if (!hasSingleInstanceLock) {
         service.attachProofs(proofs, () => features.isEnabled("proof-of-work"));
         app.on("will-quit", () => proofs.close());
         handleTrusted(IPC_CHANNELS.proofList, () => proofs.summaries());
+        handleTrusted(IPC_CHANNELS.proofRecovery, () => service.recovery());
         handleTrusted(IPC_CHANNELS.proofGet, (key: unknown) =>
           proofs.get(requireString(key, "key")),
         );
@@ -5316,7 +5318,7 @@ if (!hasSingleInstanceLock) {
           appLog.write(summary.slow ? "warn" : "info", "startup timings", summary);
         }
         schedules.start(async (task) => {
-          const text = `[Scheduled task] ${task.text}`;
+          const text = `[Scheduled task] ${task.text}${lateLine(task.lastNote, new Date())}`;
           // Failed again and again, and someone else is clearly better at it (C0c point 4).
           const other = intelligence.rerouteScheduled({ botId: task.botId, text });
           const workerId = other?.toBotId ?? task.botId;

@@ -1,0 +1,406 @@
+{
+  "approvals.json": {
+    "version": 1,
+    "approvals": [
+      {
+        "id": "a9a94b2a-5b16-40e5-817f-fc1e9bd5182c",
+        "botId": "writer",
+        "title": "Send the letter?",
+        "details": "To: reader@example.com",
+        "category": "message",
+        "amount": null,
+        "status": "pending",
+        "createdAt": "2026-12-23T09:04:26.171Z",
+        "decidedAt": null,
+        "note": null,
+        "taskId": null,
+        "riskLevel": "medium",
+        "expiresAt": "2099-01-01T00:00:00.000Z",
+        "decidedBy": null,
+        "routedToBotId": null,
+        "notifiedAt": null,
+        "deliveryError": null
+      }
+    ]
+  },
+  "bots.json": {
+    "version": 2,
+    "examplesInitialized": true,
+    "activeWorkspaceId": "my-business",
+    "workspaces": [
+      {
+        "id": "my-business",
+        "name": "My Business",
+        "createdAt": "2026-12-23T09:04:26.150Z"
+      }
+    ],
+    "folders": [],
+    "bots": [
+      {
+        "id": "mitra-lead",
+        "workspaceId": "my-business",
+        "name": "Mitra",
+        "role": "Orchestrator",
+        "description": "Always ready, never misses a single detail. Leads workflow coordination, multi-agent dispatch and deep check diagnostics across project files.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\mitra-lead",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "blob",
+        "avatarColor": "orange",
+        "avatarModel": "startup"
+      },
+      {
+        "id": "asha-accounts",
+        "workspaceId": "my-business",
+        "name": "Asha",
+        "role": "Accounts",
+        "description": "Every rupee accounted for, down to the last paisa. Handles invoices, GST-ready bookkeeping, payment follow-ups and reconciliations. Uses INR (\u20b9) and Indian number formatting (lakh/crore). Never makes or schedules a payment without an approval.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\asha-accounts",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "hex",
+        "avatarColor": "orange"
+      },
+      {
+        "id": "vikram-sales",
+        "workspaceId": "my-business",
+        "name": "Vikram",
+        "role": "Sales",
+        "description": "Turning cold leads into handshake deals. Researches leads, drafts outreach and WhatsApp/email follow-ups, keeps the pipeline sheet current and prepares quotations. Asks for approval before contacting any customer.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\vikram-sales",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "wedge",
+        "avatarColor": "blue",
+        "avatarModel": "outreach"
+      },
+      {
+        "id": "meera-support",
+        "workspaceId": "my-business",
+        "name": "Meera",
+        "role": "Support",
+        "description": "Turning customer frustrations into smiles in 12 languages. Triages customer queries, drafts polite replies, tracks tickets and escalates anything urgent. Asks for approval before sending replies to customers.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\meera-support",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "pebble",
+        "avatarColor": "green",
+        "avatarModel": "whatsapp"
+      },
+      {
+        "id": "arjun-research",
+        "workspaceId": "my-business",
+        "name": "Arjun",
+        "role": "Research",
+        "description": "Finding needles in data haystacks with pin-point accuracy. Does market, competitor, supplier and compliance research for Indian businesses, cites sources and summarises findings into the Shared folder.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\arjun-research",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "squircle",
+        "avatarColor": "violet"
+      },
+      {
+        "id": "kavya-content",
+        "workspaceId": "my-business",
+        "name": "Kavya",
+        "role": "Content",
+        "description": "Words that captivate, campaigns that convert. Writes social posts, product descriptions, blogs and festival campaigns matching the brand voice. Asks for approval before publishing anything.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\kavya-content",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "cloud",
+        "avatarColor": "yellow",
+        "avatarModel": "publisher"
+      },
+      {
+        "id": "dev-code",
+        "workspaceId": "my-business",
+        "name": "Dev",
+        "role": "Code",
+        "description": "Zero warnings, zero bugs, infinite uptime. Deep code inspections, refactoring, linting and verification across all project files.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\dev-code",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "tablet",
+        "avatarColor": "green"
+      },
+      {
+        "id": "tara-ops",
+        "workspaceId": "my-business",
+        "name": "Tara",
+        "role": "Ops",
+        "description": "Runs like clockwork while you sleep. Schedules background routines, cron jobs and backups.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\tara-ops",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "teardrop",
+        "avatarColor": "cyan"
+      },
+      {
+        "id": "kabir-security",
+        "workspaceId": "my-business",
+        "name": "Kabir",
+        "role": "Security",
+        "description": "Locked tight. Safe, sound, and fully compliant. Guardrails credentials, security audits, and permission verification.",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\kabir-security",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "squircle",
+        "avatarColor": "blue"
+      },
+      {
+        "id": "chief",
+        "workspaceId": "my-business",
+        "name": "Asha",
+        "role": "Team lead",
+        "description": "",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\chief",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "hex",
+        "avatarColor": "black"
+      },
+      {
+        "id": "writer",
+        "workspaceId": "my-business",
+        "name": "Ben",
+        "role": "Writer",
+        "description": "",
+        "notifications": true,
+        "model": "gpt-5.6-sol",
+        "reasoningEffort": "medium",
+        "threadId": null,
+        "workspacePath": "{{HOME}}\\Sahkarmi\\Coworkers\\writer",
+        "preview": "No messages yet",
+        "updatedAt": null,
+        "avatarShape": "tablet",
+        "avatarColor": "green"
+      }
+    ],
+    "brandFacesApplied": true
+  },
+  "mailbox.json": {
+    "version": 1,
+    "messages": [
+      {
+        "id": "c55b7c51-b5f0-4144-b214-0329f470ceb1",
+        "sender": {
+          "kind": "user"
+        },
+        "text": "Write the spring letter",
+        "attachments": [],
+        "replyToMessageId": null,
+        "createdAt": "2026-12-23T09:04:26.160Z"
+      },
+      {
+        "id": "0f2aad89-56c6-4987-9e66-2dc3c6a2b203",
+        "sender": {
+          "kind": "user"
+        },
+        "text": "Make the stock list",
+        "attachments": [],
+        "replyToMessageId": null,
+        "createdAt": "2026-12-23T09:04:26.161Z"
+      }
+    ],
+    "deliveries": [
+      {
+        "id": "165469b9-03dc-4f58-ad86-24a92c05d21b",
+        "messageId": "c55b7c51-b5f0-4144-b214-0329f470ceb1",
+        "recipientBotId": "writer",
+        "status": "queued",
+        "turnId": null,
+        "error": null,
+        "createdAt": "2026-12-23T09:04:26.160Z"
+      },
+      {
+        "id": "b17878c5-296d-4874-b95c-7d0fbb1b0048",
+        "messageId": "0f2aad89-56c6-4987-9e66-2dc3c6a2b203",
+        "recipientBotId": "chief",
+        "status": "running",
+        "turnId": "turn-old",
+        "error": null,
+        "createdAt": "2026-12-23T09:04:26.161Z"
+      }
+    ],
+    "drafts": [],
+    "pausedBotIds": [],
+    "idempotency": {},
+    "reactions": []
+  },
+  "own-ai.json": {
+    "v": 1,
+    "connections": [
+      {
+        "id": "0f52f6a2-bec6-4d37-b69e-a2b8fe2e3bc1",
+        "name": "My server",
+        "kind": "openai-compatible",
+        "baseUrl": "https://ai.example.com/v1",
+        "models": ["small-1"],
+        "key": "xmade-up",
+        "createdAt": "2026-12-23T09:04:26.176Z"
+      }
+    ]
+  },
+  "routines.json": {
+    "version": 1,
+    "routines": [
+      {
+        "id": "e229fc84-bec7-42cb-ab7f-5113de5ce663",
+        "name": "Monday report",
+        "steps": [
+          {
+            "id": "8f339830-fbc6-4aa1-ba97-303f370d85ce",
+            "botId": "chief",
+            "instruction": "Add up last week"
+          }
+        ],
+        "cadence": {
+          "kind": "weekly",
+          "day": 1,
+          "time": "09:00"
+        },
+        "trigger": null,
+        "enabled": true,
+        "createdAt": "2026-12-23T09:04:26.165Z",
+        "lastRunAt": null,
+        "nextRunAt": "2026-12-28T03:30:00.000Z"
+      }
+    ],
+    "runs": []
+  },
+  "schedules.json": {
+    "version": 1,
+    "schedules": [
+      {
+        "id": "7182d52f-bae8-433e-aa04-67dae123893e",
+        "botId": "writer",
+        "text": "Collect the news",
+        "cadence": {
+          "kind": "daily",
+          "time": "08:30"
+        },
+        "enabled": true,
+        "createdAt": "2026-12-23T09:04:26.167Z",
+        "lastRunAt": null,
+        "nextRunAt": "2026-12-24T03:00:00.000Z"
+      }
+    ]
+  },
+  "workflow-graphs.json": {
+    "version": 1,
+    "workflows": [
+      {
+        "id": "552f3d32-e1c1-455d-89cd-20b809ab3f3e",
+        "name": "Letter check",
+        "nodes": [
+          {
+            "id": "s",
+            "type": "start",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "w",
+            "type": "coworker",
+            "x": 200,
+            "y": 0,
+            "botId": "writer",
+            "text": "Check the letter"
+          }
+        ],
+        "edges": [
+          {
+            "id": "e",
+            "from": "s",
+            "to": "w"
+          }
+        ],
+        "start": {
+          "mode": "manual"
+        },
+        "enabled": false,
+        "createdAt": "2026-12-23T09:04:26.169Z",
+        "updatedAt": "2026-12-23T09:04:26.169Z",
+        "lastRunAt": null,
+        "nextRunAt": null
+      }
+    ],
+    "runs": [],
+    "versions": {
+      "552f3d32-e1c1-455d-89cd-20b809ab3f3e": [
+        {
+          "savedAt": "2026-12-23T09:04:26.169Z",
+          "name": "Letter check",
+          "nodes": [
+            {
+              "id": "s",
+              "type": "start",
+              "x": 0,
+              "y": 0
+            },
+            {
+              "id": "w",
+              "type": "coworker",
+              "x": 200,
+              "y": 0,
+              "botId": "writer",
+              "text": "Check the letter"
+            }
+          ],
+          "edges": [
+            {
+              "id": "e",
+              "from": "s",
+              "to": "w"
+            }
+          ],
+          "start": {
+            "mode": "manual"
+          }
+        }
+      ]
+    }
+  },
+  "memory/memory.sqlite": "gz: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"
+}

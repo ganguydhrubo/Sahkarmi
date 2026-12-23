@@ -148,15 +148,15 @@ describe("outside actions", () => {
   it("finds a repeat only where it could happen twice", () => {
     const first = store.begin(outside("t1"));
     // The turn broke off: the same call in the next turn is a repeat.
-    expect(store.repeatOf("b1", "t2", "job", "p1")?.id).toBe(first);
+    expect(store.repeatOf("t2", { botId: "b1", job: "job" }, "p1")?.id).toBe(first);
     store.end(first, "done");
-    expect(store.repeatOf("b1", "t2", "job", "p1")?.id).toBe(first);
+    expect(store.repeatOf("t2", { botId: "b1", job: "job" }, "p1")?.id).toBe(first);
     // Another instruction, another content: no repeat.
-    expect(store.repeatOf("b1", "t2", "other job", "p1")).toBeNull();
-    expect(store.repeatOf("b1", "t2", "job", "p2")).toBeNull();
+    expect(store.repeatOf("t2", { botId: "b1", job: "other job" }, "p1")).toBeNull();
+    expect(store.repeatOf("t2", { botId: "b1", job: "job" }, "p2")).toBeNull();
     // The turn ended in order: the owner may ask for it once more.
     store.endTurn("t1", true);
-    expect(store.repeatOf("b1", "t2", "job", "p1")).toBeNull();
+    expect(store.repeatOf("t2", { botId: "b1", job: "job" }, "p1")).toBeNull();
   });
 });
 
@@ -171,6 +171,32 @@ describe("the ledger", () => {
     expect(ledger.refusal("b1", call("b@example.com"), { to: "b@example.com" })).toContain(
       "b@example.com",
     );
+  });
+
+  it("keeps messages of a run that comes too late for the owner, and lets the rest go on", () => {
+    const ledger = new OutsideLedger(store, {
+      turnOf: () => ({ turnId: "t1", job: "j", automatic: true }),
+      tooLate: () => true,
+    });
+    expect(ledger.refusal("b1", call("a@example.com"))).toContain("Not sent");
+    const row = outsideTool("sheets_append_rows", { rows: [1] }) as OutsideCall;
+    expect(ledger.refusal("b1", row)).toBeNull();
+  });
+
+  it("takes the next run of a schedule as new work, not as a repeat", () => {
+    const job = { botId: "b1", job: "daily", automatic: true };
+    const print = call("a@example.com").print;
+    store.end(
+      store.begin({ botId: "b1", turnId: "mon", job: "daily", ...call("a@example.com") }),
+      "done",
+    );
+    store.endTurn("mon", false, job);
+    const hour = 3_600_000;
+    expect(store.repeatOf("again", job, print, Date.now() + hour)?.turnId).toBe("mon");
+    expect(store.repeatOf("tue", job, print, Date.now() + 24 * hour)).toBeNull();
+    // The owner's own job has no such end: it waits for an answer.
+    const own = { ...job, automatic: false };
+    expect(store.repeatOf("tue", own, print, Date.now() + 24 * hour)?.turnId).toBe("mon");
   });
 
   it("stops at every point of a broken job without doing a step twice", async () => {
@@ -198,7 +224,7 @@ describe("the ledger", () => {
     for (let round = 0; round < steps.length * 2; round += 1) {
       turnId = `t${round + 1}`;
       await attempt(Math.floor(round / 2), round % 2 === 1);
-      ledger.endTurn(turnId, false);
+      ledger.endTurn(turnId, false, { botId: "b1", job: "j" });
     }
     turnId = "last";
     await attempt(99, false);

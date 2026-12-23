@@ -11,6 +11,43 @@ export function lateNote(dueAt: string | null, now: Date): RunNote | null {
   return { kind: "late", at: now.toISOString(), dueAt };
 }
 
+/** After this long, or on another day, a message to somebody else is too late to send by itself. */
+const TOO_LATE_MS = 6 * 3_600_000;
+const LATE = "[Late run]";
+const TOO_LATE = "It is too late for messages to other people:";
+
+const clock = (at: Date) => {
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} ${two(at.getHours())}:${two(at.getMinutes())}`;
+};
+
+/** What a coworker is told when its run starts long after its time (F13 point 3), or "". */
+export function lateLine(note: RunNote | null | undefined, now: Date): string {
+  if (note?.kind !== "late" || !note.dueAt) return "";
+  const due = new Date(note.dueAt);
+  const tooLate =
+    now.getTime() - due.getTime() > TOO_LATE_MS || due.toDateString() !== now.toDateString();
+  return [
+    `\n\n${LATE} This run was due at ${clock(due)} and starts now, at ${clock(now)}, because the PC or the app was off. Runs missed in between are this one run. Give the real times and never say that work went on in between.`,
+    ...(tooLate
+      ? [
+          `${TOO_LATE} do not send any. Show the owner the text and the receiver with sahkarmi.request_approval; it goes out only after that yes.`,
+        ]
+      : []),
+  ].join(" ");
+}
+
+export const isTooLateRun = (text: string): boolean =>
+  text.includes(`\n\n${LATE} `) && text.includes(TOO_LATE);
+
+/** The job's own text, the same on a late day as on any other. */
+export function withoutLateLine(text: string): string {
+  const at = text.indexOf(`\n\n${LATE} `);
+  if (at < 0) return text;
+  const end = text.indexOf("\n\n", at + 2);
+  return text.slice(0, at) + (end < 0 ? "" : text.slice(end));
+}
+
 /** Sets a waiting note once (keeps the first time it started waiting). True when it changed. */
 export function noteWaiting(
   target: { lastNote?: RunNote | null; nextRunAt: string | null },

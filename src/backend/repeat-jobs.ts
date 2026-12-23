@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import type { ConversationMessage, MessageOrigin } from "../shared/ipc";
+import { withoutLateLine } from "../shared/run-notes";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
 
@@ -52,7 +53,7 @@ export function repeatJobOf(delivery: {
     };
   }
   if (delivery.origin === "schedule" && SCHEDULE_HEADER.test(delivery.text)) {
-    const task = delivery.text.replace(SCHEDULE_HEADER, "").trim();
+    const task = withoutLateLine(delivery.text).replace(SCHEDULE_HEADER, "").trim();
     if (!task) return null;
     const digest = createHash("sha256")
       .update(task.toLowerCase().replace(/\s+/g, " "))

@@ -1,10 +1,21 @@
 import { coverOf, fingerprint, outsideTheYes } from "./approval-cover";
 import { type OutsideCall, outcomeOf } from "./outside-actions";
-import type { OutsideAction, ProofStore } from "./proof-store";
+import type { Job, OutsideAction, ProofStore } from "./proof-store";
+
+export interface LedgerTurn {
+  turnId: string;
+  job: string;
+  automatic?: boolean;
+}
+
+/** A message to somebody, by its name or because it has a receiver. */
+const MESSAGE = /send|mail|message|reply|post|publish|tweet|comment|sms|invite|remind/i;
 
 export interface LedgerPorts {
   /** The running turn, and a mark of the owner's instruction it works on. */
-  turnOf: (botId: string) => { turnId: string; job: string } | null;
+  turnOf: (botId: string) => LedgerTurn | null;
+  /** The run started long after its time: messages to others wait for the owner (F13 point 3). */
+  tooLate?: (botId: string) => boolean;
   /** The question the owner said yes to when this turn began with that yes. */
   yesOf?: (botId: string) => { title: string; details: string; amount: string | null } | null;
 }
@@ -25,12 +36,15 @@ export class OutsideLedger {
   /** Why this call must not be made, or null. */
   refusal(botId: string, call: OutsideCall, args?: unknown): string | null {
     const now = this.#now(botId);
-    const before = this.store.repeatOf(botId, now.turnId, now.job, call.print);
+    const before = this.store.repeatOf(now.turnId, { botId, ...now }, call.print);
     if (before) {
       const what = `${before.name}${before.target ? ` (${before.target})` : ""}`;
       return before.status === "unknown"
         ? `Not done again: "${what}" was started at ${before.at} and nobody knows whether it went through. Look in the app or on the page whether it did (read only). If you cannot tell, ask the owner and stop.`
         : `Not done again: "${what}" already went through at ${before.at}, before the work broke off. Go on with the next step.`;
+    }
+    if (this.ports.tooLate?.(botId) && MESSAGE.test(call.name)) {
+      return `Not sent: this run started long after its time, so "${call.name}" may come too late. Show the owner the text and the receiver with sahkarmi.request_approval and stop; it goes out only after that yes.`;
     }
     const yes = args === undefined ? null : this.ports.yesOf?.(botId);
     const other = yes ? outsideTheYes(yes, coverOf(args)) : null;
@@ -61,7 +75,8 @@ export class OutsideLedger {
   }
 
   begin(botId: string, call: OutsideCall): string {
-    return this.store.begin({ botId, ...this.#now(botId), ...call });
+    const { turnId, job } = this.#now(botId);
+    return this.store.begin({ botId, turnId, job, ...call });
   }
 
   /** A tool the AI's own program runs: only its start and its end are seen. */
@@ -75,11 +90,11 @@ export class OutsideLedger {
     this.#open.delete(itemId);
   }
 
-  endTurn(turnId: string, inOrder: boolean): OutsideAction[] {
-    return this.store.endTurn(turnId, inOrder);
+  endTurn(turnId: string, inOrder: boolean, job?: Job): OutsideAction[] {
+    return this.store.endTurn(turnId, inOrder, job);
   }
 
-  #now(botId: string): { turnId: string; job: string } {
+  #now(botId: string): LedgerTurn {
     return this.ports.turnOf(botId) ?? { turnId: `none:${botId}`, job: "" };
   }
 }

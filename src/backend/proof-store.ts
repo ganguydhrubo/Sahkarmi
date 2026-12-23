@@ -24,7 +24,16 @@ export interface OutsideAction {
   at: string;
 }
 
+export interface Job {
+  botId: string;
+  job: string;
+  /** A schedule, a routine or a workflow: its next run is new work, not a repeat. */
+  automatic?: boolean;
+}
+
 const KEEP_DAYS = 400;
+/** How long a broken automatic run keeps its next run from doing the same again. */
+const SAME_RUN_MS = 6 * 3_600_000;
 
 /** Proofs of finished work and the list of outside writes, apart from any AI's own chat history. */
 export class ProofStore {
@@ -113,7 +122,7 @@ export class ProofStore {
   }
 
   /** The turn is over. What still says "started" had no answer, so nobody knows. */
-  endTurn(turnId: string, inOrder: boolean): OutsideAction[] {
+  endTurn(turnId: string, inOrder: boolean, job?: Job): OutsideAction[] {
     this.#db
       .prepare("UPDATE outside SET status = 'unknown' WHERE turn_id = ? AND status = 'started'")
       .run(turnId);
@@ -122,9 +131,9 @@ export class ProofStore {
       this.#db
         .prepare(
           `UPDATE outside SET settled = 1 WHERE status != 'unknown' AND (turn_id = ? OR
-           (bot_id, job) IN (SELECT bot_id, job FROM outside WHERE turn_id = ?))`,
+           (bot_id = ? AND job = ?))`,
         )
-        .run(turnId, turnId);
+        .run(turnId, job?.botId ?? "", job?.job ?? "");
     }
     return this.ofTurn(turnId);
   }
@@ -140,11 +149,17 @@ export class ProofStore {
    * The same call for the same instruction, already made or perhaps made in a turn that broke off
    * (or, in this turn, one without an answer): making it again could do it twice.
    */
-  repeatOf(botId: string, turnId: string, job: string, print: string): OutsideAction | null {
+  repeatOf(
+    turnId: string,
+    { botId, job, automatic }: Job,
+    print: string,
+    now = Date.now(),
+  ): OutsideAction | null {
     return (
       this.#actions("bot_id = ? AND print = ? ORDER BY rowid DESC LIMIT 20", botId, print).find(
         (action) =>
           action.job === job &&
+          (!automatic || now - Date.parse(action.at) < SAME_RUN_MS) &&
           (action.status === "unknown" ||
             (action.turnId !== turnId &&
               !action.settled &&
