@@ -15,7 +15,7 @@
 
 /* With the 36 px support strip above the top bar, the panel starts under the bar, not 20 px
    inside it (the tops of Open Dive and the bell showed above Help; 20 Dec). */
-.app-frame-column-nav:has(.support-ticker) .help-panel {
+:root[data-support-strip] .app-frame-column-nav .help-panel {
   inset-block-start: 93px;
 }
 

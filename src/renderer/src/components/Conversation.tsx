@@ -210,6 +210,8 @@ const OFFLINE_NOTICE_MS = 5_000;
 /** A long chat opens with its latest messages only; "Show earlier" adds this many at a time. */
 /** Messages drawn at once; older ones load as the owner scrolls up (long chats stay light). */
 export const MESSAGE_WINDOW = 40;
+/** A chat opens with its newest messages; the rest of the window follows a few per frame (A7). */
+export const FIRST_LOOK = 8;
 const BROWSER_COMPACT_STORAGE_KEY = "sahkarmi:browser-compact";
 /**
  * Page cards refresh when a page navigates or finishes loading (a browser-changed event), and
@@ -1642,9 +1644,36 @@ export function Conversation(props: ConversationProps) {
     if (untrack(hiddenBefore)[botId] !== undefined) return;
     setHiddenBefore((current) => ({ ...current, [botId]: Math.max(0, count - MESSAGE_WINDOW) }));
   });
-  const hiddenCount = createMemo(() =>
+  // How many of the newest messages are drawn so far in the chat that was just opened.
+  const [drawn, setDrawn] = createSignal<{ botId: string | undefined; count: number }>({
+    botId: undefined,
+    count: FIRST_LOOK,
+  });
+  const drawnCount = () => (drawn().botId === props.bot?.id ? drawn().count : FIRST_LOOK);
+  const hiddenInWindow = createMemo(() =>
     Math.min(hiddenBefore()[props.bot?.id ?? ""] ?? 0, props.messages.length),
   );
+  const hiddenCount = createMemo(() =>
+    Math.max(hiddenInWindow(), props.messages.length - drawnCount(), 0),
+  );
+  const allDrawn = createMemo(() => hiddenCount() === hiddenInWindow());
+  createEffect(() => {
+    const botId = props.bot?.id;
+    if (!props.loaded || props.messages.length === 0 || drawnCount() === Infinity) return;
+    if (allDrawn()) {
+      setDrawn({ botId, count: Infinity });
+      return;
+    }
+    const count = drawnCount() + FIRST_LOOK;
+    const next = requestAnimationFrame(() => {
+      const element = scrollElement;
+      const fromBottom = element ? element.scrollHeight - element.scrollTop : 0;
+      setDrawn({ botId, count });
+      // Whoever already scrolled up keeps the place; at the end the chat holds itself there.
+      if (element && !follow?.following) element.scrollTop = element.scrollHeight - fromBottom;
+    });
+    onCleanup(() => cancelAnimationFrame(next));
+  });
   const shownMessages = createMemo(() =>
     withoutQuietCheckIns(
       hiddenCount() === 0 ? props.messages : props.messages.slice(hiddenCount()),
@@ -1659,6 +1688,7 @@ export function Conversation(props: ConversationProps) {
     if (!botId || !scrollElement) return;
     const element = scrollElement;
     const fromBottom = element.scrollHeight - element.scrollTop;
+    setDrawn({ botId, count: Infinity });
     setHiddenBefore((current) => ({
       ...current,
       [botId]: Math.max(
@@ -3600,7 +3630,7 @@ export function Conversation(props: ConversationProps) {
             pins={pins()}
             onUnpin={(pin) => void togglePin(pin.messageId, pin.text)}
           />
-          <Show when={hiddenCount() > 0}>
+          <Show when={allDrawn() && hiddenCount() > 0}>
             <button
               type="button"
               class="show-earlier"
@@ -4126,7 +4156,10 @@ export function Conversation(props: ConversationProps) {
         </Show>
         <div
           class="composer"
-          classList={{ "composer-scheduling": scheduleMode() }}
+          classList={{
+            "composer-scheduling": scheduleMode(),
+            "composer-off": !canWrite() || onboardingModelRequired(),
+          }}
           data-tour="composer"
         >
           <div class="composer-input-label">
@@ -4267,6 +4300,9 @@ export function Conversation(props: ConversationProps) {
                 />
                 <label
                   class="composer-effort"
+                  classList={{
+                    "composer-effort-off": !canWrite() || reasoningOptions().length < 2,
+                  }}
                   title={
                     reasoningOptions().length < 2
                       ? t("composerEffortSingle")

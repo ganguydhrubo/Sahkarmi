@@ -12,6 +12,7 @@ import { badMoments } from "./bad-moments";
 import { createFakeBoard } from "./fake-board";
 import { createFakeBrowser } from "./fake-browser";
 import { previewStates } from "./fake-states";
+import { loadTest } from "./load-test";
 import { richPreview } from "./rich";
 import { SEED } from "./seed";
 import { SCREENS } from "./seed-screens";
@@ -162,7 +163,17 @@ const seeded: Loose = {
   agent: {
     ...(SEED.api.agent as Loose),
     listBots: async () => clone(bots),
-    readConversation: async (botId: string) => clone(chat(botId)),
+    // As the app: the newest messages, and how many came before them.
+    readConversation: async (botId: string, options?: { limit?: number }) => {
+      const all = chat(botId);
+      const limit = options?.limit ?? all.messages.length;
+      const earlier = Math.max(0, all.messages.length - limit);
+      return clone({
+        ...all,
+        messages: all.messages.slice(earlier),
+        ...(earlier > 0 ? { earlierCount: earlier } : {}),
+      });
+    },
     // Sample standing rules, so the Coworker tab shows its Instructions card as in the app.
     readInstructions: async () => ({
       file: "AGENTS.md",
@@ -426,6 +437,7 @@ function wrap(target: Loose, path: string): unknown {
 export function installPreviewApi(): void {
   // Every fault and every wait on request (A20): badMoments.play("ai-silent", botId).
   Object.assign(window, {
+    loadTest: loadTest(emit, bots, (snapshot) => chats.set(snapshot.botId, snapshot)),
     badMoments: {
       ...badMoments(emit, (botId) => clone(chat(botId))),
       bots: bots.map((bot) => bot.id),

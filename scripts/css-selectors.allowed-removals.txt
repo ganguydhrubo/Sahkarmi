@@ -53,3 +53,19 @@ media (max-height: 780px)  # A13 points 3 to 5 (1caf2997): the menu shows two pl
 .performance-recent  # Performance page (ae118f98): results are counted by coworker, AI and kind of work; the plain recent list is gone
 .performance-recent li  # Performance page (ae118f98): results are counted by coworker, AI and kind of work; the plain recent list is gone
 .performance-recent li[data-outcome="failed"]  # Performance page (ae118f98): results are counted by coworker, AI and kind of work; the plain recent list is gone
+#root:has(> .support-ticker)  # A7 (23 Dec): the strip is inside the frame since 0.42, so this never matched, and a :has on the whole window made every written word slow
+#root:has(> .support-ticker) > .app-frame  # A7 (23 Dec): the strip is inside the frame since 0.42, so this never matched, and a :has on the whole window made every written word slow
+.app-frame-column-nav:has(.support-ticker) .help-panel  # A7 (23 Dec): now :root[data-support-strip], a mark the strip sets, for the same look
+:root[data-platform="darwin"] .app-frame:has(.app-icon-rail) .rail-topbar  # A7 (23 Dec): now .app-frame:not(.app-frame-column-nav), the same case without :has
+.composer:has(.voice-inbox)  # A7 (23 Dec): now a data-recording mark, same look; :has on the message box made every written word slow
+.composer:has(.voice-inbox):focus-within  # A7 (23 Dec): now a data-recording mark, same look
+.composer-wrap:has(.voice-inbox) > .feature-tip  # A7 (23 Dec): now a data-recording mark, same look
+.voice-recorder:has(.voice-inbox)  # A7 (23 Dec): now a data-recording mark, same look
+.composer:has(.composer-editor-surface[aria-disabled="true"])  # A7 (23 Dec): now .composer.composer-off, same look
+.composer-effort:hover:has(select:not(:disabled))  # A7 (23 Dec): now .composer-effort:not(.composer-effort-off):hover, same look
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"])  # A7 (23 Dec): the + button sits in .plus-anchor, so this never matched; it only cost time
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-input-label  # A7 (23 Dec): the + button sits in .plus-anchor, so this never matched; it only cost time
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar  # A7 (23 Dec): the + button sits in .plus-anchor, so this never matched; it only cost time
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar > .voice-recorder  # A7 (23 Dec): the + button sits in .plus-anchor, so this never matched; it only cost time
+.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar > :is(.composer-more  # A7 (23 Dec): the + button sits in .plus-anchor, so this never matched; it only cost time
+.composer-icon-button:not(.voice-input-button))  # A7 (23 Dec): second half of the same dead rule, split at its comma

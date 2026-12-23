@@ -1666,10 +1666,22 @@ export function App() {
   /** The Tasks view lists recent work across the whole team, so it loads every queue. */
   createEffect(() => {
     if (view() !== "tasks" && view() !== "board") return;
+    // Kept for a moment and put in together: one change of the window, not one per coworker.
+    const read: Record<string, QueueSnapshot> = {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      timer = undefined;
+      const ready = { ...read };
+      for (const id of Object.keys(ready)) delete read[id];
+      setQueues((current) => ({ ...current, ...ready }));
+    };
     for (const bot of untrack(workspaceBots)) {
       void window.sahkarmi.agent
         .listQueue(bot.id)
-        .then((queue) => setQueues((current) => ({ ...current, [bot.id]: queue })))
+        .then((queue) => {
+          read[bot.id] = queue;
+          timer ??= setTimeout(show, 16);
+        })
         .catch(() => undefined);
     }
   });

@@ -31,7 +31,7 @@ import type {
 } from "../../../shared/ipc";
 import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
-import { displayName } from "../display-name";
+import { displayName, displayNames } from "../display-name";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { FOUNDER } from "../founder";
@@ -1109,8 +1109,10 @@ export function Sidebar(props: SidebarProps) {
       </For>
       <Show when={parentId === null}>
         {(() => {
-          const rows = () =>
-            railOrder(group.bots.filter((bot) => !bot.folderId || !folderIds().has(bot.folderId)));
+          // Sorted once per change: every row asks for the list to find the row above it.
+          const rows = createMemo(() =>
+            railOrder(group.bots.filter((bot) => !bot.folderId || !folderIds().has(bot.folderId))),
+          );
           return (
             <For each={rows()}>
               {(bot, index) => (
@@ -1195,32 +1197,50 @@ export function Sidebar(props: SidebarProps) {
     const status = props.statuses[bot.id] ?? "idle";
     return status === "waiting" ? 0 : status === "error" ? 1 : status === "working" ? 2 : 3;
   };
-  const railOrder = (bots: BotProfile[]) =>
-    bots
+  const railOrder = (bots: BotProfile[]) => {
+    // Everything is read once per coworker, never again in each comparison of the sort (A7).
+    const own = railManualOrder();
+    const pins = pinned();
+    return bots
       .map((bot, index) => {
         // The owner's own order (drag a row onto another) wins over the saved order.
-        const manual = railManualOrder().indexOf(bot.id);
-        return { bot, index: manual < 0 ? 1000 + index : manual, pin: pinned().indexOf(bot.id) };
+        const manual = own.indexOf(bot.id);
+        const pin = pins.indexOf(bot.id);
+        return {
+          bot,
+          index: manual < 0 ? 1000 + index : manual,
+          pin: pin < 0 ? 1e6 : pin,
+          // Once the owner has set an order, rows stay put; "needs you" shows as a dot and a
+          // count above the list instead of moving the row (A12).
+          rank: own.length > 0 ? 0 : railRank(bot),
+        };
       })
       .sort(
         (a, b) =>
           // Pinned coworkers stay on top, in the order they were pinned.
-          (a.pin < 0 ? 1e6 : a.pin) - (b.pin < 0 ? 1e6 : b.pin) ||
-          // Once the owner has set an order, rows stay put; "needs you" shows as a dot and a
-          // count above the list instead of moving the row (A12).
-          (railManualOrder().length > 0 ? 0 : railRank(a.bot) - railRank(b.bot)) ||
-          a.index - b.index,
+          a.pin - b.pin || a.rank - b.rank || a.index - b.index,
       )
       .map((entry) => entry.bot);
+  };
+
+  // Worked out once for the whole list; a row then changes only when its own part changed.
+  const names = createMemo(() => displayNames(props.bots));
+  const leads = createMemo(
+    () => new Set(Object.values(props.work ?? {}).flatMap((job) => (job.from ? [job.from] : []))),
+  );
 
   /** One coworker in the team list; `depth` is how deep its folder sits (0 = top level). */
   const botRow = (bot: BotProfile, depth: number): JSX.Element => {
-    const status = (): CoworkerStatus => props.statuses[bot.id] ?? "idle";
+    const status = createMemo((): CoworkerStatus => props.statuses[bot.id] ?? "idle");
     const busy = () => status() === "working";
     const aura = statusAura(status);
     const selected = () => props.view === "coworker" && props.activeBotId === bot.id;
-    const liveLine = () => (busy() ? (props.work?.[bot.id]?.line ?? "") : "");
-    const planLine = () => props.planLines?.[bot.id] ?? "";
+    const liveLine = createMemo(() => (busy() ? (props.work?.[bot.id]?.line ?? "") : ""));
+    const planLine = createMemo(() => props.planLines?.[bot.id] ?? "");
+    const waitsForMemory = createMemo(() => props.waitsForMemory?.(bot.id) === true);
+    const notDone = createMemo(() => props.notDone?.(bot.id) === true);
+    const leading = createMemo(() => leads().has(bot.id));
+    const helping = createMemo(() => Boolean(busy() && props.work?.[bot.id]?.from));
     // 0.41's live line, kept: what it is doing (and for whom), then its plan step.
     const summary = () => liveLine() || planLine() || bot.preview || bot.role || "—";
     /**
@@ -1249,17 +1269,17 @@ export function Sidebar(props: SidebarProps) {
       const leadLine = plan ? leadLineText(plan) : "";
       if (now === "waiting") return line([t("railNeedsYou"), planLine() || bot.preview], "need");
       if (now === "error") return line([t("railCouldnt"), planLine() || bot.preview], "fail");
-      if (props.waitsForMemory?.(bot.id)) return line([t("railWaitsMemory")], "wait");
+      if (waitsForMemory()) return line([t("railWaitsMemory")], "wait");
       if (leadLine) return line([leadLine], "work");
       // The last frame of a job: Working, Needs you, then Done for half an hour.
       const finished = railDoneAt().get(bot.id);
-      if (finished && minute() - finished < DONE_FOR_MS && !props.notDone?.(bot.id)) {
+      if (finished && minute() - finished < DONE_FOR_MS && !notDone()) {
         return line([t("railDoneAgo", { time: ago(finished) })], "done");
       }
       return line([bot.role || t("railFree")], "rest");
     };
     const unreadCount = () => props.unread[bot.id] ?? 0;
-    const name = () => displayName(bot, props.bots);
+    const name = createMemo(() => names().get(bot.id) ?? bot.name);
     return (
       // biome-ignore lint/a11y/noStaticElementInteractions: a drop target for dragged files only; the chat's paperclip is the keyboard way
       <div
@@ -1301,8 +1321,8 @@ export function Sidebar(props: SidebarProps) {
         }}
         classList={{
           // A team job: the lead and the coworkers it gave parts to share a quiet tint.
-          "team-row-for": Boolean(busy() && props.work?.[bot.id]?.from),
-          "team-row-lead": Object.values(props.work ?? {}).some((job) => job.from === bot.id),
+          "team-row-for": helping(),
+          "team-row-lead": leading(),
           "team-row-file-over": fileOver() === bot.id,
           "team-row-drop": dropRowId() === bot.id,
           "team-row-wrap-active": selected(),

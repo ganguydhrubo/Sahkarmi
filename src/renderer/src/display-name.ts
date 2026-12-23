@@ -23,6 +23,23 @@ export function displayName(
   return `${bot.name} ${order.findIndex((other) => other.id === bot.id) + 1}`;
 }
 
+/** The names of a whole team at once, for a list: each row need not look at every other row. */
+export function displayNames(
+  team: readonly Pick<BotProfile, "id" | "name" | "role">[],
+): Map<string, string> {
+  const same = new Map<string, Pick<BotProfile, "id" | "name" | "role">[]>();
+  for (const bot of team) {
+    const key = bot.name.trim().toLocaleLowerCase();
+    const group = same.get(key);
+    if (group) group.push(bot);
+    else same.set(key, [bot]);
+  }
+  const names = new Map<string, string>();
+  for (const group of same.values())
+    for (const bot of group) names.set(bot.id, displayName(bot, group));
+  return names;
+}
+
 /** The line under a name: the role, unless it only repeats the name. */
 export function roleLine(bot: Pick<BotProfile, "name" | "role">): string {
   const role = bot.role.trim();

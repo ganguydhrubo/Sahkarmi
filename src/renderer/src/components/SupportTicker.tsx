@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { type MessageKey, t } from "../i18n";
 import { noteLink } from "../usage-count";
 
@@ -36,6 +36,11 @@ function hiddenNow(): boolean {
  */
 export function SupportTicker() {
   const [hidden, setHidden] = createSignal(hiddenNow());
+  // The Help panel starts lower while the strip shows. A mark on the page, not a CSS `:has` on the
+  // whole window: that one is looked up again at every word a coworker writes (A7).
+  const root = document.documentElement;
+  createEffect(() => root.toggleAttribute("data-support-strip", !hidden()));
+  onCleanup(() => root.removeAttribute("data-support-strip"));
   const open = (url: string, which: string) => {
     noteLink(which);
     void window.sahkarmi.openUrl?.(url)?.catch(() => undefined);

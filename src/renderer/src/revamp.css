@@ -2435,17 +2435,6 @@
 
 /* The quiet support strip under the title bar. It slides slowly, stops under the mouse and
    stands still when the computer asks for less motion. */
-#root:has(> .support-ticker) {
-  display: flex;
-  flex-direction: column;
-}
-
-#root:has(> .support-ticker) > .app-frame {
-  min-height: 0;
-  flex: 1 1 auto;
-  height: auto;
-}
-
 .support-ticker {
   display: flex;
   height: 26px;

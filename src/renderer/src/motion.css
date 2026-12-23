@@ -248,40 +248,6 @@
   }
 }
 
-/* ---------- The message box, as in the design ----------
-   Your words on top; under them +, attach, mic, the quick choice and Send at the far end. Open
-   the + and the full row of controls is shown instead. */
-.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) {
-  flex-flow: column;
-  gap: 6px;
-  padding: 12px 12px 10px 16px;
-}
-
-.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"])
-  > .composer-toolbar
-  > .voice-recorder {
-  order: -1;
-  margin-inline-end: 6px;
-  border-inline-end: 1px solid var(--border);
-  padding-inline-end: 6px;
-}
-
-.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"])
-  > .composer-toolbar
-  > :is(.composer-more, .composer-icon-button:not(.voice-input-button)) {
-  order: -2;
-}
-
-.composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-input-label {
-  min-height: 32px;
-}
-
 /* ---------- An empty page says what it is for: calm, one title size, no decoration ---------- */
 .empty-state {
   display: grid;
@@ -880,11 +846,11 @@
 
 /* Recording inside the message box (owner, 18 Dec): the box itself becomes the recorder at the
    same height, so nothing jumps and nothing in the chat is covered. */
-.composer:has(.voice-inbox) {
+.composer-wrap[data-recording] .composer {
   position: relative;
 }
 
-.voice-recorder:has(.voice-inbox) {
+.voice-recorder[data-recording] {
   position: static;
 }
 
@@ -1126,7 +1092,7 @@
   background: var(--paper-mark, #e8772e);
 }
 
-.composer:has(.voice-inbox):focus-within {
+.composer-wrap[data-recording] .composer:focus-within {
   border-color: rgb(var(--ink-rgb) / 0.18);
   box-shadow: var(--lift-shadow, none);
 }
@@ -1366,7 +1332,7 @@
   font-size: var(--fs-sm);
 }
 
-.composer-wrap:has(.voice-inbox) > .feature-tip {
+.composer-wrap[data-recording] > .feature-tip {
   display: none;
 }
 

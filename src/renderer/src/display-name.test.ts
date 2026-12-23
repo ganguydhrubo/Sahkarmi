@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayName, roleLine } from "./display-name";
+import { displayName, displayNames, roleLine } from "./display-name";
 
 const bot = (id: string, name: string, role = "") => ({ id, name, role });
 
@@ -26,5 +26,19 @@ describe("displayName (owner's case: two coworkers both shown as 'New coworker')
   it("drops a role line that only repeats the name", () => {
     expect(roleLine(bot("a", "New coworker", "New coworker"))).toBe("");
     expect(roleLine(bot("a", "Maya", "Orchestrator"))).toBe("Orchestrator");
+  });
+});
+
+describe("displayNames", () => {
+  it("gives every coworker of a team the same name as displayName, twins included", () => {
+    const team = [
+      { id: "a", name: "New coworker", role: "Accounts" },
+      { id: "b", name: "new coworker ", role: "Sales" },
+      { id: "c", name: "Emma", role: "Mail" },
+      { id: "d", name: "Emma", role: "Mail" },
+      { id: "e", name: "Zoe", role: "" },
+    ];
+    const names = displayNames(team);
+    for (const bot of team) expect(names.get(bot.id)).toBe(displayName(bot, team));
   });
 });

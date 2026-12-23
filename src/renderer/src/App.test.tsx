@@ -1542,10 +1542,10 @@ describe("Sahkarmi desktop shell", () => {
     });
     mountApp();
     expect(await screen.findByText("History message 199")).toBeInTheDocument();
-    expect(screen.getByText("History message 160")).toBeInTheDocument();
+    expect(await screen.findByText("History message 160")).toBeInTheDocument();
     expect(screen.queryByText("History message 159")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show 40 earlier messages" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show 40 earlier messages" }));
     expect(await screen.findByText("History message 120")).toBeInTheDocument();
     expect(screen.queryByText("History message 119")).not.toBeInTheDocument();
 
@@ -1575,7 +1575,7 @@ describe("Sahkarmi desktop shell", () => {
     // The page holds a screenful, not 1,200 bubbles: memory and typing stay light.
     expect(document.querySelectorAll(".message-entry").length).toBeLessThanOrEqual(60);
     expect(screen.queryByText("Long chat message 0")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /earlier messages/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /earlier messages/ })).toBeInTheDocument();
   }, 20_000);
 
   it("switches coworkers from the team list and between workspaces", async () => {

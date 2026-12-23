@@ -42,7 +42,7 @@ function currentSelectors(): Set<string> {
 const lines = (file: string) =>
   readFileSync(join(__dirname, file), "utf8")
     .split(/\r?\n/)
-    .map((line) => line.split(" #")[0]?.trim() ?? "")
+    .map((line) => line.split("  #")[0]?.trim() ?? "")
     .filter(Boolean);
 
 describe("no CSS is lost by accident", () => {

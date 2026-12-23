@@ -3523,7 +3523,7 @@ textarea {
   box-shadow: 0 0 0 3px rgb(var(--ink-rgb) / 0.025);
 }
 
-.composer:has(.composer-editor-surface[aria-disabled="true"]) {
+.composer.composer-off {
   border-color: rgb(var(--ink-rgb) / 0.08);
   opacity: 0.58;
 }
@@ -9724,7 +9724,7 @@ ol.md-list {
 }
 /* The red, yellow and green buttons reach x 78; the icon column is 52-56 px, so the logo starts
    32 px into the team column, past them (the Mac tour caught it under them at 16 px). */
-:root[data-platform="darwin"] .app-frame:has(.app-icon-rail) .rail-topbar {
+:root[data-platform="darwin"] .app-frame:not(.app-frame-column-nav) .rail-topbar {
   padding-left: 32px;
 }
 @media (max-width: 1080px) {
@@ -14370,7 +14370,7 @@ button.button-primary[disabled] {
   box-shadow: inset 0 1px rgb(var(--ink-rgb) / 0.035);
 }
 
-.composer-effort:hover:has(select:not(:disabled)) {
+.composer-effort:not(.composer-effort-off):hover {
   border-color: rgb(var(--ink-rgb) / 0.15);
   background: var(--surface-3);
 }

@@ -313,8 +313,18 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
   // Drawing
   // -------------------------------------------------------------------------------------------
 
-  function sheetOf(actor: Actor): HTMLCanvasElement {
+  /** Time one picture of the room may spend on people drawn for the first time (A7), in ms. */
+  const NEW_PEOPLE_MS = 8;
+  let newPeopleUntil = 0;
+  let peopleMissing = false;
+
+  /** A person's pictures; null when this frame has no time left: the next one draws them. */
+  function sheetOf(actor: Actor): HTMLCanvasElement | null {
     if (!actor.sheet) {
+      if (performance.now() > newPeopleUntil) {
+        peopleMissing = true;
+        return null;
+      }
       const sheet = canvas.ownerDocument.createElement("canvas");
       sheet.width = SPRITE_W * FRAME_COUNT;
       sheet.height = SPRITE_H;
@@ -370,6 +380,10 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
       return;
     }
     const sheet = sheetOf(home);
+    if (!sheet) {
+      desk();
+      return;
+    }
     const sx = spot.x + 2;
     const sy = spot.y - 7;
     const state = home.machine.state;
@@ -423,6 +437,7 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
 
   function drawStander(actor: Actor): void {
     const sheet = sheetOf(actor);
+    if (!sheet) return;
     const sx = Math.round(actor.x) - SPRITE_W / 2;
     const sy = Math.round(actor.y) - SPRITE_H;
     const beat = reducedMotion ? 0 : tick;
@@ -461,6 +476,8 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
   }
 
   function draw(): void {
+    newPeopleUntil = performance.now() + NEW_PEOPLE_MS;
+    peopleMissing = false;
     if (backgroundStale) drawBackground();
     ctx.drawImage(background, 0, 0);
     type Item = { base: number; desk: number; actor: Actor | undefined };
@@ -482,7 +499,7 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
       const area = boxFor(marked);
       drawHighlight(ctx, area.x - 1, area.y - 1, area.w + 2, area.h + 2);
     }
-    dirty = false;
+    dirty = peopleMissing;
   }
 
   function fail(error: unknown): void {
@@ -504,7 +521,7 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
         dirty = true;
       }
       if (dirty) draw();
-      if (walking()) schedule();
+      if (walking() || dirty) schedule();
       else lastFrameAt = 0;
     } catch (error) {
       fail(error);

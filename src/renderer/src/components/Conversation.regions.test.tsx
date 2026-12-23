@@ -15,7 +15,7 @@ import { searchCommands } from "../command-search";
 import { runCommand } from "../commands";
 import type { BotMessage, BotProfile } from "../data";
 import { t } from "../i18n";
-import { Conversation } from "./Conversation";
+import { Conversation, FIRST_LOOK } from "./Conversation";
 import { Dialog } from "./ui/Dialog";
 
 type ConversationArgs = Parameters<typeof Conversation>[0];
@@ -1769,5 +1769,28 @@ describe("One thing at a time above the message box (A18)", () => {
     for (const line of wrap.querySelectorAll(".feature-tip, .suggestion-chip, .free-ai-waking")) {
       expect(line.parentElement).toBe(wrap);
     }
+  });
+});
+
+describe("Opening a long chat (A7)", () => {
+  it("draws the newest messages at once and the rest of the window over the next frames", async () => {
+    const messages = Array.from(
+      { length: 30 },
+      (_, index) =>
+        ({
+          id: `m${index}`,
+          author: "bot",
+          body: `Line ${index}`,
+          time: "10:00",
+          kind: "text",
+        }) as BotMessage,
+    );
+    mount({ messages });
+    const rows = () => document.querySelectorAll(".message-entry").length;
+    expect(rows()).toBe(FIRST_LOOK);
+    expect(screen.getByText("Line 29")).toBeInTheDocument();
+    // No "Show earlier" while the rest is only a few frames away.
+    expect(document.querySelector(".load-earlier-button")).toBeNull();
+    await waitFor(() => expect(rows()).toBe(30));
   });
 });

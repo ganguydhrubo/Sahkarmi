@@ -560,6 +560,17 @@ export function VoiceRecorder(props: {
   const phase = () => state().phase;
   const active = () => phase() === "recording" || phase() === "paused";
 
+  // The message box becomes the recorder. A mark on it, not a CSS `:has`: that one made every
+  // word of every coworker cost style work in the whole window (A7).
+  onMount(() => {
+    const marked = [root, root?.closest(".composer-wrap")];
+    const mark = (on: boolean) => {
+      for (const element of marked) element?.toggleAttribute("data-recording", on);
+    };
+    createEffect(() => mark(open() && mode() === "dictate"));
+    onCleanup(() => mark(false));
+  });
+
   return (
     <div class="voice-recorder" ref={root}>
       <button
