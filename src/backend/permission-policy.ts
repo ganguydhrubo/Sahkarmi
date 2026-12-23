@@ -99,7 +99,7 @@ export interface PermissionDecision {
 /** The effective decision for one request. Pure: the caller consumes grants it returns. */
 /** Commands that wipe, format or change the system: asked even in Least (A11 G2 layer 1). */
 const DANGEROUS_COMMAND =
-  /\b(?:format\s+[a-z]:|diskpart|cipher\s+\/w|bcdedit|reg\s+delete|vssadmin\s+delete|Set-MpPreference|Disable-WindowsOptionalFeature)|\b(?:rmdir|rd)\s+\/s\b|\bdel\s+\/[sq]\b|\brm\s+-[a-z]*r[a-z]*\s+(?:\/|~|[a-z]:)|Remove-Item\b[^\n]*-Recurse\b|\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n|]*\|\s*(?:sh|bash|iex|Invoke-Expression)\b/i;
+  /\b(?:format\s+[a-z]:|diskpart|cipher\s+\/w|bcdedit|reg\s+delete|vssadmin\s+delete|Set-MpPreference|Disable-WindowsOptionalFeature)|\b(?:rmdir|rd)\s+\/s\b|\bdel\s+\/[sq]\b|\brm\s+(?:-\S+\s+)*(?:-[a-z]*r[a-z]*|--recursive)\s+(?:-\S+\s+)*["']?(?:\/|~|[a-z]:|\$|%|\.\.|\*|\.\/?(?:["'\s]|$))|\bfind\s+["']?(?:\/|~|[a-z]:|\$|\.\.)[^\n]*-delete\b|\b(?:Remove-Item|ri|rm|del|rd|rmdir)\b[^\n]*-Rec(?:urse)?\b|\b(?:curl|wget|iwr|Invoke-WebRequest)\b[^\n|]*\|\s*(?:sh|bash|iex|Invoke-Expression)\b/i;
 
 /** The computer's own folders, on Windows, Mac and Linux. */
 const SYSTEM_PATH =
@@ -169,7 +169,11 @@ export function decide(
   if (style === "least" && !isSensitive(request.category)) {
     // Least: work goes on, undo protects files in the coworker's folders. Only a command that
     // could wipe or format something, or change the system, still asks (A11 G2 layer 1).
-    if (request.category === "shell" && DANGEROUS_COMMAND.test(request.action)) {
+    // `action` is cut short for the card: the whole command is looked at.
+    if (
+      (request.category === "shell" || request.category === "file_delete") &&
+      DANGEROUS_COMMAND.test(`${request.action}\n${request.detail ?? ""}`)
+    ) {
       return {
         effective: "ask",
         level,
@@ -460,8 +464,33 @@ export function classifyClaudeTool(
     case "ExitPlanMode":
       return { category: "research", paths: [], action: toolName };
     default:
-      return { category: "shell", paths, action: toolName };
+      return {
+        category: (toolName.startsWith("mcp__") && outwardTool(toolName)) || "shell",
+        paths,
+        action: toolName,
+      };
   }
+}
+
+const TOOL_WORDS: Array<[PermissionCategory, RegExp]> = [
+  ["payments", /^(pay|payment|payments|payout|charge|refund|transfer|checkout|purchase|buy)$/],
+  ["publication", /^(post|publish|tweet|retweet)$/],
+  ["external_messages", /^(send|reply|forward|dm|sms|invite|notify)$/],
+  ["business_actions", /^(delete|remove|purge|destroy|trash|drop)$/],
+];
+const LOOKS_ONLY = /^(get|list|search|find|read|fetch|view|show|check|count|draft|preview)$/;
+
+/**
+ * A tool of the owner's own servers that pays, posts, sends or deletes, by its name
+ * ("mcp__bank__create_payment"): these ask in every style. Null for any other.
+ */
+export function outwardTool(toolName: string): PermissionCategory | null {
+  const words = (toolName.split("__").at(-1) ?? toolName)
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/);
+  if (words.some((word) => LOOKS_ONLY.test(word))) return null;
+  return TOOL_WORDS.find(([, test]) => words.some((word) => test.test(word)))?.[0] ?? null;
 }
 
 /** ACP tool-call kinds (OpenCode, Google Antigravity) → category. */
@@ -494,7 +523,9 @@ export function classifyAcpTool(
       // Sahkarmi's own tools (memory, approvals, coworker messages, browser) are checked by the
       // app itself when they run; treating them as shell commands asked the owner for nonsense.
       if (/^(mcp__)?sahkarmi(_browser)?[_:]/i.test(title.trim())) return "research";
-      return /web|fetch|search/i.test(title) ? "research" : "shell";
+      if (/web|fetch|search/i.test(title)) return "research";
+      // A tool's own name has no spaces; a sentence says nothing sure.
+      return (/^[\w./:-]+$/.test(title.trim()) && outwardTool(title.trim())) || "shell";
   }
 }
 

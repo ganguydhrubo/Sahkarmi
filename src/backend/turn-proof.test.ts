@@ -13,6 +13,7 @@ import {
 } from "./outside-actions";
 import { OutsideLedger } from "./outside-ledger";
 import { ProofStore } from "./proof-store";
+import { afterBreakNote, afterOutsideNote, taskOfNote } from "./turn-continuation";
 import { promisedFiles, proveTurn, type TurnToProve } from "./turn-proof";
 
 let folder: string;
@@ -141,6 +142,8 @@ describe("outside actions", () => {
 
   it("takes a time-out as unknown, not as a failure", () => {
     expect(outcomeOf(false, "Request timed out after 30 s")).toBe("unknown");
+    expect(outcomeOf(false, "The API did not answer within 30 s.")).toBe("unknown");
+    expect(outcomeOf(false, "Composio did not answer within 45 s.")).toBe("unknown");
     expect(outcomeOf(false, "The owner did not allow this")).toBe("failed");
     expect(outcomeOf(true, "ok")).toBe("done");
   });
@@ -160,7 +163,27 @@ describe("outside actions", () => {
   });
 });
 
+it("knows work that goes on after a break as the same work", () => {
+  const task = "Send the offer to Mara.\nThen note it.";
+  expect(taskOfNote(afterBreakNote(task))).toBe(task);
+  expect(taskOfNote(afterBreakNote(afterOutsideNote(task, ["Send"])))).toBe(task);
+});
+
 describe("the ledger", () => {
+  it("takes two calls to one web address for two different things", () => {
+    const team = {
+      turnOf: () => ({ turnId: "t9", job: "j" }),
+      colleaguesOf: () => [{ id: "b1", name: "Asha" }],
+    };
+    const post = (name: string) => {
+      const args = { path: "/v1/invoices", body: { title: name } };
+      return { args, call: outsideTool("send Shop POST /v1/invoices", args) as OutsideCall };
+    };
+    const first = post("one");
+    store.end(store.begin({ botId: "b1", turnId: "t1", job: "x", ...first.call }), "done");
+    const second = post("two");
+    expect(new OutsideLedger(store, team).refusal("b2", second.call, second.args)).toBeNull();
+  });
   const call = (to: string) => outsideTool("send_message", { to }) as OutsideCall;
   it("does not let a yes for one receiver carry a call to another", () => {
     const ledger = new OutsideLedger(store, {

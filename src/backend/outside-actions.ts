@@ -75,7 +75,7 @@ export function outsideClick(
 
 /** The call ended without a clear answer: it may have gone through. */
 const NO_ANSWER =
-  /tim(?:e|ed)[ -]?out|deadline exceeded|may or may not|ECONNRESET|EPIPE|ETIMEDOUT|socket hang ?up|connection (?:was )?(?:reset|closed|lost|aborted)|network error|fetch failed|\b50[234]\b|gateway/i;
+  /tim(?:e|ed)[ -]?out|did not answer|no answer|terminated|operation was aborted|deadline exceeded|may or may not|ECONNRESET|EPIPE|ETIMEDOUT|socket hang ?up|connection (?:was )?(?:reset|closed|lost|aborted)|network error|fetch failed|\b50[234]\b|gateway/i;
 
 export function outcomeOf(success: boolean, answer: string): "done" | "failed" | "unknown" {
   if (success) return "done";

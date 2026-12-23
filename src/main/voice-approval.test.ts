@@ -11,6 +11,7 @@ function approval(id: string, botId: string, at: number, extra: Partial<Approval
     title: id,
     details: "",
     category: "other",
+    permissionCategory: "file_modify",
     amount: null,
     status: "pending",
     createdAt: new Date(at).toISOString(),
@@ -53,6 +54,15 @@ describe("voice approvals are bound to the exact request", () => {
     expect(pickVoiceApproval(two.slice(0, 1), null, "live-1", T0 + 5_000)).toEqual({
       reason: "no-session",
     });
+  });
+
+  it("takes no spoken yes for a connected app, a web API or a coworker's own question", () => {
+    for (const category of ["data", "other"] as const) {
+      const card = approval("a", "maya", T0 + 1_000, { category, permissionCategory: undefined });
+      expect(pickVoiceApproval([card], session, "live-1", T0 + 5_000)).toEqual({
+        reason: "phone-or-button",
+      });
+    }
   });
 
   it("takes no spoken yes for a critical card (phone or Allow only), but always a spoken no", () => {

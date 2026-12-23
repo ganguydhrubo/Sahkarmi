@@ -5525,6 +5525,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return call ? this.#outside.refusal(botId, call, input) : null;
   }
 
+  /** The same for programs whose refusal carries no words (ChatGPT, ACP): the words follow. */
+  #refusedAgain(threadId: string | null, command: string): boolean {
+    const botId = threadId ? this.#threadToBot.get(threadId) : undefined;
+    const refusal = this.#repeatRefusal(botId, "Bash", { command });
+    if (refusal && botId) {
+      void this.#notifyBot(botId, `[Sahkarmi] ${refusal}`, { steer: true });
+    }
+    return refusal !== null;
+  }
+
   /** `sahkarmi/permission`: raised by the Claude and ACP adapters before a tool call runs. */
   async #permissionFromAdapter(
     client: AgentClient,
@@ -5571,13 +5581,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const category = classifyAcpTool(getString(params, "kind"), title, paths, rawInput);
     const command = getString(rawInput, "command");
     const kind = getString(params, "kind");
+    const botId = threadId ? this.#threadToBot.get(threadId) : undefined;
+    if (command && this.#refusedAgain(threadId, command)) {
+      return { allowed: false, reason: "This would do it a second time." };
+    }
     const verdict = await this.#authorize(
       client.provider,
       threadId,
       { category, paths, action: command ?? title },
       { command: kind === "execute" },
     );
-    const botId = threadId ? this.#threadToBot.get(threadId) : undefined;
     if (verdict.allowed && botId && kind === "fetch") {
       this.#markTaint(botId, webSource(getString(rawInput, "url")));
     }
@@ -5614,6 +5627,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         case "item/commandExecution/requestApproval": {
           const command = commandText(isRecord(params) ? params.command : undefined);
           const reason = getString(params, "reason");
+          if (this.#refusedAgain(threadOf("threadId"), command)) {
+            client.respond(request.id, { decision: "decline" });
+            return;
+          }
           const verdict = await verdictFor(
             threadOf("threadId"),
             {
@@ -5642,6 +5659,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         }
         case "execCommandApproval": {
           const command = commandText(isRecord(params) ? params.command : undefined);
+          if (this.#refusedAgain(threadOf("conversationId"), command)) {
+            client.respond(request.id, { decision: "denied" });
+            return;
+          }
           const verdict = await verdictFor(
             threadOf("conversationId"),
             { category: classifyCommand(command), paths: [], action: command || "Run a command" },
@@ -7774,10 +7795,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#mailbox
           .getDelivery(delivery.id)
           ?.managedAttachments.map((attachment) => attachment.path) ?? [],
-      text: afterOutsideNote(
-        delivery.text,
-        went.map((action) => (action.target ? `${action.name} (${action.target})` : action.name)),
-      ),
+      text: afterOutsideNote(delivery.text, went.map(actionWords)),
       idempotencyKey: `${AUTO_RESUME_KEY}${delivery.id}`,
     });
     if (this.#mailbox.listQueue(botId).paused) await this.#mailbox.setPaused(botId, false);
@@ -8601,7 +8619,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#mailbox.enqueue({
       sender: { kind: "user" },
       recipientBotIds: [botId],
-      text: afterBreakNote(),
+      text: afterBreakNote(delivery.text),
       idempotencyKey: `after-break-${turnId}`,
     });
     this.emit("log", `${botId}: the AI broke off mid-task; continuing once`);
@@ -9310,9 +9328,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const name = getString(item, "tool") ?? getString(item, "name") ?? "";
     // The app's own tools are noted where they run.
     if (/^sahkarmi|^composio$|^api/i.test(server) || /^mcp__sahkarmi/i.test(name)) return;
-    const call =
+    // The whole command, as the check before it runs sees it; the shown one is cut short.
+    const command =
       item.type === "commandExecution"
-        ? outsideCommand(tool.input ?? "")
+        ? commandText(item.command)
+        : getString(item.arguments ?? item.input, "command");
+    const call =
+      command !== null
+        ? outsideCommand(command)
         : server || name.startsWith("mcp__")
           ? outsideTool(name.split("__").at(-1) ?? name, item.arguments ?? item.input)
           : null;
@@ -10124,12 +10147,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#fallbackRetried.add(delivery.delivery.id);
     this.#heldDrains.add(botId);
     let nextId: string;
+    const { turnId, text } = delivery.delivery;
+    // Something already went out: the work goes on from there, the message is not sent anew.
+    const went = (turnId ? this.#outside?.store.ofTurn(turnId) : undefined)?.filter(
+      (action) => action.status === "done",
+    );
     try {
       const receipt = await this.#mailbox.enqueue({
         sender: { kind: "user" },
         origin: delivery.delivery.origin ?? "owner",
         recipientBotIds: [botId],
-        text: delivery.delivery.text,
+        text: went?.length ? afterOutsideNote(text, went.map(actionWords)) : text,
       });
       nextId = receipt.deliveries[0].id;
       // Hide the failed copy before the new one goes out, so a fast reply never shows it twice.
@@ -11351,6 +11379,9 @@ const CLAUDE_COMMAND_TOOLS = new Set(["Bash", "BashOutput", "KillShell"]);
 const BROWSER_READ_TOOLS = new Set(["snapshot", "act", "screenshot"]);
 /** What a helper may use of the browser: it opens and reads pages. */
 const HELPER_PAGE_TOOLS = new Set(["open", "snapshot", "screenshot", "list_tabs"]);
+
+const actionWords = ({ name, target }: OutsideAction): string =>
+  target ? `${name} (${target})` : name;
 
 /** The work a turn belongs to. Work that goes on after a break is the same work. */
 function outsideJob(delivery: QueueDelivery | undefined): { job: string; automatic: boolean } {

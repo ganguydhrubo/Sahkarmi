@@ -58,7 +58,7 @@ export class OutsideLedger {
           : "work for a goal prepares drafts only";
       return `Not sent: ${why}. Show the owner the text and the receiver with sahkarmi.request_approval and stop; it goes out only after that yes.`;
     }
-    const colleague = this.#byColleague(botId, now.turnId, call);
+    const colleague = this.#byColleague(botId, now.turnId, call, args);
     if (colleague) return colleague;
     const yes = args === undefined ? null : this.ports.yesOf?.(botId);
     const other = yes ? outsideTheYes(yes, coverOf(args)) : null;
@@ -72,11 +72,13 @@ export class OutsideLedger {
    * F6: the same call, or a message to the same receiver, by another coworker in the last day. It
    * is said once in a turn: a message about something else may follow it.
    */
-  #byColleague(botId: string, turnId: string, call: OutsideCall): string | null {
+  #byColleague(botId: string, turnId: string, call: OutsideCall, args: unknown): string | null {
     const team = this.ports.colleaguesOf?.(botId) ?? [];
     const key = `${turnId}\n${call.print}`;
     if (team.length === 0 || this.#told.has(key)) return null;
-    const receiver = MESSAGE.test(call.name) ? call.target : "";
+    // An address of a web API or a file is no receiver: only a named person or place is.
+    const toSomeone = args === undefined || coverOf(args).receivers.length > 0;
+    const receiver = MESSAGE.test(call.name) && toSomeone ? call.target : "";
     const other = this.store.lastOfOthers(
       team.map((bot) => bot.id),
       { print: call.print, target: receiver },

@@ -1,4 +1,4 @@
-import type { ApprovalRequest } from "../../shared/ipc";
+import type { ApprovalCover, ApprovalRequest } from "../../shared/ipc";
 import { coverChanges, coverOf } from "../approval-cover";
 import type { ApprovalStore } from "../approval-store";
 import type { ComposioClient } from "./composio-client";
@@ -65,27 +65,36 @@ export class ComposioSecurityGuard {
   ): Promise<ComposioExecuteResult> {
     const slug = actionName.toUpperCase().replace(/-/g, "_");
     const { approval_id: rawTicket, ...toolArgs } = args;
+    // The yes is for this account too.
+    const covers = {
+      ...coverOf(connectedAccountId ? { ...toolArgs, connectedAccountId } : toolArgs),
+      ...(connectedAccountId ? { account: connectedAccountId } : {}),
+    };
+    let yes: string | null = null;
     if (isActionSensitive(slug) && this.#approvals) {
       const ticket = typeof rawTicket === "string" ? rawTicket.trim() : "";
-      if (!ticket) return this.#pause(slug, toolArgs, botId);
+      if (!ticket) return this.#pause(slug, toolArgs, botId, covers);
       const problem = this.#approvalProblem(ticket, slug, botId);
       if (problem) {
         return { success: false, requiresApproval: true, approvalId: ticket, error: problem };
       }
       const approved = this.#approvals.get(ticket);
       const changes = approved?.covers
-        ? coverChanges(approved.covers, coverOf(toolArgs))
+        ? coverChanges(approved.covers, covers)
         : ["This approval is from an older version of the app."];
       // Not what the owner saw: one new question that names the difference.
-      if (changes.length > 0) return this.#pause(slug, toolArgs, botId, changes);
-      if (!(await this.#approvals.use(ticket))) {
-        return { success: false, requiresApproval: true, approvalId: ticket, error: USED(ticket) };
-      }
+      if (changes.length > 0) return this.#pause(slug, toolArgs, botId, covers, changes);
+      yes = ticket;
     }
-    const run = () =>
-      connectedAccountId
+    // The yes is used up only when nothing else stands in the way of the call.
+    const run = async (): Promise<ComposioExecuteResult> => {
+      if (yes && !(await this.#approvals?.use(yes))) {
+        return { success: false, requiresApproval: true, approvalId: yes, error: USED(yes) };
+      }
+      return connectedAccountId
         ? this.#client.executeAction(slug, toolArgs, connectedAccountId)
         : this.#client.executeAction(slug, toolArgs);
+    };
     const result = this.#options.around
       ? await this.#options.around(botId, slug, toolArgs, run)
       : await run();
@@ -99,6 +108,7 @@ export class ComposioSecurityGuard {
     slug: string,
     args: Record<string, unknown>,
     botId: string,
+    covers: ApprovalCover,
     changes: readonly string[] = [],
   ): Promise<ComposioExecuteResult> {
     if (!this.#approvals) throw new Error("Approvals are unavailable.");
@@ -113,7 +123,6 @@ export class ComposioSecurityGuard {
     }
     const asked = this.#options.ownerAsked?.(botId);
     const shared = sharedSummary(args);
-    const covers = coverOf(args);
     const approval = await this.#approvals.create({
       botId,
       title: `${who} wants to ${action} on ${toolkit}`,

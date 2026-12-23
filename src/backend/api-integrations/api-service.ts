@@ -713,10 +713,10 @@ export class ApiIntegrationService {
         ? coverChanges(approved.covers, coverOf(content(request)))
         : ["This approval is from an older version of the app."];
       if (changes.length > 0) return this.#pause(item, bot, request, label, mark, changes);
-      if (!(await this.#options.approvals.use(ticket))) {
-        return { success: false, text: USED(ticket) };
-      }
     }
+    /** Used up only when nothing else stands in the way of the call. */
+    const takeYes = async () =>
+      !risky || !this.#options.approvals || (await this.#options.approvals.use(ticket));
 
     const wait = this.#limiter.take(item.id);
     if (wait !== null) {
@@ -732,7 +732,12 @@ export class ApiIntegrationService {
         text: `The key for ${item.name} cannot be read on this PC. Ask the owner to add it again.`,
       };
     const { baseUrl, auth } = item;
+    let used = false;
     const send = async (id: string | null) => {
+      if (!(await takeYes())) {
+        used = true;
+        return { success: false, text: USED(ticket), answer: null };
+      }
       const answer = await sendApiRequest({
         baseUrl,
         auth,
@@ -753,6 +758,7 @@ export class ApiIntegrationService {
           )
         : await send(null);
     if ("refusal" in noted) return { success: false, text: noted.refusal };
+    if (used || !noted.answer) return { success: false, text: USED(ticket) };
     const response = noted.answer;
     item.calls += 1;
     if (!response.ok) item.errors += 1;

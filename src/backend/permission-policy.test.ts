@@ -577,6 +577,36 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
     ] as const) {
       expect(decide(least(), request(sensitive), ROOTS).effective).toBe("ask");
     }
+    // By the way a real command comes in: its kind is found by the app, not given by the test.
+    for (const command of [
+      "rm -rf ~/Documents",
+      "rm -r -f /home/example",
+      'rm -rf "C:/Users/example"',
+      "rmdir /s /q C:\\Users",
+      "del /s *.docx",
+      "Remove-Item -Recurse C:\\Users\\example",
+      `echo ${"a".repeat(300)}; format d:`,
+    ]) {
+      const { category, paths, action } = classifyClaudeTool("Bash", { command });
+      const asked = { ...request(category, paths), action, detail: command };
+      expect(decide(least(), asked, ROOTS).effective, command).toBe("ask");
+    }
+    for (const command of ["rm old.txt", "rm -rf node_modules", "del draft.txt"]) {
+      const { category, paths, action } = classifyClaudeTool("Bash", { command });
+      const asked = { ...request(category, paths), action, detail: command };
+      expect(decide(least(), asked, ROOTS).effective, command).toBe("allow");
+    }
+    for (const [tool, kind] of [
+      ["mcp__whatsapp__send_message", "external_messages"],
+      ["mcp__bank__create_payment", "payments"],
+      ["mcp__social__publishPost", "publication"],
+      ["mcp__crm__delete_contact", "business_actions"],
+      ["mcp__bank__list_payments", "shell"],
+      ["mcp__notes__create_note", "shell"],
+    ] as const) {
+      expect(classifyClaudeTool(tool, {}).category, tool).toBe(kind);
+      expect(classifyAcpTool("other", tool, [], {}), tool).toBe(kind);
+    }
     for (const action of [
       "format D: /q",
       "diskpart clean",

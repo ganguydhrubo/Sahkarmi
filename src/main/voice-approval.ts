@@ -40,8 +40,9 @@ const VOICE_SAFE: ReadonlySet<PermissionCategory> = new Set([
 export function voiceMayAllow(approval: ApprovalRequest): boolean {
   if (approval.noVoice || approval.ownerOnly || approval.bindsAccount) return false;
   if (["payment", "message", "submission"].includes(approval.category)) return false;
-  if (approval.permissionCategory) return VOICE_SAFE.has(approval.permissionCategory);
-  return approval.riskLevel !== "high";
+  // Connected apps, web APIs and a coworker's own question carry no kind of step: what such a
+  // card does may be a delete or an install, so it takes a click.
+  return Boolean(approval.permissionCategory && VOICE_SAFE.has(approval.permissionCategory));
 }
 
 export type VoiceApprovalPick =

@@ -2313,6 +2313,41 @@ describe.sequential("AgentService", () => {
     expect(after?.model.startsWith("gpt-")).toBe(true);
   });
 
+  it("does not send the message anew at a usage limit when something already went out", async () => {
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "You've hit your usage limit.";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const proofs = new ProofStore(":memory:");
+    service.attachProofs(proofs, () => true);
+    let active = "first";
+    service.setAiAccounts({
+      activeId: () => active,
+      nextAccount: (_provider, exclude) => (exclude.has("second") ? null : "second"),
+      label: (_provider, id) => id,
+      markLimited: async () => undefined,
+      activate: async (_provider, id) => {
+        active = id;
+      },
+    });
+    let posted = false;
+    service.on("event", (event: AgentEvent) => {
+      if (event.type !== "turn-started" || posted) return;
+      posted = true;
+      const { botId, turnId } = event;
+      const call = { kind: "browser" as const, name: "Post", target: "example.com", print: "p" };
+      proofs.end(proofs.begin({ botId, turnId, job: "j", ...call }), "done");
+    });
+    await service.initialize();
+    const text = "Post our offer";
+    await service.sendMessage({ botId: "chief", text });
+    const sent = () => service?.listQueue("chief").deliveries ?? [];
+    await eventually(() => sent().length === 2);
+    expect(sent().filter((item) => item.text === text)).toHaveLength(1);
+    const next = sent().find((item) => item.text !== text);
+    expect(next?.text).toContain("Already gone out, do not do it again: Post (example.com)");
+  });
+
   it("stops trying an AI whose sign-in was revoked until the owner signs in again", async () => {
     process.env.SAHKARMI_FAKE_FAIL_TURNS = "1,2,3";
     process.env.SAHKARMI_FAKE_FAIL_MESSAGE =

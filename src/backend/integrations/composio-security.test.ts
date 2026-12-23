@@ -101,7 +101,10 @@ function approval(overrides: Partial<ApprovalRequest>): ApprovalRequest {
   };
 }
 
-function harness(approvals: ApprovalRequest[] = []) {
+function harness(
+  approvals: ApprovalRequest[] = [],
+  options: ConstructorParameters<typeof ComposioSecurityGuard>[2] = {},
+) {
   const created: ApprovalRequest[] = [];
   const all = () => [...approvals, ...created];
   const store = {
@@ -153,6 +156,7 @@ function harness(approvals: ApprovalRequest[] = []) {
   const guard = new ComposioSecurityGuard(client, store, {
     nameFor: (botId) => (botId === "kavya-content" ? "Kavya" : undefined),
     onApprovalCreated,
+    ...options,
   });
   return { guard, store, executeAction, created, onApprovalCreated };
 }
@@ -217,6 +221,44 @@ describe("ComposioSecurityGuard", () => {
     expect(again.success).toBe(false);
     expect(again.error).toMatch(/already used/);
     expect(executeAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the yes when something else stood in the way of the call", async () => {
+    const args = { to: "mara@example.com", body: "Hello" };
+    let wrote = true;
+    const { guard, executeAction } = harness([approval({ covers: coverOf(args) })], {
+      around: (async (_bot: string, _tool: string, _args: unknown, run: () => Promise<unknown>) =>
+        wrote ? { refusal: "Asha wrote to them today." } : run()) as never,
+    });
+    const call = () =>
+      guard.executeWithSafetyCheck(
+        "GMAIL_SEND_EMAIL",
+        { ...args, approval_id: "appr-1" },
+        "kavya-content",
+      );
+    expect(await call()).toMatchObject({ success: false, error: "Asha wrote to them today." });
+    wrote = false;
+    expect(await call()).toMatchObject({ success: true });
+    expect((await call()).success).toBe(false);
+    expect(executeAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not post through another account than the one the yes was for", async () => {
+    const { guard, store, executeAction } = harness();
+    const post = (account: string, more = {}) =>
+      guard.executeWithSafetyCheck(
+        "GMAIL_SEND_EMAIL",
+        { text: "Offer", ...more },
+        "kavya-content",
+        account,
+      );
+    const { approvalId = "" } = await post("shop-page");
+    const asked = store.get(approvalId);
+    if (asked) Object.assign(asked, { status: "approved", decidedAt: new Date().toISOString() });
+    const other = await post("private-page", { approval_id: approvalId });
+    expect(other).toMatchObject({ requiresApproval: true });
+    expect(executeAction).not.toHaveBeenCalled();
+    expect(await post("shop-page", { approval_id: approvalId })).toMatchObject({ success: true });
   });
 
   it("asks again, naming the difference, when the call is not the one the owner saw", async () => {
