@@ -4311,6 +4311,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       cliVersion: this.#cli.get(primary)?.version ?? null,
       auth: authFor(primary, this.#accounts.get(primary)?.email ?? null),
       providers: showProviders(),
+      providersCheckedAt: new Date().toISOString(),
       capabilities: { chat: "ready", browser: "ready", computerUse },
       message: null,
     });

@@ -58,6 +58,8 @@ function ConnectorLogo(props: { id: string }) {
 const platform = () => document.documentElement.dataset.platform;
 
 interface Props {
+  /** Searched on the Connections page. */
+  query?: string;
   busy: boolean;
   run: (action: () => Promise<void>) => void;
   onServers: (servers: McpServerSummary[], name: string) => void;
@@ -81,6 +83,13 @@ export function McpConnectorGallery(props: Props) {
       setLoaded(true);
     });
 
+  const shown = () => {
+    const words = (props.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    return connectorsFor(platform()).filter((preset) => {
+      const text = `${preset.title} ${preset.summary}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
+  };
   const checkOf = (id: string) => checks().find((entry) => entry.id === id);
 
   function start(preset: ConnectorPreset) {
@@ -105,6 +114,7 @@ export function McpConnectorGallery(props: Props) {
   return (
     <details
       class="mcp-connectors"
+      open={Boolean(props.query?.trim()) && shown().length > 0}
       onToggle={(event) => {
         if (event.currentTarget.open && !loaded()) load();
       }}
@@ -118,7 +128,7 @@ export function McpConnectorGallery(props: Props) {
       </div>
       <ul class="extension-list">
         {/* A Mac is not shown a connector that needs a Windows program (Tally). */}
-        <For each={connectorsFor(platform())}>
+        <For each={shown()}>
           {(preset) => {
             const check = () => checkOf(preset.id);
             const missing = () => check()?.missing ?? [];

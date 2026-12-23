@@ -67,6 +67,9 @@ const MorningThree = lazy(() =>
 
 import { VoiceRecorder } from "./VoiceRecorder";
 
+/** The count beside "Show ready jobs"; the list itself loads when it opens (a test compares). */
+export const READY_JOB_COUNT = 24;
+
 const FIRST_TASK_SHOWN_KEY = "sahkarmi:first-task-shown";
 
 /** Words that point to a kind of work, in English, Hindi and Bengali. */
@@ -1264,6 +1267,7 @@ export function HomeView(props: {
             onClick={() => toggleJobs()}
           >
             {jobsOpen() ? t("homeJobsHide") : t("homeJobsShow")}
+            {!jobsOpen() && props.sampleReady && props.onRunReadyJob ? ` · ${READY_JOB_COUNT}` : ""}
           </button>
         </Show>
 

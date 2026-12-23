@@ -879,6 +879,8 @@ export interface AgentStatus {
   cliVersion: string | null;
   auth: AgentAuthState;
   providers?: AgentProviderStatus[];
+  /** When every AI was looked at last (Settings > AI & models says so). */
+  providersCheckedAt?: string;
   capabilities: {
     chat: CapabilityState;
     browser: CapabilityState;

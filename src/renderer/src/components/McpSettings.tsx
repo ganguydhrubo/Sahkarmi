@@ -82,7 +82,7 @@ function draftOf(server: McpServerSummary): Draft {
   };
 }
 
-export function McpSettings() {
+export function McpSettings(props: { query?: string } = {}) {
   const [servers, setServerList] = createSignal<McpServerSummary[]>([]);
   /** Every answer that should be a list is treated as one, even when the main process sent none. */
   const setServers = (list: McpServerSummary[] | null | undefined) =>
@@ -284,6 +284,7 @@ export function McpSettings() {
 
       <Show when={featureOn("mcp-connector-gallery")}>
         <McpConnectorGallery
+          query={props.query}
           busy={busy()}
           run={(action) => void run(action)}
           onServers={(list, name) => {

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { READY_JOBS } from "../../../shared/ready-jobs";
 import { looksBig, wantsOneCoworker } from "../big-job";
 import type { BotProfile } from "../data";
 import { applyFeatures } from "../features";
@@ -7,7 +8,7 @@ import { t } from "../i18n";
 import { setHomeReader, setTrade } from "../preferences";
 import { TRADES } from "../trade-names";
 import { noteStarterUsed, starterJobs, starterUseCounts } from "../trades";
-import { HomeView } from "./HomeView";
+import { HomeView, READY_JOB_COUNT } from "./HomeView";
 
 // The recorder itself needs a microphone; here a stand-in hands over a finished voice note.
 vi.mock("./VoiceRecorder", () => ({
@@ -490,4 +491,8 @@ describe("release news and notices are never lost (owner, 18 Dec)", () => {
       await screen.findByLabelText(t("todayWhatsNew", { version: "0.41.0" })),
     ).toBeInTheDocument();
   });
+});
+
+it("the count beside the ready-made tasks is the real one (A14 row 6)", () => {
+  expect(READY_JOB_COUNT).toBe(READY_JOBS.length);
 });

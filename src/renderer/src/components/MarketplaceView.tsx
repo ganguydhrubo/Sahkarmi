@@ -1,4 +1,14 @@
-import { createEffect, createMemo, createSignal, For, onMount, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  lazy,
+  onMount,
+  Show,
+  Suspense,
+  untrack,
+} from "solid-js";
 import {
   AGENT_CATEGORIES,
   type AgentCapability,
@@ -29,8 +39,20 @@ import { Tip } from "./Tip";
 import { Dialog } from "./ui/Dialog";
 import "./marketplace.css";
 
-type Tab = "agents" | "apps" | "apis" | "skills";
+type Tab = "agents" | "all" | "apps" | "tools" | "apis" | "skills";
 type Filter = "all" | "featured" | "added" | AgentCategory;
+
+const McpSettings = lazy(() =>
+  import("./McpSettings").then((module) => ({ default: module.McpSettings })),
+);
+
+const INTROS: Partial<Record<Tab, MessageKey>> = {
+  agents: "marketAgentsIntro",
+  apps: "marketAppsIntro",
+  tools: "setDescMcp",
+  apis: "apisIntro",
+  skills: "marketSkillsIntro",
+};
 
 const PAGE_SIZE = 24;
 const SECTION_SIZE = 6;
@@ -108,8 +130,16 @@ export function MarketplaceView(props: {
   const title = () => t(props.connections ? "setGroupConnections" : "navMarketplace");
   const asked = takeMarketplaceRequest();
   const [tab, setTab] = createSignal<Tab>(
-    asked?.tab ??
-      (untrack(() => props.connections) ? (featureOn("integrations") ? "apps" : "apis") : "agents"),
+    asked?.tab ?? (untrack(() => props.connections) ? "all" : "agents"),
+  );
+  /** "All" (Connections only) puts every kind under one search (A14 row 14). */
+  const shows = (one: Tab) => tab() === one || tab() === "all";
+  const Heading = (heading: { text: string }) => (
+    <Show when={tab() === "all"}>
+      <header class="marketplace-section-head">
+        <h2>{heading.text}</h2>
+      </header>
+    </Show>
   );
   const [query, setQuery] = createSignal(asked?.query ?? "");
   const [filter, setFilter] = createSignal<Filter>("all");
@@ -124,7 +154,7 @@ export function MarketplaceView(props: {
 
   // Coworkers add skills while they work, so the list is read each time the tab opens.
   createEffect(() => {
-    if (tab() !== "skills") return;
+    if (!shows("skills")) return;
     void window.sahkarmi.marketplace
       .learnedSkills()
       .then(setLearned)
@@ -326,6 +356,17 @@ export function MarketplaceView(props: {
                 {t("marketAgents")}
               </button>
             </Show>
+            <Show when={props.connections}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab() === "all"}
+                classList={{ "marketplace-tab-active": tab() === "all" }}
+                onClick={() => setTab("all")}
+              >
+                {t("marketAll")}
+              </button>
+            </Show>
             <Show when={featureOn("integrations")}>
               <button
                 type="button"
@@ -335,6 +376,17 @@ export function MarketplaceView(props: {
                 onClick={() => setTab("apps")}
               >
                 {t("marketApps")}
+              </button>
+            </Show>
+            <Show when={props.connections}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab() === "tools"}
+                classList={{ "marketplace-tab-active": tab() === "tools" }}
+                onClick={() => setTab("tools")}
+              >
+                {t("marketTools")}
               </button>
             </Show>
             <button
@@ -368,15 +420,7 @@ export function MarketplaceView(props: {
             }}
           />
         </div>
-        <p class="center-view-intro">
-          {tab() === "agents"
-            ? t("marketAgentsIntro")
-            : tab() === "apps"
-              ? t("marketAppsIntro")
-              : tab() === "apis"
-                ? t("apisIntro")
-                : t("marketSkillsIntro")}
-        </p>
+        <Show when={INTROS[tab()]}>{(intro) => <p class="center-view-intro">{t(intro())}</p>}</Show>
         <Show when={tab() === "agents"}>
           <Tip id="marketplace" text="tipMarketplace" />
         </Show>
@@ -492,15 +536,25 @@ export function MarketplaceView(props: {
           </Show>
         </Show>
 
-        <Show when={tab() === "apps"}>
+        <Show when={shows("apps") && featureOn("integrations")}>
+          <Heading text={t("marketApps")} />
           <AppsPanel query={query()} />
         </Show>
 
-        <Show when={tab() === "apis"}>
+        <Show when={shows("tools")}>
+          <Heading text={t("marketTools")} />
+          <Suspense>
+            <McpSettings query={query()} />
+          </Suspense>
+        </Show>
+
+        <Show when={shows("apis")}>
+          <Heading text={t("apisTab")} />
           <ApiIntegrationsPanel query={query()} addName={asked?.name} addLink={asked?.link} />
         </Show>
 
-        <Show when={tab() === "skills"}>
+        <Show when={shows("skills")}>
+          <Heading text={t("marketSkills")} />
           <Show
             when={skills().length > 0}
             fallback={<p class="center-view-empty">{t("noMatches")}</p>}

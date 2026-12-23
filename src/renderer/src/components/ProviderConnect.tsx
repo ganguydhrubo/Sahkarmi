@@ -12,6 +12,7 @@ import { MUSE_NOT_INSTALLED, MUSE_SHIM_ONLY } from "../../../shared/muse-install
 import { PROVIDER_CATALOG, type ProviderCatalogEntry } from "../../../shared/provider-catalog";
 import { errorText } from "../failure-note";
 import { t } from "../i18n";
+import { speechLocale } from "../preferences";
 import { AiAccounts } from "./AiAccounts";
 import { GeminiAccounts } from "./GeminiAccounts";
 import { ProviderLogo } from "./ProviderLogo";
@@ -454,6 +455,18 @@ export function ProviderConnect(props: { agentStatus: AgentStatus }) {
           <For each={groups().others}>{(entry) => <Row entry={entry} />}</For>
         </ul>
       </section>
+      <Show when={props.agentStatus.providersCheckedAt}>
+        {(at) => (
+          <p class="settings-meta">
+            {t("devCheckedAt", {
+              when: new Date(at()).toLocaleTimeString(speechLocale(), {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+            })}
+          </p>
+        )}
+      </Show>
     </div>
   );
 }

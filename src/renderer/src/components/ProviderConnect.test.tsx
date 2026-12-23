@@ -128,3 +128,10 @@ describe("an AI whose sign-in ended (A6 f)", () => {
     expect(screen.getAllByRole("button", { name: "Sign in again" })).toHaveLength(1);
   });
 });
+
+it("says when the AIs were looked at last (A14 row 15)", async () => {
+  install(museSetup({}));
+  const at = new Date(2026, 0, 5, 14, 30).toISOString();
+  render(() => <ProviderConnect agentStatus={{ ...STATUS, providersCheckedAt: at }} />);
+  expect(await screen.findByText(/^Checked .*30/)).toBeInTheDocument();
+});
