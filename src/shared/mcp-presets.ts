@@ -75,6 +75,8 @@ export interface ConnectorCredits {
 }
 
 export interface ConnectorPreset {
+  /** What people write when this would help (C0b point 10). Required, so nothing is left out. */
+  match: readonly string[];
   /** Stable id, saved on the server record. Never an upstream name. */
   id: string;
   title: string;
@@ -126,6 +128,7 @@ const READ_ONLY = "research" as const;
 export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   {
     id: "web-reader",
+    match: ["read this web page", "read the page at this link", "web page text"],
     title: "Web page reader",
     summary: "Opens a web page and gives coworkers its text as clean Markdown.",
     serverName: "web-reader",
@@ -154,6 +157,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "files",
+    match: ["another folder on my computer", "files outside shared"],
     title: "Files",
     summary: "Reads, searches and edits files in your Shared folder.",
     serverName: "files",
@@ -200,6 +204,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "git",
+    match: ["git history", "git branch", "git commit"],
     title: "Git",
     summary: "Shows history, changes and branches of a project folder, and can commit.",
     serverName: "git",
@@ -239,6 +244,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "time",
+    match: ["time zone", "what time in new york", "convert time zone"],
     title: "Time",
     summary: "Current time anywhere and time-zone conversions, set to India time.",
     serverName: "time",
@@ -267,6 +273,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "code-hosting",
+    match: ["pull request", "repo issues", "github issue"],
     title: "GitHub",
     summary: "Repositories, issues, pull requests and code search on your GitHub account.",
     serverName: "github",
@@ -315,6 +322,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "databases",
+    match: ["query database", "postgres database", "mysql database", "sql server", "sqlite"],
     title: "Databases (PostgreSQL, MySQL, SQL Server, SQLite)",
     summary:
       "Looks up tables and runs read-only SQL on PostgreSQL, MySQL, SQL Server, SQLite and more.",
@@ -388,6 +396,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "email-sending",
+    match: ["transactional email", "email from my own domain"],
     title: "Resend",
     summary: "Sends email from your own domain through Resend and reads delivery status.",
     serverName: "resend",
@@ -443,6 +452,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "google-workspace",
+    match: ["google docs", "google workspace"],
     title: "Google Workspace (Gmail, Drive, Docs, Sheets, Calendar)",
     summary: "Gmail, Drive, Calendar, Docs and Sheets on your own Google account.",
     serverName: "google-workspace",
@@ -506,6 +516,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "india-lookups",
+    match: ["gstin", "ifsc", "pin code", "pincode"],
     title: "India GST & bank lookups",
     summary:
       "Checks GSTIN, PAN, IFSC, UPI IDs and pincodes, looks up HSN/SAC codes and works out GST and income tax.",
@@ -545,6 +556,7 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "tally-accounts",
+    match: ["tally ledger", "tally numbers", "from tally", "tallyprime"],
     title: "Tally (TallyPrime)",
     summary:
       "Reads the TallyPrime books on this PC: trial balance, ledgers, vouchers, GST registers, outstanding amounts and stock.",
@@ -620,6 +632,13 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "document-converter",
+    match: [
+      "convert pdf to word",
+      "convert file",
+      "convert document",
+      "pdf to excel",
+      "word to pdf",
+    ],
     title: "Document converter",
     summary:
       "Turns PDF, Word, Excel, PowerPoint, images and web pages into Markdown coworkers can read.",
@@ -653,6 +672,14 @@ export const CONNECTOR_PRESETS: readonly ConnectorPreset[] = [
   },
   {
     id: "website-debugging",
+    match: [
+      "website not loading",
+      "website broken",
+      "website slow",
+      "site down",
+      "website not opening",
+      "console errors",
+    ],
     title: "Chrome DevTools",
     summary:
       "Opens your website in a separate, empty Chrome window to check errors, network calls, speed and layout.",

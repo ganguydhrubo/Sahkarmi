@@ -19,6 +19,7 @@ export const RESEARCH_AGENTS = [
       "new market entry",
       "customer segmentation",
     ],
+    match: ["market size"],
     requiredInputs: [
       "the product or service and the geography",
       "the decision the study supports (launch, expand, price)",
@@ -99,6 +100,7 @@ export const RESEARCH_AGENTS = [
       "news monitoring",
       "battlecards",
     ],
+    match: ["competitor analysis"],
     requiredInputs: ["the competitors and what to watch (prices, products, offers, jobs, news)"],
     optionalInputs: [
       "specific pages or listings to track",
@@ -228,6 +230,7 @@ export const RESEARCH_AGENTS = [
       "data analysis",
       "MIS executive",
     ],
+    match: ["pivot table", "excel formula"],
     requiredInputs: ["the spreadsheet or export", "the question to answer"],
     optionalInputs: ["how the result will be used", "Google Sheets access", "an existing template"],
     capabilities: ["files", "spreadsheets", "code", "browser"],
@@ -365,6 +368,7 @@ export const RESEARCH_AGENTS = [
       "PDF reports",
       "scheduled reporting",
     ],
+    match: ["data report from numbers", "numbers into report"],
     requiredInputs: [
       "an example of the report wanted",
       "where the source exports will be placed each period",
@@ -410,6 +414,7 @@ export const RESEARCH_AGENTS = [
       "spreadsheet comparison",
       "dataset diff",
     ],
+    match: ["compare two spreadsheet", "compare two excel"],
     requiredInputs: [
       "the two (or more) files to compare (PDF, Word, Excel or CSV)",
       "what kind of changes matter most",

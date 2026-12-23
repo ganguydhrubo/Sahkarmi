@@ -115,6 +115,7 @@ import { answerSideQuestion, suggestNextMessage } from "../backend/side-question
 import { SiteNotesService } from "../backend/site-notes";
 import { LearnedSkills, SkillLibrary } from "../backend/skill-library";
 import { StartupTimings } from "../backend/startup-timings";
+import type { OwnResource } from "../backend/suggest/matcher";
 import { shareWithTailscale, tailscaleStatus, unshareTailscale } from "../backend/tailscale";
 import { ensureTeamMember } from "../backend/team-members";
 import { TelegramBridge } from "../backend/telegram-bridge";
@@ -206,6 +207,7 @@ import { localFilePath } from "../shared/local-file";
 import { MARKETPLACE_SKILLS } from "../shared/marketplace";
 import { ownAiPreset } from "../shared/own-ai-presets";
 import {
+  accessAllows,
   accessIsEmpty,
   EVERYONE_ACCESS,
   normaliseAccess,
@@ -2310,6 +2312,29 @@ function registerIpcHandlers(
   );
   handleTrusted(IPC_CHANNELS.undoTurn, (input: unknown) => service.undoTurn(...oneTurn(input)));
   // C0b: what would help with a message, matched on this PC (no model call, nothing sent).
+  /** C0b point 11: what the owner added himself, and whether this coworker may use it. */
+  const ownResources = async (bot: { id: string }): Promise<OwnResource[]> => {
+    const subject = service.accessSubjectOf(bot.id);
+    if (!subject) return [];
+    const [items, webApis] = await Promise.all([
+      overviewDeps ? resourceOverview(overviewDeps).catch(() => []) : [],
+      overviewDeps ? overviewDeps.apis.list().catch(() => []) : [],
+    ]);
+    return items
+      .filter((item) => item.connected && item.kind !== "app")
+      .map((item) => {
+        const web = item.kind === "api" ? webApis.find((row) => row.id === item.id) : undefined;
+        return {
+          resource: item.kind,
+          id: item.id,
+          name: item.name,
+          words: web
+            ? web.operations.flatMap((operation) => [operation.summary, operation.id])
+            : [],
+          allowed: accessAllows(item.access, subject),
+        };
+      });
+  };
   handleTrusted(IPC_CHANNELS.suggestForMessage, async (input: unknown) => {
     if (!isObject(input) || typeof input.text !== "string") return null;
     const text = input.text.slice(0, 4_000);
@@ -2324,8 +2349,23 @@ function registerIpcHandlers(
         .map((bot) => bot.template?.id)
         .filter((id): id is string => Boolean(id)),
     ]);
-    const { suggestFor } = await import("../backend/suggest/matcher");
-    return suggestFor(text, { have, muted });
+    const bot = service.listBots().find((candidate) => candidate.id === input.botId);
+    const [{ suggestFor }, { workWords }, status, own] = await Promise.all([
+      import("../backend/suggest/matcher"),
+      import("../shared/suggest-words"),
+      composio.getStatus().catch(() => null),
+      bot ? ownResources(bot) : [],
+    ]);
+    const found = suggestFor(text, {
+      have,
+      muted,
+      own,
+      about: bot ? `${bot.role} ${bot.description}` : undefined,
+      category: bot?.template ? findAgentTemplate(bot.template.id)?.category : undefined,
+      words: await workWords(typeof input.language === "string" ? input.language : "en", text),
+    });
+    // Said before the click: apps need the one free Composio key first.
+    return found?.kind === "app" && !status?.configured ? { ...found, needsKey: true } : found;
   });
   handleTrusted(IPC_CHANNELS.composioGetStatus, () => composio.getStatus());
   handleTrusted(IPC_CHANNELS.composioSetApiKey, (input: unknown) => {
@@ -5166,6 +5206,9 @@ const MCP_PROBLEM_WORDS: Record<McpProblem["kind"], string> = {
   "missing-env": "Needs the setting {subject} in Settings > MCP Servers.",
 };
 
+/** Set once the stores behind Settings > Assignments are open. */
+let overviewDeps: Parameters<typeof resourceOverview>[0] | null = null;
+
 /** Settings > Assignments: one list of every resource, and who may use it. */
 function registerAssignmentsIpc(deps: {
   assignments: ResourceAssignmentStore;
@@ -5175,6 +5218,7 @@ function registerAssignmentsIpc(deps: {
   sharedRoot: string;
   onApiAccessChanged: () => void;
 }): void {
+  overviewDeps = deps;
   handleTrusted(IPC_CHANNELS.assignmentsOverview, () => resourceOverview(deps));
   handleTrusted(IPC_CHANNELS.assignmentsSet, async (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid assignment.");

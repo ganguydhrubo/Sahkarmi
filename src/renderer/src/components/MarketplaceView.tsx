@@ -18,6 +18,7 @@ import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { type MessageKey, t } from "../i18n";
+import { takeMarketplaceRequest } from "../marketplace-request";
 import { speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 import { ApiIntegrationsPanel } from "./ApiIntegrationsPanel";
@@ -105,10 +106,12 @@ export function MarketplaceView(props: {
   connections?: boolean;
 }) {
   const title = () => t(props.connections ? "setGroupConnections" : "navMarketplace");
+  const asked = takeMarketplaceRequest();
   const [tab, setTab] = createSignal<Tab>(
-    untrack(() => props.connections) ? (featureOn("integrations") ? "apps" : "apis") : "agents",
+    asked?.tab ??
+      (untrack(() => props.connections) ? (featureOn("integrations") ? "apps" : "apis") : "agents"),
   );
-  const [query, setQuery] = createSignal("");
+  const [query, setQuery] = createSignal(asked?.query ?? "");
   const [filter, setFilter] = createSignal<Filter>("all");
   const [limit, setLimit] = createSignal(PAGE_SIZE);
   const [detailId, setDetailId] = createSignal<string | null>(null);
@@ -494,7 +497,7 @@ export function MarketplaceView(props: {
         </Show>
 
         <Show when={tab() === "apis"}>
-          <ApiIntegrationsPanel query={query()} />
+          <ApiIntegrationsPanel query={query()} addName={asked?.name} />
         </Show>
 
         <Show when={tab() === "skills"}>

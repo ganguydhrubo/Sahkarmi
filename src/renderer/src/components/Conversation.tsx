@@ -2631,12 +2631,27 @@ export function Conversation(props: ConversationProps) {
 
   /** Sends the draft (or `override`, a one-off text such as a quick reply) or schedules it. */
   /** C0b: at most one suggestion on screen, for the coworker it was made for. */
-  const [helpOffer, setHelpOffer] = createSignal<{ botId: string; found: Suggestion } | null>(null);
+  const [helpOffer, setHelpOffer] = createSignal<{
+    botId: string;
+    found: Suggestion;
+    ready?: boolean;
+  } | null>(null);
+  /** The thing is connected: the same task goes on, only ever in the chat it was asked in. */
+  function carryOn(offer: { botId: string; found: Suggestion }, text: string) {
+    if (props.bot?.id !== offer.botId) {
+      setHelpOffer({ ...offer, ready: true });
+      return;
+    }
+    setHelpOffer(null);
+    void submitMessage(text);
+  }
+  const carryOnFor = (offer: { botId: string; found: Suggestion }) => (text: string) =>
+    carryOn(offer, text);
   async function offerSuggestion(botId: string, text: string) {
     if (!window.sahkarmi.suggest || props.suggestOn === false) return;
     const { mutedSuggestions } = await import("./SuggestionChip");
     const found = await window.sahkarmi.suggest
-      .forMessage({ text, muted: mutedSuggestions() })
+      .forMessage({ text, muted: mutedSuggestions(), botId, language: language() })
       .catch(() => null);
     if (found && props.bot?.id === botId) setHelpOffer({ botId, found });
   }
@@ -3606,8 +3621,11 @@ export function Conversation(props: ConversationProps) {
             <Suspense>
               <SuggestionChip
                 suggestion={shown().found}
-                onAct={(found) => props.onActOnSuggestion?.(found) ?? Promise.resolve()}
-                onCarryOn={(text) => void submitMessage(text)}
+                ready={shown().ready}
+                onAct={(found) =>
+                  props.onActOnSuggestion?.(found, shown().botId) ?? Promise.resolve(undefined)
+                }
+                onCarryOn={carryOnFor(shown())}
                 onClose={() => setHelpOffer(null)}
               />
             </Suspense>

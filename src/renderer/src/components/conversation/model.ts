@@ -121,7 +121,8 @@ export interface ConversationProps {
   /** C0b: opens the normal flow for a suggestion (sign-in page, install, key card, Marketplace). */
   onActOnSuggestion?: (
     suggestion: import("../../../../backend/suggest/matcher").Suggestion,
-  ) => Promise<void>;
+    botId: string,
+  ) => Promise<boolean | undefined>;
   /** C0: moves the coworker to another AI already on this PC (its default model). */
   onSwitchAi?: (
     botId: string,

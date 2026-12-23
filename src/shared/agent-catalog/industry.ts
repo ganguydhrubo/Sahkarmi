@@ -20,6 +20,7 @@ export const INDUSTRY_AGENTS = [
       "Practo",
       "hospital admin",
     ],
+    match: ["patient appointment"],
     requiredInputs: [
       "the clinic's doctors, timings and fee list",
       "the appointment book or booking-platform export",
@@ -195,6 +196,7 @@ export const INDUSTRY_AGENTS = [
       "job work",
       "MSME factory",
     ],
+    match: ["production plan"],
     requiredInputs: [
       "open orders and delivery dates",
       "the BOM or product recipes",
@@ -294,6 +296,7 @@ export const INDUSTRY_AGENTS = [
       "booking reconciliation",
       "revenue management",
     ],
+    match: ["homestay guest", "hotel guest", "room booking"],
     requiredInputs: [
       "the property's rooms, rates and policies",
       "booking exports or OTA extranet access",
@@ -443,6 +446,7 @@ export const INDUSTRY_AGENTS = [
       "trust office",
       "FCRA records",
     ],
+    match: ["grant proposal for ngo", "donor report", "ngo"],
     requiredInputs: [
       "donation records (bank statement, receipts or donor sheet)",
       "the organisation's registration details (80G, 12A, CSR-1)",
@@ -491,6 +495,7 @@ export const INDUSTRY_AGENTS = [
       "TDS due dates",
       "audit file preparation",
     ],
+    match: ["ca firm", "client compliance due date"],
     requiredInputs: ["the client list and the services per client (ITR, GST, TDS, audit, ROC)"],
     optionalInputs: [
       "practice software exports",

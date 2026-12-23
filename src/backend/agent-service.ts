@@ -1513,6 +1513,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
   }
 
+  accessSubjectOf(botId: string): AccessSubject | null {
+    const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    return bot ? this.#accessSubject(bot) : null;
+  }
+
   /** Who this coworker is, for the owner's assignments of apps, skills and MCP servers. */
   #accessSubject(bot: BotSummary): AccessSubject {
     return {

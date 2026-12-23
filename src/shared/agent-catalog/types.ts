@@ -62,6 +62,8 @@ export interface AgentTemplate {
   summary: string;
   /** Job titles and tasks this agent covers; used by search. */
   jobFunctions: string[];
+  /** More ways people ask for this work (C0b point 10); never written into the brief. */
+  match?: string[];
   requiredInputs: string[];
   optionalInputs: string[];
   capabilities: AgentCapability[];

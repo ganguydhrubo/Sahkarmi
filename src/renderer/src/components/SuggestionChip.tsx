@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, Show, untrack } from "solid-js";
 import type { Suggestion } from "../../../backend/suggest/matcher";
 import { type LanguageCode, language } from "../preferences";
 
@@ -8,6 +8,10 @@ import { type LanguageCode, language } from "../preferences";
  * (stored on this PC), and only one chip shows at a time.
  */
 type Words = {
+  allow: string;
+  letUse: string;
+  "new-api": string;
+  "new-mcp": string;
   app: string;
   coworker: string;
   mcp: string;
@@ -23,6 +27,10 @@ type Words = {
 
 const WORDS: Record<LanguageCode, Words> = {
   en: {
+    allow: "This coworker cannot use your {name} yet.",
+    letUse: "Let it use this",
+    "new-api": "Add the {name} API: paste the link to its documentation.",
+    "new-mcp": "Add {name}: paste its address or its start command.",
     app: "Connect {name} so this coworker can do this directly.",
     coworker: "{name} is a ready coworker for this kind of work.",
     mcp: "The {name} tool can do this.",
@@ -36,6 +44,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} is connected now. Please carry on with the same task.",
   },
   hi: {
+    allow: "यह सहकर्मी अभी आपका {name} इस्तेमाल नहीं कर सकता।",
+    letUse: "इस्तेमाल करने दें",
+    "new-api": "{name} API जोड़ें: उसके दस्तावेज़ का लिंक पेस्ट करें।",
+    "new-mcp": "{name} जोड़ें: उसका पता या शुरू करने का कमांड पेस्ट करें।",
     app: "{name} जोड़ें ताकि यह सहकर्मी सीधे यह काम कर सके।",
     coworker: "{name} इस तरह के काम के लिए तैयार सहकर्मी है।",
     mcp: "{name} टूल यह कर सकता है।",
@@ -49,6 +61,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} अब जुड़ गया है। कृपया वही काम आगे बढ़ाएँ।",
   },
   bn: {
+    allow: "এই সহকর্মী এখনো আপনার {name} ব্যবহার করতে পারে না।",
+    letUse: "ব্যবহার করতে দিন",
+    "new-api": "{name} API যোগ করুন: তার ডকুমেন্টেশনের লিংক দিন।",
+    "new-mcp": "{name} যোগ করুন: তার ঠিকানা বা চালু করার কমান্ড দিন।",
     app: "{name} যুক্ত করুন, তাহলে এই সহকর্মী কাজটা সরাসরি করতে পারবে।",
     coworker: "{name} এই ধরনের কাজের জন্য তৈরি সহকর্মী।",
     mcp: "{name} টুল এটা করতে পারে।",
@@ -62,6 +78,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} এখন যুক্ত হয়েছে। একই কাজ চালিয়ে যান।",
   },
   ar: {
+    allow: "هذا الزميل لا يستطيع استخدام {name} الخاص بك بعد.",
+    letUse: "اسمح له",
+    "new-api": "أضف واجهة {name}: الصق رابط توثيقها.",
+    "new-mcp": "أضف {name}: الصق عنوانه أو أمر تشغيله.",
     app: "اربط {name} ليقوم هذا الزميل بالعمل مباشرة.",
     coworker: "{name} زميل جاهز لهذا النوع من العمل.",
     mcp: "أداة {name} يمكنها فعل ذلك.",
@@ -75,6 +95,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "تم ربط {name}. تابع المهمة نفسها من فضلك.",
   },
   de: {
+    allow: "Dieser Kollege darf dein {name} noch nicht nutzen.",
+    letUse: "Nutzen lassen",
+    "new-api": "{name}-API hinzufügen: Link zur Dokumentation einfügen.",
+    "new-mcp": "{name} hinzufügen: Adresse oder Startbefehl einfügen.",
     app: "Verbinde {name}, damit dieser Kollege das direkt erledigen kann.",
     coworker: "{name} ist ein fertiger Kollege für diese Art von Arbeit.",
     mcp: "Das Werkzeug {name} kann das.",
@@ -88,6 +112,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} ist jetzt verbunden. Bitte mach mit derselben Aufgabe weiter.",
   },
   es: {
+    allow: "Este compañero aún no puede usar tu {name}.",
+    letUse: "Permitirlo",
+    "new-api": "Añade la API {name}: pega el enlace a su documentación.",
+    "new-mcp": "Añade {name}: pega su dirección o su comando de inicio.",
     app: "Conecta {name} para que este compañero lo haga directamente.",
     coworker: "{name} es un compañero listo para este tipo de trabajo.",
     mcp: "La herramienta {name} puede hacerlo.",
@@ -101,6 +129,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} ya está conectado. Sigue con la misma tarea, por favor.",
   },
   fr: {
+    allow: "Ce collègue ne peut pas encore utiliser votre {name}.",
+    letUse: "L'autoriser",
+    "new-api": "Ajoutez l'API {name} : collez le lien de sa documentation.",
+    "new-mcp": "Ajoutez {name} : collez son adresse ou sa commande de démarrage.",
     app: "Connectez {name} pour que ce collègue le fasse directement.",
     coworker: "{name} est un collègue prêt pour ce genre de travail.",
     mcp: "L'outil {name} peut le faire.",
@@ -114,6 +146,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} est connecté. Continuez la même tâche, s'il vous plaît.",
   },
   he: {
+    allow: "העמית הזה עדיין לא יכול להשתמש ב-{name} שלך.",
+    letUse: "לאפשר",
+    "new-api": "הוסף את ה-API של {name}: הדבק קישור לתיעוד.",
+    "new-mcp": "הוסף את {name}: הדבק כתובת או פקודת הפעלה.",
     app: "חבר את {name} כדי שהעמית יוכל לעשות זאת ישירות.",
     coworker: "{name} הוא עמית מוכן לסוג העבודה הזה.",
     mcp: "הכלי {name} יכול לעשות זאת.",
@@ -127,6 +163,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} מחובר עכשיו. המשך באותה משימה בבקשה.",
   },
   it: {
+    allow: "Questo collega non può ancora usare il tuo {name}.",
+    letUse: "Consenti",
+    "new-api": "Aggiungi l'API {name}: incolla il link alla documentazione.",
+    "new-mcp": "Aggiungi {name}: incolla l'indirizzo o il comando di avvio.",
     app: "Collega {name} così questo collega può farlo direttamente.",
     coworker: "{name} è un collega pronto per questo tipo di lavoro.",
     mcp: "Lo strumento {name} può farlo.",
@@ -140,6 +180,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} ora è collegato. Continua con lo stesso compito, per favore.",
   },
   ja: {
+    allow: "この同僚はまだ {name} を使えません。",
+    letUse: "使えるようにする",
+    "new-api": "{name} API を追加: ドキュメントのリンクを貼り付けてください。",
+    "new-mcp": "{name} を追加: アドレスか起動コマンドを貼り付けてください。",
     app: "{name} を接続すると、この同僚が直接できます。",
     coworker: "{name} はこの種の仕事向けの同僚です。",
     mcp: "{name} ツールでできます。",
@@ -153,6 +197,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} を接続しました。同じ作業を続けてください。",
   },
   ko: {
+    allow: "이 동료는 아직 {name}을(를) 사용할 수 없습니다.",
+    letUse: "사용 허용",
+    "new-api": "{name} API 추가: 문서 링크를 붙여 넣으세요.",
+    "new-mcp": "{name} 추가: 주소나 시작 명령을 붙여 넣으세요.",
     app: "{name}을(를) 연결하면 이 동료가 직접 할 수 있습니다.",
     coworker: "{name}은(는) 이런 일에 맞는 동료입니다.",
     mcp: "{name} 도구로 할 수 있습니다.",
@@ -166,6 +214,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name}이(가) 연결되었습니다. 같은 작업을 계속해 주세요.",
   },
   nl: {
+    allow: "Deze collega mag je {name} nog niet gebruiken.",
+    letUse: "Toestaan",
+    "new-api": "Voeg de {name}-API toe: plak de link naar de documentatie.",
+    "new-mcp": "Voeg {name} toe: plak het adres of het startcommando.",
     app: "Koppel {name} zodat deze collega dit direct kan doen.",
     coworker: "{name} is een kant-en-klare collega voor dit soort werk.",
     mcp: "De tool {name} kan dit.",
@@ -179,6 +231,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} is nu gekoppeld. Ga verder met dezelfde taak.",
   },
   pl: {
+    allow: "Ten współpracownik nie może jeszcze używać {name}.",
+    letUse: "Pozwól",
+    "new-api": "Dodaj API {name}: wklej link do dokumentacji.",
+    "new-mcp": "Dodaj {name}: wklej adres lub polecenie startowe.",
     app: "Połącz {name}, aby ten współpracownik zrobił to bezpośrednio.",
     coworker: "{name} to gotowy współpracownik do takiej pracy.",
     mcp: "Narzędzie {name} może to zrobić.",
@@ -192,6 +248,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} jest już połączony. Kontynuuj to samo zadanie.",
   },
   pt: {
+    allow: "Este colega ainda não pode usar o seu {name}.",
+    letUse: "Permitir",
+    "new-api": "Adicione a API {name}: cole o link da documentação.",
+    "new-mcp": "Adicione {name}: cole o endereço ou o comando de início.",
     app: "Conecte {name} para que este colega faça isso diretamente.",
     coworker: "{name} é um colega pronto para esse tipo de trabalho.",
     mcp: "A ferramenta {name} pode fazer isso.",
@@ -205,6 +265,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} está conectado. Continue a mesma tarefa, por favor.",
   },
   ru: {
+    allow: "Этот коллега пока не может использовать ваш {name}.",
+    letUse: "Разрешить",
+    "new-api": "Добавьте API {name}: вставьте ссылку на документацию.",
+    "new-mcp": "Добавьте {name}: вставьте адрес или команду запуска.",
     app: "Подключите {name}, чтобы этот коллега сделал это напрямую.",
     coworker: "{name} — готовый коллега для такой работы.",
     mcp: "Инструмент {name} может это сделать.",
@@ -218,6 +282,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} подключён. Продолжайте ту же задачу.",
   },
   tr: {
+    allow: "Bu iş arkadaşı {name} öğenizi henüz kullanamıyor.",
+    letUse: "İzin ver",
+    "new-api": "{name} API'sini ekleyin: belge bağlantısını yapıştırın.",
+    "new-mcp": "{name} ekleyin: adresini veya başlatma komutunu yapıştırın.",
     app: "{name} bağlayın, bu iş arkadaşı bunu doğrudan yapabilsin.",
     coworker: "{name} bu tür işler için hazır bir iş arkadaşı.",
     mcp: "{name} aracı bunu yapabilir.",
@@ -231,6 +299,10 @@ const WORDS: Record<LanguageCode, Words> = {
     carryOnMessage: "{name} artık bağlı. Lütfen aynı göreve devam et.",
   },
   zh: {
+    allow: "这位同事还不能使用你的 {name}。",
+    letUse: "允许使用",
+    "new-api": "添加 {name} API：粘贴其文档链接。",
+    "new-mcp": "添加 {name}：粘贴其地址或启动命令。",
     app: "连接 {name}，这位同事就能直接完成。",
     coworker: "{name} 是适合这类工作的现成同事。",
     mcp: "{name} 工具可以做到。",
@@ -278,14 +350,17 @@ function mute(id: string): void {
 
 export default function SuggestionChip(props: {
   suggestion: Suggestion;
-  /** Opens the normal, safe flow for it (sign-in page, guided install, key card, Marketplace). */
-  onAct: (suggestion: Suggestion) => Promise<void>;
+  /** Opens the normal, safe flow for it (sign-in page, guided install, key card, Marketplace).
+   * True when it is done and works: the task then goes on by itself. */
+  onAct: (suggestion: Suggestion) => Promise<boolean | undefined>;
+  /** It was connected while another chat was open: only "carry on" is left to press. */
+  ready?: boolean;
   /** Tells the coworker it is connected, so the same task carries on without retyping. */
   onCarryOn: (text: string) => void;
   onClose: () => void;
 }) {
   const words = () => WORDS[language()] ?? WORDS.en;
-  const [acted, setActed] = createSignal(false);
+  const [acted, setActed] = createSignal(untrack(() => props.ready) === true);
   const fill = (text: string) => text.replace("{name}", props.suggestion.name);
   return (
     <div class="suggestion-chip" role="status">
@@ -301,12 +376,19 @@ export default function SuggestionChip(props: {
             class="button-secondary"
             onClick={() => {
               setActed(true);
-              void props.onAct(props.suggestion);
+              const text = fill(words().carryOnMessage);
+              const carryOn = props.onCarryOn;
+              void props.onAct(props.suggestion).then(
+                (done) => done === true && carryOn(text),
+                () => setActed(false),
+              );
             }}
           >
-            {props.suggestion.kind === "app" || props.suggestion.kind === "api"
-              ? words().connect
-              : words().add}
+            {props.suggestion.kind === "allow"
+              ? words().letUse
+              : props.suggestion.kind === "app" || props.suggestion.kind === "api"
+                ? words().connect
+                : words().add}
           </button>
         }
       >
@@ -315,7 +397,6 @@ export default function SuggestionChip(props: {
           class="button-secondary"
           onClick={() => {
             props.onCarryOn(fill(words().carryOnMessage));
-            props.onClose();
           }}
         >
           {words().carryOn}

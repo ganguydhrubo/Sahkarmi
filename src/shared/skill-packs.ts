@@ -17,6 +17,8 @@ import type { AllowedLicence } from "./open-source-credits";
 export type SkillPackNotice = "legal";
 
 export interface SkillPack {
+  /** What people write when this would help (C0b point 10). Required, so nothing is left out. */
+  match: readonly string[];
   /** Neutral id; also the i18n key stem (packs.<id>.title / .summary). */
   id: string;
   /** English title and summary (the renderer shows the translated ones). */
@@ -46,6 +48,7 @@ const KWP = {
 export const SKILL_PACKS: SkillPack[] = [
   {
     id: "small-business",
+    match: ["small business", "monday brief", "run my shop"],
     title: "Small business pack",
     summary:
       "Run the shop: cash flow, invoices to chase, payroll prep, hiring, leads, reviews, social posts and a Monday brief. You approve anything that touches money or customers.",
@@ -101,6 +104,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "sales",
+    match: ["sales call", "account plan", "call prep", "sales battlecard"],
     title: "Sales pack",
     summary:
       "Account research, call prep and summaries, pipeline and forecast reviews, outreach drafts, objection handling and weekly wraps.",
@@ -148,6 +152,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "customer-support",
+    match: ["support reply macros", "knowledge article", "escalate a ticket"],
     title: "Customer support pack",
     summary:
       "Triage tickets, draft replies, write help-centre articles, research a customer and escalate well.",
@@ -164,6 +169,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "hr",
+    match: ["performance review", "comp analysis", "people report"],
     title: "HR pack",
     summary:
       "Offers, onboarding, interview prep, performance reviews, pay analysis, org planning and policy look-ups.",
@@ -184,6 +190,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "legal",
+    match: ["nda triage", "legal check", "legal brief", "legal risk"],
     title: "Legal pack (not legal advice)",
     summary:
       "First-pass contract and NDA reviews, compliance checks, risk notes and meeting briefs, for you to take to a lawyer.",
@@ -205,6 +212,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "finance",
+    match: ["journal entry", "variance analysis", "month-end close", "sox testing"],
     title: "Finance & accounting pack",
     summary:
       "Month-end close, journal entries, reconciliations, financial statements, variance analysis and audit support.",
@@ -224,6 +232,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "product-management",
+    match: ["feature spec", "product roadmap", "sprint planning", "stakeholder update"],
     title: "Product management pack",
     summary:
       "Write specs, plan sprints, update the roadmap, review metrics, brainstorm and summarise research.",
@@ -243,6 +252,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "operations",
+    match: ["runbook", "change request", "capacity plan"],
     title: "Operations pack",
     summary:
       "Process docs, runbooks, change requests, capacity plans, vendor reviews, risk and status reports.",
@@ -263,6 +273,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "marketing",
+    match: ["brand voice", "campaign plan", "marketing performance report"],
     title: "Marketing pack",
     summary:
       "Campaign plans, content drafts, email sequences, brand reviews, SEO audits and performance reports.",
@@ -282,6 +293,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "data",
+    match: ["statistical analysis", "write a sql query", "explore a dataset"],
     title: "Data & analysis pack",
     summary: "Explore and validate data, write SQL, run statistics, build charts and dashboards.",
     ...KWP,
@@ -301,6 +313,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "productivity",
+    match: ["memory of my projects", "remember my tasks"],
     title: "Productivity pack",
     summary: "Task lists, a daily start and update routine, and a tidy working memory.",
     ...KWP,
@@ -310,6 +323,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "documents",
+    match: ["fill pdf form", "merge pdf", "split pdf", "edit a powerpoint file"],
     title: "Documents & writing pack",
     summary:
       "Internal updates and newsletters, colour and font themes for documents, polished web page design, and follow-up questions that check a draft before you act on it.",
@@ -338,6 +352,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "growth-marketing",
+    match: ["referral program", "signup flow", "onboarding emails", "churn prevention"],
     title: "Growth marketing pack",
     summary:
       "Copywriting, SEO, ads, landing-page conversion, pricing, launches, referrals, email and social: 51 marketing playbooks.",
@@ -405,6 +420,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "product-playbooks",
+    match: ["pre-mortem", "north star metric", "opportunity solution tree", "jobs to be done"],
     title: "Product playbooks pack",
     summary:
       "PRDs, user stories, OKRs, RICE scoring, launch checklists, positioning, journey maps, churn and cohort analysis.",
@@ -449,6 +465,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "design-ux",
+    match: ["ux critique", "ux review", "interface polish"],
     title: "Design & UX pack",
     summary: "Banners for social, ads and print, and HTML slide decks with charts.",
     repo: "nextlevelbuilder/ui-ux-pro-max-skill",
@@ -466,6 +483,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "contract-review",
+    match: ["clause of contract", "contract clause", "unusual clause"],
     title: "Contract review pack (not legal advice)",
     summary:
       "Read a contract, NDA, employment or SaaS agreement, flag one-sided terms and suggest edits to discuss with a lawyer.",
@@ -479,6 +497,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "privacy-dpdp",
+    match: ["privacy policy", "data breach", "data protection notice", "gdpr"],
     title: "Privacy & DPDP pack (not legal advice)",
     summary:
       "India's DPDP Act 2023 and GDPR: consent, records of processing, DPIAs, processor contracts, gap analysis and remediation plans.",
@@ -522,6 +541,7 @@ export const SKILL_PACKS: SkillPack[] = [
   },
   {
     id: "hr-handbook",
+    match: ["employee handbook", "staff handbook"],
     title: "HR handbook pack",
     summary:
       "Hiring, job descriptions, interviews, onboarding and exits, payroll, pay and benefits, policies, engagement and wellbeing.",

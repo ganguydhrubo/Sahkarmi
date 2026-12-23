@@ -112,6 +112,7 @@ export const LEGAL_AGENTS = [
       "diff",
       "draft comparison",
     ],
+    match: ["redline of versions", "compare two versions"],
     requiredInputs: ["two or more versions of the document"],
     optionalInputs: ["which clauses matter most", "the owner's standard template"],
     capabilities: ["files", "documents", "code"],
@@ -153,6 +154,7 @@ export const LEGAL_AGENTS = [
       "deed and agreement index",
       "data room",
     ],
+    match: ["legal document", "case file"],
     requiredInputs: ["the folder of documents to organise"],
     optionalInputs: [
       "a preferred folder structure",
@@ -198,6 +200,7 @@ export const LEGAL_AGENTS = [
       "POSH policy",
       "website policies",
     ],
+    match: ["leave policy", "office policy", "write a policy for"],
     requiredInputs: ["the policy needed", "how the business actually handles it today"],
     optionalInputs: [
       "existing policies",
@@ -246,6 +249,7 @@ export const LEGAL_AGENTS = [
       "licence renewal",
       "professional tax",
     ],
+    match: ["compliance checklist"],
     requiredInputs: [
       "the business type, state(s), turnover band and headcount",
       "registrations already held",

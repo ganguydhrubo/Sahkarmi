@@ -10,6 +10,8 @@
 import type { ApiAuth } from "./ipc";
 
 export interface KnownApiService {
+  /** What people write when this would help (C0b point 10). Required, so nothing is left out. */
+  match: readonly string[];
   id: string;
   provider: string;
   /** Shown as a one-tap choice when Sahkarmi could not tell the service from the key alone. */
@@ -32,6 +34,7 @@ const HEX30 = /^[a-f0-9]{30,32}$/i;
 export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   {
     id: "weatherapi",
+    match: ["weather", "weather forecast", "will it rain"],
     provider: "WeatherAPI",
     blurb: "Weather now and forecasts for any town",
     baseUrl: "https://api.weatherapi.com/v1",
@@ -42,6 +45,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "openweather",
+    match: ["air quality", "aqi"],
     provider: "OpenWeather",
     blurb: "Weather and air quality",
     baseUrl: "https://api.openweathermap.org/data/2.5",
@@ -52,6 +56,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "newsapi",
+    match: ["news headlines", "today's news", "latest news"],
     provider: "NewsAPI",
     blurb: "Headlines and news search",
     baseUrl: "https://newsapi.org/v2",
@@ -62,6 +67,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "tmdb",
+    match: ["tv shows", "new films", "new movies"],
     provider: "TMDB",
     blurb: "Films and TV shows",
     baseUrl: "https://api.themoviedb.org/3",
@@ -72,6 +78,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "alphavantage",
+    match: ["share price", "stock price", "stock market price"],
     provider: "Alpha Vantage",
     blurb: "Stock prices and currency rates",
     baseUrl: "https://www.alphavantage.co",
@@ -83,6 +90,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "omdb",
+    match: ["imdb", "movie rating", "film details"],
     provider: "OMDb",
     blurb: "Film details from IMDb data",
     baseUrl: "https://www.omdbapi.com",
@@ -94,6 +102,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "nasa",
+    match: ["astronomy picture", "space picture", "nasa"],
     provider: "NASA",
     blurb: "Space pictures and data",
     baseUrl: "https://api.nasa.gov",
@@ -104,6 +113,13 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "exchangerate",
+    match: [
+      "exchange rate",
+      "currency rate",
+      "dollar to rupee",
+      "dollar to euro",
+      "convert currency",
+    ],
     provider: "ExchangeRate-API",
     blurb: "Currency exchange rates",
     baseUrl: "https://v6.exchangerate-api.com/v6",
@@ -115,6 +131,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "unsplash",
+    match: ["stock photo", "free photo"],
     provider: "Unsplash",
     blurb: "Free photos",
     baseUrl: "https://api.unsplash.com",
@@ -125,6 +142,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "pexels",
+    match: ["stock video", "free video clip"],
     provider: "Pexels",
     blurb: "Free photos and videos",
     baseUrl: "https://api.pexels.com/v1",
@@ -135,6 +153,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "ipinfo",
+    match: ["ip address"],
     provider: "IPinfo",
     blurb: "Where an IP address is",
     baseUrl: "https://ipinfo.io",
@@ -145,6 +164,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "resend",
+    match: ["resend email api", "resend api"],
     provider: "Resend",
     blurb: "Send email from your own domain",
     baseUrl: "https://api.resend.com",
@@ -155,6 +175,7 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "brevo",
+    match: ["sms campaign", "brevo"],
     provider: "Brevo",
     blurb: "Email and SMS campaigns",
     baseUrl: "https://api.brevo.com/v3",
@@ -165,6 +186,13 @@ export const KNOWN_API_SERVICES: readonly KnownApiService[] = [
   },
   {
     id: "googlemaps",
+    match: [
+      "directions to",
+      "driving distance",
+      "distance from here",
+      "nearby places",
+      "find address on map",
+    ],
     provider: "Google Maps",
     blurb: "Addresses, places and directions",
     baseUrl: "https://maps.googleapis.com/maps/api",

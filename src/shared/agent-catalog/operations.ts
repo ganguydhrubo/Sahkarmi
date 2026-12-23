@@ -102,6 +102,7 @@ export const OPERATIONS_AGENTS = [
       "report automation",
       "data entry automation",
     ],
+    match: ["automate manual process", "automate this process"],
     requiredInputs: ["the task to automate, with a sample input and the expected output"],
     optionalInputs: [
       "how often it runs and how long it takes now",
@@ -148,6 +149,7 @@ export const OPERATIONS_AGENTS = [
       "deadline tracking",
       "pending work list",
     ],
+    match: ["task list of who", "track team tasks"],
     requiredInputs: ["where tasks come from (chats, emails, minutes, sheets)"],
     optionalInputs: ["team members and their roles", "an existing tracker"],
     capabilities: ["files", "spreadsheets", "browser", "schedule"],
@@ -266,6 +268,7 @@ export const OPERATIONS_AGENTS = [
       "SLA tracking",
       "supplier review",
     ],
+    match: ["vendor performance", "score vendor"],
     requiredInputs: ["the vendor list", "purchase orders, GRNs or delivery records"],
     optionalInputs: [
       "vendor contracts and rates",

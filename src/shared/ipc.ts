@@ -3431,6 +3431,8 @@ export interface SahkarmiDesktopApi {
     forMessage: (input: {
       text: string;
       muted: string[];
+      botId?: string;
+      language?: string;
     }) => Promise<import("../backend/suggest/matcher").Suggestion | null>;
   };
   /** C3: a coworker's own check-ins (off, quiet, normal, active). Absent in older builds. */

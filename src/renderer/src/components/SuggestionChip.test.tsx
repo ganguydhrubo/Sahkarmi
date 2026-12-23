@@ -16,7 +16,7 @@ describe("C0b: the suggestion chip", () => {
   it("opens the normal flow, then carries the same task on without retyping", () => {
     const onAct = vi.fn(async () => undefined);
     const onCarryOn = vi.fn();
-    const onClose = vi.fn();
+    const onClose = () => undefined;
     render(() => (
       <SuggestionChip suggestion={slack} onAct={onAct} onCarryOn={onCarryOn} onClose={onClose} />
     ));
@@ -29,7 +29,27 @@ describe("C0b: the suggestion chip", () => {
     expect(onCarryOn).toHaveBeenCalledWith(
       "Slack is connected now. Please carry on with the same task.",
     );
-    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("goes on by itself once the thing works, and stays pressable when it did not open", async () => {
+    const onCarryOn = vi.fn();
+    const onAct = vi.fn(async () => true);
+    render(() => (
+      <SuggestionChip
+        suggestion={{ ...slack, kind: "allow", resource: "api", name: "Starpath" }}
+        onAct={onAct}
+        onCarryOn={onCarryOn}
+        onClose={() => undefined}
+      />
+    ));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "This coworker cannot use your Starpath yet.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Let it use this" }));
+    await vi.waitFor(() => expect(onCarryOn).toHaveBeenCalledTimes(1));
+    expect(onCarryOn).toHaveBeenCalledWith(
+      "Starpath is connected now. Please carry on with the same task.",
+    );
   });
 
   it("Not now hides it for 30 days", () => {

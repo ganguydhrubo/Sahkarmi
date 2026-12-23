@@ -82,6 +82,7 @@ export const HR_AGENTS = [
       "KRA",
       "key result areas",
     ],
+    match: ["job description"],
     requiredInputs: ["the role, team and location", "what the person will do in the first 90 days"],
     optionalInputs: ["salary range", "an existing JD to improve", "similar roles from competitors"],
     capabilities: ["files", "documents", "web-research"],
@@ -130,6 +131,7 @@ export const HR_AGENTS = [
       "talent mapping",
       "resume database search",
     ],
+    match: ["candidate sourcing", "find candidate"],
     requiredInputs: ["the role with must-have skills, location and experience range"],
     optionalInputs: [
       "Naukri Resdex or LinkedIn Recruiter access",
@@ -183,6 +185,7 @@ export const HR_AGENTS = [
       "competency framework",
       "evaluation rubric",
     ],
+    match: ["interview question"],
     requiredInputs: ["the JD or role must-haves", "the interview rounds and who runs each"],
     optionalInputs: ["examples of good and poor past hires", "company values", "time per round"],
     capabilities: ["files", "documents", "spreadsheets"],

@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onMount, Show, untrack } from "solid-js";
 import type {
   ApiAccess,
   ApiActivityEntry,
@@ -79,14 +79,18 @@ export function accessChosen(access: ApiAccess): boolean {
  * Marketplace → APIs: the owner pastes any API key, Sahkarmi works out how the API is used,
  * tests it honestly, and only the coworkers the owner chooses may call it.
  */
-export function ApiIntegrationsPanel(props: { query: string }) {
+export function ApiIntegrationsPanel(props: {
+  query: string;
+  /** The API a suggestion named: its name is filled in and the link field is open. */
+  addName?: string;
+}) {
   const [apis, setApis] = createSignal<ApiIntegrationSummary[]>([]);
   const [bots, setBots] = createSignal<BotSummary[]>([]);
   const [workspaces, setWorkspaces] = createSignal<WorkspaceSummary[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal<string | null>(null);
   const [apiKey, setApiKey] = createSignal("");
-  const [name, setName] = createSignal("");
+  const [name, setName] = createSignal(untrack(() => props.addName) ?? "");
   const [docsUrl, setDocsUrl] = createSignal("");
   const [specUrl, setSpecUrl] = createSignal("");
   const [discovering, setDiscovering] = createSignal(false);
@@ -181,7 +185,7 @@ export function ApiIntegrationsPanel(props: { query: string }) {
             {discovering() ? t("apisDiscovering") : t("apisDiscover")}
           </button>
         </div>
-        <details class="apis-more">
+        <details class="apis-more" open={Boolean(props.addName)}>
           <summary>{t("apisMore")}</summary>
           <div class="apis-fields">
             <label>

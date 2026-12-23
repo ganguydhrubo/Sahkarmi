@@ -3453,20 +3453,16 @@ export function App() {
                         if (botId) void undoLearned(botId, messageId);
                       }}
                       suggestOn={featureOn("app-suggestions")}
-                      onActOnSuggestion={async (found) => {
-                        // The flows that exist today, each with its own safety steps (C0b).
-                        if (found.kind === "app") {
-                          await window.sahkarmi.composio.connect(found.id).catch(() => undefined);
-                        } else if (found.kind === "coworker") {
-                          const { AGENT_CATALOG } = await import("../../shared/agent-catalog");
-                          const agent = AGENT_CATALOG.find((item) => item.id === found.id);
-                          if (agent) await addMarketplaceAgent(agent);
-                        } else if (found.kind === "mcp") {
-                          rememberSettingsSection("mcp");
-                          setView("settings");
-                        } else {
-                          setView("marketplace");
-                        }
+                      onActOnSuggestion={async (found, botId) => {
+                        const { actOnSuggestion } = await import("./suggestion-actions");
+                        return actOnSuggestion(found, botId, {
+                          addCoworker: addMarketplaceAgent,
+                          openSettings: (section) => {
+                            rememberSettingsSection(section);
+                            setView("settings");
+                          },
+                          openConnections: () => setView("connections"),
+                        });
                       }}
                       onSwitchAi={async (botId, provider) => {
                         await updateBot(botId, { model: DEFAULT_MODEL_FOR_PROVIDER[provider] });

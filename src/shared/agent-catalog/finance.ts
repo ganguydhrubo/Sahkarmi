@@ -82,6 +82,7 @@ export const FINANCE_AGENTS = [
       "MSME 45-day payments",
       "TDS on payments",
     ],
+    match: ["vendor payment", "bills to pay", "supplier bill due"],
     requiredInputs: [
       "supplier invoices (PDF, email attachments or photos)",
       "the supplier ledger or outstanding-payables export",
@@ -144,6 +145,7 @@ export const FINANCE_AGENTS = [
       "proforma invoice",
       "accounts receivable",
     ],
+    match: ["make an invoice", "make invoice", "create invoice", "send an invoice"],
     requiredInputs: [
       "orders, delivery challans or a list of what to bill",
       "the seller's GSTIN, address and invoice series",
@@ -208,6 +210,7 @@ export const FINANCE_AGENTS = [
       "vendor statement reconciliation",
       "suspense clearing",
     ],
+    match: ["match bank statement", "reconcile bank"],
     requiredInputs: [
       "bank statements for the period (Excel, CSV or PDF)",
       "the bank ledger from the books",
@@ -267,6 +270,7 @@ export const FINANCE_AGENTS = [
       "KPI report",
       "cash flow statement",
     ],
+    match: ["mis report", "profit and loss report"],
     requiredInputs: [
       "trial balance or P&L export for the month (Tally, Zoho or Excel)",
       "the previous month or year for comparison",

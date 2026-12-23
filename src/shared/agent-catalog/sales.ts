@@ -127,6 +127,7 @@ export const SALES_AGENTS = [
       "pipeline hygiene",
       "importing data",
     ],
+    match: ["crm cleanup", "clean crm"],
     requiredInputs: [
       "a CRM export or the customer/lead sheet",
       "the fields and stages that should be used",
@@ -189,6 +190,7 @@ export const SALES_AGENTS = [
       "territory analysis",
       "sales MIS",
     ],
+    match: ["sales pipeline report", "pipeline report"],
     requiredInputs: ["CRM deal export or sales register with dates, stages, values and owners"],
     optionalInputs: [
       "targets per salesperson or branch",
@@ -291,6 +293,7 @@ export const SALES_AGENTS = [
       "BOQ pricing",
       "RFQ response",
     ],
+    match: ["send a quotation", "make a quotation", "quotation for"],
     requiredInputs: ["the customer's requirement (message, RFQ or BOQ)", "price list or costing"],
     optionalInputs: [
       "letterhead or past quotations",
@@ -336,6 +339,7 @@ export const SALES_AGENTS = [
       "case study slides",
       "sales collateral",
     ],
+    match: ["sales deck"],
     requiredInputs: [
       "who the deck is for and the goal of the meeting",
       "your product details, prices or brochures",
@@ -488,6 +492,7 @@ export const SALES_AGENTS = [
       "Zoho Desk",
       "support operations",
     ],
+    match: ["sort support ticket", "support ticket priority"],
     requiredInputs: [
       "the open-ticket export or helpdesk access",
       "categories, priorities and who handles each",

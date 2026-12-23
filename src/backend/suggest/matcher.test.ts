@@ -1,6 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { workWords } from "../../shared/suggest-words";
 import { suggestFor } from "./matcher";
+
+/** As the app asks: with the words of the language the message is written in. */
+const suggestIn = async (message: string, language = "en") =>
+  suggestFor(message, { words: await workWords(language, message) });
 
 const NAMING_AN_APP: Array<[string, string]> = [
   ["Send this to my Slack channel", "slack"],
@@ -72,18 +77,25 @@ const NEEDING_NOTHING = [
 ];
 
 describe("C0b: suggest the right app, skill, tool or coworker from the chat", () => {
-  it("finds the app named in at least 90% of messages that name one", () => {
-    const wrong = NAMING_AN_APP.filter(([message, id]) => suggestFor(message)?.id !== id);
+  it("finds the app named in at least 90% of messages that name one", async () => {
+    const wrong = [];
+    for (const [message, id] of NAMING_AN_APP) {
+      if ((await suggestIn(message))?.id !== id) wrong.push(message);
+    }
     expect(wrong.length / NAMING_AN_APP.length).toBeLessThanOrEqual(0.1);
   });
 
-  it("finds what fits described work in at least 90% of those messages", () => {
-    const wrong = DESCRIBING_WORK.filter(([message, id]) => suggestFor(message)?.id !== id);
+  it("finds what fits described work in at least 90% of those messages", async () => {
+    const wrong = [];
+    for (const [message, id] of DESCRIBING_WORK) {
+      if ((await suggestIn(message))?.id !== id) wrong.push(message);
+    }
     expect(wrong.length / DESCRIBING_WORK.length).toBeLessThanOrEqual(0.1);
   });
 
-  it("suggests nothing for at least 95% of messages that need nothing", () => {
-    const shown = NEEDING_NOTHING.filter((message) => suggestFor(message) !== null);
+  it("suggests nothing for at least 95% of messages that need nothing", async () => {
+    const shown = [];
+    for (const message of NEEDING_NOTHING) if (await suggestIn(message)) shown.push(message);
     expect(shown.length / NEEDING_NOTHING.length).toBeLessThanOrEqual(0.05);
   });
 

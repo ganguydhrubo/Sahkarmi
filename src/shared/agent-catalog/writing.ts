@@ -20,6 +20,7 @@ export const WRITING_AGENTS = [
       "ghostwriting",
       "Hindi content writer",
     ],
+    match: ["blog post", "write an article"],
     requiredInputs: ["the topic or brief and who it is for", "the target length and language"],
     optionalInputs: [
       "target keyword",
@@ -66,6 +67,7 @@ export const WRITING_AGENTS = [
       "British vs American English",
       "Indian English",
     ],
+    match: ["copyediting", "proofread my article", "proofread"],
     requiredInputs: [
       "the document (Word, Google Doc export, PDF or text)",
       "the level of edit (proofread only or full copyedit)",
@@ -319,6 +321,7 @@ export const WRITING_AGENTS = [
       "cover email",
       "inbox management",
     ],
+    match: ["email draft", "draft an email", "write an email"],
     requiredInputs: ["what the email must achieve and who it is to", "the thread or background"],
     optionalInputs: [
       "tone (formal, warm, firm)",
@@ -368,6 +371,7 @@ export const WRITING_AGENTS = [
       "EMD",
       "grant proposal",
     ],
+    match: ["tender bid", "tender document"],
     requiredInputs: [
       "the tender document (NIT, RFP or GeM bid) and its corrigenda",
       "company documents (registration, GST, PAN, turnover, experience)",
@@ -431,6 +435,7 @@ export const WRITING_AGENTS = [
       "job application",
       "biodata",
     ],
+    match: ["my resume", "my cv", "cover letter"],
     requiredInputs: ["the current resume or career details", "the target job description or role"],
     optionalInputs: ["achievements with numbers", "LinkedIn or Naukri profile", "preferred format"],
     capabilities: ["files", "documents", "web-research"],
@@ -515,6 +520,7 @@ export const WRITING_AGENTS = [
       "transcreation",
       "glossary",
     ],
+    match: ["localise app", "localisation of app", "localize app"],
     requiredInputs: [
       "the source text or string files (JSON, .po, .xliff, CSV)",
       "the target languages",

@@ -22,6 +22,7 @@ export const MARKETING_AGENTS = [
       "YouTube",
       "social media report",
     ],
+    match: ["social media calendar", "manage social media"],
     requiredInputs: [
       "the brand's own accounts to manage",
       "approved posts or the content calendar",
@@ -135,6 +136,7 @@ export const MARKETING_AGENTS = [
       "content optimisation",
       "Google Search Console",
     ],
+    match: ["keyword research"],
     requiredInputs: ["the website and the products, services and cities you serve"],
     optionalInputs: [
       "Google Search Console access",
@@ -240,6 +242,7 @@ export const MARKETING_AGENTS = [
       "ad copy",
       "media planning",
     ],
+    match: ["set up google ads", "facebook ads campaign", "google ads campaign"],
     requiredInputs: [
       "what to promote, where (cities or pincodes) and the monthly budget in INR",
       "the landing page",
@@ -350,6 +353,7 @@ export const MARKETING_AGENTS = [
       "WhatsApp broadcast",
       "list segmentation",
     ],
+    match: ["email campaign", "newsletter for customers", "write a newsletter"],
     requiredInputs: ["the campaign goal and offer", "the contact list with consent status"],
     optionalInputs: ["email tool access", "brand template", "past campaign results"],
     capabilities: ["files", "spreadsheets", "documents", "browser", "schedule"],
@@ -461,6 +465,7 @@ export const MARKETING_AGENTS = [
       "Instagram creators",
       "collaboration brief",
     ],
+    match: ["find influencer"],
     requiredInputs: [
       "the product, audience and city or language",
       "the budget range or barter offer",
@@ -507,6 +512,7 @@ export const MARKETING_AGENTS = [
       "USP",
       "share of voice",
     ],
+    match: ["brand positioning"],
     requiredInputs: ["your brand and 3-6 competitors (or ask to find them)"],
     optionalInputs: ["your customer personas", "markets or cities", "your brand guidelines"],
     capabilities: ["web-research", "browser", "files", "documents", "spreadsheets", "images"],
@@ -557,6 +563,7 @@ export const MARKETING_AGENTS = [
       "pamphlet",
       "hoarding copy",
     ],
+    match: ["ad copy", "ad copy and tagline"],
     requiredInputs: [
       "what is being promoted and to whom",
       "where the copy will appear and any size limit",
@@ -601,6 +608,7 @@ export const MARKETING_AGENTS = [
       "heatmap review",
       "UX review",
     ],
+    match: ["landing page conversion", "improve landing page"],
     requiredInputs: ["the landing page URL and its goal (form, call, WhatsApp, purchase)"],
     optionalInputs: [
       "traffic and conversion numbers",
