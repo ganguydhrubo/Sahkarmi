@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PREVIEW_POLICY, serveAttachment } from "./app-schemes";
+import { DASHBOARD_POLICY, PREVIEW_POLICY, serveAttachment } from "./app-schemes";
 
 let root = "";
 let folder = "";
@@ -81,5 +81,31 @@ describe("a result saved outside the coworker's folders (A13 point 35)", () => {
     };
     expect((await serveAttachment(preview, mailbox, known)).status).toBe(200);
     expect((await serveAttachment(preview, mailbox, folders())).status).toBe(404);
+  });
+});
+
+describe("a dashboard in the preview (C4)", () => {
+  it("is drawn by the app, in the asked language, with every script off", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "dash-"));
+    const path = join(folder, "Sales.dashboard");
+    await writeFile(
+      path,
+      JSON.stringify({ title: "Sales", numbers: [{ label: "Orders", value: "7" }] }),
+    );
+    const sources = { resolveAttachment: async () => ({ path, mimeType: "application/json" }) };
+    const get = (name: string) =>
+      serveAttachment({ url: `sahkarmi-attachment://preview/a1/${name}?lang=de` }, sources, {
+        botsRoot: folder,
+        sharedRoot: folder,
+      });
+    const page = await get("Sales.dashboard");
+    expect(page.headers.get("Content-Type")).toContain("text/html");
+    expect(page.headers.get("Content-Security-Policy")).toBe(DASHBOARD_POLICY);
+    expect(DASHBOARD_POLICY).not.toContain("script");
+    expect(await page.text()).toContain("Zuletzt aktualisiert");
+    // A file that cannot be drawn says why, and never shows its own code.
+    await writeFile(path, "<script>x</script>");
+    expect(await (await get("Sales.dashboard")).text()).toContain("not valid JSON");
+    await rm(folder, { recursive: true, force: true });
   });
 });

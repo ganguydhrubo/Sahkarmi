@@ -115,6 +115,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "إضافة من ملف…",
     packSharedBy: "شاركه {name}",
     packSharedNoName: "شاركه شخص ما",
+    dashboardPdf: "حفظ كملف PDF",
+    dashboardKeep: "إبقاؤها محدّثة…",
+    dashboardTask: "حدّث لوحة المعلومات {name} بأحدث الأرقام من ملفاتها.",
     intelWaysTitle: "طرق العمل التي تعلمها",
     intelWaysHint:
       "تُكتب بعد مهمة نجحت سبق أن جاء مثلها. يقرؤها الزميل أولاً في المرة التالية. يمكنك تعديل أي منها أو حذفه.",
@@ -415,6 +418,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Aus Datei hinzufügen…",
     packSharedBy: "Geteilt von {name}",
     packSharedNoName: "Von jemandem geteilt",
+    dashboardPdf: "Als PDF speichern",
+    dashboardKeep: "Aktuell halten…",
+    dashboardTask: "Aktualisiere das Dashboard {name} mit den neuesten Zahlen aus seinen Dateien.",
     intelWaysTitle: "Gelernte Arbeitswege",
     intelWaysHint:
       "Entsteht nach einer gelungenen Aufgabe, wenn es dieselbe Art schon gab. Beim nächsten Mal liest der Kollege das zuerst. Alles lässt sich ändern oder löschen.",
@@ -720,6 +726,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Añadir desde un archivo…",
     packSharedBy: "Compartido por {name}",
     packSharedNoName: "Compartido por alguien",
+    dashboardPdf: "Guardar como PDF",
+    dashboardKeep: "Mantenerlo al día…",
+    dashboardTask: "Actualiza el tablero {name} con los números más recientes de sus archivos.",
     intelWaysTitle: "Formas de trabajar aprendidas",
     intelWaysHint:
       "Se escriben tras una tarea que salió bien, si ya hubo una igual. La próxima vez el compañero las lee primero. Cambia o borra cualquiera.",
@@ -1025,6 +1034,10 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Ajouter depuis un fichier…",
     packSharedBy: "Partagé par {name}",
     packSharedNoName: "Partagé par quelqu'un",
+    dashboardPdf: "Enregistrer en PDF",
+    dashboardKeep: "Le tenir à jour…",
+    dashboardTask:
+      "Mets à jour le tableau de bord {name} avec les derniers chiffres de ses fichiers.",
     intelWaysTitle: "Façons de travailler apprises",
     intelWaysHint:
       "Écrites après une tâche réussie, quand une tâche du même type a déjà eu lieu. Le collègue les lit d'abord la fois suivante. Modifiez ou supprimez-les.",
@@ -1326,6 +1339,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "הוספה מקובץ…",
     packSharedBy: "שותף על ידי {name}",
     packSharedNoName: "שותף על ידי מישהו",
+    dashboardPdf: "שמירה כ-PDF",
+    dashboardKeep: "לשמור על עדכניות…",
+    dashboardTask: "עדכן את לוח המחוונים {name} במספרים החדשים ביותר מהקבצים שלו.",
     intelWaysTitle: "דרכי עבודה שנלמדו",
     intelWaysHint:
       "נכתבות אחרי משימה שהצליחה, כשכבר הייתה כמוה. בפעם הבאה העמית קורא אותן קודם. אפשר לשנות או למחוק כל אחת.",
@@ -1623,6 +1639,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Aggiungi da un file…",
     packSharedBy: "Condiviso da {name}",
     packSharedNoName: "Condiviso da qualcuno",
+    dashboardPdf: "Salva come PDF",
+    dashboardKeep: "Tienilo aggiornato…",
+    dashboardTask: "Aggiorna il cruscotto {name} con i numeri più recenti dei suoi file.",
     intelWaysTitle: "Modi di lavorare imparati",
     intelWaysHint:
       "Scritti dopo un'attività riuscita, se una simile c'era già stata. La volta dopo il collega li legge per primi. Puoi cambiarli o eliminarli.",
@@ -1925,6 +1944,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "ファイルから追加…",
     packSharedBy: "{name} さんが共有",
     packSharedNoName: "ほかの人が共有",
+    dashboardPdf: "PDF として保存",
+    dashboardKeep: "最新に保つ…",
+    dashboardTask: "ダッシュボード {name} を元ファイルの最新の数値で更新してください。",
     intelWaysTitle: "覚えた進め方",
     intelWaysHint:
       "同じ種類のタスクが前にもあり、うまくいった後に書かれます。次回は担当がまずこれを読みます。変更も削除もできます。",
@@ -2225,6 +2247,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "파일에서 추가…",
     packSharedBy: "{name} 님이 공유",
     packSharedNoName: "다른 사람이 공유",
+    dashboardPdf: "PDF로 저장",
+    dashboardKeep: "최신으로 유지…",
+    dashboardTask: "대시보드 {name}을(를) 원본 파일의 최신 숫자로 업데이트해 주세요.",
     intelWaysTitle: "배운 작업 방법",
     intelWaysHint:
       "같은 종류의 작업이 전에 있었고 잘 끝났을 때 기록됩니다. 다음에는 동료가 이것을 먼저 읽습니다. 언제든 바꾸거나 삭제할 수 있습니다.",
@@ -2523,6 +2548,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Toevoegen uit bestand…",
     packSharedBy: "Gedeeld door {name}",
     packSharedNoName: "Gedeeld door iemand",
+    dashboardPdf: "Opslaan als PDF",
+    dashboardKeep: "Actueel houden…",
+    dashboardTask: "Werk het dashboard {name} bij met de nieuwste cijfers uit de bestanden.",
     intelWaysTitle: "Geleerde werkwijzen",
     intelWaysHint:
       "Geschreven na een geslaagde taak, als dezelfde soort al eens kwam. De volgende keer leest de collega dit eerst. Wijzig of verwijder ze gerust.",
@@ -2827,6 +2855,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Dodaj z pliku…",
     packSharedBy: "Udostępnione przez {name}",
     packSharedNoName: "Udostępnione przez kogoś",
+    dashboardPdf: "Zapisz jako PDF",
+    dashboardKeep: "Utrzymuj aktualność…",
+    dashboardTask: "Zaktualizuj dashboard {name} najnowszymi liczbami z jego plików.",
     intelWaysTitle: "Poznane sposoby pracy",
     intelWaysHint:
       "Zapisywane po udanym zadaniu, gdy podobne już było. Następnym razem współpracownik czyta to najpierw. Każdy można zmienić lub usunąć.",
@@ -3130,6 +3161,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Adicionar de um arquivo…",
     packSharedBy: "Compartilhado por {name}",
     packSharedNoName: "Compartilhado por alguém",
+    dashboardPdf: "Salvar como PDF",
+    dashboardKeep: "Manter atualizado…",
+    dashboardTask: "Atualize o painel {name} com os números mais recentes dos arquivos dele.",
     intelWaysTitle: "Formas de trabalhar aprendidas",
     intelWaysHint:
       "Escritas depois de uma tarefa que deu certo, quando já houve uma igual. Da próxima vez o colega lê isto primeiro. Altere ou apague qualquer uma.",
@@ -3435,6 +3469,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Добавить из файла…",
     packSharedBy: "Поделился: {name}",
     packSharedNoName: "Кто-то поделился",
+    dashboardPdf: "Сохранить как PDF",
+    dashboardKeep: "Обновлять регулярно…",
+    dashboardTask: "Обнови дашборд {name} свежими числами из его файлов.",
     intelWaysTitle: "Изученные способы работы",
     intelWaysHint:
       "Записываются после удачной задачи, если такая уже была. В следующий раз коллега читает это первым. Любой можно изменить или удалить.",
@@ -3734,6 +3771,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "Dosyadan ekle…",
     packSharedBy: "{name} paylaştı",
     packSharedNoName: "Biri paylaştı",
+    dashboardPdf: "PDF olarak kaydet",
+    dashboardKeep: "Güncel tut…",
+    dashboardTask: "{name} gösterge panelini dosyalarındaki en yeni sayılarla güncelle.",
     intelWaysTitle: "Öğrenilen çalışma yolları",
     intelWaysHint:
       "Aynı tür bir görev daha önce geldiyse ve iş başarılı olduysa yazılır. Bir dahaki sefere çalışan önce bunu okur. Hepsini değiştirebilir veya silebilirsiniz.",
@@ -4031,6 +4071,9 @@ export const handsOnWorld: Record<string, HandsOnDictionary> = {
     packAdd: "从文件添加…",
     packSharedBy: "由 {name} 分享",
     packSharedNoName: "由他人分享",
+    dashboardPdf: "保存为 PDF",
+    dashboardKeep: "保持更新…",
+    dashboardTask: "用源文件中的最新数字更新仪表板 {name}。",
     intelWaysTitle: "学到的工作方法",
     intelWaysHint: "同类任务以前做过并且这次成功后写下。下次同事会先读它。每一条都可以修改或删除。",
     intelWaysUsed: "已使用 {count} 次",

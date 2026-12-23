@@ -155,6 +155,7 @@ import { WorkflowGraphStore } from "../backend/workflow-graph-store";
 import { findAgentTemplate } from "../shared/agent-catalog";
 import { isBoardColumn } from "../shared/board";
 import { chooseStep } from "../shared/computer-step";
+import { isDashboardFile } from "../shared/dashboard";
 import {
   type AgentEvent,
   type AiAccountProvider,
@@ -233,6 +234,7 @@ import { applyChromiumSwitches } from "./chromium-switches";
 import { useOwnClaudeAccount } from "./claude-account";
 import { ClickPointer } from "./click-pointer";
 import { pruneCrashDumps, redactErrorForLog } from "./crash-dumps";
+import { printDashboard } from "./dashboard-pdf";
 import { DryRunDesktopHost } from "./dry-run-desktop-host";
 import { FreezeOffer } from "./freeze-offer";
 import { applyGpuGuard } from "./gpu-guard";
@@ -1264,6 +1266,18 @@ function registerIpcHandlers(
     }
     const failure = await shell.openPath(path);
     if (failure) throw new Error(failure);
+  });
+  handleTrusted(IPC_CHANNELS.agentDashboardPdf, async (input: unknown) => {
+    if (!isObject(input)) throw new Error("Invalid dashboard request.");
+    const path = await attachmentOnDisk(requireString(input.attachmentId, "attachmentId"));
+    if (!path || !isDashboardFile(path)) throw new Error("Attachment was not found.");
+    const pdf = await printDashboard(path, {
+      folder: join(store.sharedRoot, "Exports"),
+      language: typeof input.language === "string" ? input.language : undefined,
+    });
+    const failure = await shell.openPath(pdf);
+    if (failure) shell.showItemInFolder(pdf);
+    return pdf;
   });
   handleTrusted(IPC_CHANNELS.agentReadInstructions, (botId: unknown) =>
     service.readInstructions(requireString(botId, "botId")),

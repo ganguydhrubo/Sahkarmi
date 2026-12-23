@@ -1,6 +1,8 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { isUnderRoots, localAttachmentPath, mimeTypeFor } from "../../backend/attachment-text";
+import { dashboardPage } from "../../backend/dashboard-page";
+import { isDashboardFile, parseDashboard } from "../../shared/dashboard";
 
 /** The two schemes the app registers as privileged, in registration order. */
 export const APP_SCHEME = "sahkarmi-app";
@@ -151,6 +153,7 @@ async function servePreview(
   const file = wanted === basenameOf(entry) ? entry : resolve(join(folder, wanted));
   const inside = relative(folder, file);
   if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return notFound();
+  if (isDashboardFile(file)) return await serveDashboard(file, url.searchParams.get("lang"));
   return await fileResponse(file, {
     "Content-Type": mimeTypeFor(file),
     "Content-Security-Policy": PREVIEW_POLICY,
@@ -158,6 +161,37 @@ async function servePreview(
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-site",
   });
+}
+
+/** A dashboard's page is drawn here from its data: still, with no script and no address. */
+export const DASHBOARD_POLICY = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+
+async function serveDashboard(file: string, language: string | null): Promise<Response> {
+  const headers = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Content-Security-Policy": DASHBOARD_POLICY,
+    "Content-Disposition": "inline",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-site",
+  };
+  return new Response(await dashboardFilePage(file, { language: language ?? undefined }), {
+    headers,
+  });
+}
+
+/** Also says plainly what is wrong with a file that cannot be drawn. */
+export async function dashboardFilePage(
+  file: string,
+  options: { language?: string; print?: boolean },
+): Promise<string> {
+  const [text, info] = await Promise.all([readFile(file, "utf8"), stat(file)]);
+  try {
+    return dashboardPage(parseDashboard(text), { ...options, updatedAt: info.mtime });
+  } catch (error) {
+    if (options.print) throw error;
+    const reason = error instanceof Error ? error.message : "The dashboard cannot be read.";
+    return `<!doctype html><meta charset="utf-8"><p style="font:14px system-ui;color:#5e6a8f">${reason.replace(/[<&]/g, "")}</p>`;
+  }
 }
 
 function basenameOf(path: string): string {

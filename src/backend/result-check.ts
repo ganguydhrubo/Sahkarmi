@@ -1,5 +1,6 @@
-import { open, stat } from "node:fs/promises";
+import { open, readFile, stat } from "node:fs/promises";
 import { basename, extname } from "node:path";
+import { isDashboardFile, parseDashboard } from "../shared/dashboard";
 
 /**
  * The app's own look at the files a coworker just made (A9 point 7): is there anything in them,
@@ -26,6 +27,16 @@ const PDF_SEARCH = 1_024;
 export async function brokenFiles(paths: readonly string[]): Promise<string[]> {
   const broken: string[] = [];
   for (const path of paths) {
+    if (isDashboardFile(path)) {
+      const text = await readFile(path, "utf8").catch(() => null);
+      if (text === null) continue;
+      try {
+        parseDashboard(text);
+      } catch {
+        broken.push(basename(path));
+      }
+      continue;
+    }
     const starts = STARTS[extname(path).toLowerCase()];
     if (!starts) continue;
     try {

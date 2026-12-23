@@ -251,6 +251,8 @@ const sahkarmiApi: SahkarmiDesktopApi = {
     discardDraftAttachment: (attachmentId) =>
       ipcRenderer.invoke(IPC_CHANNELS.agentDiscardDraftAttachment, attachmentId),
     openAttachment: (input) => ipcRenderer.invoke(IPC_CHANNELS.agentOpenAttachment, input),
+    dashboardPdf: (attachmentId, language) =>
+      ipcRenderer.invoke(IPC_CHANNELS.agentDashboardPdf, { attachmentId, language }),
     previewDocument: (attachmentId) =>
       ipcRenderer.invoke(IPC_CHANNELS.agentPreviewDocument, attachmentId),
     onPreviewLink: (listener) => {

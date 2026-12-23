@@ -27,6 +27,8 @@ type PanelRequest = { botId: string; nonce: number } | null;
 
 /** Everything App passes to the chat screen. */
 export interface ConversationProps {
+  /** Offers to repeat a task by itself (the card the person confirms). */
+  onOfferSchedule?: (botId: string, text: string) => void;
   /** Text to put in this coworker's box (the Coworkers page's skill); the owner sends it. */
   draftRequest?: { botId: string; text: string; nonce: number } | null;
   /** Called once the draft request filled the box, so it is not used again. */

@@ -69,6 +69,7 @@ export const IPC_CHANNELS = {
   agentImportAttachments: "agent:import-attachments",
   agentDiscardDraftAttachment: "agent:discard-draft-attachment",
   agentOpenAttachment: "agent:open-attachment",
+  agentDashboardPdf: "agent:dashboard-pdf",
   agentPreviewDocument: "agent:preview-document",
   previewLinkAsked: "preview:link-asked",
   agentReadInstructions: "agent:read-instructions",
@@ -2868,6 +2869,8 @@ export interface AgentDesktopApi {
   openAttachment: (input: OpenAttachmentInput) => Promise<void>;
   /** The Preview pane: a chat file read into a plain shape (see shared/preview.ts). */
   previewDocument: (attachmentId: string) => Promise<import("./preview").PreviewDocument>;
+  /** Prints a dashboard to PDF in Shared/Exports and opens it; gives its path. */
+  dashboardPdf?: (attachmentId: string, language: string) => Promise<string>;
   /** A link pressed inside a previewed page: the app never follows it by itself. */
   onPreviewLink?: (listener: (url: string) => void) => () => void;
   readInstructions: (botId: string) => Promise<CoworkerInstructionsView>;

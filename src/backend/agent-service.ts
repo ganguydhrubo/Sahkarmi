@@ -9,6 +9,7 @@ import {
   type StepPlan,
   type WorkNow,
 } from "../shared/computer-step";
+import { dashboardGuide, wantsDashboard } from "../shared/dashboard";
 import type {
   AccountUsage,
   AgentEvent,
@@ -7112,6 +7113,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (playbook?.length) text = `${text}\n\n${playbook.join("\n")}`;
       const lessons = this.#lessonsFor?.(task);
       if (lessons?.length) text = `${text}\n\n${lessonLines(lessons).join("\n")}`;
+      if (wantsDashboard(delivery.text)) text = `${text}\n\n${dashboardGuide()}`;
     }
 
     const handover = this.#aiSwitch.pending(bot.id);

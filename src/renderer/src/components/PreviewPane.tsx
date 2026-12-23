@@ -1,8 +1,10 @@
 import { createEffect, createSignal, For, type JSX, Match, on, Show, Switch } from "solid-js";
 import { Dynamic } from "solid-js/web";
+import { isDashboardFile } from "../../../shared/dashboard";
 import type { AttachmentSummary } from "../../../shared/ipc";
 import type { PreviewDocument } from "../../../shared/preview";
 import { t } from "../i18n";
+import { language } from "../preferences";
 import { formatFileSize, revealLabel } from "./conversation/attachments";
 import { RichMarkdown } from "./RichMarkdown";
 import { MenuItem, MenuSurface } from "./ui/Menu";
@@ -55,6 +57,8 @@ export default function PreviewPane(props: {
   onAction: (file: AttachmentSummary, action: "open" | "reveal") => void;
   onOpenLink: (url: string) => void;
   onDismissLink: () => void;
+  /** Offers to update a dashboard by itself (a schedule the person confirms). */
+  onKeepUpdated?: (file: AttachmentSummary) => void;
   onClose: () => void;
 }) {
   const [doc, setDoc] = createSignal<PreviewDocument | null>(null);
@@ -187,13 +191,37 @@ export default function PreviewPane(props: {
                     keep={() => moreButton}
                     onClose={() => setMoreOpen(false)}
                   >
-                    <MenuItem
-                      label={t("attachmentOpen")}
-                      onSelect={() => {
-                        setMoreOpen(false);
-                        props.onAction(file(), "open");
-                      }}
-                    />
+                    <Show
+                      when={isDashboardFile(file().name)}
+                      fallback={
+                        <MenuItem
+                          label={t("attachmentOpen")}
+                          onSelect={() => {
+                            setMoreOpen(false);
+                            props.onAction(file(), "open");
+                          }}
+                        />
+                      }
+                    >
+                      <MenuItem
+                        label={t("dashboardPdf")}
+                        onSelect={() => {
+                          setMoreOpen(false);
+                          void window.sahkarmi.agent
+                            .dashboardPdf?.(file().id, language())
+                            .catch(() => setError(t("previewFailed")));
+                        }}
+                      />
+                      <Show when={props.onKeepUpdated}>
+                        <MenuItem
+                          label={t("dashboardKeep")}
+                          onSelect={() => {
+                            setMoreOpen(false);
+                            props.onKeepUpdated?.(file());
+                          }}
+                        />
+                      </Show>
+                    </Show>
                     <MenuItem
                       label={revealLabel()}
                       onSelect={() => {
@@ -261,9 +289,9 @@ export default function PreviewPane(props: {
                               <iframe
                                 class="preview-frame"
                                 title={file().name}
-                                sandbox="allow-scripts"
+                                sandbox={isDashboardFile(file().name) ? "" : "allow-scripts"}
                                 referrerPolicy="no-referrer"
-                                src={(page() as { url: string }).url}
+                                src={`${(page() as { url: string }).url}${isDashboardFile(file().name) ? `?lang=${language()}` : ""}`}
                                 onLoad={() => setFrameLoaded(true)}
                               />
                             </div>

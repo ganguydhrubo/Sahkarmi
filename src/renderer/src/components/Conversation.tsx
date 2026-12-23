@@ -4691,6 +4691,12 @@ export function Conversation(props: ConversationProps) {
                     void openBrowserAddress(false);
                   }}
                   onDismissLink={() => setAskedLink(null)}
+                  onKeepUpdated={
+                    props.onOfferSchedule
+                      ? (file) =>
+                          props.onOfferSchedule?.(bot().id, t("dashboardTask", { name: file.name }))
+                      : undefined
+                  }
                   onClose={() => setActiveRightPanel("none")}
                 />
               </Suspense>

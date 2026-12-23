@@ -3347,6 +3347,9 @@ export function App() {
                     }
                   >
                     <Conversation
+                      onOfferSchedule={(botId, text) =>
+                        setRoutineOffers((current) => ({ ...current, [botId]: { botId, text } }))
+                      }
                       draftRequest={draftRequest()}
                       memoryLine={
                         <>

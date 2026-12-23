@@ -65,7 +65,8 @@ export interface PreviewSlideBox {
 /** The kinds the pane can show (everything else offers Open and Show in folder). */
 export function previewKindOf(name: string): PreviewDocument["kind"] {
   const extension = name.toLowerCase().match(/\.[a-z0-9]+$/)?.[0] ?? "";
-  if (/^\.(html?)$/.test(extension)) return "html";
+  // A dashboard is drawn by the app as a still page (dashboard-page.ts).
+  if (/^\.(html?|dashboard)$/.test(extension)) return "html";
   if (/^\.(png|jpe?g|gif|webp|avif|svg|bmp)$/.test(extension)) return "image";
   if (extension === ".pdf") return "pdf";
   if (/^\.(md|markdown)$/.test(extension)) return "markdown";
