@@ -294,7 +294,8 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     expect(service.listBots().find((bot) => bot.id === "asha-accounts")?.model).toBe(
       "opencode-free",
     );
-  });
+    // Three real programs start here: 5 s on a quiet PC, over 15 s on a busy one.
+  }, 60_000);
 
   describe("the free AI starts on demand (owner's point 19)", () => {
     const openCodeStarts = async () =>

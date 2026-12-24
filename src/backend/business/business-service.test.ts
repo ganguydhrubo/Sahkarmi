@@ -297,9 +297,11 @@ describe("business records from any program's export", () => {
       "sales invoices.csv",
       `Invoice No,Invoice Date,Customer,Total\n${lines.join("\n")}`,
     );
-    const start = performance.now();
+    // The work itself, not the clock: other programs on a busy PC do not count.
+    const start = process.cpuUsage();
     expect((await takeAll(path, region("en", "USD"))).result.added).toBe(20_000);
-    expect(performance.now() - start).toBeLessThan(8_000);
+    const used = process.cpuUsage(start);
+    expect((used.user + used.system) / 1000).toBeLessThan(8_000);
     expect(service.sources("w2")).toEqual([]);
   });
 });
