@@ -93,8 +93,14 @@
   align-items: baseline;
 }
 
+.money-bar .link-button {
+  align-self: center;
+}
+
+/* The card lays its content out at its own width: the sums must stand at the right edge. */
 .money-list details {
   flex: 1;
+  width: 100%;
   min-width: 0;
 }
 
