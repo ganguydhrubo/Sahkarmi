@@ -1,3 +1,6 @@
+import type { BotMessage } from "../../data";
+import { isSystemNote } from "../../message-display";
+
 /** Statuses an owner message can end in that offer "Send again". */
 export const RESENDABLE_STATUSES = new Set(["Failed", "Interrupted", "Cancelled"]);
 
@@ -30,4 +33,21 @@ export function foldRetries(
     previous = message;
   }
   return { hidden, attempts };
+}
+
+/**
+ * One message of the owner shows one fault (A20). When Sahkarmi tried again by itself, only the
+ * newest note stands: the last fault, or that the work goes on.
+ */
+export function withoutOldFaults(messages: BotMessage[]): BotMessage[] {
+  if (!messages.some((message) => message.fix)) return messages;
+  const kept: BotMessage[] = [];
+  let newer = false;
+  for (const message of messages.toReversed()) {
+    if (message.author === "you" && !isSystemNote(message)) newer = false;
+    if (message.fix && newer) continue;
+    if (message.fix || message.goesOn) newer = true;
+    kept.push(message);
+  }
+  return kept.length === messages.length ? messages : kept.reverse();
 }

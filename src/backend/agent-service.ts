@@ -8510,11 +8510,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (!covered) {
         answeredNothing = true;
         const label = bot ? PROVIDER_LABELS[providerForBot(bot)] : "The AI";
-        this.#emitError(
-          "empty_reply",
-          `${label} sent back an empty reply. Try again, or switch this coworker to another model.`,
-          botId,
-        );
+        const said = `${label} sent back an empty reply. Try again, or switch this coworker to another model.`;
+        if (delivery) {
+          await this.#mailbox.markUnanswered(delivery.delivery.id, said);
+          this.#syncDeliveryMessage(snapshot, delivery.delivery.id);
+          this.#emitQueue(botId);
+        }
+        this.#emitError("empty_reply", said, botId);
       }
     }
 

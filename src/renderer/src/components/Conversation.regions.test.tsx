@@ -623,7 +623,6 @@ describe("Message list", () => {
       messages: [
         note("m1", "you", "Write the summary"),
         note("m2", "bot", "The connection dropped.", { status: "Error", fix: "network" }),
-        note("m3", "bot", "The free limit is used up.", { status: "Error", fix: "free-limit" }),
       ],
     });
     fireEvent.click(screen.getByRole("button", { name: t("sendAgain") }));
@@ -633,6 +632,10 @@ describe("Message list", () => {
       null,
       expect.anything(),
     );
+    view.setState("messages", [
+      note("m1", "you", "Write the summary"),
+      note("m3", "bot", "The free limit is used up.", { status: "Error", fix: "free-limit" }),
+    ]);
     fireEvent.click(screen.getByRole("button", { name: t("fixOpenAi") }));
     expect(onFixFailure).toHaveBeenCalledWith("free-limit");
   });
@@ -698,6 +701,31 @@ describe("Message list", () => {
     });
     expect(screen.getAllByText(t("taskFailed"))).toHaveLength(1);
     expect(screen.queryByText(t("tipWriting"))).toBeNull();
+  });
+
+  it("shows only the last fault when Sahkarmi tried again by itself (A20)", () => {
+    const first = [
+      note("m1", "you", "Write the summary", { status: "Failed" }),
+      note("m2", "bot", t("failWhyNetwork"), { fix: "network" }),
+    ];
+    const again = note("m3", "bot", "Being sent again in 8 s", { goesOn: true });
+    const view = mount({ onFixFailure: vi.fn(), messages: [...first, again] });
+    const sendAgain = () => screen.queryAllByRole("button", { name: t("sendAgain") }).length;
+    expect(screen.queryByText(t("failWhyNetwork"))).toBeNull();
+    expect(sendAgain()).toBe(0);
+    // The app's own "carry on" message is not the owner writing again.
+    const carryOn = note("m4", "you", "[Continue] The AI broke off.", { status: "Failed" });
+    const last = note("m5", "bot", t("failWhyNetwork"), { fix: "network" });
+    view.setState("messages", [...first, again, carryOn, last]);
+    expect(screen.getAllByText(t("failWhyNetwork"))).toHaveLength(1);
+    expect(sendAgain()).toBe(1);
+    // A fault of an earlier message of the owner stays as it was.
+    view.setState("messages", [
+      ...first,
+      note("m6", "you", "And now?", { status: "Failed" }),
+      last,
+    ]);
+    expect(screen.getAllByText(t("failWhyNetwork"))).toHaveLength(2);
   });
 
   it("has one Send again when the AI's program broke off the work (A20)", () => {

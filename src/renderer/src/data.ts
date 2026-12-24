@@ -46,6 +46,8 @@ export interface BotMessage {
   workedMs?: number;
   /** Why the task failed (shared/turn-failure.ts): the note shows the one button that fixes it. */
   fix?: import("../../shared/turn-failure").TurnErrorReason;
+  /** A note that Sahkarmi goes on by itself: the fault above it is no longer the last word. */
+  goesOn?: boolean;
   /** The raw error text, shown only under "Show details". */
   details?: string;
   /** Where this job usually stops for the owner's hands (C0c): one button opens it first. */

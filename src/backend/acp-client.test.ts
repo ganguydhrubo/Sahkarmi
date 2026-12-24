@@ -744,6 +744,10 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     await waitFor(() => errors.length > 0);
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(errors.map((error) => error.reason)).toEqual([reason]);
+    // Neither is "done" in the task history.
+    expect(mailbox.listQueue("meera-support").deliveries.map((one) => one.status)).toEqual([
+      "failed",
+    ]);
   });
 
   it("moves a coworker to the free model and re-sends when its provider answers nothing", async () => {

@@ -498,7 +498,7 @@ function SendArrowIcon() {
 }
 
 import { PlusMenu } from "./conversation/PlusMenu";
-import { foldRetries, RESENDABLE_STATUSES } from "./conversation/retries";
+import { foldRetries, RESENDABLE_STATUSES, withoutOldFaults } from "./conversation/retries";
 import "./conversation/room.css";
 
 /** Names the app gives a Hands-on screen capture; they show as a Screen snapshot instead. */
@@ -1683,8 +1683,10 @@ export function Conversation(props: ConversationProps) {
     onCleanup(() => cancelAnimationFrame(next));
   });
   const shownMessages = createMemo(() =>
-    withoutQuietCheckIns(
-      hiddenCount() === 0 ? props.messages : props.messages.slice(hiddenCount()),
+    withoutOldFaults(
+      withoutQuietCheckIns(
+        hiddenCount() === 0 ? props.messages : props.messages.slice(hiddenCount()),
+      ),
     ),
   );
   // A request sent again after it failed shows once, with how many attempts it took.

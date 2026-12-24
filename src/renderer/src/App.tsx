@@ -414,6 +414,8 @@ const WAIT_KEYS = {
 } as const;
 /** A note that only tells (the team took the job): never a red "Couldn't finish". */
 const INFO_NOTE_PREFIX = "info-";
+/** The same work is under way again: the fault before it is not shown any more. */
+const GOES_ON = new Set(["transient_retry", "fallback_model", "task_continues", "chat_renewed"]);
 /** Sahkarmi goes on by itself after these: a note, not "Something went wrong" (A20). */
 const CALM_NOTES = new Set([
   "transient_retry",
@@ -1350,6 +1352,8 @@ export function App() {
           text,
           noteTitle(),
           waiting ? WAIT_NOTE_PREFIX : INFO_NOTE_PREFIX,
+          undefined,
+          GOES_ON.has(event.code) || Boolean(event.switched?.resend),
         );
         if (event.code === "ai_switched") {
           showBackupNote(event.botId, text);
@@ -1360,10 +1364,24 @@ export function App() {
       case "error": {
         if (!event.botId) return;
         if (event.code === "fallback_model") {
-          appendUiError(event.botId, event.message, noteTitle(), INFO_NOTE_PREFIX);
+          appendUiError(
+            event.botId,
+            event.message,
+            noteTitle(),
+            INFO_NOTE_PREFIX,
+            undefined,
+            GOES_ON.has(event.code),
+          );
           showBackupNote(event.botId, event.message);
         } else if (CALM_NOTES.has(event.code)) {
-          appendUiError(event.botId, event.message, noteTitle(), INFO_NOTE_PREFIX);
+          appendUiError(
+            event.botId,
+            event.message,
+            noteTitle(),
+            INFO_NOTE_PREFIX,
+            undefined,
+            GOES_ON.has(event.code),
+          );
         } else {
           // A plain line with one next step goes above the AI's own words.
           appendUiError(
@@ -2406,6 +2424,7 @@ export function App() {
     status: string,
     idPrefix = PROBLEM_NOTE_PREFIX,
     fix?: BotMessage["fix"],
+    goesOn = false,
   ) {
     // A note the app wrote itself (waiting, another AI took over) is already in plain words.
     const said = status === noteTitle() ? { body: String(error) } : failureNote(error, fix);
@@ -2421,6 +2440,7 @@ export function App() {
       time: formatTime(new Date().toISOString()),
       status,
       ...(fix ? { fix } : {}),
+      ...(goesOn ? { goesOn } : {}),
     };
     if (idPrefix === WAIT_NOTE_PREFIX) {
       setUiErrors((current) => ({

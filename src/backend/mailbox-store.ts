@@ -997,7 +997,11 @@ export class MailboxStore {
     await this.#updateDelivery(deliveryId, ["starting", "running"], { status, error });
   }
 
-  /** Hides a failed delivery once the app has re-sent the same message on another model. */
+  /** The turn ended well but brought no answer: the message is not "done". */
+  async markUnanswered(deliveryId: string, error: string): Promise<void> {
+    await this.#updateDelivery(deliveryId, ["completed"], { status: "failed", error });
+  }
+
   /** Hides a failed copy; `nextDeliveryId` links it to the copy sent again, for waiters to follow. */
   async markRetried(deliveryId: string, nextDeliveryId?: string): Promise<void> {
     const delivery = this.#state.deliveries.find((candidate) => candidate.id === deliveryId);
