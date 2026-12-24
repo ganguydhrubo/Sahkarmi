@@ -479,6 +479,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #permissions: PermissionService | null;
   readonly #permissionWaiters = new Map<
     string,
+  /** Approvals a turn stands still for; a routine or a workflow step waits without one. */
+  readonly #pausingApprovals = new Set<string>();
     (outcome: "approved" | "rejected" | "timed-out", note?: string | null) => void
   >();
   /** Cards made by a routine's own Approval step: their note goes to the routine, not a chat. */
@@ -573,6 +575,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #lastServedAt = new Map<string, number>();
   /** Looks again for free memory while a coworker waits for it (no turn may end meanwhile). */
   #memoryRetryTimer: ReturnType<typeof setTimeout> | null = null;
+  /** When releaseQuietThreads last looked at a coworker's chat. */
+  readonly #quietLookAt = new Map<string, number>();
   #runEvents: ((event: NewRunEvent) => void) | null = null;
   /** Tokens of each coworker's task so far, over all its tries (the owner's limit per task). */
   readonly #taskTokens = new Map<string, { task: string; used: number }>();
@@ -5459,7 +5463,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     this.#emit({ type: "approvals-changed", approvals: this.#approvals.list() });
     const botId = request.botId;
-    return new Promise((resolve) => {
+    this.#pausingApprovals.add(approval.id);
+    return new Promise<"approved" | "rejected" | "timed-out" | "deferred">((resolve) => {
       const timer = setTimeout(() => {
         clearInterval(giveBack);
         this.#permissionWaiters.delete(approval.id);
@@ -5505,7 +5510,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       });
       // It stands still now, so its place goes to the next one.
       this.#drainWaitingForSlot();
-    });
+    }).finally(() => this.#pausingApprovals.delete(approval.id));
   }
 
   /**
@@ -6938,6 +6943,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!bot) return this.#turnCosts.costOf(undefined);
     const provider = providerForBot(bot);
     if (provider === "claude" && bot.threadId) {
+      if (!this.#pausingApprovals.has(approvalId)) continue;
       const client = this.#clients.get("claude");
       // Its program is open already, so its next step costs no new memory.
       if (client instanceof ClaudeAgentClient && client.hasLiveRuntime(bot.threadId)) return 0;
@@ -7059,20 +7065,28 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const provider = providerForBot(bot);
       if (provider === "claude" || provider === "muse") continue;
       const client = this.#clients.get(provider);
-      const since = this.#lastServedAt.get(bot.id);
+      const seen = Math.max(
+        this.#lastServedAt.get(bot.id) ?? 0,
+        this.#quietLookAt.get(bot.id) ?? 0,
+      );
       // Not used since the app opened: counted from the first look.
-      if (since === undefined) this.#lastServedAt.set(bot.id, now);
-      if (!client || now - (since ?? now) < quietMs) continue;
+      if (seen === 0) this.#quietLookAt.set(bot.id, now);
+      if (!client || now - (seen || now) < quietMs) continue;
       if (busy.has(bot.id) || waiting.has(bot.id) || this.#mailbox.nextQueued(bot.id)) continue;
       // Its chat is being made shorter right now.
       if (this.#compactingBots.has(bot.id)) continue;
       this.#loadedThreads.delete(threadId);
       const answer = await client
-        .request<{ released?: boolean }>("thread/unsubscribe", { threadId }, 10_000)
+        .request<{ released?: boolean; stillOpen?: boolean }>(
+          "thread/unsubscribe",
+          { threadId },
+          10_000,
+        )
         .catch(() => null);
-      if (answer && answer.released !== false) released.push(bot.id);
+      if (answer?.stillOpen) this.#loadedThreads.add(threadId);
+      else if (answer && answer.released !== false) released.push(bot.id);
       // The next look comes only after another quiet time.
-      this.#lastServedAt.set(bot.id, now);
+      this.#quietLookAt.set(bot.id, now);
     }
     return released;
   }

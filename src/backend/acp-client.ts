@@ -460,7 +460,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       case "thread/read":
         return (await this.#readTranscript(requiredString(params, "threadId"))) as T;
       case "thread/unsubscribe":
-        return { released: await this.#closeQuietSession(requiredString(params, "threadId")) } as T;
+        return (await this.#releaseThread(requiredString(params, "threadId"))) as T;
       case "turn/start":
         return (await this.#startTurn(params)) as T;
       case "turn/interrupt": {
@@ -1512,6 +1512,13 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
    * Closes a quiet chat inside the shared program (A16 point 8), only where the agent can both
    * close a session and load it again: the chat is saved there and nothing is lost.
    */
+  async #releaseThread(threadId: string): Promise<{ released: boolean; stillOpen: boolean }> {
+    const released = await this.#closeQuietSession(threadId);
+    // Never asked to close: it is as open as before and need not be loaded again.
+    const session = this.#sessions.get(threadId);
+    return { released, stillOpen: session !== undefined && !session.asleep };
+  }
+
   async #closeQuietSession(threadId: string): Promise<boolean> {
     const session = this.#sessions.get(threadId);
     const sessions = this.#agentCapabilities.sessionCapabilities;
