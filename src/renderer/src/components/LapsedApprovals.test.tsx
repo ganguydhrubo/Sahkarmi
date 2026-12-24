@@ -2,7 +2,9 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { expect, it, vi } from "vitest";
 import type { ApprovalRequest } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
-import { LAPSED_WORD_KEYS, LAPSED_WORDS } from "../lapsed-words";
+import { LAPSED_WORD_KEYS, LAPSED_WORDS, lapsedNote } from "../lapsed-words";
+import { setLanguage } from "../preferences";
+import { ApprovalCard } from "./ApprovalCard";
 import LapsedApprovals, { lapsedApprovals } from "./LapsedApprovals";
 
 const request = (id: string, more: Partial<ApprovalRequest> = {}): ApprovalRequest => ({
@@ -47,4 +49,24 @@ it("has its words in 17 languages, each with the request in its place", () => {
       code,
     ).toEqual([true, false, true]);
   }
+});
+
+it("says it in History in the app's language too, not in the service's English", () => {
+  for (const code of Object.keys(LAPSED_WORDS)) {
+    setLanguage(code as keyof typeof LAPSED_WORDS);
+    expect(lapsedNote(), code).not.toMatch(/what|[:：]/);
+  }
+  setLanguage("bn");
+  const note = "Expired: no decision before the deadline, so the action did not run.";
+  render(() => (
+    <ApprovalCard
+      approval={request("one", { note })}
+      bot={undefined}
+      onDecide={vi.fn()}
+      onOpenCoworker={vi.fn()}
+    />
+  ));
+  expect(screen.getByText("করা হয়নি, সময়মতো উত্তর আসেনি")).toBeInTheDocument();
+  expect(screen.queryByText(/no decision/)).toBeNull();
+  setLanguage("en");
 });

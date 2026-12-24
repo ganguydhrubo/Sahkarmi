@@ -1,4 +1,4 @@
-import type { LanguageCode } from "./preferences";
+import { type LanguageCode, language } from "./preferences";
 
 export const LAPSED_WORD_KEYS = ["line", "again", "message"] as const;
 
@@ -22,3 +22,7 @@ export const LAPSED_WORDS: Record<LanguageCode, string> = {
   tr: "Yapılmadı, zamanında yanıt gelmedi: {what}|Bana yeniden sor|Zamanında yanıt vermedim: {what}. Hâlâ gerekiyorsa bana şimdi yeniden sor.",
   zh: "未执行，没有及时得到答复：{what}|再问我一次|我没有及时答复：{what}。如果仍然需要，请现在再问我一次。",
 };
+
+/** The same line without the request's name, for a card that shows the request itself. */
+export const lapsedNote = () =>
+  (LAPSED_WORDS[language()].split("|")[0] ?? "").replace(/\s*[:：]\s*\{what\}$/u, "");

@@ -3,6 +3,7 @@ import type { ApprovalCategory, ApprovalProvenance, ApprovalRequest } from "../.
 import type { BotProfile } from "../data";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
+import { lapsedNote } from "../lapsed-words";
 import { language, speechLocale } from "../preferences";
 import { AgentAvatar } from "./AgentAvatar";
 
@@ -244,7 +245,9 @@ export function ApprovalCard(props: {
             <Show when={props.approval.decidedBy?.startsWith("coworker:")}>
               <span>{t("approvalDecidedByCoworker")}</span>
             </Show>
-            <Show when={props.approval.note}>{(value) => <span>“{value()}”</span>}</Show>
+            <Show when={props.approval.status !== "expired"} fallback={<span>{lapsedNote()}</span>}>
+              <Show when={props.approval.note}>{(value) => <span>“{value()}”</span>}</Show>
+            </Show>
           </p>
         }
       >
