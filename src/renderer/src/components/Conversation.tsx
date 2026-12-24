@@ -2078,9 +2078,7 @@ export function Conversation(props: ConversationProps) {
       await props.onUpdateBot(botId, updates);
       return true;
     } catch (error) {
-      setSettingsSaveError(
-        error instanceof Error ? error.message : "Could not save agent settings.",
-      );
+      setSettingsSaveError(errorText(error));
       return false;
     }
   }
@@ -3031,7 +3029,7 @@ export function Conversation(props: ConversationProps) {
         if (copiedMessageId() === message.id) setCopiedMessageId(null);
       }, 1_400);
     } catch (error) {
-      setComposerError(error instanceof Error ? error.message : "Could not copy the message.");
+      setComposerError(errorText(error));
     }
   }
 
@@ -5144,7 +5142,7 @@ export function Conversation(props: ConversationProps) {
                     if (botId)
                       void window.sahkarmi.agent
                         .revealInstructions(botId)
-                        .catch((error) => setInstructionsError(String(error)));
+                        .catch((error) => setInstructionsError(errorText(error)));
                   }}
                 >
                   {t("showInFolder")}

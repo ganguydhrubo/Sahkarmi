@@ -78,7 +78,7 @@ import { AppNavigation, type CenterView, RailFaces, Sidebar } from "./components
 import { SupportTicker } from "./components/SupportTicker";
 import { Toast } from "./components/Toast";
 import { accentForAvatarColor, accentForBot, type BotMessage, type BotProfile } from "./data";
-import { failureNote } from "./failure-note";
+import { errorText, failureNote } from "./failure-note";
 import { applyFeatures, featureOn, features, loadFeatures, simpleHomeAtStart } from "./features";
 import { playFinishSound } from "./finish-sound";
 import { frameWord } from "./frame-words";
@@ -882,7 +882,7 @@ export function App() {
         .catch((error: unknown) =>
           setAgentStatus((current) => ({
             ...current,
-            message: error instanceof Error ? error.message : String(error),
+            message: errorText(error),
           })),
         ),
     ]);

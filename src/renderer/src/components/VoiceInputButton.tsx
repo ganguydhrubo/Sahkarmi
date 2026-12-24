@@ -110,7 +110,7 @@ export function VoiceInputButton(props: {
             ? t("voiceUnsupported")
             : event.error === "network" || event.error === "service-not-allowed"
               ? t("voiceNeedsModel")
-              : `${t("voiceInput")}: ${event.error}`,
+              : t("failInside"),
         );
       }
     };

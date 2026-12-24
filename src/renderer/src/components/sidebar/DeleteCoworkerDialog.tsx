@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
 import type { BotProfile } from "../../data";
+import { errorText } from "../../failure-note";
 import { frameWord } from "../../frame-words";
 import { t } from "../../i18n";
 import { AgentAvatar } from "../AgentAvatar";
@@ -51,7 +52,7 @@ export function DeleteCoworkerDialog(props: {
     >
       <p id="bot-delete-description">{frameWord("delete-why")}</p>
       <Show when={props.error}>
-        <p class="bot-delete-error">{props.error}</p>
+        <p class="bot-delete-error">{errorText(props.error)}</p>
       </Show>
     </Dialog>
   );

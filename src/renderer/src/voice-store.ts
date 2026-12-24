@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import type { VoiceSettings, VoiceState } from "../../shared/ipc";
+import { errorText } from "./failure-note";
 import { language } from "./preferences";
 
 const [voiceState, setVoiceState] = createSignal<VoiceState | null>(null);
@@ -41,9 +42,9 @@ export function voiceLanguage(): string {
   return language();
 }
 
+/** What went wrong with the voice, in plain words like every other error (failure-note.ts). */
 export function cleanVoiceError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, "");
+  return errorText(error);
 }
 
 export async function updateVoiceSettings(patch: Partial<VoiceSettings>): Promise<void> {

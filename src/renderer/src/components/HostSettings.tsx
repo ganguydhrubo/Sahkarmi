@@ -255,7 +255,7 @@ function HostPanel(props: { api: HostDesktopApi }) {
       </Show>
       <Show when={current()?.error && !error()}>
         <p class="host-error" role="alert">
-          {current()?.error}
+          {errorText(current()?.error)}
         </p>
       </Show>
 

@@ -61,7 +61,7 @@ export function McpInstallCard(props: Props) {
             props.onDone(current);
           }
         })
-        .catch((cause) => setError(String(cause)));
+        .catch((cause) => setError(errorText(cause)));
     }, 1000);
   }
 

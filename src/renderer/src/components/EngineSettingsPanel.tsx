@@ -61,7 +61,7 @@ export function EngineSettingsPanel() {
     void window.sahkarmi?.orchestrator
       ?.getEngineSettings?.()
       .then(setSettings)
-      .catch((cause: unknown) => setError(String(cause)));
+      .catch((cause: unknown) => setError(errorText(cause)));
     refreshResources();
     void readStep();
     // Live while the panel is open; the app measures only while someone looks or a limit is set.

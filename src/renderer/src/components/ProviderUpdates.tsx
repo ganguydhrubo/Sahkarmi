@@ -9,6 +9,7 @@ import type {
 } from "../../../shared/ipc";
 import { PROVIDER_LABELS, providerForModel } from "../../../shared/ipc";
 import { formatTime } from "../app/chat-lines";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { modelWord } from "../model-words";
 
@@ -164,7 +165,9 @@ export function ProviderUpdates(props: {
               </div>
             )}
           </For>
-          <Show when={runtime()?.message}>{(message) => <p role="status">{message()}</p>}</Show>
+          <Show when={runtime()?.message}>
+            {(message) => <p role="status">{errorText(message())}</p>}
+          </Show>
           <Show when={runtime()?.phase === "updating" && typeof runtime()?.progress === "number"}>
             <p role="status">{modelWord("downloading", { percent: runtime()?.progress ?? 0 })}</p>
           </Show>

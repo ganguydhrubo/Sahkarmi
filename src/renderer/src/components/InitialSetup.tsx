@@ -23,6 +23,7 @@ import { ProviderLogo } from "./ProviderLogo";
 import { ProviderPicker, type ProviderPickerOption } from "./ProviderPicker";
 import { Dialog } from "./ui/Dialog";
 import "./first-run.css";
+import { errorText } from "../failure-note";
 
 /** "More AIs": the Settings lists in the shared dialog (loads only when opened). */
 const FirstRunMoreAis = lazy(() => import("./FirstRunMoreAis"));
@@ -86,7 +87,7 @@ function permissionButtonText(state: MacPermissionState): string {
 }
 
 function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return error instanceof Error && error.message ? errorText(error) : fallback;
 }
 
 export function InitialSetup(props: InitialSetupProps) {

@@ -789,7 +789,7 @@ export function OrchestratorView(props: {
                                 </details>
                               </Show>
                               <Show when={task.error && task.status === "failed"}>
-                                <p class="orch-task-error">{task.error}</p>
+                                <p class="orch-task-error">{errorText(task.error)}</p>
                               </Show>
 
                               <Show

@@ -14,6 +14,7 @@ import {
 } from "../../../shared/ipc";
 import { aiStateNow, aiStateWord } from "../ai-words";
 import { allCommands, runCommand } from "../commands";
+import { errorText } from "../failure-note";
 import { t } from "../i18n";
 import { modelWord } from "../model-words";
 import { ProviderLogo } from "./ProviderLogo";
@@ -152,7 +153,9 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
         : `${toolName(provider)} ready`;
     }
     if (status.reason === "sign-in-ended") return t("connectSignInEnded");
-    return status.message ? `${aiStateWord(state)} · ${status.message}` : aiStateWord(state);
+    return status.message
+      ? `${aiStateWord(state)} · ${errorText(status.message)}`
+      : aiStateWord(state);
   };
 
   const currentProvider = () => providerForModel(props.value);

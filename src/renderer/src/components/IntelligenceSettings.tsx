@@ -280,7 +280,9 @@ export function IntelligenceSettings() {
               </p>
               <Show when={current().lastError}>
                 {(problem) => (
-                  <p class="settings-meta">{t("intelLastError", { error: problem() })}</p>
+                  <p class="settings-meta">
+                    {t("intelLastError", { error: errorText(problem()) })}
+                  </p>
                 )}
               </Show>
             </>

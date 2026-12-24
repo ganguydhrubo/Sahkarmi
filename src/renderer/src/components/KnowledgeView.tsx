@@ -285,7 +285,7 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
             </span>
           </span>
           <Show when={source.error}>
-            <span class="knowledge-source-error">{source.error}</span>
+            <span class="knowledge-source-error">{errorText(source.error)}</span>
           </Show>
         </span>
         <label class="knowledge-source-use" title={t("knowledgeEnabled")}>
@@ -731,7 +731,7 @@ export function KnowledgeView(props: { workspaceId: string; bots: BotProfile[] }
                 </Show>
                 <Show when={status().error}>
                   <p class="knowledge-source-error">
-                    {t("knowledgeSemanticError", { error: status().error ?? "" })}
+                    {t("knowledgeSemanticError", { error: errorText(status().error) })}
                   </p>
                 </Show>
               </div>
