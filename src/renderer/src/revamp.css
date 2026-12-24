@@ -7063,7 +7063,7 @@ html input[type="checkbox"][role="switch"]:not(.own-look) {
 html input[type="checkbox"][role="switch"]:not(.own-look)::after {
   position: absolute;
   top: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
