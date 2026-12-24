@@ -62,6 +62,12 @@ const chat: ConversationMessage[] = [
 ];
 
 describe("hideSecrets", () => {
+  it("leaves an id alone that looks like a card number at its end", () => {
+    const id = "176847f6-7eea-4d3f-9402-387584937763";
+    expect(hideSecrets(`step ${id}, card 4111-1111-1111-1111`)).toBe(`step ${id}, card [hidden]`);
+    expect(hideSecrets(`token=${id}`)).toBe("token=[hidden]");
+  });
+
   it("hides keys, card numbers and labelled passwords", () => {
     expect(hideSecrets("key sk-ant-abcdefghijklmnop1234 card 4111 1111 1111 1111")).toBe(
       "key [hidden] card [hidden]",

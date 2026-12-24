@@ -10,7 +10,7 @@ import {
 } from "@langchain/langgraph";
 import { JsonFile } from "./json-file";
 import { isRecord } from "./protocol";
-import { hideSecrets } from "./workflow-export";
+import { hideSecretsInJson } from "./workflow-export";
 
 type PendingWrites = Parameters<BaseCheckpointSaver["putWrites"]>[1];
 type ChannelVersions = Parameters<BaseCheckpointSaver["put"]>[3];
@@ -65,7 +65,7 @@ function compareWrites(a: [string, string, number], b: [string, string, number])
 /**
  * LangGraph checkpoints for team runs, one small JSON file per run under
  * <userData>/orchestrator/. Pure TypeScript on the app's own atomic JsonFile: no native
- * database, nothing to rebuild for Electron, and every write passes through hideSecrets() so a
+ * database, nothing to rebuild for Electron, and every write passes through hideSecretsInJson() so a
  * key or password a coworker echoed never reaches disk. A run's file goes away with the run.
  */
 export class TeamRunCheckpointSaver extends BaseCheckpointSaver {
@@ -93,7 +93,7 @@ export class TeamRunCheckpointSaver extends BaseCheckpointSaver {
 
   async #serialise(value: unknown): Promise<string> {
     const [, bytes] = await this.serde.dumpsTyped(value);
-    return hideSecrets(new TextDecoder().decode(bytes));
+    return hideSecretsInJson(new TextDecoder().decode(bytes));
   }
 
   #load<T>(text: string): Promise<T> {

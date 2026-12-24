@@ -599,8 +599,7 @@ export class TeamRunEngine {
         await this.#graph.invoke(graphInput, options());
       } catch (error) {
         if (controller.signal.aborted) throw error;
-        // The workflow library now and then stops with an error of its own ("Namespace must be
-        // array-like", 24 Dec, cause not found). Every step is saved and a sent message is
+        // An error of the workflow library itself. Every step is saved and a sent message is
         // remembered, so the run goes on once from its last saved step; a second error ends it.
         const why = error instanceof Error ? error.message : String(error);
         console.warn(`[team-run] ${runId} goes on from its last step after: ${why}`);

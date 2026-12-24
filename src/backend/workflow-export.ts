@@ -18,18 +18,21 @@ const MAX_TEXT = 4_000;
 const MAX_DETAIL = 400;
 const MAX_STEPS = 50;
 
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+/** A card number. An id is matched first, because one in 780 ends in digits like a card's. */
+const CARD_NUMBER = /\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b(?:\d[ -]?){13,19}\b/gi;
+
 /** Passwords, OTPs, card numbers and API keys never leave the app in an export. */
 const SECRET_PATTERNS: RegExp[] = [
   /\b(?:sk|pk|rk|ghp|gho|ghs|github_pat|xox[abpr]|AIza)[-_][A-Za-z0-9_-]{12,}/g,
   /\bAIza[0-9A-Za-z_-]{30,}/g,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}/g,
-  /\b(?:\d[ -]?){13,19}\b/g,
   /\b(password|passcode|passwd|pwd|otp|pin|api[_ -]?key|token|secret)(\s*[:=]\s*)[^\s,;]+/gi,
   /\b(bearer)\s+[A-Za-z0-9._~+/-]{12,}=*/gi,
 ];
 
 export function hideSecrets(text: string): string {
-  let result = text;
+  let result = text.replace(CARD_NUMBER, (match) => (UUID.test(match) ? match : "[hidden]"));
   for (const pattern of SECRET_PATTERNS) {
     result = result.replace(pattern, (_match, label?: string, separator?: string) =>
       typeof label === "string" && typeof separator === "string"
@@ -40,6 +43,17 @@ export function hideSecrets(text: string): string {
     );
   }
   return result;
+}
+
+/**
+ * The same for saved JSON, text by text. On the whole line at once a secret at the end of a text
+ * took the closing quote with it, and a time in milliseconds looked like a card number.
+ */
+export function hideSecretsInJson(json: string): string {
+  if (!json) return json;
+  return JSON.stringify(
+    JSON.parse(json, (_key, value) => (typeof value === "string" ? hideSecrets(value) : value)),
+  );
 }
 
 function clean(text: string | null | undefined, max = MAX_TEXT): string {

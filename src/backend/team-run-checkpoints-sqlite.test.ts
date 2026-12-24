@@ -3,6 +3,7 @@
 import { access, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import type { RunnableConfig } from "@langchain/core/runnables";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MAX_CHECKPOINTS_PER_RUN, TeamRunCheckpointSaver } from "./team-run-checkpoints";
@@ -58,6 +59,41 @@ describe("SqliteCheckpointSaver", () => {
     expect(tuple?.checkpoint.id).toBe("c1");
     expect(tuple?.checkpoint.channel_values).toEqual({ tasks: [{ id: "t1" }] });
     expect(tuple?.pendingWrites?.map((write) => write[0])).toEqual(["task-a", "task-b"]);
+  });
+
+  it("keeps a step readable whatever its id, times and texts look like", async () => {
+    const id = "1f0e0c1a-7eea-6d3f-9402-387584937763";
+    const store = saver();
+    const values = {
+      at: 1_798_100_000_000,
+      tasks: [{ id: "t1", result: "It is done. The password: hunter2" }],
+    };
+    const config = await store.put(
+      { configurable: { thread_id: "run-1" } },
+      checkpoint(id, values),
+      META,
+      {},
+    );
+    await store.putWrites(config, [["tasks", { approvalId: id }]], "task-a");
+    const tuple = await store.getTuple({ configurable: { thread_id: "run-1" } });
+    expect(tuple?.checkpoint.id).toBe(id);
+    expect(tuple?.checkpoint.channel_values).toEqual({
+      at: 1_798_100_000_000,
+      tasks: [{ id: "t1", result: "It is done. The password: [hidden]" }],
+    });
+    expect(tuple?.pendingWrites?.[0]?.[2]).toEqual({ approvalId: id });
+  });
+
+  it("reads a step whose id an older Sahkarmi saved as [hidden]", async () => {
+    const store = saver();
+    await store.put({ configurable: { thread_id: "run-1" } }, checkpoint("c1", {}), META, {});
+    store.close();
+    open.splice(open.indexOf(store), 1);
+    const db = new DatabaseSync(join(root, "team-runs.sqlite"));
+    db.exec(`UPDATE checkpoints SET checkpoint = replace(checkpoint, '"c1"', '"[hidden]"')`);
+    db.close();
+    const tuple = await saver().getTuple({ configurable: { thread_id: "run-1" } });
+    expect(tuple?.checkpoint.id).toBe("c1");
   });
 
   it("never writes a secret to disk", async () => {

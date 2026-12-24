@@ -16,7 +16,7 @@ import {
   TeamRunCheckpointSaver,
   type ThreadFile,
 } from "./team-run-checkpoints";
-import { hideSecrets } from "./workflow-export";
+import { hideSecretsInJson } from "./workflow-export";
 
 type PendingWrites = Parameters<BaseCheckpointSaver["putWrites"]>[1];
 type ChannelVersions = Parameters<BaseCheckpointSaver["put"]>[3];
@@ -170,7 +170,7 @@ export class SqliteCheckpointSaver extends BaseCheckpointSaver {
 
   async #serialise(value: unknown): Promise<string> {
     const [, bytes] = await this.serde.dumpsTyped(value);
-    return hideSecrets(new TextDecoder().decode(bytes));
+    return hideSecretsInJson(new TextDecoder().decode(bytes));
   }
 
   #load<T>(text: string): Promise<T> {
@@ -193,7 +193,8 @@ export class SqliteCheckpointSaver extends BaseCheckpointSaver {
     );
     const tuple: CheckpointTuple = {
       config: { configurable: { thread_id: threadId, checkpoint_ns: ns, checkpoint_id: row.id } },
-      checkpoint: await this.#load<Checkpoint>(row.checkpoint),
+      // The row knows the id: up to 0.42 the secret filter could hide it inside the step.
+      checkpoint: { ...(await this.#load<Checkpoint>(row.checkpoint)), id: row.id },
       metadata: await this.#load<CheckpointMetadata>(row.metadata),
       pendingWrites,
     };

@@ -55,6 +55,29 @@ describe("TeamRunCheckpointSaver", () => {
     expect(listed).toHaveLength(1);
   });
 
+  it("keeps a step readable whatever its id, times and texts look like", async () => {
+    const id = "1f0e0c1a-7eea-6d3f-9402-387584937763";
+    const store = new TeamRunCheckpointSaver(root);
+    const values = {
+      at: 1_798_100_000_000,
+      tasks: [{ id: "t1", result: "It is done. The password: hunter2" }],
+    };
+    const config = await store.put(
+      { configurable: { thread_id: "run-1" } },
+      checkpoint(id, values),
+      META,
+      {},
+    );
+    await store.putWrites(config, [["tasks", { approvalId: id }]], "task-a");
+    const tuple = await store.getTuple({ configurable: { thread_id: "run-1" } });
+    expect(tuple?.checkpoint.id).toBe(id);
+    expect(tuple?.checkpoint.channel_values).toEqual({
+      at: 1_798_100_000_000,
+      tasks: [{ id: "t1", result: "It is done. The password: [hidden]" }],
+    });
+    expect(tuple?.pendingWrites?.[0]?.[2]).toEqual({ approvalId: id });
+  });
+
   it("never writes a secret to disk", async () => {
     const saver = new TeamRunCheckpointSaver(root);
     await saver.put(
