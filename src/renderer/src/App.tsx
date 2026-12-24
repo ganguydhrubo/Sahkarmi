@@ -141,6 +141,7 @@ import {
 } from "./routine-offer";
 import { ruleStopWord } from "./rule-stop-words";
 import { readOpenScreen, saveOpenScreen } from "./screen-restore";
+import { serviceSentence } from "./service-sentences";
 import { rememberSettingsSection } from "./settings-section";
 import { setSuggestionPlaces } from "./suggestion-actions";
 import { teamWork } from "./team-work";
@@ -2427,7 +2428,10 @@ export function App() {
     goesOn = false,
   ) {
     // A note the app wrote itself (waiting, another AI took over) is already in plain words.
-    const said = status === noteTitle() ? { body: String(error) } : failureNote(error, fix);
+    const said =
+      status === noteTitle()
+        ? { body: serviceSentence(String(error)) ?? String(error) }
+        : failureNote(error, fix);
     // C0: the one fix that worked before for this, in this workspace.
     const place = botList().find((bot) => bot.id === botId)?.workspaceId ?? "";
     const worked = fix ? whatFixedIt(place, fix) : null;

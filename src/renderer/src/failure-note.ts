@@ -1,6 +1,7 @@
-import type { TurnErrorReason } from "../../shared/turn-failure";
+import { SIGN_IN_ENDED, type TurnErrorReason } from "../../shared/turn-failure";
 import { t } from "./i18n";
 import { FAIL_WHY_KEYS } from "./i18n-failure";
+import { serviceSentence } from "./service-sentences";
 
 /** What an error note shows: plain words, and the raw text only when the person asks for it. */
 export interface FailureNote {
@@ -27,6 +28,9 @@ export function failureNote(error: unknown, reason?: TurnErrorReason): FailureNo
     .replace(IPC_PREFIX, "")
     .trim();
   if (reason) return { body: t(FAIL_WHY_KEYS[reason]), ...(raw ? { details: raw } : {}) };
+  if (raw === SIGN_IN_ENDED) return { body: t("connectSignInEnded") };
+  const known = serviceSentence(raw);
+  if (known) return { body: known };
   // A web address may hold any word; it does not make a sentence technical.
   const words = raw.replace(/https?:\/\/\S+/g, "");
   if (raw && !TECHNICAL.test(words) && !ERROR_CODE.test(words)) return { body: raw };

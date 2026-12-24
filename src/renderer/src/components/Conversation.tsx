@@ -3535,7 +3535,11 @@ export function Conversation(props: ConversationProps) {
                 <strong>
                   {agentConnecting() ? t("agentConnecting") : t("agentSetupRequired")}
                 </strong>
-                <p>{props.agentStatus.message || t("agentSetupHint")}</p>
+                <p>
+                  {props.agentStatus.message
+                    ? errorText(props.agentStatus.message)
+                    : t("agentSetupHint")}
+                </p>
               </div>
               <Show when={!agentConnecting()}>
                 <button

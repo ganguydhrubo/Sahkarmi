@@ -3,6 +3,9 @@
  * plain line with one next step) and to the anonymous usage data, never the error text itself.
  */
 
+/** What the service says of an AI whose sign-in has ended; the app shows it in its own language. */
+export const SIGN_IN_ENDED = "Your sign-in has ended. Press Sign in again.";
+
 /** A task stopped on purpose: by the owner, by a newer message, or by the app's own guards. */
 export const TURN_STOP_REASONS = [
   "stopped-by-you",

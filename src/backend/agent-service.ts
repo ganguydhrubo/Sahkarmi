@@ -100,7 +100,12 @@ import type { AccessSubject } from "../shared/resource-access";
 import { isDraftsOnlyRun, isTooLateRun, withoutLateLine } from "../shared/run-notes";
 import { withoutRepairNotes } from "../shared/step-repair";
 import { type AiRecord, bestAi, type TeamAiFacts } from "../shared/team-ai";
-import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/turn-failure";
+import {
+  SIGN_IN_ENDED,
+  type TurnErrorReason,
+  type TurnFailReason,
+  type TurnStopReason,
+} from "../shared/turn-failure";
 import { createAcpAgentClient, resolveAcpAgentCli } from "./acp-agents";
 import {
   AcpAgentClient,
@@ -10985,7 +10990,7 @@ function skillInstructions(
 }
 
 /** One plain line when a sign-in stopped working; the AI's card shows Sign in again beside it. */
-const SIGN_IN_AGAIN_HINT = "Your sign-in has ended. Press Sign in again.";
+const SIGN_IN_AGAIN_HINT = SIGN_IN_ENDED;
 
 const SIGN_IN_HINTS: Record<AgentProvider, string> = {
   codex: "Run `codex login` to use ChatGPT (Codex).",
