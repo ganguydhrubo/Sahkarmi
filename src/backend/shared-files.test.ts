@@ -33,4 +33,24 @@ describe("SharedFiles", () => {
     expect((await shared.list("Invoices")).directory).toBe("Invoices");
     expect(() => shared.resolve("../../etc/passwd")).toThrow("outside the Shared folder");
   });
+
+  it("shows the files sent with messages by their own names, not folders of message ids", async () => {
+    const root = await mkdtemp(join(tmpdir(), "sahkarmi-shared-"));
+    roots.push(root);
+    const sent = join(root, "Transfers", "bc4fe8a2-1967-4675-bf67-9ccfeb55309d");
+    await mkdir(sent, { recursive: true });
+    await writeFile(join(sent, "exams.csv"), "a,b\n");
+    await mkdir(join(root, "Transfers", "Old orders"));
+    const shared = new SharedFiles(root);
+
+    const { entries } = await shared.list("Transfers");
+    expect(entries.map(({ kind, name, path }) => ({ kind, name, path }))).toEqual([
+      { kind: "directory", name: "Old orders", path: "Transfers/Old orders" },
+      {
+        kind: "file",
+        name: "exams.csv",
+        path: "Transfers/bc4fe8a2-1967-4675-bf67-9ccfeb55309d/exams.csv",
+      },
+    ]);
+  });
 });

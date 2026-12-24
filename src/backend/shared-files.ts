@@ -5,6 +5,9 @@ import type { SharedFileEntry, SharedFolderListing } from "../shared/ipc";
 
 const MAX_ENTRIES = 500;
 
+/** Files sent with a message lie in Transfers, in a folder named by the message's id. */
+const MESSAGE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /** Browses the Shared folder of the workspace on screen; its coworkers read and write there. */
 export class SharedFiles {
   readonly #rootNow: () => string;
@@ -38,21 +41,29 @@ export class SharedFiles {
   async list(directory = ""): Promise<SharedFolderListing> {
     await mkdir(this.#root, { recursive: true, mode: 0o700 });
     const absolute = this.resolve(directory);
-    const dirents = await readdir(absolute, { withFileTypes: true });
     const entries: SharedFileEntry[] = [];
-    for (const dirent of dirents) {
-      if (dirent.name.startsWith(".") || entries.length >= MAX_ENTRIES) continue;
-      if (!dirent.isFile() && !dirent.isDirectory()) continue;
-      const stats = await lstat(join(absolute, dirent.name)).catch(() => null);
-      if (!stats) continue;
-      entries.push({
-        name: dirent.name,
-        path: toPosix(relative(this.#root, join(absolute, dirent.name))),
-        kind: dirent.isDirectory() ? "directory" : "file",
-        size: dirent.isDirectory() ? 0 : stats.size,
-        modifiedAt: stats.mtime.toISOString(),
-      });
-    }
+    const look = async (folder: string, unpack: boolean): Promise<void> => {
+      for (const dirent of await readdir(folder, { withFileTypes: true })) {
+        if (dirent.name.startsWith(".") || entries.length >= MAX_ENTRIES) continue;
+        if (!dirent.isFile() && !dirent.isDirectory()) continue;
+        const path = join(folder, dirent.name);
+        // An id says nothing to the owner: what was sent stands in the list itself.
+        if (unpack && dirent.isDirectory() && MESSAGE_ID.test(dirent.name)) {
+          await look(path, false).catch(() => {});
+          continue;
+        }
+        const stats = await lstat(path).catch(() => null);
+        if (!stats) continue;
+        entries.push({
+          name: dirent.name,
+          path: toPosix(relative(this.#root, path)),
+          kind: dirent.isDirectory() ? "directory" : "file",
+          size: dirent.isDirectory() ? 0 : stats.size,
+          modifiedAt: stats.mtime.toISOString(),
+        });
+      }
+    };
+    await look(absolute, relative(this.#root, absolute) === "Transfers");
     entries.sort((left, right) =>
       left.kind === right.kind
         ? right.modifiedAt.localeCompare(left.modifiedAt)
