@@ -7126,34 +7126,46 @@ html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::af
   height: 18px;
 }
 
-/* The foot: the AI usage on its own line, then Support, Help and Settings with their words. */
+/* The foot: the AI usage on its own line, then Updates, Support, Help and Settings with their
+   words, two in a row in the same boxes as the places above (owner, 24 Dec). */
 .app-frame-column-nav .column-nav-footer {
-  flex-wrap: wrap;
-  gap: 2px;
-  padding-inline: 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: calc(var(--space-1) / 2);
+  padding-inline: var(--space-1);
 }
 
 .app-frame-column-nav .column-nav-footer > .usage-rings,
 .app-frame-column-nav .column-nav-footer > :first-child:not(.simple-rail-place, .simple-rail-more) {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
 }
 
-.app-frame-column-nav .column-nav-footer > .simple-rail-place {
+.app-frame-column-nav .column-nav-footer .simple-rail-place {
   display: flex;
-  width: auto;
+  width: 100%;
+  height: auto;
   min-width: 0;
-  flex: 1 1 auto;
-  place-content: center;
+  min-height: 34px;
+  justify-content: flex-start;
   align-items: center;
-  gap: 5px;
-  padding: 0 3px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  line-height: 1.15;
 }
 
-.app-frame-column-nav .column-nav-footer > .simple-rail-place > span:not(.rail-badge) {
+.app-frame-column-nav .column-nav-footer .simple-rail-place .rail-nav-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+}
+
+.app-frame-column-nav .column-nav-footer .simple-rail-place > span:not(.rail-badge) {
   position: static;
   width: auto;
   height: auto;
   clip-path: none;
+  translate: none;
 }
 
 /* Rows are centred here, so the label needs no 2 px nudge of its own. */

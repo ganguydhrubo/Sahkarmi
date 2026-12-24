@@ -78,3 +78,5 @@ html[data-vt="screen"]::view-transition-old(main-screen)  # A7 (24 Dec): the new
 html[data-vt="toast"]::view-transition-new(undo-toast)  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
 keyframes vt-fade-out  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
 keyframes vt-rise  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+.app-frame-column-nav .column-nav-footer > .simple-rail-place  # the foot's boxes now take in Support too (owner, 24 Dec), one rule without ">"
+.app-frame-column-nav .column-nav-footer > .simple-rail-place > span:not(.rail-badge)  # same rule, now without ">"
