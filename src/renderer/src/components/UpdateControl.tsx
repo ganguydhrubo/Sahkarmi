@@ -14,6 +14,8 @@ export function UpdateControl(props: { status: UpdateStatus; onAction: () => Pro
     const reason = updateReasonWord(failure.reason, failure.code);
     if (failure.where === "check") return updateWord("check", { reason });
     if (failure.where === "download") return updateWord("download", { reason });
+    // The service's own sentence is English and carries the raw reason (A20 point 1).
+    if (failure.where === "install") return updateWord("install");
     return message;
   };
   const label = () => {

@@ -30,6 +30,17 @@ it("says why in plain words, not the raw text", () => {
   expect(screen.queryByText("raw english text")).toBeNull();
 });
 
+it("says in the app's language that the installer did not start, without the raw text (A20)", () => {
+  render(() => (
+    <UpdateControl
+      status={{ ...STATUS, failure: { where: "install", reason: "install-did-not-start" } }}
+      onAction={async () => undefined}
+    />
+  ));
+  expect(screen.getByRole("status").textContent).toContain("The update was not installed.");
+  expect(screen.queryByText("raw english text")).toBeNull();
+});
+
 it("shows where the copy came from and how the last try ended (A15 point 5)", () => {
   render(() => (
     <UpdateFacts
