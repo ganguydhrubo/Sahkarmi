@@ -428,6 +428,46 @@ describe("coworker use", () => {
     expect(api.seen.filter((line) => line.startsWith("POST"))).toHaveLength(1);
   });
 
+  it("keeps the owner's yes when a full minute or a missing key stops the call (A6)", async () => {
+    const { service, id, secrets, approvals, created, api } = await activeWeather();
+    await service.setAccess(id, { everyone: true, ceo: false, botIds: [], workspaceIds: [] });
+    const call = { api: id, method: "POST", path: "/data/2.5/alerts", body: { city: "Kolkata" } };
+    const posts = () => api.seen.filter((line) => line.startsWith("POST")).length;
+    await service.handleTool("bot-a", "call_api", call);
+    const ticket = created[0] as string;
+    await approvals.decide({ approvalId: ticket, decision: "approved", decidedBy: "desktop" });
+    const approved = { ...call, approval_id: ticket };
+
+    const key = (await secrets.get(secretName(id))) as string;
+    await secrets.delete(secretName(id));
+    const noKey = await service.handleTool("bot-a", "call_api", approved);
+    expect(noKey.text).toContain("cannot be read on this PC");
+    expect(approvals.get(ticket)?.usedAt ?? null).toBeNull();
+    expect(posts()).toBe(0);
+
+    // The key is back: the same yes still works, and only once.
+    await secrets.set(secretName(id), key);
+    expect((await service.handleTool("bot-a", "call_api", approved)).success).toBe(true);
+    expect(approvals.get(ticket)?.usedAt).toBeTruthy();
+    expect((await service.handleTool("bot-a", "call_api", approved)).text).toContain(
+      "already used",
+    );
+    expect(posts()).toBe(1);
+
+    await service.handleTool("bot-a", "call_api", call);
+    const second = created[1] as string;
+    await approvals.decide({ approvalId: second, decision: "approved", decidedBy: "desktop" });
+    let full = "";
+    for (let tries = 0; tries < 200 && !full.includes("calls a minute"); tries += 1) {
+      const read = { api: id, path: "/data/2.5/weather", params: { q: "Goa" } };
+      full = (await service.handleTool("bot-a", "call_api", read)).text;
+    }
+    const late = await service.handleTool("bot-a", "call_api", { ...call, approval_id: second });
+    expect(late.text).toContain("calls a minute");
+    expect(approvals.get(second)?.usedAt ?? null).toBeNull();
+    expect(posts()).toBe(1);
+  });
+
   it("reading calls never ask for approval", async () => {
     const { service, id, created } = await activeWeather();
     await service.setAccess(id, { everyone: true, ceo: false, botIds: [], workspaceIds: [] });
