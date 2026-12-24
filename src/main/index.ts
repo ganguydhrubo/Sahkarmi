@@ -315,6 +315,7 @@ import {
   removeOrphanPartitions,
   removeOrphanProfilePartitions,
 } from "./storage-cleanup";
+import { holdOpens } from "./test-copy";
 import { handleTrusted } from "./trusted-ipc";
 import { isTrustedRendererUrl } from "./trusted-renderer";
 import { updateAtStart } from "./update-at-start";
@@ -389,6 +390,9 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const appLog = new AppLog(app.getPath("userData"));
+holdOpens(shell, process.env, (what, target) =>
+  appLog.write("info", `not opened: ${what}`, target),
+);
 
 // Graphics driver resets (Windows) must not close Sahkarmi; see gpu-guard.ts.
 if (
