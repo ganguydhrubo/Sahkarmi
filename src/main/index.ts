@@ -67,6 +67,7 @@ import { attachContextMenu } from "../backend/context-menu";
 import { MAX_INSTRUCTIONS_CHARS } from "../backend/coworker-instructions";
 import { CustomSkills, parseSkillMarkdown } from "../backend/custom-skills";
 import { databaseError } from "../backend/database-error";
+import { databasesReady } from "../backend/database-ready";
 import { Desk } from "../backend/desk";
 import { DesktopHost, type DesktopHostLike } from "../backend/desktop/desktop-host";
 import { DesktopMacHost, type MacDesktopPermission } from "../backend/desktop/desktop-mac-host";
@@ -4368,6 +4369,9 @@ if (!hasSingleInstanceLock) {
             appLog.write("info", "browser caches set aside to free space", renamed);
         })
         .catch(() => undefined);
+      await databasesReady(app.getPath("userData"), (message) =>
+        appLog.write("warn", "databases", message),
+      );
       const store = new BotStore(app.getPath("userData"), homedir());
       await store.initialize();
       // Cache trim, step 1: a minute after the window shows, in the background, delete what was

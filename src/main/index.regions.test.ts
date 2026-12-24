@@ -377,6 +377,7 @@ vi.mock("../backend/intelligence/error-signature", () => h.mod("error-signature"
 vi.mock("../backend/intelligence/intelligence-service", () => h.mod("intelligence-service"));
 vi.mock("../backend/json-file", () => h.mod("json-file"));
 vi.mock("../backend/knowledge/knowledge-host", () => h.mod("knowledge-host"));
+vi.mock("../backend/database-ready", () => h.mod("database-ready"));
 vi.mock("../backend/engine-guard", () => h.mod("engine-guard"));
 vi.mock("../backend/leftover-processes", () => h.mod("leftover-processes"));
 vi.mock("../backend/login-vault", () => h.mod("login-vault"));
