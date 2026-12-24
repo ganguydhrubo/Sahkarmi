@@ -18,6 +18,7 @@ import type { OrchestratorRun } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { type MessageKey, t } from "../i18n";
 import { language, speechLocale } from "../preferences";
+import { appNote } from "./app-note-words";
 import LearnedWeek from "./LearnedWeek";
 
 /**
@@ -270,7 +271,7 @@ export function IntelligenceSettings() {
                 </p>
               </Show>
               <h3>{t("intelRoutingTitle")}</h3>
-              <p class="settings-meta">{current().routing.verdict}</p>
+              <p class="settings-meta">{appNote(current().routing.verdict)}</p>
               <p class="settings-meta">
                 {t("intelStorage", {
                   outcomes: String(current().storage.outcomes),

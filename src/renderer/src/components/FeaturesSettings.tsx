@@ -9,6 +9,7 @@ import { errorText } from "../failure-note";
 import { applyFeatures, features } from "../features";
 import { type MessageKey, t } from "../i18n";
 import { showToast } from "../toast";
+import { appNote } from "./app-note-words";
 import { BudgetSettingsPanel } from "./BudgetSettingsPanel";
 import { EngineSettingsPanel } from "./EngineSettingsPanel";
 
@@ -41,7 +42,12 @@ export function FeaturesSettings() {
   const [query, setQuery] = createSignal("");
   const matches = (feature: { name: string; description: string }) => {
     const words = query().trim().toLocaleLowerCase();
-    return !words || `${feature.name} ${feature.description}`.toLocaleLowerCase().includes(words);
+    return (
+      !words ||
+      `${feature.name} ${feature.description} ${appNote(feature.name)} ${appNote(feature.description)}`
+        .toLocaleLowerCase()
+        .includes(words)
+    );
   };
   const [manifest, setManifest] = createSignal("");
   const [preview, setPreview] = createSignal<FeatureManifestPreview | null>(null);
@@ -119,7 +125,7 @@ export function FeaturesSettings() {
                   {(feature) => (
                     <li class="feature-row">
                       <div>
-                        <strong>{feature.name}</strong>
+                        <strong>{appNote(feature.name)}</strong>
                         {/* Only a feature that is not simply available says so (design). */}
                         <Show when={feature.availability !== "available"}>
                           <span
@@ -128,7 +134,7 @@ export function FeaturesSettings() {
                             {t(AVAILABILITY_KEYS[feature.availability])}
                           </span>
                         </Show>
-                        <p>{feature.description}</p>
+                        <p>{appNote(feature.description)}</p>
                         <Show when={feature.reason}>
                           <small>{feature.reason}</small>
                         </Show>
@@ -148,7 +154,7 @@ export function FeaturesSettings() {
                           role="switch"
                           class="feature-switch"
                           aria-checked={feature.enabled}
-                          aria-label={feature.name}
+                          aria-label={appNote(feature.name)}
                           onClick={() => {
                             // The switch flips at once (P1-9); a failed save flips it back.
                             const before = features();

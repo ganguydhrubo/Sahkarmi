@@ -286,6 +286,14 @@ export function SettingsView(props: SettingsViewProps) {
     }
   }
 
+  // The list is longer than its box: the chosen line is always in view, however it was chosen.
+  createEffect(() => {
+    const id = `settings-tab-${section()}`;
+    queueMicrotask(() =>
+      document.getElementById(id)?.scrollIntoView?.({ block: "nearest", inline: "nearest" }),
+    );
+  });
+
   function select(next: SettingsSection) {
     setSection(next);
     try {

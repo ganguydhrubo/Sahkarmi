@@ -233,6 +233,7 @@ export function McpSettings(props: { query?: string; brief?: boolean } = {}) {
           <span>{t("mcpPasteLabel")}</span>
           <textarea
             ref={pasteBox}
+            dir="ltr"
             rows={6}
             spellcheck={false}
             placeholder={

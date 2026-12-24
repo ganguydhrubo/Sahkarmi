@@ -6,6 +6,7 @@ import type {
 } from "../../../shared/ipc";
 import { errorText } from "../failure-note";
 import { sizeLabel } from "../live-voice";
+import { appNote } from "./app-note-words";
 import { lt } from "./live-text";
 
 type Policy = PermissionPolicyState;
@@ -138,7 +139,7 @@ export default function HandsOnEngineRow(props: {
             <span>
               <strong>{lt("hoShortcut")}</strong>
               <small>
-                {current().problem ??
+                {(current().problem ? appNote(current().problem ?? "") : null) ??
                   lt("hoShortcutHint", { stop: keysLabel(current().stopAccelerator) })}
               </small>
             </span>

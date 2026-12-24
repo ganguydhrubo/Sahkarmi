@@ -11,6 +11,7 @@ import { errorText } from "../failure-note";
 import { t, tCount } from "../i18n";
 import { speechLocale as localeTag } from "../preferences";
 import { AiCostByTask } from "./AiCostByTask";
+import { appNote } from "./app-note-words";
 import { DataLabel } from "./DataLabel";
 import { ProviderLogo } from "./ProviderLogo";
 
@@ -135,7 +136,7 @@ export function ModelUsageView(props: { bots: BotProfile[]; workspaceId?: string
                   <ul class="usage-quiet-list">
                     <For each={quiet()}>
                       {(summary) => (
-                        <li class="usage-quiet-item" title={summary.limitsNote}>
+                        <li class="usage-quiet-item" title={appNote(summary.limitsNote)}>
                           <ProviderLogo provider={summary.provider} size={16} />
                           <span class="usage-quiet-name">{PROVIDER_LABELS[summary.provider]}</span>
                           <span class={`usage-connection usage-connection-${summary.connection}`}>
@@ -341,7 +342,7 @@ function ProviderCard(props: { summary: ProviderUsageSummary }) {
         </h3>
         <Show
           when={summary().limits.length > 0}
-          fallback={<p class="usage-unavailable">{summary().limitsNote}</p>}
+          fallback={<p class="usage-unavailable">{appNote(summary().limitsNote)}</p>}
         >
           <ul class="usage-windows">
             <For each={summary().limits}>{(window) => <LimitRow window={window} />}</For>
@@ -397,7 +398,7 @@ function ProviderCard(props: { summary: ProviderUsageSummary }) {
 
       <footer class="usage-card-foot">
         <Show when={summary().limits.length > 0}>
-          <span>{summary().limitsNote}</span>
+          <span>{appNote(summary().limitsNote)}</span>
         </Show>
         <Show when={summary().tokens30d !== null}>
           <span>{t("usageTokensHint")}</span>

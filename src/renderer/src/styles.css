@@ -6871,7 +6871,7 @@ textarea {
 }
 
 .storage-size {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -12756,8 +12756,15 @@ fieldset.memory-filters {
 
 .performance-table {
   width: 100%;
+  overflow-wrap: normal;
   border-collapse: collapse;
   font-size: 0.9em;
+}
+
+/* Folder names, commands and code read from the left in Arabic and Hebrew too. */
+html[dir="rtl"] code {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 .performance-table th,
