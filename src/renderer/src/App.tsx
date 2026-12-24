@@ -62,6 +62,7 @@ import { registerAppCommands } from "./app-commands";
 import { stableApprovals } from "./approval-list";
 import { looksBig, wantsOneCoworker } from "./big-job";
 import { createBotView } from "./bot-view";
+import { type ChatChange, chatChangesFor } from "./chat-changes";
 import { chatsToShorten, noteOpened, TAIL_LINES } from "./chat-keep";
 import { allCommands, paletteRequest } from "./commands";
 import { AiStartLine } from "./components/AiStartLine";
@@ -719,8 +720,7 @@ export function App() {
   const [takeover, setTakeover] = createSignal<BrowserTakeoverState>(EMPTY_TAKEOVER);
   const [secureInputs, setSecureInputs] = createSignal<SecureInputRequest[]>([]);
   const [permissionAsks, setPermissionAsks] = createSignal<BrowserPermissionAsk[]>([]);
-  const pendingConversationChanges: Array<{ botId: string; revision: number; apply: () => void }> =
-    [];
+  let pendingConversationChanges: ChatChange[] = [];
   /**
    * The last chat snapshot per coworker, kept up to date by per-message updates, so a tool step
    * changes one message instead of the main process sending the whole chat again.
@@ -1405,16 +1405,26 @@ export function App() {
     });
   }
 
-  /** Queues a chat change; every queued change runs together on the next frame. */
-  function scheduleConversationChange(botId: string, revision: number, apply: () => void) {
-    pendingConversationChanges.push({ botId, revision, apply });
-    if (conversationFrame !== undefined) return;
+  /** Queues a chat change; the small ones run together on the next frame (chat-changes.ts). */
+  function scheduleConversationChange(
+    botId: string,
+    revision: number,
+    apply: () => void,
+    whole = false,
+  ) {
+    pendingConversationChanges.push({ botId, revision, apply, whole });
+    nextConversationFrame();
+  }
+  function nextConversationFrame() {
+    if (conversationFrame !== undefined || pendingConversationChanges.length === 0) return;
     conversationFrame = requestAnimationFrame(() => {
       conversationFrame = undefined;
-      const due = pendingConversationChanges.splice(0, pendingConversationChanges.length);
+      const { now, later } = chatChangesFor(pendingConversationChanges, activeBotId());
+      pendingConversationChanges = later;
       batch(() => {
-        for (const change of due) change.apply();
+        for (const change of now) change.apply();
       });
+      nextConversationFrame();
     });
   }
 
@@ -1426,9 +1436,8 @@ export function App() {
         pendingConversationChanges.splice(index, 1);
       }
     }
-    scheduleConversationChange(snapshot.botId, snapshot.revision, () =>
-      applyConversation(snapshot),
-    );
+    const apply = () => applyConversation(snapshot);
+    scheduleConversationChange(snapshot.botId, snapshot.revision, apply, true);
   }
 
   function applyConversationDelta(event: Extract<AgentEvent, { type: "conversation-delta" }>) {
