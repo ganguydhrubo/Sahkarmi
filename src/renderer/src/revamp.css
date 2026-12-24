@@ -7183,6 +7183,18 @@ html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::af
   line-height: 15px;
 }
 
+/* In the foot the icon has no fixed place, so the count stands after its word, never over it. */
+.app-frame-column-nav .column-nav-footer > .simple-rail-place > .rail-badge {
+  position: static;
+  margin: 0;
+}
+
+/* The whole box shows the focus (above): a second ring round the text alone cut through it. */
+.app-frame .home-view .home-ask textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .message-details summary {
   width: fit-content;
   color: var(--text-secondary);
