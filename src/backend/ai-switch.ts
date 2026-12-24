@@ -413,6 +413,7 @@ export interface CoverRecord {
   /** The model that covers for it. A model the owner picked meanwhile wins. */
   coveringModel: string;
   since: string;
+  /** 0: it covers one message, and the next one goes back. */
   stayUntil: number;
 }
 

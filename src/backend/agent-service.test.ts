@@ -2268,6 +2268,21 @@ describe.sequential("AgentService", () => {
       expect(events.some((event) => event.type === "notice" && event.code === "ai_switched")).toBe(
         false,
       );
+      // The promise holds over a restart: the app closed before the next message came.
+      const own = "gpt";
+      await eventually(
+        () => !service?.listBots().find((bot) => bot.id === "chief")?.model.startsWith(own),
+      );
+      await service.stop();
+      process.env.SAHKARMI_FAKE_FAIL_TURNS = "";
+      const later = openStores();
+      service = new AgentService(later.store, later.mailbox, quietBrowser());
+      await service.initialize();
+      await service.sendMessage({ botId: "chief", text: "And the next one" });
+      await eventually(
+        () =>
+          service?.listBots().find((bot) => bot.id === "chief")?.model.startsWith(own) === true,
+      );
     } finally {
       setTransientRetryDelaysForTests();
     }

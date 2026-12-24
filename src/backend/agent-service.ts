@@ -10402,17 +10402,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     const cover = { ...own, fallbackModel: model, ...(stayUntil ? { stayUntil } : {}) };
     this.#ownRuntime.set(bot.id, cover);
-    if (cover.stayUntil) {
-      // Kept on disk, so a restart does not leave the coworker on the backup AI for good.
-      await this.#aiSwitch.setCover(bot.id, {
-        model: cover.model,
-        reasoningEffort: cover.reasoningEffort,
-        threadId: cover.threadId,
-        coveringModel: model,
-        since: cover.since ?? new Date().toISOString(),
-        stayUntil: cover.stayUntil,
-      });
-    }
+    // Kept on disk, so a restart does not leave the coworker on the backup AI for good.
+    await this.#aiSwitch.setCover(bot.id, {
+      model: cover.model,
+      reasoningEffort: cover.reasoningEffort,
+      threadId: cover.threadId,
+      coveringModel: model,
+      since: cover.since ?? new Date().toISOString(),
+      stayUntil: cover.stayUntil ?? 0,
+    });
   }
 
   /**
@@ -10615,7 +10613,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // is back, so every message does not first fail on the used-up AI.
     if (own.stayUntil && Date.now() < own.stayUntil && bot.model === own.fallbackModel) return;
     this.#ownRuntime.delete(botId);
-    if (own.stayUntil) await this.#aiSwitch.setCover(botId, null);
+    await this.#aiSwitch.setCover(botId, null);
     if (bot.model !== own.fallbackModel) return;
     const covering = providerForBot(bot);
     const since = own.since;
