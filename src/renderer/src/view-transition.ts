@@ -1,47 +1,31 @@
 /**
- * P2-10: a short cross-fade when the screen changes, Ctrl+K opens, an approval is decided or a
- * toast appears, with the browser's View Transitions. Only the parts named in motion.css move;
- * the rail and the coworker list stay still. With "reduce motion" on, or without the API (tests),
- * the change simply happens.
+ * P2-10: a short soft rise when the screen changes, Ctrl+K opens, an approval is decided or a
+ * toast appears. Only the new part moves; the rail and the coworker list stay still. With "reduce
+ * motion" on, or without the API (tests), the change simply happens.
+ *
+ * It is an animation of that one part, not the browser's View Transitions: those took a picture
+ * of the window and restyled all of it, twice, at each change of screen, which held the window
+ * for about 100 ms while coworkers were writing (A7).
  */
-type TransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => {
-    finished: Promise<void>;
-    ready?: Promise<void>;
-    updateCallbackDone?: Promise<void>;
-  };
-};
-
-/** The kind of change, so motion.css can pick its animation (html[data-vt="..."]). */
-export type TransitionKind = "screen" | "palette" | "approval" | "toast";
-
-let running = false;
+const PART = {
+  screen: ".center-view",
+  palette: ".global-search",
+  toast: ".undo-toast",
+  approval: ".approval-dock, .approvals-view",
+} as const;
+export type TransitionKind = keyof typeof PART;
 
 export function withTransition(kind: TransitionKind, update: () => void): void {
-  const doc = document as TransitionDocument;
-  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  // One at a time: a second change during a transition just happens.
-  if (!doc.startViewTransition || reduced || running) {
-    update();
-    return;
-  }
-  running = true;
-  document.documentElement.dataset.vt = kind;
-  try {
-    const transition = doc.startViewTransition(update);
-    // A transition cut short by the next click rejects "ready" with "Transition was aborted";
-    // the screen still changed, so that is not an error anyone should see in the console.
-    transition.ready?.catch(() => undefined);
-    transition.updateCallbackDone?.catch(() => undefined);
-    void transition.finished
-      .catch(() => undefined)
-      .finally(() => {
-        running = false;
-        delete document.documentElement.dataset.vt;
-      });
-  } catch {
-    running = false;
-    delete document.documentElement.dataset.vt;
-    update();
-  }
+  const before = document.querySelector(PART[kind]);
+  update();
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const part = document.querySelector(PART[kind]);
+  // A screen still being loaded shows the old one: nothing new to bring in yet.
+  if (!part?.animate || (part === before && kind !== "approval")) return;
+  const from =
+    kind === "approval" ? { opacity: 0.4 } : { opacity: 0, transform: "translateY(6px)" };
+  part.animate([from, {}], {
+    duration: kind === "screen" ? 180 : 160,
+    easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+  });
 }

@@ -69,3 +69,12 @@ media (max-height: 780px)  # A13 points 3 to 5 (1caf2997): the menu shows two pl
 .composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar > .voice-recorder  # A7 (23 Dec): the + button sits in .plus-anchor, so this never matched; it only cost time
 .composer:has(> .composer-toolbar > .composer-more[aria-expanded="false"]) > .composer-toolbar > :is(.composer-more  # A7 (23 Dec): the + button sits in .plus-anchor, so this never matched; it only cost time
 .composer-icon-button:not(.voice-input-button))  # A7 (23 Dec): second half of the same dead rule, split at its comma
+::view-transition-group(*)  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+::view-transition-new(root)  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+::view-transition-old(root)  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+html[data-vt="palette"]::view-transition-new(cmd-palette)  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+html[data-vt="screen"]::view-transition-new(main-screen)  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+html[data-vt="screen"]::view-transition-old(main-screen)  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+html[data-vt="toast"]::view-transition-new(undo-toast)  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+keyframes vt-fade-out  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
+keyframes vt-rise  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
