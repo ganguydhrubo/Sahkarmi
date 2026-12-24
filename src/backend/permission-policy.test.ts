@@ -663,6 +663,24 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
 });
 
 describe("the default answer to 'How much should coworkers ask?' (A14)", () => {
+  it("keeps how much coworkers ask, and the extra switches, over a restart", async () => {
+    const root = await mkdtemp(join(tmpdir(), "sahkarmi-ask-style-"));
+    try {
+      const service = new PermissionService(root);
+      await service.initialize();
+      for (const style of ["least", "every"] as const) {
+        await service.setAskStyle(style);
+        await service.setProtection("system", true);
+        const again = new PermissionService(root);
+        await again.initialize();
+        expect(again.get().askStyle).toBe(style);
+        expect(again.get().protections).toEqual(["system"]);
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("a new install starts on Least; an existing setup without the field stays Balanced", async () => {
     const fresh = await mkdtemp(join(tmpdir(), "sahkarmi-ask-"));
     try {

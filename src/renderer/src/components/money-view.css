@@ -93,6 +93,11 @@
   align-items: baseline;
 }
 
+.money-list details {
+  flex: 1;
+  min-width: 0;
+}
+
 .money-list summary {
   cursor: pointer;
 }

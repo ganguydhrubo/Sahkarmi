@@ -483,6 +483,8 @@ export class PermissionService {
       grants: this.#policy.grants,
       autoMode: this.#policy.autoMode,
       askLess: this.#policy.askLess === true,
+      askStyle: this.#policy.askStyle ?? "balanced",
+      protections: [...(this.#policy.protections ?? [])],
       desktopEngine: this.#policy.desktopEngine ?? "standard",
       allowCounts: { ...this.#allowCounts },
     });
