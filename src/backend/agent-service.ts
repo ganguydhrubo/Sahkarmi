@@ -124,6 +124,7 @@ import {
   finiteNumberOrNull,
   isArchivedThreadError,
   isDynamicToolCall,
+  isLostSessionError,
   isNonActionableCodexWarning,
   isRequestTimeout,
   isStringList,
@@ -5057,7 +5058,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return joinThreadHistory(older, messages);
   }
 
-  /** One request on the coworker's thread; an archived Codex thread is restored and asked again. */
+  /**
+   * One request on the coworker's thread. An archived Codex thread is restored, and a chat the
+   * AI's program has let go of is opened again; then the request is asked once more.
+   */
   async #requestWithArchivedThreadRecovery<T>(
     bot: BotSummary,
     client: AgentClient,
@@ -5067,7 +5071,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     try {
       return await client.request<T>(method, params);
     } catch (error) {
-      if (!isArchivedThreadError(error)) throw error;
+      if (!isArchivedThreadError(error) && !isLostSessionError(error)) throw error;
       await this.#resumeThread(bot, client);
       return client.request<T>(method, params);
     }

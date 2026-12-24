@@ -69,6 +69,11 @@ export function isArchivedThreadError(error: unknown): boolean {
   return error instanceof AppServerError && /\bis archived\b/i.test(error.message);
 }
 
+/** The AI's program no longer holds a chat Sahkarmi had opened in it (closed or restarted). */
+export function isLostSessionError(error: unknown): boolean {
+  return error instanceof Error && /^Unknown .+ session: /.test(error.message);
+}
+
 /** The shape of an `item/tool/call` request's params. */
 export function isDynamicToolCall(value: unknown): value is DynamicToolCallParams {
   return (

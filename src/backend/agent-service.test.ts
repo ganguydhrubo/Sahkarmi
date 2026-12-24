@@ -4689,6 +4689,7 @@ const handlers = {
   },
   "thread/resume": (request) => {
     const id = request.params.threadId;
+    state.reopened = true;
     if (state.archived) refuse(request.id, -32600, "session " + id + " is archived. Run codex unarchive " + id + " to unarchive it first.");
     else answer(request.id, { thread: { id, turns: [] } });
   },
@@ -4697,7 +4698,14 @@ const handlers = {
     answer(request.id, { thread: { id: request.params.threadId, turns: [] } });
   },
   "thread/read": readThread,
-  "turn/start": startTurn,
+  "turn/start": (request) => {
+    // The AI's program let go of the chat after Sahkarmi had opened it.
+    if (env.SAHKARMI_FAKE_LOST_SESSION === "1" && !state.reopened) {
+      refuse(request.id, -32600, "Unknown GitHub Copilot session: " + request.params.threadId);
+      return;
+    }
+    startTurn(request);
+  },
   "thread/compact/start": compactThread,
   "turn/steer": (request) => {
     const turn = state.turns.get(request.params.expectedTurnId);
@@ -5878,6 +5886,21 @@ describe.sequential("AgentService wire protocol, queue and recovery", () => {
         (event) => event.type === "error" && event.message.includes("is archived"),
       ),
     ).toEqual([]);
+  });
+
+  it("opens a chat again when the AI's program has let go of it, and the message still runs", async () => {
+    process.env.SAHKARMI_FAKE_LOST_SESSION = "1";
+    try {
+      const { target, seen } = await readyService();
+      await target.sendMessage({ botId: "chief", text: "Note the vendor list" });
+      await eventually(() => statusOf(target, "chief") === "running");
+      expect(await sent("thread/resume")).toHaveLength(1);
+      expect(
+        seen.filter((event) => event.type === "error" && /Unknown .* session/.test(event.message)),
+      ).toEqual([]);
+    } finally {
+      delete process.env.SAHKARMI_FAKE_LOST_SESSION;
+    }
   });
 
   it("deletes an idle coworker but refuses one with work under way", async () => {
