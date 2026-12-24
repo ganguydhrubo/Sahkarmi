@@ -170,6 +170,22 @@ describe("invoices", () => {
     expect(found()).toEqual([]);
   });
 
+  it("a supplier's bill entered twice, one row under the other, is said", async () => {
+    const row = "R-2,2026-10-06,Delta Paper,PO-2,Boxes,50,4.00";
+    await add(
+      "Purchase orders.csv",
+      "Order number,Date,Supplier,Item,Quantity,Price",
+      "PO-2,2026-10-02,Delta Paper,Boxes,50,4.00",
+    );
+    await add(
+      "Purchase invoices.csv",
+      "Invoice number,Date,Supplier,Order,Item,Quantity,Price",
+      row,
+      row,
+    );
+    expect(found()).toEqual([["double", "200", "likely"]]);
+  });
+
   it("an invoice that stands twice in a file and is paid once is not owed", async () => {
     const row = "S1,2026-10-01,2026-10-31,Rose Cafe,1000";
     await add("Sales invoices.csv", SALES, row, row);

@@ -148,6 +148,37 @@ describe("money leaks", () => {
     ]);
   });
 
+  it("the same line twice on one bill is said, unless the order or the delivery explains it", () => {
+    const boxes = line("Boxes", "50", "4");
+    const bill = (ref: string | null) =>
+      doc("invoice", "purchase", "R-2", { ref, total: "400", lines: [boxes, { ...boxes }] });
+    const order = (quantity: string, price = "4") =>
+      doc("order", "purchase", "PO-2", { lines: [line("Boxes", quantity, price)] });
+    expect(look({ docs: [bill("PO-2"), order("50")] }).findings).toMatchObject([
+      { check: "double", sure: "likely", item: "Boxes", open: "200" },
+    ]);
+    expect(look({ docs: [bill(null)] }).findings).toMatchObject([
+      { check: "double", sure: "look", open: "200" },
+    ]);
+    expect(look({ docs: [bill("PO-2"), order("100")] }).findings).toEqual([]);
+    // The second line is counted whole; its price is not counted once more.
+    expect(brief(look({ docs: [bill("PO-2"), order("50", "3")] }).findings)).toEqual([
+      ["double", "R-2", "200"],
+      ["price-above", "R-2+PO-2", "50"],
+    ]);
+    const came = doc("delivery", "purchase", "D-2", {
+      ref: "PO-2",
+      lines: [line("Boxes", "50", "4")],
+    });
+    expect(brief(look({ docs: [bill("PO-2"), order("50"), came] }).findings)).toEqual([
+      ["quantity", "R-2+D-2", "200"],
+    ]);
+    const credit = doc("credit", "purchase", "CN-2", { ref: "R-2", total: "200" });
+    expect(brief(look({ docs: [bill("PO-2"), order("50"), credit] }).findings)).toEqual([
+      ["double", "R-2", "0"],
+    ]);
+  });
+
   it("the same goods on one day under two numbers: a look, but not for two orders", () => {
     const bill = (number: string, ref: string | null) =>
       doc("invoice", "purchase", number, { ref, total: "40", lines: [line("Nail", "4", "10")] });

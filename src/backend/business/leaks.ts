@@ -418,6 +418,55 @@ function run(input: LeakInput, sample: boolean) {
     }
   }
 
+  // 1 again: a bill entered twice, one row under the other, reads as one bill with the same line
+  // twice. An order for as much explains it; with delivery papers check 13 has spoken.
+  for (const invoice of have.purchase) {
+    if (settled.has(invoice.id) || invoice.lines.length < 2) continue;
+    const orders = named("order", invoice);
+    const papers = [invoice, ...orders];
+    if (named("delivery", invoice).length > 0) continue;
+    if (papers.some((doc) => answersTo("delivery", doc).length > 0)) continue;
+    const known = new Set<string>();
+    for (const line of invoice.lines) {
+      const key = [
+        itemKey(line.item),
+        line.unit,
+        line.quantity,
+        line.price,
+        line.amount,
+        line.discount,
+      ];
+      const price = netPrice(line);
+      if (!known.has(key.join("|"))) {
+        known.add(key.join("|"));
+        continue;
+      }
+      if (!price || price.lte(0) || !line.quantity || money(line.quantity).lte(0)) continue;
+      const alike = (doc: BusinessDoc) =>
+        doc.lines.filter((other) => itemKey(other.item) === itemKey(line.item));
+      const ordered = orders.flatMap(alike);
+      const billed = sum(alike(invoice).map((other) => other.quantity));
+      if (ordered.some((other) => other.quantity === null || !comparable(other, line))) continue;
+      if (ordered.length > 0 && sum(ordered.map((other) => other.quantity)).gte(billed)) continue;
+      const once = price.times(line.quantity);
+      billedMore.set(line, money(line.quantity));
+      add({
+        check: "double",
+        side: "purchase",
+        part: "line",
+        docs: [invoice],
+        item: line.item,
+        expected: once,
+        found: once.times(2),
+        amount: once,
+        sum: `2 × ${text(once)} − ${text(once)} = ${text(once)}`,
+        sure: ordered.length > 0 ? "likely" : "look",
+        places: [invoice.place, line.place],
+        credits: answersTo("credit", invoice).filter(plainCredit),
+      });
+    }
+  }
+
   const listed = { purchase: terms("price", "purchase"), sale: terms("price", "sale") };
   const contracts = {
     purchase: terms("contract", "purchase").filter((term) => term.rate !== null),
