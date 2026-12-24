@@ -187,10 +187,22 @@ describe("an update that was downloaded but never installed (A15 point 3)", () =
     waiting();
     const attempts = fileInstallAttemptStore(dir);
     attempts.write({ version: "1.2.0", count: 1, at: "", way: "on-quit" });
-    expect(await run().done).toBe(false);
+    const result = { version: "1.2.0", code: 2 };
+    const keepResult = vi.fn();
+    expect(await run({ result: () => result, keepResult }).done).toBe(false);
+    // Not used here, so the window can still say why.
+    expect(keepResult).toHaveBeenCalledWith(result);
     attempts.write({ version: "1.2.0", count: 2, at: "", way: "restart-button" });
     expect(await run().done).toBe(true);
     expect(await run().done).toBe(false);
+  });
+
+  it("tries once when Windows restarted in the middle of an install at closing", async () => {
+    waiting();
+    const attempts = fileInstallAttemptStore(dir);
+    attempts.write({ version: "1.2.0", count: 1, at: "", way: "on-quit" });
+    expect(await run({ result: () => null }).done).toBe(true);
+    expect(await run({ result: () => null }).done).toBe(false);
   });
 
   it("does nothing for an older installer, a running one, or an empty folder", async () => {

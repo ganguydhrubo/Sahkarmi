@@ -264,6 +264,9 @@ describe("install results", () => {
     // The new version, opened by the installer a moment before the helper clears the marker.
     expect(installBusyFile(dir, "0.40.0")).toBeNull();
     expect(existsSync(file)).toBe(true);
+    // Windows started after it was written: its helper is gone, so nobody waits for it.
+    expect(installBusyFile(dir, "0.39.0", Date.now(), Date.now() + 5_000)).toBeNull();
+    writeFileSync(file, "0.40.0");
     // A marker from an install that was cut off (PC switched off) is dropped.
     expect(installBusyFile(dir, "0.39.0", Date.now() + 16 * 60_000)).toBeNull();
     expect(existsSync(file)).toBe(false);

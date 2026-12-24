@@ -353,6 +353,7 @@ import {
   installFailureReason,
   launchWindowsInstaller,
   takeInstallResult,
+  writeInstallResult,
 } from "./windows-installer";
 
 traceStart("main module loaded");
@@ -4122,6 +4123,7 @@ async function installWaitingUpdate(): Promise<boolean> {
     currentVersion: app.getVersion(),
     attempts: fileInstallAttemptStore(data),
     result: () => takeInstallResult(data),
+    keepResult: (result) => writeInstallResult(data, { attempts: 1, ...result }),
     installing: async () =>
       installBusyFile(data, app.getVersion()) !== null || (await findRunningInstaller()) !== null,
     launch: (installer, version) =>

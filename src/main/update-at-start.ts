@@ -50,6 +50,8 @@ export async function updateAtStart(options: {
   launch: (installer: string, version: string) => Promise<void>;
   /** What the helper of the last try left behind; read before a new try takes its place. */
   result?: () => { version: string; code: number } | null;
+  /** Puts a result back that this start does not use, for the words in the window. */
+  keepResult?: (result: { version: string; code: number }) => void;
   showLine: () => void;
 }): Promise<boolean> {
   const { dir, currentVersion, attempts } = options;
@@ -58,8 +60,16 @@ export async function updateAtStart(options: {
   if (!waiting) return false;
   const last = attempts.read();
   const same = last?.version === waiting.version ? last : null;
-  if (same?.atStart || (same && same.count < LAST_RESORT_AFTER)) return false;
+  if (same?.atStart) return false;
   if (await options.installing()) return false;
+  const result = last && !last.told ? (options.result?.() ?? null) : null;
+  // An install at closing that left no result was cut off (Windows restarted right after): it
+  // never had its chance, and nothing else would try again.
+  const cutOff = same?.way === "on-quit" && !same.told && result === null;
+  if (same && same.count < LAST_RESORT_AFTER && !cutOff) {
+    if (result) options.keepResult?.(result);
+    return false;
+  }
   const found = await sha512(waiting.file).catch(() => null);
   if (found !== waiting.expected) {
     // Damaged or gone: never run it; the next check downloads it again.
@@ -67,7 +77,6 @@ export async function updateAtStart(options: {
     await rm(join(dir, "update-info.json"), { force: true }).catch(() => undefined);
     return false;
   }
-  const result = last && !last.told ? (options.result?.() ?? null) : null;
   // That try failed without anyone hearing of it yet: it is counted at the next normal start.
   const earlier =
     last && !last.told && compareVersions(last.version, currentVersion) > 0

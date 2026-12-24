@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { uptime } from "node:os";
 import { dirname, join } from "node:path";
 
 /**
@@ -194,13 +195,16 @@ export function installBusyFile(
   resultDir: string,
   currentVersion: string,
   now = Date.now(),
+  startedAt = Date.now() - uptime() * 1000,
 ): string | null {
   const file = join(resultDir, INSTALL_BUSY_FILE);
   try {
     // The installer opens the new version a moment before the helper removes the marker:
     // the version it was installing is the one asking, so that install is done.
     if (readFileSync(file, "utf8").trim() === currentVersion) return null;
-    if (now - statSync(file).mtimeMs <= INSTALL_BUSY_MAX_AGE_MS) return file;
+    // Left from before Windows started: the helper that wrote it is gone.
+    const written = statSync(file).mtimeMs;
+    if (now - written <= INSTALL_BUSY_MAX_AGE_MS && written >= startedAt) return file;
     rmSync(file, { force: true });
   } catch {}
   return null;
