@@ -326,7 +326,7 @@ export const bn: Dictionary = {
   aboutEmail: "ইমেল",
   aboutFollow: "সহকর্মীকে ফলো করুন",
   aboutBody:
-    "Sahkarmi আপনার কম্পিউটারে চলে। সহকর্মীরা আপনার যুক্ত করা AI ব্যবহার করে; Sahkarmi-র কোনো ক্লাউড অ্যাকাউন্ট নেই।",
+    "Sahkarmi আপনার কম্পিউটারে চলে। সহকর্মীরা আপনার যুক্ত করা AI ব্যবহার করে; Sahkarmi-র কোনো অ্যাকাউন্ট নেই।",
   attribution: "সহকর্মী: আপনার AI টিম।",
   stopAll: "সব সহকর্মীকে থামান",
   role: "ভূমিকা",

@@ -1072,7 +1072,7 @@ const gap: Record<string, string> = {
   tickerStar: "Donnez une étoile à Sahkarmi sur GitHub",
   tickerSupport: "Soutenez-nous sur GitHub",
   aboutBody:
-    "Sahkarmi fonctionne sur votre ordinateur. Les collègues utilisent l’IA que vous connectez ; il n’y a pas de compte cloud Sahkarmi.",
+    "Sahkarmi fonctionne sur votre ordinateur. Les collègues utilisent l’IA que vous connectez ; il n’y a pas de compte Sahkarmi.",
   aboutContact: "Parler au fondateur",
   aboutEmail: "E-mail",
   aboutFollow: "Suivre Sahkarmi",

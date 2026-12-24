@@ -999,7 +999,7 @@ const gap: Record<string, string> = {
   tickerHide: "הסתרת הפס הזה",
   tickerStar: "תנו ל-Sahkarmi כוכב ב-GitHub",
   tickerSupport: "תמכו בנו ב-GitHub",
-  aboutBody: "Sahkarmi רץ על המחשב שלך. עמיתים משתמשים ב-AI שאתה מחבר; אין חשבון ענן של Sahkarmi.",
+  aboutBody: "Sahkarmi רץ על המחשב שלך. עמיתים משתמשים ב-AI שאתה מחבר; אין חשבון של Sahkarmi.",
   aboutContact: "דברו עם המייסד",
   aboutEmail: "אימייל",
   aboutFollow: "עקבו אחרי Sahkarmi",

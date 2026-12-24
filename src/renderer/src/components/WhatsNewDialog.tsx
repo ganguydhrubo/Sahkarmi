@@ -243,7 +243,7 @@ export const RELEASE_FEATURES: Record<string, WhatsNewFeature[]> = {
       icon: "💻",
       badge: "Local",
       title: "Still nothing leaves your computer",
-      desc: "The model is a lookup table that runs inside the app. No cloud, no native code, and it is unloaded again after ten idle minutes.",
+      desc: "The model is a lookup table that runs inside the app. Nothing goes online, no native code, and it is unloaded again after ten idle minutes.",
     },
     {
       icon: "✂️",

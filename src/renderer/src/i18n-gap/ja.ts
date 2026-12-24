@@ -1047,7 +1047,7 @@ const gap: Record<string, string> = {
   tickerStar: "GitHub で Sahkarmi にスターを",
   tickerSupport: "GitHub で応援する",
   aboutBody:
-    "Sahkarmi はあなたのパソコンで動きます。同僚はあなたが接続した AI を使います。Sahkarmi のクラウドアカウントはありません。",
+    "Sahkarmi はあなたのパソコンで動きます。同僚はあなたが接続した AI を使います。Sahkarmi のアカウントはありません。",
   aboutContact: "創業者に連絡",
   aboutEmail: "メール",
   aboutFollow: "Sahkarmi をフォロー",

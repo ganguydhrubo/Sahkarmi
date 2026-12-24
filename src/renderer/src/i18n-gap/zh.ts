@@ -974,7 +974,7 @@ const gap: Record<string, string> = {
   tickerHide: "隐藏此横条",
   tickerStar: "在 GitHub 上给 Sahkarmi 点星",
   tickerSupport: "在 GitHub 上支持我们",
-  aboutBody: "Sahkarmi 运行在你的电脑上。同事使用你连接的 AI；没有 Sahkarmi 云端账号。",
+  aboutBody: "Sahkarmi 运行在你的电脑上。同事使用你连接的 AI；没有 Sahkarmi 账号。",
   aboutContact: "联系创始人",
   aboutEmail: "电子邮件",
   aboutFollow: "关注 Sahkarmi",

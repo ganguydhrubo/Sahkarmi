@@ -80,3 +80,18 @@ describe("Help in all 17 languages (reviewer R2.1, 20 Dec)", () => {
     }
   });
 });
+
+it("never offers or names a Sahkarmi cloud in any language (work order, section 10)", () => {
+  const files = import.meta.glob(["./i18n*.ts", "./i18n-gap/*.ts", "!./i18n.test.ts"], {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>;
+  expect(Object.keys(files).length).toBeGreaterThan(14);
+  const word =
+    /\bcloud(?!flare)|ক্লাউড|क्लाउड|سحاب|облач|クラウド|클라우드|云端|chmur|\bbulut|en la nube|na nuvem|חשבון ענן|בענן/i;
+  const found = Object.entries(files).flatMap(([file, text]) =>
+    text.split("\n").flatMap((line) => (word.test(line) ? [`${file}: ${line.trim()}`] : [])),
+  );
+  expect(found).toEqual([]);
+});

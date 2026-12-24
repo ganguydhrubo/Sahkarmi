@@ -329,7 +329,7 @@ const en = {
   aboutEmail: "Email",
   aboutFollow: "Follow Sahkarmi",
   aboutBody:
-    "Sahkarmi runs on your computer. Coworkers use the AI you connect; there is no Sahkarmi cloud account.",
+    "Sahkarmi runs on your computer. Coworkers use the AI you connect; there is no Sahkarmi account.",
   attribution: "Sahkarmi: your AI coworker team.",
   stopAll: "Stop all coworkers",
   role: "Role",
