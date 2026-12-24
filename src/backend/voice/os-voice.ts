@@ -1,9 +1,8 @@
 import { type ChildProcessWithoutNullStreams, execFile, spawn } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { runOffThread } from "../off-thread";
 
 /**
  * Spoken replies with the computer's own voices: Windows speech (the voices that come with the
@@ -50,7 +49,6 @@ while ($true) {
 }
 `;
 
-/** Windows: one hidden PowerShell process with the system synthesizer, started on first use. */
 const POWERSHELL = join(
   process.env.SystemRoot ?? "C:\\Windows",
   "System32",
@@ -59,16 +57,29 @@ const POWERSHELL = join(
   "powershell.exe",
 );
 
+/** Windows: one hidden PowerShell process with the system synthesizer, started on first use. */
 class WindowsOsVoice implements OsVoice {
   #child: ChildProcessWithoutNullStreams | null = null;
   #ready: Promise<string[]> | null = null;
   #pending = new Map<number, (reply: Record<string, unknown>) => void>();
   #nextId = 1;
-  #warm = false;
   #queue: Promise<unknown> = Promise.resolve();
 
   #start(): Promise<string[]> {
-    this.#ready ??= new Promise<string[]>((resolve, reject) => {
+    this.#ready ??= this.#launch().catch((error) => {
+      this.#ready = null;
+      throw error;
+    });
+    return this.#ready;
+  }
+
+  async #launch(): Promise<string[]> {
+    // From a file, not on the command line: Windows checks a long command before it lets the
+    // program start, and the whole window stood still for 1.8 seconds meanwhile.
+    const folder = await mkdtemp(join(tmpdir(), "sahkarmi-voice-"));
+    const script = join(folder, "voice.ps1");
+    await writeFile(script, WINDOWS_SCRIPT, "utf8");
+    return new Promise<string[]>((resolve, reject) => {
       const child = spawn(
         POWERSHELL,
         [
@@ -77,15 +88,16 @@ class WindowsOsVoice implements OsVoice {
           "-NonInteractive",
           "-ExecutionPolicy",
           "Bypass",
-          // The script goes on the command line, so standard input carries only requests: fed
-          // through stdin, PowerShell could read an early request as part of the script.
-          "-EncodedCommand",
-          Buffer.from(WINDOWS_SCRIPT, "utf16le").toString("base64"),
+          // Standard input carries only requests.
+          "-File",
+          script,
         ],
         { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] },
       ) as ChildProcessWithoutNullStreams;
       this.#child = child;
       let ready = false;
+      // Read once at the start, so it can go as soon as the program answers.
+      const drop = () => void rm(folder, { recursive: true, force: true }).catch(() => undefined);
       const timer = setTimeout(() => {
         if (!ready) reject(new Error("The system voice did not start."));
       }, 20_000);
@@ -98,6 +110,7 @@ class WindowsOsVoice implements OsVoice {
         }
         if (!ready && message.ready === true) {
           ready = true;
+          drop();
           clearTimeout(timer);
           resolve(Array.isArray(message.cultures) ? message.cultures.map(String) : []);
           return;
@@ -107,28 +120,17 @@ class WindowsOsVoice implements OsVoice {
         reply?.(message);
       });
       child.on("exit", () => {
+        drop();
         this.#child = null;
         this.#ready = null;
         for (const reply of this.#pending.values()) reply({ ok: false, error: "stopped" });
         this.#pending.clear();
         if (!ready) reject(new Error("The system voice stopped."));
       });
-    }).catch((error) => {
-      this.#ready = null;
-      throw error;
     });
-    return this.#ready;
   }
 
   async languages(): Promise<string[]> {
-    // The first PowerShell of a run is slow to start: another thread takes that wait.
-    if (!this.#warm) {
-      this.#warm = true;
-      await runOffThread(POWERSHELL, ["-NoProfile", "-NonInteractive", "-Command", "1"], {
-        windowsHide: true,
-        timeout: 20_000,
-      }).catch(() => "");
-    }
     const cultures = await this.#start().catch(() => [] as string[]);
     return [
       ...new Set(cultures.map((culture) => culture.toLowerCase().split("-")[0] ?? "")),
