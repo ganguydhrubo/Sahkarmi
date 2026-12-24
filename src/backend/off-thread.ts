@@ -2,14 +2,40 @@ import { type ExecFileOptions, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
 
+/**
+ * Answers when the program has ended, not when its output pipe closes: on Windows a program that
+ * another thread starts at that moment can inherit the pipe, and a running AI then kept it open
+ * until the time limit, 25 seconds. What was written before the end is read first.
+ */
 const WORKER_CODE = `
 const { parentPort } = require("node:worker_threads");
-const { execFile } = require("node:child_process");
+const { spawn } = require("node:child_process");
 parentPort.on("message", ({ id, command, args, options }) => {
-  const done = (error, stdout) => parentPort.postMessage({
-    id, stdout: String(stdout || ""), error: error ? String(error.message || error) : null,
+  let stdout = "", stderr = "", size = 0, over = false, timer, grace;
+  const done = (error) => {
+    if (over) return;
+    over = true; clearTimeout(timer); clearTimeout(grace);
+    parentPort.postMessage({ id, stdout, error });
+    if (child) { child.stdout.destroy(); child.stderr.destroy(); }
+  };
+  let child;
+  try { child = spawn(command, args, { ...options, timeout: undefined, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); }
+  catch (error) { return done(String(error.message || error)); }
+  const limit = options.maxBuffer || 1024 * 1024;
+  child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
+  let ended = null;
+  const settle = () => done(ended === 0 ? null : "Command failed (" + ended + "): " + command + " " + stderr.slice(-2000));
+  const quiet = () => { if (ended === null) return; clearTimeout(grace); grace = setTimeout(settle, 250); };
+  child.stdout.on("data", (text) => {
+    size += text.length;
+    if (size > limit) { child.kill(); return done("The program wrote too much."); }
+    stdout += text; quiet();
   });
-  try { execFile(command, args, options, done); } catch (error) { done(error, ""); }
+  child.stderr.on("data", (text) => { stderr = (stderr + text).slice(-4000); quiet(); });
+  child.on("error", (error) => done(String(error.message || error)));
+  child.on("exit", (code, signal) => { ended = code === null ? signal || "stopped" : code; quiet(); });
+  child.on("close", settle);
+  if (options.timeout) timer = setTimeout(() => { child.kill(); done("The program did not finish in time."); }, options.timeout);
 });
 `;
 const IDLE_MS = 30_000;
