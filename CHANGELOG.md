@@ -5,6 +5,51 @@ All notable changes to Sahkarmi are documented here. The project follows
 
 ## [Unreleased]
 
+Draft for 0.43.0. Written from the code; to be checked against the packaged app before release.
+
+### Added
+
+- **Money** page from your own files: money leaks (each with its sum and the place it came from),
+  sales chances, warnings, and a Value page that sets what was gained against the real cost. The
+  app's own arithmetic decides, not the AI.
+- **Goals that plan themselves**: one question, a plan that can change, drafts only, a closing report.
+- **Open Dive has its own small window** on top of every app and needs no coworker. It opens every
+  screen, gives and stops work, and reads what waits for you; it never approves by itself.
+- **How much should coworkers ask?** Least, Balanced or Ask every time. A new install starts on
+  Least; an existing one keeps its setting. Payments, outside messages and wiping files still ask.
+- **Undo** for the files a task changed, on the finished task and in the coworker's settings.
+- **Compress chat** in the chat's top bar, for every AI, and by itself before a chat gets too long.
+- **Automatic rules** (when this happens, do that), dashboards the app draws from a coworker's
+  numbers, and 24 ready jobs that try themselves on sample data.
+- **Playbooks**: a way of working that worked is written down and read before the next such task.
+- One suggestion at a time to connect an app, a skill, an API or a coworker when a task needs it,
+  with a switch to turn suggestions off.
+- Coworkers can search, read and draft in the connected mailbox (sending always asks), split a big
+  job among up to four read-only helpers, and learn a process by being shown it once.
+- **Free memory now**, and the reason in plain words when a message waits for memory or for an AI.
+- Share a coworker or a routine as one small file, without sign-ins, folders or chats in it.
+- A private "Your Year" card at the end of the year.
+
+### Changed
+
+- Free memory and what each AI really uses decide how many coworkers work at once, up to your number.
+- The side menu has a word under every icon, and Insights, Connections and Library of their own.
+- A waiting update installs at the next start, and says in your language why one did not install.
+- Each workspace has its own Shared and Downloads folders, sent files and playbooks.
+- Smaller download for each system.
+
+### Fixed
+
+- A fault is said once, in one line, with one button; the technical text is under Show details.
+- An AI that does not start is asked once more by itself; work cut off by a restart carries on once.
+- An approval that ran out of time says so on Approvals and Home, with Ask me again.
+- A schedule that could not start says why, with Run now.
+- Open Dive without a microphone says so, instead of "Session ended".
+- The same mail, payment or post is not sent twice after a break, a restart or a time limit.
+- The window answers better while many coworkers write at once.
+- Handed-over files are found by coworkers on Gemini.
+- A Windows shutdown no longer counts as a crash.
+
 ## [0.42.1] - 2026-12-20
 
 ### Fixed
