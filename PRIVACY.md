@@ -17,6 +17,11 @@ your chats or files.
   the original. There is no size quota; Settings → Storage can delete old attachments.
 - **Browser**: each coworker has its own browser profile (cookies and logins), unless you choose a
   shared profile. Sign-ins are kept for up to 30 days so they survive restarts.
+- **Undo copies**: before a coworker changes or deletes a file in its folders, an earlier copy is
+  kept in the app-data folder for 7 days (files up to 50 MB, 1 GB in all).
+- **Business records** read from files you add on the Money page are kept in the app-data folder,
+  with the file and the place each figure came from. The app's own arithmetic runs on your
+  computer. A coworker that you let work with them sends what it reads to the AI you chose.
 - **Crash dumps** stay on your computer. They are not uploaded.
 - **Chats** with each AI tool are saved by that tool in its own folder.
 
