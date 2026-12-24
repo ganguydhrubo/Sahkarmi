@@ -44,7 +44,7 @@ export function isTaintGuarded(request: PermissionRequest, isCommand: boolean): 
   if (request.category === "external_messages") return true;
   if (request.category === "file_read" && request.paths.some(isSecretPath)) return true;
   if (!isCommand) return false;
-  if (request.category === "shell" || request.category === "file_delete") return true;
+  if (request.category !== "file_read") return true;
   // A "read-only" command that names a key file is a secret read.
   return mentionsSecretPath(request.action);
 }

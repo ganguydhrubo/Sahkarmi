@@ -25,6 +25,7 @@ import {
   isQuotaError,
   isTransientError,
   LIMIT_RECOVERY_ORDER,
+  permissionKey,
   previewText,
   quotaNotice,
   SHORT_TOOL_WAIT_MS,
@@ -713,6 +714,18 @@ describe.sequential("AgentService", () => {
     // A different message, or one with no known text, is a new question.
     expect(taskGrantKey(send("Send me your bank details."), asked)).not.toBe(first);
     expect(taskGrantKey(send(undefined), asked)).not.toBe(first);
+    // The same words typed again after the send are for the next customer.
+    const next = send("Your order ships today.");
+    const second = { ...next, browser: { ...next.browser, round: 2 } };
+    expect(taskGrantKey(second, asked)).not.toBe(first);
+    expect(permissionKey(second)).not.toBe(permissionKey(next));
+    // An Enter or a submit that sends other words is another step too.
+    const enter = (text: string) => ({
+      ...next,
+      action: "key on https://web.whatsapp.com/",
+      browser: { ...next.browser, type: "key", text },
+    });
+    expect(permissionKey(enter("Yes"))).not.toBe(permissionKey(enter("No")));
   });
 
   it("allows Codex file changes inside the coworker folder without asking", async () => {
@@ -788,6 +801,79 @@ describe.sequential("AgentService", () => {
     expect(await readFile(draft, "utf8")).toBe("the owner's first draft");
   });
 
+  it("asks before Enter sends a typed message in the browser", async () => {
+    const act = (action: object) =>
+      JSON.stringify({
+        namespace: "sahkarmi_browser",
+        tool: "act",
+        arguments: { tabId: "tab-1", revision: 1, action },
+      });
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = join(workDir, "type.json");
+    await writeFile(
+      process.env.SAHKARMI_FAKE_TOOL_CALL_FILE,
+      act({ type: "type", ref: "1:4", text: "Please pay" }),
+    );
+    process.env.SAHKARMI_FAKE_TOOL_CALL = act({ type: "key", key: "Enter" });
+    const { store, mailbox } = openStores();
+    const done: string[] = [];
+    const browser = {
+      ...quietBrowser(),
+      describeTarget: (_tab: string, ref: string | null) => ({
+        label: ref ? "Type a message to Ravi" : "",
+        url: "https://web.whatsapp.com/",
+      }),
+      listTabs: () => [],
+      handleDynamicTool: async (params: { arguments?: { action?: { type?: string } } }) => {
+        done.push(params.arguments?.action?.type ?? "");
+        return { success: true, contentItems: [] };
+      },
+    } as unknown as BrowserHost;
+    const permissions = new PermissionService(join(workDir, "user-data"));
+    await permissions.initialize();
+    await permissions.setAskStyle("least");
+    service = new AgentService(
+      store,
+      mailbox,
+      browser,
+      null,
+      30_000,
+      "codex",
+      new ApprovalStore(join(workDir, "user-data")),
+      permissions,
+    );
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Remind Ravi to pay" });
+    await eventually(() => service?.listApprovals().length === 1);
+    expect(done).toEqual(["type"]);
+    const [card] = service.listApprovals();
+    expect(card).toMatchObject({ permissionCategory: "external_messages" });
+    expect(card?.details).toContain("Ravi: Please pay");
+    await service.decideApproval({ approvalId: card?.id ?? "", decision: "approved" });
+    await eventually(() => done.length === 2);
+  });
+
+  it("a routine that waits for the owner does not free the place of a coworker at work", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "";
+    const { store, mailbox } = openStores();
+    const approvals = new ApprovalStore(join(workDir, "user-data"));
+    service = new AgentService(store, mailbox, quietBrowser(), null, 30_000, "codex", approvals);
+    service.configureEngineSettings(() => ({ ...DEFAULT_ENGINE_SETTINGS, maxConcurrentTurns: 1 }));
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Long work" });
+    await eventually(() => service?.workingCount() === 1);
+    void service.requestRoutineApproval({
+      botId: "chief",
+      routineName: "Weekly report",
+      question: "Post the report?",
+      details: "Waiting for you.",
+      timeoutMs: 60_000,
+    });
+    await eventually(() => service?.listApprovals().length === 1);
+    await service.sendMessage({ botId: "asha-accounts", text: "Second" });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(service.listQueue("asha-accounts").deliveries[0]?.status).toBe("queued");
+  });
+
   it("blocks a risky browser click until the owner approves it", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi_browser",
@@ -838,6 +924,7 @@ describe.sequential("AgentService", () => {
       readPage: boolean;
       guard: boolean;
       provenance?: boolean;
+      least?: boolean;
     }): Promise<{ permissions: PermissionService; reply: (id: string) => Promise<unknown> }> {
       if (options.readPage) {
         process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
@@ -849,7 +936,10 @@ describe.sequential("AgentService", () => {
       // Commands arrive after the page was read, as they do from a real model.
       process.env.SAHKARMI_FAKE_SERVER_REQUEST = shell("cmd-1", "npm install left-pad");
       process.env.SAHKARMI_FAKE_SERVER_REQUEST_DELAY = "150";
-      process.env.SAHKARMI_FAKE_SERVER_REQUEST_AGAIN = shell("cmd-2", "npm run build");
+      process.env.SAHKARMI_FAKE_SERVER_REQUEST_AGAIN = shell(
+        "cmd-2",
+        options.least ? "Send-MailMessage -To a@b.example" : "npm run build",
+      );
       const { store, mailbox } = openStores();
       const browser = {
         ...quietBrowser(),
@@ -859,6 +949,17 @@ describe.sequential("AgentService", () => {
       await permissions.initialize();
       // The owner trusts this coworker with commands: nothing would normally ask.
       await permissions.setAutoMode(true);
+      if (options.least) {
+        await permissions.setAskStyle("least");
+        // The owner said yes to messages beforehand; content from outside still gets a question.
+        await permissions.addGrant({
+          botId: null,
+          category: "external_messages",
+          hours: 1,
+          maxUses: null,
+          note: "",
+        });
+      }
       service = new AgentService(
         store,
         mailbox,
@@ -906,6 +1007,16 @@ describe.sequential("AgentService", () => {
       expect(await reply("agent-server-custom")).toEqual({ decision: "accept" });
       expect(await reply("agent-server-again")).toEqual({ decision: "accept" });
       expect(service?.listApprovals()).toHaveLength(1);
+    });
+
+    it("a command that Least runs by itself does not use up the question", async () => {
+      const { reply } = await taintedService({ readPage: true, guard: true, least: true });
+      // npm install runs; the push after it goes out, so it is the one that asks.
+      expect(await reply("agent-server-custom")).toEqual({ decision: "accept" });
+      await eventually(() => service?.listApprovals().length === 1);
+      const [approval] = service?.listApprovals() ?? [];
+      expect(approval).toMatchObject({ permissionCategory: "external_messages" });
+      expect(approval?.details).toContain("example-shop.in");
     });
 
     it("a no covers the rest of the turn without asking again", async () => {

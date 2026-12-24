@@ -283,6 +283,7 @@ import {
   classifyClaudeTool,
   classifyCommand,
   insideAny,
+  outwardTool,
   type PermissionRequest,
 } from "./permission-policy";
 import { DEFERRED_APPROVAL_REASON, type PermissionService } from "./permission-service";
@@ -365,6 +366,7 @@ import {
 } from "./turn-continuation";
 import { TurnCosts } from "./turn-costs";
 import { proveTurn } from "./turn-proof";
+import { TypedText } from "./typed-text";
 import { type UndoResult, UndoStore } from "./undo-store";
 import type { UsageService } from "./usage-service";
 import { approvalLines } from "./work-notes";
@@ -477,10 +479,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #browser: CoworkerBrowser;
   readonly #approvals: ApprovalStore | null;
   readonly #permissions: PermissionService | null;
-  readonly #permissionWaiters = new Map<
-    string,
   /** Approvals a turn stands still for; a routine or a workflow step waits without one. */
   readonly #pausingApprovals = new Set<string>();
+  readonly #permissionWaiters = new Map<
+    string,
     (outcome: "approved" | "rejected" | "timed-out", note?: string | null) => void
   >();
   /** Cards made by a routine's own Approval step: their note goes to the routine, not a chat. */
@@ -523,7 +525,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
    */
   readonly #taskDeclines = new Map<string, number>();
   /** The text a coworker last typed or pasted on each of its tabs: what a "Send" click sends. */
-  readonly #typedOnTab = new Map<string, string>();
+  readonly #typedOnTab = new TypedText();
   /** A question already on its way to the owner: an identical one waits for the same answer. */
   readonly #askingOwner = new Map<
     string,
@@ -573,10 +575,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #fairTurns: () => boolean = () => false;
   /** When each coworker last finished (or started) a turn, for the fair-turns order. */
   readonly #lastServedAt = new Map<string, number>();
-  /** Looks again for free memory while a coworker waits for it (no turn may end meanwhile). */
-  #memoryRetryTimer: ReturnType<typeof setTimeout> | null = null;
   /** When releaseQuietThreads last looked at a coworker's chat. */
   readonly #quietLookAt = new Map<string, number>();
+  /** Looks again for free memory while a coworker waits for it (no turn may end meanwhile). */
+  #memoryRetryTimer: ReturnType<typeof setTimeout> | null = null;
   #runEvents: ((event: NewRunEvent) => void) | null = null;
   /** Tokens of each coworker's task so far, over all its tries (the owner's limit per task). */
   readonly #taskTokens = new Map<string, { task: string; used: number }>();
@@ -1213,7 +1215,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#desktop = new DesktopControlService({
       host,
       level: () => this.#permissions?.get().levels.desktop_control ?? "ask",
-      autoMode: () => this.#permissions?.get().autoMode === true,
+      askEveryTime: () => this.#permissions?.get().askStyle === "every",
       authorize: ({ botId, provider, threadId, action, reason, category }) =>
         this.#authorize(
           provider,
@@ -5252,6 +5254,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (!this.#taint.source(botId, turnId)) return null;
       // A "deny" setting stays a plain refusal and does not use up the turn's question.
       if (permissions.evaluate(request, roots).effective === "deny") return null;
+      // Least runs this without a question: the turn's one question stays for what goes out.
+      const planned = { ...request, taint: { source: "" } };
+      if (permissions.evaluate(planned, roots).effective === "allow") return null;
       const first: { verdict: { allowed: boolean; reason: string } | null } = { verdict: null };
       const gate = await this.#taint.gate(botId, turnId, async (source) => {
         const verdict = await permissions.authorize(
@@ -5543,6 +5548,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return call ? this.#outside.refusal(botId, call, input) : null;
   }
 
+  /** A tool of the owner's own servers, run by an ACP program, that sends, posts or pays. */
+  #acpSend(name: string, args: Record<string, unknown>): OutsideCall | null {
+    if (!/^[\w./:-]+$/.test(name) || /^(mcp__)?sahkarmi/i.test(name)) return null;
+    return outwardTool(name) && Object.keys(args).length > 0 ? outsideTool(name, args) : null;
+  }
+
   /** The same for programs whose refusal carries no words (ChatGPT, ACP): the words follow. */
   #refusedAgain(threadId: string | null, command: string): boolean {
     const botId = threadId ? this.#threadToBot.get(threadId) : undefined;
@@ -5603,10 +5614,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (command && this.#refusedAgain(threadId, command)) {
       return { allowed: false, reason: "This would do it a second time." };
     }
+    // The yes to a tool holds for the receiver and the amount that were shown.
+    const args =
+      !command && (!kind || kind === "other") && isRecord(rawInput) && Object.keys(rawInput).length
+        ? rawInput
+        : null;
+    const sends = args && botId ? this.#acpSend(title, args) : null;
+    const refusal = sends && botId ? this.#outside?.refusal(botId, sends, args) : null;
+    if (refusal && botId) {
+      void this.#notifyBot(botId, `[Sahkarmi] ${refusal}`, { steer: true });
+      return { allowed: false, reason: refusal };
+    }
     const verdict = await this.#authorize(
       client.provider,
       threadId,
-      { category, paths, action: command ?? title },
+      { category, paths, action: command ?? title, ...(args ? { args } : {}) },
       { command: kind === "execute" },
     );
     if (verdict.allowed && botId && kind === "fetch") {
@@ -5806,6 +5828,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           click && this.#outside
             ? await this.#outside.run(botId, click, act, toolText)
             : await act();
+        if (click && result.success) {
+          this.#typedOnTab.sent(`${botId}\n${getString(toolArgs, "tabId") ?? ""}`);
+        }
         if (params.tool !== "open" || !result.success) return result;
         const opened = openedTabId(result);
         if (opened) this.#lastBrowserTab.set(botId, opened);
@@ -5939,11 +5964,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         typeof this.#browser.describeTarget === "function"
           ? this.#browser.describeTarget(tabId, getString(browserAction, "ref"))
           : { label: "", url: "" };
+      const typed = getString(browserAction, "text");
+      const typedKey = `${params.botId ?? ""}\n${tabId}`;
+      if ((type === "type" || type === "paste") && typed) {
+        this.#typedOnTab.note(typedKey, target.label, typed);
+      }
+      const field = this.#keySends(typedKey, browserAction, target.url);
       category = classifyBrowserAction(
         type,
         target.label,
         target.url,
         browserAction.submit === true,
+        field !== null,
       );
       if (type === "upload") {
         // Uploading reads local files and hands them to the page: it follows the file-reading
@@ -5960,22 +5992,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       ]
         .filter(Boolean)
         .join(" ");
-      const typed = getString(browserAction, "text");
-      const typedKey = `${params.botId ?? ""}\n${tabId}`;
-      if ((type === "type" || type === "paste") && typed) {
-        this.#typedOnTab.delete(typedKey);
-        this.#typedOnTab.set(typedKey, typed.slice(0, 20_000));
-        if (this.#typedOnTab.size > 200) {
-          const oldest = this.#typedOnTab.keys().next().value;
-          if (oldest !== undefined) this.#typedOnTab.delete(oldest);
-        }
-      }
       browser = {
         type,
-        label: target.label,
+        label: target.label || (field ?? ""),
         url: target.url,
-        // A click sends what was typed before it, so one approval cannot cover a new message.
-        text: typed ?? (type === "click" ? this.#typedOnTab.get(typedKey) : undefined),
+        // All that was typed goes out, so one approval cannot cover a new message or receiver.
+        text:
+          type === "click" || type === "key" || browserAction.submit === true
+            ? this.#typedOnTab.all(typedKey)
+            : (typed ?? undefined),
+        round: this.#typedOnTab.round(typedKey),
         tabId,
       };
     }
@@ -6917,6 +6943,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   #waitingForOwner(): Set<string> {
     const waiting = new Set<string>();
     for (const approvalId of this.#permissionWaiters.keys()) {
+      if (!this.#pausingApprovals.has(approvalId)) continue;
       const botId = this.#approvals?.get(approvalId)?.botId;
       if (botId) waiting.add(botId);
     }
@@ -6943,7 +6970,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!bot) return this.#turnCosts.costOf(undefined);
     const provider = providerForBot(bot);
     if (provider === "claude" && bot.threadId) {
-      if (!this.#pausingApprovals.has(approvalId)) continue;
       const client = this.#clients.get("claude");
       // Its program is open already, so its next step costs no new memory.
       if (client instanceof ClaudeAgentClient && client.hasLiveRuntime(bot.threadId)) return 0;
@@ -9348,12 +9374,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       typeof this.#browser.describeTarget === "function"
         ? this.#browser.describeTarget(tabId, getString(action, "ref"))
         : { label: "", url: "" };
-    const text =
-      getString(action, "text") ?? this.#typedOnTab.get(`${params.botId ?? ""}\n${tabId}`);
+    const page = `${params.botId ?? ""}\n${tabId}`;
+    const field = this.#keySends(page, action, target.url);
+    const text = this.#typedOnTab.all(page) ?? getString(action, "text");
     return outsideClick(
-      classifyBrowserAction(type, target.label, target.url, action.submit === true),
-      { type, label: target.label, url: target.url, ...(text ? { text } : {}) },
+      classifyBrowserAction(type, target.label, target.url, action.submit === true, field !== null),
+      { type, label: target.label || (field ?? ""), url: target.url, ...(text ? { text } : {}) },
     );
+  }
+
+  /** The field whose text this key press sends, or null when it sends nothing. */
+  #keySends(page: string, action: Record<string, unknown>, url: string): string | null {
+    if (getString(action, "type") !== "key") return null;
+    return this.#typedOnTab.sentByKey(page, getString(action, "key") ?? "", url);
   }
 
   /** Tools the AI's own program runs (connected tool servers, commands): seen from outside only. */
@@ -9380,7 +9413,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         ? outsideCommand(command)
         : server || name.startsWith("mcp__")
           ? outsideTool(name.split("__").at(-1) ?? name, item.arguments ?? item.input)
-          : null;
+          : item.type === "toolUse" && isRecord(item.arguments)
+            ? this.#acpSend(name, item.arguments)
+            : null;
     if (call) this.#outside.seen(item.id, botId, call, null);
   }
 
@@ -11479,6 +11514,7 @@ export function taskGrantKey(
             request.browser?.type ?? "",
             browserButtonName(request.browser?.label ?? ""),
             request.browser?.text ?? "",
+            String(request.browser?.round ?? 0),
             pageWithoutQuery(url ?? ""),
           ].join("\n"),
         )
@@ -11494,7 +11530,7 @@ const APPROVED_LATER_MS = 30 * 60_000;
 /** The same action by the same coworker, so a later approval matches its repeat. */
 export function permissionKey(request: PermissionRequest): string {
   const browser = request.browser;
-  if (browser?.type === "click" && browser.url) {
+  if (browser?.url && !["open", "upload"].includes(browser.type)) {
     // A click the owner approved is the same click when the coworker repeats it from a fresh
     // snapshot: same button on the same page. Sites like Facebook change the query string and
     // the element's role/tag text between snapshots, which made the approval never match and
@@ -11502,12 +11538,12 @@ export function permissionKey(request: PermissionRequest): string {
     return [
       request.botId ?? "",
       request.category,
-      "click",
+      browser.type,
       browserButtonName(browser.label),
       pageWithoutQuery(browser.url),
       // What was typed goes out with the click: another text is another message.
       ...(request.category === "external_messages" || request.category === "payments"
-        ? [fingerprint(browser.text ?? "")]
+        ? [fingerprint(browser.text ?? ""), String(browser.round ?? 0)]
         : []),
     ].join("\n");
   }

@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { PermissionCategory } from "../shared/ipc";
+import { type OutsideCall, outsideCommand } from "./outside-actions";
 import { type PermissionRequest, redact } from "./permission-policy";
 
 /** What each kind of paused action means, in words an owner can judge at a glance. */
@@ -248,9 +249,19 @@ function actionPhrase(request: PermissionRequest, files: string[], place: string
       return named ? `change ${named}${where}` : WANTS_TO.file_modify;
     case "file_delete":
       return named ? `delete ${named}${where}` : WANTS_TO.file_delete;
-    default:
+    default: {
+      const command = outsideCommand(request.detail || request.action);
+      if (command) return outsideCommandPhrase(command);
       return WANTS_TO[request.category] ?? "do something that needs your OK";
+    }
   }
+}
+
+function outsideCommandPhrase({ name, target }: OutsideCall): string {
+  if (/^git\s+push/i.test(name)) return "put its code changes online (git push)";
+  if (/mail|smtplib/i.test(name)) return "send an email with a command";
+  if (/publish|deploy|release/i.test(name)) return `publish something online (${name})`;
+  return `send something to ${target || "a server on the internet"} with a command`;
 }
 
 function sharedLine(request: PermissionRequest, files: string[]): string | null {
@@ -281,7 +292,8 @@ export function commandCount(command: string): number {
 }
 
 function chainedLine(request: PermissionRequest): string | null {
-  if (request.category !== "shell") return null;
+  if (request.category !== "shell" && !outsideCommand(request.detail || request.action))
+    return null;
   const count = commandCount(request.detail || request.action || "");
   if (count < 2) return null;
   return count === 2

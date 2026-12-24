@@ -266,6 +266,58 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     });
   });
 
+  it("shows who a tool call goes to, and holds the yes to that", async () => {
+    process.env.SAHKARMI_FAKE_ACP_TOOL = JSON.stringify({
+      toolCallId: "t1",
+      kind: "other",
+      title: "gmail_send_email",
+      rawInput: { to: "a@b.example", body: "Hello" },
+    });
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    const approvals = new ApprovalStore(join(root, "user-data"));
+    const permissions = new PermissionService(join(root, "user-data"));
+    await permissions.initialize();
+    await permissions.setAskStyle("least");
+    service = new AgentService(
+      store,
+      mailbox,
+      fakeBrowser(),
+      null,
+      30_000,
+      "codex",
+      approvals,
+      permissions,
+    );
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "Mail the customer" });
+    await waitFor(async () => service?.listApprovals().length === 1);
+    expect(service.listApprovals()[0]).toMatchObject({
+      permissionCategory: "external_messages",
+      covers: { receivers: ["a@b.example"] },
+    });
+  });
+
+  it("does not load a chat again that the AI cannot close", async () => {
+    process.env.SAHKARMI_FAKE_LOAD_SESSION = "1";
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "codex");
+    await service.initialize();
+    const prompts = async () =>
+      (await readLog()).filter((entry) => entry.method === "session/prompt").length;
+    await service.sendMessage({ botId: "asha-accounts", text: "plain answer" });
+    await waitFor(async () => (await prompts()) === 1 && service?.workingCount() === 0);
+    expect(await service.releaseQuietThreads(Date.now() + 16 * 60_000)).toEqual([]);
+    await service.sendMessage({ botId: "asha-accounts", text: "plain answer" });
+    await waitFor(async () => (await prompts()) === 2);
+    // The chat is as it was, so its standing instructions are not paid for a second time.
+    const [first, second] = (await readLog())
+      .filter((entry) => entry.method === "session/prompt")
+      .map((entry) => JSON.stringify(entry).length);
+    expect(second).toBeLessThan((first ?? 0) / 2);
+  });
+
   it("moves the never-run team to the provider chosen in setup even when another AI is connected", async () => {
     // Google Antigravity (same fake ACP agent, API-key sign-in) and OpenCode are both connected.
     process.env.SAHKARMI_ANTIGRAVITY_PATH = process.env.SAHKARMI_OPENCODE_PATH;
@@ -1815,7 +1867,7 @@ async function handle(message) {
     }
     update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Thinking about it" } });
     update(sessionId, { sessionUpdate: "tool_call", toolCallId: "t1", title: "Read invoices.csv", kind: "read", status: "pending", rawInput: { path: "invoices.csv" } });
-    const permission = await new Promise((resolve) => { const reqId = nextId++; waiting.set(reqId, resolve); write({ id: reqId, method: "session/request_permission", params: { sessionId, toolCall: { toolCallId: "t1", kind: "read", title: "Read invoices.csv", locations: [{ path: "invoices.csv" }] }, options: [{ optionId: "deny", kind: "reject_once", name: "No" }, { optionId: "once", kind: "allow_once", name: "Yes" }, { optionId: "always", kind: "allow_always", name: "Always" }] } }); });
+    const permission = await new Promise((resolve) => { const reqId = nextId++; waiting.set(reqId, resolve); write({ id: reqId, method: "session/request_permission", params: { sessionId, toolCall: process.env.SAHKARMI_FAKE_ACP_TOOL ? JSON.parse(process.env.SAHKARMI_FAKE_ACP_TOOL) : { toolCallId: "t1", kind: "read", title: "Read invoices.csv", locations: [{ path: "invoices.csv" }] }, options: [{ optionId: "deny", kind: "reject_once", name: "No" }, { optionId: "once", kind: "allow_once", name: "Yes" }, { optionId: "always", kind: "allow_always", name: "Always" }] } }); });
     log({ method: "permission-answered", optionId: permission.result?.outcome?.optionId });
     update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "t1", status: "completed", content: [{ type: "content", content: { type: "text", text: "3 invoices" } }] });
     if (text.includes("use tool") && mcp) {

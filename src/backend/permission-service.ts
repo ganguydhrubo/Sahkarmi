@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   type AddPermissionGrantInput,
@@ -100,6 +101,7 @@ export interface AuthorizeResult {
  * (permission-audit-auto.json) so a busy coworker's reads never push out the owner's answers.
  */
 export class PermissionService {
+  readonly #policyPath: string;
   readonly #policyFile: JsonFile<PolicyFileState>;
   readonly #auditFile: JsonFile<AuditFileState>;
   readonly #autoAuditFile: JsonFile<AuditFileState>;
@@ -119,7 +121,8 @@ export class PermissionService {
   readonly #now: () => Date;
 
   constructor(userDataPath: string, now: () => Date = () => new Date()) {
-    this.#policyFile = new JsonFile(join(userDataPath, "permissions.json"), {
+    this.#policyPath = join(userDataPath, "permissions.json");
+    this.#policyFile = new JsonFile(this.#policyPath, {
       recoverCorrupt: true,
     });
     this.#auditFile = new JsonFile(join(userDataPath, "permission-audit.json"), {
@@ -138,8 +141,12 @@ export class PermissionService {
   }
 
   async initialize(): Promise<void> {
+    // A damaged file is not a new install: Least would then come by itself.
+    const existed = existsSync(this.#policyPath);
+    let recovered = false;
     const stored = await this.#policyFile.read(() => {
-      this.#fresh = true;
+      this.#fresh = !existed;
+      recovered = existed;
       return { version: 1, levels: { ...DEFAULT_PERMISSION_LEVELS }, grants: [] };
     }, isPolicyFileState);
     this.#policy = {
@@ -157,6 +164,8 @@ export class PermissionService {
     };
     this.#allowCounts = sanitizeCounts(stored.allowCounts);
     this.#pruneGrants();
+    // Kept at once, so the next start does not find "no file" either.
+    if (recovered) await this.#persistPolicy().catch(() => undefined);
     const audit = await this.#auditFile.read(() => ({ version: 1, entries: [] }), isAuditFileState);
     this.#audit = audit.entries.slice(0, MAX_AUDIT_ENTRIES);
     // A damaged automatic log is not worth failing start-up for: it starts again empty.

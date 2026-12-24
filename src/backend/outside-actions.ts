@@ -17,7 +17,9 @@ const OUTSIDE_CATEGORIES = new Set<PermissionCategory>([
 
 /** A command that writes to a server. */
 const OUTSIDE_COMMAND =
-  /\bgit\s+push\b|\bcurl\b[^\n|;]*(?:-X\s*["']?(?:POST|PUT|PATCH|DELETE)|\s--data\b|\s--data-\w+|\s-d\s|\s-F\s|--form\b)|\bInvoke-(?:RestMethod|WebRequest)\b[^\n;]*-Method\s+["']?(?:Post|Put|Patch|Delete)|\bgh\s+(?:pr|issue|release|gist)\s+(?:create|merge|comment|edit|close|delete|review)\b|\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bSend-MailMessage\b/i;
+  /\bgit\s+push\b|\bcurl\b[^\n|;]*(?:(?:-X|--request)[\s=]*["']?(?:POST|PUT|PATCH|DELETE)|\s--data\b|\s--data-\w+|\s--json\b|\s-d\s|\s-F\s|--form\b|\s-T\s|--upload-file\b)|\bwget\b[^\n|;]*--post-(?:data|file)\b|\b(?:Invoke-(?:RestMethod|WebRequest)|irm|iwr)\b[^\n;]*-Method\s+["']?(?:Post|Put|Patch|Delete)|\bgh\s+(?:pr|issue|release|gist)\s+(?:create|merge|comment|edit|close|delete|review)\b|\b(?:npm|bun|pnpm|yarn)\s+publish\b|\bSend-MailMessage\b|\bsmtplib\b|\bsendmail\b|\b(?:vercel|netlify|wrangler|firebase)\s+(?:deploy|publish)\b/i;
+
+const THIS_PC = /^(?:localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])(?::\d+)?$/i;
 
 /** The words of a tool's name decide: "sheets_append_rows", "createEvent", "send-message". */
 export function writesOutside(tool: string): boolean {
@@ -45,12 +47,30 @@ export function outsideTool(tool: string, args: unknown): OutsideCall | null {
 export function outsideCommand(command: string): OutsideCall | null {
   const found = OUTSIDE_COMMAND.exec(command);
   if (!found) return null;
+  const hosts = [...command.matchAll(/\bhttps?:\/\/([^\s/"']+)/gi)].map((match) => match[1] ?? "");
+  // A program the coworker tests on this PC is not outside.
+  if (
+    /^(?:curl|wget|invoke|irm|iwr)/i.test(found[0]) &&
+    hosts.length > 0 &&
+    hosts.every((host) => THIS_PC.test(host))
+  ) {
+    return null;
+  }
   return {
     kind: "command",
     name: found[0].slice(0, 60),
-    target: /\bhttps?:\/\/([^\s/"']+)/i.exec(command)?.[1] ?? "",
+    target: hosts[0] ?? "",
     print: fingerprint(["command", command]),
   };
+}
+
+/** Which of the always-ask kinds a command is that sends, posts or changes something outside. */
+export function outsideCommandKind(command: string): PermissionCategory | null {
+  const call = outsideCommand(command);
+  if (!call) return null;
+  if (/^(?:send-mail|smtplib|sendmail)/i.test(call.name)) return "external_messages";
+  if (/push|publish|deploy|release|gist/i.test(call.name)) return "publication";
+  return "business_actions";
 }
 
 export function outsideClick(

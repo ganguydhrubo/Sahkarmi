@@ -9,6 +9,7 @@ import {
   type Protection,
   SENSITIVE_PERMISSION_CATEGORIES,
 } from "../shared/ipc";
+import { outsideCommandKind } from "./outside-actions";
 
 /**
  * Safe defaults: research and reading are automatic, writing stays inside the coworker's own
@@ -78,7 +79,15 @@ export interface PermissionRequest {
   /** Why, in the coworker's own words, when its runtime gives a reason. */
   reason?: string;
   /** The page and control a browser step touches, so the owner's card can name them. */
-  browser?: { type: string; label: string; url: string; text?: string; tabId?: string };
+  browser?: {
+    type: string;
+    label: string;
+    url: string;
+    text?: string;
+    tabId?: string;
+    /** Which message typed on this page it is (typed-text.ts). */
+    round?: number;
+  };
   /**
    * Set by the untrusted-content rule (taint-guard.ts): this turn read outside content, so this
    * one request is asked even when auto mode, a level or a pre-authorisation would allow it.
@@ -423,6 +432,9 @@ export function isReadOnlyCommand(command: string): boolean {
 
 export function classifyCommand(command: string): PermissionCategory {
   if (isReadOnlyCommand(command)) return "file_read";
+  // Mail, a post or a write to a server by command is one all the same: it always asks.
+  const outside = outsideCommandKind(command);
+  if (outside) return outside;
   if (/\b(rm|del|rmdir|Remove-Item)\b/i.test(command)) return "file_delete";
   return "shell";
 }
@@ -474,9 +486,9 @@ export function classifyClaudeTool(
 
 const TOOL_WORDS: Array<[PermissionCategory, RegExp]> = [
   ["payments", /^(pay|payment|payments|payout|charge|refund|transfer|checkout|purchase|buy)$/],
-  ["publication", /^(post|publish|tweet|retweet)$/],
-  ["external_messages", /^(send|reply|forward|dm|sms|invite|notify)$/],
-  ["business_actions", /^(delete|remove|purge|destroy|trash|drop)$/],
+  ["publication", /^(post|publish|tweet|retweet|comment)$/],
+  ["external_messages", /^(send|reply|forward|dm|sms|invite|notify|email|message)$/],
+  ["business_actions", /^(delete|remove|purge|destroy|trash|drop|submit|cancel)$/],
 ];
 const LOOKS_ONLY = /^(get|list|search|find|read|fetch|view|show|check|count|draft|preview)$/;
 
@@ -489,8 +501,19 @@ export function outwardTool(toolName: string): PermissionCategory | null {
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
     .toLowerCase()
     .split(/[^a-z0-9]+/);
-  if (words.some((word) => LOOKS_ONLY.test(word))) return null;
-  return TOOL_WORDS.find(([, test]) => words.some((word) => test.test(word)))?.[0] ?? null;
+  // The first doing word tells: "get_payment" looks, "send_draft" sends, "find_and_send" sends.
+  const looks = words.findIndex((word) => LOOKS_ONLY.test(word));
+  const then = words.indexOf("and", looks + 1);
+  const doing =
+    looks < 0 ? words : [...words.slice(0, looks), ...(then < 0 ? [] : words.slice(then))];
+  return TOOL_WORDS.find(([, test]) => doing.some((word) => test.test(word)))?.[0] ?? null;
+}
+
+/** "Send email to a@b.c": a tool call named by a sentence. Its first word tells. */
+function outwardTitle(title: string): PermissionCategory | null {
+  const clean = title.trim();
+  // A tool's own name has no spaces.
+  return outwardTool(/^[\w./:-]+$/.test(clean) ? clean : (clean.split(/\s+/)[0] ?? ""));
 }
 
 /** ACP tool-call kinds (OpenCode, Google Antigravity) → category. */
@@ -523,9 +546,7 @@ export function classifyAcpTool(
       // Sahkarmi's own tools (memory, approvals, coworker messages, browser) are checked by the
       // app itself when they run; treating them as shell commands asked the owner for nonsense.
       if (/^(mcp__)?sahkarmi(_browser)?[_:]/i.test(title.trim())) return "research";
-      if (/web|fetch|search/i.test(title)) return "research";
-      // A tool's own name has no spaces; a sentence says nothing sure.
-      return (/^[\w./:-]+$/.test(title.trim()) && outwardTool(title.trim())) || "shell";
+      return outwardTitle(title) ?? (/web|fetch|search/i.test(title) ? "research" : "shell");
   }
 }
 
@@ -570,14 +591,16 @@ export function classifyBrowserAction(
   label: string,
   pageUrl: string,
   submit: boolean,
+  /** A key press that sends what was typed (typed-text.ts). */
+  keySends = false,
 ): PermissionCategory {
   // Pasting puts text in a field like typing does; it never submits by itself.
   if (actionType === "paste") return "browser_interaction";
   if (!["click", "type", "key"].includes(actionType)) return "browser_navigation";
   if (actionType === "type" && !submit) return "browser_interaction";
-  const text = `${label} ${actionType === "key" ? "" : ""}`.trim();
+  if (actionType === "key") return keySends ? "external_messages" : "browser_interaction";
   for (const rule of RISK_RULES) {
-    if (rule.pattern.test(text)) return rule.category;
+    if (rule.pattern.test(label)) return rule.category;
   }
   if (submit && /\.(gov|nic)\.in\b|incometax|gst\.gov/i.test(pageUrl)) return "official_forms";
   return "browser_interaction";

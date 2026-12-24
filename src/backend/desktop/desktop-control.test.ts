@@ -352,10 +352,10 @@ describe("formatting", () => {
   });
 });
 
-describe("DesktopControlService send, pay and post checks", () => {
-  const categories = (authorize: ReturnType<typeof setup>["authorize"]) =>
-    authorize.mock.calls.map((args) => args[0].category ?? "desktop_control");
+const categories = (authorize: ReturnType<typeof setup>["authorize"]) =>
+  authorize.mock.calls.map((args) => args[0].category ?? "desktop_control");
 
+describe("DesktopControlService send, pay and post checks", () => {
   it("asks again before Enter sends what the coworker typed, showing the text", async () => {
     const { service, authorize, requests } = setup({ level: "ask" });
     await service.handleDynamicTool(call("type", { text: "Your order is ready" }), "claude");
@@ -415,13 +415,31 @@ describe("DesktopControlService send, pay and post checks", () => {
 });
 
 describe("DesktopControlService send checks stay easy to use", () => {
-  it("does not ask for sends when Control this PC is set to Auto", async () => {
+  it("asks for the first send also when Control this PC is set to Auto", async () => {
     const { service, authorize } = setup({ level: "auto" });
-    await service.handleDynamicTool(call("type", { text: "Hello" }), "claude");
-    await service.handleDynamicTool(call("key", { keys: "enter" }), "claude");
-    expect(authorize.mock.calls.some((args) => args[0].category === "external_messages")).toBe(
-      false,
-    );
+    for (const text of ["Hello", "Hello again"]) {
+      await service.handleDynamicTool(call("type", { text }), "claude");
+      await service.handleDynamicTool(call("key", { keys: "enter" }), "claude");
+    }
+    expect(categories(authorize).filter((kind) => kind === "external_messages")).toHaveLength(1);
+  });
+
+  it("a yes to a message is no yes to paying, posting or deleting", async () => {
+    const { service, authorize } = setup({
+      level: "auto",
+      now: () => 1_000,
+      replies: { find_element: { element: { x: 1, y: 1, width: 2, height: 2 } } },
+    });
+    for (const element of ["Send", "Pay now", "Pay now", "Publish", "Delete chat", "Send"]) {
+      await service.handleDynamicTool(call("click", { element, title: "App" }), "claude");
+    }
+    expect(categories(authorize).filter((kind) => kind !== "desktop_control")).toEqual([
+      "external_messages",
+      "payments",
+      "payments",
+      "publication",
+      "business_actions",
+    ]);
   });
 
   it("after one allowed send, sends again for 15 minutes without asking", async () => {

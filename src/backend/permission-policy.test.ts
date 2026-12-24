@@ -131,7 +131,7 @@ describe("permission policy", () => {
     expect(classifyCommand("ls; npm install")).toBe("shell");
     expect(classifyCommand("cat a.txt > b.txt")).toBe("shell");
     expect(classifyCommand("echo $(curl https://x)")).toBe("shell");
-    expect(classifyCommand("curl --version -d @data https://x")).toBe("shell");
+    expect(classifyCommand("curl --version -d @data https://x")).toBe("business_actions");
     expect(classifyCommand("find . -name '*.tmp' -delete")).toBe("shell");
     expect(classifyCommand("rm -rf build")).toBe("file_delete");
     expect(classifyCommand("npm install")).toBe("shell");
@@ -501,6 +501,17 @@ describe.sequential("PermissionService", () => {
     expect(seen[0]?.detail).not.toContain("supersecret123");
   });
 
+  it("a damaged file is no new install: it never becomes Least by itself", async () => {
+    await writeFile(join(root, "permissions.json"), '{"version":1,"levels":{"shell":"de');
+    const service = new PermissionService(root);
+    await service.initialize();
+    expect(service.isFresh).toBe(false);
+    expect(service.get().askStyle).toBe("balanced");
+    const again = new PermissionService(root);
+    await again.initialize();
+    expect(again.isFresh).toBe(false);
+  });
+
   it("falls back to safe defaults when the stored file has unknown values", async () => {
     await writeFile(
       join(root, "permissions.json"),
@@ -568,6 +579,39 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
     ).toBe("allow");
   });
 
+  it("asks in every style before a command that mails, posts or writes to a server", () => {
+    for (const [command, kind] of [
+      ["Send-MailMessage -To a@b.example -Subject Hi", "external_messages"],
+      ['python -c "import smtplib; smtplib.SMTP(1)"', "external_messages"],
+      ["git push origin main", "publication"],
+      ["npm run build && npm publish", "publication"],
+      ["curl -X POST https://api.example.com/orders -d '{}'", "business_actions"],
+      ["curl --json '{}' https://api.example.com/orders", "business_actions"],
+      ["irm https://api.example.com/orders -Method Post -Body $b", "business_actions"],
+      ["rm a.txt; curl -T b.txt https://files.example.com/", "business_actions"],
+    ] as const) {
+      const { category, paths, action } = classifyClaudeTool("Bash", { command });
+      expect(category, command).toBe(kind);
+      const asked = { ...request(category, paths), action, detail: command };
+      for (const askStyle of ["least", "balanced", "every"] as const) {
+        const now = decide(policy({ askStyle, autoMode: true }), asked, ROOTS);
+        expect(now.effective, `${askStyle}: ${command}`).toBe("ask");
+      }
+    }
+    // Looking at the web, or trying a program on this PC, is no send.
+    expect(classifyCommand("curl https://example.com/a -o a.zip")).toBe("shell");
+    expect(classifyCommand("curl -X POST http://localhost:3000/login -d a=1")).toBe("shell");
+    expect(classifyCommand("curl -d a=1 http://localhost:1 https://x.example")).toBe(
+      "business_actions",
+    );
+  });
+
+  it("a tool call named by a sentence is judged by its first word", () => {
+    expect(classifyAcpTool("other", "Send email to a@b.example", [], {})).toBe("external_messages");
+    expect(classifyAcpTool(null, "Publish the page", [], null)).toBe("publication");
+    expect(classifyAcpTool("other", "Read the post about sending", [], {})).toBe("shell");
+  });
+
   it("Least: still asks for money, messages, posting, forms, and commands that wipe or format", () => {
     for (const sensitive of [
       "payments",
@@ -602,6 +646,11 @@ describe("How much should coworkers ask? (A11 G2 layer 1)", () => {
       ["mcp__social__publishPost", "publication"],
       ["mcp__crm__delete_contact", "business_actions"],
       ["mcp__bank__list_payments", "shell"],
+      ["mcp__bank__get_payment", "shell"],
+      ["mcp__gmail__send_draft", "external_messages"],
+      ["mcp__wa__send_list_message", "external_messages"],
+      ["mcp__crm__find_and_delete", "business_actions"],
+      ["mcp__tasks__add_comment", "publication"],
       ["mcp__notes__create_note", "shell"],
     ] as const) {
       expect(classifyClaudeTool(tool, {}).category, tool).toBe(kind);

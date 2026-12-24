@@ -14,8 +14,8 @@ export interface DesktopControlDeps {
   host: DesktopHostLike;
   /** The owner's current "Control this PC" level (Settings > Permissions). */
   level: () => PermissionLevel;
-  /** Settings > Permissions > Auto mode: the owner trusts coworkers, so sends are not asked. */
-  autoMode?: () => boolean;
+  /** Settings > Permissions > Ask every time: one yes never covers the next message. */
+  askEveryTime?: () => boolean;
   /** Asks the permission service (and through it the owner) once; see the gate below. */
   authorize: (input: {
     botId: string;
@@ -553,10 +553,13 @@ export class DesktopControlService {
     // whatever the one-time desktop approval said.
     const risky = sensitiveDesktopStep(call, this.#typed.get(botId) ?? "");
     const trustedAt = this.#sendTrustedAt.get(botId);
+    // A yes to one message covers the next ones for a while. Paying, posting and deleting ask
+    // each time, and nothing of this is ever automatic (the six kinds, A11 G2).
     const trusted =
-      level === "auto" ||
-      this.#deps.autoMode?.() === true ||
-      (trustedAt !== undefined && this.#now() - trustedAt < SEND_TRUST_MS);
+      risky?.category === "external_messages" &&
+      this.#deps.askEveryTime?.() !== true &&
+      trustedAt !== undefined &&
+      this.#now() - trustedAt < SEND_TRUST_MS;
     if (risky && trusted) this.#typed.delete(botId);
     if (risky && !trusted) {
       const verdict = await this.#deps.authorize({
@@ -569,7 +572,7 @@ export class DesktopControlService {
       });
       if (!verdict.allowed) return verdict.reason;
       this.#typed.delete(botId);
-      this.#sendTrustedAt.set(botId, this.#now());
+      if (risky.category === "external_messages") this.#sendTrustedAt.set(botId, this.#now());
     }
     if (!call.shellStep) return null;
     // Typing into Run is running a command: it follows the Commands permission every time.
