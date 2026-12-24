@@ -29,13 +29,13 @@ function templateFor(id: string): AgentTemplate | undefined {
 const BY_ROLE: Record<string, string[]> = {
   orchestrator: [
     "Plan my week and share the work across the team",
-    "Ask Asha for this month's GST position",
+    "Ask the team how this month is going",
     "What should I focus on today?",
   ],
   accounts: [
-    "Reconcile my purchase register with GSTR-2B",
+    "Match my purchase list with my suppliers' bills",
     "List the customers whose payment is overdue",
-    "Prepare this month's GST summary",
+    "Prepare this month's tax summary",
   ],
   sales: [
     "Draft WhatsApp follow-ups for my open leads",
@@ -49,13 +49,13 @@ const BY_ROLE: Record<string, string[]> = {
   ],
   research: [
     "Compare three suppliers for cotton fabric",
-    "What GST rate applies to readymade garments?",
-    "Find competitors selling kurtis online",
+    "What tax applies to ready-made clothes in my country?",
+    "Find competitors selling dresses online",
   ],
   content: [
-    "Write an Instagram post for our festive sale",
+    "Write an Instagram post for our next sale",
     "Give me 5 WhatsApp broadcast ideas",
-    "Write a product description for a cotton kurti",
+    "Write a product description for a cotton dress",
   ],
   code: [
     "Review a file for bugs and explain them simply",

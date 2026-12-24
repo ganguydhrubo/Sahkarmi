@@ -91,7 +91,7 @@ export const bn: Dictionary = {
   searchTeam: "টিমে খুঁজুন",
   noMatches: "কিছু পাওয়া যায়নি",
   noCoworkers: "এই ওয়ার্কস্পেসে এখনও কোনো সহকর্মী নেই",
-  statusIdle: "ফাঁকা",
+  statusIdle: "তৈরি আছে",
   statusWorking: "কাজ চলছে",
   statusWaiting: "আপনার অপেক্ষায়",
   statusError: "মনোযোগ দিন",
