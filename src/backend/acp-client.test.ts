@@ -48,7 +48,8 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
 });
 
-describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () => {
+// Real programs start in these tests: 5 s on a quiet PC, over 15 s on a busy one.
+describe.sequential("ACP providers (bundled OpenCode)", { timeout: 60_000 }, () => {
   it("closes a quiet chat in the shared program and loads the same one for the next message (A16)", async () => {
     process.env.SAHKARMI_FAKE_LOAD_SESSION = "1";
     process.env.SAHKARMI_FAKE_CLOSE = "1";
@@ -294,8 +295,7 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     expect(service.listBots().find((bot) => bot.id === "asha-accounts")?.model).toBe(
       "opencode-free",
     );
-    // Three real programs start here: 5 s on a quiet PC, over 15 s on a busy one.
-  }, 60_000);
+  });
 
   describe("the free AI starts on demand (owner's point 19)", () => {
     const openCodeStarts = async () =>
