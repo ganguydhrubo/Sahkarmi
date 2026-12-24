@@ -4995,6 +4995,7 @@ if (!hasSingleInstanceLock) {
           return versions;
         },
         autoDownload: () => permissions.get().levels.app_updates === "auto",
+        busy: () => service.workingCount() > 0,
         log: (level, message) => appLog.write(level, "ai-runtime", message),
         // Restarts that provider on the new copy now if it is idle, otherwise on a later refresh.
         onToolDownloaded: () => void service.refreshModels(true).catch(() => {}),

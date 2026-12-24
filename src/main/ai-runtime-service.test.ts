@@ -96,11 +96,14 @@ describe("npm integrity", () => {
     const file = join(directory, "package.tgz");
     await writeFile(file, "hello");
     const digest = createHash("sha512").update("hello").digest("base64");
-    expect(verifyFileIntegrity(file, `sha512-${digest}`)).toBe(true);
+    expect(await verifyFileIntegrity(file, `sha512-${digest}`)).toBe(true);
     expect(
-      verifyFileIntegrity(file, `sha512-${createHash("sha512").update("other").digest("base64")}`),
+      await verifyFileIntegrity(
+        file,
+        `sha512-${createHash("sha512").update("other").digest("base64")}`,
+      ),
     ).toBe(false);
-    expect(verifyFileIntegrity(file, "not-an-integrity")).toBe(false);
+    expect(await verifyFileIntegrity(file, "not-an-integrity")).toBe(false);
   });
 
   it("refuses sha1-only or missing checksums and uses the strongest one listed", async () => {
@@ -111,8 +114,8 @@ describe("npm integrity", () => {
     const sha1 = `sha1-${createHash("sha1").update("hello").digest("base64")}`;
     const sha256 = `sha256-${createHash("sha256").update("hello").digest("base64")}`;
     expect(parseIntegrity(sha1)).toBeNull();
-    expect(verifyFileIntegrity(file, sha1)).toBe(false);
-    expect(verifyFileIntegrity(file, sha256)).toBe(true);
+    expect(await verifyFileIntegrity(file, sha1)).toBe(false);
+    expect(await verifyFileIntegrity(file, sha256)).toBe(true);
     expect(parseIntegrity(`${sha1} ${sha256}`)?.algorithm).toBe("sha256");
     expect(() => requireStrongIntegrity(null, "OpenCode 1.2.3")).toThrow(/sha512 or sha256/);
     expect(() => requireStrongIntegrity(sha1, "OpenCode 1.2.3")).toThrow(/did not download/);
@@ -300,6 +303,48 @@ describe("AI runtime service", () => {
       const before = requests.length;
       await service.update("claude");
       expect(requests.some((url, index) => index >= before && url.endsWith(".tgz"))).toBe(false);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("never blocks the app with a whole-file ...Sync call (the 7 second freeze, A2)", () => {
+    const source = readFileSync(join(import.meta.dirname, "ai-runtime-service.ts"), "utf8");
+    const calls = [...source.matchAll(/\b(\w+Sync)\(/g)].map((match) => match[1]);
+    expect([...new Set(calls)]).toEqual(["existsSync"]);
+  });
+
+  it("downloads by itself only when no coworker works", async () => {
+    const runtimeDirectory = await mkdtemp(join(tmpdir(), "sahkarmi-runtime-test-"));
+    temporaryPaths.push(runtimeDirectory);
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      jsonResponse({
+        version: "1.19.9",
+        dist: { tarball: "", integrity: null },
+      })) as typeof globalThis.fetch;
+    let working = true;
+    const phases: string[] = [];
+    try {
+      const service = new AiRuntimeService({
+        runtimeDirectory,
+        currentOpenCodeVersion: async () => "1.19.3",
+        installedToolVersions: () => ({}),
+        autoDownload: () => true,
+        busy: () => working,
+        busyWaitMs: 5,
+        log: () => undefined,
+        platform: "win32",
+        arch: "x64",
+      });
+      service.onStatus((status) => phases.push(status.phase));
+      // The check answers at once; the download waits.
+      expect((await service.check()).phase).toBe("available");
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(phases).not.toContain("updating");
+      working = false;
+      await expect.poll(() => phases).toContain("updating");
+      await expect.poll(() => service.getStatus().phase).toBe("error");
     } finally {
       globalThis.fetch = originalFetch;
     }

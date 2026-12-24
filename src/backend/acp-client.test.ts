@@ -10,7 +10,7 @@ import {
   DEFAULT_MODEL_FOR_PROVIDER,
 } from "../shared/ipc";
 import {
-  type AcpAgentClient,
+  AcpAgentClient,
   closestEffort,
   MCP_SERVER_SKIPPED_HINT,
   readEffortOption,
@@ -83,6 +83,31 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     } finally {
       delete process.env.SAHKARMI_FAKE_LOAD_SESSION;
       delete process.env.SAHKARMI_FAKE_CLOSE;
+    }
+  });
+
+  it("starts the AI again and sends the message once more when it never opened the chat", async () => {
+    process.env.SAHKARMI_FAKE_HANG_ONCE = join(root, "hung");
+    const usual = AcpAgentClient.SESSION_OPEN_MS;
+    AcpAgentClient.SESSION_OPEN_MS = 1_500;
+    setTransientRetryDelaysForTests([20]);
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      const approvals = new ApprovalStore(join(root, "user-data"));
+      service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "codex", approvals);
+      await service.initialize();
+      await service.sendMessage({ botId: "asha-accounts", text: "plain answer" });
+      await waitFor(
+        async () => service?.listQueue("asha-accounts").deliveries[0]?.status === "completed",
+      );
+      const log = await readLog();
+      expect(log.filter((entry) => entry.method === "process-started").length).toBeGreaterThan(1);
+      expect(log.filter((entry) => entry.method === "session/prompt")).toHaveLength(1);
+    } finally {
+      AcpAgentClient.SESSION_OPEN_MS = usual;
+      setTransientRetryDelaysForTests();
+      delete process.env.SAHKARMI_FAKE_HANG_ONCE;
     }
   });
 
@@ -1730,6 +1755,8 @@ async function handle(message) {
     return write({ id, result: {} });
   }
   if (method === "session/new") {
+    const hang = process.env.SAHKARMI_FAKE_HANG_ONCE;
+    if (hang && !params.cwd.includes("transcripts") && !fs.existsSync(hang)) return fs.writeFileSync(hang, "1");
     if (params.mcpServers.some((server) => server.name === "broken-quiet")) return write({ id, error: { code: -32603, message: "a tool server failed to start" } });
     if (params.mcpServers.some((server) => server.name === "broken-mcp")) return write({ id, error: { code: -32603, message: "mcp server broken-mcp failed to start" } });
     mcp = params.mcpServers.find((server) => server.name === "sahkarmi") ?? null;

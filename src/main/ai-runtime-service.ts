@@ -1,19 +1,19 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
+// Hundreds of MB pass through here: reading, copying and deleting them must never block the app
+// (the window stood still for 7 seconds), so nothing below uses a ...Sync call on a whole file.
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import {
-  chmodSync,
-  copyFileSync,
-  cpSync,
-  createWriteStream,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-} from "node:fs";
-import { writeFile } from "node:fs/promises";
+  chmod,
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { Readable } from "node:stream";
@@ -150,11 +150,11 @@ export function requireStrongIntegrity(integrity: string | null, label: string):
   return integrity;
 }
 
-export function verifyFileIntegrity(filePath: string, integrity: string): boolean {
+export async function verifyFileIntegrity(filePath: string, integrity: string): Promise<boolean> {
   const parsed = parseIntegrity(integrity);
   if (!parsed) return false;
   const hash = createHash(parsed.algorithm);
-  hash.update(readFileSync(filePath));
+  await pipeline(createReadStream(filePath), hash);
   const digest = hash.digest();
   return digest.length === parsed.digest.length && digest.equals(parsed.digest);
 }
@@ -244,6 +244,10 @@ export interface AiRuntimeServiceOptions {
     | Record<string, string | null>;
   /** True when the owner allows Sahkarmi to install updates without asking. */
   autoDownload: () => boolean;
+  /** True while a coworker works: a download by itself waits, so it never slows a task. */
+  busy?: () => boolean;
+  /** How long to wait before looking again (tests make it short). */
+  busyWaitMs?: number;
   /** A new Claude Code or Codex copy is ready; the app switches to it when coworkers are idle. */
   onToolDownloaded?: (toolId: AiToolId) => void;
   log: (level: "info" | "warn" | "error", message: string) => void;
@@ -378,13 +382,23 @@ export class AiRuntimeService {
       this.#working = false;
     }
     if (shouldAutoUpdate) {
-      for (const toolId of toolUpdatesToRun) {
-        if (this.#autoUpdated.has(toolId)) continue;
-        this.#autoUpdated.add(toolId);
-        await this.update(toolId);
-      }
+      const updates = this.#updateWhenQuiet(toolUpdatesToRun);
+      if (!this.#options.busy?.()) await updates;
     }
     return this.getStatus();
+  }
+
+  async #updateWhenQuiet(toolIds: AiToolId[]): Promise<void> {
+    for (const toolId of toolIds) {
+      if (this.#autoUpdated.has(toolId)) continue;
+      this.#autoUpdated.add(toolId);
+      while (this.#options.busy?.()) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, this.#options.busyWaitMs ?? 20_000).unref();
+        });
+      }
+      await this.update(toolId);
+    }
   }
 
   /** Installs one update: the bundled OpenCode runtime, or a user's own npm tool. */
@@ -440,7 +454,7 @@ export class AiRuntimeService {
       progress: 0,
       message: `Downloading OpenCode ${release.version}…`,
     });
-    const work = mkdtempSync(join(tmpdir(), "sahkarmi-runtime-"));
+    const work = await mkdtemp(join(tmpdir(), "sahkarmi-runtime-"));
     try {
       if (!release.tarball) throw new Error("The OpenCode package did not publish a download.");
       const tarball = join(work, "package.tgz");
@@ -448,25 +462,25 @@ export class AiRuntimeService {
         this.#setStatus({ phase: "updating", progress: percent }),
       );
       const integrity = requireStrongIntegrity(release.integrity, `OpenCode ${release.version}`);
-      if (!verifyFileIntegrity(tarball, integrity)) {
+      if (!(await verifyFileIntegrity(tarball, integrity))) {
         throw new Error("The downloaded file did not match the checksum npm published.");
       }
       const extracted = join(work, "extracted");
-      mkdirSync(extracted, { recursive: true });
+      await mkdir(extracted, { recursive: true });
       await extractTarball(tarball, extracted);
       const binary = join(extracted, "package", "bin", openCodeBinaryName(platform));
       if (!existsSync(binary)) throw new Error("The OpenCode package did not contain a runtime.");
-      if (platform !== "win32") chmodSync(binary, 0o755);
+      if (platform !== "win32") await chmod(binary, 0o755);
       const reported = await readBinaryVersion(binary);
       if (reported !== release.version) {
         throw new Error(`The downloaded runtime reported ${reported ?? "no version"}.`);
       }
       const target = join(this.#options.runtimeDirectory, "opencode", release.version);
-      mkdirSync(target, { recursive: true });
+      await mkdir(target, { recursive: true });
       const staged = join(target, `${openCodeBinaryName(platform)}.new`);
-      copyFileSync(binary, staged);
-      if (platform !== "win32") chmodSync(staged, 0o755);
-      renameSync(staged, join(target, openCodeBinaryName(platform)));
+      await copyFile(binary, staged);
+      if (platform !== "win32") await chmod(staged, 0o755);
+      await rename(staged, join(target, openCodeBinaryName(platform)));
       await writeFile(
         join(this.#options.runtimeDirectory, "opencode", "current.json"),
         JSON.stringify(
@@ -487,7 +501,7 @@ export class AiRuntimeService {
       // Windows can still hold the extracted files for a moment (antivirus, the version probe);
       // a leftover temp folder must not turn a finished update into "Could not update".
       try {
-        rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+        await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
       } catch (error) {
         this.#options.log("warn", `Temporary update folder not removed: ${reasonOf(error)}`);
       }
@@ -530,23 +544,23 @@ export class AiRuntimeService {
       progress: 0,
       message: `Downloading ${tool.label} ${version}…`,
     });
-    const work = mkdtempSync(join(tmpdir(), `sahkarmi-${toolId}-`));
+    const work = await mkdtemp(join(tmpdir(), `sahkarmi-${toolId}-`));
     const staged = `${target}.partial-${Date.now()}`;
     try {
       const tarball = join(work, "package.tgz");
       await downloadFile(release.tarball, tarball, (percent) =>
         this.#setStatus({ phase: "updating", progress: percent }),
       );
-      if (!verifyFileIntegrity(tarball, integrity)) {
+      if (!(await verifyFileIntegrity(tarball, integrity))) {
         throw new Error("The downloaded file did not match the checksum npm published.");
       }
       const extracted = join(work, "extracted");
-      mkdirSync(extracted, { recursive: true });
+      await mkdir(extracted, { recursive: true });
       await extractTarball(tarball, extracted);
       let source = join(extracted, "package");
       if (toolId === "codex") {
         const vendor = join(source, "vendor");
-        const [triple] = existsSync(vendor) ? readdirSync(vendor) : [];
+        const [triple] = existsSync(vendor) ? await readdir(vendor) : [];
         if (!triple) throw new Error("The Codex package did not contain a program.");
         source = join(vendor, triple);
       }
@@ -554,21 +568,21 @@ export class AiRuntimeService {
       if (!existsSync(binary)) {
         throw new Error(`The ${tool.label} package did not contain a program.`);
       }
-      if (platform !== "win32") chmodSync(binary, 0o755);
+      if (platform !== "win32") await chmod(binary, 0o755);
       const reported = await (this.#options.readVersion ?? readBinaryVersion)(binary);
       if (reported !== version) {
         throw new Error(`The downloaded ${tool.label} reported ${reported ?? "no version"}.`);
       }
-      mkdirSync(root, { recursive: true });
-      cpSync(source, staged, { recursive: true });
-      renameSync(staged, target);
+      await mkdir(root, { recursive: true });
+      await cp(source, staged, { recursive: true });
+      await rename(staged, target);
       this.#options.log("info", `${tool.label} ${version} downloaded to ${target}`);
-      this.#pruneToolVersions(root);
+      await this.#pruneToolVersions(root);
       this.#setStatus({ phase: "updated", progress: 100, message: ready });
     } finally {
       for (const leftover of [work, staged]) {
         try {
-          rmSync(leftover, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+          await rm(leftover, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
         } catch (error) {
           this.#options.log("warn", `Temporary update folder not removed: ${reasonOf(error)}`);
         }
@@ -577,15 +591,15 @@ export class AiRuntimeService {
   }
 
   /** Removes older downloaded versions; one still running stays until a later update. */
-  #pruneToolVersions(root: string): void {
-    const versions = readdirSync(root, { withFileTypes: true })
+  async #pruneToolVersions(root: string): Promise<void> {
+    const versions = (await readdir(root, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory() && /^\d+\.\d+\.\d+$/.test(entry.name))
       .map((entry) => entry.name)
       .sort(compareVersions)
       .reverse();
     for (const old of versions.slice(KEPT_TOOL_VERSIONS)) {
       try {
-        rmSync(join(root, old), { recursive: true, force: true });
+        await rm(join(root, old), { recursive: true, force: true });
       } catch {
         /* Still running; removed after a later update. */
       }
@@ -641,9 +655,14 @@ async function downloadFile(
   const total = Number(response.headers.get("content-length") ?? 0);
   let received = 0;
   const source = Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]);
+  let told = -1;
   source.on("data", (chunk: Buffer) => {
     received += chunk.length;
-    onProgress(total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0);
+    const percent = total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0;
+    // Once per percent: a piece is a few KB, and each word goes to the window.
+    if (percent === told) return;
+    told = percent;
+    onProgress(percent);
   });
   await pipeline(source, createWriteStream(destination));
 }

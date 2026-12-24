@@ -230,6 +230,12 @@ const TRANSCRIPT_COMPACT_BYTES = 4 * 1024 * 1024;
 export class AcpAgentClient extends EventEmitter<ClientEvents> {
   /** A session open that carries the owner's MCP servers gives up after this long. */
   static SESSION_OPEN_MS = 120_000;
+  /**
+   * The first try is shorter: a chat opens in a second or two, and one that does not after 45 s
+   * is a program that hangs. It is started again and then gets the whole time, for a slow PC.
+   */
+  static FIRST_OPEN_MS = 45_000;
+  static readonly #openedSlowly = new Set<string>();
   /** How long an owner MCP server that broke a turn is left out of new sessions. */
   static BROKEN_SERVER_MS = 10 * 60_000;
   /** One server by itself, to find which of several stops a chat from opening. */
@@ -672,7 +678,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     // must not leave the coworker "starting" for ever.
     // Every session open has a time limit: one that never answers must not leave the coworker
     // "starting" for ever (with the owner's MCP servers, or an agent stuck on its own).
-    const openTimeout = AcpAgentClient.SESSION_OPEN_MS;
+    // The owner's tool servers may need their time, so with them there is no short first try.
+    const openTimeout =
+      ownerServers.length > 0 || AcpAgentClient.#openedSlowly.has(this.#config.provider)
+        ? AcpAgentClient.SESSION_OPEN_MS
+        : Math.min(AcpAgentClient.FIRST_OPEN_MS, AcpAgentClient.SESSION_OPEN_MS);
 
     let result: Record<string, unknown> | null = null;
     const aliases =
@@ -734,6 +744,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             `${this.#config.label} needs a sign-in. Open Settings and click Connect next to it.`,
           );
         } else {
+          if (/ in time\.$/.test(String(error))) {
+            AcpAgentClient.#openedSlowly.add(this.#config.provider);
+          }
           throw error;
         }
       }

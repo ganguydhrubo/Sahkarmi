@@ -1393,6 +1393,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #ownAiReload: Promise<void> | null = null;
 
+  /** A coworker's task runs on this AI: its program must not be stopped under it. */
+  #turnRunningOn(provider: AgentProvider): boolean {
+    return this.#botsWorkingOn(provider).length > 0;
+  }
+
   #providerBusy(provider: AgentProvider): boolean {
     return (
       this.#completionTasks.size > 0 ||
@@ -7484,7 +7489,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     // The AI refused the start with a brief fault ("Internal error"): nothing ran, so the same
     // message goes back to the queue and is tried once more, in a chat opened afresh.
-    const brief = isTransientError(message) || /\binternal error\b/i.test(message);
+    // The same when it never answered "open a chat": the program hangs, so it is started again.
+    const neverOpened = /did not answer `session\/(?:new|load)` in time/.test(message);
+    const brief = neverOpened || isTransientError(message) || /\binternal error\b/i.test(message);
     if (brief && !this.#startedAgain.has(delivery.id) && this.#mailbox.getDelivery(delivery.id)) {
       if (this.#startedAgain.size >= MAX_REMEMBERED_FALLBACKS) this.#startedAgain.clear();
       this.#startedAgain.add(delivery.id);
@@ -7493,6 +7500,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       await this.#mailbox.markQueuedAgain(delivery.id, message).catch(() => undefined);
       this.#emitQueue(botId);
       this.emit("log", `${botId}: the AI did not start the message (${message}); trying once more`);
+      if (neverOpened && provider && !this.#turnRunningOn(provider)) {
+        await this.#restartProvider(provider).catch(() => undefined);
+      }
       const timer = setTimeout(() => {
         this.#heldDrains.delete(botId);
         this.#scheduleDrain(botId);
