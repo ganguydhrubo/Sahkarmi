@@ -537,7 +537,24 @@ export function previewStates(params: URLSearchParams): Loose {
     }
     // The top-bar Call goes to the main process and back; here it comes straight back.
     let onCommand: ((command: unknown) => void) | null = null;
+    // ?call=1&mic=none#handson-panel: Open Dive's own window on a PC without a microphone.
+    const noMic = params.get("mic") === "none";
+    if (noMic)
+      Object.defineProperty(navigator, "mediaDevices", {
+        configurable: true,
+        value: {
+          getUserMedia: () =>
+            Promise.reject(new DOMException("Requested device not found", "NotFoundError")),
+        },
+      });
+    const person = { id: "asha-accounts", name: "Emma" };
+    const context = {
+      ...{ nonce: noMic ? 1 : 0, bot: person, chosen: false, team: [person] },
+      ...{ busy: false, turnId: null, steps: [], latestReply: null },
+      ...{ approval: null, approvalBot: null, waiting: 0, secureWaiting: false, line: null },
+    };
     states.live = loose({
+      context: async () => context,
       command: async (command: unknown) => {
         onCommand?.(command);
         return true;

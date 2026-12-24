@@ -7,6 +7,7 @@ import type {
   BotSummary,
   ConversationMessage,
   ConversationSnapshot,
+  UpdateStatus,
 } from "../../../shared/ipc";
 import { badMoments } from "./bad-moments";
 import { createFakeBoard } from "./fake-board";
@@ -155,11 +156,24 @@ function previewReply(botId: string, text: string): void {
   }, 900);
 }
 
+/** Who listens to the updater: "update-failed" of the bad moments speaks to them. */
+const updateListeners = new Set<(status: UpdateStatus) => void>();
+const tellUpdate = (status: UpdateStatus) => {
+  for (const listener of updateListeners) listener(status);
+};
+
 const seeded: Loose = {
   ...SEED.api,
   ...SCREENS,
   browser: createFakeBrowser(emit),
   board: createFakeBoard(emit),
+  update: {
+    ...(SEED.api.update as Loose),
+    onEvent: (listener: (status: UpdateStatus) => void) => {
+      updateListeners.add(listener);
+      return () => updateListeners.delete(listener);
+    },
+  },
   agent: {
     ...(SEED.api.agent as Loose),
     listBots: async () => clone(bots),
@@ -439,7 +453,11 @@ export function installPreviewApi(): void {
   Object.assign(window, {
     loadTest: loadTest(emit, bots, (snapshot) => chats.set(snapshot.botId, snapshot)),
     badMoments: {
-      ...badMoments(emit, (botId) => clone(chat(botId))),
+      ...badMoments(
+        emit,
+        (botId) => clone(chat(botId)),
+        (status) => tellUpdate(status),
+      ),
       bots: bots.map((bot) => bot.id),
       open: (botId: string) => emit({ type: "open-requested", botId }),
       set state(next: typeof screenState) {

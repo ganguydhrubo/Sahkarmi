@@ -207,6 +207,8 @@ const KNOWLEDGE: KnowledgeBaseSummary[] = [
 
 export const SCREENS: Record<string, unknown> = {
   business: {
+    // No sample books: Home has no money lines, as in an app without them.
+    records: { cards: async () => null, value: async () => null },
     listTargets: async () => [
       {
         id: "target-1",

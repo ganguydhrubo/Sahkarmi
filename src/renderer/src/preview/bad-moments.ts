@@ -7,6 +7,7 @@ import type {
   ConversationSnapshot,
   QueueSnapshot,
   RunNote,
+  UpdateStatus,
 } from "../../../shared/ipc";
 import { TURN_ERROR_REASONS, type TurnErrorReason } from "../../../shared/turn-failure";
 
@@ -33,7 +34,11 @@ const RAW: Record<TurnErrorReason, string> = {
 
 const AGO = { starting: 25_000, slow: 90_000, stuck: 6 * 60_000 } as const;
 
-export function badMoments(emit: Emit, read: (botId: string) => ConversationSnapshot) {
+export function badMoments(
+  emit: Emit,
+  read: (botId: string) => ConversationSnapshot,
+  update: (status: UpdateStatus) => void,
+) {
   const said = (botId: string, more: Partial<ConversationMessage>): ConversationMessage => ({
     id: `bad-${Math.random().toString(36).slice(2)}`,
     author: "user",
@@ -327,6 +332,17 @@ export function badMoments(emit: Emit, read: (botId: string) => ConversationSnap
         });
         press(".composer .voice-input-button");
       },
+    },
+    // What the updater sends when Windows did not start the installer.
+    "update-failed": {
+      at: "settings:updates",
+      play: () =>
+        update({
+          ...{ phase: "error", currentVersion: "0.42.0", availableVersion: "0.43.0" },
+          ...{ progress: null, checkedAt: now() },
+          message: "Could not start the installer: spawn EACCES.",
+          failure: { where: "install", reason: "install-did-not-start" },
+        }),
     },
     "mail-broken": { at: "settings:telegram", play: () => undefined },
     "skill-unreadable": { at: "settings:skills", play: () => undefined },
