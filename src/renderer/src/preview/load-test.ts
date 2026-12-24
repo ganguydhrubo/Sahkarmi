@@ -40,9 +40,26 @@ export function loadTest(
   setChat: (snapshot: ConversationSnapshot) => void,
 ) {
   let timers: ReturnType<typeof setInterval>[] = [];
+  // One message from the main process is one task of the window, never twelve in one.
+  const send = (event: AgentEvent) => window.setTimeout(() => emit(event));
+  const answerOf = (bot: BotSummary) => {
+    const answer = said(`answer-${bot.id}`, "assistant", TEXT, Date.now());
+    return { ...answer, turnId: `turn-load-${bot.id}` };
+  };
+  const chats = new Map<string, ConversationMessage[]>();
+  const show = (bot: BotSummary, messages: ConversationMessage[], activeTurnId: string | null) => {
+    const chat: ConversationSnapshot = {
+      ...{ botId: bot.id, threadId: "load", activeTurnId, revision: Date.now(), messages },
+    };
+    setChat(chat);
+    const newest = { ...chat, messages: messages.slice(-60) };
+    const earlierCount = messages.length - newest.messages.length;
+    send({ type: "conversation", snapshot: structuredClone({ ...newest, earlierCount }) });
+    return chat;
+  };
   return {
-    /** Makes the team `team` long and gives the first `busy` coworkers a task that never ends. */
-    start({ team = 100, busy = 12, messages = 2000, everyMs = 33 } = {}) {
+    /** Makes the team `team` long, with old messages in the chats of the first `busy`. */
+    fill({ team = 100, busy = 12, messages = 2000 } = {}) {
       const template = bots[1];
       for (let index = bots.length; template && index < team; index += 1) {
         const name = `Coworker ${index}`;
@@ -50,17 +67,18 @@ export function loadTest(
       }
       emit({ type: "bots-changed", bots: structuredClone(bots) });
       for (const [order, bot] of bots.slice(1, busy + 1).entries()) {
+        chats.set(bot.id, longChat(order === 0 ? messages : 60));
+        show(bot, chats.get(bot.id) ?? [], null);
+      }
+    },
+    /** Gives each coworker with a filled chat a task that never ends, all at the same moment. */
+    start({ everyMs = 33 } = {}) {
+      const working = bots.filter((bot) => chats.has(bot.id));
+      for (const [order, bot] of working.entries()) {
         const turnId = `turn-load-${bot.id}`;
-        const answer = said(`answer-${bot.id}`, "assistant", "", Date.now());
-        const chat: ConversationSnapshot = {
-          ...{ botId: bot.id, threadId: "load", activeTurnId: turnId, revision: Date.now() },
-          messages: [...longChat(order === 0 ? messages : 60), { ...answer, turnId, text: TEXT }],
-        };
-        setChat(chat);
-        const newest = { ...chat, messages: chat.messages.slice(-60) };
-        const earlierCount = chat.messages.length - newest.messages.length;
-        emit({ type: "conversation", snapshot: structuredClone({ ...newest, earlierCount }) });
-        emit({ type: "turn-started", botId: bot.id, threadId: "load", turnId });
+        const answer = answerOf(bot);
+        const chat = show(bot, [...(chats.get(bot.id) ?? []), answer], turnId);
+        send({ type: "turn-started", botId: bot.id, threadId: "load", turnId });
         let revision = chat.revision;
         let beat = order * 7;
         timers.push(

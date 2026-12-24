@@ -68,6 +68,7 @@
     "dist:mac": "bun run build && bun run fetch:opencode && electron-builder --mac --arm64 --config.mac.identity=null --config.mac.notarize=false --publish never",
     "dist:release": "bun run build && bun run fetch:opencode && electron-builder --mac --arm64 --publish never",
     "dist:linux": "bun run build && bun run fetch:opencode && electron-builder --linux AppImage --x64 --publish never",
+    "test:lag": "vite build --config vite.preview.config.ts --outDir ../../build/lag-preview --emptyOutDir --logLevel warn && node scripts/no-lag.mjs build/lag-preview build/lag-run",
     "test:budget": "vitest run scripts/perf-budget.test.ts scripts/css-budget.test.ts"
   },
   "dependencies": {
