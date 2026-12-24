@@ -924,7 +924,17 @@ export function runningInstallerName(tasklistCsv: string, currentVersion: string
     const version = name?.match(INSTALLER_NAME)?.[1];
     // An installer for this version or an older one can only be a leftover (seen: a 0.8.0
     // installer stuck for a day), never an update this app should wait for.
-    if (name && version && compareVersions(version, currentVersion) > 0) return name;
+    if (!name || !version || compareVersions(version, currentVersion) <= 0) continue;
+    if (!hasEnded(line)) return name;
   }
   return null;
+}
+
+/**
+ * A program that crashed can stay in Windows' list for good, with no thread and about 20 K of
+ * memory. A running installer has several thousand K. No size in the line counts as running.
+ */
+function hasEnded(tasklistLine: string): boolean {
+  const digits = tasklistLine.match(/"([^"]*)"\s*$/)?.[1]?.replace(/\D/g, "");
+  return Boolean(digits) && Number(digits) < 64;
 }

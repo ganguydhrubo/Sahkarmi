@@ -990,6 +990,16 @@ describe("pending update files", () => {
     const same = '"Sahkarmi-0.12.3-x64.exe","31176","Console","1","6,512 K"';
     expect(runningInstallerName(same, "0.12.3")).toBeNull();
   });
+
+  it("ignores an installer that has crashed but is still in Windows' list", () => {
+    // Seen 24 Dec: 0 threads and 20 K, listed for good; the app then closed itself at every start.
+    const line = (memory: string) => `"Sahkarmi-0.43.0-x64.exe","27948","Console","1","${memory}"`;
+    expect(runningInstallerName(line("20 K"), "0.42.9")).toBeNull();
+    expect(runningInstallerName(line("0 K"), "0.42.9")).toBeNull();
+    // Each language writes thousands its own way; a line without a size counts as running.
+    for (const memory of ["6,512 K", "6.512 K", "6\u00a0512 Ko", "65,120 K", "N/A"])
+      expect(runningInstallerName(line(memory), "0.42.9")).toBe("Sahkarmi-0.43.0-x64.exe");
+  });
 });
 
 describe("compareVersions with a release candidate (laptop test build, 19 Dec)", () => {
