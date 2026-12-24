@@ -101,6 +101,7 @@ import { McpServerStore } from "../backend/mcp-servers";
 import { memoriesCsv } from "../backend/memory/memory-export";
 import { readMemory, setMemoryBudget } from "../backend/memory-pressure";
 import { MyChromeBridge } from "../backend/my-chrome-bridge";
+import { skipOpenCodePluginInstall } from "../backend/opencode-setup";
 import { OrchestratorStore } from "../backend/orchestrator-store";
 import { fetchModelNames, OWN_AI_DEFAULT_URL, OwnAiStore, outsideOwnAis } from "../backend/own-ai";
 import { findOwnAiModels, testOwnAiKey } from "../backend/own-ai-test-key";
@@ -4371,6 +4372,7 @@ if (!hasSingleInstanceLock) {
         allShared: () => places.allShared(),
       });
       await mailboxStore.initialize();
+      await skipOpenCodePluginInstall();
       timings.mark("keys, coworkers, chats");
       traceStart("keys coworkers chats ready");
       attachmentSources.resolve({ mailbox: mailboxStore, store });
