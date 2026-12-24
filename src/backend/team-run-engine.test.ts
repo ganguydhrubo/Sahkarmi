@@ -4,7 +4,7 @@ import { EventEmitter } from "node:events";
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   AgentEvent,
   ApprovalRequest,
@@ -233,7 +233,7 @@ class FakeAgent extends EventEmitter implements TeamRunAgentPort {
 
 async function until<T>(
   read: () => Promise<T | null | undefined> | T | null | undefined,
-  timeoutMs = 45_000,
+  timeoutMs = 15_000,
 ): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -350,6 +350,46 @@ describe("team runs on the durable engine", () => {
     expect(agent.sent.filter((item) => item.text.includes("Your task: Do the work"))).toHaveLength(
       1,
     );
+  });
+
+  it("one internal error of the workflow library does not end a run or send a task twice", async () => {
+    const { SqliteCheckpointSaver } = await import("./team-run-checkpoints-sqlite");
+    for (const at of [1, 3, 5]) {
+      const agent = new FakeAgent(BOTS);
+      agent.responder = (_botId, text) =>
+        text.startsWith("[Approval")
+          ? { reply: "Paid." }
+          : text.includes("Your task: Do the work")
+            ? { approval: "Pay the vendor" }
+            : { reply: "Done." };
+      const real = SqliteCheckpointSaver.prototype.putWrites;
+      let calls = 0;
+      const broken = vi
+        .spyOn(SqliteCheckpointSaver.prototype, "putWrites")
+        .mockImplementation(async function (this: never, ...args) {
+          calls += 1;
+          if (calls === at) throw new TypeError("Namespace must be array-like");
+          return real.apply(this, args);
+        });
+      try {
+        const { orchestrator } = await build(agent);
+        const run = await orchestrator.startRun(
+          { objective: `Pay vendors, round ${at}`, forcedStrategy: "multi-agent" },
+          root,
+          agent.bots,
+        );
+        await runStatus(orchestrator, run.id, "paused");
+        await agent.decide(agent.approvals[0]?.id ?? "", "approved");
+        await runStatus(orchestrator, run.id, "completed");
+        expect(calls).toBeGreaterThan(at);
+        for (const title of ["Plan the work", "Do the work"])
+          expect(
+            agent.sent.filter((item) => item.text.includes(`Your task: ${title}`)),
+          ).toHaveLength(1);
+      } finally {
+        broken.mockRestore();
+      }
+    }
   });
 
   it("fails the task when the owner rejects, and says why", async () => {

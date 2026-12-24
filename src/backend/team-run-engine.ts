@@ -585,7 +585,7 @@ export class TeamRunEngine {
     const tasksTotal = Math.max(1, run.tasks.length);
     const maxAttempts = Math.max(1, ...run.tasks.map((task) => task.maxAttempts));
     try {
-      await this.#graph.invoke(graphInput, {
+      const options = () => ({
         ...this.#config(runId),
         signal: controller.signal,
         // A goal's plan may grow while it runs.
@@ -595,6 +595,17 @@ export class TeamRunEngine {
             (MAX_APPROVALS_PER_TASK + 2) +
           10,
       });
+      try {
+        await this.#graph.invoke(graphInput, options());
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+        // The workflow library now and then stops with an error of its own ("Namespace must be
+        // array-like", 24 Dec, cause not found). Every step is saved and a sent message is
+        // remembered, so the run goes on once from its last saved step; a second error ends it.
+        const why = error instanceof Error ? error.message : String(error);
+        console.warn(`[team-run] ${runId} goes on from its last step after: ${why}`);
+        await this.#graph.invoke(await this.#nextInput(runId, graphInput), options());
+      }
       const state = await this.#graph.getState(this.#config(runId));
       const pending = state.tasks.flatMap((task) => task.interrupts ?? []);
       const wait = pending.map((item) => item.value).find(isWait);
@@ -669,6 +680,14 @@ export class TeamRunEngine {
         void this.#drive(runId, next);
       }
     }
+  }
+
+  /** What to go on with: the answer to a question still open, the last saved step, or the start. */
+  async #nextInput(runId: string, input: GraphInput): Promise<GraphInput> {
+    const state = await this.#graph.getState(this.#config(runId));
+    const asked = state.tasks.some((task) => (task.interrupts ?? []).length > 0);
+    if (input instanceof Command) return asked ? input : null;
+    return state.next.length > 0 ? null : input;
   }
 
   /** Any error reading the limit means no limit, as before. */
