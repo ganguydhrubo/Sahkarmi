@@ -33,11 +33,11 @@ export function MorningThree(props: {
     () => (morning ? props.workspaceId : false),
     async (workspaceId) => ({
       late: lateJobs(
-        (await window.sahkarmi.schedules?.list?.().catch(() => [])) ?? [],
+        (await window.sahkarmi?.schedules?.list?.().catch(() => [])) ?? [],
         now().getTime(),
       ),
       first:
-        (await window.sahkarmi.intelligence?.firstJob?.(workspaceId).catch(() => null)) ?? null,
+        (await window.sahkarmi?.intelligence?.firstJob?.(workspaceId).catch(() => null)) ?? null,
     }),
   );
   const items = () => {
