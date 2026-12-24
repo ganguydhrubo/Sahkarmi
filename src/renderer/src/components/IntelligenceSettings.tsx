@@ -87,6 +87,9 @@ export function IntelligenceSettings() {
   const [loading, setLoading] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
 
+  /** The version just returned to, marked so the press is seen. */
+  const [backTo, setBackTo] = createSignal<number | null>(null);
+
   async function guard(action: () => Promise<unknown>) {
     try {
       setError(null);
@@ -964,10 +967,14 @@ export function IntelligenceSettings() {
                   onClick={() =>
                     void guard(async () => {
                       const next = await api()?.rollbackModel({ snapshotId: snapshot.id });
-                      if (next) setStatus(next);
+                      if (!next) return;
+                      setStatus(next);
+                      setBackTo(snapshot.id);
                     })
                   }
+                  aria-pressed={backTo() === snapshot.id}
                 >
+                  {backTo() === snapshot.id ? "✓ " : ""}
                   {t("intelRollback")} {snapshot.updates} (
                   {new Intl.DateTimeFormat(language(), { dateStyle: "medium" }).format(
                     new Date(snapshot.createdAt),
