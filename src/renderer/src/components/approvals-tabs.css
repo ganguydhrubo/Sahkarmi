@@ -122,17 +122,3 @@
   font-size: var(--fs-2xs, 11px);
   font-weight: 700;
 }
-
-/* A sign-in, take-over or question: one line and the way to the chat. */
-.approval-ask {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-}
-
-.approval-ask-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 4px;
-}

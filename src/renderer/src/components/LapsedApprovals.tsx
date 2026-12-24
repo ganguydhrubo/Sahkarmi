@@ -1,3 +1,4 @@
+import "./lapsed-approvals.css";
 import { createSignal, For, Show } from "solid-js";
 import type { ApprovalRequest } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
