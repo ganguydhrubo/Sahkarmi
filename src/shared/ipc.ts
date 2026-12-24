@@ -1842,6 +1842,8 @@ export interface RunNote {
   at: string;
   dueAt?: string;
   detail?: string;
+  /** failed: the known cause, so the window can say it in the app's language. */
+  reason?: TurnErrorReason;
 }
 
 export interface ScheduledTask {

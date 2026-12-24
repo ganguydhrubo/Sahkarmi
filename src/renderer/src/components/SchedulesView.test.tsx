@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
 import type { Routine, RoutineRun, ScheduledTask } from "../../../shared/ipc";
 import { calendarEntries, calendarRange, upcomingRuns } from "../calendar";
+import { t } from "../i18n";
+import { setLanguage } from "../preferences";
+import { runNoteText } from "./RunNoteLine";
 import { SchedulesView } from "./SchedulesView";
 
 // Wednesday 21 Oct 2026, 08:00 local time.
@@ -70,6 +73,47 @@ describe("schedule calendar", () => {
         .map((entry) => entry.state);
     expect(states({ kind: "failed", at, detail: "The AI did not start." })).toEqual(["failed"]);
     expect(states(null)).toEqual(["ran"]);
+  });
+
+  it("says once, in the day's list, why a task could not start, with Run now (A20)", () => {
+    const at = new Date(2026, 9, 21, 7, 0).toISOString();
+    const failed = task("a", "07:00", {
+      lastRunAt: at,
+      lastNote: { kind: "failed", at, detail: "worker_start_failed", reason: "network" },
+    });
+    const onRunNow = vi.fn();
+    render(() => (
+      <SchedulesView
+        schedules={[failed]}
+        bots={[{ id: "chief", name: "Maya", role: "Orchestrator" } as never]}
+        now={NOW}
+        onToggle={vi.fn()}
+        onDelete={vi.fn()}
+        onRunNow={onRunNow}
+        onOpenCoworker={vi.fn()}
+      />
+    ));
+    const day = document.querySelector(".schedules-day") as HTMLElement;
+    const notes = document.querySelectorAll(".run-note-failed");
+    expect(notes).toHaveLength(1);
+    expect(day).toContainElement(notes[0] as HTMLElement);
+    expect(notes[0]?.textContent).toContain(t("failWhyNetwork"));
+    expect(notes[0]?.querySelector("details")?.open).toBe(false);
+    expect(within(day).queryByText(/Could not finish|Failed/)).toBeNull();
+    fireEvent.click(within(day).getByRole("button", { name: "Run now" }));
+    expect(onRunNow).toHaveBeenCalledWith(failed);
+  });
+
+  it("never puts the service's English sentence into a line of another language", () => {
+    const note = { kind: "failed", at: NOW.toISOString(), detail: "Maya has no AI." } as const;
+    expect(runNoteText(note)).toContain("Maya has no AI.");
+    setLanguage("bn");
+    try {
+      expect(runNoteText(note)).not.toContain("Maya has no AI.");
+      expect(runNoteText(note)).toContain(t("failInside"));
+    } finally {
+      setLanguage("en");
+    }
   });
 
   it("shows the week as days with a dot per run, lists the chosen day and switches a task", async () => {

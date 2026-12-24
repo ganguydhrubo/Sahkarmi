@@ -18,6 +18,7 @@ import { type MessageKey, t } from "../i18n";
 import { AgentAvatar } from "./AgentAvatar";
 import { EmptyState } from "./EmptyState";
 import { MorningBriefSettings } from "./MorningBriefSettings";
+import { RunNoteLine } from "./RunNoteLine";
 import {
   CadencePicker,
   cadenceFromDraft,
@@ -48,6 +49,12 @@ const STATE_LABELS: Record<Exclude<CalendarEntry["state"], "upcoming">, MessageK
   done: "routineStatusDone",
   failed: "routineStatusFailed",
 };
+
+/** The task's run of this day could not start: the day list says why, with "Run now" (A20). */
+const failedOn = (task: ScheduledTask, day: Date) =>
+  task.lastNote?.kind === "failed" &&
+  task.lastRunAt !== null &&
+  sameDay(new Date(task.lastRunAt), day);
 
 /** Every scheduled task and routine on a calendar, plus the task list grouped by coworker. */
 export function SchedulesView(props: {
@@ -136,6 +143,7 @@ export function SchedulesView(props: {
               bots={props.bots}
               now={now()}
               onToggle={props.onToggle}
+              onRunNow={props.onRunNow}
               onOpenCoworker={props.onOpenCoworker}
             />
             <section class="upcoming-runs" aria-labelledby="upcoming-heading">
@@ -216,6 +224,7 @@ export function SchedulesView(props: {
                   onDelete={props.onDelete}
                   onRunNow={props.onRunNow}
                   onTogglePhone={props.onTogglePhone}
+                  noteShown={(task) => failedOn(task, selected())}
                 />
               </section>
             )}
@@ -239,6 +248,7 @@ function ScheduleDay(props: {
   bots: BotProfile[];
   now: Date;
   onToggle: (task: ScheduledTask) => void;
+  onRunNow: (task: ScheduledTask) => void;
   onOpenCoworker: (botId: string) => void;
 }) {
   const entries = createMemo(() =>
@@ -274,7 +284,9 @@ function ScheduleDay(props: {
   const row = (entry: CalendarEntry | null, task: ScheduledTask | undefined) => {
     const who = () => bot(entry?.botId ?? task?.botId ?? null);
     const title = () => entry?.title ?? task?.text ?? "";
-    const done = () => (entry && entry.state !== "upcoming" ? entry.state : null);
+    const failed = () =>
+      task && entry?.state === "failed" && failedOn(task, props.day) ? task : undefined;
+    const done = () => (entry && entry.state !== "upcoming" && !failed() ? entry.state : null);
     return (
       <li classList={{ "schedules-day-off": task ? !task.enabled : false }}>
         <span class="schedules-day-time">{entry ? time(entry.at) : "—"}</span>
@@ -301,6 +313,20 @@ function ScheduleDay(props: {
               )}
             </Show>
           </small>
+          <Show when={failed()}>
+            {(found) => (
+              <>
+                <RunNoteLine note={found().lastNote} />
+                <button
+                  type="button"
+                  class="link-button schedules-day-again"
+                  onClick={() => props.onRunNow(found())}
+                >
+                  {t("runNow")}
+                </button>
+              </>
+            )}
+          </Show>
         </span>
         <Show when={task}>
           {(found) => (

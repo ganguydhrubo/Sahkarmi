@@ -31,7 +31,7 @@ import {
 import electronUpdater from "electron-updater";
 import QRCode from "qrcode";
 import { AdaptiveOrchestrator } from "../backend/adaptive-orchestrator";
-import { AgentService } from "../backend/agent-service";
+import { AgentService, turnErrorReason } from "../backend/agent-service";
 import { AiAccountStore, isAiAccountProvider } from "../backend/ai-accounts";
 import { ApiIntegrationService } from "../backend/api-integrations/api-service";
 import { AppMemoryMonitor } from "../backend/app-memory";
@@ -5792,7 +5792,7 @@ if (!hasSingleInstanceLock) {
               send: (text) => telegram.sendToOwner(text),
             }).catch((error) => appLog.write("warn", "schedule result to phone", String(error)));
           }
-        });
+        }, turnErrorReason);
         routines.start(
           createRoutineExecutor(service, undefined, {
             // Routine results reach every phone channel the owner connected (Telegram, email).

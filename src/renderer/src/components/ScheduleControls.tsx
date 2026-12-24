@@ -153,6 +153,8 @@ export function ScheduleList(props: {
   onRunNow: (task: ScheduledTask) => void;
   /** "Result to phone" on or off; absent where the list has no room for it. */
   onTogglePhone?: (task: ScheduledTask) => void;
+  /** Its note already stands higher on the same screen; one fault is said once (A20). */
+  noteShown?: (task: ScheduledTask) => boolean;
 }) {
   const formatNext = (value: string | null) =>
     value
@@ -176,7 +178,7 @@ export function ScheduleList(props: {
                     {describeCadence(task.cadence)} · {t("nextRun")}:{" "}
                     {task.enabled ? formatNext(task.nextRunAt) : "—"}
                   </span>
-                  <RunNoteLine note={task.lastNote} />
+                  <RunNoteLine note={props.noteShown?.(task) ? null : task.lastNote} />
                 </div>
                 <div class="schedule-actions">
                   <button type="button" onClick={() => props.onRunNow(task)}>

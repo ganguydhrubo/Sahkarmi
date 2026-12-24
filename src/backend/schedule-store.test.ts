@@ -181,6 +181,21 @@ describe("why a scheduled task ran late or waited", () => {
         detail: "Chief is not connected to an AI.",
       }),
     );
+    // A cause the app knows goes with it as one word, so the window can say it in any language.
+    store.start(
+      async () => {
+        throw new Error("fetch failed");
+      },
+      () => "network",
+    );
+    clock.now = new Date(2026, 9, 21, 9, 1);
+    await vi.waitFor(async () => {
+      await store.tick();
+      expect(store.list()[0]?.lastNote).toMatchObject({
+        detail: "fetch failed",
+        reason: "network",
+      });
+    });
     store.stop();
   });
 

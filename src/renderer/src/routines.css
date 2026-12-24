@@ -974,6 +974,15 @@
   white-space: nowrap;
 }
 
+/* Why a run could not start is read whole, and its button stands under it. */
+.schedules-day-copy .run-note {
+  white-space: normal;
+}
+
+.schedules-day-again {
+  justify-self: start;
+}
+
 .schedules-day-off .schedules-day-copy strong {
   color: var(--text-secondary);
 }

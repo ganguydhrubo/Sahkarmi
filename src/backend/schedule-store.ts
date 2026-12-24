@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { nextRunAfter } from "../shared/cadence";
 import type { CreateScheduleInput, ScheduleCadence, ScheduledTask } from "../shared/ipc";
 import { lateNote, noteWaiting } from "../shared/run-notes";
+import type { TurnErrorReason } from "../shared/turn-failure";
 import { JsonFile } from "./json-file";
 
 export { nextRunAfter };
@@ -34,6 +35,7 @@ export class ScheduleStore extends EventEmitter<ScheduleStoreEvents> {
   #state: ScheduleState = { version: 1, schedules: [] };
   #timer: NodeJS.Timeout | null = null;
   #runner: ScheduleRunner | null = null;
+  #reasonOf: ((error: string) => TurnErrorReason) | null = null;
   #ticking = false;
   #paused = false;
 
@@ -47,8 +49,9 @@ export class ScheduleStore extends EventEmitter<ScheduleStoreEvents> {
     this.#state = await this.#file.read(() => ({ version: 1, schedules: [] }), isScheduleState);
   }
 
-  start(runner: ScheduleRunner): void {
+  start(runner: ScheduleRunner, reasonOf?: (error: string) => TurnErrorReason): void {
     this.#runner = runner;
+    this.#reasonOf = reasonOf ?? null;
     if (this.#timer) clearInterval(this.#timer);
     this.#timer = setInterval(() => void this.tick(), TICK_MS);
     void this.tick();
@@ -169,10 +172,12 @@ export class ScheduleStore extends EventEmitter<ScheduleStoreEvents> {
       await this.#runner?.(structuredClone(task));
     } catch (error) {
       console.error("Scheduled task failed to queue:", error);
+      const detail = error instanceof Error ? error.message : String(error);
+      const reason = this.#reasonOf?.(detail);
       task.lastNote = {
-        kind: "failed",
-        at: now.toISOString(),
-        detail: error instanceof Error ? error.message : String(error),
+        ...{ kind: "failed", at: now.toISOString(), detail },
+        // "ai-error" only means that no known cause fits.
+        ...(reason && reason !== "ai-error" ? { reason } : {}),
       };
       await this.#persist();
     }

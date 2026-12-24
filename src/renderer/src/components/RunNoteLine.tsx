@@ -1,8 +1,8 @@
 import { Show } from "solid-js";
 import type { RunNote } from "../../../shared/ipc";
-import { errorText } from "../failure-note";
+import { type FailureNote, failureNote } from "../failure-note";
 import { t } from "../i18n";
-import { speechLocale } from "../preferences";
+import { language, speechLocale } from "../preferences";
 
 function when(iso: string | undefined): string {
   if (!iso) return "";
@@ -12,6 +12,15 @@ function when(iso: string | undefined): string {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
+}
+
+/** The cause in the app's language. The service writes its sentences in English only, so in any
+    other language a cause without a known reason is the plain line, with the sentence behind it. */
+function cause(note: RunNote): FailureNote {
+  if (!note.detail) return { body: "" };
+  const said = failureNote(note.detail, note.reason);
+  if (said.details || language() === "en") return said;
+  return { body: t("failInside"), details: note.detail };
 }
 
 /** The plain sentence for why a scheduled task or routine ran late, waited or did not start. */
@@ -26,7 +35,7 @@ export function runNoteText(note: RunNote): string {
     default:
       return t("runNoteFailed", {
         at: when(note.at),
-        detail: note.detail ? errorText(note.detail) : "",
+        detail: cause(note).body,
       });
   }
 }
@@ -38,6 +47,14 @@ export function RunNoteLine(props: { note: RunNote | null | undefined }) {
       {(note) => (
         <small class="run-note" classList={{ "run-note-failed": note().kind === "failed" }}>
           {runNoteText(note())}
+          <Show when={note().kind === "failed" && cause(note()).details}>
+            {(details) => (
+              <details class="message-details">
+                <summary>{t("mcpxInstallLog")}</summary>
+                <pre dir="auto">{details()}</pre>
+              </details>
+            )}
+          </Show>
         </small>
       )}
     </Show>
