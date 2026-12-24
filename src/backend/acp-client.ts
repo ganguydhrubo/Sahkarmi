@@ -188,6 +188,8 @@ const EXHAUSTED_FREE_MODEL_MS = 60 * 60 * 1_000;
 export const NEXT_FREE_MODEL_HINT = "Sahkarmi will try the next free model";
 /** Marker in the error when the provider says its free allowance is used up for every model. */
 export const FREE_LIMIT_REACHED_HINT = "free limit is used up on this internet connection";
+/** The AI ended the turn with a refusal and no words of its own. */
+export const AI_REFUSED_HINT = "refused this request";
 /** How long a free-model turn may stay quiet before Sahkarmi asks the server about its limit. */
 const FREE_LIMIT_PROBE_MS = 8_000;
 const freeLimitProbeMs = (): number =>
@@ -1052,7 +1054,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
             params: { threadId: session.threadId, turnUsage: tokens },
           });
         }
-        this.#finishTurn(session, turn, stopStatus(getString(result, "stopReason")), null);
+        const stopReason = getString(result, "stopReason");
+        const refused =
+          stopReason === "refusal" ? new Error(`${this.#config.label} ${AI_REFUSED_HINT}.`) : null;
+        this.#finishTurn(session, turn, stopStatus(stopReason), refused);
       },
       (error) => this.#finishTurn(session, turn, "failed", error),
     );

@@ -84,6 +84,7 @@ const NOT_THEIRS = new Set<string>([
   "sign-in",
   "network",
   "ai-silent",
+  "ai-refused",
   "model-gone",
   "plan-too-small",
   "tool-server",

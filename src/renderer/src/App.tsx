@@ -414,6 +414,15 @@ const WAIT_KEYS = {
 } as const;
 /** A note that only tells (the team took the job): never a red "Couldn't finish". */
 const INFO_NOTE_PREFIX = "info-";
+/** Sahkarmi goes on by itself after these: a note, not "Something went wrong" (A20). */
+const CALM_NOTES = new Set([
+  "transient_retry",
+  "mcp_safety_handoff",
+  "delivery_start_unconfirmed",
+  "delivery_waits_for_sign_in",
+  "context_compaction_timeout",
+  "context_compaction_failed",
+]);
 
 /** Asks already announced with a system notice; ids that left the list are forgotten. */
 const announcedPermissionAsks = new Set<string>();
@@ -1353,6 +1362,8 @@ export function App() {
         if (event.code === "fallback_model") {
           appendUiError(event.botId, event.message, noteTitle(), INFO_NOTE_PREFIX);
           showBackupNote(event.botId, event.message);
+        } else if (CALM_NOTES.has(event.code)) {
+          appendUiError(event.botId, event.message, noteTitle(), INFO_NOTE_PREFIX);
         } else {
           // A plain line with one next step goes above the AI's own words.
           appendUiError(

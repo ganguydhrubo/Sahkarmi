@@ -728,6 +728,24 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     }
   });
 
+  it.each([
+    ["please refuse", "ai-refused"],
+    ["always empty", "ai-silent"],
+  ])("tells the owner why nothing came back: %s (A20)", async (text, reason) => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "opencode");
+    const errors: Array<{ reason?: string }> = [];
+    service.on("event", (event) => {
+      if (event.type === "error") errors.push(event as { reason?: string });
+    });
+    await service.initialize();
+    await service.sendMessage({ botId: "meera-support", text });
+    await waitFor(() => errors.length > 0);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(errors.map((error) => error.reason)).toEqual([reason]);
+  });
+
   it("moves a coworker to the free model and re-sends when its provider answers nothing", async () => {
     // Google Antigravity is the same fake ACP agent here; "say nothing" makes it end the turn empty.
     process.env.SAHKARMI_ANTIGRAVITY_PATH = process.env.SAHKARMI_OPENCODE_PATH;
@@ -1832,6 +1850,8 @@ async function handle(message) {
     const sessionId = params.sessionId;
     // Empty once per test (the log is shared by every fake process): the re-send must get an answer.
     if (text.includes("break now")) return write({ id, error: { code: -32603, message: text.includes("limit") ? "You exceeded your current quota" : "503 service overloaded" } });
+    if (text.includes("please refuse")) return write({ id, result: { stopReason: "refusal" } });
+    if (text.includes("always empty")) return write({ id, result: { stopReason: "end_turn" } });
     if (text.includes("say nothing") && !fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, "utf8").includes("say-nothing-done")) { log({ method: "say-nothing-done" }); return write({ id, result: { stopReason: "end_turn" } }); }
     // Google's limit on the first account only: stderr says so, the turn ends with nothing.
     if (text.includes("hit quota") && agent === "antigravity" && !process.env.GEMINI_HOME) {

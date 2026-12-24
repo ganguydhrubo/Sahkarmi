@@ -688,6 +688,18 @@ describe("Message list", () => {
     expect(view.onSendMessage).toHaveBeenCalledTimes(1);
   });
 
+  it("has one Send again when the AI's program broke off the work (A20)", () => {
+    mount({
+      onFixFailure: vi.fn(),
+      messages: [
+        note("m1", "you", "Write the summary", { status: "Interrupted" }),
+        note("m2", "bot", t("failWhyAiError"), { fix: "ai-error" }),
+      ],
+    });
+    expect(screen.getAllByRole("button", { name: t("sendAgain") })).toHaveLength(1);
+    expect(screen.queryByText(t("taskStopped"))).toBeNull();
+  });
+
   it("says a fault or a stop once: no second card for it, and no buttons once it is over (A20)", () => {
     const failed = [
       note("m1", "you", "Write the summary", { status: "Failed" }),
@@ -847,7 +859,7 @@ describe("Message list", () => {
       });
       expect(screen.getByText(`Plain reason for ${reason}.`)).toBeInTheDocument();
       expect(document.querySelectorAll(".message-fix")).toHaveLength(
-        reason === "ai-silent" ? 2 : 1,
+        ["ai-silent", "ai-refused"].includes(reason) ? 2 : 1,
       );
       cleanup();
     }

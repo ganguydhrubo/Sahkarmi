@@ -25,6 +25,16 @@ describe("error notes in plain words (A9 point 6)", () => {
     expect(failureNote(`Error invoking remote method 'x': Error: ${said}`)).toEqual({ body: said });
   });
 
+  it("does not take a plain word that begins with e for an error code", () => {
+    for (const said of [
+      "OpenCode sent back an empty reply. Try again.",
+      "Every place is taken. Either wait or stop one task.",
+    ]) {
+      expect(failureNote(said)).toEqual({ body: said });
+    }
+    expect(failureNote("read ECONNRESET").body).toBe(INSIDE);
+  });
+
   it("keeps a helpful sentence with a link or a folder in it", () => {
     for (const said of [
       "Get a key at https://example.com/user_settings/keys/null first.",

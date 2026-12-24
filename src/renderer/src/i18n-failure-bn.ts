@@ -10,6 +10,7 @@ export const failureBn: FailureDictionary = {
     "AI সাইন-ইন বা কী গ্রহণ করেনি। পরের ধাপ: Settings → AI and models-এ আবার সাইন ইন করুন বা কী-টি দেখে নিন।",
   failWhyNetwork: "AI-এর সঙ্গে সংযোগ কেটে গেছে। পরের ধাপ: ইন্টারনেট দেখে নিন, তারপর মেসেজটি আবার পাঠান।",
   failWhyAiSilent: "AI উত্তর দেওয়া শুরু করেনি।",
+  failWhyAiRefused: "AI এই কাজটি করতে রাজি হয়নি। পরের ধাপ: কথাটা অন্যভাবে লিখুন, অথবা অন্য মডেল বাছুন।",
   fixOtherModel: "অন্য মডেল বাছুন",
   aiStillStarting: "{provider} এখনও চালু হচ্ছে। প্রথম উত্তর আসতে এক-দুই মিনিট লাগতে পারে।",
   failWhyModelGone:

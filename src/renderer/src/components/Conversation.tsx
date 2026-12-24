@@ -548,9 +548,7 @@ function MessageBody(props: {
   const routine = () => routineNote(props.message);
   /** One fault is said once: a note with its fix needs no title, nor the message above it. */
   const shownStatus = () =>
-    props.message.fix || props.stopSaid || (props.faultBelow && props.message.status === "Failed")
-      ? ""
-      : statusWord(props.message.status);
+    props.message.fix || props.stopSaid || props.faultBelow ? "" : statusWord(props.message.status);
   /** The fault whose buttons still help. */
   const fault = () => (props.faultOver ? undefined : props.message.fix);
   const design = () => routineDesignNote(props.message);
@@ -733,7 +731,7 @@ function MessageBody(props: {
               )}
             </Show>
           </Show>
-          <Show when={fault() === "ai-silent" && props.onOtherModel}>
+          <Show when={OTHER_AI_FIXES.has(fault() ?? "ai-error") && props.onOtherModel}>
             <button
               type="button"
               class="message-resend message-fix"
@@ -1247,17 +1245,27 @@ const FIX_LABELS: Record<NonNullable<BotMessage["fix"]>, MessageKey> = {
   "model-gone": "fixOpenAi",
   network: "sendAgain",
   "ai-silent": "sendAgain",
+  "ai-refused": "sendAgain",
   "ai-error": "sendAgain",
   "chat-too-long": "fixNewChat",
   "plan-too-small": "fixOpenAi",
   "tool-server": "fixOpenMcp",
 };
-const RESEND_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["network", "ai-silent", "ai-error"]);
+/** An own message that got no whole answer. */
+const BROKEN_OFF = new Set(["Failed", "Interrupted"]);
+const RESEND_FIXES = new Set<NonNullable<BotMessage["fix"]>>([
+  "network",
+  "ai-silent",
+  "ai-refused",
+  "ai-error",
+]);
 /**
  * Notes whose fix was opened (settings, a new sign-in): their one button is then "Send again".
  * Kept outside the page, which is gone while the settings are open.
  */
 const [fixOpened, setFixOpened] = createSignal<ReadonlySet<string>>(new Set());
+/** Failures any AI can have where another one may well answer. */
+const OTHER_AI_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["ai-silent", "ai-refused"]);
 /** Failures where another AI on this PC can carry on (C0). */
 const LIMIT_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["free-limit", "usage-limit"]);
 
@@ -1458,7 +1466,7 @@ export function Conversation(props: ConversationProps) {
   /** Another AI for this coworker: after the free AI's limit, or when any AI stays silent. */
   const otherAi = (fix: BotMessage["fix"]) => {
     const current = props.bot && providerForModel(props.bot.model);
-    if (!current || (current !== "opencode" && fix !== "ai-silent")) return null;
+    if (!current || (current !== "opencode" && !OTHER_AI_FIXES.has(fix ?? "ai-error"))) return null;
     return aiOfferFor(props.agentStatus.providers, current);
   };
   const shownSuggestion = () => {
@@ -3699,13 +3707,14 @@ export function Conversation(props: ConversationProps) {
                               }
                               onResend={
                                 // One button for one fault: the note below has it (A18).
-                                message.status === "Failed" && failureBelow(message.id)
+                                BROKEN_OFF.has(message.status ?? "") && failureBelow(message.id)
                                   ? undefined
                                   : (body) => void submitMessage(body)
                               }
                               // Looked up only for a fault: a long chat must stay quick.
                               faultBelow={
-                                message.status === "Failed" && Boolean(failureBelow(message.id))
+                                BROKEN_OFF.has(message.status ?? "") &&
+                                Boolean(failureBelow(message.id))
                               }
                               faultOver={Boolean(message.fix) && faultOver(message.id)}
                               stopSaid={stopSaid(message)}

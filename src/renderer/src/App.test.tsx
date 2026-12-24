@@ -3495,6 +3495,16 @@ describe("app wiring around the chat", () => {
     await screen.findByText(/This worked last time: sending it again/);
   });
 
+  it("does not call a message that goes out again by itself a fault (A20)", async () => {
+    mountApp();
+    await chiefOpen();
+    const message =
+      "The AI service had a brief problem, so this message is being sent again in 8 s.";
+    agentEvent({ type: "error", botId: "chief", code: "transient_retry", message });
+    await screen.findByText(message);
+    expect(screen.queryByText("Something went wrong")).toBeNull();
+  });
+
   it("says calmly that a task runs far past its usual time, with the step it is at (C0c)", async () => {
     mountApp();
     await chiefOpen();

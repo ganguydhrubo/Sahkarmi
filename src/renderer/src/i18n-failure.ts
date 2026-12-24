@@ -14,6 +14,8 @@ export const failureEn = {
   failWhyNetwork:
     "The connection to the AI dropped. Next step: check your internet, then send the message again.",
   failWhyAiSilent: "The AI did not start answering.",
+  failWhyAiRefused:
+    "The AI refused to do this. Next step: say it in other words, or choose another model.",
   fixOtherModel: "Choose another model",
   aiStillStarting: "{provider} is still starting. The first answer can take a minute or two.",
   failWhyModelGone:
@@ -37,6 +39,7 @@ export const FAIL_WHY_KEYS = {
   "sign-in": "failWhySignIn",
   network: "failWhyNetwork",
   "ai-silent": "failWhyAiSilent",
+  "ai-refused": "failWhyAiRefused",
   "model-gone": "failWhyModelGone",
   "chat-too-long": "failWhyChatTooLong",
   "plan-too-small": "failWhyPlanTooSmall",

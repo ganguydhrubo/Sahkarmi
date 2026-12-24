@@ -104,6 +104,7 @@ import type { TurnErrorReason, TurnFailReason, TurnStopReason } from "../shared/
 import { createAcpAgentClient, resolveAcpAgentCli } from "./acp-agents";
 import {
   AcpAgentClient,
+  AI_REFUSED_HINT,
   FREE_LIMIT_REACHED_HINT,
   MCP_SERVER_SKIPPED_HINT,
   NEXT_FREE_MODEL_HINT,
@@ -8475,6 +8476,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#attachDeliverables(botId, snapshot, turnId, latest);
 
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
+    let answeredNothing = false;
     if (latest) {
       if (outcome === "completed") {
         this.#geminiRotation?.forget(botId);
@@ -8506,6 +8508,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         }
       }
       if (!covered) {
+        answeredNothing = true;
         const label = bot ? PROVIDER_LABELS[providerForBot(bot)] : "The AI";
         this.#emitError(
           "empty_reply",
@@ -8550,11 +8553,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.#recordRunEvent(
       botId,
       turnId,
-      status,
+      // Work that brought no answer is not "done" in the task history (A20).
+      answeredNothing ? "failed" : status,
       startedAt,
       delivery?.delivery ?? null,
       snapshot,
-      failReason,
+      answeredNothing ? "ai-silent" : failReason,
     );
     if (delivery && (outcome === "failed" || outcome === "interrupted")) {
       await this.#tellCeoOfFailure(botId, turnId, delivery, status);
@@ -10735,7 +10739,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       code,
       message,
       // The chat shows a plain line with one next step; the AI's own words are its details.
-      ...(code === "agent_error" || code === "delivery_start_failed"
+      ...(code === "agent_error" || code === "delivery_start_failed" || code === "empty_reply"
         ? { reason: turnErrorReason(message) }
         : {}),
     });
@@ -11321,7 +11325,8 @@ function isPlainSilence(text: string): boolean {
 
 export function turnErrorReason(reason: string): TurnErrorReason {
   if (reason.includes(FREE_LIMIT_REACHED_HINT)) return "free-limit";
-  if (/did not start answering within/.test(reason)) return "ai-silent";
+  if (/did not start answering within|sent back an empty reply/.test(reason)) return "ai-silent";
+  if (reason.includes(AI_REFUSED_HINT)) return "ai-refused";
   if (reason.includes(MCP_SERVER_SKIPPED_HINT)) return "tool-server";
   if (isChatTooLongError(reason)) return "chat-too-long";
   if (isPlanTooSmallError(reason)) return "plan-too-small";

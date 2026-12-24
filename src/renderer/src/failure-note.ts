@@ -10,7 +10,10 @@ export interface FailureNote {
 
 /** Words only a program would write: error codes, field_names, stack lines, JSON. */
 const TECHNICAL =
-  /\bE[A-Z]{4,}\b|\b(?:Type|Range|Syntax|Reference)Error\b|\b[a-z]+(?:_[a-z0-9]+)+\b|\binternal (?:server )?error\b|\bundefined\b|\bnull\b|\bat .+:\d+|\{\s*"|\b0x[0-9a-f]+\b|\b(?:RPC|stderr|stdout|exit code|status code)\b/i;
+  /\b(?:Type|Range|Syntax|Reference)Error\b|\b[a-z]+(?:_[a-z0-9]+)+\b|\binternal (?:server )?error\b|\bundefined\b|\bnull\b|\bat .+:\d+|\{\s*"|\b0x[0-9a-f]+\b|\b(?:RPC|stderr|stdout|exit code|status code)\b/i;
+
+/** ENOENT, ECONNRESET: capitals only, or "empty" and "every" would count too. */
+const ERROR_CODE = /\bE[A-Z]{4,}\b/;
 
 /** Electron puts its own words before an error from the main process. */
 const IPC_PREFIX = /^Error invoking remote method '[^']+':\s*(?:\w*Error:\s*)?/;
@@ -25,7 +28,8 @@ export function failureNote(error: unknown, reason?: TurnErrorReason): FailureNo
     .trim();
   if (reason) return { body: t(FAIL_WHY_KEYS[reason]), ...(raw ? { details: raw } : {}) };
   // A web address may hold any word; it does not make a sentence technical.
-  if (raw && !TECHNICAL.test(raw.replace(/https?:\/\/\S+/g, ""))) return { body: raw };
+  const words = raw.replace(/https?:\/\/\S+/g, "");
+  if (raw && !TECHNICAL.test(words) && !ERROR_CODE.test(words)) return { body: raw };
   return { body: t("failInside"), ...(raw ? { details: raw } : {}) };
 }
 

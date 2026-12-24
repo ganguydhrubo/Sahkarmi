@@ -20,6 +20,7 @@ export const TURN_ERROR_REASONS = [
   "sign-in",
   "network",
   "ai-silent",
+  "ai-refused",
   "model-gone",
   "chat-too-long",
   "plan-too-small",

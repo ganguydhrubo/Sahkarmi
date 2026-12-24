@@ -25,6 +25,7 @@ const RAW: Record<TurnErrorReason, string> = {
   "sign-in": "HTTP 401 Unauthorized: token has expired.",
   network: "fetch failed: ECONNRESET api.example.com:443",
   "ai-silent": "The AI did not start answering within 60 seconds. Try again.",
+  "ai-refused": "The AI refused this request.",
   "model-gone": "model_not_found: the model example-large does not exist.",
   "chat-too-long": "context_length_exceeded: maximum context length is 200000 tokens.",
   "plan-too-small": "Request too large for model on tokens per minute (TPM): Limit 8000.",
