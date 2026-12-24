@@ -916,7 +916,7 @@ export function IntelligenceSettings() {
                           <th scope="row">{op.name}</th>
                           <td>{op.count}×</td>
                           <td>{op.totalMs} ms</td>
-                          <td>max {op.maxMs} ms</td>
+                          <td>≤ {op.maxMs} ms</td>
                           <td>CPU {op.cpuMs} ms</td>
                         </tr>
                       )}

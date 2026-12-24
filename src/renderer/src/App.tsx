@@ -166,6 +166,7 @@ type SendExtra = {
 import { TopBar } from "./components/TopBar";
 import { assignTeamLooks } from "./crew-looks";
 import { displayName } from "./display-name";
+import { NO_MESSAGES_PREVIEW, TEAM_PLAN_PREVIEW } from "./empty-coworkers";
 import { markFirstJobDone } from "./trades";
 import { withTransition } from "./view-transition";
 import { loadVoiceState, speakText, voiceState } from "./voice-store";
@@ -3060,7 +3061,7 @@ export function App() {
                 )
               }
             >
-              <aside class="update-notice" aria-label="Sahkarmi update">
+              <aside class="update-notice" aria-label={frameWord("app-update")}>
                 <Suspense>
                   <UpdateControl status={updateStatus()} onAction={runUpdateAction} />
                 </Suspense>
@@ -4231,15 +4232,13 @@ export function upsertMessage(
   else messages.push(message);
 }
 
-const NO_MESSAGES_PREVIEW = "No messages yet";
-
 const INBOX_AT_ZERO = /inbox\s+at\s+zero\s*[:,]?\s*/gi;
 const SAVED_TEAM_PLAN = /^(?:```(?:json)?\s*)?\{\s*"tasks"\s*:/;
 
 /** The sidebar's one-line preview of a chat. */
 function cleanPreview(preview: string): string {
   const text = preview.replace(INBOX_AT_ZERO, "").replace(/ {2,}/g, " ").trim();
-  if (SAVED_TEAM_PLAN.test(text)) return "Planned the team's steps";
+  if (SAVED_TEAM_PLAN.test(text)) return TEAM_PLAN_PREVIEW;
   return text || NO_MESSAGES_PREVIEW;
 }
 

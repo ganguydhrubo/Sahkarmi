@@ -32,6 +32,7 @@ import type {
 import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
 import type { BotProfile } from "../data";
 import { displayName, displayNames } from "../display-name";
+import { previewLine } from "../empty-coworkers";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import { FOUNDER } from "../founder";
@@ -1242,7 +1243,7 @@ export function Sidebar(props: SidebarProps) {
     const leading = createMemo(() => leads().has(bot.id));
     const helping = createMemo(() => Boolean(busy() && props.work?.[bot.id]?.from));
     // 0.41's live line, kept: what it is doing (and for whom), then its plan step.
-    const summary = () => liveLine() || planLine() || bot.preview || bot.role || "—";
+    const summary = () => liveLine() || planLine() || previewLine(bot.preview) || bot.role || "—";
     /**
      * Line 2 of the row, always present so every row has the same height: real state only.
      * One of six states with an icon (A14 row 3): Working (what it is doing), Needs you,
@@ -1267,8 +1268,10 @@ export function Sidebar(props: SidebarProps) {
       }
       const plan = railPlans().get(bot.id);
       const leadLine = plan ? leadLineText(plan) : "";
-      if (now === "waiting") return line([t("railNeedsYou"), planLine() || bot.preview], "need");
-      if (now === "error") return line([t("railCouldnt"), planLine() || bot.preview], "fail");
+      if (now === "waiting")
+        return line([t("railNeedsYou"), planLine() || previewLine(bot.preview)], "need");
+      if (now === "error")
+        return line([t("railCouldnt"), planLine() || previewLine(bot.preview)], "fail");
       if (waitsForMemory()) return line([t("railWaitsMemory")], "wait");
       if (leadLine) return line([leadLine], "work");
       // The last frame of a job: Working, Needs you, then Done for half an hour.
@@ -2192,7 +2195,7 @@ export function Sidebar(props: SidebarProps) {
                       </Show>
                       <Show when={shown().preview}>
                         <p class="rail-peek-last" dir="auto">
-                          {shown().preview}
+                          {previewLine(shown().preview)}
                         </p>
                       </Show>
                     </div>
