@@ -66,6 +66,7 @@ import { memoryStep } from "../backend/concurrency";
 import { attachContextMenu } from "../backend/context-menu";
 import { MAX_INSTRUCTIONS_CHARS } from "../backend/coworker-instructions";
 import { CustomSkills, parseSkillMarkdown } from "../backend/custom-skills";
+import { databaseError } from "../backend/database-error";
 import { Desk } from "../backend/desk";
 import { DesktopHost, type DesktopHostLike } from "../backend/desktop/desktop-host";
 import { DesktopMacHost, type MacDesktopPermission } from "../backend/desktop/desktop-mac-host";
@@ -4687,7 +4688,7 @@ if (!hasSingleInstanceLock) {
           noteTurnUsage(event);
         });
       } catch (error) {
-        appLog.write("error", "Performance record unavailable", String(error));
+        appLog.write("error", "Performance record unavailable", databaseError(error));
       }
       registerEngineIpc(service, engineSettings, runEvents, appMemory);
       startDailyUsageCount();
@@ -5315,7 +5316,7 @@ if (!hasSingleInstanceLock) {
           }
         };
       } catch (error) {
-        appLog.write("error", "Proofs of finished work unavailable", String(error));
+        appLog.write("error", "Proofs of finished work unavailable", databaseError(error));
       }
       const rulesReady = rules
         .initialize()

@@ -37,6 +37,7 @@ import type {
 import { providerForModel } from "../../shared/ipc";
 import type { AiRecord } from "../../shared/team-ai";
 import type { ValueRun } from "../../shared/value";
+import { databaseError } from "../database-error";
 import { localDay } from "../usage-ping";
 import { VerificationRepairEngine } from "../verification-repair-engine";
 import {
@@ -1946,7 +1947,7 @@ export class IntelligenceService {
       return this.#db;
     } catch (error) {
       this.#openFailed = `The Intelligence Core could not open its database: ${error instanceof Error ? error.message : String(error)}`;
-      this.#options.log?.("error", this.#openFailed);
+      this.#options.log?.("error", `${this.#openFailed} [${databaseError(error)}]`);
       return null;
     }
   }
