@@ -48,23 +48,21 @@ function open(): Worker {
 export async function runOffThread(
   command: string,
   args: readonly string[],
-  options: Pick<
-    ExecFileOptions,
-    "timeout" | "windowsHide" | "windowsVerbatimArguments" | "maxBuffer"
-  > = {},
+  options: Pick<ExecFileOptions, "timeout" | "windowsVerbatimArguments" | "maxBuffer"> = {},
 ): Promise<string> {
+  const hidden = { ...options, windowsHide: true };
   let thread: Worker;
   try {
     thread = open();
   } catch {
     // No thread to be had (very little memory): the usual way still works.
-    return String((await promisify(execFile)(command, [...args], options)).stdout);
+    return String((await promisify(execFile)(command, [...args], hidden)).stdout);
   }
   clearTimeout(idle);
   const id = nextId++;
   const reply = await new Promise<Reply>((resolve) => {
     waiting.set(id, resolve);
-    thread.postMessage({ id, command, args: [...args], options });
+    thread.postMessage({ id, command, args: [...args], options: hidden });
   });
   waiting.delete(id);
   if (waiting.size === 0) {

@@ -1549,14 +1549,19 @@ async function closeProcessGracefully(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.pid === undefined) return;
   const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
   if (process.platform === "win32") {
-    execFile("taskkill", ["/PID", String(child.pid)], () => undefined);
+    execFile("taskkill", ["/PID", String(child.pid)], { windowsHide: true }, () => undefined);
   } else {
     child.kill("SIGTERM");
   }
   await Promise.race([exited, delay(8_000)]);
   if (child.exitCode === null) {
     if (process.platform === "win32") {
-      execFile("taskkill", ["/PID", String(child.pid), "/T", "/F"], () => undefined);
+      execFile(
+        "taskkill",
+        ["/PID", String(child.pid), "/T", "/F"],
+        { windowsHide: true },
+        () => undefined,
+      );
     } else {
       child.kill("SIGKILL");
     }
@@ -1594,7 +1599,8 @@ async function closeStrayProfileBrowsers(profileDir: string): Promise<void> {
           ),
       );
     });
-    for (const id of ids) execFile("taskkill", ["/PID", String(id)], () => undefined);
+    for (const id of ids)
+      execFile("taskkill", ["/PID", String(id)], { windowsHide: true }, () => undefined);
     for (let attempt = 0; attempt < 20; attempt += 1) {
       await delay(400);
       if (
@@ -1605,7 +1611,13 @@ async function closeStrayProfileBrowsers(profileDir: string): Promise<void> {
       )
         return;
     }
-    for (const id of ids) execFile("taskkill", ["/PID", String(id), "/T", "/F"], () => undefined);
+    for (const id of ids)
+      execFile(
+        "taskkill",
+        ["/PID", String(id), "/T", "/F"],
+        { windowsHide: true },
+        () => undefined,
+      );
     await delay(1_500);
     return;
   }

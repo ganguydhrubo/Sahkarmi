@@ -249,7 +249,7 @@ describe("AI runtime service", () => {
     await writeFile(join(runtimeDirectory, "claude", "2.1.304", "claude.exe"), "old");
     await mkdir(join(work, "package"), { recursive: true });
     await writeFile(join(work, "package", "claude.exe"), "new program");
-    execFileSync("tar", ["-czf", "pkg.tgz", "package"], { cwd: work });
+    execFileSync("tar", ["-czf", "pkg.tgz", "package"], { cwd: work, windowsHide: true });
     const tarball = readFileSync(join(work, "pkg.tgz"));
     const integrity = `sha512-${createHash("sha512").update(tarball).digest("base64")}`;
     const requests: string[] = [];

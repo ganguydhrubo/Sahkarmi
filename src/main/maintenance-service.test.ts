@@ -342,12 +342,16 @@ describe("exportSahkarmiData", () => {
       // Unpack with .NET directly, not Expand-Archive: when the test runs under pwsh (as in CI),
       // Windows PowerShell inherits PowerShell 7's module path, loads its Archive module, and
       // that module's Expand-Archive fails quietly on .NET Framework, leaving an empty folder.
-      execFileSync("powershell.exe", [
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        `$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory(${psQuote(destination)}, ${psQuote(unpacked)})`,
-      ]);
+      execFileSync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          `$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory(${psQuote(destination)}, ${psQuote(unpacked)})`,
+        ],
+        { windowsHide: true },
+      );
       expect(readdirSync(unpacked)).toEqual(["Sahkarmi Backup"]);
       const backup = join(unpacked, "Sahkarmi Backup");
       expect(readFileSync(join(backup, "attachments", "1-m1", "a1-note.txt"), "utf8")).toBe(

@@ -35,6 +35,8 @@ export const INSTALL_BUSY_FILE = "update-install-busy";
 /** A marker older than this is a leftover (PC switched off mid-install), not an install. */
 const INSTALL_BUSY_MAX_AGE_MS = 15 * 60_000;
 
+const INSTALL_SCRIPT_FILE = "install-update.cmd";
+
 export interface InstallResult {
   version: string;
   /** The installer's exit code: 0 installed, 1 closed by the owner, 2 a file was in use. */
@@ -120,7 +122,7 @@ export function launchWindowsInstaller(options: LaunchInstallerOptions): Promise
   }
   mkdirSync(options.scriptDir, { recursive: true });
   mkdirSync(options.resultDir, { recursive: true });
-  const script = join(options.scriptDir, "install-update.cmd");
+  const script = join(options.scriptDir, INSTALL_SCRIPT_FILE);
   writeFileSync(script, INSTALL_SCRIPT, "ascii");
   const resultFile = join(options.resultDir, INSTALL_RESULT_FILE);
   rmSync(resultFile, { force: true });
@@ -129,12 +131,14 @@ export function launchWindowsInstaller(options: LaunchInstallerOptions): Promise
   const comspec =
     process.env.ComSpec || join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe");
   return new Promise((resolve, reject) => {
-    // /s with the whole command in one more pair of quotes: cmd then keeps a path with "&",
-    // spaces or non-English letters (it can be in the Windows user name) as one path.
-    const child = spawn(comspec, ["/d", "/s", "/c", `""${script}""`], {
+    // Started detached, the helper had no console, so every ping and PowerShell in it opened a
+    // black window of its own on the person's screen. Now a hidden cmd starts the helper inside
+    // its own hidden console and ends; the helper lives on after Sahkarmi. The script is named
+    // from its own folder, so "&", spaces or non-English letters in the path never reach cmd.
+    const starter = `"start "" /b "${comspec}" /d /c .\\${INSTALL_SCRIPT_FILE}"`;
+    const child = spawn(comspec, ["/d", "/s", "/c", starter], {
       windowsVerbatimArguments: true,
-      cwd: dirname(options.installer),
-      detached: true,
+      cwd: options.scriptDir,
       stdio: "ignore",
       windowsHide: true,
       env: {
@@ -156,9 +160,11 @@ export function launchWindowsInstaller(options: LaunchInstallerOptions): Promise
       rmSync(busyFile, { force: true });
       reject(error);
     });
-    child.once("spawn", () => {
-      child.unref();
-      resolve();
+    // Only when the starter has ended is the helper free of this program.
+    child.once("exit", (code) => {
+      if (code === 0) return resolve();
+      rmSync(busyFile, { force: true });
+      reject(new Error(`The update helper did not start (code ${code}).`));
     });
   });
 }

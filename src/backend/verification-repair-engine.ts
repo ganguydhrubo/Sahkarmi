@@ -287,7 +287,12 @@ export class VerificationRepairEngine {
       const { stdout, stderr } = await execFileAsync(
         isWindows ? "cmd.exe" : "/bin/sh",
         [isWindows ? "/d /s /c" : "-c", isWindows ? `"${command}"` : command],
-        { cwd, timeout: this.#checkTimeoutMs, windowsVerbatimArguments: isWindows },
+        {
+          cwd,
+          timeout: this.#checkTimeoutMs,
+          windowsVerbatimArguments: isWindows,
+          windowsHide: true,
+        },
       );
       return evidence(
         "check",

@@ -2,12 +2,16 @@
 
 import { spawn } from "node:child_process";
 import {
+  closeSync,
   copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
+  readSync,
   writeFileSync,
+  writeSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -67,6 +71,13 @@ process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
     );
     const installer = join(dir, "Fake Setup.exe");
     copyFileSync(process.execPath, installer);
+    // The real installer and Sahkarmi are window programs: as a console program the stand-in
+    // would open a black window on the screen of whoever runs the tests.
+    const program = openSync(installer, "r+");
+    const header = Buffer.alloc(4);
+    readSync(program, header, 0, 4, 0x3c);
+    writeSync(program, Buffer.from([2, 0]), 0, 2, header.readUInt32LE(0) + 0x5c);
+    closeSync(program);
     await launchWindowsInstaller({
       installer,
       mode: options.mode ?? "quit",
@@ -167,7 +178,7 @@ process.exit(Number(process.env.FAKE_CODES.split(",")[done] ?? 0));`,
           "-e",
           `setTimeout(() => { require("fs").writeFileSync(${JSON.stringify(exitFile)}, String(Date.now())); process.exit(0); }, 4000)`,
         ],
-        { stdio: "ignore" },
+        { stdio: "ignore", windowsHide: true },
       );
       const exited = new Promise<void>((resolve) => app.once("exit", () => resolve()));
       const run = await runHelper([0], { pid: app.pid });

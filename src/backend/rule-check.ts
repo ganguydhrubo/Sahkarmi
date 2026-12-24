@@ -61,7 +61,12 @@ export function runRuleCheck(
     };
     const timer = setTimeout(() => {
       if (child.pid && windows) {
-        execFile("taskkill", ["/pid", String(child.pid), "/t", "/f"], () => undefined);
+        execFile(
+          "taskkill",
+          ["/pid", String(child.pid), "/t", "/f"],
+          { windowsHide: true },
+          () => undefined,
+        );
       } else if (child.pid) {
         try {
           process.kill(-child.pid, "SIGKILL");

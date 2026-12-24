@@ -278,7 +278,6 @@ export async function resolveAcpAgentCli(id: AcpAgentProviderId): Promise<AcpCli
     const launch = shellSafeLaunch(executable, ["--version"]);
     const stdout = await runOffThread(launch.command, launch.args, {
       timeout: 10_000,
-      windowsHide: true,
       windowsVerbatimArguments: launch.verbatim,
     });
     version = /\d+\.\d+(?:\.\d+)?/.exec(stdout)?.[0] ?? version;

@@ -14,13 +14,17 @@ let pins: Record<string, string>;
 const extract = async (archive: string, directory: string) => {
   execFileSync("tar", ["-xzf", archive.split(/[\\/]/).pop() ?? "", "-C", directory], {
     cwd: join(archive, ".."),
+    windowsHide: true,
   });
 };
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "claude-get-"));
   await mkdir(join(root, "pkg", "package"), { recursive: true });
   await writeFile(join(root, "pkg", "package", "claude"), "x".repeat(5_000));
-  execFileSync("tar", ["-czf", "made.tgz", "-C", "pkg", "package"], { cwd: root });
+  execFileSync("tar", ["-czf", "made.tgz", "-C", "pkg", "package"], {
+    cwd: root,
+    windowsHide: true,
+  });
   bytes = await readFile(join(root, "made.tgz"));
   pins = { "linux-x64": `sha512-${createHash("sha512").update(bytes).digest("base64")}` };
 });

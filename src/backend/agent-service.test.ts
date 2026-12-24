@@ -2271,7 +2271,11 @@ describe.sequential("AgentService", () => {
       // The promise holds over a restart: the app closed before the next message came.
       const own = "gpt";
       await eventually(
-        () => !service?.listBots().find((bot) => bot.id === "chief")?.model.startsWith(own),
+        () =>
+          !service
+            ?.listBots()
+            .find((bot) => bot.id === "chief")
+            ?.model.startsWith(own),
       );
       await service.stop();
       process.env.SAHKARMI_FAKE_FAIL_TURNS = "";
@@ -2281,7 +2285,10 @@ describe.sequential("AgentService", () => {
       await service.sendMessage({ botId: "chief", text: "And the next one" });
       await eventually(
         () =>
-          service?.listBots().find((bot) => bot.id === "chief")?.model.startsWith(own) === true,
+          service
+            ?.listBots()
+            .find((bot) => bot.id === "chief")
+            ?.model.startsWith(own) === true,
       );
     } finally {
       setTransientRetryDelaysForTests();
