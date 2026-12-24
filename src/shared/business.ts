@@ -101,6 +101,8 @@ export interface BusinessDoc {
   partyId: string | null;
   currency: string | null;
   total: string | null;
+  /** The total is the value before tax, and the file does not say the tax. */
+  net?: boolean;
   paid: string | null;
   freight: string | null;
   /** The number of the document this one answers: an invoice's order, a payment's invoice. */
@@ -134,6 +136,8 @@ export interface Agreement {
   item: string | null;
   /** A price, a percent (rebate, discount, incentive) or an amount (freight, bonus, recurring). */
   rate: string | null;
+  /** What a price is for (piece, box, kilo), where the list says it. */
+  unit?: string | null;
   /** From this quantity or value on. */
   threshold: string | null;
   from: string | null;

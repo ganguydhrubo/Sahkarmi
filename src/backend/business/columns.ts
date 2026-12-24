@@ -55,6 +55,14 @@ const HEADINGS: Record<Field, string> = {
 const STILL_OPEN =
   /\b(amount|balance|total) due\b|\boutstanding\b|\bopen (amount|balance)\b|offener betrag|restbetrag|saldo pendiente|importe pendiente|reste à payer|solde dû|saldo residuo|未払|未収|미수금|openstaand|do zapłaty|valor em aberto|задолженность|остаток к оплате|kalan tutar|未付金额|欠款|बकाया|বকেয়া|المتبقي|יתרה לתשלום/iu;
 
+/** A value without the tax. "Net amount" is before tax in one program and what to pay in another. */
+const BEFORE_TAX =
+  /\btaxable\b|\bnet (amount|value|total)\b|\b(before|excl\.?|excluding|without) (tax|vat|gst)\b|nettobetrag|\bnetto\b|hors tax|\bht\b|imponibile|base imponible|sin iva|sem iva|税抜|공급가|不含税|未税|без ндс|kdv hariç|matrah|कर योग्य|করযোগ্য|قبل الضريبة|לפני מע/iu;
+
+/** The table's total is a value before tax. */
+export const totalIsNet = (heading: string | undefined): boolean =>
+  heading !== undefined && BEFORE_TAX.test(plainHeading(heading));
+
 const SUM_WORDS = new Set([
   ...HEADINGS.total.split("|").map(plainHeading),
   ..."sum|subtotal|sub total|totals|net total|zwischensumme|sous total|subtotale|小計|소계|subtotaal|suma|soma|сумма|ara toplam|小计|योग|যোগফল|المجموع الكلي".split(

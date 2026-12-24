@@ -71,6 +71,11 @@ export class BusinessDb {
     this.#db.close();
   }
 
+  /** Grows with every change this app made in the file. */
+  changes(): number {
+    return (this.#db.prepare("SELECT total_changes() AS n").get() as { n: number }).n;
+  }
+
   /** All of it or nothing. */
   together<T>(work: () => T): T {
     this.#db.exec("BEGIN IMMEDIATE");
@@ -251,17 +256,22 @@ export class BusinessDb {
 
 /**
  * The same document in two exports that overlap (January to March, then March to May) is one
- * document. Null when it has no number: then nothing says that it is the same.
+ * document. Null when nothing says that it is the same.
  */
 export function sameKey(doc: BusinessDoc): string | null {
-  if (!doc.number) return null;
+  const money = doc.kind === "payment" || doc.kind === "credit";
+  // Most lists of payments have no number of their own: the day, the sum and what it is for tell.
+  if (!doc.number && !(money && doc.date && doc.total && (doc.ref || doc.partyId))) return null;
+  // The amount of a bill changes between two files: a part was paid, or the bill was corrected.
+  const total = money || !doc.partyId || !doc.date ? (doc.total ?? "") : "";
   return [
     doc.kind,
     doc.side,
     doc.partyId ?? "",
     doc.number.toLowerCase(),
+    ...(money ? [(doc.ref ?? "").toLowerCase()] : []),
     doc.date ?? "",
-    doc.total ?? "",
+    total,
     doc.sample ? "sample" : "",
   ].join("|");
 }

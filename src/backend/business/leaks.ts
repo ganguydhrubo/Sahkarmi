@@ -10,7 +10,7 @@ import {
 import { CANCELLED, lineAmount } from "./importer";
 import { type Amount, coins, money, smallestCoin, sum, text } from "./money";
 import { itemKey, numberKey } from "./parties";
-import { paidOnPaper, sharePayments, shareText } from "./payments";
+import { farApart, paidOnPaper, sharePayments, shareText } from "./payments";
 
 /**
  * F3: twenty plain rules over the business records. No AI and no network; the same records give
@@ -204,17 +204,43 @@ function run(input: LeakInput, sample: boolean) {
       ? amount.dividedBy(line.quantity)
       : null;
   };
+  /** Terms by item, so a long price list is not walked through for every line of every bill. */
+  const byItem = new Map<Agreement[], Map<string, Agreement[]>>();
+  const forItem = (list: Agreement[], item: string): Agreement[] => {
+    let groups = byItem.get(list);
+    if (!groups) {
+      groups = new Map();
+      for (const term of list) {
+        const key = term.item ? itemKey(term.item) : "";
+        const group = groups.get(key);
+        if (group) group.push(term);
+        else groups.set(key, [term]);
+      }
+      byItem.set(list, groups);
+    }
+    const key = itemKey(item);
+    const everything = groups.get("") ?? [];
+    return key ? [...(groups.get(key) ?? []), ...everything] : everything;
+  };
+  const sameUnit = (left: string | null | undefined, right: string | null | undefined) =>
+    !left || !right || itemKey(left) === itemKey(right);
   /** The term that counts: this party's before everybody's, then the highest step reached. */
   const termFor = (
     list: Agreement[],
-    where: { partyId: string | null; item: string; date: string | null; quantity: Amount },
+    where: {
+      partyId: string | null;
+      item: string;
+      unit?: string | null;
+      date: string | null;
+      quantity: Amount;
+    },
     currency: string | null,
   ): Agreement | null =>
-    list
+    forItem(list, where.item)
       .filter(
         (term) =>
           (!term.partyId || term.partyId === where.partyId) &&
-          (!term.item || itemKey(term.item) === itemKey(where.item)) &&
+          sameUnit(term.unit, where.unit) &&
           inside(where.date, term.from, term.until) &&
           (!term.currency || !currency || term.currency === currency) &&
           (!term.threshold || where.quantity.gte(term.threshold)),
@@ -233,6 +259,8 @@ function run(input: LeakInput, sample: boolean) {
   };
   /** Invoices another finding speaks for as a whole. */
   const settled = new Set<string>();
+  /** Invoices that stand in the files a second time, which has a finding of its own. */
+  const doubled = new Set<string>();
 
   // 1. The same invoice or payment twice.
   for (const side of ["purchase", "sale"] as const) {
@@ -251,9 +279,12 @@ function run(input: LeakInput, sample: boolean) {
           : []),
       ].map((key) => `${key}|${doc.partyId}|${doc.currency}|${text(money(doc.total))}`);
       const known = keys.map((key) => first.get(key)).find(Boolean);
-      for (const key of keys) if (!first.has(key)) first.set(key, doc);
-      if (!known) continue;
+      // A month later it is the next bill of an account, not the same one again.
+      const next = known !== undefined && farApart(known, doc);
+      for (const key of keys) if (next || !first.has(key)) first.set(key, doc);
+      if (!known || next) continue;
       settled.add(doc.id);
+      doubled.add(known.id);
       const sameNumber = numberKey(doc.number) === numberKey(known.number) && doc.number !== "";
       add({
         check: "double",
@@ -273,11 +304,21 @@ function run(input: LeakInput, sample: boolean) {
   const paidOut = sharePayments(payments, (doc) => named("invoice", doc));
   const paidTwice = new Set<string>();
   for (const invoice of have.purchase) {
-    if (settled.has(invoice.id) || !invoice.total) continue;
+    if (settled.has(invoice.id) || doubled.has(invoice.id) || !invoice.total) continue;
     const shares = paidOut.get(invoice.id) ?? [];
     const paid = shares.map(({ doc }) => doc);
     const total = sum(shares.map(({ amount }) => amount));
     if (paid.length < 2 || total.minus(invoice.total).lte(smallestCoin(invoice.currency))) continue;
+    // Known only before tax: what is above it may be the tax, but not one whole payment twice.
+    const whole = invoice.net
+      ? shares.find(
+          ({ amount }, index) =>
+            amount.gte(money(invoice.total)) &&
+            shares.some((other, at) => at < index && other.amount.eq(amount)),
+        )?.amount
+      : undefined;
+    if (invoice.net && !whole) continue;
+    const over = whole ?? total.minus(invoice.total);
     for (const doc of paid) paidTwice.add(doc.id);
     add({
       check: "double",
@@ -286,8 +327,9 @@ function run(input: LeakInput, sample: boolean) {
       docs: [invoice, ...paid],
       expected: money(invoice.total),
       found: total,
-      amount: total.minus(invoice.total),
-      sum: `${shareText(shares)} − ${text(money(invoice.total))} = ${text(total.minus(invoice.total))}`,
+      amount: over,
+      sum: `${shareText(shares)} − ${text(total.minus(over))} = ${text(over)}`,
+      ...(whole ? { sure: "look" as const } : {}),
     });
   }
 
@@ -382,6 +424,16 @@ function run(input: LeakInput, sample: boolean) {
     sale: terms("contract", "sale").filter((term) => term.rate !== null),
   };
   const schemes = { purchase: terms("scheme", "purchase"), sale: terms("scheme", "sale") };
+  const byItemContracts = {
+    purchase: contracts.purchase.filter((term) => term.item),
+    sale: contracts.sale.filter((term) => term.item),
+  };
+  const priced = {
+    purchase: [...listed.purchase, ...contracts.purchase],
+    sale: [...listed.sale, ...contracts.sale],
+  };
+  /** A price list that names no supplier may be the list of only one of them. */
+  const manySuppliers = new Set(have.purchase.map((doc) => doc.partyId)).size > 1;
   const discounts = terms("discount", "sale");
   const lineFinding = new Map<DocLine, Finding>();
   const keep = (line: DocLine, finding: Finding | null) => {
@@ -402,7 +454,7 @@ function run(input: LeakInput, sample: boolean) {
         const billed = money(line.quantity);
         const quantity = billed.minus(billedMore.get(line) ?? 0);
         if (quantity.lte(0)) continue;
-        const where = { ...invoice, item: line.item, quantity: billed };
+        const where = { ...invoice, item: line.item, unit: line.unit, quantity: billed };
         const over = (expected: Amount) =>
           side === "purchase" ? price.minus(expected) : expected.minus(price);
         const isOff = (expected: Amount) => {
@@ -423,20 +475,16 @@ function run(input: LeakInput, sample: boolean) {
               ? money(agreed.item.price)
               : null
           : null;
-        const contract = termFor(
-          contracts[side].filter((term) => term.item),
-          where,
-          invoice.currency,
-        );
+        const contract = termFor(byItemContracts[side], where, invoice.currency);
         const list = termFor(listed[side], where, invoice.currency);
-        const ended = [...listed[side], ...contracts[side]].find(
+        const ended = forItem(priced[side], line.item).find(
           (term) =>
             term.until &&
             invoice.date &&
             term.until < invoice.date &&
             (!term.partyId || term.partyId === invoice.partyId) &&
             term.item &&
-            itemKey(term.item) === itemKey(line.item) &&
+            sameUnit(term.unit, line.unit) &&
             term.rate !== null &&
             money(term.rate).eq(price),
         );
@@ -470,7 +518,8 @@ function run(input: LeakInput, sample: boolean) {
             expected: money(list.rate),
             place: ended?.place ?? list.place,
             // The owner may have agreed to the order's price on purpose.
-            sure: agreed ? "look" : "likely",
+            sure:
+              agreed || (side === "purchase" && !list.partyId && manySuppliers) ? "look" : "likely",
           });
         }
         const off = candidates.filter((item) => isOff(item.expected));
@@ -766,6 +815,28 @@ function run(input: LeakInput, sample: boolean) {
     if (!best || above.gt(best.above)) steps.set(stepsOf(entry), { above, id: term.id });
     return [{ ...entry, under, value, reached }];
   });
+  /**
+   * The one period a note is for: the newest that ended in the half year before it (a note comes
+   * after the count), else the period it falls in, else the newest that ended.
+   */
+  const periodOf = (term: Agreement) => `${term.from ?? ""}..${term.until ?? ""}`;
+  const noteFor = (note: BusinessDoc, check: string): string | null => {
+    const mine = yearly
+      .filter(
+        (entry) =>
+          entry.check === check &&
+          entry.term.partyId === note.partyId &&
+          (!note.date || !entry.term.from || entry.term.from <= note.date),
+      )
+      .map(({ term }) => term)
+      .sort((left, right) => (right.until ?? "9999").localeCompare(left.until ?? "9999"));
+    const { date } = note;
+    const over = mine.filter((term) => term.until && (!date || term.until <= date));
+    const fresh = over.find((term) => !date || addDays(term.until ?? date, 183) >= date);
+    const now = mine.find((term) => !term.until || (date !== null && term.until > date));
+    const term = fresh ?? now ?? over[0];
+    return term ? periodOf(term) : null;
+  };
   for (const { term, check, under, value, reached } of worked) {
     if (steps.get(stepsOf({ term, check } as (typeof yearly)[number]))?.id !== term.id) continue;
     if (term.threshold && reached.lt(term.threshold) && check !== "incentive") continue;
@@ -782,7 +853,7 @@ function run(input: LeakInput, sample: boolean) {
         doc.partyId === term.partyId &&
         doc.currency === term.currency &&
         words.test(`${doc.note ?? ""} ${doc.status ?? ""}`) &&
-        (!doc.date || !term.from || doc.date >= term.from),
+        noteFor(doc, check) === periodOf(term),
     );
     const given = sum(notes.map((doc) => doc.total));
     const how =
@@ -841,7 +912,8 @@ function run(input: LeakInput, sample: boolean) {
     const due = invoice.due ?? (invoice.date ? addDays(invoice.date, 30) : null);
     // Nearly all of it came: the customer kept something back.
     const cut = paid.gte(total.times("0.8")) && paid.gt(0) && credits.length === 0;
-    if (!cut && (!due || due >= today)) continue;
+    // Before that day a part payment is only a part payment.
+    if (due ? due >= today : !cut) continue;
     add({
       check: cut ? "deduction" : "unpaid",
       side: "sale",
@@ -851,7 +923,12 @@ function run(input: LeakInput, sample: boolean) {
       amount: owed,
       sum: `${text(total)} − ${text(paid)} = ${text(owed)}`,
       // A payment without an invoice number may belong here: the owner knows.
-      sure: loose.has(invoice.partyId) || (!invoice.due && !cut) ? "look" : cut ? "likely" : "sure",
+      sure:
+        loose.has(invoice.partyId) || invoice.net || (!invoice.due && !cut)
+          ? "look"
+          : cut
+            ? "likely"
+            : "sure",
       places: [invoice.place, ...paidBy.map((doc) => doc.place)],
       credits,
       date: due,
@@ -862,9 +939,8 @@ function run(input: LeakInput, sample: boolean) {
   const firstBill = have.purchase.map((doc) => doc.date ?? "").sort()[0];
   if (have.purchase.length > 0) {
     for (const payment of payments) {
-      if (paidTwice.has(payment.id) || named("invoice", payment).length > 0 || !payment.total) {
-        continue;
-      }
+      if (paidTwice.has(payment.id) || named("invoice", payment).length > 0) continue;
+      if (money(payment.total).lte(0)) continue;
       // Older than the oldest bill in the files: its bill is simply not here.
       if (payment.date && firstBill && payment.date < firstBill) continue;
       const fits = have.purchase.some(

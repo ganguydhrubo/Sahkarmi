@@ -39,7 +39,15 @@ import type {
 import { rowLine } from "../../shared/workflow-rows";
 import { BusinessDb } from "./business-db";
 import { buyingOf, findChances } from "./chances";
-import { headingRow, needed, proposeKind, proposeMap, settleNumbers, shapeKey } from "./columns";
+import {
+  headingRow,
+  needed,
+  proposeKind,
+  proposeMap,
+  settleNumbers,
+  shapeKey,
+  totalIsNet,
+} from "./columns";
 import { type Region, takeTable, writingUnsure } from "./importer";
 import { findLeaks } from "./leaks";
 import { type Amount, money, sum, text } from "./money";
@@ -58,6 +66,8 @@ import { findWarnings, type WarningTarget } from "./warnings";
 export class BusinessService {
   readonly #folder: string;
   readonly #open = new Map<string, BusinessDb>();
+  /** The last report of each workspace: Home, Money, Value and the cards all ask for the same. */
+  readonly #lastLeaks = new Map<string, { key: string; report: LeakReport }>();
 
   constructor(userDataPath: string) {
     this.#folder = join(userDataPath, "business");
@@ -66,6 +76,7 @@ export class BusinessService {
   close(): void {
     for (const db of this.#open.values()) db.close();
     this.#open.clear();
+    this.#lastLeaks.clear();
   }
 
   protected db(workspaceId: string): BusinessDb {
@@ -271,6 +282,15 @@ export class BusinessService {
   /** The findings of F3 as they stand now, with what the owner said about each. */
   leaks(workspaceId: string, today: string): LeakReport {
     const db = this.db(workspaceId);
+    const key = `${today}|${db.changes()}`;
+    const last = this.#lastLeaks.get(workspaceId);
+    if (last?.key === key) return last.report;
+    const report = this.#workOutLeaks(workspaceId, db, today);
+    this.#lastLeaks.set(workspaceId, { key, report });
+    return report;
+  }
+
+  #workOutLeaks(workspaceId: string, db: BusinessDb, today: string): LeakReport {
     const names = new Map(db.parties().map((party) => [party.id, party.name]));
     const docs = db.records("doc");
     const settings = this.leakSettings(workspaceId);
@@ -840,12 +860,19 @@ function propose(db: BusinessDb, table: RawTable, fileName: string, region: Regi
   const first = proposeMap(table, at, region.dateOrder);
   const kind = proposeKind(`${table.sheet ?? ""} ${fileName}`, headings, first);
   const map = shape?.map ?? settleNumbers(headings, first, kind.kind);
+  // Only the value before tax: the owner should look whether another column holds the whole sum.
+  const net =
+    shape === null &&
+    map.item === undefined &&
+    map.total !== undefined &&
+    map.tax === undefined &&
+    totalIsNet(headings[map.total]);
   return {
     name: table.sheet ?? fileName,
     sheet: table.sheet,
     kind: shape && shape.kind !== "skip" ? shape.kind : kind.kind,
     side: shape?.side ?? kind.side,
-    sure: (shape !== null || kind.sure) && !writingUnsure(table, at, map, region),
+    sure: (shape !== null || kind.sure) && !net && !writingUnsure(table, at, map, region),
     headings,
     map,
     sample: table.rows

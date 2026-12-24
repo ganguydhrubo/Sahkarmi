@@ -12,7 +12,7 @@ import type {
   StockRow,
   TableKind,
 } from "../../shared/business";
-import { isSumWord, plainHeading } from "./columns";
+import { isSumWord, plainHeading, totalIsNet } from "./columns";
 import { type Amount, coinDigits, money, sum, text } from "./money";
 import { type Cell, columnLetter, type RawTable } from "./table-reader";
 import {
@@ -279,6 +279,7 @@ export function takeTable(
         partyId: party ? partyId(party) : null,
         item,
         rate,
+        unit: read.words("unit"),
         threshold: read.number("threshold"),
         from: read.date("from") ?? read.date("date"),
         until: read.date("until"),
@@ -294,7 +295,14 @@ export function takeTable(
   /** Documents of this table by number, so rows of one document come together. */
   const open = new Map<string, BusinessDoc>();
   let last: BusinessDoc | null = null;
+  const netTotal =
+    !withLines && map.total !== undefined && totalIsNet(headings.get(map.total)?.text);
   const taxIsRate = taxColumnIsRate();
+  /**
+   * Payments and credit notes are written with a plus in one program and a minus in another. A row
+   * with the other sign than most is one taken back: a cheque that bounced, a note cancelled.
+   */
+  const minusIsUsual = usualSign();
   /** In "Item, Quantity, Price, Total" the total is the line's: rows of one document differ. */
   const totalOfLine = totalIsOfLine();
   const lineTotals = new Map<BusinessDoc, Array<string | null>>();
@@ -312,6 +320,8 @@ export function takeTable(
       unreadable(read)
     ) {
       if (!isHeadingAgain(row)) taken.skipped += 1;
+      // The rows under a document that was left out are not the document's before it.
+      if (number || party) last = null;
       continue;
     }
     const line = item ? readLine(read, item) : null;
@@ -350,6 +360,13 @@ export function takeTable(
       continue;
     }
     const money0 = total === null || totalOfLine ? null : money(total);
+    const tax = netTotal && money0 ? read.number("tax") : null;
+    const withTax =
+      money0 && tax !== null
+        ? money0.plus(
+            read.percent("tax") || taxIsRate ? money0.times(tax).dividedBy(100) : money(tax),
+          )
+        : money0;
     const doc: BusinessDoc = {
       ...base(),
       kind,
@@ -359,7 +376,8 @@ export function takeTable(
       due: read.date("due"),
       partyId: partyKeyed,
       currency,
-      total: money0 ? text(kind === "payment" || kind === "credit" ? money0.abs() : money0) : null,
+      total: withTax ? text(minusIsUsual ? withTax.negated() : withTax) : null,
+      ...(netTotal && tax === null ? { net: true } : {}),
       paid: read.number("paid"),
       freight: read.number("freight"),
       ref: read.words("ref"),
@@ -390,6 +408,18 @@ export function takeTable(
   }
   return taken;
 
+  function usualSign(): boolean {
+    if (kind !== "payment" && kind !== "credit") return false;
+    let minus = 0;
+    let plus = 0;
+    for (const row of body) {
+      const total = money(reader(row).number("total"));
+      if (total.lt(0)) minus += 1;
+      else if (total.gt(0)) plus += 1;
+    }
+    return minus > plus;
+  }
+
   function totalIsOfLine(): boolean {
     if (!withLines || map.total === undefined || map.number === undefined) return false;
     const seen = new Map<string, string>();
@@ -418,7 +448,9 @@ export function takeTable(
       const tax = read.number("tax");
       const [quantity, price] = [read.number("quantity"), read.number("price")];
       const net =
-        read.number("amount") ?? (quantity && price ? money(quantity).times(price) : null);
+        read.number("amount") ??
+        (netTotal ? read.number("total") : null) ??
+        (quantity && price ? money(quantity).times(price) : null);
       if (tax === null || net === null || money(tax).lte(0) || money(net).lte(0)) continue;
       const share = money(tax).dividedBy(net).times(100);
       if (money(tax).gt(HIGHEST_TAX_RATE)) amounts += 1;

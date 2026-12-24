@@ -80,7 +80,9 @@ export function buyingOf(docs: readonly BusinessDoc[]): Map<string, BusinessDoc[
     for (const doc of docs) {
       if (doc.kind !== kind || doc.side !== "sale" || !doc.partyId || !doc.date) continue;
       if (seen.has(doc.partyId)) continue;
-      buys.set(doc.partyId, [...(buys.get(doc.partyId) ?? []), doc]);
+      const list = buys.get(doc.partyId);
+      if (list) list.push(doc);
+      else buys.set(doc.partyId, [doc]);
     }
   }
   for (const list of buys.values()) {
@@ -183,14 +185,29 @@ export function findChances(input: CardInput): { cards: BusinessCard[]; thin: nu
   }
 
   // Quotations and enquiries nobody went on with.
+  const answered = new Map<string, Set<string>>();
+  const latest = new Map<string, Map<string | null, BusinessDoc[]>>();
+  for (const doc of docs) {
+    if (doc.side !== "sale") continue;
+    const refs = answered.get(doc.kind) ?? new Set();
+    if (doc.ref) refs.add(numberKey(doc.ref));
+    answered.set(doc.kind, refs);
+    // The two newest of each customer: one of them may be the very document that is asked about.
+    const parties = latest.get(doc.kind) ?? new Map<string | null, BusinessDoc[]>();
+    const two = [...(parties.get(doc.partyId) ?? []), doc]
+      .sort((left, right) => (right.date ?? "").localeCompare(left.date ?? ""))
+      .slice(0, 2);
+    parties.set(doc.partyId, two);
+    latest.set(doc.kind, parties);
+  }
   const after = (doc: BusinessDoc, kinds: readonly BusinessDoc["kind"][]) =>
-    docs.some(
-      (other) =>
-        other !== doc &&
-        other.side === "sale" &&
-        kinds.includes(other.kind) &&
-        ((doc.number !== "" && numberKey(other.ref ?? "") === numberKey(doc.number)) ||
-          (other.partyId === doc.partyId && (other.date ?? "") >= (doc.date ?? today))),
+    kinds.some(
+      (kind) =>
+        (doc.number !== "" && answered.get(kind)?.has(numberKey(doc.number))) ||
+        latest
+          .get(kind)
+          ?.get(doc.partyId)
+          ?.some((other) => other !== doc && (other.date ?? "") >= (doc.date ?? today)),
     );
   const inStock = new Map(
     input.stock.filter((row) => !row.sample).map((row) => [itemKey(row.item), row]),

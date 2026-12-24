@@ -2,6 +2,12 @@ import type { BusinessDoc } from "../../shared/business";
 import { type Amount, money, text } from "./money";
 import { numberKey } from "./parties";
 
+const DAY = 86_400_000;
+/** The same bill, or the next one of a firm that prints one account number on every month's bill? */
+export const farApart = (left: BusinessDoc, right: BusinessDoc): boolean =>
+  Boolean(left.date && right.date) &&
+  Math.abs(Date.parse(left.date ?? "") - Date.parse(right.date ?? "")) >= 25 * DAY;
+
 /** What was paid on a document: one place for every sum that says who still owes what. */
 
 const NOT_PAID =
@@ -29,13 +35,15 @@ export function sharePayments(
   const got = new Map<string, Amount>();
   for (const payment of payments) {
     // The same number twice (a double bill) is one invoice to pay.
-    const invoices = [
-      ...new Map(
-        invoicesOf(payment)
-          .filter((invoice) => invoice.currency === payment.currency)
-          .map((invoice) => [numberKey(invoice.number), invoice] as const),
-      ).values(),
-    ];
+    const invoices: BusinessDoc[] = [];
+    for (const invoice of invoicesOf(payment)) {
+      if (invoice.currency !== payment.currency) continue;
+      const key = numberKey(invoice.number);
+      const known = invoices.some(
+        (other) => numberKey(other.number) === key && !farApart(other, invoice),
+      );
+      if (!known) invoices.push(invoice);
+    }
     let left = money(payment.total);
     invoices.forEach((invoice, index) => {
       const before = got.get(invoice.id) ?? money(0);
@@ -52,4 +60,7 @@ export function sharePayments(
 }
 
 export const shareText = (shares: ReadonlyArray<{ amount: Amount }>) =>
-  shares.map(({ amount }) => text(amount)).join(" + ");
+  shares
+    .map(({ amount }) => text(amount))
+    .join(" + ")
+    .replaceAll("+ -", "− ");
