@@ -577,11 +577,14 @@ type Ctx = CanvasRenderingContext2D;
 export function drawCharacterSheet(ctx: Ctx, look: Look): void {
   characterFrames(look).forEach((frame, index) => {
     frame.forEach((row, y) => {
-      row.forEach((colour, x) => {
-        if (!colour) return;
+      // Neighbours of one colour in one stroke: a third of the strokes, the same picture.
+      for (let x = 0, end = 0; x < row.length; x = end) {
+        const colour = row[x];
+        for (end = x + 1; end < row.length && row[end] === colour; ) end += 1;
+        if (!colour) continue;
         ctx.fillStyle = colour;
-        ctx.fillRect(index * SPRITE_W + x, y, 1, 1);
-      });
+        ctx.fillRect(index * SPRITE_W + x, y, end - x, 1);
+      }
     });
   });
 }

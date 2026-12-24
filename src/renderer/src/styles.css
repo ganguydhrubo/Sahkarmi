@@ -9069,6 +9069,10 @@ ol.md-list {
 }
 .marketplace-section {
   margin: 0 0 8px;
+  /* 175 coworkers: a section below the window is laid out when it comes near (A7). */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+  overflow-clip-margin: 24px;
 }
 .marketplace-section-head {
   display: flex;

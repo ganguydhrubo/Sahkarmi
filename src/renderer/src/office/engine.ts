@@ -144,6 +144,7 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
   const background = canvas.ownerDocument.createElement("canvas");
   let backgroundCtx: CanvasRenderingContext2D | null = null;
   const deskSprites = new Map<number, HTMLCanvasElement>();
+  let chairSprite: HTMLCanvasElement | undefined;
 
   let dark = options.dark;
   let reducedMotion = options.reducedMotion;
@@ -347,6 +348,17 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
     return sprite;
   }
 
+  /** The chair as one picture: pixel by pixel it cost 140 small squares per desk and frame. */
+  function chair(): HTMLCanvasElement {
+    if (!chairSprite) {
+      chairSprite = canvas.ownerDocument.createElement("canvas");
+      chairSprite.width = 20;
+      chairSprite.height = 11;
+      drawChair(context(chairSprite), 0, 3);
+    }
+    return chairSprite;
+  }
+
   function drawBackground(): void {
     if (background.width !== room.width) background.width = room.width;
     if (background.height !== room.height) background.height = room.height;
@@ -372,7 +384,7 @@ export function createOffice(canvas: HTMLCanvasElement, options: OfficeOptions):
   function drawDeskGroup(index: number, owner: Actor | undefined): void {
     const spot = room.desks[index];
     const home = owner && atDesk(owner) ? owner : undefined;
-    drawChair(ctx, spot.x, spot.y);
+    ctx.drawImage(chair(), spot.x, spot.y - 3);
     const item = owner ? owner.look.deskItem : 0;
     const desk = () => ctx.drawImage(deskSprite(item), spot.x - 2, spot.y - 2);
     if (!home) {

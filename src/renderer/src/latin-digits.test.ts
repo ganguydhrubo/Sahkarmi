@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "./latin-digits";
 
 const at = new Date(2026, 11, 20, 9, 28);
@@ -17,6 +17,18 @@ describe("Latin digits in every app language (reviewer, 20 Dec)", () => {
       expect(new Intl.NumberFormat(locale).format(7)).toBe("7");
       expect(new Intl.RelativeTimeFormat(locale).format(-3, "minute")).not.toMatch(native);
     }
+  });
+
+  it("makes each kind of formatter once, and dates anew when the time zone changes (A7)", () => {
+    const ask = () => new Intl.DateTimeFormat("de", { timeStyle: "short" });
+    const first = ask();
+    expect(ask()).toBe(first);
+    expect(new Intl.DateTimeFormat("de", { dateStyle: "short" })).not.toBe(first);
+    expect(new Intl.DateTimeFormat("fr", { timeStyle: "short" })).not.toBe(first);
+    const moved = vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(543);
+    expect(ask()).not.toBe(first);
+    moved.mockRestore();
+    expect(ask()).toBe(first);
   });
 
   it("keeps working as a constructor and keeps another system when asked for one", () => {
