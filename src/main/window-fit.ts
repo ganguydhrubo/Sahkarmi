@@ -36,3 +36,22 @@ export function fitWindow(
     minHeight,
   };
 }
+
+/**
+ * Where the window opens: where it was, moved just enough to be whole on the screen. A window
+ * remembered low on the screen (or on a screen that is gone) opened with its bottom edge, and
+ * the message box there, below the screen.
+ */
+export function placeWindow(
+  saved: { x?: number; y?: number } | null | undefined,
+  size: Size,
+  workArea: (Size & { x: number; y: number }) | null | undefined,
+): { x: number; y: number } | null {
+  if (typeof saved?.x !== "number" || typeof saved.y !== "number" || !workArea) return null;
+  const keep = (at: number, length: number, start: number, room: number) =>
+    Math.round(Math.max(start, Math.min(at, start + room - length)));
+  return {
+    x: keep(saved.x, size.width, workArea.x, workArea.width),
+    y: keep(saved.y, size.height, workArea.y, workArea.height),
+  };
+}

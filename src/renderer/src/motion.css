@@ -1408,3 +1408,47 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A18: the message box is always fully in view (owner, 24 Dec: gone in a small window). The head
+   and the message box keep their height; the cards above the chat and an approval over the box
+   get smaller and scroll in themselves, and the messages take what is left. */
+.conversation-panel > .conversation-header,
+.conversation-panel > .composer-wrap,
+.composer-wrap > .composer {
+  flex: none;
+}
+
+.app-frame .conversation-panel > .conversation-scroll {
+  min-height: 0;
+}
+
+.conversation-panel > :is(.task-strip, .interrupted-card) {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: calc((100dvh - 230px) * 0.4);
+  overflow-y: auto;
+}
+
+.composer-wrap > .approval-dock {
+  max-height: calc((100dvh - 230px) * 0.7);
+  overflow-y: auto;
+}
+
+@media (max-height: 640px) {
+  .app-frame .composer-editor-surface {
+    max-height: 16dvh;
+  }
+}
+
+/* The holiday picture and the greeting step aside before the box on Home does. */
+@media (max-height: 560px) {
+  .home-view .home-header .sb-scene,
+  .home-view .home-header p {
+    display: none;
+  }
+
+  .app-frame .home-view .home-header {
+    min-height: 0;
+    padding-block: 6px;
+  }
+}

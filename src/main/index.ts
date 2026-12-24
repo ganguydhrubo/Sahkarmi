@@ -345,7 +345,7 @@ import {
 } from "./usage-hooks";
 import { type LiveVoiceSession, pickVoiceApproval } from "./voice-approval";
 import { recoveryAction, recoveryPageUrl, WindowCrashRecovery } from "./window-crash-recovery";
-import { fitWindow } from "./window-fit";
+import { fitWindow, placeWindow } from "./window-fit";
 import {
   installBusyFile,
   installedByInstaller,
@@ -3089,23 +3089,24 @@ function createWindow(): BrowserWindow {
   const icon = windowIcon();
   const saved = readWindowState();
   // A small or zoomed screen (150% or 200% scaling) can be smaller than the usual window.
-  let workArea: { width: number; height: number } | null = null;
+  let workArea: { x: number; y: number; width: number; height: number } | null = null;
   try {
     workArea = (
       saved?.x !== undefined && saved?.y !== undefined
         ? screen.getDisplayNearestPoint({ x: saved.x, y: saved.y })
         : screen.getPrimaryDisplay()
-    ).workAreaSize;
+    ).workArea;
   } catch {
     workArea = null;
   }
   const fitted = fitWindow(saved, workArea);
+  const place = placeWindow(saved, fitted, workArea);
   const window = new BrowserWindow({
     width: fitted.width,
     height: fitted.height,
     minWidth: fitted.minWidth,
     minHeight: fitted.minHeight,
-    ...(saved?.x !== undefined && saved?.y !== undefined ? { x: saved.x, y: saved.y } : {}),
+    ...(place ?? {}),
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#0F1220" : "#FBF7F0",
     title: "Sahkarmi",
