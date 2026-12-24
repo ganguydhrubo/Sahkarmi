@@ -560,11 +560,19 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       if (stale(run)) return abandon();
     } catch (error) {
       if (stale(run)) return abandon();
-      setProblem(lt("lvMicProblem", { reason: cleanVoiceError(error) }));
+      setProblem(micFault(error));
       await stop();
       return;
     }
     await authorizeSession(run);
+  }
+
+  /** No microphone, or not allowed: the app's own words. The browser's are English and raw. */
+  function micFault(error: unknown): string {
+    const name = (error as { name?: string } | null)?.name;
+    if (name === "NotFoundError") return t("voiceNoMic");
+    if (name === "NotAllowedError" || name === "SecurityError") return t("voiceMicDenied");
+    return lt("lvMicProblem", { reason: cleanVoiceError(error) });
   }
 
   async function startRealtime(run: number) {
@@ -598,7 +606,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       }, 250);
     } catch (error) {
       if (stale(run)) return abandon();
-      setProblem(lt("lvMicProblem", { reason: cleanVoiceError(error) }));
+      setProblem(micFault(error));
       await stop();
       return;
     }
@@ -1174,12 +1182,14 @@ export function HandsOnLive(props: HandsOnLiveProps) {
 
   // A session that was on and has ended shows "Session ended" until Restart or Close.
   const [ended, setEnded] = createSignal(false);
-  let wasOn = false;
+  let before = "off";
   createEffect(() => {
-    const on = phase() !== "off";
-    if (on) setEnded(false);
-    else if (wasOn) setEnded(true);
-    wasOn = on;
+    const now = phase();
+    // A start that failed says why (no microphone); "Session ended" would hide it (A20).
+    const failedToStart = before === "preparing" && untrack(problem) !== null;
+    if (now !== "off") setEnded(false);
+    else if (before !== "off" && !failedToStart) setEnded(true);
+    before = now;
   });
   const [gearOpen, setGearOpen] = createSignal(false);
   const [stopKeys, setStopKeys] = createSignal<string | null>(null);

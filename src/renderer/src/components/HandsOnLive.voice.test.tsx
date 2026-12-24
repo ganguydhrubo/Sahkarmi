@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
 import { describe, expect, it, vi } from "vitest";
 import type { VoiceModelInfo, VoiceState } from "../../../shared/ipc";
+import { t } from "../i18n";
 import { setSpokenLanguage } from "../live-voice";
 import { setLanguage } from "../preferences";
 import { HandsOnLive } from "./HandsOnLive";
@@ -50,7 +51,7 @@ const voices = (installed: string | null): VoiceState => ({
   ],
 });
 
-function showOff(state: VoiceState) {
+function showOff(state: VoiceState, autostart?: number) {
   window.sahkarmi = {
     ...window.sahkarmi,
     voice: {
@@ -71,6 +72,7 @@ function showOff(state: VoiceState) {
       latestReply={null}
       onSend={async () => true}
       onClose={() => undefined}
+      autostart={autostart}
     />
   ));
   push(state);
@@ -136,5 +138,31 @@ describe("Call: the voice that hears the person", () => {
     } finally {
       setLanguage("en");
     }
+  });
+});
+
+describe("no microphone (A20)", () => {
+  it.each([
+    ["NotFoundError", "Requested device not found", "voiceNoMic"],
+    ["NotAllowedError", "Permission denied", "voiceMicDenied"],
+  ] as const)("says %s in the app's words, never the browser's", async (name, raw, key) => {
+    setLanguage("en");
+    const held = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    const getUserMedia = vi.fn(() => Promise.reject(new DOMException(raw, name)));
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia },
+    });
+    showOff(voices("english-fast"), 1);
+    push(voices("english-fast"));
+    expect((await screen.findByRole("alert")).textContent?.trim()).toBe(t(key));
+    expect(getUserMedia).toHaveBeenCalled();
+    expect(screen.queryByText(new RegExp(raw))).toBeNull();
+    // It stays after the start gave up; "Session ended" does not take its place.
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.getByRole("alert")).toHaveTextContent(t(key));
+    expect(screen.queryByText("Session ended")).toBeNull();
+    if (held) Object.defineProperty(navigator, "mediaDevices", held);
+    else Reflect.deleteProperty(navigator, "mediaDevices");
   });
 });
