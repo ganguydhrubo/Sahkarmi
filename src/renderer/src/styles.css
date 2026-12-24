@@ -10215,7 +10215,7 @@ ol.md-list {
 
 /* "Send again" on a failed or stopped message */
 .message-resend {
-  margin-left: 12px;
+  margin-inline-start: 12px;
   font: inherit;
   font-size: var(--fs-xs);
   padding: 1px 8px;

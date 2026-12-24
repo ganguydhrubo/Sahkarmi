@@ -536,7 +536,7 @@ function MessageBody(props: {
   faultBelow?: boolean;
   /** The owner wrote again after it: its buttons go. */
   faultOver?: boolean;
-  /** The owner's message above says "Stopped" already. */
+  /** The owner's message above says "Stopped" or "Failed" already. */
   stopSaid?: boolean;
   /** C0: an AI already on this PC that can carry on after a limit (replaces "Open AI & models"). */
   offer?: AiOffer;
@@ -1442,7 +1442,7 @@ export function Conversation(props: ConversationProps) {
   /** The last thing in the chat is a failure (its note, or the owner's own unsent message). */
   const failedLast = () => {
     const last = props.messages.at(-1);
-    return Boolean(last && (last.fix || (last.author === "you" && last.status === "Failed")));
+    return Boolean(last && (last.fix || last.status === "Failed"));
   };
   /** The failure note that stands below this message of the owner, if there is one. */
   const failureBelow = (messageId: string) => {
@@ -1456,13 +1456,13 @@ export function Conversation(props: ConversationProps) {
     const at = props.messages.findIndex((item) => item.id === messageId);
     return props.messages.slice(at + 1).some((item) => item.author === "you");
   };
-  /** The owner's message above says "Stopped" already. */
+  /** The owner's message above says "Stopped" or "Failed" already. */
   const stopSaid = (message: BotMessage) =>
     message.author === "bot" &&
-    message.status === "Interrupted" &&
+    BROKEN_OFF.has(message.status ?? "") &&
     props.messages
       .slice(0, props.messages.indexOf(message))
-      .findLast((item) => item.author === "you")?.status === "Interrupted";
+      .findLast((item) => item.author === "you")?.status === message.status;
   /** Another AI for this coworker: after the free AI's limit, or when any AI stays silent. */
   const otherAi = (fix: BotMessage["fix"]) => {
     const current = props.bot && providerForModel(props.bot.model);

@@ -688,6 +688,18 @@ describe("Message list", () => {
     expect(view.onSendMessage).toHaveBeenCalledTimes(1);
   });
 
+  it("after a restart says a broken-off answer failed once, with no tip under it (A20)", () => {
+    mount({
+      messages: [
+        note("m0", "bot", "Hello"),
+        note("m1", "you", "Write the summary", { status: "Failed" }),
+        note("m2", "bot", "I read the bills. Next I", { status: "Failed" }),
+      ],
+    });
+    expect(screen.getAllByText(t("taskFailed"))).toHaveLength(1);
+    expect(screen.queryByText(t("tipWriting"))).toBeNull();
+  });
+
   it("has one Send again when the AI's program broke off the work (A20)", () => {
     mount({
       onFixFailure: vi.fn(),
