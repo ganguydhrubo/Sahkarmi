@@ -2,6 +2,7 @@ import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { mkdirSync } from "node:fs";
+import { engineStarted } from "./engine-guard";
 import {
   type MuseServeOptions,
   museChildEnv,
@@ -109,6 +110,7 @@ export class MuseConnection extends EventEmitter<ConnectionEvents> {
       shell: false,
     }) as ChildProcessWithoutNullStreams;
     this.#child = child;
+    engineStarted(child.pid);
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk: string) => this.#onStdout(chunk));
     child.stderr.on("data", (chunk: Buffer) => {

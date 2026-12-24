@@ -44,7 +44,7 @@ const ENGINE_PREFIXES = ["agy_", "localharness"];
 /** The name of the browser tool server Sahkarmi gives its own Claude coworkers. */
 export const SAHKARMI_LAUNCH_MARKERS = ["sahkarmi_browser"];
 
-function isEngineName(name: string): boolean {
+export function isEngineName(name: string): boolean {
   const lower = name.toLowerCase();
   return ENGINE_NAMES.has(lower) || ENGINE_PREFIXES.some((prefix) => lower.startsWith(prefix));
 }
@@ -62,7 +62,13 @@ function inFolder(path: string | null, folders: string[]): boolean {
 
 /** The leftovers among `rows` (a list of every process), by the rules above. Pure. */
 export function findLeftoverEngines(rows: EngineProcess[], rules: LeftoverRules): EngineProcess[] {
-  const alive = new Set(rows.map((row) => row.pid));
+  const byPid = new Map(rows.map((row) => [row.pid, row]));
+  // A number Windows gave to a newer program is not the parent any more.
+  const hasParent = (row: EngineProcess) => {
+    const parent = byPid.get(row.ppid);
+    if (!parent) return false;
+    return !(parent.createdAt && row.createdAt && parent.createdAt > row.createdAt);
+  };
   const folders = rules.ownFolders
     .filter((folder) => folder.trim().length > 3)
     .map(normaliseFolder);
@@ -70,7 +76,7 @@ export function findLeftoverEngines(rows: EngineProcess[], rules: LeftoverRules)
   return rows.filter((row) => {
     if (!Number.isInteger(row.pid) || row.pid <= 4 || row.pid === rules.selfPid) return false;
     if (!isEngineName(row.name)) return false;
-    if (alive.has(row.ppid)) return false;
+    if (hasParent(row)) return false;
     if (row.createdAt === null || !(row.createdAt < rules.startedAt)) return false;
     const fromOwnFolder = inFolder(row.executablePath, folders);
     const ownLaunch = markers.some((marker) => row.commandLine?.includes(marker) ?? false);

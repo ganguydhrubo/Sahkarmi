@@ -18,6 +18,8 @@ export interface ProcessRow {
   bytes: number;
   /** Processor time used so far (kernel + user, in 100 ns units); from the detail query only. */
   cpuTicks?: number;
+  /** When it started (100 ns units), to tell a parent from a newer program with its number. */
+  startedTicks?: number;
 }
 
 export type ProcessLister = () => Promise<ProcessRow[]>;

@@ -353,8 +353,6 @@ export const BUILT_IN_FEATURES: FeatureDefinition[] = [
     "At start, closes coworker programs that Sahkarmi itself started last time and that were left running after it closed unexpectedly. Only programs from Sahkarmi's own folders or launches are touched; your own terminals and assistant apps never are. Each one closed is written to the log.",
     "labs",
     [{ type: "platform", platforms: ["win32"] }],
-    true,
-    false,
   ),
   feature(
     "live-meter-detail",

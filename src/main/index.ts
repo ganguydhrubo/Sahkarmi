@@ -73,6 +73,7 @@ import { DesktopMacHost, type MacDesktopPermission } from "../backend/desktop/de
 import { desktopControlSupported } from "../backend/desktop/desktop-tools";
 import { HandsOnHost } from "../backend/desktop/handson-host";
 import { DeviceService, devicesForCoworker, windowsDeviceReader } from "../backend/devices";
+import { endEngines } from "../backend/engine-guard";
 import { EngineSettingsStore } from "../backend/engine-settings";
 import { FeatureRegistry } from "../backend/feature-registry";
 import { createFolderWatcher } from "../backend/folder-watch";
@@ -3181,6 +3182,7 @@ function createWindow(): BrowserWindow {
   window.on("session-end", () => {
     isQuitting = true;
     updateService?.leaveForNextStart();
+    endEngines();
     // The process may end before any async save; without this the next start counted a crash.
     usageEvents?.closedNowSync();
   });
@@ -4172,6 +4174,24 @@ async function installWaitingUpdate(): Promise<boolean> {
   return true;
 }
 
+let leftoversClosed: Promise<unknown> | null = null;
+
+/** Ends AI programs an earlier run left behind; once per start. */
+function closeLeftovers(): Promise<unknown> {
+  leftoversClosed ??= closeLeftoverEngines({
+    selfPid: process.pid,
+    startedAt: Date.now() - Math.round(process.uptime() * 1000),
+    ownFolders: [
+      process.resourcesPath,
+      join(app.getPath("userData"), "tools"),
+      join(app.getPath("userData"), "runtime"),
+    ].filter((folder): folder is string => typeof folder === "string" && folder.length > 0),
+    markers: SAHKARMI_LAUNCH_MARKERS,
+    log: (message) => appLog.write("info", "leftover cleanup", message),
+  });
+  return leftoversClosed;
+}
+
 interface InstallBlocker {
   installer: string | null;
   busyFile: string | null;
@@ -4193,7 +4213,10 @@ function installBlocker(installer: string | null): InstallBlocker | null {
 }
 
 /** Lets the installer finish, relaunches Sahkarmi afterwards and quits this copy. */
-async function waitForRunningInstaller({ installer, busyFile }: InstallBlocker): Promise<boolean> {
+async function waitForRunningInstaller(
+  { installer, busyFile }: InstallBlocker,
+  cleaned: Promise<unknown> | null,
+): Promise<void> {
   const quote = (text: string) => `'${text.replace(/'/g, "''")}'`;
   const script = [
     installer
@@ -4224,8 +4247,9 @@ async function waitForRunningInstaller({ installer, busyFile }: InstallBlocker):
       signal: AbortSignal.timeout(10_000),
     })
     .catch(() => undefined);
+  // This copy closes without ever showing a window: the leftovers go now, not at the next start.
+  await Promise.race([cleaned, new Promise((done) => setTimeout(done, 10_000))]);
   app.quit();
-  return true;
 }
 
 function parseAiToolId(value: unknown): AiToolId {
@@ -4730,21 +4754,11 @@ if (!hasSingleInstanceLock) {
       await features.initialize().catch((error) => {
         appLog.write("error", "feature settings unreadable; using defaults", String(error));
       });
-      // Coworker programs a crashed or force-closed run left behind (off unless switched on).
+      // Coworker programs a crashed or force-closed run left behind. After the window, so the start
+      // stays quick; also when no window comes (an update still installing closes this copy again).
       if (process.platform === "win32" && features.isEnabled("leftover-cleanup")) {
-        const startedAt = Date.now() - Math.round(process.uptime() * 1000);
-        void windowShown.then(() =>
-          closeLeftoverEngines({
-            selfPid: process.pid,
-            startedAt,
-            ownFolders: [
-              process.resourcesPath,
-              join(app.getPath("userData"), "tools"),
-              join(app.getPath("userData"), "runtime"),
-            ].filter((folder): folder is string => typeof folder === "string" && folder.length > 0),
-            markers: SAHKARMI_LAUNCH_MARKERS,
-            log: (message) => appLog.write("info", "leftover cleanup", message),
-          }),
+        void Promise.race([windowShown, new Promise((done) => setTimeout(done, 15_000))]).then(
+          closeLeftovers,
         );
       }
       const business = new BusinessStore(app.getPath("userData"));
@@ -5749,7 +5763,11 @@ if (!hasSingleInstanceLock) {
         .catch((error) => appLog.write("error", "Sahkarmi Host did not start", error));
       configureApplicationMenu(service, updateService);
       const blocker = await installBlock;
-      if (blocker && (await waitForRunningInstaller(blocker))) return;
+      if (blocker) {
+        const cleaned = features.isEnabled("leftover-cleanup") ? closeLeftovers() : null;
+        await waitForRunningInstaller(blocker, cleaned);
+        return;
+      }
       timings.mark("services");
       traceStart("services ready");
       servicesReady = true;
@@ -5923,6 +5941,8 @@ async function prepareForShutdown(): Promise<void> {
     Promise.all(closing),
     new Promise<void>((done) => setTimeout(done, 2_500).unref?.()),
   ]);
+  // Whatever did not stop in time, or was still starting, ends here: nothing stays behind.
+  endEngines();
 }
 
 function parseSaveTarget(value: unknown): SaveBusinessTargetInput {

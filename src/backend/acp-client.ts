@@ -11,6 +11,7 @@ import { type AgentModelId, isReasoningEffort, modelWireId } from "../shared/ipc
 import { acpTurnTokens } from "./acp-turn-usage";
 import type { AgentProvider } from "./agent-client";
 import { inlineImage } from "./attachment-text";
+import { engineStarted } from "./engine-guard";
 import { refreshFreshPathSoon, withFreshPath } from "./mcp/windows-env";
 import { acpMcpServers, readCustomMcpServers } from "./mcp-servers";
 import { readMemory } from "./memory-pressure";
@@ -333,6 +334,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       windowsHide: true,
     });
     this.#child = child;
+    engineStarted(child.pid);
     this.#startGraceUntil = 0;
     this.#running = true;
     // Keeps the cached PATH current for the next start (registry read, off the start path).

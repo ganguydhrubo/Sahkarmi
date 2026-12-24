@@ -17,6 +17,7 @@ function answer(
     name.copy(buffer, at + 0x100);
     buffer.writeUInt32LE(index === rows.length - 1 ? 0 : size, at);
     buffer.writeBigUInt64LE(BigInt(row.bytes), at + 0x08);
+    buffer.writeBigUInt64LE(7n, at + 0x20);
     buffer.writeBigUInt64LE(20n, at + 0x28);
     buffer.writeBigUInt64LE(10n, at + 0x30);
     buffer.writeUInt16LE(name.length, at + 0x38);
@@ -39,8 +40,8 @@ describe("process reader", () => {
       base,
     );
     expect(parseSystemProcesses(buffer, base)).toEqual([
-      { pid: 10, ppid: 1, name: "Sahkarmi.exe", bytes: 5_000, cpuTicks: 30 },
-      { pid: 11, ppid: 10, name: "claude.exe", bytes: 9_000, cpuTicks: 30 },
+      { pid: 10, ppid: 1, name: "Sahkarmi.exe", bytes: 5_000, cpuTicks: 30, startedTicks: 7 },
+      { pid: 11, ppid: 10, name: "claude.exe", bytes: 9_000, cpuTicks: 30, startedTicks: 7 },
     ]);
   });
 

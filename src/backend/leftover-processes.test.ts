@@ -11,6 +11,7 @@ import {
 } from "./leftover-processes";
 
 const STARTED = 1_000_000;
+
 const OWN = "C:\\Users\\me\\AppData\\Local\\Programs\\Sahkarmi\\resources";
 const TOOLS = "C:\\Users\\me\\AppData\\Roaming\\Sahkarmi\\tools";
 const RULES = {
@@ -156,4 +157,29 @@ describe("leftover coworker programs", () => {
     expect(closed).toBe(0);
     expect(lines[0]).toMatch(/skipped/);
   });
+});
+
+it("finds a server whose own workers are alive, also when Windows reused its parent's number", () => {
+  const RUNTIME = "C:\\Users\\me\\AppData\\Roaming\\Sahkarmi\\runtime";
+  const server = proc({
+    pid: 700,
+    ppid: 77,
+    name: "agy_acp_server.exe",
+    executablePath: `${RUNTIME}\\antigravity\\1.4.2\\agy_acp_server.exe`,
+  });
+  const worker = proc({
+    pid: 701,
+    ppid: 700,
+    name: "localharness_external.exe",
+    executablePath: `${RUNTIME}\\antigravity\\1.4.2\\localharness_external.exe`,
+  });
+  const stranger = proc({ pid: 77, ppid: 4, name: "notepad.exe", createdAt: STARTED - 1_000 });
+  const rules = { ...RULES, ownFolders: [RUNTIME] };
+  expect(findLeftoverEngines([server, worker], rules).map((row) => row.pid)).toEqual([700]);
+  expect(findLeftoverEngines([server, worker, stranger], rules).map((row) => row.pid)).toEqual([
+    700,
+  ]);
+  // A parent that is older than it is a real one: still in use.
+  const owner = { ...stranger, createdAt: STARTED - 120_000 };
+  expect(findLeftoverEngines([server, worker, owner], rules)).toEqual([]);
 });

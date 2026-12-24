@@ -14,6 +14,7 @@ import type { ProcessRow } from "./app-memory";
 const AT = {
   next: 0x00,
   privateBytes: 0x08,
+  startTime: 0x20,
   userTime: 0x28,
   kernelTime: 0x30,
   nameLength: 0x38,
@@ -40,6 +41,7 @@ export function parseSystemProcesses(buffer: Buffer, base: bigint): ProcessRow[]
         cpuTicks: Number(
           buffer.readBigUInt64LE(at + AT.userTime) + buffer.readBigUInt64LE(at + AT.kernelTime),
         ),
+        startedTicks: Number(buffer.readBigUInt64LE(at + AT.startTime)),
       });
     }
     const next = buffer.readUInt32LE(at + AT.next);

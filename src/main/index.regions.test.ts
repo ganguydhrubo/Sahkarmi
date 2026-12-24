@@ -377,6 +377,7 @@ vi.mock("../backend/intelligence/error-signature", () => h.mod("error-signature"
 vi.mock("../backend/intelligence/intelligence-service", () => h.mod("intelligence-service"));
 vi.mock("../backend/json-file", () => h.mod("json-file"));
 vi.mock("../backend/knowledge/knowledge-host", () => h.mod("knowledge-host"));
+vi.mock("../backend/engine-guard", () => h.mod("engine-guard"));
 vi.mock("../backend/leftover-processes", () => h.mod("leftover-processes"));
 vi.mock("../backend/login-vault", () => h.mod("login-vault"));
 vi.mock("../backend/mac-path", () => h.mod("mac-path"));
@@ -745,8 +746,15 @@ describe("start-up on Windows (development run)", () => {
     expect(callsTo("app.quit").length).toBe(before + 1);
   });
 
+  it("Windows shutting down ends every AI program", () => {
+    const before = callsTo("engine-guard.endEngines").length;
+    firstWindow().emit("session-end", {});
+    expect(callsTo("engine-guard.endEngines").length).toBe(before + 1);
+  });
+
   it("finishes shutdown before quitting, once", async () => {
     const quitsBefore = callsTo("app.quit").length;
+    const endedBefore = callsTo("engine-guard.endEngines").length;
     const first = {
       prevented: false,
       preventDefault() {
@@ -756,6 +764,8 @@ describe("start-up on Windows (development run)", () => {
     appListener("before-quit")(first);
     expect(first.prevented).toBe(true);
     await waitFor(() => callsTo("app.quit").length > quitsBefore, "the quit after shutdown");
+    // Every AI program ends before the app goes.
+    expect(callsTo("engine-guard.endEngines").length).toBe(endedBefore + 1);
     const second = {
       prevented: false,
       preventDefault() {
@@ -764,6 +774,17 @@ describe("start-up on Windows (development run)", () => {
     };
     appListener("before-quit")(second);
     expect(second.prevented).toBe(false);
+  });
+});
+
+describe("an update's restart", () => {
+  it("ends every AI program before the installer starts", async () => {
+    await startApp({ platform: "win32" });
+    const made = callsTo("new update-service.UpdateService").at(-1) as unknown[];
+    const { beforeInstall } = made[1] as { beforeInstall: () => Promise<void> };
+    const before = callsTo("engine-guard.endEngines").length;
+    await beforeInstall();
+    expect(callsTo("engine-guard.endEngines").length).toBe(before + 1);
   });
 });
 

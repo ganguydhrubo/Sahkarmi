@@ -30,6 +30,7 @@ import {
 } from "./claude-transcript";
 import type { ClaudeCliInfo } from "./cli";
 import { desktopSdkServers } from "./desktop/desktop-claude-tools";
+import { engineStarted } from "./engine-guard";
 import { claudeMcpServers, type McpServerWire, readCustomMcpServers } from "./mcp-servers";
 import { readMemory } from "./memory-pressure";
 import { readCachedCatalog, writeCachedCatalog } from "./model-catalog";
@@ -257,7 +258,12 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   ) {
     super();
     this.#cli = cli;
-    this.#createQuery = createQuery;
+    // The library starts the program itself: the guard finds it by name a moment later.
+    this.#createQuery = (options) => {
+      const query = createQuery(options);
+      engineStarted();
+      return query;
+    };
     this.#options = options;
   }
 

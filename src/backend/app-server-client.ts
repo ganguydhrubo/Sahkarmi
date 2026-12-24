@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { AgentClient, AgentProvider } from "./agent-client";
+import { engineStarted } from "./engine-guard";
 import { JsonLineDecoder } from "./jsonl";
 import { isRecord, type RequestId, type RpcError, type RpcMessage } from "./protocol";
 import { envForProvider } from "./secret-store";
@@ -180,6 +181,7 @@ export class CodexAppServerClient extends EventEmitter implements AgentClient {
       windowsVerbatimArguments: launch.verbatim,
     });
     this.#child = child;
+    engineStarted(child.pid);
 
     const decoder = new JsonLineDecoder((line) => {
       if (this.#child !== child) return;
