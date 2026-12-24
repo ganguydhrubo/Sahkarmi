@@ -30,6 +30,7 @@ import type {
   WorkspaceState,
 } from "../../../shared/ipc";
 import { MAX_FOLDER_DEPTH } from "../../../shared/ipc";
+import type { ProviderRefresh } from "../ai-news";
 import type { BotProfile } from "../data";
 import { displayName, displayNames } from "../display-name";
 import { previewLine } from "../empty-coworkers";
@@ -60,7 +61,6 @@ import { noteLink } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { AvatarAura, statusAura } from "./AvatarAura";
 import { LogoMark } from "./Logo";
-import { type ProviderRefresh, ProviderUpdates } from "./ProviderUpdates";
 import { railPlacesCompact } from "./rail-room";
 import { ScrollLine } from "./ScrollLine";
 import { StatusDot, statusLabel } from "./StatusDot";
@@ -79,6 +79,9 @@ import {
 } from "./sidebar/icons";
 import { UsageRings } from "./UsageRings";
 
+const ProviderUpdates = lazy(() =>
+  import("./ProviderUpdates").then((module) => ({ default: module.ProviderUpdates })),
+);
 const DeleteWorkspaceDialog = lazy(() => import("./DeleteWorkspaceDialog"));
 /** The workspace owner controls load when first opened, not at start-up. */
 const WorkspaceTeamDialog = lazy(() =>
@@ -2218,14 +2221,16 @@ export function Sidebar(props: SidebarProps) {
         {props.footerNavigation}
         {/* In Simple mode the rail status pill carries this news (P1-8); Classic keeps it here. */}
         <Show when={!featureOn("simple-home") && props.agentStatus && props.onRefreshModels}>
-          <ProviderUpdates
-            status={props.agentStatus as AgentStatus}
-            models={props.modelOptions ?? []}
-            refreshes={props.providerRefreshes ?? {}}
-            onRefresh={() => props.onRefreshModels?.() ?? Promise.resolve()}
-            runtime={props.runtimeStatus}
-            onUpdateTool={props.onUpdateTool}
-          />
+          <Suspense>
+            <ProviderUpdates
+              status={props.agentStatus as AgentStatus}
+              models={props.modelOptions ?? []}
+              refreshes={props.providerRefreshes ?? {}}
+              onRefresh={() => props.onRefreshModels?.() ?? Promise.resolve()}
+              runtime={props.runtimeStatus}
+              onUpdateTool={props.onUpdateTool}
+            />
+          </Suspense>
         </Show>
         <Show when={!featureOn("simple-home") && props.updateStatus && props.onUpdateAction}>
           <SidebarUpdateBar

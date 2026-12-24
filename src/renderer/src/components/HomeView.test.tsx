@@ -253,7 +253,7 @@ describe("Home", () => {
 
   it("keeps a recorded voice note and sends it with the job", async () => {
     const { onSend } = show();
-    await fireEvent.click(screen.getByRole("button", { name: "fake voice note" }));
+    await fireEvent.click(await screen.findByRole("button", { name: "fake voice note" }));
     // The note shows under the box, and Start works even with no typed words.
     expect(screen.getByText("voice-note.webm")).toBeInTheDocument();
     const start = screen.getByRole("button", { name: "Start" });

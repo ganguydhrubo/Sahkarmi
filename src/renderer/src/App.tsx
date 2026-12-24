@@ -14,8 +14,8 @@ import {
   untrack,
 } from "solid-js";
 import { createMutable } from "solid-js/store";
-import { isOwnAiModel } from "../../renderer/src/components/ProviderModelPicker";
 import { localDay } from "../../shared/agent-memory";
+import { isOwnAiModel } from "../../shared/ai-fit";
 import type { AfterTask } from "../../shared/intelligence";
 import type {
   AccountUsage,
@@ -56,6 +56,7 @@ import type { MemoryCrowd } from "../../shared/memory-crowd";
 import type { Pack, PackSource } from "../../shared/pack";
 import type { PracticeJob, ReadyJob } from "../../shared/ready-jobs";
 import { vocab } from "./activity-vocab";
+import { aiNews, type ProviderRefresh } from "./ai-news";
 import { aiWord } from "./ai-words";
 import { formatTime, retainThinkingMessages, toBotMessages, withoutBot } from "./app/chat-lines";
 import { registerAppCommands } from "./app-commands";
@@ -71,8 +72,6 @@ import { HubTabs } from "./components/HubTabs";
 import { MemoryLine } from "./components/MemoryLine";
 import type { MoneyTab } from "./components/MoneyView";
 import { PanelResizer, readPanelWidth, savePanelWidth } from "./components/PanelResizer";
-import type { ProviderRefresh } from "./components/ProviderUpdates";
-import { aiNews, ProviderUpdates } from "./components/ProviderUpdates";
 import { RailStatusPill } from "./components/RailStatusPill";
 import { AppNavigation, type CenterView, RailFaces, Sidebar } from "./components/Sidebar";
 import { SupportTicker } from "./components/SupportTicker";
@@ -155,7 +154,6 @@ import {
   noteUsagePrefs,
   usageSignalsChoice,
 } from "./usage-count";
-import { countViewChange } from "./usage-counts";
 
 /** For anonymous usage data only: how a message began and the Quick/Careful/Free choice. */
 type SendExtra = {
@@ -176,6 +174,9 @@ import { loadVoiceState, speakText, voiceState } from "./voice-store";
 // and ships in the first script; the chat (the largest view) loads once Home is on screen.
 // Not on the first screen: approvals, schedules, shared files, and the first-run set-up (shown
 // once), so the first script keeps room under its budget.
+const ProviderUpdates = lazy(() =>
+  import("./components/ProviderUpdates").then((module) => ({ default: module.ProviderUpdates })),
+);
 const FeaturesView = lazy(() => import("./components/FeaturesView"));
 const CoworkersView = lazy(() => import("./components/CoworkersView"));
 const FirstResultCard = lazy(() => import("./components/FirstResultCard"));
@@ -559,7 +560,10 @@ export function App() {
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("screen", view());
   });
-  createEffect(() => countViewChange(view()));
+  createEffect(() => {
+    const opened = view();
+    void import("./usage-counts").then((counts) => counts.countViewChange(opened));
+  });
   createEffect(() => {
     if (usageSignalsChoice() === "on") noteSignal("language", language());
   });

@@ -5,6 +5,7 @@ import { frameWord } from "../../frame-words";
 import { t } from "../../i18n";
 import { AgentAvatar } from "../AgentAvatar";
 import { LazyDialog as Dialog } from "../ui/LazyDialog";
+import "./delete-coworker.css";
 
 /** Asks before a coworker is removed; stays open with the reason when removing fails. */
 export function DeleteCoworkerDialog(props: {

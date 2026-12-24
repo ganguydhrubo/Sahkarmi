@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { outcomeModels } from "./components/AiOutcomeChoice";
+import { outcomeModels } from "./outcome-models";
 
 export type UsageCountChoice = "ask" | "on" | "off";
 

@@ -29,11 +29,12 @@ export const MODEL_WORDS: Record<LanguageCode, string> = {
   zh: "{name} 模型|搜索模型|显示需要账号或额度的模型|账号 / 额度|默认|没有匹配的模型。|AI 更新|{count} 个模型|模型每 15 分钟自动刷新。已安装的 AI 工具版本会在空闲时检测。|{time} 已检查|{count} 个新模型|AI 工具版本|未检测到|有更新：v{version}|已是最新 (v{version})|最新版本未知|立即更新|或运行：{command}|正在下载… {percent}%|Sahkarmi 自带 OpenCode、Claude Code 和 Codex 的副本，每个版本一个文件夹，并使用较新的那份：它自己的或你的。更新绝不会改动你自己安装的工具。|正在刷新模型…|刷新 AI 模型|无法刷新。请检查与提供商的连接后重试。|模型",
 };
 
-const split = new Map<LanguageCode, string[]>();
+const split = new Map<string, string[]>();
 export function modelWord(key: ModelKey, values: Record<string, string | number> = {}): string {
-  const code = language();
-  const words = split.get(code) ?? MODEL_WORDS[code].split("|");
-  split.set(code, words);
+  // Kept by the line itself: the language's own line may arrive after the first call.
+  const line = MODEL_WORDS[language()];
+  const words = split.get(line) ?? line.split("|");
+  split.set(line, words);
   return (words[MODEL_KEYS.indexOf(key)] ?? "").replace(/\{(\w+)\}/g, (_all, name: string) =>
     String(values[name] ?? ""),
   );

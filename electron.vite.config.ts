@@ -1,7 +1,9 @@
+import { resolve } from "node:path";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 import { visualizer } from "rollup-plugin-visualizer";
 import type { Plugin, PluginOption } from "vite";
 import solid from "vite-plugin-solid";
+import { splitWordTables } from "./scripts/split-word-tables";
 
 /** `ANALYZE=1 bun run build` writes a treemap of the renderer bundle to out/analyze/renderer.html. */
 const analyze: PluginOption[] = process.env.ANALYZE
@@ -76,7 +78,13 @@ export default defineConfig({
     },
   },
   renderer: {
-    plugins: [solid(), woff2Only(), preloadInter(), ...analyze],
+    plugins: [
+      splitWordTables(resolve("src/renderer/src")),
+      solid(),
+      woff2Only(),
+      preloadInter(),
+      ...analyze,
+    ],
     // Tailwind's plugin used to optimise all CSS on its way through; esbuild (already part of
     // Vite) now minifies it so the stylesheet stays small without a CSS framework.
     build: { cssMinify: "esbuild" },

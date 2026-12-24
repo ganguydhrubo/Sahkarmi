@@ -30,7 +30,6 @@ import { notePick, preferredPick } from "../home-picks";
 import { type MessageKey, t } from "../i18n";
 import { clearMilestone, type Milestone, pendingMilestone, workingSince } from "../milestones";
 import type { MoneyTab } from "./MoneyView";
-import { SponsoredPlace } from "./SponsoredPlace";
 
 const MILESTONE_TEXT: Record<Milestone, MessageKey> = {
   "first-job": "milestoneFirstJob",
@@ -59,15 +58,12 @@ import { noteUsageEvent } from "../usage-count";
 import { AgentAvatar } from "./AgentAvatar";
 import { HeadsUp } from "./HeadsUp";
 import { HomeBoardSummary } from "./HomeBoardSummary";
-import LearnedWeek from "./LearnedWeek";
 import { ShareLine, SiteNotesCard } from "./SiteNotesCard";
 import { TodayShelf } from "./TodayShelf";
 
 const MorningThree = lazy(() =>
   import("./MorningThree").then((module) => ({ default: module.MorningThree })),
 );
-
-import { VoiceRecorder } from "./VoiceRecorder";
 
 /** The count beside "Show ready jobs"; the list itself loads when it opens (a test compares). */
 export const READY_JOB_COUNT = 24;
@@ -143,6 +139,14 @@ function storedJobsChoice(): boolean | null {
 }
 
 /** Recent work reads the Board's cards; it loads with Home on its own, off the first script. */
+// Not needed for the first paint: each loads right after it, in its own place.
+const SponsoredPlace = lazy(() =>
+  import("./SponsoredPlace").then((module) => ({ default: module.SponsoredPlace })),
+);
+const LearnedWeek = lazy(() => import("./LearnedWeek"));
+const VoiceRecorder = lazy(() =>
+  import("./VoiceRecorder").then((module) => ({ default: module.VoiceRecorder })),
+);
 const RecoveryLine = lazy(() => import("./RecoveryLine"));
 const LapsedApprovals = lazy(() => import("./LapsedApprovals"));
 const GoalOnHome = lazy(() => import("./GoalOnHome"));
@@ -697,7 +701,9 @@ export function HomeView(props: {
     <section class="home-view" aria-labelledby="home-title">
       <div class="home-column">
         <Show when={!guiding()}>
-          <SponsoredPlace place="home" />
+          <Suspense>
+            <SponsoredPlace place="home" />
+          </Suspense>
         </Show>
         <header class="home-header">
           <p class="home-date">
@@ -817,25 +823,27 @@ export function HomeView(props: {
                 </svg>
                 <span class="sr-only">{t("homeMic")}</span>
               </button>
-              <VoiceRecorder
-                startRequest={micRequest()}
-                onAttach={(attachments, transcript) => {
-                  // A voice note is a file: keep it, or the recording is lost.
-                  if (attachments.length > 0) setFiles((current) => [...current, ...attachments]);
-                  if (transcript.trim()) {
-                    setVoiceUsed(true);
-                    noteUsageEvent({
-                      name: "feature_used",
-                      fields: { feature: "voice", action: "finished" },
-                    });
-                    setText(
-                      (current) => `${current}${current.trim() ? " " : ""}${transcript.trim()}`,
-                    );
-                  }
-                  box?.focus();
-                }}
-                onError={setError}
-              />
+              <Suspense>
+                <VoiceRecorder
+                  startRequest={micRequest()}
+                  onAttach={(attachments, transcript) => {
+                    // A voice note is a file: keep it, or the recording is lost.
+                    if (attachments.length > 0) setFiles((current) => [...current, ...attachments]);
+                    if (transcript.trim()) {
+                      setVoiceUsed(true);
+                      noteUsageEvent({
+                        name: "feature_used",
+                        fields: { feature: "voice", action: "finished" },
+                      });
+                      setText(
+                        (current) => `${current}${current.trim() ? " " : ""}${transcript.trim()}`,
+                      );
+                    }
+                    box?.focus();
+                  }}
+                  onError={setError}
+                />
+              </Suspense>
             </div>
             <span class="home-ask-divider" aria-hidden="true" />
             <Show when={props.bots.length > 0}>
@@ -1236,7 +1244,9 @@ export function HomeView(props: {
               </Show>
               {/* One quiet line at a time: a milestone goes first. */}
               <Show when={!pendingMilestone()}>
-                <LearnedWeek />
+                <Suspense>
+                  <LearnedWeek />
+                </Suspense>
               </Show>
               <TodayShelf onOpenActivity={() => (props.onOpenActivity ?? props.onOpenBoard)?.()}>
                 {props.brief}

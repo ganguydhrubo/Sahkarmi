@@ -16,7 +16,7 @@
   "components/first-run.css": 61,
   "components/habit-cards.css": 22,
   "components/handson-live.css": 80,
-  "components/help-page.css": 1,
+  "components/help-page.css": 26,
   "components/home-recent-work.css": 14,
   "components/host-settings.css": 32,
   "components/hub.css": 4,
@@ -32,6 +32,7 @@
   "components/schedules.css": 27,
   "components/settings-look.css": 31,
   "components/shared-files.css": 22,
+  "components/sidebar/delete-coworker.css": 7,
   "components/task-history.css": 23,
   "components/tasks.css": 13,
   "components/try-this.css": 12,
@@ -43,7 +44,7 @@
   "office/office.css": 32,
   "revamp.css": 792,
   "routines.css": 137,
-  "styles.css": 1394,
+  "styles.css": 1362,
   "surfaces.css": 20,
   "workflow/workflow-canvas.css": 134
 }

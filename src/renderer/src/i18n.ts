@@ -49,6 +49,7 @@ import { vaultEn } from "./i18n-vault";
 import { workflowEn } from "./i18n-workflow";
 import { workspaceEn } from "./i18n-workspace";
 import { type LanguageCode, language } from "./preferences";
+import { lateEnglish, loadLateEnglish, loadWordTables } from "./word-tables";
 
 const en = {
   workspaceTeam: "Team and CEO",
@@ -561,8 +562,14 @@ export function loadHelpWords(): Promise<void> {
 
 /** English words for a key: the first-screen dictionary, then Help's own (once loaded). */
 function english(key: MessageKey): string | undefined {
-  return (en as Partial<Dictionary>)[key] ?? helpWords()[key as keyof HelpNewDictionary];
+  const known =
+    (en as Partial<Dictionary>)[key] ??
+    lateEnglish()[key] ??
+    helpWords()[key as keyof HelpNewDictionary];
+  if (known === undefined) loadLateEnglish();
+  return known;
 }
+loadLateEnglish();
 const pending = new Map<LanguageCode, Promise<void>>();
 
 /** Loads a language pack once; t() re-renders with it when it arrives. */
@@ -570,8 +577,8 @@ export function loadLanguage(code: LanguageCode): Promise<void> {
   if (code === "en" || packs()[code]) return Promise.resolve();
   const existing = pending.get(code);
   if (existing) return existing;
-  const loading = LOADERS[code]()
-    .then((pack) => {
+  const loading = Promise.all([LOADERS[code](), loadWordTables(code)])
+    .then(([pack]) => {
       setPacks((current) => ({ ...current, [code]: pack }));
     })
     .catch(() => {
@@ -605,7 +612,8 @@ export function tCount(
   name = "count",
 ): string {
   const one = `${key}One`;
-  const chosen = count === 1 && one in en ? (one as MessageKey) : key;
+  const chosen =
+    count === 1 && english(one as MessageKey) !== undefined ? (one as MessageKey) : key;
   return t(chosen, { [name]: String(count), ...values });
 }
 

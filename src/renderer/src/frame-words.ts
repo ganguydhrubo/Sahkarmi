@@ -34,11 +34,12 @@ export const FRAME_WORDS: Record<LanguageCode, string> = {
   zh: "显示侧边栏|隐藏侧边栏|调整左侧栏大小|调整右侧面板大小|用 {emoji} 回应|消息操作|添加回应|选择回应|更多表情|复制消息|回复|更多操作|对话|拖放文件即可添加|{name} 正在操作浏览器|现在|选择一个模型即可开始。|选择一个模型以继续|移除回应 {emoji}|回复你的消息|回复 {name}|取消回复|发送消息|浏览器标签页|新标签页|关闭 {name}|{title}，由 {name} 操作|前进|重新加载页面|在 Google 中搜索或输入网址|输入你自己的答案|输入你的答案|同事的问题|发送答案|标记同事|{count} 位同事|附件|打开与 {name} 的往来|删除 {name}？|这会删除该同事及其队列、日程、批准和仅用于该对话的文件。其工作文件夹会留在这台电脑上。|正在删除…|正在输入…|你的团队|还没有消息|你最希望我帮你做什么？|这会成为我的长期专长。以后可以在设置中更改。|其他|此页面未能打开。请检查网址和网络。|已规划团队的步骤|Sahkarmi 更新",
 };
 
-const split = new Map<LanguageCode, string[]>();
+const split = new Map<string, string[]>();
 export function frameWord(key: FrameKey, values: Record<string, string | number> = {}): string {
-  const code = language();
-  const words = split.get(code) ?? FRAME_WORDS[code].split("|");
-  split.set(code, words);
+  // Kept by the line itself: the language's own line may arrive after the first call.
+  const line = FRAME_WORDS[language()];
+  const words = split.get(line) ?? line.split("|");
+  split.set(line, words);
   return (words[FRAME_KEYS.indexOf(key)] ?? "").replace(/\{(\w+)\}/g, (_all, name: string) =>
     String(values[name] ?? ""),
   );

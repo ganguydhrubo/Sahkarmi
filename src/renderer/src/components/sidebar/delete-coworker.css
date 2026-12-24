@@ -1,0 +1,103 @@
+.bot-delete-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--shade-rgb) / 0.56);
+  backdrop-filter: blur(5px);
+  animation: bot-backdrop-in 140ms ease-out;
+}
+
+.bot-delete-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(390px, calc(100vw - 40px));
+  padding: 28px 28px 20px;
+  border: 0.5px solid rgb(var(--ink-rgb) / 0.14);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  text-align: center;
+  box-shadow: 0 26px 80px rgb(var(--shade-rgb) / 0.58);
+  animation: bot-dialog-in 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.bot-delete-dialog h2 {
+  margin: 0;
+  color: rgb(var(--ink-rgb) / 0.94);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.25px;
+  line-height: 25px;
+}
+
+.bot-delete-dialog > p {
+  max-width: 310px;
+  margin: 8px 0 0;
+  color: rgb(var(--ink-rgb) / 0.5);
+  font-size: var(--fs-sm);
+  line-height: 19px;
+}
+
+.bot-delete-dialog .bot-delete-error {
+  width: 100%;
+  margin-top: 16px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--danger-rgb) / 0.13);
+  color: var(--danger);
+}
+
+.bot-delete-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.bot-delete-actions button {
+  height: 38px;
+  border: 0.5px solid rgb(var(--ink-rgb) / 0.12);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--ink-rgb) / 0.055);
+  color: rgb(var(--ink-rgb) / 0.82);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition:
+    background 120ms ease,
+    opacity 120ms ease;
+}
+
+.bot-delete-actions button:hover {
+  background: rgb(var(--ink-rgb) / 0.09);
+}
+
+.bot-delete-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bot-delete-actions .bot-delete-confirm {
+  border-color: rgb(var(--danger-rgb) / 0.36);
+  background: var(--danger);
+  color: white;
+}
+
+.bot-delete-actions .bot-delete-confirm:hover {
+  background: var(--danger);
+}
+
+@keyframes bot-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bot-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(5px);
+  }
+}
