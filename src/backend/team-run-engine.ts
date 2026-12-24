@@ -722,6 +722,17 @@ export class TeamRunEngine {
         error: "The task is gone.",
       };
     }
+    // The step was done and stored, but not its checkpoint: its result counts, it is not sent again.
+    if (task.status === "completed" || task.status === "failed") {
+      const { result } = task.inputs;
+      return {
+        id: task.id,
+        status: task.status,
+        attemptCount: task.attemptCount,
+        result: typeof result === "string" ? result : null,
+        error: task.error ?? null,
+      };
+    }
     const attempt = task.attemptCount + 1;
     const instance = run.instances.find((i) => i.instanceId === task.assignedInstanceId);
     let botId = instance?.botId ?? task.assignedBotId;

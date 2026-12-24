@@ -354,7 +354,16 @@ describe("team runs on the durable engine", () => {
 
   it("one internal error of the workflow library does not end a run or send a task twice", async () => {
     const { SqliteCheckpointSaver } = await import("./team-run-checkpoints-sqlite");
-    for (const at of [1, 3, 5]) {
+    for (const [method, at] of [
+      ["putWrites", 1],
+      ["putWrites", 3],
+      ["putWrites", 5],
+      ["put", 1],
+      ["put", 2],
+      ["put", 3],
+      ["put", 4],
+      ["put", 5],
+    ] as const) {
       const agent = new FakeAgent(BOTS);
       agent.responder = (_botId, text) =>
         text.startsWith("[Approval")
@@ -362,19 +371,24 @@ describe("team runs on the durable engine", () => {
           : text.includes("Your task: Do the work")
             ? { approval: "Pay the vendor" }
             : { reply: "Done." };
-      const real = SqliteCheckpointSaver.prototype.putWrites;
+      const prototype = SqliteCheckpointSaver.prototype as unknown as Record<
+        typeof method,
+        (...args: unknown[]) => Promise<unknown>
+      >;
+      const real = prototype[method];
       let calls = 0;
-      const broken = vi
-        .spyOn(SqliteCheckpointSaver.prototype, "putWrites")
-        .mockImplementation(async function (this: never, ...args) {
-          calls += 1;
-          if (calls === at) throw new TypeError("Namespace must be array-like");
-          return real.apply(this, args);
-        });
+      const broken = vi.spyOn(prototype, method).mockImplementation(async function (
+        this: never,
+        ...args: unknown[]
+      ) {
+        calls += 1;
+        if (calls === at) throw new TypeError("Namespace must be array-like");
+        return real.apply(this, args);
+      });
       try {
         const { orchestrator } = await build(agent);
         const run = await orchestrator.startRun(
-          { objective: `Pay vendors, round ${at}`, forcedStrategy: "multi-agent" },
+          { objective: `Pay vendors, ${method} ${at}`, forcedStrategy: "multi-agent" },
           root,
           agent.bots,
         );
@@ -385,6 +399,7 @@ describe("team runs on the durable engine", () => {
         for (const title of ["Plan the work", "Do the work"])
           expect(
             agent.sent.filter((item) => item.text.includes(`Your task: ${title}`)),
+            `${method} ${at}: ${title}`,
           ).toHaveLength(1);
       } finally {
         broken.mockRestore();
