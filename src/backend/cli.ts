@@ -4,6 +4,7 @@ import { access, mkdir, readFile, rename, stat, writeFile } from "node:fs/promis
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve, win32 } from "node:path";
 import { promisify } from "node:util";
+import { runOffThread } from "./off-thread";
 
 const runProgram = promisify(execFile);
 export const MINIMUM_CODEX_VERSION = "0.144.1";
@@ -601,13 +602,13 @@ async function readCliVersion(candidate: string): Promise<string> {
     // more for `/s`, and `%` is doubled so cmd does not read it as a variable.
     const shell = process.env.ComSpec?.trim() || "cmd.exe";
     const line = `""${candidate.replace(/%/g, "%%")}" --version"`;
-    const { stdout } = await runProgram(shell, ["/d", "/s", "/c", line], {
+    const stdout = await runOffThread(shell, ["/d", "/s", "/c", line], {
       ...limits,
       windowsVerbatimArguments: true,
     });
     return stdout;
   }
-  const { stdout } = await runProgram(candidate, ["--version"], limits);
+  const stdout = await runOffThread(candidate, ["--version"], limits);
   return stdout;
 }
 

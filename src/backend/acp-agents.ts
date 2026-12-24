@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
 import { access } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
-import { promisify } from "node:util";
 import {
   ACP_AGENT_DEFAULT_MODEL,
   type AcpAgentProviderId,
@@ -12,8 +10,7 @@ import {
 } from "../shared/ipc";
 import { AcpAgentClient, type AcpModelOption } from "./acp-client";
 import { type AcpCliInfo, CodexCliError } from "./cli";
-
-const execFileAsync = promisify(execFile);
+import { runOffThread } from "./off-thread";
 
 /**
  * How Sahkarmi finds, installs and signs in to another vendor's agent. Every command here was
@@ -279,7 +276,7 @@ export async function resolveAcpAgentCli(id: AcpAgentProviderId): Promise<AcpCli
   let version = "installed";
   try {
     const launch = shellSafeLaunch(executable, ["--version"]);
-    const { stdout } = await execFileAsync(launch.command, launch.args, {
+    const stdout = await runOffThread(launch.command, launch.args, {
       timeout: 10_000,
       windowsHide: true,
       windowsVerbatimArguments: launch.verbatim,

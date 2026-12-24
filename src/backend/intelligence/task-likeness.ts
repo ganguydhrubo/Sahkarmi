@@ -98,12 +98,18 @@ const JOINED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=H
 /** Beginnings of words; Chinese, Japanese and Korean have no spaces to start after. */
 const PATTERNS: ReadonlyArray<readonly [string, RegExp]> = Object.entries(THINGS).map(
   ([thing, words]) => {
-    const parts = words.split("|").map((word) => {
-      if (JOINED.test(word)) return word;
+    const all = words.split("|");
+    const starts = all
+      .filter((word) => !JOINED.test(word))
       // A very short word must be the whole word ("ara", "tax", "iva").
-      const end = word.length <= 3 && /^[a-zà-ÿ]+$/.test(word) ? "(?![\\p{L}\\p{M}])" : "";
-      return `(?<![\\p{L}\\p{M}])${word}${end}`;
-    });
+      .map((word) =>
+        word.length <= 3 && /^[a-zà-ÿ]+$/.test(word) ? `${word}(?![\\p{L}\\p{M}])` : word,
+      );
+    // One look behind for all of them: with one per word a first message waited 0.8 s.
+    const parts = [
+      ...all.filter((word) => JOINED.test(word)),
+      `(?<![\\p{L}\\p{M}])(?:${starts.join("|")})`,
+    ];
     return [thing, new RegExp(parts.join("|"), "iu")] as const;
   },
 );

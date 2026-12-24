@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { runOffThread } from "../off-thread";
 
 /**
  * Spoken replies with the computer's own voices: Windows speech (the voices that come with the
@@ -50,18 +51,26 @@ while ($true) {
 `;
 
 /** Windows: one hidden PowerShell process with the system synthesizer, started on first use. */
+const POWERSHELL = join(
+  process.env.SystemRoot ?? "C:\\Windows",
+  "System32",
+  "WindowsPowerShell",
+  "v1.0",
+  "powershell.exe",
+);
+
 class WindowsOsVoice implements OsVoice {
   #child: ChildProcessWithoutNullStreams | null = null;
   #ready: Promise<string[]> | null = null;
   #pending = new Map<number, (reply: Record<string, unknown>) => void>();
   #nextId = 1;
+  #warm = false;
   #queue: Promise<unknown> = Promise.resolve();
 
   #start(): Promise<string[]> {
     this.#ready ??= new Promise<string[]>((resolve, reject) => {
-      const system = process.env.SystemRoot ?? "C:\\Windows";
       const child = spawn(
-        join(system, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+        POWERSHELL,
         [
           "-NoLogo",
           "-NoProfile",
@@ -112,6 +121,14 @@ class WindowsOsVoice implements OsVoice {
   }
 
   async languages(): Promise<string[]> {
+    // The first PowerShell of a run is slow to start: another thread takes that wait.
+    if (!this.#warm) {
+      this.#warm = true;
+      await runOffThread(POWERSHELL, ["-NoProfile", "-NonInteractive", "-Command", "1"], {
+        windowsHide: true,
+        timeout: 20_000,
+      }).catch(() => "");
+    }
     const cultures = await this.#start().catch(() => [] as string[]);
     return [
       ...new Set(cultures.map((culture) => culture.toLowerCase().split("-")[0] ?? "")),
