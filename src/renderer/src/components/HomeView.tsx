@@ -22,6 +22,7 @@ import type {
 import type { ReadyJob } from "../../../shared/ready-jobs";
 import { looksBig } from "../big-job";
 import type { BotProfile } from "../data";
+import { previewLine } from "../empty-coworkers";
 import { errorText } from "../failure-note";
 import { featureOn } from "../features";
 import type { HeadsUpKind } from "../heads-up";
@@ -143,6 +144,7 @@ function storedJobsChoice(): boolean | null {
 
 /** Recent work reads the Board's cards; it loads with Home on its own, off the first script. */
 const RecoveryLine = lazy(() => import("./RecoveryLine"));
+const LapsedApprovals = lazy(() => import("./LapsedApprovals"));
 const GoalOnHome = lazy(() => import("./GoalOnHome"));
 const MoneyOnHome = lazy(() => import("./MoneyOnHome"));
 const HomeRecentWork = lazy(() => import("./HomeRecentWork"));
@@ -1125,6 +1127,16 @@ export function HomeView(props: {
                   onOpen={props.onOpenCoworker}
                 />
               </Suspense>
+              <Show when={props.approvals?.some((one) => one.status === "expired")}>
+                <Suspense>
+                  <LapsedApprovals
+                    approvals={props.approvals ?? []}
+                    bots={props.bots}
+                    most={1}
+                    onAskAgain={(botId, text) => props.onSend(botId, text, [])}
+                  />
+                </Suspense>
+              </Show>
               {/* Part F4: the Office while work goes on (App gives it only then). */}
               {props.officeStrip}
               <Show when={props.onOpenGoal}>
@@ -1170,7 +1182,7 @@ export function HomeView(props: {
                             <AgentAvatar bot={bot} />
                             <span class="home-recent-text">
                               <strong>{bot.name}</strong>
-                              <small>{bot.preview}</small>
+                              <small>{previewLine(bot.preview)}</small>
                             </span>
                             <span class="home-recent-open">{t("homeRecentOpen")}</span>
                           </button>

@@ -7,6 +7,7 @@ import { type MessageKey, t } from "../i18n";
 import { needsYouTotal, type OwnerAsk } from "../owner-asks";
 import { ApprovalCard, type ApprovalDecide } from "./ApprovalCard";
 import { EmptyState } from "./EmptyState";
+import LapsedApprovals from "./LapsedApprovals";
 import { CoworkerPeek } from "./Peek";
 import { PermissionsSettings } from "./PermissionsSettings";
 import "./approvals-tabs.css";
@@ -192,6 +193,11 @@ export function ApprovalsView(props: ApprovalsViewProps) {
         <div id="approvals-panel" role="tabpanel" aria-labelledby={`approvals-tab-${tab()}`}>
           <Switch>
             <Match when={tab() === "waiting"}>
+              <LapsedApprovals
+                approvals={props.approvals}
+                bots={props.bots}
+                onAskAgain={(botId, text) => props.onSendMessage?.(botId, text)}
+              />
               <Show
                 when={total() > 0}
                 fallback={
