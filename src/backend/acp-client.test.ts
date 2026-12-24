@@ -33,6 +33,8 @@ let service: AgentService | null = null;
 const savedEnv = { ...process.env };
 
 beforeEach(async () => {
+  // Never this PC's own memory: when it is short, the app rightly does less.
+  setMemoryProbe({ free: () => 9 * 1024 ** 3, total: () => 16 * 1024 ** 3 });
   root = await mkdtemp(join(tmpdir(), "sahkarmi-acp-test-"));
   process.env.SAHKARMI_CODEX_PATH = join(root, "missing-codex");
   process.env.SAHKARMI_CLAUDE_PATH = join(root, "missing-claude");
@@ -48,8 +50,7 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
 });
 
-// Real programs start in these tests: 5 s on a quiet PC, over 15 s on a busy one.
-describe.sequential("ACP providers (bundled OpenCode)", { timeout: 60_000 }, () => {
+describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () => {
   it("closes a quiet chat in the shared program and loads the same one for the next message (A16)", async () => {
     process.env.SAHKARMI_FAKE_LOAD_SESSION = "1";
     process.env.SAHKARMI_FAKE_CLOSE = "1";

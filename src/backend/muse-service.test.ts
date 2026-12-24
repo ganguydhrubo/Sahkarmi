@@ -10,6 +10,7 @@ import { AiAccountStore } from "./ai-accounts";
 import { BotStore } from "./bot-store";
 import type { BrowserHost } from "./browser-host";
 import { MailboxStore } from "./mailbox-store";
+import { setMemoryProbe } from "./memory-pressure";
 import { museCredentialPath } from "./muse-cli";
 import { writeFakeMuse } from "./muse-fake";
 import { PermissionService } from "./permission-service";
@@ -47,6 +48,8 @@ let saved = new Map<string, string | undefined>();
 let service: AgentService | null = null;
 
 beforeEach(async () => {
+  // Never this PC's own memory: when it is short, the app rightly does less.
+  setMemoryProbe({ free: () => 9 * 1024 ** 3, total: () => 16 * 1024 ** 3 });
   saved = new Map(POINTED.map((key) => [key, process.env[key]]));
   root = await mkdtemp(join(tmpdir(), "sk-muse-service-"));
   const profile = join(root, "profile");

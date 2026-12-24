@@ -119,6 +119,8 @@ const POINTED_AWAY = [
 let outsideEnv = new Map<string, string | undefined>();
 
 beforeEach(async () => {
+  // Never this PC's own memory: when it is short, the app rightly does less.
+  setMemoryProbe({ free: () => 9 * 1024 ** 3, total: () => 16 * 1024 ** 3 });
   outsideEnv = new Map(POINTED_AWAY.map((key) => [key, process.env[key]]));
   workDir = await mkdtemp(join(tmpdir(), "sahkarmi-agent-test-"));
   const profile = join(workDir, "profile");
