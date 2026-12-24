@@ -1682,7 +1682,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Oui. Tapez-la et appuyez sur Ajouter à cette tâche maintenant. Le collègue prend votre nouvelle consigne et continue la même tâche ; il ne recommence pas. Appuyez plutôt sur Envoyer s'il doit attendre la fin de la tâche en cours.",
   helpAContact:
-    "Écrivez-nous à sahkarmi.site@gmail.com en expliquant ce que vous avez essayé, avec une capture d'écran. Vous pouvez aussi appuyer sur Faire le tour pour une courte visite.",
+    "Écrivez-nous à dhrubo@sahkarmi.site en expliquant ce que vous avez essayé, avec une capture d'écran. Vous pouvez aussi appuyer sur Faire le tour pour une courte visite.",
   helpAFirstTask:
     "Choisissez un collègue à gauche, tapez ce dont vous avez besoin avec des mots simples dans la zone en bas et appuyez sur Entrée. Les réponses, étapes et fichiers apparaissent dans la discussion. Utilisez le trombone pour ajouter un fichier et le micro pour parler.",
   helpAFree:
@@ -1714,7 +1714,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "Votre équipe",
   helpHideChecklist: "Masquer",
   helpNoResults:
-    "Aucune réponse ne correspond à « {query} ». Essayez un mot plus simple, ou écrivez-nous à sahkarmi.site@gmail.com.",
+    "Aucune réponse ne correspond à « {query} ». Essayez un mot plus simple, ou écrivez-nous à dhrubo@sahkarmi.site.",
   helpOptional: "Facultatif",
   helpQAddNow: "Puis-je ajouter une consigne pendant qu'un collègue travaille ?",
   helpQApprovals: "Pourquoi un collègue me demande-t-il avant d'agir ?",

@@ -1664,7 +1664,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Evet. Yazın ve Bu göreve şimdi ekle'ye basın. Çalışma arkadaşı yeni talimatınızı alır ve aynı göreve devam eder; baştan başlamaz. Mevcut görev bitene kadar beklemesi gerekiyorsa bunun yerine Gönder'e basın.",
   helpAContact:
-    "Ne denediğinizi ve bir ekran görüntüsünü sahkarmi.site@gmail.com adresine e-postayla gönderin. Kısa bir tur için Bana etrafı göster'e de basabilirsiniz.",
+    "Ne denediğinizi ve bir ekran görüntüsünü dhrubo@sahkarmi.site adresine e-postayla gönderin. Kısa bir tur için Bana etrafı göster'e de basabilirsiniz.",
   helpAFirstTask:
     "Soldan bir çalışma arkadaşı seçin, alttaki kutuya ne istediğinizi sade sözcüklerle yazın ve Enter'a basın. Yanıtlar, adımlar ve dosyalar sohbette görünür. Dosya eklemek için ataşı, konuşmak için mikrofonu kullanın.",
   helpAFree:
@@ -1695,7 +1695,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "Ekibiniz",
   helpHideChecklist: "Gizle",
   helpNoResults:
-    "“{query}” ile eşleşen yanıt yok. Daha basit bir sözcük deneyin ya da sahkarmi.site@gmail.com adresine e-posta gönderin.",
+    "“{query}” ile eşleşen yanıt yok. Daha basit bir sözcük deneyin ya da dhrubo@sahkarmi.site adresine e-posta gönderin.",
   helpOptional: "İsteğe bağlı",
   helpQAddNow: "Bir çalışma arkadaşı çalışırken talimat ekleyebilir miyim?",
   helpQApprovals: "Çalışma arkadaşı harekete geçmeden önce neden bana soruyor?",

@@ -60,7 +60,7 @@ export const onboardingHi: typeof onboardingEn = {
     "क्या चुनें, पता नहीं? मुफ़्त मॉडल बिना लॉगिन चलता है। बेहतर जवाब के लिए बाद में अपने Claude, ChatGPT या Gemini से साइन इन करें।",
   helpSearch: "मदद में खोजें",
   helpNoResults:
-    "“{query}” से कोई जवाब नहीं मिला। आसान शब्द आज़माएँ, या sahkarmi.site@gmail.com पर ईमेल करें।",
+    "“{query}” से कोई जवाब नहीं मिला। आसान शब्द आज़माएँ, या dhrubo@sahkarmi.site पर ईमेल करें।",
   helpTopicsTitle: "सवाल और जवाब",
   helpTipsLabel: "फ़ीचर के पास टिप्स",
   helpTipsHint: "किसी फ़ीचर पर पहली बार आने पर एक छोटी टिप। हर टिप एक बार ही दिखती है।",
@@ -131,7 +131,7 @@ export const onboardingHi: typeof onboardingEn = {
   helpQSlow: "कंप्यूटर धीमा लग रहा है। क्या सहकर्मी को सीमित कर सकता हूँ?",
   helpQContact: "मुझे अब भी मदद चाहिए।",
   helpAContact:
-    "sahkarmi.site@gmail.com पर ईमेल करें, बताइए क्या आज़माया और स्क्रीनशॉट भेजें। छोटे टूर के लिए “मुझे घुमाकर दिखाएँ” भी दबा सकते हैं।",
+    "dhrubo@sahkarmi.site पर ईमेल करें, बताइए क्या आज़माया और स्क्रीनशॉट भेजें। छोटे टूर के लिए “मुझे घुमाकर दिखाएँ” भी दबा सकते हैं।",
   helpButton: "मदद",
   helpClose: "मदद बंद करें",
   helpThisScreen: "इस स्क्रीन के बारे में",

@@ -1662,7 +1662,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Tak. Wpisz ją i naciśnij Dodaj do tego zadania teraz. Współpracownik przyjmie nowe polecenie i będzie kontynuował to samo zadanie; nie zacznie od nowa. Naciśnij Wyślij, jeśli ma poczekać, aż obecne zadanie się skończy.",
   helpAContact:
-    "Napisz do nas na sahkarmi.site@gmail.com, co próbowałeś, i dołącz zrzut ekranu. Możesz też nacisnąć Oprowadź mnie, by zobaczyć krótką prezentację.",
+    "Napisz do nas na dhrubo@sahkarmi.site, co próbowałeś, i dołącz zrzut ekranu. Możesz też nacisnąć Oprowadź mnie, by zobaczyć krótką prezentację.",
   helpAFirstTask:
     "Wybierz współpracownika po lewej, wpisz prostymi słowami, czego potrzebujesz, w polu na dole i naciśnij Enter. Odpowiedzi, kroki i pliki pojawią się w czacie. Spinaczem dodasz plik, a mikrofonem możesz mówić.",
   helpAFree:
@@ -1693,7 +1693,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "Twój zespół",
   helpHideChecklist: "Ukryj",
   helpNoResults:
-    "Żadna odpowiedź nie pasuje do „{query}”. Spróbuj prostszego słowa albo napisz do nas na sahkarmi.site@gmail.com.",
+    "Żadna odpowiedź nie pasuje do „{query}”. Spróbuj prostszego słowa albo napisz do nas na dhrubo@sahkarmi.site.",
   helpOptional: "Opcjonalne",
   helpQAddNow: "Czy mogę dodać polecenie, gdy współpracownik pracuje?",
   helpQApprovals: "Dlaczego współpracownik pyta mnie, zanim coś zrobi?",

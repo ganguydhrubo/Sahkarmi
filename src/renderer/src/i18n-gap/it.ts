@@ -1661,7 +1661,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Sì. Scrivila e premi «Aggiungi ora a questa attività». Il collega prende la nuova istruzione e continua la stessa attività, senza ricominciare. Premi invece Invia se deve aspettare che l'attività in corso finisca.",
   helpAContact:
-    "Scrivici a sahkarmi.site@gmail.com dicendo cosa hai provato, con uno screenshot. Puoi anche premere «Fammi fare un giro» per una breve visita guidata.",
+    "Scrivici a dhrubo@sahkarmi.site dicendo cosa hai provato, con uno screenshot. Puoi anche premere «Fammi fare un giro» per una breve visita guidata.",
   helpAFirstTask:
     "Scegli un collega a sinistra, scrivi cosa ti serve con parole semplici nella casella in basso e premi Invio. Risposte, passi e file compaiono nella chat. Usa la graffetta per aggiungere un file e il microfono per parlare.",
   helpAFree:
@@ -1692,7 +1692,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "Il tuo team",
   helpHideChecklist: "Nascondi",
   helpNoResults:
-    "Nessuna risposta per «{query}». Prova una parola più semplice o scrivici a sahkarmi.site@gmail.com.",
+    "Nessuna risposta per «{query}». Prova una parola più semplice o scrivici a dhrubo@sahkarmi.site.",
   helpOptional: "Facoltativo",
   helpQAddNow: "Posso aggiungere un'istruzione mentre un collega lavora?",
   helpQApprovals: "Perché un collega mi chiede prima di agire?",

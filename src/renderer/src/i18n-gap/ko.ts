@@ -1603,7 +1603,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "네. 입력하고 “지금 이 작업에 추가”를 누르세요. 동료가 새 지시를 받아 같은 작업을 이어 갑니다. 처음부터 다시 하지 않습니다. 지금 작업이 끝난 뒤에 하게 하려면 “보내기”를 누르세요.",
   helpAContact:
-    "시도한 내용과 스크린샷을 sahkarmi.site@gmail.com으로 보내 주세요. “둘러보기”를 눌러 짧은 안내를 볼 수도 있습니다.",
+    "시도한 내용과 스크린샷을 dhrubo@sahkarmi.site으로 보내 주세요. “둘러보기”를 눌러 짧은 안내를 볼 수도 있습니다.",
   helpAFirstTask:
     "왼쪽에서 동료를 고르고, 아래 상자에 필요한 일을 쉬운 말로 입력한 뒤 Enter를 누르세요. 답변, 단계, 파일이 채팅에 나옵니다. 클립으로 파일을 추가하고, 마이크로 말할 수 있습니다.",
   helpAFree:
@@ -1634,7 +1634,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "내 팀",
   helpHideChecklist: "숨기기",
   helpNoResults:
-    "“{query}”에 맞는 답이 없습니다. 더 쉬운 단어로 찾아보거나 sahkarmi.site@gmail.com으로 메일을 보내 주세요.",
+    "“{query}”에 맞는 답이 없습니다. 더 쉬운 단어로 찾아보거나 dhrubo@sahkarmi.site으로 메일을 보내 주세요.",
   helpOptional: "선택",
   helpQAddNow: "동료가 일하는 중에 지시를 추가할 수 있나요?",
   helpQApprovals: "동료가 왜 행동하기 전에 물어보나요?",

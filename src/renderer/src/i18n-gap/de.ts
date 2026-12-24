@@ -1685,7 +1685,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Ja. Tippe sie ein und drücke Jetzt zu dieser Aufgabe hinzufügen. Der Kollege übernimmt deine neue Anweisung und macht mit derselben Aufgabe weiter; er fängt nicht neu an. Drücke stattdessen Senden, wenn es warten soll, bis die aktuelle Aufgabe fertig ist.",
   helpAContact:
-    "Schreib uns an sahkarmi.site@gmail.com, was du versucht hast, mit einem Screenshot. Du kannst auch Zeig mir alles drücken für eine kurze Tour.",
+    "Schreib uns an dhrubo@sahkarmi.site, was du versucht hast, mit einem Screenshot. Du kannst auch Zeig mir alles drücken für eine kurze Tour.",
   helpAFirstTask:
     "Wähle links einen Kollegen, tippe unten ins Feld in einfachen Worten, was du brauchst, und drücke Enter. Antworten, Schritte und Dateien erscheinen im Chat. Mit der Büroklammer fügst du eine Datei hinzu, mit dem Mikrofon sprichst du.",
   helpAFree:
@@ -1717,7 +1717,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "Dein Team",
   helpHideChecklist: "Ausblenden",
   helpNoResults:
-    "Keine Antwort passt zu „{query}“. Versuch ein einfacheres Wort oder schreib uns an sahkarmi.site@gmail.com.",
+    "Keine Antwort passt zu „{query}“. Versuch ein einfacheres Wort oder schreib uns an dhrubo@sahkarmi.site.",
   helpOptional: "Optional",
   helpQAddNow: "Kann ich eine Anweisung hinzufügen, während ein Kollege arbeitet?",
   helpQApprovals: "Warum fragt mich ein Kollege, bevor er handelt?",

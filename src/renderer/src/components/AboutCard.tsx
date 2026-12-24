@@ -14,7 +14,7 @@ const FOUNDER_LINKEDIN = "https://www.linkedin.com/in/dhrubojyoti-gangopadhyay";
 const FOUNDER_TELEGRAM = "https://t.me/druboG";
 const FOUNDER_EMAIL = FOUNDER.email;
 /** Where a business asks for a paid licence; the licence needs this to be easy to find. */
-const LICENCE_EMAIL = "sahkarmi.site@gmail.com";
+const LICENCE_EMAIL = "dhrubo@sahkarmi.site";
 
 interface LinkItem {
   id: string;

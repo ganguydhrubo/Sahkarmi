@@ -1531,7 +1531,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "可以。输入后点“现在加到这个任务”。同事会接收你的新指示，继续做同一个任务，不会从头开始。如果要等当前任务完成后再处理，就点“发送”。",
   helpAContact:
-    "发邮件到 sahkarmi.site@gmail.com，说明你试过什么并附上截图。你也可以点“带我看看”快速浏览一遍。",
+    "发邮件到 dhrubo@sahkarmi.site，说明你试过什么并附上截图。你也可以点“带我看看”快速浏览一遍。",
   helpAFirstTask:
     "在左侧选一位同事，在底部的框里用平常的话输入你需要的内容，然后按 Enter。回复、步骤和文件都会出现在聊天中。用回形针添加文件，用麦克风说话。",
   helpAFree:
@@ -1561,7 +1561,7 @@ const gap: Record<string, string> = {
   helpGroupStart: "开始使用",
   helpGroupTeam: "你的团队",
   helpHideChecklist: "隐藏",
-  helpNoResults: "没有与“{query}”匹配的答案。试试更简单的词，或发邮件到 sahkarmi.site@gmail.com。",
+  helpNoResults: "没有与“{query}”匹配的答案。试试更简单的词，或发邮件到 dhrubo@sahkarmi.site。",
   helpOptional: "可选",
   helpQAddNow: "同事工作时，我能追加指示吗？",
   helpQApprovals: "为什么同事行动前要先问我？",

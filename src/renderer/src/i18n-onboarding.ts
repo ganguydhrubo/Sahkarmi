@@ -60,7 +60,7 @@ export const onboardingEn = {
     "Not sure what to pick? The free model works with no login. Sign in with your own Claude, ChatGPT or Gemini later for stronger answers.",
   helpSearch: "Search help",
   helpNoResults:
-    "No answer matches “{query}”. Try a simpler word, or email us at sahkarmi.site@gmail.com.",
+    "No answer matches “{query}”. Try a simpler word, or email us at dhrubo@sahkarmi.site.",
   helpTopicsTitle: "Questions and answers",
   helpTipsLabel: "Tips next to features",
   helpTipsHint: "A short tip the first time you reach a feature. Each one shows once.",
@@ -132,7 +132,7 @@ export const onboardingEn = {
   helpQSlow: "My computer feels slow. Can I limit Sahkarmi?",
   helpQContact: "I still need help.",
   helpAContact:
-    "Email us at sahkarmi.site@gmail.com with what you tried and a screenshot. You can also press Show me around for a short tour.",
+    "Email us at dhrubo@sahkarmi.site with what you tried and a screenshot. You can also press Show me around for a short tour.",
   helpButton: "Help",
   helpClose: "Close help",
   helpThisScreen: "About this screen",

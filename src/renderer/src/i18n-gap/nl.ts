@@ -1665,7 +1665,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Ja. Typ het en druk op Nu aan deze taak toevoegen. De collega neemt je nieuwe instructie mee en gaat door met dezelfde taak; hij begint niet opnieuw. Druk in plaats daarvan op Versturen als het moet wachten tot de huidige taak klaar is.",
   helpAContact:
-    "Mail ons op sahkarmi.site@gmail.com met wat je hebt geprobeerd en een schermafbeelding. Je kunt ook op Rondleiding drukken voor een korte tour.",
+    "Mail ons op dhrubo@sahkarmi.site met wat je hebt geprobeerd en een schermafbeelding. Je kunt ook op Rondleiding drukken voor een korte tour.",
   helpAFirstTask:
     "Kies links een collega, typ in gewone woorden wat je nodig hebt in het vak onderaan en druk op Enter. Antwoorden, stappen en bestanden verschijnen in de chat. Gebruik de paperclip om een bestand toe te voegen en de microfoon om te spreken.",
   helpAFree:
@@ -1697,7 +1697,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "Je team",
   helpHideChecklist: "Verbergen",
   helpNoResults:
-    "Geen antwoord gevonden voor “{query}”. Probeer een eenvoudiger woord, of mail ons op sahkarmi.site@gmail.com.",
+    "Geen antwoord gevonden voor “{query}”. Probeer een eenvoudiger woord, of mail ons op dhrubo@sahkarmi.site.",
   helpOptional: "Optioneel",
   helpQAddNow: "Kan ik een instructie toevoegen terwijl een collega werkt?",
   helpQApprovals: "Waarom vraagt een collega het mij voordat hij iets doet?",

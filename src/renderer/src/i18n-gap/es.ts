@@ -1665,7 +1665,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Sí. Escríbela y pulsa Añadir a esta tarea ahora. El compañero toma tu nueva instrucción y sigue con la misma tarea; no empieza de cero. Pulsa Enviar si debe esperar a que termine la tarea actual.",
   helpAContact:
-    "Escríbenos a sahkarmi.site@gmail.com con lo que probaste y una captura de pantalla. También puedes pulsar Muéstrame la app para un recorrido corto.",
+    "Escríbenos a dhrubo@sahkarmi.site con lo que probaste y una captura de pantalla. También puedes pulsar Muéstrame la app para un recorrido corto.",
   helpAFirstTask:
     "Elige un compañero a la izquierda, escribe lo que necesitas con palabras sencillas en el cuadro de abajo y pulsa Enter. Las respuestas, los pasos y los archivos aparecen en el chat. Usa el clip para añadir un archivo y el micrófono para hablar.",
   helpAFree:
@@ -1696,7 +1696,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "Tu equipo",
   helpHideChecklist: "Ocultar",
   helpNoResults:
-    "Ninguna respuesta coincide con «{query}». Prueba una palabra más sencilla o escríbenos a sahkarmi.site@gmail.com.",
+    "Ninguna respuesta coincide con «{query}». Prueba una palabra más sencilla o escríbenos a dhrubo@sahkarmi.site.",
   helpOptional: "Opcional",
   helpQAddNow: "¿Puedo añadir una instrucción mientras un compañero trabaja?",
   helpQApprovals: "¿Por qué un compañero me pregunta antes de actuar?",

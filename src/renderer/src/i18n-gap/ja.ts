@@ -1645,7 +1645,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "はい。入力して「今このタスクに追加」を押してください。同僚は新しい指示を受け取り、同じタスクをそのまま続けます。最初からやり直すことはありません。今のタスクが終わるまで待たせたい場合は「送信」を押してください。",
   helpAContact:
-    "試したことと画面のスクリーンショットを添えて sahkarmi.site@gmail.com までメールしてください。「案内して」を押すと短いツアーも見られます。",
+    "試したことと画面のスクリーンショットを添えて dhrubo@sahkarmi.site までメールしてください。「案内して」を押すと短いツアーも見られます。",
   helpAFirstTask:
     "左で同僚を選び、下の欄にやってほしいことを普通の言葉で入力して Enter を押してください。返答、手順、ファイルがチャットに表示されます。クリップでファイルを添付し、マイクで話せます。",
   helpAFree:
@@ -1676,7 +1676,7 @@ const gap: Record<string, string> = {
   helpGroupTeam: "あなたのチーム",
   helpHideChecklist: "隠す",
   helpNoResults:
-    "「{query}」に合う答えはありません。もっと簡単な言葉で試すか、sahkarmi.site@gmail.com までメールしてください。",
+    "「{query}」に合う答えはありません。もっと簡単な言葉で試すか、dhrubo@sahkarmi.site までメールしてください。",
   helpOptional: "任意",
   helpQAddNow: "同僚が作業中に指示を追加できますか？",
   helpQApprovals: "同僚が動く前に確認してくるのはなぜ？",

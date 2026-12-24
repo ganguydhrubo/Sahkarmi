@@ -60,7 +60,7 @@ export const onboardingBn: typeof onboardingEn = {
     "কী বাছবেন বুঝছেন না? ফ্রি মডেল লগইন ছাড়াই চলে। ভালো উত্তরের জন্য পরে নিজের Claude, ChatGPT বা Gemini দিয়ে সাইন ইন করুন।",
   helpSearch: "সাহায্যে খুঁজুন",
   helpNoResults:
-    "“{query}”-এর কোনো উত্তর মেলেনি। সহজ শব্দ চেষ্টা করুন, বা sahkarmi.site@gmail.com-এ ইমেল করুন।",
+    "“{query}”-এর কোনো উত্তর মেলেনি। সহজ শব্দ চেষ্টা করুন, বা dhrubo@sahkarmi.site-এ ইমেল করুন।",
   helpTopicsTitle: "প্রশ্ন ও উত্তর",
   helpTipsLabel: "ফিচারের পাশে টিপস",
   helpTipsHint: "কোনো ফিচারে প্রথমবার এলে একটি ছোট টিপ। প্রতিটি একবারই দেখায়।",
@@ -131,7 +131,7 @@ export const onboardingBn: typeof onboardingEn = {
   helpQSlow: "কম্পিউটার ধীর লাগছে। সহকর্মীকে সীমিত করা যায়?",
   helpQContact: "আমার এখনও সাহায্য দরকার।",
   helpAContact:
-    "sahkarmi.site@gmail.com-এ ইমেল করুন, কী চেষ্টা করেছেন লিখুন আর স্ক্রিনশট দিন। ছোট ট্যুরের জন্য “ঘুরিয়ে দেখান”-ও টিপতে পারেন।",
+    "dhrubo@sahkarmi.site-এ ইমেল করুন, কী চেষ্টা করেছেন লিখুন আর স্ক্রিনশট দিন। ছোট ট্যুরের জন্য “ঘুরিয়ে দেখান”-ও টিপতে পারেন।",
   helpButton: "সাহায্য",
   helpClose: "সাহায্য বন্ধ করুন",
   helpThisScreen: "এই স্ক্রিন সম্পর্কে",
