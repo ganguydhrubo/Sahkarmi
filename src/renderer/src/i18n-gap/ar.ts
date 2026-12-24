@@ -668,7 +668,7 @@ const gap: Record<string, string> = {
     "هذه الرسالة تنتظر ذاكرة فارغة وتبدأ وحدها فور توفرها. يعمل الآن {working} من الزملاء. إغلاق التطبيقات الأخرى يساعد.",
   waitMemoryLimit:
     "هذه الرسالة تنتظر: Sahkarmi قريب من حد الذاكرة الذي حددته. تبدأ وحدها فور توفر الذاكرة. يمكنك رفع الحد في Settings > Features.",
-  waitBusy:
+  waitTurn:
     "يعمل {working} من الزملاء الآن، لذا تنتظر هذه الرسالة دورها وتبدأ فور انتهاء أحدهم. يمكنك تغيير العدد في Settings > Features.",
   connectDisconnect: "قطع الاتصال",
   connectDisconnectClaude:

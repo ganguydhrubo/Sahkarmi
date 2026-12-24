@@ -681,7 +681,7 @@ export const workspaceHi: WorkspaceDictionary = {
     "यह संदेश खाली मेमोरी का इंतज़ार कर रहा है और मेमोरी खाली होते ही अपने आप शुरू होगा। अभी {working} सहकर्मी काम कर रहे हैं। दूसरे ऐप बंद करने से मदद मिलती है।",
   waitMemoryLimit:
     "यह संदेश इंतज़ार में है: Sahkarmi आपकी तय मेमोरी सीमा के पास है। मेमोरी खाली होते ही अपने आप शुरू होगा। सीमा Settings > Features में बढ़ा सकते हैं।",
-  waitBusy:
+  waitTurn:
     "{working} सहकर्मी पहले से काम कर रहे हैं, इसलिए यह संदेश अपनी बारी का इंतज़ार कर रहा है और किसी एक के खत्म होते ही शुरू होगा। संख्या Settings > Features में बदल सकते हैं।",
   connectDisconnect: "डिस्कनेक्ट करें",
   connectDisconnectClaude:

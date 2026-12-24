@@ -713,7 +713,7 @@ const gap: Record<string, string> = {
     "Diese Nachricht wartet auf freien Speicher und startet von selbst, sobald welcher frei wird. Gerade arbeiten {working} Kollegen. Andere Apps zu schließen hilft.",
   waitMemoryLimit:
     "Diese Nachricht wartet: Sahkarmi ist nahe an deinem Speicherlimit. Sie startet von selbst, sobald Speicher frei wird. Das Limit kannst du in Settings > Features erhöhen.",
-  waitBusy:
+  waitTurn:
     "Schon {working} Kollegen arbeiten, daher wartet diese Nachricht, bis sie dran ist, und startet, sobald einer fertig ist. Die Zahl kannst du in Settings > Features ändern.",
   connectDisconnect: "Trennen",
   connectDisconnectClaude:

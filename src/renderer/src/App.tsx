@@ -409,7 +409,7 @@ const aiName = (provider: AgentProviderId) =>
 const WAIT_KEYS = {
   memory: "waitMemory",
   "memory-limit": "waitMemoryLimit",
-  busy: "waitBusy",
+  busy: "waitTurn",
 } as const;
 /** A note that only tells (the team took the job): never a red "Couldn't finish". */
 const INFO_NOTE_PREFIX = "info-";

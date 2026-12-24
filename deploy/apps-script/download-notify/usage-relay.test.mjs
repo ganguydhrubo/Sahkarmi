@@ -168,7 +168,14 @@ const EXAMPLES = {
   auto_run: { what: "schedule", ok: true },
   thing_changed: { thing: "schedule", state: "added", from: "offer" },
   approval_decided: { decision: "allow", tool: "payment" },
-  update_step: { step: "install-failed", reason: "installer-code", where: "install", code: 7, way: "on-quit", hours: 3 },
+  update_step: {
+    step: "install-failed",
+    reason: "installer-code",
+    where: "install",
+    code: 7,
+    way: "on-quit",
+    hours: 3,
+  },
   install_source: {
     via: "link",
     src: "youtube",

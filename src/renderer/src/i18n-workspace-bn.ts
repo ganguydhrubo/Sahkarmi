@@ -677,7 +677,7 @@ export const workspaceBn: WorkspaceDictionary = {
     "এই মেসেজ ফাঁকা মেমোরির অপেক্ষায় আছে, মেমোরি খালি হলেই নিজে থেকে শুরু হবে। এখন {working} জন সহকর্মী কাজ করছে। অন্য অ্যাপ বন্ধ করলে সাহায্য হয়।",
   waitMemoryLimit:
     "এই মেসেজ অপেক্ষায় আছে: Sahkarmi আপনার ঠিক করা মেমোরি সীমার কাছে। মেমোরি খালি হলেই নিজে থেকে শুরু হবে। সীমা বাড়াতে পারেন Settings > Features-এ।",
-  waitBusy:
+  waitTurn:
     "{working} জন সহকর্মী এখন কাজ করছে, তাই এই মেসেজ নিজের পালার অপেক্ষায়; একজন শেষ করলেই শুরু হবে। সংখ্যাটা বদলাতে পারেন Settings > Features-এ।",
   connectDisconnect: "ডিসকানেক্ট করুন",
   connectDisconnectClaude:

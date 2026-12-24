@@ -700,7 +700,7 @@ const gap: Record<string, string> = {
     "Bu mesaj boş bellek bekliyor ve bellek boşalır boşalmaz kendiliğinden başlayacak. Şu an {working} iş arkadaşı çalışıyor. Diğer uygulamaları kapatmak yardımcı olur.",
   waitMemoryLimit:
     "Bu mesaj bekliyor: Sahkarmi belirlediğiniz bellek sınırına yakın. Bellek boşalır boşalmaz kendiliğinden başlayacak. Sınırı Settings > Features bölümünden yükseltebilirsiniz.",
-  waitBusy:
+  waitTurn:
     "Zaten {working} iş arkadaşı çalışıyor, bu yüzden bu mesaj sırasını bekliyor ve biri bitirir bitirmez başlayacak. Sayıyı Settings > Features bölümünden değiştirebilirsiniz.",
   connectDisconnect: "Bağlantıyı kes",
   connectDisconnectClaude:

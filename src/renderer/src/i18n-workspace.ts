@@ -707,7 +707,7 @@ export const workspaceEn = {
     "This message waits for free memory and starts by itself as soon as memory frees up. {working} coworkers are working now. Closing other apps helps.",
   waitMemoryLimit:
     "This message waits: Sahkarmi is near the memory limit you set. It starts by itself as soon as memory frees up. You can raise the limit in Settings > Features.",
-  waitBusy:
+  waitTurn:
     "{working} coworkers are already working, so this message waits its turn and starts as soon as one finishes. You can change the number in Settings > Features.",
   connectDisconnect: "Disconnect",
   connectDisconnectClaude:

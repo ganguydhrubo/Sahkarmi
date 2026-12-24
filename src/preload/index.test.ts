@@ -60,7 +60,7 @@ const requests: [string, Channel, unknown[]][] = [
   ["agent.getUsage", "agentGetUsage", []],
   ["agent.listModels", "agentListModels", []],
   ["agent.listBots", "agentListBots", []],
-  ["agent.createBot", "agentCreateBot", ["ws-1", "Riya"]],
+  ["agent.createBot", "agentCreateBot", ["ws-1", "Riya", "Sales"]],
   ["agent.updateBot", "agentUpdateBot", [{ botId: "b1", name: "N" }]],
   ["agent.deleteBot", "agentDeleteBot", ["b1"]],
   ["agent.readConversation", "agentReadConversation", ["b1", { before: 5 }]],

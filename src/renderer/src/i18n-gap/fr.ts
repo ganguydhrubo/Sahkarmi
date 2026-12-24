@@ -712,7 +712,7 @@ const gap: Record<string, string> = {
     "Ce message attend de la mémoire libre et démarre tout seul dès qu'il y en a. {working} collègues travaillent en ce moment. Fermer d'autres applis aide.",
   waitMemoryLimit:
     "Ce message attend : Sahkarmi est proche de la limite de mémoire que vous avez fixée. Il démarre tout seul dès que de la mémoire se libère. Vous pouvez relever la limite dans Settings > Features.",
-  waitBusy:
+  waitTurn:
     "{working} collègues travaillent déjà, ce message attend donc son tour et démarre dès que l'un d'eux a fini. Vous pouvez changer le nombre dans Settings > Features.",
   connectDisconnect: "Déconnecter",
   connectDisconnectClaude:

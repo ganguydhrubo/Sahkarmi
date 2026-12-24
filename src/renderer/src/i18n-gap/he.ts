@@ -656,7 +656,7 @@ const gap: Record<string, string> = {
     "ההודעה הזו ממתינה לזיכרון פנוי ותתחיל לבד ברגע שיתפנה. כרגע עובדים {working} עמיתים. סגירת אפליקציות אחרות עוזרת.",
   waitMemoryLimit:
     "ההודעה הזו ממתינה: Sahkarmi קרוב למגבלת הזיכרון שהגדרת. היא תתחיל לבד ברגע שיתפנה זיכרון. אפשר להעלות את המגבלה ב-Settings > Features.",
-  waitBusy:
+  waitTurn:
     "{working} עמיתים כבר עובדים, לכן ההודעה ממתינה לתורה ותתחיל ברגע שאחד מהם יסיים. אפשר לשנות את המספר ב-Settings > Features.",
   connectDisconnect: "ניתוק",
   connectDisconnectClaude:

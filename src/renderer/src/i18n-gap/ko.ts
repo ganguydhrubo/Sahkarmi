@@ -669,7 +669,7 @@ const gap: Record<string, string> = {
     "이 메시지는 여유 메모리를 기다리며, 메모리가 비면 자동으로 시작됩니다. 지금 동료 {working}명이 일하고 있습니다. 다른 앱을 닫으면 도움이 됩니다.",
   waitMemoryLimit:
     "이 메시지는 대기 중입니다: Sahkarmi가 설정한 메모리 한도에 가깝습니다. 메모리가 비면 자동으로 시작됩니다. 한도는 Settings > Features에서 올릴 수 있습니다.",
-  waitBusy:
+  waitTurn:
     "이미 동료 {working}명이 일하고 있어 이 메시지는 차례를 기다리며, 한 명이 끝나면 바로 시작됩니다. 인원은 Settings > Features에서 바꿀 수 있습니다.",
   connectDisconnect: "연결 끊기",
   connectDisconnectClaude:

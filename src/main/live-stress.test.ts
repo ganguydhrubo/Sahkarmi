@@ -129,6 +129,8 @@ describe("Hands-on Live under load", () => {
       title: "",
       details: "",
       category: "other",
+      // A kind of step a voice may allow; without one the card takes a click.
+      permissionCategory: "file_modify",
       amount: null,
       status: "pending",
       createdAt: new Date(start + 1_000 + (i % 1_000)).toISOString(),

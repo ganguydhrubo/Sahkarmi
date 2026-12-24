@@ -704,7 +704,7 @@ const gap: Record<string, string> = {
     "Dit bericht wacht op vrij geheugen en start vanzelf zodra er geheugen vrijkomt. Er werken nu {working} collega's. Andere apps sluiten helpt.",
   waitMemoryLimit:
     "Dit bericht wacht: Sahkarmi zit dicht bij de geheugenlimiet die je hebt ingesteld. Het start vanzelf zodra er geheugen vrijkomt. Je kunt de limiet verhogen in Settings > Features.",
-  waitBusy:
+  waitTurn:
     "Er werken al {working} collega's, dus dit bericht wacht op zijn beurt en start zodra er een klaar is. Je kunt het aantal wijzigen in Settings > Features.",
   connectDisconnect: "Loskoppelen",
   connectDisconnectClaude:

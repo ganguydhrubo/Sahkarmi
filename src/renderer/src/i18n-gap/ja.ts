@@ -690,7 +690,7 @@ const gap: Record<string, string> = {
     "このメッセージは空きメモリを待っており、空き次第自動で始まります。今 {working} 人の同僚が作業中です。他のアプリを閉じると早くなります。",
   waitMemoryLimit:
     "このメッセージは待機中です：Sahkarmi が設定したメモリ上限に近づいています。メモリが空き次第自動で始まります。上限は Settings > Features で上げられます。",
-  waitBusy:
+  waitTurn:
     "すでに {working} 人の同僚が作業中のため、このメッセージは順番を待ち、誰かが終わり次第始まります。人数は Settings > Features で変えられます。",
   connectDisconnect: "切断",
   connectDisconnectClaude:
