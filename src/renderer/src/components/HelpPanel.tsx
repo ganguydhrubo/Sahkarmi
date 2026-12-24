@@ -9,6 +9,7 @@ import {
   setChecklistHidden,
   setTipsOff,
 } from "../onboarding";
+import { newQuestions } from "./help-043-words";
 import type { CenterView } from "./Sidebar";
 import { SponsoredPlace } from "./SponsoredPlace";
 import "./help-page.css";
@@ -202,9 +203,13 @@ export function HelpPanel(props: HelpPanelProps) {
     const q = query().trim();
     return TOPICS.map((topic) => ({
       group: topic.group,
-      items: topic.items
-        .map(([question, answer]) => ({ question: t(question), answer: answerText(t(answer)) }))
-        .filter((item) => !q || matchesQuery(`${item.question} ${item.answer}`, q)),
+      items: [
+        ...(topic.group === "helpGroupNew" ? newQuestions() : []),
+        ...topic.items.map(([question, answer]) => ({
+          question: t(question),
+          answer: answerText(t(answer)),
+        })),
+      ].filter((item) => !q || matchesQuery(`${item.question} ${item.answer}`, q)),
     })).filter((topic) => topic.items.length > 0);
   });
 

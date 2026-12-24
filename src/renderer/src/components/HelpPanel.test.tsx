@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadHelpWords, loadLanguage, t } from "../i18n";
 import { setLanguage } from "../preferences";
 import { HelpPanel } from "./HelpPanel";
+import { HELP_043, newQuestions } from "./help-043-words";
 
 // Help's English words load with the panel; load them before the first render.
 beforeAll(async () => {
@@ -113,5 +114,27 @@ describe("Help search finds the 0.42 answers", () => {
       expect(t("helpQDive")).not.toBe("What is Open Dive, and how do I start it?");
       cleanup();
     }
+  });
+});
+
+describe("Help about 0.43", () => {
+  it("has four questions in 17 languages, each with the four names of the app's own words", () => {
+    expect(Object.keys(HELP_043)).toHaveLength(17);
+    for (const [code, line] of Object.entries(HELP_043)) {
+      expect([code, line.split("|").length]).toEqual([code, 8]);
+      expect([code, [...line.matchAll(/\{(\w+)\}/g)].map((found) => found[1])]).toEqual([
+        code,
+        ["money", "undo", "ask", "free"],
+      ]);
+    }
+  });
+
+  it("finds them, with the button named as the app names it", async () => {
+    openHelp();
+    expect(search("take back")).toContain(newQuestions()[1]?.question);
+    expect(newQuestions()[3]?.answer).toContain(t("memFree"));
+    await loadLanguage("bn");
+    setLanguage("bn");
+    expect(newQuestions()[0]?.answer).toContain("“টাকা”");
   });
 });
