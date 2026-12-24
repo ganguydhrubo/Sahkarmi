@@ -831,7 +831,7 @@
 .simple-rail-place .rail-badge {
   position: absolute;
   top: 4px;
-  right: 14px;
+  inset-inline-end: 14px;
 }
 
 .simple-rail-more {
