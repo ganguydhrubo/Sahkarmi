@@ -5,6 +5,7 @@ import { dismissalKey, seasonPhaseFor, seasonTime } from "./calendar";
 import type { SeasonBannerProps } from "./index";
 import SeasonBanner from "./SeasonBanner";
 import { countdown, locale, messages, numberLocale } from "./season-strings";
+import { SETTLE_MS } from "./snow";
 
 describe("local calendar", () => {
   it.each([
@@ -199,11 +200,15 @@ describe("banner ownership", () => {
   );
   it("pauses immediately off screen and after ten seconds of blur", () => {
     const x = mount();
+    // The new screen is painted first, then the snow starts (A7).
+    expect(request).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(SETTLE_MS);
     expect(request).toHaveBeenCalledTimes(1);
     intersect(false);
     expect(x.scene()?.dataset.paused).toBe("true");
     expect(vi.getTimerCount()).toBe(0);
     intersect(true);
+    vi.advanceTimersByTime(SETTLE_MS);
     expect(request).toHaveBeenCalledTimes(2);
     focus = false;
     window.dispatchEvent(new Event("blur"));
@@ -220,6 +225,13 @@ describe("banner ownership", () => {
     expect(x.scene()?.dataset.paused).toBe("true");
     expect(vi.getTimerCount()).toBe(0);
   });
+  it("starts no snow when the banner is gone before the new screen has settled", () => {
+    const x = mount();
+    x.unmount();
+    vi.advanceTimersByTime(SETTLE_MS * 2);
+    expect(request).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
   it("chooses lite on a four-core device and permits an explicit override", () => {
     vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(4);
     const auto = mount();
@@ -234,6 +246,7 @@ describe("banner ownership", () => {
       undo = vi.spyOn(document, "removeEventListener");
     const x = mount();
     expect(vi.getTimerCount()).toBeGreaterThan(0);
+    vi.advanceTimersByTime(SETTLE_MS);
     x.unmount();
     expect(vi.getTimerCount()).toBe(0);
     expect(cancel).toHaveBeenCalledWith(42);

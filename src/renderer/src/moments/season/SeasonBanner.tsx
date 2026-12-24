@@ -115,7 +115,7 @@ function Scene(props: SceneProps) {
     const fit = () => {
       const header = root.parentElement;
       if (!header || !copyBox) return;
-      header.style.minHeight = "";
+      if (header.style.minHeight) header.style.minHeight = "";
       const share = copyBox.clientHeight / Math.max(1, root.clientHeight);
       if (copyBox.scrollHeight > copyBox.clientHeight + 1 && share > 0) {
         header.style.minHeight = `${Math.ceil(copyBox.scrollHeight / share) + 4}px`;
@@ -124,7 +124,9 @@ function Scene(props: SceneProps) {
     const sizes = window.ResizeObserver ? new ResizeObserver(() => fit()) : undefined;
     sizes?.observe(root);
     if (copyBox) sizes?.observe(copyBox);
-    fit();
+    // The observer answers once by itself when the page is laid out; asking now would lay out
+    // the whole new Home an extra time (A7).
+    if (!sizes) fit();
     onCleanup(() => sizes?.disconnect());
     let onScreen = !window.IntersectionObserver;
     let blurred = false,

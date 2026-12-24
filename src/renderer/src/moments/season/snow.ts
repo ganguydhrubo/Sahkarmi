@@ -1,22 +1,27 @@
 // One backing store. A short high-rate opening gives way to a sleeping timer
 // between calm paints. Time is accumulated only while the picture is visible.
+/** How long the snow lets a new screen paint first. */
+export const SETTLE_MS = 250;
+
 export function snow(root: HTMLElement, lite: boolean, still: boolean, party: boolean) {
   const canvas = root.querySelector("canvas");
   const sleigh = root.querySelector<SVGSVGElement>(".sb-sleigh");
   if (!canvas || !sleigh) throw new Error("Winter scene missing");
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const theme = getComputedStyle(root);
-  // A token that reads empty would leave the canvas on its default black ("dirt" on the day
-  // sky): every colour has a fallback.
-  const palette = [
-    ["--surface-1", "#ffffff"],
-    ["--brand-turmeric", "#f2b33d"],
-    ["--brand-saffron", "#e8772e"],
-    ["--paper-active", "#fbe5d0"],
-    ["--brand-leaf", "#2e8b57"],
-  ].map(([key, fallback]) => theme.getPropertyValue(key as string).trim() || (fallback as string));
-  // The headline and its line stay clear of snow (measured at each resize).
+  // Read with the first size, when the page is laid out: asked for earlier, the colours of a
+  // banner whose size decides its style cost a layout of the whole new Home (A7).
+  let palette: string[] = [];
+  const readPalette = () => {
+    const theme = getComputedStyle(root);
+    palette = [
+      ["--surface-1", "#ffffff"],
+      ["--brand-turmeric", "#f2b33d"],
+      ["--brand-saffron", "#e8772e"],
+      ["--paper-active", "#fbe5d0"],
+      ["--brand-leaf", "#2e8b57"],
+    ].map(([key, fallback]) => theme.getPropertyValue(key).trim() || fallback);
+  };
   let clear = { left: 0, top: 0, right: 0, bottom: 0 };
   const flakes = Array.from({ length: lite ? 26 : 54 }, (_, i) => ({
     x: Math.random(),
@@ -235,6 +240,7 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
   }
   function size() {
     if (!canvas || !ctx) return;
+    if (palette.length === 0) readPalette();
     w = root.clientWidth;
     h = root.clientHeight;
     const copy = root.querySelector(".sb-copy")?.getBoundingClientRect();
@@ -255,6 +261,11 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
   }
   function tick(time: number) {
     if (!active) return;
+    // The first frame can come before the observer brought the size.
+    if (w === 0) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
     const show = elapsed < 9000;
     const animated = show || elapsed - burst < 700;
     const delay = animated ? 1000 / (show ? (lite ? 20 : 30) : 15) : lite ? 1250 : 1000;
@@ -285,11 +296,13 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
     if (animated) frame = requestAnimationFrame(tick);
     else timer = window.setTimeout(() => tick(performance.now()), delay);
   }
+  let settle: number | undefined;
   const observer = new ResizeObserver(size);
   function pause() {
     active = false;
     cancelAnimationFrame(frame);
     window.clearTimeout(timer);
+    window.clearTimeout(settle);
     observer.disconnect();
     root.dataset.fps = "0";
   }
@@ -302,10 +315,18 @@ export function snow(root: HTMLElement, lite: boolean, still: boolean, party: bo
       }
       last = fpsAt = performance.now();
       frames = 0;
-      size();
-      observer.observe(root);
       active = !still;
-      if (active) frame = requestAnimationFrame(tick);
+      // The snow comes in just after the new screen is painted: asked for in the same moment, the
+      // first stroke on the canvas waited up to 100 ms for that painting (A7).
+      settle = window.setTimeout(() => {
+        observer.observe(root);
+        if (!active) return;
+        // A tap on the banner may have started the clock already: one loop, never two.
+        cancelAnimationFrame(frame);
+        window.clearTimeout(timer);
+        last = fpsAt = performance.now();
+        frame = requestAnimationFrame(tick);
+      }, SETTLE_MS);
     },
     puff() {
       if (active) {
