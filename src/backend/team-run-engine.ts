@@ -901,6 +901,15 @@ export class TeamRunEngine {
           error: `${outcome.error ?? "The coworker did not finish the task."} It is not known whether a step of it still went through, so the team did not try again by itself. Look at what is done before you start it again.`,
         });
       }
+      if (check?.done.length) {
+        // A new try gets the whole task again, so what went out could go out twice.
+        return this.#finishTask(run, task, {
+          status: "failed",
+          attemptCount: attempt,
+          result: null,
+          error: `${outcome.error ?? "The coworker did not finish the task."} Part of it had already gone out (${check.done.slice(0, 5).join("; ")}), so the team did not try again by itself. Look at what is done before you start it again.`,
+        });
+      }
       return this.#verifyAndFinish(
         run,
         task,

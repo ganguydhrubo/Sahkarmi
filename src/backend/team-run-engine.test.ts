@@ -435,6 +435,35 @@ describe("team runs on the durable engine", () => {
     );
   });
 
+  it("does not send a failed task again when something of it already went out, and says what", async () => {
+    const agent = new FakeAgent(BOTS);
+    agent.responder = (_botId, text) =>
+      text.includes("Your task: Do the work") ? { fail: "It broke off." } : { reply: "Done." };
+    Object.assign(agent, {
+      stepCheck: async () => ({
+        ending: "unchecked",
+        missing: "",
+        done: ["send_message → A. Buyer"],
+      }),
+    });
+    const { orchestrator } = await build(agent);
+    const run = await orchestrator.startRun(
+      { objective: "Write to the buyers", forcedStrategy: "multi-agent" },
+      root,
+      agent.bots,
+    );
+    await vi.waitFor(
+      async () => expect((await orchestrator.getRun(run.id))?.tasks[1]?.status).toBe("failed"),
+      { timeout: 5_000 },
+    );
+    expect(agent.sent.filter((item) => item.text.includes("Your task: Do the work"))).toHaveLength(
+      1,
+    );
+    expect((await orchestrator.getRun(run.id))?.tasks[1]?.error).toContain(
+      "send_message → A. Buyer",
+    );
+  });
+
   it("one internal error of the workflow library does not end a run or send a task twice", async () => {
     const { SqliteCheckpointSaver } = await import("./team-run-checkpoints-sqlite");
     for (const [method, at] of [
