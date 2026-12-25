@@ -42,6 +42,11 @@ it("ChatGPT's own file marks are shown as the file they name, never as code", ()
   const mark = ':codex-file-citation{path="C:\\Work\\stock.pdf" purpose="source"}';
   expect(plainAnswer(`The total is 49 ${mark}.`)).toBe("The total is 49 (C:\\Work\\stock.pdf).");
   expect(plainAnswer('Done :codex-other{x="1"}')).toBe("Done");
+  // A line for its own app only; the same signs inside a sentence or a code block stay.
+  expect(plainAnswer('::browser-complete{title="Displayed greeting"}\n\nHello')).toBe("Hello");
+  expect(plainAnswer('Hello\n::git-commit{cwd="C:\\x"}')).toBe("Hello");
+  expect(plainAnswer('Write ::note{a="1"} there')).toBe('Write ::note{a="1"} there');
+  expect(plainAnswer('```\n::note{a="1"}\n```')).toBe('```\n::note{a="1"}\n```');
   expect(plainAnswer("Nothing here: {path}")).toBe("Nothing here: {path}");
   const thread = {
     id: "th",

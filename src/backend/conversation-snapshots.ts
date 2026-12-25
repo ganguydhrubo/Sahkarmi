@@ -222,12 +222,26 @@ export function sortConversationMessages(messages: ConversationMessage[]): void 
   });
 }
 
-/** Codex marks a file it used as `:codex-file-citation{path="..."}`: only its own app draws that. */
+/**
+ * Codex marks a file it used as `:codex-file-citation{path="..."}` and tells its own app things on
+ * a line like `::browser-complete{title="..."}`: only that app draws them. Code blocks are kept.
+ */
 export function plainAnswer(text: string): string {
-  return text.replace(/\s*:codex-[a-z-]+\{([^{}\n]*)\}/g, (_mark, inside: string) => {
-    const path = /\bpath="([^"]+)"/.exec(inside)?.[1];
-    return path ? ` (${path})` : "";
-  });
+  if (!/:codex-|^::/m.test(text)) return text;
+  return text
+    .split(/(```[\s\S]*?(?:```|$))/)
+    .map((part, index) =>
+      index % 2
+        ? part
+        : part
+            .replace(/^::[a-z][a-z-]*\{[^\n]*\}[ \t]*(?:\n+|$)/gm, "")
+            .replace(/\s*:codex-[a-z-]+\{([^{}\n]*)\}/g, (_mark, inside: string) => {
+              const path = /\bpath="([^"]+)"/.exec(inside)?.[1];
+              return path ? ` (${path})` : "";
+            }),
+    )
+    .join("")
+    .trimEnd();
 }
 
 /** An empty assistant answer that is about to stream in. */
