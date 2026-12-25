@@ -713,6 +713,15 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
       expect(note?.message).toContain("Google Antigravity");
       await waitFor(() => service?.listQueue("meera-support").deliveries.length === 2);
       expect(service.listQueue("meera-support").deliveries[1]?.text).toBe("stay silent");
+      // The limit is known now, so the free AI refuses the next message before it starts: it must
+      // reach the same other AI, not end as failed.
+      await service.sendMessage({ botId: "asha-accounts", text: "good morning" });
+      await waitFor(
+        () => service?.listQueue("asha-accounts").deliveries.at(-1)?.status === "completed",
+      );
+      expect(service.listBots().find((bot) => bot.id === "asha-accounts")?.model).toBe(
+        DEFAULT_MODEL_FOR_PROVIDER.antigravity,
+      );
     } finally {
       vi.unstubAllGlobals();
       delete process.env.SAHKARMI_ACP_SILENT_TURN_MS;

@@ -7600,6 +7600,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     await this.#mailbox.markTerminal(delivery.id, "failed", message).catch(() => undefined);
     this.#emitQueue(botId);
+    // The free AI's limit is known, so it refused before anything ran: another AI takes the
+    // message, also when this copy had just come here from an AI at its own limit.
+    const context = this.#mailbox.getDelivery(delivery.id);
+    if (context && message.includes(FREE_LIMIT_REACHED_HINT)) {
+      this.#fallbackRetried.delete(delivery.id);
+      if (await this.#moveToBackup(botId, context, "usage limit").catch(() => false)) return;
+      if (await this.#fallBackToOtherFreeProvider(botId, context).catch(() => false)) return;
+    }
     this.#emitError("delivery_start_failed", error, botId);
   }
 
