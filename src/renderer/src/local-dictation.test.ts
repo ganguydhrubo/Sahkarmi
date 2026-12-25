@@ -74,6 +74,25 @@ describe("SpeechSegmenter", () => {
     expect(feed(quiet, 6)).toBe(1);
   });
 
+  it("does not cut a sentence that only began like a command", () => {
+    const segmenter = new SpeechSegmenter({ pauseMs: 1_500 });
+    // "হ্যাঁ" is a command by itself; "হ্যাঁ, কালকের মিটিংয়ের জন্য … একটা তালিকা বানাও" is not.
+    feed(segmenter, audio(600, true));
+    segmenter.hurry(segmenter.heard);
+    expect(feed(segmenter, [...audio(1_200, true), ...audio(800, false)])).toHaveLength(0);
+    expect(feed(segmenter, [...audio(900, true), ...audio(1_800, false)])).toHaveLength(1);
+  });
+
+  it("does not cut a phrase for words that belong to the one before", () => {
+    const segmenter = new SpeechSegmenter({ pauseMs: 1_500 });
+    feed(segmenter, audio(600, true));
+    const before = segmenter.heard;
+    expect(feed(segmenter, audio(1_800, false))).toHaveLength(1);
+    feed(segmenter, audio(260, true));
+    segmenter.hurry(before);
+    expect(feed(segmenter, audio(800, false))).toHaveLength(0);
+  });
+
   it("drops a short click", () => {
     const segmenter = new SpeechSegmenter();
     const click = new Float32Array(400).fill(0.3);

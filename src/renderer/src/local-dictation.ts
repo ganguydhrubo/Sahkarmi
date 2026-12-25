@@ -15,6 +15,8 @@ export interface SegmenterOptions {
 
 /** Silence that ends a phrase whose words are already a whole command. */
 const HURRY_SAMPLES = Math.round(0.45 * DICTATION_SAMPLE_RATE);
+/** More speech than this after those words, and they were only the start of a sentence. */
+const HURRY_SPEECH = Math.round(0.3 * DICTATION_SAMPLE_RATE);
 
 /**
  * Splits microphone audio into spoken phrases using loudness. The quiet level adapts to the room,
@@ -22,8 +24,10 @@ const HURRY_SAMPLES = Math.round(0.45 * DICTATION_SAMPLE_RATE);
  */
 export class SpeechSegmenter {
   readonly #pause: number;
-  /** A whole command was heard: this short pause ends the phrase (hurry). */
-  #hurry = false;
+  /** Speech heard since the start, over all phrases; and where this phrase and a command stand in it. */
+  #heard = 0;
+  #phraseFrom = 0;
+  #hurryAt = -1;
   #endedAfterMs = 0;
   readonly #max: number;
   readonly #minSpeech: number;
@@ -58,6 +62,7 @@ export class SpeechSegmenter {
     if (loud) {
       this.#inPhrase = true;
       this.#speech += samples.length;
+      this.#heard += samples.length;
       this.#silence = 0;
     } else if (this.#inPhrase) {
       this.#silence += samples.length;
@@ -65,7 +70,8 @@ export class SpeechSegmenter {
       this.#trimLead();
     }
 
-    const pause = this.#hurry ? Math.min(this.#pause, HURRY_SAMPLES) : this.#pause;
+    const hurry = this.#hurryAt >= 0 && this.#heard - this.#hurryAt <= HURRY_SPEECH;
+    const pause = hurry ? Math.min(this.#pause, HURRY_SAMPLES) : this.#pause;
     if (this.#inPhrase && (this.#silence >= pause || this.#length >= this.#max)) {
       const phrase = this.#take();
       if (phrase) phrases.push(phrase);
@@ -73,9 +79,17 @@ export class SpeechSegmenter {
     return phrases;
   }
 
-  /** The words so far are a whole command: a short pause is enough to end this phrase. */
-  hurry(): void {
-    this.#hurry = this.#inPhrase;
+  /**
+   * The words up to `heard` are a whole command: a short pause is enough to end this phrase, unless
+   * the person spoke on ("Yes" … "make a list for the meeting").
+   */
+  hurry(heard = this.#heard): void {
+    if (this.#inPhrase && heard > this.#phraseFrom) this.#hurryAt = heard;
+  }
+
+  /** How much speech was heard so far: a mark for `hurry`. */
+  get heard(): number {
+    return this.#heard;
   }
 
   /** How long the silence was that ended the last phrase. */
@@ -124,7 +138,8 @@ export class SpeechSegmenter {
     this.#speech = 0;
     this.#endedAfterMs = (this.#silence / DICTATION_SAMPLE_RATE) * 1_000;
     this.#silence = 0;
-    this.#hurry = false;
+    this.#hurryAt = -1;
+    this.#phraseFrom = this.#heard;
     this.#inPhrase = false;
     return enough ? phrase : null;
   }
@@ -221,11 +236,13 @@ export class LocalDictation {
     if (!audio || audio.length < DICTATION_SAMPLE_RATE / 2) return;
     this.#lastPartialAt = now;
     this.#partialBusy = true;
+    const segmenter = this.#segmenter;
+    const heard = segmenter.heard;
     void window.sahkarmi.voice
       .transcribe(audio)
       .then((result) => {
         if (result.text && this.#segmenter.speaking && this.#callbacks.onPartial?.(result.text)) {
-          this.#segmenter.hurry();
+          segmenter.hurry(heard);
         }
       })
       .catch(() => undefined)
