@@ -1,3 +1,4 @@
+import type { BotMessage } from "./data";
 import { t } from "./i18n";
 
 /** "Done in 2 min · 6 steps · 2 files · 1 approval": only the parts that are not zero. */
@@ -23,4 +24,22 @@ export function receiptText(done: {
       }),
     );
   return parts.join(" · ");
+}
+
+/**
+ * The chat with the app's own notes: the line of a finished task stands after that task's last
+ * message, the other notes at the end. Tasks can follow each other without a new message of the
+ * owner (an approval, a routine, a phone message), so the lines would pile up at the end.
+ */
+export function withNotes(chat: BotMessage[], notes: BotMessage[]): BotMessage[] {
+  const lines = new Map<number, BotMessage[]>();
+  const rest: BotMessage[] = [];
+  for (const note of notes) {
+    const turnId = note.receipt && /^receipt-(.+)$/.exec(note.id)?.[1];
+    const at = turnId ? chat.findLastIndex((message) => message.turnId === turnId) : -1;
+    if (at < 0) rest.push(note);
+    else lines.set(at, [...(lines.get(at) ?? []), note]);
+  }
+  if (lines.size === 0) return [...chat, ...rest];
+  return [...chat.flatMap((message, index) => [message, ...(lines.get(index) ?? [])]), ...rest];
 }

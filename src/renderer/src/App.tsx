@@ -132,7 +132,7 @@ import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, nextStepsOn, showOffice } from "./preferences";
 import { onPressFailed, pressFailed } from "./press-failed";
-import { receiptText } from "./receipt";
+import { receiptText, withNotes } from "./receipt";
 import { REVEAL_MESSAGE_EVENT } from "./reveal-message";
 import {
   noteRoutineOfferShown,
@@ -767,11 +767,10 @@ export function App() {
   const activeMessages = createMemo<BotMessage[]>(() => {
     const bot = activeBot();
     if (!bot) return [];
-    return [
-      ...(liveMessages()[bot.id] ?? []),
-      ...(pendingSends()[bot.id] ?? []),
-      ...(uiErrors()[bot.id] ?? []),
-    ];
+    return withNotes(
+      [...(liveMessages()[bot.id] ?? []), ...(pendingSends()[bot.id] ?? [])],
+      uiErrors()[bot.id] ?? [],
+    );
   });
 
   onMount(() => {
