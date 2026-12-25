@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import { isRecord } from "./protocol";
 
@@ -26,6 +26,44 @@ export async function renameWithRetry(
       }
       await new Promise((resolve) => setTimeout(resolve, stepMs * (attempt + 1)));
     }
+  }
+}
+
+/**
+ * Written to the disk and in its place, or an error: the old file stays whole until then. Whoever
+ * takes something out of another file because it is kept here may do so only after this returned.
+ */
+export async function writeProved(path: string, body: string): Promise<void> {
+  const temporaryPath = `${path}.${process.pid}.${randomUUID()}.tmp`;
+  await mkdir(dirname(path), { recursive: true });
+  try {
+    await writeFile(temporaryPath, body, { encoding: "utf8", mode: 0o600, flush: true });
+    await renameWithRetry(temporaryPath, path);
+  } catch (error) {
+    await rm(temporaryPath, { force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
+/**
+ * What the file holds; null when there is none. A damaged file is moved aside and counts as none.
+ * A file that cannot be read now (another program holds it) is an error, never "empty": written
+ * over as empty, everything in it would be gone.
+ */
+export async function readKept(path: string): Promise<unknown> {
+  let text: string;
+  try {
+    text = await readFile(path, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    await renameWithRetry(path, `${path}.corrupt-${stamp}`);
+    return null;
   }
 }
 

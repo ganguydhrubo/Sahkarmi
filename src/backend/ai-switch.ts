@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import {
   type AgentProviderId,
@@ -6,7 +6,7 @@ import {
   PROVIDER_LABELS,
   type TurnPlan,
 } from "../shared/ipc";
-import { JsonFile } from "./json-file";
+import { JsonFile, readKept, writeProved } from "./json-file";
 import { isRecord } from "./protocol";
 import { earlierWords, openQuestion } from "./work-notes";
 
@@ -432,6 +432,16 @@ function isState(value: unknown): value is SwitchState {
   );
 }
 
+/** In the order given; a message seen before is left out. */
+function withoutDoubles(items: EarlierMessage[]): EarlierMessage[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (seen.has(item.message.id)) return false;
+    seen.add(item.message.id);
+    return true;
+  });
+}
+
 /** A copy small enough to keep: long tool output and thinking are cut, live flags dropped. */
 function keepable(message: ConversationMessage, id: string): ConversationMessage {
   const copy: ConversationMessage = {
@@ -472,67 +482,106 @@ export class AiSwitchStore {
   /** Each coworker's earlier chat in its own file (A13 point 26: one file grew to 18.8 MB and was
    * rewritten whole, on the main process, at every save). */
   readonly #earlierDir: string;
+  /** Coworkers whose own file is in memory (or is known not to exist): only these are written. */
+  readonly #joined = new Set<string>();
+  /** Coworkers whose earlier chat is not proved to be in its own file: the main file holds it. */
+  readonly #inMain = new Set<string>();
+  /** The main file could not be read; it is read again before anything is written over it. */
+  #mainUnread = false;
   #state: SwitchState = { pending: {}, earlier: {} };
   #loaded: Promise<void> | null = null;
   #writes: Promise<void> = Promise.resolve();
 
   constructor(userDataPath: string) {
-    this.#file = new JsonFile<SwitchState>(join(userDataPath, "ai-switch.json"));
+    this.#file = new JsonFile<SwitchState>(join(userDataPath, "ai-switch.json"), {
+      recoverCorrupt: true,
+    });
     this.#earlierDir = join(userDataPath, "ai-switch-earlier");
   }
 
   load(): Promise<void> {
     this.#loaded ??= (async () => {
-      const state = await this.#file
-        .read(() => ({ pending: {}, earlier: {} }), isState)
-        .catch(() => ({ pending: {}, earlier: {} }) as SwitchState);
-      // 0.42 kept every coworker's earlier chat inside the one file: carried over once, each to
-      // its own file, then the main file is written without them. Nothing is lost.
-      const carried = Object.keys(state.earlier);
-      const earlier: Record<string, EarlierMessage[]> = { ...state.earlier };
+      await this.#readMain().catch(() => {
+        this.#mainUnread = true;
+      });
       const names = await readdir(this.#earlierDir).catch(() => [] as string[]);
       for (const name of names) {
         if (!name.endsWith(".json")) continue;
-        const botId = decodeURIComponent(name.slice(0, -".json".length));
-        if (botId in earlier) continue;
-        const kept = await readFile(join(this.#earlierDir, name), "utf8")
-          .then((text) => JSON.parse(text) as unknown)
-          .catch(() => null);
-        if (Array.isArray(kept)) earlier[botId] = kept as EarlierMessage[];
+        await this.#join(decodeURIComponent(name.slice(0, -".json".length))).catch(() => undefined);
       }
-      this.#state = { ...state, earlier };
-      if (carried.length > 0) {
-        for (const botId of carried) await this.#saveEarlier(botId);
-        await this.#save();
-      }
+      // 0.42 kept every coworker's earlier chat inside the one file. Each goes to its own file, and
+      // leaves the main file only when that is proved written; what fails is tried at the next start.
+      const carried = [...this.#inMain];
+      for (const botId of carried) await this.#saveEarlier(botId);
+      if (carried.some((botId) => !this.#inMain.has(botId))) await this.#save();
     })();
     return this.#loaded;
   }
 
-  #save(): Promise<void> {
-    // The main file holds only the small parts: notes waiting and covers.
-    const snapshot = structuredClone({ ...this.#state, earlier: {} });
-    this.#writes = this.#writes.then(() => this.#file.write(snapshot)).catch(() => undefined);
-    return this.#writes;
+  async #readMain(): Promise<void> {
+    const state = await this.#file.read(() => ({ pending: {}, earlier: {} }), isState);
+    this.#state = {
+      ...state,
+      pending: { ...state.pending, ...this.#state.pending },
+      earlier: { ...this.#state.earlier },
+      ...(state.covers || this.#state.covers
+        ? { covers: { ...state.covers, ...this.#state.covers } }
+        : {}),
+    };
+    for (const [botId, kept] of Object.entries(state.earlier)) {
+      this.#inMain.add(botId);
+      this.#state.earlier[botId] = withoutDoubles([...kept, ...(this.#state.earlier[botId] ?? [])]);
+    }
+    this.#mainUnread = false;
   }
 
-  /** Writes one coworker's earlier chat to its own file (atomically: temporary file, rename). */
-  #saveEarlier(botId: string): Promise<void> {
-    const kept = this.#state.earlier[botId] ?? [];
-    const path = join(this.#earlierDir, `${encodeURIComponent(botId)}.json`);
-    const body = JSON.stringify(kept);
+  /** Puts what the coworker's own file holds before what is in memory (once). */
+  async #join(botId: string): Promise<void> {
+    if (this.#joined.has(botId)) return;
+    const kept = await readKept(this.#earlierPath(botId));
+    if (Array.isArray(kept)) {
+      this.#state.earlier[botId] = withoutDoubles([
+        ...(kept as EarlierMessage[]),
+        ...(this.#state.earlier[botId] ?? []),
+      ]);
+    }
+    this.#joined.add(botId);
+  }
+
+  #earlierPath(botId: string): string {
+    return join(this.#earlierDir, `${encodeURIComponent(botId)}.json`);
+  }
+
+  #save(): Promise<void> {
     this.#writes = this.#writes
       .then(async () => {
-        await mkdir(this.#earlierDir, { recursive: true });
-        if (kept.length === 0) {
-          await rm(path, { force: true });
-          return;
-        }
-        await writeFile(`${path}.tmp`, body);
-        await rename(`${path}.tmp`, path);
+        if (this.#mainUnread) await this.#readMain();
+        // The main file holds the small parts (notes waiting, covers), and every earlier chat that
+        // is not safely in its own file.
+        const earlier: SwitchState["earlier"] = {};
+        for (const botId of this.#inMain) earlier[botId] = this.#state.earlier[botId] ?? [];
+        await this.#file.write(structuredClone({ ...this.#state, earlier }));
       })
       .catch(() => undefined);
     return this.#writes;
+  }
+
+  /** Writes one coworker's earlier chat to its own file; when that fails the main file keeps it. */
+  async #saveEarlier(botId: string): Promise<void> {
+    const wasInMain = this.#inMain.has(botId);
+    this.#writes = this.#writes
+      .then(async () => {
+        await this.#join(botId);
+        const kept = this.#state.earlier[botId] ?? [];
+        if (kept.length === 0) await rm(this.#earlierPath(botId), { force: true });
+        else await writeProved(this.#earlierPath(botId), JSON.stringify(kept));
+        this.#inMain.delete(botId);
+      })
+      .catch(() => {
+        this.#inMain.add(botId);
+      });
+    await this.#writes;
+    if (this.#inMain.has(botId) !== wasInMain || this.#inMain.has(botId)) await this.#save();
   }
 
   pending(botId: string): PendingHandover | null {

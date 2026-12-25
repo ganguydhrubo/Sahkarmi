@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -353,6 +353,85 @@ describe("what is kept on disk for a move", () => {
     const again = new AiSwitchStore(root);
     await again.load();
     expect(again.earlier("asha").map((item) => item.message.text)).toEqual(["Asha's reply"]);
+  });
+
+  /** The main file as 0.42 writes it: everyone's earlier chat inside. */
+  const write042 = (texts: string[]) =>
+    writeFile(
+      join(root, "ai-switch.json"),
+      JSON.stringify({
+        pending: {},
+        earlier: {
+          chief: texts.map((text) => ({
+            threadId: "t-old",
+            message: { ...message("assistant", text), id: `t-old:${text}` },
+          })),
+        },
+      }),
+    );
+  const start = async () => {
+    const store = new AiSwitchStore(root);
+    await store.load();
+    return store;
+  };
+  const texts = (store: AiSwitchStore) => store.earlier("chief").map((item) => item.message.text);
+  const mainFile = () => readFile(join(root, "ai-switch.json"), "utf8");
+  const own = () => join(root, "ai-switch-earlier", "chief.json");
+
+  it("an earlier chat leaves the main file only when its own file is written (3a, fault 1)", async () => {
+    await write042(["Kept from 0.42"]);
+    // A file stands where the folder must be: no own file can be written.
+    await writeFile(join(root, "ai-switch-earlier"), "in the way");
+    const store = await start();
+    expect(texts(store)).toEqual(["Kept from 0.42"]);
+    await store.setPending("asha", {
+      note: "NOTE",
+      from: "codex",
+      to: "claude",
+      at: new Date().toISOString(),
+    });
+    expect(await mainFile()).toContain("Kept from 0.42");
+    expect(await mainFile()).toContain("NOTE");
+    // The next start, with nothing in the way, carries it over.
+    await rm(join(root, "ai-switch-earlier"));
+    expect(texts(await start())).toEqual(["Kept from 0.42"]);
+    expect(await readFile(own(), "utf8")).toContain("Kept from 0.42");
+    expect(await mainFile()).not.toContain("Kept from 0.42");
+  });
+
+  it("0.42, 0.43, back to 0.42, 0.43 again: joined, own file first, nothing twice (3a, fault 2)", async () => {
+    await write042(["one", "two"]);
+    await (await start()).remember("chief", "t-new", [message("assistant", "three")]);
+    // 0.42 again: it does not know the own files and starts a list of its own in the main file.
+    await write042(["two", "four"]);
+    expect(texts(await start())).toEqual(["one", "two", "three", "four"]);
+    expect(texts(await start())).toEqual(["one", "two", "three", "four"]);
+    expect(await mainFile()).not.toContain("four");
+  });
+
+  it("an own file that cannot be read for a moment is never written over", async () => {
+    await write042(["one"]);
+    await start();
+    const good = await readFile(own(), "utf8");
+    // Not readable as a file, like one another program holds.
+    await rm(own());
+    await mkdir(own());
+    const store = await start();
+    await store.remember("chief", "t-new", [message("assistant", "two")]);
+    expect(await mainFile()).toContain("two");
+    await rm(own(), { recursive: true });
+    await writeFile(own(), good);
+    expect(texts(await start())).toEqual(["one", "two"]);
+  });
+
+  it("a damaged own file is put aside, not written over", async () => {
+    await mkdir(join(root, "ai-switch-earlier"));
+    await writeFile(own(), '[{"threadId":"t-old"');
+    const store = await start();
+    await store.remember("chief", "t-new", [message("assistant", "new")]);
+    expect(texts(await start())).toEqual(["new"]);
+    const names = await readdir(join(root, "ai-switch-earlier"));
+    expect(names.some((name) => name.startsWith("chief.json.corrupt-"))).toBe(true);
   });
 
   it("carries an old single file over without losing anything (A13 point 26)", async () => {

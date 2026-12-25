@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1614,6 +1614,29 @@ describe("the built-in browser", () => {
       }),
     ]);
     expect(browser.liveTabCount).toBe(0);
+  });
+
+  it("keeps every tab of 0.42 when Recently closed cannot be written (3a, fault 3)", async () => {
+    const folder = freshFolder();
+    const statePath = join(folder, "browser-tabs.json");
+    const tabs = Array.from({ length: 8 }, (_, index) => ({
+      id: `tab-${index}`,
+      url: `https://site.test/${index}`,
+      ownerThreadId: null,
+      ownerBotId: "bot-1",
+    }));
+    writeFileSync(statePath, JSON.stringify({ version: 1, activeTabId: null, tabs }));
+    mkdirSync(join(folder, "sahkarmi-browser-closed-v1.json"));
+    const { browser } = make(folder);
+    await browser.restore();
+    expect(browser.listTabs()).toHaveLength(8);
+    expect(await browser.recentlyClosed("bot-1")).toEqual({ tabs: [], tidied: 0 });
+
+    rmSync(join(folder, "sahkarmi-browser-closed-v1.json"), { recursive: true });
+    const { browser: next } = make(folder);
+    await next.restore();
+    expect(next.listTabs()).toHaveLength(3);
+    expect((await next.recentlyClosed("bot-1")).tabs).toHaveLength(5);
   });
 
   it("restores the first tab as shown when the saved shown tab is gone, and nothing from no file", async () => {

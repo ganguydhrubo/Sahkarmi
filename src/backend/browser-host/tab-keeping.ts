@@ -1,5 +1,5 @@
-import { readFile, rename, writeFile } from "node:fs/promises";
 import type { ClosedBrowserTab } from "../../shared/ipc";
+import { readKept, writeProved } from "../json-file";
 import { isRecord } from "../protocol";
 import type { StoredBrowserTab } from "./types";
 
@@ -86,24 +86,27 @@ export class ClosedTabs {
   #tabs: ClosedBrowserTab[] = [];
   #tidied = 0;
   #loaded: Promise<void> | null = null;
-  #writes: Promise<void> = Promise.resolve();
+  /** The file could not be read; nothing is written over it until it was. */
+  #unread = false;
+  #writes: Promise<unknown> = Promise.resolve();
 
   constructor(readonly path: string) {}
 
   load(): Promise<void> {
-    this.#loaded ??= (async () => {
-      try {
-        const parsed: unknown = JSON.parse(await readFile(this.path, "utf8"));
-        if (!isRecord(parsed)) return;
-        const stored = Array.isArray(parsed.tabs) ? parsed.tabs.filter(isClosedTab) : [];
-        // Tabs closed while the file was being read stay first.
-        this.#tabs = [...this.#tabs, ...stored];
-        if (typeof parsed.tidied === "number") this.#tidied += parsed.tidied;
-      } catch {
-        // First run, or an unreadable file: start empty.
-      }
-    })();
+    this.#loaded ??= this.#read().catch(() => {
+      this.#unread = true;
+    });
     return this.#loaded;
+  }
+
+  async #read(): Promise<void> {
+    const parsed = await readKept(this.path);
+    this.#unread = false;
+    if (!isRecord(parsed)) return;
+    const stored = Array.isArray(parsed.tabs) ? parsed.tabs.filter(isClosedTab) : [];
+    // Tabs closed while the file was being read stay first.
+    this.#tabs = [...this.#tabs, ...stored];
+    if (typeof parsed.tidied === "number") this.#tidied += parsed.tidied;
   }
 
   /** Newest first, of one coworker (null: the owner's own tabs). */
@@ -117,8 +120,9 @@ export class ClosedTabs {
     return this.#tidied;
   }
 
-  async add(tabs: readonly ClosedBrowserTab[], tidied = false): Promise<void> {
-    if (tabs.length === 0) return;
+  /** True when the list with these tabs is proved written. */
+  async add(tabs: readonly ClosedBrowserTab[], tidied = false): Promise<boolean> {
+    if (tabs.length === 0) return true;
     await this.load();
     const oldest = Date.now() - CLOSED_TAB_DAYS * 24 * 60 * 60_000;
     // The same page closed again and again is one entry.
@@ -130,7 +134,14 @@ export class ClosedTabs {
       ),
     ].slice(0, MAX_CLOSED_TABS);
     if (tidied) this.#tidied += tabs.length;
-    await this.#save();
+    return this.#save();
+  }
+
+  /** Takes back tabs that stay open after all, because the list could not be written. */
+  takeBack(tabs: readonly ClosedBrowserTab[], tidied = false): void {
+    const ids = new Set(tabs.map((tab) => tab.id));
+    this.#tabs = this.#tabs.filter((tab) => !ids.has(tab.id));
+    if (tidied) this.#tidied = Math.max(0, this.#tidied - tabs.length);
   }
 
   async seen(): Promise<void> {
@@ -148,13 +159,15 @@ export class ClosedTabs {
     await this.#save();
   }
 
-  #save(): Promise<void> {
+  #save(): Promise<boolean> {
     const write = this.#writes.then(async () => {
-      const text = `${JSON.stringify({ version: 1, tidied: this.#tidied, tabs: this.#tabs })}\n`;
-      await writeFile(`${this.path}.tmp`, text, { encoding: "utf8", mode: 0o600 });
-      await rename(`${this.path}.tmp`, this.path);
+      if (this.#unread) await this.#read();
+      const list = { version: 1, tidied: this.#tidied, tabs: this.#tabs };
+      await writeProved(this.path, `${JSON.stringify(list)}\n`);
+      return true;
     });
-    this.#writes = write.catch(() => undefined);
-    return this.#writes;
+    const result = write.catch(() => false);
+    this.#writes = result;
+    return result;
   }
 }

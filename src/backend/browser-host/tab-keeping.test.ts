@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -89,5 +89,22 @@ describe("Recently closed", () => {
     const third = new ClosedTabs(path);
     await third.load();
     expect(third.tidied).toBe(0);
+  });
+
+  it("says when the list could not be written (3a, fault 3)", async () => {
+    const path = join(folder, "closed.json");
+    expect(await new ClosedTabs(path).add([closed("a")])).toBe(true);
+    await rm(path);
+    await mkdir(path);
+    expect(await new ClosedTabs(path).add([closed("b")])).toBe(false);
+  });
+
+  it("a damaged list is put aside, not written over", async () => {
+    const path = join(folder, "closed.json");
+    await writeFile(path, '{"tabs":[');
+    expect(await new ClosedTabs(path).add([closed("a")])).toBe(true);
+    expect((await readdir(folder)).some((name) => name.startsWith("closed.json.corrupt-"))).toBe(
+      true,
+    );
   });
 });

@@ -623,24 +623,24 @@ export class BrowserHost implements CoworkerBrowser {
     await this.#splitSharedSignIns(all, options);
     this.#scheduleCacheTrim(options.botIds ?? []);
     const now = Date.now();
-    const { kept: saved, closed } = tidySavedTabs(all, now);
+    const tidy = tidySavedTabs(all, now);
     void this.#closed.load();
-    if (closed.length > 0) {
-      await this.#closed.add(
-        closed
-          .map((tab) => ({
-            id: tab.id,
-            url: tab.url,
-            title: tab.title ?? "",
-            ownerBotId: tab.ownerBotId,
-            ownerThreadId: tab.ownerThreadId,
-            closedAt: now,
-          }))
-          .reverse(),
-        // A list without dates is from before 0.43: the one clean-up the owner is told of.
-        closed.some((tab) => tab.lastUsed === undefined),
-      );
-    }
+    const closed = tidy.closed
+      .map((tab) => ({
+        id: tab.id,
+        url: tab.url,
+        title: tab.title ?? "",
+        ownerBotId: tab.ownerBotId,
+        ownerThreadId: tab.ownerThreadId,
+        closedAt: now,
+      }))
+      .reverse();
+    // A list without dates is from before 0.43: the one clean-up the owner is told of.
+    const undated = tidy.closed.some((tab) => tab.lastUsed === undefined);
+    // A tab leaves the saved list only when "Recently closed" is proved to hold it.
+    const moved = await this.#closed.add(closed, undated);
+    if (!moved) this.#closed.takeBack(closed, undated);
+    const saved = moved ? tidy.kept : all;
     if (saved.length === 0) return;
     for (const [index, entry] of saved.entries()) {
       const tab = this.#createTab(entry.id, entry.url, entry.ownerThreadId, entry.ownerBotId);
@@ -650,7 +650,7 @@ export class BrowserHost implements CoworkerBrowser {
       tab.ownerOpened = entry.ownerOpened === true;
       this.#tabs.set(entry.id, tab);
     }
-    if (closed.length > 0) this.#schedulePersist();
+    if (moved && closed.length > 0) this.#schedulePersist();
     const wanted = state.activeTabId;
     this.#activeTabId = wanted && this.#tabs.has(wanted) ? wanted : (saved[0]?.id ?? null);
     this.#syncAttachedView();
