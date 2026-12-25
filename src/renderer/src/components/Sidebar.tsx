@@ -2750,33 +2750,33 @@ function LinkGlyph(props: { kind: string }) {
 /** The Community menu: ways to get help, follow and support Sahkarmi. */
 const COMMUNITY_LINKS = [
   {
+    kind: "support" as const,
+    label: "railSupportCta" as const,
+    url: "https://github.com/sponsors/ganguydhrubo",
+  },
+  {
     kind: "star" as const,
     label: "railStar" as const,
-    hint: "railStarHint" as const,
     url: "https://github.com/ganguydhrubo/Sahkarmi",
   },
   {
     kind: "discord" as const,
     label: "railDiscord" as const,
-    hint: "railDiscordHint" as const,
     url: "https://discord.com/invite/unk83wqPUD",
   },
   {
     kind: "telegram" as const,
     label: "railTelegram" as const,
-    hint: "railTelegramHint" as const,
     url: "https://t.me/druboG",
   },
   {
     kind: "website" as const,
     label: "railWebsite" as const,
-    hint: "railWebsiteHint" as const,
     url: "https://sahkarmi.site",
   },
   {
     kind: "agency" as const,
     label: "tickerCustom" as const,
-    hint: "railAgencyHint" as const,
     url: FOUNDER.site,
   },
 ];
@@ -2977,25 +2977,6 @@ function SimpleNavigation(props: NavigationProps) {
             <small>{t("supFreeLine")}</small>
           </span>
         </div>
-        <button
-          type="button"
-          role="menuitem"
-          class="simple-more-item rail-community-item"
-          onClick={() => {
-            setCommunityOpen(false);
-            noteLink("sponsor");
-            void window.sahkarmi.openUrl?.("https://github.com/sponsors/ganguydhrubo");
-          }}
-        >
-          <LinkGlyph kind="support" />
-          <span class="rail-community-text">
-            <strong>{t("railSupportCta")}</strong>
-            <small>github.com/sponsors</small>
-          </span>
-          <span class="rail-community-arrow" aria-hidden="true">
-            ↗
-          </span>
-        </button>
         <For each={COMMUNITY_LINKS}>
           {(link) => (
             <button
@@ -3004,14 +2985,16 @@ function SimpleNavigation(props: NavigationProps) {
               class="simple-more-item rail-community-item"
               onClick={() => {
                 setCommunityOpen(false);
-                noteLink(link.kind);
+                noteLink(link.kind === "support" ? "sponsor" : link.kind);
                 void window.sahkarmi.openUrl?.(link.url);
               }}
             >
               <LinkGlyph kind={link.kind} />
               <span class="rail-community-text">
                 <strong>{t(link.label)}</strong>
-                <small>{new URL(link.url).host}</small>
+                <small>
+                  {link.kind === "support" ? "github.com/sponsors" : new URL(link.url).host}
+                </small>
               </span>
               <span class="rail-community-arrow" aria-hidden="true">
                 ↗
