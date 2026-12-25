@@ -10691,6 +10691,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (this.#canResend(delivery)) {
       return this.#fallBackTo(botId, delivery, model, () => line, until);
     }
+    // Sent whole once more, begun work could be done twice. Read before the switch drops the chat.
+    const goOn = this.#begun(delivery) || isAfterBreakNote(delivery.delivery.text);
     try {
       await this.#coverOn(bot, model, until);
     } catch {
@@ -10700,8 +10702,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       type: "notice",
       botId,
       code: "ai_switched",
-      message: `${sentenceStart(friendlyAiName(from))}'s limit is used up, so ${friendlyAiName(target)} takes over from here with a note of the work so far. Please send your last message once more.`,
-      switched: { from, to: target, resend: true },
+      message: `${sentenceStart(friendlyAiName(from))}'s limit is used up, so ${friendlyAiName(target)} takes over from here with a note of the work so far. ${goOn ? 'Write "go on" and it does what is left.' : "Please send your last message once more."}`,
+      switched: { from, to: target, resend: true, goOn },
     });
     return true;
   }

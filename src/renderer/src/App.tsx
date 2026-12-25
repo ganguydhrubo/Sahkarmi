@@ -1341,10 +1341,14 @@ export function App() {
                 : event.wait
                   ? t(WAIT_KEYS[event.wait.reason], { working: String(event.wait.working) })
                   : event.switched
-                    ? t(event.switched.resend ? "aiSwitchedResend" : "aiSwitchedOn", {
-                        from: aiName(event.switched.from),
-                        to: aiName(event.switched.to),
-                      })
+                    ? t(
+                        event.switched.goOn
+                          ? "aiSwitchedGoOn"
+                          : event.switched.resend
+                            ? "aiSwitchedResend"
+                            : "aiSwitchedOn",
+                        { from: aiName(event.switched.from), to: aiName(event.switched.to) },
+                      )
                     : event.code === "chat_compressed"
                       ? t("chatCompressed")
                       : event.code === "task_continues"

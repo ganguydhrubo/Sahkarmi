@@ -699,6 +699,8 @@ export const workspaceEn = {
   checkinNormal: "Normal (twice a day)",
   checkinActive: "Active (four times a day)",
   aiSwitchedOn: "{from} reached its limit. {to} has taken over.",
+  aiSwitchedGoOn:
+    '{from} reached its limit. {to} takes over from here. Write "go on" and it does what is left.',
   aiSwitchedResend:
     "{from} reached its limit. {to} takes over from here. Please send your last message once more.",
   offerUseAi: "Use {ai} and continue",

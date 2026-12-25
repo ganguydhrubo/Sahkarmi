@@ -689,6 +689,8 @@ const gap: Record<string, string> = {
   checkinNormal: "Normal (duas vezes por dia)",
   checkinActive: "Ativo (quatro vezes por dia)",
   aiSwitchedOn: "{from} chegou ao limite. {to} assumiu.",
+  aiSwitchedGoOn:
+    "{from} chegou ao limite. {to} assume daqui em diante. Escreva “continue” e ele fará o que falta.",
   aiSwitchedResend:
     "{from} chegou ao limite. {to} assume daqui em diante. Envie sua última mensagem mais uma vez.",
   offerUseAi: "Continuar com {ai}",

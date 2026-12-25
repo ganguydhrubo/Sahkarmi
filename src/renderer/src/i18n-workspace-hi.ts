@@ -674,6 +674,8 @@ export const workspaceHi: WorkspaceDictionary = {
   checkinNormal: "सामान्य (दिन में दो बार)",
   checkinActive: "सक्रिय (दिन में चार बार)",
   aiSwitchedOn: "{from} की सीमा पूरी हो गई। {to} ने काम संभाल लिया है।",
+  aiSwitchedGoOn:
+    '{from} की सीमा पूरी हो गई। अब से {to} काम करेगा। "जारी रखो" लिखें, बाकी काम हो जाएगा।',
   aiSwitchedResend: "{from} की सीमा पूरी हो गई। अब से {to} काम करेगा। अपना आख़िरी संदेश एक बार फिर भेजें।",
   offerUseAi: "{ai} से जारी रखें",
   offerSignInAi: "{ai} में साइन इन करें",

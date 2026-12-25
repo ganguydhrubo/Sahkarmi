@@ -670,6 +670,7 @@ export const workspaceBn: WorkspaceDictionary = {
   checkinNormal: "সাধারণ (দিনে দুবার)",
   checkinActive: "সক্রিয় (দিনে চারবার)",
   aiSwitchedOn: "{from}-এর সীমা শেষ। {to} কাজ চালিয়ে যাচ্ছে।",
+  aiSwitchedGoOn: '{from}-এর সীমা শেষ। এখন থেকে {to} কাজ করবে। "চালিয়ে যাও" লিখুন, বাকিটা করে দেবে।',
   aiSwitchedResend: "{from}-এর সীমা শেষ। এখন থেকে {to} কাজ করবে। শেষ মেসেজটা আর একবার পাঠান।",
   offerUseAi: "{ai} দিয়ে চালিয়ে যান",
   offerSignInAi: "{ai}-এ সাইন ইন করুন",

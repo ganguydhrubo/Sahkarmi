@@ -649,6 +649,7 @@ const gap: Record<string, string> = {
   checkinNormal: "רגיל (פעמיים ביום)",
   checkinActive: "פעיל (ארבע פעמים ביום)",
   aiSwitchedOn: "{from} הגיע למגבלה. {to} המשיך במקומו.",
+  aiSwitchedGoOn: '{from} הגיע למגבלה. מעכשיו {to} ממשיך. כתוב "המשך" והוא ישלים את מה שנשאר.',
   aiSwitchedResend: "{from} הגיע למגבלה. מעכשיו {to} ממשיך. שלח את ההודעה האחרונה שוב.",
   offerUseAi: "המשך עם {ai}",
   offerSignInAi: "התחבר ל-{ai}",

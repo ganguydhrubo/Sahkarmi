@@ -2878,8 +2878,11 @@ export type AgentEvent =
       toolsLeft?: { why: ToolsLeftWhy; names: string[]; ai: AgentProviderId; can: string[] };
       /** A message waits to start: why, and how many coworkers work now (shown translated). */
       wait?: { reason: "memory" | "memory-limit" | "busy"; working: number };
-      /** An AI reached its limit and another took over (C2); `resend`: send the last message again. */
-      switched?: { from: AgentProviderId; to: AgentProviderId; resend: boolean };
+      /**
+       * An AI reached its limit and another took over (C2). `resend`: the owner has to write
+       * something: the last message again, or with `goOn` only "go on", as work had begun.
+       */
+      switched?: { from: AgentProviderId; to: AgentProviderId; resend: boolean; goOn?: boolean };
       /** A scheduled job went to a coworker with a better record (C0c point 4); can be undone. */
       rerouted?: { scheduleId: string; from: string; to: string; times: number };
     }

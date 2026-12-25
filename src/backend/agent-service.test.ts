@@ -5494,6 +5494,40 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     expect(rows()).toHaveLength(2);
   });
 
+  it("a limit in begun work that cannot go on by itself asks for a go-on, not for the message again", async () => {
+    process.env.SAHKARMI_CLAUDE_PATH = await writeClaudeStub(workDir);
+    process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({
+      type: "commandExecution",
+      id: "cmd-1",
+      command: "ls Shared",
+      aggregatedOutput: "list.xlsx",
+    });
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "You exceeded your current quota";
+    const { store, mailbox } = openStores();
+    const approvals = new ApprovalStore(join(workDir, "user-data"));
+    service = new AgentService(store, mailbox, quietBrowser(), null, 30_000, "codex", approvals);
+    service.configureEngineSettings(() => ({
+      ...DEFAULT_ENGINE_SETTINGS,
+      backupOrder: ["codex", "claude"],
+    }));
+    const notices: AgentEvent[] = [];
+    service.on("event", (event: AgentEvent) => {
+      if (event.type === "notice" && event.code === "ai_switched") notices.push(event);
+    });
+    await service.initialize();
+    await service.ensureProvider("claude");
+    vi.spyOn(approvals, "list").mockReturnValue([
+      { id: "open", botId: "chief", status: "pending" } as ReturnType<ApprovalStore["list"]>[0],
+    ]);
+    await service.sendMessage({ botId: "chief", text: "Post the list" });
+    await eventually(() => notices.length > 0);
+    expect(notices[0]).toMatchObject({ switched: { resend: true, goOn: true } });
+    expect((notices[0] as { message: string }).message).toContain('Write "go on"');
+    expect((notices[0] as { message: string }).message).not.toContain("last message");
+    expect(service.listQueue("chief").deliveries).toHaveLength(1);
+  });
+
   it("goes on after a break also when a [Continue] note had started that work, once (3b)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({
       type: "commandExecution",

@@ -661,6 +661,8 @@ const gap: Record<string, string> = {
   checkinNormal: "보통 (하루 두 번)",
   checkinActive: "적극적 (하루 네 번)",
   aiSwitchedOn: "{from}이(가) 한도에 도달했습니다. {to}이(가) 이어받았습니다.",
+  aiSwitchedGoOn:
+    '{from}이(가) 한도에 도달했습니다. 이제 {to}이(가) 이어서 합니다. "계속해"라고 쓰면 남은 일을 합니다.',
   aiSwitchedResend:
     "{from}이(가) 한도에 도달했습니다. 이제 {to}이(가) 이어서 합니다. 마지막 메시지를 한 번 더 보내 주세요.",
   offerUseAi: "{ai}로 계속하기",

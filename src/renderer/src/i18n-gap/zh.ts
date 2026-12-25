@@ -630,6 +630,7 @@ const gap: Record<string, string> = {
   checkinNormal: "普通（每天两次）",
   checkinActive: "活跃（每天四次）",
   aiSwitchedOn: "{from} 已达到上限，{to} 已接手。",
+  aiSwitchedGoOn: "{from} 已达到上限，接下来由 {to} 接手。写“继续”，它就会完成剩下的部分。",
   aiSwitchedResend: "{from} 已达到上限，接下来由 {to} 接手。请再发一次你的最后一条消息。",
   offerUseAi: "用 {ai} 继续",
   offerSignInAi: "登录 {ai}",
