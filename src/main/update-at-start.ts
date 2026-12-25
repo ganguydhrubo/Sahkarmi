@@ -70,7 +70,13 @@ export async function updateAtStart(options: {
     if (result) options.keepResult?.(result);
     return false;
   }
-  const found = await sha512(waiting.file).catch(() => null);
+  let found: string | null = null;
+  try {
+    found = await sha512(waiting.file);
+  } catch (error) {
+    // Locked for a moment (a virus scan): it is kept, and the next start tries again (F18).
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") return false;
+  }
   if (found !== waiting.expected) {
     // Damaged or gone: never run it; the next check downloads it again.
     await rm(waiting.file, { force: true }).catch(() => undefined);

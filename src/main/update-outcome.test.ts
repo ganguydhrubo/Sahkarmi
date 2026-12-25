@@ -161,6 +161,20 @@ describe("an update that was downloaded but never installed (A15 point 3)", () =
     expect(second.launch).not.toHaveBeenCalled();
   });
 
+  it("keeps an installer that cannot be read for a moment, and tries it next time (F18)", async () => {
+    const file = waiting();
+    rmSync(file);
+    // A folder in its place: there, but reading it fails with another error than "not there".
+    mkdirSync(file);
+    const first = run();
+    expect(await first.done).toBe(false);
+    expect(first.launch).not.toHaveBeenCalled();
+    expect(existsSync(join(pending(), "update-info.json"))).toBe(true);
+    rmSync(file, { recursive: true });
+    waiting();
+    expect(await run().done).toBe(true);
+  });
+
   it("still counts the failure before it, when the next try starts before anyone was told", async () => {
     waiting();
     const attempts = fileInstallAttemptStore(dir);
