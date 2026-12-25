@@ -5234,6 +5234,28 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     await eventually(() => service?.listQueue("chief").deliveries.length === 6);
   }, 20_000);
 
+  it("never ends in silence with plan steps open: the same steps twice are said once (3b)", async () => {
+    process.env.SAHKARMI_FAKE_PLAN = JSON.stringify([
+      { step: "Open the list", status: "completed" },
+      { step: "Schedule all of them", status: "inProgress" },
+    ]);
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Two are scheduled.";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "50";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const notices: string[] = [];
+    service.on("event", (event) => {
+      if (event.type === "notice") notices.push(event.code);
+    });
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Schedule the list" });
+    await eventually(() => notices.includes("work_stopped"));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    // Told to go on once; the steps did not change, so the owner hears it, once.
+    expect(service.listQueue("chief").deliveries).toHaveLength(2);
+    expect(notices.filter((code) => code === "work_stopped")).toHaveLength(1);
+  });
+
   it.each([1, 5])(
     "tries a message the AI refused to start once more (A9 point 5; %i refusals)",
     async (refusals) => {
@@ -5304,6 +5326,30 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     expect(deliveries.filter((item) => item.text === "Check the invoices")).toHaveLength(1);
     expect(deliveries[1]?.text).toContain("Carry on from where you were");
     expect(notices.filter((code) => code === "task_continues")).toHaveLength(1);
+  });
+
+  it("goes on after a break also when a [Continue] note had started that work, once (3b)", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({
+      type: "commandExecution",
+      id: "cmd-1",
+      command: "ls Shared",
+      aggregatedOutput: "invoices.xlsx",
+    });
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "2,3";
+    process.env.SAHKARMI_FAKE_ONLY_TURN = "1";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "Internal error";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Step one is done. Shall I continue?";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "50";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Schedule the list" });
+    await eventually(() => service?.listQueue("chief").deliveries.length === 3);
+    await eventually(() => service?.listQueue("chief").deliveries[2]?.status === "failed");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const { deliveries } = service.listQueue("chief");
+    expect(deliveries.map((item) => item.status)).toEqual(["completed", "failed", "failed"]);
+    expect(deliveries[2]?.text).toContain("broke off in the middle");
   });
 
   it("keeps a model change chosen during a turn for the next turn", async () => {

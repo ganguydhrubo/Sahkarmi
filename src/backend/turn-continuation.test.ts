@@ -60,7 +60,7 @@ describe("the decision", () => {
         turnId: "t1",
         previous: { count: 1, openSteps: "Run the tests" },
       }),
-    ).toBeNull();
+    ).toEqual({ kind: "stopped" });
     expect(
       decideContinuation({
         finalText: "Done.",
@@ -68,7 +68,7 @@ describe("the decision", () => {
         turnId: "t1",
         previous: { count: MAX_PLAN_CONTINUATIONS, openSteps: "Other" },
       }),
-    ).toBeNull();
+    ).toEqual({ kind: "stopped" });
   });
 
   it("ignores a plan from an earlier turn", () => {

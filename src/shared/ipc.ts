@@ -2845,7 +2845,15 @@ export type AgentEvent =
   | { type: "orchestrator-run-updated"; run: OrchestratorRun }
   | { type: "orchestrator-task-updated"; runId: string; task: OrchestratorTask }
   | { type: "orchestrator-handoff"; message: AgentCollaborationMessage }
-  | { type: "error"; botId?: string; code: string; message: string; reason?: TurnErrorReason }
+  | {
+      type: "error";
+      botId?: string;
+      code: string;
+      message: string;
+      reason?: TurnErrorReason;
+      /** The broken turn had used tools: the way on is "Resume", never the same message again. */
+      begun?: boolean;
+    }
   /** The Board's own notes changed: a card was made, moved, reviewed or given to someone else. */
   | { type: "board-changed"; state: BoardState }
   /** C0b point 11: a coworker asks for an app, an API or a tool in the middle of a task. */

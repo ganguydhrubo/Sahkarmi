@@ -1546,6 +1546,72 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     expect(shownTwice).toHaveLength(0);
   });
 
+  it("a run Gemini's own program gave up is a break, not an answer: on once, then said (3b)", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = newService(store, mailbox);
+    const errors: Array<{ code: string; reason?: string; begun?: boolean }> = [];
+    const notices: string[] = [];
+    service.on("event", (event) => {
+      if (event.type === "error") errors.push(event);
+      if (event.type === "notice") notices.push(event.code);
+    });
+    await service.initialize();
+    await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+    await service.sendMessage({ botId: "meera-support", text: "run breaks: do the list" });
+    const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+    await waitFor(() => rows().length === 2 && rows().every((row) => row.status === "failed"));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(rows()).toHaveLength(2);
+    expect(rows()[1]?.text).toContain("Carry on from where you were");
+    expect(notices.filter((code) => code === "task_continues")).toHaveLength(1);
+    // Work had begun, so the button goes on from there; it never sends the list again.
+    expect(errors.at(-1)).toMatchObject({ code: "agent_error", reason: "ai-error", begun: true });
+  });
+
+  it("a step that was allowed and never ran is a break when nothing came after it (audit 3a)", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = newService(store, mailbox);
+    const notices: string[] = [];
+    service.on("event", (event) => {
+      if (event.type === "notice") notices.push(event.code);
+    });
+    await service.initialize();
+    await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+    const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+    await service.sendMessage({ botId: "meera-support", text: "step dropped last: do the list" });
+    await waitFor(() => rows().length === 2 && rows()[1]?.status === "failed");
+    expect(rows()[0]?.status).toBe("failed");
+    expect(rows()[1]?.text).toContain("Carry on from where you were");
+    expect(notices).toContain("task_continues");
+  });
+
+  it("the same line after the AI had gone on and answered changes nothing (audit 3a)", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = newService(store, mailbox);
+    await service.initialize();
+    await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+    const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+    await service.sendMessage({ botId: "meera-support", text: "step dropped early: do the list" });
+    await waitFor(() => ["completed", "failed"].includes(rows()[0]?.status ?? ""));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(rows().map((row) => row.status)).toEqual(["completed"]);
+  });
+
+  it("a step error the program got over is still a finished answer", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = newService(store, mailbox);
+    await service.initialize();
+    await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+    await service.sendMessage({ botId: "meera-support", text: "step slips: plain answer" });
+    const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+    await waitFor(() => ["completed", "failed"].includes(rows()[0]?.status ?? ""));
+    expect(rows().map((row) => row.status)).toEqual(["completed"]);
+  });
+
   it("stops an unused Gemini server, still shows the chat, and wakes it when needed", async () => {
     process.env.SAHKARMI_GEMINI_IDLE_MS = "500";
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
@@ -1868,6 +1934,25 @@ async function handle(message) {
       process.stderr.write("Agent run failed: executor run failed: MCP load failed for run-broken: connection closed\\n");
       update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "The MCP server 'run-broken' failed to initialize: EOF" } });
       await new Promise((resolve) => setTimeout(resolve, 200));
+      return write({ id, result: { stopReason: "end_turn" } });
+    }
+    // Google's program lost its own model in the middle: it says so only in its log, and ends as usual.
+    if (text.includes("step slips")) process.stderr.write("Step error encountered; flushing open tool calls\\n");
+    if (text.includes("step dropped")) {
+      const say = (words) => update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: words } });
+      say("Now the next one.");
+      update(sessionId, { sessionUpdate: "tool_call", toolCallId: "d1", title: "Schedule the next", kind: "read", status: "pending", rawInput: { n: 2 } });
+      await new Promise((resolve) => { const reqId = nextId++; waiting.set(reqId, resolve); write({ id: reqId, method: "session/request_permission", params: { sessionId, toolCall: { toolCallId: "d1", kind: "read", title: "Read invoices.csv", locations: [{ path: "invoices.csv" }] }, options: [{ optionId: "once", kind: "allow_once", name: "Yes" }, { optionId: "deny", kind: "reject_once", name: "No" }] } }); });
+      if (text.includes("early")) say(" All are scheduled.");
+      process.stderr.write("Permission prompt p1 was allowed but no execution step arrived; closing as failed (dropped step)\\n");
+      update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "d1", status: "failed" });
+      return write({ id, result: { stopReason: "end_turn" } });
+    }
+    if (text.includes("run breaks")) {
+      update(sessionId, { sessionUpdate: "tool_call", toolCallId: "r1", title: "Schedule the first", kind: "execute", status: "completed", rawInput: { n: 1 } });
+      process.stderr.write("received model response error: doRequest: error sending request: dial tcp 127.0.0.1:1: connectex: A connection attempt failed\\nStep error encountered; flushing open tool calls\\nAgent run fai");
+      process.stderr.write("led: executor run failed\\n");
+      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "The first two are scheduled." } });
       return write({ id, result: { stopReason: "end_turn" } });
     }
     if (text.includes("plain answer")) {

@@ -367,6 +367,7 @@ import {
   type ContinuationState,
   continuationNote,
   decideContinuation,
+  isAfterBreakNote,
   isContinuationText,
   taskOfNote,
 } from "./turn-continuation";
@@ -656,6 +657,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #stopCauses = new Map<string, TurnStopReason>();
   /** Per coworker: how often the current request was continued, and the open steps last seen. */
   readonly #continuations = new Map<string, ContinuationState>();
+  /** Coworkers whose current request was already taken up once after a break. */
+  readonly #afterBreaks = new Set<string>();
   /** Digest of each coworker's rules file at the start of its current turn. */
   readonly #instructionsHashes = new Map<string, string>();
   #continuationEnabled: () => boolean = () => true;
@@ -7410,7 +7413,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const { delivery, managedAttachments } = context;
     const botId = delivery.recipientBotId;
     this.#startingDeliveries.add(delivery.id);
-    if (!isContinuationText(delivery.text)) this.#continuations.delete(botId);
+    if (!isContinuationText(delivery.text)) {
+      this.#continuations.delete(botId);
+      this.#afterBreaks.delete(botId);
+    }
     try {
       await this.#mailbox.markStarting(delivery.id);
       this.#emitQueue(botId);
@@ -8343,7 +8349,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           // Told only if the second try is silent too (#recoverFailedTurn), or cannot be made.
           if (isPlainSilence(text) && !this.#compactingBots.has(botId)) return;
         }
-        this.#emitError(method === "error" ? "agent_error" : "agent_warning", text, botId);
+        const errorTurn =
+          getString(params, "turnId") ?? this.#snapshots.get(botId ?? "")?.activeTurnId;
+        const begun = Boolean(botId && this.#workBegun(botId, errorTurn ?? ""));
+        this.#emitError(method === "error" ? "agent_error" : "agent_warning", text, botId, begun);
         return;
       }
     }
@@ -8591,7 +8600,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       delivery !== null &&
       outcome === "completed" &&
       (await this.#repairBrokenFiles(botId, turnId, delivery.delivery));
-    if (delivery && outcome === "completed" && finalText && !repairing) {
+    // Tools used and not a word said: with plan steps open that is a stop too.
+    const wordless = !finalText && this.#usedTools(botId, turnId) && !this.#waitsForYes(botId);
+    if (delivery && outcome === "completed" && (finalText || wordless) && !repairing) {
       await this.#continueIfStopped(
         botId,
         turnId,
@@ -8635,7 +8646,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     } else if (isQuotaError(reason)) {
       await this.#recoverFromLimit(botId, delivery, reason);
     } else if (/allowed but no execution step arrived/i.test(reason)) {
-      // The owner said yes and the AI dropped the step (A13 point 21): run it again once.
+      // The owner said yes and the AI dropped the step (A13 point 21): work that had begun goes
+      // on from there, a message with nothing done yet runs again once.
+      if (await this.#continueAfterBreak(botId, turnId, delivery.delivery)) return false;
       if (!this.#approvedResent.has(delivery.delivery.id) && this.#canResend(delivery)) {
         const nextId = await this.#resend(botId, delivery, { delayMs: 500 });
         this.#approvedResent.add(nextId);
@@ -8693,14 +8706,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (!this.#continuationEnabled() || delivery.sender.kind !== "user") return false;
     // A team-run task or routine step has its own retries.
     if (delivery.origin === "team-run" || delivery.origin === "routine") return false;
-    if (isContinuationText(delivery.text) || this.#mailbox.nextQueued(botId)) return false;
-    if (!this.#usedTools(botId, turnId)) return false;
+    // Once for one request, also when a "[Continue]" note had started the turn that broke.
+    if (this.#afterBreaks.has(botId) || isAfterBreakNote(delivery.text)) return false;
+    if (this.#mailbox.nextQueued(botId)) return false;
+    if (!this.#workBegun(botId, turnId)) return false;
     await this.#mailbox.enqueue({
       sender: { kind: "user" },
       recipientBotIds: [botId],
       text: afterBreakNote(delivery.text),
       idempotencyKey: `after-break-${turnId}`,
     });
+    this.#afterBreaks.add(botId);
     this.emit("log", `${botId}: the AI broke off mid-task; continuing once`);
     this.#emit({
       type: "notice",
@@ -8733,6 +8749,21 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     this.emit("log", `${botId}: ${broken.length} new file(s) cannot be opened; asked to repair`);
     this.#emitQueue(botId);
     return true;
+  }
+
+  /** Of the whole request: a second try may break before its first tool. */
+  #workBegun(botId: string, turnId: string): boolean {
+    return (
+      this.#afterBreaks.has(botId) ||
+      this.#continuations.has(botId) ||
+      this.#usedTools(botId, turnId)
+    );
+  }
+
+  #waitsForYes(botId: string): boolean {
+    return (this.#approvals?.list() ?? []).some(
+      (approval) => approval.botId === botId && approval.status === "pending",
+    );
   }
 
   /** The turn did something already: running it again could do that twice. */
@@ -8814,6 +8845,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const previous = this.#continuations.get(botId) ?? null;
     const decision = decideContinuation({ finalText, plan, turnId, previous });
     if (!decision) return;
+    if (decision.kind === "stopped") {
+      // Waiting for the owner's yes is said by its own card.
+      if (this.#waitsForYes(botId)) return;
+      this.emit("log", `${botId} stopped with plan steps open; the owner is told`);
+      this.#emit({
+        type: "notice",
+        botId,
+        code: "work_stopped",
+        message: "The work stopped before it was finished. Press Resume to go on from there.",
+      });
+      return;
+    }
     const count = (previous?.count ?? 0) + 1;
     this.#continuations.set(botId, {
       count,
@@ -10738,7 +10781,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return result;
   }
 
-  #emitError(code: string, error: unknown, botId?: string): void {
+  #emitError(code: string, error: unknown, botId?: string, begun = false): void {
     const message = error instanceof Error ? error.message : String(error);
     this.#emit({
       type: "error",
@@ -10747,7 +10790,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       message,
       // The chat shows a plain line with one next step; the AI's own words are its details.
       ...(code === "agent_error" || code === "delivery_start_failed" || code === "empty_reply"
-        ? { reason: turnErrorReason(message) }
+        ? { reason: turnErrorReason(message), ...(begun ? { begun } : {}) }
         : {}),
     });
   }

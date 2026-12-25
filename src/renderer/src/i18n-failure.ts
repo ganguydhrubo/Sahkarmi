@@ -26,6 +26,10 @@ export const failureEn = {
     "This AI plan is too small for a coworker's task. Next step: pick another model or a bigger plan under Settings › AI & models.",
   failWhyToolServer:
     'A tool server could not start. Next step: fix it with "Test server" in Settings → MCP Servers.',
+  workStopped:
+    "The work stopped before it was finished. Press Resume and it goes on from where it was.",
+  goOnFromThere:
+    "Please go on from where you stopped. Look first at what is already done, and do not do it again.",
   failWhyAiError:
     "The AI stopped with an error. Next step: send the message again. The AI's own words are below.",
 };

@@ -887,6 +887,22 @@ describe("Message list", () => {
     ).toBeInTheDocument();
   });
 
+  it("work that had begun goes on from there: Resume, never the same message again (3b)", async () => {
+    const view = mount({
+      onFixFailure: vi.fn(),
+      messages: [
+        note("m1", "you", "Schedule the list"),
+        note("m2", "bot", "The work stopped.", { status: "Note", fix: "ai-error", resume: true }),
+      ],
+    });
+    expect(document.querySelectorAll(".message-fix")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    await waitFor(() => expect(view.onSendMessage).toHaveBeenCalled());
+    const sent = String(vi.mocked(view.onSendMessage).mock.calls[0]?.[0]);
+    expect(sent).toContain("from where you stopped");
+    expect(sent).not.toContain("Schedule the list");
+  });
+
   it("every failure reason shows its plain line and one fix; a silent AI also another model", async () => {
     const { TURN_ERROR_REASONS } = await import("../../../shared/turn-failure");
     for (const reason of TURN_ERROR_REASONS) {

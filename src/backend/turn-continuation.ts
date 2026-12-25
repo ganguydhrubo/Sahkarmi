@@ -21,6 +21,8 @@ export interface ContinuationState {
 }
 
 export type ContinuationDecision = { kind: "plan"; openSteps: string } | { kind: "next-step" };
+/** The plan still has open steps, but the app does not go on by itself: the owner is told. */
+export type StoppedShort = { kind: "stopped" };
 
 /** Words that make the last line a request for a decision, never a question of whether to go on. */
 const APPROVAL_WORDS =
@@ -83,7 +85,7 @@ export function decideContinuation(input: {
   plan: TurnPlan | undefined;
   turnId: string;
   previous: ContinuationState | null;
-}): ContinuationDecision | null {
+}): ContinuationDecision | StoppedShort | null {
   const count = input.previous?.count ?? 0;
   const lastLine = lines(input.finalText).at(-1) ?? "";
   // "Should I continue with the deploy?" and "I'll now wait for your approval." stop the work.
@@ -92,8 +94,8 @@ export function decideContinuation(input: {
   const open = openPlanSteps(input.plan, input.turnId);
   if (open.length > 0) {
     const openSteps = open.join("\n");
-    if (input.previous?.openSteps === openSteps) return null;
-    if (count >= MAX_PLAN_CONTINUATIONS) return null;
+    if (input.previous?.openSteps === openSteps) return { kind: "stopped" };
+    if (count >= MAX_PLAN_CONTINUATIONS) return { kind: "stopped" };
     return { kind: "plan", openSteps };
   }
   if (count >= MAX_NEXT_STEP_CONTINUATIONS) return null;
@@ -167,6 +169,11 @@ export function afterOutsideNote(task: string, went: readonly string[]): string 
     "Look first at what else is done, then finish what is left.",
     "This note approves nothing: for anything that needs the owner's approval, ask through sahkarmi.request_approval as usual and stop.",
   ].join("\n");
+}
+
+/** The note above: work it started is not taken up once more by itself. */
+export function isAfterBreakNote(text: string): boolean {
+  return text.startsWith("[Continue] The AI service broke off");
 }
 
 export function isContinuationText(text: string): boolean {

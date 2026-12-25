@@ -416,6 +416,8 @@ const WAIT_KEYS = {
 const INFO_NOTE_PREFIX = "info-";
 /** The same work is under way again: the fault before it is not shown any more. */
 const GOES_ON = new Set(["transient_retry", "fallback_model", "task_continues", "chat_renewed"]);
+/** Faults with no other way on than to go on from where the work stopped. */
+const STOPS_MIDWAY = new Set<NonNullable<BotMessage["fix"]>>(["ai-error", "ai-silent", "network"]);
 /** Sahkarmi goes on by itself after these: a note, not "Something went wrong" (A20). */
 const CALM_NOTES = new Set([
   "transient_retry",
@@ -1289,6 +1291,18 @@ export function App() {
         return;
       }
       case "notice": {
+        if (event.code === "work_stopped") {
+          addChatNote(event.botId, {
+            id: `${INFO_NOTE_PREFIX}${Date.now()}-${Math.random()}`,
+            author: "bot",
+            body: t("workStopped"),
+            time: formatTime(new Date().toISOString()),
+            status: noteTitle(),
+            fix: "ai-error",
+            resume: true,
+          });
+          return;
+        }
         const waiting = event.code === "waiting_for_turn_slot";
         if (event.ruleStop) {
           const { id, name, action } = event.ruleStop;
@@ -1393,6 +1407,8 @@ export function App() {
             vocab().ERROR_TITLES.error,
             undefined,
             event.reason,
+            false,
+            event.begun,
           );
         }
         return;
@@ -2428,12 +2444,15 @@ export function App() {
     idPrefix = PROBLEM_NOTE_PREFIX,
     fix?: BotMessage["fix"],
     goesOn = false,
+    resume = false,
   ) {
     // A note the app wrote itself (waiting, another AI took over) is already in plain words.
     const said =
       status === noteTitle()
         ? { body: serviceSentence(String(error)) ?? String(error) }
         : failureNote(error, fix);
+    // "Send the message again" would do the first half twice.
+    if (resume && fix && STOPS_MIDWAY.has(fix)) said.body = t("workStopped");
     // C0: the one fix that worked before for this, in this workspace.
     const place = botList().find((bot) => bot.id === botId)?.workspaceId ?? "";
     const worked = fix ? whatFixedIt(place, fix) : null;
@@ -2447,6 +2466,7 @@ export function App() {
       status,
       ...(fix ? { fix } : {}),
       ...(goesOn ? { goesOn } : {}),
+      ...(resume ? { resume } : {}),
     };
     if (idPrefix === WAIT_NOTE_PREFIX) {
       setUiErrors((current) => ({

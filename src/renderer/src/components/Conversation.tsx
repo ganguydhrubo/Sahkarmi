@@ -712,8 +712,11 @@ function MessageBody(props: {
                   }}
                 >
                   {t(
-                    fixOpened().has(props.message.id)
-                      ? "sendAgain"
+                    fixOpened().has(props.message.id) ||
+                      RESEND_FIXES.has(props.message.fix ?? "network")
+                      ? props.message.resume
+                        ? "resume"
+                        : "sendAgain"
                       : FIX_LABELS[props.message.fix ?? "ai-error"],
                   )}
                 </button>
@@ -1252,6 +1255,8 @@ const FIX_LABELS: Record<NonNullable<BotMessage["fix"]>, MessageKey> = {
   "plan-too-small": "fixOpenAi",
   "tool-server": "fixOpenMcp",
 };
+/** Sent for a fault's button: work that had begun goes on from there, the rest is sent again. */
+const wayOn = (fault: BotMessage, task: string) => (fault.resume ? t("goOnFromThere") : task);
 /** An own message that got no whole answer. */
 const BROKEN_OFF = new Set(["Failed", "Interrupted"]);
 const RESEND_FIXES = new Set<NonNullable<BotMessage["fix"]>>([
@@ -3747,7 +3752,9 @@ export function Conversation(props: ConversationProps) {
                                 );
                                 void props
                                   .onSwitchAi?.(botId, offer.provider)
-                                  .then(() => (last ? submitMessage(last.body) : undefined))
+                                  .then(() =>
+                                    last ? submitMessage(wayOn(message, last.body)) : undefined,
+                                  )
                                   .catch(() => undefined);
                               }}
                               onOtherModel={() => setActiveRightPanel("settings")}
@@ -3756,7 +3763,7 @@ export function Conversation(props: ConversationProps) {
                                   const last = props.messages.findLast(
                                     (item) => item.author === "you" && item.body.trim(),
                                   );
-                                  if (last) void submitMessage(last.body);
+                                  if (last) void submitMessage(wayOn(message, last.body));
                                   return;
                                 }
                                 setFixOpened((ids) => new Set(ids).add(message.id));
