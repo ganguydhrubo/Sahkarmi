@@ -2978,32 +2978,6 @@
   padding: 10px;
 }
 
-.rail-support-cta {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(145deg, #ff8a5b, #f0476a);
-  padding: 0 16px;
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 6px 16px rgb(240 71 106 / 0.3);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.rail-support-cta:hover,
-.rail-support-cta:focus-visible {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgb(240 71 106 / 0.4);
-}
-
 /* ------------------------------------------------------------------------------------------
    Depth. Cards across the app sat flat on the page. They now rest on a soft shadow and lift a
    little under the pointer, and the main action on a card is a filled button.
@@ -3068,7 +3042,6 @@
 @media (prefers-reduced-motion: reduce) {
   .marketplace-card,
   .home-starter,
-  .rail-support-cta,
   .simple-rail-place.rail-support-place .rail-nav-icon {
     transition: none;
     transform: none;

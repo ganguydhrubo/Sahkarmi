@@ -2979,7 +2979,7 @@ function SimpleNavigation(props: NavigationProps) {
         <button
           type="button"
           role="menuitem"
-          class="simple-more-item rail-community-item rail-support-cta"
+          class="simple-more-item rail-community-item"
           onClick={() => {
             setCommunityOpen(false);
             noteLink("sponsor");

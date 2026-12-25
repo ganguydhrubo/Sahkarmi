@@ -147,6 +147,7 @@ import { PanelResizer, readPanelWidth, savePanelWidth } from "./PanelResizer";
 import { PinnedMessages } from "./PinnedMessages";
 import { PlanCard } from "./PlanCard";
 import { ProviderModelPicker } from "./ProviderModelPicker";
+import { paneCovered, watchPaneCover } from "./pane-cover";
 import { RichMarkdown } from "./RichMarkdown";
 import {
   type CadenceDraft,
@@ -219,34 +220,6 @@ const BROWSER_COMPACT_STORAGE_KEY = "sahkarmi:browser-compact";
  * otherwise at most this often. Every 2.5 s, whatever the page did, cost the app CPU for nothing.
  */
 const BROWSER_PREVIEW_REFRESH_MS = 10_000;
-/**
- * Floating surfaces that can lie over the browser page: dialogs (with their backdrop), menus,
- * pickers and tooltips. Found on the page, so every pop-up counts, whoever built it.
- */
-const PANE_COVER =
-  '.dlg-backdrop, .tour-veil, .sk-surface, [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"]';
-
-/** True when a pop-up lies over `area`. A dimming backdrop covers the whole window. */
-function paneCovered(area: Element): boolean {
-  const box = area.getBoundingClientRect();
-  for (const element of document.querySelectorAll(PANE_COVER)) {
-    if (area.contains(element)) continue;
-    if (element.matches(".dlg-backdrop, .tour-veil")) return true;
-    const cover = element.getBoundingClientRect();
-    if (
-      cover.width > 0 &&
-      cover.height > 0 &&
-      cover.left < box.right &&
-      cover.right > box.left &&
-      cover.top < box.bottom &&
-      cover.bottom > box.top
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /**
  * C3: a check-in is the app's own question to the coworker, so the question never shows; the
  * answer shows only when something needs the person.
@@ -2620,25 +2593,15 @@ export function Conversation(props: ConversationProps) {
   // The native page is painted above the whole window, so a dialog or menu over it would be
   // cut. While one is open over the page, show a still picture and hide the live view; the
   // coworkers keep using the page meanwhile. On close the effect below places it again.
-  const [coverChange, setCoverChange] = createSignal(0);
+  const [covered, setCovered] = createSignal(false);
   createEffect(() => {
-    if (!browserLive()) return;
-    // Only while the page is on screen: a pop-up opening or closing anywhere is checked.
-    const observer = new MutationObserver((records) => {
-      for (const record of records) {
-        for (const node of [...record.addedNodes, ...record.removedNodes]) {
-          if (
-            node instanceof Element &&
-            (node.matches(PANE_COVER) || node.querySelector(PANE_COVER))
-          ) {
-            setCoverChange((count) => count + 1);
-            return;
-          }
-        }
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    onCleanup(() => observer.disconnect());
+    if (!browserLive()) {
+      setCovered(false);
+      return;
+    }
+    onCleanup(
+      watchPaneCover(() => setCovered(browserSurface ? paneCovered(browserSurface) : false)),
+    );
   });
   // Another coworker's page: its picture is taken fresh.
   createEffect(
@@ -2652,40 +2615,28 @@ export function Conversation(props: ConversationProps) {
     ),
   );
   createEffect(() => {
-    coverChange();
-    const live = browserLive();
     const botId = props.bot?.id;
-    if (!live) {
+    if (!covered()) {
       setPaneHidden(false);
       setPaneStill(null);
       return;
     }
     let cancelled = false;
-    const frame = requestAnimationFrame(() => {
-      if (cancelled || !browserSurface) return;
-      if (!paneCovered(browserSurface)) {
-        setPaneHidden(false);
-        setPaneStill(null);
-        return;
-      }
-      if (paneHidden()) return;
-      const tabId = activeBrowserTab()?.id;
-      // A coworker's step can hold the page for a while: never let the dialog wait for it.
-      const picture = tabId
-        ? Promise.race([
-            Promise.resolve(window.sahkarmi.browser.preview(tabId)).catch(() => null),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), PANE_STILL_WAIT_MS)),
-          ])
-        : Promise.resolve(null);
-      void picture.then((image) => {
-        if (cancelled || props.bot?.id !== botId) return;
-        setPaneStill(image ?? (tabId ? browserPreviews()[tabId] : undefined) ?? null);
-        setPaneHidden(true);
-      });
+    const tabId = untrack(activeBrowserTab)?.id;
+    // A coworker's step can hold the page for a while: never let the dialog wait for it.
+    const picture = tabId
+      ? Promise.race([
+          Promise.resolve(window.sahkarmi.browser.preview(tabId)).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), PANE_STILL_WAIT_MS)),
+        ])
+      : Promise.resolve(null);
+    void picture.then((image) => {
+      if (cancelled || props.bot?.id !== botId) return;
+      setPaneStill(image ?? (tabId ? browserPreviews()[tabId] : undefined) ?? null);
+      setPaneHidden(true);
     });
     onCleanup(() => {
       cancelled = true;
-      cancelAnimationFrame(frame);
     });
   });
 

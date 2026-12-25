@@ -348,6 +348,48 @@ describe("Conversation header", () => {
     expect(document.querySelector(".browser-surface .browser-still")).toBeNull();
   });
 
+  it("hides the live page under a sheet that is always there and only switched on (3o I)", async () => {
+    mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
+    const sheet = document.createElement("div");
+    sheet.setAttribute("role", "menu");
+    sheet.className = "simple-more-menu";
+    sheet.style.display = "none";
+    const surfaceBox = { left: 600, right: 1000, top: 100, bottom: 700, width: 400, height: 600 };
+    let sheetBox = { left: 300, right: 800, top: 200, bottom: 500, width: 500, height: 300 };
+    const boxes = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const box = this === sheet ? sheetBox : surfaceBox;
+      return { ...box, x: box.left, y: box.top, toJSON: () => box } as DOMRect;
+    });
+    document.body.append(sheet);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: t("showBrowser") }));
+      const visibility = vi.mocked(bridge.browser.setVisible);
+      const shown = () =>
+        waitFor(() =>
+          expect(visibility).toHaveBeenLastCalledWith(expect.objectContaining({ visible: true })),
+        );
+      await shown();
+      sheet.style.display = "";
+      sheet.classList.add("simple-more-open");
+      await waitFor(() => expect(visibility).toHaveBeenLastCalledWith({ visible: false }));
+      // Still open, but it moved away from the page.
+      sheetBox = { ...sheetBox, left: 0, right: 500 };
+      sheet.setAttribute("style", "left: 0");
+      await shown();
+      // And back over it, then closed by its class alone.
+      sheetBox = { ...sheetBox, left: 300, right: 800 };
+      sheet.setAttribute("style", "left: 300px");
+      await waitFor(() => expect(visibility).toHaveBeenLastCalledWith({ visible: false }));
+      sheet.style.display = "none";
+      await shown();
+    } finally {
+      sheet.remove();
+      boxes.mockRestore();
+    }
+  });
+
   it("puts the browser over the whole window in full screen; Esc or the button restores it", () => {
     mount({ browserTabs: [page("t1")], activeBrowserTabId: "t1" });
     fireEvent.click(screen.getByRole("button", { name: t("showBrowser") }));
