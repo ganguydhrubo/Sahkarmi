@@ -136,3 +136,10 @@ keyframes vt-rise  # A7 (24 Dec): the new screen alone rises (view-transition.ts
 .tour-card-actions button:not(.button-primary):hover  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
 .tour-card-spacer  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
 :root[data-support-strip] .app-frame-column-nav .help-panel  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.column-nav-footer) .simple-rail-place .rail-badge  # 3o F (25 Dec): one rule for the count badge at each width of the rail
+.app-frame-column-nav .column-nav-footer .rail-badge  # 3o F (25 Dec): one rule for the count badge at each width of the rail
+.app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .rail-badge  # 3o F (25 Dec): one rule for the count badge at each width of the rail
+.simple-rail .rail-badge  # 3o F (25 Dec): one rule for the count badge at each width of the rail
+.app-frame-column-nav .left-rail .simple-rail-places .rail-badge  # 3o F (25 Dec): one rule for the count badge at each width of the rail
+.app-frame-column-nav .left-rail:not(.rail-places-compact) .simple-rail-places .simple-rail-place .rail-badge  # 3o F (25 Dec): one rule for the count badge at each width of the rail
+.app-frame-column-nav .column-nav-footer > .simple-rail-place > .rail-badge  # 3o F (25 Dec): one rule for the count badge at each width of the rail

@@ -828,10 +828,34 @@
   color: var(--text-primary);
 }
 
+/* The count badge of the rail, one rule for each width (3o F, 25 Dec). With words it stands in the
+   row, after the word: never over the icon, nothing to cut it. */
 .simple-rail-place .rail-badge {
+  flex: none;
+  width: max-content;
+  min-width: 17px;
+  height: 17px;
+  /* Close to the word, so that "Approvals" and "99+" share the narrow row without a broken word. */
+  margin-inline: auto 0;
+  padding: 0 3px;
+  font-size: 10px;
+  letter-spacing: -0.02em;
+}
+
+.simple-rail-place > span:not(.rail-badge):has(+ .rail-badge) {
+  margin-inline-end: -7px;
+}
+
+/* Icons only: at the icon's upper corner, wholly inside the box, so its top is never cut. */
+:is(.simple-rail, .rail-places-compact .simple-rail-places) .simple-rail-place .rail-badge {
   position: absolute;
-  top: 4px;
-  inset-inline-end: 14px;
+  z-index: 1;
+  top: 0;
+  inset-inline-start: 52%;
+  min-width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0 3px;
 }
 
 .simple-rail-more {
@@ -1142,10 +1166,6 @@
   overflow-wrap: anywhere;
   white-space: normal;
   translate: 0 2px;
-}
-
-.simple-rail-place .rail-badge {
-  overflow: visible;
 }
 
 /* The click-away layer behind the voice box is a soft dim, never a solid sheet over the app. */
@@ -4643,13 +4663,6 @@ time,
   font-weight: 650;
 }
 
-:is(.column-nav, .column-nav-footer) .simple-rail-place .rail-badge {
-  position: static;
-  margin-inline-start: auto;
-  border: 0;
-  box-shadow: none;
-}
-
 .column-team-label {
   margin: 6px 0 2px;
   border-top: 1px solid var(--border);
@@ -5394,6 +5407,11 @@ time,
   height: 18px;
 }
 
+/* The three dots: without a colour of their own they stay black, also on a dark page. */
+.column-team-add circle {
+  fill: currentColor;
+}
+
 .hub-tab-icon {
   width: 17px;
   height: 17px;
@@ -6011,12 +6029,6 @@ time,
   white-space: nowrap;
 }
 
-.app-frame-column-nav .column-nav-footer .rail-badge {
-  position: absolute;
-  top: 2px;
-  inset-inline-end: 2px;
-}
-
 /* Places are compact rows, so the team gets the room. */
 .app-frame-column-nav .left-rail .simple-rail-places .simple-rail-place {
   min-height: 36px;
@@ -6123,20 +6135,6 @@ time,
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* The icon is 26 px wide: the badge starts at its middle and grows outward, above the icon, so
-   "12" and "99+" are never cut or cover the shield (owner's point 8 at 4x, 20 Dec). */
-.app-frame-column-nav .left-rail.rail-places-compact .simple-rail-places .rail-badge {
-  position: absolute;
-  top: -6px;
-  inset-inline-start: 45%;
-  width: max-content;
-  margin: 0;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  font-size: 10px;
 }
 
 /* The icons share the row: on a short window a rule made them 36 px that never shrink, and the
@@ -6518,12 +6516,6 @@ time,
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.simple-rail .rail-badge {
-  position: absolute;
-  top: 3px;
-  inset-inline-end: 6px;
 }
 
 .simple-rail .rail-support-place,
@@ -6974,21 +6966,6 @@ time,
     margin: 0;
   }
 
-  .app-frame-column-nav .left-rail .simple-rail-places .rail-badge {
-    top: -4px;
-    inset-inline-end: -8px;
-    margin: 0;
-    min-width: 14px;
-    height: 14px;
-    border: 0;
-    border-radius: 999px;
-    padding: 0 3px;
-    font-size: 9px;
-    font-weight: 700;
-    line-height: 14px;
-    box-sizing: border-box;
-  }
-
   /* Search looks like its neighbours: no card, no border; the same hover tint. */
   .app-frame-column-nav .left-rail .column-nav > .column-search {
     border: 0;
@@ -7175,30 +7152,6 @@ html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::af
   .simple-rail-place
   > span:not(.rail-badge) {
   translate: none;
-}
-
-/* The count sits on the icon's corner, so the word keeps the whole width. */
-.app-frame-column-nav
-  .left-rail:not(.rail-places-compact)
-  .simple-rail-places
-  .simple-rail-place
-  .rail-badge {
-  position: absolute;
-  top: -1px;
-  inset-inline: 13px auto;
-  width: max-content;
-  min-width: 15px;
-  height: 15px;
-  margin: 0;
-  padding: 0 3px;
-  font-size: 10px;
-  line-height: 15px;
-}
-
-/* In the foot the icon has no fixed place, so the count stands after its word, never over it. */
-.app-frame-column-nav .column-nav-footer > .simple-rail-place > .rail-badge {
-  position: static;
-  margin: 0;
 }
 
 /* The whole box shows the focus (above): a second ring round the text alone cut through it. */

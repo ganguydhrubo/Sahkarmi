@@ -262,6 +262,19 @@ describe("coworker actions menu", () => {
     expect(row(/Ravi Ledger/).classList.contains("bot-row-menu-open")).toBe(true);
   });
 
+  it("gives every item one outlined icon, so all words start on one edge", () => {
+    mount({ onShareBot: vi.fn(), onMarkUnread: vi.fn(), onSetBotMuted: vi.fn() });
+    fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 60, clientY: 70 });
+    const items = [...screen.getByRole("menu").querySelectorAll('[role="menuitem"]')];
+    expect(items.length).toBeGreaterThan(7);
+    for (const item of items) {
+      const icons = [...item.querySelectorAll("svg")];
+      expect(icons, item.textContent ?? "").toHaveLength(1);
+      // Without this class an icon falls back to a big solid black shape.
+      expect(icons[0]?.classList.contains("bot-context-icon"), item.textContent ?? "").toBe(true);
+    }
+  });
+
   it("keeps the menu inside the window", () => {
     mount();
     fireEvent.contextMenu(row(/Ravi Ledger/), { clientX: 99_999, clientY: 99_999 });

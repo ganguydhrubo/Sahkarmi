@@ -565,14 +565,6 @@ function RailStateIcon(props: { tone: RailTone }) {
   );
 }
 
-function ChatIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 20 20">
-      <path d="M4 4.5h12v8.5H9.5l-3.5 3v-3H4Z" />
-    </svg>
-  );
-}
-
 function RailSearchIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" class="rail-nav-icon">
@@ -2288,7 +2280,7 @@ export function Sidebar(props: SidebarProps) {
                         role="menuitem"
                         onClick={() => closeThen((botId) => props.onSelectBot(botId))}
                       >
-                        <ChatIcon />
+                        <MenuGlyph d={MENU_GLYPHS.chat} />
                         <span>{t("cwOpenChat")}</span>
                       </button>
                       <button
@@ -2305,6 +2297,7 @@ export function Sidebar(props: SidebarProps) {
                           role="menuitem"
                           onClick={() => closeThen((botId) => props.onShareBot?.(botId))}
                         >
+                          <MenuGlyph d={MENU_GLYPHS.share} />
                           <span>{t("packShare")}</span>
                         </button>
                       </Show>
@@ -2334,6 +2327,7 @@ export function Sidebar(props: SidebarProps) {
                           )
                         }
                       >
+                        <MenuGlyph d={MENU_GLYPHS.up} />
                         <span>{t("moveUp")}</span>
                       </button>
                       <button
@@ -2349,6 +2343,7 @@ export function Sidebar(props: SidebarProps) {
                           )
                         }
                       >
+                        <MenuGlyph d={MENU_GLYPHS.down} />
                         <span>{t("moveDown")}</span>
                       </button>
                       <Show when={props.onMarkUnread}>
@@ -2466,6 +2461,7 @@ export function Sidebar(props: SidebarProps) {
                       requestAnimationFrame(() => folderInput?.focus());
                     }}
                   >
+                    <MenuGlyph d={MENU_GLYPHS.newFolder} />
                     <span>{t("newFolderInside")}</span>
                   </button>
                 </Show>
@@ -2482,6 +2478,7 @@ export function Sidebar(props: SidebarProps) {
                     requestAnimationFrame(() => folderInput?.focus());
                   }}
                 >
+                  <MenuGlyph d={MENU_GLYPHS.rename} />
                   <span>{t("renameFolder")}</span>
                 </button>
                 <button
@@ -2491,6 +2488,7 @@ export function Sidebar(props: SidebarProps) {
                     void runFolderAction(() => props.onReorderFolder?.(menu().folderId, "up"))
                   }
                 >
+                  <MenuGlyph d={MENU_GLYPHS.up} />
                   <span>{t("moveUp")}</span>
                 </button>
                 <button
@@ -2500,6 +2498,7 @@ export function Sidebar(props: SidebarProps) {
                     void runFolderAction(() => props.onReorderFolder?.(menu().folderId, "down"))
                   }
                 >
+                  <MenuGlyph d={MENU_GLYPHS.down} />
                   <span>{t("moveDown")}</span>
                 </button>
                 <Show when={folder()?.parentId}>
@@ -2515,6 +2514,7 @@ export function Sidebar(props: SidebarProps) {
                       )
                     }
                   >
+                    <MenuGlyph d={MENU_GLYPHS.moveOut} />
                     <span>{t("moveOutOfFolder")}</span>
                   </button>
                 </Show>

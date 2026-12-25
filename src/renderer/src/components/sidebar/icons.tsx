@@ -115,5 +115,12 @@ export const MENU_GLYPHS = {
   mute: "M4 8h3l4-3v10l-4-3H4z M14 8l4 4 M18 8l-4 4",
   unmute: "M4 8h3l4-3v10l-4-3H4z M14 7.5a3.5 3.5 0 0 1 0 5",
   folder: "M3 6h5l2 2h7v8H3z",
+  chat: "M4 4.5h12v8.5H9.5l-3.5 3v-3H4z",
+  share: "M10 12.5V3.5 M6.5 7 10 3.5 13.5 7 M4 11.5v5h12v-5",
+  up: "M10 16V4.5 M5.5 9 10 4.5 14.5 9",
+  down: "M10 4v11.5 M5.5 11 10 15.5 14.5 11",
+  newFolder: "M3 6h5l2 2h7v8H3z M10 10v4 M8 12h4",
+  rename: "M4 16l1-3.7L13 4.3l2.7 2.7L7.7 15z",
+  moveOut: "M3 9V6h5l2 2h7v8H9 M8 12.5H2.5 M5 10l-2.5 2.5L5 15",
   clear: "M5 6h10 M8 6V4h4v2 M6 6l1 10h6l1-10",
 };
