@@ -1570,7 +1570,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         const previous = turn.tools.get(toolCallId);
         const status = toolStatus(getString(update, "status")) ?? previous?.status ?? "inProgress";
         const item: ThreadItem = {
-          id: `tool:${toolCallId}`,
+          id: `tool:${turn.id}:${toolCallId}`,
           type: "toolUse",
           tool: getString(update, "title") ?? previous?.tool ?? getString(update, "kind") ?? "tool",
           arguments: update.rawInput ?? previous?.arguments ?? null,

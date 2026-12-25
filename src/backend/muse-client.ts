@@ -602,7 +602,7 @@ export class MuseClient extends EventEmitter<ClientEvents> {
     if (kind !== "toolCall") return;
     const status = getString(item, "status") ?? (done ? "completed" : "inProgress");
     const tool: ThreadItem = {
-      id: `tool:${itemId}`,
+      id: `tool:${turn.id}:${itemId}`,
       type: "toolUse",
       tool: getString(item, "tool") ?? getString(item, "displayLabel") ?? "tool",
       arguments: parseArgs(getString(item, "args")),

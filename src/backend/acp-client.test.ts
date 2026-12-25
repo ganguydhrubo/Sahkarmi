@@ -1570,6 +1570,26 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     expect(errors.at(-1)).toMatchObject({ code: "agent_error", reason: "ai-error", begun: true });
   });
 
+  it("an AI that counts its steps from one again is still seen to have begun (3b)", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = newService(store, mailbox);
+    await service.initialize();
+    await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+    const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+    for (const [text, count] of [
+      ["run breaks: do the list", 2],
+      ["run breaks: do the next list", 4],
+    ] as const) {
+      await service.sendMessage({ botId: "meera-support", text });
+      await waitFor(() => rows().length === count && rows().at(-1)?.status === "failed");
+    }
+    expect(rows().at(-1)?.text).toContain("Carry on from where you were");
+    const { messages } = await service.readConversation("meera-support");
+    const steps = messages.filter((message) => message.itemType === "toolCall" || message.tool);
+    expect(new Set(steps.map((step) => step.turnId)).size).toBeGreaterThanOrEqual(2);
+  });
+
   it("a step that was allowed and never ran is a break when nothing came after it (audit 3a)", async () => {
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
     const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
