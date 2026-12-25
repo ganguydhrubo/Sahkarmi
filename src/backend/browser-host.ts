@@ -181,6 +181,10 @@ const CHANGING_ACTIONS = new Set<BrowserAction["type"]>([
 ]);
 const OWNER_INPUT = new Set(["mouseDown", "keyDown", "rawKeyDown", "char"]);
 /** Actions that leave unsaved input in the page. */
+/** How long saving an open file may take before the coworker is told to look later. */
+const PAGE_SAVE_LIMIT_MS = 90_000;
+/** Apart from the page's scripts and from the other watchers of the app. */
+const HELP_WORLD_ID = 4713;
 const TYPING_ACTIONS = new Set<BrowserAction["type"]>(["type", "key", "paste", "upload"]);
 
 /**
@@ -2186,6 +2190,9 @@ export class BrowserHost implements CoworkerBrowser {
       this.#syncAttachedView();
       this.#emitChanged();
     });
+  /** Pages being saved as a file: told of their download when it begins. */
+  readonly #pageSaves = new Map<WebContents, (item: Electron.DownloadItem, path: string) => void>();
+
     contents.once("render-process-gone", () => {
       if (this.#destroyed || !mine()) return;
       if (crashGuardOn()) this.#crashGuard.noteCrash(siteOfPage(currentTabUrl(tab)), Date.now());
@@ -2198,6 +2205,10 @@ export class BrowserHost implements CoworkerBrowser {
     });
     contents.on("did-stop-loading", () => {
       if (mine()) this.#emitChanged();
+    if (contents) {
+      this.#pageSaves.get(contents)?.(item, savePath);
+      this.#pageSaves.delete(contents);
+    }
     });
     contents.on("did-finish-load", () => {
       if (mine() && crashGuardOn()) {
@@ -2395,6 +2406,36 @@ export class BrowserHost implements CoworkerBrowser {
       // Element refs from before are not trusted after a sign-in step.
       tab.revision += 1;
     });
+  /**
+   * Saves the file a tab shows (a PDF, a picture) as a download: the browser's own viewer has no
+   * button a coworker can press. The usual download rules, folder and safe name apply.
+   */
+  async savePage(tabId: string): Promise<SavedPage> {
+    return this.#enqueue(tabId, async (tab) => {
+      const contents = (await this.#wakeLoaded(tab)).webContents;
+      const url = contents.getURL();
+      if (!/^https?:/i.test(url)) throw new Error("Only a file from a web address can be saved.");
+      if (this.#pageSaves.has(contents)) throw new Error("This page is being saved already.");
+      try {
+        return await withTimeout(
+          new Promise<SavedPage>((resolve, reject) => {
+            this.#pageSaves.set(contents, (item, path) => {
+              item.once("done", (_event, state) => {
+                if (state === "completed") resolve({ path, bytes: item.getReceivedBytes() });
+                else reject(new Error("The file was not saved: the download did not finish."));
+              });
+            });
+            contents.downloadURL(url);
+          }),
+          PAGE_SAVE_LIMIT_MS,
+          "The file is not saved yet. Look in your Downloads folder in a minute.",
+        );
+      } finally {
+        this.#pageSaves.delete(contents);
+      }
+    });
+  }
+
   }
 
   /** Where a coworker's downloads go: its own workspace's folder. */
@@ -2749,9 +2790,16 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   teachingCount?(): number | null;
   /** The owner typed an address: load it in this tab, keeping its Back history. Null: no such tab. */
   openInTab?(tabId: string, url: string): Promise<BrowserTab | null>;
+  /** Saves the file a tab shows into its coworker's downloads folder (the built-in browser). */
+  savePage?(tabId: string): Promise<SavedPage>;
   setVisible(input: BrowserVisibilityInput): Promise<void>;
   handleDynamicTool(params: DynamicToolCallParams): Promise<DynamicToolResult>;
   describeTarget(tabId: string, ref: string | null): { label: string; url: string };
+export interface SavedPage {
+  path: string;
+  bytes: number;
+}
+
   /** A picture of a page for the owner's page cards; null when it cannot be taken. */
   preview(tabId: string): Promise<string | null>;
   destroy(): Promise<void>;

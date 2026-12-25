@@ -1587,6 +1587,97 @@ describe("the built-in browser", () => {
     expect(download("").savePath).toMatch(/download-\d+$/);
   });
 
+  it("notices the owner's own work on a page a coworker asked about (3o G)", async () => {
+    const before = BrowserHost.HELP_LOOK_MS;
+    BrowserHost.HELP_LOOK_MS = 5;
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now");
+    try {
+      const { browser } = make();
+      const asked = await browser.open("https://site.test/login", null, "maya");
+      const contents = lastView().webContents;
+      const other = await browser.open("https://news.test/", null, "maya");
+      const otherContents = lastView().webContents;
+      let secret = true;
+      Object.assign(contents, {
+        executeJavaScriptInIsolatedWorld: async () => ({ secret, fileChosen: false }),
+      });
+      const heard: string[] = [];
+      browser.onOwnerHelp((tabId, step) => heard.push(`${tabId === asked.id} ${step}`));
+      browser.setAskedTabs([asked.id]);
+      await browser.activate(asked.id);
+      await browser.setVisible({
+        visible: true,
+        bounds: { x: 0, y: 0, width: 800, height: 600 },
+      });
+      const looks = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+      otherContents.emit("input-event", {}, { type: "mouseDown" });
+      expect(other.id).not.toBe(asked.id);
+      expect(heard).toEqual([]);
+      contents.emit("input-event", {}, { type: "mouseMove" });
+      expect(heard).toEqual([]);
+      contents.emit("input-event", {}, { type: "keyDown" });
+      expect(heard).toEqual(["true began"]);
+
+      // Half a password, and a long pause: nothing is handed back.
+      clock.mockReturnValue(start + 600_000);
+      await looks();
+      expect(heard).toEqual(["true began"]);
+      // Signed in, the page moved on, and the owner's hands are still.
+      secret = false;
+      await contents.loadURL("https://site.test/home");
+      await looks();
+      expect(heard).toEqual(["true began", "true done"]);
+      await looks();
+      expect(heard).toHaveLength(2);
+    } finally {
+      clock.mockRestore();
+      BrowserHost.HELP_LOOK_MS = before;
+    }
+  });
+
+  it("saves the file a tab shows into its coworker's folder (fault 15)", async () => {
+    const { browser, downloads } = make();
+    const tab = await browser.open("https://files.test/bill.pdf", null, "maya");
+    const view = lastView();
+    const shared = sessionOf("persist:sahkarmi-browser");
+    let done: (event: unknown, state: string) => void = () => undefined;
+    let end = "completed";
+    const downloadURL = vi.fn(() => {
+      done = () => undefined;
+      const item = {
+        getFilename: () => "bill.pdf",
+        setSavePath: vi.fn(),
+        once: (_event: string, listener: typeof done) => {
+          const before = done;
+          done = (event, state) => {
+            before(event, state);
+            listener(event, state);
+          };
+        },
+        getURL: () => "https://files.test/bill.pdf",
+        getState: () => "progressing",
+        getReceivedBytes: () => 2_048,
+        pause: vi.fn(),
+        resume: vi.fn(),
+        cancel: vi.fn(),
+        canResume: () => true,
+      };
+      shared.emit("will-download", {}, item, view.webContents);
+      setTimeout(() => done({}, end), 0);
+    });
+    Object.assign(view.webContents, { downloadURL });
+    await expect(browser.savePage(tab.id)).resolves.toEqual({
+      path: join(downloads, "bill.pdf"),
+      bytes: 2_048,
+    });
+    expect(downloadURL).toHaveBeenCalledWith("https://files.test/bill.pdf");
+    // A download that is refused or breaks off is an error, never "saved".
+    end = "cancelled";
+    await expect(browser.savePage(tab.id)).rejects.toThrow("The file was not saved");
+  });
+
   it("brings back saved tabs asleep, with their owners and the shown tab", async () => {
     const folder = freshFolder();
     const statePath = join(folder, "browser-tabs.json");
