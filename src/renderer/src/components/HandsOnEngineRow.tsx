@@ -4,6 +4,7 @@ import type {
   HandsOnShortcutState,
   PermissionPolicyState,
 } from "../../../shared/ipc";
+import { openDiveOn } from "../../../shared/open-dive";
 import { errorText } from "../failure-note";
 import { sizeLabel } from "../live-voice";
 import { appNote } from "./app-note-words";
@@ -26,6 +27,7 @@ export default function HandsOnEngineRow(props: {
   const [shortcut, setShortcut] = createSignal<HandsOnShortcutState | null>(null);
   const [recording, setRecording] = createSignal(false);
   onMount(() => {
+    if (!openDiveOn()) return;
     void window.sahkarmi.live
       ?.shortcut?.()
       .then(setShortcut)

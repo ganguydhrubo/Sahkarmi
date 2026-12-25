@@ -53,6 +53,7 @@ import type {
 import { DEFAULT_MODEL_FOR_PROVIDER, PROVIDER_LABELS, providerForModel } from "../../shared/ipc";
 import type { MarketplaceAgent } from "../../shared/marketplace";
 import type { MemoryCrowd } from "../../shared/memory-crowd";
+import { openDiveOn } from "../../shared/open-dive";
 import type { Pack, PackSource } from "../../shared/pack";
 import type { PracticeJob, ReadyJob } from "../../shared/ready-jobs";
 import { vocab } from "./activity-vocab";
@@ -123,7 +124,7 @@ import {
   settleWelcomeForExistingUser,
   welcomeEligible,
 } from "./onboarding";
-import { createOpenDiveHost } from "./open-dive-host";
+import { openDiveHost } from "./open-dive-host";
 import { listOwnerAsks, needsYouTotal } from "./owner-asks";
 import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
@@ -1758,7 +1759,7 @@ export function App() {
   }
 
   // Open Dive runs in its own pop-up window; this window tells it what it must know (B0).
-  const openDive = createOpenDiveHost({
+  const openDive = openDiveHost({
     bots: botList,
     activeBotId,
     messages: (botId) => liveMessages()[botId] ?? [],
@@ -3075,7 +3076,7 @@ export function App() {
         void updateBot(botId, { notifications: !muted }).catch(() => undefined);
       },
       createCoworker: () => setNamingCoworker(true),
-      startLive: () => openDive.open(),
+      startLive: openDiveOn() ? () => openDive.open() : undefined,
       toggleSidebar: () => setSidebarCollapsed(!leftPanelCollapsed()),
       startTour,
       checkUpdates: () => {
@@ -3181,7 +3182,7 @@ export function App() {
                   selectBot(botId);
                   focusComposer();
                 }}
-                onHandsOn={(botId) => openDive.open(botId)}
+                onHandsOn={openDiveOn() ? (botId) => openDive.open(botId) : undefined}
                 onCreateBot={() => setNamingCoworker(true)}
                 onEditBot={editBot}
                 onMarkUnread={markUnread}

@@ -224,6 +224,7 @@ import {
 import { localFilePath } from "../shared/local-file";
 import { MARKETPLACE_SKILLS } from "../shared/marketplace";
 import { needsSecondLook } from "../shared/money-at-stake";
+import { openDiveOn } from "../shared/open-dive";
 import { ownAiPreset } from "../shared/own-ai-presets";
 import { performanceReport } from "../shared/performance";
 import {
@@ -267,6 +268,7 @@ import {
   exportSahkarmiData,
   readStorageUsage,
 } from "./maintenance-service";
+import { handleCall } from "./open-dive-ipc";
 import { packPathIn, registerPackIpc } from "./packs";
 import { type PhoneChannels, setUpPhoneChannels } from "./phone-channels";
 import { detectRealtimeModel } from "./realtime-models";
@@ -1905,7 +1907,7 @@ function registerIpcHandlers(
     };
   };
   handleTrusted(IPC_CHANNELS.liveStatus, () => liveStatus());
-  handleTrusted(IPC_CHANNELS.liveStart, async () => {
+  handleCall(IPC_CHANNELS.liveStart, async () => {
     // Live keeps listening while the owner works in other apps: a hidden Sahkarmi window is
     // otherwise throttled, and its microphone ran at about two thirds of real time.
     if (mainWindow && !mainWindow.isDestroyed())
@@ -2038,8 +2040,8 @@ function registerIpcHandlers(
         ? [{ connectionId: connection.id, provider: connection.preset, name: connection.name }]
         : [],
     );
-  handleTrusted(IPC_CHANNELS.liveRealtimeOptions, () => realtimeOptions());
-  handleTrusted(IPC_CHANNELS.liveRealtimeStart, async (connectionId: unknown, botName: unknown) => {
+  handleCall(IPC_CHANNELS.liveRealtimeOptions, () => realtimeOptions());
+  handleCall(IPC_CHANNELS.liveRealtimeStart, async (connectionId: unknown, botName: unknown) => {
     const option = realtimeOptions().find(
       (candidate) => candidate.connectionId === requireString(connectionId, "connectionId"),
     );
@@ -2095,13 +2097,13 @@ function registerIpcHandlers(
     });
     return { inputRate: session.inputRate };
   });
-  handleTrusted(IPC_CHANNELS.liveRealtimeAudio, (pcm16: unknown) => {
+  handleCall(IPC_CHANNELS.liveRealtimeAudio, (pcm16: unknown) => {
     if (typeof pcm16 === "string") realtime?.sendAudio(pcm16);
   });
-  handleTrusted(IPC_CHANNELS.liveRealtimeText, (text: unknown) => {
+  handleCall(IPC_CHANNELS.liveRealtimeText, (text: unknown) => {
     if (typeof text === "string") realtime?.sendText(text.slice(0, 8_000));
   });
-  handleTrusted(IPC_CHANNELS.liveRealtimeStop, () => stopRealtime());
+  handleCall(IPC_CHANNELS.liveRealtimeStop, () => stopRealtime());
   // The live model's app commands: asked of the window, answered by requestId, 8 s at most.
   const appReplies = new Map<string, (text: string) => void>();
   const askWindowApp = (tool: RealtimeAppTool, args: Record<string, unknown>) =>
@@ -2123,7 +2125,7 @@ function registerIpcHandlers(
     });
   // A spoken command that needs the owner's OK: the normal card for this Live session's
   // coworker; nothing runs until it is allowed (2 minutes at most).
-  handleTrusted(IPC_CHANNELS.liveAskCommand, async (input: unknown) => {
+  handleCall(IPC_CHANNELS.liveAskCommand, async (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid command request.");
     const session = liveSession;
     if (!session || session.id !== requireString(input.sessionId, "sessionId")) {
@@ -2138,23 +2140,25 @@ function registerIpcHandlers(
     });
     return { approved };
   });
-  handleTrusted(IPC_CHANNELS.liveAppReply, (requestId: unknown, text: unknown) => {
+  handleCall(IPC_CHANNELS.liveAppReply, (requestId: unknown, text: unknown) => {
     const answer = appReplies.get(requireString(requestId, "requestId"));
     appReplies.delete(String(requestId));
     answer?.(typeof text === "string" ? text.slice(0, 4_000) : "");
   });
-  void setupLiveControl({
-    userDataPath: app.getPath("userData"),
-    appUrl: process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`,
-    mainWindow: () => mainWindow,
-    onPopupGone: (botId) => stopLive(botId),
-    log: (level, message, detail) => appLog.write(level, message, detail),
-  })
-    .then((control) => {
-      liveControl = control;
-      app.once("will-quit", () => control.dispose());
+  if (openDiveOn()) {
+    void setupLiveControl({
+      userDataPath: app.getPath("userData"),
+      appUrl: process.env.ELECTRON_RENDERER_URL || `${APP_SCHEME}://app/index.html`,
+      mainWindow: () => mainWindow,
+      onPopupGone: (botId) => stopLive(botId),
+      log: (level, message, detail) => appLog.write(level, message, detail),
     })
-    .catch((error) => appLog.write("warn", "Call shortcut and panel unavailable", String(error)));
+      .then((control) => {
+        liveControl = control;
+        app.once("will-quit", () => control.dispose());
+      })
+      .catch((error) => appLog.write("warn", "Call shortcut and panel unavailable", String(error)));
+  }
   const clickPointer = new ClickPointer();
   service.setClickPointer((x, y) => clickPointer.show(x, y));
   const stopLive = (botId: unknown) => {
@@ -2175,7 +2179,7 @@ function registerIpcHandlers(
     if (held && held !== botId) service.endHandsOnLive(held);
     return liveStatus();
   };
-  handleTrusted(IPC_CHANNELS.liveStop, (botId: unknown) => stopLive(botId));
+  handleCall(IPC_CHANNELS.liveStop, (botId: unknown) => stopLive(botId));
   // One approval for the whole Live session (answered by voice or on the card). The session is
   // what voice answers are bound to (voice-approval.ts).
   let liveSession: LiveVoiceSession | null = null;
@@ -2188,7 +2192,7 @@ function registerIpcHandlers(
       readOutside: (botId) => service.readOutside(botId),
     }),
   );
-  handleTrusted(IPC_CHANNELS.liveAuthorize, async (botId: unknown, sessionId: unknown) => {
+  handleCall(IPC_CHANNELS.liveAuthorize, async (botId: unknown, sessionId: unknown) => {
     const id = requireString(sessionId, "sessionId");
     // Open Dive starts with no coworker: the app's own commands need no hold on this PC. The
     // first work on the PC names one, and only then is that asked (B0).
@@ -2234,7 +2238,7 @@ function registerIpcHandlers(
     return verdict;
   });
   // Instant commands run only for the approved Live session's own coworker.
-  handleTrusted(IPC_CHANNELS.liveInstant, async (sessionId: unknown, input: unknown) => {
+  handleCall(IPC_CHANNELS.liveInstant, async (sessionId: unknown, input: unknown) => {
     if (!liveSession?.botId || liveSession.id !== sessionId)
       return { done: false, reason: "no-session" };
     const command = parseInstantCommand(input);
@@ -2242,13 +2246,13 @@ function registerIpcHandlers(
     return service.runLiveInstant(liveSession.botId, command);
   });
   // Ask-when-unsure (read-only), for the approved Live session only.
-  handleTrusted(IPC_CHANNELS.liveFrontControl, async (sessionId: unknown, name: unknown) => {
+  handleCall(IPC_CHANNELS.liveFrontControl, async (sessionId: unknown, name: unknown) => {
     if (!liveSession || liveSession.id !== sessionId) return null;
     if (typeof name !== "string" || !name.trim() || name.length > 80) return null;
     return service.liveFrontControl(name);
   });
   let firstActionSession: string | null = null;
-  handleTrusted(IPC_CHANNELS.liveTiming, (kind: unknown, ms: unknown) => {
+  handleCall(IPC_CHANNELS.liveTiming, (kind: unknown, ms: unknown) => {
     if (typeof kind === "string" && typeof ms === "number" && Number.isFinite(ms)) {
       // The first action of each Live session, counted once (anonymous, no content).
       if (liveSession && firstActionSession !== liveSession.id) {
@@ -2260,7 +2264,7 @@ function registerIpcHandlers(
       appLog.write("info", "Call timing", { kind: kind.slice(0, 40), ms: Math.round(ms) });
     }
   });
-  handleTrusted(IPC_CHANNELS.liveDecideByVoice, async (input: unknown) => {
+  handleCall(IPC_CHANNELS.liveDecideByVoice, async (input: unknown) => {
     if (!isObject(input)) throw new Error("Invalid voice answer.");
     const heardAt = typeof input.heardAt === "number" ? input.heardAt : Date.now();
     const pick = pickVoiceApproval(
@@ -2287,7 +2291,7 @@ function registerIpcHandlers(
     noteCount("approval", "voice", approve ? "allowed" : "denied");
     return { decided: true };
   });
-  handleTrusted(IPC_CHANNELS.liveAttachScreen, async (force: unknown) => {
+  handleCall(IPC_CHANNELS.liveAttachScreen, async (force: unknown) => {
     // Development tests only: a fixed picture instead of the real screen, so automated Live
     // tests never send the tester's own screen to an AI. Ignored in the installed app.
     const fixture = app.isPackaged ? "" : (process.env.SAHKARMI_LIVE_FIXTURE_FRAME ?? "").trim();
@@ -3632,7 +3636,7 @@ function showBackgroundTray(): void {
     const icon = windowIcon() ?? nativeImage.createEmpty();
     backgroundTray = new BackgroundTray(icon, {
       open: () => openMainWindow(),
-      openDive: () => liveControl?.open(),
+      ...(openDiveOn() ? { openDive: () => liveControl?.open() } : {}),
       setPaused: (paused) => void setAllCoworkersPaused(paused),
       isPaused: () => allPaused,
       quit: () => app.quit(),

@@ -6,15 +6,16 @@ import { TRY_TEXT } from "./try-this-text";
 
 /**
  * Part F6: one ability the owner has not used yet, changing weekly, closable; and a soft line
- * on how many of the eight are in use, which opens All features. No badges, streaks or nagging.
+ * on how many of them are in use, which opens All features. No badges, streaks or nagging.
  */
 export function TryThisCard(props: { onTry: (ability: Ability) => void; onOpenAll: () => void }) {
   const [state, setState] = createSignal(tryThis());
   const say = (key: string, used = "") =>
-    ((TRY_TEXT[language()] ?? TRY_TEXT.en)?.[key] ?? TRY_TEXT.en?.[key] ?? "").replace(
-      "{used}",
-      used,
-    );
+    ((TRY_TEXT[language()] ?? TRY_TEXT.en)?.[key] ?? TRY_TEXT.en?.[key] ?? "")
+      // The texts say 8; without Open Dive there are 7.
+      .replace("8", String(state().all))
+      .replace("৮", state().all.toLocaleString("bn"))
+      .replace("{used}", used);
   return (
     <Show when={state().next}>
       {(next) => (

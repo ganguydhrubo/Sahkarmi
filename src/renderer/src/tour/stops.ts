@@ -1,3 +1,4 @@
+import { openDiveOn } from "../../../shared/open-dive";
 import type { CenterView } from "../components/Sidebar";
 import { hubOf, tabOn } from "../hubs";
 import type { MessageKey } from "../i18n";
@@ -473,7 +474,9 @@ export const STOPS: Stop[] = [
 /** The stops of this copy now: a screen switched off in Settings, Features is left out. */
 export function shownStops(): Stop[] {
   return STOPS.filter(
-    (stop) => !stop.view || stop.view === "chat" || hubOf(stop.view) === null || tabOn(stop.view),
+    (stop) =>
+      (stop.id !== "dive" || openDiveOn()) &&
+      (!stop.view || stop.view === "chat" || hubOf(stop.view) === null || tabOn(stop.view)),
   );
 }
 

@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { openDiveOn } from "../../../shared/open-dive";
 import { FEATURE_SETTINGS, GO_TO_VIEWS, LIVE_ALIASES, SECTION_ALIASES } from "../app-commands";
 import { featureOn } from "../features";
 import { type HubId, hubOf } from "../hubs";
@@ -150,7 +151,7 @@ export default function FeaturesView(props: {
       state: "on",
       open: () => props.startLive(),
     };
-    return [live, ...places, ...settings];
+    return [...(openDiveOn() ? [live] : []), ...places, ...settings];
   });
 
   const [group, setGroup] = createSignal<Group | "all">("all");
@@ -162,7 +163,10 @@ export default function FeaturesView(props: {
     { key: "team", ids: ["go:orchestrator", "go:board"] },
     { key: "watch", ids: ["go:office", "go:board", "go:activity"] },
     { key: "teach", ids: ["go:knowledge", "go:files", "go:memory"] },
-    { key: "voice", ids: ["live", "settings:voice", "settings:telegram"] },
+    // Its words are about talking to a coworker that sees the screen.
+    ...(openDiveOn()
+      ? [{ key: "voice" as const, ids: ["live", "settings:voice", "settings:telegram"] }]
+      : []),
   ];
   const shown = createMemo(() => {
     const words = query().trim().toLocaleLowerCase();

@@ -1,4 +1,5 @@
 import { createSignal, onMount, Show } from "solid-js";
+import { openDiveOn } from "../../../shared/open-dive";
 import { FOUNDER } from "../founder";
 import { t } from "../i18n";
 import { language } from "../preferences";
@@ -519,7 +520,8 @@ function featuresFor(version: string): WhatsNewFeature[] {
   const release = releaseOf(version);
   if (release === "0.42.0") {
     const say = WHATS_NEW_042[language()] ?? WHATS_NEW_042.en;
-    return (say?.items ?? []).map((item) => ({ ...item, badge: say?.badge ?? "" }));
+    const items = (say?.items ?? []).filter((item) => openDiveOn() || item.title !== "Open Dive");
+    return items.map((item) => ({ ...item, badge: say?.badge ?? "" }));
   }
   return RELEASE_FEATURES[release] ?? [];
 }

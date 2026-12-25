@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import type { ApprovalRequest, LiveAppCall, LiveContext } from "../../shared/ipc";
+import { openDiveOn } from "../../shared/open-dive";
 import type { BotMessage, BotProfile } from "./data";
 
 /**
@@ -232,6 +233,11 @@ export function createOpenDiveHost(deps: OpenDiveHostDeps) {
         ?.command?.({ id: crypto.randomUUID(), type: "start", ...(botId ? { botId } : {}) })
         .catch(() => undefined),
   };
+}
+
+/** The host while Open Dive is part of the app; without it nothing listens and nothing opens. */
+export function openDiveHost(deps: OpenDiveHostDeps): { open: (botId?: string) => void } {
+  return openDiveOn() ? createOpenDiveHost(deps) : { open: () => undefined };
 }
 
 let whereTimer: ReturnType<typeof setTimeout> | undefined;

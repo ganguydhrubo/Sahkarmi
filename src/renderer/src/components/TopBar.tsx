@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { openDiveOn } from "../../../shared/open-dive";
 import { HUBS, hubOf } from "../hubs";
 import { type MessageKey, t } from "../i18n";
 import type { CenterView } from "./Sidebar";
@@ -113,16 +114,18 @@ export function TopBar(props: {
         </ol>
       </nav>
       <div class="app-top-actions no-drag">
-        <button
-          type="button"
-          class="app-top-handson"
-          title={t("topHandsOnHint")}
-          aria-label={`${t("topHandsOn")}: ${t("topHandsOnHint")}`}
-          onClick={() => props.onHandsOn()}
-        >
-          <Icon path="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
-          <span>{t("topHandsOn")}</span>
-        </button>
+        <Show when={openDiveOn()}>
+          <button
+            type="button"
+            class="app-top-handson"
+            title={t("topHandsOnHint")}
+            aria-label={`${t("topHandsOn")}: ${t("topHandsOnHint")}`}
+            onClick={() => props.onHandsOn()}
+          >
+            <Icon path="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
+            <span>{t("topHandsOn")}</span>
+          </button>
+        </Show>
         <button
           type="button"
           class="app-top-icon"

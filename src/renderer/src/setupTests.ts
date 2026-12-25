@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@solidjs/testing-library";
 import { afterEach } from "vitest";
+import { switchOpenDive } from "../../shared/open-dive";
+
+// Out of the app since 0.43; its code stays tested (open-dive-off.test.tsx tests the app without).
+switchOpenDive(true);
 
 class InertResizeObserver implements ResizeObserver {
   observe(): void {}

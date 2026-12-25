@@ -42,6 +42,7 @@ import {
   providerForModel,
 } from "../../../shared/ipc";
 import { fileNameOf, localFilePath } from "../../../shared/local-file";
+import { openDiveOn } from "../../../shared/open-dive";
 import { localSiteAddress, previewKindOf } from "../../../shared/preview";
 import { parseQuickReplies } from "../../../shared/quick-replies";
 import { isQuietReply, withoutQuietMarker } from "../../../shared/quiet-runs";
@@ -1567,7 +1568,11 @@ export function Conversation(props: ConversationProps) {
   }
   const liveSupported = () => {
     const platform = document.documentElement.dataset.platform;
-    return Boolean(window.sahkarmi.live) && (platform === "win32" || platform === "darwin");
+    return (
+      openDiveOn() &&
+      Boolean(window.sahkarmi.live) &&
+      (platform === "win32" || platform === "darwin")
+    );
   };
   createEffect(
     on(

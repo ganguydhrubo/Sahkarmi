@@ -1,3 +1,4 @@
+import { openDiveOn } from "../../shared/open-dive";
 import { type RequestNote, requestKey } from "./request-key";
 
 /**
@@ -142,7 +143,10 @@ const RULES: [OfferId, (s: NextStepSignals) => boolean][] = [
   ["goal-big", (s) => s.requests.some((one) => one.big && s.now - one.at < DAY_MS)],
   ["dashboard", (s) => filesOf(s, TABLE_FILE) >= 2],
   ["mail-connect", (s) => s.requests.filter((one) => one.mail).length >= 3],
-  ["dive-voice", (s) => s.requests.filter((one) => one.long).length >= 6 && !s.opened?.live],
+  [
+    "dive-voice",
+    (s) => openDiveOn() && s.requests.filter((one) => one.long).length >= 6 && !s.opened?.live,
+  ],
   ["checkin", (s) => (s.finished ?? 0) >= 10],
   ["share-coworker", (s) => (s.finished ?? 0) >= 25],
   ["value-page", (s) => (s.finished ?? 0) >= 40 && !s.opened?.money],
@@ -360,9 +364,14 @@ export const ABILITIES = [
 export type Ability = (typeof ABILITIES)[number];
 
 /** Abilities used so far, and this week's one to try (none when all are used or it was closed). */
-export function tryThis(now = Date.now()): { used: number; next: Ability | null } {
+export function tryThis(now = Date.now()): {
+  used: number;
+  all: number;
+  next: Ability | null;
+} {
   const opened = readLog().opened;
-  const unused = ABILITIES.filter((ability) => !opened[ability]);
+  const abilities = ABILITIES.filter((ability) => ability !== "live" || openDiveOn());
+  const unused = abilities.filter((ability) => !opened[ability]);
   const week = Math.floor(now / WEEK_MS);
   let closedWeek = -1;
   try {
@@ -371,7 +380,7 @@ export function tryThis(now = Date.now()): { used: number; next: Ability | null 
     // Shown again.
   }
   const next = unused.length && closedWeek !== week ? (unused[week % unused.length] ?? null) : null;
-  return { used: ABILITIES.length - unused.length, next };
+  return { used: abilities.length - unused.length, all: abilities.length, next };
 }
 
 const TRY_CLOSED_KEY = "sahkarmi:try-this-closed-week";
