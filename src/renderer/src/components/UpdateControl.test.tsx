@@ -61,3 +61,12 @@ it("shows where the copy came from and how the last try ended (A15 point 5)", ()
   expect(screen.getByText("Newest version for this PC: 1.2.0")).toBeInTheDocument();
   expect(screen.getByText(/It did not install: the installer stopped \(code 7\)/)).toBeVisible();
 });
+
+it("does not say that a copy updates itself when it cannot", () => {
+  const facts = (phase: "idle" | "unsupported") =>
+    render(() => <UpdateFacts status={{ ...STATUS, phase, origin: "installer" }} />);
+  facts("unsupported");
+  expect(screen.queryByText(/It updates itself/)).toBeNull();
+  facts("idle");
+  expect(screen.getByText(/It updates itself/)).toBeVisible();
+});

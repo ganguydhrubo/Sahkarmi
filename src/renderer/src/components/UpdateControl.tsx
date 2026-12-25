@@ -76,6 +76,8 @@ export function UpdateControl(props: { status: UpdateStatus; onAction: () => Pro
 export function UpdateFacts(props: { status: UpdateStatus }) {
   const origin = () => {
     const from = props.status.origin;
+    // "It updates itself" would be untrue beside "no updates in this copy".
+    if (from === "installer" && props.status.phase === "unsupported") return "";
     return from && from !== "other" ? updateWord(from) : "";
   };
   const newest = () =>
