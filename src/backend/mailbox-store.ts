@@ -34,7 +34,8 @@ import { renameWithRetry } from "./json-file";
 import { isRecord } from "./protocol";
 
 const MAX_ATTACHMENTS = 10;
-const MAX_FILE_BYTES = 100 * 1024 * 1024;
+/** Up to here a file is copied; a larger one is handed over by its own place on the disk. */
+const MAX_COPY_BYTES = 100 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 250 * 1024 * 1024;
 const MAX_RECIPIENTS = 32;
 const MAX_TEXT_LENGTH = 100_000;
@@ -57,6 +58,8 @@ type MessageSender = { kind: "user" } | { kind: "bot"; botId: string };
 type StoredAttachment = AttachmentSummary & {
   path: string;
   sha256: string;
+  /** The person's own file, not a copy of it: never moved, changed or removed by the store. */
+  inPlace?: true;
 };
 
 /** An attachment chosen in the composer but not sent yet. */
@@ -362,11 +365,12 @@ export class MailboxStore {
     try {
       for (const candidate of paths) {
         const source = await inspectSourceFile(candidate);
-        count(source.size);
+        const inPlace = source.size > MAX_COPY_BYTES;
+        if (!inPlace) count(source.size);
         const { id, folder } = await newDraftFolder();
         const name = sanitizeFileName(source.path);
-        const target = join(folder, name);
-        await copyFile(source.path, target);
+        const target = inPlace ? source.path : join(folder, name);
+        if (!inPlace) await copyFile(source.path, target);
         const meta = attachmentMetadata(name);
         created.push({
           id,
@@ -377,13 +381,15 @@ export class MailboxStore {
           previewKind: meta.previewKind,
           previewUrl: attachmentPreviewUrl(id),
           path: target,
-          sha256: await fileSha256(source.path),
+          ...(inPlace ? { inPlace } : {}),
+          // Of a copy only: reading gigabytes for it would keep the person waiting.
+          sha256: inPlace ? "" : await fileSha256(source.path),
           createdAt: new Date().toISOString(),
         });
       }
       for (const item of data) {
         const bytes = toBytes(item.bytes);
-        if (bytes.byteLength > MAX_FILE_BYTES) {
+        if (bytes.byteLength > MAX_COPY_BYTES) {
           throw new Error(`${item.name} exceeds the 100 MB limit.`);
         }
         count(bytes.byteLength);
@@ -1137,6 +1143,7 @@ export class MailboxStore {
   /** Finds a draft or sent file by id, only if it is still a real file inside its own folder. */
   async resolveAttachment(id: string): Promise<{ path: string; mimeType: string } | null> {
     const draft = this.#state.drafts.find((candidate) => candidate.id === id);
+    if (draft?.inPlace) return resolveManagedAttachment(dirname(draft.path), draft);
     if (draft) return resolveManagedAttachment(this.#draftsRoot, draft);
     const findIn = (messages: Iterable<StoredMessage>): StoredAttachment | undefined => {
       for (const message of messages) {
@@ -1157,6 +1164,7 @@ export class MailboxStore {
   async #resolveSent(
     attachment: StoredAttachment,
   ): Promise<{ path: string; mimeType: string } | null> {
+    if (attachment.inPlace) return resolveManagedAttachment(dirname(attachment.path), attachment);
     const root = this.#transferRoots().find((one) => isWithin(one, attachment.path));
     return root ? resolveManagedAttachment(root, attachment) : null;
   }
@@ -1259,7 +1267,10 @@ export class MailboxStore {
     if (paths.length === 0) return [];
     const sources: Array<{ path: string; size: number }> = [];
     for (const candidate of paths) sources.push(await inspectSourceFile(candidate));
-    const totalBytes = sources.reduce((sum, source) => sum + source.size, 0);
+    const totalBytes = sources.reduce(
+      (sum, source) => sum + (source.size > MAX_COPY_BYTES ? 0 : source.size),
+      0,
+    );
     if (totalBytes > MAX_TOTAL_BYTES) throw new Error(TOTAL_LIMIT_ERROR);
 
     const root = transfersIn(this.#sharedFor(recipients));
@@ -1272,7 +1283,8 @@ export class MailboxStore {
       for (const source of sources) {
         const name = uniqueName(sanitizeFileName(source.path), usedNames);
         const id = randomUUID();
-        await copyFile(source.path, join(staging, name));
+        const inPlace = source.size > MAX_COPY_BYTES;
+        if (!inPlace) await copyFile(source.path, join(staging, name));
         const meta = attachmentMetadata(name);
         attachments.push({
           id,
@@ -1282,8 +1294,9 @@ export class MailboxStore {
           mimeType: meta.mimeType,
           previewKind: meta.previewKind,
           previewUrl: attachmentPreviewUrl(id),
-          path: join(finalFolder, name),
-          sha256: await fileSha256(source.path),
+          path: inPlace ? source.path : join(finalFolder, name),
+          ...(inPlace ? { inPlace } : {}),
+          sha256: inPlace ? "" : await fileSha256(source.path),
         });
       }
       await renameWithRetry(staging, finalFolder);
@@ -1382,7 +1395,6 @@ async function inspectSourceFile(candidate: string): Promise<{ path: string; siz
   const info = await stat(realFile);
   const label = basename(realFile);
   if (!info.isFile()) throw new Error(`Only regular files can be attached: ${label}`);
-  if (info.size > MAX_FILE_BYTES) throw new Error(`${label} exceeds the 100 MB limit.`);
   return { path: realFile, size: info.size };
 }
 

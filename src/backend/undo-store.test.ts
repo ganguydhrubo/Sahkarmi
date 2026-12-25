@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, truncate, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -95,6 +95,15 @@ describe("undo a coworker's changes (A11 G2 layer 2)", () => {
     await store.keepNamed("asha", "t2", text, [work]);
     await store.seal("asha", "t2");
     expect(await store.turns("asha")).toEqual([]);
+  });
+
+  it("keeps a large file before it is changed, but not only because it was named", async () => {
+    const store = new UndoStore(join(root, "user-data"));
+    const video = join(work, "video.mp4");
+    await writeFile(video, "");
+    await truncate(video, 60 * 1024 * 1024);
+    expect(await store.keepNamed("asha", "t-named", `Look at ${video}`, [work])).toBe(0);
+    expect(await store.backup("asha", "t-big", [video], [work])).toBe(1);
   });
 
   it("drops copies older than 7 days", async () => {

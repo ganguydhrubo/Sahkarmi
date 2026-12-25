@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, truncate, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
@@ -96,6 +96,10 @@ describe("attachment text", () => {
     const png = join(tmp, "photo.png");
     await writeFile(png, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
     expect(await extractAttachmentText(png)).toBeNull();
+    const big = join(tmp, "video.mp4");
+    await writeFile(big, "");
+    await truncate(big, 400 * 1024 * 1024);
+    expect(await extractAttachmentText(big)).toContain("400 MB, too large to be read here");
     const docx = join(tmp, "note.docx");
     await writeFile(docx, zip({ "word/document.xml": "<w:p><w:t>Hello</w:t></w:p>" }));
     const block = await attachmentPromptBlocks([

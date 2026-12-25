@@ -9,7 +9,10 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
  * turn starts, also from other folders (F11). Honest limit: any other file a shell command changes
  * without asking is not covered.
  */
-export const UNDO_MAX_FILE_BYTES = 50 * 1024 * 1024;
+/** A file about to be changed is kept up to this size... */
+export const UNDO_MAX_FILE_BYTES = 500 * 1024 * 1024;
+/** ...one that was only named in the message (and is mostly just read) up to this one. */
+const UNDO_MAX_NAMED_BYTES = 50 * 1024 * 1024;
 export const UNDO_MAX_TOTAL_BYTES = 1024 * 1024 * 1024;
 export const UNDO_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -150,7 +153,8 @@ export class UndoStore {
         kept += 1;
         continue;
       }
-      if (!info.isFile() || info.size > UNDO_MAX_FILE_BYTES) continue;
+      if (!info.isFile()) continue;
+      if (info.size > (inCase ? UNDO_MAX_NAMED_BYTES : UNDO_MAX_FILE_BYTES)) continue;
       const copy = `${manifest.entries.length}.keep`;
       await mkdir(dir, { recursive: true });
       await copyFile(path, join(dir, copy));

@@ -1164,9 +1164,13 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     }
     const free = this.#config.freeModels?.(session.modelOptions) ?? [];
     const onFreeModel = Boolean(session.modelValue && free.includes(session.modelValue));
-    // Its program was just started and may still be unpacking: one more window. A silent free
+    // Its program was just started and may still be unpacking: it gets more time. A silent free
     // model is at its limit instead, and the next one is tried at once.
-    if (this.#startGraceUntil === 0) this.#startGraceUntil = Date.now() + silentTurnMs();
+    if (this.#startGraceUntil === 0) {
+      // Gemini's own program needs over a minute on one launch in three: it gets three more.
+      const windows = this.#config.provider === "antigravity" ? 3 : 1;
+      this.#startGraceUntil = Date.now() + windows * silentTurnMs();
+    }
     if (!onFreeModel && Date.now() < (this.#startGraceUntil ?? 0)) {
       turn.silenceTimer = setTimeout(() => this.#failSilentTurn(session, turn), silentTurnMs());
       turn.silenceTimer.unref?.();

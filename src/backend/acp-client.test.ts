@@ -1444,8 +1444,9 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     expect(await sessionsIn(workspace as string)).toBe(2);
   });
 
-  it("waits one window more for a program that was just started, without a second send (A20)", async () => {
-    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "600";
+  it("waits longer for Gemini when its program was just started, without a second send (A20)", async () => {
+    // It answers after 900 ms: three windows and a bit, as on a PC where it needs over 3 minutes.
+    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "280";
     try {
       const store = new BotStore(join(root, "user-data"), join(root, "home"));
       const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);

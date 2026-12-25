@@ -10,6 +10,7 @@ import {
   realpath,
   rm,
   stat,
+  truncate,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -342,6 +343,39 @@ describe("MailboxStore on disk", () => {
 });
 
 describe("MailboxStore attachments", () => {
+  it("hands a large file over by its own place, without a copy and without a limit", async () => {
+    const video = join(root, "long-video.mp4");
+    await writeFile(video, "");
+    // 400 MB by its length only; nothing is written out.
+    await truncate(video, 400 * 1024 * 1024);
+    const small = join(root, "note.txt");
+    await writeFile(small, "note");
+    const prepared = await store.prepareAttachments([video, small]);
+    expect(prepared.map((draft) => draft.size)).toEqual([400 * 1024 * 1024, 4]);
+    expect(await readdir(join(drafts(), prepared[0].id))).toEqual([]);
+    expect((await store.resolveAttachment(prepared[0].id))?.path).toBe(await realpath(video));
+
+    const receipt = await store.enqueue({
+      sender: { kind: "user" },
+      recipientBotIds: ["asha"],
+      text: "Post this",
+      draftIds: prepared.map((draft) => draft.id),
+    });
+    const context = store.nextQueued("asha");
+    expect(context?.managedAttachments[0]).toMatchObject({
+      name: "long-video.mp4",
+      path: await realpath(video),
+    });
+    const kept = await readdir(join(transfers(), receipt.messageId));
+    expect(kept).toEqual(["note.txt"]);
+    // Known after a restart; the owner's own file is never removed with the chat.
+    const next = await reopen();
+    const id = context?.managedAttachments[0]?.id ?? "";
+    expect((await next.resolveAttachment(id))?.path).toBe(await realpath(video));
+    await rm(video);
+    expect(await next.resolveAttachment(id)).toBeNull();
+  });
+
   it("copies chosen files into a draft folder with derived metadata", async () => {
     const png = join(root, "photo.PNG");
     const pdf = join(root, "brief.pdf");

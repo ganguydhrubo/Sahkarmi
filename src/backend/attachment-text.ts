@@ -26,7 +26,11 @@ export async function extractAttachmentText(
   limit = MAX_ATTACHMENT_TEXT_CHARS,
 ): Promise<string | null> {
   const extension = extname(name).toLowerCase();
-  if ((await stat(path)).size > MAX_FILE_BYTES) return null;
+  const { size } = await stat(path);
+  if (size > MAX_FILE_BYTES) {
+    // Said, so that the coworker neither guesses at the content nor opens it whole.
+    return `[This file is ${Math.round(size / 1024 / 1024)} MB, too large to be read here. Use it by its path, for example to upload it; do not open it whole. If its content is needed, say that it is too large and read it in parts.]`;
+  }
   let text: string | null = null;
   if (extension === ".pdf") text = await pdfText(await readFile(path));
   else if (extension === ".docx") text = docxText(await readFile(path));

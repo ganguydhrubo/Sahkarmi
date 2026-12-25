@@ -352,6 +352,33 @@ describe("team runs on the durable engine", () => {
     );
   });
 
+  it("a task may ask many times, and one that never stops asking ends with its reason", async () => {
+    for (const asks of [8, 1_000]) {
+      const agent = new FakeAgent(BOTS);
+      let asked = 0;
+      agent.responder = (_botId, text) => {
+        if (!text.startsWith("[Approval") && !text.includes("Your task: Do the work"))
+          return { reply: "Done." };
+        asked += 1;
+        return asked <= asks ? { approval: `Step ${asked}` } : { reply: "All steps are posted." };
+      };
+      const { orchestrator } = await build(agent);
+      const run = await orchestrator.startRun(
+        { objective: `Post the list ${asks}`, forcedStrategy: "multi-agent" },
+        root,
+        agent.bots,
+      );
+      const task = async () => (await orchestrator.getRun(run.id))?.tasks[1];
+      while (!["completed", "failed", "unverified"].includes((await task())?.status ?? "")) {
+        const open = agent.approvals.find((approval) => approval.status === "pending");
+        if (open) await agent.decide(open.id, "approved", null);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      if (asks === 8) expect((await task())?.inputs.result).toBe("All steps are posted.");
+      else expect((await task())?.error).toContain("asked for approval");
+    }
+  });
+
   it("one internal error of the workflow library does not end a run or send a task twice", async () => {
     const { SqliteCheckpointSaver } = await import("./team-run-checkpoints-sqlite");
     for (const [method, at] of [

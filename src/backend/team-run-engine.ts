@@ -195,7 +195,7 @@ const FOLLOWUP_APPEAR_MS = 15_000;
 /** Replies are kept short in state and on disk; the full text stays in the coworker's chat. */
 const MAX_RESULT_CHARS = 2_000;
 /** A task may pause for an approval this many times before the engine gives up on it. */
-const MAX_APPROVALS_PER_TASK = 5;
+const MAX_APPROVALS_PER_TASK = 30;
 
 function mergeProgress(current: TaskProgress[], incoming: TaskProgress[]): TaskProgress[] {
   const byId = new Map(current.map((task) => [task.id, task]));
@@ -852,6 +852,16 @@ export class TeamRunEngine {
       const decided = this.#port.listApprovals().find((c) => c.id === approval.id) ?? approval;
       outcome = await this.#waitForFollowUp(botId, decided, signal);
     }
+    // Still asking: its last words are a question, not a result.
+    const unanswered = this.#approvalFor(botId, outcome.turnId);
+    if (unanswered) {
+      return this.#finishTask(run, task, {
+        status: "failed",
+        attemptCount: attempt,
+        result: null,
+        error: `${bot.name} asked for approval more than ${MAX_APPROVALS_PER_TASK} times in this task, so the team stopped it. The last one was "${unanswered.title}". Make the task smaller, or allow this kind of step, and start it again.`,
+      });
+    }
 
     const where = {
       botId,
@@ -1268,13 +1278,14 @@ export class TeamRunEngine {
     const decidedAt = Date.parse(approval.decidedAt ?? "") || Date.now();
     const followUp = await this.#waitUntil(
       () =>
-        this.#port
-          .listQueue(botId)
-          .deliveries.find(
-            (delivery) =>
-              Date.parse(delivery.createdAt) >= decidedAt - 1_000 &&
-              delivery.text.startsWith("[Approval"),
-          ) ?? null,
+        this.#port.listQueue(botId).deliveries.find(
+          (delivery) =>
+            Date.parse(delivery.createdAt) >= decidedAt - 1_000 &&
+            delivery.text.startsWith("[Approval") &&
+            // Two decisions in one second: each waits for its own.
+            (!delivery.text.includes("(approval id ") ||
+              delivery.text.includes(`(approval id ${approval.id})`)),
+        ) ?? null,
       botId,
       FOLLOWUP_APPEAR_MS,
       signal,
