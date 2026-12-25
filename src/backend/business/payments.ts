@@ -11,7 +11,7 @@ export const farApart = (left: BusinessDoc, right: BusinessDoc): boolean =>
 /** What was paid on a document: one place for every sum that says who still owes what. */
 
 const NOT_PAID =
-  /\b(un|not |non |part|half|in)[- ]?(fully )?paid|partial|unsettled|partially|nicht|unbezahlt|offen|teil|impag|no pag|non pag|não pag|parcial|parzial|impay|non pay|non régl|partiel|未|一部|部分|미|부분|일부|niet|onbetaald|deels|nie|części|не |неопл|частич|ödenmedi|ödenmemiş|kısm|अवैतनिक|नहीं|आंशिक|অপরিশোধিত|হয়নি|আংশিক|غير|جزئي|لم |לא |חלקי/iu;
+  /\bnot (?:[a-z]+ ){0,2}(?:paid|settled)|\bto be (?:paid|settled)|\b(?:payment|settlement) (?:is )?(?:still )?pending|pending payment|\bawait|\b(un|not |non |part|half|in)[- ]?(fully )?paid|partial|unsettled|partially|nicht|unbezahlt|offen|teil|impag|no pag|non pag|não pag|parcial|parzial|impay|non pay|non régl|partiel|未|一部|部分|미|부분|일부|niet|onbetaald|deels|nie|części|не |неопл|частич|ödenmedi|ödenmemiş|kısm|अवैतनिक|नहीं|आंशिक|অপরিশোধিত|হয়নি|আংশিক|غير|جزئي|لم |לא |חלקי/iu;
 const PAID =
   /\bpaid\b|settled|bezahlt|beglichen|\bpagad[oa]|\bpagat[oa]|\bpag[oa]\b|payée?|réglée?|支払済|支払い済|入金済|결제 ?완료|지급 ?완료|입금 ?완료|betaald|voldaan|zapłacon|opłacon|оплачен|ödendi|已付|已支付|已收|已结清|付清|भुगतान|পরিশোধ|مدفوع|تم الدفع|שולם/iu;
 

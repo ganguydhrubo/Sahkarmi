@@ -183,7 +183,8 @@ export function takeTable(
     };
   };
   /** "?" where a currency is named that nothing settles: such a row is left out and counted. */
-  const moneyOf = (read: Reader): string => {
+  /** What the row itself says about its currency; null when it says nothing. */
+  const ownMoneyOf = (read: Reader, more: Field[] = []): string | null => {
     const named = read.words("currency");
     if (named) {
       return (
@@ -192,14 +193,16 @@ export function takeTable(
         "?"
       );
     }
-    const inCell = (["total", "amount", "price"] as Field[])
+    const inCell = ([...more, "total", "amount", "price"] as Field[])
       .map((field) => {
         const cell = read.at(field);
         return currencyMark(cell?.mark ?? cell?.text ?? "", region.currency);
       })
       .find(Boolean);
-    return inCell ?? tableCurrency ?? region.currency;
+    return inCell || null;
   };
+  const moneyOf = (read: Reader, more: Field[] = []): string =>
+    ownMoneyOf(read, more) ?? tableCurrency ?? region.currency;
   /** Something stands in the cell that cannot be read as the amount or the day it must be. */
   const unreadable = (read: Reader) =>
     // Without a total the line's own figures make the sum.
@@ -236,6 +239,7 @@ export function takeTable(
         quantity: read.number("quantity"),
         unit: read.words("unit"),
         cost: read.number("cost") ?? read.number("price"),
+        currency: moneyOf(read, ["cost"]),
         date: read.date("date"),
         place: read.place("quantity"),
       });
@@ -344,7 +348,12 @@ export function takeTable(
     }
     const partyKeyed = party ? partyId(party) : null;
     const key = number ? `${number}|${partyKeyed ?? ""}` : null;
-    const same = key ? open.get(key) : undefined;
+    // One number and party in two currencies are two documents (F12). A row that names no
+    // currency belongs to the document it follows.
+    const ownMoney = ownMoneyOf(read);
+    const same = key
+      ? open.get(ownMoney && ownMoney !== "?" ? `${key}|${ownMoney}` : key)
+      : undefined;
     if (withLines && same && line && !repeats(same, line, last)) {
       same.lines.push(line);
       // The total stands on every row of the document or only on one.
@@ -389,7 +398,10 @@ export function takeTable(
     };
     taken.docs.push(doc);
     if (totalOfLine) lineTotals.set(doc, [total]);
-    if (key) open.set(key, doc);
+    if (key) {
+      open.set(key, doc);
+      open.set(`${key}|${doc.currency}`, doc);
+    }
     last = doc;
   }
   for (const doc of taken.docs) {

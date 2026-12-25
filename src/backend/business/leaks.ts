@@ -729,16 +729,22 @@ function run(input: LeakInput, sample: boolean) {
     const known = stockCost.get(itemKey(row.item));
     if (!known || (row.date ?? "") >= (known.date ?? "")) stockCost.set(itemKey(row.item), row);
   }
-  const costOf = (line: DocLine): { cost: Amount; place: Place } | null => {
+  const costOf = (
+    line: DocLine,
+    currency: string | null,
+  ): { cost: Amount; place: Place } | null => {
     if (line.cost !== null) return { cost: money(line.cost), place: line.place };
     const row = stockCost.get(itemKey(line.item));
     const sameUnit = !row?.unit || !line.unit || itemKey(row.unit) === itemKey(line.unit);
-    return row?.cost && sameUnit ? { cost: money(row.cost), place: row.place } : null;
+    // A cost in another money, or in one nobody named, says nothing about this price (F14).
+    return row?.cost && sameUnit && row.currency === currency
+      ? { cost: money(row.cost), place: row.place }
+      : null;
   };
   for (const invoice of have.sale) {
     if (settled.has(invoice.id)) continue;
     for (const line of invoice.lines) {
-      const [cost, price] = [costOf(line), netPrice(line)];
+      const [cost, price] = [costOf(line, invoice.currency), netPrice(line)];
       if (!cost || !price || !line.quantity || price.gte(cost.cost)) continue;
       const known = lineFinding.get(line);
       if (known) {
@@ -1124,7 +1130,9 @@ function run(input: LeakInput, sample: boolean) {
   };
   const agreed = (type: Agreement["type"], side: Side) => terms(type, side).length > 0;
   const withLines = (side: Side) => have[side].some((doc) => doc.lines.length > 0);
-  const costs = have.sale.some((doc) => doc.lines.some((line) => costOf(line) !== null));
+  const costs = have.sale.some((doc) =>
+    doc.lines.some((line) => costOf(line, doc.currency) !== null),
+  );
   lack(
     "price-above",
     "purchase",

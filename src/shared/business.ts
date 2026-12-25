@@ -154,6 +154,8 @@ export interface StockRow {
   quantity: string | null;
   unit: string | null;
   cost: string | null;
+  /** Of the cost; "?" or missing when it is not known. */
+  currency?: string;
   date: string | null;
   place: Place;
   sample: boolean;

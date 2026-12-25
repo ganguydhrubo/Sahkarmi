@@ -240,7 +240,7 @@ describe("money leaks", () => {
     const stock = [
       { id: "k", sourceId: "s", item: "Mug", quantity: "9", unit: null, cost: "6" },
       { id: "l", sourceId: "s", item: "Tea", quantity: "9", unit: null, cost: "46" },
-    ].map((row) => ({ ...row, date: null, place, sample: false })) as StockRow[];
+    ].map((row) => ({ ...row, currency: "EUR", date: null, place, sample: false })) as StockRow[];
     const { findings } = look({ docs, agreements, stock });
     expect(brief(findings)).toEqual([
       ["price-below", "S1", "50"],

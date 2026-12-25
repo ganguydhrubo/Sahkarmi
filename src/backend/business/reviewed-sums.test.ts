@@ -2,7 +2,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { BusinessDoc } from "../../shared/business";
 import { BusinessService } from "./business-service";
+import { paidOnPaper } from "./payments";
 import { regionOf } from "./region";
 
 /** Cases a second reader of the code found on 24 December: ordinary files that gave a wrong sum. */
@@ -38,6 +40,56 @@ const BILLS = "Invoice No,Invoice Date,Supplier,Total";
 const SALES = "Invoice No,Invoice Date,Due Date,Customer,Total";
 const PAID = "Payment Date,Supplier,Invoice No,Amount";
 const GOT = "Payment Date,Customer,Invoice No,Amount";
+
+const onPaper = (status: string) =>
+  ({ paid: null, total: "100", status }) as unknown as BusinessDoc;
+
+describe("money of more than one country, and words for not paid (F12, F13, F14)", () => {
+  it("one number and party in two currencies are two bills", async () => {
+    await add(
+      "Purchase bills.csv",
+      "Invoice No,Invoice Date,Supplier,Currency,Item,Qty,Price,Total",
+      "B1,2026-10-01,Acme,USD,Bolt,1,100,100",
+      "B1,2026-10-01,Acme,EUR,Nut,1,200,200",
+      "B1,2026-10-01,Acme,EUR,Pin,1,50,50",
+    );
+    const bills = service["db"]("w").records("doc");
+    expect(bills.map((doc) => [doc.currency, doc.lines.length])).toEqual([
+      ["USD", 1],
+      ["EUR", 2],
+    ]);
+  });
+
+  it.each([
+    ["USD", []],
+    ["EUR", ["below-cost"]],
+  ])("a cost in %s against a price in euros", async (money, checks) => {
+    await add("Stock list.csv", "Item,Stock Qty,Unit Cost,Currency", `Mug,9,60,${money}`);
+    await add(
+      "Sales invoices.csv",
+      "Invoice No,Invoice Date,Customer,Currency,Item,Qty,Price,Total",
+      "S1,2026-12-20,Rose Cafe,EUR,Mug,1,50,50",
+    );
+    const all = leaks().findings.flatMap((item) => [item.check, ...(item.also ?? [])]);
+    expect(all.filter((check) => check === "below-cost")).toEqual(checks);
+  });
+
+  it.each([
+    "Not yet paid",
+    "Not fully settled",
+    "To be paid",
+    "Yet to be paid",
+    "Payment pending",
+    "Awaiting payment",
+    "Unpaid",
+  ])("%s is not paid", (status) => {
+    expect(paidOnPaper(onPaper(status)).isZero()).toBe(true);
+  });
+
+  it.each(["Paid", "Settled", "Paid in full"])("%s is paid", (status) => {
+    expect(paidOnPaper(onPaper(status)).isZero()).toBe(false);
+  });
+});
 
 describe("payments", () => {
   it("the same payment in two exports that overlap is one payment", async () => {
