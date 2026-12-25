@@ -379,6 +379,62 @@ describe("team runs on the durable engine", () => {
     }
   });
 
+  it("a second approval answered late is waited for: the first yes never counts for it", async () => {
+    const agent = new FakeAgent(BOTS);
+    let step = 0;
+    agent.responder = (_botId, text) => {
+      if (!text.startsWith("[Approval") && !text.includes("Your task: Do the work"))
+        return { reply: "Done." };
+      step += 1;
+      return step <= 3 ? { approval: `Step ${step}` } : { reply: "All three are posted." };
+    };
+    const { orchestrator } = await build(agent);
+    const run = await orchestrator.startRun(
+      { objective: "Post three things", forcedStrategy: "multi-agent" },
+      root,
+      agent.bots,
+    );
+    for (const id of ["apr-1", "apr-2", "apr-3"]) {
+      const paused = await runStatus(orchestrator, run.id, "paused");
+      await vi.waitFor(async () =>
+        expect((await orchestrator.getRun(run.id))?.waitingOn?.approvalId).toBe(id),
+      );
+      expect(paused.tasks[1]?.status).not.toBe("failed");
+      // The owner takes a while; the card is open and nothing goes on.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(agent.approvals.find((one) => one.id === id)?.status).toBe("pending");
+      expect((await orchestrator.getRun(run.id))?.status).toBe("paused");
+      await agent.decide(id, "approved", null);
+    }
+    const done = await runStatus(orchestrator, run.id, "completed");
+    expect(done.tasks[1]?.inputs.result).toBe("All three are posted.");
+    expect(agent.sent.filter((item) => item.text.includes("Your task: Do the work"))).toHaveLength(
+      1,
+    );
+  });
+
+  it("does not send a task again while a step of the broken try may still be at work", async () => {
+    const agent = new FakeAgent(BOTS);
+    agent.responder = (_botId, text) =>
+      text.includes("Your task: Do the work") ? { fail: "It broke off." } : { reply: "Done." };
+    Object.assign(agent, {
+      stepCheck: async () => ({ ending: "unknown", missing: "", done: [] }),
+    });
+    const { orchestrator } = await build(agent);
+    const run = await orchestrator.startRun(
+      { objective: "Post once", forcedStrategy: "multi-agent" },
+      root,
+      agent.bots,
+    );
+    await vi.waitFor(
+      async () => expect((await orchestrator.getRun(run.id))?.tasks[1]?.status).toBe("failed"),
+      { timeout: 5_000 },
+    );
+    expect(agent.sent.filter((item) => item.text.includes("Your task: Do the work"))).toHaveLength(
+      1,
+    );
+  });
+
   it("one internal error of the workflow library does not end a run or send a task twice", async () => {
     const { SqliteCheckpointSaver } = await import("./team-run-checkpoints-sqlite");
     for (const [method, at] of [

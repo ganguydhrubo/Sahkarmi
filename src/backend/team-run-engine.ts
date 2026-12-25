@@ -346,6 +346,7 @@ export function taskPrompt(
     lines.push(
       "",
       `This is attempt ${attempt}: the previous attempt did not pass its checks. Fix what failed, then finish.`,
+      "Look first at what is already done, and do not do it again. Anything that may already have gone out (a message, a form, an order, a payment) must not be repeated: check whether it went, and if you cannot tell, say so and stop.",
       ...(task.error?.includes("asked for changes") ? KEEP_LINES : []),
       ...(task.error ? [`What failed: ${task.error}`] : []),
     );
@@ -834,13 +835,22 @@ export class TeamRunEngine {
       // otherwise the graph stops here, at no cost, until the owner decides.
       // The graph's context does not survive waiting on queue events, so it is restored for
       // the interrupt call.
-      const decision =
-        approval.status === "pending"
-          ? AsyncLocalStorageProviderSingleton.runWithConfig(
-              config,
-              () => interrupt(wait) as ApprovalDecision,
-            )
-          : decisionFrom(approval);
+      // interrupt() answers in the order of its calls, not by approval: the answer to an earlier
+      // approval may come back for this one. So its own state decides, and while that is still
+      // open the graph is stopped again.
+      const now = () => this.#port.listApprovals().find((one) => one.id === approval.id);
+      let current = approval;
+      let decision = decisionFrom(current);
+      while (current.status === "pending") {
+        decision = AsyncLocalStorageProviderSingleton.runWithConfig(
+          config,
+          () => interrupt(wait) as ApprovalDecision,
+        );
+        const fresh = now();
+        if (!fresh) break;
+        current = fresh;
+        if (current.status !== "pending") decision = decisionFrom(current);
+      }
       if (!decision.approved) {
         return this.#finishTask(run, task, {
           status: "failed",
@@ -849,8 +859,7 @@ export class TeamRunEngine {
           error: `The owner did not approve "${approval.title}"${decision.note ? `: ${decision.note}` : "."}`,
         });
       }
-      const decided = this.#port.listApprovals().find((c) => c.id === approval.id) ?? approval;
-      outcome = await this.#waitForFollowUp(botId, decided, signal);
+      outcome = await this.#waitForFollowUp(botId, now() ?? current, signal);
     }
     // Still asking: its last words are a question, not a result.
     const unanswered = this.#approvalFor(botId, outcome.turnId);
@@ -880,6 +889,18 @@ export class TeamRunEngine {
       });
     }
     if (!outcome.ok) {
+      const check = await this.#port
+        .stepCheck?.(botId, outcome.deliveryId ?? deliveryId)
+        .catch(() => null);
+      if (check?.ending === "unknown") {
+        // Part of it may still be at work or may have gone out: a new try could do it twice.
+        return this.#finishTask(run, task, {
+          status: "failed",
+          attemptCount: attempt,
+          result: null,
+          error: `${outcome.error ?? "The coworker did not finish the task."} It is not known whether a step of it still went through, so the team did not try again by itself. Look at what is done before you start it again.`,
+        });
+      }
       return this.#verifyAndFinish(
         run,
         task,
