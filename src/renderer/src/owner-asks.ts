@@ -19,6 +19,8 @@ export interface OwnerAsk {
   createdAt: string;
   /** A sign-in field that waits: its button says "Sign in". */
   signIn?: boolean;
+  /** Help in the browser: the page it is about, when known. */
+  takeover?: { tabId?: string };
 }
 
 const SECURE_TITLES: Record<SecureInputKind, MessageKey> = {
@@ -55,6 +57,7 @@ export function listOwnerAsks(input: {
       botId: request.botId,
       title: request.reason,
       createdAt: request.createdAt,
+      takeover: { tabId: request.tabId },
     })),
     ...Object.values(input.prompts).flatMap((prompt) =>
       prompt

@@ -309,12 +309,13 @@ const sahkarmiApi: SahkarmiDesktopApi = {
       ipcRenderer.invoke(IPC_CHANNELS.browserNavigate, { tabId, action }),
     getTakeover: () => ipcRenderer.invoke(IPC_CHANNELS.browserGetTakeover),
     takeOver: () => ipcRenderer.invoke(IPC_CHANNELS.browserTakeOver),
-    handBack: (note) => ipcRenderer.invoke(IPC_CHANNELS.browserHandBack, note ?? null),
+    handBack: (note, botId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.browserHandBack, note ?? null, botId ?? null),
     teachStart: () => ipcRenderer.invoke(IPC_CHANNELS.browserTeachStart),
     teachStop: () => ipcRenderer.invoke(IPC_CHANNELS.browserTeachStop),
     teachCount: () => ipcRenderer.invoke(IPC_CHANNELS.browserTeachCount),
-    declineTakeover: (note) =>
-      ipcRenderer.invoke(IPC_CHANNELS.browserDeclineTakeover, note ?? null),
+    declineTakeover: (note, botId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.browserDeclineTakeover, note ?? null, botId ?? null),
     preview: (tabId) => ipcRenderer.invoke(IPC_CHANNELS.browserPreview, tabId),
     recentlyClosed: (botId) => ipcRenderer.invoke(IPC_CHANNELS.browserRecentlyClosed, botId),
     tidiedSeen: () => ipcRenderer.invoke(IPC_CHANNELS.browserTidiedSeen),

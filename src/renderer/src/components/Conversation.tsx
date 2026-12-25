@@ -4835,7 +4835,7 @@ export function Conversation(props: ConversationProps) {
                   setHandBackNote("");
                 }}
               >
-                {t("handBack")}
+                {takeoverRequests().length > 0 ? t("takeoverDone") : t("handBack")}
               </button>
             </Show>
           </div>
@@ -4905,6 +4905,9 @@ export function Conversation(props: ConversationProps) {
                         onClick={props.onTakeOverBrowser}
                       >
                         {t("takeOver")}
+                      </button>
+                      <button type="button" onClick={() => props.onHandBackBrowser(null)}>
+                        {t("takeoverDone")}
                       </button>
                       <button type="button" onClick={() => props.onDeclineTakeover?.()}>
                         {t("takeoverDecline")}

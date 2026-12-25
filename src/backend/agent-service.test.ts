@@ -1467,6 +1467,97 @@ describe.sequential("AgentService", () => {
     expect(resumed?.text).toContain("Logged in, OTP done");
   });
 
+  it("the owner's own work on the page hands it back, and only to who asked (3o G)", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Sign in" },
+    });
+    const { store, mailbox } = openStores();
+    let help: (tabId: string, step: "began" | "done") => void = () => undefined;
+    const browser = {
+      ...quietBrowser(),
+      onOwnerHelp: (listener: typeof help) => {
+        help = listener;
+      },
+    } as unknown as BrowserHost;
+    service = new AgentService(store, mailbox, browser);
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "File GSTR-1" });
+    await eventually(() => service?.getTakeover().requests.length === 1);
+    // A page nobody asked about is the owner's own business.
+    help("other-tab", "began");
+    expect(service.getTakeover().humanInControl).toBe(false);
+    // Answered for another coworker: this request stays.
+    await service.handBackBrowser(null, "vikram-sales");
+    expect(service.getTakeover().requests).toHaveLength(1);
+    await service.handBackBrowser(null, "asha-accounts");
+    expect(service.getTakeover().requests).toHaveLength(0);
+    const told = service.listQueue("asha-accounts").deliveries.at(-1);
+    expect(told?.text).toContain("[Browser handed back]");
+  });
+
+  it("a coworker that did the step alone needs no help any more when its turn ends (3o E)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done, the picture is up.";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "1500";
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = join(workDir, "ask-first.json");
+    await writeFile(
+      process.env.SAHKARMI_FAKE_TOOL_CALL_FILE,
+      JSON.stringify({
+        namespace: "sahkarmi",
+        tool: "request_browser_takeover",
+        arguments: { reason: "Pick the file" },
+      }),
+    );
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi_browser",
+      tool: "act",
+      arguments: { tabId: "tab-1", revision: 1, action: { type: "upload", ref: "1:2" } },
+    });
+    const { store, mailbox } = openStores();
+    const browser = {
+      ...quietBrowser(),
+      listTabs: () => [],
+      describeTarget: () => ({ label: "", url: "https://pictures.test/" }),
+      handleDynamicTool: async () => ({ success: true, contentItems: [] }),
+    } as unknown as BrowserHost;
+    service = new AgentService(store, mailbox, browser);
+    const asked: number[] = [];
+    service.on("event", (event) => {
+      if (event.type === "browser-takeover-changed") asked.push(event.state.requests.length);
+    });
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "Post the picture" });
+    await eventually(
+      () => service?.listQueue("asha-accounts").deliveries[0]?.status === "completed",
+    );
+    await eventually(() => asked.length === 2);
+    expect(asked).toEqual([1, 0]);
+  });
+
+  it("a request for help stays while the coworker waits for it, and is not pushed on (3o E)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Please press the button. Next I will post it.";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "1500";
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Solve the puzzle" },
+    });
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    service.configureContinuation(() => true);
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "Post the picture" });
+    await eventually(
+      () => service?.listQueue("asha-accounts").deliveries[0]?.status === "completed",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(service.getTakeover().requests).toHaveLength(1);
+    expect(service.listQueue("asha-accounts").deliveries.map((one) => one.text)).toEqual([
+      "Post the picture",
+    ]);
+  });
+
   it("a sign-in one workspace asks for is not answered from another (A19)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi",
@@ -3941,6 +4032,36 @@ describe("AgentService team, authority and accounts", () => {
     return { store, mailbox, approvals, workspaceId, target: service };
   }
 
+  it("tells a coworker that the 200 MB limit is gone, whatever its notes say, and only when needed", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done";
+    const old = "The built-in browser has an upload limit of 200 MB per file.";
+    const { target } = await team({
+      tool: "search_memory",
+      arguments: { query: "weekly report" },
+    });
+    const workspaceId = target.listWorkspaces().workspaces[0]?.id ?? "";
+    await target.memoryStore.save({ workspaceId, key: "weekly report", content: old });
+    const prompts = async () =>
+      (await codexTraffic())
+        .filter((entry) => entry.method === "turn/start")
+        .map((entry) => JSON.stringify(entry.params));
+    const say = async (text: string, count: number) => {
+      await target.sendMessage({ botId: "asha-accounts", text });
+      await eventually(async () => (await prompts()).length === count);
+      await eventually(() =>
+        target.listQueue("asha-accounts").deliveries.every((item) => item.status === "completed"),
+      );
+    };
+    await say("Send in the weekly report", 1);
+    // The coworker reads the old note both ways: beside the task and when it searches itself.
+    const [first] = await prompts();
+    expect(first).toContain("hard 200 MB");
+    expect(first).toContain("no size limit in this browser");
+    expect(await toolAnswer()).toContain("no size limit in this browser");
+    await say("Thank you", 2);
+    expect((await prompts())[1]).not.toContain("no size limit in this browser");
+  });
+
   it("makes a real Excel file through the desk, and Undo knows it", async () => {
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Made it";
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "400";
@@ -4032,36 +4153,6 @@ describe("AgentService team, authority and accounts", () => {
     const seen: string[][] = [];
     service.on("event", (event: { type: string; approvals?: Array<{ id: string }> }) => {
       if (event.type === "approvals-changed") {
-  it("tells a coworker that the 200 MB limit is gone, whatever its notes say, and only when needed", async () => {
-    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done";
-    const old = "The built-in browser has an upload limit of 200 MB per file.";
-    const { target } = await team({
-      tool: "search_memory",
-      arguments: { query: "weekly report" },
-    });
-    const workspaceId = target.listWorkspaces().workspaces[0]?.id ?? "";
-    await target.memoryStore.save({ workspaceId, key: "weekly report", content: old });
-    const prompts = async () =>
-      (await codexTraffic())
-        .filter((entry) => entry.method === "turn/start")
-        .map((entry) => JSON.stringify(entry.params));
-    const say = async (text: string, count: number) => {
-      await target.sendMessage({ botId: "asha-accounts", text });
-      await eventually(async () => (await prompts()).length === count);
-      await eventually(() =>
-        target.listQueue("asha-accounts").deliveries.every((item) => item.status === "completed"),
-      );
-    };
-    await say("Send in the weekly report", 1);
-    // The coworker reads the old note both ways: beside the task and when it searches itself.
-    const [first] = await prompts();
-    expect(first).toContain("hard 200 MB");
-    expect(first).toContain("no size limit in this browser");
-    expect(await toolAnswer()).toContain("no size limit in this browser");
-    await say("Thank you", 2);
-    expect((await prompts())[1]).not.toContain("no size limit in this browser");
-  });
-
         seen.push((event.approvals ?? []).map((approval) => approval.id));
       }
     });

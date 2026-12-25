@@ -99,6 +99,7 @@ import { profileFolderName, profilePartition } from "./browser-profiles";
 import { persistentBrowserUrl } from "./browser-state";
 import { attachContextMenu } from "./context-menu";
 import { isSmallPc, readMemory } from "./memory-pressure";
+import { HELP_LOOK_SCRIPT, OwnerHelpWatch } from "./owner-help-watch";
 import type { DynamicToolCallParams, DynamicToolResult } from "./protocol";
 import { isRecord } from "./protocol";
 import {
@@ -180,11 +181,11 @@ const CHANGING_ACTIONS = new Set<BrowserAction["type"]>([
   "upload",
 ]);
 const OWNER_INPUT = new Set(["mouseDown", "keyDown", "rawKeyDown", "char"]);
-/** Actions that leave unsaved input in the page. */
 /** How long saving an open file may take before the coworker is told to look later. */
 const PAGE_SAVE_LIMIT_MS = 90_000;
 /** Apart from the page's scripts and from the other watchers of the app. */
 const HELP_WORLD_ID = 4713;
+/** Actions that leave unsaved input in the page. */
 const TYPING_ACTIONS = new Set<BrowserAction["type"]>(["type", "key", "paste", "upload"]);
 
 /**
@@ -520,6 +521,8 @@ export class BrowserHost implements CoworkerBrowser {
   static MAX_AWAKE_TABS = 6;
   /** A page used more recently than this stays awake whatever the count: a coworker may be on it. */
   static AWAKE_LIMIT_IDLE_MS = 60_000;
+  /** How often the page the owner helps on is looked at (tests shorten it). */
+  static HELP_LOOK_MS = 1_000;
   /** How often idle tabs are looked for. */
   static SLEEP_CHECK_MS = 60_000;
   /**
@@ -965,6 +968,64 @@ export class BrowserHost implements CoworkerBrowser {
         retryDelay: 200,
       }).catch(() => undefined);
     }
+  }
+
+  /** Pages on which a coworker asked the owner for help, and who hears about it. */
+  #askedTabs: ReadonlySet<string> = new Set();
+  #onOwnerHelp: ((tabId: string, step: "began" | "done") => void) | null = null;
+  #help: { tab: InternalTab; watch: OwnerHelpWatch; timer: NodeJS.Timeout } | null = null;
+
+  /** With help asked for on a page, the owner's own work there is enough: no button first. */
+  onOwnerHelp(listener: (tabId: string, step: "began" | "done") => void): void {
+    this.#onOwnerHelp = listener;
+  }
+
+  setAskedTabs(tabIds: readonly string[]): void {
+    this.#askedTabs = new Set(tabIds);
+    if (this.#help && !this.#askedTabs.has(this.#help.tab.id)) this.#endHelp();
+  }
+
+  #endHelp(): void {
+    if (this.#help) clearInterval(this.#help.timer);
+    this.#help = null;
+  }
+
+  /** A click or key of the owner in a page that waits for them. */
+  #ownerHelps(tab: InternalTab, key: boolean): void {
+    if (!this.#onOwnerHelp || !this.#askedTabs.has(tab.id)) return;
+    if (this.#help?.tab !== tab) {
+      this.#endHelp();
+      const watch = new OwnerHelpWatch(currentTabUrl(tab), Date.now());
+      const timer = setInterval(() => void this.#lookAtHelp(), BrowserHost.HELP_LOOK_MS);
+      timer.unref?.();
+      this.#help = { tab, watch, timer };
+      this.#onOwnerHelp(tab.id, "began");
+    }
+    this.#help.watch.input(key, Date.now());
+  }
+
+  async #lookAtHelp(): Promise<void> {
+    const help = this.#help;
+    const contents = help?.tab.view?.webContents;
+    // While a lesson is recorded the owner ends it themselves.
+    if (!help || !contents || contents.isDestroyed() || this.#teaching) return;
+    const seen = await withTimeout(
+      contents.executeJavaScriptInIsolatedWorld(HELP_WORLD_ID, [{ code: HELP_LOOK_SCRIPT }]),
+      PAGE_CALL_LIMIT_MS,
+      "The page did not answer.",
+    ).catch(() => null);
+    // No answer is no proof that the password field is gone.
+    if (!isRecord(seen) || this.#help !== help) return;
+    const page = {
+      url: contents.getURL(),
+      secret: seen.secret === true,
+      fileChosen: seen.fileChosen === true,
+      loading: contents.isLoading(),
+      shown: this.#visible && this.#attachedView === help.tab.view,
+    };
+    if (!help.watch.done(page, Date.now())) return;
+    this.#endHelp();
+    this.#onOwnerHelp?.(help.tab.id, "done");
   }
 
   /** During a takeover the panel keeps showing the owner's tab, whatever coworkers open. */
@@ -2129,6 +2190,9 @@ export class BrowserHost implements CoworkerBrowser {
     target.on("will-download", (_event, item, contents) => this.#handleDownload(item, contents));
   }
 
+  /** Pages being saved as a file: told of their download when it begins. */
+  readonly #pageSaves = new Map<WebContents, (item: Electron.DownloadItem, path: string) => void>();
+
   /** Saves a download under a safe, unused name; asks the download policy when there is one. */
   #handleDownload(item: Electron.DownloadItem, contents: WebContents | null | undefined): void {
     const cleaned = basename(item.getFilename()).replace(/[^A-Za-z0-9._ -]/g, "_");
@@ -2141,6 +2205,10 @@ export class BrowserHost implements CoworkerBrowser {
     const savePath = uniqueDownloadPath(folder, name, this.#reservedDownloadPaths);
     this.#reservedDownloadPaths.add(savePath);
     item.setSavePath(savePath);
+    if (contents) {
+      this.#pageSaves.get(contents)?.(item, savePath);
+      this.#pageSaves.delete(contents);
+    }
     item.once("done", (_event, state) => {
       this.#reservedDownloadPaths.delete(savePath);
       if (state === "completed" && this.#ownerUses(contents)) {
@@ -2190,9 +2258,6 @@ export class BrowserHost implements CoworkerBrowser {
       this.#syncAttachedView();
       this.#emitChanged();
     });
-  /** Pages being saved as a file: told of their download when it begins. */
-  readonly #pageSaves = new Map<WebContents, (item: Electron.DownloadItem, path: string) => void>();
-
     contents.once("render-process-gone", () => {
       if (this.#destroyed || !mine()) return;
       if (crashGuardOn()) this.#crashGuard.noteCrash(siteOfPage(currentTabUrl(tab)), Date.now());
@@ -2205,10 +2270,6 @@ export class BrowserHost implements CoworkerBrowser {
     });
     contents.on("did-stop-loading", () => {
       if (mine()) this.#emitChanged();
-    if (contents) {
-      this.#pageSaves.get(contents)?.(item, savePath);
-      this.#pageSaves.delete(contents);
-    }
     });
     contents.on("did-finish-load", () => {
       if (mine() && crashGuardOn()) {
@@ -2223,6 +2284,7 @@ export class BrowserHost implements CoworkerBrowser {
     contents.on("input-event", (_event, input) => {
       if (!mine() || !OWNER_INPUT.has(input.type)) return;
       tab.lastUsed = Date.now();
+      if (tab.busy === 0) this.#ownerHelps(tab, input.type !== "mouseDown");
       if (tab.stale) tab.ownerTouched = true;
       if (input.type !== "mouseDown" && tab.busy === 0) tab.ownerTyped = true;
     });
@@ -2344,6 +2406,36 @@ export class BrowserHost implements CoworkerBrowser {
    * pointed at, else the focused or the only visible password / code field). Another origin is
    * refused, and the value is never logged, stored or returned.
    */
+  /**
+   * Saves the file a tab shows (a PDF, a picture) as a download: the browser's own viewer has no
+   * button a coworker can press. The usual download rules, folder and safe name apply.
+   */
+  async savePage(tabId: string): Promise<SavedPage> {
+    return this.#enqueue(tabId, async (tab) => {
+      const contents = (await this.#wakeLoaded(tab)).webContents;
+      const url = contents.getURL();
+      if (!/^https?:/i.test(url)) throw new Error("Only a file from a web address can be saved.");
+      if (this.#pageSaves.has(contents)) throw new Error("This page is being saved already.");
+      try {
+        return await withTimeout(
+          new Promise<SavedPage>((resolve, reject) => {
+            this.#pageSaves.set(contents, (item, path) => {
+              item.once("done", (_event, state) => {
+                if (state === "completed") resolve({ path, bytes: item.getReceivedBytes() });
+                else reject(new Error("The file was not saved: the download did not finish."));
+              });
+            });
+            contents.downloadURL(url);
+          }),
+          PAGE_SAVE_LIMIT_MS,
+          "The file is not saved yet. Look in your Downloads folder in a minute.",
+        );
+      } finally {
+        this.#pageSaves.delete(contents);
+      }
+    });
+  }
+
   /** Meeting notes: collects a web meeting's live captions in the tab (see meeting-notes.ts). */
   async meetingNotes(tabId: string, action: MeetingNotesAction): Promise<MeetingNotesReading> {
     return this.#enqueue(tabId, async (tab) => {
@@ -2406,36 +2498,6 @@ export class BrowserHost implements CoworkerBrowser {
       // Element refs from before are not trusted after a sign-in step.
       tab.revision += 1;
     });
-  /**
-   * Saves the file a tab shows (a PDF, a picture) as a download: the browser's own viewer has no
-   * button a coworker can press. The usual download rules, folder and safe name apply.
-   */
-  async savePage(tabId: string): Promise<SavedPage> {
-    return this.#enqueue(tabId, async (tab) => {
-      const contents = (await this.#wakeLoaded(tab)).webContents;
-      const url = contents.getURL();
-      if (!/^https?:/i.test(url)) throw new Error("Only a file from a web address can be saved.");
-      if (this.#pageSaves.has(contents)) throw new Error("This page is being saved already.");
-      try {
-        return await withTimeout(
-          new Promise<SavedPage>((resolve, reject) => {
-            this.#pageSaves.set(contents, (item, path) => {
-              item.once("done", (_event, state) => {
-                if (state === "completed") resolve({ path, bytes: item.getReceivedBytes() });
-                else reject(new Error("The file was not saved: the download did not finish."));
-              });
-            });
-            contents.downloadURL(url);
-          }),
-          PAGE_SAVE_LIMIT_MS,
-          "The file is not saved yet. Look in your Downloads folder in a minute.",
-        );
-      } finally {
-        this.#pageSaves.delete(contents);
-      }
-    });
-  }
-
   }
 
   /** Where a coworker's downloads go: its own workspace's folder. */
@@ -2728,9 +2790,16 @@ export interface BrowserToolTarget {
   close(tabId: string): Promise<void>;
   /** Meeting notes from a web meeting's live captions (the built-in browser). */
   meetingNotes?(tabId: string, action: MeetingNotesAction): Promise<MeetingNotesReading>;
+  /** Saves the file a tab shows into its coworker's downloads folder (the built-in browser). */
+  savePage?(tabId: string): Promise<SavedPage>;
 }
 
 /** The coworker browser as the rest of the app sees it, whichever engine runs it. */
+export interface SavedPage {
+  path: string;
+  bytes: number;
+}
+
 /** A file a page started downloading, and the tab's coworker (null on the owner's own tab). */
 export interface DownloadRequest {
   botId: string | null;
@@ -2790,21 +2859,17 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   teachingCount?(): number | null;
   /** The owner typed an address: load it in this tab, keeping its Back history. Null: no such tab. */
   openInTab?(tabId: string, url: string): Promise<BrowserTab | null>;
-  /** Saves the file a tab shows into its coworker's downloads folder (the built-in browser). */
-  savePage?(tabId: string): Promise<SavedPage>;
   setVisible(input: BrowserVisibilityInput): Promise<void>;
   handleDynamicTool(params: DynamicToolCallParams): Promise<DynamicToolResult>;
   describeTarget(tabId: string, ref: string | null): { label: string; url: string };
-export interface SavedPage {
-  path: string;
-  bytes: number;
-}
-
   /** A picture of a page for the owner's page cards; null when it cannot be taken. */
   preview(tabId: string): Promise<string | null>;
   destroy(): Promise<void>;
   /** The owner takes over (true) or hands back (false); engines that need it switch modes. */
   setHumanControl?(humanInControl: boolean): Promise<void>;
+  /** The built-in browser notices the owner's own work on a page a coworker asked about. */
+  setAskedTabs?(tabIds: readonly string[]): void;
+  onOwnerHelp?(listener: (tabId: string, step: "began" | "done") => void): void;
   /**
    * True when a takeover holds only the tab the owner is working in, so other coworkers keep
    * using their own tabs. False or missing: the whole browser is the owner's during a takeover.

@@ -904,6 +904,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     browser.onSignInBlocked?.(() => {
       if (!this.#takeover.humanInControl) this.takeOverBrowser();
     });
+    // The owner's own work on a page a coworker asked about counts as taking over, and the
+    // coworker goes on by itself once it is done (owner, 25 Dec: nobody should have to say so).
+    browser.onOwnerHelp?.((tabId, step) => {
+      const asked = this.#takeover.requests.filter((request) => request.tabId === tabId);
+      if (asked.length === 0) return;
+      if (step === "began") {
+        if (!this.#takeover.humanInControl) this.takeOverBrowser();
+      } else {
+        for (const { botId } of asked) void this.handBackBrowser(null, botId);
+      }
+    });
     browser.onHumanBrowserClosed?.(() => {
       if (this.#takeover.humanInControl) void this.handBackBrowser(null);
     });
@@ -2406,11 +2417,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
   }
 
-  /** Ends the takeover; requests of other workspaces stay open for the owner to see there. */
-  #endTakeover(): BrowserTakeoverRequest[] {
+  /**
+   * Ends the takeover; requests of other workspaces stay open for the owner to see there. With
+   * `botId` only that coworker's request is answered.
+   */
+  #endTakeover(botId: string | null = null): BrowserTakeoverRequest[] {
     const { requests, workspaceId = this.#store.workspaces().activeWorkspaceId } = this.#takeover;
     const bots = this.#store.list();
     const here = (request: BrowserTakeoverRequest) => {
+      if (botId) return request.botId === botId;
       const own = bots.find((bot) => bot.id === request.botId)?.workspaceId;
       return own === undefined || own === workspaceId;
     };
@@ -2419,8 +2434,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return requests.filter(here);
   }
 
-  async handBackBrowser(note: string | null = null): Promise<BrowserTakeoverState> {
-    const requests = this.#endTakeover();
+  async handBackBrowser(
+    note: string | null = null,
+    only: string | null = null,
+  ): Promise<BrowserTakeoverState> {
+    const requests = this.#endTakeover(only);
     const told = new Set(requests.map((request) => request.botId));
     for (const botId of new Set(requests.map((request) => request.botId))) {
       const reasons = requests.filter((request) => request.botId === botId).map((r) => r.reason);
@@ -2440,8 +2458,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   }
 
   /** The owner says no to the coworkers' takeover requests; they must not carry on with that step. */
-  async declineBrowserTakeover(note: string | null = null): Promise<BrowserTakeoverState> {
-    const requests = this.#endTakeover();
+  async declineBrowserTakeover(
+    note: string | null = null,
+    only: string | null = null,
+  ): Promise<BrowserTakeoverState> {
+    const requests = this.#endTakeover(only);
     for (const botId of new Set(requests.map((request) => request.botId))) {
       await this.#notifyBot(
         botId,
@@ -2659,6 +2680,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       tabId,
       createdAt: new Date().toISOString(),
     };
+    this.#wentOnAlone.delete(botId);
     this.#secureInputs.set(request.id, { request, ref, revision, submit: args.submit === true });
     this.#emitSecureInputs();
     return {
@@ -2672,7 +2694,34 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     };
   }
 
+  /** Coworkers that worked on in the browser by themselves after asking the owner for help. */
+  readonly #wentOnAlone = new Set<string>();
+
+  /** The owner's help in the browser is asked for and has not come (a sign-in field, a takeover). */
+  #waitsForHelp(botId: string): boolean {
+    return (
+      this.#takeover.requests.some((request) => request.botId === botId) ||
+      [...this.#secureInputs.values()].some((pending) => pending.request.botId === botId)
+    );
+  }
+
+  /** The turn ended. Whoever did the step alone needs no help any more: the request goes. */
+  #settleHelp(botId: string): void {
+    if (!this.#wentOnAlone.delete(botId) || this.#takeover.humanInControl) return;
+    const requests = this.#takeover.requests.filter((request) => request.botId !== botId);
+    if (requests.length !== this.#takeover.requests.length) {
+      this.#takeover = { ...this.#takeover, requests };
+      this.#emitTakeover();
+    }
+    const secure = [...this.#secureInputs].filter(([, one]) => one.request.botId === botId);
+    for (const [id] of secure) this.#secureInputs.delete(id);
+    if (secure.length > 0) this.#emitSecureInputs();
+  }
+
   #emitTakeover(): void {
+    this.#browser.setAskedTabs?.(
+      this.#takeover.requests.flatMap((request) => (request.tabId ? [request.tabId] : [])),
+    );
     void this.#browser.setHumanControl?.(this.#takeover.humanInControl).catch((error) => {
       console.error("Unable to switch the browser for the takeover:", error);
     });
@@ -5876,6 +5925,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           click && this.#outside
             ? await this.#outside.run(botId, click, act, toolText)
             : await act();
+        if (result.success && this.#waitsForHelp(botId) && changesPage(owned)) {
+          this.#wentOnAlone.add(botId);
+        }
         if (click && result.success) {
           this.#typedOnTab.sent(`${botId}\n${getString(toolArgs, "tabId") ?? ""}`);
         }
@@ -6150,6 +6202,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
                 date: hit.createdAt,
                 excerpt: hit.excerpt,
               })),
+              ...(hits.some((hit) => claimsOldLimit(hit.excerpt))
+                ? { note: CHANGED_LIMITS_NOTE }
+                : {}),
             }),
           },
         ],
@@ -6202,9 +6257,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const { id, type } = skillRef(args);
       const learned =
         type === "custom" || !allowSkill("learned", id)
-              ...(hits.some((hit) => claimsOldLimit(hit.excerpt))
-                ? { note: CHANGED_LIMITS_NOTE }
-                : {}),
           ? null
           : await new LearnedSkills(() => this.#store.learnedPlaces(senderBotId)).read(id);
       const custom =
@@ -6488,6 +6540,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const asked = typeof args?.reason === "string" ? args.reason.trim() : "";
         const reason = asked ? shortenReason(asked) : "Needs your help in the browser";
         const takeoverTab = this.#lastBrowserTab.get(senderBotId);
+        this.#wentOnAlone.delete(senderBotId);
         this.#takeover = {
           ...this.#takeover,
           requests: [
@@ -7745,6 +7798,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (handover && handoverSent) text = withHandover(handover.note, text);
     const repeatNote = this.#repeatRuns.get(delivery.id)?.note;
     if (repeatNote) text = withRepeatNote(repeatNote, text);
+    // Work from before this start of the app may be from an older version with other limits.
+    const older = this.#mailbox
+      .listQueue(bot.id)
+      .deliveries.some((item) => item.id !== delivery.id && item.createdAt < this.#startedAt);
+    text = this.#changedLimits.with(threadId, text, older);
     return { text, citations, handoverSent };
   }
 
@@ -7798,11 +7856,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           const previous = this.#providerCatalogs.get(provider);
           const merged = mergeProviderCatalog(
             provider,
-    // Work from before this start of the app may be from an older version with other limits.
-    const older = this.#mailbox
-      .listQueue(bot.id)
-      .deliveries.some((item) => item.id !== delivery.id && item.createdAt < this.#startedAt);
-    text = this.#changedLimits.with(threadId, text, older);
             response,
             fallbacksFor(provider),
             previous ?? [],
@@ -8695,7 +8748,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       isAutomaticRun(delivery.delivery.origin, delivery.delivery.text) &&
       isQuietReply(finalText);
     void this.#undo.seal(botId, turnId).catch(() => undefined);
-    if (outcome === "completed" && delivery && !quiet) {
+    if (outcome === "completed") this.#settleHelp(botId);
+    // A turn that ends with its request for help open is not "done and checked": it waits.
+    if (outcome === "completed" && this.#waitsForHelp(botId)) this.#proved.add(turnId);
+    else if (outcome === "completed" && delivery && !quiet) {
       await this.#prove(botId, turnId, delivery.delivery.text, finalText, snapshot, outside);
     }
     this.#emit({ type: "turn-completed", botId, threadId, turnId, status, quiet });
@@ -8959,6 +9015,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     // The owner already sent the next thing: nothing to prompt.
     if (this.#mailbox.nextQueued(botId)) return;
+    // It asked the owner for help and ended its turn, as it was told to: "go on" is wrong here.
+    if (this.#waitsForHelp(botId)) return;
     const previous = this.#continuations.get(botId) ?? null;
     const decision = decideContinuation({ finalText, plan, turnId, previous });
     if (!decision) return;
@@ -9280,6 +9338,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#helpers.group((botId) => {
         const bot = this.#store.list().find((candidate) => candidate.id === botId);
         return bot !== undefined && providerForBot(bot) !== "claude";
+      }),
+    );
+    desk.add(
+      browserPageDesk({
+        tabsOf: (botId) => this.#browser.listTabs().filter((tab) => tab.ownerBotId === botId),
+        save: (tabId) => {
+          if (!this.#browser.savePage) {
+            throw new Error("Saving a page works only in Sahkarmi's own browser.");
+          }
+          return this.#browser.savePage(tabId);
+        },
       }),
     );
     desk.add(
@@ -9980,6 +10049,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   #markContextCompacted(threadId: string): void {
     this.#sentMemories.forget(threadId);
+    this.#changedLimits.forget(threadId);
     const budget = this.#contextBudgets.get(threadId);
     if (!budget) return;
     budget.pending = false;
@@ -10049,7 +10119,6 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#mailbox.enqueue({
       sender: { kind: "bot", botId },
       recipientBotIds: [sender.botId],
-    this.#changedLimits.forget(threadId);
       text: `I could not finish this task (${status}). Reassign it or tell the owner.`,
       replyToMessageId: delivery.delivery.messageId,
       idempotencyKey: `auto-failure:${turnId}:${delivery.delivery.messageId}`,
@@ -11839,4 +11908,12 @@ export function elicitationShape(params: unknown): string {
     kind: meta && typeof meta.codex_approval_kind === "string" ? meta.codex_approval_kind : null,
     message: typeof params.message === "string" ? params.message.slice(0, 120) : null,
   });
+}
+
+/** Browser steps that do something in a page; reading, scrolling and moving about are not. */
+const PAGE_CHANGES = new Set(["click", "type", "key", "paste", "upload"]);
+
+function changesPage(params: DynamicToolCallParams): boolean {
+  const action = isRecord(params.arguments) ? params.arguments.action : null;
+  return params.tool === "act" && isRecord(action) && PAGE_CHANGES.has(String(action.type));
 }

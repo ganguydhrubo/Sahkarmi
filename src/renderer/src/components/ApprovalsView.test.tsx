@@ -211,6 +211,38 @@ describe("Approvals and sign-ins together (A13 point 11)", () => {
   });
 });
 
+describe("Help in the browser (3o E and G)", () => {
+  it("is answered on its card: take over, done, or not needed", async () => {
+    const { ApprovalsView } = await import("./ApprovalsView");
+    const onTakeover = vi.fn();
+    const ask = {
+      id: "takeover:1",
+      botId: "chief",
+      title: "Solve the puzzle",
+      createdAt: "",
+      takeover: { tabId: "tab-1" },
+    };
+    render(() => (
+      <ApprovalsView
+        approvals={[]}
+        asks={[ask]}
+        bots={[{ id: "chief", name: "Chief", role: "Lead" } as never]}
+        onDecide={async () => undefined}
+        onOpenCoworker={() => undefined}
+        onTakeover={onTakeover}
+      />
+    ));
+    for (const [name, answer] of [
+      ["Take over", "take-over"],
+      ["Done, carry on", "done"],
+      ["Not needed", "not-needed"],
+    ] as const) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(onTakeover).toHaveBeenLastCalledWith(ask, answer);
+    }
+  });
+});
+
 describe("Approvals peek", () => {
   it("opens a quick look at the coworker; Open chat still goes to the chat", async () => {
     const { ApprovalsView } = await import("./ApprovalsView");

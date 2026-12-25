@@ -60,6 +60,8 @@ export interface ApprovalsViewProps {
   bots: BotProfile[];
   onDecide: ApprovalDecide;
   onOpenCoworker: (botId: string) => void;
+  /** The owner's answer to a request for help in the browser. */
+  onTakeover?: (ask: OwnerAsk, answer: "take-over" | "done" | "not-needed") => void;
   /** With it, a coworker's name opens a quick look first; "Open chat" still goes to the chat. */
   onSendMessage?: (botId: string, text: string) => Promise<boolean>;
 }
@@ -216,13 +218,36 @@ export function ApprovalsView(props: ApprovalsViewProps) {
                           <strong>{props.bots.find((bot) => bot.id === ask.botId)?.name}</strong>
                           <span>{ask.title}</span>
                         </span>
-                        <button
-                          type="button"
-                          class="button-primary"
-                          onClick={() => props.onOpenCoworker(ask.botId)}
+                        <Show
+                          when={ask.takeover && props.onTakeover}
+                          fallback={
+                            <button
+                              type="button"
+                              class="button-primary"
+                              onClick={() => props.onOpenCoworker(ask.botId)}
+                            >
+                              {ask.signIn ? t("geminiAccountSignIn") : t("boardOpenChat")}
+                            </button>
+                          }
                         >
-                          {ask.signIn ? t("geminiAccountSignIn") : t("boardOpenChat")}
-                        </button>
+                          {(answer) => (
+                            <>
+                              <button
+                                type="button"
+                                class="button-primary"
+                                onClick={() => answer()(ask, "take-over")}
+                              >
+                                {t("takeOver")}
+                              </button>
+                              <button type="button" onClick={() => answer()(ask, "done")}>
+                                {t("takeoverDone")}
+                              </button>
+                              <button type="button" onClick={() => answer()(ask, "not-needed")}>
+                                {t("takeoverDecline")}
+                              </button>
+                            </>
+                          )}
+                        </Show>
                       </li>
                     )}
                   </For>

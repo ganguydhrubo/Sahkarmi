@@ -3083,7 +3083,8 @@ export interface BrowserDesktopApi {
   setVisible: (input: BrowserVisibilityInput) => Promise<void>;
   getTakeover: () => Promise<BrowserTakeoverState>;
   takeOver: () => Promise<BrowserTakeoverState>;
-  handBack: (note?: string | null) => Promise<BrowserTakeoverState>;
+  /** With `botId` only that coworker's request is answered. */
+  handBack: (note?: string | null, botId?: string | null) => Promise<BrowserTakeoverState>;
   /** Teach a task: start noting the owner's steps. False when it cannot (not taken over). */
   teachStart?: () => Promise<boolean>;
   /** Ends the recording and returns the steps in order. */
@@ -3091,7 +3092,7 @@ export interface BrowserDesktopApi {
   /** Steps noted so far; null when nothing is being taught. */
   teachCount?: () => Promise<number | null>;
   /** Says no to every pending "please take over" request; coworkers are told not to continue. */
-  declineTakeover: (note?: string | null) => Promise<BrowserTakeoverState>;
+  declineTakeover: (note?: string | null, botId?: string | null) => Promise<BrowserTakeoverState>;
   /** A small picture of a tab for the compact browser card; null when it cannot be captured. */
   preview: (tabId: string) => Promise<string | null>;
   /** "Recently closed" tabs of a coworker, newest first (built-in browser). */

@@ -1496,11 +1496,17 @@ function registerIpcHandlers(
   handleTrusted(IPC_CHANNELS.learnPause, (paused: unknown) => learn.pause(paused === true));
   handleTrusted(IPC_CHANNELS.learnNote, (text: unknown) => learn.note(requireString(text, "text")));
   handleTrusted(IPC_CHANNELS.learnStop, () => learn.stop());
-  handleTrusted(IPC_CHANNELS.browserHandBack, (note: unknown) =>
-    service.handBackBrowser(typeof note === "string" && note.trim() ? note : null),
+  handleTrusted(IPC_CHANNELS.browserHandBack, (note: unknown, botId: unknown) =>
+    service.handBackBrowser(
+      typeof note === "string" && note.trim() ? note : null,
+      typeof botId === "string" && botId ? botId : null,
+    ),
   );
-  handleTrusted(IPC_CHANNELS.browserDeclineTakeover, (note: unknown) =>
-    service.declineBrowserTakeover(typeof note === "string" && note.trim() ? note : null),
+  handleTrusted(IPC_CHANNELS.browserDeclineTakeover, (note: unknown, botId: unknown) =>
+    service.declineBrowserTakeover(
+      typeof note === "string" && note.trim() ? note : null,
+      typeof botId === "string" && botId ? botId : null,
+    ),
   );
   handleTrusted(IPC_CHANNELS.browserPreview, (tabId: unknown) =>
     browser
@@ -2154,13 +2160,13 @@ function registerIpcHandlers(
   const stopLive = (botId: unknown) => {
     clickPointer.close();
     const held = liveSession?.botId;
+    if (screenWatch?.status().on) appLog.write("info", "Call off");
     liveSession = null;
     stopWarm?.();
     stopWarm = null;
     lastScreenTold.clear();
     stopRealtime();
     if (mainWindow && !mainWindow.isDestroyed())
-    if (screenWatch?.status().on) appLog.write("info", "Call off");
       mainWindow.webContents.setBackgroundThrottling(true);
     screenWatch?.stop();
     void screenText?.dispose();

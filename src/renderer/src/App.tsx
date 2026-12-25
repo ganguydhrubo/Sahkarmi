@@ -127,7 +127,7 @@ import {
   welcomeEligible,
 } from "./onboarding";
 import { createOpenDiveHost } from "./open-dive-host";
-import { listOwnerAsks, needsYouTotal } from "./owner-asks";
+import { listOwnerAsks, needsYouTotal, type OwnerAsk } from "./owner-asks";
 import { placeOf, recordPlaceUse } from "./place-order";
 import { planStatusLine } from "./plan-status";
 import { finishSound, language, nextStepsOn, showOffice } from "./preferences";
@@ -400,6 +400,8 @@ const EMPTY_TAKEOVER: BrowserTakeoverState = { humanInControl: false, requests: 
 
 /** Chat notes that say a message waits for a turn slot; removed when the turn starts. */
 const WAIT_NOTE_PREFIX = "wait-";
+/** "This takes longer than usual": true only while the turn runs, so it goes when it ends. */
+const SLOW_NOTE_PREFIX = "slow-";
 /** An AI's everyday name in a sentence ("ChatGPT reached its limit"). */
 const aiName = (provider: AgentProviderId) =>
   provider === "codex"
@@ -1203,6 +1205,7 @@ export function App() {
       case "turn-completed": {
         const botId = event.botId;
         clearRetry(botId);
+        clearWaitNotes(botId, SLOW_NOTE_PREFIX);
         setTurnOutcomes((current) => ({
           ...current,
           [botId]: { status: outcomeStatus(event.status), at: Date.now() },
@@ -1371,7 +1374,7 @@ export function App() {
           event.botId,
           text,
           noteTitle(),
-          waiting ? WAIT_NOTE_PREFIX : INFO_NOTE_PREFIX,
+          waiting ? WAIT_NOTE_PREFIX : event.slow ? SLOW_NOTE_PREFIX : INFO_NOTE_PREFIX,
           undefined,
           GOES_ON.has(event.code) || Boolean(event.switched?.resend),
         );
@@ -1854,6 +1857,20 @@ export function App() {
     clearRecentReply(botId);
     if ((unreadReplies()[botId] ?? 0) !== 0) {
       setUnreadReplies((current) => ({ ...current, [botId]: 0 }));
+    }
+  }
+
+  /** A request for help in the browser, answered from Approvals; "take over" goes to its page. */
+  async function answerTakeover(ask: OwnerAsk, answer: "take-over" | "done" | "not-needed") {
+    const browser = window.sahkarmi.browser;
+    if (answer === "done") setTakeover(await browser.handBack(null, ask.botId));
+    else if (answer === "not-needed") setTakeover(await browser.declineTakeover(null, ask.botId));
+    else {
+      const home = botList().find((bot) => bot.id === ask.botId)?.workspaceId;
+      if (home && home !== workspaces().activeWorkspaceId) await selectWorkspace(home);
+      selectBot(ask.botId);
+      if (ask.takeover?.tabId) await browser.activate(ask.takeover.tabId).catch(() => undefined);
+      setTakeover(await browser.takeOver());
     }
   }
 
@@ -2556,12 +2573,12 @@ export function App() {
   }
 
   /** The coworker started working: its "this message waits" note is no longer true. */
-  function clearWaitNotes(botId: string) {
+  function clearWaitNotes(botId: string, prefix = WAIT_NOTE_PREFIX) {
     const notes = uiErrors()[botId];
-    if (!notes?.some((item) => item.id.startsWith(WAIT_NOTE_PREFIX))) return;
+    if (!notes?.some((item) => item.id.startsWith(prefix))) return;
     setUiErrors((current) => ({
       ...current,
-      [botId]: (current[botId] ?? []).filter((item) => !item.id.startsWith(WAIT_NOTE_PREFIX)),
+      [botId]: (current[botId] ?? []).filter((item) => !item.id.startsWith(prefix)),
     }));
   }
 
@@ -3506,6 +3523,9 @@ export function App() {
                       bots={botList()}
                       onDecide={decideApproval}
                       onOpenCoworker={selectBot}
+                      onTakeover={(ask, answer) =>
+                        void answerTakeover(ask, answer).catch(pressFailed)
+                      }
                       onSendMessage={(botId, text) => sendMessageToBot(botId, text, [], null, true)}
                     />
                   </Loaded>
