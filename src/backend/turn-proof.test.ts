@@ -74,6 +74,12 @@ describe("how a turn ended", () => {
       kind: "files-broken",
       detail: "bad.pdf",
     });
+    // Plain text under an Office name, as one AI wrote it (25 Dec): Excel cannot open that.
+    for (const name of ["stock.xlsx", "letter.docx", "talk.pptx"]) {
+      writeFileSync(join(folder, name), "Item\tPrice\nRice\t60\n");
+      const lines = (await prove({ made: [join(folder, name)] }))?.lines;
+      expect(lines).toContainEqual({ kind: "files-broken", detail: name });
+    }
   });
 
   it("says not checked when nothing could be checked, and nothing for a plain answer", async () => {
