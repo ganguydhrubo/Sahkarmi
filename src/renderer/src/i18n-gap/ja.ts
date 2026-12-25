@@ -833,6 +833,7 @@ const gap: Record<string, string> = {
   aiChoiceNeedsPaid: "ChatGPT または Claude が必要",
   aiFree: "無料",
   aiFreeHint: "費用はかかりません。1日の上限があります。",
+  aiOwnPick: "自分で選択",
   aiQuick: "すばやく",
   aiQuickHint: "日々のタスクにすばやく回答",
   approvalDesktopHint:

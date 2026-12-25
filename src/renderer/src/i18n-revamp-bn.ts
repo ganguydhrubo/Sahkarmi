@@ -199,6 +199,7 @@ export const revampBn: RevampDictionary = {
   startLanguageNext: "এগিয়ে যান",
   startLanguageChange: "বদলান",
   aiChoiceLabel: "এটি কীভাবে কাজ করবে?",
+  aiOwnPick: "আপনার পছন্দ",
   aiQuick: "দ্রুত",
   aiQuickHint: "রোজকার কাজের জন্য দ্রুত উত্তর",
   aiCareful: "যত্ন নিয়ে",

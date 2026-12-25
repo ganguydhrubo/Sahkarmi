@@ -796,6 +796,7 @@ const gap: Record<string, string> = {
   aiChoiceNeedsPaid: "דורש ChatGPT או Claude",
   aiFree: "חינם",
   aiFreeHint: "לא עולה כלום. יש מגבלה יומית.",
+  aiOwnPick: "הבחירה שלך",
   aiQuick: "מהיר",
   aiQuickHint: "תשובות מהירות למשימות יומיומיות",
   approvalDesktopHint: "מאפשר לעמית הזה להשתמש במסך, בעכבר ובמקלדת שלך עד ש-Sahkarmi יופעל מחדש.",

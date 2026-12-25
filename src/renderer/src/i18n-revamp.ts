@@ -202,6 +202,7 @@ export const revampEn = {
   startLanguageNext: "Continue",
   startLanguageChange: "Change",
   aiChoiceLabel: "How should it work?",
+  aiOwnPick: "Your pick",
   aiQuick: "Quick",
   aiQuickHint: "Fast answers for everyday tasks",
   aiCareful: "Careful",

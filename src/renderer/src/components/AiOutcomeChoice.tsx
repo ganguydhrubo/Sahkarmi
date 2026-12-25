@@ -74,6 +74,8 @@ export function AiOutcomeChoice(props: {
   modelOptions: AgentModelOption[];
   agentStatus: AgentStatus;
   disabled?: boolean;
+  /** The picker beside it already names the exact AI: this chip does not say it again. */
+  nameBeside?: boolean;
   onChange: (model: AgentModelId) => void;
 }) {
   const models = createMemo(() =>
@@ -94,10 +96,14 @@ export function AiOutcomeChoice(props: {
   onMount(() => document.addEventListener("pointerdown", closeOutside));
   onCleanup(() => document.removeEventListener("pointerdown", closeOutside));
   const current = () => CHOICES.find((choice) => models()[choice.id] === props.value);
-  /** The choice, or the exact AI picked by name: a chip states, it does not ask (R2 item 7). */
+  /**
+   * The choice, or the exact AI picked by name: a chip states, it does not ask (R2 item 7).
+   * With the picker open beside it the name stands there, so this one says "Your pick".
+   */
   const shown = () => {
     const choice = current();
     if (choice) return t(choice.label);
+    if (props.nameBeside) return t("aiOwnPick");
     return props.modelOptions.find((option) => option.id === props.value)?.name ?? "";
   };
   return (

@@ -845,6 +845,7 @@ const gap: Record<string, string> = {
   aiChoiceNeedsPaid: "Serve ChatGPT o Claude",
   aiFree: "Gratis",
   aiFreeHint: "Non costa nulla. Ha un limite giornaliero.",
+  aiOwnPick: "La tua scelta",
   aiQuick: "Veloce",
   aiQuickHint: "Risposte rapide per le attività di ogni giorno",
   approvalDesktopHint:

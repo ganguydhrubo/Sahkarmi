@@ -4314,6 +4314,7 @@ export function Conversation(props: ConversationProps) {
                   modelOptions={props.modelOptions}
                   agentStatus={props.agentStatus}
                   disabled={!canWrite()}
+                  nameBeside={extrasOpen()}
                   onChange={(model) => void selectAndConfirmModel(model)}
                 />
               </Show>

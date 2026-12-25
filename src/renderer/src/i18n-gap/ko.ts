@@ -812,6 +812,7 @@ const gap: Record<string, string> = {
   aiChoiceNeedsPaid: "ChatGPT 또는 Claude 필요",
   aiFree: "무료",
   aiFreeHint: "비용이 없습니다. 하루 한도가 있어요.",
+  aiOwnPick: "직접 선택",
   aiQuick: "빠르게",
   aiQuickHint: "일상 작업에 빠른 답변",
   approvalDesktopHint:

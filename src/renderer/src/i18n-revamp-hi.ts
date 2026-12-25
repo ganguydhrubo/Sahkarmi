@@ -201,6 +201,7 @@ export const revampHi: RevampDictionary = {
   startLanguageNext: "आगे बढ़ें",
   startLanguageChange: "बदलें",
   aiChoiceLabel: "यह कैसे काम करे?",
+  aiOwnPick: "आपकी पसंद",
   aiQuick: "जल्दी",
   aiQuickHint: "रोज़ के कामों के लिए तेज़ जवाब",
   aiCareful: "ध्यान से",
