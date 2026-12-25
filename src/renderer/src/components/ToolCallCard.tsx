@@ -94,6 +94,11 @@ export function formatToolDisplay(tool: ToolCallSummary): {
     subtitle = typeof parsed?.page === "number" ? `p. ${parsed.page}` : "";
   } else if (tool.name === "desk" && /helpers/.test(String(parsed?.action ?? ""))) {
     title = t("toolHelpers");
+  } else if (tool.name === "desk" && parsed?.action === "make_file") {
+    // The input is JSON text; the name stands in it, also when the text was cut.
+    const input = typeof parsed.input === "string" ? parsed.input : JSON.stringify(parsed.input);
+    const path = /"file"\s*:\s*"((?:[^"\\]|\\.)+)"/.exec(input ?? "")?.[1] ?? "";
+    title = t("toolWriteFile", { name: path.split(/[/\\]+/).pop() ?? "" });
   } else if (tool.name === "desk" && String(parsed?.action ?? "").startsWith("mail_")) {
     title = t("phoneEmail");
   } else if (tool.name === "list_skills") {

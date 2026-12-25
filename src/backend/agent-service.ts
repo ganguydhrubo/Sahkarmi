@@ -283,6 +283,7 @@ import { idleCloseMs, readMemory, roomUnderLimitMb } from "./memory-pressure";
 import { ModelRefreshLoop, mergeProviderCatalog } from "./model-catalog";
 import { resolveMuseCli } from "./muse-cli";
 import { MuseClient } from "./muse-client";
+import { officeDesk } from "./office/office-desk";
 import { type OutsideCall, outsideClick, outsideCommand, outsideTool } from "./outside-actions";
 import { jobMark, OutsideLedger } from "./outside-ledger";
 import {
@@ -9261,6 +9262,25 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#helpers.group((botId) => {
         const bot = this.#store.list().find((candidate) => candidate.id === botId);
         return bot !== undefined && providerForBot(bot) !== "claude";
+      }),
+    );
+    desk.add(
+      officeDesk({
+        folderOf: (botId) =>
+          this.#store.list().find((candidate) => candidate.id === botId)?.workspacePath ?? null,
+        allowed: (call, path, exists) => {
+          const bot = this.#store.list().find((candidate) => candidate.id === call.botId);
+          return this.#authorize(
+            bot ? providerForBot(bot) : "sahkarmi",
+            null,
+            {
+              category: exists ? "file_modify" : "file_create",
+              action: `${exists ? "Replace" : "Create"} ${path}`,
+              paths: [path],
+            },
+            { botId: call.botId },
+          );
+        },
       }),
     );
   }

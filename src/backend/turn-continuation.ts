@@ -129,6 +129,11 @@ export function brokenFilesNote(names: readonly string[]): string {
   return [
     `[Continue] Sahkarmi looked at the files you just made. These are empty or cannot be opened as what their name says: ${names.slice(0, 8).join(", ")}.`,
     "Open each one, find out why, and make it again properly. Do not repeat any other step.",
+    ...(names.some((name) => /\.(?:xlsx|docx|pptx)$/i.test(name))
+      ? [
+          'For a real Excel, Word or PowerPoint file call the desk tool with action "make_file" and "replace": true; its action "help" shows the input.',
+        ]
+      : []),
     "Then say in one or two sentences what was wrong. If you cannot repair it, say so plainly.",
   ].join("\n");
 }

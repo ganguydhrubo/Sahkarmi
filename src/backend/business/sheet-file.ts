@@ -1,10 +1,18 @@
 import { crc32, deflateRawSync } from "node:zlib";
 import { columnLetter } from "./table-reader";
 
-/** A cell to write: text, exact decimal text as a number, or a day. Null leaves it empty. */
-export type NewCell = string | { number: string } | { date: string } | null;
+/**
+ * A cell to write: text, exact decimal text as a number, a day, or a formula (without "=") with
+ * its result when that is known. Null leaves it empty.
+ */
+export type NewCell =
+  | string
+  | { number: string }
+  | { date: string }
+  | { formula: string; result: number | null }
+  | null;
 
-const escapeText = (value: string) =>
+export const escapeText = (value: string) =>
   value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -14,7 +22,13 @@ const escapeText = (value: string) =>
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 
 /** A small XLSX file, for the reports of Part F (a new file, never over the owner's). */
-export function sheetFile(sheets: Array<{ name: string; rows: NewCell[][] }>): Buffer {
+export function sheetFile(
+  sheets: Array<{
+    name: string;
+    rows: NewCell[][] /** Bold first row, columns as wide as their words. */;
+    dressed?: boolean;
+  }>,
+): Buffer {
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
   const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -40,7 +54,11 @@ export function sheetFile(sheets: Array<{ name: string; rows: NewCell[][] }>): B
           (sheet, index) =>
             `<sheet name="${escapeText(sheet.name.replace(/[\\/*?:[\]]/g, " ").slice(0, 31))}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`,
         )
-        .join("")}</sheets></workbook>`,
+        .join("")}</sheets>${
+        sheets.some((sheet) => sheet.rows.some((row) => row.some(isFormula)))
+          ? '<calcPr calcId="191029" fullCalcOnLoad="1"/>'
+          : ""
+      }</workbook>`,
     ],
     [
       "xl/_rels/workbook.xml.rels",
@@ -55,18 +73,23 @@ export function sheetFile(sheets: Array<{ name: string; rows: NewCell[][] }>): B
     ],
     [
       "xl/styles.xml",
-      `${head}<styleSheet xmlns="${main}"><fonts count="1"><font/></fonts><fills count="1"><fill/></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14" applyNumberFormat="1"/></cellXfs></styleSheet>`,
+      `${head}<styleSheet xmlns="${main}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
     ],
     ...sheets.map((sheet, index): [string, string] => [
       `xl/worksheets/sheet${index + 1}.xml`,
-      `${head}<worksheet xmlns="${main}"><sheetData>${sheet.rows
+      `${head}<worksheet xmlns="${main}">${sheet.dressed ? columnWidths(sheet.rows) : ""}<sheetData>${sheet.rows
         .map((row, at) => {
           const cells = row
             .map((cell, column) => {
               if (cell === null || cell === "") return "";
               const place = `${columnLetter(column)}${at + 1}`;
               if (typeof cell === "string") {
-                return `<c r="${place}" t="inlineStr"><is><t xml:space="preserve">${escapeText(cell)}</t></is></c>`;
+                const bold = sheet.dressed && at === 0 ? ' s="2"' : "";
+                return `<c r="${place}"${bold} t="inlineStr"><is><t xml:space="preserve">${escapeText(cell)}</t></is></c>`;
+              }
+              if (isFormula(cell)) {
+                const result = cell.result === null ? "" : `<v>${cell.result}</v>`;
+                return `<c r="${place}"><f>${escapeText(cell.formula)}</f>${result}</c>`;
               }
               if ("number" in cell) return `<c r="${place}"><v>${cell.number}</v></c>`;
               const serial = Date.parse(`${cell.date}T00:00:00Z`) / 86_400_000 + 25_569;
@@ -81,7 +104,26 @@ export function sheetFile(sheets: Array<{ name: string; rows: NewCell[][] }>): B
   return zip(files.map(([name, content]) => [name, Buffer.from(content, "utf8")]));
 }
 
-function zip(files: Array<[string, Buffer]>): Buffer {
+function isFormula(cell: NewCell): cell is { formula: string; result: number | null } {
+  return cell !== null && typeof cell === "object" && "formula" in cell;
+}
+
+function columnWidths(rows: NewCell[][]): string {
+  const widths: number[] = [];
+  for (const row of rows) {
+    for (const [column, cell] of row.entries()) {
+      const long = typeof cell === "string" ? cell.length : 10;
+      widths[column] = Math.min(50, Math.max(widths[column] ?? 9, long + 2));
+    }
+  }
+  const cols = Array.from(widths, (width, at) => {
+    return `<col min="${at + 1}" max="${at + 1}" width="${width ?? 9}" customWidth="1"/>`;
+  });
+  return cols.length ? `<cols>${cols.join("")}</cols>` : "";
+}
+
+/** A ZIP file of these parts, packed. */
+export function zip(files: Array<[string, Buffer]>): Buffer {
   const parts: Buffer[] = [];
   const list: Buffer[] = [];
   let offset = 0;

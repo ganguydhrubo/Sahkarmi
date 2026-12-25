@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -3919,15 +3919,59 @@ describe("AgentService team, authority and accounts", () => {
     return seed.create({ botId: "asha-accounts", title: "Request", details: "", category });
   }
 
-  async function team(call: { tool: string; arguments: unknown; namespace?: string }) {
+  async function team(
+    call: { tool: string; arguments: unknown; namespace?: string },
+    permissions: PermissionService | null = null,
+  ) {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({ namespace: "sahkarmi", ...call });
     const { store, mailbox } = openStores();
     const approvals = new ApprovalStore(join(workDir, "user-data"));
-    service = new AgentService(store, mailbox, quietBrowser(), null, 30_000, "codex", approvals);
+    service = new AgentService(
+      store,
+      mailbox,
+      quietBrowser(),
+      null,
+      30_000,
+      "codex",
+      approvals,
+      permissions,
+    );
     await service.initialize();
     const workspaceId = service.listWorkspaces().workspaces[0]?.id ?? "";
     return { store, mailbox, approvals, workspaceId, target: service };
   }
+
+  it("makes a real Excel file through the desk, and Undo knows it", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Made it";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "400";
+    const permissions = new PermissionService(join(workDir, "user-data"));
+    const { store, target } = await team(
+      {
+        tool: "desk",
+        arguments: {
+          action: "make_file",
+          input: JSON.stringify({
+            file: "stock.xlsx",
+            rows: [
+              ["Kites", 4],
+              ["Twice", "=B1*2"],
+            ],
+          }),
+        },
+      },
+      permissions,
+    );
+    target.attachDesk(new Desk());
+    await target.sendMessage({ botId: "asha-accounts", text: "Make an Excel file of the stock" });
+    expect(await toolAnswer()).toContain("B2=8");
+    const home = store.list().find((bot) => bot.id === "asha-accounts")?.workspacePath ?? "";
+    const file = join(home, "stock.xlsx");
+    expect(readFileSync(file).subarray(0, 2).toString()).toBe("PK");
+    const [turn] = await target.undoableTurns("asha-accounts");
+    expect(await target.undoFiles("asha-accounts", turn ?? "")).toContain(file);
+    // The task itself says how, whichever AI reads it.
+    expect(JSON.stringify(await codexTraffic())).toContain("makes a real Excel file");
+  });
 
   it("runs a helper in a chat of its own, refuses it everything but looking, and brings its answer back", async () => {
     // The first turn is the coworker's; the second is its helper's, which tries to send.
