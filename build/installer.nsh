@@ -14,7 +14,9 @@
     sahkarmi_keep_data:
     ; One page with one-tap reasons, so the maker learns why people leave. Only an owner at the
     ; screen sees it (a silent uninstall opens nothing); the page itself sets no cookies.
+    IfSilent sahkarmi_no_page
     ExecShell "open" "https://sahkarmi.site/goodbye.html"
+    sahkarmi_no_page:
   ${endIf}
 !macroend
 
