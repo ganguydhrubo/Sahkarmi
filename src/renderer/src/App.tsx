@@ -109,12 +109,11 @@ import {
   whatFixedIt,
 } from "./moment-memory";
 import {
-  briefPhoneDue,
   buildMorningBrief,
   dismissMorningBrief,
-  markBriefSent,
   morningBriefText,
   readBriefPhone,
+  sendBriefWhenDue,
   showMorningBrief,
   type WorkBrief,
 } from "./morning-brief";
@@ -674,10 +673,8 @@ export function App() {
   });
   // The morning brief to the phone: checked each minute, sent once a day at the owner's time.
   const briefTimer = window.setInterval(() => {
-    if (!briefPhoneDue(readBriefPhone())) return;
     const send = window.sahkarmi.email?.sendBrief;
     if (!send) return;
-    markBriefSent();
     const build = (work: WorkBrief | null) =>
       buildMorningBrief({
         schedules: schedules(),
@@ -696,10 +693,11 @@ export function App() {
       featureOn("money-leaks")
         ? (await import("./components/MoneyOnHome")).readLines(workspaces().activeWorkspaceId)
         : [];
-    void Promise.all([loadWorkBrief(), businessLines().catch(() => [])])
-      .then(([work, business]) => ({ done: [], stuck: [], ...work, business }))
-      .then((work) => send(morningBriefText(build(work), time)))
-      .catch(() => undefined);
+    sendBriefWhenDue(() =>
+      Promise.all([loadWorkBrief(), businessLines().catch(() => [])])
+        .then(([work, business]) => ({ done: [], stuck: [], ...work, business }))
+        .then((work) => send(morningBriefText(build(work), time))),
+    );
   }, 60_000);
   onCleanup(() => window.clearInterval(briefTimer));
   const [workspaces, setWorkspaces] = createSignal<WorkspaceState>({

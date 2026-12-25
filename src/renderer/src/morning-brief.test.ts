@@ -21,6 +21,25 @@ describe("morning brief on the phone", () => {
   });
 });
 
+describe("a morning brief that did not go out (F17)", () => {
+  it("is tried again the same day, not every minute, and sent once", async () => {
+    const mb = await import("./morning-brief");
+    localStorage.clear();
+    const on = { on: true, time: "08:00" };
+    const at = (minute: number) => new Date(2026, 11, 14, 8, minute);
+    let tries = 0;
+    const answers: Array<() => Promise<string[]>> = [
+      () => Promise.reject(new Error("no internet")),
+      () => Promise.resolve([]),
+      () => Promise.resolve(["telegram"]),
+    ];
+    const send = () => (answers[tries++] ?? (() => Promise.resolve(["twice"])))();
+    for (let minute = 0; minute < 60; minute += 1) await mb.sendBriefWhenDue(send, on, at(minute));
+    expect(tries).toBe(3);
+    expect(mb.briefPhoneDue(on, at(59))).toBe(false);
+  });
+});
+
 describe("morning brief: what to do today", () => {
   it("lists up to three things, each leading to its place", async () => {
     const { morningBriefToday, morningBriefLines } = await import("./morning-brief");

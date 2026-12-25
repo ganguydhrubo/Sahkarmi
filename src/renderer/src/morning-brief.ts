@@ -243,3 +243,25 @@ export function markBriefSent(now = new Date()): void {
     // Without storage nothing more is sent (briefPhoneDue reads false).
   }
 }
+
+let briefSending = false;
+let briefNext = 0;
+let briefWait = 5 * 60_000;
+
+/**
+ * Asked every minute. The day counts as sent only when a channel took it (F17); after a failure
+ * the next try is 5 minutes away, then 10, then 20.
+ */
+export async function sendBriefWhenDue(
+  send: () => Promise<readonly string[]>,
+  settings = readBriefPhone(),
+  now = new Date(),
+): Promise<void> {
+  if (briefSending || now.getTime() < briefNext || !briefPhoneDue(settings, now)) return;
+  briefSending = true;
+  const took = await send().catch(() => []);
+  briefSending = false;
+  if (took.length > 0) markBriefSent(now);
+  briefNext = took.length > 0 ? 0 : now.getTime() + briefWait;
+  briefWait = took.length > 0 ? 5 * 60_000 : briefWait * 2;
+}
