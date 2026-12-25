@@ -1138,7 +1138,7 @@ describe("the built-in browser", () => {
       webSecurity: true,
       allowRunningInsecureContent: false,
     });
-    expect(view.background).toBe("#0b0b0b");
+    expect(view.background).toBe("#ffffff");
     expect(win.children).toContain(view);
     expect(view.webContents.loads[0]).toEqual({
       url: "https://example.com/",

@@ -2124,7 +2124,8 @@ export class BrowserHost implements CoworkerBrowser {
   /** A sandboxed page in the given browser session, with the right-click menu. */
   #createView(target: Session): WebContentsView {
     const view = new WebContentsView({ webPreferences: hardenedPreferences(target) });
-    view.setBackgroundColor("#0b0b0b");
+    // White, as in every browser: a page without a colour of its own has black text.
+    view.setBackgroundColor("#ffffff");
     attachContextMenu(view.webContents, { navigation: true });
     return view;
   }
