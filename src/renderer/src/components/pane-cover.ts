@@ -58,6 +58,13 @@ export function paneCovered(area: Element): boolean {
   return false;
 }
 
+/** A pop-up is open somewhere; a tooltip is none. Escape then closes that and nothing behind it. */
+export function popUpOpen(): boolean {
+  return [
+    ...document.querySelectorAll('[role="menu"], [role="dialog"], [role="alertdialog"]'),
+  ].some((element) => isDrawn(element));
+}
+
 /** Something that can lie over the page changed: it, what is in it, or what it is in. */
 function touchesCover(record: MutationRecord): boolean {
   const { target } = record;

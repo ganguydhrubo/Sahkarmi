@@ -147,7 +147,7 @@ import { PanelResizer, readPanelWidth, savePanelWidth } from "./PanelResizer";
 import { PinnedMessages } from "./PinnedMessages";
 import { PlanCard } from "./PlanCard";
 import { ProviderModelPicker } from "./ProviderModelPicker";
-import { paneCovered, watchPaneCover } from "./pane-cover";
+import { paneCovered, popUpOpen, watchPaneCover } from "./pane-cover";
 import { RichMarkdown } from "./RichMarkdown";
 import {
   type CadenceDraft,
@@ -2346,6 +2346,11 @@ export function Conversation(props: ConversationProps) {
       }
     });
 
+    // Looked at before anyone handles the key: afterwards the menu it closed is gone.
+    let popUpWasOpen = false;
+    const beforeKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") popUpWasOpen = popUpOpen();
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (mediaPreview()) {
@@ -2370,6 +2375,7 @@ export function Conversation(props: ConversationProps) {
       ) {
         return;
       }
+      if (popUpWasOpen) return;
       hideBrowserPanel();
     };
     const onPointerDown = (event: PointerEvent) => {
@@ -2379,6 +2385,7 @@ export function Conversation(props: ConversationProps) {
       setOpenMoreMessageId(null);
       setExpandedEmojiMessageId(null);
     };
+    window.addEventListener("keydown", beforeKeyDown, true);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("pointerdown", onPointerDown);
 
@@ -2393,6 +2400,7 @@ export function Conversation(props: ConversationProps) {
       scrollObserver?.disconnect();
       stopImports();
       window.removeEventListener(REVEAL_MESSAGE_EVENT, reveal);
+      window.removeEventListener("keydown", beforeKeyDown, true);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("pointerdown", onPointerDown);
     });

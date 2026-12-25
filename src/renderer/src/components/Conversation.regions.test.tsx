@@ -1772,6 +1772,24 @@ describe("Inspector (right-hand panel)", () => {
     expect(screen.queryByRole("tablist", { name: "Coworker panel" })).toBeNull();
   });
 
+  it("Escape closes a menu elsewhere and leaves the browser open behind it (fault 31)", () => {
+    mount();
+    openSettings();
+    fireEvent.click(tab("Browser"));
+    // A menu of the team list: it closes itself on Escape, before or after this chat hears it.
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    document.body.append(menu);
+    const close = (event: KeyboardEvent) => event.key === "Escape" && menu.remove();
+    document.addEventListener("keydown", close);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    document.removeEventListener("keydown", close);
+    expect(menu.isConnected).toBe(false);
+    expect(screen.getByRole("complementary", { name: "Browser" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("complementary", { name: "Browser" })).toBeNull();
+  });
+
   it('opens the Schedule tab from Ctrl+K ("schedule this")', async () => {
     mount();
     const [command] = searchCommands("schedule this");
