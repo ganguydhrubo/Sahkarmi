@@ -32,6 +32,8 @@ export interface Stop {
   targets: string[];
   /** The first selector is there only when there is something to show. */
   needsData?: boolean;
+  /** Of several such parts, the last one: a chat grows downward. */
+  newest?: boolean;
   title: Text;
   body: Text;
   more?: StopAnswer[];
@@ -152,6 +154,7 @@ export const STOPS: Stop[] = [
     chapter: "work",
     view: "chat",
     targets: [".tool-group-header", '[data-tour="composer"]'],
+    newest: true,
     needsData: true,
     title: word("atWork"),
     body: key("helpADoing"),

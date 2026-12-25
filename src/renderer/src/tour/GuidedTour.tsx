@@ -83,12 +83,37 @@ export function findPart(stop: Stop): { element: HTMLElement; first: boolean } |
     ...(hub ? [`[data-hub="${hub}"]`] : []),
   ];
   for (const [index, selector] of all.entries()) {
-    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+    const drawn = [...document.querySelectorAll<HTMLElement>(selector)];
+    // In a chat the newest is the one in front of the person.
+    if (stop.newest) drawn.reverse();
+    for (const element of drawn) {
       const box = element.getBoundingClientRect();
       if (box.width > 0 && box.height > 0) return { element, first: index === 0 };
     }
   }
   return null;
+}
+
+/** Whether the part stands inside the window and inside the list that scrolls it. */
+function inSight(element: HTMLElement): boolean {
+  const box = element.getBoundingClientRect();
+  if (box.top < 0 || box.bottom > window.innerHeight || box.left < 0) return false;
+  for (let up = element.parentElement; up; up = up.parentElement) {
+    if (!/auto|scroll/.test(getComputedStyle(up).overflowY)) continue;
+    const list = up.getBoundingClientRect();
+    // A part taller than its list can only fill it.
+    if (box.height > list.height) return box.top < list.bottom && box.bottom > list.top;
+    return box.top >= list.top - 1 && box.bottom <= list.bottom + 1;
+  }
+  return true;
+}
+
+/** Scrolls without gliding; again when messages drawn on the way moved the part. */
+export async function bringIntoSight(element: HTMLElement): Promise<void> {
+  for (let look = 0; look < 4 && !inSight(element); look += 1) {
+    element.scrollIntoView?.({ block: "center", inline: "nearest", behavior: "instant" });
+    await sleep(40);
+  }
 }
 
 function Icon(props: { stop: Stop }) {
@@ -282,10 +307,8 @@ export function GuidedTour(props: GuidedTourProps) {
       return;
     }
     if (wanted.needsData && !found.first) setNote("later");
-    const seen = boxOf(found.element);
-    const view = size();
-    if (seen.top < 0 || seen.top + seen.height > view.height || seen.left < 0)
-      found.element.scrollIntoView?.({ block: "center", inline: "nearest" });
+    await bringIntoSight(found.element);
+    if (mine !== turn || gone) return;
     const next = lightOf(found.element);
     const corner = Number.parseFloat(getComputedStyle(found.element).borderTopLeftRadius) || 8;
     const round = Math.min(corner + AIR, 22);

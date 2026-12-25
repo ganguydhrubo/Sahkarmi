@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { GuidanceSettings } from "../components/GuidanceSettings";
 import { loadHelpWords, t } from "../i18n";
 import { ONBOARDING_KEY, onboardingState, reloadOnboardingForTests } from "../onboarding";
-import { GuidedTour, type GuidedTourProps } from "./GuidedTour";
+import { bringIntoSight, findPart, GuidedTour, type GuidedTourProps } from "./GuidedTour";
 import { shownStops } from "./stops";
 
 beforeAll(() => loadHelpWords());
@@ -134,5 +134,39 @@ describe("leaving and going on (A21 point 7)", () => {
     expect(document.querySelector(".tour-step")).toHaveTextContent(
       `Step 2 of ${shownStops().length}`,
     );
+  });
+});
+
+describe("the lit part is on the screen (A21)", () => {
+  const at = (element: HTMLElement, top: () => number) => {
+    element.getBoundingClientRect = () => new DOMRect(10, top(), 200, 40);
+  };
+
+  it("lights the newest finished work of a chat, not the oldest far above", () => {
+    document.body.innerHTML =
+      '<button class="tool-group-header" id="old"></button><button class="tool-group-header" id="new"></button>';
+    for (const one of document.querySelectorAll<HTMLElement>("button")) at(one, () => 5);
+    const stop = shownStops().find((one) => one.id === "answer");
+    expect(stop && findPart(stop)?.element.id).toBe("new");
+    document.body.innerHTML = "";
+  });
+
+  it("scrolls at once and again while the chat above it still grows", async () => {
+    document.body.innerHTML =
+      '<div id="list" style="overflow-y: auto"><button id="part"></button></div>';
+    const list = document.querySelector<HTMLElement>("#list") as HTMLElement;
+    const part = document.querySelector<HTMLElement>("#part") as HTMLElement;
+    list.getBoundingClientRect = () => new DOMRect(0, 100, 300, 300);
+    // Inside the window, but behind the chat's own top edge.
+    let top = 60;
+    at(part, () => top);
+    const scroll = vi.fn(() => {
+      top = scroll.mock.calls.length === 1 ? 80 : 200;
+    });
+    part.scrollIntoView = scroll;
+    await bringIntoSight(part);
+    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ behavior: "instant" }));
+    document.body.innerHTML = "";
   });
 });
