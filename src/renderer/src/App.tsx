@@ -111,9 +111,7 @@ import {
 import {
   buildMorningBrief,
   dismissMorningBrief,
-  morningBriefText,
   readBriefPhone,
-  sendBriefWhenDue,
   showMorningBrief,
   type WorkBrief,
 } from "./morning-brief";
@@ -674,7 +672,7 @@ export function App() {
   // The morning brief to the phone: checked each minute, sent once a day at the owner's time.
   const briefTimer = window.setInterval(() => {
     const send = window.sahkarmi.email?.sendBrief;
-    if (!send) return;
+    if (!send || !readBriefPhone().on) return;
     const build = (work: WorkBrief | null) =>
       buildMorningBrief({
         schedules: schedules(),
@@ -693,10 +691,12 @@ export function App() {
       featureOn("money-leaks")
         ? (await import("./components/MoneyOnHome")).readLines(workspaces().activeWorkspaceId)
         : [];
-    sendBriefWhenDue(() =>
-      Promise.all([loadWorkBrief(), businessLines().catch(() => [])])
-        .then(([work, business]) => ({ done: [], stuck: [], ...work, business }))
-        .then((work) => send(morningBriefText(build(work), time))),
+    void import("./brief-to-phone").then((phone) =>
+      phone.sendBriefWhenDue(() =>
+        Promise.all([loadWorkBrief(), businessLines().catch(() => [])])
+          .then(([work, business]) => ({ done: [], stuck: [], ...work, business }))
+          .then((work) => send(phone.morningBriefText(build(work), time))),
+      ),
     );
   }, 60_000);
   onCleanup(() => window.clearInterval(briefTimer));

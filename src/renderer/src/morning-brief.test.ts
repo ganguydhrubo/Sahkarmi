@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { morningBriefLines } from "./morning-brief";
 
 describe("morning brief on the phone", () => {
   it("sends the card's own lines, once a day, from the owner's time", async () => {
-    const mb = await import("./morning-brief");
+    const mb = await import("./brief-to-phone");
     const brief = { ran: ["Daily sales"], failed: [], waiting: 2, next: null };
     const text = mb.morningBriefText(brief, (iso) => iso, new Date("2026-12-11T08:05:00"));
-    const lines = mb.morningBriefLines(brief, (iso) => iso);
+    const lines = morningBriefLines(brief, (iso) => iso);
     expect(text.split("\n")).toHaveLength(1 + lines.length);
     expect(text).toContain(lines[0]?.text ?? "missing");
     localStorage.clear();
@@ -23,7 +24,7 @@ describe("morning brief on the phone", () => {
 
 describe("a morning brief that did not go out (F17)", () => {
   it("is tried again the same day, not every minute, and sent once", async () => {
-    const mb = await import("./morning-brief");
+    const mb = await import("./brief-to-phone");
     localStorage.clear();
     const on = { on: true, time: "08:00" };
     const at = (minute: number) => new Date(2026, 11, 14, 8, minute);
