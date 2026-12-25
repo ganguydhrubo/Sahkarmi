@@ -12,6 +12,7 @@ import {
 import {
   AcpAgentClient,
   closestEffort,
+  linksFiles,
   MCP_SERVER_SKIPPED_HINT,
   readEffortOption,
   readModelOptions,
@@ -1264,6 +1265,12 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
         delete process.env.SAHKARMI_FAKE_NO_HTTP_MCP;
       }
     });
+  });
+
+  it("gives Gemini on Windows no file link, which its program cannot open there", () => {
+    expect(linksFiles("antigravity", "win32")).toBe(false);
+    expect(linksFiles("antigravity", "darwin")).toBe(true);
+    expect(linksFiles("opencode", "win32")).toBe(true);
   });
 
   it("names a handed-over file by its own path, so an agent never gets /C:/… (A9 point 3)", async () => {

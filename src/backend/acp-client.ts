@@ -195,6 +195,17 @@ const MAX_MEMORY_WAITS = 4;
 const EXHAUSTED_FREE_MODEL_MS = 60 * 60 * 1_000;
 /** Marker in a silent-turn error that tells AgentService another free model is ready to try. */
 export const NEXT_FREE_MODEL_HINT = "Sahkarmi will try the next free model";
+/**
+ * Gemini's program opens a linked file itself and, on Windows, turns file:///C:/x into an address
+ * that Windows refuses: it failed every time. There the message names the file by its own path.
+ */
+export function linksFiles(
+  provider: AgentProvider,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  return !(provider === "antigravity" && platform === "win32");
+}
+
 /** Marker in the error when the provider says its free allowance is used up for every model. */
 export const FREE_LIMIT_REACHED_HINT = "free limit is used up on this internet connection";
 /** GitHub Copilot ends a turn as finished when the model refused it, with this as the whole answer. */
@@ -1058,7 +1069,9 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       : "";
     prompt.push({ type: "text", text: `${instructions}${carried}${text}${files}` });
     for (const [index, path] of links.entries()) {
-      prompt.push({ type: "resource_link", uri: pathToFileURL(path).href, name: basename(path) });
+      if (linksFiles(this.#config.provider)) {
+        prompt.push({ type: "resource_link", uri: pathToFileURL(path).href, name: basename(path) });
+      }
       // An attached picture goes in as image input where the agent accepts it (ACP prompt
       // capability "image"), so a vision model sees it rather than a file name.
       const image = images[index];
