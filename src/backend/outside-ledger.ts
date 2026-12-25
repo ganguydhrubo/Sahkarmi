@@ -88,6 +88,9 @@ export class OutsideLedger {
     this.#told.add(key);
     if (this.#told.size > 500) this.#told.delete([...this.#told][0] ?? "");
     const name = team.find((bot) => bot.id === other.botId)?.name ?? "A colleague";
+    if (other.print === call.print && other.status !== "done") {
+      return `Not done yet: ${name} started exactly this at ${other.at} ("${other.name}"), and it is not known whether it went through. Look first whether it did (read only). If it did not, make the same call again.`;
+    }
     return other.print === call.print
       ? `Not done: ${name} did exactly this at ${other.at} ("${other.name}"). Go on with the next step, and say in your report that ${name} has it.`
       : `Not sent yet: ${name} wrote to ${other.target} at ${other.at} ("${other.name}"). One subject gets one message from this team: ask ${name} or leave it to them. Only if yours is about something else, make the same call again.`;

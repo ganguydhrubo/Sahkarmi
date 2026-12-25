@@ -93,6 +93,11 @@ describe("no work twice", () => {
     expect(ledger.refusal("ben", mail("other", "Mara@example.com"))).toContain("Asha wrote to");
     expect(ledger.refusal("ben", mail("other", "Mara@example.com"))).toBeNull();
     expect(ledger.refusal("ben", mail("third", "ola@example.com"))).toBeNull();
+    // F9: begun by a colleague and not known to have gone through is not "did".
+    store.begin({ ...mail("bill", "ida@example.com"), botId: "asha", turnId: "t", job: "asha" });
+    const begun = ledger.refusal("ben", mail("bill", "ida@example.com"));
+    expect(begun).toContain("not known whether it went through");
+    expect(begun).not.toContain("did exactly this");
     // Its own messages are its own business.
     expect(ledger.refusal("asha", mail("again"))).toBeNull();
     store.close();

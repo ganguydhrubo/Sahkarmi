@@ -104,6 +104,12 @@ describe("how a turn ended", () => {
     expect((await prove({ outside: store.ofTurn("t1") }))?.ending).toBe("checked");
   });
 
+  it("does not take the same step for somebody else as putting it right (F8)", async () => {
+    store.end(store.begin(outside("t1", "x")), "failed");
+    store.end(store.begin({ ...outside("t1", "y"), target: "b@example.com" }), "done");
+    expect((await prove({ outside: store.ofTurn("t1") }))?.ending).toBe("gap");
+  });
+
   it("knows a made file from one that is only spoken of", () => {
     expect(promisedFiles("I could not find `old.xlsx`, so I made `new.xlsx`.")).toEqual([]);
     expect(promisedFiles("I read `old.xlsx`.\nThe summary is saved in `new.xlsx`.")).toEqual([

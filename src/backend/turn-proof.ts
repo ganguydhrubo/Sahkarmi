@@ -154,7 +154,12 @@ export async function proveTurn(turn: TurnToProve): Promise<Proof | null> {
         (action) =>
           !turn.outside.some(
             (later) =>
-              later.name === action.name && later.status === "done" && later.at >= action.at,
+              later.name === action.name &&
+              // The same for another receiver puts nothing right (F8).
+              (later.print === action.print ||
+                (action.target !== null && later.target === action.target)) &&
+              later.status === "done" &&
+              later.at >= action.at,
           ),
       )
       .map(words),
