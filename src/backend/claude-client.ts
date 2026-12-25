@@ -1285,10 +1285,20 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       readTranscriptLines(threadId),
     ]);
     const turns: TurnRecord[] = [];
+    // A step whose result never came was cut off: it stays "failed".
+    const steps = new Map<string, ThreadItem>();
     for (const entry of messages) {
       if (entry.parent_tool_use_id) continue;
+      for (const result of toolResultBlocks(entry.message)) {
+        const step = steps.get(result.toolUseId);
+        if (!step) continue;
+        step.status = result.isError ? "failed" : "completed";
+        step.output = result.text || null;
+      }
       const text = messageText(entry.message);
-      if (!text) continue;
+      // The steps are part of the chat too: without them a chat read again shows only words.
+      const used = entry.type === "assistant" ? toolUseBlocks(entry.message) : [];
+      if (!text && !used.length) continue;
       const line = lines.get(entry.uuid);
       const last = turns.at(-1);
       const startedAt = typeof line?.time === "number" ? line.time / 1_000 : last?.startedAt;
@@ -1309,9 +1319,22 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
             ];
         turns.push({ id: entry.uuid, status: "completed", startedAt, items });
       } else if (entry.type === "assistant") {
-        const reply: ThreadItem = { id: entry.uuid, type: "agentMessage", text };
-        if (last) last.items?.push(reply);
-        else turns.push({ id: entry.uuid, status: "completed", startedAt, items: [reply] });
+        const items: ThreadItem[] = text ? [{ id: entry.uuid, type: "agentMessage", text }] : [];
+        for (const use of used) {
+          // The same id as while it ran, so a step shown live is not shown twice.
+          const step: ThreadItem = {
+            id: `tool:${use.id}`,
+            type: "toolUse",
+            tool: use.name,
+            arguments: use.input,
+            status: "failed",
+            output: null,
+          };
+          steps.set(use.id, step);
+          items.push(step);
+        }
+        if (last) last.items?.push(...items);
+        else turns.push({ id: entry.uuid, status: "completed", startedAt, items });
       }
     }
     return { thread: { id: threadId, turns } };

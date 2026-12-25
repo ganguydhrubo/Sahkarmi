@@ -1913,6 +1913,55 @@ describe("Claude client: Sahkarmi's MCP tools", () => {
 });
 
 describe("Claude client: reading a saved chat", () => {
+  it("keeps the steps of a chat that is read again, with their results (fault 16)", async () => {
+    const chat = await bootClaude();
+    const line = (type: string, uuid: string, content: unknown) => ({
+      type,
+      uuid,
+      session_id: chat.threadId,
+      parent_tool_use_id: null,
+      message: { role: type, content },
+    });
+    const use = (id: string, name: string) => ({ type: "tool_use", id, name, input: { q: id } });
+    const result = (id: string, content: string, is_error = false) => ({
+      type: "tool_result",
+      tool_use_id: id,
+      content,
+      is_error,
+    });
+    vi.mocked(getSessionMessages).mockResolvedValue([
+      line("user", "u1", "Make the list"),
+      line("assistant", "a1", [{ type: "text", text: "I look first." }]),
+      line("assistant", "a2", [use("t1", "Read"), use("t2", "Bash")]),
+      line("user", "r1", [result("t1", "ten rows"), result("t2", "no such file", true)]),
+      line("assistant", "a3", [use("t3", "Write")]),
+      line("assistant", "a4", "Done."),
+    ] as never);
+    const read = await chat.client.request<{
+      thread: { turns: Array<{ items: Array<Record<string, unknown>> }> };
+    }>("thread/read", { threadId: chat.threadId });
+    expect(read.thread.turns).toHaveLength(1);
+    const items = read.thread.turns[0]?.items ?? [];
+    expect(items.map((item) => item.id)).toEqual([
+      "u1",
+      "a1",
+      "tool:t1",
+      "tool:t2",
+      "tool:t3",
+      "a4",
+    ]);
+    expect(items[2]).toMatchObject({
+      type: "toolUse",
+      tool: "Read",
+      arguments: { q: "t1" },
+      status: "completed",
+      output: "ten rows",
+    });
+    expect(items[3]).toMatchObject({ status: "failed", output: "no such file" });
+    // Its result never came: it is not shown as done.
+    expect(items[4]).toMatchObject({ status: "failed", output: null });
+  });
+
   it("rebuilds turns from the session, with times, and skips an unchanged transcript", async () => {
     const chat = await bootClaude();
     const config = join(workDir ?? "", "claude-config");
