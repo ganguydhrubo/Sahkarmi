@@ -125,6 +125,11 @@ describe("OpenCode free model rotation", () => {
   });
   it("skips free models whose usage limit was hit and never leaves the free tier", () => {
     expect(openCodeModelValue("opencode-free", options)).toBe("opencode/big-pickle");
+    // F11: never left to the program's own choice, which may cost money.
+    expect(openCodeModelValue("opencode-free", [])).toBe("opencode/big-pickle");
+    expect(openCodeModelValue("opencode-free", [{ value: "openai/paid", name: "Paid" }])).toBe(
+      "opencode/big-pickle",
+    );
     expect(openCodeModelValue("opencode-free", options, new Set(["opencode/big-pickle"]))).toBe(
       "opencode/glm-5.3-flash-free",
     );

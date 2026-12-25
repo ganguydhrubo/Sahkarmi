@@ -896,7 +896,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     );
     if (model === session.model && value === session.modelValue) return;
     if (!value) {
-      if (explicit || model === "opencode-free") {
+      if (explicit) {
         // A list not loaded yet, or one fresh list without it, is not proof (A13 point 2: a
         // working Gemini model was called gone six times). Gone only when a loaded list misses
         // it twice in a row; until then the turn runs on the AI's current model.

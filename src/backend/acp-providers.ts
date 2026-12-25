@@ -100,8 +100,10 @@ export function openCodeModelValue(
     return options.some((option) => option.value === wire) ? wire : null;
   }
   if (model !== "opencode-free") return null; // "Your OpenCode model": keep the user's default.
+  // With no list yet the free model is still named: the program's own choice may be one the owner
+  // pays for (F11).
   const free = openCodeFreeModels(options);
-  return free.find((value) => !exhausted.has(value)) ?? free[0] ?? null;
+  return free.find((value) => !exhausted.has(value)) ?? free[0] ?? OPENCODE_FREE_MODEL;
 }
 
 /**
