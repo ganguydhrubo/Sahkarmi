@@ -48,6 +48,7 @@ const RENDERER_TYPES: Record<string, string> = {
 
 export interface SchemeRequest {
   url: string;
+  headers?: Headers;
 }
 
 export interface AttachmentSources {
@@ -78,17 +79,52 @@ function notFound(): Response {
   return new Response("Not found", { status: 404 });
 }
 
-async function fileResponse(path: string, headers: Record<string, string>): Promise<Response> {
+/** "bytes=2-4", "bytes=7-", "bytes=-3": the asked part; null: the whole file is given. */
+function askedPart(range: string | null | undefined, size: number) {
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(range ?? "") ?? [];
+  if ((!from && !to) || size === 0) return null;
+  const start = from ? Number(from) : Math.max(0, size - Number(to));
+  const end = from && to ? Math.min(Number(to), size - 1) : size - 1;
+  if (start < size && end < start) return null;
+  return { start, end };
+}
+
+async function fileResponse(
+  path: string,
+  headers: Record<string, string>,
+  request?: SchemeRequest,
+): Promise<Response> {
   const { size } = await stat(path);
+  const always = {
+    ...headers,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+  const part = askedPart(request?.headers?.get("Range"), size);
+  if (part && part.start >= size)
+    return new Response(null, {
+      status: 416,
+      headers: { ...always, "Content-Range": `bytes */${size}` },
+    });
+  if (part)
+    return new Response(
+      Readable.toWeb(createReadStream(path, part)) as ReadableStream<Uint8Array>,
+      {
+        status: 206,
+        headers: {
+          ...always,
+          "Content-Length": String(part.end - part.start + 1),
+          "Content-Range": `bytes ${part.start}-${part.end}/${size}`,
+        },
+      },
+    );
   // A long video is passed on piece by piece: read whole, it would sit in memory.
   const body =
     size > MAX_WHOLE_BYTES
       ? (Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>)
       : new Uint8Array(await readFile(path));
-  return new Response(body, {
-    status: 200,
-    headers: { ...headers, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
-  });
+  return new Response(body, { status: 200, headers: always });
 }
 
 /** The content type for a file of the renderer build, by its extension. */
@@ -131,11 +167,11 @@ export async function serveAttachment(
     if (url.hostname === LOCAL_HOST) {
       const path = localAttachmentPath(`local:${id}`);
       if (!path || !mayServe(path, folders)) return notFound();
-      return await fileResponse(path, { ...inline, "Content-Type": mimeTypeFor(path) });
+      return await fileResponse(path, { ...inline, "Content-Type": mimeTypeFor(path) }, request);
     }
     const stored = await mailbox.resolveAttachment(id);
     if (!stored) return notFound();
-    return await fileResponse(stored.path, { ...inline, "Content-Type": stored.mimeType });
+    return await fileResponse(stored.path, { ...inline, "Content-Type": stored.mimeType }, request);
   } catch {
     return notFound();
   }

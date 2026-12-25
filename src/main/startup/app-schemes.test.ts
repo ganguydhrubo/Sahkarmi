@@ -132,4 +132,29 @@ describe("a dashboard in the preview (C4)", () => {
     expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(50 * 1024 * 1024);
     await reader?.cancel();
   });
+
+  it("gives the asked part of a video, so that jumping in it works", async () => {
+    const path = join(folder, "report.html");
+    const part = async (range: string) => {
+      const response = await serveAttachment(
+        { url: "sahkarmi-attachment://file/att-1", headers: new Headers({ Range: range }) },
+        mailbox,
+        folders(),
+      );
+      const { status, headers } = response;
+      return [status, headers.get("Content-Range"), await response.text()];
+    };
+    await writeFile(path, "0123456789");
+    expect((await get("sahkarmi-attachment://file/att-1")).headers.get("Accept-Ranges")).toBe(
+      "bytes",
+    );
+    expect(await part("bytes=2-4")).toEqual([206, "bytes 2-4/10", "234"]);
+    expect(await part("bytes=7-")).toEqual([206, "bytes 7-9/10", "789"]);
+    expect(await part("bytes=-3")).toEqual([206, "bytes 7-9/10", "789"]);
+    expect(await part("bytes=8-99")).toEqual([206, "bytes 8-9/10", "89"]);
+    expect(await part("bytes=10-")).toEqual([416, "bytes */10", ""]);
+    // Anything else is answered with the whole file, as before.
+    for (const other of ["bytes=0-1,4-5", "lines=1-2", "bytes=-", "bytes=5-2"])
+      expect(await part(other)).toEqual([200, null, "0123456789"]);
+  });
 });
