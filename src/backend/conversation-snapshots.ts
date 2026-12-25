@@ -142,7 +142,7 @@ function messageFromItem(
       id,
       turnId: turn.id,
       author: "assistant",
-      text: item.text,
+      text: plainAnswer(item.text),
       createdAt,
       status: normalizeCompletionStatus(turn.status ?? "completed"),
       itemType: typeof item.phase === "string" ? item.phase : "agentMessage",
@@ -219,6 +219,14 @@ export function sortConversationMessages(messages: ConversationMessage[]): void 
     const rightTime = parsedTime(right.createdAt);
     if (leftTime === null || rightTime === null) return 0;
     return leftTime - rightTime;
+  });
+}
+
+/** Codex marks a file it used as `:codex-file-citation{path="..."}`: only its own app draws that. */
+export function plainAnswer(text: string): string {
+  return text.replace(/\s*:codex-[a-z-]+\{([^{}\n]*)\}/g, (_mark, inside: string) => {
+    const path = /\bpath="([^"]+)"/.exec(inside)?.[1];
+    return path ? ` (${path})` : "";
   });
 }
 

@@ -7,6 +7,7 @@ import {
   mergeConversationSnapshots,
   newAssistantMessage,
   normalizeCompletionStatus,
+  plainAnswer,
   sameMailboxMessage,
   snapshotFromThread,
   sortConversationMessages,
@@ -36,6 +37,19 @@ function snap(messages: ConversationMessage[], extra: Partial<ConversationSnapsh
     ...extra,
   } satisfies ConversationSnapshot;
 }
+
+it("ChatGPT's own file marks are shown as the file they name, never as code", () => {
+  const mark = ':codex-file-citation{path="C:\\Work\\stock.pdf" purpose="source"}';
+  expect(plainAnswer(`The total is 49 ${mark}.`)).toBe("The total is 49 (C:\\Work\\stock.pdf).");
+  expect(plainAnswer('Done :codex-other{x="1"}')).toBe("Done");
+  expect(plainAnswer("Nothing here: {path}")).toBe("Nothing here: {path}");
+  const thread = {
+    id: "th",
+    turns: [{ id: "t", items: [{ id: "i", type: "agentMessage", text: `49 ${mark}` }] }],
+  } as unknown as ThreadResponse["thread"];
+  const { messages } = snapshotFromThread("bot-1", thread, () => null);
+  expect(messages.at(-1)?.text).toBe("49 (C:\\Work\\stock.pdf)");
+});
 
 function delivery(id: string, extra: Partial<QueueDelivery> = {}): QueueDelivery {
   return {

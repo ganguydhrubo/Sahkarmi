@@ -224,6 +224,7 @@ import {
   mergeConversationSnapshots,
   newAssistantMessage,
   normalizeCompletionStatus,
+  plainAnswer,
   sameMailboxMessage,
   snapshotFromThread,
   sortConversationMessages,
@@ -10054,7 +10055,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       message.tool = tool;
       message.status = tool.status === "running" ? "streaming" : "completed";
     } else {
-      if (typeof item.text === "string") message.text = item.text;
+      if (typeof item.text === "string") message.text = plainAnswer(item.text);
       if (typeof item.phase === "string") message.itemType = item.phase;
       message.status = completed ? "completed" : "streaming";
     }
