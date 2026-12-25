@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RealtimeSession, type SocketLike } from "./realtime-session";
 
 function fakeSocket() {
@@ -261,5 +261,129 @@ describe("Realtime live model: Sahkarmi's own commands (Part C)", () => {
     }).start();
     plain.onopen?.();
     expect(JSON.stringify(plain.sent[0])).not.toContain("run_command");
+  });
+});
+
+describe("Gemini: a call longer than one connection", () => {
+  function call(on = events()) {
+    const sockets: ReturnType<typeof fakeSocket>[] = [];
+    const session = new RealtimeSession({
+      provider: "gemini",
+      apiKey: "k",
+      model: "live",
+      instructions: "Be brief.",
+      events: on,
+      socket: (url) => {
+        const socket = Object.assign(fakeSocket(), { url });
+        sockets.push(socket);
+        return socket;
+      },
+    });
+    const say = async (index: number, message: unknown) => {
+      sockets[index]?.onmessage?.({ data: JSON.stringify(message) });
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const open = async (index: number) => {
+      sockets[index]?.onopen?.();
+      await say(index, { setupComplete: {} });
+    };
+    const setupOf = (index: number) => sockets[index]?.sent[0]?.setup as Record<string, unknown>;
+    session.start();
+    return { session, sockets, on, say, open, setupOf };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("asks for the sliding window and a handle, so two minutes with the screen are not the end", async () => {
+    const { open, setupOf } = call();
+    await open(0);
+    expect(setupOf(0).contextWindowCompression).toEqual({ slidingWindow: {} });
+    expect(setupOf(0).sessionResumption).toEqual({});
+  });
+
+  it("changes connection on goAway with the last good handle, and loses no words", async () => {
+    const { session, sockets, on, say, open, setupOf } = call();
+    await open(0);
+    await say(0, { sessionResumptionUpdate: { newHandle: "h1", resumable: true } });
+    await say(0, { sessionResumptionUpdate: { newHandle: "", resumable: false } });
+    await say(0, { goAway: { timeLeft: "50s" } });
+    expect(sockets[0]?.close).toHaveBeenCalled();
+    expect(sockets).toHaveLength(2);
+    session.sendAudio("WORDS");
+    session.sendText("The report is ready.");
+    await open(1);
+    expect(setupOf(1).sessionResumption).toEqual({ handle: "h1" });
+    expect(JSON.stringify(sockets[1]?.sent.slice(1))).toMatch(/WORDS.*The report is ready/);
+    // The window hears of one call: no "closed", no second "live".
+    expect(on.onState.mock.calls.map(([state]) => state)).toEqual(["connecting", "live"]);
+  });
+
+  it("lets the model finish its sentence before it changes connection", async () => {
+    const { sockets, say, open } = call();
+    await open(0);
+    await say(0, { serverContent: { modelTurn: { parts: [] } } });
+    await say(0, { goAway: { timeLeft: "50s" } });
+    expect(sockets).toHaveLength(1);
+    await say(0, { serverContent: { turnComplete: true } });
+    expect(sockets).toHaveLength(2);
+  });
+
+  it("goes on after a dropped connection, and tells the result of a step begun before it", async () => {
+    let finish = (_result: string) => {};
+    const on = events();
+    on.onTask.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { sockets, say, open } = call(on);
+    await open(0);
+    await say(0, {
+      toolCall: { functionCalls: [{ id: "c1", name: "do_task", args: { task: "Sort" } }] },
+    });
+    sockets[0]?.onerror?.({});
+    sockets[0]?.onclose?.({ code: 1006 });
+    await vi.advanceTimersByTimeAsync(0);
+    await open(1);
+    finish("Sorted.");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sockets[1]?.sent.at(-1)).toEqual({ realtimeInput: { text: "do_task: Sorted." } });
+    expect(on.onState).not.toHaveBeenCalledWith("error", expect.anything());
+  });
+
+  it("gives up after three tries, the last without the handle, and says why", async () => {
+    const { sockets, on, say, open, setupOf } = call();
+    await open(0);
+    await say(0, { sessionResumptionUpdate: { newHandle: "h1", resumable: true } });
+    for (const index of [0, 1, 2, 3]) {
+      sockets[index]?.onopen?.();
+      sockets[index]?.onclose?.({ code: 1011, reason: "Quota" });
+      await vi.advanceTimersByTimeAsync(3_000);
+    }
+    expect(sockets).toHaveLength(4);
+    expect(setupOf(2).sessionResumption).toEqual({ handle: "h1" });
+    expect(setupOf(3).sessionResumption).toEqual({});
+    expect(on.onState).toHaveBeenLastCalledWith("closed", "Quota");
+  });
+
+  it("does not come back after Stop, nor when the first connection fails", async () => {
+    const first = call();
+    await first.open(0);
+    first.sockets[0]?.onclose?.({ code: 1006 });
+    first.session.stop();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(first.sockets).toHaveLength(1);
+
+    const second = call();
+    second.sockets[0]?.onclose?.({ code: 1008, reason: "API key not valid" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(second.sockets).toHaveLength(1);
+    expect(second.on.onState).toHaveBeenLastCalledWith("closed", "API key not valid");
   });
 });

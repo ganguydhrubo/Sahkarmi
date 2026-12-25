@@ -159,6 +159,13 @@ const APP_TOOLS: (ToolSpec & { name: RealtimeAppTool })[] = [
   },
 ];
 
+/** Waits before each new connection; a call that still has none after these is over. */
+const RETRY_MS = [0, 1_000, 3_000];
+/** A connection that lived this long was a good one: the next drop starts counting afresh. */
+const STEADY_MS = 10_000;
+/** What the owner said while a new connection opens is kept, about five seconds of it. */
+const KEPT_AUDIO_CHARS = 220_000;
+
 const DO_TASK_DESCRIPTION =
   "Hand a task to the coworker, who can see and use this computer and its browser. Use it for anything that needs clicking, typing, opening apps, files or websites. Describe the task in one or two clear sentences.";
 
@@ -176,6 +183,22 @@ export class RealtimeSession {
   readonly #options: RealtimeOptions;
   #socket: SocketLike | null = null;
   #live = false;
+  /**
+   * Gemini ends a connection after some minutes, well before the owner's call is over. A new one
+   * takes over with the last handle it gave, so the call and what was said in it go on.
+   */
+  #handle = "";
+  #wasLive = false;
+  #stopped = false;
+  #liveAt = 0;
+  #retries = 0;
+  #retryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Asked to leave this connection (goAway), as soon as nobody is in the middle of a turn. */
+  #leaving = false;
+  #answering = false;
+  #toolsRunning = 0;
+  #keptAudio: string[] = [];
+  #keptText: string[] = [];
   /** OpenAI: frames are images in the conversation, so they are sent at most this often. */
   #lastFrameAt = 0;
   /** What went to the provider, for Live's status (streaming health). */
@@ -194,11 +217,13 @@ export class RealtimeSession {
   }
 
   start(): void {
-    const { provider, apiKey } = this.#options;
-    const model = this.#options.model;
-    const factory = this.#options.socket ?? defaultSocket;
     this.#options.events.onState("connecting");
-    const endpoint = this.#options.endpoint;
+    this.#connect();
+  }
+
+  #connect(): void {
+    const { provider, apiKey, model, endpoint } = this.#options;
+    const factory = this.#options.socket ?? defaultSocket;
     const socket =
       provider === "gemini"
         ? factory(
@@ -209,16 +234,66 @@ export class RealtimeSession {
             ["realtime", `openai-insecure-api-key.${apiKey}`],
           );
     this.#socket = socket;
-    socket.onopen = () => this.#setup(model);
-    socket.onmessage = (event) => void this.#receive(textOf(event.data));
-    socket.onerror = () => this.#options.events.onState("error", "The connection failed.");
+    // A connection that was replaced says nothing any more.
+    const current = () => this.#socket === socket;
+    socket.onopen = () => {
+      if (current()) this.#setup(model);
+    };
+    socket.onmessage = (event) => {
+      if (current()) void this.#receive(textOf(event.data));
+    };
+    socket.onerror = () => {
+      // The close that follows opens the next connection; before the first one there is none.
+      if (current() && !this.#canGoOn()) {
+        this.#options.events.onState("error", "The connection failed.");
+      }
+    };
     socket.onclose = (event) => {
+      if (this.#socket && !current()) return;
+      const goOn = current() && this.#canGoOn();
       this.#live = false;
       this.#socket = null;
+      if (goOn) {
+        this.#reconnect();
+        return;
+      }
       const reason =
         event.reason || (event.code && event.code !== 1000 ? `code ${event.code}` : "");
       this.#options.events.onState("closed", reason || undefined);
     };
+  }
+
+  /** Whether a lost connection is followed by another one. */
+  #canGoOn(): boolean {
+    if (this.#options.provider !== "gemini" || !this.#wasLive) return false;
+    if (this.#live && Date.now() - this.#liveAt >= STEADY_MS) this.#retries = 0;
+    return this.#retries < RETRY_MS.length;
+  }
+
+  #reconnect(): void {
+    this.#leaving = false;
+    // A turn that was cut off is over; the next words start a new line.
+    if (this.#answering) this.#options.events.onTranscript("model", "", true);
+    this.#answering = false;
+    // The last try goes without the handle: a refused one must not end the call.
+    if (this.#retries === RETRY_MS.length - 1) this.#handle = "";
+    const wait = RETRY_MS[this.#retries] ?? 0;
+    this.#retries += 1;
+    clearTimeout(this.#retryTimer);
+    this.#retryTimer = setTimeout(() => this.#connect(), wait);
+  }
+
+  /** Google is about to close this connection: change to a new one between two turns. */
+  #leaveWhenQuiet(): void {
+    if (!this.#leaving || this.#answering || this.#toolsRunning > 0 || !this.#canGoOn()) return;
+    const old = this.#socket;
+    this.#live = false;
+    this.#socket = null;
+    if (old) {
+      old.onclose = null;
+      old.close();
+    }
+    this.#reconnect();
   }
 
   #send(message: unknown): void {
@@ -235,6 +310,9 @@ export class RealtimeSession {
           systemInstruction: { parts: [{ text: instructions }] },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
+          // Without this Google ends a call with the screen after about two minutes.
+          contextWindowCompression: { slidingWindow: {} },
+          sessionResumption: this.#handle ? { handle: this.#handle } : {},
           tools: [
             {
               functionDeclarations: this.#tools().map((tool) => ({
@@ -332,10 +410,20 @@ export class RealtimeSession {
     const events = this.#options.events;
     if (message.setupComplete) {
       this.#live = true;
-      events.onState("live");
+      this.#liveAt = Date.now();
+      if (!this.#wasLive) events.onState("live");
+      this.#wasLive = true;
+      for (const pcm16 of this.#keptAudio.splice(0)) this.sendAudio(pcm16);
+      for (const text of this.#keptText.splice(0)) this.sendText(text);
     }
+    const resume = message.sessionResumptionUpdate as
+      | { newHandle?: string; resumable?: boolean }
+      | undefined;
+    if (resume?.resumable && resume.newHandle) this.#handle = resume.newHandle;
     const content = message.serverContent as Record<string, unknown> | undefined;
     if (content) {
+      if (content.modelTurn) this.#answering = true;
+      if (content.interrupted || content.turnComplete) this.#answering = false;
       if (content.interrupted) events.onInterrupted();
       const parts = (content.modelTurn as { parts?: unknown[] } | undefined)?.parts ?? [];
       for (const part of parts as Array<{ inlineData?: { mimeType?: string; data?: string } }>) {
@@ -352,7 +440,9 @@ export class RealtimeSession {
     }
     const calls = (message.toolCall as { functionCalls?: unknown[] } | undefined)?.functionCalls;
     if (Array.isArray(calls)) {
+      const asked = this.#socket;
       const responses = [];
+      this.#toolsRunning += 1;
       for (const call of calls as Array<{
         id?: string;
         name?: string;
@@ -361,8 +451,16 @@ export class RealtimeSession {
         const result = await this.#callTool(call.name, call.args ?? {});
         responses.push({ id: call.id, name: call.name, response: { result } });
       }
-      this.#send({ toolResponse: { functionResponses: responses } });
+      this.#toolsRunning -= 1;
+      if (this.#socket === asked) {
+        this.#send({ toolResponse: { functionResponses: responses } });
+      } else {
+        // The new connection does not know the call: it is told the result in words.
+        for (const { name, response } of responses) this.sendText(`${name}: ${response.result}`);
+      }
     }
+    if (message.goAway) this.#leaving = true;
+    this.#leaveWhenQuiet();
     if (message.error) {
       events.onState("error", JSON.stringify(message.error).slice(0, 300));
     }
@@ -420,9 +518,23 @@ export class RealtimeSession {
     }
   }
 
+  /** The call goes on, its next connection is still opening. */
+  #betweenConnections(): boolean {
+    return this.#wasLive && !this.#stopped;
+  }
+
   /** The owner's microphone: 16-bit mono PCM, base64, at `inputRate`. */
   sendAudio(pcm16: string): void {
     if (!this.#live) {
+      if (this.#betweenConnections()) {
+        this.#keptAudio.push(pcm16);
+        let kept = this.#keptAudio.reduce((sum, chunk) => sum + chunk.length, 0);
+        while (kept > KEPT_AUDIO_CHARS) {
+          kept -= this.#keptAudio.shift()?.length ?? kept;
+          this.#stats.audioDropped += 1;
+        }
+        return;
+      }
       this.#stats.audioDropped += 1;
       return;
     }
@@ -462,7 +574,11 @@ export class RealtimeSession {
   }
 
   sendText(text: string): void {
-    if (!this.#live || !text.trim()) return;
+    if (!text.trim()) return;
+    if (!this.#live) {
+      if (this.#betweenConnections()) this.#keptText.push(text);
+      return;
+    }
     if (this.#options.provider === "gemini") {
       this.#send({ realtimeInput: { text } });
       return;
@@ -475,6 +591,8 @@ export class RealtimeSession {
   }
 
   stop(): void {
+    this.#stopped = true;
+    clearTimeout(this.#retryTimer);
     this.#live = false;
     const socket = this.#socket;
     this.#socket = null;
