@@ -195,6 +195,9 @@ const EXHAUSTED_FREE_MODEL_MS = 60 * 60 * 1_000;
 export const NEXT_FREE_MODEL_HINT = "Sahkarmi will try the next free model";
 /** Marker in the error when the provider says its free allowance is used up for every model. */
 export const FREE_LIMIT_REACHED_HINT = "free limit is used up on this internet connection";
+/** GitHub Copilot ends a turn as finished when the model refused it, with this as the whole answer. */
+const ERROR_AS_ANSWER = /^\s*Error: Execution failed: /;
+
 /** The AI ended the turn with a refusal and no words of its own. */
 /** Marker in the error when the log named no chat and several were at work. */
 export const UNSURE_BREAK_HINT = "its program did not say which of several coworkers it meant";
@@ -1088,6 +1091,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           }
           const givenUp = turn.cancelledBySahkarmi ? null : this.#givenUpError(turn);
           if (givenUp) return this.#finishTurn(session, turn, "failed", givenUp);
+        }
+        if (ERROR_AS_ANSWER.test(turn.text)) {
+          const words = turn.text.trim().slice(0, 400);
+          turn.text = "";
+          return this.#finishTurn(session, turn, "failed", new Error(words));
         }
         this.#finishTurn(session, turn, stopStatus(stopReason), refused);
       },

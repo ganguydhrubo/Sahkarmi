@@ -88,6 +88,19 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     }
   });
 
+  it("an error that the AI's program gives as its answer is a failed message, not a finished one", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    const approvals = new ApprovalStore(join(root, "user-data"));
+    service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "codex", approvals);
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "error as answer" });
+    const last = () => service?.listQueue("asha-accounts").deliveries.at(-1);
+    await waitFor(() => ["failed", "completed"].includes(last()?.status ?? ""));
+    expect(last()?.status).toBe("failed");
+    expect(last()?.error).toContain("400 Invalid schema");
+  });
+
   it("starts the AI again and sends the message once more when it never opened the chat", async () => {
     process.env.SAHKARMI_FAKE_HANG_ONCE = join(root, "hung");
     const usual = AcpAgentClient.SESSION_OPEN_MS;
@@ -1986,6 +1999,11 @@ async function handle(message) {
     // Empty once per test (the log is shared by every fake process): the re-send must get an answer.
     if (text.includes("break now")) return write({ id, error: { code: -32603, message: text.includes("limit") ? "You exceeded your current quota" : "503 service overloaded" } });
     if (text.includes("please refuse")) return write({ id, result: { stopReason: "refusal" } });
+    // Like GitHub Copilot: the model refused the request, and its error comes as the answer.
+    if (text.includes("error as answer")) {
+      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Error: Execution failed: 400 Invalid schema for function 'x'" } });
+      return write({ id, result: { stopReason: "end_turn" } });
+    }
     if (text.includes("always empty")) return write({ id, result: { stopReason: "end_turn" } });
     if (text.includes("say nothing") && !fs.readFileSync(process.env.SAHKARMI_FAKE_ACP_LOG, "utf8").includes("say-nothing-done")) { log({ method: "say-nothing-done" }); return write({ id, result: { stopReason: "end_turn" } }); }
     // Google's limit on the first account only: stderr says so, the turn ends with nothing.
