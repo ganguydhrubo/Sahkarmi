@@ -101,6 +101,23 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     expect(last()?.error).toContain("400 Invalid schema");
   });
 
+  it("a step asked for under one number and done under another is one step, not a failed one", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    const approvals = new ApprovalStore(join(root, "user-data"));
+    service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "codex", approvals);
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "asked and done apart" });
+    await waitFor(
+      () => service?.listQueue("asha-accounts").deliveries.at(-1)?.status === "completed",
+    );
+    const chat = await service.readConversation("asha-accounts");
+    const steps = chat.messages.flatMap((message) => (message.tool ? [message.tool] : []));
+    // Two writes to one file, and one that was allowed but truly never done.
+    expect(steps.map((step) => step.status)).toEqual(["completed", "completed", "failed"]);
+    expect(steps[2]?.output).toContain("never executed");
+  });
+
   it("starts the AI again and sends the message once more when it never opened the chat", async () => {
     process.env.SAHKARMI_FAKE_HANG_ONCE = join(root, "hung");
     const usual = AcpAgentClient.SESSION_OPEN_MS;
@@ -2002,6 +2019,21 @@ async function handle(message) {
     // Like GitHub Copilot: the model refused the request, and its error comes as the answer.
     if (text.includes("error as answer")) {
       update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Error: Execution failed: 400 Invalid schema for function 'x'" } });
+      return write({ id, result: { stopReason: "end_turn" } });
+    }
+    // Like Google's Antigravity: it asks under one id, works under another, then fails the first.
+    if (text.includes("asked and done apart")) {
+      const call = (toolCallId, title, status, rawInput) => update(sessionId, { sessionUpdate: "tool_call", toolCallId, title, kind: "edit", status, rawInput });
+      const never = (toolCallId) => update(sessionId, { sessionUpdate: "tool_call_update", toolCallId, status: "failed", rawOutput: "Tool call was approved but never executed." });
+      call("ask1", "Run create_file?", "pending", { TargetFile: "C:\\\\Work\\\\a.txt" });
+      call("do1", "Running edit_file", "completed", { file_path: "C:\\\\Work\\\\a.txt" });
+      never("ask1");
+      call("ask2", "Run create_file?", "pending", { TargetFile: "C:\\\\Work\\\\a.txt" });
+      never("ask2");
+      call("do2", "Running edit_file", "completed", { file_path: "c:/work/a.txt" });
+      call("ask3", "Run create_file?", "pending", { TargetFile: "C:\\\\Work\\\\b.txt" });
+      never("ask3");
+      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "done" } });
       return write({ id, result: { stopReason: "end_turn" } });
     }
     if (text.includes("always empty")) return write({ id, result: { stopReason: "end_turn" } });

@@ -126,6 +126,8 @@ interface ActiveTurn {
   thought: string;
   userText: string;
   tools: Map<string, ThreadItem>;
+  /** A step done under another number than it was asked for: its number, and the asked one. */
+  askedAs?: Map<string, string>;
 }
 
 /** Tools of the owner a chat works without: they failed, or this AI cannot take that kind. */
@@ -1593,17 +1595,24 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         const toolCallId = getString(update, "toolCallId");
         if (!toolCallId) return;
         if (update.sessionUpdate === "tool_call") turn.textBreakPending = true;
-        const previous = turn.tools.get(toolCallId);
+        const output = toolOutput(update);
+        const shownAs = shownStep(turn, toolCallId, update.rawInput);
+        // The work itself was seen: only the question about it is closed here.
+        const answered =
+          output?.trim() === NEVER_EXECUTED &&
+          [...(turn.askedAs?.values() ?? [])].includes(toolCallId);
+        if (answered) return;
+        const previous = turn.tools.get(shownAs);
         const status = toolStatus(getString(update, "status")) ?? previous?.status ?? "inProgress";
         const item: ThreadItem = {
-          id: `tool:${turn.id}:${toolCallId}`,
+          id: `tool:${turn.id}:${shownAs}`,
           type: "toolUse",
           tool: getString(update, "title") ?? previous?.tool ?? getString(update, "kind") ?? "tool",
           arguments: update.rawInput ?? previous?.arguments ?? null,
-          output: toolOutput(update) ?? previous?.output ?? null,
+          output: output ?? (previous?.output === NEVER_EXECUTED ? null : previous?.output) ?? null,
           status,
         };
-        turn.tools.set(toolCallId, item);
+        turn.tools.set(shownAs, item);
         if (status === "completed" || (turn.allowedStep && turn.allowedStep !== toolCallId)) {
           turn.allowedStep = undefined;
         }
@@ -2182,6 +2191,36 @@ function toolStatus(status: string | null): string | null {
   if (status === "failed") return "failed";
   if (status === "pending" || status === "in_progress") return "inProgress";
   return null;
+}
+
+/** Google's program closes its own question so, also when the step was done under a new number. */
+const NEVER_EXECUTED = "Tool call was approved but never executed.";
+
+function stepFile(input: unknown, key: "TargetFile" | "file_path"): string | null {
+  const path = getString(input, key);
+  return path ? path.replaceAll("\\", "/").toLowerCase() : null;
+}
+
+/**
+ * The number a step is shown under. Google's program asks about a file under one number and
+ * writes it under another: the write takes the row of the oldest open question about that file.
+ */
+function shownStep(turn: ActiveTurn, toolCallId: string, input: unknown): string {
+  const known = turn.askedAs?.get(toolCallId);
+  if (known) return known;
+  const file = turn.tools.has(toolCallId) ? null : stepFile(input, "file_path");
+  if (!file) return toolCallId;
+  const taken = new Set(turn.askedAs?.values());
+  for (const [asked, item] of turn.tools) {
+    if (taken.has(asked) || stepFile(item.arguments, "TargetFile") !== file) continue;
+    // A refused question, or one that failed for a reason of its own, keeps its row.
+    if (item.status === "completed") continue;
+    if (item.status === "failed" && item.output !== NEVER_EXECUTED) continue;
+    turn.askedAs ??= new Map();
+    turn.askedAs.set(toolCallId, asked);
+    return asked;
+  }
+  return toolCallId;
 }
 
 function toolOutput(update: Record<string, unknown>): string | null {
