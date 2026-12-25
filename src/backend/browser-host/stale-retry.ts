@@ -18,7 +18,8 @@ export function isStaleError(error: unknown): boolean {
   return STALE.test(error instanceof Error ? error.message : String(error));
 }
 
-const pageOf = (url: string) => url.replace(/#.*$/, "").replace(/\/+$/, "");
+/** "#/order/1" and "#!order/1" name a page of their own in some web apps; "#top" does not (F3). */
+const pageOf = (url: string) => url.replace(/#(?![/!]).*$/, "").replace(/\/+$/, "");
 const isSame = (a: BrowserSnapshotElement | undefined, b: BrowserSnapshotElement | undefined) =>
   a?.tag === b?.tag && a?.role === b?.role && a?.name === b?.name;
 

@@ -2700,7 +2700,10 @@ export class BrowserHost implements CoworkerBrowser {
     const write = this.#persistQueue.then(() =>
       writeFile(this.#statePath, text, { encoding: "utf8", mode: 0o600 }),
     );
-    this.#persistQueue = write.catch(() => undefined);
+    this.#persistQueue = write.catch(() => {
+      // Not on the disk: the same list is written again next time (F19).
+      if (this.#savedState === text) this.#savedState = "";
+    });
     return write;
   }
 }
@@ -3166,6 +3169,10 @@ export function isOwnTab(
   return tab.ownerBotId ? tab.ownerBotId === caller.botId : tab.ownerThreadId === caller.threadId;
 }
 
+/** Answers that hold the fresh page because the step itself was not done. */
+const notDone = new WeakSet<DynamicToolResult>();
+export const wasNotDone = (result: DynamicToolResult): boolean => notDone.has(result);
+
 function textResult(value: unknown): DynamicToolResult {
   return { success: true, contentItems: [{ type: "inputText", text: JSON.stringify(value) }] };
 }
@@ -3222,7 +3229,9 @@ export async function runBrowserTool(
         const done = await actOnLivePage(browser, tabId, revision, action, args.snapshot === true);
         if ("elements" in done) readingsOf(browser).remember(tabId, done);
         const outcome = guardReading(done);
-        return textResult("elements" in outcome ? fitSnapshot(outcome, 0) : outcome);
+        const answer = textResult("elements" in outcome ? fitSnapshot(outcome, 0) : outcome);
+        if (done.notice === NOT_DONE_NOTICE) notDone.add(answer);
+        return answer;
       }
       case "screenshot": {
         const tabId = browserTabId(args);

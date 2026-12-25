@@ -187,6 +187,7 @@ import {
   type DownloadRequest,
   isOwnTab,
   SAHKARMI_BROWSER_NAMESPACE,
+  wasNotDone,
 } from "./browser-host";
 import { browserPageDesk } from "./browser-page-desk";
 import { CHANGED_LIMITS_NOTE, ChangedLimits, claimsOldLimit } from "./changed-limits";
@@ -5341,13 +5342,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (botId && writes) {
       // F6: one writer for each file. The second one waits, and is told when it takes too long.
       const holder = await this.#fileHolds.whenFree(botId, request.paths, FILE_WAIT_MS);
-      if (holder) {
-        const name = this.#nameOf(holder.botId);
-        return {
-          allowed: false,
-          reason: `${name} is writing ${basename(holder.path)} right now, so it was not changed. Do your other steps first and try this one again later. If nothing else is left, end here and say that you wait for ${name}.`,
-        };
-      }
+      if (holder) return this.#heldBy(holder);
     }
     if (!this.#permissions) return { allowed: true, reason: "No permission policy configured." };
     const full: PermissionRequest = {
@@ -5362,6 +5357,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const verdict = await this.#permissions.authorize(full, roots);
     // A11 G2 layer 2: the earlier copy of each file is kept before the change happens.
     if (verdict.allowed && botId && writes) {
+      // The owner's answer can take minutes: another coworker may have begun meanwhile (F5).
+      const meanwhile = this.#fileHolds.holder(botId, request.paths);
+      if (meanwhile) return this.#heldBy(meanwhile);
       this.#fileHolds.take(botId, request.paths);
       const turnId = this.#snapshots.get(botId)?.activeTurnId ?? "no-turn";
       await this.#undo.backup(botId, turnId, request.paths, roots).catch((error) => {
@@ -5374,6 +5372,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (outside) this.#markTaint(botId, { kind: "file", label: basename(outside) });
     }
     return verdict;
+  }
+
+  #heldBy(holder: { botId: string; path: string }): { allowed: false; reason: string } {
+    const name = this.#nameOf(holder.botId);
+    return {
+      allowed: false,
+      reason: `${name} is writing ${basename(holder.path)} right now, so it was not changed. Do your other steps first and try this one again later. If nothing else is left, end here and say that you wait for ${name}.`,
+    };
   }
 
   /**
@@ -5470,7 +5476,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // submitting) on this site for what they asked, so Next, Share, Post and a retry after a
     // page redraw do not each ask again. A new instruction from the owner is a new task.
     // Payments and account changes still ask every time.
-    const grantKey = taskGrantKey(request, this.#ownerAsked(request.botId));
+    // "Ask every time" means it: there no yes stands for the next step (F2).
+    const grantKey =
+      this.#permissions?.get().askStyle === "every"
+        ? null
+        : taskGrantKey(request, this.#ownerAsked(request.botId));
     // After outside content, a task "yes" counts only if the owner gave it on a card that said
     // so; otherwise this turn's one question is asked.
     const grantUsable =
@@ -5982,12 +5992,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           click && this.#outside
             ? await this.#outside.run(botId, click, act, toolText)
             : await act();
-        if (result.success && this.#waitsForHelp(botId) && changesPage(owned)) {
+        const wentThrough = result.success && !wasNotDone(result);
+        if (wentThrough && this.#waitsForHelp(botId) && changesPage(owned)) {
           const actedOn = usedTab ?? this.#lastBrowserTab.get(botId);
           const steps = this.#wentOnAlone.get(botId);
           if (actedOn && steps) steps.set(actedOn, steps.get(actedOn) || isUpload(owned));
         }
-        if (click && result.success) {
+        if (click && wentThrough) {
           this.#typedOnTab.sent(`${botId}\n${getString(toolArgs, "tabId") ?? ""}`);
         }
         if (params.tool !== "open" || !result.success) return result;
@@ -10585,6 +10596,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const begun = options.begun ?? this.#begun(delivery);
     this.#heldDrains.add(botId);
     let nextId: string;
+    let queued = false;
     const { turnId, text } = delivery.delivery;
     // Something already went out: the work goes on from there, the message is not sent anew.
     const went = (turnId ? this.#outside?.store.ofTurn(turnId) : undefined)?.filter(
@@ -10620,8 +10632,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#emitConversation(snapshot);
       this.#emitQueue(botId);
       await options.prepare?.();
+      queued = true;
     } finally {
-      if (!options.delayMs) this.#heldDrains.delete(botId);
+      // Only a copy that is queued has a timer to end the hold (F10).
+      if (!options.delayMs || !queued) this.#heldDrains.delete(botId);
     }
     if (options.delayMs) {
       const timer = setTimeout(() => {
@@ -11846,9 +11860,10 @@ function outsideJob(delivery: QueueDelivery | undefined): { job: string; automat
   };
 }
 
+/** A step that was not done says so here; the page that comes with it is not its answer (F7). */
 const toolText = (result: DynamicToolResult) => ({
-  success: result.success,
-  text: result.contentItems
+  success: result.success && !wasNotDone(result),
+  text: (wasNotDone(result) ? [] : result.contentItems)
     .map((item) => ("text" in item && typeof item.text === "string" ? item.text : ""))
     .join("\n")
     .slice(0, 4_000),

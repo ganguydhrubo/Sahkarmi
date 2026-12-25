@@ -1743,6 +1743,20 @@ describe("the built-in browser", () => {
     expect((await next.recentlyClosed("bot-1")).tabs).toHaveLength(5);
   });
 
+  it("writes the same tab list again when it did not reach the disk (F19)", async () => {
+    const folder = freshFolder();
+    const statePath = join(folder, "browser-tabs.json");
+    const { browser } = make(folder);
+    mkdirSync(statePath);
+    const tab = await browser.open("https://one.test/", null, "bot-1").catch(() => null);
+    const id = tab?.id ?? browser.listTabs()[0]?.id ?? "";
+    await browser.activate(id).catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    rmSync(statePath, { recursive: true });
+    await browser.activate(id);
+    expect(JSON.parse(readFileSync(statePath, "utf8")).tabs).toHaveLength(1);
+  });
+
   it("the tabs 0.42 saved are all still there, open or under Recently closed (F13)", async () => {
     const folder = freshFolder();
     const state = old["sahkarmi-browser-state-v1.json"];

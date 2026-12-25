@@ -9,7 +9,7 @@ vi.mock("electron", () => ({
   BrowserWindow: class {},
 }));
 
-import { BrowserControlTracker, runBrowserTool } from "../browser-host";
+import { BrowserControlTracker, runBrowserTool, wasNotDone } from "../browser-host";
 import { DONE_AGAIN_NOTICE, NOT_DONE_NOTICE } from "./stale-retry";
 
 type Target = Parameters<typeof runBrowserTool>[0];
@@ -75,7 +75,12 @@ async function call(page: ChangingPage, tool: string, args: Record<string, unkno
     contentItems: Array<{ text: string }>;
   };
   const text = result.contentItems[0]?.text ?? "";
-  return { ok: result.success, text, json: result.success ? JSON.parse(text) : null };
+  return {
+    undone: wasNotDone(result as never),
+    ok: result.success,
+    text,
+    json: result.success ? JSON.parse(text) : null,
+  };
 }
 
 const click = (ref: string) => ({
@@ -102,6 +107,30 @@ describe("a page that changed since it was read (C0c point 1)", () => {
     expect(result.ok).toBe(true);
     expect(result.json.notice).toContain(DONE_AGAIN_NOTICE);
     expect(page.acts).toEqual([["click", "Save"]]);
+    expect(result.undone).toBe(false);
+  });
+
+  it("marks an answer for a step that was not done (F7)", async () => {
+    const page = new ChangingPage();
+    page.controls = [["a", "Open"]];
+    await call(page, "snapshot");
+    page.redraw([["a", "Close"]]);
+    expect((await call(page, "act", click("1:0"))).undone).toBe(true);
+  });
+
+  it.each([
+    ["#/order/1", "#/order/2", 0],
+    ["#!order/1", "#!order/2", 0],
+    ["#top", "#prices", 1],
+  ])("from %s to %s it uses the control %s times (F3)", async (before, after, times) => {
+    const page = new ChangingPage();
+    page.controls = [["button", "Approve"]];
+    page.url = `https://a.test/app${before}`;
+    await call(page, "snapshot");
+    page.url = `https://a.test/app${after}`;
+    page.redraw([["button", "Approve"]]);
+    await call(page, "act", click("1:0"));
+    expect(page.acts).toHaveLength(times);
   });
 
   it("does nothing when a button now stands beside something else", async () => {

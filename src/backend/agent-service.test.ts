@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,7 +38,12 @@ import {
 } from "./agent-service";
 import { ApprovalStore } from "./approval-store";
 import { BotStore } from "./bot-store";
-import type { BrowserHost, DownloadRequest } from "./browser-host";
+import {
+  BrowserControlTracker,
+  type BrowserHost,
+  type DownloadRequest,
+  runBrowserTool,
+} from "./browser-host";
 import { BudgetStore } from "./budget-store";
 import { toolShape } from "./codex-tool-refresh";
 import { CustomSkills } from "./custom-skills";
@@ -851,6 +856,171 @@ describe.sequential("AgentService", () => {
     expect(card?.details).toContain("Ravi: Please pay");
     await service.decideApproval({ approvalId: card?.id ?? "", decision: "approved" });
     await eventually(() => done.length === 2);
+  });
+
+  it.each([
+    ["balanced", 1],
+    ["every", 2],
+  ] as const)(
+    "the same step twice in one task, asking style %s: %s cards (F2)",
+    async (style, cards) => {
+      process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Posted";
+      process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "600";
+      process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = join(workDir, "post.json");
+      const post = JSON.stringify({
+        namespace: "sahkarmi_browser",
+        tool: "act",
+        arguments: { tabId: "tab-1", revision: 1, action: { type: "click", ref: "1:4" } },
+      });
+      const done: string[] = [];
+      const browser = {
+        ...quietBrowser(),
+        describeTarget: () => ({ label: "Post", url: "https://social.example/new" }),
+        listTabs: () => [],
+        handleDynamicTool: async () => {
+          done.push("post");
+          return { success: true, contentItems: [] };
+        },
+      } as unknown as BrowserHost;
+      const { store, mailbox } = openStores();
+      const permissions = new PermissionService(join(workDir, "user-data"));
+      await permissions.initialize();
+      await permissions.setAskStyle(style);
+      service = new AgentService(
+        store,
+        mailbox,
+        browser,
+        null,
+        30_000,
+        "codex",
+        new ApprovalStore(join(workDir, "user-data")),
+        permissions,
+      );
+      await service.initialize();
+      const waiting = () =>
+        service?.listApprovals().filter((item) => item.status === "pending") ?? [];
+      let asked = 0;
+      for (const round of [1, 2]) {
+        await writeFile(process.env.SAHKARMI_FAKE_TOOL_CALL_FILE, post);
+        await service.sendMessage({ botId: "chief", text: "Post the weekly news there" });
+        await eventually(() => waiting().length > 0 || done.length === round);
+        for (const card of waiting()) {
+          asked += 1;
+          await service.decideApproval({ approvalId: card.id, decision: "approved" });
+        }
+        await eventually(() => done.length === round);
+        await eventually(
+          () =>
+            service?.listQueue("chief").deliveries.every((x) => x.status === "completed") === true,
+        );
+      }
+      expect(asked).toBe(cards);
+    },
+  );
+
+  it("two coworkers approved for one file: the second does not write over the first (F5)", async () => {
+    const shared = { path: "" };
+    const { store, mailbox } = openStores();
+    await store.initialize();
+    await store.getOrCreate("chief");
+    shared.path = join(store.placeOf("chief").shared, "plan.xlsx");
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "";
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = join(workDir, "both.json");
+    const make = (word: string) =>
+      writeFile(
+        process.env.SAHKARMI_FAKE_TOOL_CALL_FILE ?? "",
+        JSON.stringify({
+          namespace: "sahkarmi",
+          tool: "desk",
+          arguments: {
+            action: "make_file",
+            input: JSON.stringify({ file: shared.path, replace: true, rows: [[word]] }),
+          },
+        }),
+      );
+    const permissions = new PermissionService(join(workDir, "user-data"));
+    await permissions.initialize();
+    await permissions.setAskStyle("every");
+    service = new AgentService(
+      store,
+      mailbox,
+      quietBrowser(),
+      null,
+      30_000,
+      "codex",
+      new ApprovalStore(join(workDir, "user-data")),
+      permissions,
+    );
+    await service.initialize();
+    service.attachDesk(new Desk());
+    const cards = () => service?.listApprovals().filter((item) => item.status === "pending") ?? [];
+    await make("first");
+    await service.sendMessage({ botId: "chief", text: "Write the plan for the week" });
+    await eventually(() => cards().length === 1);
+    await make("second");
+    await service.sendMessage({ botId: "asha-accounts", text: "Write the plan for the month" });
+    await eventually(() => cards().length === 2);
+    const byChief = cards().find((card) => card.botId === "chief");
+    const byAsha = cards().find((card) => card.botId === "asha-accounts");
+    await service.decideApproval({ approvalId: byChief?.id ?? "", decision: "approved" });
+    await eventually(() => existsSync(shared.path));
+    const before = await readFile(shared.path);
+    await service.decideApproval({ approvalId: byAsha?.id ?? "", decision: "approved" });
+    await eventually(async () =>
+      JSON.stringify(await codexTraffic()).includes("is writing plan.xlsx right now"),
+    );
+    expect((await readFile(shared.path)).equals(before)).toBe(true);
+  });
+
+  it("a click on a page that changed is not written down as done (F7)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Sent";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "400";
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi_browser",
+      tool: "act",
+      arguments: { tabId: "tab-1", revision: 1, action: { type: "click", ref: "1:0" } },
+    });
+    const page = {
+      ...quietBrowser(),
+      describeTarget: () => ({ label: "Send", url: "https://mail.example/new" }),
+      listTabs: () => [],
+      snapshot: async () => ({
+        tabId: "tab-1",
+        revision: 2,
+        title: "",
+        url: "https://mail.example/new",
+        text: "",
+        elements: [],
+      }),
+      act: async () => {
+        throw new Error("Stale browser references. Take a fresh snapshot before acting.");
+      },
+    };
+    let answered = false;
+    const browser = {
+      ...page,
+      handleDynamicTool: async (params: Parameters<typeof runBrowserTool>[2]) => {
+        const answer = await runBrowserTool(
+          page as unknown as Parameters<typeof runBrowserTool>[0],
+          new BrowserControlTracker(),
+          params,
+        );
+        answered = answer.success;
+        return answer;
+      },
+    } as unknown as BrowserHost;
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, browser);
+    const proofs = new ProofStore(":memory:");
+    service.attachProofs(proofs, () => true);
+    const events: AgentEvent[] = [];
+    service.on("event", (event) => events.push(event));
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Send the note to the shop" });
+    await eventually(() => answered);
+    const turnId = service.listQueue("chief").deliveries[0]?.turnId ?? "";
+    await eventually(() => proofs.ofTurn(turnId).some((item) => item.status !== "started"));
+    expect(proofs.ofTurn(turnId).map((item) => item.status)).toEqual(["failed"]);
   });
 
   it("a routine that waits for the owner does not free the place of a coworker at work", async () => {
@@ -2561,6 +2731,33 @@ describe.sequential("AgentService", () => {
     expect(events.some((event) => event.type === "error" && event.code === "fallback_model")).toBe(
       false,
     );
+  });
+
+  it("a second try that cannot be written down does not keep the coworker from its next task (F10)", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Here it is";
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "API Error: 529 overloaded_error";
+    setTransientRetryDelaysForTests([20, 20]);
+    try {
+      const { store, mailbox } = openStores();
+      service = new AgentService(store, mailbox, quietBrowser());
+      await service.initialize();
+      await service.sendMessage({ botId: "chief", text: "Summarise the ledger" });
+      const enqueue = vi.spyOn(mailbox, "enqueue").mockRejectedValueOnce(new Error("disk full"));
+      await eventually(() => enqueue.mock.calls.length === 1);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await service.sendMessage({ botId: "chief", text: "And the next one" });
+      await eventually(
+        () =>
+          service
+            ?.listQueue("chief")
+            .deliveries.some(
+              (item) => item.text === "And the next one" && item.status === "completed",
+            ) === true,
+      );
+    } finally {
+      setTransientRetryDelaysForTests();
+    }
   });
 
   it("hands one message to the backup AI when the AI is still busy after the retries", async () => {
