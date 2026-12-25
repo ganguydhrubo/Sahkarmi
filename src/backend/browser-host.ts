@@ -99,7 +99,7 @@ import { profileFolderName, profilePartition } from "./browser-profiles";
 import { persistentBrowserUrl } from "./browser-state";
 import { attachContextMenu } from "./context-menu";
 import { isSmallPc, readMemory } from "./memory-pressure";
-import { HELP_LOOK_SCRIPT, OwnerHelpWatch } from "./owner-help-watch";
+import { HELP_LOOK_SCRIPT, type HelpPage, OwnerHelpWatch } from "./owner-help-watch";
 import type { DynamicToolCallParams, DynamicToolResult } from "./protocol";
 import { isRecord } from "./protocol";
 import {
@@ -972,11 +972,11 @@ export class BrowserHost implements CoworkerBrowser {
 
   /** Pages on which a coworker asked the owner for help, and who hears about it. */
   #askedTabs: ReadonlySet<string> = new Set();
-  #onOwnerHelp: ((tabId: string, step: "began" | "done") => void) | null = null;
+  #onOwnerHelp: ((tabId: string, step: "began" | "done" | "left") => void) | null = null;
   #help: { tab: InternalTab; watch: OwnerHelpWatch; timer: NodeJS.Timeout } | null = null;
 
   /** With help asked for on a page, the owner's own work there is enough: no button first. */
-  onOwnerHelp(listener: (tabId: string, step: "began" | "done") => void): void {
+  onOwnerHelp(listener: (tabId: string, step: "began" | "done" | "left") => void): void {
     this.#onOwnerHelp = listener;
   }
 
@@ -1009,23 +1009,33 @@ export class BrowserHost implements CoworkerBrowser {
     const contents = help?.tab.view?.webContents;
     // While a lesson is recorded the owner ends it themselves.
     if (!help || !contents || contents.isDestroyed() || this.#teaching) return;
+    const seen = await this.lookForHelp(help.tab.id);
+    // No answer is no proof that the password field is gone.
+    if (!seen || this.#help !== help) return;
+    const shown = this.#visible && this.#attachedView === help.tab.view;
+    const step = help.watch.done({ ...seen, shown }, Date.now());
+    if (!step) return;
+    this.#endHelp();
+    this.#onOwnerHelp?.(help.tab.id, step);
+  }
+
+  /** What a page still asks of a person; null when it cannot be told. No value of a field. */
+  async lookForHelp(tabId: string): Promise<Omit<HelpPage, "shown"> | null> {
+    const contents = this.#tabs.get(tabId)?.view?.webContents;
+    if (!contents || contents.isDestroyed()) return null;
     const seen = await withTimeout(
       contents.executeJavaScriptInIsolatedWorld(HELP_WORLD_ID, [{ code: HELP_LOOK_SCRIPT }]),
       PAGE_CALL_LIMIT_MS,
       "The page did not answer.",
     ).catch(() => null);
-    // No answer is no proof that the password field is gone.
-    if (!isRecord(seen) || this.#help !== help) return;
-    const page = {
+    if (!isRecord(seen) || contents.isDestroyed()) return null;
+    return {
       url: contents.getURL(),
       secret: seen.secret === true,
+      waits: seen.waits === true,
       fileChosen: seen.fileChosen === true,
       loading: contents.isLoading(),
-      shown: this.#visible && this.#attachedView === help.tab.view,
     };
-    if (!help.watch.done(page, Date.now())) return;
-    this.#endHelp();
-    this.#onOwnerHelp?.(help.tab.id, "done");
   }
 
   /** During a takeover the panel keeps showing the owner's tab, whatever coworkers open. */
@@ -2869,7 +2879,8 @@ export interface CoworkerBrowser extends BrowserToolTarget {
   setHumanControl?(humanInControl: boolean): Promise<void>;
   /** The built-in browser notices the owner's own work on a page a coworker asked about. */
   setAskedTabs?(tabIds: readonly string[]): void;
-  onOwnerHelp?(listener: (tabId: string, step: "began" | "done") => void): void;
+  lookForHelp?(tabId: string): Promise<Omit<HelpPage, "shown"> | null>;
+  onOwnerHelp?(listener: (tabId: string, step: "began" | "done" | "left") => void): void;
   /**
    * True when a takeover holds only the tab the owner is working in, so other coworkers keep
    * using their own tabs. False or missing: the whole browser is the owner's during a takeover.

@@ -1474,7 +1474,7 @@ describe.sequential("AgentService", () => {
       arguments: { reason: "Sign in" },
     });
     const { store, mailbox } = openStores();
-    let help: (tabId: string, step: "began" | "done") => void = () => undefined;
+    let help: (tabId: string, step: "began" | "done" | "left") => void = () => undefined;
     const browser = {
       ...quietBrowser(),
       onOwnerHelp: (listener: typeof help) => {
@@ -1497,42 +1497,122 @@ describe.sequential("AgentService", () => {
     expect(told?.text).toContain("[Browser handed back]");
   });
 
-  it("a coworker that did the step alone needs no help any more when its turn ends (3o E)", async () => {
+  /** The coworker looks at a tab, asks for help, then does `then` by itself, and its turn ends. */
+  async function askThenAct(
+    ask: Record<string, unknown>,
+    then: Record<string, unknown>,
+    looks: Record<string, Array<Record<string, unknown>>>,
+  ) {
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done, the picture is up.";
     process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "1500";
     process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = join(workDir, "ask-first.json");
-    await writeFile(
-      process.env.SAHKARMI_FAKE_TOOL_CALL_FILE,
-      JSON.stringify({
-        namespace: "sahkarmi",
-        tool: "request_browser_takeover",
-        arguments: { reason: "Pick the file" },
-      }),
-    );
-    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+    const act = (args: Record<string, unknown>) => ({
       namespace: "sahkarmi_browser",
       tool: "act",
-      arguments: { tabId: "tab-1", revision: 1, action: { type: "upload", ref: "1:2" } },
+      arguments: args,
     });
+    // It works on the page first: that is the tab a request for help is about.
+    await writeFile(
+      process.env.SAHKARMI_FAKE_TOOL_CALL_FILE,
+      JSON.stringify([act(click("tab-1")), ask, act(then)]),
+    );
     const { store, mailbox } = openStores();
+    const page = (id: string) => ({
+      id,
+      url: `https://${id}.test/login`,
+      title: id,
+      loading: false,
+      ownerBotId: "asha-accounts",
+    });
     const browser = {
       ...quietBrowser(),
-      listTabs: () => [],
+      listTabs: () => [page("tab-1"), page("tab-2")],
       describeTarget: () => ({ label: "", url: "https://pictures.test/" }),
       handleDynamicTool: async () => ({ success: true, contentItems: [] }),
+      lookForHelp: async (tabId: string) => ({
+        secret: false,
+        waits: false,
+        fileChosen: false,
+        loading: false,
+        ...((looks[tabId]?.length ?? 0) > 1 ? looks[tabId]?.shift() : looks[tabId]?.[0]),
+      }),
     } as unknown as BrowserHost;
     service = new AgentService(store, mailbox, browser);
-    const asked: number[] = [];
-    service.on("event", (event) => {
-      if (event.type === "browser-takeover-changed") asked.push(event.state.requests.length);
-    });
     await service.initialize();
     await service.sendMessage({ botId: "asha-accounts", text: "Post the picture" });
     await eventually(
       () => service?.listQueue("asha-accounts").deliveries[0]?.status === "completed",
     );
-    await eventually(() => asked.length === 2);
-    expect(asked).toEqual([1, 0]);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return service;
+  }
+  const askPassword = {
+    namespace: "sahkarmi",
+    tool: "request_secure_input",
+    arguments: { tabId: "tab-1", revision: 4, ref: "4:7", kind: "password" },
+  };
+  const click = (tabId: string) => ({ tabId, revision: 1, action: { type: "click", ref: "1:2" } });
+  const signIn = { url: "https://tab-1.test/login", secret: true };
+
+  it("a password asked for stays asked for when the coworker clicks elsewhere (R1)", async () => {
+    const after = await askThenAct(askPassword, click("tab-2"), {
+      "tab-1": [signIn],
+      "tab-2": [{ url: "https://tab-2.test/news" }],
+    });
+    expect(after.listSecureInputs()).toHaveLength(1);
+  });
+
+  it("nor does a click on that same page end it while the field is there (R1)", async () => {
+    const after = await askThenAct(askPassword, click("tab-1"), { "tab-1": [signIn] });
+    expect(after.listSecureInputs()).toHaveLength(1);
+  });
+
+  it("it ends when that page has moved on past the sign-in (R1)", async () => {
+    const after = await askThenAct(askPassword, click("tab-1"), {
+      "tab-1": [signIn, { url: "https://tab-1.test/inbox" }],
+    });
+    expect(after.listSecureInputs()).toHaveLength(0);
+  });
+
+  it("a coworker that did the step alone needs no help any more when its turn ends (3o E)", async () => {
+    const askUpload = {
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Pick the file" },
+    };
+    const upload = { tabId: "tab-1", revision: 1, action: { type: "upload", ref: "1:2" } };
+    const page = { url: "https://tab-1.test/new" };
+    const after = await askThenAct(askUpload, upload, { "tab-1": [page] });
+    expect(after.getTakeover().requests).toHaveLength(0);
+  });
+
+  it("a mere click on the page asked about is no proof (R1)", async () => {
+    const askPuzzle = {
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Solve the puzzle" },
+    };
+    const page = { url: "https://tab-1.test/new" };
+    const after = await askThenAct(askPuzzle, click("tab-1"), { "tab-1": [page] });
+    expect(after.getTakeover().requests).toHaveLength(1);
+  });
+
+  it("a page the owner only left is not called finished (R2)", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi",
+      tool: "request_browser_takeover",
+      arguments: { reason: "Sign in" },
+    });
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    await service.sendMessage({ botId: "asha-accounts", text: "Read the list" });
+    await eventually(() => service?.getTakeover().requests.length === 1);
+    await service.handBackBrowser(null, "asha-accounts", true);
+    const told = service.listQueue("asha-accounts").deliveries.at(-1)?.text;
+    expect(told).toContain("[Browser handed back]");
+    expect(told).toContain("not known whether the step is done");
+    expect(told).not.toContain("finished");
   });
 
   it("a request for help stays while the coworker waits for it, and is not pushed on (3o E)", async () => {
@@ -4931,9 +5011,13 @@ function startTurn(request) {
 
   // A tool call on any turn, read from a file the test writes then (taken once).
   if (env.SAHKARMI_FAKE_TOOL_CALL_FILE && fs.existsSync(env.SAHKARMI_FAKE_TOOL_CALL_FILE)) {
-    const call = JSON.parse(fs.readFileSync(env.SAHKARMI_FAKE_TOOL_CALL_FILE, "utf8"));
+    // A list holds several calls, one after the other.
+    const calls = [JSON.parse(fs.readFileSync(env.SAHKARMI_FAKE_TOOL_CALL_FILE, "utf8"))].flat();
     fs.rmSync(env.SAHKARMI_FAKE_TOOL_CALL_FILE);
-    after(30, () => send({ id: "agent-tool-file", method: "item/tool/call", params: { threadId, turnId, callId: "call-file", ...call } }));
+    calls.forEach((call, index) => {
+      const mark = index === 0 ? "" : "-" + index;
+      after(30 + index * 200, () => send({ id: "agent-tool-file" + mark, method: "item/tool/call", params: { threadId, turnId, callId: "call-file" + mark, ...call } }));
+    });
   }
   if (firstTurn && env.SAHKARMI_FAKE_TOOL_CALL) {
     const call = JSON.parse(env.SAHKARMI_FAKE_TOOL_CALL);

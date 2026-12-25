@@ -288,6 +288,7 @@ import { MuseClient } from "./muse-client";
 import { officeDesk } from "./office/office-desk";
 import { type OutsideCall, outsideClick, outsideCommand, outsideTool } from "./outside-actions";
 import { jobMark, OutsideLedger } from "./outside-ledger";
+import { isSignInStep, pageOf } from "./owner-help-watch";
 import {
   classifyAcpTool,
   classifyBrowserAction,
@@ -912,7 +913,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       if (step === "began") {
         if (!this.#takeover.humanInControl) this.takeOverBrowser();
       } else {
-        for (const { botId } of asked) void this.handBackBrowser(null, botId);
+        for (const { botId } of asked) void this.handBackBrowser(null, botId, step === "left");
       }
     });
     browser.onHumanBrowserClosed?.(() => {
@@ -2437,6 +2438,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   async handBackBrowser(
     note: string | null = null,
     only: string | null = null,
+    /** The owner worked on the page and went away; nothing shows that the step is done. */
+    left = false,
   ): Promise<BrowserTakeoverState> {
     const requests = this.#endTakeover(only);
     const told = new Set(requests.map((request) => request.botId));
@@ -2445,7 +2448,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       await this.#notifyBot(
         botId,
         [
-          `[Browser handed back] The owner finished in the browser (${reasons.join("; ")}).`,
+          left
+            ? `[Browser handed back] The owner worked on the page and left it (${reasons.join("; ")}). It is not known whether the step is done: look first, and ask again if it is not.`
+            : `[Browser handed back] The owner finished in the browser (${reasons.join("; ")}).`,
           note ? `Owner's note: ${note.slice(0, 2_000)}` : null,
           "Take a fresh snapshot of the page before continuing your task.",
         ]
@@ -2680,7 +2685,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       tabId,
       createdAt: new Date().toISOString(),
     };
-    this.#wentOnAlone.delete(botId);
+    this.#asksForHelp(botId, tabId);
     this.#secureInputs.set(request.id, { request, ref, revision, submit: args.submit === true });
     this.#emitSecureInputs();
     return {
@@ -2694,8 +2699,22 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     };
   }
 
-  /** Coworkers that worked on in the browser by themselves after asking the owner for help. */
-  readonly #wentOnAlone = new Set<string>();
+  /**
+   * Per coworker that asked for help: the tabs it worked on by itself after that, and whether it
+   * gave a file there.
+   */
+  readonly #wentOnAlone = new Map<string, Map<string, boolean>>();
+  /** The page as it was when the help was asked for. */
+  readonly #helpPage = new Map<string, Promise<{ url: string; secret: boolean } | null>>();
+
+  #asksForHelp(botId: string, tabId: string | undefined): void {
+    this.#wentOnAlone.set(botId, new Map());
+    this.#helpPage.set(botId, this.#lookForHelp(tabId));
+  }
+
+  async #lookForHelp(tabId: string | undefined) {
+    return (tabId && (await this.#browser.lookForHelp?.(tabId).catch(() => null))) || null;
+  }
 
   /** The owner's help in the browser is asked for and has not come (a sign-in field, a takeover). */
   #waitsForHelp(botId: string): boolean {
@@ -2705,17 +2724,40 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
   }
 
-  /** The turn ended. Whoever did the step alone needs no help any more: the request goes. */
-  #settleHelp(botId: string): void {
-    if (!this.#wentOnAlone.delete(botId) || this.#takeover.humanInControl) return;
-    const requests = this.#takeover.requests.filter((request) => request.botId !== botId);
+  /**
+   * The turn ended. A request goes only with proof that the coworker did that step itself: it
+   * worked on that very tab, and the page no longer asks for it (R1). Without proof the request
+   * stays, so that the owner is asked.
+   */
+  async #settleHelp(botId: string): Promise<void> {
+    const steps = this.#wentOnAlone.get(botId);
+    if (!steps?.size || this.#takeover.humanInControl) return;
+    const before = await this.#helpPage.get(botId);
+    const stepDone = async (tabId: string | undefined, secret: boolean) => {
+      if (!tabId || !steps.has(tabId)) return false;
+      const page = await this.#lookForHelp(tabId);
+      if (!page || page.loading || page.secret || page.waits || isSignInStep(page.url))
+        return false;
+      if (before && pageOf(page.url) !== pageOf(before.url)) return true;
+      return secret ? before?.secret === true : steps.get(tabId) === true;
+    };
+    const over = new Set<string>();
+    for (const one of this.#takeover.requests) {
+      if (one.botId === botId && (await stepDone(one.tabId, false))) over.add(one.id);
+    }
+    for (const { request } of [...this.#secureInputs.values()]) {
+      if (request.botId === botId && (await stepDone(request.tabId, true))) over.add(request.id);
+    }
+    // The owner may have begun meanwhile: then it is their step.
+    if (over.size === 0 || this.#takeover.humanInControl) return;
+    const requests = this.#takeover.requests.filter((request) => !over.has(request.id));
     if (requests.length !== this.#takeover.requests.length) {
       this.#takeover = { ...this.#takeover, requests };
       this.#emitTakeover();
     }
-    const secure = [...this.#secureInputs].filter(([, one]) => one.request.botId === botId);
-    for (const [id] of secure) this.#secureInputs.delete(id);
-    if (secure.length > 0) this.#emitSecureInputs();
+    if ([...over].filter((id) => this.#secureInputs.delete(id)).length > 0) {
+      this.#emitSecureInputs();
+    }
   }
 
   #emitTakeover(): void {
@@ -5926,7 +5968,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             ? await this.#outside.run(botId, click, act, toolText)
             : await act();
         if (result.success && this.#waitsForHelp(botId) && changesPage(owned)) {
-          this.#wentOnAlone.add(botId);
+          const actedOn = usedTab ?? this.#lastBrowserTab.get(botId);
+          const steps = this.#wentOnAlone.get(botId);
+          if (actedOn && steps) steps.set(actedOn, steps.get(actedOn) || isUpload(owned));
         }
         if (click && result.success) {
           this.#typedOnTab.sent(`${botId}\n${getString(toolArgs, "tabId") ?? ""}`);
@@ -6540,7 +6584,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const asked = typeof args?.reason === "string" ? args.reason.trim() : "";
         const reason = asked ? shortenReason(asked) : "Needs your help in the browser";
         const takeoverTab = this.#lastBrowserTab.get(senderBotId);
-        this.#wentOnAlone.delete(senderBotId);
+        this.#asksForHelp(senderBotId, takeoverTab);
         this.#takeover = {
           ...this.#takeover,
           requests: [
@@ -6557,7 +6601,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#emitTakeover();
         return toolAnswer(
           true,
-          "Requested. The owner sees a 'Take over' prompt beside the browser. Tell them briefly what to do, then end your turn. You will receive a message when they hand the browser back.",
+          "Requested. The owner sees a 'Take over' prompt beside the browser. Tell them briefly what to do on the page, then end your turn. The app notices by itself when they are done and sends you a message: do not ask them to tell you, to reply or to press a button for that.",
         );
       }
       case "create_coworker":
@@ -8748,7 +8792,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       isAutomaticRun(delivery.delivery.origin, delivery.delivery.text) &&
       isQuietReply(finalText);
     void this.#undo.seal(botId, turnId).catch(() => undefined);
-    if (outcome === "completed") this.#settleHelp(botId);
+    if (outcome === "completed") await this.#settleHelp(botId);
     // A turn that ends with its request for help open is not "done and checked": it waits.
     if (outcome === "completed" && this.#waitsForHelp(botId)) this.#proved.add(turnId);
     else if (outcome === "completed" && delivery && !quiet) {
@@ -11912,6 +11956,11 @@ export function elicitationShape(params: unknown): string {
 
 /** Browser steps that do something in a page; reading, scrolling and moving about are not. */
 const PAGE_CHANGES = new Set(["click", "type", "key", "paste", "upload"]);
+
+function isUpload(params: DynamicToolCallParams): boolean {
+  const action = isRecord(params.arguments) ? params.arguments.action : null;
+  return isRecord(action) && action.type === "upload";
+}
 
 function changesPage(params: DynamicToolCallParams): boolean {
   const action = isRecord(params.arguments) ? params.arguments.action : null;
