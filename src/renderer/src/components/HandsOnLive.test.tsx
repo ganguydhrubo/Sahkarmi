@@ -585,3 +585,61 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     expect((live.authorize.mock.calls[1] as unknown[])[0]).toBe("maya");
   });
 });
+
+describe("Call: the answer reaches the person", () => {
+  it("shows and reads the answer while the job goes on, and says when no voice speaks the language", async () => {
+    localStorage.setItem("sahkarmi.callTried", "1");
+    const speak = vi.fn(async () => null);
+    window.sahkarmi = {
+      ...window.sahkarmi,
+      live: {
+        start: vi.fn(async () => ({})),
+        stop: vi.fn(async () => ({})),
+        authorize: vi.fn(async () => ({ allowed: true, reason: "" })),
+        attachScreen: vi.fn(async () => []),
+        realtimeOptions: vi.fn(async () => []),
+        onRealtimeEvent: vi.fn(() => () => undefined),
+        frontControl: vi.fn(async () => ({ app: "", found: false })),
+        instant: vi.fn(async () => ({ done: false, reason: "" })),
+      },
+      voice: {
+        ...window.sahkarmi?.voice,
+        getState: vi.fn(async () => STATE),
+        onEvent: vi.fn(() => () => undefined),
+        speak,
+      },
+    } as unknown as typeof window.sahkarmi;
+    const [answer, setAnswer] = createSignal<{ id: string; body: string; whole: boolean } | null>({
+      id: "old",
+      body: "An earlier word",
+      whole: true,
+    });
+    const onSend = vi.fn(async () => true);
+    render(() => (
+      <HandsOnLive
+        botId="maya"
+        botName="Maya"
+        onStopTask={() => undefined}
+        busy={true}
+        latestReply={null}
+        answer={answer()}
+        onSend={onSend}
+        onClose={() => undefined}
+        autostart={1}
+      />
+    ));
+    await screen.findByRole("button", { name: "End" });
+    // Replies are to be spoken and nothing here speaks: it is said, not left silent.
+    expect(await screen.findByText(/No spoken voice for|Download the spoken voice/)).toBeVisible();
+    await dictation.onText("how far are you with the report");
+    await waitFor(() => expect(onSend).toHaveBeenCalled());
+    expect(screen.queryByText("An earlier word")).toBeNull();
+    setAnswer({ id: "new", body: "Half", whole: false });
+    expect(await screen.findByText("Half")).toBeVisible();
+    expect(speak).not.toHaveBeenCalled();
+    setAnswer({ id: "new", body: "Half of them are up.", whole: true });
+    expect(await screen.findByText("Half of them are up.")).toBeVisible();
+    await waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
+    expect(speak).toHaveBeenCalledWith("Half of them are up.", expect.anything(), false);
+  });
+});

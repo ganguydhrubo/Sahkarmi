@@ -138,6 +138,8 @@ export interface HandsOnLiveProps {
   busy: boolean;
   /** The coworker's latest finished reply, to read aloud. */
   latestReply: { id: string; body: string } | null;
+  /** What the coworker said since the person's last words, also while its job goes on. */
+  answer?: { id: string; body: string; whole: boolean } | null;
   /** The chat's messages and running turn: what the coworker is doing now, for the panel. */
   messages?: readonly { turnId?: string; tool?: { name: string } }[];
   turnId?: string | null;
@@ -916,6 +918,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     firstStepFrom = endedAt;
     startedFrom = endedAt;
     wordsFrom = endedAt;
+    setAnswerBefore(props.answer?.id ?? null);
     const screen = (await window.sahkarmi.live?.attachScreen().catch(() => [])) ?? [];
     const sent = await props.onSend(
       said,
@@ -1039,6 +1042,37 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       { defer: true },
     ),
   );
+  // The answer to what was said in this call: shown as text at once, and read aloud when it is
+  // whole. The job itself may go on for an hour (31 steps); the person waits for an answer now.
+  const [answerBefore, setAnswerBefore] = createSignal<string | null | undefined>(undefined);
+  const answerNow = () => {
+    const answer = props.answer;
+    return answer && answerBefore() !== undefined && answer.id !== answerBefore() ? answer : null;
+  };
+  createEffect(
+    on(
+      () => props.botId,
+      () => setAnswerBefore(undefined),
+      { defer: true },
+    ),
+  );
+  createEffect(
+    on(
+      () => [answerNow()?.id, answerNow()?.whole, props.busy] as const,
+      ([id, whole, busy]) => {
+        const answer = answerNow();
+        // With the job over, the finished reply below is read; this is for one that goes on.
+        if (!answer || !id || !whole || !busy || usingRealtime() || !speakReplies()) return;
+        if (phase() !== "thinking" || spokenReplyId === id) return;
+        spokenReplyId = id;
+        setPhase("speaking");
+        void speakText(id, answer.body).then((spoken) => {
+          if (!spoken && phase() === "speaking") setPhase(props.busy ? "thinking" : "listening");
+        });
+      },
+      { defer: true },
+    ),
+  );
   // The coworker finished: read the reply aloud (once), then listen again.
   createEffect(
     on(
@@ -1084,7 +1118,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
     ),
   );
   createEffect(() => {
-    if (!usingRealtime() && phase() === "speaking" && speakingId() === null) setPhase("listening");
+    if (!usingRealtime() && phase() === "speaking" && speakingId() === null) {
+      setPhase(untrack(() => props.busy) ? "thinking" : "listening");
+    }
   });
   // What the coworker is doing now, in a few words: its latest step in the running turn.
   const doingNow = () => {
@@ -1217,6 +1253,37 @@ export function HandsOnLive(props: HandsOnLiveProps) {
       ? props.onOpenChat()
       : document.querySelector<HTMLElement>(".composer-editor-surface")?.focus();
 
+  /** Replies are to be spoken, and no voice here speaks this language: said, with the way out. */
+  const NoReplyVoice = () => (
+    <Show when={speakReplies() && !systemSpeaks()}>
+      <Show
+        when={replyVoice()}
+        fallback={
+          <p class="handson-live-hint">{lt("lvReplyNone", { language: languageName() })}</p>
+        }
+      >
+        {(voice) => (
+          <Show when={!voice().installed}>
+            <span class="handson-live-need">
+              <button
+                type="button"
+                disabled={percentOf(voice()) !== null}
+                onClick={() => void download(voice().id)}
+              >
+                {percentOf(voice()) !== null
+                  ? lt("lvDownloading", { percent: String(percentOf(voice())) })
+                  : lt("lvReplyGet", {
+                      language: languageName(),
+                      size: sizeLabel(voice().sizeBytes),
+                    })}
+              </button>
+            </span>
+          </Show>
+        )}
+      </Show>
+    </Show>
+  );
+
   /**
    * Live is on (the design's floating card): portrait, name and one state pill with End Live;
    * one tinted line for what was heard or what it waits for; the snapshot line; Show me, Mute
@@ -1269,6 +1336,13 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           {lt("lvWaitingOk")}
         </p>
       </Show>
+      <Show when={!usingRealtime() && !props.secureWaiting && answerNow()}>
+        {(answer) => (
+          <p class="handson-card-said handson-card-answer" aria-live="polite">
+            {answer().body}
+          </p>
+        )}
+      </Show>
       <Show when={appLine()}>
         {(line) => (
           <p class="handson-card-said handson-card-app" role="status">
@@ -1296,6 +1370,9 @@ export function HandsOnLive(props: HandsOnLiveProps) {
           {lt("lvVoiceSecure")}
         </p>
       </Show>
+      <Show when={!usingRealtime() && !props.secureWaiting}>
+        <NoReplyVoice />
+      </Show>
       {/* Which language the call listens in, with one click to change it. */}
       <Show when={!usingRealtime() && phase() !== "off" && !props.secureWaiting}>
         <p class="handson-card-quiet handson-card-listening">
@@ -1318,6 +1395,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
                   const value = text();
                   setHeld(null);
                   setHeard(value);
+                  setAnswerBefore(props.answer?.id ?? null);
                   void props.onSend(value, []);
                 }}
               >
@@ -1702,33 +1780,7 @@ export function HandsOnLive(props: HandsOnLiveProps) {
             </p>
           )}
         </Show>
-        <Show when={speakReplies() && !systemSpeaks()}>
-          <Show
-            when={replyVoice()}
-            fallback={
-              <p class="handson-live-hint">{lt("lvReplyNone", { language: languageName() })}</p>
-            }
-          >
-            {(voice) => (
-              <Show when={!voice().installed}>
-                <span class="handson-live-need">
-                  <button
-                    type="button"
-                    disabled={percentOf(voice()) !== null}
-                    onClick={() => void download(voice().id)}
-                  >
-                    {percentOf(voice()) !== null
-                      ? lt("lvDownloading", { percent: String(percentOf(voice())) })
-                      : lt("lvReplyGet", {
-                          language: languageName(),
-                          size: sizeLabel(voice().sizeBytes),
-                        })}
-                  </button>
-                </span>
-              </Show>
-            )}
-          </Show>
-        </Show>
+        <NoReplyVoice />
       </Show>
 
       <Show when={phase() === "off" && !ended()}>

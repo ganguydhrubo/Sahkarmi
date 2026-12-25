@@ -12,6 +12,7 @@ const context = (extra: Partial<LiveContext> = {}): LiveContext => ({
   turnId: null,
   steps: [],
   latestReply: null,
+  answer: null,
   approval: null,
   approvalBot: null,
   waiting: 0,

@@ -23,6 +23,31 @@ export interface OpenDiveHostDeps {
 }
 
 const STEPS_SENT = 12;
+/** The pop-up shows the beginning of a long answer; the chat holds all of it. */
+const ANSWER_SHOWN = 1_200;
+
+/** The app's own "[Continue]" note is queued like the person's words, but the person said nothing. */
+const isAppNote = (text: string) => text.startsWith("[Continue] ");
+
+/** The coworker's newest words after the person's last message; null before it says anything. */
+export function answerSoFar(
+  messages: readonly BotMessage[],
+  activeTurnId: string | null | undefined,
+): LiveContext["answer"] {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message) return null;
+    if (message.author === "you") {
+      if (isAppNote(message.body)) continue;
+      return null;
+    }
+    if (message.author === "bot" && !message.tool && message.body.trim()) {
+      const whole = !message.streaming && (!activeTurnId || index < messages.length - 1);
+      return { id: message.id, body: message.body.slice(0, ANSWER_SHOWN), whole };
+    }
+  }
+  return null;
+}
 
 /** The coworker's last finished reply: nothing while it works, nothing once the person wrote. */
 export function finishedReply(
@@ -32,7 +57,11 @@ export function finishedReply(
   if (activeTurnId) return null;
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
-    if (!message || message.author === "you") return null;
+    if (!message) return null;
+    if (message.author === "you") {
+      if (isAppNote(message.body)) continue;
+      return null;
+    }
     if (message.author === "bot" && !message.streaming && !message.tool && message.body.trim()) {
       return { id: message.id, body: message.body };
     }
@@ -84,6 +113,7 @@ export function createOpenDiveHost(deps: OpenDiveHostDeps) {
             }))
         : [],
       latestReply: finishedReply(messages, turnId),
+      answer: answerSoFar(messages, turnId),
       approval,
       approvalBot: deps.bots().find((candidate) => candidate.id === approval?.botId) ?? null,
       waiting: deps.waiting(),

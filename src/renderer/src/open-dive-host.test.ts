@@ -104,6 +104,41 @@ describe("the main window's side of Open Dive (B0)", () => {
     });
   });
 
+  it("gives the answer to the person's last words while a long job goes on", () => {
+    const { setTurns, setMessages } = host();
+    command({ id: "c1", type: "start", botId: "ravi" });
+    setTurns({ ravi: "t1" });
+    const before = [said("m1", "bot", "Step 5 is done"), said("m2", "you", "How far are you?")];
+    setMessages({ ravi: before });
+    expect(contexts.at(-1)?.answer).toBeNull();
+    setMessages({ ravi: [...before, said("m3", "bot", "Half")] });
+    expect(contexts.at(-1)?.answer).toEqual({ id: "m3", body: "Half", whole: false });
+    const tool = said("m4", "bot", "", { turnId: "t1", tool: { name: "open" } });
+    setMessages({ ravi: [...before, said("m3", "bot", "Half of it."), tool] });
+    expect(contexts.at(-1)?.answer).toEqual({ id: "m3", body: "Half of it.", whole: true });
+    expect(contexts.at(-1)?.latestReply).toBeNull();
+  });
+
+  it("keeps the answer when the app itself tells the coworker to go on (fault 18)", () => {
+    const { setTurns, setMessages } = host();
+    command({ id: "c1", type: "start", botId: "ravi" });
+    const talk = [
+      said("m1", "you", "How far are you?"),
+      said("m2", "bot", "Half. Next I will open the page."),
+      said("m3", "you", "[Continue] You stopped before your next step."),
+    ];
+    setTurns({ ravi: "t2" });
+    setMessages({ ravi: talk });
+    expect(contexts.at(-1)?.answer).toMatchObject({ id: "m2", whole: true });
+    setTurns({ ravi: null });
+    setMessages({ ravi: [...talk] });
+    expect(contexts.at(-1)?.latestReply).toMatchObject({ id: "m2" });
+    // The person's own next words still end it.
+    setMessages({ ravi: [...talk, said("m4", "you", "Stop there")] });
+    expect(contexts.at(-1)?.answer).toBeNull();
+    expect(contexts.at(-1)?.latestReply).toBeNull();
+  });
+
   it("runs an app command once, shows where it went and gives an Undo that works once", async () => {
     host();
     const go = vi.fn();

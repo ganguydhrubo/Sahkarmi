@@ -120,6 +120,7 @@ export default function HandsOnPanel() {
                   turnId={now().turnId}
                   messages={now().steps}
                   latestReply={now().latestReply}
+                  answer={now().answer}
                   autostart={now().nonce}
                   approvalShowing={Boolean(now().approval)}
                   secureWaiting={now().secureWaiting}

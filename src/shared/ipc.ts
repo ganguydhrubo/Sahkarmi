@@ -1735,6 +1735,11 @@ export interface LiveContext {
   /** The running turn's steps, slim: only what the card and its timing need. */
   steps: { turnId?: string; tool?: { name: string }; author?: string; body?: string }[];
   latestReply: { id: string; body: string } | null;
+  /**
+   * What the coworker said since the person's last words, also while its job goes on. `whole`:
+   * it has gone on to something else, so the words will not grow any more.
+   */
+  answer: { id: string; body: string; whole: boolean } | null;
   /** The request to show (one at a time), how many wait, and who asks. */
   approval: ApprovalRequest | null;
   approvalBot: LivePerson | null;

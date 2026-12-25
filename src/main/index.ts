@@ -2160,6 +2160,7 @@ function registerIpcHandlers(
     lastScreenTold.clear();
     stopRealtime();
     if (mainWindow && !mainWindow.isDestroyed())
+    if (screenWatch?.status().on) appLog.write("info", "Call off");
       mainWindow.webContents.setBackgroundThrottling(true);
     screenWatch?.stop();
     void screenText?.dispose();
