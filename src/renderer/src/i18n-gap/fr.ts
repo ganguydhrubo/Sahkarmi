@@ -1682,7 +1682,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Oui. Tapez-la et appuyez sur Ajouter à cette tâche maintenant. Le collègue prend votre nouvelle consigne et continue la même tâche ; il ne recommence pas. Appuyez plutôt sur Envoyer s'il doit attendre la fin de la tâche en cours.",
   helpAContact:
-    "Écrivez-nous à dhrubo@sahkarmi.site en expliquant ce que vous avez essayé, avec une capture d'écran. Vous pouvez aussi appuyer sur Faire le tour pour une courte visite.",
+    "Écrivez-nous à dhrubo@sahkarmi.site en expliquant ce que vous avez essayé, avec une capture d'écran.",
   helpAFirstTask:
     "Choisissez un collègue à gauche, tapez ce dont vous avez besoin avec des mots simples dans la zone en bas et appuyez sur Entrée. Les réponses, étapes et fichiers apparaissent dans la discussion. Utilisez le trombone pour ajouter un fichier et le micro pour parler.",
   helpAFree:
@@ -2489,7 +2489,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "Tapez un mot dans la case Rechercher dans les paramètres, en haut de Paramètres, par exemple telegram ou stockage. Appuyez sur Entrée pour ouvrir le premier résultat. Paramètres affiche d'abord les sections dont la plupart des gens ont besoin ; appuyez sur Afficher tous les paramètres pour voir toutes les sections. Ctrl+K trouve aussi n'importe quel paramètre ou espace par son nom.",
   helpATalkTeam:
-    "Appuyez sur Assistance en bas du menu de gauche pour notre Discord et notre Telegram, ou utilisez les liens Telegram et Discord en bas de cette Aide. Nous lisons chaque message.",
+    "Appuyez sur Assistance en bas du menu de gauche pour notre Discord et notre Telegram, ou utilisez les liens Telegram et Discord à la fin de cette visite. Nous lisons chaque message.",
   helpATeamProject:
     "Ouvrez Travail › Projet d'équipe (un onglet dans la barre du haut), écrivez l'objectif en une ou deux lignes (par exemple : créer une publication d'offre pour Diwali, une liste de prix et un message WhatsApp pour les clients) et appuyez sur Lancer le projet. Un chef d'équipe planifie les étapes, ajoute un collègue pour chaque type de travail, et ils travaillent côte à côte. Vous voyez chaque étape, pouvez mettre en pause ou arrêter, et recevez un seul rapport à la fin.",
   helpATrigger:

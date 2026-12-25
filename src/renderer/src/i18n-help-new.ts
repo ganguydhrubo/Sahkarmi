@@ -67,7 +67,7 @@ export const helpNewEn = {
   helpAFreeLimit:
     "Each AI has a usage limit, and the free AI's limit starts again by itself. When an AI has used most of its limit, the Early warnings card on Home tells you, for example “OpenCode has used 90% of its limit” (OpenCode is the free AI built into Sahkarmi). Press See model usage to see how much is left, or Hide for today to put the card away. To keep big jobs going meanwhile, connect another AI in Settings › AI & models.",
   helpATalkTeam:
-    "Press Support at the foot of the left menu for our Discord and Telegram, or use the Telegram and Discord links at the bottom of this Help. We read every message.",
+    "Press Support at the foot of the left menu for our Discord and Telegram, or use the Telegram and Discord links at the end of this tour. We read every message.",
 };
 
 export type HelpNewDictionary = Record<keyof typeof helpNewEn, string>;

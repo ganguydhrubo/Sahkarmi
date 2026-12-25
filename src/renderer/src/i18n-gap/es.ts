@@ -1664,8 +1664,7 @@ const gap: Record<string, string> = {
   crewPickRobot: "Usar el robot {name}",
   helpAAddNow:
     "Sí. Escríbela y pulsa Añadir a esta tarea ahora. El compañero toma tu nueva instrucción y sigue con la misma tarea; no empieza de cero. Pulsa Enviar si debe esperar a que termine la tarea actual.",
-  helpAContact:
-    "Escríbenos a dhrubo@sahkarmi.site con lo que probaste y una captura de pantalla. También puedes pulsar Muéstrame la app para un recorrido corto.",
+  helpAContact: "Escríbenos a dhrubo@sahkarmi.site con lo que probaste y una captura de pantalla.",
   helpAFirstTask:
     "Elige un compañero a la izquierda, escribe lo que necesitas con palabras sencillas en el cuadro de abajo y pulsa Enter. Las respuestas, los pasos y los archivos aparecen en el chat. Usa el clip para añadir un archivo y el micrófono para hablar.",
   helpAFree:
@@ -2461,7 +2460,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "Escribe una palabra en el cuadro Buscar en ajustes, arriba en Ajustes, por ejemplo telegram o almacenamiento. Pulsa Intro para abrir el primer resultado. Ajustes muestra primero las secciones que más gente necesita; pulsa Mostrar todos los ajustes para ver todas las secciones. Ctrl+K también encuentra cualquier ajuste o sección por su nombre.",
   helpATalkTeam:
-    "Pulsa Soporte al pie del menú de la izquierda para ir a nuestro Discord y Telegram, o usa los enlaces de Telegram y Discord al final de esta Ayuda. Leemos todos los mensajes.",
+    "Pulsa Soporte al pie del menú de la izquierda para ir a nuestro Discord y Telegram, o usa los enlaces de Telegram y Discord al final de este recorrido. Leemos todos los mensajes.",
   helpATeamProject:
     "Abre Trabajo › Proyecto en equipo (una pestaña en la barra superior), escribe el objetivo en una o dos líneas (por ejemplo: crear una publicación con una oferta de Diwali, una lista de precios y un mensaje de WhatsApp para clientes) y pulsa Iniciar el proyecto. Un líder de equipo planifica los pasos, añade un compañero para cada tipo de trabajo y trabajan codo con codo. Ves cada paso, puedes pausar o parar, y recibes un solo informe al final.",
   helpATrigger:

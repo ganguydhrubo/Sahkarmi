@@ -1661,8 +1661,7 @@ const gap: Record<string, string> = {
   crewPickRobot: "Użyj robota {name}",
   helpAAddNow:
     "Tak. Wpisz ją i naciśnij Dodaj do tego zadania teraz. Współpracownik przyjmie nowe polecenie i będzie kontynuował to samo zadanie; nie zacznie od nowa. Naciśnij Wyślij, jeśli ma poczekać, aż obecne zadanie się skończy.",
-  helpAContact:
-    "Napisz do nas na dhrubo@sahkarmi.site, co próbowałeś, i dołącz zrzut ekranu. Możesz też nacisnąć Oprowadź mnie, by zobaczyć krótką prezentację.",
+  helpAContact: "Napisz do nas na dhrubo@sahkarmi.site, co próbowałeś, i dołącz zrzut ekranu.",
   helpAFirstTask:
     "Wybierz współpracownika po lewej, wpisz prostymi słowami, czego potrzebujesz, w polu na dole i naciśnij Enter. Odpowiedzi, kroki i pliki pojawią się w czacie. Spinaczem dodasz plik, a mikrofonem możesz mówić.",
   helpAFree:
@@ -2454,7 +2453,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "Wpisz słowo w polu Szukaj w ustawieniach na górze sekcji Ustawienia, na przykład telegram lub miejsce na dysku. Naciśnij Enter, aby otworzyć pierwszy wynik. Ustawienia najpierw pokazują sekcje, których potrzebuje większość osób; naciśnij Pokaż wszystkie ustawienia, aby zobaczyć każdą sekcję. Ctrl+K też znajdzie każde ustawienie lub miejsce po nazwie.",
   helpATalkTeam:
-    "Naciśnij Wsparcie na dole menu po lewej, aby znaleźć nasze kanały Discord i Telegram, albo użyj linków Telegram i Discord na dole tej Pomocy. Czytamy każdą wiadomość.",
+    "Naciśnij Wsparcie na dole menu po lewej, aby znaleźć nasze kanały Discord i Telegram, albo użyj linków Telegram i Discord na końcu tego przewodnika. Czytamy każdą wiadomość.",
   helpATeamProject:
     "Otwórz Praca › Projekt zespołowy (karta na górnym pasku), opisz cel w jednym lub dwóch zdaniach (na przykład: zrób post z ofertą na Diwali, cennik i wiadomość WhatsApp dla klientów) i naciśnij Rozpocznij projekt. Lider zespołu planuje kroki, dodaje współpracownika do każdego rodzaju pracy, a oni pracują ramię w ramię. Widzisz każdy krok, możesz wstrzymać lub zatrzymać pracę i na końcu dostajesz jeden raport.",
   helpATrigger:

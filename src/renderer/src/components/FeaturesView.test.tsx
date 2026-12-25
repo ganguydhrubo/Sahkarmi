@@ -41,7 +41,6 @@ describe("All features and the simple menu", () => {
       createCoworker: () => undefined,
       toggleSidebar: () => undefined,
       startTour: () => undefined,
-      openHelp: () => undefined,
       checkUpdates: () => undefined,
       refreshModels: () => undefined,
       startLive: () => undefined,

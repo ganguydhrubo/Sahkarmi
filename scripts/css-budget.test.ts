@@ -45,6 +45,7 @@ const INFINITE_ALLOW_LIST = [
   /^home-brain-step$/, // while the person types a job on Home
   /^orch-alive$/, // Team project: the lead's dot, only while it plans a project
   /^host-flow$/, // Phone Host settings, while the host is on
+  /^tour-breathe$/, // the ring round the lit part, only while the tour is open
   /^muse-bar$/, // Meta Muse: only while Meta's installer runs
   /^about-(spin|letter-float|face-breathe|world-scroll)$/, // the About page, while it is open
   /^office-/,

@@ -4,7 +4,7 @@ import { type MessageKey, t } from "../i18n";
 import type { CenterView } from "./Sidebar";
 
 /** Stroke icons of the places, the same drawings as the All features page. */
-const PLACE_ICON: Record<string, string> = {
+export const PLACE_ICON: Record<string, string> = {
   home: "M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
   coworker:
     "M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM16 3.5a4 4 0 0 1 0 7.3m2 4a5 5 0 0 1 4 5V21",
@@ -54,8 +54,6 @@ export function TopBar(props: {
   view: CenterView;
   /** The open chat's coworker, shown after "Coworkers". */
   botName?: string;
-  /** Help is open over the screen: the bar says Help. */
-  helpOpen?: boolean;
   /** Requests waiting for the owner: the bell's dot and what it opens. */
   waiting: number;
   onOpenPlace: (view: CenterView) => void;
@@ -63,7 +61,6 @@ export function TopBar(props: {
 }) {
   const hub = () => hubOf(props.view);
   const crumbs = (): Array<{ label: string; view?: CenterView }> => {
-    if (props.helpOpen) return [{ label: t("helpButton") }];
     const inHub = hub();
     if (inHub) {
       const entry = HUBS.find((item) => item.id === inHub);
@@ -78,7 +75,7 @@ export function TopBar(props: {
     if (props.view === "coworker" && props.botName) return [first, { label: props.botName }];
     return key ? [first] : [];
   };
-  const iconKey = () => (props.helpOpen ? "help" : (hub() ?? props.view));
+  const iconKey = () => hub() ?? props.view;
   return (
     <header class="app-top-bar window-drag">
       <nav class="app-top-crumbs no-drag" aria-label={t("topWhere")}>

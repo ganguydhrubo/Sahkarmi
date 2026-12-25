@@ -1664,7 +1664,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Evet. Yazın ve Bu göreve şimdi ekle'ye basın. Çalışma arkadaşı yeni talimatınızı alır ve aynı göreve devam eder; baştan başlamaz. Mevcut görev bitene kadar beklemesi gerekiyorsa bunun yerine Gönder'e basın.",
   helpAContact:
-    "Ne denediğinizi ve bir ekran görüntüsünü dhrubo@sahkarmi.site adresine e-postayla gönderin. Kısa bir tur için Bana etrafı göster'e de basabilirsiniz.",
+    "Ne denediğinizi ve bir ekran görüntüsünü dhrubo@sahkarmi.site adresine e-postayla gönderin.",
   helpAFirstTask:
     "Soldan bir çalışma arkadaşı seçin, alttaki kutuya ne istediğinizi sade sözcüklerle yazın ve Enter'a basın. Yanıtlar, adımlar ve dosyalar sohbette görünür. Dosya eklemek için ataşı, konuşmak için mikrofonu kullanın.",
   helpAFree:
@@ -2457,7 +2457,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "Ayarlar'ın en üstündeki Ayarlarda ara kutusuna bir kelime yazın, örneğin telegram veya depolama. İlk sonucu açmak için Enter'a basın. Ayarlar önce çoğu kişinin ihtiyaç duyduğu bölümleri gösterir; her bölümü görmek için Tüm ayarları göster düğmesine basın. Ctrl+K da her ayarı veya yeri adıyla bulur.",
   helpATalkTeam:
-    "Discord ve Telegram kanallarımız için sol menünün altındaki Destek düğmesine basın ya da bu Yardım sayfasının altındaki Telegram ve Discord bağlantılarını kullanın. Her mesajı okuyoruz.",
+    "Discord ve Telegram kanallarımız için sol menünün altındaki Destek düğmesine basın ya da bu turun sonundaki Telegram ve Discord bağlantılarını kullanın. Her mesajı okuyoruz.",
   helpATeamProject:
     "İş › Ekip projesi'ni açın (üst çubukta bir sekme), hedefi bir iki satırla yazın (örneğin: müşteriler için bir Diwali kampanya gönderisi, bir fiyat listesi ve bir WhatsApp mesajı hazırla) ve Projeyi başlat düğmesine basın. Bir ekip lideri adımları planlar, her iş türü için bir iş arkadaşı ekler ve hepsi yan yana çalışır. Her adımı görürsünüz, duraklatabilir veya durdurabilirsiniz ve sonunda tek bir rapor alırsınız.",
   helpATrigger:

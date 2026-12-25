@@ -82,6 +82,7 @@ import { AssignmentsSettings } from "./AssignmentsSettings";
 import { BrowserProfilesSettings } from "./BrowserProfilesSettings";
 import { DevicesSettings } from "./DevicesSettings";
 import { FeaturesSettings } from "./FeaturesSettings";
+import { GuidanceSettings } from "./GuidanceSettings";
 import { IntelligenceSettings } from "./IntelligenceSettings";
 import { McpSettings } from "./McpSettings";
 import { ModelSuggestions } from "./ModelSuggestions";
@@ -562,6 +563,7 @@ export function SettingsView(props: SettingsViewProps) {
                   true,
                 )}
               </section>
+              <GuidanceSettings />
               <section class="settings-card">
                 <h2>{t("railCard")}</h2>
                 {row(

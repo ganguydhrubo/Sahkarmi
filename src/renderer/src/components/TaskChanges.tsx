@@ -44,7 +44,7 @@ export function TaskChanges(props: { turn: RatedTurn }) {
   };
   return (
     <Show when={files().length > 0}>
-      <details class="task-changes">
+      <details class="task-changes" data-turn-files>
         <summary>{t("changesCount", { count: String(files().length) })}</summary>
         <ul>
           <For each={files()}>{(path) => <li title={path}>{fileName(path)}</li>}</For>

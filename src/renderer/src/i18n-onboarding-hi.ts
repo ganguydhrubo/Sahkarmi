@@ -130,8 +130,7 @@ export const onboardingHi: typeof onboardingEn = {
   helpQErrors: "कुछ फ़ेल हुआ। क्या करूँ?",
   helpQSlow: "कंप्यूटर धीमा लग रहा है। क्या सहकर्मी को सीमित कर सकता हूँ?",
   helpQContact: "मुझे अब भी मदद चाहिए।",
-  helpAContact:
-    "dhrubo@sahkarmi.site पर ईमेल करें, बताइए क्या आज़माया और स्क्रीनशॉट भेजें। छोटे टूर के लिए “मुझे घुमाकर दिखाएँ” भी दबा सकते हैं।",
+  helpAContact: "dhrubo@sahkarmi.site पर ईमेल करें, बताइए क्या आज़माया और स्क्रीनशॉट भेजें।",
   helpButton: "मदद",
   helpClose: "मदद बंद करें",
   helpThisScreen: "इस स्क्रीन के बारे में",

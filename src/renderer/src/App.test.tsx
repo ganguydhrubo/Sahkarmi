@@ -2048,105 +2048,90 @@ describe("Sahkarmi desktop shell", () => {
       );
     });
 
-    it("opens Help from the rail with help for the current screen, and Esc gives focus back", async () => {
+    const tourCard = () => screen.findByRole("dialog", { name: "Show me around" });
+    const next = () => fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    it("the Help tile starts the tour, Escape leaves it, and focus comes back", async () => {
       useBots(NEW_INSTALL);
       mountApp();
       await screen.findByRole("textbox", { name: "Message Chief" });
       const helpButton = screen.getByRole("button", { name: "Help" });
+      helpButton.focus();
       await fireEvent.click(helpButton);
-      const panel = await screen.findByRole("dialog", { name: "Help" });
-      expect(panel).toHaveTextContent("Type a task in the box below.");
+      const first = await tourCard();
       // One guidance surface at a time.
       expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
-      await fireEvent.keyDown(within(panel).getByRole("button", { name: "Close help" }), {
-        key: "Escape",
-      });
-      expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();
-      expect(document.activeElement).toBe(helpButton);
-
-      // Help follows the screen it is opened on.
-      await fireEvent.click(screen.getByRole("button", { name: "Approvals" }));
-      await fireEvent.click(helpButton);
-      expect(await screen.findByRole("dialog", { name: "Help" })).toHaveTextContent(
-        "Coworkers ask here before paying",
-      );
-    });
-
-    it("marks checklist steps done only from real app state and shows at most three", async () => {
-      useBots(NEW_INSTALL);
-      mountApp();
-      await screen.findByRole("textbox", { name: "Message Chief" });
-      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
-      const panel = await screen.findByRole("dialog", { name: "Help" });
-      const items = () => panel.querySelectorAll(".help-checklist-item");
-      expect(items()).toHaveLength(3);
-      // What is left to do comes first: no task has been sent yet.
-      expect(items()[0]).toHaveAttribute("data-item", "task");
-      expect(items()[0]).toHaveAttribute("data-status", "todo");
-      await fireEvent.click(within(panel).getByRole("button", { name: /Show all/ }));
-      expect(items().length).toBeGreaterThan(3);
-      // Codex is connected in this setup, so that step is done, and says so in words.
-      const provider = panel.querySelector('[data-item="provider"]');
-      expect(provider).toHaveAttribute("data-status", "done");
-      expect(provider).toHaveTextContent("Done");
-      // The browser step cannot be checked, so it is never claimed as done.
-      expect(panel.querySelector('[data-item="browser"]')).toHaveAttribute(
-        "data-status",
-        "optional",
-      );
-      expect(within(panel).queryByText(/You have tried the main features/)).not.toBeInTheDocument();
-    });
-
-    it("Show me around walks real controls, never blocks them, and closes when the screen changes", async () => {
-      useBots(NEW_INSTALL);
-      layOutTourTargets();
-      mountApp();
-      await screen.findByRole("textbox", { name: "Message Chief" });
-      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
-      await fireEvent.click(await screen.findByRole("button", { name: "Show me around" }));
-      const tour = await screen.findByRole("dialog", { name: "Start a task here" });
-      expect(tour).toHaveTextContent(/Step 1 of \d/);
-      expect(screen.queryByRole("dialog", { name: "Help" })).not.toBeInTheDocument();
-      await fireEvent.click(within(tour).getByRole("button", { name: "Next" }));
-      expect(
-        await screen.findByRole("dialog", { name: "Watch your coworker work" }),
-      ).toBeInTheDocument();
-      await fireEvent.click(screen.getByRole("button", { name: "Back" }));
-      expect(await screen.findByRole("dialog", { name: "Start a task here" })).toBeInTheDocument();
-
-      // Clicking something else still works and ends the tour.
-      await fireEvent.click(screen.getByRole("button", { name: "Tasks" }));
-      await waitFor(() => expect(document.querySelector(".tour-card")).not.toBeInTheDocument());
-      expect(document.querySelector(".tour-ring")).not.toBeInTheDocument();
-    });
-
-    it("Esc in the tour skips it without stopping a coworker", async () => {
-      useBots(NEW_INSTALL);
-      layOutTourTargets();
-      mountApp();
-      await screen.findByRole("textbox", { name: "Message Chief" });
-      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
-      await fireEvent.click(await screen.findByRole("button", { name: "Show me around" }));
-      const tour = await screen.findByRole("dialog", { name: "Start a task here" });
-      await fireEvent.keyDown(within(tour).getByRole("button", { name: "Next" }), {
-        key: "Escape",
-      });
-      await waitFor(() => expect(document.querySelector(".tour-card")).not.toBeInTheDocument());
+      expect(within(first).getByRole("searchbox", { name: "Search the tour" })).toBeInTheDocument();
+      await fireEvent.keyDown(window, { key: "Escape" });
+      await waitFor(() => expect(document.querySelector(".tour-card")).toBeNull());
       expect(window.sahkarmi.agent.interrupt).not.toHaveBeenCalled();
       expect(JSON.parse(window.localStorage.getItem(ONBOARDING_KEY) ?? "{}").tour).toBe("skipped");
+      await waitFor(() => expect(document.activeElement).toBe(helpButton));
     });
 
-    it("Reset guidance asks first, then brings the welcome back", async () => {
+    it("opens each stop's screen itself and comes back to the owner's screen, with the draft kept", async () => {
+      useBots(NEW_INSTALL);
+      layOutTourTargets();
+      mountApp();
+      const composer = await screen.findByRole("textbox", { name: "Message Chief" });
+      composer.textContent = "half a thought";
+      await fireEvent.input(composer);
+      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
+      const first = await tourCard();
+      await fireEvent.click(within(first).getByRole("button", { name: "Check what needs you" }));
+      const stop = await screen.findByRole("dialog", { name: "Check what needs you" });
+      expect(stop).toHaveTextContent(/Step \d+ of \d+ · Work/);
+      await waitFor(() => expect(document.querySelector(".approvals-tabs")).not.toBeNull());
+      await fireEvent.click(within(stop).getByRole("button", { name: "Skip" }));
+      const back = await screen.findByRole("textbox", { name: "Message Chief" });
+      expect(back).toHaveTextContent("half a thought");
+      expect(document.querySelector(".approvals-tabs")).toBeNull();
+    });
+
+    it("steps aside when a coworker asks for something, and goes on when told to", async () => {
+      useBots(NEW_INSTALL);
+      layOutTourTargets();
+      mountApp();
+      await screen.findByRole("textbox", { name: "Message Chief" });
+      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
+      await fireEvent.click(
+        within(await tourCard()).getByRole("button", { name: "Start the tour" }),
+      );
+      await screen.findByRole("dialog", { name: "The menu" });
+      next();
+      expect(document.querySelector(".tour-veil")).not.toBeNull();
+      agentEvent({
+        type: "secure-inputs-changed",
+        requests: [
+          {
+            id: "si1",
+            botId: "chief",
+            kind: "password",
+            label: "password",
+            origin: "https://mail.example.com",
+            tabId: "tab-1",
+            createdAt: "2026-10-26T10:00:00.000Z",
+          },
+        ],
+      });
+      const goOn = await screen.findByRole("button", { name: "Continue the tour" });
+      expect(document.querySelector(".tour-veil")).toBeNull();
+      expect(document.querySelector(".tour-card")).toBeNull();
+      await fireEvent.click(goOn);
+      await waitFor(() => expect(document.querySelector(".tour-veil")).not.toBeNull());
+      expect(document.querySelector(".tour-step")).toHaveTextContent(/^Step 2 of/);
+    });
+
+    it("Show the welcome again lives in Settings, and asks first", async () => {
       useBots(NEW_INSTALL.map((bot) => ({ ...bot, preview: "Done" })));
       mountApp();
       await screen.findByRole("textbox", { name: "Message Chief" });
-      await fireEvent.click(screen.getByRole("button", { name: "Help" }));
-      const panel = await screen.findByRole("dialog", { name: "Help" });
-      await fireEvent.click(within(panel).getByRole("button", { name: "Reset guidance" }));
+      await fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+      await fireEvent.click(await screen.findByRole("button", { name: "Reset guidance" }));
       expect(JSON.parse(window.localStorage.getItem(ONBOARDING_KEY) ?? "{}").welcome).toBe(
         "dismissed",
       );
-      await fireEvent.click(within(panel).getByRole("button", { name: "Yes, reset" }));
+      await fireEvent.click(screen.getByRole("button", { name: "Yes, reset" }));
       expect(JSON.parse(window.localStorage.getItem(ONBOARDING_KEY) ?? "{}").welcome).toBe("show");
     });
 
@@ -2159,9 +2144,11 @@ describe("Sahkarmi desktop shell", () => {
       mountApp();
       await screen.findByRole("textbox", { name: "Message Chief" });
       expect(screen.queryByRole("region", { name: "Welcome to Sahkarmi" })).not.toBeInTheDocument();
-      // Help still opens on request.
+      // The tour still opens on request, and leaves again.
       await fireEvent.click(screen.getByRole("button", { name: "Help" }));
-      expect(await screen.findByRole("dialog", { name: "Help" })).toBeInTheDocument();
+      await tourCard();
+      await fireEvent.keyDown(window, { key: "Escape" });
+      await waitFor(() => expect(document.querySelector(".tour-card")).toBeNull());
       await typeAndSend("Make the invoice list");
       await waitFor(() =>
         expect(window.sahkarmi.agent.sendMessage).toHaveBeenCalledWith(

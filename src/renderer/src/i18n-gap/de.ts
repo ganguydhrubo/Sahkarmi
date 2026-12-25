@@ -1684,8 +1684,7 @@ const gap: Record<string, string> = {
   crewPickRobot: "Roboter {name} verwenden",
   helpAAddNow:
     "Ja. Tippe sie ein und drücke Jetzt zu dieser Aufgabe hinzufügen. Der Kollege übernimmt deine neue Anweisung und macht mit derselben Aufgabe weiter; er fängt nicht neu an. Drücke stattdessen Senden, wenn es warten soll, bis die aktuelle Aufgabe fertig ist.",
-  helpAContact:
-    "Schreib uns an dhrubo@sahkarmi.site, was du versucht hast, mit einem Screenshot. Du kannst auch Zeig mir alles drücken für eine kurze Tour.",
+  helpAContact: "Schreib uns an dhrubo@sahkarmi.site, was du versucht hast, mit einem Screenshot.",
   helpAFirstTask:
     "Wähle links einen Kollegen, tippe unten ins Feld in einfachen Worten, was du brauchst, und drücke Enter. Antworten, Schritte und Dateien erscheinen im Chat. Mit der Büroklammer fügst du eine Datei hinzu, mit dem Mikrofon sprichst du.",
   helpAFree:
@@ -2483,7 +2482,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "Tippe ein Wort in das Feld Einstellungen durchsuchen oben in den Einstellungen, zum Beispiel telegram oder Speicherplatz. Drücke Enter, um den ersten Treffer zu öffnen. Die Einstellungen zeigen zuerst die Bereiche, die die meisten brauchen; drücke Alle Einstellungen anzeigen, um jeden Bereich zu sehen. Auch Ctrl+K findet jede Einstellung und jeden Bereich nach Namen.",
   helpATalkTeam:
-    "Drücke unten im linken Menü auf Support für unser Discord und Telegram, oder nutze die Links zu Telegram und Discord unten in dieser Hilfe. Wir lesen jede Nachricht.",
+    "Drücke unten im linken Menü auf Support für unser Discord und Telegram, oder nutze die Links zu Telegram und Discord am Ende dieser Tour. Wir lesen jede Nachricht.",
   helpATeamProject:
     "Öffne Arbeit › Teamprojekt (ein Tab in der oberen Leiste), schreib das Ziel in ein oder zwei Zeilen (zum Beispiel: einen Diwali-Angebotspost, eine Preisliste und eine WhatsApp-Nachricht für Kunden erstellen) und drücke Projekt starten. Eine Teamleitung plant die Schritte, holt für jede Art von Arbeit einen Kollegen dazu, und sie arbeiten Seite an Seite. Du siehst jeden Schritt, kannst pausieren oder stoppen und bekommst am Ende einen Bericht.",
   helpATrigger:

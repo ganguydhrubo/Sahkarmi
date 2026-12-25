@@ -83,7 +83,6 @@ describe("the Office in Ctrl+K search", () => {
       createCoworker: noop,
       toggleSidebar: noop,
       startTour: noop,
-      openHelp: noop,
       checkUpdates: noop,
       refreshModels: noop,
     });

@@ -128,7 +128,6 @@ export interface AppCommandDeps {
   createCoworker: () => void;
   toggleSidebar: () => void;
   startTour: () => void;
-  openHelp: () => void;
   checkUpdates: () => void;
   /** Hands-on Live with the last coworker (as the Hands-on shortcut does). */
   startLive?: () => void;
@@ -264,14 +263,7 @@ export function appCommands(deps: AppCommandDeps): Command[] {
       id: "app:help",
       labelKey: "helpButton",
       breadcrumbKey: "cmdGroupApp",
-      aliases: ["question", "how"],
-      run: deps.openHelp,
-    },
-    {
-      id: "app:tour",
-      labelKey: "helpShowMeAround",
-      breadcrumbKey: "cmdGroupApp",
-      aliases: ["tour", "guide"],
+      aliases: ["question", "how", "tour", "guide", "show me around"],
       run: deps.startTour,
     },
     {

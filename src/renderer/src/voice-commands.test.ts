@@ -79,7 +79,6 @@ describe("spoken-only commands", () => {
       createCoworker: () => undefined,
       toggleSidebar: () => undefined,
       startTour: () => undefined,
-      openHelp: () => undefined,
       checkUpdates: () => undefined,
       refreshModels: () => undefined,
       setFeature: async () => undefined,

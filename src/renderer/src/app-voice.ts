@@ -21,7 +21,7 @@ const LOOK = [
   /^app:find$/,
   /^bot:[^:]+$/,
   /^chat:(browser|coworker-settings|inspector-files|inspector-schedule|ask-side)$/,
-  /^app:(help|tour|sidebar)$/,
+  /^app:(help|sidebar)$/,
   /^live:start$/,
 ];
 const REVERSIBLE = [

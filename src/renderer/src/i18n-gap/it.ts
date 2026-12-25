@@ -1660,8 +1660,7 @@ const gap: Record<string, string> = {
   crewPickRobot: "Usa il robot {name}",
   helpAAddNow:
     "Sì. Scrivila e premi «Aggiungi ora a questa attività». Il collega prende la nuova istruzione e continua la stessa attività, senza ricominciare. Premi invece Invia se deve aspettare che l'attività in corso finisca.",
-  helpAContact:
-    "Scrivici a dhrubo@sahkarmi.site dicendo cosa hai provato, con uno screenshot. Puoi anche premere «Fammi fare un giro» per una breve visita guidata.",
+  helpAContact: "Scrivici a dhrubo@sahkarmi.site dicendo cosa hai provato, con uno screenshot.",
   helpAFirstTask:
     "Scegli un collega a sinistra, scrivi cosa ti serve con parole semplici nella casella in basso e premi Invio. Risposte, passi e file compaiono nella chat. Usa la graffetta per aggiungere un file e il microfono per parlare.",
   helpAFree:
@@ -2454,7 +2453,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "Scrivi una parola nella casella Cerca nelle impostazioni, in alto in Impostazioni, per esempio telegram o archiviazione. Premi Invio per aprire il primo risultato. Impostazioni mostra prima le sezioni che servono a quasi tutti; premi Mostra tutte le impostazioni per vedere tutte le sezioni. Anche Ctrl+K trova qualsiasi impostazione o sezione per nome.",
   helpATalkTeam:
-    "Premi Assistenza in fondo al menu a sinistra per il nostro Discord e Telegram, oppure usa i link Telegram e Discord in fondo a questo Aiuto. Leggiamo ogni messaggio.",
+    "Premi Assistenza in fondo al menu a sinistra per il nostro Discord e Telegram, oppure usa i link Telegram e Discord alla fine di questo tour. Leggiamo ogni messaggio.",
   helpATeamProject:
     "Apri Lavoro › Progetto di team (una scheda nella barra in alto), scrivi l'obiettivo in una o due righe (per esempio: crea un post con un'offerta per Diwali, un listino prezzi e un messaggio WhatsApp per i clienti) e premi Avvia il progetto. Un capo team pianifica i passaggi, aggiunge un collega per ogni tipo di lavoro, e lavorano fianco a fianco. Vedi ogni passaggio, puoi mettere in pausa o fermare, e alla fine ricevi un unico report.",
   helpATrigger:

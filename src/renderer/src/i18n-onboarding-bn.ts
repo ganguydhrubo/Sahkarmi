@@ -130,8 +130,7 @@ export const onboardingBn: typeof onboardingEn = {
   helpQErrors: "কিছু ব্যর্থ হয়েছে। কী করব?",
   helpQSlow: "কম্পিউটার ধীর লাগছে। সহকর্মীকে সীমিত করা যায়?",
   helpQContact: "আমার এখনও সাহায্য দরকার।",
-  helpAContact:
-    "dhrubo@sahkarmi.site-এ ইমেল করুন, কী চেষ্টা করেছেন লিখুন আর স্ক্রিনশট দিন। ছোট ট্যুরের জন্য “ঘুরিয়ে দেখান”-ও টিপতে পারেন।",
+  helpAContact: "dhrubo@sahkarmi.site-এ ইমেল করুন, কী চেষ্টা করেছেন লিখুন আর স্ক্রিনশট দিন।",
   helpButton: "সাহায্য",
   helpClose: "সাহায্য বন্ধ করুন",
   helpThisScreen: "এই স্ক্রিন সম্পর্কে",

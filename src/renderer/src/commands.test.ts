@@ -29,7 +29,6 @@ function deps(): AppCommandDeps {
     createCoworker: vi.fn(),
     toggleSidebar: vi.fn(),
     startTour: vi.fn(),
-    openHelp: vi.fn(),
     checkUpdates: vi.fn(),
     refreshModels: vi.fn(),
   };

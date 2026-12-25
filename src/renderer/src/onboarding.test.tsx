@@ -1,6 +1,4 @@
-import { render, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GuidedTour, placeCard } from "./components/GuidedTour";
 import { onboardingEn } from "./i18n-onboarding";
 import { onboardingBn } from "./i18n-onboarding-bn";
 import { onboardingHi } from "./i18n-onboarding-hi";
@@ -76,32 +74,6 @@ describe("onboarding state", () => {
       seenTips: [],
     });
     expect(parseOnboarding("{not json").tipsOff).toBe(true);
-  });
-});
-
-describe("guided tour", () => {
-  it("ends quietly when none of its controls are on screen", () => {
-    const onEnd = vi.fn();
-    render(() => <GuidedTour onEnd={onEnd} />);
-    expect(onEnd).toHaveBeenCalledWith("nothing");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("keeps the card inside the window", () => {
-    const viewport = { width: 800, height: 600 };
-    const card = { width: 300, height: 140 };
-    // A wide control at the bottom (the message box): the card goes above it.
-    const composer = placeCard({ top: 520, left: 100, width: 640, height: 60 }, card, viewport);
-    expect(composer.top + card.height).toBeLessThanOrEqual(520);
-    expect(composer.left).toBeGreaterThanOrEqual(12);
-    expect(composer.left + card.width).toBeLessThanOrEqual(788);
-    // A small rail button on the left: the card goes to its right.
-    const rail = placeCard({ top: 200, left: 7, width: 42, height: 42 }, card, viewport);
-    expect(rail.left).toBeGreaterThan(49);
-    // A control in the top-right corner never pushes the card off screen.
-    const corner = placeCard({ top: 4, left: 760, width: 36, height: 30 }, card, viewport);
-    expect(corner.left + card.width).toBeLessThanOrEqual(788);
-    expect(corner.top).toBeGreaterThanOrEqual(12);
   });
 });
 

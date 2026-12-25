@@ -31,10 +31,10 @@ describe("the founder's signature", () => {
       .sort();
     expect(users).toEqual([
       "components/AboutCard.tsx",
-      "components/HelpPanel.tsx",
       "components/Sidebar.tsx",
       "components/WelcomeCard.tsx",
       "components/WhatsNewDialog.tsx",
+      "tour/GuidedTour.tsx",
     ]);
   });
 

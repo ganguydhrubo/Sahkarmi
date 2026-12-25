@@ -1665,7 +1665,7 @@ const gap: Record<string, string> = {
   helpAAddNow:
     "Ja. Typ het en druk op Nu aan deze taak toevoegen. De collega neemt je nieuwe instructie mee en gaat door met dezelfde taak; hij begint niet opnieuw. Druk in plaats daarvan op Versturen als het moet wachten tot de huidige taak klaar is.",
   helpAContact:
-    "Mail ons op dhrubo@sahkarmi.site met wat je hebt geprobeerd en een schermafbeelding. Je kunt ook op Rondleiding drukken voor een korte tour.",
+    "Mail ons op dhrubo@sahkarmi.site met wat je hebt geprobeerd en een schermafbeelding.",
   helpAFirstTask:
     "Kies links een collega, typ in gewone woorden wat je nodig hebt in het vak onderaan en druk op Enter. Antwoorden, stappen en bestanden verschijnen in de chat. Gebruik de paperclip om een bestand toe te voegen en de microfoon om te spreken.",
   helpAFree:
@@ -2460,7 +2460,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "Typ een woord in het vak Instellingen zoeken bovenaan Instellingen, bijvoorbeeld telegram of opslag. Druk op Enter om de eerste treffer te openen. Instellingen toont eerst de onderdelen die de meeste mensen nodig hebben; druk op Alle instellingen tonen om elk onderdeel te zien. Ctrl+K vindt ook elke instelling of plek op naam.",
   helpATalkTeam:
-    "Druk op Ondersteuning onderaan het linkermenu voor onze Discord en Telegram, of gebruik de links naar Telegram en Discord onderaan deze Help. We lezen elk bericht.",
+    "Druk op Ondersteuning onderaan het linkermenu voor onze Discord en Telegram, of gebruik de links naar Telegram en Discord aan het einde van deze rondleiding. We lezen elk bericht.",
   helpATeamProject:
     "Open Werk › Teamproject (een tabblad in de bovenbalk), schrijf het doel in een of twee regels (bijvoorbeeld: maak een post met een Diwali-aanbieding, een prijslijst en een WhatsApp-bericht voor klanten) en druk op Project starten. Een teamleider plant de stappen, voegt een collega toe voor elk soort werk, en zij werken zij aan zij. Je ziet elke stap, kunt pauzeren of stoppen, en krijgt aan het eind één rapport.",
   helpATrigger:

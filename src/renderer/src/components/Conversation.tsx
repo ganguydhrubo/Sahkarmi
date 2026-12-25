@@ -224,14 +224,14 @@ const BROWSER_PREVIEW_REFRESH_MS = 10_000;
  * pickers and tooltips. Found on the page, so every pop-up counts, whoever built it.
  */
 const PANE_COVER =
-  '.dlg-backdrop, .sk-surface, [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"]';
+  '.dlg-backdrop, .tour-veil, .sk-surface, [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"]';
 
 /** True when a pop-up lies over `area`. A dimming backdrop covers the whole window. */
 function paneCovered(area: Element): boolean {
   const box = area.getBoundingClientRect();
   for (const element of document.querySelectorAll(PANE_COVER)) {
     if (area.contains(element)) continue;
-    if (element.classList.contains("dlg-backdrop")) return true;
+    if (element.matches(".dlg-backdrop, .tour-veil")) return true;
     const cover = element.getBoundingClientRect();
     if (
       cover.width > 0 &&
@@ -3407,6 +3407,7 @@ export function Conversation(props: ConversationProps) {
             <button
               type="button"
               class="header-panel-toggle browser-toggle compress-toggle"
+              data-tour="compress"
               disabled={Boolean(props.activeTurnId)}
               aria-label={`${t("compressButton")}: ${t("compressHint")}`}
               title={`${t("compressButton")}: ${t("compressHint")}`}

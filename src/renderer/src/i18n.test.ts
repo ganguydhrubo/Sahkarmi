@@ -34,7 +34,7 @@ describe("Help in all 17 languages (reviewer R2.1, 20 Dec)", () => {
     const raw = (files: Record<string, unknown>) =>
       Object.values(files as Record<string, string>).join(String.fromCharCode(10));
     const panel = raw(
-      import.meta.glob("./components/HelpPanel.tsx", {
+      import.meta.glob("./tour/stops.ts", {
         query: "?raw",
         import: "default",
         eager: true,

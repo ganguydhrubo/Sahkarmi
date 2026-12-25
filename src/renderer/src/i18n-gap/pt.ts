@@ -1650,8 +1650,7 @@ const gap: Record<string, string> = {
   crewPickRobot: "Usar o robô {name}",
   helpAAddNow:
     "Sim. Digite e clique em Adicionar a esta tarefa agora. O colega recebe sua nova instrução e continua a mesma tarefa; não começa do zero. Clique em Enviar se ele deve esperar a tarefa atual terminar.",
-  helpAContact:
-    "Escreva para dhrubo@sahkarmi.site contando o que tentou, com uma captura de tela. Você também pode clicar em Fazer um tour para um passeio rápido.",
+  helpAContact: "Escreva para dhrubo@sahkarmi.site contando o que tentou, com uma captura de tela.",
   helpAFirstTask:
     "Escolha um colega à esquerda, digite o que precisa com palavras simples na caixa de baixo e aperte Enter. Respostas, etapas e arquivos aparecem na conversa. Use o clipe para anexar um arquivo e o microfone para falar.",
   helpAFree:
@@ -2443,7 +2442,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "Digite uma palavra na caixa Pesquisar configurações, no topo de Configurações, por exemplo telegram ou armazenamento. Pressione Enter para abrir o primeiro resultado. Configurações mostra primeiro as seções de que a maioria das pessoas precisa; clique em Mostrar todas as configurações para ver todas as seções. Ctrl+K também encontra qualquer configuração ou área pelo nome.",
   helpATalkTeam:
-    "Clique em Suporte no fim do menu à esquerda para ir ao nosso Discord e Telegram, ou use os links do Telegram e do Discord no fim desta Ajuda. Lemos todas as mensagens.",
+    "Clique em Suporte no fim do menu à esquerda para ir ao nosso Discord e Telegram, ou use os links do Telegram e do Discord no fim deste tour. Lemos todas as mensagens.",
   helpATeamProject:
     "Abra Trabalho › Projeto em equipe (uma aba na barra superior), escreva o objetivo em uma ou duas linhas (por exemplo: criar um post com uma oferta de Diwali, uma lista de preços e uma mensagem de WhatsApp para clientes) e clique em Iniciar o projeto. Um líder de equipe planeja as etapas, adiciona um colega para cada tipo de trabalho, e eles trabalham lado a lado. Você vê cada etapa, pode pausar ou parar e recebe um único relatório no final.",
   helpATrigger:

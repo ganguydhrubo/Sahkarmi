@@ -1530,8 +1530,7 @@ const gap: Record<string, string> = {
   crewPickRobot: "使用 {name} 机器人",
   helpAAddNow:
     "可以。输入后点“现在加到这个任务”。同事会接收你的新指示，继续做同一个任务，不会从头开始。如果要等当前任务完成后再处理，就点“发送”。",
-  helpAContact:
-    "发邮件到 dhrubo@sahkarmi.site，说明你试过什么并附上截图。你也可以点“带我看看”快速浏览一遍。",
+  helpAContact: "发邮件到 dhrubo@sahkarmi.site，说明你试过什么并附上截图。",
   helpAFirstTask:
     "在左侧选一位同事，在底部的框里用平常的话输入你需要的内容，然后按 Enter。回复、步骤和文件都会出现在聊天中。用回形针添加文件，用麦克风说话。",
   helpAFree:
@@ -2274,7 +2273,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "在“设置”顶部的“搜索设置”框里输入一个词，例如 telegram 或 storage。按 Enter 打开第一个结果。“设置”会先显示大多数人需要的部分；点“显示所有设置”可以看到所有部分。按 Ctrl+K 也可以按名称找到任何设置或位置。",
   helpATalkTeam:
-    "点左侧菜单底部的“支持”，可以找到我们的 Discord 和 Telegram，也可以使用本帮助页底部的 Telegram 和 Discord 链接。每条消息我们都会看。",
+    "点左侧菜单底部的“支持”，可以找到我们的 Discord 和 Telegram，也可以使用本导览最后的 Telegram 和 Discord 链接。每条消息我们都会看。",
   helpATeamProject:
     "打开“工作 › 团队项目”（顶部栏中的一个标签页），用一两行写下目标（例如：为客户制作一篇排灯节优惠帖子、一份价目表和一条 WhatsApp 消息），然后点“开始项目”。团队负责人会规划步骤，为每类工作添加一位同事，大家并肩工作。你可以看到每一步，可以暂停或停止，最后会收到一份报告。",
   helpATrigger:

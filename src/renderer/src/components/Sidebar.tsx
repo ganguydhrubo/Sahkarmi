@@ -2825,7 +2825,7 @@ function SimpleNavigation(props: NavigationProps) {
       <button
         type="button"
         class="simple-rail-place"
-        classList={{ "rail-nav-active": !props.helpOpen && hubOf(props.view) === hub }}
+        classList={{ "rail-nav-active": hubOf(props.view) === hub }}
         data-hub={hub}
         onPointerEnter={() => props.onPrefetchView?.(hub)}
         onFocus={() => props.onPrefetchView?.(hub)}
@@ -2848,7 +2848,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": !props.helpOpen && props.view === "home" }}
+            classList={{ "rail-nav-active": props.view === "home" }}
             title={t("navHome")}
             aria-current={props.view === "home" ? "page" : undefined}
             onClick={() => go("home")}
@@ -2862,7 +2862,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": !props.helpOpen && props.view === "coworker" }}
+            classList={{ "rail-nav-active": props.view === "coworker" }}
             title={t("navCoworkers")}
             aria-current={props.view === "coworker" ? "page" : undefined}
             onClick={() => props.onShowTeam()}
@@ -2876,7 +2876,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": !props.helpOpen && props.view === "approvals" }}
+            classList={{ "rail-nav-active": props.view === "approvals" }}
             title={t("approvals")}
             data-tour="approvals"
             aria-current={props.view === "approvals" ? "page" : undefined}
@@ -2897,7 +2897,7 @@ function SimpleNavigation(props: NavigationProps) {
           <button
             type="button"
             class="simple-rail-place"
-            classList={{ "rail-nav-active": !props.helpOpen && props.view === "connections" }}
+            classList={{ "rail-nav-active": props.view === "connections" }}
             title={t("setGroupConnections")}
             aria-current={props.view === "connections" ? "page" : undefined}
             onClick={() => go("connections")}
@@ -2931,7 +2931,7 @@ function SimpleNavigation(props: NavigationProps) {
         <button
           type="button"
           class="simple-rail-place rail-all-features"
-          classList={{ "rail-nav-active": !props.helpOpen && viaAllFeatures(props.view) }}
+          classList={{ "rail-nav-active": viaAllFeatures(props.view) }}
           title={t("navAllFeatures")}
           aria-current={
             props.view === "features" ? "page" : viaAllFeatures(props.view) ? "true" : undefined

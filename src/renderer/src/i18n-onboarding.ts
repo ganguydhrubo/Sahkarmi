@@ -131,8 +131,7 @@ export const onboardingEn = {
   helpQErrors: "Something failed. What do I do?",
   helpQSlow: "My computer feels slow. Can I limit Sahkarmi?",
   helpQContact: "I still need help.",
-  helpAContact:
-    "Email us at dhrubo@sahkarmi.site with what you tried and a screenshot. You can also press Show me around for a short tour.",
+  helpAContact: "Email us at dhrubo@sahkarmi.site with what you tried and a screenshot.",
   helpButton: "Help",
   helpClose: "Close help",
   helpThisScreen: "About this screen",

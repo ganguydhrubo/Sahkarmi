@@ -80,3 +80,59 @@ keyframes vt-fade-out  # A7 (24 Dec): the new screen alone rises (view-transitio
 keyframes vt-rise  # A7 (24 Dec): the new screen alone rises (view-transition.ts); restyling the whole window at each change held it for 100 ms
 .app-frame-column-nav .column-nav-footer > .simple-rail-place  # the foot's boxes now take in Support too (owner, 24 Dec), one rule without ">"
 .app-frame-column-nav .column-nav-footer > .simple-rail-place > span:not(.rail-badge)  # same rule, now without ">"
+.app-frame-column-nav .help-panel  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.app-frame-column-nav .help-panel-header h2  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-action  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-action:hover  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-copy  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-copy span  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-copy strong  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-item  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-item[data-status="done"] .help-checklist-mark  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-item[data-status="done"] .help-checklist-status  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-mark  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-checklist-status  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel h2  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel h3  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-close  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-close:hover  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-confirm  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-confirm button  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-confirm button:hover  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-confirm legend  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-footer  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-header  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-link  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-link:hover  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-quiet  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-screen-card  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-screen-card p  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-screen-card strong  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-section  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-panel-section-head  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-search input  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-search input:focus-visible  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-tips-toggle  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-tips-toggle input  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-tips-toggle small  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-tips-toggle span  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-tips-toggle strong  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic p  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic summary  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic summary::-webkit-details-marker  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic summary::after  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic summary:focus-visible  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic summary:hover  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic-group  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic-group h4  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.help-topic[open] summary::after  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.tour-card .tour-card-progress  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.tour-card-actions  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.tour-card-actions .tour-card-skip  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.tour-card-actions button:not(.button-primary)  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.tour-card-actions button:not(.button-primary):hover  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+.tour-card-spacer  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone
+:root[data-support-strip] .app-frame-column-nav .help-panel  # A21 (25 Dec): Help is the guided tour now; the panel and the old three-step card are gone

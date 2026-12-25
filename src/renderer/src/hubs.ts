@@ -74,6 +74,12 @@ function tabShown(tab: HubTab): boolean {
   return featureOn(tab.feature) || (tab.view === "business" && featureOn("integrations"));
 }
 
+/** Whether a screen that is a hub's tab shows now (a screen outside the hubs always does). */
+export function tabOn(view: CenterView): boolean {
+  const tab = HUBS.flatMap((hub) => hub.tabs).find((entry) => entry.view === view);
+  return !tab || tabShown(tab);
+}
+
 /** The tabs a hub shows now (switched-off features and the hidden Office are left out). */
 export function hubTabs(hub: HubId): HubTab[] {
   return HUBS.find((entry) => entry.id === hub)?.tabs.filter(tabShown) ?? [];

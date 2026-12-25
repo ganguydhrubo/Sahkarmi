@@ -68,6 +68,7 @@ import { chatsToShorten, noteOpened, TAIL_LINES } from "./chat-keep";
 import { allCommands, paletteRequest } from "./commands";
 import { AiStartLine } from "./components/AiStartLine";
 import { BrowserPermissionCards, KIND_TEXT, plainSite } from "./components/BrowserPermissionCard";
+import type { ComposerDrafts } from "./components/conversation/model";
 import { HubTabs } from "./components/HubTabs";
 import { MemoryLine } from "./components/MemoryLine";
 import type { MoneyTab } from "./components/MoneyView";
@@ -142,12 +143,12 @@ import {
 import { ruleStopWord } from "./rule-stop-words";
 import { readOpenScreen, saveOpenScreen } from "./screen-restore";
 import { serviceSentence } from "./service-sentences";
-import type { ComposerDrafts } from "./components/conversation/model";
-import { rememberSettingsSection } from "./settings-section";
+import { rememberSettingsSection, SETTINGS_SECTION_KEY } from "./settings-section";
 import { setSuggestionPlaces } from "./suggestion-actions";
 import { teamWork } from "./team-work";
 import { optimistic, showToast } from "./toast";
 import { toolWord } from "./tool-words";
+import type { Stop, StopAction } from "./tour/stops";
 import {
   modeOfModel,
   noteLink,
@@ -260,7 +261,7 @@ const OfficeStrip = lazy(() =>
 const KnowledgeView = lazy(() =>
   import("./components/KnowledgeView").then((module) => ({ default: module.KnowledgeView })),
 );
-// Help and the tour are mounted only while open.
+// The tour is mounted only while open.
 /** The release notes are only needed when a version has news: kept out of the first script. */
 const WhatsNewDialog = lazy(() =>
   import("./components/WhatsNewDialog").then((module) => ({ default: module.WhatsNewDialog })),
@@ -290,11 +291,8 @@ function prefetchView(view: CenterView): void {
   VIEW_PRELOAD[isHub(view) ? hubEntry(view) : view]?.();
 }
 
-const HelpPanel = lazy(() =>
-  import("./components/HelpPanel").then((module) => ({ default: module.HelpPanel })),
-);
 const GuidedTour = lazy(() =>
-  import("./components/GuidedTour").then((module) => ({ default: module.GuidedTour })),
+  import("./tour/GuidedTour").then((module) => ({ default: module.GuidedTour })),
 );
 // The habit cards (morning brief, "do this every day") show at a few moments only.
 const MorningBriefCard = lazy(() =>
@@ -571,10 +569,13 @@ export function App() {
   };
   // Anonymous usage data (unless switched off): which screen was opened, as a count.
   createEffect(() => {
-    if (usageSignalsChoice() === "on") noteSignal("screen", view());
+    const opened = view();
+    if (untrack(tourOpen)) return;
+    if (usageSignalsChoice() === "on") noteSignal("screen", opened);
   });
   createEffect(() => {
     const opened = view();
+    if (untrack(tourOpen)) return;
     void import("./usage-counts").then((counts) => counts.countViewChange(opened));
   });
   createEffect(() => {
@@ -632,7 +633,6 @@ export function App() {
     ),
   );
   const [botsLoaded, setBotsLoaded] = createSignal(false);
-  const [helpOpen, setHelpOpen] = createSignal(false);
   const [tourOpen, setTourOpen] = createSignal(false);
   const composerDrafts = createSignal<ComposerDrafts>({});
   /** A coworker hidden from the list while its 8-second Undo window runs. */
@@ -2876,15 +2876,8 @@ export function App() {
         setCoworkerCards(true);
         setView("coworker");
       }}
-      helpOpen={helpOpen()}
-      onToggleHelp={() => {
-        if (helpOpen()) {
-          closeHelp();
-          return;
-        }
-        noteLink("help");
-        setHelpOpen(true);
-      }}
+      helpOpen={tourOpen()}
+      onToggleHelp={startTour}
       statusPill={
         <RailStatusPill
           update={updateStatus()}
@@ -2917,50 +2910,75 @@ export function App() {
       agentStatus().phase !== "restarting" &&
       view() === "coworker" &&
       !permissionsOpen() &&
-      !helpOpen() &&
       !tourOpen() &&
       !pendingApprovals().some((approval) => approval.botId === botId) &&
       !secureInputs().some((request) => request.botId === botId) &&
       !takeover().requests.some((request) => request.botId === botId)
     );
   });
-  // Changing screens ends the tour: its targets belong to the screen it started on.
-  createEffect(on(view, () => setTourOpen(false), { defer: true }));
-
   function focusComposer() {
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>(".composer-editor-surface")?.focus(),
     );
   }
 
-  // Help covers the main area; a new place or coworker closes it so the click is seen.
-  createEffect(
-    on(
-      () => [view(), activeBotId(), coworkerCards()] as const,
-      () => {
-        if (helpOpen()) closeHelp(false);
-      },
-      { defer: true },
-    ),
-  );
+  /** The screen and the chat to come back to when the tour ends. */
+  let beforeTour: { view: CenterView; cards: boolean; section: string | null } | null = null;
 
-  function closeHelp(returnFocus = true) {
-    setHelpOpen(false);
-    if (returnFocus) document.querySelector<HTMLElement>("[data-help-button]")?.focus();
+  /** Every way into Help starts the tour (A21): the tile, Ctrl+K, a spoken command, Home. */
+  function startTour() {
+    if (tourOpen()) return;
+    noteLink("help");
+    dismissWelcome();
+    beforeTour = {
+      view: view(),
+      cards: coworkerCards(),
+      section: window.localStorage.getItem(SETTINGS_SECTION_KEY),
+    };
+    setTourOpen(true);
   }
 
-  function startTour() {
-    closeHelp(false);
-    dismissWelcome();
-    showChat();
-    // After the chat screen has rendered, so its controls can be found. From Home the chat
-    // loads lazily, so wait (at most 2 s) until its message box is drawn.
-    let tries = 0;
-    const open = () => {
-      if (document.querySelector('[data-tour="composer"]') || ++tries > 40) setTourOpen(true);
-      else setTimeout(open, 50);
-    };
-    requestAnimationFrame(open);
+  /** The tour opens a screen for a look: not counted as the owner's own visit. */
+  function showForTour(stop: Stop) {
+    if (stop.section) rememberSettingsSection(stop.section);
+    batch(() => {
+      if (stop.view === "chat") setCoworkerCards(false);
+      if (stop.view === "coworker") setCoworkerCards(true);
+      if (stop.view) setViewSignal(stop.view === "chat" ? "coworker" : stop.view);
+    });
+  }
+
+  function returnFromTour() {
+    const back = beforeTour;
+    if (!back) return;
+    try {
+      if (back.section) window.localStorage.setItem(SETTINGS_SECTION_KEY, back.section);
+      else window.localStorage.removeItem(SETTINGS_SECTION_KEY);
+    } catch {
+      // A convenience only.
+    }
+    batch(() => {
+      setCoworkerCards(back.cards);
+      setViewSignal(back.view);
+    });
+  }
+
+  function tourAction(action: StopAction) {
+    if (action === "connect") openAiSettings();
+    else if (action === "routine") setView("routines");
+    else if (action === "tools") {
+      rememberSettingsSection("skills");
+      setView("settings");
+    } else {
+      showChat();
+      if (action === "task") focusComposer();
+      else
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLElement>('[data-tour="browser"]:not(.browser-toggle-open)')
+            ?.click(),
+        );
+    }
   }
 
   function setSidebarCollapsed(collapsed: boolean) {
@@ -3036,10 +3054,6 @@ export function App() {
       startLive: () => openDive.open(),
       toggleSidebar: () => setSidebarCollapsed(!leftPanelCollapsed()),
       startTour,
-      openHelp: () => {
-        noteLink("help");
-        setHelpOpen(true);
-      },
       checkUpdates: () => {
         rememberSettingsSection("updates");
         setView("settings");
@@ -3208,7 +3222,6 @@ export function App() {
               </Show>
               <TopBar
                 view={view()}
-                helpOpen={helpOpen()}
                 botName={
                   view() === "coworker" && !coworkerCards() && activeBot()
                     ? displayName(activeBot() as BotProfile, workspaceBots())
@@ -4061,47 +4074,27 @@ export function App() {
                 />
               </Suspense>
             </Show>
-            <Show when={helpOpen()}>
-              <Suspense>
-                <HelpPanel
-                  view={view()}
-                  providerConnected={
-                    isAgentReady() ||
-                    (agentStatus().providers ?? []).some(
-                      (provider) => provider.state === "available",
-                    )
-                  }
-                  hasTask={hasHistory()}
-                  routineCount={featureOn("schedules") ? routines().routines.length : null}
-                  onClose={() => closeHelp()}
-                  onConnect={() => {
-                    closeHelp(false);
-                    openAiSettings();
-                  }}
-                  onStartTask={() => {
-                    closeHelp(false);
-                    showChat();
-                    focusComposer();
-                  }}
-                  onOpenSkills={() => {
-                    closeHelp(false);
-                    rememberSettingsSection("skills");
-                    setView("settings");
-                  }}
-                  onOpenRoutines={() => {
-                    closeHelp(false);
-                    setView("routines");
-                  }}
-                  onStartTour={startTour}
-                />
-              </Suspense>
-            </Show>
             <Show when={tourOpen()}>
               <Suspense>
                 <GuidedTour
+                  view={view()}
+                  inChat={!coworkerCards()}
+                  asking={needsYou()}
+                  done={{
+                    connect:
+                      isAgentReady() ||
+                      (agentStatus().providers ?? []).some(
+                        (provider) => provider.state === "available",
+                      ),
+                    task: hasHistory(),
+                    routine: routines().routines.length > 0,
+                  }}
+                  onGo={showForTour}
+                  onReturn={returnFromTour}
+                  onAction={tourAction}
                   onEnd={(result) => {
                     setTourOpen(false);
-                    if (result !== "nothing") setTourResult(result);
+                    setTourResult(result);
                   }}
                 />
               </Suspense>

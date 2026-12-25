@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdTips, ONBOARDING_KEY, onboardingState, reloadOnboardingForTests } from "../onboarding";
-import { answerText, matchesQuery } from "./HelpPanel";
+import { answerText, matchesQuery } from "../tour/find";
 import { Tip } from "./Tip";
 
 beforeEach(() => {

@@ -12092,9 +12092,7 @@ fieldset.memory-filters {
   gap: 8px;
 }
 
-.welcome-card-actions button:not(.button-primary),
-.help-panel-confirm button,
-.tour-card-actions button:not(.button-primary) {
+.welcome-card-actions button:not(.button-primary) {
   border: 1px solid var(--sahkarmi-line-strong);
   border-radius: var(--radius-sm);
   background: transparent;
@@ -12102,87 +12100,13 @@ fieldset.memory-filters {
   padding: 8px 12px;
 }
 
-.welcome-card-actions button:not(.button-primary):hover,
-.help-panel-confirm button:hover,
-.tour-card-actions button:not(.button-primary):hover {
+.welcome-card-actions button:not(.button-primary):hover {
   background: var(--sahkarmi-hover);
 }
 
 .welcome-card-actions .welcome-card-dismiss {
   border-color: transparent;
   color: var(--text-muted);
-}
-
-.tour-ring {
-  position: fixed;
-  z-index: 95;
-  border-radius: var(--radius-md);
-  box-shadow:
-    0 0 0 3px var(--primary),
-    0 0 0 7px rgb(var(--primary-rgb) / 0.22);
-  pointer-events: none;
-  transition:
-    top 160ms ease,
-    left 160ms ease,
-    width 160ms ease,
-    height 160ms ease;
-}
-
-.tour-card {
-  position: fixed;
-  z-index: 96;
-  display: grid;
-  gap: 8px;
-  width: min(300px, calc(100vw - 24px));
-  padding: 16px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
-  color: var(--text-primary);
-}
-
-.tour-card h2 {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: var(--fs-lg);
-  font-weight: 600;
-}
-
-.tour-card p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-  line-height: 19px;
-}
-
-.tour-card .tour-card-progress {
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-
-.tour-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.tour-card-actions .tour-card-skip {
-  border-color: transparent;
-  color: var(--text-muted);
-  padding-left: 4px;
-}
-
-.tour-card-spacer {
-  flex: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tour-ring {
-    transition: none;
-  }
 }
 
 /* The owner's controls for one workspace. */
@@ -13698,52 +13622,6 @@ button:not(.button-primary):not(.rail-nav-item):not(.feature-switch):not(.host-s
   }
 }
 
-/* Help: search, this screen, and questions that open one at a time. */
-.help-search input {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text-primary);
-  font: inherit;
-}
-
-.help-search input:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-
-.help-tips-toggle {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.help-tips-toggle input {
-  margin-top: 3px;
-  accent-color: var(--primary);
-}
-
-.help-tips-toggle span {
-  display: grid;
-  gap: 2px;
-}
-
-.help-tips-toggle strong {
-  font-size: var(--fs-sm);
-}
-
-.help-tips-toggle small {
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-}
-
 /* First mic press with no speech model: offer the free on-PC one. */
 .voice-setup {
   display: grid;
@@ -14471,7 +14349,6 @@ button.orch-instance:hover {
     animation: fade-in var(--dur-base) ease-out backwards;
   }
 
-  .help-panel,
   .takeover-banner,
   .update-notice,
   .undo-toast,

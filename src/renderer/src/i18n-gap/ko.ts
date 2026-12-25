@@ -1602,8 +1602,7 @@ const gap: Record<string, string> = {
   crewPickRobot: "{name} 로봇 사용",
   helpAAddNow:
     "네. 입력하고 “지금 이 작업에 추가”를 누르세요. 동료가 새 지시를 받아 같은 작업을 이어 갑니다. 처음부터 다시 하지 않습니다. 지금 작업이 끝난 뒤에 하게 하려면 “보내기”를 누르세요.",
-  helpAContact:
-    "시도한 내용과 스크린샷을 dhrubo@sahkarmi.site으로 보내 주세요. “둘러보기”를 눌러 짧은 안내를 볼 수도 있습니다.",
+  helpAContact: "시도한 내용과 스크린샷을 dhrubo@sahkarmi.site으로 보내 주세요.",
   helpAFirstTask:
     "왼쪽에서 동료를 고르고, 아래 상자에 필요한 일을 쉬운 말로 입력한 뒤 Enter를 누르세요. 답변, 단계, 파일이 채팅에 나옵니다. 클립으로 파일을 추가하고, 마이크로 말할 수 있습니다.",
   helpAFree:
@@ -2371,7 +2370,7 @@ const gap: Record<string, string> = {
   helpASettingsSearch:
     "“설정” 맨 위의 “설정 검색” 칸에 단어를 입력하세요. 예를 들면 telegram이나 storage처럼요. Enter를 누르면 첫 번째 결과가 열려요. “설정”은 대부분의 사람이 필요한 항목부터 보여 줘요. 모든 항목을 보려면 “모든 설정 보기”를 누르세요. Ctrl+K로도 어떤 설정이나 곳이든 이름으로 찾을 수 있어요.",
   helpATalkTeam:
-    "왼쪽 메뉴 맨 아래의 “지원”을 누르면 저희 Discord와 Telegram이 있어요. 아니면 이 도움말 맨 아래의 Telegram과 Discord 링크를 쓰세요. 저희는 모든 메시지를 읽어요.",
+    "왼쪽 메뉴 맨 아래의 “지원”을 누르면 저희 Discord와 Telegram이 있어요. 아니면 이 투어 마지막의 Telegram과 Discord 링크를 쓰세요. 저희는 모든 메시지를 읽어요.",
   helpATeamProject:
     "“업무 › 팀 프로젝트”(위쪽 막대의 탭)를 열고, 목표를 한두 줄로 쓴 다음(예: 고객에게 보낼 디왈리 할인 게시물, 가격표, WhatsApp 메시지 만들기) “프로젝트 시작”을 누르세요. 팀 리더가 단계를 계획하고, 일의 종류마다 동료를 한 명씩 추가해서 함께 나란히 일해요. 각 단계를 볼 수 있고, 일시 정지하거나 멈출 수 있으며, 마지막에 보고서 하나를 받아요.",
   helpATrigger:

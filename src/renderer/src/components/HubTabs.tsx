@@ -5,7 +5,7 @@ import type { CenterView } from "./Sidebar";
 import "./work-switch.css";
 
 /** One small line icon per tab, as in the design (decorative: the label names the tab). */
-const TAB_ICON: Partial<Record<CenterView, string>> = {
+export const TAB_ICON: Partial<Record<CenterView, string>> = {
   board: "M4 4h16v16H4zM9 4v12M15 4v8",
   office: "M4 20V6l8-3v17M12 9h8v11M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2",
   orchestrator:
