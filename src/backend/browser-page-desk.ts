@@ -8,7 +8,7 @@ export function browserPageDesk(parts: {
 }): DeskGroup {
   return {
     help: [
-      'save_page {"tabId": "..."}: saves the PDF, picture or other file that is open in your browser tab into your Downloads folder, and tells the path. Use it when the page shows the file itself and has no download button.',
+      'save_page {"tabId": "..."}: saves the PDF, picture or other file that is open in your browser tab into your Downloads folder, and tells the path. It asks the address of the page once more, so look at the saved file when the page came from a form or a one-time link. Use it when the page shows the file itself and has no download button.',
     ],
     actions: {
       save_page: async (call, input) => {

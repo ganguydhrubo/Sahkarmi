@@ -47,6 +47,9 @@ it("ChatGPT's own file marks are shown as the file they name, never as code", ()
   expect(plainAnswer('Hello\n::git-commit{cwd="C:\\x"}')).toBe("Hello");
   expect(plainAnswer('Write ::note{a="1"} there')).toBe('Write ::note{a="1"} there');
   expect(plainAnswer('```\n::note{a="1"}\n```')).toBe('```\n::note{a="1"}\n```');
+  // Text that only looks alike (a style rule) is the answer itself.
+  const rule = '::after{content: "x"; color: red}';
+  expect(plainAnswer(rule)).toBe(rule);
   expect(plainAnswer("Nothing here: {path}")).toBe("Nothing here: {path}");
   const thread = {
     id: "th",

@@ -575,6 +575,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #quotaNoticeAt = new Map<string, number>();
   /** Deliveries already re-sent on the free model: one fallback per message, never a loop. */
   readonly #fallbackRetried = new Set<string>();
+  /** The AIs one message was already sent to, over all its copies: never back to one of them. */
+  readonly #modelsTried = new Map<string, Set<string>>();
   /** Brief-fault retries already spent on a message, by the delivery now carrying it. */
   readonly #transientRetries = new Map<string, number>();
   /** Messages already sent again after an MCP server was left out (one resend each). */
@@ -911,6 +913,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const asked = this.#takeover.requests.filter((request) => request.tabId === tabId);
       if (asked.length === 0) return;
       if (step === "began") {
+        this.#ownerWorksOn = tabId;
         if (!this.#takeover.humanInControl) this.takeOverBrowser();
       } else {
         for (const { botId } of asked) void this.handBackBrowser(null, botId, step === "left");
@@ -2408,6 +2411,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /** Tells coworkers that were refused the browser during the takeover that it is free again. */
   async #notifyRefusedCoworkers(alreadyTold: Set<string>): Promise<void> {
+    if (this.#takeover.humanInControl) return;
     const refused = [...this.#refusedDuringTakeover].filter((botId) => !alreadyTold.has(botId));
     this.#refusedDuringTakeover.clear();
     for (const botId of refused) {
@@ -2430,7 +2434,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const own = bots.find((bot) => bot.id === request.botId)?.workspaceId;
       return own === undefined || own === workspaceId;
     };
-    this.#takeover = { humanInControl: false, requests: requests.filter((one) => !here(one)) };
+    const left = requests.filter((one) => !here(one));
+    // One coworker is answered, but the owner is at work on another's page: that goes on (R8).
+    const goesOn =
+      botId !== null &&
+      this.#takeover.humanInControl &&
+      left.some((one) => one.tabId !== undefined && one.tabId === this.#ownerWorksOn);
+    if (!goesOn) this.#ownerWorksOn = null;
+    this.#takeover = goesOn
+      ? { ...this.#takeover, requests: left }
+      : { humanInControl: false, requests: left };
     this.#emitTakeover();
     return requests.filter(here);
   }
@@ -2699,6 +2712,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     };
   }
 
+  /** The page somebody asked about that the owner works in now. */
+  #ownerWorksOn: string | null = null;
   /**
    * Per coworker that asked for help: the tabs it worked on by itself after that, and whether it
    * gave a file there.
@@ -10453,6 +10468,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     }
     // The chat changed outside what events report (deliverables, compaction): read it again next time.
     this.#freshReads.delete(botId);
+    while (this.#modelsTried.size > MAX_REMEMBERED_FALLBACKS) {
+      const oldest = this.#modelsTried.keys().next().value;
+      if (oldest === undefined) break;
+      this.#modelsTried.delete(oldest);
+    }
     while (this.#fallbackRetried.size > MAX_REMEMBERED_FALLBACKS) {
       const oldest = this.#fallbackRetried.values().next().value;
       if (oldest === undefined) break;
@@ -10554,7 +10574,12 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   async #resend(
     botId: string,
     delivery: DeliveryContext,
-    options: { prepare?: () => Promise<void>; delayMs?: number; begun?: boolean } = {},
+    options: {
+      prepare?: () => Promise<void>;
+      delayMs?: number;
+      begun?: boolean;
+      tried?: Set<string>;
+    } = {},
   ): Promise<string> {
     this.#fallbackRetried.add(delivery.delivery.id);
     const begun = options.begun ?? this.#begun(delivery);
@@ -10577,6 +10602,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
             : text,
       });
       nextId = receipt.deliveries[0].id;
+      const tried = options.tried ?? this.#modelsTried.get(delivery.delivery.id);
+      if (tried) this.#modelsTried.set(nextId, tried);
+      this.#modelsTried.delete(delivery.delivery.id);
       const goesOn = begun || Boolean(went?.length);
       if (goesOn) this.#afterBreaks.add(botId);
       // Hide the failed copy before the new one goes out, so a fast reply never shows it twice.
@@ -10756,8 +10784,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   ): Promise<boolean> {
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     if (!bot || !this.#mayMoveItself(bot, model) || !this.#canResend(delivery)) return false;
+    const tried = new Set(this.#modelsTried.get(delivery.delivery.id)).add(bot.model);
+    if (tried.has(model)) return false;
     try {
       await this.#resend(botId, delivery, {
+        tried,
         prepare: () => this.#coverOn(bot, model, stayUntil),
       });
     } catch {
@@ -10958,7 +10989,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const bot = this.#store.list().find((candidate) => candidate.id === botId);
     if (!bot || providerForBot(bot) !== "opencode") return Promise.resolve(false);
     const target = FREE_FALLBACK_PROVIDERS.find(
-      (id) => this.#status.providers?.find((provider) => provider.id === id)?.state === "available",
+      (id) =>
+        !this.#limitWatch.limited(id) &&
+        this.#status.providers?.find((provider) => provider.id === id)?.state === "available",
     );
     if (!target) return Promise.resolve(false);
     return this.#fallBackTo(

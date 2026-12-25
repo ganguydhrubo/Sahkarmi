@@ -2200,8 +2200,11 @@ export class BrowserHost implements CoworkerBrowser {
     target.on("will-download", (_event, item, contents) => this.#handleDownload(item, contents));
   }
 
-  /** Pages being saved as a file: told of their download when it begins. */
-  readonly #pageSaves = new Map<WebContents, (item: Electron.DownloadItem, path: string) => void>();
+  /** Pages being saved as a file: told of each download there, true when it is their own. */
+  readonly #pageSaves = new Map<
+    WebContents,
+    (item: Electron.DownloadItem, path: string) => boolean
+  >();
 
   /** Saves a download under a safe, unused name; asks the download policy when there is one. */
   #handleDownload(item: Electron.DownloadItem, contents: WebContents | null | undefined): void {
@@ -2215,8 +2218,7 @@ export class BrowserHost implements CoworkerBrowser {
     const savePath = uniqueDownloadPath(folder, name, this.#reservedDownloadPaths);
     this.#reservedDownloadPaths.add(savePath);
     item.setSavePath(savePath);
-    if (contents) {
-      this.#pageSaves.get(contents)?.(item, savePath);
+    if (contents && this.#pageSaves.get(contents)?.(item, savePath)) {
       this.#pageSaves.delete(contents);
     }
     item.once("done", (_event, state) => {
@@ -2430,10 +2432,13 @@ export class BrowserHost implements CoworkerBrowser {
         return await withTimeout(
           new Promise<SavedPage>((resolve, reject) => {
             this.#pageSaves.set(contents, (item, path) => {
+              // Another download of the same tab is not the page.
+              if (!item.getURLChain().includes(url)) return false;
               item.once("done", (_event, state) => {
                 if (state === "completed") resolve({ path, bytes: item.getReceivedBytes() });
                 else reject(new Error("The file was not saved: the download did not finish."));
               });
+              return true;
             });
             contents.downloadURL(url);
           }),

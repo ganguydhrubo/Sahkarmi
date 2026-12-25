@@ -5,13 +5,29 @@
  * It asks what is drawn, not how it was built: a sheet that is always in the page and only
  * switched on by a class (Support, owner's fault of 25 Dec) counts like one that is added.
  */
-const COVERS =
-  '.dlg-backdrop, .tour-veil, .sk-surface, [role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"]';
-/** Everything inside the browser's own panel is laid out around the page, never by chance over it. */
-const OWN_PANEL = ".browser-panel";
+export const COVERS = [
+  ".dlg-backdrop",
+  ".tour-veil",
+  ".sk-surface",
+  '[role="menu"]',
+  '[role="listbox"]',
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  '[role="tooltip"]',
+  // Floating things without such a role. scripts/css-floating-layers.test.ts fails when a new one is not here.
+  ".ai-outcome-menu",
+  ".attachment-drop-overlay",
+  ".exchange-agent-menu",
+  ".folder-editor-backdrop",
+  ".tour-card",
+  ".tour-go-on",
+  ".undo-toast",
+  ".update-notice",
+  ".voice-panel",
+].join(", ");
 /** What can show, hide, move or grow something. */
 const WATCHED = ["class", "hidden", "open", "style", "aria-hidden", "aria-expanded", "popover"];
-/** At most one look in this time, so that chats that write fast cost nothing to speak of. */
+/** At most one look in this time. */
 export const COVER_LOOK_MS = 100;
 
 function isDrawn(element: Element): boolean {
@@ -39,22 +55,26 @@ export function paneCovered(area: Element): boolean {
       return true;
     }
   }
-  // Whatever has none of those marks (a toast, a card): what is on top at points of the area?
-  if (!document.elementFromPoint || box.width < 8 || box.height < 8) return false;
-  const panel = area.closest(OWN_PANEL) ?? area;
-  for (let row = 0; row <= 8; row += 1) {
-    for (let column = 0; column <= 8; column += 1) {
-      const top = document.elementFromPoint(
-        box.left + 2 + ((box.width - 4) * column) / 8,
-        box.top + 2 + ((box.height - 4) * row) / 8,
-      );
-      if (top && !panel.contains(top) && !top.contains(area)) return true;
-    }
+  return false;
+}
+
+/** Something that can lie over the page changed: it, what is in it, or what it is in. */
+function touchesCover(record: MutationRecord): boolean {
+  const { target } = record;
+  if (!(target instanceof Element)) return false;
+  if (target.closest(COVERS)) return true;
+  if (record.type === "attributes") return target.querySelector(COVERS) !== null;
+  for (const node of [...record.addedNodes, ...record.removedNodes]) {
+    if (node instanceof Element && (node.matches(COVERS) || node.querySelector(COVERS)))
+      return true;
   }
   return false;
 }
 
-/** Calls `look` now and after anything that can have changed what is drawn. Returns the stop. */
+/**
+ * Calls `look` now and after a cover changed. An answer that is being written changes the page
+ * many times a second and no cover: it costs no look (R7). Returns the stop.
+ */
 export function watchPaneCover(look: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let frame: number | undefined;
@@ -71,21 +91,26 @@ export function watchPaneCover(look: () => void): () => void {
     if (timer !== undefined || frame !== undefined) return;
     timer = setTimeout(run, Math.max(0, last + COVER_LOOK_MS - performance.now()));
   };
-  const observer = new MutationObserver(soon);
+  const observer = new MutationObserver((records) => {
+    if (timer === undefined && frame === undefined && records.some(touchesCover)) soon();
+  });
   observer.observe(document.body, {
     childList: true,
     subtree: true,
     attributes: true,
     attributeFilter: WATCHED,
   });
-  // A sheet that slides in, or moves with the window, ends somewhere else than it began.
-  const moves = ["transitionend", "animationend", "toggle", "scroll"] as const;
-  for (const name of moves) document.addEventListener(name, soon, true);
+  // A sheet that slides in ends somewhere else than it began.
+  const moved = (event: Event) => {
+    if (event.target instanceof Element && event.target.closest(COVERS)) soon();
+  };
+  const moves = ["transitionend", "animationend"] as const;
+  for (const name of moves) document.addEventListener(name, moved, true);
   window.addEventListener("resize", soon);
   soon();
   return () => {
     observer.disconnect();
-    for (const name of moves) document.removeEventListener(name, soon, true);
+    for (const name of moves) document.removeEventListener(name, moved, true);
     window.removeEventListener("resize", soon);
     clearTimeout(timer);
     if (frame !== undefined) cancelAnimationFrame(frame);

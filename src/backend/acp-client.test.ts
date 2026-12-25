@@ -745,6 +745,49 @@ describe.sequential("ACP providers (bundled OpenCode)", { timeout: 15_000 }, () 
     }
   });
 
+  it("a message goes to each AI at most once when all are at their limit (R9)", async () => {
+    process.env.SAHKARMI_ACP_SILENT_TURN_MS = "20000";
+    process.env.SAHKARMI_FREE_LIMIT_PROBE_MS = "150";
+    process.env.SAHKARMI_FREE_LIMIT_CONFIRM_MS = "100";
+    // Google Antigravity is the same fake ACP agent here, connected with a key.
+    process.env.SAHKARMI_ANTIGRAVITY_PATH = process.env.SAHKARMI_OPENCODE_PATH;
+    process.env.GEMINI_API_KEY = "test-key";
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("opencode.ai/zen")
+        ? new Response(JSON.stringify({ type: "error", error: { type: "FreeUsageLimitError" } }), {
+            status: 429,
+          })
+        : realFetch(input, init)) as typeof fetch);
+    try {
+      const store = new BotStore(join(root, "user-data"), join(root, "home"));
+      const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+      service = new AgentService(store, mailbox, fakeBrowser(), null, 30_000, "opencode");
+      service.configureEngineSettings(() => ({
+        ...DEFAULT_ENGINE_SETTINGS,
+        backupOrder: ["antigravity", "opencode"],
+      }));
+      await service.initialize();
+      await service.ensureProvider("antigravity");
+      // The free AI's limit is known after this one.
+      await service.sendMessage({ botId: "meera-support", text: "stay silent" });
+      await waitFor(() => service?.listQueue("meera-support").deliveries.length === 2);
+      // The other AI answers this with its own limit.
+      await service.sendMessage({ botId: "asha-accounts", text: "break now, limit" });
+      const copies = () => service?.listQueue("asha-accounts").deliveries ?? [];
+      await waitFor(
+        () => copies().length === 2 && copies().every((one) => one.status === "failed"),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      expect(copies()).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.SAHKARMI_ACP_SILENT_TURN_MS;
+      delete process.env.SAHKARMI_FREE_LIMIT_PROBE_MS;
+      delete process.env.SAHKARMI_FREE_LIMIT_CONFIRM_MS;
+    }
+  });
+
   it.each([
     ["it is too busy", "break now"],
     ["it says its limit is used up", "break now, limit"],

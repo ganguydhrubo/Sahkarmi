@@ -237,7 +237,7 @@ export function plainAnswer(text: string): string {
       index % 2
         ? part
         : part
-            .replace(/^::[a-z][a-z-]*\{[^\n]*\}[ \t]*(?:\n+|$)/gm, "")
+            .replace(/^::[a-z][a-z-]*\{(?:\s*[\w-]+="[^"\n]*",?)+\s*\}[ \t]*(?:\n+|$)/gm, "")
             .replace(/\s*:codex-[a-z-]+\{([^{}\n]*)\}/g, (_mark, inside: string) => {
               const path = /\bpath="([^"]+)"/.exec(inside)?.[1];
               return path ? ` (${path})` : "";

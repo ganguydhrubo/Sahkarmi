@@ -1647,6 +1647,7 @@ describe("the built-in browser", () => {
     const downloadURL = vi.fn(() => {
       done = () => undefined;
       const item = {
+        getURLChain: () => ["https://files.test/bill.pdf"],
         getFilename: () => "bill.pdf",
         setSavePath: vi.fn(),
         once: (_event: string, listener: typeof done) => {
@@ -1664,6 +1665,17 @@ describe("the built-in browser", () => {
         cancel: vi.fn(),
         canResume: () => true,
       };
+      // Something else of the same tab comes down first: it is not the page.
+      shared.emit(
+        "will-download",
+        {},
+        {
+          ...item,
+          getFilename: () => "other.bin",
+          getURLChain: () => ["https://files.test/other"],
+        },
+        view.webContents,
+      );
       shared.emit("will-download", {}, item, view.webContents);
       setTimeout(() => done({}, end), 0);
     });

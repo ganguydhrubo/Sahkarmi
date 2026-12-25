@@ -359,7 +359,9 @@ describe("Conversation header", () => {
     const boxes = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
       this: Element,
     ) {
-      const box = this === sheet ? sheetBox : surfaceBox;
+      const nothing = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
+      const page = this.classList.contains("browser-surface") ? surfaceBox : nothing;
+      const box = this === sheet ? sheetBox : page;
       return { ...box, x: box.left, y: box.top, toJSON: () => box } as DOMRect;
     });
     document.body.append(sheet);

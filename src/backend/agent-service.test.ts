@@ -1597,6 +1597,53 @@ describe.sequential("AgentService", () => {
     expect(after.getTakeover().requests).toHaveLength(1);
   });
 
+  it("answering one coworker does not end the owner's work on another's page (R8)", async () => {
+    const { store, mailbox } = openStores();
+    let help: (tabId: string, step: "began" | "done" | "left") => void = () => undefined;
+    const calls = {
+      "asha-accounts": "tab-a",
+      "vikram-sales": "tab-v",
+    };
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Please sign in.";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "900";
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = join(workDir, "two-ask.json");
+    const browser = {
+      ...quietBrowser(),
+      listTabs: () => [],
+      describeTarget: () => ({ label: "", url: "https://site.test/" }),
+      handleDynamicTool: async () => ({ success: true, contentItems: [] }),
+      onOwnerHelp: (listener: typeof help) => {
+        help = listener;
+      },
+    } as unknown as BrowserHost;
+    service = new AgentService(store, mailbox, browser);
+    await service.initialize();
+    for (const [index, [botId, tabId]] of Object.entries(calls).entries()) {
+      const see = {
+        namespace: "sahkarmi_browser",
+        tool: "act",
+        arguments: { tabId, revision: 1, action: { type: "click", ref: "1:2" } },
+      };
+      const ask = {
+        namespace: "sahkarmi",
+        tool: "request_browser_takeover",
+        arguments: { reason: "Sign in" },
+      };
+      await writeFile(process.env.SAHKARMI_FAKE_TOOL_CALL_FILE, JSON.stringify([see, ask]));
+      await service.sendMessage({ botId, text: "Read the list" });
+      await eventually(() => service?.getTakeover().requests.length === index + 1);
+    }
+    help("tab-v", "began");
+    expect(service.getTakeover().humanInControl).toBe(true);
+    // "Done" on the first one's card while the owner types on the other's page.
+    await service.handBackBrowser(null, "asha-accounts");
+    expect(service.getTakeover()).toMatchObject({ humanInControl: true });
+    expect(service.getTakeover().requests.map((one) => one.botId)).toEqual(["vikram-sales"]);
+    help("tab-v", "done");
+    await eventually(() => service?.getTakeover().requests.length === 0);
+    expect(service.getTakeover().humanInControl).toBe(false);
+  });
+
   it("a page the owner only left is not called finished (R2)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi",
