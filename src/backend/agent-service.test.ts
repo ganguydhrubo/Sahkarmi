@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { writeFileSync } from "node:fs";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,6 +54,7 @@ import { ProofStore } from "./proof-store";
 import { RoutineStore } from "./routine-store";
 import type { NewRunEvent } from "./run-events";
 import { LearnedSkills } from "./skill-library";
+import { afterBreakNote } from "./turn-continuation";
 import { TurnCosts } from "./turn-costs";
 import { UsageService } from "./usage-service";
 
@@ -3430,7 +3431,10 @@ describe.sequential("AgentService", () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 200));
     const deliveries = service.listQueue("chief").deliveries;
-    expect(deliveries.filter((item) => item.text === "Make the stock list")).toHaveLength(2);
+    // How far it had come is not known, so it goes on; the message itself is not sent anew.
+    expect(deliveries.filter((item) => item.text === "Make the stock list")).toHaveLength(1);
+    expect(deliveries.at(-1)?.text).toContain("Look first at what is already done");
+    expect(deliveries).toHaveLength(2);
     // Nothing is left for the owner to press.
     expect(deliveries.find((item) => item.id === deliveryId)?.offerRerun).toBeFalsy();
   });
@@ -3555,6 +3559,54 @@ describe.sequential("AgentService", () => {
     const deliveries = service.listQueue("chief").deliveries;
     expect(deliveries.find((item) => item.id === deliveryId)?.offerRerun).toBeFalsy();
     expect(deliveries.filter((item) => item.text === "Send the weekly summary")).toHaveLength(2);
+  });
+
+  it("a note to go on that is cut off by a second restart waits for the owner", async () => {
+    const { store, mailbox } = openStores();
+    await store.initialize();
+    await mailbox.initialize();
+    await store.getOrCreate("chief");
+    const receipt = await mailbox.enqueue({
+      sender: { kind: "user" },
+      recipientBotIds: ["chief"],
+      text: afterBreakNote("Make the stock list"),
+    });
+    const deliveryId = receipt.deliveries[0]?.id ?? "";
+    await mailbox.markStarting(deliveryId);
+    await mailbox.markRunning(deliveryId, "turn-lost");
+    service = new AgentService(store, mailbox, quietBrowser());
+    service.configureAutoResume(() => true);
+    await service.initialize();
+    const rows = () => service?.listQueue("chief").deliveries ?? [];
+    await eventually(() => rows()[0]?.offerRerun === true);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(rows()).toHaveLength(1);
+  });
+
+  it("Run again stays offered when the file of the task is gone", async () => {
+    const { store, mailbox } = openStores();
+    await store.initialize();
+    await mailbox.initialize();
+    await store.getOrCreate("chief");
+    const big = join(workDir, "long-video.mp4");
+    await writeFile(big, "");
+    await truncate(big, 101 * 1024 * 1024);
+    const receipt = await mailbox.enqueue({
+      sender: { kind: "user" },
+      recipientBotIds: ["chief"],
+      text: "Post this video",
+      sourcePaths: [big],
+    });
+    const deliveryId = receipt.deliveries[0]?.id ?? "";
+    await mailbox.markStarting(deliveryId);
+    await mailbox.markRunning(deliveryId, "turn-lost");
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    const row = () => service?.listQueue("chief").deliveries.find((item) => item.id === deliveryId);
+    await eventually(() => row()?.offerRerun === true);
+    await rm(big);
+    await expect(service.rerunInterrupted("chief", deliveryId)).rejects.toThrow();
+    expect(row()?.offerRerun).toBe(true);
   });
 
   it("adds an owner message to the running turn, like Claude Code", async () => {
@@ -3979,6 +4031,29 @@ describe("AgentService team, authority and accounts", () => {
     });
     await target.sendMessage({ botId: "asha-accounts", text: "Start" });
     await eventually(() => target.listQueue("arjun-research").deliveries.length === 1);
+  });
+
+  it("a large file from a coworker's own folder is refused with the way to hand it over", async () => {
+    const call = join(workDir, "send-large.json");
+    process.env.SAHKARMI_FAKE_TOOL_CALL_FILE = call;
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    await service.initialize();
+    const home = store.list().find((bot) => bot.id === "asha-accounts")?.workspacePath ?? "";
+    await mkdir(home, { recursive: true });
+    const big = join(home, "long-video.mp4");
+    await writeFile(big, "");
+    await truncate(big, 101 * 1024 * 1024);
+    const send = { recipientBotIds: ["arjun-research"], text: "Here", paths: [big] };
+    await writeFile(
+      call,
+      JSON.stringify({ namespace: "sahkarmi", tool: "send_message", arguments: send }),
+    );
+    await service.sendMessage({ botId: "asha-accounts", text: "Start" });
+    const answer = async () =>
+      JSON.stringify((await codexTraffic()).find((entry) => entry.id === "agent-tool-file") ?? "");
+    await eventually(async () => (await answer()).includes("Move it to the Shared folder"));
+    expect(service.listQueue("arjun-research").deliveries).toHaveLength(0);
   });
 
   it("a job a colleague finished today is not done again: its result comes back (F6)", async () => {
@@ -5366,6 +5441,28 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     // The tool ends after the turn: its late answer starts nothing.
     finish();
     await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(service.listQueue("chief").deliveries).toHaveLength(1);
+  });
+
+  it("a break while an approval is open goes on only after the owner decides", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({
+      type: "commandExecution",
+      id: "cmd-1",
+      command: "ls Shared",
+      aggregatedOutput: "list.xlsx",
+    });
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "Internal error";
+    const { store, mailbox } = openStores();
+    const approvals = new ApprovalStore(join(workDir, "user-data"));
+    service = new AgentService(store, mailbox, quietBrowser(), null, 30_000, "codex", approvals);
+    await service.initialize();
+    vi.spyOn(approvals, "list").mockReturnValue([
+      { id: "open", botId: "chief", status: "pending" } as ReturnType<ApprovalStore["list"]>[0],
+    ]);
+    await service.sendMessage({ botId: "chief", text: "Schedule the list" });
+    await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "failed");
+    await new Promise((resolve) => setTimeout(resolve, 500));
     expect(service.listQueue("chief").deliveries).toHaveLength(1);
   });
 

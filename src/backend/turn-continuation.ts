@@ -176,6 +176,11 @@ export function isAfterBreakNote(text: string): boolean {
   return text.startsWith("[Continue] The AI service broke off");
 }
 
+/** One of the two notes that carry their task in them: cut off, they can be run again. */
+export function isTaskNote(text: string): boolean {
+  return isAfterBreakNote(text) || text.startsWith("[Continue] Your work was cut off");
+}
+
 export function isContinuationText(text: string): boolean {
   return text.startsWith("[Continue] ");
 }

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { existsSync, renameSync, writeFileSync } from "node:fs";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { readFile, rename, stat, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import {
   isConfirmed,
@@ -274,7 +274,7 @@ import { renameWithRetry } from "./json-file";
 import type { KnowledgeApi } from "./knowledge/knowledge-api";
 import { citationLabel } from "./knowledge/knowledge-search";
 import type { LoginVault } from "./login-vault";
-import type { DeliveryContext, MailboxStore } from "./mailbox-store";
+import { type DeliveryContext, MAX_COPY_BYTES, type MailboxStore } from "./mailbox-store";
 import { codexMcpConfig, type McpServerStore } from "./mcp-servers";
 import { memoryContextLines, SentMemories } from "./memory/memory-context";
 import { memoryCrowd } from "./memory-crowd";
@@ -370,6 +370,7 @@ import {
   decideContinuation,
   isAfterBreakNote,
   isContinuationText,
+  isTaskNote,
   taskOfNote,
 } from "./turn-continuation";
 import { TurnCosts } from "./turn-costs";
@@ -5239,7 +5240,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (verdict.allowed && botId && writes) {
       this.#fileHolds.take(botId, request.paths);
       const turnId = this.#snapshots.get(botId)?.activeTurnId ?? "no-turn";
-      await this.#undo.backup(botId, turnId, request.paths, roots).catch(() => 0);
+      await this.#undo.backup(botId, turnId, request.paths, roots).catch((error) => {
+        this.emit("log", `${botId}: no copy for Undo could be kept: ${String(error)}`);
+      });
     }
     // Reading a file outside the coworker's folders brings outside content into this turn.
     if (verdict.allowed && botId && request.category === "file_read" && request.paths.length) {
@@ -6673,6 +6676,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (colleague) throw new Error(`Those files are in ${colleague}'s private folder.`);
     const elsewhere = this.#otherWorkspaceIn(senderBotId, paths);
     if (elsewhere) throw new Error(`Those files belong to the workspace "${elsewhere}".`);
+    const home = sender.workspacePath;
+    for (const path of paths) {
+      // Too large for a copy, it is handed over where it lies, and a colleague may not read there.
+      const size = (await stat(path).catch(() => null))?.size ?? 0;
+      if (size > MAX_COPY_BYTES && home && insideAny(path, [home])) {
+        throw new Error(
+          `${basename(path)} is larger than 100 MB and lies in your own folder, where a colleague cannot open it. Move it to the Shared folder, then send it from there.`,
+        );
+      }
+    }
     const replyTo = args.replyToMessageId;
     if (replyTo !== undefined && replyTo !== null && typeof replyTo !== "string") {
       throw new Error("replyToMessageId must be a message id.");
@@ -7835,7 +7848,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         delivery.sender.kind === "user" &&
         delivery.origin !== "team-run" &&
         delivery.origin !== "routine" &&
-        !isContinuationText(delivery.text)
+        (!isContinuationText(delivery.text) || isTaskNote(delivery.text))
       ) {
         await this.#mailbox.setOfferRerun(delivery.id, true).catch(() => undefined);
         let wentOn = false;
@@ -7843,6 +7856,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         // itself, once; a rerun that is cut off again waits for the owner (A13 point 7).
         if (
           this.#autoResume() &&
+          !isContinuationText(delivery.text) &&
           !this.#mailbox.enqueuedWithKey(delivery.messageId, AUTO_RESUME_KEY)
         ) {
           // Something already went out: the work goes on from there, the message is not sent anew.
@@ -7883,9 +7897,19 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#undoStore;
   }
 
+  /** Its file may be gone meanwhile: then the offer stays, and the person is told why. */
+  async #enqueueOffered(deliveryId: string, message: Parameters<MailboxStore["enqueue"]>[0]) {
+    try {
+      await this.#mailbox.enqueue(message);
+    } catch (error) {
+      await this.#mailbox.setOfferRerun(deliveryId, true);
+      throw error;
+    }
+  }
+
   async #goOnAfter(botId: string, delivery: QueueDelivery, went: OutsideAction[]): Promise<void> {
     await this.#mailbox.setOfferRerun(delivery.id, false);
-    await this.#mailbox.enqueue({
+    await this.#enqueueOffered(delivery.id, {
       sender: { kind: "user" },
       origin: delivery.origin ?? "owner",
       recipientBotIds: [botId],
@@ -7911,11 +7935,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // The owner chose to run it: what nobody knew about counts as not done.
     if (!automatic) this.#settleOutside(botId, context.delivery.turnId, "failed");
     await this.#store.getOrCreate(botId);
-    await this.#mailbox.enqueue({
+    await this.#enqueueOffered(deliveryId, {
       sender: { kind: "user" },
       origin: context.delivery.origin ?? "owner",
       recipientBotIds: [botId],
-      text: context.delivery.text,
+      // By itself it only goes on: how far the turn had come is not known any more.
+      text:
+        automatic && context.delivery.turnId
+          ? afterBreakNote(context.delivery.text)
+          : context.delivery.text,
       sourcePaths: context.managedAttachments.map((attachment) => attachment.path),
       replyToMessageId: context.delivery.replyToMessageId,
       ...(automatic ? { idempotencyKey: `${AUTO_RESUME_KEY}${deliveryId}` } : {}),
