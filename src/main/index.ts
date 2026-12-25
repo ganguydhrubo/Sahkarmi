@@ -5697,6 +5697,7 @@ if (!hasSingleInstanceLock) {
               }
             });
           },
+          sender: (botId) => phoneChannels?.email?.settingsFor(botId)?.address ?? null,
           askToSend: ({ botId }, mails) => service.askToSend({ botId, ...sendCard(mails) }),
           tell: (botId, text) => service.sendMessage({ botId, text, origin: "system" }),
           log: (message) => appLog.write("warn", message),

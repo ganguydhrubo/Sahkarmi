@@ -33,18 +33,20 @@ function world(answer: () => Promise<boolean> = async () => true) {
   } satisfies Mailbox;
   const askToSend = vi.fn(async (_call: unknown, _mails: DraftMail[]) => answer());
   const send = vi.fn(async (mail: DraftMail) => void sent.push(mail));
+  const from = { address: "me@home.example" };
   const desk = new Desk();
   desk.add(
     mailDesk({
       mailbox: (botId) => (botId === "b1" ? mailbox : null),
       send,
+      sender: () => from.address,
       askToSend,
       tell: async (_botId, text) => void told.push(text),
     }),
   );
   const use = (action: string, input: object = {}) =>
     desk.call(call, action, JSON.stringify(input));
-  return { desk, use, drafts, sent, told, mailbox, askToSend, send };
+  return { from, desk, use, drafts, sent, told, mailbox, askToSend, send };
 }
 
 describe("a coworker in the owner's mailbox (C5)", () => {
@@ -54,6 +56,35 @@ describe("a coworker in the owner's mailbox (C5)", () => {
     // The mail cannot close its own frame.
     expect(answer.text.match(/<\/mail>/g)).toHaveLength(1);
     expect(answer.taint).toEqual({ kind: "app", label: "a mail from mina@shop.example" });
+  });
+
+  it("uses the whole id of a mail in a long folder name, and never a cut one (F15)", async () => {
+    const { use, mailbox } = world();
+    const long = `${"Projects/".repeat(12)}Orders:12345`;
+    await use("mail_read", { id: long }).catch(() => undefined);
+    expect(mailbox.read).toHaveBeenCalledWith(long);
+    await use("mail_move", { ids: [long], folder: "Orders" });
+    expect(mailbox.move).toHaveBeenCalledWith([long], "Orders");
+    mailbox.read.mockClear();
+    await expect(use("mail_read", { id: "x".repeat(2_001) })).rejects.toThrow("not the id");
+    expect(mailbox.read).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when another mailbox was connected before the yes (F6)", async () => {
+    let yes: (value: boolean) => void = () => undefined;
+    const it = world(
+      () =>
+        new Promise((resolve) => {
+          yes = resolve;
+        }),
+    );
+    await it.use("mail_send", { to: "mina@shop.example", subject: "Offer", text: "Hello" });
+    it.from.address = "other@home.example";
+    yes(true);
+    await vi.waitFor(() => expect(it.told).toHaveLength(1));
+    expect(it.told[0]).toContain("Nothing was sent");
+    expect(it.send).not.toHaveBeenCalled();
+    expect(it.askToSend).toHaveBeenCalledTimes(1);
   });
 
   it("writes a reply as a draft in the same thread and sends nothing", async () => {

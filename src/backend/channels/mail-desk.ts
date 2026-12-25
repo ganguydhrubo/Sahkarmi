@@ -60,6 +60,8 @@ export interface MailDeskPorts {
   send: (mail: DraftMail, botId: string) => Promise<void>;
   /** Shows the owner every mail whole, on one card. Only the owner's own yes gives true. */
   askToSend: (call: DeskCall, mails: DraftMail[]) => Promise<boolean>;
+  /** The address a mail of this coworker leaves from now. */
+  sender?: (botId: string) => string | null;
   /** Tells the coworker how it ended (the tool answered long before). */
   tell: (botId: string, text: string) => Promise<unknown>;
   log?: (message: string) => void;
@@ -88,6 +90,13 @@ export function sendCard(mails: readonly DraftMail[]): { title: string; details:
 const text = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
+/** Whole or not at all: a cut id would be another mail (F15). */
+const mailId = (value: unknown): string => {
+  const id = typeof value === "string" ? value.trim() : "";
+  if (id.length > 2_000) throw new Error("That is not the id of a mail. See mail_search.");
+  return id;
+};
+
 export function mailDesk(ports: MailDeskPorts): DeskGroup {
   const box = (botId: string): Mailbox => {
     const found = ports.mailbox(botId);
@@ -98,7 +107,7 @@ export function mailDesk(ports: MailDeskPorts): DeskGroup {
   const compose = async (botId: string, input: Record<string, unknown>): Promise<DraftMail> => {
     const body = text(input.text, 50_000);
     if (!body) throw new Error("text is missing.");
-    const answered = text(input.replyTo, 80);
+    const answered = mailId(input.replyTo);
     const original = answered ? await box(botId).read(answered) : null;
     if (answered && !original) throw new Error("The mail in replyTo was not found.");
     const to = addressOf(text(input.to, 300) || original?.from);
@@ -151,14 +160,14 @@ export function mailDesk(ports: MailDeskPorts): DeskGroup {
         return found.length ? data(found, "the mailbox") : "No mail was found.";
       },
       mail_read: async ({ botId }, input) => {
-        const mail = await box(botId).read(text(input.id, 80));
+        const mail = await box(botId).read(mailId(input.id));
         if (!mail) throw new Error("That mail was not found.");
         return data(mail, `a mail from ${addressOf(mail.from) ?? "someone"}`);
       },
       mail_folders: async ({ botId }) => JSON.stringify(await box(botId).folders()),
       mail_move: async ({ botId }, input) => {
         const ids = (Array.isArray(input.ids) ? input.ids : [])
-          .map((id) => text(id, 80))
+          .map(mailId)
           .filter(Boolean)
           .slice(0, 100);
         const wanted = text(input.folder, 200);
@@ -196,6 +205,7 @@ export function mailDesk(ports: MailDeskPorts): DeskGroup {
           );
         }
         const names = mails.map((mail) => mail.to).join(", ");
+        const from = ports.sender?.(call.botId) ?? null;
         // The answer can take hours, so the tool does not wait. What is sent is these very mails.
         void ports
           .askToSend(call, mails)
@@ -204,6 +214,14 @@ export function mailDesk(ports: MailDeskPorts): DeskGroup {
               await ports.tell(
                 call.botId,
                 `[Sahkarmi] The owner did not approve the mail to ${names}. Nothing was sent.`,
+              );
+              return;
+            }
+            // The yes was for a mail from the mailbox of that moment (F6).
+            if ((ports.sender?.(call.botId) ?? null) !== from) {
+              await ports.tell(
+                call.botId,
+                `[Sahkarmi] The owner approved the mail to ${names}, but another mailbox is connected now than when they were asked. Nothing was sent. Tell the owner; ask again with mail_send only if it should go out from the mailbox that is connected now.`,
               );
               return;
             }
