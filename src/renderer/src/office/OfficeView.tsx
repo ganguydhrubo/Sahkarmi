@@ -561,7 +561,7 @@ export function OfficeStrip(props: {
   return (
     <button type="button" class="office-strip own-look" onClick={() => props.onOpen()}>
       <span ref={picture} class="office-strip-picture" style={{ height: shown(room().height) }}>
-        <canvas ref={sides} class="office-canvas office-strip-sides" aria-hidden="true" />
+        <canvas ref={sides} class="office-canvas office-strip-sides" />
         <canvas
           ref={canvas}
           class="office-canvas office-strip-canvas"
