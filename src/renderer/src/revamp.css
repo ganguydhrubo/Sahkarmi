@@ -844,6 +844,9 @@
 
 .simple-rail-place > span:not(.rail-badge):has(+ .rail-badge) {
   margin-inline-end: -7px;
+  /* The open place is told by its tint; heavier letters would not fit beside "12" or "99+". */
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 /* Icons only: at the icon's upper corner, wholly inside the box, so its top is never cut. */
@@ -7073,7 +7076,7 @@ html[dir="rtl"] input[type="checkbox"][role="switch"]:not(.own-look):checked::af
 
 /* A14 rows 1 and 2: every place has an icon and a word, two in a row. A long word wraps. */
 .app-frame-column-nav .left-rail:not(.rail-places-compact) .column-nav .simple-rail-places {
-  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px;
   margin-inline: -4px;
   padding-inline: 0;
