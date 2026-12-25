@@ -117,6 +117,7 @@ function messageFromItem(
   turn: Turn,
   createdAt: string,
   findDelivery: DeliveryLookup,
+  fromChatGpt: boolean,
 ): ConversationMessage | null {
   const id = item.id;
   if (typeof id !== "string") return null;
@@ -142,7 +143,7 @@ function messageFromItem(
       id,
       turnId: turn.id,
       author: "assistant",
-      text: plainAnswer(item.text),
+      text: fromChatGpt ? plainAnswer(item.text) : item.text,
       createdAt,
       status: normalizeCompletionStatus(turn.status ?? "completed"),
       itemType: typeof item.phase === "string" ? item.phase : "agentMessage",
@@ -156,6 +157,8 @@ export function snapshotFromThread(
   botId: string,
   thread: Thread,
   findDelivery: DeliveryLookup,
+  /** Only its program writes marks for its own app; in another AI's answer they are text. */
+  fromChatGpt = false,
 ): ConversationSnapshot {
   const messages: ConversationMessage[] = [];
   let previous: { base: number; count: number } | null = null;
@@ -167,7 +170,7 @@ export function snapshotFromThread(
       (previous ? previous.base + previous.count : Date.now());
     items.forEach((item, index) => {
       const createdAt = new Date(base + index).toISOString();
-      const message = messageFromItem(item, turn, createdAt, findDelivery);
+      const message = messageFromItem(item, turn, createdAt, findDelivery, fromChatGpt);
       if (message) messages.push(message);
     });
     previous = { base, count: items.length };

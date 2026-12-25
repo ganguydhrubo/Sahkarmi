@@ -52,8 +52,11 @@ it("ChatGPT's own file marks are shown as the file they name, never as code", ()
     id: "th",
     turns: [{ id: "t", items: [{ id: "i", type: "agentMessage", text: `49 ${mark}` }] }],
   } as unknown as ThreadResponse["thread"];
-  const { messages } = snapshotFromThread("bot-1", thread, () => null);
-  expect(messages.at(-1)?.text).toBe("49 (C:\\Work\\stock.pdf)");
+  const text = (chatGpt: boolean) =>
+    snapshotFromThread("bot-1", thread, () => null, chatGpt).messages.at(-1)?.text;
+  expect(text(true)).toBe("49 (C:\\Work\\stock.pdf)");
+  // Another AI may write such signs as the text itself (some page tools use them).
+  expect(text(false)).toBe(`49 ${mark}`);
 });
 
 function delivery(id: string, extra: Partial<QueueDelivery> = {}): QueueDelivery {

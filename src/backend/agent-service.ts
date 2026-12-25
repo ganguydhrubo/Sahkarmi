@@ -2865,8 +2865,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               { threadId: bot.threadId, includeTurns: true },
               SWITCH_READ_TIMEOUT_MS,
             );
-            const read = snapshotFromThread(bot.id, response.thread, (deliveryId) =>
-              this.#mailbox.getDelivery(deliveryId),
+            const read = snapshotFromThread(
+              bot.id,
+              response.thread,
+              (deliveryId) => this.#mailbox.getDelivery(deliveryId),
+              client.provider === "codex",
             );
             this.#syncMailboxMessages(read);
             messages = read.messages;
@@ -3431,8 +3434,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         "thread/read",
         { threadId, includeTurns: true },
       );
-      let read = snapshotFromThread(botId, response.thread, (deliveryId) =>
-        this.#mailbox.getDelivery(deliveryId),
+      let read = snapshotFromThread(
+        botId,
+        response.thread,
+        (deliveryId) => this.#mailbox.getDelivery(deliveryId),
+        client.provider === "codex",
       );
       if (client.provider === "codex") {
         read.messages = await this.#withEarlierChats(bot, client, read.messages);
@@ -4959,8 +4965,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         "thread/read",
         { threadId, includeTurns: true },
       );
-      const old = snapshotFromThread(bot.id, response.thread, (deliveryId) =>
-        this.#mailbox.getDelivery(deliveryId),
+      const old = snapshotFromThread(
+        bot.id,
+        response.thread,
+        (deliveryId) => this.#mailbox.getDelivery(deliveryId),
+        client.provider === "codex",
       );
       return carryOverNote(old.messages);
     } catch {
@@ -5069,8 +5078,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           threadId,
           includeTurns: true,
         });
-        const snapshot = snapshotFromThread(bot.id, response.thread, (deliveryId) =>
-          this.#mailbox.getDelivery(deliveryId),
+        const snapshot = snapshotFromThread(
+          bot.id,
+          response.thread,
+          (deliveryId) => this.#mailbox.getDelivery(deliveryId),
+          client.provider === "codex",
         );
         older.push({ threadId, messages: snapshot.messages });
       } catch {
@@ -8263,7 +8275,14 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const turnId = getString(params, "turnId");
         const item = getRecord(params, "item");
         if (!threadId || !botId || !turnId || !item || typeof item.type !== "string") return;
-        const threadItem = item as ThreadItem;
+        let threadItem = item as ThreadItem;
+        if (
+          client.provider === "codex" &&
+          threadItem.type === "agentMessage" &&
+          typeof threadItem.text === "string"
+        ) {
+          threadItem = { ...threadItem, text: plainAnswer(threadItem.text) };
+        }
         const completed = method === "item/completed";
         if (typeof threadItem.id === "string") this.#itemTurns.set(threadItem.id, turnId);
         if (threadItem.type === "contextCompaction") {
@@ -10063,7 +10082,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       message.tool = tool;
       message.status = tool.status === "running" ? "streaming" : "completed";
     } else {
-      if (typeof item.text === "string") message.text = plainAnswer(item.text);
+      if (typeof item.text === "string") message.text = item.text;
       if (typeof item.phase === "string") message.itemType = item.phase;
       message.status = completed ? "completed" : "streaming";
     }
