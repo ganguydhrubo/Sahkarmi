@@ -146,3 +146,4 @@ keyframes vt-rise  # A7 (24 Dec): the new screen alone rises (view-transition.ts
 .rail-support-cta  # 3o I (25 Dec): the first row of the Support sheet is a plain row like the other five
 .rail-support-cta:hover  # 3o I (25 Dec): the first row of the Support sheet is a plain row like the other five
 .rail-support-cta:focus-visible  # 3o I (25 Dec): the first row of the Support sheet is a plain row like the other five
+.bot-context-danger-icon  # fault 28 (25 Dec): the icon takes the colour of its row

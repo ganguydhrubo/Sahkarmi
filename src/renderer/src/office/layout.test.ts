@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   counterSlot,
   findPath,
+  fitMiniature,
   fitOffice,
   idealDesksPerRow,
   isBlocked,
   layoutOffice,
   MIN_DESKS_PER_ROW,
+  MINIATURE_HEIGHT,
   TILE,
   type Tile,
 } from "./layout";
@@ -154,5 +156,22 @@ describe("zoom to fit", () => {
 
   it("falls back to zoom 1 in a very narrow window", () => {
     expect(fitOffice(8, 500, 300).scale).toBe(1);
+  });
+});
+
+describe("the miniature on Home shows the whole room (3o J)", () => {
+  it("fits width and height for every team and every width", () => {
+    for (const count of [1, 7, 20, 40]) {
+      for (const wide of [340, 560, 890, 1200]) {
+        const { scale, desksPerRow } = fitMiniature(count, wide);
+        const room = layoutOffice(count, desksPerRow);
+        expect(room.width * scale).toBeLessThanOrEqual(wide + 0.01);
+        expect(room.height * scale).toBeLessThanOrEqual(MINIATURE_HEIGHT + 0.01);
+      }
+    }
+  });
+
+  it("people are at least as big as in the big Office at its smallest", () => {
+    for (const count of [1, 7, 20]) expect(fitMiniature(count, 890).scale).toBeGreaterThan(1);
   });
 });

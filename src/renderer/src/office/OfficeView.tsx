@@ -18,11 +18,11 @@ import { lightLook } from "../light-way";
 import { officeCalm, theme } from "../preferences";
 import type { TeamWork } from "../team-work";
 import { type Box, type CrewMember, createOffice, type OfficeEngine } from "./engine";
-import { fitOffice, type OfficeLayout } from "./layout";
+import { fitMiniature, fitOffice, layoutOffice, type OfficeLayout } from "./layout";
 import type { AppStatus } from "./machine";
 import { OfficePeek } from "./OfficePeek";
 import { type DeliveryMemory, finishedToday, readNews } from "./office-data";
-import { WHITEBOARD_BOX } from "./room";
+import { drawRoomSides, WHITEBOARD_BOX } from "./room";
 import "./office.css";
 import type { WorkflowGraphsState } from "../../../shared/workflow-graph";
 import { workflowHandoffs } from "./workflow-handoff";
@@ -518,16 +518,28 @@ export function OfficeStrip(props: {
   onOpen: () => void;
 }) {
   let canvas: HTMLCanvasElement | undefined;
+  let sides: HTMLCanvasElement | undefined;
+  let picture: HTMLSpanElement | undefined;
   const dark = useDark();
   const reduced = useReducedMotion();
+  const [width, setWidth] = createSignal(0);
+  const fit = createMemo(() => fitMiniature(props.bots.length, width()));
+  const room = createMemo(() => layoutOffice(props.bots.length, fit().desksPerRow));
   onMount(() => {
-    if (!canvas) return;
+    if (!canvas || !picture) return;
+    const box = picture;
+    const measure = () => setWidth(box.clientWidth);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(box);
+    onCleanup(() => watch.disconnect());
     const office = createOffice(canvas, {
       reducedMotion: reduced(),
       dark: dark(),
-      desksPerRow: Math.min(8, Math.max(4, props.bots.length)),
+      desksPerRow: fit().desksPerRow,
     });
     runWhileVisible(office);
+    createEffect(() => office.setDesksPerRow(fit().desksPerRow));
     createEffect(() =>
       office.setCrew(
         props.bots.map((bot) => ({ id: bot.id, status: appStatus(props.statuses[bot.id]) })),
@@ -536,9 +548,26 @@ export function OfficeStrip(props: {
     createEffect(() => office.setDark(dark()));
     createEffect(() => office.setReducedMotion(reduced()));
   });
+  // The wall and the floor go on to both edges of the card.
+  createEffect(() => {
+    const { scale } = fit();
+    const ctx = sides?.getContext("2d");
+    if (!sides || !ctx || scale <= 0) return;
+    sides.width = Math.ceil(width() / scale);
+    sides.height = room().height;
+    drawRoomSides(ctx, { ...room(), width: sides.width }, dark());
+  });
+  const shown = (size: number) => `${Math.floor(size * fit().scale)}px`;
   return (
     <button type="button" class="office-strip own-look" onClick={() => props.onOpen()}>
-      <canvas ref={canvas} class="office-canvas office-strip-canvas" />
+      <span ref={picture} class="office-strip-picture" style={{ height: shown(room().height) }}>
+        <canvas ref={sides} class="office-canvas office-strip-sides" aria-hidden="true" />
+        <canvas
+          ref={canvas}
+          class="office-canvas office-strip-canvas"
+          style={{ width: shown(room().width) }}
+        />
+      </span>
       <span class="office-strip-label">{t("officeStripLabel")}</span>
     </button>
   );

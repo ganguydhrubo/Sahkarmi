@@ -190,6 +190,23 @@ export function findPath(layout: OfficeLayout, from: Tile, to: Tile): Tile[] | n
   return path.reverse();
 }
 
+/** The miniature on Home is never higher than this (screen pixels). */
+export const MINIATURE_HEIGHT = 264;
+
+/**
+ * The whole room as a miniature: nothing is cut, whatever the width and the size of the team.
+ * Takes the number of desks in a row at which the room gets biggest.
+ */
+export function fitMiniature(count: number, availWidth: number): OfficeFit {
+  let best: OfficeFit = { scale: 0, desksPerRow: MIN_DESKS_PER_ROW };
+  for (let perRow = MIN_DESKS_PER_ROW; perRow <= MAX_DESKS_PER_ROW; perRow++) {
+    const { width, height } = layoutOffice(count, perRow);
+    const scale = Math.min(availWidth / width, MINIATURE_HEIGHT / height);
+    if (scale > best.scale + 0.001) best = { scale, desksPerRow: perRow };
+  }
+  return best;
+}
+
 export interface OfficeFit {
   /** Whole-number zoom: one room pixel is drawn as scale x scale screen pixels. */
   scale: number;

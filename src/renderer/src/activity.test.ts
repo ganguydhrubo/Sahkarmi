@@ -63,6 +63,13 @@ const tool = (
 });
 
 describe("deriveActivity: only real events move the state", () => {
+  it('says no "Done!" while the coworker still needs the owner (fault 25)', () => {
+    const outcome = { status: "completed" as const, at: 1_000 };
+    const done = input({ outcome, now: 1_100 });
+    expect(deriveActivity(done).phase).toBe("completed");
+    expect(deriveActivity({ ...done, waitingForHelp: true }).phase).toBe("idle");
+  });
+
   it("is idle with nothing going on, and queued when waiting in line", () => {
     expect(deriveActivity(input()).phase).toBe("idle");
     expect(deriveActivity(input({ queue: queue(delivery("queued", 1)) })).phase).toBe("queued");

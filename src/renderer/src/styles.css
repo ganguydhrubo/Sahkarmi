@@ -1016,8 +1016,8 @@ textarea {
   color: var(--danger);
 }
 
-.bot-context-danger-icon {
-  color: var(--danger);
+.bot-context-danger .bot-context-icon {
+  color: inherit;
 }
 
 .bot-context-menu .bot-context-danger:hover,

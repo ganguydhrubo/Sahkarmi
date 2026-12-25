@@ -62,7 +62,7 @@ export function DeleteIcon() {
     <svg
       aria-hidden="true"
       viewBox="0 0 20 20"
-      class="bot-context-icon bot-context-danger-icon size-4 fill-none stroke-current"
+      class="bot-context-icon size-4 fill-none stroke-current"
       stroke-width="1.35"
       stroke-linecap="round"
       stroke-linejoin="round"
@@ -122,5 +122,7 @@ export const MENU_GLYPHS = {
   newFolder: "M3 6h5l2 2h7v8H3z M10 10v4 M8 12h4",
   rename: "M4 16l1-3.7L13 4.3l2.7 2.7L7.7 15z",
   moveOut: "M3 9V6h5l2 2h7v8H9 M8 12.5H2.5 M5 10l-2.5 2.5L5 15",
-  clear: "M5 6h10 M8 6V4h4v2 M6 6l1 10h6l1-10",
+  // An eraser: only the chat is emptied. The bin stays for "Delete coworker" alone.
+  clear:
+    "M8.2 16h7.8 M3.9 11.9l7.2-7.2a1.4 1.4 0 0 1 2 0l2.7 2.7a1.4 1.4 0 0 1 0 2L9.2 16H6.6l-2.7-2.7a1 1 0 0 1 0-1.4 M7.6 8.2l4.7 4.7",
 };

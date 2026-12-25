@@ -467,37 +467,40 @@
   line-height: 1.35;
 }
 
-/* Part F4: the Office seen from Home while work goes on; a short band, the room cropped. */
+/* Part F4: the Office seen from Home while work goes on: a miniature of the whole room (3o J).
+   The room's own wall and floor go on to both edges; the label stands below, over nobody. */
 .office-strip {
-  position: relative;
   display: block;
   width: 100%;
-  height: 168px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--surface-2);
+  background: var(--surface-1);
   padding: 0;
   cursor: pointer;
 }
 
+.office-strip-picture {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
 .office-strip-canvas {
+  position: relative;
+  margin: 0 auto;
+  border-radius: 0;
+}
+
+.office-strip-sides {
   position: absolute;
-  left: 0;
-  width: 100%;
-  height: auto;
-  /* The desks and anyone standing near them; the picture sits above a thin label bar. */
-  top: calc(50% - 14px);
-  transform: translateY(-47%);
+  inset: 0;
+  border-radius: 0;
 }
 
 .office-strip-label {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
   display: block;
   border-top: 1px solid var(--border);
-  background: var(--surface-1);
   padding: 6px 12px;
   text-align: start;
   color: var(--brand-indigo, #2b2f6b);

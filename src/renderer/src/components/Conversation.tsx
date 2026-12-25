@@ -1921,6 +1921,9 @@ export function Conversation(props: ConversationProps) {
       retry: props.activityRetry ?? null,
       waitingForUser: Boolean(props.prompt),
       waitingForApproval: props.waitingForApproval === true,
+      waitingForHelp:
+        (props.secureInputs?.length ?? 0) > 0 ||
+        props.takeover.requests.some((request) => request.botId === props.bot?.id),
       outcome: props.turnOutcome ?? null,
       now: activityNow(),
       sending: submitting(),

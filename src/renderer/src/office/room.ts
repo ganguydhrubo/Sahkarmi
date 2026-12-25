@@ -554,6 +554,19 @@ export function drawBell(ctx: Ctx, x: number, y: number, lean: number): void {
   });
 }
 
+/** Only wall and floor: the room goes on to both sides of the miniature on Home. */
+export function drawRoomSides(ctx: Ctx, layout: OfficeLayout, dark: boolean): void {
+  drawWall(ctx, layout);
+  drawFloor(ctx, layout);
+  if (dark) dim(ctx, layout);
+}
+
+/** Evening light for the night theme: the room dims and the screens stand out. */
+function dim(ctx: Ctx, layout: OfficeLayout): void {
+  ctx.fillStyle = "rgba(18, 22, 54, 0.34)";
+  ctx.fillRect(0, 0, layout.width, layout.height);
+}
+
 /** The still room, drawn once (and again only when the clock, the count or the theme changes). */
 export function drawRoom(
   ctx: Ctx,
@@ -591,11 +604,7 @@ export function drawRoom(
   drawCoffeeTable(ctx, 7 * TILE, 3 * TILE);
   drawCounter(ctx, layout.counter.x, layout.counter.y);
   drawWaterCooler(ctx, wide - TILE + 3, 4 * TILE + 2);
-  if (options.dark) {
-    // Evening light for the night theme: the room dims and the screens stand out.
-    ctx.fillStyle = "rgba(18, 22, 54, 0.34)";
-    ctx.fillRect(0, 0, layout.width, layout.height);
-  }
+  if (options.dark) dim(ctx, layout);
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -13,6 +13,8 @@ export interface ActivityInput {
   waitingForUser: boolean;
   /** A tool call is paused in Approvals until the owner decides. */
   waitingForApproval: boolean;
+  /** The coworker's request for help in the browser, or for a password, is still open. */
+  waitingForHelp?: boolean;
   /** Outcome of the most recent turn, with the time it arrived. */
   outcome: { status: "completed" | "interrupted" | "failed"; at: number } | null;
   now: number;
@@ -65,6 +67,8 @@ export function deriveActivity(input: ActivityInput): ActivityState {
       return input.queue?.waitsFor && !input.queue.paused ? { ...waits, quiet: true } : waits;
     }
     if (input.outcome && input.now - input.outcome.at < OUTCOME_VISIBLE_MS) {
+      // It still needs the owner: "Done!" would say the opposite (the request has its own card).
+      if (input.waitingForHelp && input.outcome.status === "completed") return IDLE;
       const phase =
         input.outcome.status === "completed"
           ? "completed"

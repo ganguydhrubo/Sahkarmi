@@ -593,11 +593,12 @@ function ChevronDownIcon() {
 
 /** Moves a fixed menu back inside the window when its words made it wider or taller. */
 function keepInWindow(element: HTMLElement) {
-  const box = element.getBoundingClientRect();
-  if (box.right > window.innerWidth - 8)
-    element.style.left = `${Math.max(8, window.innerWidth - 8 - box.width)}px`;
-  if (box.bottom > window.innerHeight - 8)
-    element.style.top = `${Math.max(8, window.innerHeight - 8 - box.height)}px`;
+  // Its laid-out size: while the menu grows into place its box on the screen is still smaller.
+  const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = element;
+  if (left + width > window.innerWidth - 8)
+    element.style.left = `${Math.max(8, window.innerWidth - 8 - width)}px`;
+  if (top + height > window.innerHeight - 8)
+    element.style.top = `${Math.max(8, window.innerHeight - 8 - height)}px`;
 }
 
 /** The team search and filters show in the one column once the team is this big. */
