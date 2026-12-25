@@ -314,7 +314,7 @@ describe("the Board over 0.38 data (no Board notes on disk yet)", () => {
 });
 
 describe("the morning summary", () => {
-  it("counts yesterday's finished work and everything that waits for the owner", () => {
+  it("counts yesterday's finished work and what waits for the owner's approval", () => {
     // The owner's own calendar day, whatever the time zone of the PC.
     const local = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
     const now = new Date(2026, 11, 4, 10).getTime();
@@ -329,7 +329,9 @@ describe("the morning summary", () => {
       ),
       approvals: [approval("a1")],
     });
-    expect(summarizeBoard(cards, now)).toEqual({ finishedYesterday: 2, waiting: 2 });
+    // Home says "waiting for your approval": the failed task needs the owner, but no approval.
+    expect(cards.filter((card) => card.waiting)).toHaveLength(2);
+    expect(summarizeBoard(cards, now)).toEqual({ finishedYesterday: 2, waiting: 1 });
     expect(summarizeBoard([], NOW)).toEqual({ finishedYesterday: 0, waiting: 0 });
   });
 });

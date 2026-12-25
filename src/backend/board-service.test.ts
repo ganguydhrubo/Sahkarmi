@@ -525,7 +525,7 @@ describe("BoardService", () => {
     expect(again.team.last("mitra").text).toContain("Done while you were away");
   });
 
-  it("counts yesterday's finished work and what waits for the owner", async () => {
+  it("counts yesterday's finished work and what waits for an approval", async () => {
     const now = new Date(2026, 11, 4, 10);
     const ctx = await setup({ now: () => now });
     const receipt = await ctx.team.sendMessage({ botId: "asha", text: "Yesterday's job" });
@@ -535,6 +535,7 @@ describe("BoardService", () => {
     const failed = await ctx.team.sendMessage({ botId: "vikram", text: "Broken job" });
     ctx.team.get(failed.deliveries[0]?.id as string).status = "failed";
     ctx.team.get(failed.deliveries[0]?.id as string).createdAt = now.toISOString();
-    expect(await ctx.service.summary()).toEqual({ finishedYesterday: 1, waiting: 1 });
+    // The broken job is marked on the Board, but it waits for no approval.
+    expect(await ctx.service.summary()).toEqual({ finishedYesterday: 1, waiting: 0 });
   });
 });

@@ -645,7 +645,9 @@ export function summarizeBoard(cards: BoardCard[], now: number): BoardSummary {
   let finishedYesterday = 0;
   let waiting = 0;
   for (const card of cards) {
-    if (card.waiting) waiting += 1;
+    // A failed or stopped task needs the owner too, but no approval: the Board marks it.
+    const broke = card.waitReason === "failed" || card.waitReason === "stopped";
+    if (card.waiting && !broke) waiting += 1;
     if (card.column !== "done") continue;
     const at = Date.parse(card.finishedAt ?? "");
     if (Number.isFinite(at) && at >= start.getTime() && at < end) finishedYesterday += 1;
