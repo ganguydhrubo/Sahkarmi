@@ -214,31 +214,46 @@ describe("Approvals and sign-ins together (A13 point 11)", () => {
 describe("Help in the browser (3o E and G)", () => {
   it("is answered on its card: take over, done, or not needed", async () => {
     const { ApprovalsView } = await import("./ApprovalsView");
-    const onTakeover = vi.fn();
-    const ask = {
-      id: "takeover:1",
-      botId: "chief",
-      title: "Solve the puzzle",
-      createdAt: "",
-      takeover: { tabId: "tab-1" },
+    const browser = {
+      activate: vi.fn(async () => undefined),
+      takeOver: vi.fn(async () => undefined),
+      handBack: vi.fn(async () => undefined),
+      declineTakeover: vi.fn(async () => Promise.reject(new Error("The app is closing"))),
     };
+    const before = window.sahkarmi;
+    window.sahkarmi = { ...before, browser } as never;
+    const open = vi.fn();
     render(() => (
       <ApprovalsView
         approvals={[]}
-        asks={[ask]}
+        asks={[
+          {
+            id: "takeover:1",
+            botId: "chief",
+            title: "Solve the puzzle",
+            createdAt: "",
+            takeover: { tabId: "tab-1" },
+          },
+        ]}
         bots={[{ id: "chief", name: "Chief", role: "Lead" } as never]}
         onDecide={async () => undefined}
-        onOpenCoworker={() => undefined}
-        onTakeover={onTakeover}
+        onOpenCoworker={open}
       />
     ));
-    for (const [name, answer] of [
-      ["Take over", "take-over"],
-      ["Done, carry on", "done"],
-      ["Not needed", "not-needed"],
-    ] as const) {
-      fireEvent.click(screen.getByRole("button", { name }));
-      expect(onTakeover).toHaveBeenLastCalledWith(ask, answer);
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    try {
+      press("Take over");
+      await vi.waitFor(() => expect(browser.takeOver).toHaveBeenCalled());
+      expect(open).toHaveBeenCalledWith("chief");
+      expect(browser.activate).toHaveBeenCalledWith("tab-1");
+      // Only this coworker's request is answered.
+      press("Done, carry on");
+      expect(browser.handBack).toHaveBeenCalledWith(null, "chief");
+      press("Not needed");
+      expect(browser.declineTakeover).toHaveBeenCalledWith(null, "chief");
+      expect((await screen.findByRole("alert")).textContent).toContain("The app is closing");
+    } finally {
+      window.sahkarmi = before;
     }
   });
 });

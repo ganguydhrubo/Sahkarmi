@@ -60,8 +60,6 @@ export interface ApprovalsViewProps {
   bots: BotProfile[];
   onDecide: ApprovalDecide;
   onOpenCoworker: (botId: string) => void;
-  /** The owner's answer to a request for help in the browser. */
-  onTakeover?: (ask: OwnerAsk, answer: "take-over" | "done" | "not-needed") => void;
   /** With it, a coworker's name opens a quick look first; "Open chat" still goes to the chat. */
   onSendMessage?: (botId: string, text: string) => Promise<boolean>;
 }
@@ -143,6 +141,14 @@ export function ApprovalsView(props: ApprovalsViewProps) {
   );
   const [tab, setTab] = createSignal<ApprovalsTab>("waiting");
   const [peekId, setPeekId] = createSignal<string | null>(null);
+  const [failed, setFailed] = createSignal("");
+  const reportError = (cause: unknown) => setFailed(errorText(cause));
+  const takeOverPage = async (tabId?: string) => {
+    const browser = window.sahkarmi.browser;
+    // The page may be closed by now; the browser is the owner's all the same.
+    if (tabId) await browser.activate(tabId).catch(() => undefined);
+    await browser.takeOver();
+  };
   const peekBot = () => props.bots.find((bot) => bot.id === peekId());
   const card = (approval: ApprovalRequest) => (
     <ApprovalCard
@@ -170,6 +176,11 @@ export function ApprovalsView(props: ApprovalsViewProps) {
           </span>
         </Show>
       </header>
+      <Show when={failed()}>
+        <p class="approval-error" role="alert">
+          {failed()}
+        </p>
+      </Show>
       <div class="center-view-body">
         <div class="approvals-tabs" role="tablist" aria-label={t("approvals")} onKeyDown={onTabKey}>
           <For each={TABS}>
@@ -219,7 +230,7 @@ export function ApprovalsView(props: ApprovalsViewProps) {
                           <span>{ask.title}</span>
                         </span>
                         <Show
-                          when={ask.takeover && props.onTakeover}
+                          when={ask.takeover}
                           fallback={
                             <button
                               type="button"
@@ -230,19 +241,36 @@ export function ApprovalsView(props: ApprovalsViewProps) {
                             </button>
                           }
                         >
-                          {(answer) => (
+                          {(takeover) => (
                             <>
                               <button
                                 type="button"
                                 class="button-primary"
-                                onClick={() => answer()(ask, "take-over")}
+                                onClick={() => {
+                                  props.onOpenCoworker(ask.botId);
+                                  void takeOverPage(takeover().tabId).catch(reportError);
+                                }}
                               >
                                 {t("takeOver")}
                               </button>
-                              <button type="button" onClick={() => answer()(ask, "done")}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void window.sahkarmi.browser
+                                    .handBack(null, ask.botId)
+                                    .catch(reportError)
+                                }
+                              >
                                 {t("takeoverDone")}
                               </button>
-                              <button type="button" onClick={() => answer()(ask, "not-needed")}>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void window.sahkarmi.browser
+                                    .declineTakeover(null, ask.botId)
+                                    .catch(reportError)
+                                }
+                              >
                                 {t("takeoverDecline")}
                               </button>
                             </>
