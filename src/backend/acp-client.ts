@@ -107,7 +107,9 @@ interface ActiveTurn {
   /** Fires when the agent has sent nothing at all for SILENT_TURN_MS (see #armSilenceWatch). */
   silenceTimer?: ReturnType<typeof setTimeout>;
   /** The program wrote that it gave this run up: when, and why. */
-  givenUp?: { at: number; cause: string; dropped: boolean };
+  givenUp?: { at: number; cause: string; dropped: boolean; unsure?: boolean };
+  /** The last fault the AI's service named while only this turn was at work. */
+  runCause?: string;
   /** The last allowed step of which nothing was heard since: no result, no word after it. */
   allowedStep?: string;
   /** Silence windows waited out because memory was low (A13 point 8). */
@@ -194,6 +196,8 @@ export const NEXT_FREE_MODEL_HINT = "Sahkarmi will try the next free model";
 /** Marker in the error when the provider says its free allowance is used up for every model. */
 export const FREE_LIMIT_REACHED_HINT = "free limit is used up on this internet connection";
 /** The AI ended the turn with a refusal and no words of its own. */
+/** Marker in the error when the log named no chat and several were at work. */
+export const UNSURE_BREAK_HINT = "its program did not say which of several coworkers it meant";
 /** What Gemini's program writes when a run is over for good, not only one step of it. */
 const RUN_GIVEN_UP = /Agent run failed\b|SDK error processing prompt for session\b/;
 /** A step the owner (or the app) allowed, and the program then never ran. */
@@ -201,6 +205,8 @@ const STEP_DROPPED = /was allowed but no execution step arrived/;
 /** A turn that ends this soon after that line was ended by it; one that works on got over it. */
 const GIVEN_UP_MS = 5_000;
 const LOG_BEHIND_MS = 100;
+/** Signs that a turn is alive; an update of a tool may also be its open calls being closed. */
+const WORKS_ON = new Set(["agent_message_chunk", "agent_thought_chunk", "tool_call"]);
 export const AI_REFUSED_HINT = "refused this request";
 /** How long a free-model turn may stay quiet before Sahkarmi asks the server about its limit. */
 const FREE_LIMIT_PROBE_MS = 8_000;
@@ -274,7 +280,6 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   #running = false;
   /** The unfinished last line of the program's log, and the last cause it named. */
   #runLogRest = "";
-  #runCause = "";
   /**
    * Until when a program that has just started may stay silent (A20): 0 = its extra window is not
    * used yet, null = it has answered. Once per start, so the second try fails in the usual time.
@@ -1334,7 +1339,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
       this.#runLogRest = "";
     }
     for (const line of lines) {
-      if (/model response error/i.test(line)) this.#runCause = line.trim().slice(0, 400);
+      const working = [...this.#sessions.values()].flatMap(({ activeTurn }) => activeTurn ?? []);
+      // With several at work it is not known whose fault it was, so it is nobody's.
+      if (/model response error/i.test(line) && working.length === 1 && working[0])
+        working[0].runCause = line.trim().slice(0, 400);
       const dropped = STEP_DROPPED.test(line);
       if (!dropped && !RUN_GIVEN_UP.test(line)) continue;
       // The line about a lost step also comes for one the AI went on without: that is no break.
@@ -1342,16 +1350,16 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
         ({ activeTurn }) => activeTurn && (!dropped || activeTurn.allowedStep),
       );
       const named = active.filter((session) => line.includes(session.acpSessionId));
-      for (const session of named.length ? named : active) {
-        if (session.activeTurn) {
-          session.activeTurn.givenUp = {
-            at: Date.now(),
-            cause: (!dropped && this.#runCause) || line.trim().slice(0, 400),
-            dropped,
-          };
-        }
+      const meant = named.length ? named : active;
+      for (const { activeTurn } of meant) {
+        if (!activeTurn) continue;
+        activeTurn.givenUp = {
+          at: Date.now(),
+          cause: (!dropped && activeTurn.runCause) || line.trim().slice(0, 400),
+          dropped,
+          ...(meant.length > 1 && !named.length ? { unsure: true } : {}),
+        };
       }
-      this.#runCause = "";
     }
   }
 
@@ -1362,9 +1370,10 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (turn.tools.size === 0 && !turn.text.trim()) return null;
     // The AI spoke or worked on after it.
     if (givenUp.dropped && !turn.allowedStep) return null;
-    // The line names no chat when several work at once: the first that ends is the one it meant.
-    for (const session of this.#sessions.values()) {
-      if (session.activeTurn && session.activeTurn !== turn) session.activeTurn.givenUp = undefined;
+    if (givenUp.unsure) {
+      return new Error(
+        `${this.#config.label} may have broken off in the middle of the work: ${UNSURE_BREAK_HINT}. Look at what is done before you go on.`,
+      );
     }
     return new Error(`${this.#config.label} broke off in the middle of the work. ${givenUp.cause}`);
   }
@@ -1509,6 +1518,15 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
     if (!session || !turn) return;
     this.#clearSilenceWatch(turn);
     this.#startGraceUntil = null;
+    // It speaks or works on, so the line about a lost run meant another coworker. Its last words
+    // may come just after the line, through the other pipe: those do not count.
+    if (
+      turn.givenUp?.unsure &&
+      Date.now() - turn.givenUp.at > 5 * LOG_BEHIND_MS &&
+      WORKS_ON.has(getString(update, "sessionUpdate") ?? "")
+    ) {
+      turn.givenUp = undefined;
+    }
 
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {

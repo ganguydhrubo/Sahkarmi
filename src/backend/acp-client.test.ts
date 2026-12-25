@@ -1623,6 +1623,48 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     expect(rows().map((row) => row.status)).toEqual(["completed"]);
   });
 
+  it("limit words in a break's cause never send begun work anew", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = newService(store, mailbox);
+    await service.initialize();
+    await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
+    const text = "run breaks at a quota: do the list";
+    await service.sendMessage({ botId: "meera-support", text });
+    const rows = () => service?.listQueue("meera-support").deliveries ?? [];
+    await waitFor(() => rows()[0]?.status === "failed");
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    expect(rows().filter((row) => row.text === text)).toHaveLength(1);
+    expect(rows().length).toBeLessThanOrEqual(2);
+  });
+
+  it("a break line that names no chat blames nobody for sure when two work: said, not continued", async () => {
+    const store = new BotStore(join(root, "user-data"), join(root, "home"));
+    const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
+    service = newService(store, mailbox);
+    const errors: Array<{ code: string; botId?: string | null; message: string }> = [];
+    service.on("event", (event) => {
+      if (event.type === "error") errors.push(event);
+    });
+    await service.initialize();
+    const [other] = service.listBots().filter((bot) => bot.id !== "meera-support");
+    if (!other) throw new Error("two coworkers are needed");
+    for (const botId of ["meera-support", other.id])
+      await service.updateBot({ botId, model: "antigravity-default" });
+    const rows = (botId: string) => service?.listQueue(botId).deliveries ?? [];
+    // The first is at work and goes on talking after the line; the second is the one that broke.
+    await service.sendMessage({ botId: other.id, text: "works on: write the report" });
+    await waitFor(() => rows(other.id)[0]?.status === "running");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await service.sendMessage({ botId: "meera-support", text: "run breaks: do the list" });
+    await waitFor(() => rows("meera-support")[0]?.status === "failed");
+    await waitFor(() => ["completed", "failed"].includes(rows(other.id)[0]?.status ?? ""));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(rows(other.id).map((row) => row.status)).toEqual(["completed"]);
+    expect(rows("meera-support").map((row) => row.status)).toEqual(["failed"]);
+    expect(errors.some((error) => error.botId === "meera-support")).toBe(true);
+  });
+
   it("a step error the program got over is still a finished answer", async () => {
     const store = new BotStore(join(root, "user-data"), join(root, "home"));
     const mailbox = new MailboxStore(join(root, "user-data"), store.sharedRoot);
@@ -1974,7 +2016,14 @@ async function handle(message) {
       update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "d1", status: "failed" });
       return write({ id, result: { stopReason: "end_turn" } });
     }
+    if (text.includes("works on")) {
+      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Writing. " } });
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "The report is ready." } });
+      return write({ id, result: { stopReason: "end_turn" } });
+    }
     if (text.includes("run breaks")) {
+      if (text.includes("quota")) process.stderr.write("received model response error: Error 429, RESOURCE_EXHAUSTED: You exceeded your current quota\\n");
       update(sessionId, { sessionUpdate: "tool_call", toolCallId: "r1", title: "Schedule the first", kind: "execute", status: "completed", rawInput: { n: 1 } });
       process.stderr.write("received model response error: doRequest: error sending request: dial tcp 127.0.0.1:1: connectex: A connection attempt failed\\nStep error encountered; flushing open tool calls\\nAgent run fai");
       process.stderr.write("led: executor run failed\\n");
