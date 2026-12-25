@@ -1,6 +1,6 @@
 /** Shared by every runtime's copy of the act tool, so the upload instructions stay identical. */
 export const ACT_DESCRIPTION =
-  "Click, type, press a key, paste, scroll, upload local files, navigate back/forward, or reload. " +
+  "Click, type, press a key, paste, scroll, upload local files (of any size), navigate back/forward, or reload. " +
   "Returns a short status (address, title, focus, whether your refs still work), not the page: " +
   "call snapshot when you need to read it, or pass snapshot true to get the page and fresh refs " +
   "in the same call. " +

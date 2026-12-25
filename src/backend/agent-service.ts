@@ -188,6 +188,8 @@ import {
   isOwnTab,
   SAHKARMI_BROWSER_NAMESPACE,
 } from "./browser-host";
+import { browserPageDesk } from "./browser-page-desk";
+import { CHANGED_LIMITS_NOTE, ChangedLimits, claimsOldLimit } from "./changed-limits";
 import { ClaudeAgentClient, type ClaudePlanLimit } from "./claude-client";
 import {
   type AcpCliInfo,
@@ -694,6 +696,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #lastBrowserTab = new Map<string, string>();
   /** Team memories each chat already holds, so they are not attached to every message again. */
   readonly #sentMemories = new SentMemories();
+  readonly #changedLimits = new ChangedLimits();
+  readonly #startedAt = new Date().toISOString();
   /** Files each turn produced, by bot then turn; saved to disk so a thread re-read keeps them. */
   #deliverables = new Map<string, Record<string, AttachmentSummary[]>>();
   /** The files of each coworker's latest turn, for the look whether they open (A9 point 7). */
@@ -6198,6 +6202,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       const { id, type } = skillRef(args);
       const learned =
         type === "custom" || !allowSkill("learned", id)
+              ...(hits.some((hit) => claimsOldLimit(hit.excerpt))
+                ? { note: CHANGED_LIMITS_NOTE }
+                : {}),
           ? null
           : await new LearnedSkills(() => this.#store.learnedPlaces(senderBotId)).read(id);
       const custom =
@@ -6328,7 +6335,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         who: { ...who, about: query },
       });
       const shown = memories.map((memory) => forCoworker(memory, new Date()));
-      return reply({ success: true, count: memories.length, memories: shown });
+      const old = memories.some((memory) => claimsOldLimit(memory.content));
+      return reply({
+        success: true,
+        count: memories.length,
+        memories: shown,
+        ...(old ? { note: CHANGED_LIMITS_NOTE } : {}),
+      });
     }
     // list_memories: one page, never the whole store.
     const limit =
@@ -7785,6 +7798,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           const previous = this.#providerCatalogs.get(provider);
           const merged = mergeProviderCatalog(
             provider,
+    // Work from before this start of the app may be from an older version with other limits.
+    const older = this.#mailbox
+      .listQueue(bot.id)
+      .deliveries.some((item) => item.id !== delivery.id && item.createdAt < this.#startedAt);
+    text = this.#changedLimits.with(threadId, text, older);
             response,
             fallbacksFor(provider),
             previous ?? [],
@@ -10031,6 +10049,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     await this.#mailbox.enqueue({
       sender: { kind: "bot", botId },
       recipientBotIds: [sender.botId],
+    this.#changedLimits.forget(threadId);
       text: `I could not finish this task (${status}). Reassign it or tell the owner.`,
       replyToMessageId: delivery.delivery.messageId,
       idempotencyKey: `auto-failure:${turnId}:${delivery.delivery.messageId}`,
@@ -11148,7 +11167,7 @@ function developerInstructions(
     "You have local computer, filesystem, command and network access, as the owner requested.",
     `For every browser task use ${browser} directly: it is the embedded browser the owner sees beside this chat. Never use another browser plugin.`,
     "Approvals are mandatory. Before a payment, a message to a customer or vendor, publishing anything, submitting a government, tax, bank or marketplace form, deleting data or sharing personal data, call sahkarmi.request_approval and STOP. Write the request in everyday English: what you want to do, why, with which company or site, what happens once approved, and what is shared. Never work around a rejection.",
-    `To attach a file on a page, use ${browser}.act with type "upload", the ref of the upload button or file input, and the file's full path in paths. Do not ask for a takeover just to pick a file.`,
+    `To attach a file on a page, use ${browser}.act with type "upload", the ref of the upload button or file input, and the file's full path in paths. Do not ask for a takeover just to pick a file. An upload has no size limit here; an older note that speaks of 200 MB is out of date.`,
     `To fill Google Sheets or another grid, select the cell first (click it, or type its address in the Name box with submit), then use ${browser}.act with type "paste" and tab-separated rows, or type "type" without a ref (a tab moves to the next cell, a new line to the next row). Take a screenshot to check. Never ask for a takeover just to type.`,
     "Never type passwords, OTPs or card details yourself. For a password, OTP, PIN or a login ID you do not know, take a snapshot and call sahkarmi.request_secure_input with the field's ref, then end your turn. For a CAPTCHA, a payment page or anything only a human should do, call sahkarmi.request_browser_takeover with a short reason, then end your turn. Ask the owner yourself with these tools; never pass a sign-in request to a teammate.",
     ...teamInstructions(bot, ceo),

@@ -4032,6 +4032,36 @@ describe("AgentService team, authority and accounts", () => {
     const seen: string[][] = [];
     service.on("event", (event: { type: string; approvals?: Array<{ id: string }> }) => {
       if (event.type === "approvals-changed") {
+  it("tells a coworker that the 200 MB limit is gone, whatever its notes say, and only when needed", async () => {
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Done";
+    const old = "The built-in browser has an upload limit of 200 MB per file.";
+    const { target } = await team({
+      tool: "search_memory",
+      arguments: { query: "weekly report" },
+    });
+    const workspaceId = target.listWorkspaces().workspaces[0]?.id ?? "";
+    await target.memoryStore.save({ workspaceId, key: "weekly report", content: old });
+    const prompts = async () =>
+      (await codexTraffic())
+        .filter((entry) => entry.method === "turn/start")
+        .map((entry) => JSON.stringify(entry.params));
+    const say = async (text: string, count: number) => {
+      await target.sendMessage({ botId: "asha-accounts", text });
+      await eventually(async () => (await prompts()).length === count);
+      await eventually(() =>
+        target.listQueue("asha-accounts").deliveries.every((item) => item.status === "completed"),
+      );
+    };
+    await say("Send in the weekly report", 1);
+    // The coworker reads the old note both ways: beside the task and when it searches itself.
+    const [first] = await prompts();
+    expect(first).toContain("hard 200 MB");
+    expect(first).toContain("no size limit in this browser");
+    expect(await toolAnswer()).toContain("no size limit in this browser");
+    await say("Thank you", 2);
+    expect((await prompts())[1]).not.toContain("no size limit in this browser");
+  });
+
         seen.push((event.approvals ?? []).map((approval) => approval.id));
       }
     });
