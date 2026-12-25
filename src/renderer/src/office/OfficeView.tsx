@@ -523,8 +523,8 @@ export function OfficeStrip(props: {
   const dark = useDark();
   const reduced = useReducedMotion();
   const [width, setWidth] = createSignal(0);
-  const fit = createMemo(() => fitMiniature(props.bots.length, width()));
-  const room = createMemo(() => layoutOffice(props.bots.length, fit().desksPerRow));
+  const size = createMemo(() => fitMiniature(props.bots.length, width()));
+  const room = createMemo(() => layoutOffice(props.bots.length, size().desksPerRow));
   onMount(() => {
     if (!canvas || !picture) return;
     const box = picture;
@@ -536,10 +536,10 @@ export function OfficeStrip(props: {
     const office = createOffice(canvas, {
       reducedMotion: reduced(),
       dark: dark(),
-      desksPerRow: fit().desksPerRow,
+      desksPerRow: size().desksPerRow,
     });
     runWhileVisible(office);
-    createEffect(() => office.setDesksPerRow(fit().desksPerRow));
+    createEffect(() => office.setDesksPerRow(size().desksPerRow));
     createEffect(() =>
       office.setCrew(
         props.bots.map((bot) => ({ id: bot.id, status: appStatus(props.statuses[bot.id]) })),
@@ -550,14 +550,14 @@ export function OfficeStrip(props: {
   });
   // The wall and the floor go on to both edges of the card.
   createEffect(() => {
-    const { scale } = fit();
+    const { scale } = size();
     const ctx = sides?.getContext("2d");
     if (!sides || !ctx || scale <= 0) return;
     sides.width = Math.ceil(width() / scale);
     sides.height = room().height;
     drawRoomSides(ctx, { ...room(), width: sides.width }, dark());
   });
-  const shown = (size: number) => `${Math.floor(size * fit().scale)}px`;
+  const shown = (pixels: number) => `${Math.floor(pixels * size().scale)}px`;
   return (
     <button type="button" class="office-strip own-look" onClick={() => props.onOpen()}>
       <span ref={picture} class="office-strip-picture" style={{ height: shown(room().height) }}>
