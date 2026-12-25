@@ -15,13 +15,20 @@ export function jsonDepth(value: unknown): number {
   return 0;
 }
 
-/** The value with every object or array nested deeper than `max` levels replaced by {}. */
+/**
+ * The value with what is nested deeper than `max` levels opened up: a part becomes {}, and a list
+ * of parts ("anyOf") is left out whole. An empty list there makes an AI refuse every tool.
+ */
 export function capDepth(value: unknown, max = MAX_SCHEMA_DEPTH): unknown {
-  if (!value || typeof value !== "object") return value;
-  if (max <= 1) return Array.isArray(value) ? [] : {};
+  if (!value || typeof value !== "object" || jsonDepth(value) <= max) return value;
   if (Array.isArray(value)) return value.map((item) => capDepth(item, max - 1));
+  if (max <= 1) return {};
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, capDepth(item, max - 1)]),
+    Object.entries(value).flatMap(([key, item]) =>
+      max <= 2 && Array.isArray(item) && jsonDepth(item) > 1
+        ? []
+        : [[key, capDepth(item, max - 1)]],
+    ),
   );
 }
 

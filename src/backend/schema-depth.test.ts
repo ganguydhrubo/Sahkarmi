@@ -25,6 +25,35 @@ describe("tool schemas every AI accepts (A13 point 20)", () => {
     expect((capped.tools[0]?.inputSchema as { type?: string } | undefined)?.type).toBe("object");
   });
 
+  it("never leaves an empty choice where it cuts: the AIs refuse the whole tool for that", () => {
+    const row = {
+      type: "object",
+      required: ["value"],
+      properties: { value: { anyOf: [{ type: "string" }, { type: "array", items: {} }] } },
+    };
+    let schema: Record<string, unknown> = row;
+    const found: string[] = [];
+    const look = (value: unknown, path: string): void => {
+      if (Array.isArray(value) && value.length === 0) found.push(path);
+      if (value && typeof value === "object")
+        for (const [key, item] of Object.entries(value)) look(item, `${path}/${key}`);
+    };
+    for (let level = 0; level < 12; level += 1) {
+      const capped = capDepth(schema);
+      expect(jsonDepth(capped)).toBeLessThanOrEqual(MAX_SCHEMA_DEPTH);
+      look(capped, `level ${level}`);
+      schema = level % 2 ? { type: "array", items: schema } : { anyOf: [schema, { type: "null" }] };
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("keeps a plain part that still fits at the last level", () => {
+    expect(capDepth({ a: { type: "string", enum: ["x"] } }, 3)).toEqual({
+      a: { type: "string", enum: ["x"] },
+    });
+    expect(capDepth({ a: { type: "string", enum: ["x"] } }, 2)).toEqual({ a: {} });
+  });
+
   it("leaves a schema that fits unchanged", () => {
     const fits = deepSchema(3);
     expect(capDepth(fits)).toEqual(fits);
