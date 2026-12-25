@@ -133,7 +133,8 @@ export interface HandsOnLiveProps {
   /** Sends words to another coworker; true when it was accepted. */
   onGiveWork?: (botId: string, text: string) => Promise<boolean>;
   /** Stops what another coworker is doing. */
-  onStopCoworker?: (botId: string) => Promise<void>;
+  /** False when nothing was running. */
+  onStopCoworker?: (botId: string) => Promise<boolean>;
   /** The coworker is working on a task now. */
   busy: boolean;
   /** The coworker's latest finished reply, to read aloud. */
@@ -844,8 +845,10 @@ export function HandsOnLive(props: HandsOnLiveProps) {
         return;
       }
       if (request?.kind === "stop-task") {
-        await props.onStopCoworker?.(request.botId).catch(() => undefined);
-        setHeard(`${said} — ${lt("lvStoppedFor", { name: nameOf(request.botId) })}`);
+        const stopped = await props.onStopCoworker?.(request.botId).catch(() => false);
+        setHeard(
+          `${said} — ${lt(stopped ? "lvStoppedFor" : "lvNotStopped", { name: nameOf(request.botId) })}`,
+        );
         setPhase("listening");
         return;
       }

@@ -438,7 +438,7 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
     onSend: (text: string, ids: string[]) => Promise<boolean>;
     team?: Array<{ id: string; name: string; role?: string }>;
     onGiveWork?: (botId: string, text: string) => Promise<boolean>;
-    onStopCoworker?: (botId: string) => Promise<void>;
+    onStopCoworker?: (botId: string) => Promise<boolean>;
     chosen?: boolean;
     autostart?: number;
   }) {
@@ -501,7 +501,7 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
   it("gives work to a coworker by name, stops another's task, and asks when two names fit (B0)", async () => {
     const onSend = vi.fn(async (_text: string, _ids: string[]) => true);
     const onGiveWork = vi.fn(async (_botId: string, _text: string) => true);
-    const onStopCoworker = vi.fn(async (_botId: string) => undefined);
+    const onStopCoworker = vi.fn(async (_botId: string) => true);
     const live = startCall({
       onSend,
       onGiveWork,
@@ -521,6 +521,11 @@ describe("Call on this computer: the first-Call card and ask-when-unsure", () =>
 
     await dictation.onText("আশার কাজ বন্ধ করো");
     await waitFor(() => expect(onStopCoworker).toHaveBeenCalledWith("asha"));
+    expect(await screen.findByText(/Stopped Asha's task/)).toBeInTheDocument();
+    // F16: a stop that did not go through is not told as one that did.
+    onStopCoworker.mockRejectedValueOnce(new Error("no answer"));
+    await dictation.onText("আশার কাজ বন্ধ করো");
+    expect(await screen.findByText(/Asha's task was not stopped/)).toBeInTheDocument();
 
     await dictation.onText("Priya ko bolo quote bhejo");
     expect(

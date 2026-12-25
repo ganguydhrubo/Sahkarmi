@@ -149,9 +149,9 @@ export default function HandsOnPanel() {
                   }}
                   onStopCoworker={async (botId) => {
                     const chat = await window.sahkarmi.agent.readConversation(botId);
-                    if (chat.activeTurnId) {
-                      await window.sahkarmi.agent.interrupt({ botId, turnId: chat.activeTurnId });
-                    }
+                    if (!chat.activeTurnId) return false;
+                    await window.sahkarmi.agent.interrupt({ botId, turnId: chat.activeTurnId });
+                    return true;
                   }}
                   onOpenChat={() =>
                     void live()
