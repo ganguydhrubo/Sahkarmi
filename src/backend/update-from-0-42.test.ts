@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, expect, it } from "vitest";
 import { AgentMemoryStore } from "./agent-memory-store";
@@ -24,7 +24,8 @@ import { WorkflowGraphStore } from "./workflow-graph-store";
 const home = mkdtempSync(join(tmpdir(), "sahkarmi-042-"));
 afterEach(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
-it("opens everything 0.42 saved, and loses nothing", async () => {
+/** Writes the saved folder of 0.42 under `home` and returns it. */
+function unpack(home: string): string {
   const data = join(home, "data");
   for (const [name, content] of Object.entries(old)) {
     const path = join(data, name);
@@ -39,6 +40,26 @@ it("opens everything 0.42 saved, and loses nothing", async () => {
     }
   }
 
+  return data;
+}
+
+it("opens everything 0.42 saved, and loses nothing", async () => {
+  // Where the Shared folders are is asked of a second copy, so that the files of the person lie
+  // in them before the update opens anything.
+  const twin = join(home, "twin");
+  const probe = new BotStore(unpack(twin), twin);
+  await probe.initialize();
+  const lists = probe
+    .allShared()
+    .map((folder, index) => join(relative(twin, folder), "Work", `list ${index}.csv`));
+  expect(lists.length).toBeGreaterThanOrEqual(2);
+  const places = lists.map((list) => join(home, list));
+  for (const [index, place] of places.entries()) {
+    mkdirSync(dirname(place), { recursive: true });
+    writeFileSync(place, `file ${index}`);
+  }
+
+  const data = unpack(home);
   const bots = new BotStore(data, home);
   await bots.initialize();
   const saved = old["bots.json"].bots;
@@ -51,12 +72,9 @@ it("opens everything 0.42 saved, and loses nothing", async () => {
     old["bots.json"].workspaces.map(({ id, name }) => [id, name]),
   );
   expect(bots.list().map((bot) => bot.workspaceId)).toEqual(saved.map((bot) => bot.workspaceId));
-  const places = bots.allShared().map((folder, index) => join(folder, "Work", `list ${index}.csv`));
-  expect(places.length).toBeGreaterThanOrEqual(2);
-  for (const [index, place] of places.entries()) {
-    mkdirSync(dirname(place), { recursive: true });
-    writeFileSync(place, `file ${index}`);
-  }
+  expect(
+    bots.allShared().map((folder, index) => join(folder, "Work", `list ${index}.csv`)),
+  ).toEqual(places);
 
   const mail = new MailboxStore(data, bots.sharedRoot);
   await mail.initialize();

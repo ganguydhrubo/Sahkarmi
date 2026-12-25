@@ -99,11 +99,27 @@ describe("undo a coworker's changes (A11 G2 layer 2)", () => {
 
   it("keeps a large file before it is changed, but not only because it was named", async () => {
     const store = new UndoStore(join(root, "user-data"));
-    const video = join(work, "video.mp4");
-    await writeFile(video, "");
-    await truncate(video, 60 * 1024 * 1024);
-    expect(await store.keepNamed("asha", "t-named", `Look at ${video}`, [work])).toBe(0);
-    expect(await store.backup("asha", "t-big", [video], [work])).toBe(1);
+    // A kind that is kept when named: only its size keeps this one out.
+    const list = join(work, "list.xlsx");
+    await writeFile(list, "");
+    expect(await store.keepNamed("asha", "t-small", `Look at ${list}`, [work])).toBe(1);
+    await truncate(list, 60 * 1024 * 1024);
+    expect(await store.keepNamed("asha", "t-named", `Look at ${list}`, [work])).toBe(0);
+    expect(await store.backup("asha", "t-big", [list], [work])).toBe(1);
+  });
+
+  it("keeps to its total while the app runs, not only at the next start", async () => {
+    let now = Date.now();
+    const mb = 1024 * 1024;
+    const store = new UndoStore(join(root, "user-data"), () => now, 100 * mb);
+    const file = join(work, "big.bin");
+    await writeFile(file, "");
+    await truncate(file, 60 * mb);
+    for (const turn of ["t1", "t2", "t3"]) {
+      now += 1_000;
+      expect(await store.backup("asha", turn, [file], [work])).toBe(1);
+    }
+    expect(await store.turns("asha")).toEqual(["t3"]);
   });
 
   it("drops copies older than 7 days", async () => {

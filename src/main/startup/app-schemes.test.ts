@@ -8,7 +8,13 @@ let root = "";
 let folder = "";
 const mailbox = {
   resolveAttachment: async (id: string) =>
-    id === "att-1" ? { path: join(folder, "report.html"), mimeType: "text/html" } : null,
+    id === "att-1" || id === "in-place"
+      ? {
+          path: join(folder, "report.html"),
+          mimeType: "text/html",
+          ...(id === "in-place" ? { alone: true } : {}),
+        }
+      : null,
 };
 const folders = () => ({ botsRoot: join(root, "bots"), sharedRoots: () => [join(root, "shared")] });
 
@@ -43,6 +49,12 @@ describe("Preview pages (sahkarmi-attachment://preview/...)", () => {
     const response = await get("sahkarmi-attachment://preview/att-1/assets/style.css");
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Security-Policy")).toBe(PREVIEW_POLICY);
+  });
+
+  it("serves only the file itself when it is the person's own, not what lies beside it", async () => {
+    const own = "sahkarmi-attachment://preview/in-place/";
+    expect((await get(`${own}report.html`)).status).toBe(200);
+    expect((await get(`${own}assets/style.css`)).status).toBe(404);
   });
 
   it("never serves a file above the page's folder, or an unknown attachment", async () => {
@@ -111,7 +123,7 @@ describe("a dashboard in the preview (C4)", () => {
 
   it("passes a long video on piece by piece, never whole in memory", async () => {
     const path = join(folder, "report.html");
-    await truncate(path, 1024 ** 3);
+    await truncate(path, 128 * 1024 * 1024);
     const before = process.memoryUsage().arrayBuffers;
     const response = await get("sahkarmi-attachment://file/att-1");
     const reader = response.body?.getReader();

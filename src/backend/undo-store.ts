@@ -4,8 +4,8 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 /**
  * A11 G2 layer 2, undo: before a coworker's file change or delete is allowed, the earlier copy of
  * each file inside its folders is kept, so "Undo this coworker's changes" puts the turn's files
- * back. A file the turn creates is noted, so undo removes it again. Limits: files over 50 MB are
- * not kept, 1 GB in all, 7 days. Spreadsheets and papers the owner's message names are kept as the
+ * back. A file the turn creates is noted, so undo removes it again. Limits: files over 500 MB
+ * are not kept, 1 GB in all (the turn at work may pass it), 7 days. Spreadsheets and papers the owner's message names are kept as the
  * turn starts, also from other folders (F11). Honest limit: any other file a shell command changes
  * without asking is not covered.
  */
@@ -73,10 +73,18 @@ export function namedPapers(text: string, roots: readonly string[]): string[] {
 export class UndoStore {
   readonly #root: string;
   readonly #now: () => number;
+  readonly #maxTotal: number;
+  /** Kept since the total was last looked at. */
+  #sinceLook = 0;
 
-  constructor(userDataPath: string, now: () => number = Date.now) {
+  constructor(
+    userDataPath: string,
+    now: () => number = Date.now,
+    maxTotal: number = UNDO_MAX_TOTAL_BYTES,
+  ) {
     this.#root = join(userDataPath, "undo");
     this.#now = now;
+    this.#maxTotal = maxTotal;
   }
 
   #turnDir(botId: string, turnId: string): string {
@@ -160,12 +168,15 @@ export class UndoStore {
       await copyFile(path, join(dir, copy));
       const before = inCase ? { before: info.mtimeMs } : {};
       manifest.entries.push({ path, copy, bytes: info.size, ...before });
+      this.#sinceLook += info.size;
       kept += 1;
     }
     if (kept > 0) {
       await mkdir(dir, { recursive: true });
       await writeFile(join(dir, "manifest.json"), JSON.stringify(manifest));
     }
+    // Not at each small file: the list of all copies is read for it.
+    if (this.#sinceLook > this.#maxTotal / 20) await this.#prune(dir).catch(() => undefined);
     return kept;
   }
 
@@ -234,7 +245,12 @@ export class UndoStore {
   }
 
   /** Drops kept copies older than 7 days, then the oldest until 1 GB is left. */
-  async prune(): Promise<void> {
+  prune(): Promise<void> {
+    return this.#inLine(() => this.#prune());
+  }
+
+  async #prune(atWork?: string): Promise<void> {
+    this.#sinceLook = 0;
     const all: Array<{ dir: string; at: number; bytes: number }> = [];
     for (const bot of await readdir(this.#root).catch(() => [] as string[])) {
       for (const turn of await readdir(join(this.#root, bot)).catch(() => [] as string[])) {
@@ -250,7 +266,7 @@ export class UndoStore {
     let total = all.reduce((sum, item) => sum + item.bytes, 0);
     for (const item of all) {
       const old = this.#now() - item.at > UNDO_MAX_AGE_MS;
-      if (!old && total <= UNDO_MAX_TOTAL_BYTES) continue;
+      if (item.dir === atWork || (!old && total <= this.#maxTotal)) continue;
       await rm(item.dir, { recursive: true, force: true });
       total -= item.bytes;
     }

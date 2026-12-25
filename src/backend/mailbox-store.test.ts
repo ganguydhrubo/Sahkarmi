@@ -346,14 +346,17 @@ describe("MailboxStore attachments", () => {
   it("hands a large file over by its own place, without a copy and without a limit", async () => {
     const video = join(root, "long-video.mp4");
     await writeFile(video, "");
-    // 400 MB by its length only; nothing is written out.
-    await truncate(video, 400 * 1024 * 1024);
+    // Above the total limit, by its length only.
+    await truncate(video, 260 * 1024 * 1024);
     const small = join(root, "note.txt");
     await writeFile(small, "note");
     const prepared = await store.prepareAttachments([video, small]);
-    expect(prepared.map((draft) => draft.size)).toEqual([400 * 1024 * 1024, 4]);
+    expect(prepared.map((draft) => draft.size)).toEqual([260 * 1024 * 1024, 4]);
     expect(await readdir(join(drafts(), prepared[0].id))).toEqual([]);
-    expect((await store.resolveAttachment(prepared[0].id))?.path).toBe(await realpath(video));
+    expect(await store.resolveAttachment(prepared[0].id)).toMatchObject({
+      path: await realpath(video),
+      alone: true,
+    });
 
     const receipt = await store.enqueue({
       sender: { kind: "user" },

@@ -35,7 +35,7 @@ import { isRecord } from "./protocol";
 
 const MAX_ATTACHMENTS = 10;
 /** Up to here a file is copied; a larger one is handed over by its own place on the disk. */
-const MAX_COPY_BYTES = 100 * 1024 * 1024;
+export const MAX_COPY_BYTES = 100 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 250 * 1024 * 1024;
 const MAX_RECIPIENTS = 32;
 const MAX_TEXT_LENGTH = 100_000;
@@ -1142,9 +1142,11 @@ export class MailboxStore {
   }
 
   /** Finds a draft or sent file by id, only if it is still a real file inside its own folder. */
-  async resolveAttachment(id: string): Promise<{ path: string; mimeType: string } | null> {
+  async resolveAttachment(
+    id: string,
+  ): Promise<{ path: string; mimeType: string; alone?: boolean } | null> {
     const draft = this.#state.drafts.find((candidate) => candidate.id === id);
-    if (draft?.inPlace) return resolveManagedAttachment(dirname(draft.path), draft);
+    if (draft?.inPlace) return resolveInPlace(draft);
     if (draft) return resolveManagedAttachment(this.#draftsRoot, draft);
     const findIn = (messages: Iterable<StoredMessage>): StoredAttachment | undefined => {
       for (const message of messages) {
@@ -1164,8 +1166,8 @@ export class MailboxStore {
 
   async #resolveSent(
     attachment: StoredAttachment,
-  ): Promise<{ path: string; mimeType: string } | null> {
-    if (attachment.inPlace) return resolveManagedAttachment(dirname(attachment.path), attachment);
+  ): Promise<{ path: string; mimeType: string; alone?: boolean } | null> {
+    if (attachment.inPlace) return resolveInPlace(attachment);
     const root = this.#transferRoots().find((one) => isWithin(one, attachment.path));
     return root ? resolveManagedAttachment(root, attachment) : null;
   }
@@ -1377,6 +1379,12 @@ export class MailboxStore {
 }
 
 /** The stored file, if it is still a regular file strictly inside `root` (links resolved). */
+/** The person's own file, not a copy: the files beside it have nothing to do with the chat. */
+async function resolveInPlace(attachment: StoredAttachment) {
+  const found = await resolveManagedAttachment(dirname(attachment.path), attachment);
+  return found && { ...found, alone: true };
+}
+
 async function resolveManagedAttachment(
   root: string,
   attachment: StoredAttachment,

@@ -51,7 +51,10 @@ export interface SchemeRequest {
 }
 
 export interface AttachmentSources {
-  resolveAttachment(id: string): Promise<{ path: string; mimeType: string } | null>;
+  /** `alone`: the person's own file where it lies; what is beside it is not part of the chat. */
+  resolveAttachment(
+    id: string,
+  ): Promise<{ path: string; mimeType: string; alone?: boolean } | null>;
 }
 
 export interface CoworkerFolders {
@@ -151,16 +154,20 @@ async function servePreview(
   if (!rawId || rest.length === 0) return notFound();
   const id = decodeURIComponent(rawId);
   let entry: string | null = null;
+  let alone = false;
   if (id.startsWith("local:")) {
     const path = localAttachmentPath(id);
     entry = path && mayServe(path, folders) ? path : null;
   } else {
-    entry = (await mailbox.resolveAttachment(id))?.path ?? null;
+    const stored = await mailbox.resolveAttachment(id);
+    entry = stored?.path ?? null;
+    alone = stored?.alone === true;
   }
   if (!entry) return notFound();
   const folder = resolve(entry, "..");
   const wanted = rest.map((part) => decodeURIComponent(part)).join("/");
   const file = wanted === basenameOf(entry) ? entry : resolve(join(folder, wanted));
+  if (alone && file !== entry) return notFound();
   const inside = relative(folder, file);
   if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return notFound();
   if (isDashboardFile(file)) return await serveDashboard(file, url.searchParams.get("lang"));
