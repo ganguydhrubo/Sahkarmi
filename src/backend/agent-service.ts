@@ -8674,6 +8674,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       // The owner said yes and the AI dropped the step (A13 point 21): work that had begun goes
       // on from there, a message with nothing done yet runs again once.
       if (await this.#continueAfterBreak(botId, turnId, delivery.delivery)) return false;
+      if (this.#workBegun(botId, turnId)) return false;
       if (!this.#approvedResent.has(delivery.delivery.id) && this.#canResend(delivery)) {
         const nextId = await this.#resend(botId, delivery, { delayMs: 500 });
         this.#approvedResent.add(nextId);

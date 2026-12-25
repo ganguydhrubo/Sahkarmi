@@ -1582,8 +1582,10 @@ describe.sequential("Gemini start-up, accounts and idle sleep", { timeout: 30_00
     await service.updateBot({ botId: "meera-support", model: "antigravity-default" });
     const rows = () => service?.listQueue("meera-support").deliveries ?? [];
     await service.sendMessage({ botId: "meera-support", text: "step dropped last: do the list" });
-    await waitFor(() => rows().length === 2 && rows()[1]?.status === "failed");
-    expect(rows()[0]?.status).toBe("failed");
+    await waitFor(() => rows()[1]?.status === "failed");
+    // Once only: a second break is told, never a third try.
+    await new Promise((resolve) => setTimeout(resolve, 1_200));
+    expect(rows().map((row) => row.status)).toEqual(["failed", "failed"]);
     expect(rows()[1]?.text).toContain("Carry on from where you were");
     expect(notices).toContain("task_continues");
   });
@@ -1945,7 +1947,10 @@ async function handle(message) {
       update(sessionId, { sessionUpdate: "tool_call", toolCallId: "d1", title: "Schedule the next", kind: "read", status: "pending", rawInput: { n: 2 } });
       await new Promise((resolve) => { const reqId = nextId++; waiting.set(reqId, resolve); write({ id: reqId, method: "session/request_permission", params: { sessionId, toolCall: { toolCallId: "d1", kind: "read", title: "Read invoices.csv", locations: [{ path: "invoices.csv" }] }, options: [{ optionId: "once", kind: "allow_once", name: "Yes" }, { optionId: "deny", kind: "reject_once", name: "No" }] } }); });
       if (text.includes("early")) say(" All are scheduled.");
-      process.stderr.write("Permission prompt p1 was allowed but no execution step arrived; closing as failed (dropped step)\\n");
+      const line = "Permission prompt p1 was allowed but no execution step arrived; closing as failed (dropped step)\\n";
+      // On a busy PC the log comes after the end of the turn.
+      if (text.includes("early")) process.stderr.write(line);
+      else setTimeout(() => process.stderr.write(line), 600);
       update(sessionId, { sessionUpdate: "tool_call_update", toolCallId: "d1", status: "failed" });
       return write({ id, result: { stopReason: "end_turn" } });
     }

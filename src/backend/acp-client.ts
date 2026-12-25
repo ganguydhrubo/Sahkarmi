@@ -1076,7 +1076,11 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
           stopReason === "refusal" ? new Error(`${this.#config.label} ${AI_REFUSED_HINT}.`) : null;
         // The log comes through another pipe than the answer, so it may be a moment behind.
         if (this.#config.provider === "antigravity" && stopStatus(stopReason) === "completed") {
-          await new Promise((resolve) => setTimeout(resolve, LOG_BEHIND_MS));
+          // Ended on a step and not on words: more likely a break, so its line gets more time.
+          const patience = turn.allowedStep || turn.textBreakPending ? 15 : 2;
+          for (let look = 0; look < patience && !turn.givenUp; look += 1) {
+            await new Promise((resolve) => setTimeout(resolve, LOG_BEHIND_MS));
+          }
           const givenUp = turn.cancelledBySahkarmi ? null : this.#givenUpError(turn);
           if (givenUp) return this.#finishTurn(session, turn, "failed", givenUp);
         }
