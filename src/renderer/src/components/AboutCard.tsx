@@ -3,7 +3,6 @@ import { FOUNDER } from "../founder";
 import { type MessageKey, t } from "../i18n";
 import { chooseUsageCount, noteLink, usageCountChoice } from "../usage-count";
 import { LogoMark } from "./Logo";
-import { ShareLine } from "./SiteNotesCard";
 import "./about.css";
 import { language } from "../preferences";
 import { USAGE_WHAT } from "./usage-what-text";
@@ -157,43 +156,47 @@ const label = (item: LinkItem) =>
 /** "Send anonymous usage data": one switch, on by default; hidden in copies that never count. */
 function UsageCountSwitch() {
   const [failed, setFailed] = createSignal(false);
+  const [open, setOpen] = createSignal(false);
   return (
     <Show when={usageCountChoice() !== null}>
-      <label class="about-usage">
-        <input
-          type="checkbox"
-          checked={usageCountChoice() === "on"}
-          onChange={(event) => {
-            const input = event.currentTarget;
-            const next = input.checked;
-            setFailed(false);
-            chooseUsageCount(next).catch(() => {
-              input.checked = !next;
-              setFailed(true);
-            });
-          }}
-        />
-        <span>
-          <span class="about-usage-label">{t("usageDataLabel")}</span>
-          <span class="settings-meta">{t("usageDataHelp")}</span>
-          <Show when={failed()}>
-            <span class="settings-meta" role="alert">
-              {t("usageCountSaveFailed")}
-            </span>
-          </Show>
-        </span>
-      </label>
-      {/* Plain words on what the switch covers (owner, 19 Dec), outside the label so opening it
-          never flips the switch. */}
-      <details class="about-usage-what">
-        <summary>{t("usageWhatTitle")}</summary>
-        <p class="settings-meta">
-          <strong>{t("usageCountedHead")}</strong> {usageWhat().counted}
-        </p>
-        <p class="settings-meta">
-          <strong>{t("usageNeverHead")}</strong> {usageWhat().never}
-        </p>
-      </details>
+      <div class="about-usage settings-meta">
+        <label>
+          <input
+            type="checkbox"
+            checked={usageCountChoice() === "on"}
+            onChange={(event) => {
+              const input = event.currentTarget;
+              const next = input.checked;
+              setFailed(false);
+              chooseUsageCount(next).catch(() => {
+                input.checked = !next;
+                setFailed(true);
+              });
+            }}
+          />
+          {t("usageDataLabel")}
+        </label>
+        {/* Beside the label, not in it, so opening it never flips the switch. */}
+        <button
+          type="button"
+          class="about-usage-what own-look"
+          aria-expanded={open()}
+          onClick={() => setOpen(!open())}
+        >
+          {t("usageWhatTitle")}
+        </button>
+        <Show when={failed()}>
+          <p role="alert">{t("usageCountSaveFailed")}</p>
+        </Show>
+        <Show when={open()}>
+          <p>
+            <strong>{t("usageCountedHead")}</strong> {usageWhat().counted}
+          </p>
+          <p>
+            <strong>{t("usageNeverHead")}</strong> {usageWhat().never}
+          </p>
+        </Show>
+      </div>
     </Show>
   );
 }
@@ -343,8 +346,6 @@ export function AboutCard(props: { version: string | null }) {
           </span>
         </button>
         <UsageCountSwitch />
-        <ShareLine place="about" />
-        <p class="settings-meta">{t("attribution")}</p>
       </div>
     </section>
   );

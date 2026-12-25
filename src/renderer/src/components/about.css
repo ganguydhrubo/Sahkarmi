@@ -366,29 +366,39 @@
 /* "Meet the crew" stage in an empty chat */
 .about-usage {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: 12px 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 16px 0 0;
 }
 
-.about-usage input {
-  margin-top: 4px;
-}
-
-.about-usage > span {
-  display: grid;
-  gap: 2px;
-  font-size: var(--fs-sm);
-  color: var(--text-dim);
-}
-
-.about-usage-label {
+.about-usage label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 400;
 }
 
-.about-usage > span .settings-meta {
-  font-size: var(--fs-xs);
-  color: var(--text-dim);
+.about-usage input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+
+.about-usage-what {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.about-usage p {
+  flex-basis: 100%;
+  margin: 2px 0 0;
 }
 
 /* From revamp.css, which came after styles.css. */

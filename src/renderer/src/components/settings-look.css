@@ -276,16 +276,3 @@ label.settings-switch {
   justify-content: space-between;
   gap: 16px;
 }
-
-.about-usage-what {
-  margin: 6px 0 0 44px;
-}
-.about-usage-what summary {
-  cursor: pointer;
-  color: var(--text-primary);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-.about-usage-what p {
-  margin: 6px 0 0;
-}
