@@ -503,7 +503,7 @@
   border-top: 1px solid var(--border);
   padding: 6px 12px;
   text-align: start;
-  color: var(--brand-indigo, #2b2f6b);
+  color: var(--text-primary);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
