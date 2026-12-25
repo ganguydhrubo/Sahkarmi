@@ -1009,10 +1009,11 @@ export class MailboxStore {
   }
 
   /** Hides a failed copy; `nextDeliveryId` links it to the copy sent again, for waiters to follow. */
-  async markRetried(deliveryId: string, nextDeliveryId?: string): Promise<void> {
+  /** Links a failed message to the one that follows it; `hide` takes the failed one off the chat. */
+  async markRetried(deliveryId: string, nextDeliveryId?: string, hide = true): Promise<void> {
     const delivery = this.#state.deliveries.find((candidate) => candidate.id === deliveryId);
     if (!delivery) return;
-    delivery.retried = true;
+    if (hide) delivery.retried = true;
     if (nextDeliveryId) delivery.retriedAs = nextDeliveryId;
     await this.#persist();
   }

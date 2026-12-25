@@ -113,6 +113,7 @@ import {
   FREE_LIMIT_REACHED_HINT,
   MCP_SERVER_SKIPPED_HINT,
   NEXT_FREE_MODEL_HINT,
+  UNSURE_BREAK_HINT,
 } from "./acp-client";
 import { createAntigravityClient, createOpenCodeClient } from "./acp-providers";
 import { ownAiProviderOf } from "./acp-turn-usage";
@@ -661,6 +662,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #afterBreaks = new Set<string>();
   /** Calls of our own tools still being answered, by turn; the turn is kept at 0 until it ends. */
   readonly #toolsRunning = new Map<string, number>();
+  /** Turns that are over while one of their tools still works. */
+  readonly #toolsLeftOver = new Set<string>();
   /** Digest of each coworker's rules file at the start of its current turn. */
   readonly #instructionsHashes = new Map<string, string>();
   #continuationEnabled: () => boolean = () => true;
@@ -5750,7 +5753,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           running(1);
           const work = this.#answerToolCall(provider, params).finally(() => {
             // The turn may be over by now, and then it is not counted any more.
-            if (this.#toolsRunning.has(params.turnId)) running(-1);
+            if (!this.#toolsRunning.has(params.turnId)) return;
+            running(-1);
+            if (!this.#toolsRunning.get(params.turnId) && this.#toolsLeftOver.delete(params.turnId))
+              this.#toolsRunning.delete(params.turnId);
           });
           const answer = await work.catch((error) => {
             // The second time it goes back as an answer with the other way in it, not as a fault.
@@ -8283,7 +8289,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         this.#completionTasks.add(task);
         void task.finally(() => {
           this.#completionTasks.delete(task);
-          this.#toolsRunning.delete(turnId);
+          // A tool still at work stays known until it ends: nothing is sent again before that.
+          if (this.#toolsRunning.get(turnId)) this.#toolsLeftOver.add(turnId);
+          else this.#toolsRunning.delete(turnId);
         });
         return;
       }
@@ -8660,6 +8668,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     delivery: DeliveryContext,
   ): Promise<boolean> {
     const reason = this.#lastTurnError.get(botId) ?? "";
+    // Which of several coworkers broke off is not known: the owner decides, with Resume.
+    if (reason.includes(UNSURE_BREAK_HINT)) return false;
     if (reason.includes(NEXT_FREE_MODEL_HINT)) {
       return this.#resendOnNextFreeModel(botId, delivery);
     } else if (reason.includes(FREE_LIMIT_REACHED_HINT)) {
@@ -8735,7 +8745,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     // Once for one request, also when a "[Continue]" note had started the turn that broke.
     if (this.#afterBreaks.has(botId) || isAfterBreakNote(delivery.text)) return false;
     if (this.#mailbox.nextQueued(botId)) return false;
-    if (!this.#workBegun(botId, turnId)) return false;
+    if (!this.#workBegun(botId, turnId) || this.#stillAtWork(botId, turnId)) return false;
     await this.#mailbox.enqueue({
       sender: { kind: "user" },
       recipientBotIds: [botId],
@@ -8785,6 +8795,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       this.#toolsRunning.has(turnId) ||
       this.#usedTools(botId, turnId)
     );
+  }
+
+  /** A tool of the turn has not ended, or a question is open: going on now could do it twice. */
+  #stillAtWork(botId: string, turnId: string): boolean {
+    return (this.#toolsRunning.get(turnId) ?? 0) > 0 || this.#waitsForYes(botId);
   }
 
   #waitsForYes(botId: string): boolean {
@@ -9098,6 +9113,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     const provider = providerForBot(bot);
     const oldThreadId = bot.threadId;
     const live = this.#snapshots.get(botId);
+    // Asked now: the fresh chat below knows nothing of the steps already done.
+    const begun = this.#begun(delivery);
     // The hand-over note and the earlier chat on screen come from what the owner sees now.
     await this.#rememberBeforeSwitch(bot, provider, "too-long");
     if (live?.messages.length) await this.#aiSwitch.remember(botId, oldThreadId, live.messages);
@@ -9121,7 +9138,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
     this.#emit({ type: "bots-changed", bots: this.#store.list() });
     try {
-      const nextId = await this.#resend(botId, delivery);
+      const nextId = await this.#resend(botId, delivery, { begun });
       this.#longChatRescued.add(nextId);
     } catch {
       return false;
@@ -9500,9 +9517,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     if (call) this.#outside.seen(item.id, botId, call, null);
   }
 
-  /** The proof of a finished turn: kept, and told to the window. */
-  /** What the records say about a routine or workflow step that ended (F7). */
+  /** What the records say about a routine, workflow or team-run step that ended (F7). */
   async stepCheck(botId: string, deliveryId: string): Promise<StepCheck | null> {
+    if (this.#stepStillOpen(botId, deliveryId)) return { ending: "unknown", missing: "", done: [] };
     const store = this.#outside?.store;
     if (!store || !this.#proves() || !this.#continuationEnabled()) return null;
     const deliveries = this.#mailbox.listQueue(botId).deliveries;
@@ -9538,6 +9555,24 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     };
   }
 
+  /** The step's turn runs on, or a tool or question of it does, or it may not have broken at all. */
+  #stepStillOpen(botId: string, deliveryId: string): boolean {
+    const { deliveries } = this.#mailbox.listQueue(botId);
+    let step = deliveries.find((candidate) => candidate.id === deliveryId);
+    for (let hops = 0; step?.retriedAs && hops < 20; hops += 1) {
+      const next: string = step.retriedAs;
+      step = deliveries.find((candidate) => candidate.id === next);
+    }
+    if (!step || step.status === "completed") return false;
+    return (
+      step.status === "starting" ||
+      step.status === "running" ||
+      Boolean(step.error?.includes(UNSURE_BREAK_HINT)) ||
+      Boolean(step.turnId && this.#stillAtWork(botId, step.turnId))
+    );
+  }
+
+  /** The proof of a finished turn: kept, and told to the window. */
   async #prove(
     botId: string,
     turnId: string,
@@ -10281,15 +10316,26 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
 
   /**
    * The checks every automatic re-send shares: a text message (no files) from the owner or the
-   * app on the owner's behalf, sent again at most once per copy.
+   * app on the owner's behalf, sent again at most once per copy. Once its work has begun, only
+   * a note to go on may follow (see #resend): once, and not while a step of it is still open.
    */
   #canResend(delivery: DeliveryContext): boolean {
+    const { id, sender, text, recipientBotId: botId } = delivery.delivery;
     return (
-      delivery.delivery.sender.kind === "user" &&
-      Boolean(delivery.delivery.text.trim()) &&
+      sender.kind === "user" &&
+      Boolean(text.trim()) &&
       delivery.managedAttachments.length === 0 &&
-      !this.#fallbackRetried.has(delivery.delivery.id)
+      !this.#fallbackRetried.has(id) &&
+      (!this.#begun(delivery) ||
+        (this.#continuationEnabled() &&
+          !this.#afterBreaks.has(botId) &&
+          !isAfterBreakNote(text) &&
+          !this.#stillAtWork(botId, delivery.delivery.turnId ?? "")))
     );
+  }
+
+  #begun({ delivery }: DeliveryContext): boolean {
+    return this.#workBegun(delivery.recipientBotId, delivery.turnId ?? "");
   }
 
   /**
@@ -10300,9 +10346,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   async #resend(
     botId: string,
     delivery: DeliveryContext,
-    options: { prepare?: () => Promise<void>; delayMs?: number } = {},
+    options: { prepare?: () => Promise<void>; delayMs?: number; begun?: boolean } = {},
   ): Promise<string> {
     this.#fallbackRetried.add(delivery.delivery.id);
+    const begun = options.begun ?? this.#begun(delivery);
     this.#heldDrains.add(botId);
     let nextId: string;
     const { turnId, text } = delivery.delivery;
@@ -10315,11 +10362,18 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         sender: { kind: "user" },
         origin: delivery.delivery.origin ?? "owner",
         recipientBotIds: [botId],
-        text: went?.length ? afterOutsideNote(text, went.map(actionWords)) : text,
+        text: went?.length
+          ? afterOutsideNote(text, went.map(actionWords))
+          : begun
+            ? afterBreakNote(text)
+            : text,
       });
       nextId = receipt.deliveries[0].id;
+      const goesOn = begun || Boolean(went?.length);
+      if (goesOn) this.#afterBreaks.add(botId);
       // Hide the failed copy before the new one goes out, so a fast reply never shows it twice.
-      await this.#mailbox.markRetried(delivery.delivery.id, nextId).catch(() => undefined);
+      // A note is not a copy: the owner's own message stays in the chat.
+      await this.#mailbox.markRetried(delivery.delivery.id, nextId, !goesOn).catch(() => undefined);
       this.#transientRetries.set(nextId, this.#transientRetries.get(delivery.delivery.id) ?? 0);
       if (this.#mailbox.listQueue(botId).paused) await this.#mailbox.setPaused(botId, false);
       const snapshot = this.#ensureSnapshot(

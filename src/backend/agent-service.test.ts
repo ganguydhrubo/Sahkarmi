@@ -5328,7 +5328,7 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     expect(notices.filter((code) => code === "task_continues")).toHaveLength(1);
   });
 
-  it("a turn that ended while one of our tools still ran is a break, not an answer (audit 3b)", async () => {
+  it("a turn that ended while one of our tools still ran waits for the owner, never goes on by itself", async () => {
     process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
       namespace: "sahkarmi_browser",
       tool: "snapshot",
@@ -5339,17 +5339,62 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     process.env.SAHKARMI_FAKE_ONLY_TURN = "1";
     const { store, mailbox } = openStores();
     const browser = quietBrowser();
-    const asked = vi.fn(() => new Promise<never>(() => undefined));
+    let finish: () => void = () => undefined;
+    const asked = vi.fn(
+      () =>
+        new Promise<never>((_resolve, reject) => {
+          finish = () => reject(new Error("too late"));
+        }),
+    );
     browser.handleDynamicTool = asked;
     service = new AgentService(store, mailbox, browser);
+    const errors: Array<{ code: string; begun?: boolean }> = [];
+    service.on("event", (event) => {
+      if (event.type === "error") errors.push(event);
+    });
     await service.initialize();
-    await service.sendMessage({ botId: "chief", text: "Read the page" });
-    await eventually(() => service?.listQueue("chief").deliveries.length === 2);
+    const sent = await service.sendMessage({ botId: "chief", text: "Read the page" });
+    const id = sent.deliveries[0]?.id ?? "";
+    await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "failed");
     expect(asked).toHaveBeenCalled();
-    expect(service.listQueue("chief").deliveries[0]?.status).toBe("failed");
-    expect(service.listQueue("chief").deliveries[1]?.text).toContain(
-      "Carry on from where you were",
-    );
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(service.listQueue("chief").deliveries).toHaveLength(1);
+    // The line with the Resume button, which goes on and does not start from zero.
+    expect(errors.at(-1)).toMatchObject({ code: "agent_error", begun: true });
+    // A routine or team run must not send the task again either while that tool works.
+    expect((await service.stepCheck("chief", id))?.ending).toBe("unknown");
+    // The tool ends after the turn: its late answer starts nothing.
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(service.listQueue("chief").deliveries).toHaveLength(1);
+  });
+
+  it("a limit in the middle of begun work moves on with a note, never with the whole message again", async () => {
+    process.env.SAHKARMI_CLAUDE_PATH = await writeClaudeStub(workDir);
+    process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({
+      type: "commandExecution",
+      id: "cmd-1",
+      command: "ls Shared",
+      aggregatedOutput: "list.xlsx",
+    });
+    process.env.SAHKARMI_FAKE_FAIL_TURNS = "1";
+    process.env.SAHKARMI_FAKE_FAIL_MESSAGE = "You exceeded your current quota";
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    service.configureEngineSettings(() => ({
+      ...DEFAULT_ENGINE_SETTINGS,
+      backupOrder: ["codex", "claude"],
+    }));
+    await service.initialize();
+    await service.ensureProvider("claude");
+    await service.sendMessage({ botId: "chief", text: "Post the list" });
+    const rows = () => service?.listQueue("chief").deliveries ?? [];
+    await eventually(() => rows().length >= 2);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(rows().filter((row) => row.text === "Post the list")).toHaveLength(1);
+    expect(rows()[1]?.text).toContain("[Continue] The AI service broke off");
+    expect(rows()[0]?.retriedAs).toBe(rows()[1]?.id);
+    expect(rows()).toHaveLength(2);
   });
 
   it("goes on after a break also when a [Continue] note had started that work, once (3b)", async () => {
