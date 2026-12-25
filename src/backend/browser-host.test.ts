@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MEETING_NOTES_DESCRIPTION } from "./browser-host/meeting-notes";
+import old from "./fixtures/data-0.42.json";
 
 // A small stand-in for the parts of Electron the built-in browser touches. Every page is a fake
 // that records what was asked of it, so the browser's behaviour can be checked without a window.
@@ -1637,6 +1638,20 @@ describe("the built-in browser", () => {
     await next.restore();
     expect(next.listTabs()).toHaveLength(3);
     expect((await next.recentlyClosed("bot-1")).tabs).toHaveLength(5);
+  });
+
+  it("the tabs 0.42 saved are all still there, open or under Recently closed (F13)", async () => {
+    const folder = freshFolder();
+    const state = old["sahkarmi-browser-state-v1.json"];
+    writeFileSync(join(folder, "browser-tabs.json"), JSON.stringify(state));
+    const { browser } = make(folder);
+    await browser.restore();
+    const closed = await Promise.all(
+      ["chief", "asha-accounts", null].map(async (id) => (await browser.recentlyClosed(id)).tabs),
+    );
+    const urls = [...browser.listTabs(), ...closed.flat()].map((tab) => tab.url);
+    expect(urls.sort()).toEqual(state.tabs.map((tab) => tab.url).sort());
+    expect(browser.listTabs().filter((tab) => tab.ownerBotId === "chief")).toHaveLength(3);
   });
 
   it("restores the first tab as shown when the saved shown tab is gone, and nothing from no file", async () => {

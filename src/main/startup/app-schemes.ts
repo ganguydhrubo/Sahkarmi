@@ -1,5 +1,7 @@
+import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
+import { Readable } from "node:stream";
 import { isUnderRoots, localAttachmentPath, mimeTypeFor } from "../../backend/attachment-text";
 import { dashboardPage } from "../../backend/dashboard-page";
 import { isDashboardFile, parseDashboard } from "../../shared/dashboard";
@@ -66,13 +68,21 @@ function mayServe(path: string, folders: CoworkerFolders): boolean {
   );
 }
 
+/** Files up to this size are read at once; larger ones are streamed. */
+const MAX_WHOLE_BYTES = 8 * 1024 * 1024;
+
 function notFound(): Response {
   return new Response("Not found", { status: 404 });
 }
 
 async function fileResponse(path: string, headers: Record<string, string>): Promise<Response> {
-  const bytes = await readFile(path);
-  return new Response(new Uint8Array(bytes), {
+  const { size } = await stat(path);
+  // A long video is passed on piece by piece: read whole, it would sit in memory.
+  const body =
+    size > MAX_WHOLE_BYTES
+      ? (Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>)
+      : new Uint8Array(await readFile(path));
+  return new Response(body, {
     status: 200,
     headers: { ...headers, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
   });

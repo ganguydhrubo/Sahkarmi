@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -107,5 +107,17 @@ describe("a dashboard in the preview (C4)", () => {
     await writeFile(path, "<script>x</script>");
     expect(await (await get("Sales.dashboard")).text()).toContain("not valid JSON");
     await rm(folder, { recursive: true, force: true });
+  });
+
+  it("passes a long video on piece by piece, never whole in memory", async () => {
+    const path = join(folder, "report.html");
+    await truncate(path, 1024 ** 3);
+    const before = process.memoryUsage().arrayBuffers;
+    const response = await get("sahkarmi-attachment://file/att-1");
+    const reader = response.body?.getReader();
+    const first = await reader?.read();
+    expect(new TextDecoder().decode(first?.value?.slice(0, 15))).toBe("<h1>Report</h1>");
+    expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(50 * 1024 * 1024);
+    await reader?.cancel();
   });
 });

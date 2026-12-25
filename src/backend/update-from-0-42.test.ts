@@ -1,16 +1,19 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, expect, it } from "vitest";
 import { AgentMemoryStore } from "./agent-memory-store";
+import { AiSwitchStore } from "./ai-switch";
 import { ApprovalStore } from "./approval-store";
 import { BotStore } from "./bot-store";
+import { BudgetStore } from "./budget-store";
 import old from "./fixtures/data-0.42.json";
 import { MailboxStore } from "./mailbox-store";
 import { OwnAiStore } from "./own-ai";
 import { ProofStore } from "./proof-store";
 import { RoutineStore } from "./routine-store";
+import { RunEventStore } from "./run-events";
 import { ScheduleStore } from "./schedule-store";
 import { WorkflowGraphStore } from "./workflow-graph-store";
 
@@ -42,6 +45,18 @@ it("opens everything 0.42 saved, and loses nothing", async () => {
   expect(bots.list().map((bot) => [bot.id, bot.name, bot.description, bot.model])).toEqual(
     saved.map((bot) => [bot.id, bot.name, bot.description, bot.model]),
   );
+
+  // Both workspaces, each coworker in its own, and every file of each Shared folder.
+  expect(bots.workspaces().workspaces.map(({ id, name }) => [id, name])).toEqual(
+    old["bots.json"].workspaces.map(({ id, name }) => [id, name]),
+  );
+  expect(bots.list().map((bot) => bot.workspaceId)).toEqual(saved.map((bot) => bot.workspaceId));
+  const places = bots.allShared().map((folder, index) => join(folder, "Work", `list ${index}.csv`));
+  expect(places.length).toBeGreaterThanOrEqual(2);
+  for (const [index, place] of places.entries()) {
+    mkdirSync(dirname(place), { recursive: true });
+    writeFileSync(place, `file ${index}`);
+  }
 
   const mail = new MailboxStore(data, bots.sharedRoot);
   await mail.initialize();
@@ -96,8 +111,36 @@ it("opens everything 0.42 saved, and loses nothing", async () => {
   expect((await memory.list("my-business")).memories[0]?.content).toBe("The house colour is green");
   memory.close();
 
+  // The earlier chats of coworkers that moved to another AI: all of them, at two starts.
+  const before = Object.fromEntries(
+    Object.entries(old["ai-switch.json"].earlier).map(([id, items]) => [
+      id,
+      items.map((item) => item.message.text),
+    ]),
+  );
+  expect(before.chief).toHaveLength(41);
+  for (let start = 0; start < 2; start += 1) {
+    const switches = new AiSwitchStore(data);
+    await switches.load();
+    for (const [id, texts] of Object.entries(before)) {
+      expect(switches.earlier(id).map((item) => item.message.text)).toEqual(texts);
+    }
+    expect(switches.pending("asha-accounts")?.note).toBe("Go on with the March bills");
+  }
+
+  const budgets = new BudgetStore(data);
+  await budgets.initialize();
+  expect(budgets.get()).toMatchObject({ coworkers: { chief: 40 }, teamRunSteps: 25 });
+
+  const runs = new RunEventStore(join(data, "run-events.sqlite"));
+  expect(runs.finishedCount()).toBe(11);
+  runs.close();
+
   // New in 0.43: starts empty beside the old files.
   const proofs = new ProofStore(join(data, "proofs.sqlite"));
   expect(proofs.summaries()).toEqual([]);
   proofs.close();
+  expect(places.map((place) => readFileSync(place, "utf8"))).toEqual(
+    places.map((_, index) => `file ${index}`),
+  );
 });
