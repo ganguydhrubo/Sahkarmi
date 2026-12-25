@@ -659,6 +659,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #continuations = new Map<string, ContinuationState>();
   /** Coworkers whose current request was already taken up once after a break. */
   readonly #afterBreaks = new Set<string>();
+  /** Calls of our own tools still being answered, by turn; the turn is kept at 0 until it ends. */
+  readonly #toolsRunning = new Map<string, number>();
   /** Digest of each coworker's rules file at the start of its current turn. */
   readonly #instructionsHashes = new Map<string, string>();
   #continuationEnabled: () => boolean = () => true;
@@ -5740,7 +5742,17 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         }
         case "item/tool/call": {
           if (!isDynamicToolCall(params)) throw new Error("Invalid dynamic tool request.");
-          const answer = await this.#answerToolCall(provider, params).catch((error) => {
+          const running = (by: number) =>
+            this.#toolsRunning.set(
+              params.turnId,
+              Math.max(0, (this.#toolsRunning.get(params.turnId) ?? 0) + by),
+            );
+          running(1);
+          const work = this.#answerToolCall(provider, params).finally(() => {
+            // The turn may be over by now, and then it is not counted any more.
+            if (this.#toolsRunning.has(params.turnId)) running(-1);
+          });
+          const answer = await work.catch((error) => {
             // The second time it goes back as an answer with the other way in it, not as a fault.
             const failed = toolAnswer(false, String(error));
             const advised = this.#withOtherWay(params, failed);
@@ -8247,7 +8259,16 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         const turnId = getString(turn, "id");
         if (!threadId || !botId || !turnId) return;
         this.#flushDeltas();
-        const status = getString(turn, "status") ?? "completed";
+        const said = getString(turn, "status") ?? "completed";
+        // It ended as done while one of our tools was still at work: the answer never reached the
+        // AI, so this is a break (Codex: "tool call was cancelled before receiving a response").
+        const cut = said === "completed" && (this.#toolsRunning.get(turnId) ?? 0) > 0;
+        const status = cut ? "failed" : said;
+        if (cut) {
+          const reason = `${PROVIDER_LABELS[client.provider]} broke off while a tool was still working.`;
+          this.#lastTurnError.set(botId, reason);
+          this.#emitError("agent_error", reason, botId, true);
+        }
         if (status === "failed" && !this.#lastTurnError.has(botId)) {
           const reason = agentErrorText(turn);
           if (reason) this.#lastTurnError.set(botId, reason);
@@ -8260,7 +8281,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
           this.#emitError("turn_completion_failed", error, botId),
         );
         this.#completionTasks.add(task);
-        void task.finally(() => this.#completionTasks.delete(task));
+        void task.finally(() => {
+          this.#completionTasks.delete(task);
+          this.#toolsRunning.delete(turnId);
+        });
         return;
       }
       case "thread/tokenUsage/updated": {
@@ -8559,6 +8583,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         : outcome === "interrupted"
           ? (this.#stopCauses.get(turnId) ?? "interrupted-other")
           : null;
+    if (outcome === "interrupted") this.emit("log", `${botId}: task stopped: ${failReason}`);
     if (failReason === "sign-in" && bot) this.#endSignIn(providerForBot(bot));
     this.#stopCauses.delete(turnId);
     this.#lastTurnError.delete(botId);
@@ -8756,6 +8781,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return (
       this.#afterBreaks.has(botId) ||
       this.#continuations.has(botId) ||
+      this.#toolsRunning.has(turnId) ||
       this.#usedTools(botId, turnId)
     );
   }

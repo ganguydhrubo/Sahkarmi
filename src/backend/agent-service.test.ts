@@ -5328,6 +5328,30 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     expect(notices.filter((code) => code === "task_continues")).toHaveLength(1);
   });
 
+  it("a turn that ended while one of our tools still ran is a break, not an answer (audit 3b)", async () => {
+    process.env.SAHKARMI_FAKE_TOOL_CALL = JSON.stringify({
+      namespace: "sahkarmi_browser",
+      tool: "snapshot",
+      arguments: {},
+    });
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE = "Looking at the page now.";
+    process.env.SAHKARMI_FAKE_AUTO_COMPLETE_DELAY = "400";
+    process.env.SAHKARMI_FAKE_ONLY_TURN = "1";
+    const { store, mailbox } = openStores();
+    const browser = quietBrowser();
+    const asked = vi.fn(() => new Promise<never>(() => undefined));
+    browser.handleDynamicTool = asked;
+    service = new AgentService(store, mailbox, browser);
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Read the page" });
+    await eventually(() => service?.listQueue("chief").deliveries.length === 2);
+    expect(asked).toHaveBeenCalled();
+    expect(service.listQueue("chief").deliveries[0]?.status).toBe("failed");
+    expect(service.listQueue("chief").deliveries[1]?.text).toContain(
+      "Carry on from where you were",
+    );
+  });
+
   it("goes on after a break also when a [Continue] note had started that work, once (3b)", async () => {
     process.env.SAHKARMI_FAKE_TOOL_ITEM = JSON.stringify({
       type: "commandExecution",
@@ -5350,6 +5374,20 @@ describe("0.19 parity: continuation, queued runtime change, delete, sign-in hold
     const { deliveries } = service.listQueue("chief");
     expect(deliveries.map((item) => item.status)).toEqual(["completed", "failed", "failed"]);
     expect(deliveries[2]?.text).toContain("broke off in the middle");
+  });
+
+  it("the log says who stopped a task (audit 2a)", async () => {
+    const { store, mailbox } = openStores();
+    service = new AgentService(store, mailbox, quietBrowser());
+    const logs: string[] = [];
+    service.on("log", (line) => logs.push(String(line)));
+    await service.initialize();
+    await service.sendMessage({ botId: "chief", text: "Long work" });
+    await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "running");
+    const turnId = service.listQueue("chief").deliveries[0]?.turnId ?? "";
+    await service.interrupt("chief", turnId);
+    await eventually(() => service?.listQueue("chief").deliveries[0]?.status === "interrupted");
+    await eventually(() => logs.some((line) => line.includes("stopped: stopped-by-you")));
   });
 
   it("keeps a model change chosen during a turn for the next turn", async () => {
