@@ -37,6 +37,8 @@ const DETACHED: ReadonlyArray<readonly [string, string]> = [
   ["backend/provider-setup.ts", "spawnImpl(executable, signIn.args"],
   ["backend/provider-setup.ts", '"/bin/sh"'],
   ["main/index.ts", '"-WindowStyle", "Hidden"'],
+  // A copy of Node that only waits: it starts no program, so no console can open.
+  ["backend/engine-guard.test.ts", 'spawn(file, ["-e", ${JSON.stringify(stay)}]'],
 ];
 
 /** The whole call, from its name to the closing bracket. */
