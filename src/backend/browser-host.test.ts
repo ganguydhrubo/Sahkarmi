@@ -1587,6 +1587,17 @@ describe("the built-in browser", () => {
     expect(download("").savePath).toMatch(/download-\d+$/);
   });
 
+  it("ends the help when the owner closes the page they were helping on (F20)", async () => {
+    const { browser } = make();
+    const asked = await browser.open("https://site.test/login", null, "maya");
+    const heard: string[] = [];
+    browser.onOwnerHelp((_tab, step) => heard.push(step));
+    browser.setAskedTabs([asked.id]);
+    lastView().webContents.emit("input-event", {}, { type: "keyDown" });
+    await browser.close(asked.id);
+    expect(heard).toEqual(["began", "left"]);
+  });
+
   it("notices the owner's own work on a page a coworker asked about (3o G)", async () => {
     const before = BrowserHost.HELP_LOOK_MS;
     BrowserHost.HELP_LOOK_MS = 5;

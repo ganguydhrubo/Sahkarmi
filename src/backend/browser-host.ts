@@ -1771,6 +1771,12 @@ export class BrowserHost implements CoworkerBrowser {
     }
     this.#syncAttachedView();
     this.#emitChanged();
+    // The page the owner was helping on is gone: the coworker hears so and does not wait for good.
+    const helped = this.#help?.tab.id;
+    if (helped && tabIds.includes(helped)) {
+      this.#endHelp();
+      this.#onOwnerHelp?.(helped, "left");
+    }
     await Promise.all([this.#closed.add(closed), this.#persistState()]);
   }
 
