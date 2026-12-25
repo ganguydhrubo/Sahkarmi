@@ -20,6 +20,7 @@ function signals(extra: Partial<NextStepSignals> = {}): NextStepSignals {
     now: NOW,
     requests: [],
     teamRuns: 0,
+    teamJustRan: false,
     working: 0,
     attachments: [],
     waitingResults: 0,
@@ -58,7 +59,11 @@ describe("next-step offers", () => {
         emptyMemory(),
       ),
     ).toBeNull();
-    expect(chooseOffer(signals({ teamRuns: 2 }), emptyMemory())).toBe("workflow-team");
+    expect(chooseOffer(signals({ teamRuns: 2, teamJustRan: true }), emptyMemory())).toBe(
+      "workflow-team",
+    );
+    // The line speaks of "this task": after one coworker's own work it would be untrue.
+    expect(chooseOffer(signals({ teamRuns: 2 }), emptyMemory())).toBeNull();
     expect(chooseOffer(signals({ working: 3 }), emptyMemory())).toBe("office-busy");
     expect(chooseOffer(signals({ working: 3, officeOpened: true }), emptyMemory())).toBeNull();
     expect(

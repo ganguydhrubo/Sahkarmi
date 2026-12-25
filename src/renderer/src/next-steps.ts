@@ -48,6 +48,8 @@ export interface NextStepSignals {
   coworkers?: number;
   /** Team runs (a lead giving parts to others) seen this week. */
   teamRuns: number;
+  /** The newest of them ended just now, so "this task" in the offer is that one. */
+  teamJustRan: boolean;
   /** Coworkers working right now. */
   working: number;
   /** File names attached by the owner, with when. */
@@ -107,7 +109,7 @@ const RULES: [OfferId, (s: NextStepSignals) => boolean][] = [
       return [...counts.values()].some((count) => count >= 3);
     },
   ],
-  ["workflow-team", (s) => s.teamRuns >= 2],
+  ["workflow-team", (s) => s.teamRuns >= 2 && s.teamJustRan],
   ["office-busy", (s) => s.working >= 3 && !s.officeOpened],
   [
     "library-file",
@@ -327,7 +329,7 @@ export function noteFinished(): void {
 export function currentSignals(
   now: Omit<
     NextStepSignals,
-    "requests" | "teamRuns" | "waitingResults" | "boardOpened" | "officeOpened"
+    "requests" | "teamRuns" | "teamJustRan" | "waitingResults" | "boardOpened" | "officeOpened"
   >,
 ): NextStepSignals {
   const log = readLog();
@@ -337,6 +339,7 @@ export function currentSignals(
     ...{ finished: log.finished ?? 0, refused: log.refused ?? [], switched: log.switched ?? [] },
     opened: log.opened,
     teamRuns: log.teamRuns.filter((at) => now.now - at < WEEK_MS).length,
+    teamJustRan: log.teamRuns.some((at) => now.now - at < 2 * 60_000),
     waitingResults: log.finishedSinceBoard,
     boardOpened: Boolean(log.opened.board),
     officeOpened: Boolean(log.opened.office),
