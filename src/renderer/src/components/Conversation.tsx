@@ -128,6 +128,7 @@ import {
   BROWSER_PANEL_STORAGE_KEY,
   CONVERSATION_PANEL_MIN,
   type ComposerDraft,
+  type ComposerDrafts,
   type ConversationProps,
   EMPTY_DRAFT,
   MAX_DRAFT_ATTACHMENTS,
@@ -1272,7 +1273,8 @@ const LIMIT_FIXES = new Set<NonNullable<BotMessage["fix"]>>(["free-limit", "usag
 export function Conversation(props: ConversationProps) {
   const titleAura = statusAura(() => props.status);
   const agentReady = () => props.agentStatus.phase === "ready";
-  const [drafts, setDrafts] = createSignal<Record<string, ComposerDraft>>({});
+  // The app holds them: this chat is taken down when another screen opens.
+  const [drafts, setDrafts] = untrack(() => props.drafts) ?? createSignal<ComposerDrafts>({});
   /** The + menu by the message box (design D114): a few less common actions. */
   const [plusOpen, setPlusOpen] = createSignal(false);
   let plusButton: HTMLButtonElement | undefined;

@@ -1,4 +1,4 @@
-import type { JSX } from "solid-js";
+import type { JSX, Signal } from "solid-js";
 import type {
   AgentEvent,
   AgentModelId,
@@ -27,6 +27,8 @@ type PanelRequest = { botId: string; nonce: number } | null;
 
 /** Everything App passes to the chat screen. */
 export interface ConversationProps {
+  /** Held by the app, so half-written words stay while another screen is open. */
+  drafts?: Signal<ComposerDrafts>;
   /** Offers to repeat a task by itself (the card the person confirms). */
   onOfferSchedule?: (botId: string, text: string) => void;
   /** Text to put in this coworker's box (the Coworkers page's skill); the owner sends it. */
@@ -157,6 +159,8 @@ export interface MediaPreview {
 
 export type RightPanelMode = "none" | "browser" | "settings" | "files" | "schedule" | "preview";
 
+/** Half-written messages by coworker. */
+export type ComposerDrafts = Record<string, ComposerDraft>;
 export const EMPTY_DRAFT: ComposerDraft = { text: "", attachments: [], replyToMessageId: null };
 
 /** A draft carries at most this many files. */

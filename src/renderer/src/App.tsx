@@ -142,6 +142,7 @@ import {
 import { ruleStopWord } from "./rule-stop-words";
 import { readOpenScreen, saveOpenScreen } from "./screen-restore";
 import { serviceSentence } from "./service-sentences";
+import type { ComposerDrafts } from "./components/conversation/model";
 import { rememberSettingsSection } from "./settings-section";
 import { setSuggestionPlaces } from "./suggestion-actions";
 import { teamWork } from "./team-work";
@@ -633,6 +634,7 @@ export function App() {
   const [botsLoaded, setBotsLoaded] = createSignal(false);
   const [helpOpen, setHelpOpen] = createSignal(false);
   const [tourOpen, setTourOpen] = createSignal(false);
+  const composerDrafts = createSignal<ComposerDrafts>({});
   /** A coworker hidden from the list while its 8-second Undo window runs. */
   const [pendingDelete, setPendingDelete] = createSignal<{
     bot: BotProfile;
@@ -3690,6 +3692,7 @@ export function App() {
                     }
                   >
                     <Conversation
+                      drafts={composerDrafts}
                       onOfferSchedule={(botId, text) =>
                         setRoutineOffers((current) => ({ ...current, [botId]: { botId, text } }))
                       }
