@@ -10,11 +10,13 @@ import { cellOf, officeDesk, officeFile } from "./office-desk";
 describe("real Office files for every AI", () => {
   let folder = "";
   let answer = { allowed: true, reason: "" };
+  let whileAsked = () => {};
   const asked: Array<[string, boolean]> = [];
   beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), "office-desk-"));
     answer = { allowed: true, reason: "" };
     asked.length = 0;
+    whileAsked = () => {};
   });
   afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
@@ -25,6 +27,7 @@ describe("real Office files for every AI", () => {
         folderOf: (botId) => (botId === "asha" ? folder : null),
         allowed: async (_call, path, exists) => {
           asked.push([path, exists]);
+          whileAsked();
           return answer;
         },
       }),
@@ -144,6 +147,13 @@ describe("real Office files for every AI", () => {
     expect(readFileSync(file).subarray(0, 2).toString()).toBe("PK");
     await expect(make({ file: "a.exe", rows: [["a"]] })).rejects.toThrow("must end in");
     expect(existsSync(join(folder, "a.exe"))).toBe(false);
+  });
+
+  it("does not write over a file that came while the owner was asked (F4)", async () => {
+    const file = join(folder, "new.xlsx");
+    whileAsked = () => writeFileSync(file, "from somebody else");
+    await expect(make({ file: "new.xlsx", rows: [["a"]] })).rejects.toThrow("is there already");
+    expect(readFileSync(file, "utf8")).toBe("from somebody else");
   });
 
   it("shows its help beside a task about such a file, and beside no other", () => {

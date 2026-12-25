@@ -206,15 +206,20 @@ export function officeDesk(parts: OfficeDeskParts): DeskGroup {
         if (!folder) throw new Error("Your folder was not found.");
         const path = isAbsolute(name) ? resolve(name) : resolve(folder, name);
         const made = officeFile(path, input);
-        const there = await stat(path).catch(() => null);
-        if (there && !there.isFile()) throw new Error("There is a folder with that name.");
-        if (there && input.replace !== true) {
-          throw new Error(
-            `${name} is there already and was not changed. Give another name, or "replace": true when all of its content is in this call.`,
-          );
-        }
-        const verdict = await parts.allowed(call, path, there !== null);
+        const look = async () => {
+          const there = await stat(path).catch(() => null);
+          if (there && !there.isFile()) throw new Error("There is a folder with that name.");
+          if (there && input.replace !== true) {
+            throw new Error(
+              `${name} is there already and was not changed. Give another name, or "replace": true when all of its content is in this call.`,
+            );
+          }
+          return there !== null;
+        };
+        const verdict = await parts.allowed(call, path, await look());
         if (!verdict.allowed) throw new Error(verdict.reason || "The owner did not allow it.");
+        // Somebody may have made that file while the owner was asked (F4).
+        await look();
         await mkdir(dirname(path), { recursive: true });
         // Written beside it first: a full disk or a file open in Excel leaves the old one whole.
         const draft = `${path}.${process.pid}.part`;

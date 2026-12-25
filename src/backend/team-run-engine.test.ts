@@ -1071,6 +1071,24 @@ describe("a second model reviews team-run work (cross-model-review)", () => {
     expect(review?.summary).toContain('your work says "210", the checker reads "200"');
   });
 
+  it("asks nobody of another workspace for the second look (F1)", async () => {
+    const agent = new FakeAgent(BOTS);
+    const { orchestrator } = await build(agent, null, true);
+    const run = await orchestrator.startRun(
+      { objective: "Quick fix", forcedStrategy: "single-agent" },
+      root,
+      agent.bots,
+    );
+    const stranger = agent.bots[1];
+    if (stranger) {
+      stranger.model = "antigravity:gemini-3-pro";
+      stranger.workspaceId = "another-workspace";
+    }
+    const done = await runStatus(orchestrator, run.id, "completed");
+    expect(done.tasks[0]?.verification).toBe("unverified");
+    expect(agent.sent.some((item) => item.text.startsWith("[Team run review]"))).toBe(false);
+  });
+
   it("leaves a task unverified, not blocked, when every coworker uses the same model", async () => {
     const agent = new FakeAgent(BOTS);
     const { orchestrator } = await build(agent, null, true);

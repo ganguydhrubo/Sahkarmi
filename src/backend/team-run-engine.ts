@@ -1042,7 +1042,6 @@ export class TeamRunEngine {
           bot.model !== author?.model &&
           bot.workspaceId === author?.workspaceId,
       ) ??
-      bots.find((bot) => bot.id !== where.botId && bot.model !== author?.model) ??
       // Money above the owner's limit: a colleague on the same AI is better than no second look.
       (wish === "any-coworker"
         ? bots.find((bot) => bot.id !== where.botId && bot.workspaceId === author?.workspaceId)
